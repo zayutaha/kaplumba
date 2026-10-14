@@ -1,0 +1,17 @@
+
+running 1 test
+test colmajor_regpipe_dispatches_and_preserves_raw_outputs ... 
+thread 'colmajor_regpipe_dispatches_and_preserves_raw_outputs' (11962209) panicked at crates/kernels/tests/tile_mma_variants.rs:287:9:
+assertion `left == right` failed: colmajor route did not select REGPIPE: q=33 K=256 N=256
+  left: 1
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    colmajor_regpipe_dispatches_and_preserves_raw_outputs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.80s
+

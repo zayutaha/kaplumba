@@ -1,0 +1,189 @@
+EXACT k=1 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=1 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=1 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=1 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=1 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=1 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=7 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=7 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=7 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=7 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=7 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=7 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=8 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=8 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=8 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=8 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=8 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=8 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=31 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=31 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=31 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=31 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=31 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=31 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=63 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=63 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=63 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=63 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=63 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=63 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=64 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=64 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=64 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=64 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=64 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=64 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=65 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=65 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=65 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+MUTATION skipped live first tile raw=false differences=49152
+EXACT k=65 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=65 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=65 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+MUTATION skipped live first tile raw=true differences=49344
+EXACT k=127 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=127 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=127 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=127 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=127 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=127 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=129 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=129 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=129 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=129 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=129 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=129 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=257 q=5 bq=1 w=65 rot=93 mode=normal raw=false arm=prune differences=0
+EXACT k=257 q=5 bq=1 w=65 rot=93 mode=normal raw=false arm=transpose differences=0
+EXACT k=257 q=5 bq=1 w=65 rot=93 mode=normal raw=false arm=both differences=0
+EXACT k=257 q=5 bq=1 w=65 rot=93 mode=normal raw=true arm=prune differences=0
+EXACT k=257 q=5 bq=1 w=65 rot=93 mode=normal raw=true arm=transpose differences=0
+EXACT k=257 q=5 bq=1 w=65 rot=93 mode=normal raw=true arm=both differences=0
+EXACT k=257 q=5 bq=1 w=64 rot=0 mode=dead raw=false arm=prune differences=0
+EXACT k=257 q=5 bq=1 w=64 rot=0 mode=dead raw=false arm=transpose differences=0
+EXACT k=257 q=5 bq=1 w=64 rot=0 mode=dead raw=false arm=both differences=0
+EXACT k=257 q=5 bq=1 w=64 rot=0 mode=dead raw=true arm=prune differences=0
+EXACT k=257 q=5 bq=1 w=64 rot=0 mode=dead raw=true arm=transpose differences=0
+EXACT k=257 q=5 bq=1 w=64 rot=0 mode=dead raw=true arm=both differences=0
+EXACT k=1 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=1 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=1 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=1 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=1 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=1 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=7 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=7 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=7 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=7 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=7 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=7 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=8 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=8 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=8 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=8 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=8 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=8 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=31 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=31 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=31 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=31 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=31 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=31 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=63 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=63 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=63 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=63 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=63 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=63 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=64 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=64 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=64 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=64 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=64 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=64 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=65 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=65 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=65 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+MUTATION skipped live first tile raw=false differences=49151
+EXACT k=65 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=65 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=65 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+MUTATION skipped live first tile raw=true differences=49344
+EXACT k=127 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=127 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=127 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=127 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=127 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=127 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=129 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=129 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=129 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=129 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=129 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=129 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+EXACT k=257 q=5 bq=2 w=65 rot=93 mode=normal raw=false arm=prune differences=0
+EXACT k=257 q=5 bq=2 w=65 rot=93 mode=normal raw=false arm=transpose differences=0
+EXACT k=257 q=5 bq=2 w=65 rot=93 mode=normal raw=false arm=both differences=0
+EXACT k=257 q=5 bq=2 w=65 rot=93 mode=normal raw=true arm=prune differences=0
+EXACT k=257 q=5 bq=2 w=65 rot=93 mode=normal raw=true arm=transpose differences=0
+EXACT k=257 q=5 bq=2 w=65 rot=93 mode=normal raw=true arm=both differences=0
+EXACT k=257 q=5 bq=2 w=64 rot=0 mode=dead raw=false arm=prune differences=0
+EXACT k=257 q=5 bq=2 w=64 rot=0 mode=dead raw=false arm=transpose differences=0
+EXACT k=257 q=5 bq=2 w=64 rot=0 mode=dead raw=false arm=both differences=0
+EXACT k=257 q=5 bq=2 w=64 rot=0 mode=dead raw=true arm=prune differences=0
+EXACT k=257 q=5 bq=2 w=64 rot=0 mode=dead raw=true arm=transpose differences=0
+EXACT k=257 q=5 bq=2 w=64 rot=0 mode=dead raw=true arm=both differences=0
+CORRECTNESS comparisons=144 zero differences; mutation detected
+EXACT k=1024 q=1024 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=1024 q=1024 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=1024 q=1024 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=1024 q=1024 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=1024 q=1024 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=1024 q=1024 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+TIMING k=1024 q=1024 bq=1 arm=prune A_ms=26.204750029137358 A_range=25.726333318743855-26.89024998107925 B_ms=14.44216669187881 B_range=14.23658337444067-15.136791625991464 median_gain_pct=44.423185934963925 gain_range=43.70068241555467-45.14747754694124 wins=10/10
+TIMING k=1024 q=1024 bq=1 arm=transpose A_ms=26.012958347564563 A_range=25.81849996931851-26.62020828574896 B_ms=26.39485418330878 B_range=26.102833333425224-27.525125013198704 median_gain_pct=-1.468573798046413 gain_range=-3.6167073585526843-1.1605162589780504 wins=1/10
+TIMING k=1024 q=1024 bq=1 arm=both A_ms=25.949083326850086 A_range=25.793750013690442-26.742124988231808 B_ms=14.200812496710569 B_range=14.081041677854955-14.72462504170835 median_gain_pct=45.603522680669855 gain_range=44.20257223839786-46.054918199369155 wins=10/10
+AA k=1024 q=1024 median_pct=0.22692321726625608 range=-2.0732878911694286-1.8183619270573992
+EXACT k=12288 q=1024 bq=1 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=12288 q=1024 bq=1 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=12288 q=1024 bq=1 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=12288 q=1024 bq=1 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=12288 q=1024 bq=1 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=12288 q=1024 bq=1 w=0 rot=0 mode=normal raw=true arm=both differences=0
+TIMING k=12288 q=1024 bq=1 arm=prune A_ms=390.95443752012216 A_range=388.01579165738076-395.596916670911 B_ms=385.57543751085177 B_range=381.3426666893065-389.65225004358217 median_gain_pct=1.246956538265609 gain_range=0.31899555928085466-2.3732496007887405 wins=10/10
+TIMING k=12288 q=1024 bq=1 arm=transpose A_ms=391.9343749876134 A_range=388.458791654557-395.9104583482258 B_ms=399.82466664514504 B_range=396.43374999286607-404.5530000003055 median_gain_pct=-2.1643307729706907 gain_range=-2.7742238944310493--0.7025197984729337 wins=0/10
+TIMING k=12288 q=1024 bq=1 arm=both A_ms=392.477270856034 A_range=390.229458338581-397.2889999859035 B_ms=383.0221875105053 B_range=380.17600000603124-387.5468749902211 median_gain_pct=2.1450263125524005 gain_range=1.7612215861037672-3.6902130065800565 wins=10/10
+AA k=12288 q=1024 median_pct=0.039497152109979616 range=-0.9243976351229977-1.0681510927385118
+EXACT k=16384 q=1024 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=16384 q=1024 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=16384 q=1024 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=16384 q=1024 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=16384 q=1024 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=16384 q=1024 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+TIMING k=16384 q=1024 bq=2 arm=prune A_ms=503.9094583480619 A_range=500.95779163530096-508.32820835057646 B_ms=490.9441041818354 B_range=483.4253750159405-496.5747499954887 median_gain_pct=2.508465578320007 gain_range=1.6440278511543838-3.2527615703366153 wins=10/10
+TIMING k=16384 q=1024 bq=2 arm=transpose A_ms=501.9378124852665 A_range=499.19679161394015-505.2338333334774 B_ms=495.5585833231453 B_range=491.9127083849162-498.70175000978634 median_gain_pct=1.3710851117911038 gain_range=0.6111774045691076-1.8825085256046648 wins=10/10
+TIMING k=16384 q=1024 bq=2 arm=both A_ms=503.1365208560601 A_range=496.6026666224934-507.2890000301413 B_ms=484.9827083526179 B_range=479.59362500114366-490.8985833171755 median_gain_pct=3.683647175847754 gain_range=3.001357296603435-4.258002250925685 wins=10/10
+AA k=16384 q=1024 median_pct=0.22608430742687147 range=-1.449979506929333-0.8942627871690423
+EXACT k=20480 q=1024 bq=2 w=0 rot=0 mode=normal raw=false arm=prune differences=0
+EXACT k=20480 q=1024 bq=2 w=0 rot=0 mode=normal raw=false arm=transpose differences=0
+EXACT k=20480 q=1024 bq=2 w=0 rot=0 mode=normal raw=false arm=both differences=0
+EXACT k=20480 q=1024 bq=2 w=0 rot=0 mode=normal raw=true arm=prune differences=0
+EXACT k=20480 q=1024 bq=2 w=0 rot=0 mode=normal raw=true arm=transpose differences=0
+EXACT k=20480 q=1024 bq=2 w=0 rot=0 mode=normal raw=true arm=both differences=0
+TIMING k=20480 q=1024 bq=2 arm=prune A_ms=631.6954374779016 A_range=622.8249166742899-638.3947500144131 B_ms=618.6556041648146 B_range=611.6372083197348-623.0020000366494 median_gain_pct=2.1492982775954683 gain_range=1.2073236780563712-2.9812477862609543 wins=10/10
+TIMING k=20480 q=1024 bq=2 arm=transpose A_ms=632.5106875156052 A_range=627.8840416343883-641.2618333706632 B_ms=626.5935208357405 B_range=621.447708341293-638.7063749716617 median_gain_pct=1.0472662658854104 gain_range=-0.12977334518293748-1.6537171562988728 wins=9/10
+TIMING k=20480 q=1024 bq=2 arm=both A_ms=632.953250024002 A_range=625.6475417176262-636.1237916280515 B_ms=613.4206249844283 B_range=607.2709583095275-618.6671250034124 median_gain_pct=3.1410366648522925 gain_range=2.3809689902483-3.789093333979754 wins=10/10
+AA k=20480 q=1024 median_pct=-0.01229486954007486 range=-1.1550966909105176-1.2224581925797229
