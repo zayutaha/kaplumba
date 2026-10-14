@@ -138,6 +138,7 @@ fn signs(len: usize, modulus: usize) -> Vec<u16> {
 
 struct Run {
     output: Vec<f32>,
+    raw_bits: Vec<u32>,
     dispatched: u8,
 }
 
@@ -157,6 +158,34 @@ fn run(
     in_features: usize,
     out_features: usize,
     rate: Exl3Rate,
+) -> Run {
+    run_layout(
+        kernels,
+        variant,
+        packed,
+        input,
+        input_signs,
+        output_signs,
+        queries,
+        in_features,
+        out_features,
+        rate,
+        0,
+    )
+}
+
+fn run_layout(
+    kernels: &LinearKernels,
+    variant: u8,
+    packed: &[u16],
+    input: &[u16],
+    input_signs: &[u16],
+    output_signs: &[u16],
+    queries: usize,
+    in_features: usize,
+    out_features: usize,
+    rate: Exl3Rate,
+    perm_mode: u32,
 ) -> Run {
     // Must be cleared rather than set: the flag DISABLES the path under test.
     unsafe { std::env::remove_var("KAPLUMBA_DISABLE_MMA_PREFILL") };
@@ -199,7 +228,7 @@ fn run(
             PrefillEncodeRequest {
                 packed: &packed_buffer,
                 packed_offset: 0,
-                perm_mode: 0,
+                perm_mode,
                 input: &input_buffer,
                 input_signs: &input_sign_buffer,
                 output_signs: &output_sign_buffer,
@@ -243,7 +272,106 @@ fn run(
     force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
     Run {
         output: output_values,
+        raw_bits: unsafe {
+            std::slice::from_raw_parts(raw.contents() as *const u32, queries * out_features)
+        }
+        .to_vec(),
         dispatched,
+    }
+}
+
+#[test]
+fn colmajor_regpipe_dispatches_and_preserves_raw_outputs() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(kernels) = kernels() else { return };
+    let rate = Exl3Rate::Integer(3);
+    for (queries, k, n) in [
+        (33, 256, 256),
+        (41, 256, 256),
+        (127, 256, 256),
+        (128, 256, 256),
+        (129, 256, 256),
+        (757, 256, 256),
+        (1024, 256, 256),
+        (129, 5376, 21504),
+        (129, 21504, 5376),
+    ] {
+        let input = activations(queries, k);
+        let input_signs = signs(k, 3);
+        let output_signs = signs(n, 5);
+        let packed = packed_words((k / 16) * (n / 16), rate, 7);
+        let baseline = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_128X64,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            k,
+            n,
+            rate,
+            1,
+        );
+        let candidate = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_REGPIPE,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            k,
+            n,
+            rate,
+            1,
+        );
+        assert_eq!(
+            candidate.dispatched, GEMM_MMA_VARIANT_REGPIPE,
+            "colmajor route did not select REGPIPE: q={queries} K={k} N={n}"
+        );
+        if let Some((i, (actual, expected))) = candidate
+            .raw_bits
+            .iter()
+            .zip(&baseline.raw_bits)
+            .enumerate()
+            .find(|(_, (a, b))| a != b)
+        {
+            panic!(
+                "colmajor REGPIPE raw FP32 changed: q={queries} K={k} N={n} element={i} actual={actual:#x} expected={expected:#x}"
+            );
+        }
+        assert!(
+            candidate
+                .output
+                .iter()
+                .zip(&baseline.output)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "colmajor REGPIPE finalized FP16 changed: q={queries} K={k} N={n}"
+        );
+    }
+    // The slower research families retain their mode-1 fallback, and REGPIPE
+    // remains ineligible for other bitrates.
+    for (variant, rate) in [
+        (GEMM_MMA_VARIANT_4SG, Exl3Rate::Integer(3)),
+        (GEMM_MMA_VARIANT_REGPIPE_K32, Exl3Rate::Integer(3)),
+        (GEMM_MMA_VARIANT_REGPIPE, Exl3Rate::Integer(4)),
+    ] {
+        let packed = packed_words(16 * 16, rate, 11);
+        let candidate = run_layout(
+            &kernels,
+            variant,
+            &packed,
+            &activations(129, 256),
+            &signs(256, 3),
+            &signs(256, 5),
+            129,
+            256,
+            256,
+            rate,
+            1,
+        );
+        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_128X64);
     }
 }
 

@@ -1,0 +1,16 @@
+
+running 9 tests
+test buffer_gemm_honors_packed_offset_for_fp16_and_fp32 ... ok
+test encoded_f32_buffer_gemm_matches_sliced_path_with_offsets ... ok
+test linear_rejects_invalid_shapes ... ok
+test metal_buffer_backed_linear_matches_slice_path ... MASTER expected[0..3] = [-3.974316e-7, 0.0, 0.0]
+ok
+test metal_linear_matches_cpu_fractional_matrix ... ok
+test metal_linear_matches_cpu_integer_matrix ... ok
+test metal_prefill_tiles_match_cpu_across_chunks_and_variants ... ok
+test metal_prefill_tiles_match_non_square_shapes ... ok
+test mma_prefill_gemm_matches_cpu_reference ... mma_prefill_gemm_matches_cpu_reference: worst normalised error 2.1603336e-3
+ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+

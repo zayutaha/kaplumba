@@ -3734,13 +3734,19 @@ impl LinearKernels {
                 // T4 default: regpipe for eligible MCG-3bpw checkpoints.
                 GEMM_MMA_VARIANT_REGPIPE
             };
-            // The three research tiles are gated on the folded-MCG arm,
-            // exactly as regpipe always was (4sg carries that arm alone -- no
+            // The three research tiles are gated on the folded-MCG arm
+            // (4sg carries that arm alone -- no
             // `fractional_window` / `params.codebook`, see its header): standard
             // linear_gemm_mma is verified across all layouts, so anything the
             // gate excludes falls back to it (never to a disabled path).
-            let research_eligible =
-                perm_mode != 1 && rate == Exl3Rate::Integer(3) && codebook == Exl3Codebook::Mcg;
+            // REGPIPE uses mma_tile_gbase for both ordinary and colmajor
+            // layouts. The production dispatcher/raw-output mutation gate
+            // now verifies mode 1 too; its 4–5% gain is measured separately
+            // from the slower 4sg/K32 families, whose old fallback remains.
+            // See spec/prefill-12k-20k-exact-research.
+            let research_eligible = rate == Exl3Rate::Integer(3)
+                && codebook == Exl3Codebook::Mcg
+                && (perm_mode != 1 || variant == GEMM_MMA_VARIANT_REGPIPE);
             if (variant == GEMM_MMA_VARIANT_REGPIPE
                 || variant == GEMM_MMA_VARIANT_REGPIPE_K32
                 || variant == GEMM_MMA_VARIANT_4SG)

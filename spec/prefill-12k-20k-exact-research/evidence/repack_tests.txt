@@ -1,0 +1,13 @@
+
+running 3 tests
+test every_variant_matches_the_cpu_reference ... variant 128x64: worst normalised error 6.9792045e-4
+variant 4sg: worst normalised error 5.114365e-4
+variant regpipe: worst normalised error 5.114365e-4
+variant regpipe_k32: worst normalised error 5.114365e-4
+ok
+test variant_grids_cover_non_square_shapes ... variant_grids_cover_non_square_shapes: worst normalised error 2.1603336e-3
+ok
+test variants_are_bit_identical_to_the_baseline ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
