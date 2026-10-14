@@ -8,8 +8,9 @@
 
 ## Implementation — subsequently authorized by user
 
-- [x] I1 — Extended production-dispatch tests to colmajor REGPIPE: exact raw FP32, finalized FP16 bits, selected variant, canaries, research-family/rate fallbacks. Deliberate old-routing failure and production-shader prefetch corruption both observed. Commit recorded next ledger update.
-- [x] I2 — Admit colmajor REGPIPE only at integer-3/MCG; preserve other research fallbacks and explicit baseline override. Kernel variant suite 5 passed/1 subprocess probe ignored; engine GEMM variant suite 3 passed; engine linear suite 9 passed. Commit recorded next ledger update.
+- [x] I1 — Extended production-dispatch tests to colmajor REGPIPE: exact raw FP32, finalized FP16 bits, selected variant, canaries, research-family/rate fallbacks. Deliberate old-routing failure and production-shader prefetch corruption both observed. Commit `11d47fa`.
+- [x] I2 — Admit colmajor REGPIPE only at integer-3/MCG; preserve other research fallbacks and explicit baseline override. Kernel variant suite 5 passed/1 subprocess probe ignored; engine GEMM variant suite 3 passed; engine linear suite 9 passed. Commit `11d47fa`.
+- [x] P1 — Move full-flash BQ2 crossover to 8192. Production routing/FP16 test and exact raw FP32 pass-state comparisons pass; old-policy and actual BQ2 shader mutations fail. Affected attention suites pass (4+17+4+4 tests). Commit recorded next ledger update. Integrated isolation still belongs to I4; revert if rejected there.
 - [ ] I3 — Verify real-weight raw outputs and greedy/fixed-seed tokens across mask, chunk, pass, and cache boundaries. Files: relevant tests and notes. Require bit equality.
 - [ ] I4 — Measure fresh 12k/16k/20k end-to-end prefill with interleaved A/B and A/A controls. Record TTFT, pp/s, GPU attribution and actual memory/paging. Keep only a reproducible benefit.
 - [ ] I5 — Check short prompts, decode, scratch lifetime and fallback families; update task status/notes and commit each passing step.

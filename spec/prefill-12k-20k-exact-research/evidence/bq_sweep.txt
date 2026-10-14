@@ -1,0 +1,38 @@
+EXACT BQ1_vs_BQ2 K=1 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=1 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=7 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=7 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=8 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=8 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=31 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=31 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=63 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=63 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=64 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=64 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=65 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=65 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=127 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=127 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=129 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=129 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=3 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=3 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=5 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=5 raw=true mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=5 raw=false mode=dead differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=5 raw=true mode=dead differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=3 raw=false mode=flipzero differences=0
+EXACT BQ1_vs_BQ2 K=257 Q=3 raw=true mode=flipzero differences=0
+EXACT BQ1_vs_BQ2 K=1024 Q=1024 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=1024 Q=1024 raw=true mode=normal differences=0
+TIMING K=1024 Q=1024 BQ2_ms=28.020604164339602 range=27.770374959800392-28.994625026825815 BQ1_ms=26.029250002466142 range=25.656500016339123-26.5391250140965 gain_pct=6.7080076325204345 range=6.315953539853336-10.531173449870012 wins=10/10
+EXACT BQ1_vs_BQ2 K=2048 Q=1024 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=2048 Q=1024 raw=true mode=normal differences=0
+TIMING K=2048 Q=1024 BQ2_ms=57.69043750478886 range=55.20737502956763-58.700499997939914 BQ1_ms=54.18316664872691 range=53.38883335934952-55.405083345249295 gain_pct=6.181837871972273 range=3.078621180586538-6.928731418708778 wins=10/10
+EXACT BQ1_vs_BQ2 K=4096 Q=1024 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=4096 Q=1024 raw=true mode=normal differences=0
+TIMING K=4096 Q=1024 BQ2_ms=119.36958334990777 range=116.7048750212416-120.53633335744962 BQ1_ms=116.57195832231082 range=115.35287497099489-118.15083335386589 gain_pct=2.453171910753804 range=1.5725987785965456-3.454213112874238 wins=10/10
+EXACT BQ1_vs_BQ2 K=8192 Q=1024 raw=false mode=normal differences=0
+EXACT BQ1_vs_BQ2 K=8192 Q=1024 raw=true mode=normal differences=0
+TIMING K=8192 Q=1024 BQ2_ms=245.06681252387352 range=242.3241250216961-247.53304163459688 BQ1_ms=250.8549583144486 range=246.8743750359863-252.95125000411645 gain_pct=-2.3732037126218075 range=-2.722095450774442--0.9687155411456594 wins=0/10

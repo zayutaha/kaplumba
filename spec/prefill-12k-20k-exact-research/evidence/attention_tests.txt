@@ -1,0 +1,37 @@
+
+running 4 tests
+test attention_flash_matches_scalar_on_the_full_shape ... flash BQ=1 full    32q/4kv/d512 (NSG=8) keys=7 queries=1 scale=1 -> diff=0.000488 nans=0
+flash BQ=2 full    32q/4kv/d512 (NSG=8) keys=7 queries=1 scale=1 -> diff=0.000488 nans=0
+flash BQ=1 full    32q/4kv/d512 (NSG=8) keys=31 queries=3 scale=1 -> diff=0.000488 nans=0
+flash BQ=2 full    32q/4kv/d512 (NSG=8) keys=31 queries=3 scale=1 -> diff=0.000488 nans=0
+flash BQ=1 full    32q/4kv/d512 (NSG=8) keys=32 queries=1 scale=1 -> diff=0.000488 nans=0
+flash BQ=2 full    32q/4kv/d512 (NSG=8) keys=32 queries=1 scale=1 -> diff=0.000488 nans=0
+flash BQ=1 full    32q/4kv/d512 (NSG=8) keys=1000 queries=2 scale=1 -> diff=0.000488 nans=0
+flash BQ=2 full    32q/4kv/d512 (NSG=8) keys=1000 queries=2 scale=1 -> diff=0.000488 nans=0
+flash BQ=1 full    32q/4kv/d512 (NSG=8) keys=129 queries=2 scale=0.044194173 -> diff=0.000488 nans=0
+flash BQ=2 full    32q/4kv/d512 (NSG=8) keys=129 queries=2 scale=0.044194173 -> diff=0.000488 nans=0
+flash BQ=1 full    32q/4kv/d512 (NSG=8) keys=513 queries=5 scale=1 -> diff=0.000488 nans=0
+flash BQ=2 full    32q/4kv/d512 (NSG=8) keys=513 queries=5 scale=1 -> diff=0.000488 nans=0
+worst |flash - scalar| fp16 abs diff: 0.000488 at BQ=1 full    32q/4kv/d512 (NSG=8) keys=7 queries=1 scale=1 over 6 cases (tol 0.005)
+ok
+test attention_mma_matches_scalar ... sliding 32q/16kv/d256 w1024 (NSG=2) keys=5 queries=2 scale=1 -> diff=0.000000 nans=0
+full    32q/4kv/d512 (NSG=8) keys=7 queries=1 scale=1 -> diff=0.000000 nans=0
+sliding 32q/16kv/d256 w1024 (NSG=2) keys=33 queries=1 scale=1 -> diff=0.000000 nans=0
+full    32q/4kv/d512 (NSG=8) keys=31 queries=3 scale=1 -> diff=0.000000 nans=0
+full    32q/4kv/d512 (NSG=8) keys=32 queries=1 scale=1 -> diff=0.000000 nans=0
+sliding 32q/16kv/d256 w1024 (NSG=2) keys=64 queries=4 scale=1 -> diff=0.000000 nans=0
+gqa4    8q/2kv/d256 (NSG=4) keys=1000 queries=2 scale=1 -> diff=0.000000 nans=0
+full    32q/4kv/d512 (NSG=8) keys=1000 queries=2 scale=1 -> diff=0.000000 nans=0
+sliding 32q/16kv/d256 w1024 (NSG=2) keys=2000 queries=3 scale=1 -> diff=0.000000 nans=0
+full    32q/4kv/d512 (NSG=8) keys=129 queries=2 scale=0.044194173 -> diff=0.000000 nans=0
+sliding 32q/16kv/d256 w1024 (NSG=2) keys=257 queries=1 scale=0.0625 -> diff=0.000000 nans=0
+nsg1    4q/4kv/d256 (NSG=1) keys=65 queries=4 scale=1 -> diff=0.000000 nans=0
+full    32q/4kv/d512 (NSG=8) keys=513 queries=5 scale=1 -> diff=0.000000 nans=0
+sliding 32q/16kv/d256 w1024 (NSG=2) keys=513 queries=5 scale=1 -> diff=0.000000 nans=0
+worst |mma - scalar| fp16 abs diff: 0.000000 at  (tol 0.005)
+ok
+test earlier_flash_query_block_preserves_raw_state_and_output ... ok
+test the_default_prefill_path_is_shape_aware ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+

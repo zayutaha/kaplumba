@@ -1,0 +1,12 @@
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=flipzero raw=false arm=prune differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=flipzero raw=false arm=transpose differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=flipzero raw=false arm=both differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=flipzero raw=true arm=prune differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=flipzero raw=true arm=transpose differences=0
+EXACT k=257 q=3 bq=1 w=0 rot=0 mode=flipzero raw=true arm=both differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=flipzero raw=false arm=prune differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=flipzero raw=false arm=transpose differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=flipzero raw=false arm=both differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=flipzero raw=true arm=prune differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=flipzero raw=true arm=transpose differences=0
+EXACT k=257 q=3 bq=2 w=0 rot=0 mode=flipzero raw=true arm=both differences=0

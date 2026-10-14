@@ -1,0 +1,17 @@
+
+running 1 test
+test earlier_flash_query_block_preserves_raw_state_and_output ... 
+thread 'earlier_flash_query_block_preserves_raw_state_and_output' (12017611) panicked at crates/engine/tests/attention_qk_mma_matches_scalar.rs:300:5:
+assertion `left == right` failed: 8k production route must use BQ2
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    earlier_flash_query_block_preserves_raw_state_and_output
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.35s
+

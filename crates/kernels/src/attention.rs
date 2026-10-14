@@ -78,21 +78,21 @@ pub const ATTENTION_SINGLE_PASS_MAX_KEYS: usize = 64;
 /// where single-pass is *much* worse, or it cannot see the shape of the curve.
 pub const ATTENTION_SINGLE_PASS_SWEEP_MAX_KEYS: usize = 65_536;
 
-/// Queries per threadgroup in the flash prefill attention kernel (T4,
-/// `spec/prefill-24k-90tps`). At 24k tokens each query would otherwise re-read
-/// its whole causal K/V prefix -- 23.5 TB over the 10 full layers, ~86 s of pure
-/// 273 GB/s streaming against ~31 s of tensor work. Blocking `BQ` queries per
-/// threadgroup divides that byte traffic by `BQ`. Must equal the `BQ` argument of
+/// Queries per threadgroup in the blocked flash prefill attention kernel.
+/// It reuses K/V fragments across two queries. Must equal the `BQ` argument of
 /// `KAPLUMBA_FA_FLASH(online_attention_flash_512_8, 512, 8, BQ)` in
 /// `attention.metal`, which also sizes the threadgroup memory.
 pub const FLASH_QUERY_BLOCK: usize = 2;
 
 /// Key count at or above which the flash prefill kernel uses
 /// [`FLASH_QUERY_BLOCK`] queries per threadgroup instead of 1. Query blocking
-/// halves the K/V device traffic but doubles the per-threadgroup critical path,
-/// so it only pays when attention is bandwidth-bound rather than latency-bound.
+/// reuses K/V fragments but increases state and threadgroup memory. The current
+/// M4 Pro sweep favors BQ1 through 4096 keys and BQ2 from 8192 keys: the latter
+/// saves ~2.3% at 8k and ~4.8% at 12k with exact raw state/output. This is a
+/// measured crossover, not a bandwidth-bound assumption.
 /// Overridable with `KAPLUMBA_FLASH_BQ=1|2` for A/B.
-pub const FLASH_QUERY_BLOCK_MIN_KEYS: usize = 16_384;
+/// See spec/prefill-12k-20k-exact-research.
+pub const FLASH_QUERY_BLOCK_MIN_KEYS: usize = 8192;
 
 /// 8-key m-tiles per simdgroup in the shipped flash kernel: **1**, i.e. a
 /// 64-key pass with each simdgroup owning one m-tile. This is a record of the

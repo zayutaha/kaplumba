@@ -1,0 +1,52 @@
+gpu: none (stale lock, pid 85379 is gone)
+queue: 0 waiting
+memory: 1.0 GiB top-unused, 7.2 GiB system active pages, 1007 MiB swap
+warning: top reports 1.0 GiB unused; this does not show per-process locks or predict paging during a model load
+
+running 17 tests
+test a_declined_dispatch_encodes_nothing ... ok
+test a_first_pass_with_every_key_masked_out ... ok
+test a_long_chain_of_tiny_passes ... ok
+test a_short_key_range_declines ... ok
+test a_short_state_buffer_is_an_error_not_a_truncation ... ok
+test bit_exactness_can_fail ... ok
+test both_query_blocks ... ok
+test every_pass_size_is_bit_exact_at_ragged_key_counts ... ok
+test many_pass_counts_over_ragged_key_counts ... ok
+test pass_boundaries_are_snapped_to_the_key_tile ... ok
+test pass_edges_tile_the_key_range_exactly ... ok
+test query_tails_at_bq2 ... ok
+test ragged_key_counts_around_the_tile ... ok
+test the_grid_gate_holds_small_grids_to_one_dispatch ... ok
+test the_state_buffer_is_fixed_size_and_context_independent ... ok
+test two_passes_at_the_shipping_context ... ok
+test windowed_shapes ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.10s
+
+gpu: none (stale lock, pid 85379 is gone)
+queue: 0 waiting
+memory: 1.0 GiB top-unused, 7.2 GiB system active pages, 1007 MiB swap
+warning: top reports 1.0 GiB unused; this does not show per-process locks or predict paging during a model load
+
+running 4 tests
+test no_key_count_selects_a_pass_chain_by_default ... ok
+test production_dispatches_one_dispatch_by_default_on_a_shape_that_would_slice ... ok
+test the_shape_is_eligible_when_passes_are_enabled ... ok
+test the_shipped_default_is_one_dispatch ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+
+gpu: none (stale lock, pid 85379 is gone)
+queue: 0 waiting
+memory: 1.0 GiB top-unused, 7.1 GiB system active pages, 1007 MiB swap
+warning: top reports 1.0 GiB unused; this does not show per-process locks or predict paging during a model load
+
+running 4 tests
+test the_gate_boundary_is_512_threadgroups_on_the_production_path ... ok
+test the_production_path_applies_the_documented_grid_gate ... ok
+test the_production_path_still_slices_a_grid_above_the_gate ... ok
+test the_sabotage_for_this_file_is_written_down ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.67s
+

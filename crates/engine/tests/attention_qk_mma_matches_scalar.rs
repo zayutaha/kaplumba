@@ -291,6 +291,70 @@ fn run_block(
     read_u16(output, n)
 }
 
+#[test]
+fn earlier_flash_query_block_preserves_raw_state_and_output() {
+    use kaplumba_kernels::attention::{flash_query_block_for, prefill_pass_state_elements};
+    let Some(fx) = Fixture::new() else { return };
+    assert!(fx.kernels.flash_attention_available());
+    assert!(fx.kernels.prefill_pass_available());
+    assert_eq!(flash_query_block_for(8191), 1);
+    assert_eq!(
+        flash_query_block_for(8192),
+        2,
+        "8k production route must use BQ2"
+    );
+    assert_eq!(flash_query_block_for(16384), 2);
+    for (keys, queries) in [
+        (8191, 3),
+        (8192, 3),
+        (8193, 5),
+        (12288, 3),
+        (16384, 5),
+        (20480, 3),
+    ] {
+        let case = fx.case(FULL, keys, queries, (keys - queries) as u32, 1.0);
+        let baseline = run_block(&fx, &case, &case.output_a, AttentionQk::Flash, 1);
+        let mut enc = MetalEncoder::new(&fx.queue).unwrap();
+        fx.kernels
+            .encode_online_attention(&mut enc, case.request(&case.output_b))
+            .unwrap();
+        enc.commit_and_wait().unwrap();
+        let actual=read_u16(&case.output_b,baseline.len());
+        let first=baseline.iter().zip(&actual).enumerate().find(|(_, (a,b))| a != b);
+        assert!(first.is_none(),"production FP16 differs: keys={keys} queries={queries} first={first:?}");
+        // An explicit two-pass chain leaves the first pass's raw fp32 state
+        // in its buffer. Compare every O/m/s bit before final normalization.
+        let count = prefill_pass_state_elements(queries, FULL.q_heads, FULL.head_dim);
+        let mut snapshots = Vec::new();
+        for block in [1, 2] {
+            let state = fx
+                .device
+                .new_buffer((count * 4) as u64, MTLResourceOptions::StorageModeShared);
+            let mut enc = MetalEncoder::new(&fx.queue).unwrap();
+            assert!(
+                fx.kernels
+                    .encode_online_attention_passes_explicit(
+                        &mut enc,
+                        case.request(&case.output_b),
+                        block,
+                        &state,
+                        4096
+                    )
+                    .unwrap()
+            );
+            enc.commit_and_wait().unwrap();
+            snapshots.push(
+                unsafe { std::slice::from_raw_parts(state.contents() as *const u32, count) }
+                    .to_vec(),
+            );
+        }
+        assert_eq!(
+            snapshots[0], snapshots[1],
+            "BQ changed raw FP32 state: keys={keys} queries={queries}"
+        );
+    }
+}
+
 /// Worst absolute difference in f32 plus a NaN count, over the stored fp16.
 fn worst(a: &[u16], b: &[u16]) -> (f32, usize) {
     assert_eq!(a.len(), b.len());
