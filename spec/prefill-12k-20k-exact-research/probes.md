@@ -670,3 +670,163 @@ for k in [12288,16384,20480] { try fixture(k,1024,1,0,0,"normal",true) }
 ```
 
 Sweep replaces the final key list with [1024,2048,4096,8192].
+
+## native_peak.swift
+
+```swift
+import Foundation
+import Metal
+setvbuf(stdout,nil,_IOLBF,0)
+let device=MTLCreateSystemDefaultDevice()!, queue=device.makeCommandQueue()!
+let options=MTLCompileOptions();options.fastMathEnabled=true
+var src="#include <metal_stdlib>\nusing namespace metal;\n"
+for n in [8,16,24,32] {
+    src += "kernel void peak\(n)(device float *out [[buffer(0)]], constant uint2 &p [[buffer(1)]], device half *input [[buffer(2)]], uint group [[threadgroup_position_in_grid]], uint sg [[simdgroup_index_in_threadgroup]]) { uint sid=group*p.y+sg;\n"
+    for i in 0..<(n/2) { src += "simdgroup_half8x8 b\(i); simdgroup_load(b\(i),input+65536u+(sid&7u)*1024u+\(i*64)u,8);\n" }
+    for i in 0..<n { src += "simdgroup_float8x8 c\(i)=make_filled_simdgroup_matrix<float,8,8>(\(i*8+1).0f);\n" }
+    src += "for(uint i=0u;i<p.x;++i){ simdgroup_half8x8 a0,a1; simdgroup_load(a0,input+((i+sid)&1023u)*64u,8); simdgroup_load(a1,input+((i+sid+37u)&1023u)*64u,8);\n"
+    for i in 0..<n { src += "simdgroup_multiply_accumulate(c\(i),a\(i/(n/2)),b\(i%(n/2)),c\(i));\n" }
+    src += "}\n"
+    for i in 0..<n { src += "simdgroup_store(c\(i),out+(sid*\(n)u+\(i)u)*64u,8);\n" }
+    src += "}\n"
+}
+let lib=try device.makeLibrary(source:src,options:options)
+let inputCount=65536+8*1024
+let input=device.makeBuffer(length:inputCount*2,options:.storageModeShared)!
+let ip=input.contents().bindMemory(to:UInt16.self,capacity:inputCount)
+var rng:UInt32=0x3724c01
+for i in 0..<inputCount { rng=rng &* 1664525 &+ 1013904223; ip[i]=Float16(0.125+Float((rng>>16)&1023)/2048).bitPattern }
+let sgTotal=2048, iters=20000
+func median(_ a:[Double])->Double{let s=a.sorted();return(s[(s.count-1)/2]+s[s.count/2])/2}
+func build(_ n:Int,_ source:String)throws->MTLComputePipelineState{let l=try device.makeLibrary(source:source,options:options);return try device.makeComputePipelineState(function:l.makeFunction(name:"peak\(n)")!)}
+for n in [8,16,24,32] {
+    let pipeline=try device.makeComputePipelineState(function:lib.makeFunction(name:"peak\(n)")!)
+    let out=device.makeBuffer(length:sgTotal*n*64*4,options:.storageModeShared)!
+    func run(_ groups:Int,_ count:Int,_ capture:Bool=false,_ override:MTLComputePipelineState?=nil)->(Double,[UInt32]) {
+        memset(out.contents(),0xff,out.length)
+        var p:[UInt32]=[UInt32(count),UInt32(groups)]
+        let cb=queue.makeCommandBuffer()!,e=cb.makeComputeCommandEncoder()!;e.setComputePipelineState(override ?? pipeline)
+        e.setBuffer(out,offset:0,index:0);p.withUnsafeBytes{e.setBytes($0.baseAddress!,length:$0.count,index:1)};e.setBuffer(input,offset:0,index:2)
+        e.dispatchThreadgroups(MTLSize(width:sgTotal/groups,height:1,depth:1),threadsPerThreadgroup:MTLSize(width:groups*32,height:1,depth:1));e.endEncoding();cb.commit();cb.waitUntilCompleted();precondition(cb.status == .completed)
+        let data=capture ? Array(UnsafeBufferPointer(start:out.contents().bindMemory(to:UInt32.self,capacity:sgTotal*n*64),count:sgTotal*n*64)):[]
+        return((cb.gpuEndTime-cb.gpuStartTime)*1000,data)
+    }
+    let ref=run(1,iters,true).1
+    precondition(ref.allSatisfy{Float(bitPattern:$0).isFinite && Float(bitPattern:$0)>1000},"dead output")
+    if n == 24 {
+        let a=src.range(of:"kernel void peak24(")!.lowerBound,b=src.range(of:"kernel void peak32(")!.lowerBound
+        let fragment=String(src[a..<b]).replacingOccurrences(of:"simdgroup_multiply_accumulate(c23,a1,b11,c23);",with:"")
+        precondition(fragment != String(src[a..<b]))
+        let broken=try build(n,String(src[..<a])+fragment+String(src[b...]))
+        let bad=run(1,iters,true,broken).1
+        precondition(bad[23*64]==Float(185).bitPattern && ref[23*64] != bad[23*64],"missing chain mutation not detected")
+        print("MUTATION omitted chain23 expected_initialized_only=185 detected=true")
+    }
+    for g in [1,2,4,8,16] where g*32<=pipeline.maxTotalThreadsPerThreadgroup {
+        precondition(run(g,iters,true).1==ref,"geometry changes native results")
+        var times:[Double]=[]
+        for _ in 0..<7 {times.append(run(g,iters).0)}
+        print("PEAK chains=\(n) sg_per_tg=\(g) ms=\(median(times)) range=\(times.min()!)-\(times.max()!) TFLOPS=\(Double(sgTotal*iters*n*1024)/median(times)/1e9) outputs_unique_per_chain_per_sg=true")
+    }
+    let once=run(8,iters).0,twice=run(8,iters*2).0
+    print("SCALING chains=\(n) time_ratio=\(twice/once)")
+    precondition(twice/once>1.7 && twice/once<2.3)
+}
+try src.write(toFile:"/tmp/kaplumba-prefill-audit/native_peak.metal",atomically:true,encoding:.utf8)
+
+```
+
+## make_tile.rb
+
+```ruby
+source=File.read('/Users/zayaantaha/coding/kaplumba/crates/kernels/src/linear.metal')
+a=source.index('kernel void linear_gemm_mma_4sg(')
+b=source.index('// RESEARCH VARIANT `linear_gemm_mma_regpipe`',a)
+body=source[a...b]
+body=body.sub('linear_gemm_mma_4sg(', 'linear_gemm_mma_24(')
+body=body.sub('KCHUNK = 64u','KCHUNK = 32u').sub('NTILES = 2u','NTILES = 6u').sub('OUTS = 32u','OUTS = 96u').sub('SGROUPS = 4u','SGROUPS = 8u')
+body=body.sub('const uint ka = params.rate;', 'const uint ka = 3u;')
+body=body.lines.reject{|l|l.include?('const device half *ab2')||l.include?('const device half *ab3')}.join
+anchor='const uint t = w / 32u;'
+raise "tile guards #{body.scan(anchor).size}" unless body.scan(anchor).size==3
+body=body.gsub(anchor,anchor+"\n                if (t >= KTILES * NTILES) {\n                    pre[3u*jw] = 0u; pre[3u*jw+1u] = 0u; pre[3u*jw+2u] = 0u;\n                    continue;\n                }")
+c=body.index('    simdgroup_float8x8 acc0')
+d=body.index('    // The window a trellis lane',c)
+decl=(0...24).map{|i|"    simdgroup_float8x8 acc#{i};\n    acc#{i}.thread_elements()[0] = 0.0f; acc#{i}.thread_elements()[1] = 0.0f;\n"}.join
+body=body[0...c]+decl+body[d..]
+c=body.index('        for (uint step = 0;')
+d=body.index('        threadgroup_barrier',c)
+mma="        for (uint step = 0; step < KCHUNK / 8u; ++step) {\n            const uint k8=step*8u;\n"
+(0...2).each{|i|mma += "            simdgroup_half8x8 x#{i}; simdgroup_load(x#{i}, ab#{i}+kbase+k8, params.in_features);\n"}
+(0...12).each{|i|mma += "            simdgroup_half8x8 y#{i}; simdgroup_load(y#{i}, bstage+k8*BSTRIDE+#{i*8}u, BSTRIDE);\n"}
+(0...24).each{|i|mma += "            simdgroup_multiply_accumulate(acc#{i}, x#{i/12}, y#{i%12}, acc#{i});\n"}
+mma += "        }\n"
+body=body[0...c]+mma+body[d..]
+c=body.index('    KAPLUMBA_MMA_STORE(acc0,')
+d=body.index('#undef KAPLUMBA_MMA_STORE',c)
+stores=(0...24).map{|i|"    KAPLUMBA_MMA_STORE(acc#{i}, #{i/12*8}u, #{i%12}u);\n"}.join
+body=body[0...c]+stores+body[d..]
+raise unless body.scan('simdgroup_multiply_accumulate(acc').size==24
+raise unless body.scan(/KAPLUMBA_MMA_STORE\(acc\d+,/).size==24
+File.write('/tmp/kaplumba-prefill-audit/tile24.metal',body)
+s=File.read('/tmp/kaplumba-prefill-audit/linear_probe.swift')
+s=s.sub('let library=try device.makeLibrary(source:source,options:options)', 'let tile=try String(contentsOfFile:"/tmp/kaplumba-prefill-audit/tile24.metal",encoding:.utf8)' + "\n" + 'let library=try device.makeLibrary(source:source+"\n"+tile,options:options)')
+s=s.sub('"linear_gemm_mma_regpipe_k32"]','"linear_gemm_mma_24"]')
+s=s.gsub('n/(arm==2 ? 32:64)', 'n/(arm==2 ? 32:(arm==3 ? 96:64))')
+s=s[0...s.index('for m in [33,41,')]+ <<~'SWIFT'
+for m in [33,41,127,128,129,757,1024]{try fixture(256,384,m,false)}
+try fixture(5376,21504,1024,true)
+try fixture(21504,5376,1024,true)
+try fixture(5376,5376,1024,true)
+SWIFT
+File.write('/tmp/kaplumba-prefill-audit/tile24_probe.swift',s)
+
+```
+
+## make_balanced.rb
+
+```ruby
+source=File.read('/Users/zayaantaha/coding/kaplumba/crates/kernels/src/linear.metal')
+a=source.index('kernel void linear_gemm_mma_4sg(')
+b=source.index('// RESEARCH VARIANT `linear_gemm_mma_regpipe`',a)
+body=source[a...b]
+body=body.sub('linear_gemm_mma_4sg(', 'linear_gemm_mma_balanced24(')
+body=body.sub('NTILES = 2u','NTILES = 3u').sub('OUTS = 32u','OUTS = 48u').sub('SGROUPS = 4u','SGROUPS = 8u').sub('QTILE = 128u','QTILE = 256u')
+body=body.sub('const uint ka = params.rate;', 'const uint ka = 3u;')
+# retain four A pointers
+anchor='const uint t = w / 32u;'
+raise "tile guards #{body.scan(anchor).size}" unless body.scan(anchor).size==3
+body=body.gsub(anchor,anchor+"\n                if (t >= KTILES * NTILES) {\n                    pre[3u*jw] = 0u; pre[3u*jw+1u] = 0u; pre[3u*jw+2u] = 0u;\n                    continue;\n                }")
+c=body.index('    simdgroup_float8x8 acc0')
+d=body.index('    // The window a trellis lane',c)
+decl=(0...24).map{|i|"    simdgroup_float8x8 acc#{i};\n    acc#{i}.thread_elements()[0] = 0.0f; acc#{i}.thread_elements()[1] = 0.0f;\n"}.join
+body=body[0...c]+decl+body[d..]
+c=body.index('        for (uint step = 0;')
+d=body.index('        threadgroup_barrier',c)
+mma="        for (uint step = 0; step < KCHUNK / 8u; ++step) {\n            const uint k8=step*8u;\n"
+(0...4).each{|i|mma += "            simdgroup_half8x8 x#{i}; simdgroup_load(x#{i}, ab#{i}+kbase+k8, params.in_features);\n"}
+(0...6).each{|i|mma += "            simdgroup_half8x8 y#{i}; simdgroup_load(y#{i}, bstage+k8*BSTRIDE+#{i*8}u, BSTRIDE);\n"}
+(0...24).each{|i|mma += "            simdgroup_multiply_accumulate(acc#{i}, x#{i/6}, y#{i%6}, acc#{i});\n"}
+mma += "        }\n"
+body=body[0...c]+mma+body[d..]
+c=body.index('    KAPLUMBA_MMA_STORE(acc0,')
+d=body.index('#undef KAPLUMBA_MMA_STORE',c)
+stores=(0...24).map{|i|"    KAPLUMBA_MMA_STORE(acc#{i}, #{i/6*8}u, #{i%6}u);\n"}.join
+body=body[0...c]+stores+body[d..]
+raise unless body.scan('simdgroup_multiply_accumulate(acc').size==24
+raise unless body.scan(/KAPLUMBA_MMA_STORE\(acc\d+,/).size==24
+File.write('/tmp/kaplumba-prefill-audit/tile_balanced24.metal',body)
+s=File.read('/tmp/kaplumba-prefill-audit/linear_probe.swift')
+s=s.sub('let library=try device.makeLibrary(source:source,options:options)', 'let tile=try String(contentsOfFile:"/tmp/kaplumba-prefill-audit/tile_balanced24.metal",encoding:.utf8)' + "\n" + 'let library=try device.makeLibrary(source:source+"\n"+tile,options:options)')
+s=s.sub('"linear_gemm_mma_regpipe_k32"]','"linear_gemm_mma_balanced24"]')
+s=s.gsub('n/(arm==2 ? 32:64)', 'n/(arm==2 ? 32:(arm==3 ? 48:64))')
+s=s.gsub("height:(m+127)/128","height:(m+(arm==3 ? 255:127))/(arm==3 ? 256:128)")
+s=s[0...s.index('for m in [33,41,')]+ <<~'SWIFT'
+for m in [33,41,127,128,129,757,1024]{try fixture(256,384,m,false)}
+try fixture(5376,21504,1024,true)
+try fixture(21504,5376,1024,true)
+try fixture(5376,5376,1024,true)
+SWIFT
+File.write('/tmp/kaplumba-prefill-audit/tile_balanced24_probe.swift',s)
+
+```

@@ -1,43 +1,17 @@
-//! Sustained Apple-Silicon tensor-core throughput for the prefill GEMM --
-//! **corrected**. `spec/engine-performance` guessed "30-50+ TFLOPS" for Metal
-//! `simdgroup_multiply_accumulate` and never measured it; this turns it into a
-//! figure. `spec/prefill-24k-90tps` then used that figure as the denominator of
-//! every "% of peak" it wrote, so the instrument has to be trustworthy more than
-//! the number has to be big.
+//! Native SIMD-group MMA operation-rate fixture.
 //!
-//! # What was wrong (round 2 of `spec/prefill-24k-90tps`, finding A1)
+//! Every named chain stores to a distinct 8x8 region for each SIMD group.
+//! Actual calls are audited by `tests/mma_peak_instrument.rs`; inputs are
+//! correctly typed finite fp16; canaries and output checks reject missing work.
+//! `dead8` deliberately declares 16 chains but stores only 8, to expose compiler
+//! deletion. Iteration doubling and 8/16-chain scaling must agree with the work.
 //!
-//! The old kernel accumulated into **16** named accumulators and stored **8**.
-//! `d4..d7` were written and never read, so their dependency chains were dead
-//! stores the compiler was entitled to delete -- and did. It reported
-//! **15.0 TFLOPS** for work that a kernel doing **half** the MMAs finished in
-//! the same time. The honest figure for that MMAs-at-that-shape was **7.5**, and
-//! every percentage written off 15.6 was out by 2x.
+//! Legacy versions miscounted live24/live32 as 24/32 while issuing 22/30 calls,
+//! overlapped all output stores, filled half input as f32, and mislabeled shared
+//! memory bytes as registers. See spec/prefill-12k-20k-exact-research.
 //!
-//! # What this instrument does about it
-//!
-//! * **Every accumulator is stored.** All of them, into a `device float *`, so
-//!   no chain is dead. No accumulator can be eliminated.
-//! * **The dead-store case is still compiled in, as a control.** `dead8` runs
-//!   the *old* kernel's shape (16 accumulate, 8 store) next to `live8` (8
-//!   accumulate, 8 store) and `live16` (16 accumulate, 16 store). If the
-//!   compiler were deleting `dead8`'s unstored chains, `dead8` and `live8` time
-//!   the same; the instrument **asserts** they do not, and asserts `live16` is
-//!   about 2x `live8`. That assertion is the positive control: it fails on the
-//!   old bug, so a coverage claim here is a claim only after the instrument has
-//!   been seen to fail.
-//! * **Swept in chain count**, 1/2/4/8/16/24, one library, one build,
-//!   interleaved rounds, medians with spread. `mma_peak.rs` stops at 16 because
-//!   16 was where the old (phantom) table stopped; 24 is here to show whether
-//!   16 is a ceiling or a register cliff.
-//!
-//! `mma_alu` keeps a, b and c in registers and runs `iters` 8x8x8 MMAs with no
-//! memory traffic, so it is the hardware ceiling for the tensor units *for this
-//! operand shape*. Real GEMM throughput will be lower once operands have to be
-//! fed from memory.
-//!
-//! FLOP convention: one `simdgroup_half8x8` `simdgroup_multiply_accumulate` =
-//! 8x8x8 MACs = **1024 FLOPs**.
+//! This register-operand fixture does not establish a universal hardware or
+//! model-throughput ceiling. One 8x8x8 MMA represents 1024 FLOPs.
 
 use metal::{Device, Library, MTLResourceOptions};
 use std::time::Instant;
@@ -64,38 +38,40 @@ using namespace metal;
 // 0.74 TFLOPS for 32 of them). Only named locals stay in registers, so every
 // kernel below names its accumulators.
 
-// Zero-filled, not loaded from memory: an undefined value can be NaN or denormal,
+// Distinct finite seeds, not loaded from memory: an undefined value can be NaN or denormal,
 // and a tensor op that sees one is not measuring the pipe.
-#define DECL1 simdgroup_float8x8 c0 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
-#define DECL2 DECL1 simdgroup_float8x8 c1 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
-#define DECL4 DECL2 simdgroup_float8x8 c2 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                   simdgroup_float8x8 c3 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
-#define DECL8 DECL4 simdgroup_float8x8 c4 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                   simdgroup_float8x8 c5 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                   simdgroup_float8x8 c6 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                   simdgroup_float8x8 c7 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
-#define DECL16 DECL8 simdgroup_float8x8 d0 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 d1 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 d2 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 d3 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 d4 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 d5 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 d6 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 d7 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
-#define DECL24 DECL16 simdgroup_float8x8 e0 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 e1 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 e2 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 e3 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 e4 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 e5 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
-#define DECL32 DECL24 simdgroup_float8x8 f0 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 f1 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 f2 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 f3 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 f4 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 f5 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 f6 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f); \
-                    simdgroup_float8x8 f7 = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
+#define DECL1 simdgroup_float8x8 c0 = make_filled_simdgroup_matrix<float, 8, 8>(1.0f);
+#define DECL2 DECL1 simdgroup_float8x8 c1 = make_filled_simdgroup_matrix<float, 8, 8>(9.0f);
+#define DECL4 DECL2 simdgroup_float8x8 c2 = make_filled_simdgroup_matrix<float, 8, 8>(17.0f); \
+                   simdgroup_float8x8 c3 = make_filled_simdgroup_matrix<float, 8, 8>(25.0f);
+#define DECL8 DECL4 simdgroup_float8x8 c4 = make_filled_simdgroup_matrix<float, 8, 8>(33.0f); \
+                   simdgroup_float8x8 c5 = make_filled_simdgroup_matrix<float, 8, 8>(41.0f); \
+                   simdgroup_float8x8 c6 = make_filled_simdgroup_matrix<float, 8, 8>(49.0f); \
+                   simdgroup_float8x8 c7 = make_filled_simdgroup_matrix<float, 8, 8>(57.0f);
+#define DECL16 DECL8 simdgroup_float8x8 d0 = make_filled_simdgroup_matrix<float, 8, 8>(65.0f); \
+                    simdgroup_float8x8 d1 = make_filled_simdgroup_matrix<float, 8, 8>(73.0f); \
+                    simdgroup_float8x8 d2 = make_filled_simdgroup_matrix<float, 8, 8>(81.0f); \
+                    simdgroup_float8x8 d3 = make_filled_simdgroup_matrix<float, 8, 8>(89.0f); \
+                    simdgroup_float8x8 d4 = make_filled_simdgroup_matrix<float, 8, 8>(97.0f); \
+                    simdgroup_float8x8 d5 = make_filled_simdgroup_matrix<float, 8, 8>(105.0f); \
+                    simdgroup_float8x8 d6 = make_filled_simdgroup_matrix<float, 8, 8>(113.0f); \
+                    simdgroup_float8x8 d7 = make_filled_simdgroup_matrix<float, 8, 8>(121.0f);
+#define DECL24 DECL16 simdgroup_float8x8 e0 = make_filled_simdgroup_matrix<float, 8, 8>(129.0f); \
+                    simdgroup_float8x8 e1 = make_filled_simdgroup_matrix<float, 8, 8>(137.0f); \
+                    simdgroup_float8x8 e2 = make_filled_simdgroup_matrix<float, 8, 8>(145.0f); \
+                    simdgroup_float8x8 e3 = make_filled_simdgroup_matrix<float, 8, 8>(153.0f); \
+                    simdgroup_float8x8 e4 = make_filled_simdgroup_matrix<float, 8, 8>(161.0f); \
+                    simdgroup_float8x8 e5 = make_filled_simdgroup_matrix<float, 8, 8>(169.0f); \
+                    simdgroup_float8x8 e6 = make_filled_simdgroup_matrix<float, 8, 8>(177.0f); \
+                    simdgroup_float8x8 e7 = make_filled_simdgroup_matrix<float, 8, 8>(185.0f);
+#define DECL32 DECL24 simdgroup_float8x8 f0 = make_filled_simdgroup_matrix<float, 8, 8>(193.0f); \
+                    simdgroup_float8x8 f1 = make_filled_simdgroup_matrix<float, 8, 8>(201.0f); \
+                    simdgroup_float8x8 f2 = make_filled_simdgroup_matrix<float, 8, 8>(209.0f); \
+                    simdgroup_float8x8 f3 = make_filled_simdgroup_matrix<float, 8, 8>(217.0f); \
+                    simdgroup_float8x8 f4 = make_filled_simdgroup_matrix<float, 8, 8>(225.0f); \
+                    simdgroup_float8x8 f5 = make_filled_simdgroup_matrix<float, 8, 8>(233.0f); \
+                    simdgroup_float8x8 f6 = make_filled_simdgroup_matrix<float, 8, 8>(241.0f); \
+                    simdgroup_float8x8 f7 = make_filled_simdgroup_matrix<float, 8, 8>(249.0f);
 
 #define MMA(x) simdgroup_multiply_accumulate(x, a, b, x);
 
@@ -105,12 +81,13 @@ kernel void live1(device float *out [[buffer(0)]],
                    device half *in [[buffer(2)]],
                   uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
     DECL1
     for (uint i = 0; i < iters; ++i) { MMA(c0) }
-    simdgroup_store(c0, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD);
 }
 
 kernel void live2(device float *out [[buffer(0)]],
@@ -118,13 +95,14 @@ kernel void live2(device float *out [[buffer(0)]],
                    device half *in [[buffer(2)]],
                   uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
     DECL2
     for (uint i = 0; i < iters; ++i) { MMA(c0) MMA(c1) }
-    simdgroup_store(c0, out, LD);
-    simdgroup_store(c1, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD);
+    simdgroup_store(c1, slots + 1u * 64u, LD);
 }
 
 kernel void live4(device float *out [[buffer(0)]],
@@ -132,15 +110,16 @@ kernel void live4(device float *out [[buffer(0)]],
                    device half *in [[buffer(2)]],
                   uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
     DECL4
     for (uint i = 0; i < iters; ++i) { MMA(c0) MMA(c1) MMA(c2) MMA(c3) }
-    simdgroup_store(c0, out, LD);
-    simdgroup_store(c1, out, LD);
-    simdgroup_store(c2, out, LD);
-    simdgroup_store(c3, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD);
+    simdgroup_store(c1, slots + 1u * 64u, LD);
+    simdgroup_store(c2, slots + 2u * 64u, LD);
+    simdgroup_store(c3, slots + 3u * 64u, LD);
 }
 
 kernel void live8(device float *out [[buffer(0)]],
@@ -148,6 +127,7 @@ kernel void live8(device float *out [[buffer(0)]],
                    device half *in [[buffer(2)]],
                   uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
@@ -155,10 +135,10 @@ kernel void live8(device float *out [[buffer(0)]],
     for (uint i = 0; i < iters; ++i) {
         MMA(c0) MMA(c1) MMA(c2) MMA(c3) MMA(c4) MMA(c5) MMA(c6) MMA(c7)
     }
-    simdgroup_store(c0, out, LD); simdgroup_store(c1, out, LD);
-    simdgroup_store(c2, out, LD); simdgroup_store(c3, out, LD);
-    simdgroup_store(c4, out, LD); simdgroup_store(c5, out, LD);
-    simdgroup_store(c6, out, LD); simdgroup_store(c7, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD); simdgroup_store(c1, slots + 1u * 64u, LD);
+    simdgroup_store(c2, slots + 2u * 64u, LD); simdgroup_store(c3, slots + 3u * 64u, LD);
+    simdgroup_store(c4, slots + 4u * 64u, LD); simdgroup_store(c5, slots + 5u * 64u, LD);
+    simdgroup_store(c6, slots + 6u * 64u, LD); simdgroup_store(c7, slots + 7u * 64u, LD);
 }
 
 kernel void live16(device float *out [[buffer(0)]],
@@ -166,6 +146,7 @@ kernel void live16(device float *out [[buffer(0)]],
                     device half *in [[buffer(2)]],
                    uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
@@ -174,14 +155,14 @@ kernel void live16(device float *out [[buffer(0)]],
         MMA(c0) MMA(c1) MMA(c2) MMA(c3) MMA(c4) MMA(c5) MMA(c6) MMA(c7)
         MMA(d0) MMA(d1) MMA(d2) MMA(d3) MMA(d4) MMA(d5) MMA(d6) MMA(d7)
     }
-    simdgroup_store(c0, out, LD); simdgroup_store(c1, out, LD);
-    simdgroup_store(c2, out, LD); simdgroup_store(c3, out, LD);
-    simdgroup_store(c4, out, LD); simdgroup_store(c5, out, LD);
-    simdgroup_store(c6, out, LD); simdgroup_store(c7, out, LD);
-    simdgroup_store(d0, out, LD); simdgroup_store(d1, out, LD);
-    simdgroup_store(d2, out, LD); simdgroup_store(d3, out, LD);
-    simdgroup_store(d4, out, LD); simdgroup_store(d5, out, LD);
-    simdgroup_store(d6, out, LD); simdgroup_store(d7, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD); simdgroup_store(c1, slots + 1u * 64u, LD);
+    simdgroup_store(c2, slots + 2u * 64u, LD); simdgroup_store(c3, slots + 3u * 64u, LD);
+    simdgroup_store(c4, slots + 4u * 64u, LD); simdgroup_store(c5, slots + 5u * 64u, LD);
+    simdgroup_store(c6, slots + 6u * 64u, LD); simdgroup_store(c7, slots + 7u * 64u, LD);
+    simdgroup_store(d0, slots + 8u * 64u, LD); simdgroup_store(d1, slots + 9u * 64u, LD);
+    simdgroup_store(d2, slots + 10u * 64u, LD); simdgroup_store(d3, slots + 11u * 64u, LD);
+    simdgroup_store(d4, slots + 12u * 64u, LD); simdgroup_store(d5, slots + 13u * 64u, LD);
+    simdgroup_store(d6, slots + 14u * 64u, LD); simdgroup_store(d7, slots + 15u * 64u, LD);
 }
 
 kernel void live24(device float *out [[buffer(0)]],
@@ -189,6 +170,7 @@ kernel void live24(device float *out [[buffer(0)]],
                     device half *in [[buffer(2)]],
                    uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
@@ -196,28 +178,29 @@ kernel void live24(device float *out [[buffer(0)]],
     for (uint i = 0; i < iters; ++i) {
         MMA(c0) MMA(c1) MMA(c2) MMA(c3) MMA(c4) MMA(c5) MMA(c6) MMA(c7)
         MMA(d0) MMA(d1) MMA(d2) MMA(d3) MMA(d4) MMA(d5) MMA(d6) MMA(d7)
-        MMA(e0) MMA(e1) MMA(e2) MMA(e3) MMA(e4) MMA(e5)
+        MMA(e0) MMA(e1) MMA(e2) MMA(e3) MMA(e4) MMA(e5) MMA(e6) MMA(e7)
     }
-    simdgroup_store(c0, out, LD); simdgroup_store(c1, out, LD);
-    simdgroup_store(c2, out, LD); simdgroup_store(c3, out, LD);
-    simdgroup_store(c4, out, LD); simdgroup_store(c5, out, LD);
-    simdgroup_store(c6, out, LD); simdgroup_store(c7, out, LD);
-    simdgroup_store(d0, out, LD); simdgroup_store(d1, out, LD);
-    simdgroup_store(d2, out, LD); simdgroup_store(d3, out, LD);
-    simdgroup_store(d4, out, LD); simdgroup_store(d5, out, LD);
-    simdgroup_store(d6, out, LD); simdgroup_store(d7, out, LD);
-    simdgroup_store(e0, out, LD); simdgroup_store(e1, out, LD);
-    simdgroup_store(e2, out, LD); simdgroup_store(e3, out, LD);
-    simdgroup_store(e4, out, LD); simdgroup_store(e5, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD); simdgroup_store(c1, slots + 1u * 64u, LD);
+    simdgroup_store(c2, slots + 2u * 64u, LD); simdgroup_store(c3, slots + 3u * 64u, LD);
+    simdgroup_store(c4, slots + 4u * 64u, LD); simdgroup_store(c5, slots + 5u * 64u, LD);
+    simdgroup_store(c6, slots + 6u * 64u, LD); simdgroup_store(c7, slots + 7u * 64u, LD);
+    simdgroup_store(d0, slots + 8u * 64u, LD); simdgroup_store(d1, slots + 9u * 64u, LD);
+    simdgroup_store(d2, slots + 10u * 64u, LD); simdgroup_store(d3, slots + 11u * 64u, LD);
+    simdgroup_store(d4, slots + 12u * 64u, LD); simdgroup_store(d5, slots + 13u * 64u, LD);
+    simdgroup_store(d6, slots + 14u * 64u, LD); simdgroup_store(d7, slots + 15u * 64u, LD);
+    simdgroup_store(e0, slots + 16u * 64u, LD); simdgroup_store(e1, slots + 17u * 64u, LD);
+    simdgroup_store(e2, slots + 18u * 64u, LD); simdgroup_store(e3, slots + 19u * 64u, LD);
+    simdgroup_store(e4, slots + 20u * 64u, LD); simdgroup_store(e5, slots + 21u * 64u, LD);
+    simdgroup_store(e6, slots + 22u * 64u, LD); simdgroup_store(e7, slots + 23u * 64u, LD);
 }
 
-// 24 chains already read HIGHER than 16, so 16 is not a ceiling and the old
-// table stopped one step too early. 32 is here to find where it does turn over.
+// Sweep named chains through 32 without treating any count as a hardware bound.
 kernel void live32(device float *out [[buffer(0)]],
                    constant uint &iters [[buffer(1)]],
                    device half *in [[buffer(2)]],
                    uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
@@ -225,24 +208,25 @@ kernel void live32(device float *out [[buffer(0)]],
     for (uint i = 0; i < iters; ++i) {
         MMA(c0) MMA(c1) MMA(c2) MMA(c3) MMA(c4) MMA(c5) MMA(c6) MMA(c7)
         MMA(d0) MMA(d1) MMA(d2) MMA(d3) MMA(d4) MMA(d5) MMA(d6) MMA(d7)
-        MMA(e0) MMA(e1) MMA(e2) MMA(e3) MMA(e4) MMA(e5)
+        MMA(e0) MMA(e1) MMA(e2) MMA(e3) MMA(e4) MMA(e5) MMA(e6) MMA(e7)
         MMA(f0) MMA(f1) MMA(f2) MMA(f3) MMA(f4) MMA(f5) MMA(f6) MMA(f7)
     }
-    simdgroup_store(c0, out, LD); simdgroup_store(c1, out, LD);
-    simdgroup_store(c2, out, LD); simdgroup_store(c3, out, LD);
-    simdgroup_store(c4, out, LD); simdgroup_store(c5, out, LD);
-    simdgroup_store(c6, out, LD); simdgroup_store(c7, out, LD);
-    simdgroup_store(d0, out, LD); simdgroup_store(d1, out, LD);
-    simdgroup_store(d2, out, LD); simdgroup_store(d3, out, LD);
-    simdgroup_store(d4, out, LD); simdgroup_store(d5, out, LD);
-    simdgroup_store(d6, out, LD); simdgroup_store(d7, out, LD);
-    simdgroup_store(e0, out, LD); simdgroup_store(e1, out, LD);
-    simdgroup_store(e2, out, LD); simdgroup_store(e3, out, LD);
-    simdgroup_store(e4, out, LD); simdgroup_store(e5, out, LD);
-    simdgroup_store(f0, out, LD); simdgroup_store(f1, out, LD);
-    simdgroup_store(f2, out, LD); simdgroup_store(f3, out, LD);
-    simdgroup_store(f4, out, LD); simdgroup_store(f5, out, LD);
-    simdgroup_store(f6, out, LD); simdgroup_store(f7, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD); simdgroup_store(c1, slots + 1u * 64u, LD);
+    simdgroup_store(c2, slots + 2u * 64u, LD); simdgroup_store(c3, slots + 3u * 64u, LD);
+    simdgroup_store(c4, slots + 4u * 64u, LD); simdgroup_store(c5, slots + 5u * 64u, LD);
+    simdgroup_store(c6, slots + 6u * 64u, LD); simdgroup_store(c7, slots + 7u * 64u, LD);
+    simdgroup_store(d0, slots + 8u * 64u, LD); simdgroup_store(d1, slots + 9u * 64u, LD);
+    simdgroup_store(d2, slots + 10u * 64u, LD); simdgroup_store(d3, slots + 11u * 64u, LD);
+    simdgroup_store(d4, slots + 12u * 64u, LD); simdgroup_store(d5, slots + 13u * 64u, LD);
+    simdgroup_store(d6, slots + 14u * 64u, LD); simdgroup_store(d7, slots + 15u * 64u, LD);
+    simdgroup_store(e0, slots + 16u * 64u, LD); simdgroup_store(e1, slots + 17u * 64u, LD);
+    simdgroup_store(e2, slots + 18u * 64u, LD); simdgroup_store(e3, slots + 19u * 64u, LD);
+    simdgroup_store(e4, slots + 20u * 64u, LD); simdgroup_store(e5, slots + 21u * 64u, LD);
+    simdgroup_store(e6, slots + 22u * 64u, LD); simdgroup_store(e7, slots + 23u * 64u, LD);
+    simdgroup_store(f0, slots + 24u * 64u, LD); simdgroup_store(f1, slots + 25u * 64u, LD);
+    simdgroup_store(f2, slots + 26u * 64u, LD); simdgroup_store(f3, slots + 27u * 64u, LD);
+    simdgroup_store(f4, slots + 28u * 64u, LD); simdgroup_store(f5, slots + 29u * 64u, LD);
+    simdgroup_store(f6, slots + 30u * 64u, LD); simdgroup_store(f7, slots + 31u * 64u, LD);
 }
 
 // ---- CONTROL: the OLD kernel's shape, 16 accumulate and 8 store --------------
@@ -255,6 +239,7 @@ kernel void dead8(device float *out [[buffer(0)]],
                    device half *in [[buffer(2)]],
                   uint gid [[thread_position_in_grid]]) {
     constexpr int LD = 8;
+    device float *slots = out + (gid >> 5u) * 32u * 64u;
     simdgroup_half8x8 a, b;
     simdgroup_load(a, in, LD);
     simdgroup_load(b, in, LD);
@@ -263,10 +248,10 @@ kernel void dead8(device float *out [[buffer(0)]],
         MMA(c0) MMA(c1) MMA(c2) MMA(c3) MMA(c4) MMA(c5) MMA(c6) MMA(c7)
         MMA(d0) MMA(d1) MMA(d2) MMA(d3) MMA(d4) MMA(d5) MMA(d6) MMA(d7)
     }
-    simdgroup_store(c0, out, LD); simdgroup_store(c1, out, LD);
-    simdgroup_store(c2, out, LD); simdgroup_store(c3, out, LD);
-    simdgroup_store(c4, out, LD); simdgroup_store(c5, out, LD);
-    simdgroup_store(c6, out, LD); simdgroup_store(c7, out, LD);
+    simdgroup_store(c0, slots + 0u * 64u, LD); simdgroup_store(c1, slots + 1u * 64u, LD);
+    simdgroup_store(c2, slots + 2u * 64u, LD); simdgroup_store(c3, slots + 3u * 64u, LD);
+    simdgroup_store(c4, slots + 4u * 64u, LD); simdgroup_store(c5, slots + 5u * 64u, LD);
+    simdgroup_store(c6, slots + 6u * 64u, LD); simdgroup_store(c7, slots + 7u * 64u, LD);
 }
 "#;
 
@@ -310,18 +295,20 @@ fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(5);
     // `out` is the fp32 store target (every accumulator goes here, so no chain
-    // is a dead store); `in` is the fp32 buffer the half operands are loaded
+    // is a dead store); `in` is the fp16 buffer the operands are loaded
     // from. They are separate because `simdgroup_load` is typed.
-    let out = device.new_buffer(256, MTLResourceOptions::StorageModeShared);
-    let in_buf = device.new_buffer(256, MTLResourceOptions::StorageModeShared);
-    // 0.25f as fp32: a normal, finite, non-denormal operand for the tensor op.
+    let out = device.new_buffer(groups * 32 * 64 * 4, MTLResourceOptions::StorageModeShared);
+    let in_buf = device.new_buffer(128, MTLResourceOptions::StorageModeShared);
+    // Finite, dense fp16 operands, written as fp16 rather than reinterpreted f32.
     // An uninitialised buffer can hand the MMA a NaN or a denormal, which changes
     // its cost and makes the number a property of memory rather than of the pipe.
     {
-        let seed: [f32; 64] = [0.25; 64];
-        let slot = in_buf.contents() as *mut f32;
+        let slot = in_buf.contents() as *mut u16;
+        let mut rng = 0x3724c01u32;
         for i in 0..64 {
-            unsafe { slot.add(i).write(seed[i]) };
+            rng = rng.wrapping_mul(1664525).wrapping_add(1013904223);
+            let value = half::f16::from_f32(0.125 + ((rng >> 16) & 1023) as f32 / 2048.0);
+            unsafe { slot.add(i).write(value.to_bits()) };
         }
     }
     let iters_buf = device.new_buffer_with_data(
@@ -340,7 +327,7 @@ fn main() {
             .new_compute_pipeline_state_with_function(&function)
             .expect("pipeline");
         println!(
-            "pipeline: {name} ({}, {} registers/lane)",
+            "pipeline: {name} max_threads={} static_threadgroup_bytes={}",
             state.max_total_threads_per_threadgroup(),
             state.static_threadgroup_memory_length()
         );
@@ -348,6 +335,8 @@ fn main() {
     }
 
     let run = |state: &metal::ComputePipelineState| -> f64 {
+        // Canary each invocation: omitted stores must remain non-finite.
+        unsafe { std::ptr::write_bytes(out.contents() as *mut u8, 0xff, out.length() as usize) };
         let cb = queue.new_command_buffer();
         let ce = cb.new_compute_command_encoder();
         ce.set_compute_pipeline_state(state);
@@ -366,9 +355,24 @@ fn main() {
     };
 
     // One untimed warm pass per arm, so no arm pays pipeline construction.
-    for state in &pipelines {
+    for (index, state) in pipelines.iter().enumerate() {
         run(state);
+        let (name, chains) = ARMS[index];
+        let stores = if name == "dead8" { 8 } else { chains };
+        let words = out.contents() as *const f32;
+        for sg in 0..groups as usize {
+            for chain in 0..stores {
+                for element in 0..64 {
+                    let value = unsafe { *words.add((sg * 32 + chain) * 64 + element) };
+                    assert!(
+                        value.is_finite() && value > 500.0,
+                        "{name}: uncomputed output sg={sg} chain={chain} element={element} value={value}"
+                    );
+                }
+            }
+        }
     }
+
     // Interleaved rounds: `0 1 2 ... 0 1 2 ...`, so clock and thermal drift
     // cannot masquerade as an arm difference (AGENTS.md 10.2 #5).
     let mut samples: Vec<Vec<f64>> = vec![Vec::new(); pipelines.len()];
@@ -378,9 +382,7 @@ fn main() {
         }
     }
 
-    println!(
-        "\n{groups} simdgroups x {iters} iters, medians of {rounds} interleaved rounds"
-    );
+    println!("\n{groups} simdgroups x {iters} iters, medians of {rounds} interleaved rounds");
     println!(
         "{:>6}  {:>5}  {:>9}  {:>9}  {:>9}  {:>9}  {:>7}",
         "arm", "chains", "median_s", "min_s", "max_s", "TFLOP/s", "vs live8"
@@ -392,7 +394,14 @@ fn main() {
         let mut xs = samples[index].clone();
         let med = median(&mut xs);
         let flops = groups as f64 * iters as f64 * *chains as f64 * 1024.0;
-        rows.push((*name, *chains, med, xs[0], xs[xs.len() - 1], flops / med / 1e12));
+        rows.push((
+            *name,
+            *chains,
+            med,
+            xs[0],
+            xs[xs.len() - 1],
+            flops / med / 1e12,
+        ));
     }
     // Chain-count scaling, against `live8`'s time: time should be proportional to
     // the MMA count. It is not, quite, past 16 chains -- recorded rather than
@@ -425,15 +434,18 @@ fn main() {
         live16_s / live8_s
     );
     println!(
-        "live8  / dead8  = x{:.3}  (expect ~2: the old kernel did 2x the live MMAs \
-         and, if the compiler had NOT deleted its dead chains, would take 2x as long)",
+        "live8  / dead8  = x{:.3}  (expect ~1 after dead-chain deletion; ~0.5 if \
+         all sixteen chains in dead8 are retained)",
         live8_s / dead8_s
     );
     let dead_deleted = dead8_s < live8_s * 1.35;
     println!(
         "dead-store deletion reproduced: {}",
-        if dead_deleted { "YES -- dead8 is the phantom peak, and it is ~2x too fast" }
-        else { "no -- a future compiler keeps the dead chains; re-derive the whole table" }
+        if dead_deleted {
+            "YES -- dead8 is the phantom peak, and it is ~2x too fast"
+        } else {
+            "no -- a future compiler keeps the dead chains; re-derive the whole table"
+        }
     );
     // Linearity control: the timing must be of the MMAs it counts, so doubling
     // `iters` must double the time. Without this, a "peak" could be a fixed cost
@@ -496,10 +508,10 @@ fn main() {
         .filter(|(_, (name, _))| name.starts_with("live"))
         .map(|(rate, _)| *rate)
         .fold(0.0f64, f64::max);
-    let peak_at = |chains: usize| -> f64 {
-        tflops[arm_index(&format!("live{chains}"))]
-    };
-    println!("\ntensor-core peak (best live chain count, all accumulators stored): {peak:.2} TFLOPS");
+    let peak_at = |chains: usize| -> f64 { tflops[arm_index(&format!("live{chains}"))] };
+    println!(
+        "\nbest observed fixture rate (distinct outputs, all live chains stored): {peak:.2} TFLOPS"
+    );
     println!(
         "  live8 {:.2} | live16 {:.2} | live24 {:.2} | live32 {:.2}",
         peak_at(8),
@@ -508,15 +520,5 @@ fn main() {
         peak_at(32)
     );
 
-    // What that means for Gemma 4 31B prefill, whose GEMM is 5.75e10 FLOP/token.
-    let gemm_flops_per_token = 5.75e10_f64;
-    println!(
-        "GEMM-only ceiling at this rate: {:.1} tok/s (attention at 0 ms)",
-        peak * 1e12 / gemm_flops_per_token
-    );
-    // And at 50% of peak, which is a realistic GEMM efficiency.
-    println!(
-        "GEMM-only ceiling at 50% of peak: {:.1} tok/s",
-        peak * 0.5 * 1e12 / gemm_flops_per_token
-    );
+    // This fixture rate is not a universal hardware or model-throughput ceiling.
 }

@@ -1,0 +1,52 @@
+EXACT K=256 N=384 M=33 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=256 N=384 M=33 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=256 N=384 M=33 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=12672
+EXACT K=256 N=384 M=41 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=256 N=384 M=41 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=256 N=384 M=41 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=15744
+EXACT K=256 N=384 M=127 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=256 N=384 M=127 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=256 N=384 M=127 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=48768
+EXACT K=256 N=384 M=128 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=256 N=384 M=128 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=256 N=384 M=128 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=49152
+EXACT K=256 N=384 M=129 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=256 N=384 M=129 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=256 N=384 M=129 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=49536
+EXACT K=256 N=384 M=757 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=256 N=384 M=757 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=256 N=384 M=757 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=290688
+EXACT K=256 N=384 M=1024 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=256 N=384 M=1024 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=256 N=384 M=1024 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=393216
+EXACT K=5376 N=21504 M=1024 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=5376 N=21504 M=1024 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=5376 N=21504 M=1024 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=22020096
+TIMING K=5376 N=21504 M=1024 arm=linear_gemm_mma_regpipe A=35.080437490250915 range=34.87679164391011-35.831374989356846 B=33.47814583685249 range=33.231791690923274-33.86824997141957 gain_pct=4.534104669693701 range=3.7918160733744655-6.39028312616704 wins=16/16
+TIMING K=5376 N=21504 M=1024 arm=linear_gemm_mma_4sg A=35.0063125079032 range=34.75604165578261-35.66049999790266 B=36.13424999639392 range=35.81575001589954-36.476291657891124 gain_pct=-3.2009251909722702 range=-3.973774966732302--1.286592750841642 wins=0/16
+TIMING K=5376 N=21504 M=1024 arm=linear_gemm_mma_balanced24 A=35.06166668375954 range=34.76300003239885-35.73354164836928 B=34.84612496686168 range=34.549750038422644-35.83195834653452 gain_pct=0.7168450053916808 range=-0.7768057500840753-2.201359290018856 wins=11/16
+AA K=5376 N=21504 M=1024 median_pct=0.4460122701620495 range=-1.4305640323847069-2.3404531134066597
+EXACT K=21504 N=5376 M=1024 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=21504 N=5376 M=1024 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=21504 N=5376 M=1024 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=5505024
+TIMING K=21504 N=5376 M=1024 arm=linear_gemm_mma_regpipe A=35.70316667901352 range=35.41104169562459-37.18274994753301 B=33.78014583722688 range=33.59216667013243-35.50329164136201 gain_pct=5.669287568339054 range=2.882666008226109-7.724192421394638 wins=16/16
+TIMING K=21504 N=5376 M=1024 arm=linear_gemm_mma_4sg A=35.68060416728258 range=35.34404165111482-37.86849998869002 B=36.947291693650186 range=36.475958360824734-38.326583278831095 gain_pct=-3.2165328787464698 range=-5.120630809002225-1.4205338318201144 wins=1/16
+TIMING K=21504 N=5376 M=1024 arm=linear_gemm_mma_balanced24 A=35.83106250152923 range=35.326374985743314-36.84354166034609 B=35.89825000381097 range=35.5277499766089-36.48912499193102 gain_pct=-0.18031043344165498 range=-2.0068370147546366-1.9623504803892855 wins=6/16
+AA K=21504 N=5376 M=1024 median_pct=-0.2739883762092221 range=-2.6294509095565965-1.904755222765131
+EXACT K=5376 N=5376 M=1024 perm=1 arm=linear_gemm_mma_regpipe raw_fp32_differences=0
+EXACT K=5376 N=5376 M=1024 perm=1 arm=linear_gemm_mma_4sg raw_fp32_differences=0
+EXACT K=5376 N=5376 M=1024 perm=1 arm=linear_gemm_mma_balanced24 raw_fp32_differences=0
+MUTATION skip next K tile differences=5505024
+TIMING K=5376 N=5376 M=1024 arm=linear_gemm_mma_regpipe A=8.914979174733162 range=8.807000005617738-9.198250016197562 B=8.410041686147451 range=8.398624951951206-8.657666679937392 gain_pct=4.9919229751972765 range=2.7912397642260167-7.15119557835191 wins=16/16
+TIMING K=5376 N=5376 M=1024 arm=linear_gemm_mma_4sg A=8.813812484731898 range=8.80616664653644-9.398833324667066 B=9.15608333889395 range=9.105291683226824-9.396124980412424 gain_pct=-3.402113366847348 range=-5.2515680011156585--0.06130318264312429 wins=0/16
+TIMING K=5376 N=5376 M=1024 arm=linear_gemm_mma_balanced24 A=8.838625013595447 range=8.807124977465719-9.133375016972423 B=8.955166675150394 range=8.889125019777566-9.167500014882535 gain_pct=-1.086492509408743 range=-2.9194842922389386-1.9439156771083432 wins=3/16
+AA K=5376 N=5376 M=1024 median_pct=-0.01699951634289154 range=-2.4293144846630588-7.663076454242601

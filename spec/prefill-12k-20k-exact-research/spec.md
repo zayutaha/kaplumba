@@ -24,6 +24,7 @@ Find, qualify, and implement reproducible prefill improvements on current branch
 7. Specify future production-path mutation gates, real-weight quality checks, interleaved end-to-end benchmarks, and memory checks at 12k/16k/20k, with short-prompt/decode regressions.
 8. Implement only qualified candidates in independently verified steps; distinguish kernel speedups from integrated acceptance and record whether 150 prompt tokens/s is achieved.
 9. Qualify moving the existing BQ2 full-attention crossover from 16,384 to 8,192 keys. Require exact state/output equivalence and production route/mutation checks; retain the existing explicit BQ overrides and reject the change if integrated gain is not reproducible.
+10. Audit native-rate instruments before using them for feasibility: count actual operations, store each chain/SIMD group's outputs separately, use correctly typed finite inputs, and validate deliberate measurement corruptions. Treat measured fixture rates as observations, not universal hardware ceilings.
 
 ## Acceptance criteria
 

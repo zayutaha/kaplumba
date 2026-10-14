@@ -1,0 +1,37 @@
+device: Apple M4 Pro
+pipeline: live1 max_threads=1024 static_threadgroup_bytes=0
+pipeline: live2 max_threads=1024 static_threadgroup_bytes=0
+pipeline: live4 max_threads=1024 static_threadgroup_bytes=0
+pipeline: live8 max_threads=1024 static_threadgroup_bytes=0
+pipeline: live16 max_threads=1024 static_threadgroup_bytes=0
+pipeline: live24 max_threads=1024 static_threadgroup_bytes=0
+pipeline: live32 max_threads=1024 static_threadgroup_bytes=0
+pipeline: dead8 max_threads=1024 static_threadgroup_bytes=0
+
+2048 simdgroups x 20000 iters, medians of 5 interleaved rounds
+   arm  chains   median_s      min_s      max_s    TFLOP/s  vs live8
+scale   live1    1 chains: measured/expected time = x1.077  (7.09 TFLOP/s)
+scale   live2    2 chains: measured/expected time = x1.037  (7.37 TFLOP/s)
+scale   live4    4 chains: measured/expected time = x1.014  (7.53 TFLOP/s)
+scale   live8    8 chains: measured/expected time = x1.000  (7.64 TFLOP/s)
+scale  live16   16 chains: measured/expected time = x0.997  (7.66 TFLOP/s)
+scale  live24   24 chains: measured/expected time = x1.005  (7.60 TFLOP/s)
+scale  live32   32 chains: measured/expected time = x0.994  (7.68 TFLOP/s)
+scale   dead8   16 chains: measured/expected time = x0.505  (15.13 TFLOP/s)
+ live1      1     0.0059     0.0057     0.0060       7.09    1.077
+ live2      2     0.0114     0.0110     0.0115       7.37    1.037
+ live4      4     0.0223     0.0216     0.0224       7.53    1.014
+ live8      8     0.0439     0.0437     0.0445       7.64    1.000
+live16     16     0.0876     0.0872     0.0889       7.66    0.997
+live24     24     0.1324     0.1312     0.1337       7.60    1.005
+live32     32     0.1747     0.1739     0.1771       7.68    0.994
+ dead8     16     0.0444     0.0437     0.0450      15.13    0.505
+
+--- controls ---
+live16 / live8  = x1.994  (expect ~2: twice the MMAs, twice the time)
+live8  / dead8  = x0.990  (expect ~2: the old kernel did 2x the live MMAs and, if the compiler had NOT deleted its dead chains, would take 2x as long)
+dead-store deletion reproduced: YES -- dead8 is the phantom peak, and it is ~2x too fast
+live16 at 1x iters 0.0881 s, at 2x iters 0.1734 s -> x1.968 (expect ~2)
+
+best observed fixture rate (distinct outputs, all live chains stored): 7.68 TFLOPS
+  live8 7.64 | live16 7.66 | live24 7.60 | live32 7.68

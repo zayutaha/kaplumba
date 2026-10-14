@@ -22,6 +22,8 @@ The new BQ sweep qualifies an earlier crossover: BQ1 is faster at 1k/2k/4k keys;
 | `crates/engine/src/model.rs` | Chunked GPU prefill and cache lifecycle | Preserve flow and scratch; future production quality/attribution hooks only if needed |
 | `crates/engine/tests/` | Existing correctness and profiling gates | Future mutation-sensitive production-path checks |
 | This spec folder | Research only | Findings, probe source, raw evidence, and implementation handover |
+| `crates/engine/examples/mma_peak.rs` | Claimed 24/32 loops issue 22/30 operations; outputs overlap; half input filled as f32 | Correct counts, unique outputs, typed inputs, metadata units, and output sanity checks |
+| `crates/engine/tests/mma_peak_instrument.rs` | Absent | CPU source audit with operation-count and unique-store mutations |
 
 No external interfaces, weights, cache formats, or on-disk model layouts change in this research.
 
@@ -35,4 +37,4 @@ Skipping masked operations can affect signed zeros, non-finite values, compiler 
 
 ## Requirement mapping
 
-R1→R0; R2→R1; R3→R0; R4→R2; R5→R2/I1–I3/P1; R6→R3/R4; R7→I3–I5; R8→R4; R9→P1/I3/I4.
+R1→R0; R2→R1; R3→R0; R4→R2; R5→R2/I1–I3/P1; R6→R3/R4; R7→I3–I5; R8→R4; R9→P1/I3/I4; R10→P2.

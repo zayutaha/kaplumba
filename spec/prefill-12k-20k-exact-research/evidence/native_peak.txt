@@ -1,0 +1,25 @@
+PEAK chains=8 sg_per_tg=1 ms=47.872249968349934 range=47.576624958310276-50.08949997136369 TFLOPS=7.009161261938606 outputs_unique_per_chain_per_sg=true
+PEAK chains=8 sg_per_tg=2 ms=47.929624968674034 range=47.555375029332936-48.48054167814553 TFLOPS=7.000770822206639 outputs_unique_per_chain_per_sg=true
+PEAK chains=8 sg_per_tg=4 ms=47.76612500427291 range=47.5751250050962-47.97962500015274 TFLOPS=7.024733950471886 outputs_unique_per_chain_per_sg=true
+PEAK chains=8 sg_per_tg=8 ms=47.65637498348951 range=47.55125002702698-48.00966667244211 TFLOPS=7.04091152791728 outputs_unique_per_chain_per_sg=true
+PEAK chains=8 sg_per_tg=16 ms=51.28025001613423 range=51.13295832416043-51.396750030107796 TFLOPS=6.54334407290191 outputs_unique_per_chain_per_sg=true
+SCALING chains=8 time_ratio=2.0047372380084085
+PEAK chains=16 sg_per_tg=1 ms=91.98954165913165 range=91.40308329369873-96.54112497810274 TFLOPS=7.295271048166835 outputs_unique_per_chain_per_sg=true
+PEAK chains=16 sg_per_tg=2 ms=91.63820836693048 range=91.35166666237637-92.0250000199303 TFLOPS=7.323240512438652 outputs_unique_per_chain_per_sg=true
+PEAK chains=16 sg_per_tg=4 ms=91.40141663374379 range=91.09112503938377-91.6987499804236 TFLOPS=7.342212678049958 outputs_unique_per_chain_per_sg=true
+PEAK chains=16 sg_per_tg=8 ms=91.62750001996756 range=91.45779168466106-91.83245833264664 TFLOPS=7.324096366852262 outputs_unique_per_chain_per_sg=true
+PEAK chains=16 sg_per_tg=16 ms=98.33729168167338 range=98.23750000214204-98.53216668125242 TFLOPS=6.824355527019943 outputs_unique_per_chain_per_sg=true
+SCALING chains=16 time_ratio=2.012314069946516
+MUTATION omitted chain23 expected_initialized_only=185 detected=true
+PEAK chains=24 sg_per_tg=1 ms=138.1713332957588 range=135.5467916582711-141.3393749971874 TFLOPS=7.285396586897513 outputs_unique_per_chain_per_sg=true
+PEAK chains=24 sg_per_tg=2 ms=135.73329168139026 range=135.32800000393763-136.23274996643886 TFLOPS=7.416256892692853 outputs_unique_per_chain_per_sg=true
+PEAK chains=24 sg_per_tg=4 ms=136.01675000973046 range=135.4833749937825-136.5257499855943 TFLOPS=7.400801444880773 outputs_unique_per_chain_per_sg=true
+PEAK chains=24 sg_per_tg=8 ms=136.25504163792357 range=135.56637498550117-137.43887504097074 TFLOPS=7.387858444716999 outputs_unique_per_chain_per_sg=true
+PEAK chains=24 sg_per_tg=16 ms=146.02837496204302 range=145.71762504056096-146.8276249943301 TFLOPS=6.8934065743158 outputs_unique_per_chain_per_sg=true
+SCALING chains=24 time_ratio=1.9987961322089975
+PEAK chains=32 sg_per_tg=1 ms=180.171791696921 range=179.57662499975413-186.28379167057574 TFLOPS=7.449430720308127 outputs_unique_per_chain_per_sg=true
+PEAK chains=32 sg_per_tg=2 ms=179.82966668205336 range=179.16062497533858-180.64712500199676 TFLOPS=7.463603223894239 outputs_unique_per_chain_per_sg=true
+PEAK chains=32 sg_per_tg=4 ms=179.81062503531575 range=179.22958335839212-180.23649998940527 TFLOPS=7.4643936070873975 outputs_unique_per_chain_per_sg=true
+PEAK chains=32 sg_per_tg=8 ms=179.89899998065084 range=179.26025000633672-182.5516250100918 TFLOPS=7.460726741918292 outputs_unique_per_chain_per_sg=true
+PEAK chains=32 sg_per_tg=16 ms=193.58774996362627 range=193.34887503646314-194.06237499788404 TFLOPS=6.933172580662699 outputs_unique_per_chain_per_sg=true
+SCALING chains=32 time_ratio=2.003251553869772
