@@ -58,3 +58,5 @@ Large FFN probe K5376,N21504 uses N/32 groups and stride_x5376 (actual separate 
 ## Status
 
 D0 research complete after documentation checks. T1–T5 remain unimplemented/unproven. No qualified large-gain algorithm was found. Do not implement the pasted contig4 proposal as if it were new 64→32bit work: current source already has that structure, and the tested alternative failed raw identity.
+
+D0 commit: `af0a845`. Documentation verification passed: six required handover documents, five preserved sources byte-identical to tested scratch sources, four CPU mutation-failure logs and three GPU rejection fixtures. Staged whitespace check passed; implementation paths unchanged. Temporary research executables/sources/reference checkout removed after preservation; no probe process left running.
