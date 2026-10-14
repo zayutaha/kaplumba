@@ -1,0 +1,12 @@
+DECODE_PROFILES 15
+gate_up_gelu: median=26.291 range=26.267..26.505 ms
+down_proj: median=13.532 range=13.373..13.622 ms
+qkv_proj: median=9.236 range=9.204..9.492 ms
+qk_proj: median=2.091 range=2.076..2.382 ms
+o_proj: median=7.115 range=7.032..7.294 ms
+head/gemv: median=4.021 range=3.995..4.27 ms
+attention: median=2.204 range=2.005..2.426 ms
+norm_transform: median=1.23 range=1.218..1.251 ms
+pre_ffn_norm_transform: median=1.151 range=1.116..1.17 ms
+post_attn_norm_res: median=0.894 range=0.882..0.912 ms
+post_ffn_out: median=0.52 range=0.506..0.555 ms

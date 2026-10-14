@@ -1,0 +1,9 @@
+CHECK K=16 N=64 raw_diffs=[0, 0, 0, 32] mutation_vs_clean=32
+MMA_VS_STRICT raw_differences=0 current_rounded_fp16_differences=0
+CHECK K=256 N=256 raw_diffs=[0, 50, 50, 166] mutation_vs_clean=128
+MMA_VS_STRICT raw_differences=0 current_rounded_fp16_differences=0
+CHECK K=592 N=256 raw_diffs=[0, 201, 201, 280] mutation_vs_clean=128
+MMA_VS_STRICT raw_differences=0 current_rounded_fp16_differences=0
+CHECK K=5376 N=21504 raw_diffs=[0, 36362, 36362, 38046] mutation_vs_clean=10752
+MMA_VS_STRICT raw_differences=0 current_rounded_fp16_differences=71
+REJECT probe_mma: no timing

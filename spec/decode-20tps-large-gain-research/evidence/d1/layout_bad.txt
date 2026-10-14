@@ -1,0 +1,2 @@
+WINDOW_UNION unique_ring_bits=768; 37 per lane, not 37 across all lanes
+FAIL padding bit=755 lane=31 state=3 expected=1 got=0

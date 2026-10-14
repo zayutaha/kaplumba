@@ -1,5 +1,16 @@
 # IMPLEMENTATION NOTES: 3 bpw Lane-Load Amplification
 
+**2026-10-14 correction:** §3a's statement that the union across all 32 lanes is
+37 bits uses the wrong coordinates. In global ring coordinates it is 768 bits;
+37 is the individual lane window length. A byte-aligned rotated ring plus four
+padding bytes reconstructs every state exactly, as proved over 196608 independent
+basis comparisons. That particular layout was 4–6% slower in a fresh isolated
+probe, so it is not a recommended change. Its existence nevertheless refutes the
+universal claim that the current two-word load layout is a structural optimum.
+The historical 199 GB/s measurements remain measurements of their tested
+implementations, not a hardware ceiling. See
+`spec/decode-20tps-large-gain-research/second_audit.md` and its raw evidence.
+
 Running log per AGENTS.md §5. Appended as work proceeds, **not** at the end. Factual and
 dense; paths, numbers and commands over narrative. A later implementer should not have to
 rediscover anything below.

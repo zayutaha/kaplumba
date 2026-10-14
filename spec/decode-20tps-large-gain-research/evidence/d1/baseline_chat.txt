@@ -1,0 +1,223 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+GEMV-DISPATCH linear_gemv_ishizuki_k<unknown>
+GEMV-DISPATCH linear_gemv_ishizuki_k3_fused3_sk2
+GEMV-DISPATCH linear_gemv_ishizuki_k3_colmajor_2col
+GEMV-DISPATCH linear_gemv_ishizuki_k3_fused2_2col (mlp)
+GEMV-DISPATCH linear_gemv_ishizuki_k3_colmajor_1col_sk2
+GEMV-DISPATCH linear_gemv_ishizuki_k3_fused2_sk2
+loaded in 6699 ms
+kaplumba chat (model loaded in 6699 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+>
+[timing] token 1 (immediate prefill): id=236770 delta=0.00 ms
+1[step] step=1 encode=2.41ms wait=23.53ms
+
+[timing] token 2: id=236764 delta=67.38 ms
+,[step] step=2 encode=1.91ms wait=64.97ms
+
+[timing] token 3: id=236778 delta=67.02 ms
+2[step] step=3 encode=1.75ms wait=65.06ms
+
+[timing] token 4: id=236764 delta=66.94 ms
+,[step] step=4 encode=1.67ms wait=65.37ms
+
+[timing] token 5: id=236800 delta=67.18 ms
+3[step] step=5 encode=1.52ms wait=65.14ms
+
+[timing] token 6: id=236764 delta=66.98 ms
+,[step] step=6 encode=1.68ms wait=65.27ms
+
+[timing] token 7: id=236812 delta=67.06 ms
+4[step] step=7 encode=74.70ms wait=0.00ms
+
+[timing] token 8: id=236764 delta=74.93 ms
+,[step] step=8 encode=1.69ms wait=65.92ms
+
+[timing] token 9: id=236810 delta=67.69 ms
+5[step] step=9 encode=1.66ms wait=65.66ms
+
+[timing] token 10: id=236764 delta=67.72 ms
+,[step] step=10 encode=1.63ms wait=65.48ms
+
+[timing] token 11: id=236825 delta=67.20 ms
+6[step] step=11 encode=1.44ms wait=65.41ms
+
+[timing] token 12: id=236764 delta=67.26 ms
+,[step] step=12 encode=1.71ms wait=65.45ms
+
+[timing] token 13: id=236832 delta=67.30 ms
+7[step] step=13 encode=1.29ms wait=65.67ms
+
+[timing] token 14: id=236764 delta=67.22 ms
+,[step] step=14 encode=1.65ms wait=65.77ms
+
+[timing] token 15: id=236828 delta=67.53 ms
+8[step] step=15 encode=1.72ms wait=65.70ms
+
+[timing] token 16: id=236764 delta=67.86 ms
+,[step] step=16 encode=3.24ms wait=64.15ms
+
+[timing] token 17: id=236819 delta=67.51 ms
+9[step] step=17 encode=5.55ms wait=61.74ms
+
+[timing] token 18: id=236764 delta=67.72 ms
+,[step] step=18 encode=4.45ms wait=63.12ms
+
+[timing] token 19: id=236770 delta=67.68 ms
+1[step] step=19 encode=77.55ms wait=0.00ms
+
+[timing] token 20: id=236771 delta=77.64 ms
+0[step] step=20 encode=1.66ms wait=66.59ms
+
+[timing] token 21: id=236764 delta=68.38 ms
+,[step] step=21 encode=1.64ms wait=66.01ms
+
+[timing] token 22: id=236770 delta=67.78 ms
+1[step] step=22 encode=1.61ms wait=66.07ms
+
+[timing] token 23: id=236770 delta=67.80 ms
+1[step] step=23 encode=1.72ms wait=66.15ms
+
+[timing] token 24: id=236764 delta=67.98 ms
+,[step] step=24 encode=1.74ms wait=65.35ms
+
+[timing] token 25: id=236770 delta=67.20 ms
+1[step] step=25 encode=1.65ms wait=65.45ms
+
+[timing] token 26: id=236778 delta=67.22 ms
+2[step] step=26 encode=1.65ms wait=65.55ms
+
+[timing] token 27: id=236764 delta=67.28 ms
+,[step] step=27 encode=1.65ms wait=65.81ms
+
+[timing] token 28: id=236770 delta=67.57 ms
+1[step] step=28 encode=1.69ms wait=65.39ms
+
+[timing] token 29: id=236800 delta=67.21 ms
+3[step] step=29 encode=1.64ms wait=65.23ms
+
+[timing] token 30: id=236764 delta=66.99 ms
+,[step] step=30 encode=1.64ms wait=65.75ms
+
+[timing] token 31: id=236770 delta=67.51 ms
+1[step] step=31 encode=1.60ms wait=65.80ms
+
+[timing] token 32: id=236812 delta=67.52 ms
+4[step] step=32 encode=1.67ms wait=64.95ms
+
+[timing] token 33: id=236764 delta=66.75 ms
+,[step] step=33 encode=1.68ms wait=65.75ms
+
+[timing] token 34: id=236770 delta=67.51 ms
+1[step] step=34 encode=77.28ms wait=0.00ms
+
+[timing] token 35: id=236810 delta=77.38 ms
+5[step] step=35 encode=1.68ms wait=66.13ms
+
+[timing] token 36: id=236764 delta=67.94 ms
+,[step] step=36 encode=1.65ms wait=65.75ms
+
+[timing] token 37: id=236770 delta=67.55 ms
+1[step] step=37 encode=1.69ms wait=65.62ms
+
+[timing] token 38: id=236825 delta=67.50 ms
+6[step] step=38 encode=1.67ms wait=65.55ms
+
+[timing] token 39: id=236764 delta=67.36 ms
+,[step] step=39 encode=1.49ms wait=65.69ms
+
+[timing] token 40: id=236770 delta=67.30 ms
+1[step] step=40 encode=1.66ms wait=65.76ms
+
+[timing] token 41: id=236832 delta=67.53 ms
+7[step] step=41 encode=1.62ms wait=65.83ms
+
+[timing] token 42: id=236764 delta=67.54 ms
+,[step] step=42 encode=5.51ms wait=61.40ms
+
+[timing] token 43: id=236770 delta=67.03 ms
+1[step] step=43 encode=1.70ms wait=65.43ms
+
+[timing] token 44: id=236828 delta=67.26 ms
+8[step] step=44 encode=3.97ms wait=63.11ms
+
+[timing] token 45: id=236764 delta=67.21 ms
+,[step] step=45 encode=4.14ms wait=63.13ms
+
+[timing] token 46: id=236770 delta=67.39 ms
+1[step] step=46 encode=2.73ms wait=64.69ms
+
+[timing] token 47: id=236819 delta=67.54 ms
+9[step] step=47 encode=1.88ms wait=65.60ms
+
+[timing] token 48: id=236764 delta=67.59 ms
+,[step] step=48 encode=2.08ms wait=65.18ms
+
+[timing] token 49: id=236778 delta=67.38 ms
+2[step] step=49 encode=1.75ms wait=65.25ms
+
+[timing] token 50: id=236771 delta=67.14 ms
+0[step] step=50 encode=1.67ms wait=65.53ms
+
+[timing] token 51: id=236764 delta=67.33 ms
+,[step] step=51 encode=1.69ms wait=65.95ms
+
+[timing] token 52: id=236778 delta=67.76 ms
+2[step] step=52 encode=1.61ms wait=66.05ms
+
+[timing] token 53: id=236770 delta=67.78 ms
+1[step] step=53 encode=80.42ms wait=0.00ms
+
+[timing] token 54: id=236764 delta=80.52 ms
+,[step] step=54 encode=1.62ms wait=66.54ms
+
+[timing] token 55: id=236778 delta=68.29 ms
+2[step] step=55 encode=1.68ms wait=65.64ms
+
+[timing] token 56: id=236778 delta=67.44 ms
+2[step] step=56 encode=1.67ms wait=65.69ms
+
+[timing] token 57: id=236764 delta=67.47 ms
+,[step] step=57 encode=1.47ms wait=65.77ms
+
+[timing] token 58: id=236778 delta=67.40 ms
+2[step] step=58 encode=5.53ms wait=61.47ms
+
+[timing] token 59: id=236800 delta=67.16 ms
+3[step] step=59 encode=1.75ms wait=65.62ms
+
+[timing] token 60: id=236764 delta=67.51 ms
+,[step] step=60 encode=1.64ms wait=65.79ms
+
+[timing] token 61: id=236778 delta=67.56 ms
+2[step] step=61 encode=5.10ms wait=62.69ms
+
+[timing] token 62: id=236812 delta=67.97 ms
+4[step] step=62 encode=1.72ms wait=66.20ms
+
+[timing] token 63: id=236764 delta=68.11 ms
+,[step] step=63 encode=0.00ms wait=68.03ms
+
+[timing] token 64: id=236778 delta=68.14 ms
+2
+[ttft: 1330 ms, 14.91 tok/s last turn, 14.91 tok/s session, turn 1: 41 prefill + 64 generated, 104 ctx]
+> 1 turns, 41 prefill + 64 generated tokens in 4.3 s decode
+decode: 14.91 tok/s (session average)
+       13.39 real         0.39 user         1.18 sys
+         12653412352  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               51053  page reclaims
+              747188  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                1696  voluntary context switches
+               38949  involuntary context switches
+         19427864407  instructions retired
+          6551455491  cycles elapsed
+           674244256  peak memory footprint

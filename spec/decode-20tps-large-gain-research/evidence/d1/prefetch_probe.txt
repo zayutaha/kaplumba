@@ -1,0 +1,6 @@
+CHECK K=16 N=64 raw_diffs=[0, 0, 0, 0, 32] mutation_vs_clean=32
+CHECK K=256 N=256 raw_diffs=[0, 0, 67, 97, 171] mutation_vs_clean=128
+CHECK K=592 N=256 raw_diffs=[0, 0, 197, 232, 268] mutation_vs_clean=128
+CHECK K=5376 N=21504 raw_diffs=[0, 0, 36609, 36804, 38211] mutation_vs_clean=10752
+REJECT probe_weights: no timing
+REJECT probe_weights_x: no timing

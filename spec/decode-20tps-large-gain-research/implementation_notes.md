@@ -43,7 +43,7 @@ Every arithmetic/specialization candidate got an injected v[0]+=1 shader control
 
 ## Timing protocol and limitations
 
-Large FFN probe K5376,N21504 uses N/32 groups and stride_x5376 (actual separate gate/up inputs), plus stride0 control. Tail K592,N256 exercises37 Ktiles. Early run1 used wrong N/16 grid and produced no timing; it is excluded. Timed qualified arithmetic/alignment/static candidates:64 alternating warmup batches,4 dispatches/batch,16 ABBA pairs and8 A/A controls. ABBA is an interleaved paired protocol exceeding ten pairs, not a full model binary A/B. Synthetic packed weights and bounded buffers can stay in a different cache regime; never scale their milliseconds directly into token/s.
+Large D0 FFN probe K5376,N21504 used N/32 groups and stride_x5376 (separate gate/up inputs), plus stride0 control. **D1 correction:** the current default dispatcher launches `(tiles_a+tiles_b)/2 = N/16 =1344` groups, not672. D0's shader loop still produced all outputs with the smaller grid, but those timings do not represent the default grid. Earlier run1's N/16 grid was not intrinsically wrong; it supplied no timings. Tail K592,N256 exercises37 Ktiles. Timed qualified arithmetic/alignment/static candidates:64 alternating warmup batches,4 dispatches/batch,16 ABBA pairs and8 A/A controls. ABBA is an interleaved paired protocol exceeding ten pairs, not a full model binary A/B. Synthetic packed weights and bounded buffers can stay in a different cache regime; never scale their milliseconds directly into token/s.
 
 ## Repository and external provenance
 
@@ -60,3 +60,26 @@ Large FFN probe K5376,N21504 uses N/32 groups and stride_x5376 (actual separate 
 D0 research complete after documentation checks. T1–T5 remain unimplemented/unproven. No qualified large-gain algorithm was found. Do not implement the pasted contig4 proposal as if it were new 64→32bit work: current source already has that structure, and the tested alternative failed raw identity.
 
 D0 commit: `af0a845`. Documentation verification passed: six required handover documents, five preserved sources byte-identical to tested scratch sources, four CPU mutation-failure logs and three GPU rejection fixtures. Staged whitespace check passed; implementation paths unchanged. Temporary research executables/sources/reference checkout removed after preservation; no probe process left running.
+
+## D1 running log
+
+Second investigation base: `d8bc773`. Product code unchanged. See `second_audit.md` for outcomes and `second_audit_probes.md` for tested source. A load-only prefetch rewrite fails the fast-math raw gate; changing only compilation to strict math removes its mismatch relative to a strict reference. The original fast and strict references themselves differ (36362/43008 large-fixture outputs). The masked matrix prototype matches the strict reference exactly, but differs from current outputs, including71 rounded FP16 values. Thus prior raw mismatch counts did not establish an incorrect integer extractor. They established failure of the agreed compiled-output contract.
+
+The isolated release build completed in45.65s: `cargo build --offline --release -p kaplumba-cli --target-dir /tmp/kaplumba-second-audit/cargo-target -j 2`. No shared target binary was rebuilt. User explicitly instructed “just load it” after the memory warning; this overrides the normal available-memory gate for these requested model runs. First run started at3.2GiB top-unused and1379.56MiB existing swap, through gpuq and the engine lock. Model outcomes are appended below as collected; low-memory concerns must not be substituted for measured results.
+
+D1 measured model result: first load6.699s; baseline14.91 tok/s with64 tokens; three unprofiled reset turns14.91/14.98/15.01 (median14.98). Global swap1379.56MiB before/after first run and1371.56MiB before/after the repeat, no increase. Model mlock12046221312bytes. OS max RSS12653608960 and charged footprint695887472 on repeat are both recorded; the charged figure excludes substantial clean mapped weight accounting and is not the whole model working set. GPU profile15 actual single-row decodes excludes load warmups and41-row prefill. Full raw logs preserved.
+
+Commands for the pinned model runs (user explicitly authorized ignoring the memory threshold):
+
+```sh
+scripts/gpuq status
+KAPLUMBA_TRACE_GEMV=1 KAPLUMBA_TOKEN_TIMING=1 scripts/gpuq try -- /usr/bin/time -l /tmp/kaplumba-second-audit/cargo-target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --chat --max-new-tokens 64 --temperature 0 --seed 42 < /tmp/chat-input.txt
+KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1 KAPLUMBA_TRACE_GEMV=1 scripts/gpuq try -- /usr/bin/time -l /tmp/kaplumba-second-audit/cargo-target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --chat --max-new-tokens 16 --temperature 0 --seed 42 < /tmp/chat-input.txt
+scripts/gpuq try -- /usr/bin/time -l /tmp/kaplumba-second-audit/cargo-target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --chat --max-new-tokens 64 --temperature 0 --seed 42 < /tmp/chat-repeat.txt
+```
+
+Input contains the exact counting prompt in second_audit.md followed by `/exit`; repeat input contains the same prompt three times separated by `/reset`, then `/exit`. No Python, no model downloads, no concurrent model instances. The profile rate13.20 is instrumented and not a performance result.
+
+Indexed quad candidate:196608 independent CPU basis comparisons; wrong lane3 neighbor fails at a specific ring bit. GPU raw equality on four fixtures and an actual selected-candidate mutation pass. The original exploratory nonuniform XOR variants are invalid per Apple MSL§6.10.3 despite one passing on this device; indexed quad_shuffle is defined for differing lane IDs. Valid indexed median local gain4.688%,15/16 paired wins with one−.473% pair; A/A median−.109%. No claimed application gain or20 tok/s qualification. Old variable whole-SIMD negative evidence does not retire local quads.
+
+D1 verification/commit ledger is appended after preservation and whitespace checks. T1 context baselines, T2 large candidate, Q1–Q3 and application acceptance remain incomplete.

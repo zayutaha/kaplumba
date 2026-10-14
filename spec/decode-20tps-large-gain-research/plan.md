@@ -38,3 +38,15 @@ GPU compiler context may alter floating-point contraction despite untouched accu
 ## Requirement → task mapping
 
 R1/R2 → T1; R3 → D0/T2; R4 → D0/T2; R5 → T3; R6 → T4; R7 → T5; R8 → D0 and every subsequent task. T2 must produce a qualified concrete design before T3; do not turn an open research avenue into a promised speedup.
+
+## D1: second source audit and larger prototypes
+
+The user's follow-up asks for another project-wide investigation. Extend this existing research scope with byte-aligned exact repacking, packed half arithmetic, pipeline descriptors, original-shader grid sweeps, next-iteration prefetch, masked SIMDgroup matrix arithmetic, contiguous field extraction and local quad word sharing. Preserve the same numerical and performance requirements. Indexed quad sharing produced an exact incremental local improvement; no candidate passed the large-gain qualification gate.
+
+The current FFN fused dispatcher launches `(tiles_a + tiles_b)/2 = 1344` groups for K5376,N21504 with gate/up inputs separated by stride5376. D0 used 672 groups; its raw-output tests still exercised the loop and both projections, but its performance measurements were not the default grid. D1 uses 1344 and records the discrepancy explicitly.
+
+Masked matrix arithmetic is a different design from ordinary multi-token GEMM: rows encode four existing lane partial sums for one activation vector. A small four-term dot primitive was exact, and the complete prototype matched a strict-math reference exactly. It differs from the current fast-math kernel and includes rounded FP16 differences on the large fixture. Reject it under the agreed contract; do not route production into it based on primitive tests.
+
+The prefetch control uses identical source with fastMathEnabled true/false. Mismatches disappear relative to the strict reference, but the strict reference itself differs from the current reference. Therefore changing compiler flags globally is not an exactness fix for this task. Recovering the current operation sequence requires further compiler or per-site numerical evidence before a matrix or prefetch implementation can qualify.
+
+R9/R10 → D1/T2/T3. The next useful application measurement is T1 when gpuq reports enough memory; continue preparing the pinned build and evidence while waiting.
