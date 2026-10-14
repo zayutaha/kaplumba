@@ -1,0 +1,160 @@
+DEVICE Apple M4 Pro table_half_roundtrip_differences=0/65536; exact production fused2_2col body
+CHECK K=5376 N=21504 stride=0 raw_words=43008 float_diffs=17342 half_diffs=17342 packed_diffs=17342 texture_diffs=17342 sabotage_diffs=28094
+ERROR arm=1 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=2 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=3 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=4 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ORDER probe_order_outside_0123 raw_differences=36423
+ORDER probe_order_outside_0132 raw_differences=36367
+ORDER probe_order_outside_0213 raw_differences=36431
+ORDER probe_order_outside_0231 raw_differences=36413
+ORDER probe_order_outside_0312 raw_differences=36373
+ORDER probe_order_outside_0321 raw_differences=36408
+ORDER probe_order_outside_1023 raw_differences=36423
+ORDER probe_order_outside_1032 raw_differences=36367
+ORDER probe_order_outside_1203 raw_differences=36422
+ORDER probe_order_outside_1230 raw_differences=36376
+ORDER probe_order_outside_1302 raw_differences=36339
+ORDER probe_order_outside_1320 raw_differences=36351
+ORDER probe_order_outside_2013 raw_differences=36431
+ORDER probe_order_outside_2031 raw_differences=36413
+ORDER probe_order_outside_2103 raw_differences=36422
+ORDER probe_order_outside_2130 raw_differences=36376
+ORDER probe_order_outside_2301 raw_differences=36410
+ORDER probe_order_outside_2310 raw_differences=36367
+ORDER probe_order_outside_3012 raw_differences=36373
+ORDER probe_order_outside_3021 raw_differences=36408
+ORDER probe_order_outside_3102 raw_differences=36339
+ORDER probe_order_outside_3120 raw_differences=36351
+ORDER probe_order_outside_3201 raw_differences=36410
+ORDER probe_order_outside_3210 raw_differences=36367
+ORDER probe_order_carry_0123 raw_differences=17342
+ORDER probe_order_carry_0132 raw_differences=35394
+ORDER probe_order_carry_0213 raw_differences=35291
+ORDER probe_order_carry_0231 raw_differences=36247
+ORDER probe_order_carry_0312 raw_differences=36359
+ORDER probe_order_carry_0321 raw_differences=36732
+ORDER probe_order_carry_1023 raw_differences=17391
+ORDER probe_order_carry_1032 raw_differences=35594
+ORDER probe_order_carry_1203 raw_differences=35302
+ORDER probe_order_carry_1230 raw_differences=36094
+ORDER probe_order_carry_1302 raw_differences=36380
+ORDER probe_order_carry_1320 raw_differences=36714
+ORDER probe_order_carry_2013 raw_differences=36155
+ORDER probe_order_carry_2031 raw_differences=36602
+ORDER probe_order_carry_2103 raw_differences=36227
+ORDER probe_order_carry_2130 raw_differences=36711
+ORDER probe_order_carry_2301 raw_differences=36825
+ORDER probe_order_carry_2310 raw_differences=36727
+ORDER probe_order_carry_3012 raw_differences=36714
+ORDER probe_order_carry_3021 raw_differences=36858
+ORDER probe_order_carry_3102 raw_differences=36635
+ORDER probe_order_carry_3120 raw_differences=36809
+ORDER probe_order_carry_3201 raw_differences=37020
+ORDER probe_order_carry_3210 raw_differences=36847
+CHECK K=5376 N=21504 stride=5376 raw_words=43008 float_diffs=17302 half_diffs=17302 packed_diffs=17302 texture_diffs=17302 sabotage_diffs=28054
+ERROR arm=1 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=2 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=3 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=4 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ORDER probe_order_outside_0123 raw_differences=36364
+ORDER probe_order_outside_0132 raw_differences=36313
+ORDER probe_order_outside_0213 raw_differences=36383
+ORDER probe_order_outside_0231 raw_differences=36376
+ORDER probe_order_outside_0312 raw_differences=36307
+ORDER probe_order_outside_0321 raw_differences=36366
+ORDER probe_order_outside_1023 raw_differences=36364
+ORDER probe_order_outside_1032 raw_differences=36313
+ORDER probe_order_outside_1203 raw_differences=36352
+ORDER probe_order_outside_1230 raw_differences=36313
+ORDER probe_order_outside_1302 raw_differences=36291
+ORDER probe_order_outside_1320 raw_differences=36302
+ORDER probe_order_outside_2013 raw_differences=36383
+ORDER probe_order_outside_2031 raw_differences=36376
+ORDER probe_order_outside_2103 raw_differences=36352
+ORDER probe_order_outside_2130 raw_differences=36313
+ORDER probe_order_outside_2301 raw_differences=36361
+ORDER probe_order_outside_2310 raw_differences=36314
+ORDER probe_order_outside_3012 raw_differences=36307
+ORDER probe_order_outside_3021 raw_differences=36366
+ORDER probe_order_outside_3102 raw_differences=36291
+ORDER probe_order_outside_3120 raw_differences=36302
+ORDER probe_order_outside_3201 raw_differences=36361
+ORDER probe_order_outside_3210 raw_differences=36314
+ORDER probe_order_carry_0123 raw_differences=17302
+ORDER probe_order_carry_0132 raw_differences=35397
+ORDER probe_order_carry_0213 raw_differences=35269
+ORDER probe_order_carry_0231 raw_differences=36244
+ORDER probe_order_carry_0312 raw_differences=36322
+ORDER probe_order_carry_0321 raw_differences=36683
+ORDER probe_order_carry_1023 raw_differences=17293
+ORDER probe_order_carry_1032 raw_differences=35532
+ORDER probe_order_carry_1203 raw_differences=35235
+ORDER probe_order_carry_1230 raw_differences=36080
+ORDER probe_order_carry_1302 raw_differences=36405
+ORDER probe_order_carry_1320 raw_differences=36731
+ORDER probe_order_carry_2013 raw_differences=36068
+ORDER probe_order_carry_2031 raw_differences=36679
+ORDER probe_order_carry_2103 raw_differences=36158
+ORDER probe_order_carry_2130 raw_differences=36579
+ORDER probe_order_carry_2301 raw_differences=36739
+ORDER probe_order_carry_2310 raw_differences=36686
+ORDER probe_order_carry_3012 raw_differences=36620
+ORDER probe_order_carry_3021 raw_differences=36908
+ORDER probe_order_carry_3102 raw_differences=36648
+ORDER probe_order_carry_3120 raw_differences=36849
+ORDER probe_order_carry_3201 raw_differences=36981
+ORDER probe_order_carry_3210 raw_differences=36957
+CHECK K=592 N=256 stride=592 raw_words=512 float_diffs=51 half_diffs=51 packed_diffs=51 texture_diffs=51 sabotage_diffs=179
+ERROR arm=1 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=2 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=3 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=4 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ORDER probe_order_outside_0123 raw_differences=188
+ORDER probe_order_outside_0132 raw_differences=190
+ORDER probe_order_outside_0213 raw_differences=188
+ORDER probe_order_outside_0231 raw_differences=192
+ORDER probe_order_outside_0312 raw_differences=190
+ORDER probe_order_outside_0321 raw_differences=192
+ORDER probe_order_outside_1023 raw_differences=188
+ORDER probe_order_outside_1032 raw_differences=190
+ORDER probe_order_outside_1203 raw_differences=189
+ORDER probe_order_outside_1230 raw_differences=190
+ORDER probe_order_outside_1302 raw_differences=190
+ORDER probe_order_outside_1320 raw_differences=192
+ORDER probe_order_outside_2013 raw_differences=188
+ORDER probe_order_outside_2031 raw_differences=192
+ORDER probe_order_outside_2103 raw_differences=189
+ORDER probe_order_outside_2130 raw_differences=190
+ORDER probe_order_outside_2301 raw_differences=192
+ORDER probe_order_outside_2310 raw_differences=191
+ORDER probe_order_outside_3012 raw_differences=190
+ORDER probe_order_outside_3021 raw_differences=192
+ORDER probe_order_outside_3102 raw_differences=190
+ORDER probe_order_outside_3120 raw_differences=192
+ORDER probe_order_outside_3201 raw_differences=192
+ORDER probe_order_outside_3210 raw_differences=191
+ORDER probe_order_carry_0123 raw_differences=51
+ORDER probe_order_carry_0132 raw_differences=130
+ORDER probe_order_carry_0213 raw_differences=129
+ORDER probe_order_carry_0231 raw_differences=176
+ORDER probe_order_carry_0312 raw_differences=169
+ORDER probe_order_carry_0321 raw_differences=194
+ORDER probe_order_carry_1023 raw_differences=49
+ORDER probe_order_carry_1032 raw_differences=129
+ORDER probe_order_carry_1203 raw_differences=126
+ORDER probe_order_carry_1230 raw_differences=170
+ORDER probe_order_carry_1302 raw_differences=179
+ORDER probe_order_carry_1320 raw_differences=197
+ORDER probe_order_carry_2013 raw_differences=173
+ORDER probe_order_carry_2031 raw_differences=214
+ORDER probe_order_carry_2103 raw_differences=163
+ORDER probe_order_carry_2130 raw_differences=199
+ORDER probe_order_carry_2301 raw_differences=228
+ORDER probe_order_carry_2310 raw_differences=223
+ORDER probe_order_carry_3012 raw_differences=203
+ORDER probe_order_carry_3021 raw_differences=227
+ORDER probe_order_carry_3102 raw_differences=206
+ORDER probe_order_carry_3120 raw_differences=213
+ORDER probe_order_carry_3201 raw_differences=238
+ORDER probe_order_carry_3210 raw_differences=231

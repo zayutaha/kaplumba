@@ -1,0 +1,52 @@
+DEVICE Apple M4 Pro table_half_roundtrip_differences=0/65536; exact production fused2_2col body
+CHECK K=5376 N=21504 stride=0 raw_words=43008 float_diffs=17342 half_diffs=17342 packed_diffs=17342 texture_diffs=17342 sabotage_diffs=28094
+ERROR arm=1 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=2 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=3 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=4 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ORDER probe_arith_limbs16 raw_differences=0
+ORDER probe_arith_limbs16_bad raw_differences=10752
+ORDER probe_arith_mul24 raw_differences=0
+ORDER probe_arith_mul24_bad raw_differences=10752
+ORDER probe_arith_range16 raw_differences=0
+ORDER probe_arith_range16_bad raw_differences=10752
+TIMING arm=6 A=0.431182ms B=0.842411ms gain=-48.570% range=[-50.096,-45.332] wins=0/16 AA=-0.237% [-3.473,2.747]
+GAINS arm=6 -48.522,-48.607,-49.329,-49.438,-48.466,-49.256,-49.382,-50.096,-46.040,-48.410,-48.561,-48.551,-49.399,-48.580,-45.332,-47.132
+TIMING arm=8 A=0.431049ms B=0.430258ms gain=0.251% range=[-5.325,3.955] wins=11/16 AA=-0.061% [-6.388,4.992]
+GAINS arm=8 0.468,0.560,0.462,0.301,0.232,-3.179,0.355,-4.233,-5.325,-5.032,0.136,-3.425,0.270,3.738,0.230,3.955
+TIMING arm=10 A=0.431096ms B=0.430185ms gain=0.215% range=[-7.476,7.503] wins=11/16 AA=-0.240% [-4.453,0.665]
+GAINS arm=10 0.218,-4.194,0.246,-7.476,-2.222,-5.408,0.019,-4.760,0.166,3.783,0.367,3.677,0.212,0.277,7.503,0.520
+CHECK K=5376 N=21504 stride=5376 raw_words=43008 float_diffs=17302 half_diffs=17302 packed_diffs=17302 texture_diffs=17302 sabotage_diffs=28054
+ERROR arm=1 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=2 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=3 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=4 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ORDER probe_arith_limbs16 raw_differences=0
+ORDER probe_arith_limbs16_bad raw_differences=10752
+ORDER probe_arith_mul24 raw_differences=0
+ORDER probe_arith_mul24_bad raw_differences=10752
+ORDER probe_arith_range16 raw_differences=0
+ORDER probe_arith_range16_bad raw_differences=10752
+TIMING arm=6 A=0.431318ms B=0.846880ms gain=-48.551% range=[-50.736,-46.733] wins=0/16 AA=0.259% [-2.968,4.459]
+GAINS arm=6 -48.559,-49.459,-48.359,-47.448,-50.736,-49.415,-48.599,-50.229,-48.407,-48.536,-49.393,-46.864,-48.502,-50.279,-46.733,-48.544
+TIMING arm=8 A=0.430784ms B=0.430245ms gain=0.239% range=[-3.908,3.803] wins=10/16 AA=-0.265% [-6.843,4.719]
+GAINS arm=8 0.187,-3.406,-0.021,0.423,-3.540,2.742,-0.292,0.174,2.435,3.803,2.989,-0.169,0.350,-3.908,0.291,0.558
+TIMING arm=10 A=0.433273ms B=0.430359ms gain=0.460% range=[-5.237,5.793] wins=12/16 AA=-0.031% [-5.925,3.151]
+GAINS arm=10 0.808,2.210,-1.113,3.301,0.441,-1.798,0.245,-5.237,0.139,0.756,0.183,-3.170,0.480,5.793,1.127,3.822
+CHECK K=592 N=256 stride=592 raw_words=512 float_diffs=51 half_diffs=51 packed_diffs=51 texture_diffs=51 sabotage_diffs=179
+ERROR arm=1 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=2 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=3 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=4 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ORDER probe_arith_limbs16 raw_differences=0
+ORDER probe_arith_limbs16_bad raw_differences=128
+ORDER probe_arith_mul24 raw_differences=0
+ORDER probe_arith_mul24_bad raw_differences=128
+ORDER probe_arith_range16 raw_differences=0
+ORDER probe_arith_range16_bad raw_differences=128
+TIMING arm=6 A=0.004945ms B=0.006714ms gain=-26.303% range=[-28.791,-25.410] wins=0/16 AA=0.425% [-24.546,173.701]
+GAINS arm=6 -26.196,-25.581,-26.263,-25.909,-26.605,-28.791,-26.859,-26.209,-26.344,-26.397,-26.471,-25.657,-26.914,-26.250,-26.750,-25.410
+TIMING arm=8 A=0.005034ms B=0.005016ms gain=0.156% range=[-2.147,1.977] wins=10/16 AA=0.156% [-0.817,1.254]
+GAINS arm=8 -0.615,-2.147,-1.631,0.208,0.315,0.104,-0.414,1.149,-0.614,0.209,1.977,1.881,-0.205,0.103,0.725,0.313
+TIMING arm=10 A=0.005042ms B=0.004987ms gain=1.091% range=[-1.236,3.386] wins=13/16 AA=-0.104% [-2.233,2.277]
+GAINS arm=10 3.383,0.103,3.386,2.626,0.104,-0.103,1.348,1.702,0.623,0.834,1.477,-0.314,1.875,3.037,0.733,-1.236

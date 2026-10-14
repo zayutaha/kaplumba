@@ -1,0 +1,3 @@
+PASS independent MSB ring basis comparisons=196608; all 32 lanes and 8 states; wrap sabotage=false
+COUNTEREXAMPLE lane0 actual=0004 proposal_schedule=8000
+Actual shifts=[3,11,19,27]; contig4 unrolls four K tiles, eight states per lane

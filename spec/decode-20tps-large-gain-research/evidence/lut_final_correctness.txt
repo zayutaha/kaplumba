@@ -1,0 +1,19 @@
+DEVICE Apple M4 Pro table_half_roundtrip_differences=0/65536; exact production fused2_2col body
+CHECK K=5376 N=21504 stride=0 raw_words=43008 float_diffs=17342 half_diffs=17342 packed_diffs=17342 texture_diffs=17342 sabotage_diffs=28094
+ERROR arm=1 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=2 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=3 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+ERROR arm=4 max_abs=4.5776367e-05 max_ulp=81920 fp16_diffs=25
+LUT_RED_CONTROL mutated_vs_clean_half=10752
+CHECK K=5376 N=21504 stride=5376 raw_words=43008 float_diffs=17302 half_diffs=17302 packed_diffs=17302 texture_diffs=17302 sabotage_diffs=28054
+ERROR arm=1 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=2 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=3 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+ERROR arm=4 max_abs=4.5776367e-05 max_ulp=139264 fp16_diffs=28
+LUT_RED_CONTROL mutated_vs_clean_half=10752
+CHECK K=592 N=256 stride=592 raw_words=512 float_diffs=51 half_diffs=51 packed_diffs=51 texture_diffs=51 sabotage_diffs=179
+ERROR arm=1 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=2 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=3 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+ERROR arm=4 max_abs=3.8146973e-06 max_ulp=512 fp16_diffs=0
+LUT_RED_CONTROL mutated_vs_clean_half=128

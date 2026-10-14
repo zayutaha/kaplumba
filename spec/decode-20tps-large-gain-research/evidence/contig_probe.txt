@@ -1,0 +1,6 @@
+CHECK K=5376 N=21504 raw_diffs=8627/21504 mutation_diffs=10752
+REJECT GPU identity gate; no timing for this fixture
+CHECK K=21504 N=5376 raw_diffs=2477/5376 mutation_diffs=2688
+REJECT GPU identity gate; no timing for this fixture
+CHECK K=592 N=256 raw_diffs=20/256 mutation_diffs=128
+REJECT GPU identity gate; no timing for this fixture

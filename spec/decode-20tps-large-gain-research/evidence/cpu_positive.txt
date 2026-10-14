@@ -1,0 +1,12 @@
+PASS 16-bit limb and mul24 product equivalence: 65536/65536
+PASS independent MCG reconstruction: 65536/65536; distinct fp32 values=10746; max_abs=3.9492188
+WALSH affine_nonzero=17, mcg_nonzero=65536/65536; degree_histogram=[(key: 0, value: 1), (key: 1, value: 16), (key: 2, value: 120), (key: 3, value: 560), (key: 4, value: 1820), (key: 5, value: 4368), (key: 6, value: 8008), (key: 7, value: 11440), (key: 8, value: 12870), (key: 9, value: 11440), (key: 10, value: 8008), (key: 11, value: 4368), (key: 12, value: 1820), (key: 13, value: 560), (key: 14, value: 120), (key: 15, value: 16), (key: 16, value: 1)]
+TARGET 71.428571ms -> 50.000000ms; must save 21.428571ms
+Amdahl accelerated_fraction=0.55 kernel_speedup_needed=2.200000x
+Amdahl accelerated_fraction=0.80 kernel_speedup_needed=1.600000x
+Amdahl accelerated_fraction=0.90 kernel_speedup_needed=1.500000x
+Amdahl accelerated_fraction=0.95 kernel_speedup_needed=1.461538x
+12.039GB weights + 0.0ms residual requires 240.790GB/s
+12.039GB weights + 2.8ms residual requires 255.074GB/s
+12.039GB weights + 5.0ms residual requires 267.544GB/s
+12.039GB weights + 8.0ms residual requires 286.654GB/s
