@@ -135,11 +135,9 @@ pub fn flash_query_block_for(key_count: usize) -> usize {
 /// Key count from which the decode step uses the MMA flash kernel instead of the
 /// scalar split kernel.
 ///
-/// Defaults to 4096, the same threshold oMLX ships (`OMLX_MIMO_DECODE_FLASH_MIN_KEYS`,
-/// `omlx/patches/mimo_v2/sdpa_flash.py`, v0.7.0): below it a decode split is
-/// short enough that the scalar path's lack of MMA does not dominate, and the
-/// existing `attention_single_pass_bit_exact` guarantees are worth more than the
-/// speed.
+/// Defaults to 512 from the M4 Pro decode crossover measurement (see
+/// `spec/decode-17tps-16k`). The earlier 4096 default was superseded after
+/// end-to-end long-context measurements; retain the override for controlled A/B.
 ///
 /// `KAPLUMBA_DECODE_FLASH=0|off|false|no` turns it off everywhere;
 /// `KAPLUMBA_DECODE_FLASH_MIN_KEYS=<n>` moves the threshold. Read once per

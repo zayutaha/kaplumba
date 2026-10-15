@@ -281,18 +281,18 @@ fn decode_flash_declines_the_sliding_shape() {
     );
 }
 
-/// Production selection: the environment rule must pick the flash kernel at and
-/// above 4096 keys and the scalar kernel below it. This is the gate a decode run
-/// actually goes through.
+/// Production selection: the default 512-key M4 Pro crossover selects flash at
+/// and above 512 keys, with environment overrides covered separately.
 #[test]
-fn decode_flash_threshold_is_four_thousand_keys_by_default() {
+fn decode_flash_threshold_is_five_hundred_twelve_keys_by_default() {
     assert_eq!(
         kaplumba_kernels::attention::decode_flash_min_keys(),
-        4096,
-        "the shipped threshold must match the one oMLX uses (OMLX_MIMO_DECODE_FLASH_MIN_KEYS)"
+        512,
+        "the shipped threshold must match the measured M4 Pro default"
     );
+    assert!(kaplumba_kernels::attention::decode_flash_enabled(512));
     assert!(kaplumba_kernels::attention::decode_flash_enabled(4096));
     assert!(kaplumba_kernels::attention::decode_flash_enabled(24576));
-    assert!(!kaplumba_kernels::attention::decode_flash_enabled(4095));
+    assert!(!kaplumba_kernels::attention::decode_flash_enabled(511));
     assert!(!kaplumba_kernels::attention::decode_flash_enabled(64));
 }
