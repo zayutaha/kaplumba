@@ -142,10 +142,15 @@ untouched. `ChatMessage` stores assistant token IDs for replay.
 Added ignored GPU integration tests for prefill cancellation and cancellation
 in both pipelined and barrier decode. The test checks partial token retention,
 cache invalidation, and refusal to continue on stale KV. Both are intentionally
-ignored by ordinary test runs and load the configured checkpoint. The test
-binary compiles, but they have NOT been run because `scripts/gpuq status` reports
-2.5 GiB top-unused, below the documented ~14 GiB model-load threshold. Do not
-claim the GPU cancellation paths are verified. `cargo check -p kaplumba-engine`,
+ignored by ordinary test runs and load the configured checkpoint. The first
+forced run used a stale default path (`.../Gxma/Gxma`) and failed before loading;
+the actual local checkpoint is `~/.kaplumba/models/Gxma-repacked`. After the user
+explicitly instructed “just force load it”, both tests passed via
+`scripts/gpuq try -- env KAPLUMBA_TEST_MODEL=/Users/zayaantaha/.kaplumba/models/Gxma-repacked cargo test -p kaplumba-engine --release --test web_chat_session -- --ignored --test-threads=1`
+(2 passed, 0 failed; 6.08 s). This verifies prefill cancellation and stop/drain
+on both pipeline and barrier paths. Before the run, `gpuq status` reported 1.4
+GiB top-unused and 1741 MiB swap; after it, 0.5 GiB top-unused and the same swap.
+`cargo check -p kaplumba-engine`,
 `cargo test -p kaplumba-engine --lib` (148 passed, 2 ignored), and existing
 `cargo test -p kaplumba-engine --test multi_turn_chat` (8 passed, 4 model tests
 ignored) passed. `web_chat_session --no-run` compiled.
@@ -153,7 +158,9 @@ ignored) passed. `web_chat_session --no-run` compiled.
 The first cancellation implementation reset the cache but reported it valid;
 review caught that a generated token may not yet have been fed into the KV state.
 Outcome now reports invalid and the session refuses continuation, leaving replay
-to T4. This branch remains unverified on a loaded model pending memory recovery.
+to T4. The loaded model confirms the cancellation/drain branch. T3 remains in
+progress: callback errors, per-turn settings snapshots, and the specified
+EOS/length/stop race matrix are not yet implemented or demonstrated.
 
 ### Draft technical choices and limits
 
