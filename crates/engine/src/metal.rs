@@ -123,16 +123,6 @@ pub struct ResidencySet {
 unsafe impl Send for ResidencySet {}
 unsafe impl Sync for ResidencySet {}
 
-impl Drop for ResidencySet {
-    fn drop(&mut self) {
-        if !self.raw.is_null() {
-            unsafe {
-                let () = msg_send![self.raw, release];
-            }
-        }
-    }
-}
-
 impl ResidencySet {
     pub fn new(device: &Device, initial_capacity: usize) -> Result<Self, MetalError> {
         unsafe {
@@ -199,16 +189,64 @@ impl ResidencySet {
         }
     }
 
-    /// Register this residency set with the command queue that submits its buffers.
-    /// Returns false only when the set is unavailable (normally impossible after `new`).
-    pub fn attach_to_queue(&self, queue: &CommandQueue) -> bool {
-        if self.raw.is_null() {
-            return false;
+}
+
+impl Drop for ResidencySet {
+    fn drop(&mut self) {
+        if !self.raw.is_null() {
+            unsafe {
+                let () = msg_send![self.raw, release];
+            }
+        }
+    }
+}
+
+/// Owns the queue registration and the residency set as one lifetime unit.
+/// The queue retains the set, so the set must not also retain the queue.
+pub struct ResidencyRegistration {
+    set: ResidencySet,
+    queue: Option<CommandQueue>,
+}
+
+impl ResidencyRegistration {
+    pub fn attach(set: ResidencySet, queue: CommandQueue) -> Result<Self, MetalError> {
+        if set.raw.is_null() {
+            return Err(MetalError::ResidencySetUnavailable(
+                "cannot attach an unavailable residency set".to_string(),
+            ));
         }
         unsafe {
             let q_ptr = queue.as_ptr() as *mut Object;
-            let () = msg_send![q_ptr, addResidencySet: self.raw];
+            let () = msg_send![q_ptr, addResidencySet: set.raw];
         }
-        true
+        Ok(Self {
+            set,
+            queue: Some(queue),
+        })
+    }
+
+    pub fn allocation_count(&self) -> usize {
+        self.set.allocation_count()
+    }
+
+    pub fn is_attached_to_queue(&self, queue: &CommandQueue) -> bool {
+        self.queue
+            .as_ref()
+            .is_some_and(|attached| attached.as_ptr() == queue.as_ptr())
+    }
+
+    pub fn detach(&mut self) {
+        if let Some(queue) = self.queue.take() {
+            unsafe {
+                let q_ptr = queue.as_ptr() as *mut Object;
+                let () = msg_send![q_ptr, removeResidencySet: self.set.raw];
+            }
+        }
+    }
+}
+
+impl Drop for ResidencyRegistration {
+    fn drop(&mut self) {
+        self.detach();
     }
 }

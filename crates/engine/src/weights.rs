@@ -393,8 +393,11 @@ impl WeightArena {
         Ok(capacity)
     }
 
-    pub fn create_residency_set(&self) -> Result<crate::metal::ResidencySet, WeightError> {
-        self.create_residency_set_with(&[])
+    pub fn create_residency_set(
+        &self,
+        queue: &metal::CommandQueue,
+    ) -> Result<crate::metal::ResidencyRegistration, WeightError> {
+        self.create_residency_set_with(queue, &[])
     }
 
     /// [`Self::create_residency_set`] plus extra allocations.
@@ -406,8 +409,9 @@ impl WeightArena {
     /// GPU re-fault those pages token after token.
     pub fn create_residency_set_with(
         &self,
+        queue: &metal::CommandQueue,
         extra: &[Buffer],
-    ) -> Result<crate::metal::ResidencySet, WeightError> {
+    ) -> Result<crate::metal::ResidencyRegistration, WeightError> {
         let set = crate::metal::ResidencySet::new(
             self.context.device(),
             self.segments.len() + extra.len(),
@@ -421,14 +425,8 @@ impl WeightArena {
         }
         set.commit();
         set.request_residency();
-        if !set.attach_to_queue(self.context.queue()) {
-            return Err(WeightError::Metal(
-                crate::metal::MetalError::ResidencySetUnavailable(
-                    "failed to attach weight residency set to command queue".to_string(),
-                ),
-            ));
-        }
-        Ok(set)
+        crate::metal::ResidencyRegistration::attach(set, queue.clone())
+            .map_err(WeightError::Metal)
     }
 }
 
@@ -1278,8 +1276,11 @@ impl TextWeights {
     /// Called by `TextModel::finish_construction` (`model.rs`) after the layer
     /// build, which is after every trellis view and the embedding view exist,
     /// so one set covers the whole weight footprint.
-    pub fn create_residency_set(&self) -> Result<crate::metal::ResidencySet, WeightError> {
-        self.create_residency_set_excluding(&[])
+    pub fn create_residency_set(
+        &self,
+        queue: &metal::CommandQueue,
+    ) -> Result<crate::metal::ResidencyRegistration, WeightError> {
+        self.create_residency_set_excluding(queue, &[])
     }
 
     /// Creates the normal model residency set while omitting specific
@@ -1288,8 +1289,9 @@ impl TextWeights {
     /// non-GPU resources such as sparse embedding sources.
     pub fn create_residency_set_excluding(
         &self,
+        queue: &metal::CommandQueue,
         excluded: &[&Buffer],
-    ) -> Result<crate::metal::ResidencySet, WeightError> {
+    ) -> Result<crate::metal::ResidencyRegistration, WeightError> {
         let views = self
             .zero_copy_views
             .lock()
@@ -1297,7 +1299,7 @@ impl TextWeights {
         let included = views
             .as_slice();
         let included = residency_views_excluding(included, excluded);
-        self.arena.create_residency_set_with(&included)
+        self.arena.create_residency_set_with(queue, &included)
     }
 
     /// Number of distinct zero-copy views registered so far (R4 probe hook).

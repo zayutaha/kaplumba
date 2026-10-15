@@ -9,6 +9,8 @@
 
 These findings explain why the work did not establish the promised outcome. They do not prove that the residency mismatch caused the observed throughput or that fixing it will reach 22 tok/s. The user requested a spec amendment only after the static audit; runtime fixes and performance experiments remain pending.
 
+The user subsequently authorized T4d implementation. T4d now attaches the set to the model inference queue and owns detach lifetime. Focused and library tests pass; workspace test binaries compile. This does not establish a speed change. Full-model A/B remains pending because available memory was below the mandatory model-load threshold.
+
 ## User-provided interactive run — 2026-10-15
 
 Command: `./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked`. With no prompt argument, this invocation entered interactive chat. The transcript reports 32k context capacity and 7001 ms model load time.

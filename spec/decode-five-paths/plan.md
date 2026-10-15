@@ -39,6 +39,8 @@ No public API or checkpoint format changes. Experimental selectors are opt-in an
 | T3b conditional sampling fix | T3a finding | R4, R7–R9 |
 | T4a residency audit | T0 | R5, R9 |
 | T4b restore residency queue attachment removed by `27b435d` | T4a finding | R5, R7–R9 |
+| T4d inference-queue correction | T4b | R5, R7 |
+| T4c residency impact measurement | T4d | R5, R8–R9 |
 | T5a submission attribution | T0 | R6, R8 |
 | T5b conditional submission fix | T5a finding | R6–R9 |
 | T6 combined acceptance | All decisions | R1–R9 |
@@ -49,15 +51,15 @@ User authorized implementation and full testing on 2026-10-15. Implement one tas
 
 ### Residency audit correction — pending implementation
 
-The previous T4b plan chose the wrong attachment site: `WeightArena::create_residency_set_with` attaches to `self.context.queue()`, while `TextModel::finish_construction` independently creates `forward_queue` with `device.new_command_queue()`. Chat submits through the latter. Move responsibility for attachment to the owner of the actual inference queue in a future authorized implementation; standalone weight allocation must not silently choose a different queue.
+The previous T4b plan chose the wrong attachment site: `WeightArena::create_residency_set_with` attaches to `self.context.queue()`, while `TextModel::finish_construction` independently creates `forward_queue` with `device.new_command_queue()`. Chat submits through the latter. T4d is authorized and corrects this; standalone weight allocation requires its caller to name the queue.
 
-Design the registration lifetime explicitly: retain the queue handle for as long as needed, detach the set when its owner releases it, and preserve submitted command-buffer lifetimes. Audit the existing `.ok()` calls in `finish_construction`: residency creation errors currently become `None`, so the earlier claim that an attachment error is reported to the user is not established. Keep unsupported residency as an optional fallback for compatibility, while emitting a clear diagnostic when creation fails.
+Design registration as a separate owner of both the queue and set. Metal queues retain registered sets, so storing a strong queue reference inside the set would form a retain cycle. The registration guard unregisters in Drop before releasing either handle; submitted command-buffer lifetimes remain valid. Audit the existing `.ok()` calls in `finish_construction`: residency creation errors currently become `None`, so the earlier claim that an attachment error is reported to the user is not established. Keep unsupported residency as an optional fallback for compatibility, while emitting a clear diagnostic when creation fails.
 
 Replace the allocation-count-only attachment test with a focused production-wiring test. It must distinguish loader and inference queues and observe which queue receives the actual attachment message; mutations omitting attachment or routing it to the loader queue must fail diagnostically. Test cleanup/repeated ownership and optional fallback behavior separately. The existing unconditional panic controlled by `KAPLUMBA_SABOTAGE_RESIDENCY_SET` is not evidence that the attachment is exercised. The prior `return false` mutation only demonstrated builder error handling, not successful queue registration.
 
 Apple's [residency-set guidance](https://developer.apple.com/documentation/metal/simplifying-gpu-resource-management-with-residency-sets) states that queue attachment applies to command buffers committed on that queue, and provides removal for disconnecting a set. `requestResidency` separately prepares allocations. These API semantics support the queue-wiring finding, not a performance forecast. Keep T4c and T6 pending until controlled chat A/B demonstrates the actual effect.
 
-2026-10-15 user evidence changes the reporting baseline: ordinary interactive chat currently reports 14.29 tok/s across six turns. This is an observational reference, not a pinned A/B baseline. When implementation/testing resumes, reproduce the same chat entry point and checkpoint, freeze prompts and sampler seed/settings, and compare reference/candidate in alternating sessions with identical token budgets. Record per-turn throughput and session totals. A short-context observation cannot establish the 16k acceptance result. Exclude `dflash_golden` from this spec's validation; the user explicitly stopped that unrelated suite. Current request permits documentation changes only.
+2026-10-15 user evidence changes the reporting baseline: ordinary interactive chat currently reports 14.29 tok/s across six turns. This is an observational reference, not a pinned A/B baseline. When performance testing resumes, reproduce the same chat entry point and checkpoint, freeze prompts and sampler seed/settings, and compare reference/candidate in alternating sessions with identical token budgets. Record per-turn throughput and session totals. A short-context observation cannot establish the 16k acceptance result. Exclude `dflash_golden` from this spec's validation; the user explicitly stopped that unrelated suite. The user later authorized T4d implementation/testing; full-model A/B remains blocked by low memory.
 
 Use `scripts/gpuq status` before each model run, then `scripts/gpuq try -- <command>`. Exit 75 means work elsewhere and retry. Use an isolated `CARGO_TARGET_DIR` for a worktree; never run two model instances. Collect `/usr/bin/time -l` physical footprint and swap deltas. T0 records exact reproducible commands, binary/checkpoint hashes and hardware conditions.
 

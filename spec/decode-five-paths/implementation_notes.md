@@ -8,6 +8,15 @@
 - User changed the request from investigation/fix to “jst amnd spec no fix” before any runtime edits. Only this spec folder changed. No tests/model loads performed. GPU status during read-only investigation: 1.1 GiB unused, 2513 MiB swap, no live queue owner reported.
 - User then explicitly said “impl it”, authorizing T4d implementation/tests; this supersedes only the prior no-fix instruction for the queue-wiring correction. Implement one T4d commit; no model run until `gpuq status` reports at least 14 GiB unused.
 
+## T4d — inference queue registration
+
+- `WeightArena` and `TextWeights` residency creation now require the caller's target `CommandQueue`; `TextModel::finish_construction` passes its `forward_queue`, which chat uses. `ResidencyRegistration` owns the queue and set together; it supports idempotent detach and unregisters before releasing the Objective-C set. The set itself does not retain the queue, avoiding a retain cycle.
+- Kept optional-residency fallback. `finish_construction` now prints `warning: Metal weight residency unavailable: ...` instead of discarding creation errors via `.ok()`.
+- Focused test creates separate loader and inference queues and checks registration follows the requested queue, then explicit detach twice and drop. Wrong-queue mutation (routing builder to `self.context.queue()`) fails at `registration.is_attached_to_queue(&inference_queue)`. Omission of registration fails with `sabotage: skipped queue registration`. Both reverted; final focused test passes 1/1.
+- `cargo test -p kaplumba-engine --lib`: 148 passed, 2 ignored. `cargo test --workspace --no-run`: passes. User stopped workspace runtime at `dflash_golden`; do not rerun it.
+- No model process run. Latest `scripts/gpuq status` before closing task: 1.8 GiB unused, 2005 MiB swap, below the 14 GiB requirement. Queue correction has no measured decode gain; T4c remains pending.
+- Ownership review caught a potential retain cycle in the first draft (`ResidencySet` owning its queue while `MTLCommandQueue` retains registered sets). Replaced it before acceptance with `ResidencyRegistration { set, queue }`, whose Drop removes the registration first; the set itself does not own the queue. Focused, library, and workspace compile checks below are from the final guard design.
+
 ## 2026-10-15 — user chat result and documentation-only amendment
 
 - User supplied a six-turn automatic interactive chat transcript for `Gxma-repacked`: 390 generated tokens / 27.3 s, reported 14.29 tok/s; longest turn 272 tokens at 14.29 tok/s. Recorded in `results.md`. No paired baseline exists; no speedup claim is supported and 22 tok/s is unmet.

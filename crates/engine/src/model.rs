@@ -3649,7 +3649,7 @@ pub struct TextModel {
     /// it. Sized by nothing but [`Self::SPIN_THREADS`], so it does not grow with
     /// context length (AGENTS.md §8).
     spin_scratch: Option<Buffer>,
-    _residency_set: Option<crate::metal::ResidencySet>,
+    _residency_set: Option<crate::metal::ResidencyRegistration>,
 }
 
 fn cache_retract_counts(before: &[usize], after: &[usize]) -> Vec<usize> {
@@ -3847,14 +3847,19 @@ impl TextModel {
             && checkpoint_weights.is_some()
             && !env_flag("KAPLUMBA_FULL_EMBEDDING");
         let residency_set = checkpoint_weights.as_ref().and_then(|weights| {
-            if sparse_embedding {
-                embedding_buffer.as_ref().and_then(|embedding| {
-                    weights
-                        .create_residency_set_excluding(&[embedding])
-                        .ok()
+            let result = if sparse_embedding {
+                embedding_buffer.as_ref().map(|embedding| {
+                    weights.create_residency_set_excluding(&forward_queue, &[embedding])
                 })
             } else {
-                weights.create_residency_set().ok()
+                Some(weights.create_residency_set(&forward_queue))
+            };
+            match result? {
+                Ok(set) => Some(set),
+                Err(error) => {
+                    eprintln!("warning: Metal weight residency unavailable: {error}");
+                    None
+                }
             }
         });
         Ok(Self {

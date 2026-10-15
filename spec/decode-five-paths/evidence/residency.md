@@ -13,6 +13,15 @@ Static inspection after the user's 14.29 tok/s transcript found:
 
 The earlier statement that this repair registered the production decode queue was incorrect. `requestResidency` was already called before T4b, and the user's mlock log reports all eligible pages locked; no causal connection from the wrong queue to the measured 14.29 tok/s is established. No code was modified and no tests/model runs were executed during this follow-up audit. T4d is planned; T4c remains unmeasured.
 
+## T4d implementation and tests
+
+- `WeightArena::create_residency_set[_with]` and `TextWeights::create_residency_set[_excluding]` now require an explicit command queue. `TextModel::finish_construction` supplies its actual `forward_queue`, distinct from the loader queue.
+- `ResidencyRegistration` owns both `ResidencySet` and the queue. The set itself does not own its queue, avoiding a queue→set→queue retain cycle. Explicit detach is idempotent; registration `Drop` removes the set before releasing either handle. Metal's documented removal semantics preserve residency on committed/scheduled command buffers.
+- Kept residency optional at model load; failures now print a warning instead of being discarded by `.ok()`.
+- Focused test uses two distinct queues, verifies queue selection, explicit idempotent detach, automatic drop, and queue separation. Wrong-queue sabotage failed with `assertion failed: registration.is_attached_to_queue(&inference_queue)`; omission sabotage failed with `sabotage: skipped queue registration`; both were reverted. Final run passed 1/1.
+- `cargo test -p kaplumba-engine --lib`: 148 passed, 2 ignored. `cargo test --workspace --no-run`: passed. Full workspace runtime was not resumed at the user's request to stop `dflash_golden`.
+- Host status was 1.8 GiB top-unused and 2005 MiB swap. No model benchmark attempted because this is below the 14 GiB gate. Throughput effect remains unknown; T4c is pending.
+
 ## Static finding
 
 - `crates/engine/src/weights.rs::WeightArena::create_residency_set_with` added arena and zero-copy weight buffers to an `MTLResidencySet`, committed it, and called `request_residency`, but did not attach it to the `MetalContext` command queue.
