@@ -11,3 +11,4 @@
 - 5 ms overhead and 245 GB/s are planning inputs, not a prediction. Budget: 9.911 GB allowed; 4.328 GB net saved at 16k. This is stricter than skipping all down-projection weights.
 - Future model commands must use `scripts/gpuq status` and `scripts/gpuq try -- <command>`. Measure `/usr/bin/time -l` physical footprint, not `ru_maxrss`; use a separate `CARGO_TARGET_DIR` in any worktree. Freeze concrete commands and flags in T1 evidence before experiments.
 - Existing unrelated changes in `spec/prefill-12k-20k-exact-research/` and untracked `spec/decode-repetition-regression/` were present at start; exclude them from commits.
+- D1 committed as `ce21c56`. Documentation check: `git diff --cached --check` passed. Independent `awk` arithmetic returned 9.91136 GB allowed, 4.32764 GB saved, 30.3928% total traffic reduction. No runtime coverage is asserted.
