@@ -946,6 +946,7 @@ impl Drop for MetalEncoder<'_> {
 
 #[cfg(test)]
 mod tests {
+    use std::process::{Command, Stdio};
     use std::time::Instant;
 
     use metal::{CommandQueue, CompileOptions, ComputePipelineState, Device, MTLResourceOptions};
@@ -1006,6 +1007,133 @@ kernel void burn(device float* out [[buffer(0)]],
                 THREADS_PER_GROUP,
             )
             .expect("dispatch");
+    }
+
+    const ABANDON_SOURCE: &str = r#"
+#include <metal_stdlib>
+using namespace metal;
+kernel void mark(device uint* out [[buffer(0)]],
+                 constant uint& marker [[buffer(1)]],
+                 uint tid [[thread_position_in_grid]]) {
+    if (tid == 0) out[0] = marker;
+}
+"#;
+
+    /// Reproduce the chat EOS path: encode a sparse-style deferred lookahead,
+    /// then abandon it without submitting. Each step creates 21 rolled buffers
+    /// like the production 2,100-dispatch / 100-dispatch split.
+    fn abandon_deferred_steps(cycles: usize) {
+        let Some(device) = Device::system_default() else {
+            eprintln!("NO_METAL_DEVICE");
+            return;
+        };
+        let library = device
+            .new_library_with_source(ABANDON_SOURCE, &CompileOptions::new())
+            .expect("compile abandon marker kernel");
+        let function = library.get_function("mark", None).expect("mark function");
+        let pipeline = device
+            .new_compute_pipeline_state_with_function(&function)
+            .expect("mark pipeline");
+        let sentinel = device.new_buffer(4, MTLResourceOptions::StorageModeShared);
+        unsafe { *(sentinel.contents() as *mut u32) = 0 };
+        let queue = device.new_command_queue();
+        let marker = 0x51A7_u32.to_ne_bytes();
+
+        for cycle in 0..cycles {
+            eprintln!("cycle={cycle} phase=encoder-create");
+            let mut encoder = MetalEncoder::new(&queue).expect("new deferred encoder");
+            encoder.defer_submissions();
+            encoder.set_max_dispatches(1);
+            for dispatch in 0..21 {
+                if dispatch == 20 {
+                    eprintln!("cycle={cycle} phase=last-roll-entering");
+                }
+                encoder
+                    .dispatch_1d(&pipeline, &[Some(&sentinel)], &marker, 1, 1)
+                    .expect("encode deferred sentinel write");
+            }
+            assert_eq!(encoder.deferred.len(), 21);
+            assert!(encoder
+                .deferred
+                .iter()
+                .all(|buffer| buffer.status() == MTLCommandBufferStatus::NotEnqueued));
+            encoder.abandon();
+            drop(encoder);
+
+            // A later queue barrier would observe any accidental submission.
+            let barrier: CommandBuffer = queue.new_command_buffer().to_owned();
+            barrier.commit();
+            barrier.wait_until_completed();
+            let value = unsafe { *(sentinel.contents() as *const u32) };
+            assert_eq!(
+                value, 0,
+                "abandoned EOS lookahead executed at cycle {cycle}"
+            );
+        }
+    }
+
+    /// Baseline witness for the queue exhaustion described in
+    /// `spec/chat-pipeline-hang`. Run it in a child so the old blocking behavior
+    /// can be killed without wedging the test runner. T3 changes this assertion
+    /// to require completion after command-object autoreleases are drained.
+    #[test]
+    fn eos_lookahead_abandon_reproduces_queue_exhaustion() {
+        const WORKER: &str = "KAPLUMBA_ABANDON_WORKER";
+        if std::env::var_os(WORKER).is_some() {
+            abandon_deferred_steps(256);
+            return;
+        }
+        if Device::system_default().is_none() {
+            return;
+        }
+
+        let mut child = Command::new(std::env::current_exe().expect("test executable"))
+            .args([
+                "--exact",
+                "encoder::tests::eos_lookahead_abandon_reproduces_queue_exhaustion",
+                "--nocapture",
+            ])
+            .env(WORKER, "1")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn isolated Metal lifetime worker");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+        let mut timed_out = false;
+        loop {
+            if child.try_wait().expect("poll worker").is_some() {
+                break;
+            }
+            if std::time::Instant::now() >= deadline {
+                timed_out = true;
+                child.kill().expect("kill timed-out worker");
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let output = child.wait_with_output().expect("collect worker output");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if stderr.contains("NO_METAL_DEVICE") {
+            return;
+        }
+        assert!(
+            timed_out,
+            "expected the old abandoned-buffer path to block, but worker exited {:?}\n{stderr}",
+            output.status.code()
+        );
+        assert!(
+            stderr.contains("phase=last-roll-entering") || stderr.contains("phase=encoder-create"),
+            "worker timed out without a useful phase marker:\n{stderr}"
+        );
+        if timed_out {
+            if let Some(marker) = stderr
+                .lines()
+                .filter(|line| line.starts_with("cycle=") && line.contains("phase="))
+                .last()
+            {
+                eprintln!("baseline reproduced: worker timed out after {marker}");
+            }
+        }
     }
 
     #[test]
@@ -1197,9 +1325,10 @@ kernel void burn(device float* out [[buffer(0)]],
 
         assert_eq!(encoder.deferred.len(), 21);
         assert!(encoder.deferred.len() < 32);
-        assert!(encoder.deferred.iter().all(|buffer| {
-            buffer.status() == MTLCommandBufferStatus::NotEnqueued
-        }));
+        assert!(encoder
+            .deferred
+            .iter()
+            .all(|buffer| { buffer.status() == MTLCommandBufferStatus::NotEnqueued }));
         encoder
             .mark_deferred_inputs_staged()
             .expect("stage deferred inputs");

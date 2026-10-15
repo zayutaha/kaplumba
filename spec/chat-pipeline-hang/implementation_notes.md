@@ -15,6 +15,13 @@
 - Preserve unrelated prefill worktree changes and `spec/decode-five-paths/`. The former decode boost series was rolled back in `27b435d`; the current pipeline predates that series.
 - The user explicitly asked to manage machine memory themselves. Drafting made no memory check, model load, process termination, or product-code edit.
 
+## T1/T2 — Baseline failure reproduced
+
+- Added `eos_lookahead_abandon_reproduces_queue_exhaustion` in `crates/kernels/src/encoder.rs`. The parent test launches itself as an isolated worker with an 8-second deadline; the worker uses a real Metal queue and encodes 21 deferred sentinel writes per simulated EOS lookahead, abandons without commit, and verifies a subsequent queue barrier did not execute those writes.
+- Fail-first run against pre-fix `encoder.rs`: `scripts/gpuq try -- cargo test -p kaplumba-kernels --lib encoder::tests::eos_lookahead_abandon_reproduces_queue_exhaustion -- --exact --nocapture` passed as a baseline-witness test. Child timed out at `cycle=2 phase=encoder-create`, after 42 buffers were abandoned. This directly pins the block to the next queue buffer allocation and matches the sixth-request symptom more strongly than the earlier wait-only hypothesis.
+- The model-free probe attributes this exact reproducible failure to dropped deferred command-buffer objects retaining queue/autorelease ownership. The user's live chat remains not directly instrumented; no token IDs or process stack were captured.
+- The probe was not yet run with the fix. T3 will change the same test to require all 256 cycles to complete and retain the sentinel guarantee.
+
 ## Commands for the future implementer
 
 Use these as starting points after implementing the isolated harness; no command below has been executed as part of this specification.
