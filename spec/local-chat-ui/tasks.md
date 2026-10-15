@@ -86,12 +86,16 @@ and record evidence. All model runs obey AGENTS.md §10.
   duplicate-run test failed, restored and passed. Sabotaged slow-client overflow
   handling; test failed (`Ok(258)` vs `Err(SlowConsumer)`), restored and passed.
   Commit: `31c912b`; status bookkeeping follows.
-- [ ] **T7b — Loopback HTTP API and session checks.** Files:
+- [x] **T7b — Loopback HTTP API and session checks.** Files:
   `crates/server/src/api.rs`, `crates/server/src/lib.rs`, server tests. Add
   status and chat list/create/read/rename/settings/delete handlers with expected
   revisions, loopback-only binding, Host/Origin checks and same-origin session
   token. Test CRUD, malformed/oversized requests, stale revisions, foreign
-  origins/hosts, two tabs and storage errors. Commit: pending.
+  origins/hosts, two tabs and storage errors. API tests 5/5; full server suite
+  17/17 passes. Sabotaged Host validation (foreign-host test failed 200 vs 403),
+  session-cookie validation (missing-cookie test failed 201 vs 401), and locked
+  system prompt validation (update returned 200 vs 409); restored and reran all
+  server tests. Commit: `f50c8b3`; status bookkeeping follows.
 - [ ] **T7c — WebSocket run protocol.** Files:
   `crates/server/src/{api.rs,worker.rs}`, protocol additions/tests. Implement
   run admission, idempotent request IDs, ordered bounded deltas, 500 ms durable

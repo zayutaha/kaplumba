@@ -354,3 +354,36 @@ behind a full request queue while the active executor awaited a release. `Drop`
 now signals cancellation and detaches without blocking; explicit `shutdown()` is
 the join point. This avoids blocking during unwinding/handler teardown. Commit:
 `31c912b`.
+
+### T7b — loopback HTTP API and session checks
+
+Added Axum `/api/v1` status/session/chat routes. Host is restricted to
+`127.0.0.1:<configured-port>` or `localhost:<configured-port>`; supplied Origin
+must exactly match the HTTP origin. Initial GET `/session` permits a missing
+Origin because some browsers omit it on same-origin GET, but still checks Host.
+It issues a process-random HttpOnly, SameSite=Strict cookie scoped to `/api/v1`.
+Every mutation requires both same-origin Origin and the exact cookie; no CORS
+layer is enabled. JSON bodies are capped at 64 KiB; malformed/oversized JSON and
+store/model failures use the shared error envelope.
+
+Routes cover model status, list/create/get, patch title/settings/system prompt,
+and revision-checked deletion. Settings use model top-k/context limits. The
+system prompt cannot change after its persisted lock bit is set. Separate model
+and tokenizer fingerprints are recorded when creating a chat; model identity is
+provided by API state. HTTP does not yet admit generation (T7c).
+
+Pinned current dependencies after checking their primary Rust docs: Axum
+0.8.9 ([router/state/serve docs](https://docs.rs/axum/0.8.9/axum/)), Tokio
+1.53.3 ([crate docs](https://docs.rs/tokio/1.53.3/tokio/)), Tower 0.5.3
+([crate docs](https://docs.rs/tower/0.5.3/tower/)). Axum `Router` takes shared
+state and is served with a Tokio listener; the router uses no CORS middleware.
+
+Validation: `cargo test -p kaplumba-server -- --test-threads=1` — 17 passed;
+`cargo fmt --manifest-path crates/server/Cargo.toml -- --check` and scoped
+`git diff --check` passed. Tests cover cookie flags/missing/wrong cookie,
+foreign Host/Origin, missing mutation Origin, session GET without Origin,
+settings/revision/system-lock outcomes, list/create/delete/get, malformed JSON,
+and the 64 KiB limit. Negative controls disabled Host validation (foreign-host
+assertion got 200 vs 403), session-cookie validation (missing-cookie assertion
+got 201 vs 401), and system-prompt lock validation (update got 200 vs 409);
+restored each and reran all 17 server tests. Commit: `f50c8b3`.
