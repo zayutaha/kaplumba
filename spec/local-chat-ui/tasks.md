@@ -113,13 +113,17 @@ and record evidence. All model runs obey AGENTS.md §10.
   starting generation, reject duplicate IDs with changed payload, checkpoint
   coalesced partials at 500 ms, save terminal revision before sending terminal,
   and retain interrupted/failed partials. Test two tabs, duplicate/stale runs,
-  context/model rejection rollback, disk failure, crash checkpoint recovery and
-  no old-branch loss with deterministic fake engine. Commit: pending.
+  context-bound settings/model rejection rollback, disk failure, crash checkpoint
+  recovery and no old-branch loss with deterministic fake engine. Foundation
+  commit: `682066e`. Exact assembled-history tokenizer preflight is still pending
+  and must be completed before this task is marked done; it belongs to T7d's
+  owner-thread adapter.
 - [ ] **T7d — CLI serve launch and model check.** Files:
   `crates/cli/src/{args.rs,main.rs}`, CLI manifest, server integration tests.
   Parse `--serve`/`--port`; branch before stdin reading/model loading, reject
   conflicts, start service, preserve normal modes and propagate exit 75. Test
-  parser/mode matrix and one real single-model conversation. Commit: pending.
+  parser/mode matrix, exact owner-thread context preflight before persistence,
+  and one real single-model conversation. Commit: pending.
 - [ ] **T8 — Yew build and original dark shell.** Files:
   `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/main.rs,src/app.rs,styles/**}`,
   workspace configuration. Add Yew CSR, no engine dependencies in Wasm, desktop

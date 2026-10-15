@@ -27,9 +27,13 @@ Receive control messages between turns and use an atomic cancel flag during
 execution. The server atomically admits one run; return busy to competing
 requests instead of adding a queue.
 
-Run admission: validate request/revision/settings → tokenize and calculate exact
-capacity → durably commit pending turn/branch → mark lease/run active → replay
-if necessary → incremental prefill/decode → final durable save → terminal event.
+Run admission: validate request/revision/settings → ask the owner-thread
+tokenizer to validate the exact assembled transcript and output budget →
+durably commit pending turn/branch → mark lease/run active → replay if necessary
+→ incremental prefill/decode → final durable save → terminal event. The exact
+tokenizer preflight must happen before the store mutation; an API-only character
+estimate is insufficient. Wire this owner-thread preflight as part of T7d's
+model adapter before enabling real generation.
 If model execution fails after admission, retain that user turn and partial
 answer, mark failed, and invalidate KV state when its position is uncertain.
 Admission checks never destructively mutate the old branch. HTTP remains

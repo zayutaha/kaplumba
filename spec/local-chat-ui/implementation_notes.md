@@ -452,4 +452,6 @@ test fail parsing the unexpected terminal event; disabling the 500 ms checkpoint
 made the in-progress checkpoint assertion time out; disabling model identity
 validation made the mismatch test receive a stream event instead of the error
 envelope; disabling disconnect drain left the saved turn running until the
-test timed out. No model was loaded. Commit: pending.
+test timed out. No model was loaded. Foundation commit: `682066e`. Exact
+assembled-history token-capacity preflight is intentionally still open and must
+be added to the owner-thread model adapter before T7c2 is marked complete.
