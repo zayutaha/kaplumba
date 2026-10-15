@@ -1814,7 +1814,7 @@ impl LinearKernels {
         names
     }
 
-    fn encode_ishizuki_gemv(
+    fn encode_ishizuki_gemv_stride(
         &self,
         encoder: &mut crate::encoder::MetalEncoder,
         pipeline: &ComputePipelineState,
@@ -1824,12 +1824,15 @@ impl LinearKernels {
         raw: &Buffer,
         in_features: usize,
         out_features: usize,
+        stride_features: usize,
     ) -> Result<(), KernelError> {
-        // Same two u32s, now in the params slot: see the `shape` binding note on
-        // `linear_gemv_ishizuki_k*`. Numerically inert.
+        // Same u32s, now with stride in shape[2]: see the `shape` binding note on
+        // `linear_gemv_ishizuki_k*`.
         let shape_values = [
             to_u32(in_features, "input dimension")?,
             to_u32(out_features, "output dimension")?,
+            to_u32(stride_features, "stride dimension")?,
+            0u32,
         ];
         // One threadgroup per 16 outputs, capped. At N=21504 that is 1344
         // threadgroups on 20 cores -- about 1.4 waves -- and a trailing partial
@@ -1849,6 +1852,30 @@ impl LinearKernels {
             params_bytes(&shape_values),
             groups * 256,
             256,
+        )
+    }
+
+    fn encode_ishizuki_gemv(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        pipeline: &ComputePipelineState,
+        packed: &Buffer,
+        packed_offset: u64,
+        transformed: &Buffer,
+        raw: &Buffer,
+        in_features: usize,
+        out_features: usize,
+    ) -> Result<(), KernelError> {
+        self.encode_ishizuki_gemv_stride(
+            encoder,
+            pipeline,
+            packed,
+            packed_offset,
+            transformed,
+            raw,
+            in_features,
+            out_features,
+            out_features,
         )
     }
 
@@ -2339,6 +2366,15 @@ impl LinearKernels {
         encoder: &mut crate::encoder::MetalEncoder,
         request: LinearEncodeRequest<'_>,
     ) -> Result<(), KernelError> {
+        self.encode_gemv_stride(encoder, request, None)
+    }
+
+    pub fn encode_gemv_stride(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        request: LinearEncodeRequest<'_>,
+        stride_features: Option<usize>,
+    ) -> Result<(), KernelError> {
         let LinearEncodeRequest {
             packed,
             packed_offset,
@@ -2437,7 +2473,7 @@ impl LinearKernels {
             }
         }
 
-        self.encode_gemv_raw(
+        self.encode_gemv_raw_stride(
             encoder,
             packed,
             packed_offset,
@@ -2446,6 +2482,7 @@ impl LinearKernels {
             codebook,
             in_features,
             out_features,
+            stride_features.unwrap_or(out_features),
             transformed,
             raw,
         )?;
@@ -2469,6 +2506,36 @@ impl LinearKernels {
         codebook: Exl3Codebook,
         in_features: usize,
         out_features: usize,
+        transformed: &Buffer,
+        raw: &Buffer,
+    ) -> Result<(), KernelError> {
+        self.encode_gemv_raw_stride(
+            encoder,
+            packed,
+            packed_offset,
+            perm_mode,
+            rate,
+            codebook,
+            in_features,
+            out_features,
+            out_features,
+            transformed,
+            raw,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_gemv_raw_stride(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        packed: &Buffer,
+        packed_offset: u64,
+        perm_mode: u32,
+        rate: Exl3Rate,
+        codebook: Exl3Codebook,
+        in_features: usize,
+        out_features: usize,
+        stride_features: usize,
         transformed: &Buffer,
         raw: &Buffer,
     ) -> Result<(), KernelError> {
@@ -2546,7 +2613,7 @@ impl LinearKernels {
                     .map(|(name, _)| name.as_str())
                     .unwrap_or("linear_gemv_ishizuki_k<unknown>"),
             );
-            self.encode_ishizuki_gemv(
+            self.encode_ishizuki_gemv_stride(
                 encoder,
                 pipeline,
                 packed,
@@ -2555,6 +2622,7 @@ impl LinearKernels {
                 raw,
                 in_features,
                 out_features,
+                stride_features,
             )?;
         } else if let Some(pipeline) = self.decode_gemv_pipeline(rate, packed_offset, codebook) {
             if let Some(name) = self.decode_gemv_kernel_name(rate, packed_offset, codebook) {

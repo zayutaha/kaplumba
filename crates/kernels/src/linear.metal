@@ -2186,6 +2186,7 @@ kernel void linear_gemv_ishizuki_k6(
     constexpr uint WORDS = RING / 32u;
     const uint K = shape[0];
     const uint N = shape[1];
+    const uint N_stride = (shape[2] != 0u) ? shape[2] : N;
     const uint tiles_n = N / 16u;
     const uint tiles_k = K / 16u;
     constexpr int SG = 8;
@@ -2208,7 +2209,7 @@ kernel void linear_gemv_ishizuki_k6(
     const uint j1 = j0 + 1u >= WORDS ? j0 + 1u - WORDS : j0 + 1u;
     const uint j2 = j1 + 1u >= WORDS ? j1 + 1u - WORDS : j1 + 1u;
     const device uint *column = (const device uint *)packed + tn * WORDS;
-    const uint stride = tiles_n * WORDS;
+    const uint stride = (N_stride / 16u) * WORDS;
     uint tk = sg;
     for (; tk + SG < tiles_k; tk += 2u * SG) {
         float v[8];

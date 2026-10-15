@@ -198,4 +198,13 @@ impl ResidencySet {
             }
         }
     }
+
+    pub fn attach_to_queue(&self, queue: &CommandQueue) {
+        if !self.raw.is_null() {
+            unsafe {
+                let q_ptr = queue.as_ptr() as *mut Object;
+                let () = msg_send![q_ptr, addResidencySet: self.raw];
+            }
+        }
+    }
 }

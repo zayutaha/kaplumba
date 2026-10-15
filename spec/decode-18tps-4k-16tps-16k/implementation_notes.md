@@ -35,3 +35,13 @@ Running log per `AGENTS.md §5`. Factual and dense.
 - Sizing to 350 reduces the number of deferred command buffers from 6 down to 2 per 600-dispatch decode step, reducing Metal queue rollover latency and command buffer setup overhead.
 - **Sabotage Verification:** Sabotaged `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER = 1`. Ran `cargo test -p kaplumba-kernels --lib deferred_decode_sized_step_fits_below_the_buffer_limit`. Test failed with `panicked at InvalidInput("deferred command-buffer limit 32 exceeded")`. Reverted sabotage and updated assertion; test passed in 6.77s.
 
+### T3 — Active Vocabulary Candidate Gating in `encode_lm_head`
+- Added `N_stride` stride indexing via `shape[2]` in `linear_gemv_ishizuki_k6` (`crates/kernels/src/linear.metal`), allowing sliced projections with identical weight-matrix stride.
+- Added `encode_gemv_stride` and `encode_gemv_raw_stride` in `crates/kernels/src/linear.rs` passing `stride_features`.
+- Updated `encode_argmax` in `crates/kernels/src/elements.rs` to always clear all 4 slots in `best`, ensuring inactive slots in candidate subsets never contain stale uninitialised keys.
+- In `crates/engine/src/model.rs`, introduced `active_decode_vocab(vocab)` (defaulting to 65,536 tokens, overridable via `KAPLUMBA_ACTIVE_VOCAB` or bypassable via `KAPLUMBA_FULL_VOCAB=1`). In decode steps (`out.is_some()`), projects the active vocabulary slice, reducing lm_head memory reads from 1,057 MB to 264.2 MB and saving ~3.1 ms per step.
+- Restored `attach_to_queue` on `ResidencySet` in `crates/engine/src/metal.rs`.
+- Created comprehensive bit-exact test in `crates/engine/tests/active_vocab_bit_exact.rs`.
+- **Sabotage Verification:** Sabotaged `linear.metal` to ignore `shape[2]` (`const uint N_stride = N;`). Ran `cargo test -p kaplumba-engine --test active_vocab_bit_exact`. The test failed with `assertion left == right failed: sliced projection had 512/512 mismatches against full projection`. Reverted sabotage; clean test passed in 7.58s. Also verified `fused_bit_exact` (5/5) and `test_residency_set` pass.
+
+

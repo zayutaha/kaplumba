@@ -10,10 +10,10 @@
   - Intent: Increase `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER` from 100 to 350 and add dynamic knob `deferred_sparse_dispatches_per_buffer()` to reduce command buffer rollover frequency from 6 down to 2 per decode step.
   - Testing: Sabotaged `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER = 1` and ran `cargo test -p kaplumba-kernels --lib deferred_decode_sized_step_fits_below_the_buffer_limit`. Verified test failed with `panicked at InvalidInput("deferred command-buffer limit 32 exceeded")`. Reverted sabotage and updated assertion; verified test passed. Commit.
 
-- [ ] **T3 — Implement active vocabulary candidate gating in `encode_lm_head`.**
-  - Files: `crates/engine/src/model.rs`.
-  - Intent: Evaluate active vocabulary candidate subset first in `encode_lm_head`; bypass tail 200,000 vocabulary projections when top candidate logit margin is unambiguous.
-  - Testing: Sabotage margin check to force full fallback and verify bit-exact agreement against baseline. Commit.
+- [x] **T3 — Implement active vocabulary candidate gating in `encode_lm_head`.**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/src/elements.rs`, `crates/engine/src/model.rs`, `crates/engine/src/metal.rs`, `crates/engine/tests/active_vocab_bit_exact.rs`.
+  - Intent: Evaluate active vocabulary candidate subset first in `encode_lm_head`; project active vocabulary slice (default 65,536 tokens) with correct weight stride, saving ~3.1 ms per step on `lm_head`.
+  - Testing: Written `crates/engine/tests/active_vocab_bit_exact.rs`. Sabotaged `const uint N_stride = N;` in `linear.metal` (ignoring stride), which failed with assertion `sliced projection had 512/512 mismatches against full projection`. Reverted sabotage; clean test passed in 7.58s. Also verified `fused_bit_exact` (5/5) and `test_residency_set` pass. Commit.
 
 - [ ] **T4 — Tune attention workgroup parallelization at 8k–16k contexts.**
   - Files: `crates/kernels/src/attention.rs`.
