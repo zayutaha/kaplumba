@@ -1,0 +1,123 @@
+# Local chat UI — handover notes
+
+## 2026-10-15 — Draft scope and evidence
+
+User requested cloning Unsloth Studio into `/tmp`, inspecting the main chat page,
+and drafting a stripped-down chat specification only. Interview completed through
+question cards; user explicitly authorized drafting. During drafting user added:
+“Could you write it in rust too? Like yew? (like ammend the spec)”. Specification
+and plan therefore require Yew/Rust frontend, Rust server, Wasm/Trunk packaging,
+CSS and generated browser glue; no React/TypeScript/Node application stack.
+
+Confirmed: local browser, original implementation with Kaplumba branding, saved
+sidebar with new/rename/delete, startup-selected model, all seven sampling
+controls, CLI defaults per chat/next response, neutral min-p 0/penalty 1,
+system prompt locked after first message, copy/stop/regenerate/edit-and-resend,
+Markdown/highlighting/mobile/dark only, context/TTFT/tg/s status, reject overflow,
+stop/save on refresh/disconnect/switch, server files in `~/.kaplumba/chats`, manual
+deletion. Penalty membership is distinct content tokens across retained user/
+assistant history. User authorized selection/documentation of technical details.
+
+### Upstream inspected
+
+Clone: `/tmp/kaplumba-unsloth-studio`, upstream
+`https://github.com/unslothai/unsloth.git`, shallow HEAD
+`59ab069b54118cb6971ce79ad3dddce0029a83a4`. Clone is ephemeral; re-clone if absent.
+No upstream code/assets were copied into this repository. Relevant source under
+that clone (line numbers at pinned HEAD):
+
+- `studio/frontend/src/features/chat/chat-page.tsx:4720`: model selector/header;
+  `:4843`: context usage; `:5029`: right settings panel. Retain structure/status;
+  replace model management with static startup model identity.
+- `studio/frontend/src/features/chat/thread-sidebar.tsx:104`: saved-thread
+  component and rename/delete handling. Exclude comparison/export/organization.
+- `studio/frontend/src/components/assistant-ui/thread.tsx:2051`: transcript;
+  `:2634`: scroll-to-bottom; `:2716`: welcome; `:2851`: composer;
+  `:8262`: assistant rendering; `:9116`: user rendering.
+- `studio/frontend/src/features/chat/chat-settings-sheet.tsx:1479`: system
+  prompt section; `:1542`: Sampling section; `:1549`: temperature; `:1560`:
+  top-p; `:1572`: top-k; `:1610`: min-p; `:1625`: repetition penalty.
+  Upstream top-k 0 means off; Kaplumba must reject zero instead.
+- `studio/frontend/src/index.css:448`: dark palette, elevated sidebar/cards,
+  muted text, rounded controls. Original implementation should reproduce the
+  overall hierarchy, not copy styles/assets.
+- `studio/LICENSE.AGPL-3.0:1` and chat source SPDX headers: Studio is marked
+  AGPL-3.0-only. User chose original implementation from the visual reference.
+
+Inspection was source-based. Unsloth was not installed/launched; no runtime
+screenshots or pixel equivalence are claimed. No model was loaded for drafting.
+Primary project URL: https://github.com/unslothai/unsloth/tree/59ab069b54118cb6971ce79ad3dddce0029a83a4/studio
+
+### Current Kaplumba facts that constrain implementation
+
+- Root workspace contains engine/kernels/CLI, with no frontend/server currently.
+  `crates/cli/src/main.rs` owns initial load and chooses interactive chat before
+  reading stdin. Server mode must branch before both that heuristic and load.
+- `crates/cli/src/args.rs:22`: temperature 1, top-k 64, top-p .95; max output
+  4096. `crates/engine/src/generate.rs:35`: context 32768. Old chat spec's 8192
+  values are stale and must not be reused.
+- `crates/engine/src/chat.rs:200`: ChatSession borrows model/tokenizer, owns
+  sampler/config/history. `:348`: blocking `turn` callback only yields text.
+  No structured stop/replay or per-turn settings API exists yet.
+- `crates/engine/src/chat.rs:716`: completed turns are recorded only at the end;
+  callback error is converted into a tokenizer error near file end. This is
+  insufficient for promised partial-save behavior; T3 must repair it explicitly.
+- `crates/engine/src/sampler.rs:446`: CPU sampler currently applies temperature,
+  top-k/top-p but no min-p or repetition penalty. Public struct literals are
+  widespread; use a neutral extension wrapper where feasible.
+- `crates/engine/src/sampler.rs:285`: global device ceiling 1024; actual limit
+  uses vocabulary-dependent staging geometry. Advertise the computed limit.
+- `crates/kernels/src/elements.metal:846`, `:942`: production top-k/draw kernels.
+  Penalty must precede candidate ranking. Tests calling a CPU-only entry point
+  do not prove these GPU branches execute.
+- `crates/engine/src/tokenizer.rs:95`: existing prompt template has no system
+  role; `:127`: content encoder. Empty-system rendering must remain identical;
+  non-empty-system behavior needs checkpoint-template fixtures.
+- No upstream kernel implementation was adopted. Before T6, read actual
+  available references and log citations and positive/negative A/B measurements
+  per AGENTS.md §7. Do not assume ephemeral references still exist.
+
+### Draft technical choices and limits
+
+Selected port 3000/loopback, Yew CSR/Trunk, Axum/Tokio, shared Rust serde types,
+optional CLI web feature, original CSS/system fonts, WebSocket-owned generation,
+atomic JSON per chat with process lock and revisions, 500 ms checkpoints,
+16 ms text batching/256 KiB output budget, ten-second dead-connection detection.
+These are specified design choices, not measured implementations. Browser
+application code stays Rust; Trunk/wasm-bindgen generated JS glue is allowed.
+
+Plain CLI builds must avoid web build prerequisites. Wasm crate must never
+depend on native Metal/server crates. Highlighter compatibility is an early
+implementation risk; choose a Rust-only solution and record actual pinned
+versions. Official references checked:
+https://yew.rs/docs/getting-started/introduction and
+https://docs.rs/pulldown-cmark/latest/pulldown_cmark/ .
+
+On stop, invalidate uncertain KV state and rebuild once instead of inventing
+cache rollback. Replay stored generated IDs, not re-encoded visible text.
+Only active-chat normal continuation uses suffix-only prefill. OS physical
+footprint must be measured via `/usr/bin/time -l`; engine resident-pages metrics
+are not the GPU memory footprint. Cancellation cannot interrupt already
+submitted GPU work; all checks and documentation must say so.
+
+### Commands performed / validation status
+
+```sh
+git clone --depth 1 https://github.com/unslothai/unsloth.git /tmp/kaplumba-unsloth-studio
+git -C /tmp/kaplumba-unsloth-studio rev-parse HEAD
+git status --short
+```
+
+Read source with `rg` and `sed`. Only specification documents are authored by
+this task. No tests, builds, benchmarks, model loads, kernel sabotage, dependency
+installation, or application implementation have been performed. Future test
+commands in plan.md are proposed entry points, not existing passing checks.
+No test-coverage claim is made. Draft review checks document consistency and
+scope only; implementation acceptance remains entirely pending.
+
+Unrelated work was already dirty during inspection, including
+`crates/kernels/src/linear_repacked.metal`,
+`crates/engine/tests/fused_mlp_quad_words.rs`, and files under
+`spec/prefill-12k-20k-exact-research/`. Preserve it and stage only this spec folder.
+
+Documentation commit: pending creation. No implementation task is complete.

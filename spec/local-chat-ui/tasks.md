@@ -1,0 +1,103 @@
+# Local chat UI — ordered tasks
+
+Status: specification drafted; implementation has not started. All tasks below
+remain open. Do not treat the specification commit as implementation acceptance.
+
+Execute one task at a time. Each task includes production changes and its tests;
+split further before editing if a task becomes too large to verify independently.
+After each completion, immediately update this checklist and notes and commit
+with `spec/local-chat-ui: T<n> ...`. Record the commit via a following bookkeeping
+commit (or a unique Git reference) rather than claiming a commit contains its
+own hash. Never mark a task complete before checks pass. For coverage claims,
+first sabotage the actual branch, observe a diagnosable failure, restore, rerun,
+and record evidence. All model runs obey AGENTS.md §10.
+
+- [ ] **T1 — Shared protocol and validation.** Files: new
+  `crates/chat-protocol/{Cargo.toml,src/lib.rs}`, workspace manifest/lockfile.
+  Define settings/defaults, decimal seeds, revisions, run states/errors, API DTOs,
+  model capabilities. Test native + wasm compilation and every bound: NaN,
+  infinity, zero, extrema, invalid integers, u64 round-trip, runtime top-k limit,
+  missing/unknown schema fields. Commit: pending.
+- [ ] **T2 — Atomic chat store.** Files: new server crate manifest and
+  `crates/server/src/{lib.rs,store.rs}`, protocol persistence records.
+  Implement schema, unique IDs, process lock, CRUD, revisions, checkpoints,
+  quarantine and recovery. Test Unicode titles, rename/delete/restart, concurrent
+  revisions, truncated/unknown files, orphan temps, write/rename/sync failures,
+  crash recovery and no resurrection; inject storage failures. Commit: pending.
+- [ ] **T3 — Explicit engine turn outcomes and cancellation.** Files:
+  `crates/engine/src/chat.rs`, `crates/engine/tests/web_chat_session.rs`.
+  Add cancellation checks and structured finalization/IDs/stats for all decode
+  branches, per-turn settings snapshots, invalid-KV signaling. Test stop before
+  text/during prefill/during decode, EOS/length/stop races, callback errors,
+  continuation after stop, neutral existing-session compatibility. Commit: pending.
+- [ ] **T4 — System prompt and exact-prefix restoration.** Files:
+  `crates/engine/src/{chat.rs,tokenizer.rs}`, session tests and template fixtures.
+  Add checkpoint-verified system role, chunked prefix replay, template closure,
+  penalty-membership extraction, exact admission accounting. Test empty/system
+  templates, no-system identity, non-roundtripping generated IDs, stopped turns,
+  switch/edit/regenerate prefixes, incompatible fingerprint, exact context fit
+  and +1 overflow. Assert suffix-only prefill after normal turns. Commit: pending.
+- [ ] **T5 — Advanced sampling reference semantics.** Files:
+  `crates/engine/src/sampler.rs`, `crates/engine/tests/web_sampling.rs`.
+  Implement neutral policy defaults plus CPU min-p/penalty reference and
+  validation without changing current callers. Test positive/negative/zero/tied
+  logits, repeated-token deduplication, system/template exclusions, generated
+  prefix, min-p equality/endpoints, top-p crossing, greedy penalty and fixed
+  seed behavior. Commit: pending.
+- [ ] **T6 — Production GPU sampling policy.** Files:
+  `crates/kernels/src/elements.metal`, dispatch bindings as needed,
+  `crates/engine/src/{sampler.rs,model.rs,chat.rs}`, sampling tests.
+  Read/cite kernel references first. Apply penalty before rank, min-p before
+  nucleus, fixed membership buffers and neutral fast path. Test real GPU entry
+  points against T5, top-k geometry boundaries, RNG progression and softcap
+  ordering. Sabotage each GPU filter/penalty and prove tests fail. A/B measure
+  neutral/non-neutral costs and physical memory. Commit: pending.
+- [ ] **T7 — Local server and engine ownership.** Files:
+  `crates/server/src/{api.rs,worker.rs,lib.rs}`, server dependencies/tests;
+  `crates/cli/src/{args.rs,main.rs}`, CLI manifest.
+  Add launch, one-thread model ownership, admission, WebSocket events, leases,
+  revision/idempotency, bounded output, checkpoints, cancellation/stop-switch,
+  same-origin session checks. Test fake-engine deterministic races and real
+  single-model conversation; cover duplicate/stale requests, two tabs, heartbeat,
+  slow socket, disk failure, model failure, mode conflicts/exit 75. Commit: pending.
+- [ ] **T8 — Yew build and original dark shell.** Files:
+  `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/main.rs,src/app.rs,styles/**}`,
+  workspace configuration. Add Yew CSR, no engine dependencies in Wasm, desktop
+  panels/mobile drawers, model/status/error placeholders. Compile Wasm and test
+  drawer focus/keyboard/viewport layout at 1440/768/360 px, dark-only palette,
+  offline assets, no Node/JS framework. Commit: pending.
+- [ ] **T9 — Safe transcript rendering.** Files:
+  `crates/web-ui/src/{markdown.rs,components/transcript.rs}`, frontend dependencies,
+  browser/Rust fixtures. Add Rust Markdown/highlighter, message/code copy,
+  cached finished messages, incremental output and scroll intent. Test malformed
+  fences, Unicode, HTML/scripts/unsafe links, unknown languages, clipboard
+  failure, bottom-follow versus manual scroll and long transcripts. Commit: pending.
+- [ ] **T10 — Composer, settings and live transport.** Files:
+  `crates/web-ui/src/{transport.rs,state.rs,components/composer.rs,components/settings.rs}`,
+  browser tests. Connect shared DTOs, run snapshots, seven controls, reset,
+  system lock, input drafts, sequence handling, stop/disconnect and metrics.
+  Test IME/multiline, duplicate send, every numeric bound, decimal seeds,
+  per-chat defaults/saves, edits during generation, socket loss, late events,
+  unavailable metrics and context errors. Commit: pending.
+- [ ] **T11 — Saved-chat actions and context rebuild UX.** Files:
+  `crates/web-ui/src/{state.rs,components/sidebar.rs,components/transcript.rs}`,
+  server action handlers/tests as necessary. Connect new/select/rename/delete,
+  regenerate/edit-and-resend, destructive-tail notice, loading/replay and
+  interrupted response recovery. Test stop-save-switch/new/delete, failures
+  preserving view/draft, restart, revision conflicts, older-turn edits,
+  locked-system prompt and fingerprint mismatch. Commit: pending.
+- [ ] **T12 — Packaging and acceptance evidence.** Files:
+  `crates/cli/build.rs`, `crates/server/src/assets.rs`, `scripts/{build-web,check-web}`,
+  Rust WebDriver harness, this spec's notes/evidence/checklists.
+  Package Trunk assets under optional web feature; document prerequisites and
+  launch, preserve normal CLI builds. Run native/Wasm/browser/end-to-end and
+  regression checks, record required negative controls, screenshots and
+  interleaved TTFT/tg/s/pp/s/phys_footprint measurements from spec acceptance.
+  Confirm no background runs, extra model instances, scratch growth or unrelated
+  kernel changes. Mark acceptance individually only with evidence. Commit: pending.
+
+## Draft bookkeeping
+
+The four documents were drafted as one documentation step. Implementation task
+commits are pending. The documentation commit is recorded in implementation notes
+after its creation; it does not complete T1–T12.
