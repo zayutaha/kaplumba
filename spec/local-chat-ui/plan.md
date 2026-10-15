@@ -208,19 +208,20 @@ Document changes before implementation if an API assumption fails.
 The original T7 grouped too many independently verifiable interfaces. Split it
 before implementation: T7a creates the model-owner worker and command contract;
 T7b adds loopback HTTP status and durable chat CRUD with origin/session checks;
-T7c adds one-run WebSocket admission, streaming, cancellation, idempotency and
-bounded output; T7d adds CLI launch/mode conflicts and a real single-model
+T7c1 adds authenticated WebSocket command/event transport and bounded
+cancellation; T7c2 adds durable run admission, idempotency, checkpoints and
+terminal recovery; T7d adds CLI launch/mode conflicts and a real single-model
 conversation check. Keep the model, tokenizer and `ChatSession` constructed and
-used on the owner thread. T7a/T7b/T7c use a deterministic fake engine for race,
-failure and protocol tests; only T7d loads the real model.
+used on the owner thread. T7a/T7b/T7c1/T7c2 use a deterministic fake engine for
+race, failure and protocol tests; only T7d loads the real model.
 
 | Requirement | Server slice |
 |---|---|
 | R1 launch, model state, exit 75 | T7a, T7d |
-| R4 admission and durable CRUD | T7b, T7c |
-| R6 cancellation, stop/switch, replay ownership | T7a, T7c |
-| R7 revision conflict and same-origin API | T7b, T7c |
-| R8 request idempotency, lease and reconnect behavior | T7b, T7c |
+| R4 admission and durable CRUD | T7b, T7c2 |
+| R6 cancellation, stop/switch, replay ownership | T7a, T7c1, T7c2 |
+| R7 revision conflict and same-origin API | T7b, T7c2 |
+| R8 request idempotency, lease and reconnect behavior | T7b, T7c1, T7c2 |
 
 | Requirement | Tasks |
 |---|---|
