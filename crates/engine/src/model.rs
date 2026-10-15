@@ -2158,13 +2158,19 @@ impl DecoderLayer {
             let o_gemv_ablated = kaplumba_kernels::ablated("o_proj_gemv");
 
             let decode_mode = kaplumba_kernels::current_gemv_decode_kernel_mode();
-            let use_sk4 = decode_mode != kaplumba_kernels::GemvDecodeKernelMode::Historical15TpsBaseline
+            let o_mode = match decode_mode {
+                kaplumba_kernels::GemvDecodeKernelMode::Coalesced4Col => {
+                    kaplumba_kernels::GemvDecodeKernelMode::CurrentProduction
+                }
+                other => other,
+            };
+            let use_sk4 = o_mode != kaplumba_kernels::GemvDecodeKernelMode::Historical15TpsBaseline
                 && env_flag("KAPLUMBA_O_SK4")
                 && self.weights.o_proj.permutation_mode == 1
                 && self.weights.o_proj.out_features % 32 == 0
                 && matches!(self.weights.o_proj.rate, Exl3Rate::Integer(3));
 
-            let use_sk2 = (decode_mode == kaplumba_kernels::GemvDecodeKernelMode::Historical15TpsBaseline
+            let use_sk2 = (o_mode == kaplumba_kernels::GemvDecodeKernelMode::Historical15TpsBaseline
                 || (!use_sk4 && !env_flag("KAPLUMBA_NO_SK2") && !env_flag("KAPLUMBA_O_NOSK")))
                 && self.weights.o_proj.permutation_mode == 1
                 && self.weights.o_proj.out_features % 32 == 0
@@ -2206,7 +2212,7 @@ impl DecoderLayer {
                     .map_err(ModelError::Kernel)?;
             } else if use_sk2 {
                 self.linear
-                    .encode_gemv_raw_sk2(
+                    .encode_gemv_raw_sk2_with_mode(
                         encoder,
                         packed_o,
                         self.weights.o_proj.metal_offset,
@@ -2216,6 +2222,7 @@ impl DecoderLayer {
                         self.weights.o_proj.out_features,
                         &scratch.transformed,
                         &scratch.raw,
+                        o_mode,
                     )
                     .map_err(ModelError::Kernel)?;
                 profile.stamp(encoder, &format!("{}o_proj", prefix()))?;
@@ -2453,7 +2460,7 @@ impl DecoderLayer {
                     ModelError::InvalidWeights("down_proj input signs are not resident".to_string())
                 })?;
             let decode_mode = kaplumba_kernels::current_gemv_decode_kernel_mode();
-            let use_fused_mlp = decode_mode != kaplumba_kernels::GemvDecodeKernelMode::Historical15TpsBaseline
+            let use_fused_mlp = decode_mode == kaplumba_kernels::GemvDecodeKernelMode::CurrentProduction
                 && env_flag("KAPLUMBA_FUSED_MLP")
                 && !env_flag("KAPLUMBA_NO_FUSED_MLP")
                 && self.weights.gate_proj.out_features == self.weights.up_proj.out_features
@@ -2545,12 +2552,14 @@ impl DecoderLayer {
 
             let decode_mode = kaplumba_kernels::current_gemv_decode_kernel_mode();
             let use_sk4 = decode_mode != kaplumba_kernels::GemvDecodeKernelMode::Historical15TpsBaseline
+                && decode_mode != kaplumba_kernels::GemvDecodeKernelMode::Coalesced4Col
                 && env_flag("KAPLUMBA_SK4")
                 && self.weights.down_proj.permutation_mode == 1
                 && self.weights.down_proj.out_features % 32 == 0
                 && matches!(self.weights.down_proj.rate, Exl3Rate::Integer(3));
 
             let use_sk2 = (decode_mode == kaplumba_kernels::GemvDecodeKernelMode::Historical15TpsBaseline
+                || decode_mode == kaplumba_kernels::GemvDecodeKernelMode::Coalesced4Col
                 || (!use_sk4 && !env_flag("KAPLUMBA_NO_SK2") && !env_flag("KAPLUMBA_D_NOSK")))
                 && self.weights.down_proj.permutation_mode == 1
                 && self.weights.down_proj.out_features % 32 == 0
@@ -2590,7 +2599,7 @@ impl DecoderLayer {
                     .map_err(ModelError::Kernel)?;
             } else if use_sk2 {
                 self.linear
-                    .encode_gemv_raw_sk2(
+                    .encode_gemv_raw_sk2_with_mode(
                         encoder,
                         packed_down,
                         self.weights.down_proj.metal_offset,
@@ -2600,6 +2609,7 @@ impl DecoderLayer {
                         self.weights.down_proj.out_features,
                         down_input,
                         &scratch.raw,
+                        decode_mode,
                     )
                     .map_err(ModelError::Kernel)?;
                 profile.stamp(encoder, &format!("{}down_proj", prefix()))?;

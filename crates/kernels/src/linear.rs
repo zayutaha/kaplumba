@@ -178,6 +178,14 @@ pub fn set_gemv_decode_kernel_mode(mode: GemvDecodeKernelMode) {
 /// Retrieve the active GEMV decode kernel mode.
 pub fn current_gemv_decode_kernel_mode() -> GemvDecodeKernelMode {
     let state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
+    if state.active_mode == GemvDecodeKernelMode::CurrentProduction {
+        if env_flag("KAPLUMBA_COALESCED_4COL") || env_flag("KAPLUMBA_4COL") {
+            return GemvDecodeKernelMode::Coalesced4Col;
+        }
+        if env_flag("KAPLUMBA_HISTORICAL_BASELINE") {
+            return GemvDecodeKernelMode::Historical15TpsBaseline;
+        }
+    }
     state.active_mode
 }
 
@@ -2758,9 +2766,36 @@ impl LinearKernels {
         transformed: &Buffer,
         raw: &Buffer,
     ) -> Result<(), KernelError> {
+        self.encode_gemv_raw_sk2_with_mode(
+            encoder,
+            packed,
+            packed_offset,
+            perm_mode,
+            rate,
+            in_features,
+            out_features,
+            transformed,
+            raw,
+            current_gemv_decode_kernel_mode(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_gemv_raw_sk2_with_mode(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        packed: &Buffer,
+        packed_offset: u64,
+        perm_mode: u32,
+        rate: Exl3Rate,
+        in_features: usize,
+        out_features: usize,
+        transformed: &Buffer,
+        raw: &Buffer,
+        mode: GemvDecodeKernelMode,
+    ) -> Result<(), KernelError> {
         if perm_mode == 1 && out_features % 32 == 0 {
             if let Exl3Rate::Integer(bits) = rate {
-                let mode = current_gemv_decode_kernel_mode();
                 let (name, groups, dispatched_mode) = if mode == GemvDecodeKernelMode::Historical15TpsBaseline {
                     (
                         format!("linear_gemv_ishizuki_k{bits}_colmajor_1col_sk2"),

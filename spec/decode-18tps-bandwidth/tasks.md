@@ -30,10 +30,11 @@ Status: Planning (spec approved by Copilot review; ready for Task T0a)
   - **Test:** `cargo test --test decode_18tps_bandwidth`.
   - **Status:** Done. Implemented `OutputVerifier` enforcing $\max |\Delta| \le 1.0 \times 10^{-2}$, top-100 relative delta $\le 5.0 \times 10^{-3}$, and exact top-5 rank equality. Implemented `test_exl3_fault_injection_consumption_proof` with positive fault injection corrupting packed ring words across the buffer. Confirmed candidate dispatch count $> 0$ (dispatched = 1), max output delta $> 1.0$ (measured 1.2188), and positive rejection by `verifier.validate()`. Deliberate sabotage test (commenting out the corruption loop) caused diagnosable panic `expected corruption to propagate with delta > 1.0, got 0`; reverting confirmed clean pass. All 4 tests in `decode_18tps_bandwidth` pass.
 
-- [ ] **Task T3: Wire FFN Decode Dispatch in Engine**
-  - **Files:** `crates/engine/src/model.rs`
+- [x] **Task T3: Wire FFN Decode Dispatch in Engine**
+  - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`
   - **Intent:** Dispatch `Coalesced4Col` strictly for FFN projections (`gate_proj`, `up_proj`, `down_proj`) when `GemvDecodeKernelMode::Coalesced4Col` is selected. Keep Attention projections on baseline. Ensure graceful fallback to baseline if matrix dimension is unsupported.
   - **Test:** Verify greedy generation on Prompt 1 ("What is 17 times 23?") produces identical token ID sequence element-by-element and answers 391.
+  - **Status:** Done. Added `encode_gemv_raw_sk2_with_mode` allowing per-projection mode selection. Routed `o_proj` strictly to baseline mode while routing FFN `gate_proj`/`up_proj` to `linear_gemv_ishizuki_k3_fused2_4col` and `down_proj` to `linear_gemv_ishizuki_k3_colmajor_4col_sk2`. Verified live dispatch trace via `KAPLUMBA_TRACE_GEMV=1`. Prompt 1 ("What is 17 times 23?") generated identical output (`17 times 23 is **391**.`). Deliberate sabotage test (perturbing down-proj metal offset by +128) caused generated text to corrupt into `1SSSS庇S queSmenteS не иS неS`; reverting sabotage restored exact correct generation.
 
 - [ ] **Task T4: Reproducible 5-Prompt Evaluation Suite & Operational Parity**
   - **Files:** `crates/engine/tests/decode_18tps_bandwidth.rs`, `spec/decode-18tps-bandwidth/implementation_notes.md`

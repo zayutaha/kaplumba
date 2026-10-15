@@ -235,5 +235,35 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
   - Reverted sabotage (restored corruption loop) and confirmed clean pass (`test result: ok. 1 passed; 0 failed; finished in 15.53s`).
   - Ran full test suite `cargo test --test decode_18tps_bandwidth -- --nocapture`: all 4 tests passed (`test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.47s`).
 
+---
+
+## 10. Task T3 FFN Decode Dispatch Wiring & End-to-End Verification
+
+- **Files Modified:**
+  - `crates/kernels/src/linear.rs`:
+    - Added `encode_gemv_raw_sk2_with_mode` taking explicit `GemvDecodeKernelMode`.
+    - Updated `current_gemv_decode_kernel_mode` to recognize `KAPLUMBA_COALESCED_4COL` and `KAPLUMBA_4COL`.
+  - `crates/engine/src/model.rs`:
+    - `o_proj`: Explicitly maps `Coalesced4Col` to `CurrentProduction` (`o_mode`), ensuring Attention $O$ projection strictly runs on the verified baseline kernel.
+    - `gate_proj` + `up_proj`: Uses `GemvDecodeKernelMode::Coalesced4Col` to dispatch `linear_gemv_ishizuki_k3_fused2_4col` (672 threadgroups: 336 for gate + 336 for up).
+    - `down_proj`: Passes `decode_mode` into `encode_gemv_raw_sk2_with_mode`, dispatching `linear_gemv_ishizuki_k3_colmajor_4col_sk2` (168 threadgroups: 84 quads $\times$ SK=2). Gracefully falls back to 1-col Split-K baseline if unaligned.
+- **Trace Verification (`KAPLUMBA_TRACE_GEMV=1`):**
+  - Confirmed live kernel dispatches during greedy generation on `~/.kaplumba/models/Gxma-repacked`:
+    ```
+    GEMV-DISPATCH linear_gemv_ishizuki_k3_fused3_sk2            (Attention QKV, baseline)
+    GEMV-DISPATCH linear_gemv_ishizuki_k3_colmajor_2col          (Attention O-proj, baseline)
+    GEMV-DISPATCH linear_gemv_ishizuki_k3_fused2_4col (mlp, 4col) (FFN Gate+Up, candidate)
+    GEMV-DISPATCH linear_gemv_ishizuki_k3_colmajor_4col_sk2      (FFN Down-proj, candidate)
+    ```
+- **Prompt 1 Greedy Verification:**
+  - Prompt: `"What is 17 times 23?"` (`--max-new-tokens 16 --temperature 0`).
+  - Output: `17 times 23 is **391**.\n`
+  - Exactly identical to production baseline.
+- **Sabotage Verification (AGENTS.md §3.4):**
+  - Deliberately perturbed `packed_down` metal offset in `model.rs` by `+128`.
+  - Ran `KAPLUMBA_COALESCED_4COL=1 scripts/gpuq run -- ./target/release/kaplumba --prompt "What is 17 times 23?" --max-new-tokens 16 --temperature 0`.
+  - Confirmed generation immediately failed and produced corrupted garbage tokens: `1SSSS庇S queSmenteS не иS неS`.
+  - Reverted the sabotage offset perturbation, rebuilt release binary, and re-ran Prompt 1. Confirmed clean pass with exact generation `17 times 23 is **391**.`.
+
 
 
