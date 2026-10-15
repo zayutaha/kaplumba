@@ -1,5 +1,11 @@
 # Handover
 
+## Chat profiling follow-up
+
+- User authorized profiling actual chat and controlled baseline. Prepared `evidence/chat-profile.md` and fixed three-turn input; T0/T2a/T3a/T5a remain incomplete until runtime evidence exists.
+- Found stale 350-dispatch assertion: source deferred sparse path hardcodes 100 and overrides the generic decode setting. Corrected plan. Existing profiling modes force synchronous sparse execution, so their rates cannot stand in for ordinary chat throughput.
+- GPU checks reported 0.9 then 0.3 GiB unused; no model run attempted. Requested user free memory. No new speedup claimed, no runtime change or tests in this documentation step.
+
 ## 2026-10-15 — follow-up static audit; user restricted work to spec amendment
 
 - Found loader/inference queue mismatch in T4b: `weights.rs:424` attaches `MetalContext::queue`; `model.rs:3845` creates a different inference queue; `chat.rs:422` uses the latter. No missing attachment to the inference queue is tested by the existing allocation-count assertion.

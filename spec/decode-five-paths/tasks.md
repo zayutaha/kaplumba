@@ -1,5 +1,7 @@
 # Tasks
 
+Profiling follow-up: prepared `evidence/chat-profile.md` and fixed chat input; corrected stale dispatch-limit assumption in plan. T0/T2a/T3a/T5a runtime evidence remains pending: latest host status is 0.3 GiB unused, below the model-load gate. This preparation is not performance acceptance.
+
 User authorized implementation and full testing on 2026-10-15. D1 documents scope; T0–T6 are active. Do not claim a model-dependent gate complete until its controlled run executes under GPU rules.
 
 Latest instruction (2026-10-15): user authorized implementation and testing of T4d, superseding the preceding documentation-only instruction for this correction. T0–T6 otherwise retain their incomplete statuses. User chat evidence is recorded in `results.md`: 14.29 tok/s; no demonstrated speedup; 22 tok/s unmet. Future acceptance must include automatic interactive chat and explicit `--chat`, excluding `dflash_golden`.
