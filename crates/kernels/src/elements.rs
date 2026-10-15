@@ -1087,11 +1087,10 @@ impl ElementKernels {
             return Ok(());
         }
         let slots = vocab.div_ceil(65536);
-        let clear_slots = 4u32.max(slots as u32);
         encoder.dispatch_1d(
             &self.argmax_clear_pipeline,
             &[Some(best)],
-            &clear_slots.to_le_bytes(),
+            &(slots as u32).to_le_bytes(),
             32,
             32,
         )?;

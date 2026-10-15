@@ -488,11 +488,6 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
     const uint j0 = hi0 >= WORDS ? hi0 - WORDS : hi0;
     const uint j1 = j0 + 1u >= WORDS ? j0 + 1u - WORDS : j0 + 1u;
 
-    const uint local = lane & 3u;
-    const uint quad_base = 3u * (lane >> 2u) + local + 23u;
-    const uint quad_word = quad_base >= WORDS ? quad_base - WORDS : quad_base;
-    const ushort quad_target = (local == 3u) ? 2u : ushort(local + 1u);
-
     for (uint tg = tgid; tg < total_pairs; tg += ntg) {
         const bool is_b = (tg >= pairs_a);
         const uint pair_idx = is_b ? (tg - pairs_a) : tg;
@@ -530,25 +525,10 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
 
             float v[8];
 
-            const uint own_0_0 = t0_0[quad_word];
-            const uint own_1_0 = t1_0[quad_word];
-            const uint own_0_1 = t0_1[quad_word];
-            const uint own_1_1 = t1_1[quad_word];
-
-            const uint n_0_0 = quad_shuffle(own_0_0, quad_target);
-            const uint n_1_0 = quad_shuffle(own_1_0, quad_target);
-            const uint n_0_1 = quad_shuffle(own_0_1, quad_target);
-            const uint n_1_1 = quad_shuffle(own_1_1, quad_target);
-
-            const uint w0_0_0 = (local == 3u) ? n_0_0 : own_0_0;
-            const uint w0_0_1 = (local == 3u) ? own_0_0 : n_0_0;
-            const uint w1_0_0 = (local == 3u) ? n_1_0 : own_1_0;
-            const uint w1_0_1 = (local == 3u) ? own_1_0 : n_1_0;
-
-            const uint w0_1_0 = (local == 3u) ? n_0_1 : own_0_1;
-            const uint w0_1_1 = (local == 3u) ? own_0_1 : n_0_1;
-            const uint w1_1_0 = (local == 3u) ? n_1_1 : own_1_1;
-            const uint w1_1_1 = (local == 3u) ? own_1_1 : n_1_1;
+            const uint w0_0_0 = t0_0[j0], w0_0_1 = t0_0[j1];
+            const uint w1_0_0 = t1_0[j0], w1_0_1 = t1_0[j1];
+            const uint w0_1_0 = t0_1[j0], w0_1_1 = t0_1[j1];
+            const uint w1_1_0 = t1_1[j0], w1_1_1 = t1_1[j1];
 
             extract_v_mcg_32(w0_0_0, w0_0_1, sh0, rsh0, v);
             acc0_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];

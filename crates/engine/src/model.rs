@@ -779,80 +779,6 @@ fn env_u32(name: &str) -> Option<u32> {
     value
 }
 
-/// Number of candidates projected for autoregressive decode.
-///
-/// Normal chat must consider the entire loaded vocabulary: excluding valid
-/// token IDs changes greedy and sampled output, and can cause repetition. The
-/// `KAPLUMBA_ACTIVE_VOCAB` override is an explicitly approximate diagnostic
-/// knob; it must not be used for quality-preserving results. The default is
-/// therefore the full vocabulary. `KAPLUMBA_FULL_VOCAB` remains as a compatible
-/// force-full switch for existing benchmark commands.
-fn active_decode_vocab(vocab: usize) -> usize {
-    if env_flag("KAPLUMBA_FULL_VOCAB") {
-        return vocab;
-    }
-    let custom = env_usize("KAPLUMBA_ACTIVE_VOCAB");
-    active_decode_vocab_with_override(vocab, custom)
-}
-
-/// Apply the explicit diagnostic candidate limit, falling back to the complete
-/// model vocabulary for unset or invalid values.
-fn active_decode_vocab_with_override(vocab: usize, custom: usize) -> usize {
-    if custom > 0 && custom <= vocab && custom % 16 == 0 {
-        return custom;
-    }
-    vocab
-}
-
-#[cfg(test)]
-mod active_decode_vocab_tests {
-    use super::active_decode_vocab_with_override;
-
-    #[test]
-    fn default_decode_width_is_the_complete_vocabulary() {
-        assert_eq!(active_decode_vocab_with_override(262_144, 0), 262_144);
-    }
-
-    #[test]
-    fn explicit_approximate_width_is_accepted_only_when_in_range_and_aligned() {
-        assert_eq!(active_decode_vocab_with_override(262_144, 65_536), 65_536);
-        assert_eq!(active_decode_vocab_with_override(262_144, 65_535), 262_144);
-        assert_eq!(active_decode_vocab_with_override(262_144, 262_160), 262_144);
-        assert_eq!(active_decode_vocab_with_override(262_144, 0), 262_144);
-    }
-
-    #[test]
-    fn explicit_limit_cannot_exceed_a_smaller_loaded_vocabulary() {
-        assert_eq!(active_decode_vocab_with_override(1_024, 2_048), 1_024);
-        assert_eq!(active_decode_vocab_with_override(1_024, 512), 512);
-    }
-
-    #[test]
-    fn default_candidate_domain_can_select_winner_above_legacy_cutoff() {
-        const LEGACY_CUTOFF: usize = 65_536;
-        const VOCAB: usize = 262_144;
-        let width = active_decode_vocab_with_override(VOCAB, 0);
-        assert!(
-            LEGACY_CUTOFF < width,
-            "default decode candidate width {width} excludes token {LEGACY_CUTOFF}"
-        );
-
-        let mut logits = vec![0.0f32; width];
-        logits[LEGACY_CUTOFF - 1] = 1.0;
-        logits[LEGACY_CUTOFF] = 2.0;
-        let selected = logits
-            .iter()
-            .enumerate()
-            .max_by(|left, right| left.1.total_cmp(right.1))
-            .map(|(token, _)| token)
-            .expect("nonempty candidate domain");
-        assert_eq!(
-            selected, LEGACY_CUTOFF,
-            "the default decode domain must retain a winning token above the old cutoff"
-        );
-    }
-}
-
 /// Per-kernel GPU time, accumulated across every chunk of one forward pass.
 ///
 /// This is the real profiler. `KAPLUMBA_PROFILE_PHASES` (and [`OpTimer`]) measure
@@ -4536,7 +4462,7 @@ impl TextModel {
         if defer_sparse_embedding {
             encoder.defer_submissions();
             encoder.set_max_dispatches(
-                kaplumba_kernels::encoder::deferred_sparse_dispatches_per_buffer(),
+                kaplumba_kernels::encoder::DEFERRED_SPARSE_DISPATCHES_PER_BUFFER,
             );
         }
         if let Some(t) = token {
@@ -5770,15 +5696,10 @@ impl TextModel {
             self.lm_head.output_signs_buffer.as_ref().ok_or_else(|| {
                 ModelError::InvalidWeights("lm head signs not resident".to_string())
             })?;
-        let active_vocab = if out.is_some() {
-            active_decode_vocab(vocab)
-        } else {
-            vocab
-        };
         if kaplumba_kernels::ablated("head_gemv") {
             // KAPLUMBA_ABLATE=head_gemv: timing-only.
         } else {
-        self.linear.encode_gemv_stride(
+        self.linear.encode_gemv(
             encoder,
             LinearEncodeRequest {
                 packed,
@@ -5791,15 +5712,14 @@ impl TextModel {
                 raw: &self.scratch.raw,
                 output: &self.scratch.logits,
                 in_features: self.lm_head.in_features,
-                out_features: active_vocab,
+                out_features: vocab,
                 rate: self.lm_head.rate,
                 codebook: self.lm_head.codebook,
                 pretransformed: false,
             },
-            Some(vocab),
         )?;
         }
-        // The vocabulary projection is the single largest kernel in
+        // The 262,144-wide vocabulary projection is the single largest kernel in
         // the chunk after the layer GEMMs, so it gets its own boundary rather
         // than hiding inside the head's phase total.
         profile.stamp(encoder, "head/gemv")?;
@@ -5815,7 +5735,7 @@ impl TextModel {
                     encoder,
                     &self.scratch.logits,
                     &self.scratch.capped,
-                    active_vocab,
+                    vocab,
                     self.final_softcap,
                 )
                 .map_err(ModelError::Kernel)?;
@@ -5825,7 +5745,7 @@ impl TextModel {
                     encoder,
                     &self.scratch.capped,
                     &self.scratch.sample_candidates,
-                    active_vocab,
+                    vocab,
                     params.top_k as usize,
                 )
                 .map_err(ModelError::from)?;
@@ -5846,7 +5766,7 @@ impl TextModel {
                     next_token,
                     host_token,
                     ranked,
-                    active_vocab,
+                    vocab,
                     params.top_k as usize,
                     params.temperature,
                     params.top_p,
@@ -5869,7 +5789,7 @@ impl TextModel {
                 encoder,
                 &self.scratch.logits,
                 &self.scratch.capped,
-                active_vocab,
+                vocab,
                 self.final_softcap,
             )?;
             profile.stamp(encoder, "head/softcap")?;
@@ -5880,7 +5800,7 @@ impl TextModel {
                 encoder,
                 argmax_src,
                 &self.scratch.argmax_keys,
-                active_vocab,
+                vocab,
             )
             .map_err(ModelError::Kernel)?;
         profile.stamp(encoder, "head/argmax")?;
