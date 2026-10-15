@@ -156,3 +156,25 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
 | Norms, Overheads & Embeddings | 4.156 | 4.165 | 6.3% | Non-GEMV baseline |
 | **Total Steady-State Step** | **66.082** | **66.057** | **100.0%** | **Targeting $\le 55.55\text{ ms}$ ($\ge 18.0\text{ tok/s}$)** |
 
+---
+
+## 7. Task T0b Typed Baseline Mode & Telemetry Implementation
+
+- **Files Implemented:**
+  - `crates/kernels/src/linear.rs`: `GemvDecodeKernelMode` (`Historical15TpsBaseline`, `CurrentProduction`, `Coalesced4Col`, `ExperimentalVec128`), `GemvTelemetryGuard` RAII guard, `GEMV_TELEMETRY` static mutex with LazyLock, dispatch tagging in `encode_gemv_fused2_mlp`, `encode_gemv_raw_sk2`, `encode_gemv_fused2`, and `encode_gemv_fused3`.
+  - `crates/kernels/src/lib.rs`: Re-exported mode, guard, and telemetry methods.
+  - `crates/engine/src/model.rs`: Re-exported mode and guard types; added `set_gemv_decode_kernel_mode` and `gemv_decode_kernel_mode` on `TextModel`; enforced that `Historical15TpsBaseline` mode forces baseline Split-K and disables `use_fused_mlp` and `use_sk4`.
+  - `crates/engine/tests/decode_gemv_telemetry.rs`: Dedicated unit and integration tests.
+- **Sabotage Verification (AGENTS.md §3.4):**
+  - Deliberately commented out `record_gemv_dispatch(dispatched_mode);` in `encode_gemv_fused2_mlp`.
+  - Ran `cargo test --test decode_gemv_telemetry`.
+  - Confirmed deterministic failure:
+    ```
+    thread 'test_dispatch_telemetry_through_linear_kernels' panicked at crates/engine/tests/decode_gemv_telemetry.rs:145:9:
+    assertion `left == right` failed
+      left: 0
+     right: 1
+    ```
+  - Reverted sabotage and confirmed all 4 tests pass (`test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.85s`).
+  - Ran `cargo test --lib -p kaplumba-kernels`: all 40 tests passed with 0 failures.
+

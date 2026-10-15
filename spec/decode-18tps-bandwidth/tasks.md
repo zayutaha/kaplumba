@@ -9,10 +9,11 @@ Status: Planning (spec approved by Copilot review; ready for Task T0a)
   - **Test:** Validate that profile tables output non-zero GPU timestamps across all dynamically discovered layers.
   - **Status:** Done. Measured 22 steady-state tokens. FFN GEMV = 57.66% of per-token GPU time (38.105 ms out of 66.082 ms), passing the $\ge 50\%$ decision gate. All 60 layers verified with non-zero timestamps.
 
-- [ ] **Task T0b: Introduce Typed Baseline Mode & Dispatch Trace Telemetry**
-  - **Files:** `crates/kernels/src/linear.rs`, `crates/kernels/src/lib.rs`, `crates/engine/src/model.rs`
+- [x] **Task T0b: Introduce Typed Baseline Mode & Dispatch Trace Telemetry**
+  - **Files:** `crates/kernels/src/linear.rs`, `crates/kernels/src/lib.rs`, `crates/engine/src/model.rs`, `crates/engine/tests/decode_gemv_telemetry.rs`
   - **Intent:** Add `GemvDecodeKernelMode` (`Historical15TpsBaseline`, `CurrentProduction`, `Coalesced4Col`), `GemvTelemetryGuard` RAII guard with dispatch tagging, and public query methods in `crates/kernels/src/lib.rs` and `crates/engine/src/model.rs`. Ensure `Historical15TpsBaseline` explicitly forces `fused2_2col` and `colmajor_1col_sk2`, while `CurrentProduction` retains live unflagged defaults.
   - **Test:** Verify that unit test can query and assert the exact dispatched kernel mode and count for a scoped generation ID.
+  - **Status:** Done. Implemented `GemvDecodeKernelMode` and `GemvTelemetryGuard`. Re-exported in `crates/kernels/src/lib.rs` and `crates/engine/src/model.rs`. Dispatched and verified through 4 tests in `crates/engine/tests/decode_gemv_telemetry.rs`. Sabotage test verified that omitting `record_gemv_dispatch` failed with `assertion left == right (left: 0, right: 1)`. All 40 existing `kaplumba-kernels` lib tests pass with zero regressions.
 
 - [ ] **Task T1: Validate & Wire 4-Column Split-K GEMV Kernel for FFN Shapes**
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`

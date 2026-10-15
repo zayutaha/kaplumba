@@ -7,6 +7,13 @@ pub mod linear;
 pub mod pipeline_audit;
 pub mod sweep;
 
+pub use linear::{
+    clear_gemv_decode_kernel_mode, current_gemv_decode_kernel_mode,
+    gemv_dispatch_count_for_generation, record_gemv_dispatch,
+    reset_gemv_dispatch_telemetry, set_gemv_decode_kernel_mode,
+    GemvDecodeKernelMode, GemvTelemetryGuard,
+};
+
 /// Is the element kernel named `role` ablated out by `KAPLUMBA_ABLATE`?
 ///
 /// `KAPLUMBA_ABLATE` is a comma-separated list of element-kernel role names.
