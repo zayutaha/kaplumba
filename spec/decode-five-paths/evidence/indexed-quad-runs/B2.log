@@ -1,0 +1,40 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 1614 ms
+kaplumba chat (model loaded in 1614 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+> The world exists in a suspended state of indigo and charcoal before the sun crests the horizon. In this liminal space between night and morning, the forest breathes with a heavy, rhythmic humidity that settles over the landscape like a damp shroud. The air is cool and metallic, carrying the sharp scent of pine resin, decaying leaf litter, and the clean, mineral promise of distant rain. Every surface—from the rough bark of ancient oaks to the delicate fronds of sword ferns—is slick with rime, a silver-white condensation that makes the trees appear as if they have been dipped in liquid mercury.
+
+As the first whispers of dawn begin to penetrate the canopy, the darkness does not simply vanish; it retreats in stages. First comes the deepening of the blues—a transition from the void of midnight to the bruised purple of twilight. The trees emerge as monumental silhouettes against a sky that pale from navy to a dusty lavender. This is the hour of the ghost-light, where the forest floor remains submerged in shadow while the uppermost crowns of the redwoods and maples begin to catch the faintest glow of an unseen sun.
+
+Then comes the light. It arrives not as a flood, but as singular, piercing needles of amber that slice through the gaps in the
+[ttft: 591 ms, 14.78 tok/s last turn, 14.78 tok/s session, turn 1: 31 prefill + 256 generated, 286 ctx]
+> That fragile morning tranquility is severed by a sudden shift in the barometric pressure—a subtle tightening of the air that makes the forest feel suddenly claustrophobic. The golden needles of sunlight grow amber, then blood-orange, and finally extinguish as a wall of bruised slate-gray clouds rolls over the ridgeline. The light does not simply fade; it is smothered. One moment, the forest is bathed in the ethereal glow of dawn; the next, it is plunged into an eerie, premature twilight. The birdsong, which had begun to swell in the early hours, cuts off with startling synchronization. The sudden silence is absolute, a vacuum that signals the world holding its breath.
+
+The first warning is the wind. It begins as a distant murmur, a low vibration felt more in the bones than heard in the ears. It gradually quickens into a restless stirring that sets the maple leaves shivering. Then, with a sound like a distant freight train, the gale arrives. The canopy above transforms from a peaceful shelter into a thrashing sea of green and brown. Great boughs of hemlock groan under the strain, swaying in violent arcs that threaten to snap. The wind carries with it the metallic tang of ozone and the smell of distant earth being churned upward.
+[ttft: 630 ms, 14.59 tok/s last turn, 14.68 tok/s session, turn 2: 32 prefill + 256 generated, 573 ctx]
+> The storm departs as abruptly as it arrived, retreating toward the mountains with a fading rumble that sounds like a closing door. In the immediate aftermath, the forest exists in a state of stunned disorientation. The violence of the wind dies down to a tentative breeze, and for several minutes, there is a profound, ringing quiet. Then, the dripping begins. The canopy releases its gathered burden in fat, rhythmic plops that strike the forest floor like percussion. The sound is hypnotic—a thousand small liquid hammers striking fallen leaves, creating a natural symphony that signals the world’s return to equilibrium.
+
+As the clouds fracture, splinters of sunlight pierce through again. These are not the soft rays of dawn, but sharp, clarified beams that cut through the steam rising from the heated earth. The sun catches the droplets clinging to spiderwebs and pine needles, turning each one into a suspended diamond. The air is transformed; it is now scrubbed clean of all dust and pollen, carrying an intoxicatingly sharp fragrance. The scent is something primitive and deep—the smell of petrichor mixed with shredded pine and torn bark. It is the smell of survival and renewal, the fragrance of a forest that has been violently reminded of its own mortality.
+
+Movement returns to the undergrowth in
+[ttft: 626 ms, 14.40 tok/s last turn, 14.59 tok/s session, turn 3: 30 prefill + 256 generated, 858 ctx]
+> 3 turns, 93 prefill + 768 generated tokens in 52.6 s decode
+decode: 14.59 tok/s (session average)
+       56.67 real         1.22 user         1.70 sys
+         13375127552  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              996413  page reclaims
+                 228  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 864  voluntary context switches
+               63624  involuntary context switches
+         29199534834  instructions retired
+         10833791721  cycles elapsed
+          1221783048  peak memory footprint

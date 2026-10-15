@@ -1,0 +1,242 @@
+use half::f16;
+use kaplumba_engine::exl3::{pack_integer_states, reorder_tensor_to_colmajor};
+use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};
+use kaplumba_kernels::linear::LinearKernels;
+use metal::{Buffer, CompileOptions, ComputePipelineState, Device, MTLResourceOptions};
+
+const BITS: u8 = 3;
+const N: usize = 256;
+
+fn upload_u16(device: &Device, values: &[u16]) -> Buffer {
+    device.new_buffer_with_data(
+        values.as_ptr().cast(),
+        std::mem::size_of_val(values) as u64,
+        MTLResourceOptions::StorageModeShared,
+    )
+}
+
+fn packed_projection(in_features: usize, seed: u32) -> Vec<u16> {
+    let mut state = seed;
+    let mut packed = Vec::with_capacity((in_features / 16) * (N / 16) * 48);
+    for _ in 0..(in_features / 16) * (N / 16) {
+        let mut tile = [0u16; 256];
+        for value in &mut tile {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            *value = (state & 7) as u16;
+        }
+        packed.extend(pack_integer_states(&tile, BITS).expect("pack MCG tile").0);
+    }
+    reorder_tensor_to_colmajor(&packed, in_features, N).expect("reorder projection")
+}
+
+fn raw_output(buffer: &Buffer, n: usize) -> Vec<u32> {
+    let ptr = buffer.as_ref().contents() as *const f32;
+    (0..n)
+        .map(|index| unsafe { ptr.add(index).read() }.to_bits())
+        .collect()
+}
+
+fn baseline_fused2_pipeline(device: &Device) -> ComputePipelineState {
+    fn replace_once(source: &mut String, from: &str, to: &str) {
+        assert_eq!(
+            source.matches(from).count(),
+            1,
+            "baseline source anchor: {from}"
+        );
+        *source = source.replacen(from, to, 1);
+    }
+
+    // Reconstruct the committed pre-change kernel from the production source,
+    // reversing only the indexed word-load substitutions. This keeps the
+    // comparator independent of a second hand-maintained shader copy.
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+    let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+    let (body, suffix) = tail.split_once(end).expect("production 4col kernel");
+    let mut baseline = format!("{start}{body}");
+    baseline = baseline.replacen(
+        "linear_gemv_ishizuki_k3_fused2_2col",
+        "linear_gemv_ishizuki_k3_fused2_2col_baseline",
+        1,
+    );
+    baseline = baseline
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("const uint target_lane ="))
+        .collect::<Vec<_>>()
+        .join("\n");
+    replace_once(
+        &mut baseline,
+        "    const uint quad_lane = lane & 3u;\n    uint word = 3u * (lane >> 2u) + quad_lane + 23u;\n    word = word >= WORDS ? word - WORDS : word;\n    const bool last_lane = quad_lane == 3u;",
+        "    const uint hi0 = lo0 / 32u;\n    const uint j0 = hi0 >= WORDS ? hi0 - WORDS : hi0;\n    const uint j1 = j0 + 1u >= WORDS ? j0 + 1u - WORDS : j0 + 1u;",
+    );
+    for (name, tile) in [
+        ("w0_0", "t0_0"),
+        ("w1_0", "t1_0"),
+        ("w0_1", "t0_1"),
+        ("w1_1", "t1_1"),
+    ] {
+        replace_once(
+            &mut baseline,
+            &format!("const uint2 {name} = load_indexed_quad_words({tile}, word, target_lane, last_lane);"),
+            &format!("const uint {name}_0 = {tile}[j0], {name}_1 = {tile}[j1];"),
+        );
+        replace_once(
+            &mut baseline,
+            &format!("{name}.x, {name}.y"),
+            &format!("{name}_0, {name}_1"),
+        );
+    }
+    for (name, tile, old0, old1) in [
+        ("a0", "t0_0", "a0_0", "a1_0"),
+        ("a1", "t0_1", "a0_1", "a1_1"),
+    ] {
+        replace_once(
+            &mut baseline,
+            &format!("const uint2 {name} = load_indexed_quad_words({tile}, word, target_lane, last_lane);"),
+            &format!("const uint {old0} = {tile}[j0], {old1} = {tile}[j1];"),
+        );
+        replace_once(
+            &mut baseline,
+            &format!("{name}.x, {name}.y"),
+            &format!("{old0}, {old1}"),
+        );
+    }
+
+    let combined = format!(
+        "{}\n{}\n{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        baseline,
+        end,
+        suffix
+    );
+    let options = CompileOptions::new();
+    let library = device
+        .new_library_with_source(&combined, &options)
+        .expect("compile reconstructed baseline library");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_2col_baseline", None)
+        .expect("baseline fused2 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile baseline fused2 pipeline")
+}
+
+fn reference_fused_projection(
+    pipeline: &ComputePipelineState,
+    device: &Device,
+    queue: &metal::CommandQueue,
+    gate: &Buffer,
+    up: &Buffer,
+    inputs: &Buffer,
+    in_features: usize,
+) -> (Buffer, Buffer) {
+    let raw_gate = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_up = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let mut encoder = MetalEncoder::new(queue).expect("baseline encoder");
+    let shape = [in_features as u32, N as u32, N as u32, in_features as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = (N / 16 / 2) as u64;
+    encoder
+        .dispatch_1d_offset(
+            pipeline,
+            &[
+                TensorRef::new(gate, 0),
+                TensorRef::new(up, 0),
+                TensorRef::new(inputs, 0),
+                TensorRef::new(&raw_gate, 0),
+                TensorRef::new(&raw_up, 0),
+            ],
+            params,
+            groups * 256,
+            256,
+        )
+        .expect("encode baseline fused projections");
+    encoder
+        .commit_and_wait()
+        .expect("wait for baseline fused projections");
+    (raw_gate, raw_up)
+}
+
+#[test]
+fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile Metal kernels");
+    let baseline = baseline_fused2_pipeline(&device);
+    let queue = device.new_command_queue().to_owned();
+    let signs = upload_u16(&device, &vec![f16::from_f32(1.0).to_bits(); N.max(592)]);
+
+    // Includes the minimum tile, complete 24-word ring groups, and a 37-tile
+    // K dimension whose final lane block exercises the unrolled-loop tail.
+    for (case, in_features) in [16usize, 256, 592].into_iter().enumerate() {
+        let gate_words = packed_projection(in_features, 0x1357 + case as u32);
+        let up_words = packed_projection(in_features, 0x2468 + case as u32);
+        let gate = upload_u16(&device, &gate_words);
+        let up = upload_u16(&device, &up_words);
+        let gate_input: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 7 + 3) as f32 * 0.017).sin()).to_bits())
+            .collect();
+        let up_input: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 11 + 5) as f32 * 0.013).cos()).to_bits())
+            .collect();
+        assert_ne!(gate_input, up_input, "fixture inputs must be distinct");
+        let mut both_inputs = gate_input.clone();
+        both_inputs.extend_from_slice(&up_input);
+        let both_inputs = upload_u16(&device, &both_inputs);
+
+        let raw_gate = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_up = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+        let activated = device.new_buffer((N * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let mut encoder = MetalEncoder::new(&queue).expect("fused encoder");
+        kernels
+            .encode_gemv_fused2_mlp(
+                &mut encoder,
+                &gate,
+                0,
+                N,
+                &signs,
+                &up,
+                0,
+                N,
+                &signs,
+                None,
+                &activated,
+                &both_inputs,
+                &signs,
+                &both_inputs,
+                &raw_gate,
+                &raw_up,
+                in_features,
+                true,
+                in_features as u32,
+            )
+            .expect("encode fused MLP projections");
+        encoder.commit_and_wait().expect("wait for fused MLP");
+
+        let (ref_gate, ref_up) = reference_fused_projection(
+            &baseline,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &both_inputs,
+            in_features,
+        );
+        assert_eq!(
+            raw_output(&raw_gate, N),
+            raw_output(&ref_gate, N),
+            "gate raw f32 mismatch at K={in_features}"
+        );
+        assert_eq!(
+            raw_output(&raw_up, N),
+            raw_output(&ref_up, N),
+            "up raw f32 mismatch at K={in_features}"
+        );
+    }
+}

@@ -62,6 +62,19 @@ static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, threa
     v[4] = float(h4.x + h4.y); v[5] = float(h5.x + h5.y); v[6] = float(h6.x + h6.y); v[7] = float(h7.x + h7.y);
 }
 
+// A four-lane group needs four adjacent words from the 24-word 3-bit ring.
+// Each lane loads one word; the final lane obtains its left neighbor with an
+// indexed quad shuffle. `quad_lane` is allowed to vary across the group.
+static inline uint2 load_indexed_quad_words(
+    const device uint *tile,
+    uint word,
+    uint target_lane,
+    bool last_lane) {
+    const uint own = tile[word];
+    const uint neighbor = quad_shuffle(own, ushort(target_lane));
+    return last_lane ? uint2(neighbor, own) : uint2(own, neighbor);
+}
+
 // Scalar MCG path for kernels whose contract requires raw-f32 identity with
 // decode_state_mcg at each state. Keep its half2 add and float conversion at
 // the same scalar call site while replacing only the 64-bit state window.
@@ -484,9 +497,11 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
     const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
     const uint sh0 = lo0 % 32u;
     const uint rsh0 = 32u - sh0;
-    const uint hi0 = lo0 / 32u;
-    const uint j0 = hi0 >= WORDS ? hi0 - WORDS : hi0;
-    const uint j1 = j0 + 1u >= WORDS ? j0 + 1u - WORDS : j0 + 1u;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
 
     for (uint tg = tgid; tg < total_pairs; tg += ntg) {
         const bool is_b = (tg >= pairs_a);
@@ -525,24 +540,24 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
 
             float v[8];
 
-            const uint w0_0_0 = t0_0[j0], w0_0_1 = t0_0[j1];
-            const uint w1_0_0 = t1_0[j0], w1_0_1 = t1_0[j1];
-            const uint w0_1_0 = t0_1[j0], w0_1_1 = t0_1[j1];
-            const uint w1_1_0 = t1_1[j0], w1_1_1 = t1_1[j1];
+            const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
+            const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);
+            const uint2 w0_1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);
+            const uint2 w1_1 = load_indexed_quad_words(t1_1, word, target_lane, last_lane);
 
-            extract_v_mcg_32(w0_0_0, w0_0_1, sh0, rsh0, v);
+            extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0, v);
             acc0_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
             acc0_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
 
-            extract_v_mcg_32(w1_0_0, w1_0_1, sh0, rsh0, v);
+            extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0, v);
             acc0_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
             acc0_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
 
-            extract_v_mcg_32(w0_1_0, w0_1_1, sh0, rsh0, v);
+            extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0, v);
             acc1_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
             acc1_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
 
-            extract_v_mcg_32(w1_1_0, w1_1_1, sh0, rsh0, v);
+            extract_v_mcg_32(w1_1.x, w1_1.y, sh0, rsh0, v);
             acc1_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
             acc1_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
         }
@@ -552,16 +567,16 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
             const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
 
             const device uint *t0_0 = col0 + tk * stride;
-            const uint a0_0 = t0_0[j0], a1_0 = t0_0[j1];
+            const uint2 a0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
             float v_0[8];
-            extract_v_mcg_32(a0_0, a1_0, sh0, rsh0, v_0);
+            extract_v_mcg_32(a0.x, a0.y, sh0, rsh0, v_0);
             acc0_0 += p0 * v_0[0] + p1 * v_0[1] + p2 * v_0[2] + p3 * v_0[3];
             acc0_1 += p0 * v_0[4] + p1 * v_0[5] + p2 * v_0[6] + p3 * v_0[7];
 
             const device uint *t0_1 = col1 + tk * stride;
-            const uint a0_1 = t0_1[j0], a1_1 = t0_1[j1];
+            const uint2 a1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);
             float v_1[8];
-            extract_v_mcg_32(a0_1, a1_1, sh0, rsh0, v_1);
+            extract_v_mcg_32(a1.x, a1.y, sh0, rsh0, v_1);
             acc1_0 += p0 * v_1[0] + p1 * v_1[1] + p2 * v_1[2] + p3 * v_1[3];
             acc1_1 += p0 * v_1[4] + p1 * v_1[5] + p2 * v_1[6] + p3 * v_1[7];
         }

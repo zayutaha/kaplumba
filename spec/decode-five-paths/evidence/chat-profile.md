@@ -80,3 +80,17 @@ System swap usage was 1892.88 MiB before A1 and remained unchanged through T, th
 Baseline maximum resident set sizes were 13,354,123,264 / 13,355,663,360 / 13,362,282,496 bytes. The same `time -l` reports peak memory footprints of only 1,244,245,512 / 1,241,312,872 / 1,244,130,920 bytes. Preserve both raw fields: this unexpectedly small footprint is inconsistent with using it as a total weight-residency measure here. Do not claim a 1.2 GB model or memory-budget acceptance from it; accounting requires separate investigation.
 
 No paired pre-T4d build was measured, so residency benefit remains unknown. No long-context workload, quality-changing variant, or new kernel was run. T0 full acceptance, T4c, T2b and T6 remain open.
+
+## T2b indexed quad MLP load A/B
+
+Integrated candidate A/B used the frozen three-turn `--chat` input above (93 prefill and 768 generated tokens, three 256-token caps), seed 7, temperature 1, top-k 64, top-p 0.95. Runs alternated A1/B1 through A5/B5. A is the pre-change release binary (SHA-256 in `indexed-quad-runs/sha256.txt`); B is the release binary containing only the indexed quad load source change. Checkpoint and input were unchanged. All ten runs exited successfully and locked all eligible model pages. Top-unused memory was 1.0–1.7 GiB; system swap was 1773 MiB before and 1765 MiB after, with no growth during the series. Model-load time was excluded from decode tok/s.
+
+| Pair | A baseline tok/s | B candidate tok/s | B gain |
+|---|---:|---:|---:|
+| 1 | 14.24 | 14.58 | 2.39% |
+| 2 | 14.37 | 14.59 | 1.53% |
+| 3 | 14.34 | 14.50 | 1.12% |
+| 4 | 14.21 | 14.49 | 1.97% |
+| 5 | 14.36 | 14.55 | 1.32% |
+
+Baseline median was **14.34 tok/s** (14.21–14.37); candidate median was **14.55 tok/s** (14.49–14.59), a **1.46% median-to-median increase**. Candidate won all five pairs; median paired gain was 1.53%. Each corresponding pair produced identical visible generated text and token counts. The focused live-kernel test separately found bitwise-identical raw FP32 gate/up projections at K=16/256/592; it failed with a deliberately incorrect neighbor lane. These measurements support a small decode improvement, not the 22 tok/s target. Low available memory and the short-context fixture limit generalization; this is not long-context acceptance. Full stdout/time logs are retained in `indexed-quad-runs/`.
