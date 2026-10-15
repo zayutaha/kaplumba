@@ -76,12 +76,16 @@ and record evidence. All model runs obey AGENTS.md §10.
   vocab 262,144: 80 KiB. Full physical-footprint measurement is T12; the local
   `/usr/bin/time -l` child result was invalid (see notes). Implementation commit:
   `9d13807`; status bookkeeping follows.
-- [ ] **T7a — Engine-owner worker.** Files: `crates/server/src/{worker.rs,lib.rs}`,
+- [x] **T7a — Engine-owner worker.** Files: `crates/server/src/{worker.rs,lib.rs}`,
   server dependencies/tests. Construct and retain `TextModel`, tokenizer and
   `ChatSession` on one dedicated thread; expose status and bounded commands,
   cancellation, turn outcomes and fake-engine seams without moving Metal objects
   into async handlers. Test model startup/failure, busy admission, stop/drain,
-  chat switch/replay ownership, channel closure and one active run. Commit: pending.
+  chat switch/replay ownership, channel closure and one active run. Worker tests
+  6/6 and full server tests 12/12 pass. Sabotaged the active-run admission gate;
+  duplicate-run test failed, restored and passed. Sabotaged slow-client overflow
+  handling; test failed (`Ok(258)` vs `Err(SlowConsumer)`), restored and passed.
+  Commit: `31c912b`; status bookkeeping follows.
 - [ ] **T7b — Loopback HTTP API and session checks.** Files:
   `crates/server/src/api.rs`, `crates/server/src/lib.rs`, server tests. Add
   status and chat list/create/read/rename/settings/delete handlers with expected

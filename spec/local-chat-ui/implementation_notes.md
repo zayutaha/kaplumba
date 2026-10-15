@@ -327,3 +327,30 @@ before any subsequent model run.
 T6 implementation commit: `9d13807`; status bookkeeping follows. `gpuq status`
 after the final CLI process: no holder, queue empty, 1.2 GiB top-unused; no
 model process remains running.
+
+### T7a — engine-owner worker
+
+Added `EngineWorker`: its `Send` factory is invoked inside a named owner thread,
+while `EngineExecutor` deliberately has no `Send` bound, so a Metal-backed
+executor can be created and retained there. Requests enter a one-slot sync
+channel; a second run returns `Busy`. Streaming events use a 256-entry bounded
+channel; full/disconnected receivers set cancellation and return an explicit
+slow-consumer/cancel error. Dropping a run requests cancellation. Startup status
+is `loading`, then ready capabilities or retained failure. `KaplumbaModelOwner`
+loads `TextModel` and `GemmaTokenizer` from one path and is intended to be
+constructed by the worker factory; real loading remains for T7d's serialized
+GPU check. No model was loaded during T7a.
+
+Validation: `cargo test -p kaplumba-server -- --test-threads=1` — 12 passed;
+server format check passed. Worker-specific tests cover owner-thread identity,
+startup/loading/failure, one-run admission, cancellation, dropped-run cancel,
+and bounded slow consumers. Sabotaged the atomic admission gate; duplicate-run
+test failed at the `Busy` assertion. Sabotaged the full-channel branch to drop
+events silently; slow-consumer test failed (`Ok(258)` vs `Err(SlowConsumer)`).
+Restored both and reran the complete server suite successfully.
+
+A shutdown detail surfaced under sabotage: joining from `Drop` could block
+behind a full request queue while the active executor awaited a release. `Drop`
+now signals cancellation and detaches without blocking; explicit `shutdown()` is
+the join point. This avoids blocking during unwinding/handler teardown. Commit:
+`31c912b`.
