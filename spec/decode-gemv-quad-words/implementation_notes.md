@@ -49,4 +49,23 @@ Running log per `AGENTS.md §5`. Factual and dense.
     1. Unroll loop sabotage (`w0` corrupted with `word ^ 1u`): Failed immediately at $K=1024$ with `assertion left == right failed: K=1024 proj=A: 512/512 split partials differed`.
     2. Trailing loop sabotage (`a0` corrupted with `word ^ 1u`): Passed $K=1024$ (0 trailing tiles), failed immediately at $K=1056$ with `assertion left == right failed: K=1056 proj=A: 256/512 split partials differed` (the 256 partials of split 1 which enters the trailing loop).
     3. Revert sabotage: 100% bit-exact pass across all shapes and projections (0 differing split partials).
+- Commit: `1df9548`
+
+## Task T3: End-to-End Acceptance Benchmarking and Parity Audit (2026-10-15)
+
+- Built production binary `./target/release/kaplumba`.
+- Executed end-to-end decode on `~/.kaplumba/models/Gxma-repacked`:
+  - Run 1 (32 new tokens):
+    - `load_ms=2811.282`, `ttft_ms=454.517`, `prefill_tok_s=52.824`, `decode_tok_s=15.302`
+    - Full text: "Silver dust on velvet night, / Ancient fires of distant light. / Silent watchers, cold and far, / Each a tiny, burning star."
+  - Run 2 (128 new tokens):
+    - `load_ms=846.802`, `ttft_ms=460.046`, `prefill_tok_s=52.181`, `decode_tok_s=14.992`
+    - Flawless output coherence and full 262,144 vocabulary projection.
+  - Zero Swap Growth Audit:
+    - Pre-run: `used = 1692.81M`
+    - Post-run: `used = 1692.81M` (0 bytes swap growth)
+  - Unit test regression verification:
+    - `fused_down_quad_words`: ok (8.21s)
+    - `fused_qkv_quad_words`: ok (5.32s)
+
 
