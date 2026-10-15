@@ -77,6 +77,35 @@ Primary project URL: https://github.com/unslothai/unsloth/tree/59ab069b54118cb69
   available references and log citations and positive/negative A/B measurements
   per AGENTS.md §7. Do not assume ephemeral references still exist.
 
+### T1 — protocol types (2026-10-15)
+
+Added target-neutral serde DTOs and settings validation in
+`crates/chat-protocol`. Seed stays decimal text on the wire and is parsed to
+`u64` only after checking every byte is an ASCII digit. Numeric validation
+rejects NaN/infinities before range comparisons. Model-specific top-k and
+context limits are passed to validation at runtime. Chat schema version is
+strict; unknown fields are rejected. Added stable title validation counting
+Unicode scalar values.
+
+Commands and results:
+
+```sh
+cargo test -p kaplumba-chat-protocol                # 6 passed
+cargo check -p kaplumba-chat-protocol               # passed
+rustup target add wasm32-unknown-unknown            # installed
+cargo check -p kaplumba-chat-protocol --target wasm32-unknown-unknown # passed
+cargo fmt --manifest-path crates/chat-protocol/Cargo.toml -- --check # passed
+```
+
+Negative control: temporarily changed top-k validation from
+`top_k == 0 || top_k > top_k_limit` to `top_k == 0`. The focused test failed
+with `Ok(())` where `Err(TopK { limit: 64 })` was expected. Restored validation;
+all six tests and the Wasm check passed again. Initial first run also caught a
+bad test fixture (`2.0 + f32::EPSILON` rounds to 2.0); changed to 2.0001.
+Workspace-wide `cargo fmt --all --check` reports extensive pre-existing format
+deltas across unrelated files, so checked formatting only for the new crate.
+Commit: `0051ec6`.
+
 ### Draft technical choices and limits
 
 Selected port 3000/loopback, Yew CSR/Trunk, Axum/Tokio, shared Rust serde types,
@@ -120,7 +149,5 @@ Unrelated work was already dirty during inspection, including
 `crates/engine/tests/fused_mlp_quad_words.rs`, and files under
 `spec/prefill-12k-20k-exact-research/`. Preserve it and stage only this spec folder.
 
-Documentation commit: `ba3da03` — `docs: spec/local-chat-ui D0 draft Yew chat`.
-Staged-document whitespace check passed (`git diff --cached --check`); read-through
-confirmed R1–R8 mapping, Yew amendment, and all implementation tasks unchecked.
-No implementation task is complete.
+Documentation commits: `ba3da03` — initial draft; `6676f2d` — D0 bookkeeping.
+T1 implementation commit: `0051ec6`. No implementation task after T1 is complete.

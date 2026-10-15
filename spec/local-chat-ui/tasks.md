@@ -12,12 +12,15 @@ own hash. Never mark a task complete before checks pass. For coverage claims,
 first sabotage the actual branch, observe a diagnosable failure, restore, rerun,
 and record evidence. All model runs obey AGENTS.md §10.
 
-- [ ] **T1 — Shared protocol and validation.** Files: new
+- [x] **T1 — Shared protocol and validation.** Files: new
   `crates/chat-protocol/{Cargo.toml,src/lib.rs}`, workspace manifest/lockfile.
   Define settings/defaults, decimal seeds, revisions, run states/errors, API DTOs,
   model capabilities. Test native + wasm compilation and every bound: NaN,
   infinity, zero, extrema, invalid integers, u64 round-trip, runtime top-k limit,
-  missing/unknown schema fields. Commit: pending.
+  missing/unknown schema fields. Native tests 6/6 pass; native and Wasm checks
+  pass. Deliberately removed runtime top-k ceiling validation; targeted test
+  failed (`Ok(())` vs `Err(TopK { limit: 64 })`), then restored and reran.
+  Commit: `0051ec6`.
 - [ ] **T2 — Atomic chat store.** Files: new server crate manifest and
   `crates/server/src/{lib.rs,store.rs}`, protocol persistence records.
   Implement schema, unique IDs, process lock, CRUD, revisions, checkpoints,
@@ -103,4 +106,4 @@ and record evidence. All model runs obey AGENTS.md §10.
   requirement mapping and pending implementation status; staged whitespace check
   passed. Commit: `ba3da03`. No application tests were run for documentation.
 
-Implementation task commits are pending. D0 does not complete T1–T12.
+Implementation tasks T2–T12 remain pending. D0 does not complete them.
