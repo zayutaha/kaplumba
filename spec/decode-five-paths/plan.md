@@ -47,6 +47,8 @@ User authorized implementation and full testing on 2026-10-15. Implement one tas
 
 ## Measurement and risks
 
+2026-10-15 user evidence changes the reporting baseline: ordinary interactive chat currently reports 14.29 tok/s across six turns. This is an observational reference, not a pinned A/B baseline. When implementation/testing resumes, reproduce the same chat entry point and checkpoint, freeze prompts and sampler seed/settings, and compare reference/candidate in alternating sessions with identical token budgets. Record per-turn throughput and session totals. A short-context observation cannot establish the 16k acceptance result. Exclude `dflash_golden` from this spec's validation; the user explicitly stopped that unrelated suite. Current request permits documentation changes only.
+
 Use `scripts/gpuq status` before each model run, then `scripts/gpuq try -- <command>`. Exit 75 means work elsewhere and retry. Use an isolated `CARGO_TARGET_DIR` for a worktree; never run two model instances. Collect `/usr/bin/time -l` physical footprint and swap deltas. T0 records exact reproducible commands, binary/checkpoint hashes and hardware conditions.
 
 Historical timings may include reduced vocabulary, different routes, memory pressure, or invalid probes. Do not reuse those as a new baseline. The recent full-vocabulary restoration is especially important. Device sampling, rolling and residency work may already be complete; do not invent a change to fill five slots. Reference fallback remains available for every rejected candidate.

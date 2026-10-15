@@ -2,6 +2,8 @@
 
 User authorized implementation and full testing on 2026-10-15. D1 documents scope; T0–T6 are active. Do not claim a model-dependent gate complete until its controlled run executes under GPU rules.
 
+Latest instruction (2026-10-15): amend the spec only; do not continue code changes or execute tests/benchmarks in this amendment. T0–T6 retain their incomplete statuses. User chat evidence is recorded in `results.md`: 14.29 tok/s; no demonstrated speedup; 22 tok/s unmet. Future acceptance must include automatic interactive chat and explicit `--chat`, excluding `dflash_golden`.
+
 - [x] **D1 — Draft specification.** Files: this folder's four Markdown documents. Reviewed scope, requirement mapping, existing-path caveats, numerical budget, and whitespace (`git diff --cached --check` passed). Commit: `632eada`.
 - [ ] **T0 — Pin corrected baseline.** Files: `evidence/baseline.md`, `evidence/fixtures.md`, notes/tasks. Verify full vocabulary and pending correctness findings; freeze fixtures, flags, hashes and commands. Validate exact reference behavior, A/A noise, supported sampler routes, memory and context capacity. Commit evidence.
 - [x] **T0a — Restore full-workspace compile.** Files: `crates/engine/src/metal.rs`, `crates/engine/src/weights.rs`, `crates/engine/tests/test_residency_set.rs`, `crates/kernels/src/attention.rs`, `crates/engine/tests/attention_decode_flash_matches_split.rs`, residency evidence. Repaired removed residency API and stale decode flash threshold assertion. `cargo test --workspace --no-run` passed after API restore; full suite then exposed stale threshold test. Current threshold 512 matches M4 Pro measured crossover and current implementation. Focused threshold/full-shape tests pass 3/3. Commit: `896fd7a`.

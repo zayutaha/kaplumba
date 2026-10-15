@@ -2,6 +2,8 @@
 
 Status: implementation authorized by user on 2026-10-15, including full relevant tests. Supersedes certified skipping as the selected direction; that hypothesis remains unimplemented.
 
+2026-10-15 amendment: the current user request is documentation only. No further code changes or test/benchmark execution are authorized by this amendment. The user's six-turn interactive run reports **14.29 tok/s session average**, not 22 tok/s. No controlled before/after speedup has been demonstrated. The five paths are not five completed optimizations; implementation and acceptance remain incomplete. See `results.md`.
+
 ## Goal
 
 Improve single-user decode throughput on the existing M4 Pro and unchanged EXL3 model by validating faster QKV extraction, optimizing MLP instruction scheduling, preserving GPU sampling/pipelining, preventing weight eviction, and reducing CPU submission gaps. Preserve baseline numerical results and model behavior. Retain 22 tok/s at 16k as the requested stretch target, explicitly unproven; do not manufacture a guarantee from kernel timings.
@@ -29,6 +31,7 @@ Improve single-user decode throughput on the existing M4 Pro and unchanged EXL3 
 ## Acceptance criteria
 
 - Each path ends with a measured decision: retain, reject, or already satisfied/no change. Completing this research does not mean attaining 22 tok/s.
+- Acceptance must exercise interactive chat, including the no-prompt CLI invocation that enters chat automatically, as well as explicit `--chat`. Shared-kernel or one-shot tests alone do not establish chat throughput improvement. Existing optimizations must not be counted as new gains.
 - Retain a candidate only after exactness passes and paired end-to-end improvement exceeds the measured A/A variation on its target workload, with no regression beyond that variation elsewhere. If inconclusive, keep the reference default.
 - Freeze prose, code, and structured-reasoning fixtures at 2k, 8k, and 16,384 starting context tokens; test greedy and `temperature=1, top_k=64, top_p=0.95` with fixed seeds. Generate 256 tokens with sufficient context capacity. EOS-shortened runs remain correctness observations and do not satisfy the throughput gate.
 - At least five alternating A/B pairs and five A/A pairs per acceptance configuration after warmup; report medians, range, paired differences, prompt/generated counts, and actual route. Preserve all valid runs without cherry-picking. Use additional deterministic 1,024-token continuations for divergence checks.

@@ -1,5 +1,13 @@
 # Handover
 
+## 2026-10-15 — user chat result and documentation-only amendment
+
+- User supplied a six-turn automatic interactive chat transcript for `Gxma-repacked`: 390 generated tokens / 27.3 s, reported 14.29 tok/s; longest turn 272 tokens at 14.29 tok/s. Recorded in `results.md`. No paired baseline exists; no speedup claim is supported and 22 tok/s is unmet.
+- User explicitly requested no code changes, only a spec amendment. Updated spec/plan/tasks/results to distinguish existing paths from the residency repair and to require real chat acceptance. No tests or model runs are part of this amendment.
+- Previous full workspace run was stopped at `dflash_golden` at the user's request; do not resume that unrelated suite for this spec. The subsequent `fused_bit_exact` run was interrupted with exit 130 after two progress dots; it is not a completed test result.
+- Release build `cargo build --release -p kaplumba-cli` succeeded before this amendment. The initial `-p kaplumba` invocation failed because that is the binary name, not the package name. Default model directory in older instructions does not exist here; current checkpoint is `~/.kaplumba/models/Gxma-repacked`.
+- No agent model benchmark was run. Latest pre-amendment GPU status showed 11 GiB unused and 2633 MiB swap; earlier temporary 15 GiB headroom did not persist through the release build. The user-provided transcript is separately attributed evidence, not an agent-controlled benchmark.
+
 ## 2026-10-15 — D1
 
 - User explicitly requested a spec for the five reviewed options. Earlier certified-skipping proposal was rejected; no implementation was authorized or performed here.
