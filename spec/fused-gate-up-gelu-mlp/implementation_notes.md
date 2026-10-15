@@ -16,3 +16,26 @@ Running log per `AGENTS.md §5`. Factual and dense.
   - Walsh transform block size: 128 elements ($4 \times 32$).
   - Number of 128-element blocks in $N = 21504$: $21504 / 128 = 168$ threadgroups.
   - Threadgroups per core on M4 Pro (20 cores): $168 / 20 = 8.4$ threadgroups per core.
+
+## Task T1: Metal Kernel & Bit-Exact Parity Audit
+
+- **Kernel:** `linear_gemv_ishizuki_k3_fused2_co_gelu` added in `crates/kernels/src/linear_repacked.metal:4065-4240`.
+  - Grid: `(N / 128, 1, 1)` threadgroups, `(256, 1, 1)` threads per threadgroup (8 SIMD groups of 32 threads).
+  - Word sharing: 4-lane `load_indexed_quad_words` across 32 lanes, cutting register quad loads in half.
+  - Reduction: Threadgroup memory `red_g[128]` and `red_u[128]`.
+  - Epilogue:
+    1. First SIMD Walsh transform on `g0..g3` and `u0..u3`.
+    2. Multiplication by `gate_signs` and `up_signs`.
+    3. `float v = float(half(gelu_tanh_value(g) * u)) * float(down_input_signs)`.
+    4. Second SIMD Walsh transform on `v0..v3`.
+    5. Output written directly to `transformed`.
+- **Unit Test:** `crates/engine/tests/fused_mlp_co_gelu.rs`
+  - Directly compares fused kernel against baseline `encode_gemv_fused2_mlp` + `linear_finalize_gated_gelu_and_down_input_transform`.
+  - Tested on $K=1024, N=256$, $K=1056, N=256$, and full Gemma 4 dimension $K=5376, N=21504$.
+  - Clean pass: 0 differing bits across all 21,504 values.
+- **Sabotage Verification (AGENTS.md §3.4):**
+  1. *Unrolled Loop Corruption:* Corrupted `w0_g` with `word ^ 1u`. Test failed immediately with:
+     `assertion left == right failed: K=1024 N=256: 256/256 raw FP16 values differed between baseline and fused candidate`.
+  2. *Epilogue Scaling Corruption:* Corrupted `gelu_tanh_value(g0) * u0` to `gelu_tanh_value(g0) + u0`. Test failed immediately with:
+     `assertion left == right failed: K=1024 N=256: 256/256 raw FP16 values differed between baseline and fused candidate`.
+  3. Reverted sabotage: Clean pass confirmed (`test fused2_co_gelu_matches_baseline_multi_dispatch ... ok`).

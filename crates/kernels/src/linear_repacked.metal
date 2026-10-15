@@ -4062,4 +4062,180 @@ kernel void linear_gemv_mrhs_ishizuki_k3_colmajor_contig4_m16(
 // file gives: 64 accumulator floats per thread spill, and the host serves
 // 17-32 rows with row blocks of the m8 kernel instead.
 
+kernel void linear_gemv_ishizuki_k3_fused2_co_gelu(
+    const device ushort *packed_gate [[buffer(0)]],
+    const device ushort *packed_up   [[buffer(1)]],
+    const device half   *x           [[buffer(2)]],
+    const device half   *gate_signs  [[buffer(3)]],
+    const device half   *up_signs    [[buffer(4)]],
+    const device half   *down_input_signs [[buffer(5)]],
+    device half         *transformed [[buffer(6)]],
+    constant const uint *shape       [[buffer(7)]], // [K, N_gate, N_up, stride_x]
+    uint lid  [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg   [[simdgroup_index_in_threadgroup]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint ntg  [[threadgroups_per_grid]]) {
+    constexpr uint KA = 3u;
+    constexpr int CB = 1;
+    constexpr uint RING = 256u * KA;
+    constexpr uint WORDS = RING / 32u;
+    const uint K = shape[0];
+    const uint N_gate = shape[1];
+    const uint stride_x = shape[3];
+    const uint tiles_n = N_gate / 16u;
+    const uint tiles_k = K / 16u;
+    constexpr int SG = 8;
+    threadgroup float red_g[128];
+    threadgroup float red_u[128];
+    const uint r0 = (lane % 4u) * 2u;
+
+    const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
+    const uint sh0 = lo0 % 32u;
+    const uint rsh0 = 32u - sh0;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
+
+    const device half *x_g = x;
+    const device half *x_u = (stride_x != 0u) ? (x + stride_x) : x;
+
+    const uint total_blocks = N_gate / 128u;
+    for (uint tb = tgid; tb < total_blocks; tb += ntg) {
+        const uint tn = tb * 8u + sg;
+        float acc0_g = 0.0f, acc1_g = 0.0f;
+        float acc0_u = 0.0f, acc1_u = 0.0f;
+
+        if (tn < tiles_n) {
+            const device uint *col_g = (const device uint *)packed_gate + tn * (tiles_k * WORDS);
+            const device uint *col_u = (const device uint *)packed_up + tn * (tiles_k * WORDS);
+            const uint stride = WORDS;
+
+            const uint step = 2u;
+            const uint k_unroll_end = (tiles_k / step) * step;
+
+            uint tk = 0u;
+            for (; tk < k_unroll_end; tk += step) {
+                const device half *xr0_g = x_g + (tk + 0u) * 16u + r0;
+                const float p00_g = float(xr0_g[0]), p01_g = float(xr0_g[1]), p02_g = float(xr0_g[8]), p03_g = float(xr0_g[9]);
+                const device half *xr1_g = x_g + (tk + 1u) * 16u + r0;
+                const float p10_g = float(xr1_g[0]), p11_g = float(xr1_g[1]), p12_g = float(xr1_g[8]), p13_g = float(xr1_g[9]);
+
+                const device half *xr0_u = x_u + (tk + 0u) * 16u + r0;
+                const float p00_u = float(xr0_u[0]), p01_u = float(xr0_u[1]), p02_u = float(xr0_u[8]), p03_u = float(xr0_u[9]);
+                const device half *xr1_u = x_u + (tk + 1u) * 16u + r0;
+                const float p10_u = float(xr1_u[0]), p11_u = float(xr1_u[1]), p12_u = float(xr1_u[8]), p13_u = float(xr1_u[9]);
+
+                const device uint *t0_g = col_g + (tk + 0u) * stride;
+                const device uint *t1_g = col_g + (tk + 1u) * stride;
+                const device uint *t0_u = col_u + (tk + 0u) * stride;
+                const device uint *t1_u = col_u + (tk + 1u) * stride;
+
+                const uint2 w0_g = load_indexed_quad_words(t0_g, word, target_lane, last_lane);
+                const uint2 w1_g = load_indexed_quad_words(t1_g, word, target_lane, last_lane);
+                const uint2 w0_u = load_indexed_quad_words(t0_u, word, target_lane, last_lane);
+                const uint2 w1_u = load_indexed_quad_words(t1_u, word, target_lane, last_lane);
+
+                float v[8];
+
+                extract_v_mcg_32(w0_g.x, w0_g.y, sh0, rsh0, v);
+                acc0_g += p00_g * v[0] + p01_g * v[1] + p02_g * v[2] + p03_g * v[3];
+                acc1_g += p00_g * v[4] + p01_g * v[5] + p02_g * v[6] + p03_g * v[7];
+
+                extract_v_mcg_32(w1_g.x, w1_g.y, sh0, rsh0, v);
+                acc0_g += p10_g * v[0] + p11_g * v[1] + p12_g * v[2] + p13_g * v[3];
+                acc1_g += p10_g * v[4] + p11_g * v[5] + p12_g * v[6] + p13_g * v[7];
+
+                extract_v_mcg_32(w0_u.x, w0_u.y, sh0, rsh0, v);
+                acc0_u += p00_u * v[0] + p01_u * v[1] + p02_u * v[2] + p03_u * v[3];
+                acc1_u += p00_u * v[4] + p01_u * v[5] + p02_u * v[6] + p03_u * v[7];
+
+                extract_v_mcg_32(w1_u.x, w1_u.y, sh0, rsh0, v);
+                acc0_u += p10_u * v[0] + p11_u * v[1] + p12_u * v[2] + p13_u * v[3];
+                acc1_u += p10_u * v[4] + p11_u * v[5] + p12_u * v[6] + p13_u * v[7];
+            }
+
+            for (; tk < tiles_k; ++tk) {
+                const device half *xr0_g = x_g + tk * 16u + r0;
+                const float p0_g = float(xr0_g[0]), p1_g = float(xr0_g[1]), p2_g = float(xr0_g[8]), p3_g = float(xr0_g[9]);
+                const device half *xr0_u = x_u + tk * 16u + r0;
+                const float p0_u = float(xr0_u[0]), p1_u = float(xr0_u[1]), p2_u = float(xr0_u[8]), p3_u = float(xr0_u[9]);
+
+                const device uint *t0_g = col_g + tk * stride;
+                const uint2 a0_g = load_indexed_quad_words(t0_g, word, target_lane, last_lane);
+                float v_g[8];
+                extract_v_mcg_32(a0_g.x, a0_g.y, sh0, rsh0, v_g);
+                acc0_g += p0_g * v_g[0] + p1_g * v_g[1] + p2_g * v_g[2] + p3_g * v_g[3];
+                acc1_g += p0_g * v_g[4] + p1_g * v_g[5] + p2_g * v_g[6] + p3_g * v_g[7];
+
+                const device uint *t0_u = col_u + tk * stride;
+                const uint2 a0_u = load_indexed_quad_words(t0_u, word, target_lane, last_lane);
+                float v_u[8];
+                extract_v_mcg_32(a0_u.x, a0_u.y, sh0, rsh0, v_u);
+                acc0_u += p0_u * v_u[0] + p1_u * v_u[1] + p2_u * v_u[2] + p3_u * v_u[3];
+                acc1_u += p0_u * v_u[4] + p1_u * v_u[5] + p2_u * v_u[6] + p3_u * v_u[7];
+            }
+
+            acc0_g += simd_shuffle_xor(acc0_g, 1u);
+            acc0_g += simd_shuffle_xor(acc0_g, 2u);
+            acc1_g += simd_shuffle_xor(acc1_g, 1u);
+            acc1_g += simd_shuffle_xor(acc1_g, 2u);
+
+            acc0_u += simd_shuffle_xor(acc0_u, 1u);
+            acc0_u += simd_shuffle_xor(acc0_u, 2u);
+            acc1_u += simd_shuffle_xor(acc1_u, 1u);
+            acc1_u += simd_shuffle_xor(acc1_u, 2u);
+
+            if (lane % 4u == 0u) {
+                red_g[sg * 16u + (lane / 4u)] = acc0_g;
+                red_g[sg * 16u + (lane / 4u) + 8u] = acc1_g;
+                red_u[sg * 16u + (lane / 4u)] = acc0_u;
+                red_u[sg * 16u + (lane / 4u) + 8u] = acc1_u;
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+
+        if (lid < 32u) {
+            const uint base = tb * 128u + lid;
+            if (base < N_gate) {
+                float g0 = red_g[lid];
+                float g1 = red_g[lid + 32u];
+                float g2 = red_g[lid + 64u];
+                float g3 = red_g[lid + 96u];
+                transform_simd(g0, g1, g2, g3, lid);
+                g0 *= float(gate_signs[base]);
+                g1 *= float(gate_signs[base + 32u]);
+                g2 *= float(gate_signs[base + 64u]);
+                g3 *= float(gate_signs[base + 96u]);
+
+                float u0 = red_u[lid];
+                float u1 = red_u[lid + 32u];
+                float u2 = red_u[lid + 64u];
+                float u3 = red_u[lid + 96u];
+                transform_simd(u0, u1, u2, u3, lid);
+                u0 *= float(up_signs[base]);
+                u1 *= float(up_signs[base + 32u]);
+                u2 *= float(up_signs[base + 64u]);
+                u3 *= float(up_signs[base + 96u]);
+
+                float v0 = float(half(gelu_tanh_value(g0) * u0)) * float(down_input_signs[base]);
+                float v1 = float(half(gelu_tanh_value(g1) * u1)) * float(down_input_signs[base + 32u]);
+                float v2 = float(half(gelu_tanh_value(g2) * u2)) * float(down_input_signs[base + 64u]);
+                float v3 = float(half(gelu_tanh_value(g3) * u3)) * float(down_input_signs[base + 96u]);
+
+                transform_simd(v0, v1, v2, v3, lid);
+
+                transformed[base] = half(v0);
+                transformed[base + 32u] = half(v1);
+                transformed[base + 64u] = half(v2);
+                transformed[base + 96u] = half(v3);
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+}
+
+
 

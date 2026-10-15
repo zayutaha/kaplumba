@@ -1,0 +1,203 @@
+use half::f16;
+use kaplumba_engine::exl3::{pack_integer_states, reorder_tensor_to_colmajor};
+use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};
+use kaplumba_kernels::linear::LinearKernels;
+use metal::{Buffer, ComputePipelineState, Device, MTLResourceOptions};
+
+const BITS: u8 = 3;
+
+fn upload_u16(device: &Device, values: &[u16]) -> Buffer {
+    device.new_buffer_with_data(
+        values.as_ptr().cast(),
+        std::mem::size_of_val(values) as u64,
+        MTLResourceOptions::StorageModeShared,
+    )
+}
+
+fn packed_projection(in_features: usize, out_features: usize, seed: u32) -> Vec<u16> {
+    let mut state = seed;
+    let mut packed = Vec::with_capacity((in_features / 16) * (out_features / 16) * 48);
+    for _ in 0..(in_features / 16) * (out_features / 16) {
+        let mut tile = [0u16; 256];
+        for value in &mut tile {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            *value = (state & 7) as u16;
+        }
+        packed.extend(pack_integer_states(&tile, BITS).expect("pack MCG tile").0);
+    }
+    reorder_tensor_to_colmajor(&packed, in_features, out_features).expect("reorder projection")
+}
+
+fn raw_output_u16(buffer: &Buffer, elements: usize) -> Vec<u16> {
+    let ptr = buffer.as_ref().contents() as *const u16;
+    (0..elements)
+        .map(|index| unsafe { ptr.add(index).read() })
+        .collect()
+}
+
+fn dispatch_baseline(
+    kernels: &LinearKernels,
+    queue: &metal::CommandQueue,
+    packed_gate: &Buffer,
+    packed_up: &Buffer,
+    input: &Buffer,
+    gate_signs: &Buffer,
+    up_signs: &Buffer,
+    down_signs: &Buffer,
+    raw_gate: &Buffer,
+    raw_up: &Buffer,
+    transformed: &Buffer,
+    in_features: usize,
+    out_features: usize,
+) {
+    let mut encoder = MetalEncoder::new(queue).expect("encoder");
+    kernels
+        .encode_gemv_fused2_mlp(
+            &mut encoder,
+            packed_gate,
+            0,
+            out_features,
+            gate_signs,
+            packed_up,
+            0,
+            out_features,
+            up_signs,
+            Some(down_signs),
+            transformed,
+            input,
+            gate_signs, // dummy for input_signs since pretransformed is true
+            input,      // transformed input
+            raw_gate,
+            raw_up,
+            in_features,
+            true, // pretransformed
+            0,    // stride_x
+        )
+        .expect("encode baseline fused2_mlp");
+    encoder.commit_and_wait().expect("wait");
+}
+
+fn dispatch_candidate(
+    pipeline: &ComputePipelineState,
+    queue: &metal::CommandQueue,
+    packed_gate: &Buffer,
+    packed_up: &Buffer,
+    input: &Buffer,
+    gate_signs: &Buffer,
+    up_signs: &Buffer,
+    down_signs: &Buffer,
+    transformed: &Buffer,
+    in_features: usize,
+    out_features: usize,
+) {
+    let mut encoder = MetalEncoder::new(queue).expect("encoder");
+    let shape = [
+        in_features as u32,
+        out_features as u32,
+        out_features as u32,
+        0u32, // stride_x = 0
+    ];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let total_blocks = (out_features / 128) as u64;
+    encoder
+        .dispatch_1d_offset(
+            pipeline,
+            &[
+                TensorRef::new(packed_gate, 0),
+                TensorRef::new(packed_up, 0),
+                TensorRef::new(input, 0),
+                TensorRef::new(gate_signs, 0),
+                TensorRef::new(up_signs, 0),
+                TensorRef::new(down_signs, 0),
+                TensorRef::new(transformed, 0),
+            ],
+            params,
+            total_blocks * 256,
+            256,
+        )
+        .expect("dispatch candidate");
+    encoder.commit_and_wait().expect("wait");
+}
+
+#[test]
+fn fused2_co_gelu_matches_baseline_multi_dispatch() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile candidate kernels");
+    let candidate = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co_gelu")
+        .expect("candidate fused2_co_gelu pipeline");
+    let queue = device.new_command_queue().to_owned();
+
+    // Test cases:
+    // (1024, 256): 2 blocks of 128, exact 2-tile unrolls.
+    // (1056, 256): 2 blocks of 128, 2-tile unrolls + 1 trailing tile.
+    // (5376, 21504): Production Gemma 4 FFN dimension (168 blocks of 128).
+    for (case, (in_features, out_features)) in [
+        (1024usize, 256usize),
+        (1056, 256),
+        (5376, 21504),
+    ].into_iter().enumerate() {
+        let packed_data_g = packed_projection(in_features, out_features, 0xAA00 + case as u32);
+        let packed_data_u = packed_projection(in_features, out_features, 0xBB00 + case as u32);
+        let packed_gate = upload_u16(&device, &packed_data_g);
+        let packed_up = upload_u16(&device, &packed_data_u);
+
+        let input_data: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 19 + 5) as f32 * 0.017).sin()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_data);
+
+        // Sign vectors (values are either +1.0 or -1.0 in f16):
+        let gate_signs_data: Vec<u16> = (0..out_features)
+            .map(|i| if (i * 7 + 3) % 2 == 0 { f16::ONE.to_bits() } else { (-f16::ONE).to_bits() })
+            .collect();
+        let up_signs_data: Vec<u16> = (0..out_features)
+            .map(|i| if (i * 11 + 7) % 2 == 0 { f16::ONE.to_bits() } else { (-f16::ONE).to_bits() })
+            .collect();
+        let down_signs_data: Vec<u16> = (0..out_features)
+            .map(|i| if (i * 13 + 1) % 2 == 0 { f16::ONE.to_bits() } else { (-f16::ONE).to_bits() })
+            .collect();
+
+        let gate_signs = upload_u16(&device, &gate_signs_data);
+        let up_signs = upload_u16(&device, &up_signs_data);
+        let down_signs = upload_u16(&device, &down_signs_data);
+
+        let raw_gate = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_up = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
+
+        let trans_baseline = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let trans_candidate = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+
+        dispatch_baseline(
+            &kernels, &queue, &packed_gate, &packed_up, &input,
+            &gate_signs, &up_signs, &down_signs,
+            &raw_gate, &raw_up, &trans_baseline,
+            in_features, out_features,
+        );
+        dispatch_candidate(
+            &candidate, &queue, &packed_gate, &packed_up, &input,
+            &gate_signs, &up_signs, &down_signs,
+            &trans_candidate,
+            in_features, out_features,
+        );
+
+        let base_bits = raw_output_u16(&trans_baseline, out_features);
+        let cand_bits = raw_output_u16(&trans_candidate, out_features);
+
+        let mut diffs = 0;
+        for i in 0..out_features {
+            if base_bits[i] != cand_bits[i] {
+                diffs += 1;
+            }
+        }
+        assert_eq!(
+            diffs, 0,
+            "K={in_features} N={out_features}: {diffs}/{out_features} raw FP16 values differed between baseline and fused candidate"
+        );
+    }
+}
