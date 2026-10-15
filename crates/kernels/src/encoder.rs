@@ -346,11 +346,18 @@ impl<'q> MetalEncoder<'q> {
     }
 
     /// A fresh command buffer and the compute encoder on it, both retained.
+    ///
+    /// Metal's queue/encoder factory methods return autoreleased Objective-C
+    /// objects. Retain both handles before draining a local pool so dropping an
+    /// abandoned encoder releases its unsubmitted command buffers promptly,
+    /// instead of leaving them owned by the caller's outer pool until it exits.
     fn pair(queue: &CommandQueue) -> (CommandBuffer, ComputeCommandEncoder) {
-        let command_buffer: CommandBuffer = queue.new_command_buffer().to_owned();
-        let encoder: ComputeCommandEncoder =
-            command_buffer.new_compute_command_encoder().to_owned();
-        (command_buffer, encoder)
+        metal::objc::rc::autoreleasepool(|| {
+            let command_buffer: CommandBuffer = queue.new_command_buffer().to_owned();
+            let encoder: ComputeCommandEncoder =
+                command_buffer.new_compute_command_encoder().to_owned();
+            (command_buffer, encoder)
+        })
     }
 
     /// Move to a fresh command buffer and encoder, which re-arms dispatching
@@ -1061,7 +1068,8 @@ kernel void mark(device uint* out [[buffer(0)]],
             drop(encoder);
 
             // A later queue barrier would observe any accidental submission.
-            let barrier: CommandBuffer = queue.new_command_buffer().to_owned();
+            let barrier: CommandBuffer =
+                metal::objc::rc::autoreleasepool(|| queue.new_command_buffer().to_owned());
             barrier.commit();
             barrier.wait_until_completed();
             let value = unsafe { *(sentinel.contents() as *const u32) };
@@ -1072,12 +1080,11 @@ kernel void mark(device uint* out [[buffer(0)]],
         }
     }
 
-    /// Baseline witness for the queue exhaustion described in
-    /// `spec/chat-pipeline-hang`. Run it in a child so the old blocking behavior
-    /// can be killed without wedging the test runner. T3 changes this assertion
-    /// to require completion after command-object autoreleases are drained.
+    /// Regression gate for queue exhaustion described in
+    /// `spec/chat-pipeline-hang`. Run it in a child so a regression can be
+    /// killed without wedging the test runner.
     #[test]
-    fn eos_lookahead_abandon_reproduces_queue_exhaustion() {
+    fn eos_lookahead_abandon_releases_queue_capacity() {
         const WORKER: &str = "KAPLUMBA_ABANDON_WORKER";
         if std::env::var_os(WORKER).is_some() {
             abandon_deferred_steps(256);
@@ -1090,7 +1097,7 @@ kernel void mark(device uint* out [[buffer(0)]],
         let mut child = Command::new(std::env::current_exe().expect("test executable"))
             .args([
                 "--exact",
-                "encoder::tests::eos_lookahead_abandon_reproduces_queue_exhaustion",
+                "encoder::tests::eos_lookahead_abandon_releases_queue_capacity",
                 "--nocapture",
             ])
             .env(WORKER, "1")
@@ -1117,23 +1124,19 @@ kernel void mark(device uint* out [[buffer(0)]],
             return;
         }
         assert!(
-            timed_out,
-            "expected the old abandoned-buffer path to block, but worker exited {:?}\n{stderr}",
-            output.status.code()
-        );
-        assert!(
-            stderr.contains("phase=last-roll-entering") || stderr.contains("phase=encoder-create"),
-            "worker timed out without a useful phase marker:\n{stderr}"
-        );
-        if timed_out {
-            if let Some(marker) = stderr
+            !timed_out,
+            "worker exhausted its 8-second deadline; last phase: {}\n{stderr}",
+            stderr
                 .lines()
                 .filter(|line| line.starts_with("cycle=") && line.contains("phase="))
                 .last()
-            {
-                eprintln!("baseline reproduced: worker timed out after {marker}");
-            }
-        }
+                .unwrap_or("no phase marker")
+        );
+        assert!(
+            output.status.success(),
+            "worker failed with {:?}:\n{stderr}",
+            output.status.code()
+        );
     }
 
     #[test]
