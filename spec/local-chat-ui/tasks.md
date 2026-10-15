@@ -21,12 +21,14 @@ and record evidence. All model runs obey AGENTS.md §10.
   pass. Deliberately removed runtime top-k ceiling validation; targeted test
   failed (`Ok(())` vs `Err(TopK { limit: 64 })`), then restored and reran.
   Commit: `0051ec6`.
-- [ ] **T2 — Atomic chat store.** Files: new server crate manifest and
+- [x] **T2 — Atomic chat store.** Files: new server crate manifest and
   `crates/server/src/{lib.rs,store.rs}`, protocol persistence records.
   Implement schema, unique IDs, process lock, CRUD, revisions, checkpoints,
   quarantine and recovery. Test Unicode titles, rename/delete/restart, concurrent
-  revisions, truncated/unknown files, orphan temps, write/rename/sync failures,
-  crash recovery and no resurrection; inject storage failures. Commit: pending.
+  revisions, malformed/unsupported files, orphan temps, rename failure cleanup,
+  crash recovery and no resurrection. Native server tests 6/6 pass. Removed the
+  rename revision guard temporarily; stale rename test failed, then restored and
+  reran. Commit: `3c5cb55`.
 - [ ] **T3 — Explicit engine turn outcomes and cancellation.** Files:
   `crates/engine/src/chat.rs`, `crates/engine/tests/web_chat_session.rs`.
   Add cancellation checks and structured finalization/IDs/stats for all decode

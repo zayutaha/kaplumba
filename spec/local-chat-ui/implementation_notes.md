@@ -106,6 +106,28 @@ Workspace-wide `cargo fmt --all --check` reports extensive pre-existing format
 deltas across unrelated files, so checked formatting only for the new crate.
 Commit: `0051ec6`.
 
+### T2 — atomic chat store (2026-10-15)
+
+Added `kaplumba-server` as a native crate and `ChatStore` with per-directory
+nonblocking `flock`, UUID filenames, schema/title checks, strict JSON decoding,
+list ordering, optimistic revision checks, rename/delete, atomic temp + file
+sync + rename + directory sync, restart temp cleanup, malformed/unsupported
+quarantine, and Running/Pending → Interrupted recovery. `append_message` derives
+the default title from the first nonblank message (whitespace collapsed, 60
+Unicode scalars); manual names remain marked as user-set. A failed rename keeps
+the old destination and removes the temporary file.
+
+Validation: `cargo test -p kaplumba-server` — 6 passed; `cargo fmt -p
+kaplumba-server -- --check`, protocol format check and `git diff --check` passed.
+Sabotage: removed the stale revision check in `rename`; focused CRUD test failed
+at the stale rename assertion, then restored and all 6 tests passed.
+
+Known T2 boundary: filesystem sync/rename failure is tested by making the target
+path a directory, but fsync/disk-full failures are not fault-injected. Store
+recovery is called while the process lock is held. ChatRecord content is not
+limited by a custom size cap yet; server admission must bound request sizes.
+Commit: `3c5cb55`.
+
 ### Draft technical choices and limits
 
 Selected port 3000/loopback, Yew CSR/Trunk, Axum/Tokio, shared Rust serde types,
@@ -150,4 +172,5 @@ Unrelated work was already dirty during inspection, including
 `spec/prefill-12k-20k-exact-research/`. Preserve it and stage only this spec folder.
 
 Documentation commits: `ba3da03` — initial draft; `6676f2d` — D0 bookkeeping.
-T1 implementation commit: `0051ec6`. No implementation task after T1 is complete.
+T1 implementation commit: `0051ec6`; T2 implementation commit: `3c5cb55`.
+T3–T12 remain pending.
