@@ -253,8 +253,8 @@ git -C /tmp/kaplumba-unsloth-studio rev-parse HEAD
 git status --short
 ```
 
-Read upstream source with `rg` and `sed`; T1–T3 have also been implemented and
-tested as detailed above. T4–T12 remain pending.
+Read upstream source with `rg` and `sed`; T1–T5 have also been implemented and
+tested as detailed above. T6–T12 remain pending.
 
 Unrelated work was already dirty during inspection, including
 `crates/kernels/src/linear_repacked.metal`,
@@ -264,3 +264,24 @@ Unrelated work was already dirty during inspection, including
 Documentation commits: `ba3da03` — initial draft; `6676f2d` — D0 bookkeeping.
 T1 implementation commit: `0051ec6`; T2 implementation commit: `3c5cb55`;
 T3 implementation commit: `13e0045`.
+
+### T5 — advanced sampler reference semantics
+
+Added `AdvancedSamplerConfig` (`min_p`, `repetition_penalty`) separately from
+`SamplerConfig`, preserving existing struct literals and neutral call paths.
+Added CPU penalty/min-p/nucleus reference functions, with ordering defined as
+penalty → existing top-k ordering → min-p → top-p. Greedy sampling applies the
+penalty before argmax and does not advance RNG state. Chat turns snapshot the
+advanced settings and construct penalty membership from visible user/generated
+content only; tokenizer special/media IDs are excluded. Non-neutral settings
+currently force the barrier/CPU decode fallback pending T6 GPU implementation.
+
+Validation: `web_sampling` 7/7; engine library 150 passed/2 ignored;
+`chat_render` 4/4 with `KAPLUMBA_TEST_MODEL`; `tokenizer_sampler` 2 passed/3
+ignored; forced `web_chat_session --ignored` 2/2. The `gpuq status` readings
+before forced runs were 0.5 and 0.8 GiB top-unused with 1693 MiB swap; no second
+model process ran. Sabotage evidence: penalty `/=`→`*=`, min-p `>=`→`>`, and
+nucleus `>=`→`>` each caused their targeted regression to fail with a value
+mismatch; source restored and focused tests passed. An initial nucleus test did
+not fail for the equality sabotage, so its threshold was corrected to an exact
+0.5 cumulative boundary before the failure was recorded.

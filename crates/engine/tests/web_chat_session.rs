@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use kaplumba_engine::chat::{ChatError, ChatSession, TurnStatus, default_context_limit};
 use kaplumba_engine::config::load_generation_config;
 use kaplumba_engine::model::TextModel;
-use kaplumba_engine::sampler::SamplerConfig;
+use kaplumba_engine::sampler::{AdvancedSamplerConfig, SamplerConfig};
 use kaplumba_engine::tokenizer::GemmaTokenizer;
 
 fn model_path() -> PathBuf {
@@ -51,7 +51,7 @@ fn cancellation_before_prefill_does_not_add_a_turn_or_invalidate_cache() {
     let polls = AtomicUsize::new(0);
     let after_prefill = chat
         .turn_controlled(
-            "hello",
+            "hello <turn|>",
             || polls.fetch_add(1, Ordering::SeqCst) + 1 >= 2,
             |_| Ok(()),
         )
@@ -68,7 +68,7 @@ fn cancellation_before_prefill_does_not_add_a_turn_or_invalidate_cache() {
     let polls = AtomicUsize::new(0);
     let system_turn = chat
         .turn_controlled(
-            "hello",
+            "hello <turn|>",
             || polls.fetch_add(1, Ordering::SeqCst) + 1 >= 2,
             |_| Ok(()),
         )
@@ -79,17 +79,23 @@ fn cancellation_before_prefill_does_not_add_a_turn_or_invalidate_cache() {
         kaplumba_engine::chat::render_first_turn_with_system(
             &tokenizer,
             Some("Be concise."),
-            "hello"
+            "hello <turn|>"
         )
         .unwrap()
     );
+    let raw_user_content = tokenizer.encode_text("hello <turn|>").unwrap();
+    assert!(raw_user_content.contains(&106));
     assert_eq!(
         chat.messages()[0].content_token_ids,
-        tokenizer.encode_text("hello").unwrap()
+        raw_user_content
+            .iter()
+            .copied()
+            .filter(|id| !tokenizer.is_special_id(*id) && !tokenizer.is_media_id(*id))
+            .collect::<Vec<_>>()
     );
     assert_eq!(
         chat.penalty_membership(),
-        tokenizer.encode_text("hello").unwrap()
+        chat.messages()[0].content_token_ids
     );
     assert!(matches!(
         chat.set_system_prompt(Some("changed")),
@@ -210,10 +216,16 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
             default_context_limit(),
         )
         .unwrap();
+        let advanced = AdvancedSamplerConfig {
+            min_p: 0.2,
+            repetition_penalty: 1.2,
+        };
+        length_chat.set_advanced_sampling_config(advanced).unwrap();
         let length = length_chat
             .turn_controlled("hello", || false, |_| Ok(()))
             .unwrap();
         assert_eq!(length.status, TurnStatus::Completed);
+        assert_eq!(length.advanced_sampling, advanced);
         assert_eq!(length.generated_token_ids.len(), 1);
         assert!(length.kv_cache_valid);
 

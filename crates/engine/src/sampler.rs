@@ -10,6 +10,12 @@ pub enum SamplerError {
     InvalidTopK,
     #[error("top-p must be in (0, 1]")]
     InvalidTopP,
+    #[error("min-p must be finite and in [0, 1]")]
+    InvalidMinP,
+    #[error("repetition penalty must be finite and in [1, 2]")]
+    InvalidRepetitionPenalty,
+    #[error("history token id {id} is outside the logits row of length {vocab}")]
+    InvalidHistoryToken { id: u32, vocab: usize },
     #[error("top-k {top_k} exceeds the device sampler's limit of {limit}")]
     DeviceTopKTooLarge { top_k: usize, limit: usize },
 }
@@ -31,8 +37,145 @@ impl Default for SamplerConfig {
     }
 }
 
+/// Advanced sampling controls kept separate from `SamplerConfig` so existing
+/// public struct literals and CLI callers retain their neutral behavior.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AdvancedSamplerConfig {
+    pub min_p: f32,
+    pub repetition_penalty: f32,
+}
+
+impl Default for AdvancedSamplerConfig {
+    fn default() -> Self {
+        Self {
+            min_p: 0.0,
+            repetition_penalty: 1.0,
+        }
+    }
+}
+
+impl AdvancedSamplerConfig {
+    pub fn validate(self) -> Result<(), SamplerError> {
+        if !self.min_p.is_finite() || !(0.0..=1.0).contains(&self.min_p) {
+            return Err(SamplerError::InvalidMinP);
+        }
+        if !self.repetition_penalty.is_finite() || !(1.0..=2.0).contains(&self.repetition_penalty) {
+            return Err(SamplerError::InvalidRepetitionPenalty);
+        }
+        Ok(())
+    }
+
+    pub fn is_neutral(self) -> bool {
+        self.min_p == 0.0 && self.repetition_penalty == 1.0
+    }
+}
+
+/// CPU reference transform. Each history ID is penalized at most once.
+pub fn penalize_logits(
+    logits: &[f32],
+    membership: &[u32],
+    penalty: f32,
+) -> Result<Vec<f32>, SamplerError> {
+    if !penalty.is_finite() || !(1.0..=2.0).contains(&penalty) {
+        return Err(SamplerError::InvalidRepetitionPenalty);
+    }
+    if logits.is_empty() || logits.iter().any(|value| !value.is_finite()) {
+        return Err(SamplerError::InvalidLogits);
+    }
+    let mut adjusted = logits.to_vec();
+    if penalty == 1.0 {
+        return Ok(adjusted);
+    }
+    let mut seen = std::collections::HashSet::new();
+    for id in membership.iter().copied().filter(|id| seen.insert(*id)) {
+        let Some(value) = adjusted.get_mut(id as usize) else {
+            return Err(SamplerError::InvalidHistoryToken {
+                id,
+                vocab: logits.len(),
+            });
+        };
+        if *value > 0.0 {
+            *value /= penalty;
+        } else if *value < 0.0 {
+            *value *= penalty;
+        }
+    }
+    Ok(adjusted)
+}
+
+/// Filter temperature-scaled, maximum-relative weights with the min-p rule.
+/// Input order is the deterministic logit-descending/token-ID-ascending order.
+pub fn min_p_filter(weights: &[(u32, f32)], min_p: f32) -> Result<Vec<(u32, f32)>, SamplerError> {
+    if !min_p.is_finite() || !(0.0..=1.0).contains(&min_p) {
+        return Err(SamplerError::InvalidMinP);
+    }
+    if weights.is_empty()
+        || weights
+            .iter()
+            .any(|(_, weight)| !weight.is_finite() || *weight < 0.0)
+    {
+        return Err(SamplerError::InvalidLogits);
+    }
+    let maximum = weights
+        .iter()
+        .map(|(_, weight)| *weight)
+        .fold(0.0, f32::max);
+    if maximum <= 0.0 {
+        return Err(SamplerError::InvalidLogits);
+    }
+    let survivors = weights
+        .iter()
+        .copied()
+        .filter(|(_, weight)| *weight >= min_p * maximum)
+        .collect::<Vec<_>>();
+    Ok(if survivors.is_empty() {
+        vec![
+            weights
+                .iter()
+                .copied()
+                .max_by(|left, right| {
+                    left.1
+                        .total_cmp(&right.1)
+                        .then_with(|| right.0.cmp(&left.0))
+                })
+                .expect("non-empty weights"),
+        ]
+    } else {
+        survivors
+    })
+}
+
+/// Apply top-p to the min-p survivors, retaining the candidate that crosses
+/// the normalized cumulative threshold.
+pub fn nucleus_filter(weights: &[(u32, f32)], top_p: f32) -> Result<Vec<(u32, f32)>, SamplerError> {
+    if !top_p.is_finite() || top_p <= 0.0 || top_p > 1.0 {
+        return Err(SamplerError::InvalidTopP);
+    }
+    let total = weights.iter().map(|(_, weight)| *weight).sum::<f32>();
+    if weights.is_empty()
+        || weights
+            .iter()
+            .any(|(_, weight)| !weight.is_finite() || *weight < 0.0)
+        || !total.is_finite()
+        || total <= 0.0
+    {
+        return Err(SamplerError::InvalidLogits);
+    }
+    let mut cumulative = 0.0;
+    let mut keep = 0;
+    for (index, (_, weight)) in weights.iter().enumerate() {
+        cumulative += *weight / total;
+        keep = index + 1;
+        if cumulative >= top_p {
+            break;
+        }
+    }
+    Ok(weights[..keep].to_vec())
+}
+
 pub struct Sampler {
     config: SamplerConfig,
+    advanced: AdvancedSamplerConfig,
     state: u64,
 }
 
@@ -58,7 +201,11 @@ pub struct Sampler {
 /// inherits the same precondition.
 #[inline]
 fn order_key(value: f32) -> u32 {
-    let bits = if value == 0.0 { 0.0_f32.to_bits() } else { value.to_bits() };
+    let bits = if value == 0.0 {
+        0.0_f32.to_bits()
+    } else {
+        value.to_bits()
+    };
     bits ^ ((((bits as i32) >> 31) as u32) | 0x8000_0000)
 }
 
@@ -426,9 +573,19 @@ impl Sampler {
     }
 
     pub fn new(config: SamplerConfig, seed: u64) -> Result<Self, SamplerError> {
+        Self::new_with_advanced(config, AdvancedSamplerConfig::default(), seed)
+    }
+
+    pub fn new_with_advanced(
+        config: SamplerConfig,
+        advanced: AdvancedSamplerConfig,
+        seed: u64,
+    ) -> Result<Self, SamplerError> {
         validate_config(config)?;
+        advanced.validate()?;
         Ok(Self {
             config,
+            advanced,
             state: Self::seed_state(seed),
         })
     }
@@ -452,15 +609,76 @@ impl Sampler {
         Ok(())
     }
 
+    pub fn advanced_config(&self) -> AdvancedSamplerConfig {
+        self.advanced
+    }
+
+    pub fn set_advanced_config(
+        &mut self,
+        config: AdvancedSamplerConfig,
+    ) -> Result<(), SamplerError> {
+        config.validate()?;
+        self.advanced = config;
+        Ok(())
+    }
+
     pub fn sample(&mut self, logits: &[f32]) -> Result<u32, SamplerError> {
+        if !self.advanced.is_neutral() {
+            return self.sample_with_history(logits, &[]);
+        }
+        self.sample_legacy(logits)
+    }
+
+    /// CPU reference sampler for non-neutral repetition penalty or min-p.
+    /// Neutral settings dispatch to the historical implementation unchanged.
+    pub fn sample_with_history(
+        &mut self,
+        logits: &[f32],
+        membership: &[u32],
+    ) -> Result<u32, SamplerError> {
+        if self.advanced.is_neutral() {
+            return self.sample_legacy(logits);
+        }
+        let adjusted = penalize_logits(logits, membership, self.advanced.repetition_penalty)?;
+        if self.config.temperature == 0.0 {
+            return Ok(argmax(&adjusted));
+        }
+        let order = top_k_order(&adjusted, self.config.top_k);
+        let maximum = adjusted[order[0]];
+        let weights = order
+            .iter()
+            .map(|index| ((adjusted[*index] - maximum) / self.config.temperature).exp())
+            .collect::<Vec<_>>();
+        if weights.iter().any(|weight| !weight.is_finite()) {
+            return Err(SamplerError::InvalidLogits);
+        }
+        let ranked = weights
+            .iter()
+            .enumerate()
+            .map(|(index, weight)| (order[index] as u32, *weight))
+            .collect::<Vec<_>>();
+        let kept = min_p_filter(&ranked, self.advanced.min_p)?;
+        let kept = nucleus_filter(&kept, self.config.top_p)?;
+        let selected_total = kept.iter().map(|(_, weight)| *weight).sum::<f32>();
+        let target = self.next_f64() as f32 * selected_total;
+        let mut running = 0.0;
+        for (token, weight) in &kept {
+            running += *weight;
+            if target <= running {
+                return Ok(*token as u32);
+            }
+        }
+        Ok(kept.last().expect("non-empty nucleus").0)
+    }
+
+    fn sample_legacy(&mut self, logits: &[f32]) -> Result<u32, SamplerError> {
         if logits.is_empty() || logits.iter().any(|value| !value.is_finite()) {
             return Err(SamplerError::InvalidLogits);
         }
         if self.config.temperature == 0.0 {
             return Ok(argmax(logits));
         }
-        // `top_k_order` partitions in O(n) instead of sorting all 262,144
-        // indices. See that function for the measured cost and the reasoning.
+        // Keep the neutral path byte-identical to the original sampler.
         let order = top_k_order(logits, self.config.top_k);
         let maximum = logits[order[0]];
         let mut weights = order
@@ -549,7 +767,7 @@ fn reference_top_k(logits: &[f32], top_k: usize) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::{reference_top_k, Sampler, SamplerConfig};
+    use super::{Sampler, SamplerConfig, reference_top_k};
 
     #[test]
     fn reconfiguring_changes_only_the_policy_and_rejects_invalid_values() {
@@ -622,7 +840,10 @@ mod tests {
         for step in 0..200 {
             let left = a.sample(&logits).expect("sample");
             let right = b.sample(&logits).expect("sample");
-            assert_eq!(left, right, "two identically-seeded samplers diverged at {step}");
+            assert_eq!(
+                left, right,
+                "two identically-seeded samplers diverged at {step}"
+            );
         }
     }
 
@@ -651,7 +872,11 @@ mod tests {
                 7,
             )
             .expect("sampler");
-            assert_eq!(sampler.sample(&logits).expect("sample"), 300, "top_k={top_k}");
+            assert_eq!(
+                sampler.sample(&logits).expect("sample"),
+                300,
+                "top_k={top_k}"
+            );
         }
     }
 }
@@ -948,9 +1173,7 @@ mod order_key_tests {
 
 #[cfg(test)]
 mod device_params_tests {
-    use super::{
-        device_top_k_limit, SamplerConfig, SamplerError, SamplerParams, MAX_DEVICE_TOP_K,
-    };
+    use super::{MAX_DEVICE_TOP_K, SamplerConfig, SamplerError, SamplerParams, device_top_k_limit};
 
     const VOCAB: usize = 262_144;
 
@@ -1079,7 +1302,10 @@ mod device_params_tests {
             let outcome = SamplerParams::from_config(config, vocab);
             let limit = device_top_k_limit(vocab).min(vocab - 1);
             if top_k < vocab && top_k <= limit {
-                assert!(outcome.is_ok(), "vocab={vocab} top_k={top_k} should be servable");
+                assert!(
+                    outcome.is_ok(),
+                    "vocab={vocab} top_k={top_k} should be servable"
+                );
             } else {
                 assert_eq!(
                     outcome,

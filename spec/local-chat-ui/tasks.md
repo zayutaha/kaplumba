@@ -51,13 +51,17 @@ and record evidence. All model runs obey AGENTS.md §10.
   2/2 pass. Negative controls proved the replay branch (skipped replay failed
   at context position 0 vs 24) and checked arithmetic (saturating arithmetic
   failed at usize overflow); restored and reran both. Commit: `79ee776`.
-- [ ] **T5 — Advanced sampling reference semantics.** Files:
+- [x] **T5 — Advanced sampling reference semantics.** Files:
   `crates/engine/src/sampler.rs`, `crates/engine/tests/web_sampling.rs`.
   Implement neutral policy defaults plus CPU min-p/penalty reference and
   validation without changing current callers. Test positive/negative/zero/tied
   logits, repeated-token deduplication, system/template exclusions, generated
   prefix, min-p equality/endpoints, top-p crossing, greedy penalty and fixed
-  seed behavior. Commit: pending.
+  seed behavior. 7/7 sampler reference tests, 150 engine library tests (+2
+  ignored), 4 tokenizer/render fixture tests, and 2/2 forced GPU chat-session
+  tests pass. Negative controls for repetition penalty, min-p equality, and
+  top-p crossing each produced the expected assertion failure before restoration.
+  Commit: pending bookkeeping.
 - [ ] **T6 — Production GPU sampling policy.** Files:
   `crates/kernels/src/elements.metal`, dispatch bindings as needed,
   `crates/engine/src/{sampler.rs,model.rs,chat.rs}`, sampling tests.

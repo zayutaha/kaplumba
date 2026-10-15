@@ -82,11 +82,12 @@ impl GemmaTokenizer {
                 media_ids.push(id);
             }
         }
-        let special_ids = inner
+        let mut special_ids: Vec<u32> = inner
             .get_added_tokens_decoder()
             .into_iter()
             .filter_map(|(id, token)| token.special.then_some(id))
             .collect();
+        special_ids.sort_unstable();
         Ok(Self {
             inner,
             media_ids,
@@ -105,7 +106,7 @@ impl GemmaTokenizer {
     /// True for tokenizer-added control tokens. These are excluded from
     /// repetition membership because they are template structure, not content.
     pub fn is_special_id(&self, id: u32) -> bool {
-        self.special_ids.contains(&id)
+        self.special_ids.binary_search(&id).is_ok()
     }
 
     pub fn encode_prompt(&self, prompt: &str) -> Result<Vec<u32>, TokenizerError> {

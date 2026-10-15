@@ -72,6 +72,9 @@ fn next_turn_is_exact_and_concatenates() {
 #[ignore = "requires KAPLUMBA_TEST_MODEL"]
 fn empty_system_is_identical_and_nonempty_system_uses_checkpoint_role_block() {
     let tokenizer = tokenizer();
+    let marker = tokenizer.encode_text("<turn|>").unwrap();
+    assert_eq!(marker, vec![106]);
+    assert!(tokenizer.is_special_id(marker[0]));
     let plain = render_first_turn(&tokenizer, "Hello").unwrap();
     assert_eq!(
         render_first_turn_with_system(&tokenizer, None, "Hello").unwrap(),

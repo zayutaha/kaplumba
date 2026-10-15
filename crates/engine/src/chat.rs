@@ -2,7 +2,7 @@ use thiserror::Error;
 
 use crate::generate::DEFAULT_CONTEXT_LIMIT;
 use crate::model::{ModelError, TextModel};
-use crate::sampler::{Sampler, SamplerConfig, SamplerError};
+use crate::sampler::{AdvancedSamplerConfig, Sampler, SamplerConfig, SamplerError};
 use crate::tokenizer::{Detokenizer, GemmaTokenizer, TokenizerError};
 
 #[derive(Debug, Error)]
@@ -205,6 +205,7 @@ pub struct TurnOutcome {
     pub stats: TurnStats,
     /// Immutable sampling policy used for this turn.
     pub sampling: SamplerConfig,
+    pub advanced_sampling: AdvancedSamplerConfig,
     /// Streaming transport failure, if any. The partial turn is still retained
     /// and the KV cache is invalidated so callers can persist then replay it.
     pub output_error: Option<String>,
@@ -372,6 +373,10 @@ impl<'a> ChatSession<'a> {
             eos_ids,
             context_limit,
         )?;
+        session.sampler.set_config(SamplerConfig {
+            temperature: 0.0,
+            ..sampler
+        })?;
         session.greedy = true;
         Ok(session)
     }
@@ -486,7 +491,8 @@ impl<'a> ChatSession<'a> {
             } else {
                 render_next_turn(self.tokenizer, &user.text)?
             };
-            let user_content = self.tokenizer.encode_text(&user.text)?;
+            let user_content =
+                content_token_ids(self.tokenizer, &self.tokenizer.encode_text(&user.text)?);
             let assistant_content = content_token_ids(self.tokenizer, &assistant.token_ids);
             if expected != user.token_ids
                 || user.content_token_ids != user_content
@@ -581,6 +587,14 @@ impl<'a> ChatSession<'a> {
         Ok(())
     }
 
+    pub fn set_advanced_sampling_config(
+        &mut self,
+        config: AdvancedSamplerConfig,
+    ) -> Result<(), ChatError> {
+        self.sampler.set_advanced_config(config)?;
+        Ok(())
+    }
+
     pub fn last_stats(&self) -> Option<TurnStats> {
         self.last_stats
     }
@@ -658,7 +672,16 @@ impl<'a> ChatSession<'a> {
             render_next_turn(self.tokenizer, text)?
         };
         self.pending_user_token_ids.clone_from(&ids);
-        self.pending_user_content_token_ids = self.tokenizer.encode_text(text)?;
+        self.pending_user_content_token_ids =
+            content_token_ids(self.tokenizer, &self.tokenizer.encode_text(text)?);
+        let membership_enabled = !self.sampler.advanced_config().is_neutral();
+        let mut membership = if membership_enabled {
+            let mut membership = self.penalty_membership();
+            membership.extend(self.pending_user_content_token_ids.iter().copied());
+            membership
+        } else {
+            Vec::new()
+        };
         let base = self.model.gpu_next_position();
         let need = ids.len();
         fits_in_context(base, need, self.max_new_tokens, self.context_limit)?;
@@ -674,6 +697,7 @@ impl<'a> ChatSession<'a> {
                     ttft_ms: 0.0,
                 },
                 sampling: self.sampler.config(),
+                advanced_sampling: self.sampler.advanced_config(),
                 output_error: None,
                 kv_cache_valid: true,
             });
@@ -758,6 +782,7 @@ impl<'a> ChatSession<'a> {
             )?)
         };
         let pipelined = (self.greedy || device_params.is_some())
+            && self.sampler.advanced_config().is_neutral()
             && std::env::var_os("KAPLUMBA_NO_PIPELINE").is_none();
 
         if pipelined {
@@ -825,6 +850,12 @@ impl<'a> ChatSession<'a> {
                 ));
             }
             generated.push(token);
+            if membership_enabled
+                && !self.tokenizer.is_special_id(token)
+                && !self.tokenizer.is_media_id(token)
+            {
+                membership.push(token);
+            }
             if show_token_timing {
                 let now = std::time::Instant::now();
                 let delta_ms = now.duration_since(last_token_instant).as_secs_f64() * 1000.0;
@@ -951,6 +982,12 @@ impl<'a> ChatSession<'a> {
                     }
                     let output_result = (|| -> Result<(), ChatError> {
                         generated.push(token);
+                        if membership_enabled
+                            && !self.tokenizer.is_special_id(token)
+                            && !self.tokenizer.is_media_id(token)
+                        {
+                            membership.push(token);
+                        }
                         if show_token_timing {
                             let now = std::time::Instant::now();
                             let delta_ms =
@@ -1078,19 +1115,25 @@ impl<'a> ChatSession<'a> {
                 stopped = true;
                 break;
             }
-            let token = if self.greedy {
+            let token = if self.greedy && self.sampler.advanced_config().is_neutral() {
                 argmax_logits(&logits)
             } else {
                 let last: Vec<f32> = logits
                     .iter()
                     .map(|bits| half::f16::from_bits(*bits).to_f32())
                     .collect();
-                self.sampler.sample(&last)?
+                self.sampler.sample_with_history(&last, &membership)?
             };
             if self.eos_ids.contains(&token) {
                 break;
             }
             generated.push(token);
+            if membership_enabled
+                && !self.tokenizer.is_special_id(token)
+                && !self.tokenizer.is_media_id(token)
+            {
+                membership.push(token);
+            }
             if let Some(chunk) = detokenizer.push(token)? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
@@ -1176,6 +1219,7 @@ impl<'a> ChatSession<'a> {
             generated_token_ids: token_ids,
             stats,
             sampling: self.sampler.config(),
+            advanced_sampling: self.sampler.advanced_config(),
             output_error: None,
             kv_cache_valid,
         }
