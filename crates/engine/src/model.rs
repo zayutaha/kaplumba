@@ -779,22 +779,53 @@ fn env_u32(name: &str) -> Option<u32> {
     value
 }
 
-/// The active vocabulary subset to project during autoregressive decode steps.
+/// Number of candidates projected for autoregressive decode.
 ///
-/// Gemma's vocabulary is 262,144 entries (~1.057 GB weights for lm_head at 6 bpw).
-/// The primary active vocabulary slice (tokens 0..65536) contains all English ASCII,
-/// punctuation, digits, code symbols, common words, and control tokens.
-/// Gating the projection to this slice reduces lm_head memory reads from 1,057 MB to
-/// 264.2 MB, saving ~3.1 ms per decode step.
+/// Normal chat must consider the entire loaded vocabulary: excluding valid
+/// token IDs changes greedy and sampled output, and can cause repetition. The
+/// `KAPLUMBA_ACTIVE_VOCAB` override is an explicitly approximate diagnostic
+/// knob; it must not be used for quality-preserving results. The default is
+/// therefore the full vocabulary. `KAPLUMBA_FULL_VOCAB` remains as a compatible
+/// force-full switch for existing benchmark commands.
 fn active_decode_vocab(vocab: usize) -> usize {
     if env_flag("KAPLUMBA_FULL_VOCAB") {
         return vocab;
     }
     let custom = env_usize("KAPLUMBA_ACTIVE_VOCAB");
+    active_decode_vocab_with_override(vocab, custom)
+}
+
+/// Apply the explicit diagnostic candidate limit, falling back to the complete
+/// model vocabulary for unset or invalid values.
+fn active_decode_vocab_with_override(vocab: usize, custom: usize) -> usize {
     if custom > 0 && custom <= vocab && custom % 16 == 0 {
         return custom;
     }
-    65536.min(vocab)
+    vocab
+}
+
+#[cfg(test)]
+mod active_decode_vocab_tests {
+    use super::active_decode_vocab_with_override;
+
+    #[test]
+    fn default_decode_width_is_the_complete_vocabulary() {
+        assert_eq!(active_decode_vocab_with_override(262_144, 0), 262_144);
+    }
+
+    #[test]
+    fn explicit_approximate_width_is_accepted_only_when_in_range_and_aligned() {
+        assert_eq!(active_decode_vocab_with_override(262_144, 65_536), 65_536);
+        assert_eq!(active_decode_vocab_with_override(262_144, 65_535), 262_144);
+        assert_eq!(active_decode_vocab_with_override(262_144, 262_160), 262_144);
+        assert_eq!(active_decode_vocab_with_override(262_144, 0), 262_144);
+    }
+
+    #[test]
+    fn explicit_limit_cannot_exceed_a_smaller_loaded_vocabulary() {
+        assert_eq!(active_decode_vocab_with_override(1_024, 2_048), 1_024);
+        assert_eq!(active_decode_vocab_with_override(1_024, 512), 512);
+    }
 }
 
 /// Per-kernel GPU time, accumulated across every chunk of one forward pass.

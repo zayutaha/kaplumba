@@ -12,7 +12,16 @@
 - Other decode changes must be isolated; do not attribute all behavior after `fc45f9e` to vocabulary gating without controlled comparisons.
 - Quality acceptance is intentionally strict: raw FP32/FP16 logits must match bit-for-bit, and greedy plus fixed-seed sampled token IDs must match the full-vocabulary reference. Distributional similarity is not an acceptable substitute in this scope.
 
-Commit: pending.
+Commit: `59d9a43` (`spec/decode-repetition-regression: T1 audit vocab gating`).
+
+## T2 — Restore the full-vocabulary default
+
+- Changed `active_decode_vocab` in `crates/engine/src/model.rs` to use the full loaded vocabulary unless `KAPLUMBA_ACTIVE_VOCAB` explicitly supplies a valid diagnostic width. `KAPLUMBA_FULL_VOCAB` remains a force-full compatibility switch.
+- Removed the unsafe source comment claiming the first 65,536 IDs contain all common English/control tokens; documented that reducing the domain can alter output quality.
+- Added pure tests for the full-vocabulary default, explicit aligned reduction, malformed/out-of-range reduction, and vocabularies smaller than the override.
+- Validation: `cargo test -p kaplumba-engine --lib active_decode_vocab_tests` passed 3/3. Build emitted existing warnings in kernels and engine modules; no new warning was attributed to this change.
+- No model run or chat output comparison has been performed. The exact repetition incident remains unconfirmed pending reproduction details.
+- Commit: pending.
 
 ## Validation record
 
