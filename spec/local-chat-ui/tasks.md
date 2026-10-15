@@ -39,13 +39,18 @@ and record evidence. All model runs obey AGENTS.md §10.
   passed, 4 model tests ignored. Sabotaged callback output-error retention; the
   GPU test failed at `None` vs `Some("closed socket")`, then passed after
   restoration. Commit: `13e0045`.
-- [ ] **T4 — System prompt and exact-prefix restoration.** Files:
+- [x] **T4 — System prompt and exact-prefix restoration.** Files:
   `crates/engine/src/{chat.rs,tokenizer.rs}`, session tests and template fixtures.
   Add checkpoint-verified system role, chunked prefix replay, template closure,
   penalty-membership extraction, exact admission accounting. Test empty/system
-  templates, no-system identity, non-roundtripping generated IDs, stopped turns,
-  switch/edit/regenerate prefixes, incompatible fingerprint, exact context fit
-  and +1 overflow. Assert suffix-only prefill after normal turns. Commit: pending.
+  templates, no-system identity, generated-ID replay, stopped turns,
+  switch/edit/regenerate prefixes, incompatible token prefix, exact context fit
+  and +1/overflow boundaries. Assert suffix-only prefill after normal turns.
+  Store fingerprint comparison remains in T7's server admission path. Tokenizer
+  fixtures: 4/4 pass; engine library: 150 passed, 2 ignored; GPU session tests:
+  2/2 pass. Negative controls proved the replay branch (skipped replay failed
+  at context position 0 vs 24) and checked arithmetic (saturating arithmetic
+  failed at usize overflow); restored and reran both. Commit: pending.
 - [ ] **T5 — Advanced sampling reference semantics.** Files:
   `crates/engine/src/sampler.rs`, `crates/engine/tests/web_sampling.rs`.
   Implement neutral policy defaults plus CPU min-p/penalty reference and

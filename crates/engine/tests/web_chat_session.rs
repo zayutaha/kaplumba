@@ -61,6 +61,40 @@ fn cancellation_before_prefill_does_not_add_a_turn_or_invalidate_cache() {
     assert!(!after_prefill.kv_cache_valid);
     assert_eq!(chat.messages().len(), 2);
     assert_eq!(chat.messages()[1].text, "");
+
+    let mut chat = session(&mut model, &tokenizer);
+    chat.set_system_prompt(Some("  Be concise.  ")).unwrap();
+    assert_eq!(chat.system_prompt(), Some("Be concise."));
+    let polls = AtomicUsize::new(0);
+    let system_turn = chat
+        .turn_controlled(
+            "hello",
+            || polls.fetch_add(1, Ordering::SeqCst) + 1 >= 2,
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(system_turn.status, TurnStatus::Stopped);
+    assert_eq!(
+        chat.messages()[0].token_ids,
+        kaplumba_engine::chat::render_first_turn_with_system(
+            &tokenizer,
+            Some("Be concise."),
+            "hello"
+        )
+        .unwrap()
+    );
+    assert_eq!(
+        chat.messages()[0].content_token_ids,
+        tokenizer.encode_text("hello").unwrap()
+    );
+    assert_eq!(
+        chat.penalty_membership(),
+        tokenizer.encode_text("hello").unwrap()
+    );
+    assert!(matches!(
+        chat.set_system_prompt(Some("changed")),
+        Err(ChatError::SystemPromptLocked)
+    ));
 }
 
 #[test]
@@ -108,11 +142,18 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
         assert!(!outcome.kv_cache_valid, "no_pipeline={no_pipeline}");
         assert_eq!(chat.messages().len(), 2);
         assert_eq!(chat.messages()[1].token_ids, outcome.generated_token_ids);
-        assert!(matches!(
-            chat.turn_controlled("continue", || false, |_| Ok(())),
-            Err(ChatError::KvCacheInvalid)
-        ));
-        assert_eq!(chat.context_used(), 0);
+        let replayed = chat
+            .turn_controlled("continue", || true, |_| Ok(()))
+            .unwrap();
+        assert_eq!(replayed.status, TurnStatus::Stopped);
+        assert!(replayed.kv_cache_valid);
+        assert_eq!(
+            chat.context_used(),
+            chat.messages()
+                .iter()
+                .map(|message| message.token_ids.len())
+                .sum::<usize>()
+        );
 
         let mut chat = session(&mut model, &tokenizer);
         let failed_stream = chat
@@ -131,10 +172,11 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
             chat.messages()[1].token_ids,
             failed_stream.generated_token_ids
         );
-        assert!(matches!(
-            chat.turn_controlled("continue", || false, |_| Ok(())),
-            Err(ChatError::KvCacheInvalid)
-        ));
+        let replayed = chat
+            .turn_controlled("continue", || true, |_| Ok(()))
+            .unwrap();
+        assert_eq!(replayed.status, TurnStatus::Stopped);
+        assert!(replayed.kv_cache_valid);
 
         // An EOS on the immediate prefill argmax ends cleanly without feeding
         // or recording the terminator as a visible assistant token.
@@ -174,6 +216,59 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
         assert_eq!(length.status, TurnStatus::Completed);
         assert_eq!(length.generated_token_ids.len(), 1);
         assert!(length.kv_cache_valid);
+
+        let follow_up = length_chat
+            .turn_controlled("old second turn", || false, |_| Ok(()))
+            .unwrap();
+        assert_eq!(
+            follow_up.stats.prefill_tokens,
+            kaplumba_engine::chat::render_next_turn(&tokenizer, "old second turn")
+                .unwrap()
+                .len()
+        );
+        let saved = length_chat.messages().to_vec();
+        length_chat.truncate_after_turn(1).unwrap();
+        assert_eq!(length_chat.turns(), 1);
+        let edited = length_chat
+            .turn_controlled("edited second turn", || false, |_| Ok(()))
+            .unwrap();
+        assert_eq!(edited.status, TurnStatus::Completed);
+        assert_eq!(length_chat.messages()[2].text, "edited second turn");
+
+        let mut incompatible = saved.clone();
+        incompatible[0].token_ids[0] ^= 1;
+        assert!(matches!(
+            length_chat.replace_transcript(None, incompatible),
+            Err(ChatError::IncompatibleTranscript)
+        ));
+        assert_eq!(
+            length_chat.turns(),
+            2,
+            "failed load preserves active transcript"
+        );
+
+        length_chat.replace_transcript(None, saved.clone()).unwrap();
+        let switched = length_chat
+            .turn_controlled("cancel after saved prefix restore", || true, |_| Ok(()))
+            .unwrap();
+        assert_eq!(switched.status, TurnStatus::Stopped);
+        assert!(switched.kv_cache_valid);
+        assert_eq!(length_chat.turns(), 2);
+        assert_eq!(
+            length_chat.context_used(),
+            saved
+                .iter()
+                .map(|message| message.token_ids.len())
+                .sum::<usize>()
+        );
+
+        length_chat.truncate_after_turn(1).unwrap();
+        let regenerated = length_chat
+            .turn_controlled(&saved[2].text, || false, |_| Ok(()))
+            .unwrap();
+        assert_eq!(regenerated.status, TurnStatus::Completed);
+        assert_eq!(length_chat.turns(), 2);
+        assert_eq!(length_chat.messages()[2].text, saved[2].text);
     }
     unsafe {
         std::env::remove_var("KAPLUMBA_NO_PIPELINE");

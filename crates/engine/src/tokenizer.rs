@@ -36,6 +36,7 @@ struct TokenizerConfig {
 pub struct GemmaTokenizer {
     inner: Tokenizer,
     media_ids: Vec<u32>,
+    special_ids: Vec<u32>,
 }
 
 impl GemmaTokenizer {
@@ -81,7 +82,16 @@ impl GemmaTokenizer {
                 media_ids.push(id);
             }
         }
-        Ok(Self { inner, media_ids })
+        let special_ids = inner
+            .get_added_tokens_decoder()
+            .into_iter()
+            .filter_map(|(id, token)| token.special.then_some(id))
+            .collect();
+        Ok(Self {
+            inner,
+            media_ids,
+            special_ids,
+        })
     }
 
     /// Vocabulary id for a literal piece (e.g. a chat-template marker), if the
@@ -90,6 +100,12 @@ impl GemmaTokenizer {
     /// checkpoint ever renumbers them.
     pub fn token_id(&self, piece: &str) -> Option<u32> {
         self.inner.token_to_id(piece)
+    }
+
+    /// True for tokenizer-added control tokens. These are excluded from
+    /// repetition membership because they are template structure, not content.
+    pub fn is_special_id(&self, id: u32) -> bool {
+        self.special_ids.contains(&id)
     }
 
     pub fn encode_prompt(&self, prompt: &str) -> Result<Vec<u32>, TokenizerError> {
@@ -124,7 +140,8 @@ impl GemmaTokenizer {
         Ok(ids)
     }
 
-    pub fn encode_text(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {        if text.is_empty() {
+    pub fn encode_text(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {
+        if text.is_empty() {
             return Err(TokenizerError::EmptyPrompt);
         }
         if [

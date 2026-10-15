@@ -1,12 +1,14 @@
 use std::path::PathBuf;
 
-use kaplumba_engine::chat::{render_first_turn, render_next_turn, resolve_markers};
+use kaplumba_engine::chat::{
+    render_first_turn, render_first_turn_with_system, render_next_turn, resolve_markers,
+};
 use kaplumba_engine::tokenizer::GemmaTokenizer;
 
 fn tokenizer() -> GemmaTokenizer {
     let path = std::env::var_os("KAPLUMBA_TEST_MODEL")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/Users/zayaantaha/.kaplumba/models/Gxma/Gxma"));
+        .unwrap_or_else(|| PathBuf::from("/Users/zayaantaha/.kaplumba/models/Gxma-repacked"));
     GemmaTokenizer::from_model_dir(&path).expect("checkpoint tokenizer should load")
 }
 
@@ -64,4 +66,29 @@ fn next_turn_is_exact_and_concatenates() {
     let mut joined = first;
     joined.extend_from_slice(&second);
     assert_eq!(tokenizer.encode_text(full).unwrap(), joined);
+}
+
+#[test]
+#[ignore = "requires KAPLUMBA_TEST_MODEL"]
+fn empty_system_is_identical_and_nonempty_system_uses_checkpoint_role_block() {
+    let tokenizer = tokenizer();
+    let plain = render_first_turn(&tokenizer, "Hello").unwrap();
+    assert_eq!(
+        render_first_turn_with_system(&tokenizer, None, "Hello").unwrap(),
+        plain
+    );
+    assert_eq!(
+        render_first_turn_with_system(&tokenizer, Some("  \n  "), "Hello").unwrap(),
+        plain
+    );
+
+    let system =
+        render_first_turn_with_system(&tokenizer, Some("  Be concise.  "), "Hello").unwrap();
+    let expected = tokenizer
+        .encode_text(
+            "<bos><|turn>system\nBe concise.<turn|>\n<|turn>user\nHello<turn|>\n<|turn>model\n<|channel>thought\n<channel|>",
+        )
+        .unwrap();
+    assert_eq!(system, expected);
+    assert_ne!(system, plain);
 }

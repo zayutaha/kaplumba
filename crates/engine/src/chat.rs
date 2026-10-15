@@ -25,6 +25,12 @@ pub enum ChatError {
     },
     #[error("chat KV cache is invalid; restore the conversation before continuing")]
     KvCacheInvalid,
+    #[error("system prompt is locked after the first recorded turn")]
+    SystemPromptLocked,
+    #[error("transcript must contain alternating user/assistant message pairs")]
+    InvalidTranscript,
+    #[error("transcript token prefix does not match this tokenizer or system prompt")]
+    IncompatibleTranscript,
     #[error("stream output failed: {0}")]
     Output(String),
 }
@@ -83,10 +89,28 @@ pub fn resolve_markers(tokenizer: &GemmaTokenizer) -> Result<ChatMarkers, ChatEr
 /// Render turn 1 by delegating to `GemmaTokenizer::encode_prompt`, so the
 /// chat's first turn is byte-identical to `--prompt` by construction (AC2).
 pub fn render_first_turn(tokenizer: &GemmaTokenizer, text: &str) -> Result<Vec<u32>, ChatError> {
+    render_first_turn_with_system(tokenizer, None, text)
+}
+
+/// Render a first turn with the checkpoint's system block. An empty system
+/// prompt deliberately delegates to `encode_prompt`, preserving the exact
+/// legacy token sequence.
+pub fn render_first_turn_with_system(
+    tokenizer: &GemmaTokenizer,
+    system: Option<&str>,
+    text: &str,
+) -> Result<Vec<u32>, ChatError> {
     if text.trim().is_empty() {
         return Err(ChatError::EmptyMessage);
     }
-    Ok(tokenizer.encode_prompt(text)?)
+    let system = system.map(str::trim).filter(|system| !system.is_empty());
+    let Some(system) = system else {
+        return Ok(tokenizer.encode_prompt(text)?);
+    };
+    let rendered = format!(
+        "<bos><|turn>system\n{system}<turn|>\n<|turn>user\n{text}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
+    );
+    Ok(tokenizer.encode_text(&rendered)?)
 }
 
 /// Render turn _n_ > 1: the terminator the model produced but never fed to the
@@ -111,14 +135,33 @@ pub fn fits_in_context(
     max_new_tokens: usize,
     limit: usize,
 ) -> Result<(), ChatError> {
-    if used + need + max_new_tokens > limit {
+    let required = used
+        .checked_add(need)
+        .and_then(|value| value.checked_add(max_new_tokens));
+    if required.is_none_or(|required| required > limit) {
         return Err(ChatError::ContextOverflow {
             used,
-            need: need + max_new_tokens,
+            need: need.checked_add(max_new_tokens).unwrap_or(usize::MAX),
             limit,
         });
     }
     Ok(())
+}
+
+fn unique_content_ids(messages: &[ChatMessage]) -> Vec<u32> {
+    let mut seen = std::collections::HashSet::new();
+    messages
+        .iter()
+        .flat_map(|message| message.content_token_ids.iter().copied())
+        .filter(|id| seen.insert(*id))
+        .collect()
+}
+
+fn content_token_ids(tokenizer: &GemmaTokenizer, ids: &[u32]) -> Vec<u32> {
+    ids.iter()
+        .copied()
+        .filter(|id| !tokenizer.is_special_id(*id) && !tokenizer.is_media_id(*id))
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,6 +176,9 @@ pub struct ChatMessage {
     pub text: String,
     /// Exact generated token IDs; replay must not re-encode displayed text.
     pub token_ids: Vec<u32>,
+    /// Content-only IDs used for repetition membership; template markers and
+    /// system prompt tokens are excluded.
+    pub content_token_ids: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -238,6 +284,7 @@ pub struct ChatSession<'a> {
     turns: usize,
     messages: Vec<ChatMessage>,
     last_stats: Option<TurnStats>,
+    turn_stats: Vec<TurnStats>,
     /// Cumulative decode work since the last [`Self::reset`], for the
     /// end-of-session summary.
     ///
@@ -256,6 +303,9 @@ pub struct ChatSession<'a> {
     /// branches of the same function and this keeps `record_turn`'s signature to
     /// the numbers it actually books.
     pending_user_text: String,
+    pending_user_token_ids: Vec<u32>,
+    pending_user_content_token_ids: Vec<u32>,
+    system_prompt: Option<String>,
 }
 
 impl<'a> ChatSession<'a> {
@@ -291,10 +341,14 @@ impl<'a> ChatSession<'a> {
             turns: 0,
             messages: Vec::new(),
             last_stats: None,
+            turn_stats: Vec::new(),
             total_prefill_tokens: 0,
             total_generated_tokens: 0,
             total_decode_s: 0.0,
             pending_user_text: String::new(),
+            pending_user_token_ids: Vec::new(),
+            pending_user_content_token_ids: Vec::new(),
+            system_prompt: None,
         })
     }
 
@@ -338,6 +392,179 @@ impl<'a> ChatSession<'a> {
         self.context_limit
     }
 
+    pub fn system_prompt(&self) -> Option<&str> {
+        self.system_prompt.as_deref()
+    }
+
+    /// Set the system text before the first recorded turn. `None` and
+    /// whitespace-only strings mean no system block.
+    pub fn set_system_prompt(&mut self, prompt: Option<&str>) -> Result<(), ChatError> {
+        if self.turns > 0 {
+            return Err(ChatError::SystemPromptLocked);
+        }
+        let prompt = prompt.map(str::trim).filter(|text| !text.is_empty());
+        if let Some(prompt) = prompt {
+            self.tokenizer.encode_text(prompt)?;
+        }
+        self.system_prompt = prompt.map(str::to_owned);
+        Ok(())
+    }
+
+    /// Rebuild the KV cache from the exact rendered input IDs and generated
+    /// output IDs retained in the transcript. Fixed chunks bound temporary
+    /// host/GPU staging regardless of conversation length.
+    pub fn restore_prefix(&mut self) -> Result<usize, ChatError> {
+        let token_count = self.messages.iter().try_fold(0usize, |sum, message| {
+            sum.checked_add(message.token_ids.len())
+                .ok_or(ChatError::ContextOverflow {
+                    used: 0,
+                    need: usize::MAX,
+                    limit: self.context_limit,
+                })
+        })?;
+        if token_count > self.context_limit {
+            return Err(ChatError::ContextOverflow {
+                used: 0,
+                need: token_count,
+                limit: self.context_limit,
+            });
+        }
+
+        self.cache_valid = false;
+        self.model.reset_gpu_caches();
+        let mut position = 0usize;
+        let mut logits = Vec::new();
+        for message in &self.messages {
+            for chunk in message.token_ids.chunks(128) {
+                let positions: Vec<u32> = (0..chunk.len())
+                    .map(|offset| (position + offset) as u32)
+                    .collect();
+                if let Err(error) =
+                    self.model
+                        .forward_buffer_into_vec(chunk, &positions, &mut logits)
+                {
+                    self.model.reset_gpu_caches();
+                    return Err(error.into());
+                }
+                position += chunk.len();
+            }
+        }
+        self.cache_valid = true;
+        Ok(position)
+    }
+
+    /// Distinct content tokens in transcript order, excluding template and
+    /// other tokenizer control tokens.
+    pub fn penalty_membership(&self) -> Vec<u32> {
+        unique_content_ids(&self.messages)
+    }
+
+    /// Replace the active transcript, for loading another saved chat or
+    /// dropping a suffix before edit/regenerate. The next turn replays this
+    /// exact token prefix before appending its new user prompt.
+    pub fn replace_transcript(
+        &mut self,
+        system_prompt: Option<&str>,
+        messages: Vec<ChatMessage>,
+    ) -> Result<(), ChatError> {
+        if messages.len() % 2 != 0
+            || messages
+                .chunks_exact(2)
+                .any(|pair| pair[0].role != ChatRole::User || pair[1].role != ChatRole::Assistant)
+        {
+            return Err(ChatError::InvalidTranscript);
+        }
+        let prompt = system_prompt.map(str::trim).filter(|text| !text.is_empty());
+        if let Some(prompt) = prompt {
+            self.tokenizer.encode_text(prompt)?;
+        }
+        for (turn_index, pair) in messages.chunks_exact(2).enumerate() {
+            let user = &pair[0];
+            let assistant = &pair[1];
+            let expected = if turn_index == 0 {
+                render_first_turn_with_system(self.tokenizer, prompt, &user.text)?
+            } else {
+                render_next_turn(self.tokenizer, &user.text)?
+            };
+            let user_content = self.tokenizer.encode_text(&user.text)?;
+            let assistant_content = content_token_ids(self.tokenizer, &assistant.token_ids);
+            if expected != user.token_ids
+                || user.content_token_ids != user_content
+                || assistant.content_token_ids != assistant_content
+                || pair
+                    .iter()
+                    .flat_map(|message| message.token_ids.iter())
+                    .any(|id| *id as usize >= self.model.vocab_size())
+            {
+                return Err(ChatError::IncompatibleTranscript);
+            }
+        }
+        let total_tokens = messages.iter().try_fold(0usize, |sum, message| {
+            sum.checked_add(message.token_ids.len())
+                .ok_or(ChatError::ContextOverflow {
+                    used: 0,
+                    need: usize::MAX,
+                    limit: self.context_limit,
+                })
+        })?;
+        if total_tokens > self.context_limit {
+            return Err(ChatError::ContextOverflow {
+                used: 0,
+                need: total_tokens,
+                limit: self.context_limit,
+            });
+        }
+        self.model.reset_gpu_caches();
+        self.cache_valid = false;
+        self.messages = messages;
+        self.turns = self.messages.len() / 2;
+        self.system_prompt = prompt.map(str::to_owned);
+        self.last_stats = None;
+        self.turn_stats.clear();
+        self.total_prefill_tokens = 0;
+        self.total_generated_tokens = 0;
+        self.total_decode_s = 0.0;
+        Ok(())
+    }
+
+    /// Drop a transcript suffix at a turn boundary. This is the engine-side
+    /// primitive for editing an older user message and for regenerating the
+    /// last assistant response: retain the preceding turns, then send the
+    /// selected user text again.
+    pub fn truncate_after_turn(&mut self, keep_turns: usize) -> Result<(), ChatError> {
+        if keep_turns > self.turns {
+            return Err(ChatError::InvalidTranscript);
+        }
+        self.messages.truncate(keep_turns * 2);
+        self.turn_stats.truncate(keep_turns);
+        self.turns = keep_turns;
+        self.total_prefill_tokens = self
+            .turn_stats
+            .iter()
+            .map(|stats| stats.prefill_tokens)
+            .sum();
+        self.total_generated_tokens = self
+            .turn_stats
+            .iter()
+            .map(|stats| stats.generated_tokens)
+            .sum();
+        self.total_decode_s = self
+            .turn_stats
+            .iter()
+            .map(|stats| {
+                if stats.decode_tok_s > 0.0 {
+                    stats.generated_tokens as f64 / stats.decode_tok_s
+                } else {
+                    0.0
+                }
+            })
+            .sum();
+        self.last_stats = self.turn_stats.last().copied();
+        self.model.reset_gpu_caches();
+        self.cache_valid = false;
+        Ok(())
+    }
+
     /// Set the policy for the next turn. The current turn is synchronous, so
     /// its configuration cannot change between prefill and finalization. RNG
     /// state is preserved when the policy changes.
@@ -377,6 +604,7 @@ impl<'a> ChatSession<'a> {
         self.turns = 0;
         self.messages.clear();
         self.last_stats = None;
+        self.turn_stats.clear();
         // The totals are session-scoped, so `/reset` clears them too. Leaving
         // them would make the end-of-chat figure describe a conversation the
         // user explicitly discarded.
@@ -384,6 +612,8 @@ impl<'a> ChatSession<'a> {
         self.total_generated_tokens = 0;
         self.total_decode_s = 0.0;
         self.pending_user_text.clear();
+        self.pending_user_token_ids.clear();
+        self.pending_user_content_token_ids.clear();
     }
 
     /// Run one turn: prefill only the new tokens, decode until EOS or the
@@ -418,15 +648,17 @@ impl<'a> ChatSession<'a> {
         C: FnMut() -> bool,
     {
         if !self.cache_valid {
-            return Err(ChatError::KvCacheInvalid);
+            self.restore_prefix()?;
         }
         self.pending_user_text = text.to_string();
         let turn_started = std::time::Instant::now();
         let ids = if self.turns == 0 {
-            render_first_turn(self.tokenizer, text)?
+            render_first_turn_with_system(self.tokenizer, self.system_prompt.as_deref(), text)?
         } else {
             render_next_turn(self.tokenizer, text)?
         };
+        self.pending_user_token_ids.clone_from(&ids);
+        self.pending_user_content_token_ids = self.tokenizer.encode_text(text)?;
         let base = self.model.gpu_next_position();
         let need = ids.len();
         fits_in_context(base, need, self.max_new_tokens, self.context_limit)?;
@@ -960,15 +1192,18 @@ impl<'a> ChatSession<'a> {
         ttft_ms: f64,
         reply: &str,
     ) {
+        let assistant_content_ids = content_token_ids(self.tokenizer, token_ids);
         self.messages.push(ChatMessage {
             role: ChatRole::User,
             text: std::mem::take(&mut self.pending_user_text),
-            token_ids: Vec::new(),
+            token_ids: std::mem::take(&mut self.pending_user_token_ids),
+            content_token_ids: std::mem::take(&mut self.pending_user_content_token_ids),
         });
         self.messages.push(ChatMessage {
             role: ChatRole::Assistant,
             text: reply.to_string(),
             token_ids: token_ids.to_vec(),
+            content_token_ids: assistant_content_ids,
         });
         self.turns += 1;
         self.total_prefill_tokens += prefill;
@@ -984,6 +1219,7 @@ impl<'a> ChatSession<'a> {
             },
             ttft_ms,
         });
+        self.turn_stats.push(self.last_stats.expect("just set"));
     }
 }
 
@@ -1003,7 +1239,10 @@ pub fn default_context_limit() -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{ChatError, SessionTotals, TurnStats, fits_in_context};
+    use super::{
+        ChatError, ChatMessage, ChatRole, SessionTotals, TurnStats, fits_in_context,
+        unique_content_ids,
+    };
 
     #[test]
     fn context_limit_boundary() {
@@ -1017,6 +1256,39 @@ mod tests {
             }
             _ => panic!("expected ContextOverflow"),
         }
+        assert!(fits_in_context(usize::MAX, 1, 0, usize::MAX).is_err());
+        assert!(fits_in_context(usize::MAX - 1, 0, 2, usize::MAX).is_err());
+    }
+
+    #[test]
+    fn penalty_membership_is_distinct_and_keeps_transcript_order() {
+        let messages = vec![
+            ChatMessage {
+                role: ChatRole::User,
+                text: "first".into(),
+                token_ids: vec![100, 2],
+                content_token_ids: vec![2, 3, 2],
+            },
+            ChatMessage {
+                role: ChatRole::Assistant,
+                text: "reply".into(),
+                token_ids: vec![4, 100, 5],
+                content_token_ids: vec![4, 5],
+            },
+            ChatMessage {
+                role: ChatRole::User,
+                text: "again".into(),
+                token_ids: vec![100, 6],
+                content_token_ids: vec![3, 6],
+            },
+            ChatMessage {
+                role: ChatRole::Assistant,
+                text: "".into(),
+                token_ids: Vec::new(),
+                content_token_ids: Vec::new(),
+            },
+        ];
+        assert_eq!(unique_content_ids(&messages), vec![2, 3, 4, 5, 6]);
     }
 
     /// The session rate is token-weighted, not a mean of per-turn rates. Two

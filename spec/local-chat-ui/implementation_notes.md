@@ -188,6 +188,39 @@ with `left: 0`, `right: 73`; restored and reran: passed. `cargo test -p
 kaplumba-engine --lib`: 149 passed, 2 ignored. `cargo test -p kaplumba-engine
 --test multi_turn_chat`: 8 passed, 4 ignored. No model process remains running.
 
+### T4 — system prompt and exact-prefix restoration
+
+`GemmaTokenizer` retains added special-token IDs so content membership can
+exclude control/media tokens without repeatedly cloning tokenizer metadata.
+`render_first_turn_with_system` emits the checkpoint's leading system role and
+delegates empty prompts to the original `encode_prompt` path. Chat messages now
+retain each user delta's exact token IDs and content-only token IDs; assistant
+IDs remain the exact generated sequence. The system prompt is trimmed, can be
+changed before the first recorded turn, and is locked afterward. Full reset
+clears the transcript and unlocks the retained system prompt.
+
+`restore_prefix` prechecks exact context length, resets KV, then feeds retained
+message token IDs in 128-token chunks. A failed replay resets KV and leaves the
+cache invalid. `turn_controlled` runs this replay once automatically before
+continuing after stop/callback failure or chat replacement. Normal continuation
+still prefills only the next-turn suffix. Transcript replacement validates
+role pairs, rendered user token IDs, content token IDs, vocabulary bounds and
+context fit before replacing the active chat. Store-level model/tokenizer
+fingerprint comparison remains required in T7 before calling this API.
+`truncate_after_turn` supports edit/regenerate by retaining the prefix and
+reissuing the selected user text. Session timing totals are recomputed from the
+kept in-memory turn stats; importing saved timing totals is a server concern.
+
+Validation: `cargo test -p kaplumba-engine --lib` — 150 passed, 2 ignored;
+`chat_render` with `KAPLUMBA_TEST_MODEL=~/.kaplumba/models/Gxma-repacked` — 4/4;
+`web_chat_session` via `scripts/gpuq try --` — 2/2, including system lock,
+partial-token replay, chat replacement, edit/regenerate, immediate EOS, one-token
+length and suffix-only follow-up prefill. Negative control skipped replay; GPU
+test failed at expected position 24 vs 0. Restored and reran the focused test —
+passed. Context arithmetic negative control changed checked addition to
+saturating; `context_limit_boundary` failed at `usize::MAX + 1`, then passed
+after restoration. No model process remains running.
+
 ### Draft technical choices and limits
 
 Selected port 3000/loopback, Yew CSR/Trunk, Axum/Tokio, shared Rust serde types,
