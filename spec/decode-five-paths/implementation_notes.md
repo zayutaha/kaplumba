@@ -10,4 +10,7 @@
 - `spec/decode-repetition-regression/tasks.md` records full-vocabulary restoration and remaining correctness/benchmark work. Prior reduced-vocabulary throughput cannot be used as a quality-preserving baseline.
 - Apple primary guidance: https://developer.apple.com/videos/play/tech-talks/10580/ and https://developer.apple.com/documentation/xcode/finding-your-metal-apps-gpu-occupancy explain register/resource pressure and occupancy. They motivate profiling; they do not predict gains on our kernels.
 - All measurements cited above are historical repository evidence, not experiments performed in this task. No runtime test coverage is claimed. Specification review checks scope, mappings, conditional gates and whitespace.
+- User then requested implementation and full testing. Scope amended before code work: T0–T6 active; full model checks wait until `scripts/gpuq status` reports sufficient memory.
+- At start of implementation (`ea2d6b4`), `scripts/gpuq status` reported 1.5 GiB top-unused, 1000 MiB swap, no GPU owner (a stale lock was identified). Do not load model at this state; AGENTS.md requires ~14 GiB available.
+- Static inspection confirms scalar QKV extraction is already the selected body in both `linear_gemv_ishizuki_k3_fused2_sk2` and `fused3_sk2`; GPU sampling and pipelining exist in `generate.rs`; deferred dispatch rolling is already 350. Implementation must validate or close these paths with evidence, not duplicate them.
 - Unrelated modified files in repetition-regression and prefill research were present at start. Stage only this spec folder.

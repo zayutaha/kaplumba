@@ -1,6 +1,6 @@
 # Decode: five evidence-led optimization paths
 
-Status: specification only. User requested this scope on 2026-10-15 after reviewing the five proposals. Supersedes certified skipping as the selected direction; that hypothesis remains unimplemented.
+Status: implementation authorized by user on 2026-10-15, including full relevant tests. Supersedes certified skipping as the selected direction; that hypothesis remains unimplemented.
 
 ## Goal
 
@@ -8,11 +8,11 @@ Improve single-user decode throughput on the existing M4 Pro and unchanged EXL3 
 
 ## Non-goals / restrictions
 
-- Documentation only in this task; future code and model experiments are not executed by drafting this spec.
 - No drafter, speculation, token reuse, weight skipping, approximate vocabulary restriction, precision reduction, KV quantization, retraining, or changed checkpoint.
 - No reordered floating-point reductions, changed math/compiler semantics, altered sampler/RNG behavior, context truncation, or reduced output budgets to obtain a speed claim.
 - Rust and raw Metal only; single model instance; fixed explicitly owned scratch; no context-sized graph or retained transient pool.
 - Existing GPU sampling, command-buffer rolling, and residency fixes must be audited before proposing replacements. An already optimized path may yield no additional gain.
+- Implementation proceeds one task per commit; each task updates this ledger and handover notes immediately. Full model tests follow repository GPU and memory rules; low-memory periods permit non-model work and tests only.
 
 ## Requirements
 

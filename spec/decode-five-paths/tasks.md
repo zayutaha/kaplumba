@@ -1,8 +1,8 @@
 # Tasks
 
-Only D1 is executed in this specification-only request. Future tasks below are planned, not performance claims.
+User authorized implementation and full testing on 2026-10-15. D1 documents scope; T0–T6 are active. Do not claim a model-dependent gate complete until its controlled run executes under GPU rules.
 
-- [x] **D1 — Draft specification.** Files: this folder's four Markdown documents. Reviewed scope, requirement mapping, existing-path caveats, numerical budget, and whitespace (`git diff --cached --check` passed). Commit: `632eada`; this follow-up records the resulting hash.
+- [x] **D1 — Draft specification.** Files: this folder's four Markdown documents. Reviewed scope, requirement mapping, existing-path caveats, numerical budget, and whitespace (`git diff --cached --check` passed). Commit: `632eada`.
 - [ ] **T0 — Pin corrected baseline.** Files: `evidence/baseline.md`, `evidence/fixtures.md`, notes/tasks. Verify full vocabulary and pending correctness findings; freeze fixtures, flags, hashes and commands. Validate exact reference behavior, A/A noise, supported sampler routes, memory and context capacity. Commit evidence.
 - [ ] **T1 — Validate QKV extraction.** Files: `linear_repacked.metal`, `linear.rs` only if needed; focused engine tests; evidence/notes/tasks. Compare actual scalar candidate with original route for fused2/fused3, wrap/tails, checkpoint outputs, and full-model timing. Mutate active extraction and confirm test failure. Commit accepted selection or negative findings.
 - [ ] **T2a — Attribute MLP cost.** Files: `evidence/mlp.md`, notes/tasks. Record actual kernel selection, register/spill/occupancy evidence and timeline. Validate profiling attribution against unprofiled wall time; identify one candidate or close with no candidate. Commit evidence.

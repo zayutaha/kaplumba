@@ -43,7 +43,7 @@ No public API or checkpoint format changes. Experimental selectors are opt-in an
 | T5b conditional submission fix | T5a finding | R6–R9 |
 | T6 combined acceptance | All decisions | R1–R9 |
 
-Implement one task at a time; split additional candidates into new checklist entries before coding. Every step is independently tested and committed with immediate notes/task updates.
+User authorized implementation and full testing on 2026-10-15. Implement one task at a time; split additional candidates into new checklist entries before coding. Every step is independently tested and committed with immediate notes/task updates. A model-dependent gate may be pending during low-memory periods; continue independent non-model checks and code work.
 
 ## Measurement and risks
 
