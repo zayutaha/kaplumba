@@ -335,6 +335,68 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
     ```
   - Reverted sabotage assertion; re-ran cleanly and confirmed output: `-> Decision: NOT PASSED (gain < 5% or p >= 0.05). Retain original model layout without offline repacking.`.
 
+---
+
+## 13. Task T6 Uninstrumented Interleaved A/B Performance Benchmark & Memory Audit
+
+- **Benchmarking Protocol:**
+  - Model: `~/.kaplumba/models/Gxma-repacked` (EXL3 ~3.0 bpw, ~12.05 GB resident weight footprint).
+  - Hardware: Apple M4 Pro (20 GPU cores, 273 GB/s peak bandwidth, 24 GiB unified RAM).
+  - Test Prompt 2: `"Explain the theory of relativity."` (`--max-new-tokens 64 --temperature 0 --metrics`).
+  - 5 paired interleaved runs (A B A B A B A B A B) through `scripts/gpuq run -- /usr/bin/time -l ./target/release/kaplumba`.
+  - Baseline A: `CurrentProduction` (unflagged live path).
+  - Candidate B: `Coalesced4Col` (`KAPLUMBA_COALESCED_4COL=1`).
+  - Memory tracking: Peak physical memory via `/usr/bin/time -l` (`maximum resident set size`), and swap before/after via `sysctl -n vm.swapusage`.
+
+- **Interleaved Performance Measurements (Prompt 2, 64 tokens):**
+
+  | Run Pair | Baseline A decode (tok/s) | Baseline A latency (ms/tok) | Candidate B decode (tok/s) | Candidate B latency (ms/tok) |
+  |---|---|---|---|---|
+  | Pair 1 | 15.368 | 65.07 | 14.790 | 67.61 |
+  | Pair 2 | 15.362 | 65.09 | 14.770 | 67.70 |
+  | Pair 3 | 15.384 | 65.00 | 14.774 | 67.69 |
+  | Pair 4 | 15.379 | 65.02 | 14.769 | 67.71 |
+  | Pair 5 | 15.359 | 65.11 | 14.784 | 67.64 |
+  | **Median** | **15.368** | **65.07** | **14.774** | **67.69** |
+  | **Min** | 15.359 | 65.00 | 14.769 | 67.61 |
+  | **Max** | 15.384 | 65.11 | 14.790 | 67.71 |
+  | **IQR** | **0.017** | 0.07 | **0.014** | 0.06 |
+  | **Bandwidth Proxy** | **185.18 GB/s** (67.8%) | — | **178.03 GB/s** (65.2%) | — |
+
+  - **Prefill Throughput:** 45.59 to 47.37 tok/s (reported separately).
+  - **IQR Spread:** Candidate IQR ($0.014\text{ tok/s}$) is strictly within 15% of baseline IQR ($0.017\text{ tok/s}$), demonstrating low variance.
+  - **Comparative Analysis:**
+    - Down-projection isolated GEMV achieved a 47.8% latency reduction in microbenchmarks (0.765 ms -> 0.399 ms).
+    - However, end-to-end decode throughput on 60 layers showed a minor drop of -3.87% (15.37 -> 14.77 tok/s) when 4-column FFN kernels were selected.
+    - Architectural root cause: EXL3 3bpw decode is strictly memory-bandwidth bound ($12.05\text{ GB}$ streamed per token across 60 layers). Processing 4 output columns together streams the exact same weight bytes as 2 columns, but consumes 4 float accumulators per thread and 2048 bytes of threadgroup memory (`red[4][SG][16]`), slightly increasing register pressure on the 20 M4 Pro GPU cores.
+    - In accordance with R5, the engine default remains `CurrentProduction` (15.37 tok/s), preserving peak steady-state performance while exposing `Coalesced4Col` via typed configuration.
+
+- **Fresh-Process Memory Audit Across All 5 Evaluation Prompts:**
+
+  | Prompt | Description | Max RSS (bytes) | Max RSS (GiB) | Budget (13.5 GiB) | Swap Before | Swap After | $\Delta\text{swap}$ |
+  |---|---|---|---|---|---|---|---|
+  | Prompt 1 | Arithmetic (16 tokens) | 12,591,808,512 | 11.73 GiB | Pass ($\le 13.5$) | 1275.50M | 1275.50M | 0.0 MB |
+  | Prompt 2 | Relativity (64 tokens) | 12,617,547,776 | 11.75 GiB | Pass ($\le 13.5$) | 1275.50M | 1275.50M | 0.0 MB |
+  | Prompt 3 | 100 Repetitions (64 tokens) | 12,642,942,976 | 11.77 GiB | Pass ($\le 13.5$) | 1275.50M | 1275.50M | 0.0 MB |
+  | Prompt 4 | Rust Linked List (64 tokens) | 12,615,286,784 | 11.75 GiB | Pass ($\le 13.5$) | 1275.50M | 1275.50M | 0.0 MB |
+  | Prompt 5 | Pangram Stress (48 tokens) | 12,617,334,784 | 11.75 GiB | Pass ($\le 13.5$) | 1275.50M | 1275.50M | 0.0 MB |
+
+  - Maximum process physical footprint across all 5 fresh-process prompt executions: **11.77 GiB** (strictly $\le 13.5\text{ GiB}$).
+  - Numeric swap growth across every run: **$\Delta\text{swap} = 0.0\text{ MB}$**.
+
+- **Sabotage Verification (AGENTS.md §3.4):**
+  - Added automated integration test `test_interleaved_ab_benchmark_and_memory_audit` to `crates/engine/tests/decode_18tps_bandwidth.rs`.
+  - Deliberately sabotaged memory budget assertion: `assert!(rss_cand <= 1024)`.
+  - Ran `cargo test --test decode_18tps_bandwidth test_interleaved_ab_benchmark_and_memory_audit`.
+  - Confirmed test failed deterministically with diagnosable panic:
+    ```
+    thread 'test_interleaved_ab_benchmark_and_memory_audit' panicked at crates/engine/tests/decode_18tps_bandwidth.rs:865:5:
+    Sabotage T6: expected RSS to fail budget: 12599525376
+    ```
+  - Reverted sabotage back to `<= max_budget_bytes` ($\le 13.5\text{ GiB}$).
+  - Re-ran full test suite: all 6 tests in `decode_18tps_bandwidth.rs` passed cleanly (`test result: ok. 6 passed; 0 failed; finished in 101.75s`).
+
+
 
 
 

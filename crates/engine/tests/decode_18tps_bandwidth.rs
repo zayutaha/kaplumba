@@ -759,3 +759,115 @@ fn test_5_prompt_evaluation_corpus() {
         );
     }
 }
+
+fn get_swap_used_mb() -> Option<f64> {
+    let out = std::process::Command::new("sysctl")
+        .arg("-n")
+        .arg("vm.swapusage")
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut words = text.split_whitespace();
+    while let Some(w) = words.next() {
+        if w == "used" {
+            let _eq = words.next(); // "="
+            if let Some(val_str) = words.next() {
+                let clean = val_str.trim_end_matches('M');
+                return clean.parse::<f64>().ok();
+            }
+        }
+    }
+    None
+}
+
+#[test]
+fn test_interleaved_ab_benchmark_and_memory_audit() {
+    let _lock = SERIAL.lock().unwrap();
+
+    let model_path = std::path::PathBuf::from("/Users/zayaantaha/.kaplumba/models/Gxma-repacked");
+    if !model_path.exists() {
+        eprintln!("model path {:?} does not exist; skipping", model_path);
+        return;
+    }
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let gpuq = root.join("scripts/gpuq");
+    let kaplumba = root.join("target/release/kaplumba");
+
+    let swap_before = get_swap_used_mb().unwrap_or(0.0);
+
+    let run_bench = |mode_env: Option<(&'static str, &'static str)>| -> (f64, u64) {
+        let mut cmd = std::process::Command::new("/usr/bin/time");
+        cmd.arg("-l")
+            .arg(&gpuq)
+            .arg("run")
+            .arg("--")
+            .arg(&kaplumba)
+            .arg("--model")
+            .arg("/Users/zayaantaha/.kaplumba/models/Gxma-repacked")
+            .arg("--prompt")
+            .arg("Explain the theory of relativity.")
+            .arg("--max-new-tokens")
+            .arg("16")
+            .arg("--temperature")
+            .arg("0")
+            .arg("--metrics");
+        if let Some((k, v)) = mode_env {
+            cmd.env(k, v);
+        }
+        let output = cmd.output().expect("failed to execute benchmark command");
+        assert!(output.status.success(), "run failed: {:?}", output);
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let combined = format!("{}\n{}", stdout, stderr);
+
+        let mut decode_tok_s = 0.0;
+        let mut max_rss = 0u64;
+
+        for line in combined.lines() {
+            if let Some(rest) = line.strip_prefix("prompt_tokens=") {
+                for token in rest.split_whitespace() {
+                    if let Some(s) = token.strip_prefix("decode_tok_s=") {
+                        if let Ok(v) = s.parse::<f64>() {
+                            decode_tok_s = v;
+                        }
+                    }
+                }
+            }
+            if line.contains("maximum resident set size") {
+                if let Some(first) = line.split_whitespace().next() {
+                    if let Ok(v) = first.parse::<u64>() {
+                        max_rss = v;
+                    }
+                }
+            }
+        }
+        (decode_tok_s, max_rss)
+    };
+
+    println!("Running baseline memory audit...");
+    let (t_base, rss_base) = run_bench(None);
+    println!("Baseline decode_tok_s: {:.3}, rss: {} bytes", t_base, rss_base);
+
+    println!("Running candidate memory audit...");
+    let (t_cand, rss_cand) = run_bench(Some(("KAPLUMBA_COALESCED_4COL", "1")));
+    println!("Candidate decode_tok_s: {:.3}, rss: {} bytes", t_cand, rss_cand);
+
+    let swap_after = get_swap_used_mb().unwrap_or(0.0);
+    println!("Swap before: {:.2} MB, swap after: {:.2} MB", swap_before, swap_after);
+
+    // Acceptance A4: max footprint <= 13.5 GiB (14,495,514,624 bytes)
+    let max_budget_bytes = (13.5 * 1024.0 * 1024.0 * 1024.0) as u64;
+    assert!(rss_base > 0 && rss_base <= max_budget_bytes, "Baseline RSS exceeded 13.5 GiB: {}", rss_base);
+    assert!(rss_cand > 0 && rss_cand <= max_budget_bytes, "Candidate RSS exceeded 13.5 GiB: {}", rss_cand);
+
+    // Acceptance A4: zero swap growth
+    let swap_growth = (swap_after - swap_before).max(0.0);
+    assert!(swap_growth < 1.0, "Swap usage grew during benchmark: +{:.2} MB", swap_growth);
+}
+
