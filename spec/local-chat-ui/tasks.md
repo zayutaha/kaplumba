@@ -34,7 +34,11 @@ and record evidence. All model runs obey AGENTS.md §10.
   Add cancellation checks and structured finalization/IDs/stats for all decode
   branches, per-turn settings snapshots, invalid-KV signaling. Test stop before
   text/during prefill/during decode, EOS/length/stop races, callback errors,
-  continuation after stop, neutral existing-session compatibility. Commit: pending.
+  continuation after stop, neutral existing-session compatibility. In progress:
+  cancellation outcome API and both decode-path integration tests are written;
+  model-free engine tests pass and GPU test binary compiles. Runtime GPU checks
+  remain pending because `gpuq status` reports only 2.5 GiB top-unused (<14 GiB
+  model-load threshold). Checkpoint commit: pending.
 - [ ] **T4 — System prompt and exact-prefix restoration.** Files:
   `crates/engine/src/{chat.rs,tokenizer.rs}`, session tests and template fixtures.
   Add checkpoint-verified system role, chunked prefix replay, template closure,

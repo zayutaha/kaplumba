@@ -23,6 +23,8 @@ pub enum ChatError {
         need: usize,
         limit: usize,
     },
+    #[error("chat KV cache is invalid; restore the conversation before continuing")]
+    KvCacheInvalid,
 }
 
 /// The chat-template markers and their vocabulary ids, resolved through the
@@ -44,11 +46,11 @@ pub struct ChatMarkers {
 /// otherwise render a subtly wrong template with no error anywhere.
 pub fn resolve_markers(tokenizer: &GemmaTokenizer) -> Result<ChatMarkers, ChatError> {
     let lookup = |piece: &str| {
-        tokenizer
-            .token_id(piece)
-            .ok_or_else(|| ChatError::Tokenizer(TokenizerError::Operation(format!(
+        tokenizer.token_id(piece).ok_or_else(|| {
+            ChatError::Tokenizer(TokenizerError::Operation(format!(
                 "chat marker {piece} is not in the tokenizer vocabulary"
-            ))))
+            )))
+        })
     };
     let markers = ChatMarkers {
         bos: lookup("<bos>")?,
@@ -93,9 +95,8 @@ pub fn render_next_turn(tokenizer: &GemmaTokenizer, text: &str) -> Result<Vec<u3
     if text.trim().is_empty() {
         return Err(ChatError::EmptyMessage);
     }
-    let delta = format!(
-        "<turn|>\n<|turn>user\n{text}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
-    );
+    let delta =
+        format!("<turn|>\n<|turn>user\n{text}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>");
     Ok(tokenizer.encode_text(&delta)?)
 }
 
@@ -128,6 +129,8 @@ pub enum ChatRole {
 pub struct ChatMessage {
     pub role: ChatRole,
     pub text: String,
+    /// Exact generated token IDs; replay must not re-encode displayed text.
+    pub token_ids: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -136,6 +139,25 @@ pub struct TurnStats {
     pub generated_tokens: usize,
     pub decode_tok_s: f64,
     pub ttft_ms: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TurnStatus {
+    Completed,
+    Stopped,
+}
+
+/// Structured turn result for the browser server. The CLI compatibility method
+/// `turn` still returns just the visible text.
+#[derive(Debug, Clone)]
+pub struct TurnOutcome {
+    pub status: TurnStatus,
+    pub reply: String,
+    pub generated_token_ids: Vec<u32>,
+    pub stats: TurnStats,
+    /// Cancellation is observed only after already-submitted GPU work drains;
+    /// that leaves the cache position consistent for the next turn.
+    pub kv_cache_valid: bool,
 }
 
 /// Cumulative decode work over a whole session. See [`ChatSession::totals`].
@@ -205,6 +227,7 @@ pub struct ChatSession<'a> {
     max_new_tokens: usize,
     eos_ids: Vec<u32>,
     context_limit: usize,
+    cache_valid: bool,
     turns: usize,
     messages: Vec<ChatMessage>,
     last_stats: Option<TurnStats>,
@@ -257,6 +280,7 @@ impl<'a> ChatSession<'a> {
             max_new_tokens,
             eos_ids,
             context_limit,
+            cache_valid: true,
             turns: 0,
             messages: Vec::new(),
             last_stats: None,
@@ -326,6 +350,7 @@ impl<'a> ChatSession<'a> {
 
     pub fn reset(&mut self) {
         self.model.reset_gpu_caches();
+        self.cache_valid = true;
         self.turns = 0;
         self.messages.clear();
         self.last_stats = None;
@@ -349,6 +374,26 @@ impl<'a> ChatSession<'a> {
     where
         F: FnMut(&str) -> Result<(), String>,
     {
+        self.turn_controlled(text, || false, &mut on_text)
+            .map(|outcome| outcome.reply)
+    }
+
+    /// Run one turn with cooperative cancellation. Cancellation is checked
+    /// before prefill, after prefill, and between decode submissions. Submitted
+    /// GPU work is always drained before this method returns.
+    pub fn turn_controlled<F, C>(
+        &mut self,
+        text: &str,
+        mut cancelled: C,
+        mut on_text: F,
+    ) -> Result<TurnOutcome, ChatError>
+    where
+        F: FnMut(&str) -> Result<(), String>,
+        C: FnMut() -> bool,
+    {
+        if !self.cache_valid {
+            return Err(ChatError::KvCacheInvalid);
+        }
         self.pending_user_text = text.to_string();
         let turn_started = std::time::Instant::now();
         let ids = if self.turns == 0 {
@@ -359,6 +404,20 @@ impl<'a> ChatSession<'a> {
         let base = self.model.gpu_next_position();
         let need = ids.len();
         fits_in_context(base, need, self.max_new_tokens, self.context_limit)?;
+        if cancelled() {
+            return Ok(TurnOutcome {
+                status: TurnStatus::Stopped,
+                reply: String::new(),
+                generated_token_ids: Vec::new(),
+                stats: TurnStats {
+                    prefill_tokens: 0,
+                    generated_tokens: 0,
+                    decode_tok_s: 0.0,
+                    ttft_ms: 0.0,
+                },
+                kv_cache_valid: true,
+            });
+        }
         let positions: Vec<u32> = (0..need as u32).map(|i| base as u32 + i).collect();
         let mut logits = Vec::new();
         self.model
@@ -368,6 +427,26 @@ impl<'a> ChatSession<'a> {
         let mut reply = String::new();
         let mut generated: Vec<u32> = Vec::new();
         let decode_started = std::time::Instant::now();
+        if cancelled() {
+            if let Some(chunk) = detokenizer.finish()? {
+                if !chunk.is_empty() {
+                    reply.push_str(&chunk);
+                    on_text(&chunk).map_err(ChatError::from_output)?;
+                }
+            }
+            let decode_s = decode_started.elapsed().as_secs_f64();
+            self.model.reset_gpu_caches();
+            self.cache_valid = false;
+            return Ok(self.finish_turn(
+                TurnStatus::Stopped,
+                need,
+                generated,
+                decode_s,
+                ttft_ms,
+                reply,
+                false,
+            ));
+        }
 
         // The loop below is the PIPELINED decode, and it exists because the
         // obvious loop is ~3.5 tok/s slower.
@@ -468,17 +547,28 @@ impl<'a> ChatSession<'a> {
             let mut step: usize = 0;
             let mut last_token_instant = std::time::Instant::now();
             let show_token_timing = std::env::var_os("KAPLUMBA_TOKEN_TIMING").is_some();
+            let mut stopped = false;
 
             if self.eos_ids.contains(&token) {
                 let decode_s = decode_started.elapsed().as_secs_f64();
-                self.record_turn(need, 0, decode_s, ttft_ms, &reply);
-                return Ok(reply);
+                return Ok(self.finish_turn(
+                    TurnStatus::Completed,
+                    need,
+                    Vec::new(),
+                    decode_s,
+                    ttft_ms,
+                    reply,
+                    true,
+                ));
             }
             generated.push(token);
             if show_token_timing {
                 let now = std::time::Instant::now();
                 let delta_ms = now.duration_since(last_token_instant).as_secs_f64() * 1000.0;
-                eprintln!("\n[timing] token 1 (immediate prefill): id={} delta={:.2} ms", token, delta_ms);
+                eprintln!(
+                    "\n[timing] token 1 (immediate prefill): id={} delta={:.2} ms",
+                    token, delta_ms
+                );
                 last_token_instant = now;
             }
             if let Some(chunk) = detokenizer.push(token)? {
@@ -489,6 +579,13 @@ impl<'a> ChatSession<'a> {
             }
 
             loop {
+                if cancelled() {
+                    if let Some(in_flight) = prev.take() {
+                        in_flight.wait();
+                    }
+                    stopped = true;
+                    break;
+                }
                 if generated.len() >= self.max_new_tokens {
                     if let Some(enc) = prev.take() {
                         enc.wait();
@@ -502,8 +599,8 @@ impl<'a> ChatSession<'a> {
                 let encode_started = std::time::Instant::now();
                 if step + 1 < self.max_new_tokens {
                     let position = (base + need + step) as u32;
-                    let mut enc =
-                        kaplumba_kernels::encoder::MetalEncoder::new(&queue).map_err(ModelError::from)?;
+                    let mut enc = kaplumba_kernels::encoder::MetalEncoder::new(&queue)
+                        .map_err(ModelError::from)?;
                     enc.set_max_dispatches(
                         kaplumba_kernels::encoder::decode_max_dispatches_per_buffer(),
                     );
@@ -537,9 +634,7 @@ impl<'a> ChatSession<'a> {
                     token = self.model.read_host_token(step - 1);
                     let wait_ms = wait_started.elapsed().as_secs_f64() * 1000.0;
                     if show_token_timing {
-                        eprintln!(
-                            "[step] step={step} encode={encode_ms:.2}ms wait={wait_ms:.2}ms"
-                        );
+                        eprintln!("[step] step={step} encode={encode_ms:.2}ms wait={wait_ms:.2}ms");
                     }
                     if self.eos_ids.contains(&token) {
                         // `pending` is dropped WITHOUT being committed, and
@@ -623,9 +718,7 @@ impl<'a> ChatSession<'a> {
                 // idle for well under a millisecond. What it buys is that a step
                 // whose token turns out to be EOS is never submitted at all.
                 if let Some(mut enc) = pending {
-                    if let Err(error) = self
-                        .model
-                        .stage_pipelined_embedding_row(&mut enc, step % 2)
+                    if let Err(error) = self.model.stage_pipelined_embedding_row(&mut enc, step % 2)
                     {
                         let _ = self.model.discard_pipelined_embedding_row(step % 2);
                         self.model.retract_gpu_caches(1);
@@ -656,8 +749,16 @@ impl<'a> ChatSession<'a> {
                     on_text(&chunk).map_err(ChatError::from_output)?;
                 }
             }
-            self.record_turn(need, generated.len(), decode_s, ttft_ms, &reply);
-            return Ok(reply);
+            let status = if stopped {
+                self.model.reset_gpu_caches();
+                self.cache_valid = false;
+                TurnStatus::Stopped
+            } else {
+                TurnStatus::Completed
+            };
+            return Ok(
+                self.finish_turn(status, need, generated, decode_s, ttft_ms, reply, !stopped)
+            );
         }
 
         // Fallback: barrier per token. Correct, and ~0.4 tok/s slower.
@@ -670,7 +771,12 @@ impl<'a> ChatSession<'a> {
         // path and for the token-stream equality test
         // (`tests/multi_turn_chat.rs`), so they have to agree on everything, not
         // just on the text.
+        let mut stopped = false;
         while generated.len() < self.max_new_tokens {
+            if cancelled() {
+                stopped = true;
+                break;
+            }
             let token = if self.greedy {
                 argmax_logits(&logits)
             } else {
@@ -706,8 +812,44 @@ impl<'a> ChatSession<'a> {
                 on_text(&chunk).map_err(ChatError::from_output)?;
             }
         }
-        self.record_turn(need, generated.len(), decode_s, ttft_ms, &reply);
-        Ok(reply)
+        let status = if stopped {
+            self.model.reset_gpu_caches();
+            self.cache_valid = false;
+            TurnStatus::Stopped
+        } else {
+            TurnStatus::Completed
+        };
+        Ok(self.finish_turn(status, need, generated, decode_s, ttft_ms, reply, !stopped))
+    }
+
+    fn finish_turn(
+        &mut self,
+        status: TurnStatus,
+        prefill: usize,
+        token_ids: Vec<u32>,
+        decode_s: f64,
+        ttft_ms: f64,
+        reply: String,
+        kv_cache_valid: bool,
+    ) -> TurnOutcome {
+        let stats = TurnStats {
+            prefill_tokens: prefill,
+            generated_tokens: token_ids.len(),
+            decode_tok_s: if decode_s > 0.0 {
+                token_ids.len() as f64 / decode_s
+            } else {
+                0.0
+            },
+            ttft_ms,
+        };
+        self.record_turn(prefill, &token_ids, decode_s, ttft_ms, &reply);
+        TurnOutcome {
+            status,
+            reply,
+            generated_token_ids: token_ids,
+            stats,
+            kv_cache_valid,
+        }
     }
 
     /// Book-keeping shared by both decode paths, so they cannot disagree about
@@ -716,7 +858,7 @@ impl<'a> ChatSession<'a> {
     fn record_turn(
         &mut self,
         prefill: usize,
-        generated: usize,
+        token_ids: &[u32],
         decode_s: f64,
         ttft_ms: f64,
         reply: &str,
@@ -724,20 +866,22 @@ impl<'a> ChatSession<'a> {
         self.messages.push(ChatMessage {
             role: ChatRole::User,
             text: std::mem::take(&mut self.pending_user_text),
+            token_ids: Vec::new(),
         });
         self.messages.push(ChatMessage {
             role: ChatRole::Assistant,
             text: reply.to_string(),
+            token_ids: token_ids.to_vec(),
         });
         self.turns += 1;
         self.total_prefill_tokens += prefill;
-        self.total_generated_tokens += generated;
+        self.total_generated_tokens += token_ids.len();
         self.total_decode_s += decode_s;
         self.last_stats = Some(TurnStats {
             prefill_tokens: prefill,
-            generated_tokens: generated,
+            generated_tokens: token_ids.len(),
             decode_tok_s: if decode_s > 0.0 {
-                generated as f64 / decode_s
+                token_ids.len() as f64 / decode_s
             } else {
                 0.0
             },
@@ -762,7 +906,7 @@ pub fn default_context_limit() -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{fits_in_context, ChatError, SessionTotals, TurnStats};
+    use super::{ChatError, SessionTotals, TurnStats, fits_in_context};
 
     #[test]
     fn context_limit_boundary() {
@@ -785,10 +929,7 @@ mod tests {
     #[test]
     fn session_rate_is_token_weighted_not_a_mean_of_turns() {
         let totals = SessionTotals::from_accumulated(
-            2,
-            12,
-            22,
-            // 2 tokens in 1.0 s (2 tok/s), then 20 tokens in 1.0 s (20 tok/s).
+            2, 12, 22, // 2 tokens in 1.0 s (2 tok/s), then 20 tokens in 1.0 s (20 tok/s).
             2.0,
         );
         assert_eq!(totals.generated_tokens, 22);
@@ -798,9 +939,7 @@ mod tests {
         // only because the times happen to be equal. Change the times and the
         // two must diverge -- which is the property being asserted.
         let unequal = SessionTotals::from_accumulated(
-            2,
-            12,
-            22,
+            2, 12, 22,
             // 2 tokens in 0.5 s (4 tok/s), then 20 tokens in 1.5 s (13.33 tok/s).
             2.0,
         );

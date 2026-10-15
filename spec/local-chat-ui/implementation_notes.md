@@ -128,6 +128,33 @@ recovery is called while the process lock is held. ChatRecord content is not
 limited by a custom size cap yet; server admission must bound request sizes.
 Commit: `3c5cb55`.
 
+### T3 — explicit turn outcomes and cooperative cancellation (in progress)
+
+Added `ChatSession::turn_controlled`, preserving `turn` as a compatibility
+wrapper. Outcomes carry visible partial reply, exact assistant token IDs, status,
+TTFT/decode statistics and KV validity. Cancellation is checked before and
+after prefill and between decode submissions. Submitted pipeline work is drained
+before finalization. Stop after prefill records a partial turn, resets cache and
+marks it invalid; subsequent calls return `KvCacheInvalid` until T4 implements
+exact prefix restoration. A stop before prefill leaves the engine transcript
+untouched. `ChatMessage` stores assistant token IDs for replay.
+
+Added ignored GPU integration tests for prefill cancellation and cancellation
+in both pipelined and barrier decode. The test checks partial token retention,
+cache invalidation, and refusal to continue on stale KV. Both are intentionally
+ignored by ordinary test runs and load the configured checkpoint. The test
+binary compiles, but they have NOT been run because `scripts/gpuq status` reports
+2.5 GiB top-unused, below the documented ~14 GiB model-load threshold. Do not
+claim the GPU cancellation paths are verified. `cargo check -p kaplumba-engine`,
+`cargo test -p kaplumba-engine --lib` (148 passed, 2 ignored), and existing
+`cargo test -p kaplumba-engine --test multi_turn_chat` (8 passed, 4 model tests
+ignored) passed. `web_chat_session --no-run` compiled.
+
+The first cancellation implementation reset the cache but reported it valid;
+review caught that a generated token may not yet have been fed into the KV state.
+Outcome now reports invalid and the session refuses continuation, leaving replay
+to T4. This branch remains unverified on a loaded model pending memory recovery.
+
 ### Draft technical choices and limits
 
 Selected port 3000/loopback, Yew CSR/Trunk, Axum/Tokio, shared Rust serde types,
