@@ -2446,7 +2446,8 @@ impl DecoderLayer {
                 .ok_or_else(|| {
                     ModelError::InvalidWeights("down_proj input signs are not resident".to_string())
                 })?;
-            let use_fused_mlp = !env_flag("KAPLUMBA_NO_FUSED_MLP")
+            let use_fused_mlp = env_flag("KAPLUMBA_FUSED_MLP")
+                && !env_flag("KAPLUMBA_NO_FUSED_MLP")
                 && self.weights.gate_proj.out_features == self.weights.up_proj.out_features
                 && self.weights.gate_proj.out_features % 128 == 0
                 && matches!(self.weights.gate_proj.rate, Exl3Rate::Integer(3))
