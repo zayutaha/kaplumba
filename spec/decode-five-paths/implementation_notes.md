@@ -6,6 +6,7 @@
 - Identified swallowed residency creation errors (`model.rs` `.ok()`), missing explicit detach ownership, and insufficient mutation evidence. Added T4d before T4c to resolve these in future implementation; do not claim a measured leak or speed penalty from static inspection.
 - Read primary Apple residency-set guidance: https://developer.apple.com/documentation/metal/simplifying-gpu-resource-management-with-residency-sets and https://developer.apple.com/documentation/metal/mtlresidencyset/requestresidency%28%29 . Queue attachment and residency preparation are distinct operations; preparation was already present before T4b.
 - User changed the request from investigation/fix to “jst amnd spec no fix” before any runtime edits. Only this spec folder changed. No tests/model loads performed. GPU status during read-only investigation: 1.1 GiB unused, 2513 MiB swap, no live queue owner reported.
+- User then explicitly said “impl it”, authorizing T4d implementation/tests; this supersedes only the prior no-fix instruction for the queue-wiring correction. Implement one T4d commit; no model run until `gpuq status` reports at least 14 GiB unused.
 
 ## 2026-10-15 — user chat result and documentation-only amendment
 

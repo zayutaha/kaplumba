@@ -4,7 +4,7 @@ Status: implementation authorized by user on 2026-10-15, including full relevant
 
 2026-10-15 amendment: the current user request is documentation only. No further code changes or test/benchmark execution are authorized by this amendment. The user's six-turn interactive run reports **14.29 tok/s session average**, not 22 tok/s. No controlled before/after speedup has been demonstrated. The five paths are not five completed optimizations; implementation and acceptance remain incomplete. See `results.md`.
 
-Follow-up audit (documentation only, reaffirmed by user): T4b attaches the residency set to `WeightArena`'s `MetalContext` queue, but `TextModel` creates a separate `forward_queue` for inference. The attachment therefore does not register the set with the queue used by chat. Existing `requestResidency` and mlock behavior mean this mismatch alone does not establish a throughput loss or predict a speedup from correction. Future R5 validation must verify the actual inference queue, attachment lifetime, and observable failure handling. No runtime correction has been made in this follow-up.
+Follow-up audit found T4b attaches the residency set to `WeightArena`'s `MetalContext` queue, but `TextModel` creates a separate `forward_queue` for inference. The attachment therefore does not register the set with the queue used by chat. Existing `requestResidency` and mlock behavior mean this mismatch alone does not establish a throughput loss or predict a speedup from correction. On 2026-10-15 the user authorized implementation and tests for this specific T4d correction. Preserve the existing optional-residency fallback, but report its failure instead of swallowing it. Performance impact remains an empirical question.
 
 ## Goal
 
