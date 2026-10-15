@@ -21,6 +21,17 @@ Commit: `59d9a43` (`spec/decode-repetition-regression: T1 audit vocab gating`).
 - Added pure tests for the full-vocabulary default, explicit aligned reduction, malformed/out-of-range reduction, and vocabularies smaller than the override.
 - Validation: `cargo test -p kaplumba-engine --lib active_decode_vocab_tests` passed 3/3. Build emitted existing warnings in kernels and engine modules; no new warning was attributed to this change.
 - No model run or chat output comparison has been performed. The exact repetition incident remains unconfirmed pending reproduction details.
+- Commit: `8f92ebc` (`spec/decode-repetition-regression: T2 restore full vocab`).
+
+## T3 — Candidate coverage regression check
+
+- Added `default_candidate_domain_can_select_winner_above_legacy_cutoff` in `crates/engine/src/model.rs`. It exercises the production width-selection helper with a synthetic row whose maximum is token 65,536 and whose next-best value is token 65,535.
+- Fail-first sabotage: changed the fallback width back to `65_536.min(vocab)`. The test failed as intended: `default decode candidate width 65536 excludes token 65536`. Restored the full-vocabulary fallback.
+- Corrected validation: `cargo test -p kaplumba-engine --lib active_decode_vocab_tests` passed 4/4.
+- Existing Metal candidate-selection check: `cargo test -p kaplumba-engine --test argmax_engine_parity` passed 3/3, including winners at 65,536, 131,072, and 262,143.
+- Strengthened `crates/engine/tests/active_vocab_bit_exact.rs` to compare raw FP32 projection bit patterns as well as final FP16 values. `cargo test -p kaplumba-engine --test active_vocab_bit_exact` passed 1/1 with both comparisons.
+- Full engine unit suite: `cargo test -p kaplumba-engine --lib` passed 152, 2 ignored (`KAPLUMBA_TEST_MODEL` required).
+- `scripts/gpuq status` showed 0.6 GiB top-unused memory and no active model owner. No full-model run was started because the environment was below the repository's ~14 GiB model-load threshold. The exact `"hi"` incident and full chat token identity remain unverified.
 - Commit: pending.
 
 ## Validation record

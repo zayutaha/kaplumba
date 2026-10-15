@@ -121,6 +121,21 @@ fn active_vocab_slice_matches_full_projection_bit_exact() {
 
     // Read back and compare
     unsafe {
+        let raw_full_ptr = raw_full.contents() as *const f32;
+        let raw_sliced_ptr = raw_sliced.contents() as *const f32;
+        let full_raw_slice = std::slice::from_raw_parts(raw_full_ptr, n_active);
+        let sliced_raw = std::slice::from_raw_parts(raw_sliced_ptr, n_active);
+
+        for i in 0..n_active {
+            assert_eq!(
+                full_raw_slice[i].to_bits(),
+                sliced_raw[i].to_bits(),
+                "raw FP32 projection differs at index {i}: full={} sliced={}",
+                full_raw_slice[i],
+                sliced_raw[i]
+            );
+        }
+
         let p_full = out_full.contents() as *const u16;
         let p_sliced = out_sliced.contents() as *const u16;
         let full_slice = std::slice::from_raw_parts(p_full, n_active);

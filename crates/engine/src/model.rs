@@ -826,6 +826,31 @@ mod active_decode_vocab_tests {
         assert_eq!(active_decode_vocab_with_override(1_024, 2_048), 1_024);
         assert_eq!(active_decode_vocab_with_override(1_024, 512), 512);
     }
+
+    #[test]
+    fn default_candidate_domain_can_select_winner_above_legacy_cutoff() {
+        const LEGACY_CUTOFF: usize = 65_536;
+        const VOCAB: usize = 262_144;
+        let width = active_decode_vocab_with_override(VOCAB, 0);
+        assert!(
+            LEGACY_CUTOFF < width,
+            "default decode candidate width {width} excludes token {LEGACY_CUTOFF}"
+        );
+
+        let mut logits = vec![0.0f32; width];
+        logits[LEGACY_CUTOFF - 1] = 1.0;
+        logits[LEGACY_CUTOFF] = 2.0;
+        let selected = logits
+            .iter()
+            .enumerate()
+            .max_by(|left, right| left.1.total_cmp(right.1))
+            .map(|(token, _)| token)
+            .expect("nonempty candidate domain");
+        assert_eq!(
+            selected, LEGACY_CUTOFF,
+            "the default decode domain must retain a winning token above the old cutoff"
+        );
+    }
 }
 
 /// Per-kernel GPU time, accumulated across every chunk of one forward pass.
