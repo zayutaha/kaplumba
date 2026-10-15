@@ -443,6 +443,15 @@ impl Sampler {
         self.config
     }
 
+    /// Replace the policy for the next sample while keeping the chat's RNG
+    /// stream. A turn reads this copy once before prefill and uses it for every
+    /// token in that turn.
+    pub fn set_config(&mut self, config: SamplerConfig) -> Result<(), SamplerError> {
+        validate_config(config)?;
+        self.config = config;
+        Ok(())
+    }
+
     pub fn sample(&mut self, logits: &[f32]) -> Result<u32, SamplerError> {
         if logits.is_empty() || logits.iter().any(|value| !value.is_finite()) {
             return Err(SamplerError::InvalidLogits);
@@ -541,6 +550,25 @@ fn reference_top_k(logits: &[f32], top_k: usize) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::{reference_top_k, Sampler, SamplerConfig};
+
+    #[test]
+    fn reconfiguring_changes_only_the_policy_and_rejects_invalid_values() {
+        let mut sampler = Sampler::new(SamplerConfig::default(), 73).unwrap();
+        let state = sampler.state();
+        let next = SamplerConfig {
+            temperature: 0.7,
+            top_k: 32,
+            top_p: 0.8,
+        };
+        sampler.set_config(next).unwrap();
+        assert_eq!(sampler.config(), next);
+        assert_eq!(sampler.state(), state, "policy changes preserve RNG stream");
+
+        let invalid = SamplerConfig { top_k: 0, ..next };
+        assert!(sampler.set_config(invalid).is_err());
+        assert_eq!(sampler.config(), next, "invalid update is atomic");
+        assert_eq!(sampler.state(), state);
+    }
 
     fn row(len: usize, distinct: usize) -> Vec<f32> {
         // `distinct` controls how many exact TIE groups there are, which is the

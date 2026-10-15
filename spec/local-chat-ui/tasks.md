@@ -29,17 +29,16 @@ and record evidence. All model runs obey AGENTS.md §10.
   crash recovery and no resurrection. Native server tests 6/6 pass. Removed the
   rename revision guard temporarily; stale rename test failed, then restored and
   reran. Commit: `3c5cb55`.
-- [ ] **T3 — Explicit engine turn outcomes and cancellation.** Files:
+- [x] **T3 — Explicit engine turn outcomes and cancellation.** Files:
   `crates/engine/src/chat.rs`, `crates/engine/tests/web_chat_session.rs`.
   Add cancellation checks and structured finalization/IDs/stats for all decode
-  branches, per-turn settings snapshots, invalid-KV signaling. Test stop before
-  text/during prefill/during decode, EOS/length/stop races, callback errors,
-  continuation after stop, neutral existing-session compatibility. In progress:
-  cancellation outcome API and both decode-path integration tests are written;
-  model-free engine tests pass and GPU tests pass on `Gxma-repacked` (2/2, via
-  `scripts/gpuq try --`, pipeline and barrier paths). Callback-error handling,
-  per-turn settings snapshots, and remaining race cases are still open.
-  Checkpoint commit: `fed3d70`.
+  branches, per-turn settings snapshots, invalid-KV signaling. GPU tests pass
+  on `Gxma-repacked`, covering before/after-prefill stop, mid-decode in both
+  paths, callback failure in both paths, immediate EOS and one-token length.
+  Model-free engine tests: 149 passed, 2 ignored; multi-turn chat tests: 8
+  passed, 4 model tests ignored. Sabotaged callback output-error retention; the
+  GPU test failed at `None` vs `Some("closed socket")`, then passed after
+  restoration. Commit: pending bookkeeping.
 - [ ] **T4 — System prompt and exact-prefix restoration.** Files:
   `crates/engine/src/{chat.rs,tokenizer.rs}`, session tests and template fixtures.
   Add checkpoint-verified system role, chunked prefix replay, template closure,

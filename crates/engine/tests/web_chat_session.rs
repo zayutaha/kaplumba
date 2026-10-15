@@ -46,6 +46,21 @@ fn cancellation_before_prefill_does_not_add_a_turn_or_invalidate_cache() {
     assert_eq!(chat.turns(), 0);
     assert!(chat.messages().is_empty());
     assert_eq!(chat.context_used(), 0);
+
+    let mut chat = session(&mut model, &tokenizer);
+    let polls = AtomicUsize::new(0);
+    let after_prefill = chat
+        .turn_controlled(
+            "hello",
+            || polls.fetch_add(1, Ordering::SeqCst) + 1 >= 2,
+            |_| Ok(()),
+        )
+        .unwrap();
+    assert_eq!(after_prefill.status, TurnStatus::Stopped);
+    assert!(after_prefill.generated_token_ids.is_empty());
+    assert!(!after_prefill.kv_cache_valid);
+    assert_eq!(chat.messages().len(), 2);
+    assert_eq!(chat.messages()[1].text, "");
 }
 
 #[test]
@@ -66,6 +81,12 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
             }
         }
         let mut chat = session(&mut model, &tokenizer);
+        let sampling = SamplerConfig {
+            temperature: 0.7,
+            top_k: 32,
+            top_p: 0.8,
+        };
+        chat.set_sampling_config(sampling).unwrap();
         let polls = AtomicUsize::new(0);
         let outcome = chat
             .turn_controlled(
@@ -79,6 +100,7 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
             TurnStatus::Stopped,
             "no_pipeline={no_pipeline}"
         );
+        assert_eq!(outcome.sampling, sampling, "no_pipeline={no_pipeline}");
         assert!(
             !outcome.generated_token_ids.is_empty(),
             "no_pipeline={no_pipeline}"
@@ -91,6 +113,67 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
             Err(ChatError::KvCacheInvalid)
         ));
         assert_eq!(chat.context_used(), 0);
+
+        let mut chat = session(&mut model, &tokenizer);
+        let failed_stream = chat
+            .turn_controlled(
+                "Say a short greeting.",
+                || false,
+                |_| Err("closed socket".to_string()),
+            )
+            .unwrap();
+        assert_eq!(failed_stream.status, TurnStatus::Stopped);
+        assert_eq!(failed_stream.output_error.as_deref(), Some("closed socket"));
+        assert!(!failed_stream.kv_cache_valid);
+        assert!(!failed_stream.generated_token_ids.is_empty());
+        assert_eq!(chat.messages().len(), 2);
+        assert_eq!(
+            chat.messages()[1].token_ids,
+            failed_stream.generated_token_ids
+        );
+        assert!(matches!(
+            chat.turn_controlled("continue", || false, |_| Ok(())),
+            Err(ChatError::KvCacheInvalid)
+        ));
+
+        // An EOS on the immediate prefill argmax ends cleanly without feeding
+        // or recording the terminator as a visible assistant token.
+        let eos_ids = (0..model.vocab_size() as u32).collect();
+        let mut eos_chat = ChatSession::new_greedy(
+            &mut model,
+            &tokenizer,
+            SamplerConfig::default(),
+            7,
+            1,
+            eos_ids,
+            default_context_limit(),
+        )
+        .unwrap();
+        let eos = eos_chat
+            .turn_controlled("hello", || false, |_| Ok(()))
+            .unwrap();
+        assert_eq!(eos.status, TurnStatus::Completed);
+        assert!(eos.generated_token_ids.is_empty());
+        assert!(eos.kv_cache_valid);
+
+        // One-token output budget finalizes at the length boundary while
+        // keeping the committed KV position usable for the next turn.
+        let mut length_chat = ChatSession::new_greedy(
+            &mut model,
+            &tokenizer,
+            SamplerConfig::default(),
+            7,
+            1,
+            Vec::new(),
+            default_context_limit(),
+        )
+        .unwrap();
+        let length = length_chat
+            .turn_controlled("hello", || false, |_| Ok(()))
+            .unwrap();
+        assert_eq!(length.status, TurnStatus::Completed);
+        assert_eq!(length.generated_token_ids.len(), 1);
+        assert!(length.kv_cache_valid);
     }
     unsafe {
         std::env::remove_var("KAPLUMBA_NO_PIPELINE");

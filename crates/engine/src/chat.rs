@@ -25,6 +25,8 @@ pub enum ChatError {
     },
     #[error("chat KV cache is invalid; restore the conversation before continuing")]
     KvCacheInvalid,
+    #[error("stream output failed: {0}")]
+    Output(String),
 }
 
 /// The chat-template markers and their vocabulary ids, resolved through the
@@ -155,6 +157,11 @@ pub struct TurnOutcome {
     pub reply: String,
     pub generated_token_ids: Vec<u32>,
     pub stats: TurnStats,
+    /// Immutable sampling policy used for this turn.
+    pub sampling: SamplerConfig,
+    /// Streaming transport failure, if any. The partial turn is still retained
+    /// and the KV cache is invalidated so callers can persist then replay it.
+    pub output_error: Option<String>,
     /// Cancellation is observed only after already-submitted GPU work drains;
     /// that leaves the cache position consistent for the next turn.
     pub kv_cache_valid: bool,
@@ -331,6 +338,22 @@ impl<'a> ChatSession<'a> {
         self.context_limit
     }
 
+    /// Set the policy for the next turn. The current turn is synchronous, so
+    /// its configuration cannot change between prefill and finalization. RNG
+    /// state is preserved when the policy changes.
+    pub fn set_sampling_config(&mut self, config: SamplerConfig) -> Result<(), ChatError> {
+        if config.top_k > crate::sampler::MAX_DEVICE_TOP_K {
+            return Err(SamplerError::DeviceTopKTooLarge {
+                top_k: config.top_k,
+                limit: crate::sampler::MAX_DEVICE_TOP_K,
+            }
+            .into());
+        }
+        self.sampler.set_config(config)?;
+        self.greedy = config.temperature == 0.0;
+        Ok(())
+    }
+
     pub fn last_stats(&self) -> Option<TurnStats> {
         self.last_stats
     }
@@ -374,8 +397,11 @@ impl<'a> ChatSession<'a> {
     where
         F: FnMut(&str) -> Result<(), String>,
     {
-        self.turn_controlled(text, || false, &mut on_text)
-            .map(|outcome| outcome.reply)
+        let outcome = self.turn_controlled(text, || false, &mut on_text)?;
+        if let Some(error) = outcome.output_error {
+            return Err(ChatError::Output(error));
+        }
+        Ok(outcome.reply)
     }
 
     /// Run one turn with cooperative cancellation. Cancellation is checked
@@ -415,6 +441,8 @@ impl<'a> ChatSession<'a> {
                     decode_tok_s: 0.0,
                     ttft_ms: 0.0,
                 },
+                sampling: self.sampler.config(),
+                output_error: None,
                 kv_cache_valid: true,
             });
         }
@@ -428,16 +456,17 @@ impl<'a> ChatSession<'a> {
         let mut generated: Vec<u32> = Vec::new();
         let decode_started = std::time::Instant::now();
         if cancelled() {
+            let mut output_error = None;
             if let Some(chunk) = detokenizer.finish()? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    on_text(&chunk).map_err(ChatError::from_output)?;
+                    output_error = on_text(&chunk).err();
                 }
             }
             let decode_s = decode_started.elapsed().as_secs_f64();
             self.model.reset_gpu_caches();
             self.cache_valid = false;
-            return Ok(self.finish_turn(
+            let mut outcome = self.finish_turn(
                 TurnStatus::Stopped,
                 need,
                 generated,
@@ -445,7 +474,9 @@ impl<'a> ChatSession<'a> {
                 ttft_ms,
                 reply,
                 false,
-            ));
+            );
+            outcome.output_error = output_error;
+            return Ok(outcome);
         }
 
         // The loop below is the PIPELINED decode, and it exists because the
@@ -574,7 +605,21 @@ impl<'a> ChatSession<'a> {
             if let Some(chunk) = detokenizer.push(token)? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    on_text(&chunk).map_err(ChatError::from_output)?;
+                    if let Err(error) = on_text(&chunk) {
+                        self.model.reset_gpu_caches();
+                        self.cache_valid = false;
+                        let mut outcome = self.finish_turn(
+                            TurnStatus::Stopped,
+                            need,
+                            generated,
+                            decode_started.elapsed().as_secs_f64(),
+                            ttft_ms,
+                            reply,
+                            false,
+                        );
+                        outcome.output_error = Some(error);
+                        return Ok(outcome);
+                    }
                 }
             }
 
@@ -703,6 +748,21 @@ impl<'a> ChatSession<'a> {
                             }
                             self.model.retract_gpu_caches(1);
                         }
+                        if let ChatError::Output(message) = error {
+                            self.model.reset_gpu_caches();
+                            self.cache_valid = false;
+                            let mut outcome = self.finish_turn(
+                                TurnStatus::Stopped,
+                                need,
+                                generated,
+                                decode_started.elapsed().as_secs_f64(),
+                                ttft_ms,
+                                reply,
+                                false,
+                            );
+                            outcome.output_error = Some(message);
+                            return Ok(outcome);
+                        }
                         return Err(error);
                     }
                 }
@@ -743,22 +803,31 @@ impl<'a> ChatSession<'a> {
             // Chat never reported the decode profile, so `--chat` had no
             // per-kernel attribution at all and its rate could only be guessed
             crate::decode_profile::report();
+            let mut output_error = None;
             if let Some(chunk) = detokenizer.finish()? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    on_text(&chunk).map_err(ChatError::from_output)?;
+                    output_error = on_text(&chunk).err();
                 }
             }
-            let status = if stopped {
+            let status = if stopped || output_error.is_some() {
                 self.model.reset_gpu_caches();
                 self.cache_valid = false;
                 TurnStatus::Stopped
             } else {
                 TurnStatus::Completed
             };
-            return Ok(
-                self.finish_turn(status, need, generated, decode_s, ttft_ms, reply, !stopped)
+            let mut outcome = self.finish_turn(
+                status,
+                need,
+                generated,
+                decode_s,
+                ttft_ms,
+                reply,
+                !stopped && output_error.is_none(),
             );
+            outcome.output_error = output_error;
+            return Ok(outcome);
         }
 
         // Fallback: barrier per token. Correct, and ~0.4 tok/s slower.
@@ -793,7 +862,22 @@ impl<'a> ChatSession<'a> {
             if let Some(chunk) = detokenizer.push(token)? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    on_text(&chunk).map_err(ChatError::from_output)?;
+                    if let Err(error) = on_text(&chunk) {
+                        let decode_s = decode_started.elapsed().as_secs_f64();
+                        self.model.reset_gpu_caches();
+                        self.cache_valid = false;
+                        let mut outcome = self.finish_turn(
+                            TurnStatus::Stopped,
+                            need,
+                            generated,
+                            decode_s,
+                            ttft_ms,
+                            reply,
+                            false,
+                        );
+                        outcome.output_error = Some(error);
+                        return Ok(outcome);
+                    }
                 }
             }
             if generated.len() >= self.max_new_tokens {
@@ -806,20 +890,31 @@ impl<'a> ChatSession<'a> {
                 .forward_buffer_into_vec(&[token], &[position], &mut logits)?;
         }
         let decode_s = decode_started.elapsed().as_secs_f64();
+        let mut output_error = None;
         if let Some(chunk) = detokenizer.finish()? {
             if !chunk.is_empty() {
                 reply.push_str(&chunk);
-                on_text(&chunk).map_err(ChatError::from_output)?;
+                output_error = on_text(&chunk).err();
             }
         }
-        let status = if stopped {
+        let status = if stopped || output_error.is_some() {
             self.model.reset_gpu_caches();
             self.cache_valid = false;
             TurnStatus::Stopped
         } else {
             TurnStatus::Completed
         };
-        Ok(self.finish_turn(status, need, generated, decode_s, ttft_ms, reply, !stopped))
+        let mut outcome = self.finish_turn(
+            status,
+            need,
+            generated,
+            decode_s,
+            ttft_ms,
+            reply,
+            !stopped && output_error.is_none(),
+        );
+        outcome.output_error = output_error;
+        Ok(outcome)
     }
 
     fn finish_turn(
@@ -848,6 +943,8 @@ impl<'a> ChatSession<'a> {
             reply,
             generated_token_ids: token_ids,
             stats,
+            sampling: self.sampler.config(),
+            output_error: None,
             kv_cache_valid,
         }
     }
@@ -895,7 +992,7 @@ impl ChatError {
     /// error), which has no structured variant here; surface it as a
     /// tokenizer-level failure of the turn, not a model failure.
     fn from_output(message: String) -> Self {
-        ChatError::Tokenizer(TokenizerError::Operation(message))
+        ChatError::Output(message)
     }
 }
 

@@ -158,9 +158,35 @@ ignored) passed. `web_chat_session --no-run` compiled.
 The first cancellation implementation reset the cache but reported it valid;
 review caught that a generated token may not yet have been fed into the KV state.
 Outcome now reports invalid and the session refuses continuation, leaving replay
-to T4. The loaded model confirms the cancellation/drain branch. T3 remains in
-progress: callback errors, per-turn settings snapshots, and the specified
-EOS/length/stop race matrix are not yet implemented or demonstrated.
+to T4. The loaded model confirms the cancellation/drain branch.
+
+### T3 — completion update
+
+Added `ChatSession::set_sampling_config`: validates the update before mutation,
+preserves the sampler RNG stream, and switches greedy mode from the new
+temperature. Each controlled turn includes the configuration in `TurnOutcome`;
+the synchronous `&mut self` turn means this snapshot cannot change mid-turn.
+Legacy `turn` keeps returning a callback error, while `turn_controlled` returns
+the retained partial response, token IDs, output error, and invalid-KV status.
+Callback failure resets the model cache before return, so callers must restore
+the stored prefix before another turn.
+
+GPU cancellation integration now checks stop before and immediately after
+prefill, settings snapshots, stream callback failures in pipeline and barrier
+paths, immediate EOS, and one-token length completion. Run command:
+
+```sh
+scripts/gpuq try -- env KAPLUMBA_TEST_MODEL=/Users/zayaantaha/.kaplumba/models/Gxma-repacked cargo test -p kaplumba-engine --release --test web_chat_session -- --ignored --test-threads=1
+```
+
+Result: 2 passed in 7.12 s (later focused callback-path rerun: 1 passed in
+4.45 s). Negative control set the pipeline callback outcome's `output_error` to
+`None`; the focused GPU test failed with `None` vs `Some("closed socket")` at
+`web_chat_session.rs:126`. Restored the field and reran: passed. Sampler
+reconfiguration negative control reset RNG state to zero; its unit test failed
+with `left: 0`, `right: 73`; restored and reran: passed. `cargo test -p
+kaplumba-engine --lib`: 149 passed, 2 ignored. `cargo test -p kaplumba-engine
+--test multi_turn_chat`: 8 passed, 4 ignored. No model process remains running.
 
 ### Draft technical choices and limits
 
