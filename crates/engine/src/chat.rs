@@ -782,7 +782,6 @@ impl<'a> ChatSession<'a> {
             )?)
         };
         let pipelined = (self.greedy || device_params.is_some())
-            && self.sampler.advanced_config().is_neutral()
             && std::env::var_os("KAPLUMBA_NO_PIPELINE").is_none();
 
         if pipelined {
@@ -813,14 +812,14 @@ impl<'a> ChatSession<'a> {
             // The first generated token comes from the prefill's own argmax,
             // read back with the logits above. It is the only token the host
             // supplies to the model; every later one is staged on the GPU.
-            let mut token = if self.greedy {
+            let mut token = if self.greedy && self.sampler.advanced_config().is_neutral() {
                 argmax_logits(&logits)
             } else {
                 let last: Vec<f32> = logits
                     .iter()
                     .map(|bits| half::f16::from_bits(*bits).to_f32())
                     .collect();
-                self.sampler.sample(&last)?
+                self.sampler.sample_with_history(&last, &membership)?
             };
             if device_params.is_some() {
                 // Seed the device sampler from the host sampler's position in
@@ -855,6 +854,10 @@ impl<'a> ChatSession<'a> {
                 && !self.tokenizer.is_media_id(token)
             {
                 membership.push(token);
+            }
+            if device_params.is_some() && membership_enabled {
+                let excluded = self.tokenizer.sampling_excluded_ids();
+                self.model.seed_sampler_membership(&membership, &excluded)?;
             }
             if show_token_timing {
                 let now = std::time::Instant::now();
@@ -923,6 +926,12 @@ impl<'a> ChatSession<'a> {
                                 crate::model::HeadPick::Argmax
                             } else {
                                 match device_params {
+                                    Some(params) if membership_enabled => {
+                                        crate::model::HeadPick::SampleWithPolicy {
+                                            params,
+                                            advanced: self.sampler.advanced_config(),
+                                        }
+                                    }
                                     Some(params) => crate::model::HeadPick::Sample(params),
                                     None => crate::model::HeadPick::Argmax,
                                 }

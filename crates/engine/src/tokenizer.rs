@@ -184,6 +184,16 @@ impl GemmaTokenizer {
         self.media_ids.contains(&id)
     }
 
+    /// IDs that must never enter sampling repetition membership, even when a
+    /// generated token is a structural or multimodal marker.
+    pub fn sampling_excluded_ids(&self) -> Vec<u32> {
+        let mut ids = self.special_ids.clone();
+        ids.extend(self.media_ids.iter().copied());
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    }
+
     pub fn stream_decode(
         &self,
         ids: &[u32],

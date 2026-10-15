@@ -10,11 +10,11 @@ use kaplumba_kernels::attention::{
 use kaplumba_kernels::elements::{ElementKernels, RopeBufferRequest, RopeRequest};
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate, KernelError};
-use kaplumba_kernels::pipeline_audit;
 use kaplumba_kernels::linear::{
     LinearBufferRequest, LinearEncodeRequest, LinearKernels, LinearRequest, PrefillEncodeRequest,
     PrefillRequest,
 };
+use kaplumba_kernels::pipeline_audit;
 
 use crate::exl3::unpack_signs;
 use crate::gpu_cache::{
@@ -1135,7 +1135,10 @@ impl DecoderLayer {
         qkv_input_signs_are_shared(
             &self.weights.q_proj.input_signs,
             &self.weights.k_proj.input_signs,
-            self.weights.v_proj.as_ref().map(|v| v.input_signs.as_slice()),
+            self.weights
+                .v_proj
+                .as_ref()
+                .map(|v| v.input_signs.as_slice()),
         )
     }
 
@@ -1533,16 +1536,16 @@ impl DecoderLayer {
             // Nothing to do: `scratch.normed` and `scratch.transformed` were
             // written by the previous layer's fused finalize.
         } else if decode && qkv_share_input_signs && self.weights.q_proj.permutation_mode == 1 {
-            let q_input_signs = self
-                .weights
-                .q_proj
-                .input_signs_buffer
-                .as_ref()
-                .ok_or_else(|| {
-                    ModelError::InvalidWeights(
-                        "q_proj input signs are not resident".to_string(),
-                    )
-                })?;
+            let q_input_signs =
+                self.weights
+                    .q_proj
+                    .input_signs_buffer
+                    .as_ref()
+                    .ok_or_else(|| {
+                        ModelError::InvalidWeights(
+                            "q_proj input signs are not resident".to_string(),
+                        )
+                    })?;
             self.linear
                 .encode_input_norm_and_qkv_transform(
                     encoder,
@@ -1566,14 +1569,28 @@ impl DecoderLayer {
             )?;
             if decode {
                 if qkv_share_input_signs {
-                    self.encode_input_transform(encoder, &self.weights.q_proj, &scratch.normed, scratch)?;
+                    self.encode_input_transform(
+                        encoder,
+                        &self.weights.q_proj,
+                        &scratch.normed,
+                        scratch,
+                    )?;
                 } else {
                     let k_proj = &self.weights.k_proj;
-                    let q_signs = self.weights.q_proj.input_signs_buffer.as_ref().ok_or_else(|| {
-                        ModelError::InvalidWeights("q_proj input signs are not resident".to_string())
-                    })?;
+                    let q_signs =
+                        self.weights
+                            .q_proj
+                            .input_signs_buffer
+                            .as_ref()
+                            .ok_or_else(|| {
+                                ModelError::InvalidWeights(
+                                    "q_proj input signs are not resident".to_string(),
+                                )
+                            })?;
                     let k_signs = k_proj.input_signs_buffer.as_ref().ok_or_else(|| {
-                        ModelError::InvalidWeights("k_proj input signs are not resident".to_string())
+                        ModelError::InvalidWeights(
+                            "k_proj input signs are not resident".to_string(),
+                        )
                     })?;
                     let in_features = self.weights.q_proj.in_features;
                     self.linear.encode_input_transform_offset(
@@ -1594,7 +1611,9 @@ impl DecoderLayer {
                     )?;
                     if let Some(v_proj) = &self.weights.v_proj {
                         let v_signs = v_proj.input_signs_buffer.as_ref().ok_or_else(|| {
-                            ModelError::InvalidWeights("v_proj input signs are not resident".to_string())
+                            ModelError::InvalidWeights(
+                                "v_proj input signs are not resident".to_string(),
+                            )
                         })?;
                         self.linear.encode_input_transform_offset(
                             encoder,
@@ -1657,40 +1676,40 @@ impl DecoderLayer {
             if kaplumba_kernels::ablated("qkv_gemv") {
                 // KAPLUMBA_ABLATE=qkv_gemv: timing-only.
             } else {
-            let stride_x = if qkv_share_input_signs {
-                0
-            } else {
-                self.weights.q_proj.in_features as u32
-            };
-            self.linear
-                .encode_gemv_fused3(
-                    encoder,
-                    packed_q,
-                    self.weights.q_proj.metal_offset,
-                    self.weights.q_proj.out_features,
-                    q_out_signs,
-                    &scratch.q,
-                    packed_k,
-                    self.weights.k_proj.metal_offset,
-                    self.weights.k_proj.out_features,
-                    k_out_signs,
-                    &scratch.k,
-                    packed_v,
-                    v_proj.metal_offset,
-                    v_proj.out_features,
-                    v_out_signs,
-                    &scratch.v,
-                    &scratch.normed,
-                    input_signs,
-                    &scratch.transformed,
-                    &scratch.raw,
-                    &scratch.raw_b,
-                    &scratch.raw_c,
-                    self.weights.q_proj.in_features,
-                    true,
-                    stride_x,
-                )
-                .map_err(ModelError::Kernel)?;
+                let stride_x = if qkv_share_input_signs {
+                    0
+                } else {
+                    self.weights.q_proj.in_features as u32
+                };
+                self.linear
+                    .encode_gemv_fused3(
+                        encoder,
+                        packed_q,
+                        self.weights.q_proj.metal_offset,
+                        self.weights.q_proj.out_features,
+                        q_out_signs,
+                        &scratch.q,
+                        packed_k,
+                        self.weights.k_proj.metal_offset,
+                        self.weights.k_proj.out_features,
+                        k_out_signs,
+                        &scratch.k,
+                        packed_v,
+                        v_proj.metal_offset,
+                        v_proj.out_features,
+                        v_out_signs,
+                        &scratch.v,
+                        &scratch.normed,
+                        input_signs,
+                        &scratch.transformed,
+                        &scratch.raw,
+                        &scratch.raw_b,
+                        &scratch.raw_c,
+                        self.weights.q_proj.in_features,
+                        true,
+                        stride_x,
+                    )
+                    .map_err(ModelError::Kernel)?;
             }
             profile.stamp(encoder, &format!("{}qkv_proj", prefix()))?;
             timer.lap("qkv_proj");
@@ -1828,8 +1847,11 @@ impl DecoderLayer {
         if fused_cache {
             if full {
                 let device = system_device()?;
-                self.gpu_cache
-                    .ensure_capacity(&device, offset + tokens, config.max_sequence_len)?;
+                self.gpu_cache.ensure_capacity(
+                    &device,
+                    offset + tokens,
+                    config.max_sequence_len,
+                )?;
             }
             let slot = self.gpu_cache.reserve(offset, tokens, full)?;
             self.elements
@@ -1946,8 +1968,11 @@ impl DecoderLayer {
             // so the full attention window and append remain available.
             if full {
                 let device = system_device()?;
-                self.gpu_cache
-                    .ensure_capacity(&device, offset + tokens, config.max_sequence_len)?;
+                self.gpu_cache.ensure_capacity(
+                    &device,
+                    offset + tokens,
+                    config.max_sequence_len,
+                )?;
             }
             let capacity = self.gpu_cache.capacity();
             let slot = self.gpu_cache.reserve(offset, tokens, full)?;
@@ -2021,8 +2046,16 @@ impl DecoderLayer {
                 && key_count <= kaplumba_kernels::attention::ATTENTION_SINGLE_PASS_MAX_KEYS;
             let mut dispatched = false;
             if use_single_pass {
-                if let Some(index) = kaplumba_kernels::attention::decode_gqa_index(head_dim, config.q_heads, config.kv_heads) {
-                    if self.attention.encode_decode_single_pass(encoder, attention_request, index).is_ok() {
+                if let Some(index) = kaplumba_kernels::attention::decode_gqa_index(
+                    head_dim,
+                    config.q_heads,
+                    config.kv_heads,
+                ) {
+                    if self
+                        .attention
+                        .encode_decode_single_pass(encoder, attention_request, index)
+                        .is_ok()
+                    {
                         dispatched = true;
                     }
                 }
@@ -2067,14 +2100,16 @@ impl DecoderLayer {
             let packed_o = self.weights.o_proj.metal_buffer.as_ref().ok_or_else(|| {
                 ModelError::InvalidWeights("o_proj has no GPU-resident weights".to_string())
             })?;
-            let o_input_signs = self
-                .weights
-                .o_proj
-                .input_signs_buffer
-                .as_ref()
-                .ok_or_else(|| {
-                    ModelError::InvalidWeights("o_proj input signs are not resident".to_string())
-                })?;
+            let o_input_signs =
+                self.weights
+                    .o_proj
+                    .input_signs_buffer
+                    .as_ref()
+                    .ok_or_else(|| {
+                        ModelError::InvalidWeights(
+                            "o_proj input signs are not resident".to_string(),
+                        )
+                    })?;
             let o_out_signs = self
                 .weights
                 .o_proj
@@ -2089,9 +2124,7 @@ impl DecoderLayer {
                 .input_signs_buffer
                 .as_ref()
                 .ok_or_else(|| {
-                    ModelError::InvalidWeights(
-                        "gate_proj input signs are not resident".to_string(),
-                    )
+                    ModelError::InvalidWeights("gate_proj input signs are not resident".to_string())
                 })?;
 
             self.linear
@@ -2105,21 +2138,21 @@ impl DecoderLayer {
                 .map_err(ModelError::Kernel)?;
 
             // `KAPLUMBA_O_NOSK` / `KAPLUMBA_D_NOSK` drop split-K for one projection only.
-//
-// `KAPLUMBA_NO_SK2` drops it for both, so its -0.58 tok/s result cannot be
-// attributed: `o_proj` and `down_proj` move in opposite directions. The
-// microbenchmark (`gemv_bandwidth.rs`, absolute GB/s only) says K=8192 no-SK is
-// 170.6 GB/s against sk2's 120.7 (+41%) while K=21504 sk2 is 199.3 against
-// no-SK's 175.5 (-12%), which is exactly the "short K cannot amortise a fixed
-// per-threadgroup cost, long K wants the extra parallelism" shape. These flags
-// test each projection in isolation, which the combined flag could not.
-// `KAPLUMBA_ABLATE=o_proj_gemv` skips this layer's o_proj matvec dispatch
-// entirely. The result is garbage; what it measures is o_proj's exact marginal
-// wall-clock cost in production, which no profiler reading and no bandwidth
-// ratio can give on its own.
-let o_gemv_ablated = kaplumba_kernels::ablated("o_proj_gemv");
+            //
+            // `KAPLUMBA_NO_SK2` drops it for both, so its -0.58 tok/s result cannot be
+            // attributed: `o_proj` and `down_proj` move in opposite directions. The
+            // microbenchmark (`gemv_bandwidth.rs`, absolute GB/s only) says K=8192 no-SK is
+            // 170.6 GB/s against sk2's 120.7 (+41%) while K=21504 sk2 is 199.3 against
+            // no-SK's 175.5 (-12%), which is exactly the "short K cannot amortise a fixed
+            // per-threadgroup cost, long K wants the extra parallelism" shape. These flags
+            // test each projection in isolation, which the combined flag could not.
+            // `KAPLUMBA_ABLATE=o_proj_gemv` skips this layer's o_proj matvec dispatch
+            // entirely. The result is garbage; what it measures is o_proj's exact marginal
+            // wall-clock cost in production, which no profiler reading and no bandwidth
+            // ratio can give on its own.
+            let o_gemv_ablated = kaplumba_kernels::ablated("o_proj_gemv");
 
-let use_sk4 = env_flag("KAPLUMBA_O_SK4")
+            let use_sk4 = env_flag("KAPLUMBA_O_SK4")
                 && self.weights.o_proj.permutation_mode == 1
                 && self.weights.o_proj.out_features % 32 == 0
                 && matches!(self.weights.o_proj.rate, Exl3Rate::Integer(3));
@@ -2273,84 +2306,98 @@ let use_sk4 = env_flag("KAPLUMBA_O_SK4")
                 profile.stamp(encoder, &format!("{}post_attn_pre_ffn_transform", prefix()))?;
                 timer.lap("post_attn_pre_ffn_transform");
             } else {
-            if decode {
-                self.elements.encode_rms_norm_residual(
-                    encoder,
-                    &scratch.proj,
-                    &self.gpu_weights.post_attention_norm,
-                    input,
-                    &scratch.hidden_b,
-                    tokens,
-                    self.config.hidden_size,
-                    eps,
-                )?;
-            } else {
-                self.hidden_norm(
-                    encoder,
-                    &self.gpu_weights.post_attention_norm,
-                    &scratch.proj,
-                    &scratch.normed,
-                    tokens,
-                    eps,
-                )?;
-                self.elements.encode_residual_add(
-                    encoder,
-                    input,
-                    &scratch.normed,
-                    &scratch.hidden_b,
-                    elements,
-                )?;
-            }
-            profile.stamp(encoder, &format!("{}post_attn_norm_res", prefix()))?;
-            timer.lap("post_attn_norm_res");
-            self.hidden_norm(
-                encoder,
-                &self.gpu_weights.pre_ffn_norm,
-                &scratch.hidden_b,
-                &scratch.normed,
-                tokens,
-                eps,
-            )?;
-
-            // gate and up read the same activation too -- decode only, for the
-            // reason given above the q/k/v transform.
-            if decode {
-                if gate_up_share_input_signs {
-                    self.encode_input_transform(
+                if decode {
+                    self.elements.encode_rms_norm_residual(
                         encoder,
-                        &self.weights.gate_proj,
-                        &scratch.normed,
-                        scratch,
+                        &scratch.proj,
+                        &self.gpu_weights.post_attention_norm,
+                        input,
+                        &scratch.hidden_b,
+                        tokens,
+                        self.config.hidden_size,
+                        eps,
                     )?;
                 } else {
-                    let gate_signs = self.weights.gate_proj.input_signs_buffer.as_ref().ok_or_else(|| {
-                        ModelError::InvalidWeights("gate_proj input signs are not resident".to_string())
-                    })?;
-                    let up_signs = self.weights.up_proj.input_signs_buffer.as_ref().ok_or_else(|| {
-                        ModelError::InvalidWeights("up_proj input signs are not resident".to_string())
-                    })?;
-                    let in_features = self.weights.gate_proj.in_features;
-                    self.linear.encode_input_transform_offset(
+                    self.hidden_norm(
                         encoder,
+                        &self.gpu_weights.post_attention_norm,
+                        &scratch.proj,
                         &scratch.normed,
-                        gate_signs,
-                        &scratch.transformed,
-                        0,
-                        in_features,
+                        tokens,
+                        eps,
                     )?;
-                    self.linear.encode_input_transform_offset(
+                    self.elements.encode_residual_add(
                         encoder,
+                        input,
                         &scratch.normed,
-                        up_signs,
-                        &scratch.transformed,
-                        (in_features * 2) as u64,
-                        in_features,
+                        &scratch.hidden_b,
+                        elements,
                     )?;
                 }
+                profile.stamp(encoder, &format!("{}post_attn_norm_res", prefix()))?;
+                timer.lap("post_attn_norm_res");
+                self.hidden_norm(
+                    encoder,
+                    &self.gpu_weights.pre_ffn_norm,
+                    &scratch.hidden_b,
+                    &scratch.normed,
+                    tokens,
+                    eps,
+                )?;
+
+                // gate and up read the same activation too -- decode only, for the
+                // reason given above the q/k/v transform.
+                if decode {
+                    if gate_up_share_input_signs {
+                        self.encode_input_transform(
+                            encoder,
+                            &self.weights.gate_proj,
+                            &scratch.normed,
+                            scratch,
+                        )?;
+                    } else {
+                        let gate_signs = self
+                            .weights
+                            .gate_proj
+                            .input_signs_buffer
+                            .as_ref()
+                            .ok_or_else(|| {
+                                ModelError::InvalidWeights(
+                                    "gate_proj input signs are not resident".to_string(),
+                                )
+                            })?;
+                        let up_signs = self
+                            .weights
+                            .up_proj
+                            .input_signs_buffer
+                            .as_ref()
+                            .ok_or_else(|| {
+                                ModelError::InvalidWeights(
+                                    "up_proj input signs are not resident".to_string(),
+                                )
+                            })?;
+                        let in_features = self.weights.gate_proj.in_features;
+                        self.linear.encode_input_transform_offset(
+                            encoder,
+                            &scratch.normed,
+                            gate_signs,
+                            &scratch.transformed,
+                            0,
+                            in_features,
+                        )?;
+                        self.linear.encode_input_transform_offset(
+                            encoder,
+                            &scratch.normed,
+                            up_signs,
+                            &scratch.transformed,
+                            (in_features * 2) as u64,
+                            in_features,
+                        )?;
+                    }
+                }
+                profile.stamp(encoder, &format!("{}pre_ffn_norm_transform", prefix()))?;
+                timer.lap("pre_ffn_norm_transform");
             }
-            profile.stamp(encoder, &format!("{}pre_ffn_norm_transform", prefix()))?;
-            timer.lap("pre_ffn_norm_transform");
-        }
         }
 
         if decode && self.weights.gate_proj.permutation_mode == 1 {
@@ -2402,34 +2449,34 @@ let use_sk4 = env_flag("KAPLUMBA_O_SK4")
             if kaplumba_kernels::ablated("gate_up_gemv") {
                 // KAPLUMBA_ABLATE=gate_up_gemv: timing-only.
             } else {
-            let stride_x = if gate_up_share_input_signs {
-                0
-            } else {
-                self.weights.gate_proj.in_features as u32
-            };
-            self.linear
-                .encode_gemv_fused2_mlp(
-                    encoder,
-                    packed_gate,
-                    self.weights.gate_proj.metal_offset,
-                    self.weights.gate_proj.out_features,
-                    gate_out_signs,
-                    packed_up,
-                    self.weights.up_proj.metal_offset,
-                    self.weights.up_proj.out_features,
-                    up_out_signs,
-                    Some(down_input_signs),
-                    &scratch.transformed,
-                    &scratch.normed,
-                    input_signs,
-                    &scratch.transformed,
-                    &scratch.raw,
-                    &scratch.raw_b,
-                    self.weights.gate_proj.in_features,
-                    true,
-                    stride_x,
-                )
-                .map_err(ModelError::Kernel)?;
+                let stride_x = if gate_up_share_input_signs {
+                    0
+                } else {
+                    self.weights.gate_proj.in_features as u32
+                };
+                self.linear
+                    .encode_gemv_fused2_mlp(
+                        encoder,
+                        packed_gate,
+                        self.weights.gate_proj.metal_offset,
+                        self.weights.gate_proj.out_features,
+                        gate_out_signs,
+                        packed_up,
+                        self.weights.up_proj.metal_offset,
+                        self.weights.up_proj.out_features,
+                        up_out_signs,
+                        Some(down_input_signs),
+                        &scratch.transformed,
+                        &scratch.normed,
+                        input_signs,
+                        &scratch.transformed,
+                        &scratch.raw,
+                        &scratch.raw_b,
+                        self.weights.gate_proj.in_features,
+                        true,
+                        stride_x,
+                    )
+                    .map_err(ModelError::Kernel)?;
             }
             profile.stamp(encoder, &format!("{}gate_up_gelu", prefix()))?;
             timer.lap("gate_up_gelu");
@@ -2522,16 +2569,16 @@ let use_sk4 = env_flag("KAPLUMBA_O_SK4")
                     && !env_flag("KAPLUMBA_SKIP_HIDDEN_NORMS");
                 if fuse {
                     let next = next_layer.expect("checked above");
-                    let next_q_signs = next
-                        .weights
-                        .q_proj
-                        .input_signs_buffer
-                        .as_ref()
-                        .ok_or_else(|| {
-                            ModelError::InvalidWeights(
-                                "q_proj input signs are not resident".to_string(),
-                            )
-                        })?;
+                    let next_q_signs =
+                        next.weights
+                            .q_proj
+                            .input_signs_buffer
+                            .as_ref()
+                            .ok_or_else(|| {
+                                ModelError::InvalidWeights(
+                                    "q_proj input signs are not resident".to_string(),
+                                )
+                            })?;
                     self.linear
                         .encode_cross_layer_finalize_and_norm(
                             encoder,
@@ -3171,6 +3218,12 @@ pub enum HeadPick {
     Argmax,
     /// top-k -> softmax -> top-p -> inverse-CDF, on device, over `scratch.capped`.
     Sample(crate::sampler::SamplerParams),
+    /// Advanced top-k policy with an initial token-membership bitset prepared
+    /// for this turn; sampled tokens add themselves to the set on device.
+    SampleWithPolicy {
+        params: crate::sampler::SamplerParams,
+        advanced: crate::sampler::AdvancedSamplerConfig,
+    },
     /// T9: the speculative **verify** pass. Runs the final norm and the
     /// vocabulary head over `n` rows and leaves the softcapped `[n, vocab]`
     /// matrix in `scratch.logits_rows` for `head_rows_matrix` to read. No
@@ -3385,12 +3438,17 @@ pub struct ForwardScratch {
     /// Device-side argmax keys: 4 words (one u32 per 65,536 elements).
     pub argmax_keys: Buffer,
     /// Device-sampler candidates between `sample_topk_blocks` and
-    /// `sample_draw`: `SAMPLE_CANDIDATES` u32, 16 KiB.
+    /// `sample_draw`: `SAMPLE_CANDIDATES` u64 pairs, 32 KiB.
     ///
     /// Sized from the *sampler's* bound, not from the vocabulary and never from
     /// the context length, per AGENTS.md §8. `sample_geometry` refuses any
     /// `(vocab, top_k)` that does not fit this, so the buffer cannot overflow.
     pub sample_candidates: Buffer,
+    /// Vocabulary-sized seen-token bitmap (one bit per token, fixed 32 KiB at
+    /// the shipped vocabulary); updated by each device sample draw.
+    pub sampler_membership: Buffer,
+    /// Special/media IDs excluded from automatic membership updates.
+    pub sampler_excluded: Buffer,
     /// One `ulong` of device RNG state, seeded host-side once per turn and
     /// advanced by exactly one `sample_draw` per decode step.
     pub rng_state: Buffer,
@@ -3487,8 +3545,10 @@ impl ForwardScratch {
         let raw = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
         let raw_b = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
         let raw_c = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
-        let verify_raw =
-            device.new_buffer((verify_raw_elements * std::mem::size_of::<f32>()) as u64, options);
+        let verify_raw = device.new_buffer(
+            (verify_raw_elements * std::mem::size_of::<f32>()) as u64,
+            options,
+        );
         let query_positions =
             device.new_buffer((max_tokens * std::mem::size_of::<u32>()) as u64, options);
         let token_ids =
@@ -3501,8 +3561,10 @@ impl ForwardScratch {
             device.new_buffer(64, options),
             device.new_buffer(64, options),
         ];
-        let host_tokens =
-            device.new_buffer((HOST_TOKEN_SLOTS * std::mem::size_of::<u32>()) as u64, options);
+        let host_tokens = device.new_buffer(
+            (HOST_TOKEN_SLOTS * std::mem::size_of::<u32>()) as u64,
+            options,
+        );
         Ok(Self {
             max_tokens,
             hidden_a: u16_elements(max_tokens, hidden)?,
@@ -3560,12 +3622,23 @@ impl ForwardScratch {
             // storage: only the attention kernels touch it. 64.3 MiB at
             // 1024 x 32 x 514 f32.
             attn_pass_state: f32_elements(1, attn_pass_state)?,
-            argmax_keys: device.new_buffer(
-                (vocab.div_ceil(65536) * 4).max(16) as u64,
+            argmax_keys: device.new_buffer((vocab.div_ceil(65536) * 4).max(16) as u64, options),
+            sample_candidates: device.new_buffer(
+                (SAMPLE_CANDIDATES * std::mem::size_of::<u64>()) as u64,
                 options,
             ),
-            sample_candidates: device.new_buffer(
-                (SAMPLE_CANDIDATES * std::mem::size_of::<u32>()) as u64,
+            sampler_membership: device.new_buffer(
+                vocab
+                    .div_ceil(32)
+                    .max(1)
+                    .saturating_mul(std::mem::size_of::<u32>()) as u64,
+                options,
+            ),
+            sampler_excluded: device.new_buffer(
+                vocab
+                    .div_ceil(32)
+                    .max(1)
+                    .saturating_mul(std::mem::size_of::<u32>()) as u64,
                 options,
             ),
             rng_state: device.new_buffer(std::mem::size_of::<u64>() as u64, options),
@@ -3606,6 +3679,8 @@ impl ForwardScratch {
             &self.attn_pass_state,
             &self.argmax_keys,
             &self.sample_candidates,
+            &self.sampler_membership,
+            &self.sampler_excluded,
             &self.rng_state,
             &self.ranked_tokens,
         ]
@@ -3825,13 +3900,12 @@ impl TextModel {
         }
         // Sized for one row, since this scratch is the 1-token one and is
         // replaced by `ensure_scratch` before any multi-token prefill.
-        let attn_pass_state =
-            kaplumba_kernels::attention::prefill_pass_state_elements_widest(
-                layers
-                    .iter()
-                    .map(|layer| (layer.config.q_heads, layer.config.head_dim)),
-                1,
-            );
+        let attn_pass_state = kaplumba_kernels::attention::prefill_pass_state_elements_widest(
+            layers
+                .iter()
+                .map(|layer| (layer.config.q_heads, layer.config.head_dim)),
+            1,
+        );
         let scratch = ForwardScratch::new(
             1,
             hidden_size,
@@ -4262,7 +4336,9 @@ impl TextModel {
             .map_err(warmup_error("prefill"))?;
         self.reset_caches()?;
         // Decode: one query at position 0.
-        let _ = self.forward_buffer(&[1], &[0]).map_err(warmup_error("decode"))?;
+        let _ = self
+            .forward_buffer(&[1], &[0])
+            .map_err(warmup_error("decode"))?;
         self.reset_caches()?;
         // Pipelined decode: exercises forward_step_pipelined with HeadPick::Argmax,
         // ensuring the device argmax and pipelined decode dispatches are compiled and loaded
@@ -4271,16 +4347,10 @@ impl TextModel {
         let mut warmup_enc = MetalEncoder::new(&queue)
             .map_err(ModelError::from)
             .map_err(warmup_error("pipelined_encoder"))?;
-        warmup_enc.set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
-        self.forward_step_pipelined(
-            &mut warmup_enc,
-            0,
-            Some(1),
-            0,
-            0,
-            HeadPick::Argmax,
-        )
-        .map_err(warmup_error("pipelined_forward"))?;
+        warmup_enc
+            .set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
+        self.forward_step_pipelined(&mut warmup_enc, 0, Some(1), 0, 0, HeadPick::Argmax)
+            .map_err(warmup_error("pipelined_forward"))?;
         warmup_enc
             .commit_and_wait()
             .map_err(ModelError::from)
@@ -4420,10 +4490,7 @@ impl TextModel {
     pub fn last_token(&self) -> u32 {
         let slots = self.vocab_size.div_ceil(65536);
         let keys = unsafe {
-            std::slice::from_raw_parts(
-                self.scratch.argmax_keys.contents() as *const u32,
-                slots,
-            )
+            std::slice::from_raw_parts(self.scratch.argmax_keys.contents() as *const u32, slots)
         };
         kaplumba_kernels::elements::decode_argmax_token(keys)
     }
@@ -4562,8 +4629,7 @@ impl TextModel {
         if !self.sparse_embedding || self.pending_sparse_embedding_slot.is_none() {
             return Ok(());
         }
-        if self.pending_sparse_embedding_slot != Some(slot)
-            || self.scratch.active_slot % 2 != slot
+        if self.pending_sparse_embedding_slot != Some(slot) || self.scratch.active_slot % 2 != slot
         {
             return Err(ModelError::InvalidInput(
                 "no matching sparse decode row is pending".to_string(),
@@ -4637,6 +4703,41 @@ impl TextModel {
         }
     }
 
+    /// Replace the device sampler's vocabulary-sized seen-token bitmap before
+    /// a turn. Subsequent `sample_draw` dispatches add generated tokens on GPU.
+    pub fn seed_sampler_membership(
+        &mut self,
+        token_ids: &[u32],
+        excluded_ids: &[u32],
+    ) -> Result<(), ModelError> {
+        let words = self.scratch.sampler_membership.length() as usize / 4;
+        let bitmap = self.scratch.sampler_membership.contents() as *mut u32;
+        let slice = unsafe { std::slice::from_raw_parts_mut(bitmap, words) };
+        slice.fill(0);
+        let excluded_bitmap = self.scratch.sampler_excluded.contents() as *mut u32;
+        let excluded_slice = unsafe { std::slice::from_raw_parts_mut(excluded_bitmap, words) };
+        excluded_slice.fill(0);
+        for &token in excluded_ids {
+            if token as usize >= self.vocab_size {
+                return Err(ModelError::InvalidInput(format!(
+                    "excluded sampler token {token} exceeds vocabulary {}",
+                    self.vocab_size
+                )));
+            }
+            excluded_slice[token as usize / 32] |= 1 << (token % 32);
+        }
+        for &token in token_ids {
+            if token as usize >= self.vocab_size {
+                return Err(ModelError::InvalidInput(format!(
+                    "sampler membership token {token} exceeds vocabulary {}",
+                    self.vocab_size
+                )));
+            }
+            slice[token as usize / 32] |= 1 << (token % 32);
+        }
+        Ok(())
+    }
+
     /// Overwrite `scratch.capped` with `values`, as fp16.
     ///
     /// Exists for the sampler's own tests, which need to feed the kernels rows
@@ -4691,6 +4792,26 @@ impl TextModel {
         rng_seed: u64,
         count: u32,
     ) -> Result<Vec<DeviceSample>, ModelError> {
+        self.sample_capped_row_ranked_with_policy(
+            config,
+            crate::sampler::AdvancedSamplerConfig::default(),
+            &[],
+            rng_seed,
+            count,
+        )
+    }
+
+    pub fn sample_capped_row_ranked_with_policy(
+        &mut self,
+        config: crate::sampler::SamplerConfig,
+        advanced: crate::sampler::AdvancedSamplerConfig,
+        membership: &[u32],
+        rng_seed: u64,
+        count: u32,
+    ) -> Result<Vec<DeviceSample>, ModelError> {
+        advanced
+            .validate()
+            .map_err(|error| ModelError::InvalidInput(error.to_string()))?;
         let params = crate::sampler::SamplerParams::from_config(config, self.vocab_size)
             .map_err(|error| ModelError::InvalidInput(error.to_string()))?;
         if count == 0 || count as usize > HOST_TOKEN_SLOTS {
@@ -4702,12 +4823,13 @@ impl TextModel {
             let rng = self.scratch.rng_state.contents() as *mut u64;
             *rng = crate::sampler::Sampler::seed_state(rng_seed);
         }
+        self.seed_sampler_membership(membership, &[])?;
         let queue = self.forward_queue();
         let mut encoder = MetalEncoder::new(&queue)?;
         encoder.set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
         let top_k = params.top_k as usize;
         for step in 0..count {
-            if let Err(error) = self.encode_sample(&mut encoder, params, step) {
+            if let Err(error) = self.encode_sample(&mut encoder, params, advanced, step) {
                 encoder.abandon();
                 return Err(error);
             }
@@ -4717,7 +4839,10 @@ impl TextModel {
         let ranked = self.read_ranked_tokens(top_k);
         Ok(tokens
             .into_iter()
-            .map(|token| DeviceSample { token, ranked: ranked.clone() })
+            .map(|token| DeviceSample {
+                token,
+                ranked: ranked.clone(),
+            })
             .collect())
     }
 
@@ -4742,6 +4867,7 @@ impl TextModel {
         &self,
         encoder: &mut MetalEncoder,
         params: crate::sampler::SamplerParams,
+        advanced: crate::sampler::AdvancedSamplerConfig,
         step_idx: u32,
     ) -> Result<(), ModelError> {
         self.elements
@@ -4749,8 +4875,10 @@ impl TextModel {
                 encoder,
                 &self.scratch.capped,
                 &self.scratch.sample_candidates,
+                &self.scratch.sampler_membership,
                 self.vocab_size,
                 params.top_k as usize,
+                advanced.repetition_penalty,
             )
             .map_err(ModelError::Kernel)?;
         self.elements
@@ -4758,6 +4886,8 @@ impl TextModel {
                 encoder,
                 &self.scratch.sample_candidates,
                 &self.scratch.rng_state,
+                &self.scratch.sampler_membership,
+                &self.scratch.sampler_excluded,
                 None,
                 Some(&self.scratch.host_tokens),
                 Some(&self.scratch.ranked_tokens),
@@ -4765,6 +4895,8 @@ impl TextModel {
                 params.top_k as usize,
                 params.temperature,
                 params.top_p,
+                advanced.min_p,
+                advanced.repetition_penalty,
                 step_idx,
             )
             .map_err(ModelError::Kernel)?;
@@ -4798,7 +4930,8 @@ impl TextModel {
         // and must not be able to enter a decode total.
         let decode_step = token_ids.len() == 1;
         if decode_step {
-            encoder.set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
+            encoder
+                .set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
             crate::decode_profile::begin_step(&mut encoder, |encoder| {
                 self.calibration_dispatch(encoder)
             })?;
@@ -4853,9 +4986,12 @@ impl TextModel {
         self.ensure_scratch(rows)?;
         let queue = self.forward_queue.clone();
         let mut encoder = MetalEncoder::new(&queue)?;
-        if let Err(error) =
-            self.forward_buffer_into_pick(token_ids, positions, &mut encoder, Some(HeadPick::Rows(rows)))
-        {
+        if let Err(error) = self.forward_buffer_into_pick(
+            token_ids,
+            positions,
+            &mut encoder,
+            Some(HeadPick::Rows(rows)),
+        ) {
             encoder.abandon();
             return Err(error);
         }
@@ -4980,15 +5116,7 @@ impl TextModel {
             gpu.chunks += 1;
             gpu.chunk_rows = token_ids.len();
             self.forward_chunk_pick(
-                token_ids,
-                positions,
-                encoder,
-                &mut gpu,
-                true,
-                pick,
-                None,
-                false,
-                false,
+                token_ids, positions, encoder, &mut gpu, true, pick, None, false, false,
             )
         } else {
             // Only the last chunk's logits survive this loop, so only the last
@@ -5005,16 +5133,16 @@ impl TextModel {
                 gpu.chunk_rows = chunk_ids.len();
                 let last = chunks.peek().is_none();
                 if let Err(error) = self.forward_chunk_pick(
-                        chunk_ids,
-                        chunk_positions,
-                        encoder,
-                        &mut gpu,
-                        last,
-                        pick,
-                        None,
-                        false,
-                        false,
-                    ) {
+                    chunk_ids,
+                    chunk_positions,
+                    encoder,
+                    &mut gpu,
+                    last,
+                    pick,
+                    None,
+                    false,
+                    false,
+                ) {
                     // Report what ran before the failure rather than throwing
                     // the measurements away; then propagate.
                     outcome = Err(error);
@@ -5070,7 +5198,15 @@ impl TextModel {
         out: Option<HeadOut<'_>>,
     ) -> Result<(), ModelError> {
         self.forward_chunk_pick(
-            token_ids, positions, encoder, gpu, run_head, Some(pick), out, false, false,
+            token_ids,
+            positions,
+            encoder,
+            gpu,
+            run_head,
+            Some(pick),
+            out,
+            false,
+            false,
         )
     }
 
@@ -5282,9 +5418,9 @@ impl TextModel {
         let embedding_buffer = if self.sparse_embedding {
             &self.scratch.embedding_rows
         } else {
-            self.embedding_buffer
-                .as_ref()
-                .ok_or_else(|| ModelError::InvalidConfig("model has no GPU embedding".to_string()))?
+            self.embedding_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidConfig("model has no GPU embedding".to_string())
+            })?
         };
         self.elements.encode_embedding_scaled(
             encoder,
@@ -5295,7 +5431,11 @@ impl TextModel {
             hidden,
             if self.sparse_embedding { tokens } else { vocab },
             scale,
-            if self.sparse_embedding { 0 } else { self.embedding_offset },
+            if self.sparse_embedding {
+                0
+            } else {
+                self.embedding_offset
+            },
             self.embedding_is_bf16,
         )?;
         gpu_flush!();
@@ -5585,16 +5725,14 @@ impl TextModel {
         let packed = self.lm_head.metal_buffer.as_ref().ok_or_else(|| {
             ModelError::InvalidWeights("lm head has no GPU-resident weights".to_string())
         })?;
-        let input_signs = self
-            .lm_head
-            .input_signs_buffer
-            .as_ref()
-            .ok_or_else(|| ModelError::InvalidWeights("lm head signs not resident".to_string()))?;
-        let output_signs = self
-            .lm_head
-            .output_signs_buffer
-            .as_ref()
-            .ok_or_else(|| ModelError::InvalidWeights("lm head signs not resident".to_string()))?;
+        let input_signs =
+            self.lm_head.input_signs_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidWeights("lm head signs not resident".to_string())
+            })?;
+        let output_signs =
+            self.lm_head.output_signs_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidWeights("lm head signs not resident".to_string())
+            })?;
 
         self.elements.encode_rms_norm(
             encoder,
@@ -5704,25 +5842,25 @@ impl TextModel {
         if kaplumba_kernels::ablated("head_gemv") {
             // KAPLUMBA_ABLATE=head_gemv: timing-only.
         } else {
-        self.linear.encode_gemv(
-            encoder,
-            LinearEncodeRequest {
-                packed,
-                packed_offset: self.lm_head.metal_offset,
-                perm_mode: self.lm_head.permutation_mode,
-                input: &self.scratch.last_hidden,
-                input_signs,
-                output_signs,
-                transformed: &self.scratch.transformed,
-                raw: &self.scratch.raw,
-                output: &self.scratch.logits,
-                in_features: self.lm_head.in_features,
-                out_features: vocab,
-                rate: self.lm_head.rate,
-                codebook: self.lm_head.codebook,
-                pretransformed: false,
-            },
-        )?;
+            self.linear.encode_gemv(
+                encoder,
+                LinearEncodeRequest {
+                    packed,
+                    packed_offset: self.lm_head.metal_offset,
+                    perm_mode: self.lm_head.permutation_mode,
+                    input: &self.scratch.last_hidden,
+                    input_signs,
+                    output_signs,
+                    transformed: &self.scratch.transformed,
+                    raw: &self.scratch.raw,
+                    output: &self.scratch.logits,
+                    in_features: self.lm_head.in_features,
+                    out_features: vocab,
+                    rate: self.lm_head.rate,
+                    codebook: self.lm_head.codebook,
+                    pretransformed: false,
+                },
+            )?;
         }
         // The 262,144-wide vocabulary projection is the single largest kernel in
         // the chunk after the layer GEMMs, so it gets its own boundary rather
@@ -5734,7 +5872,14 @@ impl TextModel {
         // picked token into both staging buffers the pipelined loop already
         // reads: `next_token` (consumed on-device by the next step) and
         // `host_token` (what the host reads via `read_host_token`).
-        if let HeadPick::Sample(params) = pick {
+        let device_sample = match pick {
+            HeadPick::Sample(params) => {
+                Some((params, crate::sampler::AdvancedSamplerConfig::default()))
+            }
+            HeadPick::SampleWithPolicy { params, advanced } => Some((params, advanced)),
+            _ => None,
+        };
+        if let Some((params, advanced)) = device_sample {
             self.elements
                 .encode_softcap(
                     encoder,
@@ -5750,8 +5895,10 @@ impl TextModel {
                     encoder,
                     &self.scratch.capped,
                     &self.scratch.sample_candidates,
+                    &self.scratch.sampler_membership,
                     vocab,
                     params.top_k as usize,
+                    advanced.repetition_penalty,
                 )
                 .map_err(ModelError::from)?;
             let (next_token, host_token, ranked, step_idx) = match out {
@@ -5768,6 +5915,8 @@ impl TextModel {
                     encoder,
                     &self.scratch.sample_candidates,
                     &self.scratch.rng_state,
+                    &self.scratch.sampler_membership,
+                    &self.scratch.sampler_excluded,
                     next_token,
                     host_token,
                     ranked,
@@ -5775,6 +5924,8 @@ impl TextModel {
                     params.top_k as usize,
                     params.temperature,
                     params.top_p,
+                    advanced.min_p,
+                    advanced.repetition_penalty,
                     step_idx,
                 )
                 .map_err(ModelError::from)?;
@@ -5801,12 +5952,7 @@ impl TextModel {
             &self.scratch.capped
         };
         self.elements
-            .encode_argmax(
-                encoder,
-                argmax_src,
-                &self.scratch.argmax_keys,
-                vocab,
-            )
+            .encode_argmax(encoder, argmax_src, &self.scratch.argmax_keys, vocab)
             .map_err(ModelError::Kernel)?;
         profile.stamp(encoder, "head/argmax")?;
         if let Some(out) = out {
@@ -5849,13 +5995,12 @@ impl TextModel {
                 layer.config.head_dim,
             ));
         }
-        let attn_pass_state =
-            kaplumba_kernels::attention::prefill_pass_state_elements_widest(
-                self.layers
-                    .iter()
-                    .map(|layer| (layer.config.q_heads, layer.config.head_dim)),
-                tokens,
-            );
+        let attn_pass_state = kaplumba_kernels::attention::prefill_pass_state_elements_widest(
+            self.layers
+                .iter()
+                .map(|layer| (layer.config.q_heads, layer.config.head_dim)),
+            tokens,
+        );
         self.scratch = ForwardScratch::new(
             tokens,
             self.hidden_size,
@@ -6004,7 +6149,9 @@ impl TextModel {
 
     /// The tap layers currently enabled, in capture order.
     pub fn tap_layers(&self) -> &[usize] {
-        self.taps.as_ref().map_or(&[], |taps| taps.layers.as_slice())
+        self.taps
+            .as_ref()
+            .map_or(&[], |taps| taps.layers.as_slice())
     }
 
     /// Read back the `tokens`-row taps captured by the most recent
@@ -6088,13 +6235,10 @@ impl TextModel {
                 continue;
             }
             for column in 0..self.hidden_size {
-                let value = half::f16::from_bits(
-                    self.embedding[token * self.hidden_size + column],
-                )
-                .to_f32()
+                let value = half::f16::from_bits(self.embedding[token * self.hidden_size + column])
+                    .to_f32()
                     * scale;
-                output[row * self.hidden_size + column] =
-                    half::f16::from_f32(value).to_bits();
+                output[row * self.hidden_size + column] = half::f16::from_f32(value).to_bits();
             }
         }
         output
@@ -6487,9 +6631,8 @@ impl TextModel {
         let mut encoder = MetalEncoder::new(&queue)?;
         let decode_step = token_ids.len() == 1;
         if decode_step {
-            encoder.set_max_dispatches(
-                kaplumba_kernels::encoder::decode_max_dispatches_per_buffer(),
-            );
+            encoder
+                .set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
             crate::decode_profile::begin_step(&mut encoder, |encoder| {
                 self.calibration_dispatch(encoder)
             })?;
@@ -6502,10 +6645,7 @@ impl TextModel {
             record_decode_step_tallies(&encoder);
             let started = std::time::Instant::now();
             crate::decode_profile::close_step(&mut encoder)?;
-            crate::decode_profile::end_step(
-                &mut encoder,
-                started.elapsed().as_secs_f64() * 1e3,
-            )?;
+            crate::decode_profile::end_step(&mut encoder, started.elapsed().as_secs_f64() * 1e3)?;
         }
         encoder.commit_and_wait()?;
 
@@ -6536,9 +6676,10 @@ impl TextModel {
         &self,
         index: usize,
     ) -> Result<(Vec<u16>, Vec<u16>, Vec<u32>, Vec<usize>, usize, usize), ModelError> {
-        let layer = self.layers.get(index).ok_or_else(|| {
-            ModelError::InvalidInput(format!("layer {index} does not exist"))
-        })?;
+        let layer = self
+            .layers
+            .get(index)
+            .ok_or_else(|| ModelError::InvalidInput(format!("layer {index} does not exist")))?;
         let (keys, values, positions) = layer.gpu_cache.read_to_host();
         let full = layer.config.full_attention;
         let key_count = layer.gpu_cache.key_count(full);
@@ -6559,9 +6700,7 @@ impl TextModel {
 /// rate, the packed length, the buffer offset — because "Metal command buffer
 /// failed" from a 13.65 GiB load says none of that. Read-only; none of these can
 /// change a weight.
-impl QuantizedLinear {
-}
-
+impl QuantizedLinear {}
 
 /// Test-only re-export of [`integer_rate`], which is private.
 ///
@@ -6702,10 +6841,7 @@ pub(crate) fn align_packed_view(
         .map_err(|_| ModelError::InvalidWeights(format!("{name} is too large to realign")))?;
     // A fresh shared buffer's contents are page aligned by construction, so the
     // tensor at offset 0 satisfies the contract with room to spare.
-    let realigned = device.new_buffer(
-        len as u64,
-        metal::MTLResourceOptions::StorageModeShared,
-    );
+    let realigned = device.new_buffer(len as u64, metal::MTLResourceOptions::StorageModeShared);
     let destination = realigned.contents();
     debug_assert!(!destination.is_null());
     unsafe {
@@ -6947,13 +7083,15 @@ mod sparse_embedding_tests {
         });
         assert!(gather_embedding_rows(&source, 1, &good_ids, &destination, 2, 8, 5).is_err());
         assert_eq!(read_u16(&destination, 16), before);
-        assert!(gather_embedding_rows(&source, 0, &good_ids, &destination, 2, usize::MAX, 5).is_err());
+        assert!(
+            gather_embedding_rows(&source, 0, &good_ids, &destination, 2, usize::MAX, 5).is_err()
+        );
     }
 }
 
 #[cfg(test)]
 mod packed_alignment_tests {
-    use super::{align_packed_view, EXL3_PACKED_ALIGNMENT};
+    use super::{EXL3_PACKED_ALIGNMENT, align_packed_view};
     use metal::{Device, MTLResourceOptions};
 
     /// A byte-distinct pattern, so a copy that moves, truncates or reorders
@@ -6991,7 +7129,11 @@ mod packed_alignment_tests {
         let bytes = pattern(PAGE + PAYLOAD + PAGE);
         let buffer = upload(device, &bytes);
         let offset = PAGE as u64 + misalign;
-        (buffer, offset, bytes[offset as usize..offset as usize + PAYLOAD].to_vec())
+        (
+            buffer,
+            offset,
+            bytes[offset as usize..offset as usize + PAYLOAD].to_vec(),
+        )
     }
 
     fn check(misalign: u64) {
@@ -7018,7 +7160,11 @@ mod packed_alignment_tests {
              requires the bind offset to be a multiple of 4 / 2 respectively. \
              Gxma-4-bit reaches the kernel at 1813 and Gxma-repacked at 2880."
         );
-        assert_eq!(read(&got_buffer, got_offset, PAYLOAD), want, "{name}: bytes moved");
+        assert_eq!(
+            read(&got_buffer, got_offset, PAYLOAD),
+            want,
+            "{name}: bytes moved"
+        );
         assert!(
             got_offset as usize + PAYLOAD <= got_buffer.length() as usize,
             "{name}: view runs past the buffer it was returned with"
@@ -7156,7 +7302,15 @@ mod linear_route_tests {
     /// clamping in the kernel, rows computed from the wrong activations).
     #[test]
     fn boundaries_match_the_compiled_mrhs_buckets() {
-        for (queries, bucket) in [(1usize, 4), (4, 4), (5, 8), (8, 8), (9, 16), (16, 16), (17, 32)] {
+        for (queries, bucket) in [
+            (1usize, 4),
+            (4, 4),
+            (5, 8),
+            (8, 8),
+            (9, 16),
+            (16, 16),
+            (17, 32),
+        ] {
             let route = route_linear(queries);
             let expected = if queries <= 1 {
                 LinearRoute::DecodeGemv

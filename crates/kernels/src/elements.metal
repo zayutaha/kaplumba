@@ -763,6 +763,7 @@ struct SampleTopKParams {
     uint k_padded;   // next_pow2(top_k); candidates emitted per block
     uint blocks;     // SAMPLE_CANDIDATES / k_padded
     uint per_block;  // ceil(count / blocks), <= SAMPLE_STAGE
+    float repetition_penalty;
 };
 
 struct SampleDrawParams {
@@ -774,6 +775,8 @@ struct SampleDrawParams {
     uint step_idx;
     float temperature;
     float top_p;
+    float min_p;
+    float repetition_penalty;
 };
 
 /// Descending bitonic sort of `SAMPLE_CANDIDATES` packed keys.
@@ -837,6 +840,20 @@ static inline void sample_bitonic_pairs(threadgroup uint *keys, threadgroup uint
     }
 }
 
+static inline uint sample_float_key(float value) {
+    if (isnan(value)) {
+        return 0u;
+    }
+    uint bits = as_type<uint>(value == 0.0f ? 0.0f : value);
+    return bits ^ ((int(bits) >> 31) | 0x80000000u);
+}
+
+static inline float sample_float_from_key(uint sortable) {
+    const uint SIGN = 0x80000000u;
+    const uint bits = ((sortable & SIGN) != 0u) ? (sortable ^ SIGN) : ~sortable;
+    return as_type<float>(bits);
+}
+
 /// D1. One top-`k_padded` per block, into `candidates[tgid * k_padded + rank]`.
 ///
 /// The block spans `per_block` contiguous elements and `per_block` is at most
@@ -845,30 +862,41 @@ static inline void sample_bitonic_pairs(threadgroup uint *keys, threadgroup uint
 /// `count` elements exactly once, 512 KiB for this vocabulary.
 kernel void sample_topk_blocks(
     const device half *logits [[buffer(0)]],
-    device uint *candidates [[buffer(1)]],
-    constant SampleTopKParams &params [[buffer(2)]],
+    device ulong *candidates [[buffer(1)]],
+    const device uint *membership [[buffer(2)]],
+    constant SampleTopKParams &params [[buffer(3)]],
     uint lid [[thread_position_in_threadgroup]],
     uint tgdim [[threads_per_threadgroup]],
     uint tgid [[threadgroup_position_in_grid]]) {
     threadgroup uint keys[SAMPLE_CANDIDATES];
+    threadgroup uint indices[SAMPLE_CANDIDATES];
 
     const uint lo = tgid * params.per_block;
     const uint hi = min(lo + params.per_block, params.count);
     for (uint i = lid; i < SAMPLE_STAGE; i += tgdim) {
         const uint element = lo + i;
         if (element < hi) {
-            keys[i] = argmax_key(uint(as_type<ushort>(logits[element])), i);
+            float value = float(logits[element]);
+            if (params.repetition_penalty != 1.0f &&
+                (membership[element >> 5] & (1u << (element & 31u))) != 0u) {
+                value = value > 0.0f ? value / params.repetition_penalty :
+                    (value < 0.0f ? value * params.repetition_penalty : value);
+            }
+            keys[i] = sample_float_key(value);
+            indices[i] = i;
         } else {
             // Below every real key, so padding can only be selected when a block
             // holds fewer than `k_padded` real elements. `SamplerParams::
             // validate` rules that out by requiring `per_block >= k_padded`.
             keys[i] = 0u;
+            indices[i] = 0xFFFFFFFFu;
         }
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    sample_bitonic_desc(keys, SAMPLE_STAGE, lid, tgdim);
+    sample_bitonic_pairs(keys, indices, SAMPLE_STAGE, lid, tgdim);
     for (uint rank = lid; rank < params.k_padded; rank += tgdim) {
-        candidates[tgid * params.k_padded + rank] = keys[rank];
+        candidates[tgid * params.k_padded + rank] =
+            (ulong(keys[rank]) << 32) | ulong(indices[rank]);
     }
 }
 
@@ -940,17 +968,19 @@ static inline SampleRng sample_rng_next(ulong state) {
 /// prefill chunk and for every decode step, and command buffers submitted to
 /// one serial queue execute in submission order.
 kernel void sample_draw(
-    constant const uint *candidates [[buffer(0)]],
+    constant const ulong *candidates [[buffer(0)]],
     device ulong *rng [[buffer(1)]],
-    device uint *token_out [[buffer(2)]],
-    device uint *host_token_out [[buffer(3)]],
-    device uint *ranked_out [[buffer(4)]],
+    device atomic_uint *membership [[buffer(2)]],
+    const device uint *excluded [[buffer(3)]],
+    device uint *token_out [[buffer(4)]],
+    device uint *host_token_out [[buffer(5)]],
+    device uint *ranked_out [[buffer(6)]],
     // LAST, like every other kernel here: `dispatch_groups` binds the parameter
     // struct at `bindings.len()`, i.e. after the trailing buffers. A `params` at
     // buffer(1) with a `None` placeholder is silently read from a null binding,
     // which is what this signature did before — and it produced an all-zero
     // ranked row rather than an error, because a zero `top_k` writes nothing.
-    constant SampleDrawParams &params [[buffer(5)]],
+    constant SampleDrawParams &params [[buffer(7)]],
     uint lid [[thread_position_in_threadgroup]],
     uint tgdim [[threads_per_threadgroup]]) {
     threadgroup uint vkey[SAMPLE_DRAW_STAGE];
@@ -967,11 +997,11 @@ kernel void sample_draw(
         for (uint i = lid; i < SAMPLE_DRAW_STAGE; i += tgdim) {
             const uint slot = lo + i;
             if (slot < params.candidates) {
-                const uint packed = candidates[slot];
+                const ulong packed = candidates[slot];
                 // slot = block * k_padded + local, so the block is slot / k and
                 // the global index is that block's base plus the local one.
-                vkey[i] = packed >> 16;
-                gidx[i] = (slot / k) * params.per_block + (0xFFFFu - (packed & 0xFFFFu));
+                vkey[i] = uint(packed >> 32);
+                gidx[i] = (slot / k) * params.per_block + uint(packed);
             } else {
                 vkey[i] = 0u;
                 gidx[i] = 0xFFFFFFFFu;
@@ -1029,12 +1059,14 @@ kernel void sample_draw(
     // Reusing `mv`'s even slots for the weights (after `maximum` is read) is
     // what keeps this inside 12 KiB: the weights are 64 floats and a separate
     // array would be one more buffer to size and account for.
-    const float maximum = sample_key_float(mv[0]);
+    const float maximum = sample_float_from_key(mv[0]);
     float total = 0.0f;
     for (uint i = 0u; i < top_k; ++i) {
-        const float weight = exp((sample_key_float(mv[i]) - maximum) / params.temperature);
+        const float weight = exp((sample_float_from_key(mv[i]) - maximum) / params.temperature);
         mv[i] = as_type<uint>(weight);
-        total += weight;
+        if (params.min_p == 0.0f || weight >= params.min_p) {
+            total += weight;
+        }
     }
     // `sampler.rs:110-128`: top-k FIRST, truncating to `top_k`, and only then
     // the top-p walk over those `top_k`. Doing the walk over the whole
@@ -1042,7 +1074,11 @@ kernel void sample_draw(
     float cumulative = 0.0f;
     uint selected = 0u;
     for (uint i = 0u; i < top_k; ++i) {
-        cumulative += as_type<float>(mv[i]) / total;
+        const float weight = as_type<float>(mv[i]);
+        if (params.min_p != 0.0f && weight < params.min_p) {
+            break;
+        }
+        cumulative += weight / total;
         selected = i;
         if (cumulative >= params.top_p) {
             break;
@@ -1069,6 +1105,10 @@ kernel void sample_draw(
     }
     if (host_token_out != nullptr) {
         host_token_out[params.step_idx] = token;
+    }
+    if (params.repetition_penalty != 1.0f &&
+        (excluded[token >> 5] & (1u << (token & 31u))) == 0u) {
+        atomic_fetch_or_explicit(&membership[token >> 5], 1u << (token & 31u), memory_order_relaxed);
     }
 }
 

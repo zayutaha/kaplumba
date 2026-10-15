@@ -1226,11 +1226,18 @@ impl ElementKernels {
         encoder: &mut crate::encoder::MetalEncoder,
         logits: &Buffer,
         candidates: &Buffer,
+        membership: &Buffer,
         vocab: usize,
         top_k: usize,
+        repetition_penalty: f32,
     ) -> Result<(), KernelError> {
         if crate::ablated("sample_topk") {
             return Ok(());
+        }
+        if !repetition_penalty.is_finite() || !(1.0..=2.0).contains(&repetition_penalty) {
+            return Err(KernelError::InvalidInput(
+                "device sampler repetition penalty must be in [1, 2]".to_string(),
+            ));
         }
         let (count, k_padded, blocks, per_block) = Self::sample_geometry(vocab, top_k)?;
         #[repr(C)]
@@ -1240,16 +1247,18 @@ impl ElementKernels {
             k_padded: u32,
             blocks: u32,
             per_block: u32,
+            repetition_penalty: f32,
         }
         let params = SampleTopKParams {
             count,
             k_padded,
             blocks,
             per_block,
+            repetition_penalty,
         };
         encoder.dispatch_groups(
             &self.sample_topk_pipeline,
-            &[Some(logits), Some(candidates)],
+            &[Some(logits), Some(candidates), Some(membership)],
             params_bytes(&params),
             blocks as u64,
             Self::SAMPLE_GROUP_THREADS,
@@ -1268,6 +1277,8 @@ impl ElementKernels {
         encoder: &mut crate::encoder::MetalEncoder,
         candidates: &Buffer,
         rng: &Buffer,
+        membership: &Buffer,
+        excluded: &Buffer,
         token_out: Option<&Buffer>,
         host_token_out: Option<&Buffer>,
         ranked_out: Option<&Buffer>,
@@ -1275,6 +1286,8 @@ impl ElementKernels {
         top_k: usize,
         temperature: f32,
         top_p: f32,
+        min_p: f32,
+        repetition_penalty: f32,
         step_idx: u32,
     ) -> Result<(), KernelError> {
         if crate::ablated("sample_draw") {
@@ -1291,6 +1304,16 @@ impl ElementKernels {
                 "device sampler top-p must be in (0, 1]".to_string(),
             ));
         }
+        if !min_p.is_finite() || !(0.0..=1.0).contains(&min_p) {
+            return Err(KernelError::InvalidInput(
+                "device sampler min-p must be in [0, 1]".to_string(),
+            ));
+        }
+        if !repetition_penalty.is_finite() || !(1.0..=2.0).contains(&repetition_penalty) {
+            return Err(KernelError::InvalidInput(
+                "device sampler repetition penalty must be in [1, 2]".to_string(),
+            ));
+        }
         #[repr(C)]
         #[derive(Clone, Copy)]
         struct SampleDrawParams {
@@ -1302,6 +1325,8 @@ impl ElementKernels {
             step_idx: u32,
             temperature: f32,
             top_p: f32,
+            min_p: f32,
+            repetition_penalty: f32,
         }
         let params = SampleDrawParams {
             count: to_u32(vocab, "vocab size")?,
@@ -1315,12 +1340,16 @@ impl ElementKernels {
             step_idx,
             temperature,
             top_p,
+            min_p,
+            repetition_penalty,
         };
         encoder.dispatch_groups(
             &self.sample_draw_pipeline,
             &[
                 Some(candidates),
                 Some(rng),
+                Some(membership),
+                Some(excluded),
                 token_out,
                 host_token_out,
                 ranked_out,

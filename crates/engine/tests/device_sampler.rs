@@ -12,8 +12,10 @@
 //! the device sampler reproduces the host sampler, T3 pins that the pipeline is
 //! ungated and that temperature 0 did not move.
 
-use kaplumba_engine::model::{HeadPick, TextModel, HOST_TOKEN_SLOTS};
-use kaplumba_engine::sampler::{SamplerConfig, SamplerParams};
+use kaplumba_engine::model::{HOST_TOKEN_SLOTS, HeadPick, TextModel};
+use kaplumba_engine::sampler::{
+    AdvancedSamplerConfig, SamplerConfig, SamplerParams, penalize_logits, top_k_order,
+};
 use kaplumba_kernels::encoder::MetalEncoder;
 
 fn model_path() -> String {
@@ -24,43 +26,32 @@ fn load() -> TextModel {
     TextModel::load_from_dir(&std::path::PathBuf::from(model_path())).expect("load model")
 }
 
-/// Dispatch count of one pipelined decode step for `pick`.
-///
-/// `encode_softcap` is exactly one dispatch and nothing else in the head varies
-/// with `pick` yet, so the *difference* in dispatch count between `Argmax` and
-/// `Sample` **is** whether the softcap ran. That is the property T1 has to pin,
-/// and it is observable without running a sampler.
-///
-/// One model for both measurements: two 12 GiB instances do not fit (AGENTS.md
-/// §10), and the engine's own flock would refuse the second anyway.
-fn head_dispatches(model: &mut TextModel) -> (usize, usize) {
+/// Dispatch count for the same sample head with and without its softcap.
+/// Comparing against argmax was invalid: its three dispatches are replaced by
+/// the sampler's top-k and draw dispatches, so that comparison cannot isolate
+/// softcap presence.
+fn sample_dispatches(model: &mut TextModel) -> usize {
     model.reset_gpu_caches();
     let queue = model.forward_queue();
     let mut encoder = MetalEncoder::new(&queue).expect("encoder");
-    model
-        .forward_step_pipelined(&mut encoder, 0, Some(2), 0, 0, HeadPick::Argmax)
-        .expect("argmax step");
-    let argmax = encoder.dispatches_encoded();
     let pick = sample_pick(model);
     model
-        .forward_step_pipelined(&mut encoder, 1, Some(2), 1, 1, pick)
+        .forward_step_pipelined(&mut encoder, 0, Some(2), 0, 0, pick)
         .expect("sample step");
-    let sample = encoder.dispatches_encoded() - argmax;
+    let sample = encoder.dispatches_encoded();
     encoder.abandon();
-    (argmax, sample)
+    sample
 }
 
 // ---------------------------------------------------------------------------
 // T1 — which row a pick reads
 // ---------------------------------------------------------------------------
 
-/// **T1, dispatch-level.** `HeadPick::Sample` must encode the softcap dispatch
-/// that `HeadPick::Argmax` skips.
+/// **T1, dispatch-level.** `HeadPick::Sample` must encode one softcap dispatch.
 ///
 /// This is the sabotage-verified form of the claim. Revert
-/// `HeadPick::reads_raw_row` to `staging` — i.e. derive the row from buffer
-/// presence, as `skip_softcap` used to be derived — and this test fails with
-/// `sample encoded N dispatches, argmax encoded N`, which is diagnosable.
+/// If `encode_softcap` is bypassed for `HeadPick::Sample`, the two counts become
+/// equal and this test fails with a direct dispatch-count mismatch.
 ///
 /// The end-to-end consequence, that the *sampled text* changes when the row is
 /// not the capped one, is
@@ -70,14 +61,22 @@ fn head_dispatches(model: &mut TextModel) -> (usize, usize) {
 #[ignore = "loads the model (~12 GiB)"]
 fn sampling_reads_the_capped_row_and_argmax_does_not() {
     let mut model = load();
-    let (argmax, sample) = head_dispatches(&mut model);
+    let with_softcap = sample_dispatches(&mut model);
+    let previous_ablation = std::env::var_os("KAPLUMBA_ABLATE");
+    unsafe { std::env::set_var("KAPLUMBA_ABLATE", "head_softcap") };
+    let without_softcap = sample_dispatches(&mut model);
+    unsafe {
+        if let Some(value) = previous_ablation {
+            std::env::set_var("KAPLUMBA_ABLATE", value);
+        } else {
+            std::env::remove_var("KAPLUMBA_ABLATE");
+        }
+    }
     assert_eq!(
-        sample,
-        argmax + 1,
-        "HeadPick::Sample must encode exactly one extra dispatch -- the softcap. \
-         argmax={argmax} sample={sample}. If they are equal, skip_softcap is \
-         being derived from buffer presence again and the sampler is reading \
-         the RAW logits."
+        with_softcap,
+        without_softcap + 1,
+        "HeadPick::Sample must encode exactly one softcap dispatch; \
+         with={with_softcap}, without={without_softcap}"
     );
 }
 
@@ -249,7 +248,10 @@ fn device_top_k_matches_the_host_set_and_order_on_adversarial_rows() {
         ("ascending", rows::ascending(width)),
         ("descending", rows::descending(width)),
         ("extremes", rows::extremes(width)),
-        ("ties_at_the_boundary", rows::ties_at_the_boundary(width, 64)),
+        (
+            "ties_at_the_boundary",
+            rows::ties_at_the_boundary(width, 64),
+        ),
     ];
     // `with_nan` is deliberately absent: the host sampler rejects a non-finite
     // row, so there is no oracle. See `nan_never_wins_on_the_device`.
@@ -319,7 +321,10 @@ fn nan_never_wins_on_the_device() {
         .filter(|(_, v)| v.is_nan())
         .map(|(i, _)| i as u32)
         .collect();
-    assert!(nan_indices.len() > 64, "the row must contain more NaNs than top_k");
+    assert!(
+        nan_indices.len() > 64,
+        "the row must contain more NaNs than top_k"
+    );
 
     model.stage_capped_row(&row).expect("stage row");
     let draws = model
@@ -336,9 +341,139 @@ fn nan_never_wins_on_the_device() {
     // And the draw must stay in range rather than walking off the row.
     for draw in &draws {
         for &token in &draw.ranked {
-            assert!((token as usize) < width, "token {token} outside the vocabulary");
+            assert!(
+                (token as usize) < width,
+                "token {token} outside the vocabulary"
+            );
         }
     }
+}
+
+/// Advanced policy remains on the same device sampler path: penalty changes
+/// the ranked candidates before top-k, and min-p removes low relative weights
+/// before top-p and inverse-CDF sampling.
+#[test]
+#[ignore = "loads the model (~12 GiB)"]
+fn advanced_device_policy_matches_rank_reference_and_applies_min_p() {
+    let mut model = load();
+    let width = model.vocab_size();
+    let mut row = vec![-20.0f32; width];
+    row[0] = 9.0;
+    row[1] = 8.5;
+    row[2] = 8.0;
+    row[3] = -0.5;
+    let config = SamplerConfig {
+        temperature: 1.0,
+        top_k: 4,
+        top_p: 1.0,
+    };
+    let penalty = AdvancedSamplerConfig {
+        min_p: 0.0,
+        repetition_penalty: 2.0,
+    };
+    let staged = row
+        .iter()
+        .map(|value| half::f16::from_f32(*value).to_f32())
+        .collect::<Vec<_>>();
+    let reference = penalize_logits(&staged, &[0, 3], penalty.repetition_penalty).unwrap();
+    let expected = top_k_order(&reference, config.top_k);
+    model.stage_capped_row(&row).expect("stage row");
+    let got = model
+        .sample_capped_row_ranked_with_policy(config, penalty, &[0, 3], 17, 1)
+        .expect("advanced device draw");
+    assert_eq!(
+        got[0].ranked,
+        expected.iter().map(|&id| id as u32).collect::<Vec<_>>()
+    );
+    assert_eq!(&got[0].ranked[..3], &[1, 2, 0]);
+
+    // With a .1-logit gap, the second candidate has relative weight about
+    // .905. min_p=.95 excludes it; top-p=.75 must therefore draw only token 0.
+    row[0] = 0.0;
+    row[1] = -0.1;
+    row[2] = -10.0;
+    model.stage_capped_row(&row).expect("stage min-p row");
+    let draws = model
+        .sample_capped_row_ranked_with_policy(
+            SamplerConfig {
+                top_k: 4,
+                top_p: 0.75,
+                ..config
+            },
+            AdvancedSamplerConfig {
+                min_p: 0.95,
+                repetition_penalty: 1.0,
+            },
+            &[],
+            0x5eed,
+            128,
+        )
+        .expect("min-p device draws");
+    assert!(draws.iter().all(|draw| draw.token == 0));
+
+    // Top-p keeps the candidate that reaches the threshold. With two equal
+    // logits, top_p=.5 selects only the lower token ID at the equality edge.
+    row[0] = 0.0;
+    row[1] = 0.0;
+    row[2] = -20.0;
+    model.stage_capped_row(&row).expect("stage top-p row");
+    let draws = model
+        .sample_capped_row_ranked_with_policy(
+            SamplerConfig {
+                top_k: 2,
+                top_p: 0.5,
+                ..config
+            },
+            AdvancedSamplerConfig::default(),
+            &[],
+            23,
+            64,
+        )
+        .expect("top-p boundary draws");
+    assert!(draws.iter().all(|draw| draw.token == 0));
+}
+
+#[test]
+#[ignore = "loads the model (~12 GiB); A/B sampler cost measurement"]
+fn sampler_neutral_advanced_dispatch_cost_ab() {
+    let mut model = load();
+    let row = rows::realistic(model.vocab_size());
+    model.stage_capped_row(&row).expect("stage benchmark row");
+    let config = SamplerConfig::default();
+    let advanced = AdvancedSamplerConfig {
+        min_p: 0.1,
+        repetition_penalty: 1.2,
+    };
+    let mut neutral_ms = Vec::new();
+    let mut advanced_ms = Vec::new();
+
+    for round in 0..7 {
+        for measure_advanced in [round % 2 != 0, round % 2 == 0] {
+            let started = std::time::Instant::now();
+            if measure_advanced {
+                model
+                    .sample_capped_row_ranked_with_policy(config, advanced, &[1, 4, 8], 99, 16)
+                    .expect("advanced sampler measurement");
+            } else {
+                model
+                    .sample_capped_row_ranked(config, 99, 16)
+                    .expect("neutral sampler measurement");
+            }
+            let elapsed = started.elapsed().as_secs_f64() * 1000.0;
+            if measure_advanced {
+                advanced_ms.push(elapsed);
+            } else {
+                neutral_ms.push(elapsed);
+            }
+        }
+    }
+    neutral_ms.sort_by(f64::total_cmp);
+    advanced_ms.sort_by(f64::total_cmp);
+    eprintln!(
+        "sampler A/B, 16 draws per call, interleaved medians (min..max): \
+         neutral {:.3} ms ({:.3}..{:.3}), advanced {:.3} ms ({:.3}..{:.3})",
+        neutral_ms[3], neutral_ms[0], neutral_ms[6], advanced_ms[3], advanced_ms[0], advanced_ms[6]
+    );
 }
 
 /// **T2: the device draw must be a draw, not an argmax.**
@@ -517,7 +652,10 @@ fn an_unservable_top_k_is_refused_at_the_call() {
         .expect("stage row");
 
     let limit = kaplumba_engine::sampler::device_top_k_limit(width);
-    assert!(limit >= 64, "the shipped default must be servable, got {limit}");
+    assert!(
+        limit >= 64,
+        "the shipped default must be servable, got {limit}"
+    );
 
     for top_k in [limit + 1, 128, 1024] {
         let config = SamplerConfig {

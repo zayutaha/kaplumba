@@ -204,14 +204,14 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
         assert!(eos.generated_token_ids.is_empty());
         assert!(eos.kv_cache_valid);
 
-        // One-token output budget finalizes at the length boundary while
+        // Two-token output budget finalizes at the length boundary while
         // keeping the committed KV position usable for the next turn.
-        let mut length_chat = ChatSession::new_greedy(
+        let mut length_chat = ChatSession::new(
             &mut model,
             &tokenizer,
             SamplerConfig::default(),
             7,
-            1,
+            2,
             Vec::new(),
             default_context_limit(),
         )
@@ -226,7 +226,7 @@ fn cancellation_drains_and_invalidates_both_decode_paths() {
             .unwrap();
         assert_eq!(length.status, TurnStatus::Completed);
         assert_eq!(length.advanced_sampling, advanced);
-        assert_eq!(length.generated_token_ids.len(), 1);
+        assert_eq!(length.generated_token_ids.len(), 2);
         assert!(length.kv_cache_valid);
 
         let follow_up = length_chat
