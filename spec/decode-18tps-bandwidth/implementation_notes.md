@@ -293,5 +293,48 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
     ```
   - Reverted sabotage perturbation; re-ran full test suite: all 5 tests passed cleanly in 104.85s (`test result: ok. 5 passed; 0 failed; finished in 104.85s`).
 
+---
+
+## 12. Task T5 Empirical Kernel-Shaped Vectorized Memory Experiment (uint4 Probe)
+
+- **Probe Implementation:**
+  - `crates/engine/examples/probe_uint4_load_gemv.rs`: Standalone synthetic kernel-shaped microbenchmark.
+  - Buffer: 43.34 MB synthetic EXL3 3bpw weight buffer ($21,504 \times 5,376 \times 3.0\text{ bpw} / 8 = 43,352,064\text{ bytes}$), matching Down-projection dimensions.
+  - Geometry: Split-K=2, 168 threadgroups (84 quads $\times$ SK=2), 256 threads/group, 8 SIMD groups, reducing across `red[4][SG][16]`.
+  - Kernels:
+    1. `probe_gemv_scalar_load`: 32-bit scalar loads (`packed + tn*stride`), bit unpacking via MCG-32.
+    2. `probe_gemv_uint4_load`: 128-bit vector loads (`device uint4*`, 16-byte aligned vector access), lane extraction into 32-bit words, bit unpacking via MCG-32.
+- **Statistical Protocol:**
+  - 10 warmup iterations.
+  - 50 paired interleaved runs (A B A B ...).
+  - Outlier trimming: top 2% and bottom 2% extreme paired difference outliers excluded (leaving 48 paired runs).
+  - One-sided Wilcoxon signed-rank test testing $H_0: \text{median}(\delta) \le 0$ vs $H_1: \text{median}(\delta) > 0$.
+  - Decision Gate: Require $p < 0.05$ and $\frac{\text{median}(\delta)}{\text{median}(t_{\text{scalar}})} \ge 0.05$ (+5% speedup).
+- **Measurement Results:**
+  ```text
+  Median Scalar Latency:   0.765 ms
+  Median uint4 Latency:    1.137 ms
+  Median Paired Delta:     -0.346 ms
+  Relative Difference:    -45.24%
+  Wilcoxon W+ Statistic:   0.0
+  Wilcoxon p-value:        1.0000
+  ```
+- **Hardware Finding & Invariant:**
+  - On Apple M4 Pro (20 GPU cores), 128-bit `uint4` memory loads in GEMV are **~45% slower** than 32-bit scalar loads.
+  - Root cause: Apple M4 Pro's memory sub-system and L2 cache controllers coalesce 32-bit SIMD group memory requests seamlessly into 128-byte cache line transfers. Vector `uint4` loads incur register packing/extraction overhead and increase live register pressure without increasing achieved memory bandwidth.
+  - Decision Gate Result: **FAILED** (`pass = false`).
+  - Outcome: Vector repacker rejected; original model layout retained without modification. Zero disk space consumed, zero risk of offline repacking bugs.
+- **Sabotage Verification (AGENTS.md §3.4):**
+  - Deliberately added `assert!(pass, "Sabotage T5: expected uint4 to pass decision gate");` to `crates/engine/examples/probe_uint4_load_gemv.rs`.
+  - Ran `scripts/gpuq run -- cargo run --release --example probe_uint4_load_gemv`.
+  - Confirmed test failed with diagnosable message:
+    ```
+    Decision Gate Passed:    false
+    thread 'main' panicked at crates/engine/examples/probe_uint4_load_gemv.rs:528:5:
+    Sabotage T5: expected uint4 to pass decision gate
+    ```
+  - Reverted sabotage assertion; re-ran cleanly and confirmed output: `-> Decision: NOT PASSED (gain < 5% or p >= 0.05). Retain original model layout without offline repacking.`.
+
+
 
 

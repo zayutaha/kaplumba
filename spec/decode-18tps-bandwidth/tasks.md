@@ -48,11 +48,12 @@ Status: Planning (spec approved by Copilot review; ready for Task T0a)
   - **Test:** Full test pass with zero token divergence.
   - **Status:** Done. Fixed missing `stride_x` and `x_cur` handling in `linear_gemv_ishizuki_k3_fused2_4col` (where `up_proj` was previously accessing unshifted `gate_proj` inputs when `stride_x != 0`). Implemented automated integration test `test_5_prompt_evaluation_corpus` in `crates/engine/tests/decode_18tps_bandwidth.rs`. Evaluated all 5 prompts; all 5 passed with 100% byte-for-byte token ID sequence equality against baseline (Prompt 1: 13 tokens, Prompt 2: 64 tokens, Prompt 3: 64 tokens, Prompt 4: 64 tokens, Prompt 5: 48 tokens). Deliberate sabotage test (perturbing candidate token ID by `cand_ids[0] ^= 1`) failed deterministically with diagnosable assertion panic (`assertion left == right failed`); reverting sabotage restored 5/5 passing test suite in 104.85s.
 
-- [ ] **Task T5: Empirical Kernel-Shaped Vectorized Memory Experiment (uint4 Probe)**
+- [x] **Task T5: Empirical Kernel-Shaped Vectorized Memory Experiment (uint4 Probe)**
   - **Files:** `crates/engine/examples/probe_uint4_load_gemv.rs`, `spec/decode-18tps-bandwidth/implementation_notes.md`
   - **Intent:** Implement standalone kernel-shaped load probe evaluating 16-byte aligned `uint4` loads vs scalar loads on a synthetic $43.34\text{ MB}$ buffer ($21504 \times 5376 \times 3.0\text{ bpw} / 8$) mimicking EXL3 3 bpw ring-word unpacking and Split-K stride across 50 interleaved runs (10 warmup). Discard extreme top/bottom 2% paired difference outliers.
   - **Decision Gate:** If one-sided Wilcoxon signed-rank test yields $p < 0.05$ and median paired relative difference $\frac{\text{median}(\delta)}{\text{median}(t_{\text{scalar}})} \ge 0.05$ (5%), draft Rust repacker in `crates/engine/src/bin/repack_vec128.rs` to write duplicated model to `~/.kaplumba/models/Gxma-repacked-v2`. Otherwise, terminate probe and retain original model layout.
   - **Test:** `cargo run --release --example probe_uint4_load_gemv`.
+  - **Status:** Done. Implemented and benchmarked 50 interleaved runs. Results: scalar median latency 0.765 ms, uint4 median latency 1.137 ms, relative difference -45.24%, Wilcoxon $p = 1.0000$. Decision gate returned `false` (retaining original model layout without offline repacking). Deliberate sabotage test asserting `assert!(pass, ...)` panicked deterministically with `Sabotage T5: expected uint4 to pass decision gate`; reverting sabotage restored clean exit.
 
 - [ ] **Task T6: Uninstrumented Interleaved A/B Performance Benchmark & Memory Audit**
   - **Files:** `spec/decode-18tps-bandwidth/implementation_notes.md`
