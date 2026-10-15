@@ -21,13 +21,14 @@ Status: Planning (spec approved by Copilot review; ready for Task T0a)
   - **Test:** Build kernels library; verify that downstream `finalize_and_post_ffn_norm_scale_sk2` properly reduces `colmajor_4col_sk2` partials, and measured kernel execution latency matches or improves upon baseline under identical conditions.
   - **Status:** Done. Implemented `linear_gemv_ishizuki_k3_colmajor_4col_sk2` and wired dispatch in `crates/kernels/src/linear.rs` (`encode_gemv_raw_sk2` and `encode_ishizuki_gemv_named`). Verified bit-exact parity with baseline on synthetic down projection ($K=21504, N=5376$) and fused MLP ($K=5376, N=21504$) with maximum raw delta 0.000000 and maximum output delta 0.000000. Measured down projection latency dropped 47.8% from 0.765 ms to 0.399 ms. Deliberate sabotage test (modifying epilogue write to `sum + 2.0f`) caused diagnosable panic `raw accumulator deviation exceeded tolerance: 2`; reverting sabotage confirmed clean pass.
 
-- [ ] **Task T2: Unit Test Suite with RAII Telemetry & EXL3 Fault-Injection Consumption Proof**
+- [x] **Task T2: Unit Test Suite with RAII Telemetry & EXL3 Fault-Injection Consumption Proof**
   - **Files:** `crates/engine/tests/decode_18tps_bandwidth.rs`
   - **Intent:** Implement serial integration tests (using local mutex `SERIAL`) comparing `Coalesced4Col` against `Baseline` on synthetic FFN shapes ($N=21504, K=5376$ and $N=5376, K=21504$).
     1. Assert candidate kernel dispatch count $> 0$ for the scoped RAII `GemvTelemetryGuard` generation ID.
     2. Verify logit absolute delta $\le 1.0 \times 10^{-2}$, relative delta on top-100 logits $\le 5.0 \times 10^{-3}$ with $\epsilon = 1.0 \times 10^{-4}$ evaluated on `top_k_indices(L_ref, 100)`, and exact top-5 rank equality: `top_k_indices(L_new, 5) == top_k_indices(L_ref, 5)`.
     3. Include automated positive fault-injection test hook that feeds corrupted packed ring words (`packed_a` / `packed_b`) into production dispatch and asserts: candidate count $> 0$, logit delta $> 1.0$, and `verifier.validate().is_err()`.
   - **Test:** `cargo test --test decode_18tps_bandwidth`.
+  - **Status:** Done. Implemented `OutputVerifier` enforcing $\max |\Delta| \le 1.0 \times 10^{-2}$, top-100 relative delta $\le 5.0 \times 10^{-3}$, and exact top-5 rank equality. Implemented `test_exl3_fault_injection_consumption_proof` with positive fault injection corrupting packed ring words across the buffer. Confirmed candidate dispatch count $> 0$ (dispatched = 1), max output delta $> 1.0$ (measured 1.2188), and positive rejection by `verifier.validate()`. Deliberate sabotage test (commenting out the corruption loop) caused diagnosable panic `expected corruption to propagate with delta > 1.0, got 0`; reverting confirmed clean pass. All 4 tests in `decode_18tps_bandwidth` pass.
 
 - [ ] **Task T3: Wire FFN Decode Dispatch in Engine**
   - **Files:** `crates/engine/src/model.rs`

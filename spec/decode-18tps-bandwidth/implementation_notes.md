@@ -207,4 +207,33 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
   - Reverted sabotage back to `y[sk * N + out_tn * 16u + out_lane] = sum;`.
   - Re-ran test and confirmed clean pass (`test result: ok. 1 passed; 0 failed; finished in 16.00s`).
 
+---
+
+## 9. Task T2 Unit Test Suite & EXL3 Fault-Injection Consumption Proof
+
+- **Files Implemented & Enhanced:**
+  - `crates/engine/tests/decode_18tps_bandwidth.rs`:
+    - Added `OutputVerifier` struct validating:
+      - Max absolute delta $\le 1.0 \times 10^{-2}$.
+      - Exact top-5 rank equality (`top_k_indices(L_new, 5) == top_k_indices(L_ref, 5)`).
+      - Top-100 relative error $\le 5.0 \times 10^{-3}$ on `top_k_indices(L_ref, 100)` with $\epsilon = 1.0 \times 10^{-4}$.
+    - Added `test_exl3_fault_injection_consumption_proof`:
+      - Positive fault injection corrupting packed EXL3 ring words systematically across buffer (`packed[i] ^= 0x7fff` every 16 words).
+      - Dispatched candidate `Coalesced4Col` under generation `3002`.
+      - Asserted candidate dispatch count $> 0$ (verified candidate ran and did not fall back).
+      - Asserted output activation delta $> 1.0$ (measured maximum delta: **1.2188**).
+      - Asserted positive rejection by `verifier.validate(&corrupt_vals, &clean_vals).is_err()`.
+- **Sabotage Verification (AGENTS.md §3.4):**
+  - Deliberately commented out the corruption loop in `test_exl3_fault_injection_consumption_proof` so `corrupted_packed_vec` remained identical to `clean_packed_vec`.
+  - Ran `cargo test --test decode_18tps_bandwidth test_exl3_fault_injection_consumption_proof`.
+  - Confirmed deterministic failure with diagnosable message:
+    ```
+    Fault-injected maximum output delta: 0.0000
+    thread 'test_exl3_fault_injection_consumption_proof' panicked at crates/engine/tests/decode_18tps_bandwidth.rs:558:5:
+    expected corruption to propagate with delta > 1.0, got 0
+    ```
+  - Reverted sabotage (restored corruption loop) and confirmed clean pass (`test result: ok. 1 passed; 0 failed; finished in 15.53s`).
+  - Ran full test suite `cargo test --test decode_18tps_bandwidth -- --nocapture`: all 4 tests passed (`test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.47s`).
+
+
 
