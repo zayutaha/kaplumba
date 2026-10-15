@@ -1,6 +1,6 @@
 # Repeated-turn chat pipeline hang
 
-Status: specification only. Scope authorized by the user's request to draft a pipeline fix on 2026-10-15. Baseline: `260c589`.
+Status: implementation in progress. Baseline: `260c589`. T1–T3 have model-free evidence; model-backed exactness and performance gates remain open.
 
 ## Goal
 
@@ -8,7 +8,7 @@ Make ordinary pipelined chat continue reliably across repeated turns on Gxma-rep
 
 ## Non-goals / restrictions
 
-- This deliverable adds documentation only. No implementation, model run, or claimed test coverage accompanies it.
+- Keep this fix confined to Metal object lifetime; do not change the model, quantization, sampling, or decode math.
 - Keep prefill optimizations, checkpoint files, tokenizer, quantization, KV format, sampling parameters, and `spec/decode-five-paths/` unchanged.
 - No vocabulary restriction, arithmetic/reduction changes, output-budget reduction, hidden session reset, context truncation, or permanent disabling of pipelining.
 - Never execute abandoned lookahead work merely to release command buffers: it may read an unstaged sparse embedding row and mutate KV/RNG state.
@@ -28,13 +28,13 @@ Make ordinary pipelined chat continue reliably across repeated turns on Gxma-rep
 
 ## Acceptance criteria
 
-- An actual blocking stack/operation or deterministic model-free reproduction explains the failure. The original model incident is reproduced or explicitly remains unconfirmed; distinguish these outcomes.
+- A deterministic real-Metal model-free reproduction explains queue exhaustion at command-buffer allocation. The original model incident remains unconfirmed until its exact session is reproduced; distinguish these outcomes.
 - A real Metal queue test completes at least 256 repeated abandon cycles under an external test-process timeout; the sabotaged implementation fails. Include a small explicitly bounded queue where the API supports it, plus the production queue configuration. Freeze timeout values before comparison and report hardware/device skips as skips.
 - Both incident scripts complete for at least 32 turns per session by repeating their six-turn prompt sequences, with pipelined and non-pipelined greedy and fixed-seed sampled controls. Use seeds 1, 42, and 1234 for sampled checks; normal settings are temperature 1, top-k 64, top-p 0.95, max-new-tokens 128. Add a 64-token greedy configuration and a longer-reply fixture so success does not depend on early EOS.
 - Cover first-token EOS, later EOS in both slot parities, maximum-token stops, reset after several turns, cache-growth boundaries, and injected failure cleanup. Assert actual token IDs and cache cursors, not just rendered text or turn counters.
 - Exactness and R8 performance gates pass. Report all measurements; the user's roughly 14.5 tok/s observation is context, not a portable test threshold.
-- Product code remains unchanged until this specification is implemented separately.
+- Product changes are committed separately by task. Model-backed token/state exactness and timing remain required before declaring the full spec complete.
 
 ## Open questions
 
-No unresolved product decisions. Technical unknowns to resolve in T1: the exact blocking call; whether EOS abandon accumulates queue objects; the relevant queue capacity and autorelease behavior; and whether any independent GPU execution fault exists. The original runs have no fixed seed, per-token trace, or blocked-process stack, so their precise token streams cannot be reconstructed from prose alone.
+No unresolved product decisions. The model-free probe established the blocking operation and reproduced abandoned-buffer queue exhaustion. Remaining technical questions are whether this was the cause of the user's original chat stall, whether another independent GPU execution fault exists, and whether the ownership-scope change preserves model-backed raw values and throughput. The original runs have no fixed seed, per-token trace, or blocked-process stack, so their precise token streams cannot be reconstructed from prose alone.

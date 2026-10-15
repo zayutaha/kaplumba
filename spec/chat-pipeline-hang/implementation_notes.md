@@ -13,7 +13,7 @@
 - `crates/kernels/src/encoder.rs:752` waits without checking statuses; `:759` commit-and-wait does check statuses. Error propagation is an independent audit item and cannot by itself cure a blocking allocation/wait.
 - Existing `crates/engine/tests/multi_turn_chat.rs` has 3-turn parity and 4/5-turn model gates. Its transcript parser compares rendered lines/counts, not complete raw IDs or intermediates; do not claim it establishes all acceptance requirements. The tests are model-dependent and ignored by default.
 - Preserve unrelated prefill worktree changes and `spec/decode-five-paths/`. The former decode boost series was rolled back in `27b435d`; the current pipeline predates that series.
-- The user explicitly asked to manage machine memory themselves. Drafting made no memory check, model load, process termination, or product-code edit.
+- The user explicitly asked to manage machine memory themselves. No model was loaded, process terminated, or GPU memory managed during implementation.
 
 ## T1/T2 — Baseline failure reproduced
 
@@ -22,9 +22,17 @@
 - The model-free probe attributes this exact reproducible failure to dropped deferred command-buffer objects retaining queue/autorelease ownership. The user's live chat remains not directly instrumented; no token IDs or process stack were captured.
 - The probe was not yet run with the fix. T3 will change the same test to require all 256 cycles to complete and retain the sentinel guarantee.
 
-## Commands for the future implementer
+## T3 — Bound autoreleased Metal object lifetime
 
-Use these as starting points after implementing the isolated harness; no command below has been executed as part of this specification.
+- `MetalEncoder::pair` in `crates/kernels/src/encoder.rs` now creates the command buffer and compute encoder inside `metal::objc::rc::autoreleasepool`, converting both factory results to owned Rust retains before the pool drains. This keeps the encoder API and command ordering unchanged while ensuring the caller's outer autorelease pool does not retain every abandoned command object until process/turn exit.
+- The fail-first check was performed by temporarily removing the pool scope and running `scripts/gpuq try -- cargo test -p kaplumba-kernels --lib encoder::tests::eos_lookahead_abandon_releases_queue_capacity -- --exact --nocapture`. It failed diagnostically: the child hit the frozen 8-second deadline at `cycle=2 phase=encoder-create`; cycles 0 and 1 completed. The pool scope was restored before verification.
+- With the fix, the same regression passed 256 abandon cycles and retained the sentinel check that proves the unsubmitted writes were not executed. Focused encoder tests: 15/15. `cargo test -p kaplumba-kernels --lib`: 40/40. `cargo test -p kaplumba-engine --lib`: 148 passed, 2 ignored. `scripts/gpuq try -- cargo test -p kaplumba-engine --test multi_turn_chat`: 8 passed, 4 model-dependent tests ignored. `cargo build --release -p kaplumba-cli`: passed. Existing compiler warnings are unrelated.
+- Product commit: `36e7dd609a1a45f8946b18d2a1585109adeaeced` (`fix(chat-pipeline-hang): T3 bound Metal object lifetime`). The task documents are being updated in a separate documentation commit.
+- Evidence is strong for a real queue-lifetime defect, but does not reproduce the original model-backed transcript. No full-model parity/performance run was done; those gates remain open. No independent GPU execution error was observed or injected, so T4 remains open for a separate audit.
+
+## Remaining commands / model gates
+
+The model-dependent commands below remain unrun. Use them only when the user has arranged available memory and the GPU lock is free:
 
 ```sh
 cargo test -p kaplumba-kernels --lib
