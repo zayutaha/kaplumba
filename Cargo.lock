@@ -461,6 +461,7 @@ name = "kaplumba-server"
 version = "0.1.0"
 dependencies = [
  "kaplumba-chat-protocol",
+ "kaplumba-engine",
  "libc",
  "serde_json",
  "tempfile",

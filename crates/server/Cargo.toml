@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 kaplumba-chat-protocol = { path = "../chat-protocol" }
+kaplumba-engine = { path = "../engine" }
 libc = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
