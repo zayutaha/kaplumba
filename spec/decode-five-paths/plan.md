@@ -1,0 +1,54 @@
+# Technical plan
+
+## Architecture and data flow
+
+Retain the existing flow: input/embedding → per-layer QKV → attention → gate/up/down → full-vocabulary head → sampler → next token. The five paths change weight extraction, scheduling, execution placement, memory residency, or command submission; they do not change model computation.
+
+Pin a corrected baseline first. Build reference and candidate into controlled selectable routes where practical, avoiding checkout/rebuild races. Record the actual selected pipeline and shapes. Tests must exercise that selection, not a disconnected transcription. Profiling runs explain costs; unprofiled runs establish throughput.
+
+## File/module touchpoints
+
+| Path | Current role | Intended change if evidence supports it |
+|---|---|---|
+| `crates/kernels/src/linear_repacked.metal`, `linear.rs` | QKV extraction and pipeline selection | Validate existing scalar extraction; adjust selection only after acceptance |
+| `crates/kernels/src/linear_repacked.metal`, `linear.metal` | Gate/up/down and fused finalization | Shorten temporary lifetimes or schedule independent loads/reconstruction while preserving accumulation order |
+| `crates/engine/src/generate.rs`, `chat.rs`, `sampler.rs`, `model.rs` | Device sampling, pipelining, CPU fallback, token lifecycle | Remove demonstrated unintended fallback; preserve supported semantics and diagnostics |
+| `crates/engine/src/weights.rs`, `metal.rs`, `gpu_cache.rs`, `kv_cache.rs` | Mapping, residency and memory ownership | Fix measured redundant residency/allocation or eviction causes |
+| `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs` | Command-buffer rolling and dispatch | Reduce measured host/queue gaps while maintaining safe lifetimes |
+| `crates/engine/tests/`, `crates/kernels` tests | Correctness and route coverage | Focused parity, mutation controls, lifecycle and regression checks |
+
+No public API or checkpoint format changes. Experimental selectors are opt-in and documented; exact names and interfaces must be recorded before implementing each task. No persistent artifact beyond evidence is required.
+
+## Workstream designs
+
+1. **QKV:** Existing experimental scalar extraction has ~4.2–4.8% gains on affected synthetic shapes. First compare production library compilation and real checkpoint outputs; then end-to-end A/B. A small kernel win may disappear in total runtime.
+2. **MLP:** Begin with compiler/profiler evidence. Sweep one limited change per task: temporary lifetime, tile preparation schedule, or threadgroup resource configuration. Keep per-output additions in their original order. More overlap can increase registers and reduce occupancy; never assume double buffering helps.
+3. **Sampling:** Trace route eligibility for CLI and chat. Device sampling and pipelining already exist. If ordinary supported settings already use them, close this item as satisfied. Only extend eligibility after proving identical selection, RNG advancement and token lifecycle. Preserve correct CPU fallback for unsupported settings.
+4. **Residency:** Separate first-touch costs from steady-state eviction. Audit actual duplicate buffers and live ownership across chat turns. Do not infer pressure from free-page counts or promise gains on an already resident model. Reproduce any proposed fix under controlled available-memory conditions.
+5. **Submission:** Current deferred rolling defaults to 350 dispatches per buffer. Profile before tuning further. Consider resource reuse or submission boundaries only if the timeline shows a gap attributable to them. Correctness gates include in-flight scratch reuse, callback re-entry, EOS, cancellation, and GPU errors.
+
+## Sequencing and mapping
+
+| Task | Dependency | Requirements |
+|---|---|---|
+| T0 baseline/fixtures | None | R1, R7–R9 |
+| T1 QKV | T0 | R2, R7–R9 |
+| T2a MLP attribution | T0 | R3, R8 |
+| T2b one MLP candidate | T2a | R3, R7–R9 |
+| T3a sampling audit | T0 | R4, R7 |
+| T3b conditional sampling fix | T3a finding | R4, R7–R9 |
+| T4a residency audit | T0 | R5, R9 |
+| T4b conditional residency fix | T4a finding | R5, R7–R9 |
+| T5a submission attribution | T0 | R6, R8 |
+| T5b conditional submission fix | T5a finding | R6–R9 |
+| T6 combined acceptance | All decisions | R1–R9 |
+
+Implement one task at a time; split additional candidates into new checklist entries before coding. Every step is independently tested and committed with immediate notes/task updates.
+
+## Measurement and risks
+
+Use `scripts/gpuq status` before each model run, then `scripts/gpuq try -- <command>`. Exit 75 means work elsewhere and retry. Use an isolated `CARGO_TARGET_DIR` for a worktree; never run two model instances. Collect `/usr/bin/time -l` physical footprint and swap deltas. T0 records exact reproducible commands, binary/checkpoint hashes and hardware conditions.
+
+Historical timings may include reduced vocabulary, different routes, memory pressure, or invalid probes. Do not reuse those as a new baseline. The recent full-vocabulary restoration is especially important. Device sampling, rolling and residency work may already be complete; do not invent a change to fill five slots. Reference fallback remains available for every rejected candidate.
+
+Historical 16k traffic is ~14.239 GB/token. A full-read 22 tok/s path would require ~313 GB/s before overhead, above the stated 273 GB/s hardware peak. These five efficiency improvements do not establish a way around that budget. Re-audit actual traffic and achieved throughput; keep 22 as an explicit stretch rather than a forecast.
