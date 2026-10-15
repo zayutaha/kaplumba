@@ -1,6 +1,6 @@
 # Tasks
 
-Profiling follow-up: prepared `evidence/chat-profile.md` and fixed chat input; corrected stale dispatch-limit assumption in plan. T0/T2a/T3a/T5a runtime evidence remains pending: latest host status is 0.3 GiB unused, below the model-load gate. This preparation is not performance acceptance.
+Profiling follow-up: user explicitly authorized forced load despite low unused memory. `evidence/chat-profile.md` records three completed baseline sessions (median 14.40 tok/s), token timing, synchronized GPU attribution (MLP 57.72%), automatic-chat smoke, hashes and raw logs. T0 remains open for full workload/quality/memory acceptance; T2a remains open for occupancy/ALU-vs-bandwidth evidence; T5a has encode/wait observations but no production queue timeline. No candidate speedup accepted.
 
 User authorized implementation and full testing on 2026-10-15. D1 documents scope; T0–T6 are active. Do not claim a model-dependent gate complete until its controlled run executes under GPU rules.
 

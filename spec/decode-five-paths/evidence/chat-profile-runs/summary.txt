@@ -1,0 +1,86 @@
+RUN A1
+loaded in 2166 ms
+kaplumba chat (model loaded in 2166 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+[ttft: 599 ms, 14.45 tok/s last turn, 14.45 tok/s session, turn 1: 31 prefill + 256 generated, 286 ctx]
+[ttft: 642 ms, 14.26 tok/s last turn, 14.35 tok/s session, turn 2: 32 prefill + 256 generated, 573 ctx]
+[ttft: 624 ms, 14.17 tok/s last turn, 14.29 tok/s session, turn 3: 30 prefill + 256 generated, 858 ctx]
+> 3 turns, 93 prefill + 768 generated tokens in 53.7 s decode
+decode: 14.29 tok/s (session average)
+         13354123264  maximum resident set size
+                   0  swaps
+          1244245512  peak memory footprint
+text_sha256=58e851339e3d814b718fe902fb42f75fca4bfc8d8ad9baa0c6c811b8f5857bd8
+RUN T
+loaded in 826 ms
+kaplumba chat (model loaded in 826 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+[ttft: 597 ms, 14.50 tok/s last turn, 14.50 tok/s session, turn 1: 31 prefill + 256 generated, 286 ctx]
+[ttft: 631 ms, 14.38 tok/s last turn, 14.44 tok/s session, turn 2: 32 prefill + 256 generated, 573 ctx]
+[ttft: 623 ms, 14.27 tok/s last turn, 14.38 tok/s session, turn 3: 30 prefill + 256 generated, 858 ctx]
+> 3 turns, 93 prefill + 768 generated tokens in 53.4 s decode
+decode: 14.38 tok/s (session average)
+         13377929216  maximum resident set size
+                   0  swaps
+          1243967008  peak memory footprint
+RUN A2
+loaded in 818 ms
+kaplumba chat (model loaded in 818 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+[ttft: 591 ms, 14.53 tok/s last turn, 14.53 tok/s session, turn 1: 31 prefill + 256 generated, 286 ctx]
+[ttft: 644 ms, 14.37 tok/s last turn, 14.45 tok/s session, turn 2: 32 prefill + 256 generated, 573 ctx]
+[ttft: 626 ms, 14.29 tok/s last turn, 14.40 tok/s session, turn 3: 30 prefill + 256 generated, 858 ctx]
+> 3 turns, 93 prefill + 768 generated tokens in 53.3 s decode
+decode: 14.40 tok/s (session average)
+         13355663360  maximum resident set size
+                   0  swaps
+          1241312872  peak memory footprint
+text_sha256=58e851339e3d814b718fe902fb42f75fca4bfc8d8ad9baa0c6c811b8f5857bd8
+RUN K
+loaded in 845 ms
+kaplumba chat (model loaded in 845 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+[ttft: 625 ms, 13.11 tok/s last turn, 13.11 tok/s session, turn 1: 31 prefill + 32 generated, 62 ctx]
+> 1 turns, 31 prefill + 32 generated tokens in 2.4 s decode
+decode: 13.11 tok/s (session average)
+         12617695232  maximum resident set size
+                   0  swaps
+           690120280  peak memory footprint
+RUN A3
+loaded in 796 ms
+kaplumba chat (model loaded in 796 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+[ttft: 597 ms, 14.64 tok/s last turn, 14.64 tok/s session, turn 1: 31 prefill + 256 generated, 286 ctx]
+[ttft: 628 ms, 14.43 tok/s last turn, 14.53 tok/s session, turn 2: 32 prefill + 256 generated, 573 ctx]
+[ttft: 615 ms, 14.36 tok/s last turn, 14.47 tok/s session, turn 3: 30 prefill + 256 generated, 858 ctx]
+> 3 turns, 93 prefill + 768 generated tokens in 53.1 s decode
+decode: 14.47 tok/s (session average)
+         13362282496  maximum resident set size
+                   0  swaps
+          1244130920  peak memory footprint
+text_sha256=58e851339e3d814b718fe902fb42f75fca4bfc8d8ad9baa0c6c811b8f5857bd8
+RUN auto
+loaded in 798 ms
+kaplumba chat (model loaded in 798 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+[ttft: 780 ms, 15.10 tok/s last turn, 15.10 tok/s session, turn 1: 31 prefill + 32 generated, 62 ctx]
+> 1 turns, 31 prefill + 32 generated tokens in 2.1 s decode
+decode: 15.10 tok/s (session average)
+         12585926656  maximum resident set size
+                   0  swaps
+           678454968  peak memory footprint
+baseline median=14.4 min=14.29 max=14.47 tok/s
+Timing excluding first 8 steps per turn: n=741 encode_median_ms=1.89 wait_median_ms=66.96
+Kernel decode tables=31; discarding first 8; excludes load warmup/prefill
+n=23 mean_own_ms=68.89291304347826 mean_gap_ms=0.677608695652174 mean_span_ms=76.67878260869566
+gate_up_gelu                 26.287 ms 38.16%
+down_proj                    13.475 ms 19.56%
+qkv_proj                     9.237 ms 13.41%
+o_proj                       7.086 ms 10.29%
+head/gemv                    4.056 ms 5.89%
+attention                    2.247 ms 3.26%
+qk_proj                      2.087 ms 3.03%
+norm_transform               1.218 ms 1.77%
+pre_ffn_norm_transform       1.155 ms 1.68%
+post_attn_norm_res           0.868 ms 1.26%
+post_ffn_out                 0.521 ms 0.76%
+kv_norm_rope_cache           0.319 ms 0.46%
+head/sample                  0.305 ms 0.44%
+head/final_norm              0.017 ms 0.02%
+head/softcap                 0.009 ms 0.01%
+chunk/embedding              0.004 ms 0.01%
+chunk/copy_last_row          0.003 ms 0.00%

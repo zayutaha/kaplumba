@@ -1,0 +1,26 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 798 ms
+kaplumba chat (model loaded in 798 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+> The world exists in a suspended state of indigo and charcoal before the sun crests the horizon. In this liminal space between night and morning, the forest breathes
+[ttft: 780 ms, 15.10 tok/s last turn, 15.10 tok/s session, turn 1: 31 prefill + 32 generated, 62 ctx]
+> 1 turns, 31 prefill + 32 generated tokens in 2.1 s decode
+decode: 15.10 tok/s (session average)
+       18.98 real         0.38 user         0.95 sys
+         12585926656  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              786276  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 859  voluntary context switches
+               11816  involuntary context switches
+         17031366629  instructions retired
+          5172459407  cycles elapsed
+           678454968  peak memory footprint

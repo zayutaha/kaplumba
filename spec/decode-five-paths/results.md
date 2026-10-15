@@ -1,5 +1,11 @@
 # Current result: speedup unproven
 
+## Measured chat baseline and GPU attribution
+
+After the user explicitly authorized loading despite the low-memory warning, three fixed-seed, three-turn `--chat` sessions each generated 768 tokens: **14.29, 14.40, 14.47 tok/s** (median **14.40**). Generated text matched across the three runs. System swap did not grow. Separate automatic-chat PTY smoke passed.
+
+Warmed token timing: median CPU encode 1.89 ms, remaining GPU wait 66.96 ms. Synchronized GPU attribution placed MLP gate/up at 38.16% and down projection at 19.56%, combined **57.72%**; device sampling was 0.44%. Prioritize MLP projection work, but confirm any candidate on uninstrumented chat. No optimization or 22 tok/s result is established. Detailed commands, caveats, hashes and raw logs: `evidence/chat-profile.md` and `evidence/chat-profile-runs/`.
+
 ## Follow-up: what went wrong in this implementation pass
 
 1. Most proposed paths already existed; their presence was not a new optimization. No new MLP scheduling or submission candidate was accepted, and no full-model A/B was completed.

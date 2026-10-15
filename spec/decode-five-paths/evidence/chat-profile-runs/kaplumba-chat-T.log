@@ -1,0 +1,2341 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 826 ms
+kaplumba chat (model loaded in 826 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+> 
+[timing] token 1 (immediate prefill): id=818 delta=0.00 ms
+The[step] step=1 encode=2.28ms wait=24.30ms
+
+[timing] token 2: id=1902 delta=67.98 ms
+ world[step] step=2 encode=1.28ms wait=66.39ms
+
+[timing] token 3: id=7519 delta=67.82 ms
+ exists[step] step=3 encode=1.07ms wait=66.27ms
+
+[timing] token 4: id=528 delta=67.50 ms
+ in[step] step=4 encode=1.09ms wait=66.07ms
+
+[timing] token 5: id=496 delta=67.32 ms
+ a[step] step=5 encode=1.02ms wait=66.48ms
+
+[timing] token 6: id=22235 delta=67.68 ms
+ suspended[step] step=6 encode=1.10ms wait=66.15ms
+
+[timing] token 7: id=1883 delta=67.43 ms
+ state[step] step=7 encode=73.43ms wait=0.00ms
+
+[timing] token 8: id=529 delta=73.60 ms
+ of[step] step=8 encode=0.94ms wait=66.78ms
+
+[timing] token 9: id=108355 delta=67.86 ms
+ indigo[step] step=9 encode=1.69ms wait=65.61ms
+
+[timing] token 10: id=532 delta=67.44 ms
+ and[step] step=10 encode=1.69ms wait=65.95ms
+
+[timing] token 11: id=45450 delta=67.79 ms
+ charcoal[step] step=11 encode=1.72ms wait=67.30ms
+
+[timing] token 12: id=1680 delta=69.19 ms
+ before[step] step=12 encode=1.13ms wait=66.99ms
+
+[timing] token 13: id=506 delta=68.30 ms
+ the[step] step=13 encode=1.01ms wait=67.27ms
+
+[timing] token 14: id=3768 delta=68.46 ms
+ sun[step] step=14 encode=1.19ms wait=66.87ms
+
+[timing] token 15: id=54940 delta=68.22 ms
+ crest[step] step=15 encode=1.04ms wait=66.42ms
+
+[timing] token 16: id=236751 delta=67.62 ms
+s[step] step=16 encode=1.26ms wait=66.32ms
+
+[timing] token 17: id=506 delta=67.76 ms
+ the[step] step=17 encode=75.22ms wait=0.00ms
+
+[timing] token 18: id=25330 delta=75.37 ms
+ horizon[step] step=18 encode=0.87ms wait=67.55ms
+
+[timing] token 19: id=236761 delta=68.57 ms
+.[step] step=19 encode=0.99ms wait=66.71ms
+
+[timing] token 20: id=799 delta=67.88 ms
+ In[step] step=20 encode=1.00ms wait=66.75ms
+
+[timing] token 21: id=672 delta=67.90 ms
+ this[step] step=21 encode=1.73ms wait=65.67ms
+
+[timing] token 22: id=2284 delta=67.58 ms
+ lim[step] step=22 encode=1.02ms wait=66.97ms
+
+[timing] token 23: id=1049 delta=68.17 ms
+inal[step] step=23 encode=0.97ms wait=66.95ms
+
+[timing] token 24: id=2557 delta=68.08 ms
+ space[step] step=24 encode=0.94ms wait=67.56ms
+
+[timing] token 25: id=1534 delta=68.67 ms
+ between[step] step=25 encode=1.62ms wait=66.23ms
+
+[timing] token 26: id=3446 delta=68.00 ms
+ night[step] step=26 encode=0.93ms wait=67.01ms
+
+[timing] token 27: id=532 delta=68.09 ms
+ and[step] step=27 encode=0.91ms wait=67.22ms
+
+[timing] token 28: id=5597 delta=68.27 ms
+ morning[step] step=28 encode=0.94ms wait=66.76ms
+
+[timing] token 29: id=236764 delta=67.88 ms
+,[step] step=29 encode=75.59ms wait=0.00ms
+
+[timing] token 30: id=506 delta=75.74 ms
+ the[step] step=30 encode=0.96ms wait=67.91ms
+
+[timing] token 31: id=6426 delta=69.03 ms
+ forest[step] step=31 encode=1.76ms wait=66.34ms
+
+[timing] token 32: id=186300 delta=68.27 ms
+ breathes[step] step=32 encode=1.76ms wait=66.30ms
+
+[timing] token 33: id=607 delta=68.21 ms
+ with[step] step=33 encode=3.11ms wait=65.19ms
+
+[timing] token 34: id=496 delta=68.45 ms
+ a[step] step=34 encode=5.71ms wait=62.13ms
+
+[timing] token 35: id=7274 delta=67.98 ms
+ heavy[step] step=35 encode=1.78ms wait=66.57ms
+
+[timing] token 36: id=236764 delta=68.49 ms
+,[step] step=36 encode=1.68ms wait=65.72ms
+
+[timing] token 37: id=81964 delta=67.54 ms
+ rhythmic[step] step=37 encode=1.02ms wait=66.27ms
+
+[timing] token 38: id=31992 delta=67.47 ms
+ humidity[step] step=38 encode=1.72ms wait=65.83ms
+
+[timing] token 39: id=600 delta=67.75 ms
+ that[step] step=39 encode=1.76ms wait=65.90ms
+
+[timing] token 40: id=117235 delta=67.83 ms
+ settles[step] step=40 encode=0.99ms wait=66.27ms
+
+[timing] token 41: id=1024 delta=67.45 ms
+ over[step] step=41 encode=1.69ms wait=66.05ms
+
+[timing] token 42: id=506 delta=67.90 ms
+ the[step] step=42 encode=1.72ms wait=65.83ms
+
+[timing] token 43: id=10092 delta=67.72 ms
+ landscape[step] step=43 encode=0.97ms wait=66.50ms
+
+[timing] token 44: id=1133 delta=67.64 ms
+ like[step] step=44 encode=76.40ms wait=0.00ms
+
+[timing] token 45: id=496 delta=76.56 ms
+ a[step] step=45 encode=0.95ms wait=67.14ms
+
+[timing] token 46: id=31225 delta=68.27 ms
+ damp[step] step=46 encode=1.01ms wait=66.73ms
+
+[timing] token 47: id=152015 delta=67.92 ms
+ shroud[step] step=47 encode=0.97ms wait=66.57ms
+
+[timing] token 48: id=236761 delta=67.72 ms
+.[step] step=48 encode=0.95ms wait=66.61ms
+
+[timing] token 49: id=669 delta=67.73 ms
+ The[step] step=49 encode=0.91ms wait=66.67ms
+
+[timing] token 50: id=2634 delta=67.76 ms
+ air[step] step=50 encode=2.69ms wait=65.09ms
+
+[timing] token 51: id=563 delta=67.96 ms
+ is[step] step=51 encode=2.26ms wait=65.55ms
+
+[timing] token 52: id=5427 delta=68.00 ms
+ cool[step] step=52 encode=0.99ms wait=68.20ms
+
+[timing] token 53: id=532 delta=69.39 ms
+ and[step] step=53 encode=1.11ms wait=67.02ms
+
+[timing] token 54: id=26713 delta=68.34 ms
+ metallic[step] step=54 encode=1.04ms wait=66.96ms
+
+[timing] token 55: id=236764 delta=68.22 ms
+,[step] step=55 encode=1.07ms wait=67.13ms
+
+[timing] token 56: id=13418 delta=68.40 ms
+ carrying[step] step=56 encode=1.11ms wait=67.00ms
+
+[timing] token 57: id=506 delta=68.35 ms
+ the[step] step=57 encode=5.58ms wait=63.69ms
+
+[timing] token 58: id=14658 delta=69.50 ms
+ sharp[step] step=58 encode=3.39ms wait=65.79ms
+
+[timing] token 59: id=38115 delta=69.43 ms
+ scent[step] step=59 encode=1.29ms wait=67.91ms
+
+[timing] token 60: id=529 delta=69.42 ms
+ of[step] step=60 encode=1.18ms wait=66.80ms
+
+[timing] token 61: id=18589 delta=68.19 ms
+ pine[step] step=61 encode=1.25ms wait=66.71ms
+
+[timing] token 62: id=26022 delta=68.20 ms
+ resin[step] step=62 encode=1.25ms wait=66.29ms
+
+[timing] token 63: id=236764 delta=67.79 ms
+,[step] step=63 encode=78.99ms wait=0.00ms
+
+[timing] token 64: id=116507 delta=79.21 ms
+ decaying[step] step=64 encode=0.89ms wait=67.41ms
+
+[timing] token 65: id=11463 delta=68.56 ms
+ leaf[step] step=65 encode=1.13ms wait=66.79ms
+
+[timing] token 66: id=35977 delta=68.12 ms
+ litter[step] step=66 encode=5.47ms wait=62.57ms
+
+[timing] token 67: id=236764 delta=68.25 ms
+,[step] step=67 encode=3.76ms wait=64.22ms
+
+[timing] token 68: id=532 delta=68.20 ms
+ and[step] step=68 encode=2.08ms wait=65.70ms
+
+[timing] token 69: id=506 delta=67.97 ms
+ the[step] step=69 encode=1.78ms wait=66.55ms
+
+[timing] token 70: id=3980 delta=68.51 ms
+ clean[step] step=70 encode=1.83ms wait=66.98ms
+
+[timing] token 71: id=236764 delta=68.99 ms
+,[step] step=71 encode=1.64ms wait=66.51ms
+
+[timing] token 72: id=17813 delta=68.33 ms
+ mineral[step] step=72 encode=1.89ms wait=66.17ms
+
+[timing] token 73: id=14468 delta=68.28 ms
+ promise[step] step=73 encode=5.89ms wait=61.92ms
+
+[timing] token 74: id=529 delta=68.05 ms
+ of[step] step=74 encode=5.79ms wait=62.15ms
+
+[timing] token 75: id=26550 delta=68.13 ms
+ distant[step] step=75 encode=3.96ms wait=63.76ms
+
+[timing] token 76: id=6927 delta=67.96 ms
+ rain[step] step=76 encode=2.91ms wait=65.11ms
+
+[timing] token 77: id=236761 delta=68.22 ms
+.[step] step=77 encode=1.87ms wait=66.61ms
+
+[timing] token 78: id=7685 delta=68.65 ms
+ Every[step] step=78 encode=1.96ms wait=66.10ms
+
+[timing] token 79: id=3761 delta=68.27 ms
+ surface[step] step=79 encode=2.23ms wait=65.85ms
+
+[timing] token 80: id=237028 delta=68.32 ms
+—[step] step=80 encode=1.89ms wait=66.23ms
+
+[timing] token 81: id=2543 delta=68.34 ms
+from[step] step=81 encode=1.86ms wait=67.01ms
+
+[timing] token 82: id=506 delta=69.07 ms
+ the[step] step=82 encode=6.82ms wait=61.37ms
+
+[timing] token 83: id=10887 delta=68.37 ms
+ rough[step] step=83 encode=3.60ms wait=64.63ms
+
+[timing] token 84: id=33931 delta=68.44 ms
+ bark[step] step=84 encode=1.89ms wait=66.85ms
+
+[timing] token 85: id=529 delta=68.93 ms
+ of[step] step=85 encode=1.66ms wait=67.08ms
+
+[timing] token 86: id=12440 delta=68.93 ms
+ ancient[step] step=86 encode=1.91ms wait=66.24ms
+
+[timing] token 87: id=144275 delta=68.38 ms
+ oaks[step] step=87 encode=81.74ms wait=0.00ms
+
+[timing] token 88: id=531 delta=81.94 ms
+ to[step] step=88 encode=5.39ms wait=63.88ms
+
+[timing] token 89: id=506 delta=69.52 ms
+ the[step] step=89 encode=4.63ms wait=63.84ms
+
+[timing] token 90: id=28697 delta=68.75 ms
+ delicate[step] step=90 encode=3.08ms wait=65.67ms
+
+[timing] token 91: id=1685 delta=69.06 ms
+ fr[step] step=91 encode=1.95ms wait=66.17ms
+
+[timing] token 92: id=42677 delta=68.37 ms
+onds[step] step=92 encode=1.95ms wait=66.67ms
+
+[timing] token 93: id=529 delta=68.86 ms
+ of[step] step=93 encode=2.02ms wait=66.58ms
+
+[timing] token 94: id=26114 delta=68.88 ms
+ sword[step] step=94 encode=5.12ms wait=63.13ms
+
+[timing] token 95: id=182218 delta=68.52 ms
+ ferns[step] step=95 encode=7.08ms wait=61.37ms
+
+[timing] token 96: id=237028 delta=68.71 ms
+—[step] step=96 encode=3.53ms wait=65.10ms
+
+[timing] token 97: id=511 delta=68.84 ms
+is[step] step=97 encode=1.94ms wait=66.76ms
+
+[timing] token 98: id=69522 delta=68.91 ms
+ slick[step] step=98 encode=1.93ms wait=66.09ms
+
+[timing] token 99: id=607 delta=68.30 ms
+ with[step] step=99 encode=1.99ms wait=65.81ms
+
+[timing] token 100: id=637 delta=68.07 ms
+ r[step] step=100 encode=1.95ms wait=65.97ms
+
+[timing] token 101: id=764 delta=68.16 ms
+ime[step] step=101 encode=2.02ms wait=66.24ms
+
+[timing] token 102: id=236764 delta=68.56 ms
+,[step] step=102 encode=6.51ms wait=62.05ms
+
+[timing] token 103: id=496 delta=68.84 ms
+ a[step] step=103 encode=5.11ms wait=63.23ms
+
+[timing] token 104: id=10173 delta=68.59 ms
+ silver[step] step=104 encode=2.77ms wait=65.81ms
+
+[timing] token 105: id=236772 delta=68.87 ms
+-[step] step=105 encode=1.99ms wait=66.66ms
+
+[timing] token 106: id=7986 delta=68.94 ms
+white[step] step=106 encode=2.02ms wait=66.69ms
+
+[timing] token 107: id=51585 delta=69.01 ms
+ condensation[step] step=107 encode=1.97ms wait=65.62ms
+
+[timing] token 108: id=600 delta=67.89 ms
+ that[step] step=108 encode=1.90ms wait=66.24ms
+
+[timing] token 109: id=3590 delta=68.37 ms
+ makes[step] step=109 encode=1.92ms wait=65.79ms
+
+[timing] token 110: id=506 delta=67.96 ms
+ the[step] step=110 encode=1.96ms wait=66.13ms
+
+[timing] token 111: id=7146 delta=68.40 ms
+ trees[step] step=111 encode=3.45ms wait=64.86ms
+
+[timing] token 112: id=3196 delta=68.62 ms
+ appear[step] step=112 encode=1.54ms wait=66.91ms
+
+[timing] token 113: id=618 delta=68.76 ms
+ as[step] step=113 encode=2.03ms wait=66.50ms
+
+[timing] token 114: id=768 delta=68.84 ms
+ if[step] step=114 encode=2.00ms wait=66.71ms
+
+[timing] token 115: id=901 delta=69.01 ms
+ they[step] step=115 encode=2.02ms wait=66.19ms
+
+[timing] token 116: id=735 delta=68.51 ms
+ have[step] step=116 encode=1.96ms wait=65.71ms
+
+[timing] token 117: id=1010 delta=67.93 ms
+ been[step] step=117 encode=84.47ms wait=0.00ms
+
+[timing] token 118: id=80698 delta=84.76 ms
+ dipped[step] step=118 encode=1.75ms wait=66.93ms
+
+[timing] token 119: id=528 delta=68.97 ms
+ in[step] step=119 encode=1.92ms wait=66.06ms
+
+[timing] token 120: id=7921 delta=68.25 ms
+ liquid[step] step=120 encode=1.88ms wait=66.22ms
+
+[timing] token 121: id=37291 delta=68.34 ms
+ mercury[step] step=121 encode=7.39ms wait=60.45ms
+
+[timing] token 122: id=236761 delta=68.20 ms
+.[step] step=122 encode=3.39ms wait=64.31ms
+
+[timing] token 123: id=108 delta=68.38 ms
+
+
+[step] step=123 encode=3.40ms wait=64.51ms
+
+[timing] token 124: id=2205 delta=68.75 ms
+As[step] step=124 encode=5.13ms wait=62.49ms
+
+[timing] token 125: id=506 delta=68.72 ms
+ the[step] step=125 encode=4.13ms wait=63.71ms
+
+[timing] token 126: id=1171 delta=68.84 ms
+ first[step] step=126 encode=4.16ms wait=63.75ms
+
+[timing] token 127: id=137065 delta=68.96 ms
+ whispers[step] step=127 encode=4.13ms wait=63.53ms
+
+[timing] token 128: id=529 delta=68.95 ms
+ of[step] step=128 encode=7.90ms wait=59.92ms
+
+[timing] token 129: id=38306 delta=69.06 ms
+ dawn[step] step=129 encode=6.14ms wait=61.82ms
+
+[timing] token 130: id=3654 delta=68.95 ms
+ begin[step] step=130 encode=4.15ms wait=63.78ms
+
+[timing] token 131: id=531 delta=69.13 ms
+ to[step] step=131 encode=3.16ms wait=64.62ms
+
+[timing] token 132: id=59716 delta=68.57 ms
+ penetrate[step] step=132 encode=4.40ms wait=63.55ms
+
+[timing] token 133: id=506 delta=69.08 ms
+ the[step] step=133 encode=4.11ms wait=63.70ms
+
+[timing] token 134: id=56669 delta=69.14 ms
+ canopy[step] step=134 encode=7.86ms wait=59.93ms
+
+[timing] token 135: id=236764 delta=69.04 ms
+,[step] step=135 encode=5.89ms wait=61.99ms
+
+[timing] token 136: id=506 delta=68.91 ms
+ the[step] step=136 encode=4.05ms wait=64.20ms
+
+[timing] token 137: id=29151 delta=69.29 ms
+ darkness[step] step=137 encode=4.10ms wait=63.69ms
+
+[timing] token 138: id=1677 delta=68.98 ms
+ does[step] step=138 encode=4.12ms wait=64.00ms
+
+[timing] token 139: id=711 delta=69.49 ms
+ not[step] step=139 encode=4.19ms wait=63.95ms
+
+[timing] token 140: id=5181 delta=69.49 ms
+ simply[step] step=140 encode=6.24ms wait=61.61ms
+
+[timing] token 141: id=62911 delta=69.36 ms
+ vanish[step] step=141 encode=4.33ms wait=64.37ms
+
+[timing] token 142: id=236793 delta=70.40 ms
+;[step] step=142 encode=4.14ms wait=63.90ms
+
+[timing] token 143: id=625 delta=69.15 ms
+ it[step] step=143 encode=4.34ms wait=63.99ms
+
+[timing] token 144: id=132829 delta=69.69 ms
+ retreats[step] step=144 encode=8.81ms wait=60.50ms
+
+[timing] token 145: id=528 delta=70.02 ms
+ in[step] step=145 encode=3.60ms wait=66.28ms
+
+[timing] token 146: id=13479 delta=70.97 ms
+ stages[step] step=146 encode=4.77ms wait=63.42ms
+
+[timing] token 147: id=236761 delta=69.28 ms
+.[step] step=147 encode=3.53ms wait=64.70ms
+
+[timing] token 148: id=5315 delta=69.01 ms
+ First[step] step=148 encode=5.64ms wait=62.70ms
+
+[timing] token 149: id=3952 delta=69.80 ms
+ comes[step] step=149 encode=4.94ms wait=63.84ms
+
+[timing] token 150: id=506 delta=70.26 ms
+ the[step] step=150 encode=5.19ms wait=62.72ms
+
+[timing] token 151: id=105561 delta=69.35 ms
+ deepening[step] step=151 encode=2.88ms wait=65.27ms
+
+[timing] token 152: id=529 delta=69.63 ms
+ of[step] step=152 encode=3.11ms wait=64.97ms
+
+[timing] token 153: id=506 delta=69.48 ms
+ the[step] step=153 encode=3.43ms wait=64.48ms
+
+[timing] token 154: id=43406 delta=68.81 ms
+ blues[step] step=154 encode=122.18ms wait=0.00ms
+
+[timing] token 155: id=237028 delta=123.33 ms
+—[step] step=155 encode=2.35ms wait=66.54ms
+
+[timing] token 156: id=236746 delta=69.37 ms
+a[step] step=156 encode=1.56ms wait=66.82ms
+
+[timing] token 157: id=7140 delta=68.77 ms
+ transition[step] step=157 encode=2.11ms wait=66.06ms
+
+[timing] token 158: id=699 delta=68.57 ms
+ from[step] step=158 encode=5.36ms wait=62.67ms
+
+[timing] token 159: id=506 delta=68.36 ms
+ the[step] step=159 encode=4.99ms wait=63.26ms
+
+[timing] token 160: id=2325 delta=68.57 ms
+ void[step] step=160 encode=3.17ms wait=65.12ms
+
+[timing] token 161: id=529 delta=68.57 ms
+ of[step] step=161 encode=1.84ms wait=66.85ms
+
+[timing] token 162: id=38735 delta=68.98 ms
+ midnight[step] step=162 encode=1.84ms wait=67.03ms
+
+[timing] token 163: id=531 delta=69.14 ms
+ to[step] step=163 encode=1.85ms wait=66.54ms
+
+[timing] token 164: id=506 delta=68.66 ms
+ the[step] step=164 encode=1.85ms wait=66.55ms
+
+[timing] token 165: id=162542 delta=68.67 ms
+ bruised[step] step=165 encode=6.67ms wait=61.74ms
+
+[timing] token 166: id=16045 delta=68.69 ms
+ purple[step] step=166 encode=1.87ms wait=67.09ms
+
+[timing] token 167: id=529 delta=69.21 ms
+ of[step] step=167 encode=1.79ms wait=67.02ms
+
+[timing] token 168: id=98249 delta=69.09 ms
+ twilight[step] step=168 encode=1.99ms wait=66.78ms
+
+[timing] token 169: id=236761 delta=69.09 ms
+.[step] step=169 encode=1.85ms wait=66.58ms
+
+[timing] token 170: id=669 delta=68.69 ms
+ The[step] step=170 encode=1.86ms wait=66.67ms
+
+[timing] token 171: id=7146 delta=68.79 ms
+ trees[step] step=171 encode=1.83ms wait=66.64ms
+
+[timing] token 172: id=35070 delta=68.74 ms
+ emerge[step] step=172 encode=1.92ms wait=66.13ms
+
+[timing] token 173: id=618 delta=68.37 ms
+ as[step] step=173 encode=1.90ms wait=66.17ms
+
+[timing] token 174: id=82247 delta=68.34 ms
+ monumental[step] step=174 encode=1.91ms wait=65.93ms
+
+[timing] token 175: id=91825 delta=68.17 ms
+ silhouettes[step] step=175 encode=1.92ms wait=66.19ms
+
+[timing] token 176: id=2342 delta=68.41 ms
+ against[step] step=176 encode=1.88ms wait=65.99ms
+
+[timing] token 177: id=496 delta=68.19 ms
+ a[step] step=177 encode=1.89ms wait=66.49ms
+
+[timing] token 178: id=7217 delta=68.66 ms
+ sky[step] step=178 encode=6.48ms wait=61.71ms
+
+[timing] token 179: id=600 delta=68.48 ms
+ that[step] step=179 encode=1.82ms wait=66.88ms
+
+[timing] token 180: id=24327 delta=68.99 ms
+ pale[step] step=180 encode=1.85ms wait=66.70ms
+
+[timing] token 181: id=699 delta=68.84 ms
+ from[step] step=181 encode=2.14ms wait=66.54ms
+
+[timing] token 182: id=33239 delta=68.97 ms
+ navy[step] step=182 encode=1.81ms wait=67.27ms
+
+[timing] token 183: id=531 delta=69.36 ms
+ to[step] step=183 encode=1.82ms wait=66.83ms
+
+[timing] token 184: id=496 delta=68.94 ms
+ a[step] step=184 encode=1.87ms wait=66.76ms
+
+[timing] token 185: id=78921 delta=68.93 ms
+ dusty[step] step=185 encode=1.81ms wait=67.23ms
+
+[timing] token 186: id=55725 delta=69.33 ms
+ lavender[step] step=186 encode=1.84ms wait=66.65ms
+
+[timing] token 187: id=236761 delta=68.78 ms
+.[step] step=187 encode=1.88ms wait=66.04ms
+
+[timing] token 188: id=1174 delta=68.24 ms
+ This[step] step=188 encode=1.82ms wait=66.15ms
+
+[timing] token 189: id=563 delta=68.28 ms
+ is[step] step=189 encode=1.90ms wait=65.91ms
+
+[timing] token 190: id=506 delta=68.17 ms
+ the[step] step=190 encode=1.72ms wait=66.28ms
+
+[timing] token 191: id=6468 delta=68.30 ms
+ hour[step] step=191 encode=5.11ms wait=63.29ms
+
+[timing] token 192: id=529 delta=68.78 ms
+ of[step] step=192 encode=1.82ms wait=66.88ms
+
+[timing] token 193: id=506 delta=69.00 ms
+ the[step] step=193 encode=1.91ms wait=66.89ms
+
+[timing] token 194: id=25556 delta=69.12 ms
+ ghost[step] step=194 encode=1.88ms wait=67.09ms
+
+[timing] token 195: id=236772 delta=69.27 ms
+-[step] step=195 encode=1.85ms wait=66.50ms
+
+[timing] token 196: id=3223 delta=68.65 ms
+light[step] step=196 encode=1.90ms wait=66.31ms
+
+[timing] token 197: id=236764 delta=68.57 ms
+,[step] step=197 encode=6.94ms wait=61.54ms
+
+[timing] token 198: id=1298 delta=68.77 ms
+ where[step] step=198 encode=5.36ms wait=63.39ms
+
+[timing] token 199: id=506 delta=69.05 ms
+ the[step] step=199 encode=3.17ms wait=65.58ms
+
+[timing] token 200: id=6426 delta=69.03 ms
+ forest[step] step=200 encode=1.79ms wait=67.12ms
+
+[timing] token 201: id=6413 delta=69.21 ms
+ floor[step] step=201 encode=90.76ms wait=0.00ms
+
+[timing] token 202: id=7474 delta=91.09 ms
+ remains[step] step=202 encode=1.74ms wait=67.10ms
+
+[timing] token 203: id=73037 delta=69.21 ms
+ submerged[step] step=203 encode=1.88ms wait=66.11ms
+
+[timing] token 204: id=528 delta=68.39 ms
+ in[step] step=204 encode=1.88ms wait=66.91ms
+
+[timing] token 205: id=13024 delta=69.13 ms
+ shadow[step] step=205 encode=5.49ms wait=63.65ms
+
+[timing] token 206: id=1651 delta=69.46 ms
+ while[step] step=206 encode=3.92ms wait=64.84ms
+
+[timing] token 207: id=506 delta=69.07 ms
+ the[step] step=207 encode=1.87ms wait=66.64ms
+
+[timing] token 208: id=178672 delta=68.83 ms
+ uppermost[step] step=208 encode=1.78ms wait=66.73ms
+
+[timing] token 209: id=86492 delta=68.85 ms
+ crowns[step] step=209 encode=1.87ms wait=66.35ms
+
+[timing] token 210: id=529 delta=68.62 ms
+ of[step] step=210 encode=1.87ms wait=66.38ms
+
+[timing] token 211: id=506 delta=68.66 ms
+ the[step] step=211 encode=6.25ms wait=62.13ms
+
+[timing] token 212: id=2604 delta=68.71 ms
+ red[step] step=212 encode=4.99ms wait=63.38ms
+
+[timing] token 213: id=57514 delta=68.73 ms
+woods[step] step=213 encode=3.20ms wait=65.21ms
+
+[timing] token 214: id=532 delta=68.73 ms
+ and[step] step=214 encode=1.84ms wait=66.89ms
+
+[timing] token 215: id=4187 delta=69.08 ms
+ map[step] step=215 encode=1.84ms wait=67.10ms
+
+[timing] token 216: id=1074 delta=69.33 ms
+les[step] step=216 encode=1.17ms wait=67.28ms
+
+[timing] token 217: id=3654 delta=68.93 ms
+ begin[step] step=217 encode=1.06ms wait=67.60ms
+
+[timing] token 218: id=531 delta=69.07 ms
+ to[step] step=218 encode=1.65ms wait=67.10ms
+
+[timing] token 219: id=4682 delta=69.20 ms
+ catch[step] step=219 encode=1.60ms wait=66.92ms
+
+[timing] token 220: id=506 delta=68.95 ms
+ the[step] step=220 encode=1.06ms wait=67.83ms
+
+[timing] token 221: id=104563 delta=69.32 ms
+ fain[step] step=221 encode=1.01ms wait=67.35ms
+
+[timing] token 222: id=2181 delta=68.79 ms
+test[step] step=222 encode=1.84ms wait=66.53ms
+
+[timing] token 223: id=19462 delta=68.75 ms
+ glow[step] step=223 encode=1.81ms wait=66.89ms
+
+[timing] token 224: id=529 delta=69.04 ms
+ of[step] step=224 encode=1.77ms wait=67.08ms
+
+[timing] token 225: id=614 delta=69.17 ms
+ an[step] step=225 encode=1.89ms wait=66.90ms
+
+[timing] token 226: id=81619 delta=69.12 ms
+ unseen[step] step=226 encode=1.83ms wait=66.86ms
+
+[timing] token 227: id=3768 delta=69.02 ms
+ sun[step] step=227 encode=1.80ms wait=66.32ms
+
+[timing] token 228: id=236761 delta=68.45 ms
+.[step] step=228 encode=1.87ms wait=66.74ms
+
+[timing] token 229: id=108 delta=68.95 ms
+
+
+[step] step=229 encode=1.83ms wait=66.56ms
+
+[timing] token 230: id=11407 delta=68.73 ms
+Then[step] step=230 encode=4.56ms wait=63.62ms
+
+[timing] token 231: id=3952 delta=68.56 ms
+ comes[step] step=231 encode=1.87ms wait=66.30ms
+
+[timing] token 232: id=506 delta=68.51 ms
+ the[step] step=232 encode=1.90ms wait=66.13ms
+
+[timing] token 233: id=2214 delta=68.44 ms
+ light[step] step=233 encode=1.91ms wait=66.59ms
+
+[timing] token 234: id=236761 delta=68.86 ms
+.[step] step=234 encode=1.93ms wait=66.86ms
+
+[timing] token 235: id=1030 delta=69.13 ms
+ It[step] step=235 encode=1.85ms wait=66.83ms
+
+[timing] token 236: id=36522 delta=69.00 ms
+ arrives[step] step=236 encode=1.85ms wait=66.85ms
+
+[timing] token 237: id=711 delta=69.04 ms
+ not[step] step=237 encode=2.16ms wait=66.53ms
+
+[timing] token 238: id=618 delta=69.03 ms
+ as[step] step=238 encode=1.87ms wait=66.67ms
+
+[timing] token 239: id=496 delta=68.88 ms
+ a[step] step=239 encode=1.86ms wait=66.09ms
+
+[timing] token 240: id=18226 delta=68.33 ms
+ flood[step] step=240 encode=1.86ms wait=66.56ms
+
+[timing] token 241: id=236764 delta=68.77 ms
+,[step] step=241 encode=1.86ms wait=66.77ms
+
+[timing] token 242: id=840 delta=68.95 ms
+ but[step] step=242 encode=1.82ms wait=66.73ms
+
+[timing] token 243: id=618 delta=68.89 ms
+ as[step] step=243 encode=1.82ms wait=67.29ms
+
+[timing] token 244: id=20147 delta=69.44 ms
+ singular[step] step=244 encode=1.84ms wait=66.69ms
+
+[timing] token 245: id=236764 delta=68.87 ms
+,[step] step=245 encode=2.19ms wait=66.00ms
+
+[timing] token 246: id=79512 delta=68.60 ms
+ piercing[step] step=246 encode=1.88ms wait=66.44ms
+
+[timing] token 247: id=35217 delta=68.79 ms
+ needles[step] step=247 encode=1.85ms wait=66.45ms
+
+[timing] token 248: id=529 delta=68.72 ms
+ of[step] step=248 encode=1.95ms wait=66.60ms
+
+[timing] token 249: id=67706 delta=68.89 ms
+ amber[step] step=249 encode=4.78ms wait=63.64ms
+
+[timing] token 250: id=600 delta=68.77 ms
+ that[step] step=250 encode=1.83ms wait=66.73ms
+
+[timing] token 251: id=23892 delta=68.91 ms
+ slice[step] step=251 encode=1.82ms wait=67.05ms
+
+[timing] token 252: id=1343 delta=69.22 ms
+ through[step] step=252 encode=1.88ms wait=66.77ms
+
+[timing] token 253: id=506 delta=69.01 ms
+ the[step] step=253 encode=1.82ms wait=67.19ms
+
+[timing] token 254: id=28893 delta=69.37 ms
+ gaps[step] step=254 encode=1.82ms wait=67.29ms
+
+[timing] token 255: id=528 delta=69.46 ms
+ in[step] step=255 encode=0.00ms wait=69.43ms
+
+[timing] token 256: id=506 delta=69.79 ms
+ the
+[ttft: 597 ms, 14.50 tok/s last turn, 14.50 tok/s session, turn 1: 31 prefill + 256 generated, 286 ctx]
+> 
+[timing] token 1 (immediate prefill): id=6372 delta=0.00 ms
+That[step] step=1 encode=1.92ms wait=24.82ms
+
+[timing] token 2: id=48718 delta=69.95 ms
+ fragile[step] step=2 encode=1.86ms wait=67.13ms
+
+[timing] token 3: id=5597 delta=69.10 ms
+ morning[step] step=3 encode=1.79ms wait=67.03ms
+
+[timing] token 4: id=117168 delta=68.92 ms
+ tranquility[step] step=4 encode=1.71ms wait=66.74ms
+
+[timing] token 5: id=563 delta=68.58 ms
+ is[step] step=5 encode=2.00ms wait=66.54ms
+
+[timing] token 6: id=121195 delta=68.68 ms
+ severed[step] step=6 encode=2.00ms wait=66.49ms
+
+[timing] token 7: id=684 delta=68.65 ms
+ by[step] step=7 encode=2.00ms wait=66.35ms
+
+[timing] token 8: id=496 delta=68.49 ms
+ a[step] step=8 encode=6.21ms wait=62.22ms
+
+[timing] token 9: id=11059 delta=68.54 ms
+ sudden[step] step=9 encode=1.84ms wait=66.55ms
+
+[timing] token 10: id=8633 delta=68.51 ms
+ shift[step] step=10 encode=1.80ms wait=66.66ms
+
+[timing] token 11: id=528 delta=68.56 ms
+ in[step] step=11 encode=1.88ms wait=66.55ms
+
+[timing] token 12: id=506 delta=68.57 ms
+ the[step] step=12 encode=2.40ms wait=66.02ms
+
+[timing] token 13: id=3029 delta=68.65 ms
+ bar[step] step=13 encode=2.98ms wait=65.44ms
+
+[timing] token 14: id=8703 delta=68.82 ms
+ometric[step] step=14 encode=7.44ms wait=60.64ms
+
+[timing] token 15: id=4204 delta=68.54 ms
+ pressure[step] step=15 encode=5.72ms wait=62.58ms
+
+[timing] token 16: id=237028 delta=68.48 ms
+—[step] step=16 encode=3.74ms wait=65.74ms
+
+[timing] token 17: id=236746 delta=69.60 ms
+a[step] step=17 encode=1.82ms wait=67.29ms
+
+[timing] token 18: id=29110 delta=69.22 ms
+ subtle[step] step=18 encode=1.86ms wait=67.20ms
+
+[timing] token 19: id=74721 delta=69.19 ms
+ tightening[step] step=19 encode=1.88ms wait=67.11ms
+
+[timing] token 20: id=529 delta=69.11 ms
+ of[step] step=20 encode=1.85ms wait=67.09ms
+
+[timing] token 21: id=506 delta=69.05 ms
+ the[step] step=21 encode=5.11ms wait=63.61ms
+
+[timing] token 22: id=2634 delta=68.83 ms
+ air[step] step=22 encode=2.08ms wait=66.88ms
+
+[timing] token 23: id=600 delta=69.07 ms
+ that[step] step=23 encode=1.87ms wait=66.85ms
+
+[timing] token 24: id=3590 delta=68.84 ms
+ makes[step] step=24 encode=1.89ms wait=66.72ms
+
+[timing] token 25: id=506 delta=68.75 ms
+ the[step] step=25 encode=1.90ms wait=66.59ms
+
+[timing] token 26: id=6426 delta=68.65 ms
+ forest[step] step=26 encode=1.89ms wait=66.61ms
+
+[timing] token 27: id=2597 delta=68.63 ms
+ feel[step] step=27 encode=1.87ms wait=66.73ms
+
+[timing] token 28: id=15937 delta=68.73 ms
+ suddenly[step] step=28 encode=1.71ms wait=66.86ms
+
+[timing] token 29: id=200294 delta=68.76 ms
+ claust[step] step=29 encode=1.99ms wait=66.41ms
+
+[timing] token 30: id=9391 delta=68.58 ms
+roph[step] step=30 encode=1.95ms wait=66.88ms
+
+[timing] token 31: id=24521 delta=68.97 ms
+obic[step] step=31 encode=1.87ms wait=67.14ms
+
+[timing] token 32: id=236761 delta=69.15 ms
+.[step] step=32 encode=1.90ms wait=67.10ms
+
+[timing] token 33: id=669 delta=69.13 ms
+ The[step] step=33 encode=1.89ms wait=67.17ms
+
+[timing] token 34: id=13935 delta=69.19 ms
+ golden[step] step=34 encode=1.85ms wait=67.42ms
+
+[timing] token 35: id=35217 delta=69.41 ms
+ needles[step] step=35 encode=1.85ms wait=67.31ms
+
+[timing] token 36: id=529 delta=69.28 ms
+ of[step] step=36 encode=1.85ms wait=67.18ms
+
+[timing] token 37: id=26808 delta=69.17 ms
+ sunlight[step] step=37 encode=1.73ms wait=66.62ms
+
+[timing] token 38: id=2171 delta=68.49 ms
+ grow[step] step=38 encode=1.97ms wait=66.69ms
+
+[timing] token 39: id=67706 delta=68.83 ms
+ amber[step] step=39 encode=2.01ms wait=66.68ms
+
+[timing] token 40: id=236764 delta=68.85 ms
+,[step] step=40 encode=2.70ms wait=65.71ms
+
+[timing] token 41: id=1299 delta=68.58 ms
+ then[step] step=41 encode=1.91ms wait=66.59ms
+
+[timing] token 42: id=4806 delta=68.66 ms
+ blood[step] step=42 encode=1.94ms wait=66.82ms
+
+[timing] token 43: id=236772 delta=68.94 ms
+-[step] step=43 encode=1.94ms wait=67.03ms
+
+[timing] token 44: id=28975 delta=69.10 ms
+orange[step] step=44 encode=1.83ms wait=67.52ms
+
+[timing] token 45: id=236764 delta=69.48 ms
+,[step] step=45 encode=104.22ms wait=0.00ms
+
+[timing] token 46: id=532 delta=104.37 ms
+ and[step] step=46 encode=1.68ms wait=68.01ms
+
+[timing] token 47: id=6861 delta=69.87 ms
+ finally[step] step=47 encode=1.90ms wait=66.79ms
+
+[timing] token 48: id=114280 delta=68.88 ms
+ extinguish[step] step=48 encode=2.22ms wait=66.83ms
+
+[timing] token 49: id=618 delta=69.21 ms
+ as[step] step=49 encode=1.88ms wait=67.21ms
+
+[timing] token 50: id=496 delta=69.23 ms
+ a[step] step=50 encode=1.89ms wait=67.23ms
+
+[timing] token 51: id=3549 delta=69.27 ms
+ wall[step] step=51 encode=7.05ms wait=62.39ms
+
+[timing] token 52: id=529 delta=69.59 ms
+ of[step] step=52 encode=3.56ms wait=65.14ms
+
+[timing] token 53: id=162542 delta=68.84 ms
+ bruised[step] step=53 encode=1.88ms wait=66.91ms
+
+[timing] token 54: id=48443 delta=68.97 ms
+ slate[step] step=54 encode=1.92ms wait=66.45ms
+
+[timing] token 55: id=236772 delta=68.57 ms
+-[step] step=55 encode=1.92ms wait=66.94ms
+
+[timing] token 56: id=16024 delta=69.02 ms
+gray[step] step=56 encode=1.86ms wait=66.96ms
+
+[timing] token 57: id=14958 delta=68.98 ms
+ clouds[step] step=57 encode=6.05ms wait=62.65ms
+
+[timing] token 58: id=28809 delta=68.87 ms
+ rolls[step] step=58 encode=4.11ms wait=64.62ms
+
+[timing] token 59: id=1024 delta=68.91 ms
+ over[step] step=59 encode=1.85ms wait=67.30ms
+
+[timing] token 60: id=506 delta=69.32 ms
+ the[step] step=60 encode=1.81ms wait=67.72ms
+
+[timing] token 61: id=11436 delta=69.69 ms
+ rid[step] step=61 encode=1.89ms wait=67.53ms
+
+[timing] token 62: id=236759 delta=69.58 ms
+g[step] step=62 encode=1.92ms wait=67.70ms
+
+[timing] token 63: id=6152 delta=69.78 ms
+eline[step] step=63 encode=1.79ms wait=67.44ms
+
+[timing] token 64: id=236761 delta=69.40 ms
+.[step] step=64 encode=1.85ms wait=67.57ms
+
+[timing] token 65: id=669 delta=69.57 ms
+ The[step] step=65 encode=1.84ms wait=67.65ms
+
+[timing] token 66: id=2214 delta=69.64 ms
+ light[step] step=66 encode=1.81ms wait=67.55ms
+
+[timing] token 67: id=1677 delta=69.51 ms
+ does[step] step=67 encode=1.87ms wait=66.48ms
+
+[timing] token 68: id=711 delta=68.53 ms
+ not[step] step=68 encode=1.92ms wait=66.47ms
+
+[timing] token 69: id=5181 delta=68.60 ms
+ simply[step] step=69 encode=1.89ms wait=67.03ms
+
+[timing] token 70: id=29625 delta=69.10 ms
+ fade[step] step=70 encode=1.88ms wait=67.00ms
+
+[timing] token 71: id=236793 delta=69.05 ms
+;[step] step=71 encode=1.84ms wait=67.11ms
+
+[timing] token 72: id=625 delta=69.11 ms
+ it[step] step=72 encode=1.84ms wait=67.10ms
+
+[timing] token 73: id=563 delta=69.10 ms
+ is[step] step=73 encode=1.92ms wait=66.56ms
+
+[timing] token 74: id=231795 delta=68.71 ms
+ smothered[step] step=74 encode=2.04ms wait=66.66ms
+
+[timing] token 75: id=236761 delta=68.92 ms
+.[step] step=75 encode=1.92ms wait=66.83ms
+
+[timing] token 76: id=3656 delta=68.91 ms
+ One[step] step=76 encode=1.90ms wait=67.44ms
+
+[timing] token 77: id=3479 delta=69.51 ms
+ moment[step] step=77 encode=1.88ms wait=67.48ms
+
+[timing] token 78: id=236764 delta=69.54 ms
+,[step] step=78 encode=5.59ms wait=63.97ms
+
+[timing] token 79: id=506 delta=69.73 ms
+ the[step] step=79 encode=3.18ms wait=66.02ms
+
+[timing] token 80: id=6426 delta=69.35 ms
+ forest[step] step=80 encode=1.83ms wait=67.57ms
+
+[timing] token 81: id=563 delta=69.57 ms
+ is[step] step=81 encode=1.85ms wait=66.94ms
+
+[timing] token 82: id=169108 delta=68.98 ms
+ bathed[step] step=82 encode=1.91ms wait=66.84ms
+
+[timing] token 83: id=528 delta=68.95 ms
+ in[step] step=83 encode=5.52ms wait=62.85ms
+
+[timing] token 84: id=506 delta=68.59 ms
+ the[step] step=84 encode=4.94ms wait=64.04ms
+
+[timing] token 85: id=144377 delta=69.15 ms
+ ethereal[step] step=85 encode=2.41ms wait=66.84ms
+
+[timing] token 86: id=19462 delta=69.41 ms
+ glow[step] step=86 encode=1.85ms wait=67.68ms
+
+[timing] token 87: id=529 delta=69.72 ms
+ of[step] step=87 encode=1.83ms wait=67.22ms
+
+[timing] token 88: id=38306 delta=69.23 ms
+ dawn[step] step=88 encode=1.87ms wait=67.69ms
+
+[timing] token 89: id=236793 delta=69.74 ms
+;[step] step=89 encode=4.06ms wait=65.24ms
+
+[timing] token 90: id=506 delta=69.49 ms
+ the[step] step=90 encode=2.99ms wait=66.65ms
+
+[timing] token 91: id=2148 delta=69.83 ms
+ next[step] step=91 encode=1.85ms wait=67.52ms
+
+[timing] token 92: id=236764 delta=69.56 ms
+,[step] step=92 encode=1.85ms wait=67.54ms
+
+[timing] token 93: id=625 delta=69.56 ms
+ it[step] step=93 encode=1.88ms wait=67.17ms
+
+[timing] token 94: id=563 delta=69.23 ms
+ is[step] step=94 encode=1.86ms wait=67.52ms
+
+[timing] token 95: id=96756 delta=69.56 ms
+ plunged[step] step=95 encode=1.77ms wait=67.25ms
+
+[timing] token 96: id=1131 delta=69.21 ms
+ into[step] step=96 encode=1.85ms wait=66.98ms
+
+[timing] token 97: id=614 delta=69.04 ms
+ an[step] step=97 encode=1.82ms wait=66.85ms
+
+[timing] token 98: id=146419 delta=68.90 ms
+ eerie[step] step=98 encode=1.90ms wait=67.02ms
+
+[timing] token 99: id=236764 delta=69.14 ms
+,[step] step=99 encode=1.85ms wait=67.37ms
+
+[timing] token 100: id=42531 delta=69.41 ms
+ premature[step] step=100 encode=2.17ms wait=66.50ms
+
+[timing] token 101: id=98249 delta=68.92 ms
+ twilight[step] step=101 encode=1.89ms wait=67.00ms
+
+[timing] token 102: id=236761 delta=69.12 ms
+.[step] step=102 encode=1.84ms wait=67.15ms
+
+[timing] token 103: id=669 delta=69.20 ms
+ The[step] step=103 encode=1.77ms wait=67.60ms
+
+[timing] token 104: id=13923 delta=69.55 ms
+ birds[step] step=104 encode=1.82ms wait=67.52ms
+
+[timing] token 105: id=797 delta=69.52 ms
+ong[step] step=105 encode=1.78ms wait=67.81ms
+
+[timing] token 106: id=236764 delta=69.78 ms
+,[step] step=106 encode=2.04ms wait=67.73ms
+
+[timing] token 107: id=837 delta=69.96 ms
+ which[step] step=107 encode=1.81ms wait=67.80ms
+
+[timing] token 108: id=1053 delta=69.80 ms
+ had[step] step=108 encode=5.45ms wait=64.05ms
+
+[timing] token 109: id=22711 delta=69.72 ms
+ begun[step] step=109 encode=2.99ms wait=66.71ms
+
+[timing] token 110: id=531 delta=69.90 ms
+ to[step] step=110 encode=1.92ms wait=66.85ms
+
+[timing] token 111: id=80436 delta=68.97 ms
+ swell[step] step=111 encode=1.83ms wait=66.92ms
+
+[timing] token 112: id=528 delta=68.97 ms
+ in[step] step=112 encode=1.95ms wait=66.61ms
+
+[timing] token 113: id=506 delta=68.83 ms
+ the[step] step=113 encode=7.23ms wait=61.95ms
+
+[timing] token 114: id=3649 delta=69.40 ms
+ early[step] step=114 encode=3.90ms wait=65.35ms
+
+[timing] token 115: id=3885 delta=69.45 ms
+ hours[step] step=115 encode=1.83ms wait=67.64ms
+
+[timing] token 116: id=236764 delta=69.68 ms
+,[step] step=116 encode=1.84ms wait=67.42ms
+
+[timing] token 117: id=19945 delta=69.48 ms
+ cuts[step] step=117 encode=1.87ms wait=67.52ms
+
+[timing] token 118: id=1135 delta=69.61 ms
+ off[step] step=118 encode=1.83ms wait=67.25ms
+
+[timing] token 119: id=607 delta=69.29 ms
+ with[step] step=119 encode=2.81ms wait=65.87ms
+
+[timing] token 120: id=93404 delta=68.96 ms
+ startling[step] step=120 encode=1.90ms wait=66.83ms
+
+[timing] token 121: id=53970 delta=69.01 ms
+ synchronization[step] step=121 encode=1.89ms wait=67.63ms
+
+[timing] token 122: id=236761 delta=69.75 ms
+.[step] step=122 encode=1.89ms wait=67.11ms
+
+[timing] token 123: id=669 delta=69.23 ms
+ The[step] step=123 encode=1.87ms wait=67.65ms
+
+[timing] token 124: id=11059 delta=69.75 ms
+ sudden[step] step=124 encode=1.85ms wait=67.26ms
+
+[timing] token 125: id=25872 delta=69.32 ms
+ silence[step] step=125 encode=1.92ms wait=67.38ms
+
+[timing] token 126: id=563 delta=69.56 ms
+ is[step] step=126 encode=1.95ms wait=66.81ms
+
+[timing] token 127: id=10298 delta=69.04 ms
+ absolute[step] step=127 encode=1.89ms wait=67.30ms
+
+[timing] token 128: id=236764 delta=69.42 ms
+,[step] step=128 encode=1.92ms wait=67.50ms
+
+[timing] token 129: id=496 delta=69.64 ms
+ a[step] step=129 encode=1.87ms wait=66.94ms
+
+[timing] token 130: id=16954 delta=69.05 ms
+ vacuum[step] step=130 encode=1.94ms wait=66.77ms
+
+[timing] token 131: id=600 delta=68.98 ms
+ that[step] step=131 encode=1.88ms wait=66.87ms
+
+[timing] token 132: id=14139 delta=68.99 ms
+ signals[step] step=132 encode=1.84ms wait=67.16ms
+
+[timing] token 133: id=506 delta=69.24 ms
+ the[step] step=133 encode=1.89ms wait=67.47ms
+
+[timing] token 134: id=1902 delta=69.59 ms
+ world[step] step=134 encode=1.84ms wait=67.26ms
+
+[timing] token 135: id=7046 delta=69.32 ms
+ holding[step] step=135 encode=1.89ms wait=66.80ms
+
+[timing] token 136: id=1061 delta=68.96 ms
+ its[step] step=136 encode=109.19ms wait=0.00ms
+
+[timing] token 137: id=11762 delta=109.45 ms
+ breath[step] step=137 encode=1.67ms wait=68.34ms
+
+[timing] token 138: id=236761 delta=70.28 ms
+.[step] step=138 encode=5.75ms wait=63.05ms
+
+[timing] token 139: id=108 delta=69.09 ms
+
+
+[step] step=139 encode=4.02ms wait=64.76ms
+
+[timing] token 140: id=818 delta=69.02 ms
+The[step] step=140 encode=1.95ms wait=66.55ms
+
+[timing] token 141: id=1171 delta=68.81 ms
+ first[step] step=141 encode=1.71ms wait=67.54ms
+
+[timing] token 142: id=13660 delta=69.49 ms
+ warning[step] step=142 encode=1.86ms wait=67.73ms
+
+[timing] token 143: id=563 delta=69.84 ms
+ is[step] step=143 encode=1.88ms wait=67.41ms
+
+[timing] token 144: id=506 delta=69.52 ms
+ the[step] step=144 encode=3.36ms wait=66.31ms
+
+[timing] token 145: id=6573 delta=69.89 ms
+ wind[step] step=145 encode=1.83ms wait=67.73ms
+
+[timing] token 146: id=236761 delta=69.80 ms
+.[step] step=146 encode=1.82ms wait=67.79ms
+
+[timing] token 147: id=1030 delta=69.85 ms
+ It[step] step=147 encode=1.72ms wait=67.86ms
+
+[timing] token 148: id=12502 delta=69.81 ms
+ begins[step] step=148 encode=1.86ms wait=67.83ms
+
+[timing] token 149: id=618 delta=69.94 ms
+ as[step] step=149 encode=1.77ms wait=67.67ms
+
+[timing] token 150: id=496 delta=69.67 ms
+ a[step] step=150 encode=1.79ms wait=67.65ms
+
+[timing] token 151: id=26550 delta=69.66 ms
+ distant[step] step=151 encode=1.99ms wait=66.85ms
+
+[timing] token 152: id=154847 delta=69.11 ms
+ murmur[step] step=152 encode=1.96ms wait=67.06ms
+
+[timing] token 153: id=236764 delta=69.28 ms
+,[step] step=153 encode=1.93ms wait=66.71ms
+
+[timing] token 154: id=496 delta=68.91 ms
+ a[step] step=154 encode=1.97ms wait=66.67ms
+
+[timing] token 155: id=2708 delta=68.94 ms
+ low[step] step=155 encode=1.82ms wait=67.09ms
+
+[timing] token 156: id=31383 delta=69.18 ms
+ vibration[step] step=156 encode=1.86ms wait=67.27ms
+
+[timing] token 157: id=6345 delta=69.39 ms
+ felt[step] step=157 encode=6.51ms wait=62.88ms
+
+[timing] token 158: id=919 delta=69.61 ms
+ more[step] step=158 encode=1.72ms wait=68.00ms
+
+[timing] token 159: id=528 delta=69.96 ms
+ in[step] step=159 encode=1.74ms wait=68.09ms
+
+[timing] token 160: id=506 delta=70.10 ms
+ the[step] step=160 encode=1.86ms wait=67.68ms
+
+[timing] token 161: id=26832 delta=69.80 ms
+ bones[step] step=161 encode=1.81ms wait=67.86ms
+
+[timing] token 162: id=1082 delta=69.92 ms
+ than[step] step=162 encode=4.67ms wait=65.14ms
+
+[timing] token 163: id=6827 delta=70.06 ms
+ heard[step] step=163 encode=1.95ms wait=66.98ms
+
+[timing] token 164: id=528 delta=69.16 ms
+ in[step] step=164 encode=1.47ms wait=67.41ms
+
+[timing] token 165: id=506 delta=69.22 ms
+ the[step] step=165 encode=1.97ms wait=66.79ms
+
+[timing] token 166: id=23896 delta=69.08 ms
+ ears[step] step=166 encode=6.14ms wait=62.95ms
+
+[timing] token 167: id=236761 delta=69.37 ms
+.[step] step=167 encode=4.90ms wait=63.98ms
+
+[timing] token 168: id=1030 delta=69.15 ms
+ It[step] step=168 encode=1.92ms wait=67.13ms
+
+[timing] token 169: id=18380 delta=69.36 ms
+ gradually[step] step=169 encode=1.93ms wait=66.90ms
+
+[timing] token 170: id=3823 delta=69.15 ms
+ quick[step] step=170 encode=1.91ms wait=67.44ms
+
+[timing] token 171: id=832 delta=69.62 ms
+ens[step] step=171 encode=1.91ms wait=67.44ms
+
+[timing] token 172: id=1131 delta=69.63 ms
+ into[step] step=172 encode=2.00ms wait=66.87ms
+
+[timing] token 173: id=496 delta=69.21 ms
+ a[step] step=173 encode=2.85ms wait=66.07ms
+
+[timing] token 174: id=95480 delta=69.21 ms
+ restless[step] step=174 encode=1.93ms wait=67.54ms
+
+[timing] token 175: id=45985 delta=69.76 ms
+ stirring[step] step=175 encode=1.91ms wait=67.52ms
+
+[timing] token 176: id=600 delta=69.72 ms
+ that[step] step=176 encode=1.91ms wait=67.37ms
+
+[timing] token 177: id=7093 delta=69.56 ms
+ sets[step] step=177 encode=1.86ms wait=67.75ms
+
+[timing] token 178: id=506 delta=69.88 ms
+ the[step] step=178 encode=1.85ms wait=67.70ms
+
+[timing] token 179: id=52102 delta=69.84 ms
+ maple[step] step=179 encode=1.82ms wait=67.82ms
+
+[timing] token 180: id=6895 delta=69.94 ms
+ leaves[step] step=180 encode=1.83ms wait=67.61ms
+
+[timing] token 181: id=216988 delta=69.74 ms
+ shivering[step] step=181 encode=1.77ms wait=67.34ms
+
+[timing] token 182: id=236761 delta=69.40 ms
+.[step] step=182 encode=1.90ms wait=67.19ms
+
+[timing] token 183: id=4298 delta=69.42 ms
+ Then[step] step=183 encode=2.03ms wait=66.72ms
+
+[timing] token 184: id=236764 delta=69.12 ms
+,[step] step=184 encode=1.93ms wait=67.65ms
+
+[timing] token 185: id=607 delta=69.87 ms
+ with[step] step=185 encode=5.29ms wait=64.40ms
+
+[timing] token 186: id=496 delta=69.98 ms
+ a[step] step=186 encode=1.92ms wait=67.88ms
+
+[timing] token 187: id=5057 delta=70.09 ms
+ sound[step] step=187 encode=1.89ms wait=68.15ms
+
+[timing] token 188: id=1133 delta=70.36 ms
+ like[step] step=188 encode=1.83ms wait=68.18ms
+
+[timing] token 189: id=496 delta=70.29 ms
+ a[step] step=189 encode=5.65ms wait=64.09ms
+
+[timing] token 190: id=26550 delta=70.02 ms
+ distant[step] step=190 encode=3.08ms wait=66.72ms
+
+[timing] token 191: id=33923 delta=70.07 ms
+ freight[step] step=191 encode=1.87ms wait=68.05ms
+
+[timing] token 192: id=2519 delta=70.18 ms
+ train[step] step=192 encode=1.84ms wait=67.58ms
+
+[timing] token 193: id=236764 delta=69.69 ms
+,[step] step=193 encode=6.72ms wait=62.91ms
+
+[timing] token 194: id=506 delta=69.91 ms
+ the[step] step=194 encode=7.70ms wait=61.02ms
+
+[timing] token 195: id=126406 delta=69.00 ms
+ gale[step] step=195 encode=1.85ms wait=66.83ms
+
+[timing] token 196: id=36522 delta=69.00 ms
+ arrives[step] step=196 encode=1.89ms wait=66.54ms
+
+[timing] token 197: id=236761 delta=68.80 ms
+.[step] step=197 encode=1.91ms wait=66.51ms
+
+[timing] token 198: id=669 delta=68.76 ms
+ The[step] step=198 encode=1.87ms wait=66.90ms
+
+[timing] token 199: id=56669 delta=69.06 ms
+ canopy[step] step=199 encode=1.88ms wait=66.84ms
+
+[timing] token 200: id=2787 delta=69.02 ms
+ above[step] step=200 encode=1.91ms wait=66.96ms
+
+[timing] token 201: id=36803 delta=69.17 ms
+ transforms[step] step=201 encode=1.87ms wait=66.98ms
+
+[timing] token 202: id=699 delta=69.14 ms
+ from[step] step=202 encode=1.83ms wait=67.17ms
+
+[timing] token 203: id=496 delta=69.31 ms
+ a[step] step=203 encode=1.83ms wait=67.41ms
+
+[timing] token 204: id=26169 delta=69.53 ms
+ peaceful[step] step=204 encode=1.81ms wait=67.60ms
+
+[timing] token 205: id=23803 delta=69.71 ms
+ shelter[step] step=205 encode=1.87ms wait=67.65ms
+
+[timing] token 206: id=1131 delta=69.81 ms
+ into[step] step=206 encode=1.81ms wait=67.42ms
+
+[timing] token 207: id=496 delta=69.50 ms
+ a[step] step=207 encode=1.74ms wait=67.55ms
+
+[timing] token 208: id=10942 delta=69.60 ms
+ thr[step] step=208 encode=1.74ms wait=66.97ms
+
+[timing] token 209: id=5504 delta=69.09 ms
+ashing[step] step=209 encode=1.94ms wait=66.66ms
+
+[timing] token 210: id=5442 delta=68.99 ms
+ sea[step] step=210 encode=1.85ms wait=67.10ms
+
+[timing] token 211: id=529 delta=69.27 ms
+ of[step] step=211 encode=1.82ms wait=66.95ms
+
+[timing] token 212: id=3826 delta=69.10 ms
+ green[step] step=212 encode=1.88ms wait=66.72ms
+
+[timing] token 213: id=532 delta=68.99 ms
+ and[step] step=213 encode=1.91ms wait=67.33ms
+
+[timing] token 214: id=8864 delta=69.56 ms
+ brown[step] step=214 encode=5.71ms wait=63.42ms
+
+[timing] token 215: id=236761 delta=69.42 ms
+.[step] step=215 encode=3.25ms wait=66.15ms
+
+[timing] token 216: id=8098 delta=69.68 ms
+ Great[step] step=216 encode=1.91ms wait=67.73ms
+
+[timing] token 217: id=518 delta=69.95 ms
+ b[step] step=217 encode=1.89ms wait=67.66ms
+
+[timing] token 218: id=186665 delta=69.85 ms
+oughs[step] step=218 encode=5.58ms wait=63.90ms
+
+[timing] token 219: id=529 delta=69.79 ms
+ of[step] step=219 encode=5.29ms wait=63.85ms
+
+[timing] token 220: id=217464 delta=69.43 ms
+ heml[step] step=220 encode=1.85ms wait=67.18ms
+
+[timing] token 221: id=945 delta=69.37 ms
+ock[step] step=221 encode=1.84ms wait=67.56ms
+
+[timing] token 222: id=202316 delta=69.70 ms
+ groan[step] step=222 encode=1.84ms wait=67.63ms
+
+[timing] token 223: id=1208 delta=69.79 ms
+ under[step] step=223 encode=1.84ms wait=67.99ms
+
+[timing] token 224: id=506 delta=70.15 ms
+ the[step] step=224 encode=1.87ms wait=67.46ms
+
+[timing] token 225: id=9262 delta=69.64 ms
+ strain[step] step=225 encode=2.00ms wait=66.92ms
+
+[timing] token 226: id=236764 delta=69.27 ms
+,[step] step=226 encode=1.94ms wait=66.71ms
+
+[timing] token 227: id=120046 delta=69.03 ms
+ swaying[step] step=227 encode=1.89ms wait=67.03ms
+
+[timing] token 228: id=528 delta=69.25 ms
+ in[step] step=228 encode=1.81ms wait=67.19ms
+
+[timing] token 229: id=23125 delta=69.32 ms
+ violent[step] step=229 encode=3.49ms wait=65.79ms
+
+[timing] token 230: id=71286 delta=69.60 ms
+ arcs[step] step=230 encode=1.80ms wait=67.37ms
+
+[timing] token 231: id=600 delta=69.47 ms
+ that[step] step=231 encode=1.97ms wait=67.00ms
+
+[timing] token 232: id=56848 delta=69.35 ms
+ threaten[step] step=232 encode=1.93ms wait=67.17ms
+
+[timing] token 233: id=531 delta=69.44 ms
+ to[step] step=233 encode=1.88ms wait=67.59ms
+
+[timing] token 234: id=18439 delta=69.81 ms
+ snap[step] step=234 encode=1.86ms wait=67.51ms
+
+[timing] token 235: id=236761 delta=69.71 ms
+.[step] step=235 encode=1.91ms wait=67.51ms
+
+[timing] token 236: id=669 delta=69.74 ms
+ The[step] step=236 encode=1.86ms wait=67.48ms
+
+[timing] token 237: id=6573 delta=69.67 ms
+ wind[step] step=237 encode=5.59ms wait=63.80ms
+
+[timing] token 238: id=23076 delta=69.72 ms
+ carries[step] step=238 encode=3.23ms wait=66.28ms
+
+[timing] token 239: id=607 delta=69.81 ms
+ with[step] step=239 encode=1.89ms wait=66.94ms
+
+[timing] token 240: id=625 delta=69.16 ms
+ it[step] step=240 encode=1.89ms wait=67.06ms
+
+[timing] token 241: id=506 delta=69.29 ms
+ the[step] step=241 encode=1.96ms wait=66.68ms
+
+[timing] token 242: id=26713 delta=69.04 ms
+ metallic[step] step=242 encode=7.27ms wait=62.02ms
+
+[timing] token 243: id=12058 delta=69.63 ms
+ tang[step] step=243 encode=2.44ms wait=66.40ms
+
+[timing] token 244: id=529 delta=69.19 ms
+ of[step] step=244 encode=1.81ms wait=67.02ms
+
+[timing] token 245: id=55767 delta=69.20 ms
+ ozone[step] step=245 encode=1.92ms wait=66.59ms
+
+[timing] token 246: id=532 delta=68.93 ms
+ and[step] step=246 encode=1.92ms wait=67.19ms
+
+[timing] token 247: id=506 delta=69.46 ms
+ the[step] step=247 encode=1.85ms wait=67.65ms
+
+[timing] token 248: id=22879 delta=69.85 ms
+ smell[step] step=248 encode=1.88ms wait=67.44ms
+
+[timing] token 249: id=529 delta=69.67 ms
+ of[step] step=249 encode=1.91ms wait=67.55ms
+
+[timing] token 250: id=26550 delta=69.81 ms
+ distant[step] step=250 encode=120.50ms wait=0.00ms
+
+[timing] token 251: id=7764 delta=120.83 ms
+ earth[step] step=251 encode=1.69ms wait=69.90ms
+
+[timing] token 252: id=1646 delta=71.99 ms
+ being[step] step=252 encode=4.05ms wait=64.74ms
+
+[timing] token 253: id=66478 delta=69.20 ms
+ churn[step] step=253 encode=1.87ms wait=66.97ms
+
+[timing] token 254: id=524 delta=69.28 ms
+ed[step] step=254 encode=1.94ms wait=66.83ms
+
+[timing] token 255: id=31097 delta=69.22 ms
+ upward[step] step=255 encode=0.00ms wait=69.20ms
+
+[timing] token 256: id=236761 delta=69.56 ms
+.
+[ttft: 631 ms, 14.38 tok/s last turn, 14.44 tok/s session, turn 2: 32 prefill + 256 generated, 573 ctx]
+> 
+[timing] token 1 (immediate prefill): id=818 delta=0.00 ms
+The[step] step=1 encode=6.49ms wait=20.39ms
+
+[timing] token 2: id=12978 delta=70.31 ms
+ storm[step] step=2 encode=1.87ms wait=67.60ms
+
+[timing] token 3: id=120352 delta=69.55 ms
+ departs[step] step=3 encode=1.84ms wait=67.03ms
+
+[timing] token 4: id=618 delta=69.00 ms
+ as[step] step=4 encode=2.65ms wait=66.18ms
+
+[timing] token 5: id=76854 delta=69.06 ms
+ abruptly[step] step=5 encode=3.44ms wait=65.43ms
+
+[timing] token 6: id=618 delta=69.21 ms
+ as[step] step=6 encode=2.96ms wait=65.95ms
+
+[timing] token 7: id=625 delta=69.14 ms
+ it[step] step=7 encode=2.28ms wait=66.80ms
+
+[timing] token 8: id=12208 delta=69.23 ms
+ arrived[step] step=8 encode=1.88ms wait=67.39ms
+
+[timing] token 9: id=236764 delta=69.39 ms
+,[step] step=9 encode=3.58ms wait=65.53ms
+
+[timing] token 10: id=164620 delta=69.22 ms
+ retreating[step] step=10 encode=1.91ms wait=68.01ms
+
+[timing] token 11: id=8797 delta=70.01 ms
+ toward[step] step=11 encode=1.77ms wait=68.14ms
+
+[timing] token 12: id=506 delta=70.03 ms
+ the[step] step=12 encode=1.83ms wait=67.78ms
+
+[timing] token 13: id=13254 delta=69.70 ms
+ mountains[step] step=13 encode=1.88ms wait=67.61ms
+
+[timing] token 14: id=607 delta=69.61 ms
+ with[step] step=14 encode=1.88ms wait=67.87ms
+
+[timing] token 15: id=496 delta=69.86 ms
+ a[step] step=15 encode=1.84ms wait=67.66ms
+
+[timing] token 16: id=74354 delta=69.61 ms
+ fading[step] step=16 encode=1.86ms wait=67.70ms
+
+[timing] token 17: id=176748 delta=69.68 ms
+ rumble[step] step=17 encode=4.72ms wait=64.78ms
+
+[timing] token 18: id=600 delta=69.60 ms
+ that[step] step=18 encode=2.15ms wait=67.01ms
+
+[timing] token 19: id=12054 delta=69.30 ms
+ sounds[step] step=19 encode=1.94ms wait=67.00ms
+
+[timing] token 20: id=1133 delta=69.11 ms
+ like[step] step=20 encode=1.87ms wait=67.71ms
+
+[timing] token 21: id=496 delta=69.70 ms
+ a[step] step=21 encode=5.35ms wait=64.07ms
+
+[timing] token 22: id=16996 delta=69.54 ms
+ closing[step] step=22 encode=4.36ms wait=65.52ms
+
+[timing] token 23: id=5232 delta=70.00 ms
+ door[step] step=23 encode=1.85ms wait=67.75ms
+
+[timing] token 24: id=236761 delta=69.72 ms
+.[step] step=24 encode=1.86ms wait=67.75ms
+
+[timing] token 25: id=799 delta=69.73 ms
+ In[step] step=25 encode=1.84ms wait=67.77ms
+
+[timing] token 26: id=506 delta=69.73 ms
+ the[step] step=26 encode=1.86ms wait=68.33ms
+
+[timing] token 27: id=13258 delta=70.30 ms
+ immediate[step] step=27 encode=1.87ms wait=67.95ms
+
+[timing] token 28: id=59875 delta=69.96 ms
+ aftermath[step] step=28 encode=1.87ms wait=67.75ms
+
+[timing] token 29: id=236764 delta=69.75 ms
+,[step] step=29 encode=1.83ms wait=67.85ms
+
+[timing] token 30: id=506 delta=69.80 ms
+ the[step] step=30 encode=1.82ms wait=67.94ms
+
+[timing] token 31: id=6426 delta=69.89 ms
+ forest[step] step=31 encode=1.86ms wait=67.83ms
+
+[timing] token 32: id=7519 delta=69.81 ms
+ exists[step] step=32 encode=1.90ms wait=67.12ms
+
+[timing] token 33: id=528 delta=69.14 ms
+ in[step] step=33 encode=1.80ms wait=67.26ms
+
+[timing] token 34: id=496 delta=69.18 ms
+ a[step] step=34 encode=1.58ms wait=67.45ms
+
+[timing] token 35: id=1883 delta=69.19 ms
+ state[step] step=35 encode=1.94ms wait=66.92ms
+
+[timing] token 36: id=529 delta=69.00 ms
+ of[step] step=36 encode=1.86ms wait=68.09ms
+
+[timing] token 37: id=66191 delta=70.09 ms
+ stunned[step] step=37 encode=7.76ms wait=61.32ms
+
+[timing] token 38: id=225333 delta=69.22 ms
+ disorientation[step] step=38 encode=1.85ms wait=67.53ms
+
+[timing] token 39: id=236761 delta=69.55 ms
+.[step] step=39 encode=6.29ms wait=63.24ms
+
+[timing] token 40: id=669 delta=69.66 ms
+ The[step] step=40 encode=4.66ms wait=64.30ms
+
+[timing] token 41: id=13168 delta=69.11 ms
+ violence[step] step=41 encode=1.82ms wait=68.14ms
+
+[timing] token 42: id=529 delta=70.08 ms
+ of[step] step=42 encode=1.78ms wait=68.10ms
+
+[timing] token 43: id=506 delta=70.02 ms
+ the[step] step=43 encode=1.82ms wait=68.01ms
+
+[timing] token 44: id=6573 delta=69.96 ms
+ wind[step] step=44 encode=1.84ms wait=68.02ms
+
+[timing] token 45: id=5822 delta=69.99 ms
+ dies[step] step=45 encode=1.82ms wait=67.46ms
+
+[timing] token 46: id=1679 delta=69.42 ms
+ down[step] step=46 encode=1.88ms wait=67.17ms
+
+[timing] token 47: id=531 delta=69.19 ms
+ to[step] step=47 encode=1.94ms wait=66.84ms
+
+[timing] token 48: id=496 delta=68.96 ms
+ a[step] step=48 encode=1.88ms wait=67.59ms
+
+[timing] token 49: id=80703 delta=69.62 ms
+ tentative[step] step=49 encode=1.88ms wait=67.32ms
+
+[timing] token 50: id=44185 delta=69.36 ms
+ breeze[step] step=50 encode=1.86ms wait=67.34ms
+
+[timing] token 51: id=236764 delta=69.36 ms
+,[step] step=51 encode=1.86ms wait=67.50ms
+
+[timing] token 52: id=532 delta=69.52 ms
+ and[step] step=52 encode=1.91ms wait=66.63ms
+
+[timing] token 53: id=573 delta=68.69 ms
+ for[step] step=53 encode=1.85ms wait=67.58ms
+
+[timing] token 54: id=3131 delta=69.58 ms
+ several[step] step=54 encode=1.86ms wait=67.59ms
+
+[timing] token 55: id=4310 delta=69.61 ms
+ minutes[step] step=55 encode=3.22ms wait=65.60ms
+
+[timing] token 56: id=236764 delta=68.98 ms
+,[step] step=56 encode=1.82ms wait=67.22ms
+
+[timing] token 57: id=993 delta=69.20 ms
+ there[step] step=57 encode=1.88ms wait=67.26ms
+
+[timing] token 58: id=563 delta=69.31 ms
+ is[step] step=58 encode=1.86ms wait=67.91ms
+
+[timing] token 59: id=496 delta=69.91 ms
+ a[step] step=59 encode=1.81ms wait=67.46ms
+
+[timing] token 60: id=27725 delta=69.42 ms
+ profound[step] step=60 encode=1.83ms wait=67.55ms
+
+[timing] token 61: id=236764 delta=69.52 ms
+,[step] step=61 encode=1.92ms wait=67.07ms
+
+[timing] token 62: id=84835 delta=69.17 ms
+ ringing[step] step=62 encode=1.91ms wait=66.92ms
+
+[timing] token 63: id=12010 delta=69.04 ms
+ quiet[step] step=63 encode=1.87ms wait=67.61ms
+
+[timing] token 64: id=236761 delta=69.65 ms
+.[step] step=64 encode=1.87ms wait=68.14ms
+
+[timing] token 65: id=4298 delta=70.19 ms
+ Then[step] step=65 encode=2.32ms wait=66.94ms
+
+[timing] token 66: id=236764 delta=69.47 ms
+,[step] step=66 encode=1.82ms wait=68.33ms
+
+[timing] token 67: id=506 delta=70.31 ms
+ the[step] step=67 encode=1.83ms wait=67.18ms
+
+[timing] token 68: id=105179 delta=69.16 ms
+ dripping[step] step=68 encode=1.91ms wait=66.82ms
+
+[timing] token 69: id=12502 delta=68.92 ms
+ begins[step] step=69 encode=1.84ms wait=67.75ms
+
+[timing] token 70: id=236761 delta=69.76 ms
+.[step] step=70 encode=1.89ms wait=67.76ms
+
+[timing] token 71: id=669 delta=69.82 ms
+ The[step] step=71 encode=1.71ms wait=67.51ms
+
+[timing] token 72: id=56669 delta=69.37 ms
+ canopy[step] step=72 encode=1.92ms wait=67.30ms
+
+[timing] token 73: id=25282 delta=69.42 ms
+ releases[step] step=73 encode=5.39ms wait=63.99ms
+
+[timing] token 74: id=1061 delta=69.56 ms
+ its[step] step=74 encode=2.59ms wait=67.35ms
+
+[timing] token 75: id=21508 delta=70.11 ms
+ gathered[step] step=75 encode=1.82ms wait=67.31ms
+
+[timing] token 76: id=18080 delta=69.30 ms
+ burden[step] step=76 encode=1.84ms wait=67.48ms
+
+[timing] token 77: id=528 delta=69.50 ms
+ in[step] step=77 encode=1.95ms wait=67.05ms
+
+[timing] token 78: id=6477 delta=69.22 ms
+ fat[step] step=78 encode=5.35ms wait=63.98ms
+
+[timing] token 79: id=236764 delta=69.50 ms
+,[step] step=79 encode=1.68ms wait=67.51ms
+
+[timing] token 80: id=81964 delta=69.42 ms
+ rhythmic[step] step=80 encode=1.97ms wait=67.29ms
+
+[timing] token 81: id=729 delta=69.50 ms
+ pl[step] step=81 encode=1.91ms wait=67.27ms
+
+[timing] token 82: id=3667 delta=69.40 ms
+ops[step] step=82 encode=1.87ms wait=67.74ms
+
+[timing] token 83: id=600 delta=69.81 ms
+ that[step] step=83 encode=1.91ms wait=67.78ms
+
+[timing] token 84: id=15161 delta=69.87 ms
+ strike[step] step=84 encode=1.88ms wait=67.93ms
+
+[timing] token 85: id=506 delta=70.00 ms
+ the[step] step=85 encode=1.80ms wait=67.77ms
+
+[timing] token 86: id=6426 delta=69.73 ms
+ forest[step] step=86 encode=1.81ms wait=68.00ms
+
+[timing] token 87: id=6413 delta=70.00 ms
+ floor[step] step=87 encode=1.87ms wait=67.44ms
+
+[timing] token 88: id=1133 delta=69.53 ms
+ like[step] step=88 encode=2.23ms wait=67.49ms
+
+[timing] token 89: id=87244 delta=69.90 ms
+ percussion[step] step=89 encode=1.90ms wait=67.68ms
+
+[timing] token 90: id=236761 delta=69.77 ms
+.[step] step=90 encode=1.91ms wait=67.53ms
+
+[timing] token 91: id=669 delta=69.66 ms
+ The[step] step=91 encode=5.56ms wait=63.54ms
+
+[timing] token 92: id=5057 delta=69.33 ms
+ sound[step] step=92 encode=2.94ms wait=66.87ms
+
+[timing] token 93: id=563 delta=70.01 ms
+ is[step] step=93 encode=1.91ms wait=67.64ms
+
+[timing] token 94: id=145413 delta=69.74 ms
+ hypnotic[step] step=94 encode=1.90ms wait=67.74ms
+
+[timing] token 95: id=237028 delta=69.83 ms
+—[step] step=95 encode=5.58ms wait=64.45ms
+
+[timing] token 96: id=236746 delta=70.22 ms
+a[step] step=96 encode=3.08ms wait=66.96ms
+
+[timing] token 97: id=13460 delta=70.23 ms
+ thousand[step] step=97 encode=1.83ms wait=68.19ms
+
+[timing] token 98: id=1944 delta=70.21 ms
+ small[step] step=98 encode=1.84ms wait=68.00ms
+
+[timing] token 99: id=7921 delta=70.04 ms
+ liquid[step] step=99 encode=1.84ms wait=68.22ms
+
+[timing] token 100: id=160947 delta=70.23 ms
+ hammers[step] step=100 encode=1.85ms wait=68.29ms
+
+[timing] token 101: id=21549 delta=70.35 ms
+ striking[step] step=101 encode=1.78ms wait=67.72ms
+
+[timing] token 102: id=22303 delta=69.70 ms
+ fallen[step] step=102 encode=1.96ms wait=67.34ms
+
+[timing] token 103: id=6895 delta=69.56 ms
+ leaves[step] step=103 encode=1.90ms wait=67.72ms
+
+[timing] token 104: id=236764 delta=69.82 ms
+,[step] step=104 encode=1.93ms wait=67.25ms
+
+[timing] token 105: id=7107 delta=69.42 ms
+ creating[step] step=105 encode=1.99ms wait=67.17ms
+
+[timing] token 106: id=496 delta=69.40 ms
+ a[step] step=106 encode=1.83ms wait=68.09ms
+
+[timing] token 107: id=3756 delta=70.15 ms
+ natural[step] step=107 encode=147.71ms wait=0.00ms
+
+[timing] token 108: id=122400 delta=147.93 ms
+ symphony[step] step=108 encode=4.79ms wait=68.74ms
+
+[timing] token 109: id=600 delta=73.77 ms
+ that[step] step=109 encode=1.87ms wait=67.43ms
+
+[timing] token 110: id=14139 delta=69.55 ms
+ signals[step] step=110 encode=1.93ms wait=67.47ms
+
+[timing] token 111: id=506 delta=69.62 ms
+ the[step] step=111 encode=1.85ms wait=68.15ms
+
+[timing] token 112: id=1902 delta=70.21 ms
+ world[step] step=112 encode=1.83ms wait=68.10ms
+
+[timing] token 113: id=236858 delta=70.13 ms
+’[step] step=113 encode=1.85ms wait=68.18ms
+
+[timing] token 114: id=236751 delta=70.24 ms
+s[step] step=114 encode=1.80ms wait=68.19ms
+
+[timing] token 115: id=994 delta=70.21 ms
+ return[step] step=115 encode=1.86ms wait=67.94ms
+
+[timing] token 116: id=531 delta=70.01 ms
+ to[step] step=116 encode=1.77ms wait=68.17ms
+
+[timing] token 117: id=12678 delta=70.14 ms
+ equilibrium[step] step=117 encode=1.85ms wait=67.42ms
+
+[timing] token 118: id=236761 delta=69.51 ms
+.[step] step=118 encode=1.85ms wait=67.87ms
+
+[timing] token 119: id=108 delta=69.93 ms
+
+
+[step] step=119 encode=5.70ms wait=63.58ms
+
+[timing] token 120: id=2205 delta=69.55 ms
+As[step] step=120 encode=1.90ms wait=68.02ms
+
+[timing] token 121: id=506 delta=70.15 ms
+ the[step] step=121 encode=1.77ms wait=68.44ms
+
+[timing] token 122: id=14958 delta=70.42 ms
+ clouds[step] step=122 encode=1.84ms wait=67.63ms
+
+[timing] token 123: id=34164 delta=69.67 ms
+ fracture[step] step=123 encode=5.93ms wait=63.43ms
+
+[timing] token 124: id=236764 delta=69.65 ms
+,[step] step=124 encode=5.44ms wait=63.82ms
+
+[timing] token 125: id=9141 delta=69.52 ms
+ spl[step] step=125 encode=1.90ms wait=67.93ms
+
+[timing] token 126: id=43781 delta=70.08 ms
+inters[step] step=126 encode=1.89ms wait=68.01ms
+
+[timing] token 127: id=529 delta=70.15 ms
+ of[step] step=127 encode=1.83ms wait=67.89ms
+
+[timing] token 128: id=26808 delta=69.96 ms
+ sunlight[step] step=128 encode=4.84ms wait=65.26ms
+
+[timing] token 129: id=161376 delta=70.31 ms
+ pierce[step] step=129 encode=1.86ms wait=67.92ms
+
+[timing] token 130: id=1343 delta=70.02 ms
+ through[step] step=130 encode=1.89ms wait=68.17ms
+
+[timing] token 131: id=1570 delta=70.28 ms
+ again[step] step=131 encode=1.88ms wait=67.64ms
+
+[timing] token 132: id=236761 delta=69.76 ms
+.[step] step=132 encode=1.87ms wait=67.75ms
+
+[timing] token 133: id=3143 delta=69.87 ms
+ These[step] step=133 encode=1.95ms wait=67.69ms
+
+[timing] token 134: id=659 delta=69.94 ms
+ are[step] step=134 encode=1.91ms wait=67.67ms
+
+[timing] token 135: id=711 delta=69.83 ms
+ not[step] step=135 encode=1.85ms wait=68.31ms
+
+[timing] token 136: id=506 delta=70.39 ms
+ the[step] step=136 encode=1.91ms wait=68.16ms
+
+[timing] token 137: id=3538 delta=70.29 ms
+ soft[step] step=137 encode=1.81ms wait=68.44ms
+
+[timing] token 138: id=20395 delta=70.49 ms
+ rays[step] step=138 encode=1.88ms wait=68.22ms
+
+[timing] token 139: id=529 delta=70.31 ms
+ of[step] step=139 encode=5.79ms wait=63.99ms
+
+[timing] token 140: id=38306 delta=70.02 ms
+ dawn[step] step=140 encode=3.65ms wait=65.70ms
+
+[timing] token 141: id=236764 delta=69.60 ms
+,[step] step=141 encode=1.91ms wait=67.94ms
+
+[timing] token 142: id=840 delta=70.08 ms
+ but[step] step=142 encode=1.86ms wait=68.28ms
+
+[timing] token 143: id=14658 delta=70.37 ms
+ sharp[step] step=143 encode=5.80ms wait=64.15ms
+
+[timing] token 144: id=236764 delta=70.20 ms
+,[step] step=144 encode=4.36ms wait=65.54ms
+
+[timing] token 145: id=67013 delta=70.11 ms
+ clarified[step] step=145 encode=1.82ms wait=67.94ms
+
+[timing] token 146: id=30962 delta=70.00 ms
+ beams[step] step=146 encode=1.91ms wait=67.77ms
+
+[timing] token 147: id=600 delta=69.95 ms
+ that[step] step=147 encode=1.90ms wait=67.43ms
+
+[timing] token 148: id=3463 delta=69.63 ms
+ cut[step] step=148 encode=1.98ms wait=67.93ms
+
+[timing] token 149: id=1343 delta=70.17 ms
+ through[step] step=149 encode=1.86ms wait=68.14ms
+
+[timing] token 150: id=506 delta=70.25 ms
+ the[step] step=150 encode=1.85ms wait=67.99ms
+
+[timing] token 151: id=13379 delta=70.09 ms
+ steam[step] step=151 encode=6.74ms wait=63.22ms
+
+[timing] token 152: id=15213 delta=70.21 ms
+ rising[step] step=152 encode=1.84ms wait=68.41ms
+
+[timing] token 153: id=699 delta=70.49 ms
+ from[step] step=153 encode=1.79ms wait=68.60ms
+
+[timing] token 154: id=506 delta=70.61 ms
+ the[step] step=154 encode=1.88ms wait=68.44ms
+
+[timing] token 155: id=20067 delta=70.58 ms
+ heated[step] step=155 encode=4.23ms wait=66.08ms
+
+[timing] token 156: id=7764 delta=70.55 ms
+ earth[step] step=156 encode=1.83ms wait=68.63ms
+
+[timing] token 157: id=236761 delta=70.71 ms
+.[step] step=157 encode=1.86ms wait=68.26ms
+
+[timing] token 158: id=669 delta=70.37 ms
+ The[step] step=158 encode=5.93ms wait=64.40ms
+
+[timing] token 159: id=3768 delta=70.59 ms
+ sun[step] step=159 encode=2.48ms wait=67.72ms
+
+[timing] token 160: id=49261 delta=70.45 ms
+ catches[step] step=160 encode=1.79ms wait=67.85ms
+
+[timing] token 161: id=506 delta=69.93 ms
+ the[step] step=161 encode=1.96ms wait=67.57ms
+
+[timing] token 162: id=72554 delta=69.85 ms
+ droplets[step] step=162 encode=1.83ms wait=67.84ms
+
+[timing] token 163: id=136900 delta=69.95 ms
+ clinging[step] step=163 encode=1.87ms wait=67.92ms
+
+[timing] token 164: id=531 delta=70.05 ms
+ to[step] step=164 encode=1.82ms wait=68.11ms
+
+[timing] token 165: id=32261 delta=70.18 ms
+ spider[step] step=165 encode=1.87ms wait=68.30ms
+
+[timing] token 166: id=57031 delta=70.41 ms
+webs[step] step=166 encode=1.82ms wait=68.55ms
+
+[timing] token 167: id=532 delta=70.63 ms
+ and[step] step=167 encode=1.84ms wait=67.85ms
+
+[timing] token 168: id=18589 delta=69.93 ms
+ pine[step] step=168 encode=1.93ms wait=67.45ms
+
+[timing] token 169: id=35217 delta=69.72 ms
+ needles[step] step=169 encode=1.93ms wait=67.61ms
+
+[timing] token 170: id=236764 delta=69.86 ms
+,[step] step=170 encode=1.88ms wait=68.44ms
+
+[timing] token 171: id=13805 delta=70.61 ms
+ turning[step] step=171 encode=2.33ms wait=68.01ms
+
+[timing] token 172: id=1546 delta=70.61 ms
+ each[step] step=172 encode=1.99ms wait=67.75ms
+
+[timing] token 173: id=886 delta=70.03 ms
+ one[step] step=173 encode=6.20ms wait=63.70ms
+
+[timing] token 174: id=1131 delta=70.38 ms
+ into[step] step=174 encode=2.91ms wait=66.50ms
+
+[timing] token 175: id=496 delta=70.01 ms
+ a[step] step=175 encode=1.86ms wait=67.85ms
+
+[timing] token 176: id=22235 delta=70.02 ms
+ suspended[step] step=176 encode=1.87ms wait=67.71ms
+
+[timing] token 177: id=15887 delta=69.93 ms
+ diamond[step] step=177 encode=5.95ms wait=64.08ms
+
+[timing] token 178: id=236761 delta=70.31 ms
+.[step] step=178 encode=3.68ms wait=66.11ms
+
+[timing] token 179: id=669 delta=70.10 ms
+ The[step] step=179 encode=1.87ms wait=68.46ms
+
+[timing] token 180: id=2634 delta=70.61 ms
+ air[step] step=180 encode=1.86ms wait=68.35ms
+
+[timing] token 181: id=563 delta=70.48 ms
+ is[step] step=181 encode=7.24ms wait=63.23ms
+
+[timing] token 182: id=22094 delta=70.74 ms
+ transformed[step] step=182 encode=1.84ms wait=68.60ms
+
+[timing] token 183: id=236793 delta=70.72 ms
+;[step] step=183 encode=1.80ms wait=68.50ms
+
+[timing] token 184: id=625 delta=70.56 ms
+ it[step] step=184 encode=1.65ms wait=67.84ms
+
+[timing] token 185: id=563 delta=69.75 ms
+ is[step] step=185 encode=2.03ms wait=67.60ms
+
+[timing] token 186: id=1492 delta=69.98 ms
+ now[step] step=186 encode=1.93ms wait=67.65ms
+
+[timing] token 187: id=42866 delta=69.91 ms
+ scrub[step] step=187 encode=1.90ms wait=67.99ms
+
+[timing] token 188: id=4250 delta=70.19 ms
+bed[step] step=188 encode=6.51ms wait=63.24ms
+
+[timing] token 189: id=3980 delta=70.04 ms
+ clean[step] step=189 encode=1.92ms wait=67.61ms
+
+[timing] token 190: id=529 delta=69.84 ms
+ of[step] step=190 encode=1.97ms wait=67.80ms
+
+[timing] token 191: id=784 delta=70.14 ms
+ all[step] step=191 encode=1.89ms wait=68.01ms
+
+[timing] token 192: id=14500 delta=70.17 ms
+ dust[step] step=192 encode=1.84ms wait=68.65ms
+
+[timing] token 193: id=532 delta=70.79 ms
+ and[step] step=193 encode=1.83ms wait=68.61ms
+
+[timing] token 194: id=52852 delta=70.73 ms
+ pollen[step] step=194 encode=1.85ms wait=67.75ms
+
+[timing] token 195: id=236764 delta=69.89 ms
+,[step] step=195 encode=1.92ms wait=67.71ms
+
+[timing] token 196: id=13418 delta=69.96 ms
+ carrying[step] step=196 encode=5.64ms wait=64.78ms
+
+[timing] token 197: id=614 delta=70.69 ms
+ an[step] step=197 encode=9.63ms wait=60.17ms
+
+[timing] token 198: id=143712 delta=70.11 ms
+ intoxicating[step] step=198 encode=1.89ms wait=67.94ms
+
+[timing] token 199: id=586 delta=70.20 ms
+ly[step] step=199 encode=1.89ms wait=68.16ms
+
+[timing] token 200: id=14658 delta=70.36 ms
+ sharp[step] step=200 encode=4.92ms wait=65.30ms
+
+[timing] token 201: id=45184 delta=70.53 ms
+ fragrance[step] step=201 encode=2.13ms wait=67.98ms
+
+[timing] token 202: id=236761 delta=70.41 ms
+.[step] step=202 encode=1.84ms wait=68.11ms
+
+[timing] token 203: id=669 delta=70.24 ms
+ The[step] step=203 encode=1.87ms wait=67.74ms
+
+[timing] token 204: id=38115 delta=69.93 ms
+ scent[step] step=204 encode=1.94ms wait=67.60ms
+
+[timing] token 205: id=563 delta=69.90 ms
+ is[step] step=205 encode=1.94ms wait=68.33ms
+
+[timing] token 206: id=2613 delta=70.57 ms
+ something[step] step=206 encode=1.83ms wait=68.54ms
+
+[timing] token 207: id=34986 delta=70.68 ms
+ primitive[step] step=207 encode=1.89ms wait=68.89ms
+
+[timing] token 208: id=532 delta=71.07 ms
+ and[step] step=208 encode=2.19ms wait=68.04ms
+
+[timing] token 209: id=5268 delta=70.52 ms
+ deep[step] step=209 encode=1.77ms wait=68.66ms
+
+[timing] token 210: id=237028 delta=70.75 ms
+—[step] step=210 encode=5.65ms wait=64.88ms
+
+[timing] token 211: id=1437 delta=70.83 ms
+the[step] step=211 encode=2.67ms wait=67.63ms
+
+[timing] token 212: id=22879 delta=70.58 ms
+ smell[step] step=212 encode=1.62ms wait=68.08ms
+
+[timing] token 213: id=529 delta=70.07 ms
+ of[step] step=213 encode=1.89ms wait=67.67ms
+
+[timing] token 214: id=4493 delta=69.93 ms
+ pet[step] step=214 encode=5.59ms wait=64.60ms
+
+[timing] token 215: id=9705 delta=70.50 ms
+rich[step] step=215 encode=1.99ms wait=68.22ms
+
+[timing] token 216: id=504 delta=70.52 ms
+or[step] step=216 encode=1.88ms wait=68.36ms
+
+[timing] token 217: id=9726 delta=70.57 ms
+ mixed[step] step=217 encode=1.91ms wait=67.85ms
+
+[timing] token 218: id=607 delta=70.11 ms
+ with[step] step=218 encode=4.85ms wait=64.71ms
+
+[timing] token 219: id=96951 delta=69.96 ms
+ shredded[step] step=219 encode=1.88ms wait=67.99ms
+
+[timing] token 220: id=18589 delta=70.21 ms
+ pine[step] step=220 encode=1.89ms wait=68.08ms
+
+[timing] token 221: id=532 delta=70.29 ms
+ and[step] step=221 encode=1.85ms wait=68.12ms
+
+[timing] token 222: id=18716 delta=70.29 ms
+ torn[step] step=222 encode=1.83ms wait=68.37ms
+
+[timing] token 223: id=33931 delta=70.52 ms
+ bark[step] step=223 encode=1.84ms wait=68.42ms
+
+[timing] token 224: id=236761 delta=70.57 ms
+.[step] step=224 encode=1.79ms wait=68.36ms
+
+[timing] token 225: id=1030 delta=70.45 ms
+ It[step] step=225 encode=5.98ms wait=64.41ms
+
+[timing] token 226: id=563 delta=70.70 ms
+ is[step] step=226 encode=1.85ms wait=68.65ms
+
+[timing] token 227: id=506 delta=70.81 ms
+ the[step] step=227 encode=1.81ms wait=68.69ms
+
+[timing] token 228: id=22879 delta=70.81 ms
+ smell[step] step=228 encode=5.86ms wait=64.56ms
+
+[timing] token 229: id=529 delta=70.73 ms
+ of[step] step=229 encode=2.13ms wait=68.22ms
+
+[timing] token 230: id=16671 delta=70.69 ms
+ survival[step] step=230 encode=1.86ms wait=68.99ms
+
+[timing] token 231: id=532 delta=71.18 ms
+ and[step] step=231 encode=1.89ms wait=68.04ms
+
+[timing] token 232: id=38336 delta=70.27 ms
+ renewal[step] step=232 encode=1.89ms wait=68.03ms
+
+[timing] token 233: id=236764 delta=70.33 ms
+,[step] step=233 encode=1.93ms wait=68.34ms
+
+[timing] token 234: id=506 delta=70.60 ms
+ the[step] step=234 encode=1.86ms wait=68.43ms
+
+[timing] token 235: id=45184 delta=70.63 ms
+ fragrance[step] step=235 encode=6.26ms wait=64.23ms
+
+[timing] token 236: id=529 delta=70.82 ms
+ of[step] step=236 encode=1.81ms wait=68.64ms
+
+[timing] token 237: id=496 delta=70.78 ms
+ a[step] step=237 encode=1.82ms wait=69.14ms
+
+[timing] token 238: id=6426 delta=71.29 ms
+ forest[step] step=238 encode=1.73ms wait=68.83ms
+
+[timing] token 239: id=600 delta=70.86 ms
+ that[step] step=239 encode=1.84ms wait=68.68ms
+
+[timing] token 240: id=815 delta=70.82 ms
+ has[step] step=240 encode=1.80ms wait=68.99ms
+
+[timing] token 241: id=1010 delta=71.12 ms
+ been[step] step=241 encode=5.67ms wait=65.22ms
+
+[timing] token 242: id=96952 delta=71.22 ms
+ violently[step] step=242 encode=3.91ms wait=66.80ms
+
+[timing] token 243: id=32392 delta=71.05 ms
+ reminded[step] step=243 encode=1.85ms wait=68.25ms
+
+[timing] token 244: id=529 delta=70.55 ms
+ of[step] step=244 encode=1.91ms wait=67.99ms
+
+[timing] token 245: id=1061 delta=70.32 ms
+ its[step] step=245 encode=1.86ms wait=67.96ms
+
+[timing] token 246: id=1852 delta=70.18 ms
+ own[step] step=246 encode=1.99ms wait=67.81ms
+
+[timing] token 247: id=28021 delta=70.24 ms
+ mortality[step] step=247 encode=1.88ms wait=68.46ms
+
+[timing] token 248: id=236761 delta=70.69 ms
+.[step] step=248 encode=1.94ms wait=68.25ms
+
+[timing] token 249: id=108 delta=70.54 ms
+
+
+[step] step=249 encode=1.88ms wait=68.71ms
+
+[timing] token 250: id=53145 delta=70.91 ms
+Movement[step] step=250 encode=1.82ms wait=69.07ms
+
+[timing] token 251: id=7623 delta=71.26 ms
+ returns[step] step=251 encode=5.60ms wait=64.98ms
+
+[timing] token 252: id=531 delta=70.93 ms
+ to[step] step=252 encode=3.40ms wait=67.22ms
+
+[timing] token 253: id=506 delta=70.97 ms
+ the[step] step=253 encode=1.84ms wait=69.11ms
+
+[timing] token 254: id=1208 delta=71.29 ms
+ under[step] step=254 encode=5.52ms wait=65.40ms
+
+[timing] token 255: id=45882 delta=71.26 ms
+growth[step] step=255 encode=0.00ms wait=70.94ms
+
+[timing] token 256: id=528 delta=71.28 ms
+ in
+[ttft: 623 ms, 14.27 tok/s last turn, 14.38 tok/s session, turn 3: 30 prefill + 256 generated, 858 ctx]
+> 3 turns, 93 prefill + 768 generated tokens in 53.4 s decode
+decode: 14.38 tok/s (session average)
+       56.64 real         1.32 user         1.79 sys
+         13377929216  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              997808  page reclaims
+                   5  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 862  voluntary context switches
+               63878  involuntary context switches
+         29613019981  instructions retired
+         10853033820  cycles elapsed
+          1243967008  peak memory footprint

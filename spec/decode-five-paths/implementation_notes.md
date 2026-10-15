@@ -1,5 +1,14 @@
 # Handover
 
+## Forced-load profiling completed
+
+- User's “just force load it” explicitly waived the low-memory prerequisite for these runs; retained engine GPU lock. Model loaded in 2166 ms with 12,046,221,312 eligible bytes locked. No swap growth; low unused-memory warning did not predict load failure.
+- Sequence A1/T/A2/K/A3 + automatic-chat PTY smoke completed. Uninstrumented rates 14.29/14.40/14.47 tok/s, identical normalized output text. CPU timing median encode/wait 1.89/66.96 ms. Kernel attribution MLP gate/up + down 57.72%. See `evidence/chat-profile.md` and raw logs for commands, hashes and limitations.
+- Corrected profiler command before running: `KAPLUMBA_DECODE_PROFILE=kernel` does not create a profile in `forward_step_pipelined`; use `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`. Remove load warmup/prefill tables, then first eight decode samples, when aggregating. Profiling forces synchronization; no claimed production speed from profile rates.
+- Automatic chat requires terminal stdin. A redirected file without `--chat` enters one-shot generation, so used a PTY, sent the first fixture prompt, waited for response, then `/exit`.
+- `/usr/bin/time -l` footprint was unexpectedly ~1.24 GB while max resident set was ~13.36 GB. Preserve raw fields; do not claim memory acceptance. Shard hashing performed only after inference completed.
+- No engine changes or optimization tests. T0, T2a/T2b, T4c, T5a and T6 retain outstanding acceptance work. Next technical candidate should target measured MLP cost; occupancy/ALU-vs-bandwidth attribution and quality-preserving A/B remain unresolved.
+
 ## Chat profiling follow-up
 
 - User authorized profiling actual chat and controlled baseline. Prepared `evidence/chat-profile.md` and fixed three-turn input; T0/T2a/T3a/T5a remain incomplete until runtime evidence exists.

@@ -1,0 +1,1337 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=2 chunks=1 layers=60 boundaries=906 stamps_ingested=906
+sum of per-kernel GPU own_ms = 137.616 ms   inter-boundary gap = 2.451 ms   wall span = 152.028 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0070 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  up_proj                         60      26.733      0.4456
+  gate_proj                       60      26.582      0.4430
+  down_proj                       60      26.463      0.4410
+  q_proj                          60      15.179      0.2530
+  o_proj                          60      14.838      0.2473
+  k_proj                          60       9.480      0.1580
+  v_proj                          60       8.372      0.1395
+  head/gemv                        1       4.065      4.0652
+  post_ffn_out                    60       1.012      0.0169
+  post_attn_norm_res              60       1.012      0.0169
+  kv_norm_rope                    60       0.910      0.0152
+  pre_ffn_norm_transform          60       0.907      0.0151
+  norm_transform                  60       0.880      0.0147
+  attention                       60       0.651      0.0109
+  gated_gelu                      60       0.252      0.0042
+  cache_append                    60       0.231      0.0039
+  head/final_norm                  1       0.017      0.0172
+  chunk/embedding                  1       0.012      0.0116
+  head/softcap                     1       0.010      0.0096
+  head/argmax                      1       0.008      0.0081
+  chunk/copy_last_row              1       0.002      0.0024
+  per-layer: 60 layers, sum 133.502 ms, slowest layer00 9.289 ms, fastest layer45 2.012 ms
+  per-layer totals (slowest first): layer00=9.3 layer01=3.4 layer02=3.0 layer03=2.3 layer53=2.1 layer41=2.1 layer29=2.1 layer17=2.1 layer59=2.1 layer11=2.1 layer35=2.1 layer47=2.1 layer23=2.1 layer05=2.1 layer07=2.1 layer50=2.1 layer13=2.1 layer43=2.1 layer37=2.1 layer36=2.1 layer44=2.1 layer26=2.1 layer40=2.1 layer55=2.1 layer16=2.1 layer08=2.1 layer54=2.1 layer18=2.1 layer06=2.1 layer49=2.1 layer48=2.1 layer32=2.1 layer56=2.1 layer21=2.1 layer09=2.1 layer19=2.1 layer27=2.1 layer24=2.1 layer58=2.0 layer04=2.0 layer25=2.0 layer12=2.0 layer28=2.0 layer39=2.0 layer38=2.0 layer42=2.0 layer31=2.0 layer20=2.0 layer22=2.0 layer34=2.0 layer33=2.0 layer51=2.0 layer14=2.0 layer46=2.0 layer10=2.0 layer57=2.0 layer15=2.0 layer30=2.0 layer52=2.0 layer45=2.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    2r/attention                     60       0.651
+    2r/cache_append                  60       0.231
+    2r/down_proj                     60      26.463
+    2r/gate_proj                     60      26.582
+    2r/gated_gelu                    60       0.252
+    2r/k_proj                        60       9.480
+    2r/kv_norm_rope                  60       0.910
+    2r/norm_transform                60       0.880
+    2r/o_proj                        60      14.838
+    2r/post_attn_norm_res            60       1.012
+    2r/post_ffn_out                  60       1.012
+    2r/pre_ffn_norm_transform        60       0.907
+    2r/q_proj                        60      15.179
+    2r/up_proj                       60      26.733
+    2r/v_proj                        60       8.372
+
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 66.792 ms   inter-boundary gap = 0.515 ms   wall span = 75.125 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.269      0.4378
+  down_proj                       60      13.487      0.2248
+  qkv_proj                        50       9.262      0.1852
+  o_proj                          60       7.053      0.1176
+  head/gemv                        1       4.023      4.0225
+  qk_proj                         10       2.090      0.2090
+  norm_transform                  60       1.202      0.0200
+  pre_ffn_norm_transform          60       1.111      0.0185
+  post_attn_norm_res              60       0.844      0.0141
+  attention                       60       0.572      0.0095
+  post_ffn_out                    60       0.518      0.0086
+  kv_norm_rope_cache              60       0.321      0.0053
+  head/final_norm                  1       0.017      0.0166
+  head/softcap                     1       0.009      0.0093
+  head/argmax                      1       0.009      0.0087
+  chunk/embedding                  1       0.003      0.0035
+  chunk/copy_last_row              1       0.003      0.0034
+  per-layer: 60 layers, sum 62.728 ms, slowest layer35 1.151 ms, fastest layer16 1.017 ms
+  per-layer totals (slowest first): layer35=1.2 layer41=1.2 layer17=1.1 layer47=1.1 layer29=1.1 layer53=1.1 layer11=1.1 layer05=1.1 layer59=1.1 layer23=1.1 layer43=1.0 layer07=1.0 layer20=1.0 layer19=1.0 layer00=1.0 layer13=1.0 layer03=1.0 layer56=1.0 layer28=1.0 layer15=1.0 layer57=1.0 layer01=1.0 layer04=1.0 layer49=1.0 layer55=1.0 layer42=1.0 layer31=1.0 layer12=1.0 layer36=1.0 layer39=1.0 layer50=1.0 layer26=1.0 layer09=1.0 layer18=1.0 layer48=1.0 layer24=1.0 layer40=1.0 layer54=1.0 layer25=1.0 layer08=1.0 layer46=1.0 layer21=1.0 layer34=1.0 layer32=1.0 layer27=1.0 layer30=1.0 layer38=1.0 layer44=1.0 layer33=1.0 layer45=1.0 layer14=1.0 layer51=1.0 layer02=1.0 layer06=1.0 layer58=1.0 layer37=1.0 layer22=1.0 layer10=1.0 layer52=1.0 layer16=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       0.572
+    1r/down_proj                     60      13.487
+    1r/gate_up_gelu                  60      26.269
+    1r/kv_norm_rope_cache            60       0.321
+    1r/norm_transform                60       1.202
+    1r/o_proj                        60       7.053
+    1r/post_attn_norm_res            60       0.844
+    1r/post_ffn_out                  60       0.518
+    1r/pre_ffn_norm_transform        60       1.111
+    1r/qk_proj                       10       2.090
+    1r/qkv_proj                      50       9.262
+
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 66.810 ms   inter-boundary gap = 0.498 ms   wall span = 75.199 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.280      0.4380
+  down_proj                       60      13.480      0.2247
+  qkv_proj                        50       9.251      0.1850
+  o_proj                          60       7.071      0.1178
+  head/gemv                        1       4.041      4.0409
+  qk_proj                         10       2.090      0.2090
+  norm_transform                  60       1.207      0.0201
+  pre_ffn_norm_transform          60       1.105      0.0184
+  post_attn_norm_res              60       0.849      0.0142
+  attention                       60       0.575      0.0096
+  post_ffn_out                    60       0.510      0.0085
+  kv_norm_rope_cache              60       0.319      0.0053
+  head/final_norm                  1       0.016      0.0160
+  head/argmax                      1       0.009      0.0086
+  chunk/embedding                  1       0.003      0.0033
+  head/argmax_token                1       0.002      0.0024
+  chunk/copy_last_row              1       0.002      0.0024
+  per-layer: 60 layers, sum 62.737 ms, slowest layer47 1.161 ms, fastest layer45 1.016 ms
+  per-layer totals (slowest first): layer47=1.2 layer35=1.2 layer17=1.2 layer53=1.2 layer23=1.2 layer11=1.2 layer41=1.1 layer29=1.1 layer05=1.1 layer59=1.1 layer55=1.0 layer16=1.0 layer20=1.0 layer50=1.0 layer37=1.0 layer49=1.0 layer19=1.0 layer01=1.0 layer31=1.0 layer24=1.0 layer48=1.0 layer25=1.0 layer39=1.0 layer06=1.0 layer36=1.0 layer18=1.0 layer46=1.0 layer33=1.0 layer10=1.0 layer09=1.0 layer34=1.0 layer43=1.0 layer00=1.0 layer56=1.0 layer30=1.0 layer26=1.0 layer44=1.0 layer51=1.0 layer54=1.0 layer42=1.0 layer12=1.0 layer32=1.0 layer57=1.0 layer13=1.0 layer07=1.0 layer40=1.0 layer28=1.0 layer08=1.0 layer58=1.0 layer52=1.0 layer15=1.0 layer02=1.0 layer14=1.0 layer38=1.0 layer22=1.0 layer03=1.0 layer27=1.0 layer04=1.0 layer21=1.0 layer45=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       0.575
+    1r/down_proj                     60      13.480
+    1r/gate_up_gelu                  60      26.280
+    1r/kv_norm_rope_cache            60       0.319
+    1r/norm_transform                60       1.207
+    1r/o_proj                        60       7.071
+    1r/post_attn_norm_res            60       0.849
+    1r/post_ffn_out                  60       0.510
+    1r/pre_ffn_norm_transform        60       1.105
+    1r/qk_proj                       10       2.090
+    1r/qkv_proj                      50       9.251
+loaded in 845 ms
+kaplumba chat (model loaded in 845 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+> 
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=31 chunks=1 layers=60 boundaries=906 stamps_ingested=906
+sum of per-kernel GPU own_ms = 604.922 ms   inter-boundary gap = 1.609 ms   wall span = 620.617 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0070 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_proj                       60     134.970      2.2495
+  up_proj                         60     134.646      2.2441
+  down_proj                       60     129.281      2.1547
+  q_proj                          60      66.897      1.1149
+  o_proj                          60      64.034      1.0672
+  k_proj                          60      31.458      0.5243
+  v_proj                          60      28.128      0.4688
+  head/gemv                        1       4.076      4.0758
+  kv_norm_rope                    60       2.732      0.0455
+  attention                       60       2.263      0.0377
+  post_ffn_out                    60       1.488      0.0248
+  post_attn_norm_res              60       1.290      0.0215
+  gated_gelu                      60       1.196      0.0199
+  pre_ffn_norm_transform          60       0.955      0.0159
+  norm_transform                  60       0.917      0.0153
+  cache_append                    60       0.522      0.0087
+  chunk/embedding                  1       0.034      0.0337
+  head/final_norm                  1       0.016      0.0163
+  head/softcap                     1       0.009      0.0092
+  head/argmax                      1       0.008      0.0082
+  chunk/copy_last_row              1       0.003      0.0028
+  per-layer: 60 layers, sum 600.777 ms, slowest layer00 21.778 ms, fastest layer26 9.585 ms
+  per-layer totals (slowest first): layer00=21.8 layer47=10.8 layer59=10.7 layer41=10.6 layer53=10.5 layer05=10.5 layer23=10.5 layer17=10.5 layer11=10.5 layer29=10.5 layer35=10.5 layer58=9.8 layer37=9.8 layer50=9.8 layer39=9.8 layer54=9.8 layer55=9.8 layer51=9.7 layer46=9.7 layer43=9.7 layer38=9.7 layer56=9.7 layer42=9.7 layer52=9.7 layer49=9.7 layer20=9.7 layer48=9.7 layer57=9.6 layer13=9.6 layer40=9.6 layer08=9.6 layer02=9.6 layer24=9.6 layer06=9.6 layer04=9.6 layer33=9.6 layer28=9.6 layer16=9.6 layer03=9.6 layer19=9.6 layer44=9.6 layer21=9.6 layer36=9.6 layer12=9.6 layer45=9.6 layer01=9.6 layer10=9.6 layer15=9.6 layer14=9.6 layer18=9.6 layer31=9.6 layer09=9.6 layer30=9.6 layer25=9.6 layer34=9.6 layer32=9.6 layer22=9.6 layer07=9.6 layer27=9.6 layer26=9.6 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    31r/attention                    60       2.263
+    31r/cache_append                 60       0.522
+    31r/down_proj                    60     129.281
+    31r/gate_proj                    60     134.970
+    31r/gated_gelu                   60       1.196
+    31r/k_proj                       60      31.458
+    31r/kv_norm_rope                 60       2.732
+    31r/norm_transform               60       0.917
+    31r/o_proj                       60      64.034
+    31r/post_attn_norm_res           60       1.290
+    31r/post_ffn_out                 60       1.488
+    31r/pre_ffn_norm_transform       60       0.955
+    31r/q_proj                       60      66.897
+    31r/up_proj                      60     134.646
+    31r/v_proj                       60      28.128
+The
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 67.991 ms   inter-boundary gap = 2.705 ms   wall span = 78.121 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.252      0.4375
+  down_proj                       60      13.484      0.2247
+  qkv_proj                        50       9.207      0.1841
+  o_proj                          60       7.052      0.1175
+  head/gemv                        1       4.028      4.0277
+  qk_proj                         10       2.079      0.2079
+  attention                       60       1.463      0.0244
+  norm_transform                  60       1.226      0.0204
+  pre_ffn_norm_transform          60       1.126      0.0188
+  post_attn_norm_res              60       0.911      0.0152
+  post_ffn_out                    60       0.516      0.0086
+  kv_norm_rope_cache              60       0.318      0.0053
+  head/sample                      1       0.298      0.2984
+  head/final_norm                  1       0.016      0.0163
+  head/softcap                     1       0.009      0.0094
+  chunk/embedding                  1       0.003      0.0035
+  chunk/copy_last_row              1       0.003      0.0026
+  per-layer: 60 layers, sum 63.633 ms, slowest layer23 1.178 ms, fastest layer09 1.030 ms
+  per-layer totals (slowest first): layer23=1.2 layer59=1.2 layer47=1.2 layer29=1.2 layer35=1.2 layer53=1.2 layer05=1.2 layer11=1.2 layer41=1.2 layer17=1.2 layer00=1.1 layer31=1.1 layer21=1.1 layer51=1.0 layer24=1.0 layer15=1.0 layer14=1.0 layer27=1.0 layer34=1.0 layer02=1.0 layer39=1.0 layer26=1.0 layer49=1.0 layer36=1.0 layer12=1.0 layer22=1.0 layer32=1.0 layer16=1.0 layer50=1.0 layer42=1.0 layer45=1.0 layer56=1.0 layer54=1.0 layer20=1.0 layer03=1.0 layer04=1.0 layer13=1.0 layer57=1.0 layer25=1.0 layer37=1.0 layer40=1.0 layer19=1.0 layer44=1.0 layer48=1.0 layer55=1.0 layer58=1.0 layer33=1.0 layer01=1.0 layer06=1.0 layer28=1.0 layer10=1.0 layer38=1.0 layer52=1.0 layer30=1.0 layer43=1.0 layer18=1.0 layer46=1.0 layer08=1.0 layer07=1.0 layer09=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.463
+    1r/down_proj                     60      13.484
+    1r/gate_up_gelu                  60      26.252
+    1r/kv_norm_rope_cache            60       0.318
+    1r/norm_transform                60       1.226
+    1r/o_proj                        60       7.052
+    1r/post_attn_norm_res            60       0.911
+    1r/post_ffn_out                  60       0.516
+    1r/pre_ffn_norm_transform        60       1.126
+    1r/qk_proj                       10       2.079
+    1r/qkv_proj                      50       9.207
+
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.215 ms   inter-boundary gap = 0.550 ms   wall span = 75.891 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.235      0.4372
+  down_proj                       60      13.440      0.2240
+  qkv_proj                        50       9.224      0.1845
+  o_proj                          60       7.050      0.1175
+  head/gemv                        1       4.080      4.0803
+  qk_proj                         10       2.081      0.2081
+  attention                       60       1.716      0.0286
+  norm_transform                  60       1.210      0.0202
+  pre_ffn_norm_transform          60       1.142      0.0190
+  post_attn_norm_res              60       0.870      0.0145
+  post_ffn_out                    60       0.506      0.0084
+  kv_norm_rope_cache              60       0.327      0.0055
+  head/sample                      1       0.302      0.3023
+  head/final_norm                  1       0.016      0.0164
+  head/softcap                     1       0.009      0.0094
+  chunk/embedding                  1       0.003      0.0033
+  chunk/copy_last_row              1       0.003      0.0027
+  per-layer: 60 layers, sum 63.801 ms, slowest layer35 1.184 ms, fastest layer39 1.030 ms
+  per-layer totals (slowest first): layer35=1.2 layer17=1.2 layer29=1.2 layer11=1.2 layer53=1.2 layer23=1.2 layer05=1.2 layer47=1.2 layer59=1.2 layer41=1.2 layer18=1.1 layer07=1.1 layer12=1.1 layer15=1.1 layer33=1.0 layer37=1.0 layer00=1.0 layer14=1.0 layer27=1.0 layer36=1.0 layer31=1.0 layer20=1.0 layer02=1.0 layer13=1.0 layer01=1.0 layer03=1.0 layer52=1.0 layer06=1.0 layer08=1.0 layer44=1.0 layer30=1.0 layer28=1.0 layer45=1.0 layer04=1.0 layer26=1.0 layer22=1.0 layer56=1.0 layer32=1.0 layer24=1.0 layer38=1.0 layer16=1.0 layer49=1.0 layer19=1.0 layer43=1.0 layer34=1.0 layer09=1.0 layer42=1.0 layer10=1.0 layer58=1.0 layer50=1.0 layer48=1.0 layer54=1.0 layer51=1.0 layer40=1.0 layer21=1.0 layer46=1.0 layer25=1.0 layer55=1.0 layer57=1.0 layer39=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.716
+    1r/down_proj                     60      13.440
+    1r/gate_up_gelu                  60      26.235
+    1r/kv_norm_rope_cache            60       0.327
+    1r/norm_transform                60       1.210
+    1r/o_proj                        60       7.050
+    1r/post_attn_norm_res            60       0.870
+    1r/post_ffn_out                  60       0.506
+    1r/pre_ffn_norm_transform        60       1.142
+    1r/qk_proj                       10       2.081
+    1r/qkv_proj                      50       9.224
+ world
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.269 ms   inter-boundary gap = 0.529 ms   wall span = 76.052 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0019 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.250      0.4375
+  down_proj                       60      13.465      0.2244
+  qkv_proj                        50       9.217      0.1843
+  o_proj                          60       7.064      0.1177
+  head/gemv                        1       4.041      4.0411
+  qk_proj                         10       2.086      0.2086
+  attention                       60       1.756      0.0293
+  norm_transform                  60       1.203      0.0200
+  pre_ffn_norm_transform          60       1.162      0.0194
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.501      0.0084
+  kv_norm_rope_cache              60       0.322      0.0054
+  head/sample                      1       0.305      0.3054
+  head/final_norm                  1       0.016      0.0164
+  head/softcap                     1       0.009      0.0094
+  chunk/embedding                  1       0.003      0.0030
+  chunk/copy_last_row              1       0.003      0.0026
+  per-layer: 60 layers, sum 63.891 ms, slowest layer35 1.185 ms, fastest layer09 1.031 ms
+  per-layer totals (slowest first): layer35=1.2 layer53=1.2 layer41=1.2 layer47=1.2 layer59=1.2 layer11=1.2 layer29=1.2 layer17=1.2 layer23=1.2 layer05=1.2 layer36=1.1 layer32=1.1 layer43=1.1 layer38=1.1 layer00=1.1 layer14=1.1 layer20=1.0 layer33=1.0 layer57=1.0 layer22=1.0 layer48=1.0 layer27=1.0 layer44=1.0 layer42=1.0 layer25=1.0 layer55=1.0 layer39=1.0 layer18=1.0 layer40=1.0 layer50=1.0 layer30=1.0 layer49=1.0 layer21=1.0 layer45=1.0 layer26=1.0 layer15=1.0 layer54=1.0 layer46=1.0 layer34=1.0 layer28=1.0 layer51=1.0 layer02=1.0 layer58=1.0 layer52=1.0 layer06=1.0 layer19=1.0 layer01=1.0 layer04=1.0 layer56=1.0 layer12=1.0 layer37=1.0 layer24=1.0 layer16=1.0 layer13=1.0 layer31=1.0 layer08=1.0 layer03=1.0 layer07=1.0 layer10=1.0 layer09=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.756
+    1r/down_proj                     60      13.465
+    1r/gate_up_gelu                  60      26.250
+    1r/kv_norm_rope_cache            60       0.322
+    1r/norm_transform                60       1.203
+    1r/o_proj                        60       7.064
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.501
+    1r/pre_ffn_norm_transform        60       1.162
+    1r/qk_proj                       10       2.086
+    1r/qkv_proj                      50       9.217
+ exists
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.267 ms   inter-boundary gap = 0.587 ms   wall span = 75.982 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.276      0.4379
+  down_proj                       60      13.449      0.2242
+  qkv_proj                        50       9.226      0.1845
+  o_proj                          60       7.045      0.1174
+  head/gemv                        1       4.043      4.0429
+  qk_proj                         10       2.083      0.2083
+  attention                       60       1.774      0.0296
+  norm_transform                  60       1.215      0.0202
+  pre_ffn_norm_transform          60       1.135      0.0189
+  post_attn_norm_res              60       0.864      0.0144
+  post_ffn_out                    60       0.505      0.0084
+  kv_norm_rope_cache              60       0.319      0.0053
+  head/sample                      1       0.302      0.3016
+  head/final_norm                  1       0.016      0.0164
+  head/softcap                     1       0.009      0.0090
+  chunk/embedding                  1       0.003      0.0032
+  chunk/copy_last_row              1       0.002      0.0025
+  per-layer: 60 layers, sum 63.891 ms, slowest layer11 1.184 ms, fastest layer19 1.033 ms
+  per-layer totals (slowest first): layer11=1.2 layer35=1.2 layer05=1.2 layer53=1.2 layer59=1.2 layer41=1.2 layer47=1.2 layer29=1.2 layer23=1.2 layer17=1.2 layer54=1.1 layer56=1.1 layer24=1.0 layer33=1.0 layer48=1.0 layer00=1.0 layer06=1.0 layer31=1.0 layer32=1.0 layer03=1.0 layer44=1.0 layer28=1.0 layer08=1.0 layer26=1.0 layer37=1.0 layer50=1.0 layer15=1.0 layer42=1.0 layer13=1.0 layer02=1.0 layer09=1.0 layer55=1.0 layer18=1.0 layer12=1.0 layer57=1.0 layer10=1.0 layer04=1.0 layer43=1.0 layer20=1.0 layer07=1.0 layer34=1.0 layer40=1.0 layer14=1.0 layer39=1.0 layer36=1.0 layer22=1.0 layer01=1.0 layer45=1.0 layer46=1.0 layer52=1.0 layer30=1.0 layer38=1.0 layer27=1.0 layer25=1.0 layer21=1.0 layer16=1.0 layer58=1.0 layer51=1.0 layer49=1.0 layer19=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.774
+    1r/down_proj                     60      13.449
+    1r/gate_up_gelu                  60      26.276
+    1r/kv_norm_rope_cache            60       0.319
+    1r/norm_transform                60       1.215
+    1r/o_proj                        60       7.045
+    1r/post_attn_norm_res            60       0.864
+    1r/post_ffn_out                  60       0.505
+    1r/pre_ffn_norm_transform        60       1.135
+    1r/qk_proj                       10       2.083
+    1r/qkv_proj                      50       9.226
+ in
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.440 ms   inter-boundary gap = 0.698 ms   wall span = 76.520 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.289      0.4381
+  down_proj                       60      13.493      0.2249
+  qkv_proj                        50       9.235      0.1847
+  o_proj                          60       7.073      0.1179
+  head/gemv                        1       4.060      4.0605
+  qk_proj                         10       2.096      0.2096
+  attention                       60       1.815      0.0302
+  norm_transform                  60       1.222      0.0204
+  pre_ffn_norm_transform          60       1.127      0.0188
+  post_attn_norm_res              60       0.865      0.0144
+  post_ffn_out                    60       0.505      0.0084
+  kv_norm_rope_cache              60       0.322      0.0054
+  head/sample                      1       0.306      0.3056
+  head/final_norm                  1       0.017      0.0165
+  head/softcap                     1       0.009      0.0092
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0027
+  per-layer: 60 layers, sum 64.043 ms, slowest layer11 1.187 ms, fastest layer36 1.034 ms
+  per-layer totals (slowest first): layer11=1.2 layer59=1.2 layer17=1.2 layer47=1.2 layer05=1.2 layer29=1.2 layer23=1.2 layer53=1.2 layer35=1.2 layer41=1.2 layer00=1.1 layer42=1.1 layer13=1.1 layer18=1.1 layer01=1.0 layer12=1.0 layer09=1.0 layer16=1.0 layer48=1.0 layer06=1.0 layer08=1.0 layer02=1.0 layer20=1.0 layer39=1.0 layer46=1.0 layer38=1.0 layer45=1.0 layer56=1.0 layer21=1.0 layer25=1.0 layer04=1.0 layer07=1.0 layer32=1.0 layer24=1.0 layer34=1.0 layer14=1.0 layer03=1.0 layer31=1.0 layer55=1.0 layer30=1.0 layer10=1.0 layer22=1.0 layer40=1.0 layer28=1.0 layer27=1.0 layer49=1.0 layer19=1.0 layer26=1.0 layer57=1.0 layer50=1.0 layer43=1.0 layer44=1.0 layer58=1.0 layer54=1.0 layer37=1.0 layer33=1.0 layer52=1.0 layer15=1.0 layer51=1.0 layer36=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.815
+    1r/down_proj                     60      13.493
+    1r/gate_up_gelu                  60      26.289
+    1r/kv_norm_rope_cache            60       0.322
+    1r/norm_transform                60       1.222
+    1r/o_proj                        60       7.073
+    1r/post_attn_norm_res            60       0.865
+    1r/post_ffn_out                  60       0.505
+    1r/pre_ffn_norm_transform        60       1.127
+    1r/qk_proj                       10       2.096
+    1r/qkv_proj                      50       9.235
+ a
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.575 ms   inter-boundary gap = 0.604 ms   wall span = 76.480 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.293      0.4382
+  down_proj                       60      13.492      0.2249
+  qkv_proj                        50       9.258      0.1852
+  o_proj                          60       7.081      0.1180
+  head/gemv                        1       4.072      4.0720
+  qk_proj                         10       2.098      0.2098
+  attention                       60       1.834      0.0306
+  norm_transform                  60       1.219      0.0203
+  pre_ffn_norm_transform          60       1.164      0.0194
+  post_attn_norm_res              60       0.865      0.0144
+  post_ffn_out                    60       0.539      0.0090
+  kv_norm_rope_cache              60       0.323      0.0054
+  head/sample                      1       0.306      0.3062
+  head/final_norm                  1       0.017      0.0168
+  head/softcap                     1       0.009      0.0094
+  chunk/copy_last_row              1       0.003      0.0033
+  chunk/embedding                  1       0.003      0.0031
+  per-layer: 60 layers, sum 64.165 ms, slowest layer05 1.189 ms, fastest layer07 1.038 ms
+  per-layer totals (slowest first): layer05=1.2 layer11=1.2 layer23=1.2 layer53=1.2 layer59=1.2 layer41=1.2 layer47=1.2 layer17=1.2 layer29=1.2 layer35=1.2 layer08=1.1 layer01=1.1 layer38=1.1 layer15=1.1 layer09=1.1 layer00=1.1 layer18=1.1 layer32=1.1 layer20=1.1 layer39=1.1 layer03=1.1 layer14=1.1 layer55=1.1 layer33=1.0 layer25=1.0 layer48=1.0 layer21=1.0 layer27=1.0 layer02=1.0 layer13=1.0 layer57=1.0 layer56=1.0 layer50=1.0 layer16=1.0 layer24=1.0 layer51=1.0 layer49=1.0 layer12=1.0 layer42=1.0 layer52=1.0 layer26=1.0 layer28=1.0 layer45=1.0 layer37=1.0 layer46=1.0 layer36=1.0 layer10=1.0 layer19=1.0 layer04=1.0 layer22=1.0 layer30=1.0 layer40=1.0 layer31=1.0 layer54=1.0 layer34=1.0 layer58=1.0 layer43=1.0 layer44=1.0 layer06=1.0 layer07=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.834
+    1r/down_proj                     60      13.492
+    1r/gate_up_gelu                  60      26.293
+    1r/kv_norm_rope_cache            60       0.323
+    1r/norm_transform                60       1.219
+    1r/o_proj                        60       7.081
+    1r/post_attn_norm_res            60       0.865
+    1r/post_ffn_out                  60       0.539
+    1r/pre_ffn_norm_transform        60       1.164
+    1r/qk_proj                       10       2.098
+    1r/qkv_proj                      50       9.258
+ suspended
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.525 ms   inter-boundary gap = 0.584 ms   wall span = 76.360 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.299      0.4383
+  down_proj                       60      13.481      0.2247
+  qkv_proj                        50       9.249      0.1850
+  o_proj                          60       7.090      0.1182
+  head/gemv                        1       4.035      4.0352
+  qk_proj                         10       2.089      0.2089
+  attention                       60       1.869      0.0311
+  norm_transform                  60       1.210      0.0202
+  pre_ffn_norm_transform          60       1.165      0.0194
+  post_attn_norm_res              60       0.864      0.0144
+  post_ffn_out                    60       0.524      0.0087
+  kv_norm_rope_cache              60       0.319      0.0053
+  head/sample                      1       0.298      0.2982
+  head/final_norm                  1       0.017      0.0166
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0034
+  chunk/copy_last_row              1       0.003      0.0030
+  per-layer: 60 layers, sum 64.159 ms, slowest layer17 1.188 ms, fastest layer56 1.036 ms
+  per-layer totals (slowest first): layer17=1.2 layer59=1.2 layer47=1.2 layer23=1.2 layer05=1.2 layer41=1.2 layer29=1.2 layer35=1.2 layer53=1.2 layer11=1.2 layer20=1.1 layer33=1.1 layer42=1.1 layer50=1.1 layer15=1.1 layer08=1.1 layer31=1.1 layer00=1.0 layer26=1.0 layer10=1.0 layer44=1.0 layer09=1.0 layer39=1.0 layer12=1.0 layer14=1.0 layer37=1.0 layer19=1.0 layer40=1.0 layer55=1.0 layer32=1.0 layer34=1.0 layer13=1.0 layer25=1.0 layer48=1.0 layer22=1.0 layer03=1.0 layer06=1.0 layer51=1.0 layer02=1.0 layer04=1.0 layer16=1.0 layer24=1.0 layer52=1.0 layer58=1.0 layer46=1.0 layer01=1.0 layer36=1.0 layer57=1.0 layer38=1.0 layer18=1.0 layer07=1.0 layer27=1.0 layer30=1.0 layer43=1.0 layer45=1.0 layer54=1.0 layer28=1.0 layer49=1.0 layer21=1.0 layer56=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.869
+    1r/down_proj                     60      13.481
+    1r/gate_up_gelu                  60      26.299
+    1r/kv_norm_rope_cache            60       0.319
+    1r/norm_transform                60       1.210
+    1r/o_proj                        60       7.090
+    1r/post_attn_norm_res            60       0.864
+    1r/post_ffn_out                  60       0.524
+    1r/pre_ffn_norm_transform        60       1.165
+    1r/qk_proj                       10       2.089
+    1r/qkv_proj                      50       9.249
+ state
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.861 ms   inter-boundary gap = 0.597 ms   wall span = 76.488 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.293      0.4382
+  down_proj                       60      13.501      0.2250
+  qkv_proj                        50       9.366      0.1873
+  o_proj                          60       7.090      0.1182
+  head/gemv                        1       4.053      4.0530
+  qk_proj                         10       2.099      0.2099
+  attention                       60       2.012      0.0335
+  norm_transform                  60       1.243      0.0207
+  pre_ffn_norm_transform          60       1.166      0.0194
+  post_attn_norm_res              60       0.870      0.0145
+  post_ffn_out                    60       0.507      0.0085
+  kv_norm_rope_cache              60       0.327      0.0055
+  head/sample                      1       0.299      0.2985
+  head/final_norm                  1       0.017      0.0167
+  head/softcap                     1       0.009      0.0094
+  chunk/embedding                  1       0.005      0.0052
+  chunk/copy_last_row              1       0.003      0.0030
+  per-layer: 60 layers, sum 64.475 ms, slowest layer00 1.196 ms, fastest layer16 1.037 ms
+  per-layer totals (slowest first): layer00=1.2 layer11=1.2 layer59=1.2 layer41=1.2 layer23=1.2 layer47=1.2 layer29=1.2 layer35=1.2 layer53=1.2 layer17=1.2 layer05=1.2 layer02=1.1 layer03=1.1 layer06=1.1 layer51=1.1 layer57=1.1 layer01=1.1 layer45=1.1 layer09=1.1 layer55=1.1 layer38=1.1 layer32=1.1 layer43=1.1 layer48=1.1 layer20=1.1 layer30=1.1 layer46=1.1 layer19=1.1 layer21=1.1 layer42=1.1 layer14=1.1 layer58=1.1 layer39=1.1 layer26=1.0 layer52=1.0 layer49=1.0 layer10=1.0 layer54=1.0 layer37=1.0 layer24=1.0 layer31=1.0 layer50=1.0 layer25=1.0 layer27=1.0 layer13=1.0 layer04=1.0 layer18=1.0 layer22=1.0 layer56=1.0 layer33=1.0 layer34=1.0 layer12=1.0 layer07=1.0 layer28=1.0 layer15=1.0 layer40=1.0 layer44=1.0 layer08=1.0 layer36=1.0 layer16=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.012
+    1r/down_proj                     60      13.501
+    1r/gate_up_gelu                  60      26.293
+    1r/kv_norm_rope_cache            60       0.327
+    1r/norm_transform                60       1.243
+    1r/o_proj                        60       7.090
+    1r/post_attn_norm_res            60       0.870
+    1r/post_ffn_out                  60       0.507
+    1r/pre_ffn_norm_transform        60       1.166
+    1r/qk_proj                       10       2.099
+    1r/qkv_proj                      50       9.366
+ of
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.654 ms   inter-boundary gap = 0.469 ms   wall span = 76.415 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.275      0.4379
+  down_proj                       60      13.481      0.2247
+  qkv_proj                        50       9.209      0.1842
+  o_proj                          60       7.088      0.1181
+  head/gemv                        1       4.092      4.0915
+  qk_proj                         10       2.093      0.2093
+  attention                       60       1.937      0.0323
+  norm_transform                  60       1.228      0.0205
+  pre_ffn_norm_transform          60       1.171      0.0195
+  post_attn_norm_res              60       0.873      0.0145
+  post_ffn_out                    60       0.548      0.0091
+  kv_norm_rope_cache              60       0.319      0.0053
+  head/sample                      1       0.304      0.3041
+  head/final_norm                  1       0.017      0.0167
+  head/softcap                     1       0.013      0.0133
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0030
+  per-layer: 60 layers, sum 64.222 ms, slowest layer59 1.193 ms, fastest layer33 1.038 ms
+  per-layer totals (slowest first): layer59=1.2 layer17=1.2 layer35=1.2 layer05=1.2 layer53=1.2 layer29=1.2 layer41=1.2 layer23=1.2 layer47=1.2 layer11=1.2 layer15=1.1 layer57=1.1 layer43=1.1 layer42=1.1 layer51=1.1 layer38=1.1 layer01=1.1 layer00=1.1 layer44=1.1 layer06=1.1 layer48=1.1 layer50=1.1 layer20=1.1 layer24=1.1 layer58=1.1 layer45=1.1 layer54=1.1 layer19=1.0 layer16=1.0 layer55=1.0 layer08=1.0 layer02=1.0 layer39=1.0 layer56=1.0 layer27=1.0 layer52=1.0 layer03=1.0 layer22=1.0 layer18=1.0 layer26=1.0 layer28=1.0 layer04=1.0 layer07=1.0 layer12=1.0 layer40=1.0 layer31=1.0 layer13=1.0 layer14=1.0 layer46=1.0 layer21=1.0 layer37=1.0 layer32=1.0 layer25=1.0 layer34=1.0 layer30=1.0 layer10=1.0 layer09=1.0 layer49=1.0 layer36=1.0 layer33=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.937
+    1r/down_proj                     60      13.481
+    1r/gate_up_gelu                  60      26.275
+    1r/kv_norm_rope_cache            60       0.319
+    1r/norm_transform                60       1.228
+    1r/o_proj                        60       7.088
+    1r/post_attn_norm_res            60       0.873
+    1r/post_ffn_out                  60       0.548
+    1r/pre_ffn_norm_transform        60       1.171
+    1r/qk_proj                       10       2.093
+    1r/qkv_proj                      50       9.209
+ indigo
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.564 ms   inter-boundary gap = 0.538 ms   wall span = 76.237 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.281      0.4380
+  down_proj                       60      13.461      0.2243
+  qkv_proj                        50       9.241      0.1848
+  o_proj                          60       7.087      0.1181
+  head/gemv                        1       4.051      4.0508
+  qk_proj                         10       2.086      0.2086
+  attention                       60       1.955      0.0326
+  norm_transform                  60       1.222      0.0204
+  pre_ffn_norm_transform          60       1.131      0.0188
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.525      0.0087
+  kv_norm_rope_cache              60       0.322      0.0054
+  head/sample                      1       0.305      0.3054
+  head/final_norm                  1       0.016      0.0161
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0026
+  per-layer: 60 layers, sum 64.177 ms, slowest layer11 1.189 ms, fastest layer45 1.036 ms
+  per-layer totals (slowest first): layer11=1.2 layer47=1.2 layer23=1.2 layer05=1.2 layer17=1.2 layer41=1.2 layer35=1.2 layer59=1.2 layer53=1.2 layer29=1.2 layer32=1.1 layer14=1.1 layer26=1.1 layer06=1.1 layer03=1.1 layer08=1.1 layer34=1.1 layer49=1.1 layer38=1.1 layer52=1.1 layer07=1.1 layer31=1.1 layer48=1.1 layer25=1.1 layer37=1.0 layer10=1.0 layer27=1.0 layer21=1.0 layer13=1.0 layer24=1.0 layer01=1.0 layer12=1.0 layer30=1.0 layer00=1.0 layer04=1.0 layer50=1.0 layer02=1.0 layer39=1.0 layer51=1.0 layer55=1.0 layer20=1.0 layer18=1.0 layer15=1.0 layer40=1.0 layer09=1.0 layer19=1.0 layer58=1.0 layer33=1.0 layer43=1.0 layer56=1.0 layer36=1.0 layer22=1.0 layer54=1.0 layer16=1.0 layer28=1.0 layer44=1.0 layer46=1.0 layer57=1.0 layer42=1.0 layer45=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.955
+    1r/down_proj                     60      13.461
+    1r/gate_up_gelu                  60      26.281
+    1r/kv_norm_rope_cache            60       0.322
+    1r/norm_transform                60       1.222
+    1r/o_proj                        60       7.087
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.525
+    1r/pre_ffn_norm_transform        60       1.131
+    1r/qk_proj                       10       2.086
+    1r/qkv_proj                      50       9.241
+ and
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.711 ms   inter-boundary gap = 0.538 ms   wall span = 76.624 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.304      0.4384
+  down_proj                       60      13.504      0.2251
+  qkv_proj                        50       9.249      0.1850
+  o_proj                          60       7.083      0.1181
+  head/gemv                        1       4.059      4.0589
+  qk_proj                         10       2.089      0.2089
+  attention                       60       1.986      0.0331
+  norm_transform                  60       1.223      0.0204
+  pre_ffn_norm_transform          60       1.169      0.0195
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.519      0.0086
+  kv_norm_rope_cache              60       0.322      0.0054
+  head/sample                      1       0.305      0.3047
+  head/final_norm                  1       0.017      0.0168
+  head/softcap                     1       0.009      0.0093
+  chunk/copy_last_row              1       0.003      0.0034
+  chunk/embedding                  1       0.003      0.0034
+  per-layer: 60 layers, sum 64.315 ms, slowest layer05 1.202 ms, fastest layer24 1.038 ms
+  per-layer totals (slowest first): layer05=1.2 layer59=1.2 layer17=1.2 layer47=1.2 layer53=1.2 layer29=1.2 layer23=1.2 layer41=1.2 layer35=1.2 layer11=1.2 layer06=1.1 layer51=1.1 layer02=1.1 layer16=1.1 layer25=1.1 layer13=1.1 layer39=1.1 layer00=1.1 layer45=1.1 layer42=1.1 layer10=1.1 layer18=1.1 layer09=1.1 layer33=1.1 layer03=1.1 layer07=1.0 layer22=1.0 layer27=1.0 layer31=1.0 layer57=1.0 layer14=1.0 layer08=1.0 layer32=1.0 layer26=1.0 layer50=1.0 layer01=1.0 layer56=1.0 layer19=1.0 layer43=1.0 layer15=1.0 layer28=1.0 layer36=1.0 layer38=1.0 layer52=1.0 layer12=1.0 layer20=1.0 layer46=1.0 layer34=1.0 layer30=1.0 layer55=1.0 layer04=1.0 layer44=1.0 layer37=1.0 layer40=1.0 layer48=1.0 layer54=1.0 layer21=1.0 layer49=1.0 layer58=1.0 layer24=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       1.986
+    1r/down_proj                     60      13.504
+    1r/gate_up_gelu                  60      26.304
+    1r/kv_norm_rope_cache            60       0.322
+    1r/norm_transform                60       1.223
+    1r/o_proj                        60       7.083
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.519
+    1r/pre_ffn_norm_transform        60       1.169
+    1r/qk_proj                       10       2.089
+    1r/qkv_proj                      50       9.249
+ charcoal
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.627 ms   inter-boundary gap = 0.561 ms   wall span = 76.289 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.300      0.4383
+  down_proj                       60      13.467      0.2245
+  qkv_proj                        50       9.246      0.1849
+  o_proj                          60       7.068      0.1178
+  head/gemv                        1       4.045      4.0450
+  qk_proj                         10       2.089      0.2089
+  attention                       60       2.003      0.0334
+  norm_transform                  60       1.211      0.0202
+  pre_ffn_norm_transform          60       1.164      0.0194
+  post_attn_norm_res              60       0.863      0.0144
+  post_ffn_out                    60       0.509      0.0085
+  kv_norm_rope_cache              60       0.324      0.0054
+  head/sample                      1       0.306      0.3059
+  head/final_norm                  1       0.017      0.0168
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0031
+  per-layer: 60 layers, sum 64.244 ms, slowest layer53 1.194 ms, fastest layer12 1.035 ms
+  per-layer totals (slowest first): layer53=1.2 layer59=1.2 layer29=1.2 layer11=1.2 layer35=1.2 layer47=1.2 layer17=1.2 layer05=1.2 layer23=1.2 layer41=1.2 layer49=1.1 layer31=1.1 layer50=1.1 layer33=1.1 layer42=1.1 layer00=1.1 layer44=1.1 layer07=1.1 layer45=1.1 layer43=1.1 layer40=1.1 layer06=1.1 layer56=1.1 layer14=1.1 layer38=1.1 layer54=1.1 layer02=1.0 layer19=1.0 layer08=1.0 layer36=1.0 layer34=1.0 layer55=1.0 layer48=1.0 layer58=1.0 layer37=1.0 layer39=1.0 layer16=1.0 layer18=1.0 layer46=1.0 layer32=1.0 layer01=1.0 layer10=1.0 layer30=1.0 layer52=1.0 layer28=1.0 layer15=1.0 layer13=1.0 layer09=1.0 layer57=1.0 layer04=1.0 layer03=1.0 layer24=1.0 layer51=1.0 layer27=1.0 layer20=1.0 layer26=1.0 layer22=1.0 layer21=1.0 layer25=1.0 layer12=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.003
+    1r/down_proj                     60      13.467
+    1r/gate_up_gelu                  60      26.300
+    1r/kv_norm_rope_cache            60       0.324
+    1r/norm_transform                60       1.211
+    1r/o_proj                        60       7.068
+    1r/post_attn_norm_res            60       0.863
+    1r/post_ffn_out                  60       0.509
+    1r/pre_ffn_norm_transform        60       1.164
+    1r/qk_proj                       10       2.089
+    1r/qkv_proj                      50       9.246
+ before
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.675 ms   inter-boundary gap = 0.538 ms   wall span = 76.558 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0019 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.287      0.4381
+  down_proj                       60      13.473      0.2246
+  qkv_proj                        50       9.248      0.1850
+  o_proj                          60       7.089      0.1181
+  head/gemv                        1       4.054      4.0537
+  qk_proj                         10       2.080      0.2080
+  attention                       60       2.045      0.0341
+  norm_transform                  60       1.219      0.0203
+  pre_ffn_norm_transform          60       1.160      0.0193
+  post_attn_norm_res              60       0.863      0.0144
+  post_ffn_out                    60       0.505      0.0084
+  kv_norm_rope_cache              60       0.315      0.0053
+  head/sample                      1       0.306      0.3062
+  head/final_norm                  1       0.017      0.0166
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0028
+  per-layer: 60 layers, sum 64.283 ms, slowest layer35 1.198 ms, fastest layer33 1.036 ms
+  per-layer totals (slowest first): layer35=1.2 layer23=1.2 layer11=1.2 layer47=1.2 layer29=1.2 layer53=1.2 layer41=1.2 layer59=1.2 layer05=1.2 layer17=1.2 layer51=1.1 layer08=1.1 layer20=1.1 layer38=1.1 layer09=1.1 layer02=1.1 layer18=1.1 layer37=1.1 layer42=1.1 layer45=1.1 layer56=1.1 layer07=1.1 layer24=1.1 layer39=1.1 layer49=1.1 layer03=1.1 layer00=1.1 layer19=1.1 layer55=1.1 layer01=1.1 layer21=1.1 layer13=1.1 layer46=1.0 layer48=1.0 layer12=1.0 layer52=1.0 layer15=1.0 layer22=1.0 layer28=1.0 layer31=1.0 layer54=1.0 layer06=1.0 layer27=1.0 layer04=1.0 layer14=1.0 layer32=1.0 layer43=1.0 layer25=1.0 layer57=1.0 layer10=1.0 layer36=1.0 layer34=1.0 layer16=1.0 layer50=1.0 layer26=1.0 layer40=1.0 layer58=1.0 layer30=1.0 layer44=1.0 layer33=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.045
+    1r/down_proj                     60      13.473
+    1r/gate_up_gelu                  60      26.287
+    1r/kv_norm_rope_cache            60       0.315
+    1r/norm_transform                60       1.219
+    1r/o_proj                        60       7.089
+    1r/post_attn_norm_res            60       0.863
+    1r/post_ffn_out                  60       0.505
+    1r/pre_ffn_norm_transform        60       1.160
+    1r/qk_proj                       10       2.080
+    1r/qkv_proj                      50       9.248
+ the
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.664 ms   inter-boundary gap = 0.520 ms   wall span = 76.135 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.280      0.4380
+  down_proj                       60      13.437      0.2240
+  qkv_proj                        50       9.249      0.1850
+  o_proj                          60       7.089      0.1182
+  head/gemv                        1       4.052      4.0522
+  qk_proj                         10       2.080      0.2080
+  attention                       60       2.062      0.0344
+  norm_transform                  60       1.208      0.0201
+  pre_ffn_norm_transform          60       1.158      0.0193
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.527      0.0088
+  kv_norm_rope_cache              60       0.316      0.0053
+  head/sample                      1       0.307      0.3074
+  head/final_norm                  1       0.017      0.0165
+  head/softcap                     1       0.010      0.0098
+  chunk/embedding                  1       0.003      0.0033
+  chunk/copy_last_row              1       0.003      0.0027
+  per-layer: 60 layers, sum 64.272 ms, slowest layer17 1.194 ms, fastest layer25 1.034 ms
+  per-layer totals (slowest first): layer17=1.2 layer59=1.2 layer47=1.2 layer41=1.2 layer05=1.2 layer11=1.2 layer23=1.2 layer29=1.2 layer35=1.2 layer53=1.2 layer00=1.1 layer48=1.1 layer02=1.1 layer01=1.1 layer39=1.1 layer03=1.1 layer45=1.1 layer43=1.1 layer44=1.1 layer42=1.1 layer21=1.1 layer57=1.1 layer06=1.1 layer50=1.1 layer19=1.1 layer56=1.1 layer08=1.1 layer28=1.1 layer12=1.0 layer14=1.0 layer46=1.0 layer13=1.0 layer15=1.0 layer51=1.0 layer20=1.0 layer40=1.0 layer36=1.0 layer33=1.0 layer18=1.0 layer52=1.0 layer58=1.0 layer16=1.0 layer31=1.0 layer54=1.0 layer30=1.0 layer22=1.0 layer55=1.0 layer07=1.0 layer10=1.0 layer09=1.0 layer04=1.0 layer27=1.0 layer38=1.0 layer49=1.0 layer34=1.0 layer26=1.0 layer37=1.0 layer32=1.0 layer24=1.0 layer25=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.062
+    1r/down_proj                     60      13.437
+    1r/gate_up_gelu                  60      26.280
+    1r/kv_norm_rope_cache            60       0.316
+    1r/norm_transform                60       1.208
+    1r/o_proj                        60       7.089
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.527
+    1r/pre_ffn_norm_transform        60       1.158
+    1r/qk_proj                       10       2.080
+    1r/qkv_proj                      50       9.249
+ sun
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.610 ms   inter-boundary gap = 0.520 ms   wall span = 75.867 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.268      0.4378
+  down_proj                       60      13.443      0.2240
+  qkv_proj                        50       9.218      0.1844
+  o_proj                          60       7.061      0.1177
+  head/gemv                        1       4.046      4.0459
+  attention                       60       2.099      0.0350
+  qk_proj                         10       2.083      0.2083
+  norm_transform                  60       1.214      0.0202
+  pre_ffn_norm_transform          60       1.160      0.0193
+  post_attn_norm_res              60       0.863      0.0144
+  post_ffn_out                    60       0.505      0.0084
+  kv_norm_rope_cache              60       0.317      0.0053
+  head/sample                      1       0.304      0.3035
+  head/final_norm                  1       0.016      0.0164
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0028
+  per-layer: 60 layers, sum 64.229 ms, slowest layer59 1.194 ms, fastest layer38 1.037 ms
+  per-layer totals (slowest first): layer59=1.2 layer05=1.2 layer23=1.2 layer29=1.2 layer53=1.2 layer11=1.2 layer47=1.2 layer41=1.2 layer35=1.2 layer17=1.2 layer24=1.1 layer02=1.1 layer15=1.1 layer08=1.1 layer21=1.1 layer00=1.1 layer19=1.1 layer12=1.1 layer20=1.1 layer14=1.1 layer04=1.1 layer09=1.1 layer06=1.1 layer55=1.1 layer25=1.1 layer54=1.1 layer01=1.1 layer58=1.1 layer32=1.1 layer56=1.0 layer03=1.0 layer42=1.0 layer36=1.0 layer48=1.0 layer07=1.0 layer16=1.0 layer13=1.0 layer10=1.0 layer44=1.0 layer57=1.0 layer26=1.0 layer18=1.0 layer52=1.0 layer43=1.0 layer45=1.0 layer51=1.0 layer34=1.0 layer22=1.0 layer28=1.0 layer33=1.0 layer37=1.0 layer31=1.0 layer30=1.0 layer49=1.0 layer50=1.0 layer39=1.0 layer46=1.0 layer27=1.0 layer40=1.0 layer38=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.099
+    1r/down_proj                     60      13.443
+    1r/gate_up_gelu                  60      26.268
+    1r/kv_norm_rope_cache            60       0.317
+    1r/norm_transform                60       1.214
+    1r/o_proj                        60       7.061
+    1r/post_attn_norm_res            60       0.863
+    1r/post_ffn_out                  60       0.505
+    1r/pre_ffn_norm_transform        60       1.160
+    1r/qk_proj                       10       2.083
+    1r/qkv_proj                      50       9.218
+ crest
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.482 ms   inter-boundary gap = 0.461 ms   wall span = 75.807 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.260      0.4377
+  down_proj                       60      13.422      0.2237
+  qkv_proj                        50       9.185      0.1837
+  o_proj                          60       7.035      0.1173
+  head/gemv                        1       4.056      4.0557
+  attention                       60       2.113      0.0352
+  qk_proj                         10       2.071      0.2071
+  norm_transform                  60       1.212      0.0202
+  pre_ffn_norm_transform          60       1.102      0.0184
+  post_attn_norm_res              60       0.874      0.0146
+  post_ffn_out                    60       0.507      0.0084
+  kv_norm_rope_cache              60       0.313      0.0052
+  head/sample                      1       0.303      0.3027
+  head/final_norm                  1       0.016      0.0163
+  head/softcap                     1       0.009      0.0090
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0027
+  per-layer: 60 layers, sum 64.093 ms, slowest layer11 1.193 ms, fastest layer39 1.036 ms
+  per-layer totals (slowest first): layer11=1.2 layer05=1.2 layer35=1.2 layer23=1.2 layer41=1.2 layer29=1.2 layer53=1.2 layer47=1.2 layer59=1.2 layer17=1.2 layer14=1.1 layer15=1.1 layer55=1.1 layer00=1.1 layer07=1.1 layer08=1.1 layer57=1.1 layer02=1.1 layer13=1.1 layer12=1.1 layer16=1.1 layer04=1.0 layer24=1.0 layer03=1.0 layer01=1.0 layer06=1.0 layer56=1.0 layer34=1.0 layer58=1.0 layer37=1.0 layer26=1.0 layer40=1.0 layer09=1.0 layer18=1.0 layer38=1.0 layer30=1.0 layer22=1.0 layer31=1.0 layer32=1.0 layer42=1.0 layer45=1.0 layer20=1.0 layer54=1.0 layer46=1.0 layer10=1.0 layer21=1.0 layer28=1.0 layer48=1.0 layer52=1.0 layer33=1.0 layer27=1.0 layer19=1.0 layer44=1.0 layer43=1.0 layer49=1.0 layer50=1.0 layer36=1.0 layer25=1.0 layer51=1.0 layer39=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.113
+    1r/down_proj                     60      13.422
+    1r/gate_up_gelu                  60      26.260
+    1r/kv_norm_rope_cache            60       0.313
+    1r/norm_transform                60       1.212
+    1r/o_proj                        60       7.035
+    1r/post_attn_norm_res            60       0.874
+    1r/post_ffn_out                  60       0.507
+    1r/pre_ffn_norm_transform        60       1.102
+    1r/qk_proj                       10       2.071
+    1r/qkv_proj                      50       9.185
+s
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.734 ms   inter-boundary gap = 0.571 ms   wall span = 76.455 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.268      0.4378
+  down_proj                       60      13.470      0.2245
+  qkv_proj                        50       9.222      0.1844
+  o_proj                          60       7.088      0.1181
+  head/gemv                        1       4.059      4.0590
+  attention                       60       2.154      0.0359
+  qk_proj                         10       2.087      0.2087
+  norm_transform                  60       1.218      0.0203
+  pre_ffn_norm_transform          60       1.139      0.0190
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.506      0.0084
+  kv_norm_rope_cache              60       0.321      0.0053
+  head/sample                      1       0.305      0.3055
+  head/final_norm                  1       0.016      0.0163
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.002      0.0024
+  per-layer: 60 layers, sum 64.338 ms, slowest layer05 1.199 ms, fastest layer22 1.041 ms
+  per-layer totals (slowest first): layer05=1.2 layer41=1.2 layer17=1.2 layer35=1.2 layer53=1.2 layer47=1.2 layer23=1.2 layer29=1.2 layer59=1.2 layer11=1.2 layer20=1.1 layer38=1.1 layer19=1.1 layer43=1.1 layer04=1.1 layer36=1.1 layer39=1.1 layer50=1.1 layer26=1.1 layer00=1.1 layer07=1.1 layer37=1.1 layer33=1.1 layer57=1.1 layer42=1.1 layer21=1.1 layer52=1.1 layer51=1.1 layer18=1.1 layer55=1.0 layer16=1.0 layer25=1.0 layer34=1.0 layer06=1.0 layer24=1.0 layer48=1.0 layer46=1.0 layer01=1.0 layer58=1.0 layer15=1.0 layer32=1.0 layer02=1.0 layer27=1.0 layer56=1.0 layer49=1.0 layer54=1.0 layer14=1.0 layer10=1.0 layer44=1.0 layer40=1.0 layer03=1.0 layer13=1.0 layer45=1.0 layer09=1.0 layer12=1.0 layer08=1.0 layer28=1.0 layer30=1.0 layer31=1.0 layer22=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.154
+    1r/down_proj                     60      13.470
+    1r/gate_up_gelu                  60      26.268
+    1r/kv_norm_rope_cache            60       0.321
+    1r/norm_transform                60       1.218
+    1r/o_proj                        60       7.088
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.506
+    1r/pre_ffn_norm_transform        60       1.139
+    1r/qk_proj                       10       2.087
+    1r/qkv_proj                      50       9.222
+ the
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.162 ms   inter-boundary gap = 0.600 ms   wall span = 76.751 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.315      0.4386
+  down_proj                       60      13.487      0.2248
+  qkv_proj                        50       9.390      0.1878
+  o_proj                          60       7.089      0.1182
+  head/gemv                        1       4.049      4.0487
+  attention                       60       2.292      0.0382
+  qk_proj                         10       2.095      0.2095
+  norm_transform                  60       1.244      0.0207
+  pre_ffn_norm_transform          60       1.143      0.0191
+  post_attn_norm_res              60       0.880      0.0147
+  post_ffn_out                    60       0.505      0.0084
+  kv_norm_rope_cache              60       0.321      0.0053
+  head/sample                      1       0.310      0.3095
+  head/final_norm                  1       0.017      0.0169
+  chunk/embedding                  1       0.015      0.0146
+  head/softcap                     1       0.009      0.0093
+  chunk/copy_last_row              1       0.003      0.0033
+  per-layer: 60 layers, sum 64.760 ms, slowest layer00 1.235 ms, fastest layer18 1.042 ms
+  per-layer totals (slowest first): layer00=1.2 layer41=1.2 layer23=1.2 layer11=1.2 layer35=1.2 layer59=1.2 layer29=1.2 layer53=1.2 layer17=1.2 layer05=1.2 layer47=1.2 layer03=1.1 layer02=1.1 layer01=1.1 layer26=1.1 layer50=1.1 layer57=1.1 layer48=1.1 layer14=1.1 layer52=1.1 layer54=1.1 layer06=1.1 layer51=1.1 layer45=1.1 layer58=1.1 layer39=1.1 layer30=1.1 layer38=1.1 layer40=1.1 layer27=1.1 layer34=1.1 layer12=1.1 layer24=1.1 layer08=1.1 layer55=1.1 layer28=1.1 layer44=1.1 layer20=1.1 layer56=1.1 layer21=1.1 layer36=1.1 layer46=1.1 layer07=1.1 layer25=1.1 layer04=1.1 layer15=1.0 layer37=1.0 layer22=1.0 layer43=1.0 layer33=1.0 layer42=1.0 layer32=1.0 layer10=1.0 layer31=1.0 layer13=1.0 layer49=1.0 layer09=1.0 layer19=1.0 layer16=1.0 layer18=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.292
+    1r/down_proj                     60      13.487
+    1r/gate_up_gelu                  60      26.315
+    1r/kv_norm_rope_cache            60       0.321
+    1r/norm_transform                60       1.244
+    1r/o_proj                        60       7.089
+    1r/post_attn_norm_res            60       0.880
+    1r/post_ffn_out                  60       0.505
+    1r/pre_ffn_norm_transform        60       1.143
+    1r/qk_proj                       10       2.095
+    1r/qkv_proj                      50       9.390
+ horizon
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.876 ms   inter-boundary gap = 0.621 ms   wall span = 76.794 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.285      0.4381
+  down_proj                       60      13.493      0.2249
+  qkv_proj                        50       9.248      0.1850
+  o_proj                          60       7.092      0.1182
+  head/gemv                        1       4.057      4.0570
+  attention                       60       2.217      0.0369
+  qk_proj                         10       2.084      0.2084
+  norm_transform                  60       1.222      0.0204
+  pre_ffn_norm_transform          60       1.153      0.0192
+  post_attn_norm_res              60       0.865      0.0144
+  post_ffn_out                    60       0.509      0.0085
+  kv_norm_rope_cache              60       0.316      0.0053
+  head/sample                      1       0.305      0.3051
+  head/final_norm                  1       0.017      0.0165
+  head/softcap                     1       0.010      0.0096
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0026
+  per-layer: 60 layers, sum 64.482 ms, slowest layer29 1.199 ms, fastest layer39 1.037 ms
+  per-layer totals (slowest first): layer29=1.2 layer53=1.2 layer59=1.2 layer41=1.2 layer47=1.2 layer05=1.2 layer17=1.2 layer11=1.2 layer23=1.2 layer35=1.2 layer24=1.1 layer00=1.1 layer19=1.1 layer13=1.1 layer01=1.1 layer08=1.1 layer02=1.1 layer14=1.1 layer38=1.1 layer07=1.1 layer18=1.1 layer06=1.1 layer42=1.1 layer03=1.1 layer33=1.1 layer49=1.1 layer27=1.1 layer26=1.1 layer31=1.1 layer51=1.1 layer44=1.1 layer50=1.1 layer20=1.1 layer36=1.1 layer09=1.1 layer04=1.1 layer10=1.1 layer32=1.1 layer22=1.1 layer58=1.1 layer40=1.1 layer37=1.0 layer52=1.0 layer57=1.0 layer21=1.0 layer28=1.0 layer34=1.0 layer15=1.0 layer55=1.0 layer30=1.0 layer54=1.0 layer56=1.0 layer46=1.0 layer45=1.0 layer48=1.0 layer12=1.0 layer43=1.0 layer25=1.0 layer16=1.0 layer39=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.217
+    1r/down_proj                     60      13.493
+    1r/gate_up_gelu                  60      26.285
+    1r/kv_norm_rope_cache            60       0.316
+    1r/norm_transform                60       1.222
+    1r/o_proj                        60       7.092
+    1r/post_attn_norm_res            60       0.865
+    1r/post_ffn_out                  60       0.509
+    1r/pre_ffn_norm_transform        60       1.153
+    1r/qk_proj                       10       2.084
+    1r/qkv_proj                      50       9.248
+.
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.917 ms   inter-boundary gap = 0.616 ms   wall span = 76.811 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.291      0.4382
+  down_proj                       60      13.506      0.2251
+  qkv_proj                        50       9.243      0.1849
+  o_proj                          60       7.097      0.1183
+  head/gemv                        1       4.042      4.0416
+  attention                       60       2.238      0.0373
+  qk_proj                         10       2.102      0.2102
+  norm_transform                  60       1.215      0.0203
+  pre_ffn_norm_transform          60       1.152      0.0192
+  post_attn_norm_res              60       0.867      0.0144
+  post_ffn_out                    60       0.504      0.0084
+  kv_norm_rope_cache              60       0.321      0.0053
+  head/sample                      1       0.307      0.3073
+  head/final_norm                  1       0.017      0.0169
+  head/softcap                     1       0.009      0.0091
+  chunk/embedding                  1       0.003      0.0030
+  chunk/copy_last_row              1       0.003      0.0025
+  per-layer: 60 layers, sum 64.536 ms, slowest layer35 1.202 ms, fastest layer31 1.043 ms
+  per-layer totals (slowest first): layer35=1.2 layer41=1.2 layer29=1.2 layer59=1.2 layer47=1.2 layer05=1.2 layer11=1.2 layer17=1.2 layer23=1.2 layer53=1.2 layer06=1.1 layer14=1.1 layer32=1.1 layer01=1.1 layer27=1.1 layer48=1.1 layer38=1.1 layer33=1.1 layer44=1.1 layer20=1.1 layer13=1.1 layer55=1.1 layer07=1.1 layer42=1.1 layer49=1.1 layer00=1.1 layer51=1.1 layer21=1.1 layer08=1.1 layer45=1.1 layer26=1.1 layer02=1.1 layer15=1.1 layer18=1.1 layer39=1.1 layer04=1.1 layer24=1.1 layer43=1.1 layer34=1.1 layer09=1.1 layer52=1.1 layer50=1.1 layer16=1.1 layer19=1.1 layer28=1.0 layer10=1.0 layer57=1.0 layer37=1.0 layer25=1.0 layer30=1.0 layer54=1.0 layer56=1.0 layer40=1.0 layer12=1.0 layer03=1.0 layer36=1.0 layer22=1.0 layer46=1.0 layer58=1.0 layer31=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.238
+    1r/down_proj                     60      13.506
+    1r/gate_up_gelu                  60      26.291
+    1r/kv_norm_rope_cache            60       0.321
+    1r/norm_transform                60       1.215
+    1r/o_proj                        60       7.097
+    1r/post_attn_norm_res            60       0.867
+    1r/post_ffn_out                  60       0.504
+    1r/pre_ffn_norm_transform        60       1.152
+    1r/qk_proj                       10       2.102
+    1r/qkv_proj                      50       9.243
+ In
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.795 ms   inter-boundary gap = 0.571 ms   wall span = 76.595 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.286      0.4381
+  down_proj                       60      13.481      0.2247
+  qkv_proj                        50       9.209      0.1842
+  o_proj                          60       7.040      0.1173
+  head/gemv                        1       4.046      4.0460
+  attention                       60       2.280      0.0380
+  qk_proj                         10       2.096      0.2096
+  norm_transform                  60       1.214      0.0202
+  pre_ffn_norm_transform          60       1.120      0.0187
+  post_attn_norm_res              60       0.871      0.0145
+  post_ffn_out                    60       0.502      0.0084
+  kv_norm_rope_cache              60       0.317      0.0053
+  head/sample                      1       0.303      0.3027
+  head/final_norm                  1       0.017      0.0166
+  head/softcap                     1       0.009      0.0094
+  chunk/copy_last_row              1       0.003      0.0031
+  chunk/embedding                  1       0.003      0.0031
+  per-layer: 60 layers, sum 64.414 ms, slowest layer29 1.206 ms, fastest layer07 1.041 ms
+  per-layer totals (slowest first): layer29=1.2 layer35=1.2 layer05=1.2 layer17=1.2 layer11=1.2 layer41=1.2 layer47=1.2 layer59=1.2 layer53=1.2 layer23=1.2 layer31=1.1 layer00=1.1 layer50=1.1 layer01=1.1 layer15=1.1 layer27=1.1 layer24=1.1 layer14=1.1 layer09=1.1 layer20=1.1 layer32=1.1 layer37=1.1 layer22=1.1 layer45=1.1 layer38=1.1 layer43=1.1 layer36=1.1 layer39=1.1 layer28=1.1 layer25=1.1 layer42=1.1 layer52=1.1 layer34=1.1 layer49=1.1 layer19=1.1 layer10=1.0 layer30=1.0 layer26=1.0 layer33=1.0 layer44=1.0 layer21=1.0 layer04=1.0 layer06=1.0 layer51=1.0 layer56=1.0 layer03=1.0 layer12=1.0 layer16=1.0 layer02=1.0 layer57=1.0 layer40=1.0 layer08=1.0 layer55=1.0 layer54=1.0 layer18=1.0 layer46=1.0 layer58=1.0 layer13=1.0 layer48=1.0 layer07=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.280
+    1r/down_proj                     60      13.481
+    1r/gate_up_gelu                  60      26.286
+    1r/kv_norm_rope_cache            60       0.317
+    1r/norm_transform                60       1.214
+    1r/o_proj                        60       7.040
+    1r/post_attn_norm_res            60       0.871
+    1r/post_ffn_out                  60       0.502
+    1r/pre_ffn_norm_transform        60       1.120
+    1r/qk_proj                       10       2.096
+    1r/qkv_proj                      50       9.209
+ this
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 68.982 ms   inter-boundary gap = 0.495 ms   wall span = 76.607 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.290      0.4382
+  down_proj                       60      13.494      0.2249
+  qkv_proj                        50       9.213      0.1843
+  o_proj                          60       7.087      0.1181
+  head/gemv                        1       4.040      4.0400
+  attention                       60       2.297      0.0383
+  qk_proj                         10       2.093      0.2093
+  norm_transform                  60       1.221      0.0203
+  pre_ffn_norm_transform          60       1.157      0.0193
+  post_attn_norm_res              60       0.871      0.0145
+  post_ffn_out                    60       0.556      0.0093
+  kv_norm_rope_cache              60       0.325      0.0054
+  head/sample                      1       0.306      0.3057
+  head/final_norm                  1       0.017      0.0167
+  head/softcap                     1       0.009      0.0093
+  chunk/copy_last_row              1       0.004      0.0036
+  chunk/embedding                  1       0.003      0.0033
+  per-layer: 60 layers, sum 64.603 ms, slowest layer53 1.206 ms, fastest layer43 1.041 ms
+  per-layer totals (slowest first): layer53=1.2 layer35=1.2 layer23=1.2 layer47=1.2 layer05=1.2 layer59=1.2 layer29=1.2 layer41=1.2 layer17=1.2 layer11=1.2 layer20=1.1 layer49=1.1 layer21=1.1 layer13=1.1 layer30=1.1 layer57=1.1 layer48=1.1 layer39=1.1 layer27=1.1 layer08=1.1 layer46=1.1 layer02=1.1 layer00=1.1 layer36=1.1 layer51=1.1 layer44=1.1 layer24=1.1 layer09=1.1 layer40=1.1 layer31=1.1 layer22=1.1 layer01=1.1 layer42=1.1 layer16=1.1 layer12=1.1 layer58=1.1 layer38=1.1 layer52=1.1 layer55=1.1 layer37=1.1 layer07=1.1 layer56=1.1 layer45=1.1 layer50=1.1 layer33=1.1 layer28=1.1 layer54=1.1 layer14=1.1 layer25=1.0 layer32=1.0 layer18=1.0 layer34=1.0 layer04=1.0 layer03=1.0 layer10=1.0 layer19=1.0 layer26=1.0 layer15=1.0 layer06=1.0 layer43=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.297
+    1r/down_proj                     60      13.494
+    1r/gate_up_gelu                  60      26.290
+    1r/kv_norm_rope_cache            60       0.325
+    1r/norm_transform                60       1.221
+    1r/o_proj                        60       7.087
+    1r/post_attn_norm_res            60       0.871
+    1r/post_ffn_out                  60       0.556
+    1r/pre_ffn_norm_transform        60       1.157
+    1r/qk_proj                       10       2.093
+    1r/qkv_proj                      50       9.213
+ lim
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.040 ms   inter-boundary gap = 0.461 ms   wall span = 76.662 ms
+overhead floor: empty commit 0.0000 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.287      0.4381
+  down_proj                       60      13.481      0.2247
+  qkv_proj                        50       9.233      0.1847
+  o_proj                          60       7.103      0.1184
+  head/gemv                        1       4.062      4.0623
+  attention                       60       2.338      0.0390
+  qk_proj                         10       2.087      0.2087
+  norm_transform                  60       1.222      0.0204
+  pre_ffn_norm_transform          60       1.161      0.0193
+  post_attn_norm_res              60       0.867      0.0144
+  post_ffn_out                    60       0.550      0.0092
+  kv_norm_rope_cache              60       0.317      0.0053
+  head/sample                      1       0.301      0.3007
+  head/final_norm                  1       0.017      0.0165
+  head/softcap                     1       0.009      0.0095
+  chunk/embedding                  1       0.003      0.0030
+  chunk/copy_last_row              1       0.003      0.0027
+  per-layer: 60 layers, sum 64.645 ms, slowest layer23 1.207 ms, fastest layer34 1.043 ms
+  per-layer totals (slowest first): layer23=1.2 layer47=1.2 layer59=1.2 layer17=1.2 layer35=1.2 layer05=1.2 layer11=1.2 layer53=1.2 layer41=1.2 layer29=1.2 layer33=1.1 layer45=1.1 layer02=1.1 layer27=1.1 layer19=1.1 layer08=1.1 layer36=1.1 layer44=1.1 layer00=1.1 layer39=1.1 layer09=1.1 layer37=1.1 layer04=1.1 layer54=1.1 layer38=1.1 layer15=1.1 layer58=1.1 layer16=1.1 layer24=1.1 layer43=1.1 layer55=1.1 layer01=1.1 layer10=1.1 layer48=1.1 layer03=1.1 layer07=1.1 layer22=1.1 layer56=1.1 layer50=1.1 layer49=1.1 layer31=1.1 layer57=1.1 layer52=1.1 layer51=1.1 layer18=1.1 layer25=1.1 layer40=1.1 layer28=1.0 layer14=1.0 layer12=1.0 layer21=1.0 layer20=1.0 layer42=1.0 layer06=1.0 layer32=1.0 layer46=1.0 layer26=1.0 layer13=1.0 layer30=1.0 layer34=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.338
+    1r/down_proj                     60      13.481
+    1r/gate_up_gelu                  60      26.287
+    1r/kv_norm_rope_cache            60       0.317
+    1r/norm_transform                60       1.222
+    1r/o_proj                        60       7.103
+    1r/post_attn_norm_res            60       0.867
+    1r/post_ffn_out                  60       0.550
+    1r/pre_ffn_norm_transform        60       1.161
+    1r/qk_proj                       10       2.087
+    1r/qkv_proj                      50       9.233
+inal
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.143 ms   inter-boundary gap = 0.649 ms   wall span = 76.918 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.303      0.4384
+  down_proj                       60      13.481      0.2247
+  qkv_proj                        50       9.247      0.1849
+  o_proj                          60       7.116      0.1186
+  head/gemv                        1       4.050      4.0504
+  attention                       60       2.351      0.0392
+  qk_proj                         10       2.083      0.2083
+  norm_transform                  60       1.206      0.0201
+  pre_ffn_norm_transform          60       1.199      0.0200
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.588      0.0098
+  kv_norm_rope_cache              60       0.320      0.0053
+  head/sample                      1       0.302      0.3017
+  head/final_norm                  1       0.017      0.0165
+  head/softcap                     1       0.009      0.0091
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0029
+  per-layer: 60 layers, sum 64.759 ms, slowest layer17 1.205 ms, fastest layer54 1.041 ms
+  per-layer totals (slowest first): layer17=1.2 layer59=1.2 layer41=1.2 layer05=1.2 layer35=1.2 layer23=1.2 layer29=1.2 layer53=1.2 layer47=1.2 layer11=1.2 layer00=1.1 layer03=1.1 layer30=1.1 layer45=1.1 layer24=1.1 layer48=1.1 layer21=1.1 layer13=1.1 layer40=1.1 layer37=1.1 layer18=1.1 layer01=1.1 layer34=1.1 layer02=1.1 layer32=1.1 layer27=1.1 layer31=1.1 layer12=1.1 layer14=1.1 layer28=1.1 layer19=1.1 layer56=1.1 layer50=1.1 layer06=1.1 layer44=1.1 layer16=1.1 layer58=1.1 layer36=1.1 layer22=1.1 layer38=1.1 layer25=1.1 layer52=1.1 layer49=1.1 layer15=1.1 layer39=1.1 layer20=1.1 layer04=1.1 layer33=1.1 layer08=1.1 layer51=1.1 layer46=1.1 layer07=1.1 layer43=1.1 layer57=1.1 layer55=1.1 layer09=1.0 layer10=1.0 layer26=1.0 layer42=1.0 layer54=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.351
+    1r/down_proj                     60      13.481
+    1r/gate_up_gelu                  60      26.303
+    1r/kv_norm_rope_cache            60       0.320
+    1r/norm_transform                60       1.206
+    1r/o_proj                        60       7.116
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.588
+    1r/pre_ffn_norm_transform        60       1.199
+    1r/qk_proj                       10       2.083
+    1r/qkv_proj                      50       9.247
+ space
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.054 ms   inter-boundary gap = 0.498 ms   wall span = 76.403 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0019 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.268      0.4378
+  down_proj                       60      13.478      0.2246
+  qkv_proj                        50       9.238      0.1848
+  o_proj                          60       7.110      0.1185
+  head/gemv                        1       4.050      4.0496
+  attention                       60       2.388      0.0398
+  qk_proj                         10       2.080      0.2080
+  norm_transform                  60       1.223      0.0204
+  pre_ffn_norm_transform          60       1.181      0.0197
+  post_attn_norm_res              60       0.865      0.0144
+  post_ffn_out                    60       0.513      0.0085
+  kv_norm_rope_cache              60       0.323      0.0054
+  head/sample                      1       0.307      0.3066
+  head/final_norm                  1       0.017      0.0166
+  head/softcap                     1       0.009      0.0090
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0029
+  per-layer: 60 layers, sum 64.666 ms, slowest layer05 1.203 ms, fastest layer55 1.042 ms
+  per-layer totals (slowest first): layer05=1.2 layer11=1.2 layer23=1.2 layer41=1.2 layer59=1.2 layer47=1.2 layer35=1.2 layer53=1.2 layer29=1.2 layer17=1.2 layer21=1.1 layer01=1.1 layer45=1.1 layer12=1.1 layer39=1.1 layer26=1.1 layer00=1.1 layer27=1.1 layer03=1.1 layer20=1.1 layer48=1.1 layer19=1.1 layer09=1.1 layer08=1.1 layer15=1.1 layer28=1.1 layer50=1.1 layer04=1.1 layer06=1.1 layer43=1.1 layer30=1.1 layer14=1.1 layer49=1.1 layer13=1.1 layer24=1.1 layer44=1.1 layer18=1.1 layer36=1.1 layer40=1.1 layer42=1.1 layer22=1.1 layer37=1.1 layer02=1.1 layer51=1.1 layer38=1.1 layer10=1.1 layer16=1.1 layer58=1.1 layer56=1.1 layer46=1.1 layer54=1.0 layer07=1.0 layer52=1.0 layer34=1.0 layer25=1.0 layer57=1.0 layer31=1.0 layer32=1.0 layer33=1.0 layer55=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.388
+    1r/down_proj                     60      13.478
+    1r/gate_up_gelu                  60      26.268
+    1r/kv_norm_rope_cache            60       0.323
+    1r/norm_transform                60       1.223
+    1r/o_proj                        60       7.110
+    1r/post_attn_norm_res            60       0.865
+    1r/post_ffn_out                  60       0.513
+    1r/pre_ffn_norm_transform        60       1.181
+    1r/qk_proj                       10       2.080
+    1r/qkv_proj                      50       9.238
+ between
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.133 ms   inter-boundary gap = 1.127 ms   wall span = 77.476 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.292      0.4382
+  down_proj                       60      13.482      0.2247
+  qkv_proj                        50       9.246      0.1849
+  o_proj                          60       7.109      0.1185
+  head/gemv                        1       4.045      4.0452
+  attention                       60       2.415      0.0403
+  qk_proj                         10       2.096      0.2096
+  norm_transform                  60       1.205      0.0201
+  pre_ffn_norm_transform          60       1.194      0.0199
+  post_attn_norm_res              60       0.865      0.0144
+  post_ffn_out                    60       0.523      0.0087
+  kv_norm_rope_cache              60       0.324      0.0054
+  head/sample                      1       0.305      0.3051
+  head/final_norm                  1       0.017      0.0169
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0033
+  chunk/copy_last_row              1       0.003      0.0025
+  per-layer: 60 layers, sum 64.751 ms, slowest layer29 1.205 ms, fastest layer09 1.043 ms
+  per-layer totals (slowest first): layer29=1.2 layer59=1.2 layer23=1.2 layer41=1.2 layer47=1.2 layer11=1.2 layer53=1.2 layer17=1.2 layer35=1.2 layer05=1.2 layer36=1.1 layer39=1.1 layer03=1.1 layer14=1.1 layer02=1.1 layer18=1.1 layer32=1.1 layer24=1.1 layer21=1.1 layer30=1.1 layer54=1.1 layer57=1.1 layer43=1.1 layer49=1.1 layer27=1.1 layer26=1.1 layer12=1.1 layer07=1.1 layer45=1.1 layer15=1.1 layer52=1.1 layer28=1.1 layer44=1.1 layer40=1.1 layer58=1.1 layer00=1.1 layer38=1.1 layer33=1.1 layer46=1.1 layer50=1.1 layer22=1.1 layer19=1.1 layer56=1.1 layer08=1.1 layer31=1.1 layer13=1.1 layer06=1.1 layer37=1.1 layer51=1.1 layer16=1.1 layer55=1.0 layer42=1.0 layer04=1.0 layer20=1.0 layer34=1.0 layer48=1.0 layer10=1.0 layer25=1.0 layer01=1.0 layer09=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.415
+    1r/down_proj                     60      13.482
+    1r/gate_up_gelu                  60      26.292
+    1r/kv_norm_rope_cache            60       0.324
+    1r/norm_transform                60       1.205
+    1r/o_proj                        60       7.109
+    1r/post_attn_norm_res            60       0.865
+    1r/post_ffn_out                  60       0.523
+    1r/pre_ffn_norm_transform        60       1.194
+    1r/qk_proj                       10       2.096
+    1r/qkv_proj                      50       9.246
+ night
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.120 ms   inter-boundary gap = 1.696 ms   wall span = 77.792 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.292      0.4382
+  down_proj                       60      13.486      0.2248
+  qkv_proj                        50       9.237      0.1847
+  o_proj                          60       7.106      0.1184
+  head/gemv                        1       4.049      4.0492
+  attention                       60       2.444      0.0407
+  qk_proj                         10       2.091      0.2091
+  norm_transform                  60       1.226      0.0204
+  pre_ffn_norm_transform          60       1.157      0.0193
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.507      0.0085
+  kv_norm_rope_cache              60       0.322      0.0054
+  head/sample                      1       0.307      0.3069
+  head/final_norm                  1       0.017      0.0168
+  head/softcap                     1       0.009      0.0094
+  chunk/embedding                  1       0.003      0.0033
+  chunk/copy_last_row              1       0.003      0.0026
+  per-layer: 60 layers, sum 64.732 ms, slowest layer35 1.209 ms, fastest layer57 1.044 ms
+  per-layer totals (slowest first): layer35=1.2 layer53=1.2 layer05=1.2 layer17=1.2 layer47=1.2 layer29=1.2 layer23=1.2 layer11=1.2 layer41=1.2 layer59=1.2 layer49=1.1 layer26=1.1 layer09=1.1 layer31=1.1 layer50=1.1 layer07=1.1 layer27=1.1 layer03=1.1 layer33=1.1 layer20=1.1 layer25=1.1 layer12=1.1 layer55=1.1 layer21=1.1 layer48=1.1 layer19=1.1 layer30=1.1 layer44=1.1 layer40=1.1 layer02=1.1 layer32=1.1 layer04=1.1 layer14=1.1 layer51=1.1 layer36=1.1 layer24=1.1 layer16=1.1 layer54=1.1 layer52=1.1 layer01=1.1 layer43=1.1 layer45=1.1 layer06=1.1 layer15=1.1 layer46=1.1 layer08=1.1 layer34=1.1 layer39=1.1 layer10=1.1 layer42=1.1 layer00=1.1 layer18=1.1 layer22=1.1 layer56=1.1 layer58=1.0 layer38=1.0 layer37=1.0 layer28=1.0 layer13=1.0 layer57=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.444
+    1r/down_proj                     60      13.486
+    1r/gate_up_gelu                  60      26.292
+    1r/kv_norm_rope_cache            60       0.322
+    1r/norm_transform                60       1.226
+    1r/o_proj                        60       7.106
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.507
+    1r/pre_ffn_norm_transform        60       1.157
+    1r/qk_proj                       10       2.091
+    1r/qkv_proj                      50       9.237
+ and
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.104 ms   inter-boundary gap = 0.539 ms   wall span = 76.809 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.294      0.4382
+  down_proj                       60      13.452      0.2242
+  qkv_proj                        50       9.234      0.1847
+  o_proj                          60       7.081      0.1180
+  head/gemv                        1       4.076      4.0760
+  attention                       60       2.462      0.0410
+  qk_proj                         10       2.087      0.2087
+  norm_transform                  60       1.208      0.0201
+  pre_ffn_norm_transform          60       1.166      0.0194
+  post_attn_norm_res              60       0.868      0.0145
+  post_ffn_out                    60       0.522      0.0087
+  kv_norm_rope_cache              60       0.322      0.0054
+  head/sample                      1       0.301      0.3012
+  head/final_norm                  1       0.017      0.0165
+  head/softcap                     1       0.009      0.0093
+  chunk/embedding                  1       0.003      0.0033
+  chunk/copy_last_row              1       0.003      0.0029
+  per-layer: 60 layers, sum 64.695 ms, slowest layer05 1.214 ms, fastest layer48 1.042 ms
+  per-layer totals (slowest first): layer05=1.2 layer53=1.2 layer59=1.2 layer23=1.2 layer41=1.2 layer47=1.2 layer29=1.2 layer11=1.2 layer35=1.2 layer17=1.2 layer21=1.1 layer26=1.1 layer24=1.1 layer25=1.1 layer57=1.1 layer00=1.1 layer42=1.1 layer46=1.1 layer39=1.1 layer06=1.1 layer54=1.1 layer38=1.1 layer43=1.1 layer01=1.1 layer12=1.1 layer03=1.1 layer52=1.1 layer56=1.1 layer08=1.1 layer37=1.1 layer51=1.1 layer50=1.1 layer55=1.1 layer14=1.1 layer40=1.1 layer32=1.1 layer58=1.1 layer33=1.1 layer02=1.1 layer31=1.1 layer04=1.1 layer34=1.1 layer07=1.1 layer10=1.1 layer30=1.1 layer27=1.1 layer36=1.1 layer22=1.1 layer09=1.1 layer44=1.1 layer13=1.1 layer16=1.0 layer49=1.0 layer28=1.0 layer45=1.0 layer15=1.0 layer18=1.0 layer19=1.0 layer20=1.0 layer48=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.462
+    1r/down_proj                     60      13.452
+    1r/gate_up_gelu                  60      26.294
+    1r/kv_norm_rope_cache            60       0.322
+    1r/norm_transform                60       1.208
+    1r/o_proj                        60       7.081
+    1r/post_attn_norm_res            60       0.868
+    1r/post_ffn_out                  60       0.522
+    1r/pre_ffn_norm_transform        60       1.166
+    1r/qk_proj                       10       2.087
+    1r/qkv_proj                      50       9.234
+ morning
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.082 ms   inter-boundary gap = 0.475 ms   wall span = 76.557 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0020 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.296      0.4383
+  down_proj                       60      13.447      0.2241
+  qkv_proj                        50       9.215      0.1843
+  o_proj                          60       7.051      0.1175
+  head/gemv                        1       4.076      4.0761
+  attention                       60       2.501      0.0417
+  qk_proj                         10       2.071      0.2071
+  norm_transform                  60       1.218      0.0203
+  pre_ffn_norm_transform          60       1.136      0.0189
+  post_attn_norm_res              60       0.871      0.0145
+  post_ffn_out                    60       0.551      0.0092
+  kv_norm_rope_cache              60       0.316      0.0053
+  head/sample                      1       0.302      0.3020
+  head/final_norm                  1       0.017      0.0168
+  head/softcap                     1       0.009      0.0090
+  chunk/embedding                  1       0.003      0.0030
+  chunk/copy_last_row              1       0.003      0.0025
+  per-layer: 60 layers, sum 64.673 ms, slowest layer23 1.210 ms, fastest layer46 1.044 ms
+  per-layer totals (slowest first): layer23=1.2 layer17=1.2 layer05=1.2 layer35=1.2 layer41=1.2 layer29=1.2 layer59=1.2 layer47=1.2 layer53=1.2 layer11=1.2 layer07=1.1 layer21=1.1 layer16=1.1 layer00=1.1 layer36=1.1 layer33=1.1 layer13=1.1 layer14=1.1 layer15=1.1 layer20=1.1 layer30=1.1 layer25=1.1 layer09=1.1 layer26=1.1 layer31=1.1 layer10=1.1 layer27=1.1 layer28=1.1 layer58=1.1 layer24=1.1 layer19=1.1 layer01=1.1 layer38=1.1 layer34=1.1 layer56=1.1 layer02=1.1 layer50=1.1 layer42=1.1 layer08=1.1 layer12=1.1 layer57=1.1 layer37=1.1 layer04=1.1 layer22=1.1 layer55=1.1 layer49=1.1 layer18=1.0 layer39=1.0 layer03=1.0 layer54=1.0 layer52=1.0 layer06=1.0 layer43=1.0 layer32=1.0 layer45=1.0 layer51=1.0 layer44=1.0 layer48=1.0 layer40=1.0 layer46=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.501
+    1r/down_proj                     60      13.447
+    1r/gate_up_gelu                  60      26.296
+    1r/kv_norm_rope_cache            60       0.316
+    1r/norm_transform                60       1.218
+    1r/o_proj                        60       7.051
+    1r/post_attn_norm_res            60       0.871
+    1r/post_ffn_out                  60       0.551
+    1r/pre_ffn_norm_transform        60       1.136
+    1r/qk_proj                       10       2.071
+    1r/qkv_proj                      50       9.215
+,
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.136 ms   inter-boundary gap = 0.555 ms   wall span = 76.747 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0019 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.275      0.4379
+  down_proj                       60      13.491      0.2249
+  qkv_proj                        50       9.207      0.1841
+  o_proj                          60       7.072      0.1179
+  head/gemv                        1       4.066      4.0661
+  attention                       60       2.551      0.0425
+  qk_proj                         10       2.089      0.2089
+  norm_transform                  60       1.218      0.0203
+  pre_ffn_norm_transform          60       1.136      0.0189
+  post_attn_norm_res              60       0.869      0.0145
+  post_ffn_out                    60       0.508      0.0085
+  kv_norm_rope_cache              60       0.318      0.0053
+  head/sample                      1       0.304      0.3035
+  head/final_norm                  1       0.017      0.0166
+  head/softcap                     1       0.009      0.0091
+  chunk/embedding                  1       0.005      0.0045
+  chunk/copy_last_row              1       0.003      0.0033
+  per-layer: 60 layers, sum 64.733 ms, slowest layer47 1.209 ms, fastest layer09 1.042 ms
+  per-layer totals (slowest first): layer47=1.2 layer23=1.2 layer29=1.2 layer35=1.2 layer59=1.2 layer41=1.2 layer11=1.2 layer17=1.2 layer53=1.2 layer05=1.2 layer00=1.1 layer50=1.1 layer14=1.1 layer30=1.1 layer27=1.1 layer56=1.1 layer48=1.1 layer43=1.1 layer32=1.1 layer15=1.1 layer46=1.1 layer13=1.1 layer18=1.1 layer51=1.1 layer34=1.1 layer58=1.1 layer31=1.1 layer42=1.1 layer24=1.1 layer28=1.1 layer16=1.1 layer40=1.1 layer52=1.1 layer20=1.1 layer38=1.1 layer36=1.1 layer57=1.1 layer19=1.1 layer39=1.1 layer37=1.1 layer33=1.1 layer12=1.1 layer49=1.1 layer25=1.1 layer44=1.1 layer45=1.1 layer55=1.0 layer01=1.0 layer26=1.0 layer08=1.0 layer54=1.0 layer03=1.0 layer22=1.0 layer21=1.0 layer02=1.0 layer04=1.0 layer10=1.0 layer07=1.0 layer06=1.0 layer09=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.551
+    1r/down_proj                     60      13.491
+    1r/gate_up_gelu                  60      26.275
+    1r/kv_norm_rope_cache            60       0.318
+    1r/norm_transform                60       1.218
+    1r/o_proj                        60       7.072
+    1r/post_attn_norm_res            60       0.869
+    1r/post_ffn_out                  60       0.508
+    1r/pre_ffn_norm_transform        60       1.136
+    1r/qk_proj                       10       2.089
+    1r/qkv_proj                      50       9.207
+ the
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=1 chunks=1 layers=60 boundaries=606 stamps_ingested=606
+sum of per-kernel GPU own_ms = 69.272 ms   inter-boundary gap = 1.966 ms   wall span = 78.303 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0019 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  gate_up_gelu                    60      26.294      0.4382
+  down_proj                       60      13.513      0.2252
+  qkv_proj                        50       9.231      0.1846
+  o_proj                          60       7.131      0.1188
+  head/gemv                        1       4.061      4.0609
+  attention                       60       2.560      0.0427
+  qk_proj                         10       2.095      0.2095
+  norm_transform                  60       1.220      0.0203
+  pre_ffn_norm_transform          60       1.149      0.0191
+  post_attn_norm_res              60       0.866      0.0144
+  post_ffn_out                    60       0.505      0.0084
+  kv_norm_rope_cache              60       0.315      0.0053
+  head/sample                      1       0.300      0.2997
+  head/final_norm                  1       0.017      0.0165
+  head/softcap                     1       0.009      0.0090
+  chunk/embedding                  1       0.003      0.0031
+  chunk/copy_last_row              1       0.003      0.0029
+  per-layer: 60 layers, sum 64.879 ms, slowest layer41 1.210 ms, fastest layer16 1.046 ms
+  per-layer totals (slowest first): layer41=1.2 layer23=1.2 layer05=1.2 layer59=1.2 layer53=1.2 layer29=1.2 layer35=1.2 layer11=1.2 layer47=1.2 layer17=1.2 layer36=1.1 layer21=1.1 layer50=1.1 layer03=1.1 layer56=1.1 layer19=1.1 layer26=1.1 layer37=1.1 layer09=1.1 layer25=1.1 layer12=1.1 layer31=1.1 layer15=1.1 layer48=1.1 layer32=1.1 layer49=1.1 layer18=1.1 layer00=1.1 layer07=1.1 layer02=1.1 layer43=1.1 layer08=1.1 layer58=1.1 layer57=1.1 layer14=1.1 layer39=1.1 layer06=1.1 layer04=1.1 layer34=1.1 layer42=1.1 layer20=1.1 layer10=1.1 layer54=1.1 layer46=1.1 layer13=1.1 layer44=1.1 layer30=1.1 layer51=1.1 layer40=1.1 layer24=1.1 layer55=1.1 layer22=1.1 layer38=1.1 layer27=1.0 layer01=1.0 layer52=1.0 layer28=1.0 layer33=1.0 layer45=1.0 layer16=1.0 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    1r/attention                     60       2.560
+    1r/down_proj                     60      13.513
+    1r/gate_up_gelu                  60      26.294
+    1r/kv_norm_rope_cache            60       0.315
+    1r/norm_transform                60       1.220
+    1r/o_proj                        60       7.131
+    1r/post_attn_norm_res            60       0.866
+    1r/post_ffn_out                  60       0.505
+    1r/pre_ffn_norm_transform        60       1.149
+    1r/qk_proj                       10       2.095
+    1r/qkv_proj                      50       9.231
+ forest breathes
+[ttft: 625 ms, 13.11 tok/s last turn, 13.11 tok/s session, turn 1: 31 prefill + 32 generated, 62 ctx]
+> 1 turns, 31 prefill + 32 generated tokens in 2.4 s decode
+decode: 13.11 tok/s (session average)
+        4.46 real         0.54 user         1.20 sys
+         12617695232  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              788821  page reclaims
+                   5  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 866  voluntary context switches
+               63157  involuntary context switches
+         17992712949  instructions retired
+          6740621660  cycles elapsed
+           690120280  peak memory footprint
