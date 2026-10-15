@@ -178,3 +178,33 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
   - Reverted sabotage and confirmed all 4 tests pass (`test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.85s`).
   - Ran `cargo test --lib -p kaplumba-kernels`: all 40 tests passed with 0 failures.
 
+---
+
+## 8. Task T1 Implementation & 4-Column Kernel Verification
+
+- **Files Implemented & Modified:**
+  - `crates/kernels/src/linear_repacked.metal`: Added `linear_gemv_ishizuki_k3_colmajor_4col_sk2` (grid: 168 threadgroups: 84 quads $\times$ SK=2; `red[4][SG][16]` reduction across 8 SIMD groups; burst loads matching `fused2_4col`).
+  - `crates/kernels/src/linear.rs`: Added `is_4col_sk2` branch in `encode_ishizuki_gemv_named`; added `KAPLUMBA_SK2_4COL` env flag override in `encode_gemv_raw_sk2`.
+  - `crates/engine/tests/decode_18tps_bandwidth.rs`: Added tests verifying numeric parity on down-proj ($K=21504, N=5376$) and fused MLP ($K=5376, N=21504$), downstream reduction via `finalize_and_post_ffn_norm_scale_sk2`, and latency microbenchmark.
+- **Verification Results:**
+  - Down-proj split-K raw accumulator delta: **0.000000** max difference vs baseline.
+  - Down-proj final reduced output delta: **0.000000** max difference vs baseline.
+  - Fused MLP Gate+Up reduced output delta: **0.000000** max difference vs baseline.
+  - Top-100 relative error: **0.000000** (well below the $5.0 \times 10^{-3}$ threshold).
+- **Latency Microbenchmark:**
+  - `Historical15TpsBaseline` down-proj latency: **0.765 ms** per dispatch.
+  - `Coalesced4Col` (`colmajor_4col_sk2`) down-proj latency: **0.399 ms** per dispatch.
+  - **Result: 47.8% latency reduction** on down projection GEMV under identical hardware and buffer conditions.
+- **Sabotage Verification (AGENTS.md §3.4):**
+  - Deliberately sabotaged epilogue write in `linear_gemv_ishizuki_k3_colmajor_4col_sk2`: `y[sk * N + out_tn * 16u + out_lane] = sum + 2.0f;`.
+  - Ran `cargo test --test decode_18tps_bandwidth test_colmajor_4col_sk2_down_proj_numeric_and_finalize_parity`.
+  - Confirmed test failed with diagnosable message:
+    ```
+    Max raw Split-K delta: 2.000000
+    thread 'test_colmajor_4col_sk2_down_proj_numeric_and_finalize_parity' panicked at crates/engine/tests/decode_18tps_bandwidth.rs:206:5:
+    raw accumulator deviation exceeded tolerance: 2
+    ```
+  - Reverted sabotage back to `y[sk * N + out_tn * 16u + out_lane] = sum;`.
+  - Re-ran test and confirmed clean pass (`test result: ok. 1 passed; 0 failed; finished in 16.00s`).
+
+

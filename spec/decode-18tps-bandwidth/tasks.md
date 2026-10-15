@@ -15,10 +15,11 @@ Status: Planning (spec approved by Copilot review; ready for Task T0a)
   - **Test:** Verify that unit test can query and assert the exact dispatched kernel mode and count for a scoped generation ID.
   - **Status:** Done. Implemented `GemvDecodeKernelMode` and `GemvTelemetryGuard`. Re-exported in `crates/kernels/src/lib.rs` and `crates/engine/src/model.rs`. Dispatched and verified through 4 tests in `crates/engine/tests/decode_gemv_telemetry.rs`. Sabotage test verified that omitting `record_gemv_dispatch` failed with `assertion left == right (left: 0, right: 1)`. All 40 existing `kaplumba-kernels` lib tests pass with zero regressions.
 
-- [ ] **Task T1: Validate & Wire 4-Column Split-K GEMV Kernel for FFN Shapes**
-  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`
+- [x] **Task T1: Validate & Wire 4-Column Split-K GEMV Kernel for FFN Shapes**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, `crates/engine/tests/decode_18tps_bandwidth.rs`
   - **Intent:** Wire `linear_gemv_ishizuki_k3_fused2_4col` (grid: 672 threadgroups: 336 for gate + 336 for up; 256 threads; `red[4][SG][16]`) and implement `linear_gemv_ishizuki_k3_colmajor_4col_sk2` (grid: 168 threadgroups: 84 quads $\times$ SK=2; `red[4][SG][16]`).
-  - **Test:** Build kernels library; verify that downstream `finalize_post_ffn_sk2_pipeline` properly reduces `colmajor_4col_sk2` partials, and measured kernel execution latency matches or improves upon baseline under identical conditions.
+  - **Test:** Build kernels library; verify that downstream `finalize_and_post_ffn_norm_scale_sk2` properly reduces `colmajor_4col_sk2` partials, and measured kernel execution latency matches or improves upon baseline under identical conditions.
+  - **Status:** Done. Implemented `linear_gemv_ishizuki_k3_colmajor_4col_sk2` and wired dispatch in `crates/kernels/src/linear.rs` (`encode_gemv_raw_sk2` and `encode_ishizuki_gemv_named`). Verified bit-exact parity with baseline on synthetic down projection ($K=21504, N=5376$) and fused MLP ($K=5376, N=21504$) with maximum raw delta 0.000000 and maximum output delta 0.000000. Measured down projection latency dropped 47.8% from 0.765 ms to 0.399 ms. Deliberate sabotage test (modifying epilogue write to `sum + 2.0f`) caused diagnosable panic `raw accumulator deviation exceeded tolerance: 2`; reverting sabotage confirmed clean pass.
 
 - [ ] **Task T2: Unit Test Suite with RAII Telemetry & EXL3 Fault-Injection Consumption Proof**
   - **Files:** `crates/engine/tests/decode_18tps_bandwidth.rs`
