@@ -1,0 +1,15 @@
+[package]
+name = "kaplumba-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kaplumba-chat-protocol = { path = "../chat-protocol" }
+libc = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3"
