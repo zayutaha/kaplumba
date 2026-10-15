@@ -170,6 +170,10 @@ pub struct MessageRecord {
 #[serde(deny_unknown_fields)]
 pub struct TurnRecord {
     pub request_id: String,
+    /// Canonical serialized request, used to reject request-ID reuse with a
+    /// different payload while allowing retries to resolve to this turn.
+    #[serde(default)]
+    pub request_payload: String,
     pub run_id: String,
     pub user_message_id: String,
     pub assistant_message_id: String,
@@ -177,6 +181,8 @@ pub struct TurnRecord {
     pub resolved_seed: String,
     pub status: TurnStatus,
     pub end_reason: Option<String>,
+    #[serde(default)]
+    pub error: Option<String>,
     pub last_stream_sequence: u64,
     pub ttft_ms: Option<f64>,
     pub decode_tokens_per_second: Option<f64>,

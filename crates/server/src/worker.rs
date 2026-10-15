@@ -165,6 +165,10 @@ where
         self.status.clone()
     }
 
+    pub fn is_busy(&self) -> bool {
+        self.active.load(Ordering::Acquire)
+    }
+
     /// Admit one run. A second tab/request gets Busy immediately; no queue is
     /// formed. The bounded event receiver cancels execution on slow consumers.
     pub fn submit(&self, request: Request) -> Result<RunHandle<Event, Response>, WorkerError> {

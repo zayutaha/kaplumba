@@ -1,6 +1,6 @@
 //! Loopback-only, revisioned HTTP API for local saved chats.
 
-use crate::store::{ChatStore, StoreError};
+use crate::store::{ChatStore, StoreError, append_message};
 use crate::worker::{EngineWorker, RunControl, RunHandle, WorkerError};
 use axum::body::Body;
 use axum::extract::rejection::JsonRejection;
@@ -12,8 +12,8 @@ use axum::routing::get;
 use axum::{Json, Router};
 use futures_util::{Sink, SinkExt, StreamExt};
 use kaplumba_chat_protocol::{
-    ApiError, ChatRecord, ModelStatus, RunRequest, RunSummary, SamplingSettings, StreamCommand,
-    StreamEvent, TurnStatus, WorkerEvent,
+    ApiError, ChatRecord, MessageRecord, ModelStatus, Role, RunAction, RunRequest, RunSummary,
+    SamplingSettings, StreamCommand, StreamEvent, TurnRecord, TurnStatus, WorkerEvent,
 };
 use serde::Deserialize;
 use std::sync::{Arc, Mutex, RwLock};
@@ -350,10 +350,314 @@ async fn delete_chat(
         .store
         .lock()
         .map_err(|_| ApiFailure::internal("chat store lock poisoned"))?;
+    let record = store.get(&id).map_err(map_store_error)?;
+    if record
+        .turns
+        .iter()
+        .any(|turn| matches!(turn.status, TurnStatus::Pending | TurnStatus::Running))
+    {
+        return Err(ApiFailure::new(
+            StatusCode::CONFLICT,
+            "run_active",
+            "chat cannot be deleted while a run is active",
+        ));
+    }
     store
         .delete(&id, request.expected_revision)
         .map_err(map_store_error)?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+enum Admission {
+    New {
+        revision: u64,
+        assistant_message_id: String,
+    },
+    Existing {
+        run_id: String,
+        revision: u64,
+        status: TurnStatus,
+        end_reason: Option<String>,
+        error: Option<String>,
+    },
+}
+
+/// Persist the complete pending turn before the worker can observe it. The
+/// store mutex serializes competing tabs across validation, commit and submit.
+fn admit_and_submit(
+    state: &ApiState,
+    worker: &RunWorker,
+    request: &RunRequest,
+    run_id: &str,
+) -> Result<
+    (
+        Option<crate::worker::RunHandle<WorkerEvent, RunSummary>>,
+        Admission,
+    ),
+    ApiFailure,
+> {
+    let model = state.model_status()?;
+    let payload =
+        serde_json::to_string(request).map_err(|error| ApiFailure::internal(error.to_string()))?;
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| ApiFailure::internal("chat store lock poisoned"))?;
+    let mut record = store.get(&request.chat_id).map_err(map_store_error)?;
+    if let Some(turn) = record
+        .turns
+        .iter()
+        .find(|turn| turn.request_id == request.request_id)
+    {
+        if turn.request_payload != payload {
+            return Err(ApiFailure::new(
+                StatusCode::CONFLICT,
+                "request_id_conflict",
+                "request ID was already used with a different payload",
+            ));
+        }
+        return Ok((
+            None,
+            Admission::Existing {
+                run_id: turn.run_id.clone(),
+                revision: record.revision,
+                status: turn.status,
+                end_reason: turn.end_reason.clone(),
+                error: None,
+            },
+        ));
+    }
+    if worker.is_busy() {
+        return Err(worker_failure(WorkerError::Busy));
+    }
+    if record.revision != request.expected_revision {
+        return Err(map_store_error(StoreError::Conflict {
+            expected: request.expected_revision,
+            actual: record.revision,
+        }));
+    }
+    if record.model_fingerprint != model.model_fingerprint
+        || record.tokenizer_fingerprint != *state.tokenizer_fingerprint
+    {
+        return Err(ApiFailure::new(
+            StatusCode::CONFLICT,
+            "model_mismatch",
+            "this chat was created with a different model or tokenizer; create a new chat to continue",
+        ));
+    }
+    record
+        .settings
+        .validate(model.top_k_limit, model.context_limit)
+        .map_err(|error| {
+            ApiFailure::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_settings",
+                error.to_string(),
+            )
+        })?;
+
+    let previous = record.clone();
+    let assistant_message_id = apply_run_action(&mut record, request)?;
+    let resolved_seed = record
+        .settings
+        .seed
+        .as_ref()
+        .map(|seed| seed.to_string())
+        .unwrap_or_else(|| {
+            u64::from_le_bytes(Uuid::new_v4().as_bytes()[..8].try_into().unwrap()).to_string()
+        });
+    let user_message_id = record
+        .turns
+        .iter()
+        .find(|turn| turn.assistant_message_id == assistant_message_id)
+        .map(|turn| turn.user_message_id.clone())
+        .ok_or_else(|| ApiFailure::internal("admitted turn has no user message"))?;
+    let settings_snapshot = record.settings.clone();
+    let turn = record
+        .turns
+        .iter_mut()
+        .find(|turn| turn.assistant_message_id == assistant_message_id)
+        .ok_or_else(|| ApiFailure::internal("admitted turn is missing"))?;
+    turn.request_id = request.request_id.clone();
+    turn.request_payload = payload;
+    turn.run_id = run_id.to_owned();
+    turn.user_message_id = user_message_id;
+    turn.settings = settings_snapshot;
+    turn.resolved_seed = resolved_seed;
+    turn.status = TurnStatus::Running;
+    turn.error = None;
+    let revision = record.revision.saturating_add(1);
+    record.revision = revision;
+    record.updated_at_ms = now_ms();
+    record.system_prompt_locked = true;
+    store.checkpoint(&record).map_err(map_store_error)?;
+
+    match worker.submit(request.clone()) {
+        Ok(run) => Ok((
+            Some(run),
+            Admission::New {
+                revision,
+                assistant_message_id,
+            },
+        )),
+        Err(error) => {
+            store.checkpoint(&previous).map_err(map_store_error)?;
+            Err(worker_failure(error))
+        }
+    }
+}
+
+fn apply_run_action(record: &mut ChatRecord, request: &RunRequest) -> Result<String, ApiFailure> {
+    let find_message = |id: &str| record.messages.iter().position(|message| message.id == id);
+    let (user_message_id, user_content, truncate_at, turn_truncate_at) = match request.action {
+        RunAction::Send => {
+            let user_id = Uuid::new_v4().to_string();
+            let user_content = request.text.clone().unwrap_or_default();
+            append_message(
+                record,
+                MessageRecord {
+                    id: user_id.clone(),
+                    role: Role::User,
+                    content: user_content.clone(),
+                    token_ids: Vec::new(),
+                },
+            );
+            (
+                user_id,
+                user_content,
+                record.messages.len() - 1,
+                record.turns.len(),
+            )
+        }
+        RunAction::EditAndResend => {
+            let target = request.target_message_id.as_deref().unwrap_or_default();
+            let index = find_message(target)
+                .filter(|index| record.messages[*index].role == Role::User)
+                .ok_or_else(|| {
+                    ApiFailure::new(
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        "invalid_target",
+                        "edit target must be a user message in this chat",
+                    )
+                })?;
+            let turn_index = record
+                .turns
+                .iter()
+                .position(|turn| turn.user_message_id == target)
+                .ok_or_else(|| {
+                    ApiFailure::new(
+                        StatusCode::CONFLICT,
+                        "turn_not_found",
+                        "edit target has no saved turn",
+                    )
+                })?;
+            if record
+                .turns
+                .iter()
+                .any(|turn| matches!(turn.status, TurnStatus::Pending | TurnStatus::Running))
+            {
+                return Err(ApiFailure::new(
+                    StatusCode::CONFLICT,
+                    "run_active",
+                    "chat has an active run",
+                ));
+            }
+            let content = request.text.clone().unwrap_or_default();
+            record.messages.truncate(index);
+            record.turns.truncate(turn_index);
+            if index == 0 && !record.title_is_user_set {
+                record.title = "New chat".into();
+            }
+            let user_id = Uuid::new_v4().to_string();
+            append_message(
+                record,
+                MessageRecord {
+                    id: user_id.clone(),
+                    role: Role::User,
+                    content: content.clone(),
+                    token_ids: Vec::new(),
+                },
+            );
+            (user_id, content, index, turn_index)
+        }
+        RunAction::Regenerate => {
+            let target = request.target_message_id.as_deref().unwrap_or_default();
+            let assistant_index = find_message(target)
+                .filter(|index| record.messages[*index].role == Role::Assistant)
+                .ok_or_else(|| {
+                    ApiFailure::new(
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        "invalid_target",
+                        "regenerate target must be an assistant message in this chat",
+                    )
+                })?;
+            let turn_index = record
+                .turns
+                .iter()
+                .position(|turn| turn.assistant_message_id == target)
+                .ok_or_else(|| {
+                    ApiFailure::new(
+                        StatusCode::CONFLICT,
+                        "turn_not_found",
+                        "assistant message has no saved turn",
+                    )
+                })?;
+            if record
+                .turns
+                .iter()
+                .any(|turn| matches!(turn.status, TurnStatus::Pending | TurnStatus::Running))
+            {
+                return Err(ApiFailure::new(
+                    StatusCode::CONFLICT,
+                    "run_active",
+                    "chat has an active run",
+                ));
+            }
+            let user_id = record.turns[turn_index].user_message_id.clone();
+            let content = record
+                .messages
+                .iter()
+                .find(|message| message.id == user_id)
+                .map(|message| message.content.clone())
+                .ok_or_else(|| ApiFailure::internal("turn user message is missing"))?;
+            record.messages.truncate(assistant_index);
+            record.turns.truncate(turn_index);
+            (user_id, content, assistant_index, turn_index)
+        }
+    };
+    let assistant_id = Uuid::new_v4().to_string();
+    record.messages.push(MessageRecord {
+        id: assistant_id.clone(),
+        role: Role::Assistant,
+        content: String::new(),
+        token_ids: Vec::new(),
+    });
+    let turn = TurnRecord {
+        request_id: String::new(),
+        request_payload: String::new(),
+        run_id: String::new(),
+        user_message_id,
+        assistant_message_id: assistant_id.clone(),
+        settings: record.settings.clone(),
+        resolved_seed: String::new(),
+        status: TurnStatus::Pending,
+        end_reason: None,
+        error: None,
+        last_stream_sequence: 0,
+        ttft_ms: None,
+        decode_tokens_per_second: None,
+    };
+    let _ = (user_content, truncate_at, turn_truncate_at);
+    record.turns.push(turn);
+    Ok(assistant_id)
+}
+
+fn worker_failure(error: WorkerError) -> ApiFailure {
+    let status = match error {
+        WorkerError::Busy | WorkerError::Loading => StatusCode::CONFLICT,
+        _ => StatusCode::SERVICE_UNAVAILABLE,
+    };
+    ApiFailure::new(status, "run_rejected", error.to_string())
 }
 
 async fn stream(
@@ -372,10 +676,10 @@ async fn stream(
     Ok(upgrade
         .max_message_size(MAX_REQUEST_BYTES)
         .max_frame_size(MAX_REQUEST_BYTES)
-        .on_upgrade(move |socket| websocket_session(socket, worker)))
+        .on_upgrade(move |socket| websocket_session(socket, worker, state)))
 }
 
-async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
+async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>, state: ApiState) {
     let first = tokio::time::timeout(HEARTBEAT_TIMEOUT, socket.recv()).await;
     let request = match first {
         Ok(Some(Ok(Message::Text(text)))) => match serde_json::from_str::<StreamCommand>(&text) {
@@ -425,18 +729,59 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
         return;
     }
     let run_id = Uuid::new_v4().to_string();
-    let run = match worker.submit(request.clone()) {
-        Ok(run) => run,
+    let (run, admission) = match admit_and_submit(&state, &worker, &request, &run_id) {
+        Ok(result) => result,
         Err(error) => {
-            send_worker_error(&mut socket, error).await;
+            send_stream_error(&mut socket, error.status, error.code, &error.message).await;
             return;
         }
     };
+    if let Admission::Existing {
+        run_id: existing_run_id,
+        status,
+        end_reason,
+        error,
+        revision,
+    } = admission
+    {
+        if matches!(status, TurnStatus::Pending | TurnStatus::Running) {
+            send_stream_error(
+                &mut socket,
+                StatusCode::CONFLICT,
+                "run_in_progress",
+                "this request is already running; reload the saved chat for its latest checkpoint",
+            )
+            .await;
+            return;
+        }
+        let accepted = StreamEvent::Accepted {
+            request_id: request.request_id,
+            run_id: existing_run_id.clone(),
+            revision,
+        };
+        let _ = send_event(&mut socket, &accepted).await;
+        let terminal = StreamEvent::Terminal {
+            run_id: existing_run_id,
+            revision,
+            status,
+            end_reason,
+            error,
+        };
+        let _ = send_event(&mut socket, &terminal).await;
+        return;
+    }
+    let Admission::New {
+        revision,
+        assistant_message_id,
+    } = admission
+    else {
+        unreachable!();
+    };
+    let run = run.expect("new admission submits a worker run");
     let control = run.control();
     let run_handle = run;
     let (events_tx, mut events_rx) = tokio::sync::mpsc::channel(STREAM_QUEUE_CAPACITY);
     let run_id_for_bridge = run_id.clone();
-    let revision = request.expected_revision;
     let bridge_control = control.clone();
     let bridge = tokio::task::spawn_blocking(move || {
         bridge_worker_run(
@@ -448,12 +793,23 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
         )
     });
     let accepted = StreamEvent::Accepted {
-        request_id: request.request_id,
+        request_id: request.request_id.clone(),
         run_id: run_id.clone(),
         revision,
     };
     if send_event(&mut socket, &accepted).await.is_err() {
         control.cancel();
+        let mut checkpoint_text = String::new();
+        drain_cancelled_run(
+            &mut events_rx,
+            &state,
+            &request.chat_id,
+            &request.request_id,
+            &assistant_message_id,
+            &mut checkpoint_text,
+        )
+        .await;
+        let _ = bridge.await;
         return;
     }
 
@@ -468,6 +824,14 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
     let mut pending_last_sequence = 0u64;
     let mut pending_bytes = 0usize;
     let mut expected_sequence = 0u64;
+    let mut checkpoint_text = String::new();
+    let mut checkpoint_sequence = 0u64;
+    let mut checkpoint_error = None;
+    let mut ttft_ms = None;
+    let mut decode_tokens_per_second = None;
+    let mut checkpoint_tick = tokio::time::interval(std::time::Duration::from_millis(500));
+    checkpoint_tick.tick().await;
+    let mut terminal_persisted = false;
 
     loop {
         tokio::select! {
@@ -479,6 +843,8 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
                             continue;
                         }
                         expected_sequence = sequence_end.saturating_add(1);
+                        checkpoint_sequence = sequence_end;
+                        checkpoint_text.push_str(&text);
                         pending_first_sequence.get_or_insert(sequence_start);
                         pending_last_sequence = sequence_end;
                         pending_bytes = pending_bytes.saturating_add(text.len());
@@ -500,15 +866,39 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
                             flush.as_mut().reset(tokio::time::Instant::now() + STREAM_BATCH_INTERVAL);
                         }
                     }
-                    StreamEvent::Terminal { .. } => {
+                    StreamEvent::Terminal { run_id: terminal_run_id, revision: _, status, end_reason, error } => {
                         if !pending_text.is_empty() {
                             let message = batched_delta(&run_id, &mut pending_text, &mut pending_first_sequence, &mut pending_last_sequence);
                             let _ = send_ws_message(&mut sink, Message::Text(serde_json::to_string(&message).unwrap_or_default().into())).await;
                         }
-                        let _ = send_ws_message(&mut sink, Message::Text(serde_json::to_string(&event).unwrap_or_default().into())).await;
+                        let (status, end_reason, error) = if let Some(message) = checkpoint_error.take() {
+                            (TurnStatus::Failed, Some("persistence_error".into()), Some(message))
+                        } else { (status, end_reason, error) };
+                        let (status, end_reason, error, terminal_revision) = match persist_run_update(
+                            &state, &request.chat_id, &request.request_id, &assistant_message_id,
+                            &mut checkpoint_text, checkpoint_sequence, status, end_reason.clone(),
+                            error.clone(), ttft_ms, decode_tokens_per_second,
+                        ) {
+                            Ok(revision) => (status, end_reason, error, revision),
+                            Err(persist_error) => {
+                                control.cancel();
+                                (TurnStatus::Failed, Some("persistence_error".into()), Some(persist_error.message), request.expected_revision)
+                            }
+                        };
+                        let terminal = StreamEvent::Terminal {
+                            run_id: terminal_run_id,
+                            revision: terminal_revision,
+                            status,
+                            end_reason,
+                            error,
+                        };
+                        let _ = send_ws_message(&mut sink, Message::Text(serde_json::to_string(&terminal).unwrap_or_default().into())).await;
+                        terminal_persisted = true;
                         break;
                     }
-                    StreamEvent::Stats { .. } => {
+                    StreamEvent::Stats { ttft_ms: current_ttft, decode_tokens_per_second: current_decode, .. } => {
+                        ttft_ms = current_ttft;
+                        decode_tokens_per_second = current_decode;
                         if !pending_text.is_empty() {
                             let message = batched_delta(&run_id, &mut pending_text, &mut pending_first_sequence, &mut pending_last_sequence);
                             pending_bytes = 0;
@@ -578,6 +968,16 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
                 }
                 flush.as_mut().reset(tokio::time::Instant::now() + STREAM_BATCH_INTERVAL);
             }
+            _ = checkpoint_tick.tick(), if !checkpoint_text.is_empty() && checkpoint_error.is_none() => {
+                if let Err(error) = persist_run_update(
+                    &state, &request.chat_id, &request.request_id, &assistant_message_id,
+                    &mut checkpoint_text, checkpoint_sequence, TurnStatus::Running, None, None,
+                    ttft_ms, decode_tokens_per_second,
+                ) {
+                    checkpoint_error = Some(error.message.clone());
+                    control.cancel();
+                }
+            }
             _ = heartbeat.tick() => {
                 if heartbeat_expired(tokio::time::Instant::now(), last_pong) {
                     control.cancel();
@@ -591,12 +991,125 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
         }
     }
     drop(sink);
+    if !terminal_persisted {
+        control.cancel();
+        drain_cancelled_run(
+            &mut events_rx,
+            &state,
+            &request.chat_id,
+            &request.request_id,
+            &assistant_message_id,
+            &mut checkpoint_text,
+        )
+        .await;
+    }
     drop(events_rx);
     let _ = bridge.await;
 }
 
+async fn drain_cancelled_run(
+    events: &mut tokio::sync::mpsc::Receiver<StreamEvent>,
+    state: &ApiState,
+    chat_id: &str,
+    request_id: &str,
+    assistant_message_id: &str,
+    checkpoint_text: &mut String,
+) {
+    let mut last_sequence = 0;
+    let mut ttft_ms = None;
+    let mut decode_tokens_per_second = None;
+    while let Some(event) = events.recv().await {
+        match event {
+            StreamEvent::Delta {
+                sequence_end, text, ..
+            } => {
+                last_sequence = sequence_end;
+                checkpoint_text.push_str(&text);
+            }
+            StreamEvent::Stats {
+                ttft_ms: current_ttft,
+                decode_tokens_per_second: current_decode,
+                ..
+            } => {
+                ttft_ms = current_ttft;
+                decode_tokens_per_second = current_decode;
+            }
+            StreamEvent::Terminal {
+                status,
+                end_reason,
+                error,
+                ..
+            } => {
+                let _ = persist_run_update(
+                    state,
+                    chat_id,
+                    request_id,
+                    assistant_message_id,
+                    checkpoint_text,
+                    last_sequence,
+                    status,
+                    end_reason,
+                    error,
+                    ttft_ms,
+                    decode_tokens_per_second,
+                );
+                return;
+            }
+            _ => {}
+        }
+    }
+}
+
 fn heartbeat_expired(now: tokio::time::Instant, last_pong: tokio::time::Instant) -> bool {
     now.saturating_duration_since(last_pong) >= HEARTBEAT_TIMEOUT
+}
+
+fn persist_run_update(
+    state: &ApiState,
+    chat_id: &str,
+    request_id: &str,
+    assistant_message_id: &str,
+    text: &mut String,
+    last_sequence: u64,
+    status: TurnStatus,
+    end_reason: Option<String>,
+    error: Option<String>,
+    ttft_ms: Option<f64>,
+    decode_tokens_per_second: Option<f64>,
+) -> Result<u64, ApiFailure> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| ApiFailure::internal("chat store lock poisoned"))?;
+    let mut record = store.get(chat_id).map_err(map_store_error)?;
+    let assistant = record
+        .messages
+        .iter_mut()
+        .find(|message| message.id == assistant_message_id)
+        .ok_or_else(|| ApiFailure::internal("persisted assistant message is missing"))?;
+    assistant.content.push_str(text);
+    let turn = record
+        .turns
+        .iter_mut()
+        .find(|turn| turn.request_id == request_id)
+        .ok_or_else(|| ApiFailure::internal("persisted run turn is missing"))?;
+    turn.last_stream_sequence = last_sequence;
+    turn.status = status;
+    if end_reason.is_some() {
+        turn.end_reason = end_reason;
+    }
+    turn.error = error;
+    turn.ttft_ms = ttft_ms.or(turn.ttft_ms);
+    turn.decode_tokens_per_second = decode_tokens_per_second.or(turn.decode_tokens_per_second);
+    record.revision = record
+        .revision
+        .checked_add(1)
+        .ok_or_else(|| ApiFailure::internal("chat revision exhausted"))?;
+    record.updated_at_ms = now_ms();
+    let revision = record.revision;
+    store.checkpoint(&record).map_err(map_store_error)?;
+    text.clear();
+    Ok(revision)
 }
 
 fn batched_delta(
@@ -734,15 +1247,6 @@ async fn send_stream_error(socket: &mut WebSocket, status: StatusCode, code: &st
         let _ = send_ws_message(socket, Message::Text(text.into())).await;
     }
     let _ = send_ws_message(socket, Message::Close(None)).await;
-}
-
-async fn send_worker_error(socket: &mut WebSocket, error: WorkerError) {
-    let status = match error {
-        WorkerError::Busy | WorkerError::Loading => StatusCode::CONFLICT,
-        WorkerError::Stopped => StatusCode::SERVICE_UNAVAILABLE,
-        _ => StatusCode::INTERNAL_SERVER_ERROR,
-    };
-    send_stream_error(socket, status, "run_rejected", &error.to_string()).await;
 }
 
 #[derive(Deserialize)]
@@ -1111,6 +1615,7 @@ mod tests {
         Normal,
         WaitForCancel,
         BadSequence,
+        SlowCheckpoint,
     }
 
     struct FakeRunExecutor(FakeMode);
@@ -1175,13 +1680,95 @@ mod tests {
                         decode_tokens_per_second: None,
                     })
                 }
+                FakeMode::SlowCheckpoint => {
+                    emit(WorkerEvent::Delta {
+                        sequence: 0,
+                        text: "durable partial".into(),
+                    })?;
+                    std::thread::sleep(std::time::Duration::from_millis(2_000));
+                    if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+                        return Err(WorkerError::Cancelled);
+                    }
+                    Ok(RunSummary {
+                        revision: request.expected_revision + 1,
+                        status: TurnStatus::Completed,
+                        end_reason: Some("length".into()),
+                        error: None,
+                        ttft_ms: None,
+                        decode_tokens_per_second: None,
+                    })
+                }
             }
         }
     }
 
+    #[test]
+    fn failed_worker_admission_restores_the_pre_run_record() {
+        let root = TempDir::new().unwrap();
+        let chat_store = ChatStore::open(root.path()).unwrap();
+        let state = ApiState::new(
+            chat_store,
+            ModelStatus {
+                model_name: "fixture".into(),
+                model_fingerprint: "model".into(),
+                state: ModelState::Ready,
+                context_limit: 8192,
+                top_k_limit: DEFAULT_TOP_K,
+                active_run_id: None,
+            },
+            "tokenizer".into(),
+            0,
+        );
+        let chat_id = state
+            .store
+            .lock()
+            .unwrap()
+            .create(0, "model".into(), "tokenizer".into())
+            .unwrap()
+            .id;
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let worker = RunWorker::start(move || {
+            release_rx.recv().unwrap();
+            Ok((
+                Box::new(FakeRunExecutor(FakeMode::Normal)),
+                ModelStatus {
+                    model_name: "fixture".into(),
+                    model_fingerprint: "model".into(),
+                    state: ModelState::Ready,
+                    context_limit: 8192,
+                    top_k_limit: DEFAULT_TOP_K,
+                    active_run_id: None,
+                },
+            ))
+        });
+        let request = sample_run_request(&chat_id);
+        let result = admit_and_submit(&state, &worker, &request, "test-run");
+        assert!(matches!(
+            result,
+            Err(ApiFailure {
+                status: StatusCode::CONFLICT,
+                ..
+            })
+        ));
+        let saved = state.store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 1);
+        assert!(saved.messages.is_empty());
+        assert!(saved.turns.is_empty());
+        release_tx.send(()).unwrap();
+        worker.shutdown();
+    }
+
     async fn websocket_fixture(
         mode: FakeMode,
-    ) -> (String, String, tokio::task::JoinHandle<()>, Arc<RunWorker>) {
+    ) -> (
+        String,
+        String,
+        tokio::task::JoinHandle<()>,
+        Arc<RunWorker>,
+        String,
+        TempDir,
+        Arc<Mutex<ChatStore>>,
+    ) {
         let root = TempDir::new().unwrap();
         let store = ChatStore::open(root.path()).unwrap();
         let mut state = ApiState::new(
@@ -1197,6 +1784,13 @@ mod tests {
             "tokenizer".into(),
             0,
         );
+        let chat_id = state
+            .store
+            .lock()
+            .unwrap()
+            .create(0, "model".into(), "tokenizer".into())
+            .unwrap()
+            .id;
         let token = (*state.session_token).clone();
         let worker = Arc::new(RunWorker::start(move || {
             Ok((
@@ -1215,6 +1809,7 @@ mod tests {
         while worker.status().snapshot().is_err() && std::time::Instant::now() < deadline {
             tokio::task::yield_now().await;
         }
+        let store_ref = state.store.clone();
         state = state.with_run_worker(worker.clone());
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -1227,6 +1822,9 @@ mod tests {
             token,
             server,
             worker,
+            chat_id,
+            root,
+            store_ref,
         )
     }
 
@@ -1247,10 +1845,10 @@ mod tests {
         request_ws
     }
 
-    fn sample_run_request() -> RunRequest {
+    fn sample_run_request(chat_id: &str) -> RunRequest {
         RunRequest {
             request_id: Uuid::new_v4().to_string(),
-            chat_id: "chat-1".into(),
+            chat_id: chat_id.into(),
             expected_revision: 1,
             action: RunAction::Send,
             target_message_id: None,
@@ -1292,16 +1890,17 @@ mod tests {
 
     #[tokio::test]
     async fn websocket_stream_batches_ordered_deltas_and_sends_one_terminal() {
-        let (url, token, server, worker) = websocket_fixture(FakeMode::Normal).await;
+        let (url, token, server, worker, chat_id, _root, store) =
+            websocket_fixture(FakeMode::Normal).await;
         let ws_request = websocket_start_request(&url, &token);
         let (mut socket, _) = connect_async(ws_request).await.unwrap();
-        send_start(&mut socket, sample_run_request()).await;
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
         let accepted = receive_stream_event(&mut socket).await;
         let run_id = match accepted {
             StreamEvent::Accepted {
                 run_id, revision, ..
             } => {
-                assert_eq!(revision, 1);
+                assert_eq!(revision, 2);
                 run_id
             }
             other => panic!("expected accepted, got {other:?}"),
@@ -1322,7 +1921,7 @@ mod tests {
         ));
         let terminal = receive_stream_event(&mut socket).await;
         assert!(
-            matches!(terminal, StreamEvent::Terminal { run_id: id, status: TurnStatus::Completed, revision: 2, .. } if id == run_id)
+            matches!(terminal, StreamEvent::Terminal { run_id: id, status: TurnStatus::Completed, revision: 3, .. } if id == run_id)
         );
         let after_terminal =
             tokio::time::timeout(std::time::Duration::from_millis(200), socket.next()).await;
@@ -1333,14 +1932,310 @@ mod tests {
         server.abort();
         let _ = server.await;
         assert!(worker.status().snapshot().is_ok());
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 3);
+        assert_eq!(saved.messages.len(), 2);
+        assert_eq!(saved.messages[0].content, "hello");
+        assert_eq!(saved.messages[1].content, "hello world");
+        assert_eq!(saved.turns[0].status, TurnStatus::Completed);
+        assert_eq!(saved.turns[0].last_stream_sequence, 1);
+        assert_eq!(saved.turns[0].ttft_ms, Some(12.0));
+    }
+
+    #[tokio::test]
+    async fn websocket_retries_are_idempotent_and_request_id_payload_reuse_is_rejected() {
+        let (url, token, server, _worker, chat_id, _root, store) =
+            websocket_fixture(FakeMode::Normal).await;
+        let original = sample_run_request(&chat_id);
+        let (mut first, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut first, original.clone()).await;
+        let first_run_id = match receive_stream_event(&mut first).await {
+            StreamEvent::Accepted { run_id, .. } => run_id,
+            other => panic!("expected accepted, got {other:?}"),
+        };
+        loop {
+            if matches!(
+                receive_stream_event(&mut first).await,
+                StreamEvent::Terminal { .. }
+            ) {
+                break;
+            }
+        }
+
+        let (mut retry, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut retry, original.clone()).await;
+        assert!(matches!(
+            receive_stream_event(&mut retry).await,
+            StreamEvent::Accepted { run_id, .. } if run_id == first_run_id
+        ));
+        assert!(matches!(
+            receive_stream_event(&mut retry).await,
+            StreamEvent::Terminal { run_id, status: TurnStatus::Completed, .. } if run_id == first_run_id
+        ));
+
+        let mut changed = original.clone();
+        changed.text = Some("different payload".into());
+        let (mut conflict, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut conflict, changed).await;
+        let ClientMessage::Text(body) = conflict.next().await.unwrap().unwrap() else {
+            panic!("expected request ID conflict envelope");
+        };
+        assert_eq!(
+            serde_json::from_str::<ApiError>(&body).unwrap().code,
+            "request_id_conflict"
+        );
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 3);
+        assert_eq!(saved.messages.len(), 2);
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn websocket_disconnect_cancels_and_persists_terminal_state() {
+        let (url, token, server, _worker, chat_id, _root, store) =
+            websocket_fixture(FakeMode::WaitForCancel).await;
+        let (mut socket, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
+        assert!(matches!(
+            receive_stream_event(&mut socket).await,
+            StreamEvent::Accepted { .. }
+        ));
+        let _ = socket.close(None).await;
+        tokio::time::timeout(std::time::Duration::from_secs(3), async {
+            loop {
+                if store.lock().unwrap().get(&chat_id).unwrap().turns[0].status
+                    == TurnStatus::Stopped
+                {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("disconnect should cancel and persist the run");
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.messages[0].content, "hello");
+        assert_eq!(saved.messages[1].content, "");
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn websocket_checkpoints_partial_text_while_generation_is_running() {
+        let (url, token, server, _worker, chat_id, _root, store) =
+            websocket_fixture(FakeMode::SlowCheckpoint).await;
+        let (mut socket, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
+        let accepted = receive_stream_event(&mut socket).await;
+        let run_id = match accepted {
+            StreamEvent::Accepted { run_id, .. } => run_id,
+            other => panic!("expected accepted, got {other:?}"),
+        };
+        tokio::time::timeout(std::time::Duration::from_secs(1), async {
+            loop {
+                let record = store.lock().unwrap().get(&chat_id).unwrap();
+                if record.revision >= 3 {
+                    assert_eq!(record.messages[1].content, "durable partial");
+                    assert_eq!(record.turns[0].status, TurnStatus::Running);
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("partial output should be checkpointed within 500 ms");
+        socket
+            .send(ClientMessage::Text(
+                serde_json::to_string(&StreamCommand::Cancel { run_id })
+                    .unwrap()
+                    .into(),
+            ))
+            .await
+            .unwrap();
+        loop {
+            if matches!(
+                receive_stream_event(&mut socket).await,
+                StreamEvent::Terminal { .. }
+            ) {
+                break;
+            }
+        }
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.messages[1].content, "durable partial");
+        assert_eq!(saved.turns[0].status, TurnStatus::Stopped);
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn websocket_model_mismatch_and_stale_revision_leave_chat_unchanged() {
+        let (url, token, server, _, chat_id, _root, store) =
+            websocket_fixture(FakeMode::Normal).await;
+        {
+            let store = store.lock().unwrap();
+            let mut record = store.get(&chat_id).unwrap();
+            record.model_fingerprint = "other-model".into();
+            store.checkpoint(&record).unwrap();
+        }
+        let (mut socket, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
+        let ClientMessage::Text(body) = socket.next().await.unwrap().unwrap() else {
+            panic!("expected model mismatch envelope");
+        };
+        assert_eq!(
+            serde_json::from_str::<ApiError>(&body).unwrap().code,
+            "model_mismatch"
+        );
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 1);
+        assert!(saved.messages.is_empty());
+        server.abort();
+        let _ = server.await;
+
+        let (url, token, server, _, chat_id, _root, store) =
+            websocket_fixture(FakeMode::Normal).await;
+        let mut stale = sample_run_request(&chat_id);
+        stale.expected_revision = 2;
+        let (mut socket, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut socket, stale).await;
+        let ClientMessage::Text(body) = socket.next().await.unwrap().unwrap() else {
+            panic!("expected stale revision envelope");
+        };
+        assert_eq!(
+            serde_json::from_str::<ApiError>(&body).unwrap().code,
+            "revision_conflict"
+        );
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 1);
+        assert!(saved.messages.is_empty());
+        server.abort();
+        let _ = server.await;
+
+        let (url, token, server, _, chat_id, _root, store) =
+            websocket_fixture(FakeMode::Normal).await;
+        {
+            let store = store.lock().unwrap();
+            let mut record = store.get(&chat_id).unwrap();
+            record.settings.max_new_tokens = 9000;
+            store.checkpoint(&record).unwrap();
+        }
+        let (mut socket, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
+        let ClientMessage::Text(body) = socket.next().await.unwrap().unwrap() else {
+            panic!("expected context-bound settings error envelope");
+        };
+        assert_eq!(
+            serde_json::from_str::<ApiError>(&body).unwrap().code,
+            "invalid_settings"
+        );
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 1);
+        assert!(saved.messages.is_empty());
+        assert!(saved.turns.is_empty());
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn websocket_storage_failure_rolls_back_pending_admission() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let (url, token, server, _worker, chat_id, root, store) =
+            websocket_fixture(FakeMode::Normal).await;
+        std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o500)).unwrap();
+        let (mut socket, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
+        let ClientMessage::Text(body) = socket.next().await.unwrap().unwrap() else {
+            panic!("expected storage failure envelope");
+        };
+        let failure: ApiError = serde_json::from_str(&body).unwrap();
+        assert_eq!(failure.code, "internal");
+        std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 1);
+        assert!(saved.messages.is_empty());
+        assert!(saved.turns.is_empty());
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[test]
+    fn editing_and_regenerating_replace_only_the_selected_branch() {
+        let dir = TempDir::new().unwrap();
+        let store = ChatStore::open(dir.path()).unwrap();
+        let mut record = store.create(1, "model".into(), "tokenizer".into()).unwrap();
+        let mut send = sample_run_request(&record.id);
+        let first_assistant = apply_run_action(&mut record, &send).unwrap();
+        record.turns[0].request_id = "first".into();
+        record.turns[0].status = TurnStatus::Completed;
+        record.messages[1].content = "first answer".into();
+        send.request_id = "second".into();
+        send.text = Some("second question".into());
+        let second_assistant = apply_run_action(&mut record, &send).unwrap();
+        record.turns[1].request_id = "second".into();
+        record.turns[1].status = TurnStatus::Completed;
+        record.messages[3].content = "second answer".into();
+
+        let edit = RunRequest {
+            request_id: "edit".into(),
+            chat_id: record.id.clone(),
+            expected_revision: record.revision,
+            action: RunAction::EditAndResend,
+            target_message_id: Some(record.messages[0].id.clone()),
+            text: Some("revised first question".into()),
+        };
+        let revised_assistant = apply_run_action(&mut record, &edit).unwrap();
+        assert_eq!(record.messages.len(), 2);
+        assert_eq!(record.turns.len(), 1);
+        assert_eq!(record.messages[0].content, "revised first question");
+        assert_eq!(record.title, "revised first question");
+        assert_eq!(record.messages[1].id, revised_assistant);
+        assert_ne!(revised_assistant, first_assistant);
+        assert_ne!(revised_assistant, second_assistant);
+
+        record.turns[0].status = TurnStatus::Completed;
+        record.messages[1].content = "revised answer".into();
+        let regenerate = RunRequest {
+            request_id: "regen".into(),
+            chat_id: record.id.clone(),
+            expected_revision: record.revision,
+            action: RunAction::Regenerate,
+            target_message_id: Some(record.messages[1].id.clone()),
+            text: None,
+        };
+        let regenerated_assistant = apply_run_action(&mut record, &regenerate).unwrap();
+        assert_eq!(record.messages.len(), 2);
+        assert_eq!(record.messages[0].content, "revised first question");
+        assert_eq!(record.messages[1].id, regenerated_assistant);
+        assert_eq!(record.turns.len(), 1);
     }
 
     #[tokio::test]
     async fn websocket_cancel_and_sequence_gap_produce_terminal_outcomes() {
-        let (url, token, server, worker) = websocket_fixture(FakeMode::WaitForCancel).await;
+        let (url, token, server, worker, chat_id, _root, store) =
+            websocket_fixture(FakeMode::WaitForCancel).await;
         let ws_request = websocket_start_request(&url, &token);
         let (mut socket, _) = connect_async(ws_request).await.unwrap();
-        send_start(&mut socket, sample_run_request()).await;
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
         let accepted = receive_stream_event(&mut socket).await;
         let run_id = match accepted {
             StreamEvent::Accepted { run_id, .. } => run_id,
@@ -1348,7 +2243,9 @@ mod tests {
         };
         let second_request = websocket_start_request(&url, &token);
         let (mut second_socket, _) = connect_async(second_request).await.unwrap();
-        send_start(&mut second_socket, sample_run_request()).await;
+        let mut second_run = sample_run_request(&chat_id);
+        second_run.request_id = Uuid::new_v4().to_string();
+        send_start(&mut second_socket, second_run).await;
         let rejected =
             tokio::time::timeout(std::time::Duration::from_secs(2), second_socket.next())
                 .await
@@ -1375,14 +2272,18 @@ mod tests {
         assert!(
             matches!(terminal, StreamEvent::Terminal { run_id: id, status: TurnStatus::Stopped, .. } if id == run_id)
         );
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.messages.len(), 2);
+        assert_eq!(saved.turns[0].status, TurnStatus::Stopped);
         server.abort();
         let _ = server.await;
         drop(worker);
 
-        let (url, token, server, _) = websocket_fixture(FakeMode::BadSequence).await;
+        let (url, token, server, _, chat_id, _root, store) =
+            websocket_fixture(FakeMode::BadSequence).await;
         let ws_request = websocket_start_request(&url, &token);
         let (mut socket, _) = connect_async(ws_request).await.unwrap();
-        send_start(&mut socket, sample_run_request()).await;
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
         let _ = receive_stream_event(&mut socket).await;
         let terminal = loop {
             let event = receive_stream_event(&mut socket).await;
@@ -1393,6 +2294,9 @@ mod tests {
         assert!(
             matches!(terminal, StreamEvent::Terminal { status: TurnStatus::Failed, end_reason: Some(reason), .. } if reason == "stream_protocol_error")
         );
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.messages[1].content, "");
+        assert_eq!(saved.turns[0].status, TurnStatus::Failed);
         server.abort();
         let _ = server.await;
     }

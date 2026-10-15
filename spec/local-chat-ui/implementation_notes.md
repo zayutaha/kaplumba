@@ -413,3 +413,43 @@ made the gap test fail; making cancel a no-op made cancellation complete instead
 of stop; doubling the heartbeat threshold made the ten-second expiry assertion
 fail; sending the terminal frame twice made the exactly-one-terminal assertion
 fail. No model was loaded. Commit: `7f7e7be`.
+
+### T7c2 — durable run admission and recovery
+
+The WebSocket handler now serializes request admission under the store mutex:
+it validates chat revision, model/tokenizer fingerprints, sampling bounds and
+target branch; writes the pending user/assistant pair and turn atomically; then
+submits to the single worker. A failed worker submission restores the previous
+chat snapshot. Request IDs persist the canonical serialized request; retries
+return the stored run/status, while changed payload reuse is a conflict. A
+retry while still running reports `run_in_progress` so the browser reloads the
+durable chat state instead of receiving a false terminal event.
+
+Edit-and-resend and regenerate truncate only the selected branch after all
+validation succeeds. Generated default titles follow the first user message;
+user-set titles remain. Active chats cannot be deleted. Output is coalesced in
+memory and atomically checkpointed on a 500 ms timer; terminal status, error,
+metrics and final partial text are persisted before the terminal event is sent.
+HTTP setting/title edits during generation are merged because each checkpoint
+reloads the latest record. Disconnect drains the bounded worker event stream,
+cancels execution and writes the terminal state. Startup recovery already
+marks pending/running turns interrupted and retains the last durable partial.
+
+The API can validate `max_new_tokens <= context_limit` and checkpoint/model
+identity before admission. Exact assembled-history token capacity still needs
+the owner-thread tokenizer and must be wired into the pre-admission check with
+the CLI model adapter (T7d); the check cannot run in this API layer without
+crossing the non-Send model ownership boundary. No claim is made that this
+exact-token check is complete yet.
+
+Validation: protocol 8/8, server 27/27, formatter checks and `git diff --check`
+pass. Cases cover stale revision, model/tokenizer mismatch, context-bound
+sampling, request ID retry/conflict, edits/regeneration, partial checkpoint,
+cancel/disconnect, terminal persistence, restart recovery, storage write
+failure and worker-loading rollback. Negative controls were restored after
+observing: disabling request-payload equality made the changed-payload retry
+test fail parsing the unexpected terminal event; disabling the 500 ms checkpoint
+made the in-progress checkpoint assertion time out; disabling model identity
+validation made the mismatch test receive a stream event instead of the error
+envelope; disabling disconnect drain left the saved turn running until the
+test timed out. No model was loaded. Commit: pending.

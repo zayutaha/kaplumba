@@ -437,6 +437,7 @@ mod tests {
         let mut record = create(&store);
         record.turns.push(TurnRecord {
             request_id: "req".into(),
+            request_payload: "{}".into(),
             run_id: "run".into(),
             user_message_id: "u".into(),
             assistant_message_id: "a".into(),
@@ -444,6 +445,7 @@ mod tests {
             resolved_seed: "7".into(),
             status: TurnStatus::Running,
             end_reason: None,
+            error: None,
             last_stream_sequence: 3,
             ttft_ms: None,
             decode_tokens_per_second: None,
