@@ -76,14 +76,30 @@ and record evidence. All model runs obey AGENTS.md §10.
   vocab 262,144: 80 KiB. Full physical-footprint measurement is T12; the local
   `/usr/bin/time -l` child result was invalid (see notes). Implementation commit:
   `9d13807`; status bookkeeping follows.
-- [ ] **T7 — Local server and engine ownership.** Files:
-  `crates/server/src/{api.rs,worker.rs,lib.rs}`, server dependencies/tests;
-  `crates/cli/src/{args.rs,main.rs}`, CLI manifest.
-  Add launch, one-thread model ownership, admission, WebSocket events, leases,
-  revision/idempotency, bounded output, checkpoints, cancellation/stop-switch,
-  same-origin session checks. Test fake-engine deterministic races and real
-  single-model conversation; cover duplicate/stale requests, two tabs, heartbeat,
-  slow socket, disk failure, model failure, mode conflicts/exit 75. Commit: pending.
+- [ ] **T7a — Engine-owner worker.** Files: `crates/server/src/{worker.rs,lib.rs}`,
+  server dependencies/tests. Construct and retain `TextModel`, tokenizer and
+  `ChatSession` on one dedicated thread; expose status and bounded commands,
+  cancellation, turn outcomes and fake-engine seams without moving Metal objects
+  into async handlers. Test model startup/failure, busy admission, stop/drain,
+  chat switch/replay ownership, channel closure and one active run. Commit: pending.
+- [ ] **T7b — Loopback HTTP API and session checks.** Files:
+  `crates/server/src/api.rs`, `crates/server/src/lib.rs`, server tests. Add
+  status and chat list/create/read/rename/settings/delete handlers with expected
+  revisions, loopback-only binding, Host/Origin checks and same-origin session
+  token. Test CRUD, malformed/oversized requests, stale revisions, foreign
+  origins/hosts, two tabs and storage errors. Commit: pending.
+- [ ] **T7c — WebSocket run protocol.** Files:
+  `crates/server/src/{api.rs,worker.rs}`, protocol additions/tests. Implement
+  run admission, idempotent request IDs, ordered bounded deltas, 500 ms durable
+  checkpoints, final save before terminal event, heartbeat and cancellation on
+  connection loss. Test duplicate/conflicting requests, busy/stale admission,
+  stop, slow/disconnected clients, disk/model failures, sequence ordering and
+  exactly one terminal event with deterministic fake engine. Commit: pending.
+- [ ] **T7d — CLI serve launch and model check.** Files:
+  `crates/cli/src/{args.rs,main.rs}`, CLI manifest, server integration tests.
+  Parse `--serve`/`--port`; branch before stdin reading/model loading, reject
+  conflicts, start service, preserve normal modes and propagate exit 75. Test
+  parser/mode matrix and one real single-model conversation. Commit: pending.
 - [ ] **T8 — Yew build and original dark shell.** Files:
   `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/main.rs,src/app.rs,styles/**}`,
   workspace configuration. Add Yew CSR, no engine dependencies in Wasm, desktop
