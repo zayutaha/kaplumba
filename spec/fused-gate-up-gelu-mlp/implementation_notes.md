@@ -37,5 +37,14 @@ Running log per `AGENTS.md §5`. Factual and dense.
   1. *Unrolled Loop Corruption:* Corrupted `w0_g` with `word ^ 1u`. Test failed immediately with:
      `assertion left == right failed: K=1024 N=256: 256/256 raw FP16 values differed between baseline and fused candidate`.
   2. *Epilogue Scaling Corruption:* Corrupted `gelu_tanh_value(g0) * u0` to `gelu_tanh_value(g0) + u0`. Test failed immediately with:
-     `assertion left == right failed: K=1024 N=256: 256/256 raw FP16 values differed between baseline and fused candidate`.
   3. Reverted sabotage: Clean pass confirmed (`test fused2_co_gelu_matches_baseline_multi_dispatch ... ok`).
+
+## Task T2: Runtime & Engine Integration
+
+- **Kernel Wrapper:** Added `LinearKernels::encode_gemv_fused2_mlp_co_gelu` in `crates/kernels/src/linear.rs:3091-3138`. Dispatches `linear_gemv_ishizuki_k3_fused2_co_gelu` with 168 threadgroups of 256 threads.
+- **Model Integration:** Wired into `TextModel::forward_layer` in `crates/engine/src/model.rs:2449-2530`:
+  - Active when `decode && permutation_mode == 1 && gate_out == up_out && gate_out % 128 == 0 && rate == Integer(3)`.
+  - Output buffer routed into `scratch.activated`, completely eliminating any write-after-read hazards with `scratch.transformed` while reading `x` across asynchronous threadgroups.
+  - `down_proj` selects `down_input = &scratch.activated` when fused MLP is active, and `&scratch.transformed` when disabled.
+  - Added fallback environment variable `KAPLUMBA_NO_FUSED_MLP=1`.
+- **Build & Verification:** Clean release build with `cargo build --release --bin kaplumba`. Unit test `fused_mlp_co_gelu` passes with 0 bit differences.

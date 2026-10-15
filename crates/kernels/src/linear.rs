@@ -3089,6 +3089,54 @@ impl LinearKernels {
     }
 
     #[allow(clippy::too_many_arguments)]
+    pub fn encode_gemv_fused2_mlp_co_gelu(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        packed_gate: &Buffer,
+        offset_gate: u64,
+        out_features_gate: usize,
+        gate_out_signs: &Buffer,
+        packed_up: &Buffer,
+        offset_up: u64,
+        out_features_up: usize,
+        up_out_signs: &Buffer,
+        down_input_signs: &Buffer,
+        transformed_out: &Buffer,
+        transformed_in: &Buffer,
+        in_features: usize,
+        stride_x: u32,
+    ) -> Result<(), KernelError> {
+        let pipeline = self
+            .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co_gelu")
+            .ok_or_else(|| {
+                KernelError::InvalidInput("missing linear_gemv_ishizuki_k3_fused2_co_gelu".to_string())
+            })?;
+        Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co_gelu");
+        let shape = [
+            to_u32(in_features, "in_features")?,
+            to_u32(out_features_gate, "out_features_gate")?,
+            to_u32(out_features_up, "out_features_up")?,
+            stride_x,
+        ];
+        let groups = (out_features_gate / 128) as u64;
+        encoder.dispatch_1d_offset(
+            pipeline,
+            &[
+                TensorRef::new(packed_gate, offset_gate),
+                TensorRef::new(packed_up, offset_up),
+                TensorRef::new(transformed_in, 0),
+                TensorRef::new(gate_out_signs, 0),
+                TensorRef::new(up_out_signs, 0),
+                TensorRef::new(down_input_signs, 0),
+                TensorRef::new(transformed_out, 0),
+            ],
+            params_bytes(&shape),
+            groups * 256,
+            256,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
     pub fn encode_gemv_fused3(
         &self,
         encoder: &mut crate::encoder::MetalEncoder,

@@ -2446,8 +2446,38 @@ impl DecoderLayer {
                 .ok_or_else(|| {
                     ModelError::InvalidWeights("down_proj input signs are not resident".to_string())
                 })?;
+            let use_fused_mlp = !env_flag("KAPLUMBA_NO_FUSED_MLP")
+                && self.weights.gate_proj.out_features == self.weights.up_proj.out_features
+                && self.weights.gate_proj.out_features % 128 == 0
+                && matches!(self.weights.gate_proj.rate, Exl3Rate::Integer(3))
+                && matches!(self.weights.up_proj.rate, Exl3Rate::Integer(3));
+
             if kaplumba_kernels::ablated("gate_up_gemv") {
                 // KAPLUMBA_ABLATE=gate_up_gemv: timing-only.
+            } else if use_fused_mlp {
+                let stride_x = if gate_up_share_input_signs {
+                    0
+                } else {
+                    self.weights.gate_proj.in_features as u32
+                };
+                self.linear
+                    .encode_gemv_fused2_mlp_co_gelu(
+                        encoder,
+                        packed_gate,
+                        self.weights.gate_proj.metal_offset,
+                        self.weights.gate_proj.out_features,
+                        gate_out_signs,
+                        packed_up,
+                        self.weights.up_proj.metal_offset,
+                        self.weights.up_proj.out_features,
+                        up_out_signs,
+                        down_input_signs,
+                        &scratch.activated,
+                        &scratch.transformed,
+                        self.weights.gate_proj.in_features,
+                        stride_x,
+                    )
+                    .map_err(ModelError::Kernel)?;
             } else {
                 let stride_x = if gate_up_share_input_signs {
                     0
@@ -2480,6 +2510,11 @@ impl DecoderLayer {
             }
             profile.stamp(encoder, &format!("{}gate_up_gelu", prefix()))?;
             timer.lap("gate_up_gelu");
+            let down_input = if use_fused_mlp {
+                &scratch.activated
+            } else {
+                &scratch.transformed
+            };
             let packed_down = self
                 .weights
                 .down_proj
@@ -2523,7 +2558,7 @@ impl DecoderLayer {
                         self.weights.down_proj.rate,
                         self.weights.down_proj.in_features,
                         self.weights.down_proj.out_features,
-                        &scratch.transformed,
+                        down_input,
                         &scratch.raw,
                     )
                     .map_err(ModelError::Kernel)?;
@@ -2553,7 +2588,7 @@ impl DecoderLayer {
                         self.weights.down_proj.rate,
                         self.weights.down_proj.in_features,
                         self.weights.down_proj.out_features,
-                        &scratch.transformed,
+                        down_input,
                         &scratch.raw,
                     )
                     .map_err(ModelError::Kernel)?;
@@ -2622,7 +2657,7 @@ impl DecoderLayer {
                         self.weights.down_proj.codebook,
                         self.weights.down_proj.in_features,
                         self.weights.down_proj.out_features,
-                        &scratch.transformed,
+                        down_input,
                         &scratch.raw,
                     )
                     .map_err(ModelError::Kernel)?;
