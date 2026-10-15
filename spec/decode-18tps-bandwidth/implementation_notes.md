@@ -1,0 +1,114 @@
+# Implementation Notes: Decode Throughput Scaling to >= 18.0 tok/s
+
+## 1. Hardware Environment & Measurement Definitions
+
+- **Hardware Platform:** Apple M4 Pro (Mac16,8), 14 CPU cores (10P + 4E), 20 GPU cores (80 EUs, 640 ALUs), 273.0 GB/s theoretical DRAM bandwidth, 24 GiB unified RAM.
+- **Model Path (Canonical):** `~/.kaplumba/models/Gxma-repacked` (EXL3 ~3.0 bpw, ~12.05 GB file footprint on disk).
+- **Two Distinct Baseline Traces:**
+  - `Historical15TpsBaseline`: Forces `linear_gemv_ishizuki_k3_fused2_2col` for gate/up, `linear_gemv_ishizuki_k3_colmajor_1col_sk2` for down, and `linear_gemv_ishizuki_k3_fused3_sk2` / `linear_gemv_ishizuki_k3_fused2_co` for attention (15.19 tok/s, 65.83 ms/token).
+  - `CurrentProduction`: The live unflagged dispatch trace observed in Task T0a (which may dispatch `fused2_co` for equal-dimension gate/up).
+  - The acceptance criteria require candidate `Coalesced4Col` to beat both traces without regression.
+- **Bandwidth Metric Clarification:**
+  - $15.19 \times 12.05 = \mathbf{183.0\text{ GB/s}}$ is an **Effective Model Streaming Bandwidth (Proxy)**. It represents the rate of unique model weights consumed per second.
+  - The theoretical ceiling at 100% bus utilization is $\mathbf{22.65\text{ tok/s}}$ ($44.15\text{ ms/token}$).
+  - The target of $\ge 18.0\text{ tok/s}$ corresponds to $\ge 216.9\text{ GB/s}$ effective bandwidth proxy ($\ge 79.5\%$ of theoretical peak).
+  - The ceiling reference (`lm_head` 6 bpw) sustains $\mathbf{250.5\text{ GB/s}}$ (91.8% of theoretical peak).
+- **Memory Footprint Rigor:**
+  - Physical memory limit is defined by **`phys_footprint`** (reported via `/usr/bin/time -l`), NOT `ru_maxrss` (which undercounts Metal buffers by ~5.5 GiB).
+  - Evaluated on a **fresh process invocation per prompt** across the complete 5-prompt suite; peak `phys_footprint` must stay $\le 13.5\text{ GiB}$.
+  - Swap growth: Evaluated by parsing numeric `used` from `sysctl -n vm.swapusage` before and after execution; $\text{swap\_used}_{\text{after}} - \text{swap\_used}_{\text{before}} == 0$.
+
+---
+
+## 2. Invariants & Dispatch Geometry
+
+### 2.1 Live Engine Topology (256 Threads, 8 SIMD Groups)
+- **Threadgroup Topology:** 256 threads (`SG = 8` SIMD groups $\times 32$ lanes).
+- **Column Tile Size:** 16 output rows per tile.
+- **K-Loop Stride:** `step = SG * 2 = 16` tiles ($16 \times 16 = 256$ input channels per trip), with each SIMD group handling `tk = sg * 2`.
+- **Threadgroup Reduction:** Inter-SIMD accumulation uses threadgroup memory `red[4][SG][16]`.
+- **Dispatch Call Count:** Unchanged (1 dispatch call per GEMV layer).
+- **Threadgroups per Dispatch:**
+  - Fused Gate+Up: $(1344 + 1344) / 4 = \mathbf{672\text{ threadgroups/dispatch}}$ (336 for gate `packed_a` -> `y_a` + 336 for up `packed_b` -> `y_b`).
+  - Standalone Down: $(336 / 4) \times 2 = \mathbf{168\text{ threadgroups/dispatch}}$ (Split-K=2).
+  - Total FFN threadgroups drop from $2{,}016$ ($1344 + 672$) to $840$ per layer ($-58\%$).
+- **Matrix Mapping & Down-Proj Contract:**
+  - Fused Gate+Up: `is_b = (tg >= quads_a)`. Gate uses `packed_a`, up uses `packed_b`. Both share activation vector $x$.
+  - Down Projection (`linear_gemv_ishizuki_k3_colmajor_4col_sk2`): `quads_n = tiles_n / 4 = 84; total_groups = quads_n * SK = 168`.
+    K-range: `k_per_split = tiles_k / 2 = 168; k_start = sk * 168; k_end = k_start + 168`.
+    Epilogue: Lane 0..63 writes `y[sk * N + (tn * 4 + col_idx) * 16 + out_lane] = sum`.
+    Verified downstream consumption: `finalize_post_ffn_sk2_pipeline` consumes this exact layout.
+
+### 2.2 Compiler Diagnostics & Hardware Latency Guardrails
+- Reject theoretical register assertions and occupancy claims.
+- Where `xcrun metal` diagnostics are unavailable, compilation succeeds via runtime Metal API (`device.new_library_with_source`).
+- Hardware acceptance relies on:
+  1. Successful pipeline state creation.
+  2. Measured GPU kernel execution latency on hardware under identical dispatch and synchronization conditions matches or improves upon baseline.
+
+### 2.3 Kernel-Shaped Vectorized `uint4` Probe
+- `uint4` vector types in MSL do not guarantee 128-bit memory bus bursts.
+- Task T5 executes a dedicated probe binary `crates/engine/examples/probe_uint4_load_gemv.rs` running a **kernel-shaped load benchmark** on a synthetic **$43.34\text{ MB}$** buffer ($21504 \times 5376 \times 3.0\text{ bpw} / 8 = 43{,}352{,}064\text{ bytes}$), exactly matching the byte size of a single EXL3 3 bpw FFN weight matrix.
+- Evaluates 50 interleaved A/B/A/B runs (10 warmup discarded).
+- Paired difference trimming: discard extreme top 2% and bottom 2% of $\delta_i = t_{\text{scalar}}^{(i)} - t_{\text{uint4}}^{(i)}$.
+- Pass condition: One-sided Wilcoxon signed-rank test on paired differences yields $p < 0.05$ and median paired relative difference $\frac{\text{median}(\delta)}{\text{median}(t_{\text{scalar}})} \ge 0.05$ (5%).
+
+---
+
+## 3. Operational Correctness & Validation Corpus
+
+### 3.1 Correctness Invariants
+1. **Greedy Token Invariant:** Generated token ID sequences are exactly equal element-by-element across all 5 evaluation prompts tokenized at runtime.
+2. **Logit Bound Invariant:** Across all decode positions:
+   - Population: Evaluated on top-100 token set via `top_k_indices(L_ref, 100)`.
+   - Absolute delta: $\max_{i \in [0, 262143]} |L_{\text{new}}[i] - L_{\text{ref}}[i]| \le 1.0 \times 10^{-2}$.
+   - Relative delta on top-100 logits: $\frac{|L_{\text{new}}[i] - L_{\text{ref}}[i]|}{\max(|L_{\text{ref}}[i]|, 1.0 \times 10^{-4})} \le 5.0 \times 10^{-3}$.
+   - Top-1 argmax and strictly identical top-5 token ID ranking:
+     $$\text{top\_k\_indices}(L_{\text{new}}, 5) == \text{top\_k\_indices}(L_{\text{ref}}, 5)$$
+
+### 3.2 5-Prompt Evaluation Suite
+1. *Prompt 1 (Factual / Arithmetic):* `"What is 17 times 23?"` (`--max-new-tokens 16 --temperature 0`). Element-by-element token ID match; text contains `"391"`.
+2. *Prompt 2 (Standard Text):* `"Explain the theory of relativity."` (`--max-new-tokens 64 --temperature 0`). 64 decode tokens match element-by-element.
+3. *Prompt 3 (Long Context Prefill & Decode):* 100 repetitions of relativity prompt (`--max-new-tokens 64 --temperature 0`). 64 decode tokens match element-by-element.
+4. *Prompt 4 (Code Generation):* `"Write a Rust function that reverses a singly linked list in place."` (`--max-new-tokens 64 --temperature 0`). 64 decode tokens match element-by-element.
+5. *Prompt 5 (Repetitive Boundary Stress):* `"The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. "` (`--max-new-tokens 64 --temperature 0`). 64 decode tokens match element-by-element.
+
+---
+
+## 4. Execution Commands
+
+```bash
+# Check GPU queue and memory status:
+scripts/gpuq status
+
+# Run baseline decode profiling over 20 decode tokens:
+KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1 scripts/gpuq run -- \
+  ./target/release/kaplumba \
+  --model ~/.kaplumba/models/Gxma-repacked \
+  --prompt "Explain the theory of relativity." \
+  --max-new-tokens 20 --temperature 0 --metrics
+
+# Run kernel-shaped uint4 microbenchmark probe:
+scripts/gpuq run -- cargo run --release --example probe_uint4_load_gemv
+
+# Run uninstrumented benchmark over 64 tokens with physical memory auditing:
+scripts/gpuq run -- /usr/bin/time -l ./target/release/kaplumba \
+  --model ~/.kaplumba/models/Gxma-repacked \
+  --prompt "Explain the theory of relativity." \
+  --max-new-tokens 64 --temperature 0 --metrics
+
+# Run integration tests (serialized):
+cargo test --test decode_18tps_bandwidth -- --nocapture
+```
+
+---
+
+## 5. Work Log
+
+- **2026-10-15:** Initial draft created.
+- **2026-10-15:** Revisions 1 through 5: architectural corrections, dispatch geometry, test serialization, positive fault-injection, and Wilcoxon statistical definition.
+- **2026-10-15:** Revision 6 (Current):
+  1. Disambiguated baseline definitions into `Historical15TpsBaseline` vs `CurrentProduction`, requiring the candidate kernel to beat both without regression.
+  2. Split Task T0 into T0a (passive observation of unflagged trace over 20 tokens) and T0b (typed baseline mode & telemetry implementation), strictly preserving zero-code-change requirement before T0a.
+  3. Labeled down-projection output layout compatibility as a formal test requirement under T1.
+  4. Implementation held pending user directive.

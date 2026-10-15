@@ -1,0 +1,64 @@
+# Tasks: Decode Throughput Scaling to >= 18.0 tok/s
+
+Status: Planning (spec approved by Copilot review; ready for Task T0a)
+
+- [ ] **Task T0a: Baseline Observation & Production Trace Characterization**
+  - **Files:** `spec/decode-18tps-bandwidth/implementation_notes.md`
+  - **Intent:** Run baseline decode profiling with `KAPLUMBA_GPU_PROFILE=1` and `KAPLUMBA_GPU_PROFILE_DECODE=1` on `~/.kaplumba/models/Gxma-repacked` across at least **20 generated tokens** (discarding first 2 warmup tokens to yield at least 18 steady-state tokens) with zero code modifications. Record the live unflagged kernel trace, GPU execution times, and percentage breakdown for FFN (`encode_gemv_fused2_mlp`, `down_proj`) vs Attention ($Q, K, V, O$) vs `lm_head` across all dynamically reported layers (`model.config.num_hidden_layers`).
+  - **Decision Gate:** Proceed if FFN GEMV constitutes $\ge 50\%$ of GPU decode kernel time, or if an isolated microbenchmark proves $\ge 10\%$ FFN latency reduction AND an integrated decode test proves $\ge 0.8\text{ tok/s}$ end-to-end gain.
+  - **Test:** Validate that profile tables output non-zero GPU timestamps across all dynamically discovered layers.
+
+- [ ] **Task T0b: Introduce Typed Baseline Mode & Dispatch Trace Telemetry**
+  - **Files:** `crates/kernels/src/linear.rs`, `crates/kernels/src/lib.rs`, `crates/engine/src/model.rs`
+  - **Intent:** Add `GemvDecodeKernelMode` (`Historical15TpsBaseline`, `CurrentProduction`, `Coalesced4Col`), `GemvTelemetryGuard` RAII guard with dispatch tagging, and public query methods in `crates/kernels/src/lib.rs` and `crates/engine/src/model.rs`. Ensure `Historical15TpsBaseline` explicitly forces `fused2_2col` and `colmajor_1col_sk2`, while `CurrentProduction` retains live unflagged defaults.
+  - **Test:** Verify that unit test can query and assert the exact dispatched kernel mode and count for a scoped generation ID.
+
+- [ ] **Task T1: Validate & Wire 4-Column Split-K GEMV Kernel for FFN Shapes**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`
+  - **Intent:** Wire `linear_gemv_ishizuki_k3_fused2_4col` (grid: 672 threadgroups: 336 for gate + 336 for up; 256 threads; `red[4][SG][16]`) and implement `linear_gemv_ishizuki_k3_colmajor_4col_sk2` (grid: 168 threadgroups: 84 quads $\times$ SK=2; `red[4][SG][16]`).
+  - **Test:** Build kernels library; verify that downstream `finalize_post_ffn_sk2_pipeline` properly reduces `colmajor_4col_sk2` partials, and measured kernel execution latency matches or improves upon baseline under identical conditions.
+
+- [ ] **Task T2: Unit Test Suite with RAII Telemetry & EXL3 Fault-Injection Consumption Proof**
+  - **Files:** `crates/engine/tests/decode_18tps_bandwidth.rs`
+  - **Intent:** Implement serial integration tests (using local mutex `SERIAL`) comparing `Coalesced4Col` against `Baseline` on synthetic FFN shapes ($N=21504, K=5376$ and $N=5376, K=21504$).
+    1. Assert candidate kernel dispatch count $> 0$ for the scoped RAII `GemvTelemetryGuard` generation ID.
+    2. Verify logit absolute delta $\le 1.0 \times 10^{-2}$, relative delta on top-100 logits $\le 5.0 \times 10^{-3}$ with $\epsilon = 1.0 \times 10^{-4}$ evaluated on `top_k_indices(L_ref, 100)`, and exact top-5 rank equality: `top_k_indices(L_new, 5) == top_k_indices(L_ref, 5)`.
+    3. Include automated positive fault-injection test hook that feeds corrupted packed ring words (`packed_a` / `packed_b`) into production dispatch and asserts: candidate count $> 0$, logit delta $> 1.0$, and `verifier.validate().is_err()`.
+  - **Test:** `cargo test --test decode_18tps_bandwidth`.
+
+- [ ] **Task T3: Wire FFN Decode Dispatch in Engine**
+  - **Files:** `crates/engine/src/model.rs`
+  - **Intent:** Dispatch `Coalesced4Col` strictly for FFN projections (`gate_proj`, `up_proj`, `down_proj`) when `GemvDecodeKernelMode::Coalesced4Col` is selected. Keep Attention projections on baseline. Ensure graceful fallback to baseline if matrix dimension is unsupported.
+  - **Test:** Verify greedy generation on Prompt 1 ("What is 17 times 23?") produces identical token ID sequence element-by-element and answers 391.
+
+- [ ] **Task T4: Reproducible 5-Prompt Evaluation Suite & Operational Parity**
+  - **Files:** `crates/engine/tests/decode_18tps_bandwidth.rs`, `spec/decode-18tps-bandwidth/implementation_notes.md`
+  - **Intent:** Validate the 5 evaluation prompts tokenized at runtime:
+    1. Prompt 1: "What is 17 times 23?" (16 tokens, must contain 391)
+    2. Prompt 2: "Explain the theory of relativity." (64 tokens)
+    3. Prompt 3: 100 repetitions of relativity prompt (64 decode tokens)
+    4. Prompt 4: "Write a Rust function that reverses a singly linked list in place." (64 tokens)
+    5. Prompt 5: Repeated boundary stress pattern (64 tokens)
+    Assert generated token ID sequences match baseline element-by-element across all 5 prompts, and exact top-5 ranking is identical at all decode positions.
+  - **Test:** Full test pass with zero token divergence.
+
+- [ ] **Task T5: Empirical Kernel-Shaped Vectorized Memory Experiment (uint4 Probe)**
+  - **Files:** `crates/engine/examples/probe_uint4_load_gemv.rs`, `spec/decode-18tps-bandwidth/implementation_notes.md`
+  - **Intent:** Implement standalone kernel-shaped load probe evaluating 16-byte aligned `uint4` loads vs scalar loads on a synthetic $43.34\text{ MB}$ buffer ($21504 \times 5376 \times 3.0\text{ bpw} / 8$) mimicking EXL3 3 bpw ring-word unpacking and Split-K stride across 50 interleaved runs (10 warmup). Discard extreme top/bottom 2% paired difference outliers.
+  - **Decision Gate:** If one-sided Wilcoxon signed-rank test yields $p < 0.05$ and median paired relative difference $\frac{\text{median}(\delta)}{\text{median}(t_{\text{scalar}})} \ge 0.05$ (5%), draft Rust repacker in `crates/engine/src/bin/repack_vec128.rs` to write duplicated model to `~/.kaplumba/models/Gxma-repacked-v2`. Otherwise, terminate probe and retain original model layout.
+  - **Test:** `cargo run --release --example probe_uint4_load_gemv`.
+
+- [ ] **Task T6: Uninstrumented Interleaved A/B Performance Benchmark & Memory Audit**
+  - **Files:** `spec/decode-18tps-bandwidth/implementation_notes.md`
+  - **Intent:** Execute 5 interleaved pairs (A B A B A B A B A B) using `scripts/gpuq run -- /usr/bin/time -l ./target/release/kaplumba --metrics` over 64 generated tokens. Also execute fresh process invocations across each of the 5 evaluation prompts to record maximum peak memory. Measure:
+    - Steady-state decode throughput (tok/s) and latency (ms/token)
+    - Prefill throughput (reported separately)
+    - Effective model streaming proxy (GB/s)
+    - Process physical footprint (`phys_footprint`) across all 5 fresh-process prompt executions $\le 13.5\text{ GiB}$
+    - Numeric swap comparison before and after run ($\text{swap\_used}_{\text{after}} - \text{swap\_used}_{\text{before}} == 0$)
+    - IQR variance within 15% of baseline IQR
+  - **Test:** Median decode throughput reaches $\ge 18.0\text{ tok/s}$ and strictly exceeds both baselines with $\le 13.5\text{ GiB}$ footprint and 0 swap growth.
+
+- [ ] **Task T7: Acceptance Verification & Spec Completion Report**
+  - **Files:** `spec/decode-18tps-bandwidth/implementation_notes.md`
+  - **Intent:** Consolidate benchmark evidence, confirm all acceptance criteria (A1-A9) are met, update implementation notes with final numbers, and document findings.
