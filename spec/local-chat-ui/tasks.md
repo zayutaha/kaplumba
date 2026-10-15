@@ -61,7 +61,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   ignored), 4 tokenizer/render fixture tests, and 2/2 forced GPU chat-session
   tests pass. Negative controls for repetition penalty, min-p equality, and
   top-p crossing each produced the expected assertion failure before restoration.
-  Commit: pending bookkeeping.
+  Implementation commit: `d56afd8`; status bookkeeping follows.
 - [ ] **T6 — Production GPU sampling policy.** Files:
   `crates/kernels/src/elements.metal`, dispatch bindings as needed,
   `crates/engine/src/{sampler.rs,model.rs,chat.rs}`, sampling tests.
