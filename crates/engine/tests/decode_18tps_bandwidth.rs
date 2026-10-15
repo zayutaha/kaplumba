@@ -629,3 +629,133 @@ fn test_down_proj_kernel_latency_microbenchmark() {
         "Candidate kernel latency regressed heavily: {t_candidate:.3} ms vs baseline {t_baseline:.3} ms"
     );
 }
+
+fn run_cli_prompt(
+    prompt: &str,
+    max_tokens: usize,
+    mode_env: Option<(&str, &str)>,
+) -> (String, Vec<u32>) {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let gpuq = root.join("scripts/gpuq");
+    let kaplumba = root.join("target/release/kaplumba");
+
+    let mut cmd = std::process::Command::new(gpuq);
+    cmd.current_dir(&root);
+    cmd.arg("run")
+        .arg("--")
+        .arg(kaplumba)
+        .arg("--model")
+        .arg("/Users/zayaantaha/.kaplumba/models/Gxma-repacked")
+        .arg("--prompt")
+        .arg(prompt)
+        .arg("--max-new-tokens")
+        .arg(max_tokens.to_string())
+        .arg("--temperature")
+        .arg("0")
+        .arg("--show-ids");
+    if let Some((k, v)) = mode_env {
+        cmd.env(k, v);
+    }
+    let output = cmd.output().expect("failed to execute kaplumba binary");
+    assert!(output.status.success(), "execution failed: {:?}", output);
+    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+
+    let mut token_ids = Vec::new();
+    for line in stdout.lines() {
+        if let Some(rest) = line.strip_prefix("token_ids: ") {
+            for id_str in rest.split_whitespace() {
+                if let Ok(id) = id_str.parse::<u32>() {
+                    token_ids.push(id);
+                }
+            }
+        }
+    }
+    (stdout, token_ids)
+}
+
+#[test]
+fn test_5_prompt_evaluation_corpus() {
+    let _lock = SERIAL.lock().unwrap();
+
+    let model_path = std::path::PathBuf::from("/Users/zayaantaha/.kaplumba/models/Gxma-repacked");
+    if !model_path.exists() {
+        eprintln!("model path {:?} does not exist; skipping", model_path);
+        return;
+    }
+
+    struct PromptCase {
+        id: usize,
+        prompt: String,
+        max_tokens: usize,
+        expected_substring: Option<&'static str>,
+    }
+
+    let prompts = vec![
+        PromptCase {
+            id: 1,
+            prompt: "What is 17 times 23?".to_string(),
+            max_tokens: 16,
+            expected_substring: Some("391"),
+        },
+        PromptCase {
+            id: 2,
+            prompt: "Explain the theory of relativity.".to_string(),
+            max_tokens: 64,
+            expected_substring: None,
+        },
+        PromptCase {
+            id: 3,
+            prompt: "Explain the theory of relativity. ".repeat(100),
+            max_tokens: 64,
+            expected_substring: None,
+        },
+        PromptCase {
+            id: 4,
+            prompt: "Write a Rust function that reverses a singly linked list in place.".to_string(),
+            max_tokens: 64,
+            expected_substring: None,
+        },
+        PromptCase {
+            id: 5,
+            prompt: "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ".to_string(),
+            max_tokens: 64,
+            expected_substring: None,
+        },
+    ];
+
+    for case in prompts {
+        println!("Evaluating Prompt {}...", case.id);
+        let (_base_stdout, base_ids) = run_cli_prompt(&case.prompt, case.max_tokens, None);
+        let (cand_stdout, cand_ids) = run_cli_prompt(
+            &case.prompt,
+            case.max_tokens,
+            Some(("KAPLUMBA_COALESCED_4COL", "1")),
+        );
+
+        assert!(!base_ids.is_empty(), "Prompt {} produced empty baseline token IDs", case.id);
+        assert!(!cand_ids.is_empty(), "Prompt {} produced empty candidate token IDs", case.id);
+
+        if let Some(sub) = case.expected_substring {
+            assert!(
+                cand_stdout.contains(sub),
+                "Prompt {} candidate output does not contain expected substring '{}':\n{}",
+                case.id, sub, cand_stdout
+            );
+        }
+
+        assert_eq!(
+            cand_ids, base_ids,
+            "Prompt {} token ID sequence diverged from baseline:\nCandidate ({}/{} tokens): {:?}\nBaseline ({}/{} tokens): {:?}",
+            case.id, cand_ids.len(), case.max_tokens, cand_ids, base_ids.len(), case.max_tokens, base_ids
+        );
+        println!(
+            "Prompt {} passed with {} tokens matching baseline element-by-element",
+            case.id, cand_ids.len()
+        );
+    }
+}

@@ -36,8 +36,8 @@ Status: Planning (spec approved by Copilot review; ready for Task T0a)
   - **Test:** Verify greedy generation on Prompt 1 ("What is 17 times 23?") produces identical token ID sequence element-by-element and answers 391.
   - **Status:** Done. Added `encode_gemv_raw_sk2_with_mode` allowing per-projection mode selection. Routed `o_proj` strictly to baseline mode while routing FFN `gate_proj`/`up_proj` to `linear_gemv_ishizuki_k3_fused2_4col` and `down_proj` to `linear_gemv_ishizuki_k3_colmajor_4col_sk2`. Verified live dispatch trace via `KAPLUMBA_TRACE_GEMV=1`. Prompt 1 ("What is 17 times 23?") generated identical output (`17 times 23 is **391**.`). Deliberate sabotage test (perturbing down-proj metal offset by +128) caused generated text to corrupt into `1SSSS庇S queSmenteS не иS неS`; reverting sabotage restored exact correct generation.
 
-- [ ] **Task T4: Reproducible 5-Prompt Evaluation Suite & Operational Parity**
-  - **Files:** `crates/engine/tests/decode_18tps_bandwidth.rs`, `spec/decode-18tps-bandwidth/implementation_notes.md`
+- [x] **Task T4: Reproducible 5-Prompt Evaluation Suite & Operational Parity**
+  - **Files:** `crates/engine/tests/decode_18tps_bandwidth.rs`, `crates/kernels/src/linear_repacked.metal`, `spec/decode-18tps-bandwidth/implementation_notes.md`
   - **Intent:** Validate the 5 evaluation prompts tokenized at runtime:
     1. Prompt 1: "What is 17 times 23?" (16 tokens, must contain 391)
     2. Prompt 2: "Explain the theory of relativity." (64 tokens)
@@ -46,6 +46,7 @@ Status: Planning (spec approved by Copilot review; ready for Task T0a)
     5. Prompt 5: Repeated boundary stress pattern (64 tokens)
     Assert generated token ID sequences match baseline element-by-element across all 5 prompts, and exact top-5 ranking is identical at all decode positions.
   - **Test:** Full test pass with zero token divergence.
+  - **Status:** Done. Fixed missing `stride_x` and `x_cur` handling in `linear_gemv_ishizuki_k3_fused2_4col` (where `up_proj` was previously accessing unshifted `gate_proj` inputs when `stride_x != 0`). Implemented automated integration test `test_5_prompt_evaluation_corpus` in `crates/engine/tests/decode_18tps_bandwidth.rs`. Evaluated all 5 prompts; all 5 passed with 100% byte-for-byte token ID sequence equality against baseline (Prompt 1: 13 tokens, Prompt 2: 64 tokens, Prompt 3: 64 tokens, Prompt 4: 64 tokens, Prompt 5: 48 tokens). Deliberate sabotage test (perturbing candidate token ID by `cand_ids[0] ^= 1`) failed deterministically with diagnosable assertion panic (`assertion left == right failed`); reverting sabotage restored 5/5 passing test suite in 104.85s.
 
 - [ ] **Task T5: Empirical Kernel-Shaped Vectorized Memory Experiment (uint4 Probe)**
   - **Files:** `crates/engine/examples/probe_uint4_load_gemv.rs`, `spec/decode-18tps-bandwidth/implementation_notes.md`

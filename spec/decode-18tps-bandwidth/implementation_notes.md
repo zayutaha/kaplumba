@@ -265,5 +265,33 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
   - Confirmed generation immediately failed and produced corrupted garbage tokens: `1SSSS庇S queSmenteS не иS неS`.
   - Reverted the sabotage offset perturbation, rebuilt release binary, and re-ran Prompt 1. Confirmed clean pass with exact generation `17 times 23 is **391**.`.
 
+---
+
+## 11. Task T4 Reproducible 5-Prompt Evaluation Suite & Operational Parity
+
+- **Files Modified:**
+  - `crates/kernels/src/linear_repacked.metal`:
+    - Discovered invariant: In `linear_gemv_ishizuki_k3_fused2_4col`, `stride_x` and `x_cur` were missing; when `is_b` (`up_proj`) executed, `xr0` was loading from `x` instead of `x_cur` (`x + stride_x`), reading unshifted `gate_proj` input transforms whenever `gate_up_share_input_signs` was false. Added `stride_x = shape[3]`, `x_cur = (is_b && stride_x != 0u) ? (x + stride_x) : x`, and updated both main and tail loops to use `x_cur`.
+  - `crates/engine/tests/decode_18tps_bandwidth.rs`:
+    - Added `test_5_prompt_evaluation_corpus` evaluating Prompts 1 through 5 sequentially under `scripts/gpuq run -- ./target/release/kaplumba --show-ids`.
+- **5-Prompt Evaluation Results:**
+  - **Prompt 1:** `"What is 17 times 23?"` (16 max tokens). Output: `17 times 23 is **391**.`. 13/13 tokens 100% byte-for-byte identical to baseline.
+  - **Prompt 2:** `"Explain the theory of relativity."` (64 max tokens). Output: `The theory of relativity is not one single theory, but two separate but related theories published by Albert Einstein in the early 20th century...`. 64/64 tokens 100% byte-for-byte identical to baseline.
+  - **Prompt 3:** 100 repetitions of relativity prompt (64 max tokens). Output: `Albert Einstein’s Theory of Relativity is actually composed of two separate theories: **Special Relativity** and **General Relativity**...`. 64/64 tokens 100% byte-for-byte identical to baseline.
+  - **Prompt 4:** `"Write a Rust function that reverses a singly linked list in place."` (64 max tokens). Output: `To reverse a singly linked list in place in Rust, you need to handle ownership carefully...`. 64/64 tokens 100% byte-for-byte identical to baseline.
+  - **Prompt 5:** Repeated boundary stress pattern (64 max tokens). Output: `That is a famous **pangram**—a sentence that contains every letter of the English alphabet at least once...`. 48/48 tokens (stopped on EOS) 100% byte-for-byte identical to baseline.
+  - Total divergence across all 5 prompts: **0 tokens**.
+- **Sabotage Verification (AGENTS.md §3.4):**
+  - Deliberately perturbed the candidate token sequence in `test_5_prompt_evaluation_corpus` using `cand_ids[0] ^= 1`.
+  - Ran `cargo test --test decode_18tps_bandwidth test_5_prompt_evaluation_corpus`.
+  - Confirmed deterministic failure with diagnosable panic:
+    ```
+    thread 'test_5_prompt_evaluation_corpus' panicked at crates/engine/tests/decode_18tps_bandwidth.rs:754:9:
+    assertion `left == right` failed: Prompt 1 token ID sequence diverged from baseline:
+    Candidate (13/16 tokens): [236771, 236832, 2782, ...]
+    Baseline (13/16 tokens): [236770, 236832, 2782, ...]
+    ```
+  - Reverted sabotage perturbation; re-ran full test suite: all 5 tests passed cleanly in 104.85s (`test result: ok. 5 passed; 0 failed; finished in 104.85s`).
+
 
 
