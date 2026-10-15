@@ -412,4 +412,4 @@ Negative controls were restored after observing: disabling the sequence guard
 made the gap test fail; making cancel a no-op made cancellation complete instead
 of stop; doubling the heartbeat threshold made the ten-second expiry assertion
 fail; sending the terminal frame twice made the exactly-one-terminal assertion
-fail. No model was loaded. Commit: pending.
+fail. No model was loaded. Commit: `7f7e7be`.

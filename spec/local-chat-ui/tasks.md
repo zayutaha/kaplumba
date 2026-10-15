@@ -96,14 +96,17 @@ and record evidence. All model runs obey AGENTS.md §10.
   session-cookie validation (missing-cookie test failed 201 vs 401), and locked
   system prompt validation (update returned 200 vs 409); restored and reran all
   server tests. Commit: `f50c8b3`; status bookkeeping follows.
-- [ ] **T7c1 — Authenticated WebSocket transport.** Files:
+- [x] **T7c1 — Authenticated WebSocket transport.** Files:
   `crates/chat-protocol/src/lib.rs`, `crates/server/src/{api.rs,worker.rs}` and
   WebSocket tests. Add start/cancel/heartbeat command DTOs and accepted/delta/
   stats/terminal events. Authenticate upgrade with the T7b Host/Origin/session
   rules; order events, apply 256 KiB/16 ms output limits, cancel on close or
   heartbeat timeout. Test command validation, no queue/one active run, sequence
   ordering, stop, disconnect, slow socket and exactly one terminal event using a
-  deterministic fake executor. Commit: pending.
+  deterministic fake executor. Protocol 8/8 and server 20/20 pass; formatter
+  checks pass. Negative controls for sequence enforcement, cancel, heartbeat
+  timeout and duplicate terminal all failed as intended, then were restored.
+  Commit: `7f7e7be`.
 - [ ] **T7c2 — Durable run admission and recovery.** Files:
   `crates/server/src/{api.rs,worker.rs,store.rs}`, protocol and tests. Validate
   chat revision/request identity, commit pending user/assistant turn before
