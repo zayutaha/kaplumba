@@ -13,4 +13,12 @@
 - User then requested implementation and full testing. Scope amended before code work: T0–T6 active; full model checks wait until `scripts/gpuq status` reports sufficient memory.
 - At start of implementation (`ea2d6b4`), `scripts/gpuq status` reported 1.5 GiB top-unused, 1000 MiB swap, no GPU owner (a stale lock was identified). Do not load model at this state; AGENTS.md requires ~14 GiB available.
 - Static inspection confirms scalar QKV extraction is already the selected body in both `linear_gemv_ishizuki_k3_fused2_sk2` and `fused3_sk2`; GPU sampling and pipelining exist in `generate.rs`; deferred dispatch rolling is already 350. Implementation must validate or close these paths with evidence, not duplicate them.
+
+## T4a/T4b — queue residency registration
+
+- `git show 27b435d` confirms removal of `ResidencySet::attach_to_queue`; it also left `test_residency_set.rs` calling that API. Production `WeightArena::create_residency_set_with` requested residency but did not add the set to the queue.
+- Restored method and production call; attachment failure now returns a `WeightError::Metal(ResidencySetUnavailable(...))` rather than silently claiming success. Test now exercises production arena builder with one 4096-byte allocation.
+- Focused integration: clean 1/1 passed. Sabotage `return false` made test fail with the expected attachment error; restored implementation then passed clean 1/1.
+- `cargo test -p kaplumba-engine --lib`: 148 passed, 2 ignored, after code change. `cargo test --workspace --no-run`: passed before production call; focused test recompiled code with production call afterward. Full workspace runtime and model A/B remain pending.
+- GPU was idle but `scripts/gpuq status` showed only 1.5 GiB unused and 1000 MiB swap. Model timing deferred. No throughput or residency-speedup claim.
 - Unrelated modified files in repetition-regression and prefill research were present at start. Stage only this spec folder.

@@ -421,6 +421,13 @@ impl WeightArena {
         }
         set.commit();
         set.request_residency();
+        if !set.attach_to_queue(self.context.queue()) {
+            return Err(WeightError::Metal(
+                crate::metal::MetalError::ResidencySetUnavailable(
+                    "failed to attach weight residency set to command queue".to_string(),
+                ),
+            ));
+        }
         Ok(set)
     }
 }

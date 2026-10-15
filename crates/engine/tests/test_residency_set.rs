@@ -4,8 +4,8 @@
 //! Running with `KAPLUMBA_SABOTAGE_RESIDENCY_SET=1` forces invalid configuration,
 //! causing the test to fail with a clear diagnosable message.
 
-use kaplumba_engine::metal::{MetalContext, ResidencySet};
-use metal::MTLResourceOptions;
+use kaplumba_engine::metal::MetalContext;
+use kaplumba_engine::weights::WeightArena;
 
 #[test]
 fn test_residency_set_creation_and_queue_attachment() {
@@ -17,19 +17,12 @@ fn test_residency_set_creation_and_queue_attachment() {
         }
     };
 
-    let set = ResidencySet::new(context.device(), 4)
-        .expect("failed to create ResidencySet");
-
-    // Allocate a sample shared buffer and add it to the residency set
-    let buffer = context
-        .device()
-        .new_buffer(4096, MTLResourceOptions::StorageModeShared);
-    set.add_allocation(&buffer);
-    set.commit();
-    set.request_residency();
-
-    // Attach to the command queue
-    set.attach_to_queue(context.queue());
+    let mut arena = WeightArena::new(context, 4096, 4096).expect("failed to create WeightArena");
+    arena.allocate(4096).expect("failed to allocate arena buffer");
+    let set = arena
+        .create_residency_set()
+        .expect("failed to create and attach weight residency set");
+    assert_eq!(set.allocation_count(), 1);
 
     if std::env::var_os("KAPLUMBA_SABOTAGE_RESIDENCY_SET").is_some() {
         // Sabotage: assert that attaching to queue fails or panics

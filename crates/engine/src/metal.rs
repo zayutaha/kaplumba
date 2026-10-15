@@ -198,4 +198,17 @@ impl ResidencySet {
             }
         }
     }
+
+    /// Register this residency set with the command queue that submits its buffers.
+    /// Returns false only when the set is unavailable (normally impossible after `new`).
+    pub fn attach_to_queue(&self, queue: &CommandQueue) -> bool {
+        if self.raw.is_null() {
+            return false;
+        }
+        unsafe {
+            let q_ptr = queue.as_ptr() as *mut Object;
+            let () = msg_send![q_ptr, addResidencySet: self.raw];
+        }
+        true
+    }
 }
