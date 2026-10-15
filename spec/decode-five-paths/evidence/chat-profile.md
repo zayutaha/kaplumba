@@ -79,7 +79,7 @@ System swap usage was 1892.88 MiB before A1 and remained unchanged through T, th
 
 Baseline maximum resident set sizes were 13,354,123,264 / 13,355,663,360 / 13,362,282,496 bytes. The same `time -l` reports peak memory footprints of only 1,244,245,512 / 1,241,312,872 / 1,244,130,920 bytes. Preserve both raw fields: this unexpectedly small footprint is inconsistent with using it as a total weight-residency measure here. Do not claim a 1.2 GB model or memory-budget acceptance from it; accounting requires separate investigation.
 
-No paired pre-T4d build was measured, so residency benefit remains unknown. No long-context workload, quality-changing variant, or new kernel was run. T0 full acceptance, T4c, T2b and T6 remain open.
+No paired pre-T4d build was measured, so residency benefit remains unknown. The initial attribution pass had not yet run a candidate kernel or long-context workload; T0 full acceptance, T4c and T6 remain open. T2b measurements follow.
 
 ## T2b indexed quad MLP load A/B
 
