@@ -1,7 +1,7 @@
 # Local chat UI — ordered tasks
 
-Status: specification drafted; implementation has not started. All tasks below
-remain open. Do not treat the specification commit as implementation acceptance.
+Status: implementation in progress. T1–T5 are complete; T6 is being finalized.
+Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
 split further before editing if a task becomes too large to verify independently.
@@ -69,7 +69,8 @@ and record evidence. All model runs obey AGENTS.md §10.
   nucleus, fixed membership buffers and neutral fast path. Test real GPU entry
   points against T5, top-k geometry boundaries, RNG progression and softcap
   ordering. Sabotage each GPU filter/penalty and prove tests fail. A/B measure
-  neutral/non-neutral costs and physical memory. Commit: pending.
+  neutral/non-neutral costs and record exact fixed scratch allocation deltas;
+  full process physical footprint is measured in T12. Commit: pending.
 - [ ] **T7 — Local server and engine ownership.** Files:
   `crates/server/src/{api.rs,worker.rs,lib.rs}`, server dependencies/tests;
   `crates/cli/src/{args.rs,main.rs}`, CLI manifest.

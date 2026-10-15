@@ -1,8 +1,8 @@
 # Local chat UI
 
-Status: specification draft; implementation is not authorized by this task.
-Scope confirmed by the user on 2026-10-15: “Draft it”. Amended in the same
-session at the user's request: frontend in Rust using Yew.
+Status: implementation in progress, authorized by the user on 2026-10-15
+(`now implement it`). Scope was first drafted at the user's request (“Draft it”)
+and amended to use Rust/Yew in the same session.
 
 ## Goal
 
@@ -15,8 +15,6 @@ chat and one resident model while adding the engine capabilities the UI needs.
 
 ## Non-goals / restrictions
 
-- This delivery contains specification documents only; all implementation tasks
-  remain unchecked.
 - No model downloads, model switching UI, training, adapters, provider setup,
   remote APIs, tools, agents, search, RAG, attachments, audio, image generation,
   artifacts, comparison, projects, export/import, or accounts.
@@ -38,6 +36,8 @@ chat and one resident model while adding the engine capabilities the UI needs.
   opt-in through non-neutral controls; neutral settings preserve existing output.
 - Min-p and repetition penalty explicitly expand engine sampling scope. Changes
   to sampling kernels are allowed; unrelated kernels and model math are not.
+  Per-task sampling timing and fixed scratch allocation deltas are measured in
+  T6; full process physical-footprint acceptance is measured once in T12.
 - No silent history truncation, automatic chat expiry, or silent parameter
   clamping. No fabricated metrics or claims that planned tests already pass.
 - Primary performance concern: TTFT, then decode tg/s, prefill pp/s, and memory.

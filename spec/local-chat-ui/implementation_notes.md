@@ -285,3 +285,41 @@ nucleus `>=`→`>` each caused their targeted regression to fail with a value
 mismatch; source restored and focused tests passed. An initial nucleus test did
 not fail for the equality sabotage, so its threshold was corrected to an exact
 0.5 cumulative boundary before the failure was recorded.
+
+### T6 — production GPU sampling policy
+
+Advanced policy now runs on the existing device sampler path. The Metal top-k
+stage applies sign-aware repetition penalty before candidate ranking; packed
+candidates now preserve a sortable f32 key and token ID. The draw stage applies
+min-p against the maximum-relative softmax weight before top-p and inverse-CDF.
+Per-turn membership and excluded-token bitmaps are fixed-size scratch buffers;
+generated tokens update membership in the draw kernel. Neutral settings keep the
+existing behavior, and greedy settings continue to use the existing argmax path.
+
+Reference review before kernel edits: `reference/omlx/omlx/utils/sampling.py:25-75`
+contains top-p/min-p reference formulas; its production ordering at `:196-203`
+uses a different filter order, so no implementation was copied. Our spec and T5
+reference define min-p before top-p. No upstream kernel code was adopted.
+
+Device validation already run on Gxma-repacked:
+
+- `scripts/gpuq try -- env KAPLUMBA_TEST_MODEL=... cargo test -p kaplumba-engine --test device_sampler -- --ignored --test-threads=1` — 7 passed, including exact ranked top-k after positive/negative penalty, min-p filtering, top-p equality boundary, RNG, and softcap ablation controls.
+- `scripts/gpuq try -- env KAPLUMBA_TEST_MODEL=... cargo test -p kaplumba-engine --test web_chat_session -- --ignored --test-threads=1` — 2 passed; advanced configuration is used on the second generated token in the device path.
+- Current model-free checks: `cargo test -p kaplumba-engine --lib` — 150 passed, 2 ignored; `cargo test -p kaplumba-engine --test web_sampling` — 7 passed.
+- GPU negative controls: positive penalty changed from divide to multiply, and the ranked candidate assertion failed (`[0,1,2,3]` vs `[1,2,0,3]`); min-p disabled, the repeated draw assertion failed; top-p `>=` changed to `>`, the exact equality-boundary assertion failed. Restored each control and reran its focused test successfully. A separate softcap dispatch test now compares the same sample path with `KAPLUMBA_ABLATE=head_softcap` on/off and observes exactly one dispatch difference.
+- Interleaved 7-round device timing, 16 draws per call: neutral median 6.064 ms (6.049–6.642), advanced median 6.131 ms (6.065–6.251). Ranges overlap; this run does not resolve a small cost difference.
+
+Scratch increase is fixed and independent of context length: candidate storage adds
+16 KiB (`4096 * 4` bytes) after changing u32 to u64, plus two bitmaps of
+`ceil(vocab/32) * 4` bytes each. At vocab 262,144, that is 80 KiB total.
+
+Physical-footprint measurement remains for T12. Attempted the existing
+`resident_memory_proof` test under `gpuq`; it failed because the test loads the
+model in its own process, keeps the process-level GPU lock, then launches a CLI
+child that correctly exits 75 as busy. A direct CLI run under `gpuq` succeeded,
+but this macOS `/usr/bin/time -l` reported child `maximum resident set size`
+12,584,615,936 bytes and `peak memory footprint` 688,662,104 bytes, which is the
+wrapper process footprint and cannot be used as the child physical-footprint
+measurement. Do not claim a process footprint from this result. No second model
+process ran concurrently. `scripts/gpuq status` afterward should be checked
+before any subsequent model run.
