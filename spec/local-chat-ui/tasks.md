@@ -38,7 +38,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   Model-free engine tests: 149 passed, 2 ignored; multi-turn chat tests: 8
   passed, 4 model tests ignored. Sabotaged callback output-error retention; the
   GPU test failed at `None` vs `Some("closed socket")`, then passed after
-  restoration. Commit: pending bookkeeping.
+  restoration. Commit: `13e0045`.
 - [ ] **T4 — System prompt and exact-prefix restoration.** Files:
   `crates/engine/src/{chat.rs,tokenizer.rs}`, session tests and template fixtures.
   Add checkpoint-verified system role, chunked prefix replay, template closure,

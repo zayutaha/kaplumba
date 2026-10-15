@@ -128,7 +128,7 @@ recovery is called while the process lock is held. ChatRecord content is not
 limited by a custom size cap yet; server admission must bound request sizes.
 Commit: `3c5cb55`.
 
-### T3 — explicit turn outcomes and cooperative cancellation (in progress)
+### T3 — explicit turn outcomes and cooperative cancellation
 
 Added `ChatSession::turn_controlled`, preserving `turn` as a compatibility
 wrapper. Outcomes carry visible partial reply, exact assistant token IDs, status,
@@ -219,12 +219,8 @@ git -C /tmp/kaplumba-unsloth-studio rev-parse HEAD
 git status --short
 ```
 
-Read source with `rg` and `sed`. Only specification documents are authored by
-this task. No tests, builds, benchmarks, model loads, kernel sabotage, dependency
-installation, or application implementation have been performed. Future test
-commands in plan.md are proposed entry points, not existing passing checks.
-No test-coverage claim is made. Draft review checks document consistency and
-scope only; implementation acceptance remains entirely pending.
+Read upstream source with `rg` and `sed`; T1–T3 have also been implemented and
+tested as detailed above. T4–T12 remain pending.
 
 Unrelated work was already dirty during inspection, including
 `crates/kernels/src/linear_repacked.metal`,
@@ -232,5 +228,5 @@ Unrelated work was already dirty during inspection, including
 `spec/prefill-12k-20k-exact-research/`. Preserve it and stage only this spec folder.
 
 Documentation commits: `ba3da03` — initial draft; `6676f2d` — D0 bookkeeping.
-T1 implementation commit: `0051ec6`; T2 implementation commit: `3c5cb55`.
-T3–T12 remain pending.
+T1 implementation commit: `0051ec6`; T2 implementation commit: `3c5cb55`;
+T3 implementation commit: `13e0045`.
