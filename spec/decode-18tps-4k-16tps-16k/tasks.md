@@ -1,9 +1,9 @@
 # Tasks: Decode $\ge 18.0\text{ tok/s}$ ($\le 4\text{k}$) and $\ge 16.0\text{ tok/s}$ ($16\text{k}$)
 
-- [ ] **T1 — Implement indexed quad-shuffle word sharing in `linear_gemv_ishizuki_k3_fused2_2col`.**
+- [x] **T1 — Implement indexed quad-shuffle word sharing in `linear_gemv_ishizuki_k3_fused2_2col`.**
   - Files: `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/fused_bit_exact.rs`.
   - Intent: Replace individual word loads in `linear_gemv_ishizuki_k3_fused2_2col` with 4-lane indexed quad shuffle (`quad_shuffle`) word sharing, halving word loads from 64 to 32 per tile and accelerating `gate_up` GEMV.
-  - Testing: Sabotage quad shuffle neighbor target in `linear_repacked.metal` and verify `fused_bit_exact` fails with explicit mismatch. Revert sabotage. Verify 4/4 tests pass in `fused_bit_exact`. Commit.
+  - Testing: Sabotaged `quad_target = 0u` in `linear_repacked.metal` and ran `cargo test -p kaplumba-engine --test fused_bit_exact fused2_2col_matches_two_independent_encodes`. Verified test failed with assertion failure (`fused2_2col: output A differs from independent encode`). Reverted sabotage. Confirmed all 5/5 tests passed in `fused_bit_exact` and 19/19 passed in `probe_mlpdispatch_tree`. Commit.
 
 - [ ] **T2 — Consolidate Metal Command Buffer dispatch rolling.**
   - Files: `crates/kernels/src/encoder.rs`.

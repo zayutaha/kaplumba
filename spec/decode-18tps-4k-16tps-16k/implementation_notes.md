@@ -21,4 +21,10 @@ Running log per `AGENTS.md §5`. Factual and dense.
   - `head/gemv`: 4.15 ms (1 layer, 1.06 GB weights)
   - `attention`: 0.96 ms (short) $\to$ 7.45 ms (16k)
   - Norms & elementwise: 3.80 ms
-  - Dispatch & command gaps: 2.16 ms
+## Task Notes
+
+### T1 — Indexed Quad-Shuffle Word Sharing in `linear_gemv_ishizuki_k3_fused2_2col`
+- In `crates/kernels/src/linear_repacked.metal`, replaced individual word loads in `linear_gemv_ishizuki_k3_fused2_2col` with 4-lane indexed quad shuffle (`quad_shuffle`) word sharing.
+- Each lane computes its base word index `quad_base = 3u * (lane >> 2u) + local + 23u`, where `local = lane & 3u`. Lanes 0, 1, 2, 3 load words 23, 0, 1, 2 respectively and exchange with `quad_target = (local == 3u) ? 2u : ushort(local + 1u)`.
+- Global memory word loads drop from 64 to 32 words per tile, reducing DRAM load traffic in the 5.20 GB `gate_up` GEMV kernel.
+- **Sabotage Verification:** Deliberately sabotaged `quad_target = 0u` in `linear_repacked.metal`. Ran `cargo test -p kaplumba-engine --test fused_bit_exact fused2_2col_matches_two_independent_encodes`. Test failed with panic `fused2_2col: output A differs from independent encode`. Reverted sabotage; clean test passed in 16.20s and all 5/5 tests in `fused_bit_exact` passed.
