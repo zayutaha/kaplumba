@@ -50,7 +50,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   fixtures: 4/4 pass; engine library: 150 passed, 2 ignored; GPU session tests:
   2/2 pass. Negative controls proved the replay branch (skipped replay failed
   at context position 0 vs 24) and checked arithmetic (saturating arithmetic
-  failed at usize overflow); restored and reran both. Commit: pending.
+  failed at usize overflow); restored and reran both. Commit: `79ee776`.
 - [ ] **T5 — Advanced sampling reference semantics.** Files:
   `crates/engine/src/sampler.rs`, `crates/engine/tests/web_sampling.rs`.
   Implement neutral policy defaults plus CPU min-p/penalty reference and

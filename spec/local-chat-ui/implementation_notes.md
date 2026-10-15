@@ -210,6 +210,7 @@ fingerprint comparison remains required in T7 before calling this API.
 `truncate_after_turn` supports edit/regenerate by retaining the prefix and
 reissuing the selected user text. Session timing totals are recomputed from the
 kept in-memory turn stats; importing saved timing totals is a server concern.
+T4 implementation commit: `79ee776`.
 
 Validation: `cargo test -p kaplumba-engine --lib` — 150 passed, 2 ignored;
 `chat_render` with `KAPLUMBA_TEST_MODEL=~/.kaplumba/models/Gxma-repacked` — 4/4;
