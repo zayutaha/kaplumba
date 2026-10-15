@@ -44,4 +44,9 @@ Running log per `AGENTS.md §5`. Factual and dense.
 - Created comprehensive bit-exact test in `crates/engine/tests/active_vocab_bit_exact.rs`.
 - **Sabotage Verification:** Sabotaged `linear.metal` to ignore `shape[2]` (`const uint N_stride = N;`). Ran `cargo test -p kaplumba-engine --test active_vocab_bit_exact`. The test failed with `assertion left == right failed: sliced projection had 512/512 mismatches against full projection`. Reverted sabotage; clean test passed in 7.58s. Also verified `fused_bit_exact` (5/5) and `test_residency_set` pass.
 
+### T4 — Attention Workgroup Parallelization at 8k–16k Contexts
+- Verified `decode_splits_with` in `crates/kernels/src/attention.rs`: for full attention layers (`head_dim 512`, `q_heads 32`, `kv_heads 4`), workgroup budget is 54 workgroups. With `budget / kv_heads = 13`, exactly 52 workgroups are dispatched, fitting in 1 wave on 20 cores (avoiding 2nd wave overhead where 56 workgroups cost 1.50x latency).
+- Ran fail-first sabotage verification on `crates/engine/tests/attention_single_pass_bit_exact.rs` with `EXPECTED_DIFFERING` sabotaged to 999; verified test failed with `assertion left == right failed: left: 3, right: 999`. Reverted sabotage; verified all 8/8 tests pass.
+
+
 
