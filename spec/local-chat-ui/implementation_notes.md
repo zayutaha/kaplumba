@@ -120,4 +120,7 @@ Unrelated work was already dirty during inspection, including
 `crates/engine/tests/fused_mlp_quad_words.rs`, and files under
 `spec/prefill-12k-20k-exact-research/`. Preserve it and stage only this spec folder.
 
-Documentation commit: pending creation. No implementation task is complete.
+Documentation commit: `ba3da03` — `docs: spec/local-chat-ui D0 draft Yew chat`.
+Staged-document whitespace check passed (`git diff --cached --check`); read-through
+confirmed R1–R8 mapping, Yew amendment, and all implementation tasks unchecked.
+No implementation task is complete.

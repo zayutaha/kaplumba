@@ -98,6 +98,9 @@ and record evidence. All model runs obey AGENTS.md §10.
 
 ## Draft bookkeeping
 
-The four documents were drafted as one documentation step. Implementation task
-commits are pending. The documentation commit is recorded in implementation notes
-after its creation; it does not complete T1–T12.
+- [x] **D0 — Draft specification only.** Files: the four Markdown documents in
+  this folder. Confirmed scope and Yew amendment, reviewed source touchpoints,
+  requirement mapping and pending implementation status; staged whitespace check
+  passed. Commit: `ba3da03`. No application tests were run for documentation.
+
+Implementation task commits are pending. D0 does not complete T1–T12.
