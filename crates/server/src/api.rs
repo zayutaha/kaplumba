@@ -1,20 +1,34 @@
 //! Loopback-only, revisioned HTTP API for local saved chats.
 
 use crate::store::{ChatStore, StoreError};
+use crate::worker::{EngineWorker, RunControl, RunHandle, WorkerError};
 use axum::body::Body;
 use axum::extract::rejection::JsonRejection;
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
-use kaplumba_chat_protocol::{ApiError, ChatRecord, ModelStatus, SamplingSettings};
+use futures_util::{Sink, SinkExt, StreamExt};
+use kaplumba_chat_protocol::{
+    ApiError, ChatRecord, ModelStatus, RunRequest, RunSummary, SamplingSettings, StreamCommand,
+    StreamEvent, TurnStatus, WorkerEvent,
+};
 use serde::Deserialize;
 use std::sync::{Arc, Mutex, RwLock};
 use uuid::Uuid;
 
 const SESSION_COOKIE: &str = "kaplumba_session";
 const MAX_REQUEST_BYTES: usize = 64 * 1024;
+const MAX_DELTA_BYTES: usize = 8 * 1024;
+const STREAM_QUEUE_CAPACITY: usize = 16;
+const MAX_STREAM_BUFFER_BYTES: usize = 256 * 1024;
+const STREAM_BATCH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(16);
+const HEARTBEAT_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
+const HEARTBEAT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
+pub type RunWorker = EngineWorker<RunRequest, WorkerEvent, RunSummary>;
 
 #[derive(Clone)]
 pub struct ApiState {
@@ -23,6 +37,7 @@ pub struct ApiState {
     tokenizer_fingerprint: Arc<String>,
     port: u16,
     session_token: Arc<String>,
+    run_worker: Option<Arc<RunWorker>>,
 }
 
 impl ApiState {
@@ -38,7 +53,13 @@ impl ApiState {
             tokenizer_fingerprint: Arc::new(tokenizer_fingerprint),
             port,
             session_token: Arc::new(Uuid::new_v4().simple().to_string()),
+            run_worker: None,
         }
+    }
+
+    pub fn with_run_worker(mut self, worker: Arc<RunWorker>) -> Self {
+        self.run_worker = Some(worker);
+        self
     }
 
     pub fn model_status(&self) -> Result<ModelStatus, ApiFailure> {
@@ -53,6 +74,7 @@ pub fn router(state: ApiState) -> Router {
     Router::new()
         .route("/api/v1/session", get(session))
         .route("/api/v1/status", get(status))
+        .route("/api/v1/stream", get(stream))
         .route("/api/v1/chats", get(list_chats).post(create_chat))
         .route(
             "/api/v1/chats/{id}",
@@ -334,6 +356,395 @@ async fn delete_chat(
     Ok(StatusCode::NO_CONTENT)
 }
 
+async fn stream(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    upgrade: WebSocketUpgrade,
+) -> Result<Response, ApiFailure> {
+    authorize(&headers, &state, true)?;
+    let worker = state.run_worker.clone().ok_or_else(|| {
+        ApiFailure::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "model_unavailable",
+            "model worker is not ready",
+        )
+    })?;
+    Ok(upgrade
+        .max_message_size(MAX_REQUEST_BYTES)
+        .max_frame_size(MAX_REQUEST_BYTES)
+        .on_upgrade(move |socket| websocket_session(socket, worker)))
+}
+
+async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>) {
+    let first = tokio::time::timeout(HEARTBEAT_TIMEOUT, socket.recv()).await;
+    let request = match first {
+        Ok(Some(Ok(Message::Text(text)))) => match serde_json::from_str::<StreamCommand>(&text) {
+            Ok(StreamCommand::Start { request }) => request,
+            Ok(_) => {
+                send_stream_error(
+                    &mut socket,
+                    StatusCode::BAD_REQUEST,
+                    "start_required",
+                    "first message must start a run",
+                )
+                .await;
+                return;
+            }
+            Err(error) => {
+                send_stream_error(
+                    &mut socket,
+                    StatusCode::BAD_REQUEST,
+                    "invalid_command",
+                    &error.to_string(),
+                )
+                .await;
+                return;
+            }
+        },
+        Ok(Some(Ok(Message::Close(_)))) | Ok(None) => return,
+        Ok(Some(Ok(_))) => {
+            send_stream_error(
+                &mut socket,
+                StatusCode::BAD_REQUEST,
+                "start_required",
+                "first message must be JSON text",
+            )
+            .await;
+            return;
+        }
+        Ok(Some(Err(_))) | Err(_) => return,
+    };
+    if let Err(error) = request.validate() {
+        send_stream_error(
+            &mut socket,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_run",
+            &error.to_string(),
+        )
+        .await;
+        return;
+    }
+    let run_id = Uuid::new_v4().to_string();
+    let run = match worker.submit(request.clone()) {
+        Ok(run) => run,
+        Err(error) => {
+            send_worker_error(&mut socket, error).await;
+            return;
+        }
+    };
+    let control = run.control();
+    let run_handle = run;
+    let (events_tx, mut events_rx) = tokio::sync::mpsc::channel(STREAM_QUEUE_CAPACITY);
+    let run_id_for_bridge = run_id.clone();
+    let revision = request.expected_revision;
+    let bridge_control = control.clone();
+    let bridge = tokio::task::spawn_blocking(move || {
+        bridge_worker_run(
+            run_handle,
+            run_id_for_bridge,
+            revision,
+            events_tx,
+            bridge_control,
+        )
+    });
+    let accepted = StreamEvent::Accepted {
+        request_id: request.request_id,
+        run_id: run_id.clone(),
+        revision,
+    };
+    if send_event(&mut socket, &accepted).await.is_err() {
+        control.cancel();
+        return;
+    }
+
+    let (mut sink, mut source) = socket.split();
+    let mut last_pong = tokio::time::Instant::now();
+    let mut heartbeat = tokio::time::interval(HEARTBEAT_INTERVAL);
+    heartbeat.tick().await;
+    let flush = tokio::time::sleep(STREAM_BATCH_INTERVAL);
+    tokio::pin!(flush);
+    let mut pending_text = String::new();
+    let mut pending_first_sequence = None;
+    let mut pending_last_sequence = 0u64;
+    let mut pending_bytes = 0usize;
+    let mut expected_sequence = 0u64;
+
+    loop {
+        tokio::select! {
+            Some(event) = events_rx.recv() => {
+                match event {
+                    StreamEvent::Delta { sequence_start, sequence_end, text, .. } => {
+                        if sequence_start != expected_sequence || sequence_end < sequence_start {
+                            control.cancel();
+                            continue;
+                        }
+                        expected_sequence = sequence_end.saturating_add(1);
+                        pending_first_sequence.get_or_insert(sequence_start);
+                        pending_last_sequence = sequence_end;
+                        pending_bytes = pending_bytes.saturating_add(text.len());
+                        if pending_bytes > MAX_STREAM_BUFFER_BYTES {
+                            control.cancel();
+                            pending_text.clear();
+                            pending_first_sequence = None;
+                            pending_bytes = 0;
+                            continue;
+                        }
+                        pending_text.push_str(&text);
+                        if pending_text.len() >= MAX_DELTA_BYTES {
+                            let message = batched_delta(&run_id, &mut pending_text, &mut pending_first_sequence, &mut pending_last_sequence);
+                            pending_bytes = 0;
+                            if !send_ws_message(&mut sink, Message::Text(serde_json::to_string(&message).unwrap_or_default().into())).await {
+                                control.cancel();
+                                break;
+                            }
+                            flush.as_mut().reset(tokio::time::Instant::now() + STREAM_BATCH_INTERVAL);
+                        }
+                    }
+                    StreamEvent::Terminal { .. } => {
+                        if !pending_text.is_empty() {
+                            let message = batched_delta(&run_id, &mut pending_text, &mut pending_first_sequence, &mut pending_last_sequence);
+                            let _ = send_ws_message(&mut sink, Message::Text(serde_json::to_string(&message).unwrap_or_default().into())).await;
+                        }
+                        let _ = send_ws_message(&mut sink, Message::Text(serde_json::to_string(&event).unwrap_or_default().into())).await;
+                        break;
+                    }
+                    StreamEvent::Stats { .. } => {
+                        if !pending_text.is_empty() {
+                            let message = batched_delta(&run_id, &mut pending_text, &mut pending_first_sequence, &mut pending_last_sequence);
+                            pending_bytes = 0;
+                            if !send_ws_message(&mut sink, Message::Text(serde_json::to_string(&message).unwrap_or_default().into())).await {
+                                control.cancel();
+                                break;
+                            }
+                            flush.as_mut().reset(tokio::time::Instant::now() + STREAM_BATCH_INTERVAL);
+                        }
+                        if !send_ws_message(&mut sink, Message::Text(serde_json::to_string(&event).unwrap_or_default().into())).await {
+                            control.cancel();
+                            break;
+                        }
+                    }
+                    other => {
+                        if !send_ws_message(
+                            &mut sink,
+                            Message::Text(serde_json::to_string(&other).unwrap_or_default().into()),
+                        )
+                        .await
+                        {
+                            control.cancel();
+                            break;
+                        }
+                    }
+                }
+            }
+            incoming = source.next() => {
+                match incoming {
+                    Some(Ok(Message::Pong(_))) => last_pong = tokio::time::Instant::now(),
+                    Some(Ok(Message::Ping(data))) => {
+                        if !send_ws_message(&mut sink, Message::Pong(data)).await {
+                            control.cancel();
+                            break;
+                        }
+                    }
+                    Some(Ok(Message::Text(text))) => {
+                        match serde_json::from_str::<StreamCommand>(&text) {
+                            Ok(StreamCommand::Cancel { run_id: target }) if target == run_id => control.cancel(),
+                            Ok(StreamCommand::Heartbeat { nonce }) => {
+                                last_pong = tokio::time::Instant::now();
+                                let ack = StreamEvent::Heartbeat { nonce };
+                                if !send_ws_message(&mut sink, Message::Text(serde_json::to_string(&ack).unwrap_or_default().into())).await {
+                                    control.cancel();
+                                    break;
+                                }
+                            }
+                            _ => {
+                                control.cancel();
+                                let _ = send_ws_message(&mut sink, Message::Text(serde_json::json!({"code":"invalid_stream_command","message":"only matching cancel or heartbeat is allowed after start"}).to_string().into())).await;
+                            }
+                        }
+                    }
+                    Some(Ok(Message::Close(_))) | None | Some(Err(_)) => {
+                        control.cancel();
+                        break;
+                    }
+                    Some(Ok(_)) => {}
+                }
+            }
+            _ = &mut flush, if !pending_text.is_empty() => {
+                let message = batched_delta(&run_id, &mut pending_text, &mut pending_first_sequence, &mut pending_last_sequence);
+                pending_bytes = 0;
+                if !send_ws_message(&mut sink, Message::Text(serde_json::to_string(&message).unwrap_or_default().into())).await {
+                    control.cancel();
+                    break;
+                }
+                flush.as_mut().reset(tokio::time::Instant::now() + STREAM_BATCH_INTERVAL);
+            }
+            _ = heartbeat.tick() => {
+                if heartbeat_expired(tokio::time::Instant::now(), last_pong) {
+                    control.cancel();
+                    break;
+                }
+                if !send_ws_message(&mut sink, Message::Ping(Vec::new().into())).await {
+                    control.cancel();
+                    break;
+                }
+            }
+        }
+    }
+    drop(sink);
+    drop(events_rx);
+    let _ = bridge.await;
+}
+
+fn heartbeat_expired(now: tokio::time::Instant, last_pong: tokio::time::Instant) -> bool {
+    now.saturating_duration_since(last_pong) >= HEARTBEAT_TIMEOUT
+}
+
+fn batched_delta(
+    run_id: &str,
+    text: &mut String,
+    first_sequence: &mut Option<u64>,
+    last_sequence: &mut u64,
+) -> StreamEvent {
+    let event = StreamEvent::Delta {
+        run_id: run_id.to_owned(),
+        sequence_start: first_sequence.take().unwrap_or(*last_sequence),
+        sequence_end: *last_sequence,
+        text: std::mem::take(text),
+    };
+    *last_sequence = 0;
+    event
+}
+
+fn bridge_worker_run(
+    run: RunHandle<WorkerEvent, RunSummary>,
+    run_id: String,
+    revision: u64,
+    events: tokio::sync::mpsc::Sender<StreamEvent>,
+    control: RunControl,
+) {
+    let mut expected_sequence = 0u64;
+    let mut stream_error = None;
+    loop {
+        match run.recv_event() {
+            Ok(WorkerEvent::Delta { sequence, text }) => {
+                if sequence != expected_sequence {
+                    stream_error = Some(format!(
+                        "expected stream sequence {expected_sequence}, got {sequence}"
+                    ));
+                    control.cancel();
+                    break;
+                }
+                if text.len() > MAX_DELTA_BYTES {
+                    stream_error = Some(format!("delta exceeded {MAX_DELTA_BYTES} bytes"));
+                    control.cancel();
+                    break;
+                }
+                expected_sequence = expected_sequence.saturating_add(1);
+                let event = StreamEvent::Delta {
+                    run_id: run_id.clone(),
+                    sequence_start: sequence,
+                    sequence_end: sequence,
+                    text,
+                };
+                if events.blocking_send(event).is_err() {
+                    control.cancel();
+                    break;
+                }
+            }
+            Ok(WorkerEvent::Stats {
+                ttft_ms,
+                decode_tokens_per_second,
+            }) => {
+                let event = StreamEvent::Stats {
+                    run_id: run_id.clone(),
+                    ttft_ms,
+                    decode_tokens_per_second,
+                };
+                if events.blocking_send(event).is_err() {
+                    control.cancel();
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    let terminal = match run.finish() {
+        Ok(summary) if stream_error.is_none() => StreamEvent::Terminal {
+            run_id,
+            revision: summary.revision.max(revision),
+            status: summary.status,
+            end_reason: summary.end_reason,
+            error: summary.error,
+        },
+        Ok(summary) => StreamEvent::Terminal {
+            run_id,
+            revision: summary.revision.max(revision),
+            status: TurnStatus::Failed,
+            end_reason: Some("stream_protocol_error".into()),
+            error: stream_error,
+        },
+        Err(error) => {
+            let (status, reason, message) = match error {
+                WorkerError::Cancelled => (TurnStatus::Stopped, "stopped", None),
+                WorkerError::SlowConsumer => {
+                    (TurnStatus::Failed, "slow_consumer", Some(error.to_string()))
+                }
+                WorkerError::Model(message) => (TurnStatus::Failed, "model_error", Some(message)),
+                other => (TurnStatus::Failed, "worker_error", Some(other.to_string())),
+            };
+            StreamEvent::Terminal {
+                run_id,
+                revision,
+                status,
+                end_reason: Some(reason.into()),
+                error: stream_error.or(message),
+            }
+        }
+    };
+    let _ = events.blocking_send(terminal);
+}
+
+async fn send_event(socket: &mut WebSocket, event: &StreamEvent) -> Result<(), ()> {
+    let text = serde_json::to_string(event).map_err(|_| ())?;
+    if send_ws_message(socket, Message::Text(text.into())).await {
+        Ok(())
+    } else {
+        Err(())
+    }
+}
+
+async fn send_ws_message<S>(sink: &mut S, message: Message) -> bool
+where
+    S: Sink<Message> + Unpin,
+{
+    matches!(
+        tokio::time::timeout(HEARTBEAT_TIMEOUT, sink.send(message)).await,
+        Ok(Ok(()))
+    )
+}
+
+async fn send_stream_error(socket: &mut WebSocket, status: StatusCode, code: &str, message: &str) {
+    let body = ApiError {
+        code: code.into(),
+        message: message.into(),
+        request_id: None,
+        details: Some(serde_json::json!({ "status": status.as_u16() })),
+    };
+    if let Ok(text) = serde_json::to_string(&body) {
+        let _ = send_ws_message(socket, Message::Text(text.into())).await;
+    }
+    let _ = send_ws_message(socket, Message::Close(None)).await;
+}
+
+async fn send_worker_error(socket: &mut WebSocket, error: WorkerError) {
+    let status = match error {
+        WorkerError::Busy | WorkerError::Loading => StatusCode::CONFLICT,
+        WorkerError::Stopped => StatusCode::SERVICE_UNAVAILABLE,
+        _ => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    send_stream_error(socket, status, "run_rejected", &error.to_string()).await;
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RevisionRequest {
@@ -384,10 +795,16 @@ fn now_ms() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::worker::{EngineExecutor, WorkerError};
     use axum::body::to_bytes;
     use axum::http::{Request, header};
     use kaplumba_chat_protocol::{DEFAULT_TOP_K, ModelState};
+    use kaplumba_chat_protocol::{RunAction, WorkerEvent};
+    use std::sync::atomic::AtomicBool;
     use tempfile::TempDir;
+    use tokio_tungstenite::tungstenite::Message as ClientMessage;
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+    use tokio_tungstenite::{connect_async, tungstenite::http::HeaderValue as WsHeaderValue};
     use tower::ServiceExt;
 
     fn state(root: &TempDir, port: u16) -> ApiState {
@@ -687,5 +1104,306 @@ mod tests {
             serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap())
                 .unwrap();
         assert_eq!(error.code, "request_too_large");
+    }
+
+    #[derive(Clone, Copy)]
+    enum FakeMode {
+        Normal,
+        WaitForCancel,
+        BadSequence,
+    }
+
+    struct FakeRunExecutor(FakeMode);
+
+    impl EngineExecutor<RunRequest, WorkerEvent, RunSummary> for FakeRunExecutor {
+        fn execute(
+            &mut self,
+            request: RunRequest,
+            cancelled: &AtomicBool,
+            emit: &mut dyn FnMut(WorkerEvent) -> Result<(), WorkerError>,
+        ) -> Result<RunSummary, WorkerError> {
+            match self.0 {
+                FakeMode::Normal => {
+                    emit(WorkerEvent::Delta {
+                        sequence: 0,
+                        text: "hello".into(),
+                    })?;
+                    emit(WorkerEvent::Delta {
+                        sequence: 1,
+                        text: " world".into(),
+                    })?;
+                    emit(WorkerEvent::Stats {
+                        ttft_ms: Some(12.0),
+                        decode_tokens_per_second: Some(24.0),
+                    })?;
+                    Ok(RunSummary {
+                        revision: request.expected_revision + 1,
+                        status: TurnStatus::Completed,
+                        end_reason: Some("length".into()),
+                        error: None,
+                        ttft_ms: Some(12.0),
+                        decode_tokens_per_second: Some(24.0),
+                    })
+                }
+                FakeMode::WaitForCancel => {
+                    for _ in 0..200 {
+                        if cancelled.load(std::sync::atomic::Ordering::Acquire) {
+                            return Err(WorkerError::Cancelled);
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(5));
+                    }
+                    Ok(RunSummary {
+                        revision: request.expected_revision + 1,
+                        status: TurnStatus::Completed,
+                        end_reason: Some("length".into()),
+                        error: None,
+                        ttft_ms: None,
+                        decode_tokens_per_second: None,
+                    })
+                }
+                FakeMode::BadSequence => {
+                    emit(WorkerEvent::Delta {
+                        sequence: 1,
+                        text: "gap".into(),
+                    })?;
+                    Ok(RunSummary {
+                        revision: request.expected_revision + 1,
+                        status: TurnStatus::Completed,
+                        end_reason: None,
+                        error: None,
+                        ttft_ms: None,
+                        decode_tokens_per_second: None,
+                    })
+                }
+            }
+        }
+    }
+
+    async fn websocket_fixture(
+        mode: FakeMode,
+    ) -> (String, String, tokio::task::JoinHandle<()>, Arc<RunWorker>) {
+        let root = TempDir::new().unwrap();
+        let store = ChatStore::open(root.path()).unwrap();
+        let mut state = ApiState::new(
+            store,
+            ModelStatus {
+                model_name: "fixture".into(),
+                model_fingerprint: "model".into(),
+                state: ModelState::Ready,
+                context_limit: 8192,
+                top_k_limit: DEFAULT_TOP_K,
+                active_run_id: None,
+            },
+            "tokenizer".into(),
+            0,
+        );
+        let token = (*state.session_token).clone();
+        let worker = Arc::new(RunWorker::start(move || {
+            Ok((
+                Box::new(FakeRunExecutor(mode)),
+                ModelStatus {
+                    model_name: "fixture".into(),
+                    model_fingerprint: "model".into(),
+                    state: ModelState::Ready,
+                    context_limit: 8192,
+                    top_k_limit: DEFAULT_TOP_K,
+                    active_run_id: None,
+                },
+            ))
+        }));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while worker.status().snapshot().is_err() && std::time::Instant::now() < deadline {
+            tokio::task::yield_now().await;
+        }
+        state = state.with_run_worker(worker.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        state.port = port;
+        let server = tokio::spawn(async move {
+            let _ = axum::serve(listener, router(state)).await;
+        });
+        (
+            format!("ws://127.0.0.1:{port}/api/v1/stream"),
+            token,
+            server,
+            worker,
+        )
+    }
+
+    fn websocket_start_request(
+        url: &str,
+        token: &str,
+    ) -> tokio_tungstenite::tungstenite::http::Request<()> {
+        let mut request_ws = url.into_client_request().unwrap();
+        let authority = request_ws.uri().authority().unwrap().to_string();
+        request_ws.headers_mut().insert(
+            header::ORIGIN,
+            WsHeaderValue::from_str(&format!("http://{authority}")).unwrap(),
+        );
+        request_ws.headers_mut().insert(
+            header::COOKIE,
+            WsHeaderValue::from_str(&format!("kaplumba_session={token}")).unwrap(),
+        );
+        request_ws
+    }
+
+    fn sample_run_request() -> RunRequest {
+        RunRequest {
+            request_id: Uuid::new_v4().to_string(),
+            chat_id: "chat-1".into(),
+            expected_revision: 1,
+            action: RunAction::Send,
+            target_message_id: None,
+            text: Some("hello".into()),
+        }
+    }
+
+    async fn send_start(
+        socket: &mut tokio_tungstenite::WebSocketStream<
+            tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
+        >,
+        request: RunRequest,
+    ) {
+        socket
+            .send(ClientMessage::Text(
+                serde_json::to_string(&StreamCommand::Start { request })
+                    .unwrap()
+                    .into(),
+            ))
+            .await
+            .unwrap();
+    }
+
+    async fn receive_stream_event(
+        socket: &mut tokio_tungstenite::WebSocketStream<
+            tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
+        >,
+    ) -> StreamEvent {
+        let message = tokio::time::timeout(std::time::Duration::from_secs(3), socket.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        let ClientMessage::Text(text) = message else {
+            panic!("expected text stream event, got {message:?}");
+        };
+        serde_json::from_str(&text).unwrap()
+    }
+
+    #[tokio::test]
+    async fn websocket_stream_batches_ordered_deltas_and_sends_one_terminal() {
+        let (url, token, server, worker) = websocket_fixture(FakeMode::Normal).await;
+        let ws_request = websocket_start_request(&url, &token);
+        let (mut socket, _) = connect_async(ws_request).await.unwrap();
+        send_start(&mut socket, sample_run_request()).await;
+        let accepted = receive_stream_event(&mut socket).await;
+        let run_id = match accepted {
+            StreamEvent::Accepted {
+                run_id, revision, ..
+            } => {
+                assert_eq!(revision, 1);
+                run_id
+            }
+            other => panic!("expected accepted, got {other:?}"),
+        };
+        let delta = receive_stream_event(&mut socket).await;
+        assert_eq!(
+            delta,
+            StreamEvent::Delta {
+                run_id: run_id.clone(),
+                sequence_start: 0,
+                sequence_end: 1,
+                text: "hello world".into(),
+            }
+        );
+        assert!(matches!(
+            receive_stream_event(&mut socket).await,
+            StreamEvent::Stats { .. }
+        ));
+        let terminal = receive_stream_event(&mut socket).await;
+        assert!(
+            matches!(terminal, StreamEvent::Terminal { run_id: id, status: TurnStatus::Completed, revision: 2, .. } if id == run_id)
+        );
+        let after_terminal =
+            tokio::time::timeout(std::time::Duration::from_millis(200), socket.next()).await;
+        if let Ok(Some(Ok(ClientMessage::Text(text)))) = after_terminal {
+            let event: StreamEvent = serde_json::from_str(&text).unwrap();
+            assert!(!matches!(event, StreamEvent::Terminal { .. }));
+        }
+        server.abort();
+        let _ = server.await;
+        assert!(worker.status().snapshot().is_ok());
+    }
+
+    #[tokio::test]
+    async fn websocket_cancel_and_sequence_gap_produce_terminal_outcomes() {
+        let (url, token, server, worker) = websocket_fixture(FakeMode::WaitForCancel).await;
+        let ws_request = websocket_start_request(&url, &token);
+        let (mut socket, _) = connect_async(ws_request).await.unwrap();
+        send_start(&mut socket, sample_run_request()).await;
+        let accepted = receive_stream_event(&mut socket).await;
+        let run_id = match accepted {
+            StreamEvent::Accepted { run_id, .. } => run_id,
+            other => panic!("expected accepted, got {other:?}"),
+        };
+        let second_request = websocket_start_request(&url, &token);
+        let (mut second_socket, _) = connect_async(second_request).await.unwrap();
+        send_start(&mut second_socket, sample_run_request()).await;
+        let rejected =
+            tokio::time::timeout(std::time::Duration::from_secs(2), second_socket.next())
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap();
+        let ClientMessage::Text(rejected) = rejected else {
+            panic!("expected run-rejected error envelope, got {rejected:?}");
+        };
+        let rejected: ApiError = serde_json::from_str(&rejected).unwrap();
+        assert_eq!(rejected.code, "run_rejected");
+        let _ = second_socket.close(None).await;
+        socket
+            .send(ClientMessage::Text(
+                serde_json::to_string(&StreamCommand::Cancel {
+                    run_id: run_id.clone(),
+                })
+                .unwrap()
+                .into(),
+            ))
+            .await
+            .unwrap();
+        let terminal = receive_stream_event(&mut socket).await;
+        assert!(
+            matches!(terminal, StreamEvent::Terminal { run_id: id, status: TurnStatus::Stopped, .. } if id == run_id)
+        );
+        server.abort();
+        let _ = server.await;
+        drop(worker);
+
+        let (url, token, server, _) = websocket_fixture(FakeMode::BadSequence).await;
+        let ws_request = websocket_start_request(&url, &token);
+        let (mut socket, _) = connect_async(ws_request).await.unwrap();
+        send_start(&mut socket, sample_run_request()).await;
+        let _ = receive_stream_event(&mut socket).await;
+        let terminal = loop {
+            let event = receive_stream_event(&mut socket).await;
+            if matches!(event, StreamEvent::Terminal { .. }) {
+                break event;
+            }
+        };
+        assert!(
+            matches!(terminal, StreamEvent::Terminal { status: TurnStatus::Failed, end_reason: Some(reason), .. } if reason == "stream_protocol_error")
+        );
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[test]
+    fn websocket_heartbeat_expires_at_ten_seconds_and_not_before() {
+        let last_pong = tokio::time::Instant::now();
+        assert!(!heartbeat_expired(
+            last_pong + std::time::Duration::from_millis(9_999),
+            last_pong,
+        ));
+        assert!(heartbeat_expired(last_pong + HEARTBEAT_TIMEOUT, last_pong,));
     }
 }

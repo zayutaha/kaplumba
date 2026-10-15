@@ -101,6 +101,8 @@ pub enum ValidationError {
     EmptyTitle,
     TitleTooLong { limit: usize },
     InvalidRevision,
+    InvalidRequestId,
+    InvalidRunAction,
 }
 
 impl fmt::Display for ValidationError {
@@ -122,6 +124,12 @@ impl fmt::Display for ValidationError {
             Self::EmptyTitle => write!(f, "title must not be empty"),
             Self::TitleTooLong { limit } => write!(f, "title exceeds {limit} characters"),
             Self::InvalidRevision => write!(f, "revision must be greater than zero"),
+            Self::InvalidRequestId => {
+                write!(f, "request and chat IDs must be between 1 and 128 bytes")
+            }
+            Self::InvalidRunAction => {
+                write!(f, "run action has a missing or incompatible target/text")
+            }
         }
     }
 }
@@ -244,6 +252,147 @@ pub struct ApiError {
     pub details: Option<serde_json::Value>,
 }
 
+/// One WebSocket generation request. `request_id` is stable across retries;
+/// `expected_revision` prevents silently applying a request to edited history.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunRequest {
+    pub request_id: String,
+    pub chat_id: String,
+    pub expected_revision: u64,
+    pub action: RunAction,
+    #[serde(default)]
+    pub target_message_id: Option<String>,
+    #[serde(default)]
+    pub text: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunAction {
+    Send,
+    EditAndResend,
+    Regenerate,
+}
+
+impl RunRequest {
+    pub fn validate(&self) -> Result<(), ValidationError> {
+        if self.request_id.is_empty() || self.request_id.len() > 128 {
+            return Err(ValidationError::InvalidRequestId);
+        }
+        if self.chat_id.is_empty() || self.chat_id.len() > 128 {
+            return Err(ValidationError::InvalidRequestId);
+        }
+        if self.expected_revision == 0 {
+            return Err(ValidationError::InvalidRevision);
+        }
+        match self.action {
+            RunAction::Send => {
+                if self.target_message_id.is_some() {
+                    return Err(ValidationError::InvalidRunAction);
+                }
+                validate_run_text(self.text.as_deref())?;
+            }
+            RunAction::EditAndResend => {
+                validate_target(self.target_message_id.as_deref())?;
+                validate_run_text(self.text.as_deref())?;
+            }
+            RunAction::Regenerate => {
+                validate_target(self.target_message_id.as_deref())?;
+                if self.text.is_some() {
+                    return Err(ValidationError::InvalidRunAction);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn validate_target(target: Option<&str>) -> Result<(), ValidationError> {
+    match target {
+        Some(target) if !target.is_empty() && target.len() <= 128 => Ok(()),
+        _ => Err(ValidationError::InvalidRunAction),
+    }
+}
+
+fn validate_run_text(text: Option<&str>) -> Result<(), ValidationError> {
+    let Some(text) = text else {
+        return Err(ValidationError::EmptyMessage);
+    };
+    if text.trim().is_empty() {
+        return Err(ValidationError::EmptyMessage);
+    }
+    if text.len() > 64 * 1024 {
+        return Err(ValidationError::MessageTooLong { limit: 64 * 1024 });
+    }
+    Ok(())
+}
+
+/// Commands after WebSocket upgrade. The connection accepts exactly one Start
+/// request; subsequent frames are cancellation or heartbeat messages.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum StreamCommand {
+    Start { request: RunRequest },
+    Cancel { run_id: String },
+    Heartbeat { nonce: u64 },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum WorkerEvent {
+    Delta {
+        sequence: u64,
+        text: String,
+    },
+    Stats {
+        ttft_ms: Option<f64>,
+        decode_tokens_per_second: Option<f64>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
+pub enum StreamEvent {
+    Heartbeat {
+        nonce: u64,
+    },
+    Accepted {
+        request_id: String,
+        run_id: String,
+        revision: u64,
+    },
+    Delta {
+        run_id: String,
+        sequence_start: u64,
+        sequence_end: u64,
+        text: String,
+    },
+    Stats {
+        run_id: String,
+        ttft_ms: Option<f64>,
+        decode_tokens_per_second: Option<f64>,
+    },
+    Terminal {
+        run_id: String,
+        revision: u64,
+        status: TurnStatus,
+        end_reason: Option<String>,
+        error: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunSummary {
+    pub revision: u64,
+    pub status: TurnStatus,
+    pub end_reason: Option<String>,
+    pub error: Option<String>,
+    pub ttft_ms: Option<f64>,
+    pub decode_tokens_per_second: Option<f64>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -355,5 +504,52 @@ mod tests {
             validate_title(&"界".repeat(121)),
             Err(ValidationError::TitleTooLong { limit: 120 })
         );
+    }
+
+    #[test]
+    fn run_request_validates_action_payload_and_round_trips_unicode() {
+        let mut request = RunRequest {
+            request_id: "request-1".into(),
+            chat_id: "chat-1".into(),
+            expected_revision: 3,
+            action: RunAction::Send,
+            target_message_id: None,
+            text: Some("hello\n世界".into()),
+        };
+        assert_eq!(request.validate(), Ok(()));
+        let json = serde_json::to_string(&request).unwrap();
+        assert_eq!(serde_json::from_str::<RunRequest>(&json).unwrap(), request);
+
+        request.text = Some(" \n".into());
+        assert_eq!(request.validate(), Err(ValidationError::EmptyMessage));
+        request.text = Some("x".repeat(64 * 1024 + 1));
+        assert_eq!(
+            request.validate(),
+            Err(ValidationError::MessageTooLong { limit: 64 * 1024 })
+        );
+    }
+
+    #[test]
+    fn edit_and_regenerate_require_targets_and_exclusive_fields() {
+        let mut request = RunRequest {
+            request_id: "r".into(),
+            chat_id: "c".into(),
+            expected_revision: 1,
+            action: RunAction::EditAndResend,
+            target_message_id: Some("message".into()),
+            text: Some("edited".into()),
+        };
+        assert_eq!(request.validate(), Ok(()));
+        request.target_message_id = None;
+        assert_eq!(request.validate(), Err(ValidationError::InvalidRunAction));
+        request.target_message_id = Some("message".into());
+        request.action = RunAction::Regenerate;
+        request.text = None;
+        assert_eq!(request.validate(), Ok(()));
+        request.text = Some("unexpected".into());
+        assert_eq!(request.validate(), Err(ValidationError::InvalidRunAction));
+        request.action = RunAction::Send;
+        request.target_message_id = Some("unexpected".into());
+        assert_eq!(request.validate(), Err(ValidationError::InvalidRunAction));
     }
 }

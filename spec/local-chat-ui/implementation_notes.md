@@ -333,8 +333,9 @@ model process remains running.
 Added `EngineWorker`: its `Send` factory is invoked inside a named owner thread,
 while `EngineExecutor` deliberately has no `Send` bound, so a Metal-backed
 executor can be created and retained there. Requests enter a one-slot sync
-channel; a second run returns `Busy`. Streaming events use a 256-entry bounded
-channel; full/disconnected receivers set cancellation and return an explicit
+channel; a second run returns `Busy`. T7c1 refined the stream channel to 16
+events so its 8 KiB-per-delta cap fits the 256 KiB end-to-end output budget.
+Full/disconnected receivers set cancellation and return an explicit
 slow-consumer/cancel error. Dropping a run requests cancellation. Startup status
 is `loading`, then ready capabilities or retained failure. `KaplumbaModelOwner`
 loads `TextModel` and `GemmaTokenizer` from one path and is intended to be
@@ -387,3 +388,28 @@ and the 64 KiB limit. Negative controls disabled Host validation (foreign-host
 assertion got 200 vs 403), session-cookie validation (missing-cookie assertion
 got 201 vs 401), and system-prompt lock validation (update got 200 vs 409);
 restored each and reran all 17 server tests. Commit: `f50c8b3`.
+
+### T7c1 — authenticated WebSocket transport
+
+Added shared `RunRequest`, `RunAction`, `StreamCommand`, `StreamEvent`,
+`WorkerEvent` and `RunSummary` DTOs with action payload and size validation.
+The loopback WebSocket upgrade uses the same Host/Origin/session authorization
+as mutations. It accepts exactly one initial start command, admits at most one
+run through the worker, and thereafter permits only matching cancellation or
+heartbeat messages. Worker deltas must have contiguous sequence numbers and
+are coalesced for at most 16 ms, capped at 8 KiB each. The worker and socket
+queues each hold 16 bounded events; heartbeat timeout is 10 seconds. Disconnect,
+protocol gap, slow consumer, cancellation and worker errors converge on a
+terminal outcome.
+
+Added real local WebSocket tests using a deterministic fake executor for
+ordered/coalesced output, single-run busy rejection, cancellation, sequence
+gaps, heartbeat expiry and exactly one terminal event. `cargo fmt --manifest-path
+crates/server/Cargo.toml -- --check`, the protocol formatter check,
+`cargo test -p kaplumba-chat-protocol` (8 passed), and
+`cargo test -p kaplumba-server -- --test-threads=1` (20 passed) all pass.
+Negative controls were restored after observing: disabling the sequence guard
+made the gap test fail; making cancel a no-op made cancellation complete instead
+of stop; doubling the heartbeat threshold made the ten-second expiry assertion
+fail; sending the terminal frame twice made the exactly-one-terminal assertion
+fail. No model was loaded. Commit: pending.

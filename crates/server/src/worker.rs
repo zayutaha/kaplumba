@@ -13,7 +13,7 @@ use std::thread::{self, JoinHandle};
 use thiserror::Error;
 
 const RUN_QUEUE_CAPACITY: usize = 1;
-const EVENT_QUEUE_CAPACITY: usize = 256;
+const EVENT_QUEUE_CAPACITY: usize = 16;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum WorkerError {
@@ -271,10 +271,23 @@ impl<Event, Response> RunHandle<Event, Response> {
         self.cancelled.store(true, Ordering::Release);
     }
 
+    pub fn control(&self) -> RunControl {
+        RunControl(self.cancelled.clone())
+    }
+
     pub fn finish(mut self) -> Result<Response, WorkerError> {
         let result = self.done.recv().unwrap_or(Err(WorkerError::Stopped));
         self.finished = true;
         result
+    }
+}
+
+#[derive(Clone)]
+pub struct RunControl(Arc<AtomicBool>);
+
+impl RunControl {
+    pub fn cancel(&self) {
+        self.0.store(true, Ordering::Release);
     }
 }
 
