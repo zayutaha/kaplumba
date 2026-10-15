@@ -24,7 +24,7 @@ No public API or checkpoint format changes. Experimental selectors are opt-in an
 1. **QKV:** Existing experimental scalar extraction has ~4.2–4.8% gains on affected synthetic shapes. First compare production library compilation and real checkpoint outputs; then end-to-end A/B. A small kernel win may disappear in total runtime.
 2. **MLP:** Begin with compiler/profiler evidence. Sweep one limited change per task: temporary lifetime, tile preparation schedule, or threadgroup resource configuration. Keep per-output additions in their original order. More overlap can increase registers and reduce occupancy; never assume double buffering helps.
 3. **Sampling:** Trace route eligibility for CLI and chat. Device sampling and pipelining already exist. If ordinary supported settings already use them, close this item as satisfied. Only extend eligibility after proving identical selection, RNG advancement and token lifecycle. Preserve correct CPU fallback for unsupported settings.
-4. **Residency:** Separate first-touch costs from steady-state eviction. Audit actual duplicate buffers and live ownership across chat turns. Do not infer pressure from free-page counts or promise gains on an already resident model. Reproduce any proposed fix under controlled available-memory conditions.
+4. **Residency:** Separate first-touch costs from steady-state eviction. Audit actual duplicate buffers and live ownership across chat turns. Do not infer pressure from free-page counts or promise gains on an already resident model. Reproduce any proposed fix under controlled available-memory conditions. Initial audit found `ResidencySet::attach_to_queue` was removed by `27b435d` while `test_residency_set.rs` still calls it; restoring the API is a prerequisite to compiling the workspace and re-enables queue registration, but is not assumed to improve throughput.
 5. **Submission:** Current deferred rolling defaults to 350 dispatches per buffer. Profile before tuning further. Consider resource reuse or submission boundaries only if the timeline shows a gap attributable to them. Correctness gates include in-flight scratch reuse, callback re-entry, EOS, cancellation, and GPU errors.
 
 ## Sequencing and mapping
@@ -38,7 +38,7 @@ No public API or checkpoint format changes. Experimental selectors are opt-in an
 | T3a sampling audit | T0 | R4, R7 |
 | T3b conditional sampling fix | T3a finding | R4, R7–R9 |
 | T4a residency audit | T0 | R5, R9 |
-| T4b conditional residency fix | T4a finding | R5, R7–R9 |
+| T4b restore residency queue attachment removed by `27b435d` | T4a finding | R5, R7–R9 |
 | T5a submission attribution | T0 | R6, R8 |
 | T5b conditional submission fix | T5a finding | R6–R9 |
 | T6 combined acceptance | All decisions | R1–R9 |
