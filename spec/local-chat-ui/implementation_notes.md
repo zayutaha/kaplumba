@@ -323,3 +323,7 @@ wrapper process footprint and cannot be used as the child physical-footprint
 measurement. Do not claim a process footprint from this result. No second model
 process ran concurrently. `scripts/gpuq status` afterward should be checked
 before any subsequent model run.
+
+T6 implementation commit: `9d13807`; status bookkeeping follows. `gpuq status`
+after the final CLI process: no holder, queue empty, 1.2 GiB top-unused; no
+model process remains running.

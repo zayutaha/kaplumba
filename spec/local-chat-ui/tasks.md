@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T5 are complete; T6 is being finalized.
+Status: implementation in progress. T1–T6 are complete; T7 is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -62,15 +62,20 @@ and record evidence. All model runs obey AGENTS.md §10.
   tests pass. Negative controls for repetition penalty, min-p equality, and
   top-p crossing each produced the expected assertion failure before restoration.
   Implementation commit: `d56afd8`; status bookkeeping follows.
-- [ ] **T6 — Production GPU sampling policy.** Files:
+- [x] **T6 — Production GPU sampling policy.** Files:
   `crates/kernels/src/elements.metal`, dispatch bindings as needed,
   `crates/engine/src/{sampler.rs,model.rs,chat.rs}`, sampling tests.
   Read/cite kernel references first. Apply penalty before rank, min-p before
   nucleus, fixed membership buffers and neutral fast path. Test real GPU entry
   points against T5, top-k geometry boundaries, RNG progression and softcap
-  ordering. Sabotage each GPU filter/penalty and prove tests fail. A/B measure
-  neutral/non-neutral costs and record exact fixed scratch allocation deltas;
-  full process physical footprint is measured in T12. Commit: pending.
+  ordering. GPU device-sampler suite 7/7 and GPU chat-session suite 2/2 pass;
+  engine library 150 passed/2 ignored; sampler references 7/7. Positive penalty,
+  min-p, top-p equality and softcap ablation negative controls failed as expected
+  and passed after restoration. Interleaved 16-draw medians: neutral 6.064 ms
+  (6.049–6.642), advanced 6.131 ms (6.065–6.251). Fixed scratch delta at
+  vocab 262,144: 80 KiB. Full physical-footprint measurement is T12; the local
+  `/usr/bin/time -l` child result was invalid (see notes). Implementation commit:
+  `9d13807`; status bookkeeping follows.
 - [ ] **T7 — Local server and engine ownership.** Files:
   `crates/server/src/{api.rs,worker.rs,lib.rs}`, server dependencies/tests;
   `crates/cli/src/{args.rs,main.rs}`, CLI manifest.
