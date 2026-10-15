@@ -8,10 +8,10 @@
     2. Sabotage trailing loop; verify failure on $K=1056$.
     3. Revert sabotage; confirm 0 differing bits across all tests. Commit. (Completed)
 
-- [ ] **T2 — Implement indexed quad-shuffle word sharing in `linear_gemv_ishizuki_k3_fused3_sk2` preserving scalar decoder.**
+- [x] **T2 — Implement indexed quad-shuffle word sharing in `linear_gemv_ishizuki_k3_fused3_sk2` preserving scalar decoder.**
   - Files: `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/fused_qkv_quad_words.rs`.
   - Intent: Implement 4-lane `quad_shuffle` word sharing in `linear_gemv_ishizuki_k3_fused3_sk2` (`qkv_proj` across 50 layers), strictly preserving `extract_v_mcg_32_scalar` without substituting vector helpers per `spec/alu-decode-tgs-audit/implementation_notes.md:343`.
-  - Testing: Write `crates/engine/tests/fused_qkv_quad_words.rs` comparing raw FP32 split partials against the frozen pre-change kernel across $K=1024, 1056, 5376$. Execute unroll sabotage (`quad_target = 0u`) and trailing loop sabotage. Confirm fail-first errors. Revert sabotage; confirm 0 differing bits. Commit.
+  - Testing: Write `crates/engine/tests/fused_qkv_quad_words.rs` comparing raw FP32 split partials against the frozen pre-change kernel across $K=1024, 1056, 5376$. Execute unroll sabotage (`quad_target = 0u`) and trailing loop sabotage. Confirm fail-first errors. Revert sabotage; confirm 0 differing bits. Commit. (Completed)
 
 - [ ] **T3 — End-to-end uninstrumented A/B acceptance benchmarking and parity audit.**
   - Files: `spec/decode-gemv-quad-words/implementation_notes.md`.

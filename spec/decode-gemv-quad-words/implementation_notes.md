@@ -34,3 +34,19 @@ Running log per `AGENTS.md §5`. Factual and dense.
     1. Paired unroll sabotage (`w0_0` corrupted with `word ^ 1u`): Failed immediately at $K=1024$ with `assertion left == right failed: K=1024: 512/512 split partials differed`.
     2. Trailing loop sabotage (`a0` corrupted with `word ^ 1u`): Passed $K=1024$ (0 trailing tiles), failed immediately at $K=1056$ with `assertion left == right failed: K=1056: 512/512 split partials differed`.
     3. Revert sabotage: 100% bit-exact pass across all 4 shapes (0 differing split partials out of 2048 checked).
+- Commit: `c2f4d2f`
+
+## Task T2: `linear_gemv_ishizuki_k3_fused3_sk2` Quad-Shuffle Implementation (2026-10-15)
+
+- Implemented 4-lane `load_indexed_quad_words` word sharing in `linear_gemv_ishizuki_k3_fused3_sk2` (`crates/kernels/src/linear_repacked.metal`).
+  - Quad shuffle logic applied to unroll loop and trailing loop.
+  - Invariant strictly preserved: calls `extract_v_mcg_32_scalar` directly, keeping exact scalar MCG decoding arithmetic without substituting vector helpers.
+- Test harness `crates/engine/tests/fused_qkv_quad_words.rs`:
+  - Reconstructs frozen pre-change baseline pipeline via Metal runtime compiler.
+  - Tests 3 dimensions: $K=1024$ (pure unroll trips, 0 trailing), $K=1056$ (unroll trips + 2 trailing tiles on sk=1), $K=5376$ (production `qkv_proj` shape).
+  - Checks raw split partial identity across all three projections $A$ (`q_proj`), $B$ (`k_proj`), $C$ (`v_proj`).
+  - Sabotage verification:
+    1. Unroll loop sabotage (`w0` corrupted with `word ^ 1u`): Failed immediately at $K=1024$ with `assertion left == right failed: K=1024 proj=A: 512/512 split partials differed`.
+    2. Trailing loop sabotage (`a0` corrupted with `word ^ 1u`): Passed $K=1024$ (0 trailing tiles), failed immediately at $K=1056$ with `assertion left == right failed: K=1056 proj=A: 256/512 split partials differed` (the 256 partials of split 1 which enters the trailing loop).
+    3. Revert sabotage: 100% bit-exact pass across all shapes and projections (0 differing split partials).
+

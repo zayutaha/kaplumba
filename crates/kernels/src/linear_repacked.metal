@@ -1679,9 +1679,11 @@ kernel void linear_gemv_ishizuki_k3_fused3_sk2(
     const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
     const uint sh0 = lo0 % 32u;
     const uint rsh0 = 32u - sh0;
-    const uint hi0 = lo0 / 32u;
-    const uint j0 = hi0 >= WORDS ? hi0 - WORDS : hi0;
-    const uint j1 = j0 + 1u >= WORDS ? j0 + 1u - WORDS : j0 + 1u;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
 
     const uint tg_tile = tgid % total_tiles;
     const uint sk = tgid / total_tiles;
@@ -1747,19 +1749,23 @@ kernel void linear_gemv_ishizuki_k3_fused3_sk2(
 
         float v[8];
 
-        extract_v_mcg_32_scalar(t0[j0], t0[j1], sh0, rsh0, v);
+        const uint2 w0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w0.x, w0.y, sh0, rsh0, v);
         acc0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
         acc1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
 
-        extract_v_mcg_32_scalar(t1[j0], t1[j1], sh0, rsh0, v);
+        const uint2 w1 = load_indexed_quad_words(t1, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w1.x, w1.y, sh0, rsh0, v);
         acc0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
         acc1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
 
-        extract_v_mcg_32_scalar(t2[j0], t2[j1], sh0, rsh0, v);
+        const uint2 w2 = load_indexed_quad_words(t2, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w2.x, w2.y, sh0, rsh0, v);
         acc0 += p20 * v[0] + p21 * v[1] + p22 * v[2] + p23 * v[3];
         acc1 += p20 * v[4] + p21 * v[5] + p22 * v[6] + p23 * v[7];
 
-        extract_v_mcg_32_scalar(t3[j0], t3[j1], sh0, rsh0, v);
+        const uint2 w3 = load_indexed_quad_words(t3, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w3.x, w3.y, sh0, rsh0, v);
         acc0 += p30 * v[0] + p31 * v[1] + p32 * v[2] + p33 * v[3];
         acc1 += p30 * v[4] + p31 * v[5] + p32 * v[6] + p33 * v[7];
     }
@@ -1769,7 +1775,8 @@ kernel void linear_gemv_ishizuki_k3_fused3_sk2(
         const device half *xr0 = x_cur + tk * 16u + r0;
         const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
         float v[8];
-        extract_v_mcg_32_scalar(t0[j0], t0[j1], sh0, rsh0, v);
+        const uint2 a0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(a0.x, a0.y, sh0, rsh0, v);
         acc0 += p0 * v[0] + p1 * v[1] + p2 * v[2] + p3 * v[3];
         acc1 += p0 * v[4] + p1 * v[5] + p2 * v[6] + p3 * v[7];
     }
