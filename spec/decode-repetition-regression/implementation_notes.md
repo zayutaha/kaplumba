@@ -48,4 +48,4 @@ Commit: `59d9a43` (`spec/decode-repetition-regression: T1 audit vocab gating`).
 - `3760f4a` and `43fd451` contain no product-code changes, only measurements/spec notes.
 - Therefore this fix does not revert the other decode-speed work. It restores the vocabulary width from 65,536 to the full model vocabulary by default; `KAPLUMBA_ACTIVE_VOCAB` remains a deliberately approximate opt-in diagnostic override.
 - These kernel/encoder tests do not replace the pending end-to-end chat comparison in T4.
-- Commit: pending.
+- Commit: `81ae6d8` (`spec/decode-repetition-regression: T5 record retained speedups`).
