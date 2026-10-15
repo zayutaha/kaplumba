@@ -1,5 +1,12 @@
 # Handover
 
+## 2026-10-15 — follow-up static audit; user restricted work to spec amendment
+
+- Found loader/inference queue mismatch in T4b: `weights.rs:424` attaches `MetalContext::queue`; `model.rs:3845` creates a different inference queue; `chat.rs:422` uses the latter. No missing attachment to the inference queue is tested by the existing allocation-count assertion.
+- Identified swallowed residency creation errors (`model.rs` `.ok()`), missing explicit detach ownership, and insufficient mutation evidence. Added T4d before T4c to resolve these in future implementation; do not claim a measured leak or speed penalty from static inspection.
+- Read primary Apple residency-set guidance: https://developer.apple.com/documentation/metal/simplifying-gpu-resource-management-with-residency-sets and https://developer.apple.com/documentation/metal/mtlresidencyset/requestresidency%28%29 . Queue attachment and residency preparation are distinct operations; preparation was already present before T4b.
+- User changed the request from investigation/fix to “jst amnd spec no fix” before any runtime edits. Only this spec folder changed. No tests/model loads performed. GPU status during read-only investigation: 1.1 GiB unused, 2513 MiB swap, no live queue owner reported.
+
 ## 2026-10-15 — user chat result and documentation-only amendment
 
 - User supplied a six-turn automatic interactive chat transcript for `Gxma-repacked`: 390 generated tokens / 27.3 s, reported 14.29 tok/s; longest turn 272 tokens at 14.29 tok/s. Recorded in `results.md`. No paired baseline exists; no speedup claim is supported and 22 tok/s is unmet.

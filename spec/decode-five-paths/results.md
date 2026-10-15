@@ -1,5 +1,14 @@
 # Current result: speedup unproven
 
+## Follow-up: what went wrong in this implementation pass
+
+1. Most proposed paths already existed; their presence was not a new optimization. No new MLP scheduling or submission candidate was accepted, and no full-model A/B was completed.
+2. The new residency attachment selected the loader queue. Actual chat inference uses a separately created `TextModel::forward_queue`, which was never attached to the set by this change.
+3. The attachment test checked allocation count and a forced builder error, without verifying the actual inference queue or successful attachment call. It could not establish the claimed production wiring.
+4. Broad testing consumed time in unrelated `dflash_golden` work; passing those tests could not answer whether ordinary chat decode became faster.
+
+These findings explain why the work did not establish the promised outcome. They do not prove that the residency mismatch caused the observed throughput or that fixing it will reach 22 tok/s. The user requested a spec amendment only after the static audit; runtime fixes and performance experiments remain pending.
+
 ## User-provided interactive run — 2026-10-15
 
 Command: `./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked`. With no prompt argument, this invocation entered interactive chat. The transcript reports 32k context capacity and 7001 ms model load time.
@@ -21,6 +30,6 @@ The log reports 12,046,221,312 eligible/requested/attempted/locked weight-page b
 
 No speedup has been demonstrated. There is no matching pre-change run, pinned binary/checkpoint hash, recorded environment, fixed seed, or alternating A/B control in this transcript. It therefore cannot prove either a positive gain or an exact zero gain. It does show that the user's current interactive experience is about 14.3 tok/s.
 
-The newly implemented runtime change in this spec is restored residency queue attachment in the shared weight-loading path; it applies to chat too. Its throughput effect remains unmeasured. The attention threshold change corrected a stale test/comment to the existing 512 default; it did not introduce a runtime speed improvement. Scalar QKV extraction, GPU sampling/pipelining, and dispatch rolling already existed before this spec's implementation pass. No new MLP scheduling or submission optimization has been accepted here.
+The newly implemented runtime change in this spec is residency queue attachment in the shared weight-loading path. Chat invokes that loader, but the set is attached to the loader queue rather than chat's separate inference queue; the earlier claim that this was correctly wired into chat was too broad. Its throughput effect remains unmeasured. The attention threshold change corrected a stale test/comment to the existing 512 default; it did not introduce a runtime speed improvement. Scalar QKV extraction, GPU sampling/pipelining, and dispatch rolling already existed before this spec's implementation pass. No new MLP scheduling or submission optimization has been accepted here.
 
 Passing kernel tests and rebuilding the release binary do not demonstrate a chat speedup. T1–T6 performance acceptance remains incomplete. Future measurements must compare actual chat sessions with the same model, full vocabulary, sampler settings, context lengths, and output budgets; preserve the original 22 tok/s target and exactness requirements.

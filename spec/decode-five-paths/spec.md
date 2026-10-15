@@ -4,6 +4,8 @@ Status: implementation authorized by user on 2026-10-15, including full relevant
 
 2026-10-15 amendment: the current user request is documentation only. No further code changes or test/benchmark execution are authorized by this amendment. The user's six-turn interactive run reports **14.29 tok/s session average**, not 22 tok/s. No controlled before/after speedup has been demonstrated. The five paths are not five completed optimizations; implementation and acceptance remain incomplete. See `results.md`.
 
+Follow-up audit (documentation only, reaffirmed by user): T4b attaches the residency set to `WeightArena`'s `MetalContext` queue, but `TextModel` creates a separate `forward_queue` for inference. The attachment therefore does not register the set with the queue used by chat. Existing `requestResidency` and mlock behavior mean this mismatch alone does not establish a throughput loss or predict a speedup from correction. Future R5 validation must verify the actual inference queue, attachment lifetime, and observable failure handling. No runtime correction has been made in this follow-up.
+
 ## Goal
 
 Improve single-user decode throughput on the existing M4 Pro and unchanged EXL3 model by validating faster QKV extraction, optimizing MLP instruction scheduling, preserving GPU sampling/pipelining, preventing weight eviction, and reducing CPU submission gaps. Preserve baseline numerical results and model behavior. Retain 22 tok/s at 16k as the requested stretch target, explicitly unproven; do not manufacture a guarantee from kernel timings.

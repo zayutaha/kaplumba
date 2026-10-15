@@ -1,5 +1,18 @@
 # Residency audit (2026-10-15)
 
+## Follow-up correction: wrong queue selected
+
+Static inspection after the user's 14.29 tok/s transcript found:
+
+- `weights.rs:424`: T4b calls `set.attach_to_queue(self.context.queue())` on the loader/arena context.
+- `model.rs:3845`: `finish_construction` creates a distinct `forward_queue` via `device.new_command_queue()`; residency creation at lines 3849–3859 never passes that queue to the set.
+- `chat.rs:422` obtains `self.model.forward_queue()` for pipelined decode. Registering the loader queue does not attach the set to this inference queue.
+- `model.rs:3854` and `:3857` discard residency creation errors with `.ok()`. T4b returns an error at the builder boundary, but the model constructor does not propagate it.
+- `test_residency_set.rs` asserts only one registered allocation. It neither identifies the inference queue nor observes the successful `addResidencySet:` call. The prior `return false` sabotage checks failure propagation in the builder only; the environment-controlled unconditional panic in this test is not an attachment coverage check.
+- `ResidencySet::Drop` releases its own set handle but has no matching queue removal. Ownership/detachment must be designed and tested before retaining queue registration as a completed fix; no leak measurement has been performed here.
+
+The earlier statement that this repair registered the production decode queue was incorrect. `requestResidency` was already called before T4b, and the user's mlock log reports all eligible pages locked; no causal connection from the wrong queue to the measured 14.29 tok/s is established. No code was modified and no tests/model runs were executed during this follow-up audit. T4d is planned; T4c remains unmeasured.
+
 ## Static finding
 
 - `crates/engine/src/weights.rs::WeightArena::create_residency_set_with` added arena and zero-copy weight buffers to an `MTLResidencySet`, committed it, and called `request_residency`, but did not attach it to the `MetalContext` command queue.
