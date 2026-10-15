@@ -28,3 +28,10 @@ Running log per `AGENTS.md §5`. Factual and dense.
 - Each lane computes its base word index `quad_base = 3u * (lane >> 2u) + local + 23u`, where `local = lane & 3u`. Lanes 0, 1, 2, 3 load words 23, 0, 1, 2 respectively and exchange with `quad_target = (local == 3u) ? 2u : ushort(local + 1u)`.
 - Global memory word loads drop from 64 to 32 words per tile, reducing DRAM load traffic in the 5.20 GB `gate_up` GEMV kernel.
 - **Sabotage Verification:** Deliberately sabotaged `quad_target = 0u` in `linear_repacked.metal`. Ran `cargo test -p kaplumba-engine --test fused_bit_exact fused2_2col_matches_two_independent_encodes`. Test failed with panic `fused2_2col: output A differs from independent encode`. Reverted sabotage; clean test passed in 16.20s and all 5/5 tests in `fused_bit_exact` passed.
+
+### T2 — Consolidate Metal Command Buffer Dispatch Rolling
+- In `crates/kernels/src/encoder.rs`, updated `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER` from 100 to 350 and added `deferred_sparse_dispatches_per_buffer()` to allow runtime override via `KAPLUMBA_DEFERRED_DISPATCHES_PER_BUFFER`.
+- In `crates/engine/src/model.rs`, updated `forward_step_pipelined` to configure `deferred_sparse_dispatches_per_buffer()`.
+- Sizing to 350 reduces the number of deferred command buffers from 6 down to 2 per 600-dispatch decode step, reducing Metal queue rollover latency and command buffer setup overhead.
+- **Sabotage Verification:** Sabotaged `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER = 1`. Ran `cargo test -p kaplumba-kernels --lib deferred_decode_sized_step_fits_below_the_buffer_limit`. Test failed with `panicked at InvalidInput("deferred command-buffer limit 32 exceeded")`. Reverted sabotage and updated assertion; test passed in 6.77s.
+

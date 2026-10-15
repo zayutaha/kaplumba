@@ -4462,7 +4462,7 @@ impl TextModel {
         if defer_sparse_embedding {
             encoder.defer_submissions();
             encoder.set_max_dispatches(
-                kaplumba_kernels::encoder::DEFERRED_SPARSE_DISPATCHES_PER_BUFFER,
+                kaplumba_kernels::encoder::deferred_sparse_dispatches_per_buffer(),
             );
         }
         if let Some(t) = token {

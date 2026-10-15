@@ -5,10 +5,10 @@
   - Intent: Replace individual word loads in `linear_gemv_ishizuki_k3_fused2_2col` with 4-lane indexed quad shuffle (`quad_shuffle`) word sharing, halving word loads from 64 to 32 per tile and accelerating `gate_up` GEMV.
   - Testing: Sabotaged `quad_target = 0u` in `linear_repacked.metal` and ran `cargo test -p kaplumba-engine --test fused_bit_exact fused2_2col_matches_two_independent_encodes`. Verified test failed with assertion failure (`fused2_2col: output A differs from independent encode`). Reverted sabotage. Confirmed all 5/5 tests passed in `fused_bit_exact` and 19/19 passed in `probe_mlpdispatch_tree`. Commit.
 
-- [ ] **T2 — Consolidate Metal Command Buffer dispatch rolling.**
-  - Files: `crates/kernels/src/encoder.rs`.
-  - Intent: Increase `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER` from 100 to 350 to reduce command buffer rollover frequency from 6 down to 2 per decode step.
-  - Testing: Sabotage threshold to 1 and verify queue roll unit tests trigger. Revert sabotage. Run encoder tests. Commit.
+- [x] **T2 — Consolidate Metal Command Buffer dispatch rolling.**
+  - Files: `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs`.
+  - Intent: Increase `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER` from 100 to 350 and add dynamic knob `deferred_sparse_dispatches_per_buffer()` to reduce command buffer rollover frequency from 6 down to 2 per decode step.
+  - Testing: Sabotaged `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER = 1` and ran `cargo test -p kaplumba-kernels --lib deferred_decode_sized_step_fits_below_the_buffer_limit`. Verified test failed with `panicked at InvalidInput("deferred command-buffer limit 32 exceeded")`. Reverted sabotage and updated assertion; verified test passed. Commit.
 
 - [ ] **T3 — Implement active vocabulary candidate gating in `encode_lm_head`.**
   - Files: `crates/engine/src/model.rs`.

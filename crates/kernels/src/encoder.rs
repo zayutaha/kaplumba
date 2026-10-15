@@ -223,9 +223,20 @@ fn command_failed(buffer: &CommandBuffer) -> KernelError {
 pub const MAX_DISPATCHES_PER_BUFFER: u32 = 50;
 
 /// Deferred sparse embedding decode holds rolled buffers until the host stages
-/// the selected embedding row. A 31B decode step is about 2,100 dispatches;
-/// 100 dispatches per buffer keeps it near 21 buffers, below the deferred cap.
-pub const DEFERRED_SPARSE_DISPATCHES_PER_BUFFER: u32 = 100;
+/// the selected embedding row. Sized to 350 dispatches per buffer so a ~600-dispatch
+/// decode step needs only ~2 command buffers, cutting rollover overhead.
+pub const DEFERRED_SPARSE_DISPATCHES_PER_BUFFER: u32 = 350;
+
+/// `KAPLUMBA_DEFERRED_DISPATCHES_PER_BUFFER`, default 350.
+pub fn deferred_sparse_dispatches_per_buffer() -> u32 {
+    static CACHE: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *CACHE.get_or_init(|| {
+        std::env::var("KAPLUMBA_DEFERRED_DISPATCHES_PER_BUFFER")
+            .ok()
+            .and_then(|v| v.trim().parse::<u32>().ok())
+            .unwrap_or(DEFERRED_SPARSE_DISPATCHES_PER_BUFFER)
+    })
+}
 
 /// Command buffers allowed in flight. MLX's `MAX_ACTIVE_TASKS = 10`
 /// (`mlx/transforms.cpp`); past it the host blocks on a condvar. We measured
@@ -1195,7 +1206,10 @@ kernel void burn(device float* out [[buffer(0)]],
             burn(&mut encoder, &pipeline, &out, CHEAP_ITERS);
         }
 
-        assert_eq!(encoder.deferred.len(), 21);
+        assert_eq!(
+            encoder.deferred.len(),
+            (2100 / DEFERRED_SPARSE_DISPATCHES_PER_BUFFER) as usize
+        );
         assert!(encoder.deferred.len() < 32);
         assert!(encoder.deferred.iter().all(|buffer| {
             buffer.status() == MTLCommandBufferStatus::NotEnqueued
