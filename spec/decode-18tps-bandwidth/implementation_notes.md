@@ -107,8 +107,52 @@ cargo test --test decode_18tps_bandwidth -- --nocapture
 
 - **2026-10-15:** Initial draft created.
 - **2026-10-15:** Revisions 1 through 5: architectural corrections, dispatch geometry, test serialization, positive fault-injection, and Wilcoxon statistical definition.
-- **2026-10-15:** Revision 6 (Current):
+- **2026-10-15:** Revision 6:
   1. Disambiguated baseline definitions into `Historical15TpsBaseline` vs `CurrentProduction`, requiring the candidate kernel to beat both without regression.
   2. Split Task T0 into T0a (passive observation of unflagged trace over 20 tokens) and T0b (typed baseline mode & telemetry implementation), strictly preserving zero-code-change requirement before T0a.
   3. Labeled down-projection output layout compatibility as a formal test requirement under T1.
   4. Implementation held pending user directive.
+- **2026-10-15 (Task T0a Completed):** Executed baseline decode profiling (`KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`) on `~/.kaplumba/models/Gxma-repacked` across 25 generated tokens (discarding prompt prefill and first 2 warmup steps, yielding $N = 22$ steady-state decode steps). Confirmed all 60 dynamically discovered layers output non-zero timestamps. FFN GEMV constitutes 57.66% of per-token GPU execution time, passing the $\ge 50\%$ decision gate.
+
+---
+
+## 6. Task T0a Baseline Profile Evidence & Characterization
+
+- **Evidence Log:** `spec/decode-18tps-bandwidth/evidence/t0a_baseline_profile.txt`
+- **Configuration:** Model: `~/.kaplumba/models/Gxma-repacked`, prompt: `"Explain the theory of relativity."`, `--max-new-tokens 25 --temperature 0 --metrics`.
+- **Steady-State Sample:** $N = 22$ tokens (discarded Block 3 prefill [19 prompt tokens] and Blocks 4 & 5 warmup decode steps).
+- **Aggregate Execution:** Mean per-token GPU execution time = **66.082 ms** (median: **66.057 ms**, std: **0.341 ms**), corresponding to an effective GPU decode ceiling of **15.14 tok/s**.
+- **All 60 Layers Verified:** Every steady-state step dynamically reported all 60 layers (`model.config.num_hidden_layers = 60`) with non-zero GPU timestamps (sum per layer step $> 50\text{ ms}$).
+
+### 6.1 Per-Kernel Breakdown (Steady-State Decode, 22 Steps)
+
+| Kernel | Mean (ms) | Median (ms) | Std (ms) | % of Total GPU Time |
+|---|---|---|---|---|
+| `gate_up_gelu` | 25.281 | 25.258 | 0.113 | 38.3% |
+| `down_proj` | 12.824 | 12.789 | 0.101 | 19.4% |
+| `qkv_proj` | 8.917 | 8.909 | 0.036 | 13.5% |
+| `o_proj` | 7.058 | 7.044 | 0.054 | 10.7% |
+| `head/gemv` | 4.171 | 4.142 | 0.133 | 6.3% |
+| `qk_proj` | 2.086 | 2.074 | 0.035 | 3.2% |
+| `attention` | 1.589 | 1.582 | 0.287 | 2.4% |
+| `norm_transform` | 1.237 | 1.234 | 0.010 | 1.9% |
+| `pre_ffn_norm_transform` | 1.125 | 1.121 | 0.019 | 1.7% |
+| `post_attn_norm_res` | 0.923 | 0.920 | 0.032 | 1.4% |
+| `post_ffn_out` | 0.520 | 0.511 | 0.021 | 0.8% |
+| `kv_norm_rope_cache` | 0.317 | 0.317 | 0.005 | 0.5% |
+| `head/final_norm` | 0.016 | 0.016 | 0.000 | < 0.1% |
+| `head/argmax` | 0.009 | 0.008 | 0.001 | < 0.1% |
+| `chunk/embedding` | 0.004 | 0.003 | 0.005 | < 0.1% |
+| `chunk/copy_last_row` | 0.003 | 0.003 | 0.000 | < 0.1% |
+| `head/argmax_token` | 0.002 | 0.002 | 0.001 | < 0.1% |
+
+### 6.2 Subsystem Breakdown & Decision Gate
+
+| Subsystem | Mean (ms) | Median (ms) | % of Total | Decision Gate Status |
+|---|---|---|---|---|
+| **FFN GEMV (`gate_up_gelu` + `down_proj`)** | **38.105** | **38.058** | **57.7%** | **PASS** ($\ge 50.0\%$ threshold met: **57.66%**) |
+| Attention Projections ($Q, K, V, O$) + SDPA | 19.650 | 19.649 | 29.7% | Passive Baseline Reference |
+| `lm_head` (`head/gemv`) | 4.171 | 4.142 | 6.3% | Sustains 250.5 GB/s memory ceiling |
+| Norms, Overheads & Embeddings | 4.156 | 4.165 | 6.3% | Non-GEMV baseline |
+| **Total Steady-State Step** | **66.082** | **66.057** | **100.0%** | **Targeting $\le 55.55\text{ ms}$ ($\ge 18.0\text{ tok/s}$)** |
+

@@ -2,11 +2,12 @@
 
 Status: Planning (spec approved by Copilot review; ready for Task T0a)
 
-- [ ] **Task T0a: Baseline Observation & Production Trace Characterization**
+- [x] **Task T0a: Baseline Observation & Production Trace Characterization**
   - **Files:** `spec/decode-18tps-bandwidth/implementation_notes.md`
   - **Intent:** Run baseline decode profiling with `KAPLUMBA_GPU_PROFILE=1` and `KAPLUMBA_GPU_PROFILE_DECODE=1` on `~/.kaplumba/models/Gxma-repacked` across at least **20 generated tokens** (discarding first 2 warmup tokens to yield at least 18 steady-state tokens) with zero code modifications. Record the live unflagged kernel trace, GPU execution times, and percentage breakdown for FFN (`encode_gemv_fused2_mlp`, `down_proj`) vs Attention ($Q, K, V, O$) vs `lm_head` across all dynamically reported layers (`model.config.num_hidden_layers`).
   - **Decision Gate:** Proceed if FFN GEMV constitutes $\ge 50\%$ of GPU decode kernel time, or if an isolated microbenchmark proves $\ge 10\%$ FFN latency reduction AND an integrated decode test proves $\ge 0.8\text{ tok/s}$ end-to-end gain.
   - **Test:** Validate that profile tables output non-zero GPU timestamps across all dynamically discovered layers.
+  - **Status:** Done. Measured 22 steady-state tokens. FFN GEMV = 57.66% of per-token GPU time (38.105 ms out of 66.082 ms), passing the $\ge 50\%$ decision gate. All 60 layers verified with non-zero timestamps.
 
 - [ ] **Task T0b: Introduce Typed Baseline Mode & Dispatch Trace Telemetry**
   - **Files:** `crates/kernels/src/linear.rs`, `crates/kernels/src/lib.rs`, `crates/engine/src/model.rs`
