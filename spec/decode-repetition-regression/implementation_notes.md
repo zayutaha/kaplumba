@@ -1,5 +1,13 @@
 # Implementation Notes
 
+## Current checkout after decode rollback
+
+- User-requested rollback committed as `27b435d` (`revert decode boosts; keep prefill work`). The affected engine and kernel source paths now match the parent of `64390d0`, before `d644fb9`, `cab7435`, and `fc45f9e` introduced decode optimizations.
+- This removes the 65,536-token active-vocabulary cutoff, its stride plumbing, indexed quad-shuffle word sharing, and deferred command-buffer batching. Decode once again projects/considers the full loaded vocabulary. `spec/decode-five-paths/` was left untouched as requested.
+- The user's repeated `hi` transcript was produced before the corrected/reverted release binary was run. No post-rollback full-model chat comparison has been performed; repetition is not yet verified fixed end to end.
+- Post-rollback validation: `cargo test -p kaplumba-engine --lib` passed 148 tests (2 ignored); `cargo test -p kaplumba-engine --test fused_bit_exact` passed 4; `cargo test -p kaplumba-engine --test argmax_engine_parity` passed 3; `cargo build --release -p kaplumba-cli` succeeded. No model was loaded for these checks.
+- The separate prefill worktree edits were not staged or changed by the rollback.
+
 ## T1 — Active-path audit
 
 - Status: source audit complete; full-vocabulary code change and deterministic tests are implemented. Model-level A/B remains unrun because the GPU status reported only 0.8 GiB top-unused memory, below the repository's ~14 GiB model-load threshold.

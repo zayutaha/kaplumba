@@ -1,3 +1,5 @@
+# Status note (2026-10-15): The decode optimizations recorded below are historical. User-requested rollback `27b435d` restored the code paths to the state before this spec's T1–T3 decode changes, including active-vocabulary gating and dispatch batching. The prefill changes are retained. Do not treat the measurements below as current behavior or as proof of current decode speed.
+
 # Implementation Notes: Decode $\ge 18.0\text{ tok/s}$ ($\le 4\text{k}$) and $\ge 16.0\text{ tok/s}$ ($16\text{k}$)
 
 Running log per `AGENTS.md §5`. Factual and dense.
