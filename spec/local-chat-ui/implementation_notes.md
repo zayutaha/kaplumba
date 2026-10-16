@@ -767,3 +767,23 @@ cargo check -p kaplumba-cli --no-default-features
 cargo check -p kaplumba-cli --features web
 cargo build --release -p kaplumba-cli --features web
 ```
+
+### T12b2 — Reproducible build and launch docs (2026-10-16)
+
+Added executable `scripts/build-web` and `scripts/check-web`. The former checks
+for the Wasm target, locates Trunk from `TRUNK_BIN`, `PATH`, or
+`~/.cargo/bin/trunk`, and builds release assets. The latter builds assets, runs
+protocol/UI/server checks (including the embedded router), checks the Wasm and
+plain CLI targets, and builds the web-enabled release CLI. Added
+`crates/web-ui/README.md` with prerequisites, offline packaging behavior,
+`gpuq`-gated launch, and storage path.
+
+`TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk scripts/check-web` passed: protocol
+8/8, web UI 19/19, server 29/29, embedded asset checks 3/3, Wasm check, plain
+CLI check, and web release build. A first invocation without `TRUNK_BIN` failed
+clearly because Trunk 0.21.14 is installed only in `/tmp/kaplumba-toolchain` on
+this machine; setting the documented override passed. No model was loaded.
+
+```sh
+TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk scripts/check-web
+```

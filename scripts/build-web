@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+
+if ! rustup target list --installed | grep -qx 'wasm32-unknown-unknown'; then
+    echo "missing wasm32-unknown-unknown; install it with: rustup target add wasm32-unknown-unknown" >&2
+    exit 1
+fi
+
+trunk_bin=${TRUNK_BIN:-}
+if [ -z "$trunk_bin" ]; then
+    if command -v trunk >/dev/null 2>&1; then
+        trunk_bin=$(command -v trunk)
+    elif [ -x "$HOME/.cargo/bin/trunk" ]; then
+        trunk_bin="$HOME/.cargo/bin/trunk"
+    else
+        echo "Trunk is required; install it with: cargo install trunk --locked (or set TRUNK_BIN)" >&2
+        exit 1
+    fi
+fi
+
+cd "$repo_root/crates/web-ui"
+env -u NO_COLOR "$trunk_bin" build --release
