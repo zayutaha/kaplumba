@@ -242,7 +242,7 @@ required, but the output distribution must remain exact.
   and target-distribution reconstruction. Count accepted proposals over all
   proposals issued. The residual sign sabotage failed with a diagnosable test
   error, and the restored implementation passed. Statistical end-to-end
-  validation remains under T22.
+  validation remains under T22. Commit: `77f1d4e`.
 
 - [ ] **T22 — Pursue the 95% short-context threshold.** Files: proposal policy,
   short-context evidence and notes. Keep target temperature 1.0/top-k 64 and
