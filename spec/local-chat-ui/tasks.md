@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T6 are complete; T7 is next.
+Status: implementation in progress. T1–T8 are complete; T9 is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -133,12 +133,18 @@ and record evidence. All model runs obey AGENTS.md §10.
   result to the CLI's exit-75 path. Real model conversation remains part of
   acceptance; current `gpuq status` reports only 1.8 GiB top-unused and 1220
   MiB swap, so no model was loaded. Commit: `19172b0`.
-- [ ] **T8 — Yew build and original dark shell.** Files:
+- [x] **T8 — Yew build and Claude-inspired dark shell.** Files:
   `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/main.rs,src/app.rs,styles/**}`,
-  workspace configuration. Add Yew CSR, no engine dependencies in Wasm, desktop
-  panels/mobile drawers, model/status/error placeholders. Compile Wasm and test
-  drawer focus/keyboard/viewport layout at 1440/768/360 px, dark-only palette,
-  offline assets, no Node/JS framework. Commit: pending.
+  workspace configuration. Add Yew CSR, no engine dependencies in Wasm, a wide
+  saved-chat sidebar, compact title bar, centered empty composer, on-demand
+  sampling panel/mobile drawers, and model/status/error placeholders. Compile
+  Wasm and test drawer focus/keyboard/viewport layout at 1920/768/360 px,
+  dark-only palette, offline assets, no Node/JS framework. Browser checks passed:
+  no horizontal overflow at all three widths, `color-scheme: dark`, no foreign
+  asset requests, settings dialog receives focus, Tab is trapped and Escape
+  closes. Sabotaged the Tab guard; browser assertion failed (`trapped: false`),
+  restored it and reran successfully. `cargo fmt`, Wasm check, native UI tests,
+  Trunk release build, and `git diff --check` pass. Commit: pending.
 - [ ] **T9 — Safe transcript rendering.** Files:
   `crates/web-ui/src/{markdown.rs,components/transcript.rs}`, frontend dependencies,
   browser/Rust fixtures. Add Rust Markdown/highlighter, message/code copy,

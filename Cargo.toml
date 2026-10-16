@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/engine", "crates/kernels", "crates/cli", "crates/chat-protocol", "crates/server"]
+members = ["crates/engine", "crates/kernels", "crates/cli", "crates/chat-protocol", "crates/server", "crates/web-ui"]
 default-members = ["crates/engine", "crates/kernels", "crates/cli"]
 
 [workspace.package]

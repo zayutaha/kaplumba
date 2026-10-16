@@ -1,0 +1,16 @@
+[package]
+name = "kaplumba-web-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kaplumba-chat-protocol = { path = "../chat-protocol" }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+gloo-events = "0.2"
+yew = { version = "0.23.0", features = ["csr"] }
+web-sys = { version = "0.3", features = ["Document", "DomRectList", "Element", "HtmlElement", "KeyboardEvent", "Node", "NodeList", "Window"] }

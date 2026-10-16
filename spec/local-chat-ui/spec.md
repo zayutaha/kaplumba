@@ -59,13 +59,16 @@ GPU produces the existing exit 75. Existing CLI modes remain available.
 
 ### R2 — Layout and basic input
 
-At desktop widths, provide a collapsible left saved-chat sidebar, central
-scrollable transcript, bottom composer, header with model/status/context, and
-collapsible right settings panel. Target sidebar 260 px, settings 300 px, and
-centered transcript up to 800 px. At widths below 768 px use modal drawers for
+Use a Claude-inspired, dark chat layout while keeping original Kaplumba branding
+and assets. At desktop widths, provide a wide collapsible saved-chat sidebar,
+main chat area with a compact title bar, scrollable transcript, and composer.
+Keep sampling controls behind a top-bar button; opening them shows a right-side
+panel without permanently narrowing the conversation. Empty chats place a
+welcoming heading and composer together near the center; active conversations
+keep the composer at the bottom. At widths below 768 px use modal drawers for
 sidebar/settings, opening one at a time. Support 360 px screens without page
-overflow; code blocks may scroll horizontally. Use a restrained dark palette,
-rounded composer, subtle separators, and Kaplumba text branding.
+overflow; code blocks may scroll horizontally. Use warm near-black surfaces,
+serif welcome typography, subtle separators, and no remote fonts or assets.
 
 Empty chats show a simple invitation to type. Enter sends, Shift+Enter inserts
 a newline; IME composition must never submit. Reject whitespace-only messages

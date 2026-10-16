@@ -494,3 +494,37 @@ protocol 8/8 and server 28/28 passed in this sequence. GPU queue check on
 was loaded under that memory pressure. The real server/model conversation is
 still required for acceptance after assets are packaged and GPU memory is
 available.
+
+### T8 — Yew shell and Claude-inspired layout (2026-10-16)
+
+Added `crates/web-ui` with Yew 0.23 CSR and Trunk 0.21.14; native workspace
+default members remain unchanged. The shell uses Kaplumba identity and original
+CSS/icons, a 344 px desktop sidebar, compact header, centered serif welcome and
+composer, warm dark palette, and an on-demand settings panel. At <=767 px the
+sidebar/settings become mutually exclusive drawers. `meta color-scheme=dark`
+and dark CSS variables are the only theme; system fonts and inline SVG keep the
+page offline. Composer, chat data, settings controls and API wiring remain T9–11.
+
+Browser verification on Chrome 153.0.8010.47 / ChromeDriver 153.0.8010.36:
+1920x1080, 768x900 and 360x780 produced no horizontal overflow; computed
+color-scheme is dark; Resource Timing contained no foreign origins. Opened the
+settings drawer, confirmed focus on Close settings, Tab remained inside, and
+Escape closed it. Negative control changed the Tab guard to its inverse; the
+browser check returned `trapped:false` and exit 1. Restored the guard; rerun
+passed. Screenshots were captured under `/tmp/kaplumba-{desktop,tablet,mobile}.png`
+for the visual check; they are ephemeral and are not acceptance artifacts.
+
+Commands/results:
+
+```sh
+cargo fmt --manifest-path crates/web-ui/Cargo.toml -- --check # passed
+cargo check -p kaplumba-web-ui --target wasm32-unknown-unknown # passed
+cargo test -p kaplumba-web-ui # passed (0 native tests; app is wasm cfg)
+env -u NO_COLOR /tmp/kaplumba-toolchain/bin/trunk build --release # passed
+```
+
+The `NO_COLOR=1` inherited environment is rejected by Trunk 0.21.14, so remove
+it when invoking Trunk. `data-wasm-opt=0` prevents Trunk trying to fetch
+`wasm-opt` from GitHub; Rust release optimization is still enabled. The normal
+Trunk asset output is ignored at `/dist`. `git diff --check` passed. No model
+was loaded.

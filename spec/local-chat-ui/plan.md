@@ -63,9 +63,13 @@ Cache completed message render trees and throttle active-message repaint to one
 animation frame; never reparse the whole conversation per token.
 
 Use system fonts and original CSS/icons (inline simple SVG is sufficient), no
-Unsloth asset copying. Keyboard focus traps/drawer restoration, slider labels,
-numeric validation, scroll tracking, clipboard failures, and IME composition are
-first-class component behavior.
+Unsloth or Claude asset copying. The visual direction is a Claude-inspired
+two-column chat shell: wide saved-chat sidebar, compact title bar, centered
+empty-state composer, and a right sampling panel opened only on demand. Recreate
+the layout with original Kaplumba CSS, warm near-black surfaces, and serif
+welcome typography; do not load remote fonts or assets. Keyboard focus
+traps/drawer restoration, slider labels, numeric validation, scroll tracking,
+clipboard failures, and IME composition are first-class component behavior.
 
 Official tool references checked during drafting:
 [Yew getting started](https://yew.rs/docs/getting-started/introduction),
