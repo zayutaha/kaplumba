@@ -151,7 +151,7 @@ Implementation was previously on hold. That status is superseded by the user's e
 ## 4. Active implementation addendum — 2026-10-16
 
 - User authorized implementation and confirmed the exact benchmark model directory: `~/.kaplumba/models/Gxma-repacked`.
-- Acceptance: median sampled `decode_tok_s` ≥19.50 tok/s when the timed token sees 512 KV positions and ≥18.00 tok/s at 16,384. The metric excludes the first sampled token; a two-token run from an N−1 prompt times one forward and samples the second token with N cached positions. Primary settings are temperature 1.0, top-k 64, top-p 0.95. At least five valid runs are required.
+- Acceptance: median sampled `decode_tok_s` ≥19.50 tok/s after a 512-token prefill and ≥18.00 tok/s after a 16,384-token prefill. The metric excludes the first sampled token and averages subsequent forwards; KV grows during the 256-token generation, matching inherited baseline run length. Primary settings are temperature 1.0, top-k 64, top-p 0.95. At least five valid runs are required.
 - The user explicitly requires proper autoregressive decoding and forbids speculative decoding, n-gram lookup, and cheats. A measured ceiling below a target is not completion; continue optimizing until both targets pass.
 - The user subsequently directed that model runs launch directly without `gpuq`, while ensuring only one model process runs at a time. Benchmark instructions now require a process check and preserve the engine's GPU lock.
 - Scope review found the existing `spec.md` already contains the 18.00 tok/s long-context threshold and detailed traffic ledger. It incorrectly said implementation was unauthorized and treated a ceiling report as the terminal outcome. Those statements are amended. The user's stated live-GEMV objective (~206 toward ~235 GB/s) is recorded as an optimization waypoint, not as a replacement for end-to-end acceptance.
@@ -263,31 +263,28 @@ restored the pass. This closes the prior invalid-fixture gap for correctness,
 but does not establish a speedup. No model benchmark was run and no performance
 claim is made; the T2c performance gate remains open.
 
-### T6a — Exact pre-measurement context fixtures
+### T6a — Exact short-context fixture and metric semantics
 
-Inspection of `generate_gpu` (`crates/engine/src/generate.rs`) showed that
-`decode_tok_s` divides by `generated_ids.len() - 1`: the first token is sampled
-from prefill logits and is not timed; each later token is sampled after a
-forward that appends the previous generated token to KV. Thus a two-token run
-with an N−1 prompt has one timed forward and samples its second token at N KV
-positions. The first draft of T6a froze a 512-token prompt; that fixture was
-removed because it would put the timed sample at 513 keys.
+`generate_gpu` in `crates/engine/src/generate.rs` reports
+`decode_steps = generated_ids.len() - 1`; the first token comes from prefill,
+then subsequent forwards are timed. The acceptance convention names the exact
+prefill context and uses a stable 256-token generation like the inherited
+baseline; context increases during decode. Therefore the short fixture is
+exactly 512 prompt tokens, not 511. The inherited `prose-16384.txt` fixture is
+used directly for the long context.
 
-Frozen `short-511.txt` (1,927 bytes, SHA-256
-`e9278ce5066aeba84163007dc9bffb2eacec95dc303dcc7e9022d90adac7b6ff`) and
-`long-16383.txt` (55,054 bytes, SHA-256
-`0f823ffa45a4a970a9f32cbc0f84ccfff122b7827fbd25546b9675d2f8053ae9`), each a
-prefix of the corresponding existing frozen prose prompt. Target tokenizer
-validation produced exactly 511 and 16,383 prompt tokens, so `--max-new-tokens
-2` reaches the requested 512/16,384 KV length before the timed second sample.
-The focused tokenizer-only fixture test passed. Fail-first changed expected
-short measured KV from 512 to 513 and failed with `left: 512, right: 513`;
-restoring it passed 1/1. Temporary Rust fixture generation was removed.
-
-An initial direct `--max-new-tokens 1` run at the earlier 512-token fixture
-loaded only one model and reported `prompt_tokens=512 generated_tokens=1
-decode_tok_s=0.000`; it is invalid as a speed result because no decode forward
-is timed. Do not include it in candidate samples. No baseline was rerun.
+`evidence/fixtures/short-512.txt` is a 1,930-byte prefix of the frozen
+`prose-8192.txt`; target tokenizer SHA-256 is
+`67c885abf95db6745770c7587068ab6d7af74382942037357edbfe92f9df635c`.
+`cargo test -p kaplumba-engine --test decode_boost_fixtures` validates its exact
+512 token count. An earlier exact-one-step experiment used 511 prompt tokens
+and `--max-new-tokens 2`; it reported 38.27–38.88 tok/s at 512 and 34.132 tok/s
+in one 16k sample. These short runs are retained under
+`evidence/candidate/t2c-*`, but are not acceptance evidence: a single decode
+forward gave a rate above the 273 GB/s physical traffic floor and cannot
+represent the multi-token `decode_tok_s` contract. The profiler also recorded
+zero steps on this pipelined route. Do not combine these rates with acceptance
+results. No baseline was rerun.
 
 ## T3 — Historical tensor-placement hypothesis (closed as moot)
 
