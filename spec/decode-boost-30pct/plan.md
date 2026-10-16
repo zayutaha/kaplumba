@@ -108,7 +108,7 @@ The active `encode_gemv_fused2` host path launches half as many threadgroups as 
 
 ### T2m — Partial grid-stride iteration sweep
 
-The T2l endpoint comparison was bit-exact but inconclusive. Sweep the production pair-grid counts at 1.25× and 1.5× the current group count in addition to both already-recorded endpoints. These choices leave a fraction of groups with one fewer grid-stride iteration while retaining Gate/Up pair locality in the groups that process both. Keep the shader, bindings, math, and output ownership unchanged. Verify bit identity and coverage for each count, then alternate at least five streaming samples per count against the current grid. Adopt only a repeatable gain outside the combined spread; otherwise close this grid-shape axis.
+The T2l endpoint comparison was bit-exact but inconclusive. Sweep the production pair-grid counts at 1.25× and 1.5× the current group count in addition to both already-recorded endpoints. These choices leave a fraction of groups with one fewer grid-stride iteration while retaining Gate/Up pair locality in the groups that process both. Keep the shader, bindings, math, and output ownership unchanged. Verify bit identity and coverage for each count, then collect at least ten randomized/interleaved streaming samples per count plus same-grid A/A controls. Adopt only if the median paired gain exceeds the 95th-percentile absolute A/A difference and at least 9/10 paired rounds win; otherwise close this grid-shape axis.
 
 ## Measurement and correctness protocol
 

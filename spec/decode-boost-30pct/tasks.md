@@ -80,7 +80,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
 - [ ] **T2m — Sweep intermediate fused2 pair-grid sizes.**
   - **Files:** focused comparator/benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2m-pair-grid-sweep/`.
   - **Intent:** Compare 1.25× and 1.5× the current production grid against the current and one-pair endpoints already measured in T2l. Preserve production shader, buffers, bindings, outputs, and arithmetic.
-  - **Test:** Raw f32 parity and full coverage for each group count; fail-first binding sabotage remains active. Run at least five alternating rotating-buffer samples per size. Retain only a gain outside the paired spread; do not run the model or repeat baseline for this isolated sweep.
+  - **Test:** Raw f32 parity and full coverage passed for current, 1.25×, 1.5×, and 2× grid sizes. Fail-first binding sabotage still changes Up output. Across four isolated runs, 1.5× (1,008 groups) won 14/15 prior paired samples and 10/10 in the A/A-controlled run; combined median was ~214.1 GB/s vs ~211.9 current. In the controlled run its median paired gain (~2.25 GB/s) slightly exceeds the largest absolute same-grid A/A difference (2.14 GB/s). Apply 1.5× as the candidate, then evaluate only candidate end-to-end runs; never rerun the inherited baseline.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
