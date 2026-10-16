@@ -1,0 +1,9 @@
+Fresh-process production-route trace:
+
+KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_TRACE_GEMV=1 cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation -- --exact --nocapture --test-threads=1
+
+Observed: GEMV-DISPATCH linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8
+Result: 1 passed; finalized fp16 checks passed.
+
+The T68 source-derived raw-partial parity/fail-first test also passed against the promoted pipeline:
+cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word -- --exact --nocapture --test-threads=1

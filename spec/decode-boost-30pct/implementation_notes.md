@@ -1416,3 +1416,25 @@ median gain vs 0.970 GB/s spread (2.660 max). Reject as not repeatable and
 below noise. No production change, model run, or baseline rerun. Evidence:
 `evidence/t64-fused2-shared-input/parity.txt`, `streaming.txt`, and
 `streaming-repeat.txt`.
+
+## 2026-10-17 — T69a opt-in QKV SG4 production route
+
+Promoted the T68 exact SG=4/128-thread kernel into
+`crates/kernels/src/linear_repacked.metal` as
+`linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8`. The production route is selected
+only when `KAPLUMBA_QKV_SG4_SK2=1` and the existing split-K QKV route is enabled.
+It keeps the same group count, buffers, shape, ordered eight-partial reduction,
+and `finalize_simd3_sk2_pipeline`; without the variable, dispatch still uses the
+original 256-thread kernel. T69a source/test commit: `7de90f1`.
+
+Validation passed:
+
+- `cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word -- --exact --nocapture --test-threads=1` — production raw partials match active fused3_sk2 and the fail-first packed-word variant is detected.
+- `cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation -- --exact --nocapture --test-threads=1` — default active route final fp16 outputs match the existing non-split path; fail-first stride mutation changes K/V.
+- `KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_TRACE_GEMV=1 cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation -- --exact --nocapture --test-threads=1` — emitted `GEMV-DISPATCH linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8` and passed final fp16 checks.
+
+`env_flag` caches each switch at first use. The candidate route test must therefore
+start in a fresh test process with `KAPLUMBA_QKV_SG4_SK2=1`; changing it after
+an active dispatch does not change the selected kernel. No model was loaded and
+no established baseline was rerun. T69b candidate-only end-to-end samples remain
+pending.
