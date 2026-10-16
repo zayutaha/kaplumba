@@ -27,7 +27,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Interleave the two independent output columns' MCG dequantization while preserving each FP accumulator's exact update order. Avoid the unvalidated pragma-only candidate.
   - **Test:** The source-derived comparator restores the pre-candidate accumulator schedule and storage declaration. Candidate matched raw f32 bits against the independent pre-change schedule and separate projections at K=16/256/592. Fail-first candidate accumulator corruption failed raw parity at K=256; restoration passed all cases. Existing production-shape output write coverage is in `linear_metal.rs` and passed in the prior 10/10 suite. No model benchmark was run.
 
-- [ ] **T2c — Recheck the compiler-unroll candidate with an independent oracle (correctness passed; performance pending).**
+- [ ] **T2c — Recheck the compiler-unroll candidate with an independent oracle (correctness passed; performance pending; commit `4277fcf`).**
   - **Files:** `crates/kernels/src/linear_repacked.metal`; `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`.
   - **Intent:** Isolate `#pragma unroll(2)` on the live K loop from T2b's independent-column schedule. Compile a no-pragma comparator from the same candidate source and prove raw f32 equality at K=16/256/592. The earlier pragma trial had an invalid comparator and yielded no verdict.
   - **Test:** Raw f32 parity passed against both the independent pre-change schedule and same-source no-pragma copy at K=16/256/592. Fail-first candidate accumulator corruption failed at K=256; revert restored the pass. Candidate performance measurement remains; reuse native-MTP baseline evidence and do not rerun baseline measurements.
