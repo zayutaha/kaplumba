@@ -190,6 +190,10 @@ The default `encode_gemv_raw_sk2` route currently selects `_colmajor_1col_sk2`; 
 
 Add a separately named Metal pipeline that is identical to the active `colmajor_2col_sk2` except for the T35 pair/split group mapping, and add a route switch in `encode_gemv_raw_sk2` that selects it only when explicitly enabled. Default routing remains the current mapping for this candidate stage. Keep the production grid, bindings, dimensions, arithmetic, output layout, and `SK2_1COL` precedence unchanged. Extend exact dispatch/path tests so both names resolve and the candidate route is selectable. Require raw split-partial parity and fail-first output mutation through the candidate pipeline. Once built, run candidate-only end-to-end samples at both exact contexts with the confirmed Gxma-repacked checkpoint and sampling settings; reuse native-MTP baseline evidence and do not rerun baseline samples. Record decode_tok_s, 256-token generation, physical footprint, swap, context lengths, and every valid sample. If either target is missed, continue optimization rather than weakening acceptance.
 
+### T37 — Interleave split and output-tile IDs in the default one-column SK2 kernel
+
+The default route is `linear_gemv_ishizuki_k3_colmajor_1col_sk2`, with `tn=tg%tiles_n; sk=tg/tiles_n`, `SK=2`, and 672 groups at N=5,376. Compare the same job mapping as T35 (`tn=tg/SK; sk=tg%SK`) with an identical grid. Preserve one-column output ownership, K ranges, packed loads, arithmetic, partial-buffer layout, and finalizer. Require raw f32 partial parity, complete NaN-prefill coverage, and fail-first output mutation at K=5,376/N=5,376 before randomized rotating A/B/A with same-kernel controls. The active route makes this a direct test of the default decode path. Run candidate-only full-model samples only if isolated timing clears observed A/A noise; reuse all stored baseline samples without rerunning them.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -227,3 +231,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R6 | T0, T3 |
 | R7 | T0, T4 |
 | R4, R9, R11 | T35, T36, T6 |
+| R4, R5, R11 | T37, T6 |
