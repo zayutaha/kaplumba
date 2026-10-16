@@ -110,6 +110,10 @@ The active `encode_gemv_fused2` host path launches half as many threadgroups as 
 
 The T2l endpoint comparison was bit-exact but inconclusive. Sweep the production pair-grid counts at 1.25× and 1.5× the current group count in addition to both already-recorded endpoints. These choices leave a fraction of groups with one fewer grid-stride iteration while retaining Gate/Up pair locality in the groups that process both. Keep the shader, bindings, math, and output ownership unchanged. Verify bit identity and coverage for each count, then collect at least ten randomized/interleaved streaming samples per count plus same-grid A/A controls. Adopt only if the median paired gain exceeds the 95th-percentile absolute A/A difference and at least 9/10 paired rounds win; otherwise close this grid-shape axis.
 
+### T2n — Skip the post-write barrier when a threadgroup is done
+
+In active `fused2_2col`, the post-write `threadgroup_barrier` protects the next grid-stride iteration from reusing `red`; it is not needed after the group's final iteration. Guard only that barrier with the uniform group condition `tg + ntg < total_pairs`. Leave the pre-reduction barrier, output writes, arithmetic, and reduction untouched. Compare against a same-source unconditional-barrier pipeline on the T2m 1.5× grid. Require raw-bit equality, full output coverage, a fail-first inverted guard that fails, and alternating streaming samples with A/A controls. If isolated timing confirms the gain, keep the barrier guard and run candidate-only end-to-end samples; never repeat the inherited baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -142,7 +146,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |

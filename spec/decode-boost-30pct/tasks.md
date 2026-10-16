@@ -82,6 +82,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare 1.25× and 1.5× the current production grid against the current and one-pair endpoints already measured in T2l. Preserve production shader, buffers, bindings, outputs, and arithmetic.
   - **Test:** Raw f32 parity and full coverage passed for current, 1.25×, 1.5×, and 2× grid sizes. Fail-first binding sabotage changes Up output. Across earlier isolated runs, 1.5× (1,008 groups) won 14/15 paired samples; in the controlled ten-round set it won 10/10, with median paired gain 2.245 GB/s vs maximum same-grid A/A difference 2.14 GB/s. Adopted 1.5× only for equal-width Gate/Up. Five candidate model runs/context measured medians 14.863 tok/s at KV 512 and 13.277 at KV 16,384, below both targets. All ten generated 256 tokens with zero swaps. No inherited baseline was rerun. Continue optimization under T6.
 
+- [ ] **T2n — Test a uniform guard on the fused2 post-write barrier.**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`; focused source-derived test/benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2n-final-barrier/`.
+  - **Intent:** Skip only the post-write barrier when `tg + ntg >= total_pairs`, so a threadgroup that has no next grid-stride iteration does not synchronize before exit. Preserve the pre-reduction barrier, all writes, and exact arithmetic.
+  - **Test:** Compare current and guarded pipelines at the T2m grid for short, tail, and production shapes. Require raw f32 parity, complete outputs, and a fail-first inverted-guard failure. Run alternating streaming samples plus A/A controls; retain only if the measured gain clears control noise. If retained, run candidate-only exact-context samples; never repeat baseline.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
