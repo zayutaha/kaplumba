@@ -710,3 +710,27 @@ justified; the checkpoint-backed test code was removed. This was an isolated
 kernel measurement, not a full model decode or baseline rerun. Raw pointer,
 file-offset, pinning, parity, and timing data are in
 `evidence/t2q-real-gate-up-order/run.txt`.
+
+## T2r — QKV four-weight-load schedule rejected
+
+The active `linear_gemv_ishizuki_k3_fused3_sk2` processes four K tiles per
+iteration but issues each packed-word load immediately before its own
+dequantization/accumulation. A source-derived comparator issued all four
+independent `load_indexed_quad_words` calls before loading the corresponding
+activation scalars, then retained extraction, FP expressions, accumulator
+order, split-K mapping, tail, and reduction. At production Q/K/V dimensions
+K=5,376 and N=8,192/4,096/4,096, raw FP32 outputs matched exactly over four
+rotating packed fixtures. The fail-first mutation that loaded tile 3 in place
+of tile 2 was detected. The focused test command passed:
+`cargo test --offline -p kaplumba-engine --test fused3_qkv_load_schedule
+fused3_sk2_four_tile_load_schedule_matches_and_detects_bad_word -- --exact
+--nocapture`.
+
+Ten randomized/interleaved 64-dispatch streaming samples measured median
+paired candidate gain +0.293 GB/s (six wins). A/A absolute variation had
+0.577 GB/s median and 2.996 GB/s maximum, so this is not distinguishable from
+noise. Reject the schedule; no production source changed and no model decode
+or native-MTP baseline was rerun. Raw records are in
+`evidence/t2r-qkv-load-schedule/streaming.txt`. The isolated test prototype is
+removed after recording evidence; next bounded experiment is T2s, which
+alternates activation and packed-weight loads per tile.

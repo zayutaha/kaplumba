@@ -102,10 +102,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test whether actual tensor addresses/order affect the live `fused2_2col` throughput. The prior tensor-placement result used a dead kernel and cannot answer this for the current dispatch.
   - **Test/evidence:** Loaded four real Gate/Up tensor pairs using the production zero-copy mapping; raw outputs were bit-identical when bindings and output destinations were both swapped. Fail-first unswapped-output mutation changed both outputs for all four layers. Ten alternating samples gave Up-first 7/10 wins and +0.488 GB/s median paired gain, below the 2.780 GB/s maximum A/A variation. No host binding change; probe removed. This is a checkpoint-backed kernel measurement, not a model decode or baseline rerun. Raw addresses and samples are in `evidence/t2q-real-gate-up-order/run.txt`.
 
-- [ ] **T2r — Interleave four independent QKV packed-word loads in `fused3_sk2`.**
+- [x] **T2r — Interleave four independent QKV packed-word loads in `fused3_sk2` (rejected).** Commit: pending evidence commit.
   - **Files:** focused source-derived comparator in `crates/engine/tests/`; `implementation_notes.md`; evidence under `evidence/t2r-qkv-load-schedule/`. Production `linear_repacked.metal`/dispatch edits only if the isolated gate passes.
   - **Intent:** Test a new load schedule on the active QKV kernel: issue the four independent K-tile word/shuffle loads before dequantization, while preserving all accumulator update order and split-K behavior.
-  - **Test:** Raw FP32 parity and full split output coverage at K=5,376/N=8,192/4,096/4,096. Fail-first mutate one packed-word input and require a diagnostic mismatch. Measure randomized interleaved streaming A/B with rotating production-shaped buffers and A/A controls. If no repeatable gain beyond noise, reject without end-to-end model runs; do not rerun baseline.
+  - **Test:** Raw FP32 parity and finite/full output coverage passed at K=5,376/N=8,192/4,096/4,096 for four rotating packed fixtures. Fail-first `w2`→`t3` mutation changed output and was detected. Ten randomized/interleaved streaming rounds had median paired gain +0.293 GB/s and six wins, below the 0.577 GB/s median absolute A/A variation (maximum 2.996). Rejected without model decode; no baseline rerun. Raw output in `evidence/t2r-qkv-load-schedule/streaming.txt`.
+
+- [ ] **T2s — Interleave QKV activation and packed-weight loads in `fused3_sk2`.**
+  - **Files:** source-derived comparator under `crates/engine/tests/`; `implementation_notes.md`; evidence under `evidence/t2s-qkv-interleaved-loads/`. Production `linear_repacked.metal` changes only if the isolated gain clears A/A noise.
+  - **Intent:** Test alternating independent activation scalar and packed-word loads per K tile before existing dequantization and accumulation. Preserve each value, FP expression/update order, split ownership, tail, and reduction.
+  - **Test:** Direct raw-bit parity, complete output coverage, targeted fail-first corruption, and randomized rotating-buffer streaming A/B with A/A controls at production Q/K/V shapes. Reject without model runs if gain does not clear control noise; do not rerun baseline.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
