@@ -229,11 +229,10 @@ run; inspect GPU ownership first and treat exit 75 as scheduling.
 
 The user instructed “impl it” after reviewing the documentation-only draft.
 Implementation is now authorized within the native Gemma MTP scope and gated
-sequence. No runtime acceptance is implied by this authorization. The initial
-GPU status reported 2.0 GiB top-unused and 1100 MiB existing swap; per
-`AGENTS.md` §10.2, no target model load is attempted below the 14 GiB warning
-threshold. T0 work may proceed without a model load; baseline timing remains
-unmeasured until the environment can safely run one.
+sequence. No runtime acceptance is implied by this authorization. Initial
+memory readings were below the 14 GiB warning threshold; after the user
+explicitly directed a forced load, one short probe succeeded (see
+`evidence/load_probe.txt`). Long-context baseline timing remains unmeasured.
 
 ## T0a — Code and model provenance, 2026-10-16
 
@@ -256,14 +255,15 @@ No model process was started. `scripts/gpuq status` before file hashing showed
 2.0 GiB top-unused and 1100 MiB existing swap; after hashing the two target
 shards it showed 0.1 GiB top-unused and the same swap. A subsequent status
 still showed 0.1 GiB unused. These readings are recorded in the manifest; the
-14 GiB load threshold is not met. T0b fixture/baseline work and all model/GPU
-tests remain pending. Do not attempt to load until `gpuq status` is safe.
+14 GiB load threshold was not met at T0a. T0b fixture/baseline work remains
+pending; the later one-token load probe is logged separately and does not
+satisfy this task.
 
 ## Handover / outstanding work
 
-All runtime gates and AC1-AC6 remain unmeasured/unmet. First implementation
-action is T0 provenance and workload freeze, then independent native
-conditioning before updating the acceptance verdict. Do not begin by
+All runtime gates and AC1-AC6 remain unmeasured/unmet. T0a provenance is
+complete; next is T0b fixture freeze and measured plain baseline, followed by
+independent native conditioning. Do not begin by
 downloading a new drafter, porting EAGLE, enabling existing DFlash, trusting
 the old "implied" rate, or adding another full KV cache.
 

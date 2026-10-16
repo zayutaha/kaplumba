@@ -1,0 +1,22 @@
+Forced one-token model-load probe, 2026-10-16 (not a decode baseline)
+
+Command:
+scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-repacked" \
+  --prompt "Explain what a cache is in one sentence." \
+  --max-new-tokens 1 --temperature 0 --metrics
+
+GPU status immediately before: no GPU holder, queue 0, 0.5 GiB top-unused,
+1068 MiB swap used. The run exited 0. The engine reported 12,046,221,312
+eligible model-page bytes, all locked, no failed/evictable/disabled pages;
+load_ms=896.411; prompt_tokens=22; generated_tokens=1; process swapouts=0.
+The model emitted `A`. This establishes that the existing release binary can
+load and execute a one-token prompt; it does not measure long-context decode
+throughput or identify the binary's source commit.
+
+GPU status immediately after: no GPU holder, queue 0, 0.6 GiB top-unused,
+1068 MiB swap used (the immediate `sysctl -n vm.swapusage` reading was 1067.5
+MiB). No system swap growth was observed. `/usr/bin/time -l` reported maximum
+resident size 12,591,005,696 bytes. Its separate `peak memory footprint`
+number was inconsistent with the locked model pages and RSS, so it is excluded
+from resource conclusions pending a valid OS footprint measurement.
