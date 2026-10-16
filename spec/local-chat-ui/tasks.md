@@ -107,7 +107,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   checks pass. Negative controls for sequence enforcement, cancel, heartbeat
   timeout and duplicate terminal all failed as intended, then were restored.
   Commit: `7f7e7be`.
-- [ ] **T7c2 — Durable run admission and recovery.** Files:
+- [x] **T7c2 — Durable run admission and recovery.** Files:
   `crates/server/src/{api.rs,worker.rs,store.rs}`, protocol and tests. Validate
   chat revision/request identity, commit pending user/assistant turn before
   starting generation, reject duplicate IDs with changed payload, checkpoint
@@ -115,15 +115,20 @@ and record evidence. All model runs obey AGENTS.md §10.
   and retain interrupted/failed partials. Test two tabs, duplicate/stale runs,
   context-bound settings/model rejection rollback, disk failure, crash checkpoint
   recovery and no old-branch loss with deterministic fake engine. Foundation
-  commit: `682066e`. Exact assembled-history tokenizer preflight is still pending
-  and must be completed before this task is marked done; it belongs to T7d's
-  owner-thread adapter.
+  commit: `682066e`. Exact assembled-history tokenizer preflight now runs on the
+  model-owner thread before the first durable write, and validated pending user
+  token IDs are saved with the turn. The fake-executor admission test verifies
+  rejection leaves the chat unchanged; production tokenizer execution is
+  covered by the later single-model acceptance run. Protocol 8/8 and server
+  28/28 pass; scoped formatter and whitespace checks pass. Bypassing the
+  validation hook made the context rejection test receive a run event and fail;
+  restored and reran. Commit: pending.
 - [ ] **T7d — CLI serve launch and model check.** Files:
   `crates/cli/src/{args.rs,main.rs}`, CLI manifest, server integration tests.
   Parse `--serve`/`--port`; branch before stdin reading/model loading, reject
   conflicts, start service, preserve normal modes and propagate exit 75. Test
-  parser/mode matrix, exact owner-thread context preflight before persistence,
-  and one real single-model conversation. Commit: pending.
+  parser/mode matrix and no-web feature compilation; one real single-model
+  conversation remains part of acceptance. CLI tests 23/23 pass. Commit: pending.
 - [ ] **T8 — Yew build and original dark shell.** Files:
   `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/main.rs,src/app.rs,styles/**}`,
   workspace configuration. Add Yew CSR, no engine dependencies in Wasm, desktop

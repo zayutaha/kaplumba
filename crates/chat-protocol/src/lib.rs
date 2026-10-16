@@ -355,6 +355,10 @@ pub enum WorkerEvent {
         ttft_ms: Option<f64>,
         decode_tokens_per_second: Option<f64>,
     },
+    FinalTokens {
+        user_token_ids: Vec<u32>,
+        assistant_token_ids: Vec<u32>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -378,6 +382,13 @@ pub enum StreamEvent {
         run_id: String,
         ttft_ms: Option<f64>,
         decode_tokens_per_second: Option<f64>,
+    },
+    /// Server-internal event. The WebSocket handler persists it and never
+    /// forwards it to the browser.
+    TokenCheckpoint {
+        run_id: String,
+        user_token_ids: Vec<u32>,
+        assistant_token_ids: Vec<u32>,
     },
     Terminal {
         run_id: String,

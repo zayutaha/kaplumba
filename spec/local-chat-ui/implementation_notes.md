@@ -453,5 +453,24 @@ made the in-progress checkpoint assertion time out; disabling model identity
 validation made the mismatch test receive a stream event instead of the error
 envelope; disabling disconnect drain left the saved turn running until the
 test timed out. No model was loaded. Foundation commit: `682066e`. Exact
-assembled-history token-capacity preflight is intentionally still open and must
-be added to the owner-thread model adapter before T7c2 is marked complete.
+assembled-history token-capacity preflight was still open at the foundation
+commit. It is now implemented in `crates/server/src/worker.rs`.
+
+`EngineWorker::validate` serializes preflight on the same thread as the model,
+and `KaplumbaChatExecutor::validate` renders the actual first/next-turn template,
+adds saved prefix token counts and reserved output, checks the runtime context
+limit, then stores exact pending user IDs before API admission checkpoints the
+chat. The API test with a rejecting executor confirms validation failure does
+not mutate durable chat; bypassing the validation call made that test fail with
+an unexpected stream event. This test covers the ordering seam, not the
+production tokenizer's exact boundary; production execution will be exercised
+by the single-model acceptance run. Final exact user/assistant IDs are also
+checkpointed after generation and before terminal state. The internal token
+checkpoint event is consumed by the server and never serialized to the browser.
+
+Validation on 2026-10-16: `cargo test -p kaplumba-chat-protocol` — 8 passed;
+`cargo test -p kaplumba-server -- --test-threads=1` — 28 passed;
+`cargo test -p kaplumba-cli` — 23 passed. Scoped formatter checks passed for
+the protocol, server, and CLI packages. A workspace-wide `cargo fmt --all
+-- --check` reports extensive pre-existing formatting drift across engine/kernel
+files unrelated to this task. No model was loaded.

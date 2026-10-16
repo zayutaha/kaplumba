@@ -4,7 +4,14 @@
 //! model, tokenizer, and executor there; only plain request/event/status values
 //! cross the worker boundary.
 
-use kaplumba_chat_protocol::ModelStatus;
+use kaplumba_chat_protocol::{ChatRecord, ModelStatus, Role, RunRequest, RunSummary};
+use kaplumba_engine::chat::{
+    ChatMessage, ChatRole, ChatSession, fits_in_context, render_first_turn_with_system,
+    render_next_turn,
+};
+use kaplumba_engine::config::{load_config, load_generation_config};
+use kaplumba_engine::generate::DEFAULT_CONTEXT_LIMIT;
+use kaplumba_engine::sampler::{AdvancedSamplerConfig, SamplerConfig};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvError, SyncSender, TryRecvError, TrySendError};
@@ -14,6 +21,16 @@ use thiserror::Error;
 
 const RUN_QUEUE_CAPACITY: usize = 1;
 const EVENT_QUEUE_CAPACITY: usize = 16;
+
+#[derive(Debug, Clone)]
+pub struct EngineRunRequest {
+    pub command: RunRequest,
+    /// Candidate transcript after the requested edit/branch operation. It is
+    /// validated before persistence and carries the exact pending user IDs.
+    pub chat: ChatRecord,
+    pub assistant_message_id: String,
+    pub resolved_seed: u64,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum WorkerError {
@@ -29,12 +46,20 @@ pub enum WorkerError {
     SlowConsumer,
     #[error("model worker failed: {0}")]
     Model(String),
+    #[error("run request is invalid: {0}")]
+    InvalidRequest(String),
 }
 
 /// Implemented by the object created and retained on the owner thread.
 /// This trait intentionally has no `Send` bound: Metal handles stay on that
 /// thread. The factory itself is `Send`, and produces this object inside it.
 pub trait EngineExecutor<Request, Event, Response>: 'static {
+    /// Perform model-owned validation and fill any exact tokenizer-derived
+    /// fields before the caller commits durable run admission.
+    fn validate(&mut self, _request: &mut Request) -> Result<(), WorkerError> {
+        Ok(())
+    }
+
     fn execute(
         &mut self,
         request: Request,
@@ -51,6 +76,7 @@ struct RunMessage<Request, Event, Response> {
 }
 
 enum Message<Request, Event, Response> {
+    Validate(Request, SyncSender<Result<Request, WorkerError>>),
     Run(RunMessage<Request, Event, Response>),
     Shutdown,
 }
@@ -125,6 +151,10 @@ where
                 while let Ok(message) = receiver.recv() {
                     match message {
                         Message::Shutdown => break,
+                        Message::Validate(mut request, reply) => {
+                            let result = executor.validate(&mut request).map(|()| request);
+                            let _ = reply.send(result);
+                        }
                         Message::Run(run) => {
                             let result = if run.cancelled.load(Ordering::Acquire) {
                                 Err(WorkerError::Cancelled)
@@ -167,6 +197,32 @@ where
 
     pub fn is_busy(&self) -> bool {
         self.active.load(Ordering::Acquire)
+    }
+
+    /// Run the executor's validation hook on the owner thread without
+    /// starting a generation. Callers persist only after this succeeds.
+    pub fn validate(&self, request: Request) -> Result<Request, WorkerError> {
+        match self.status.snapshot() {
+            Ok(status) if status.state == kaplumba_chat_protocol::ModelState::Ready => {}
+            Ok(_) => return Err(WorkerError::Busy),
+            Err(message) if message == "model is loading" => return Err(WorkerError::Loading),
+            Err(message) => return Err(WorkerError::Model(message)),
+        }
+        if self
+            .active
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return Err(WorkerError::Busy);
+        }
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        let result = match self.sender.try_send(Message::Validate(request, reply_tx)) {
+            Ok(()) => reply_rx.recv().unwrap_or(Err(WorkerError::Stopped)),
+            Err(TrySendError::Full(_)) => Err(WorkerError::Busy),
+            Err(TrySendError::Disconnected(_)) => Err(WorkerError::Stopped),
+        };
+        self.active.store(false, Ordering::Release);
+        result
     }
 
     /// Admit one run. A second tab/request gets Busy immediately; no queue is
@@ -323,6 +379,283 @@ impl KaplumbaModelOwner {
             tokenizer,
             model_path,
         })
+    }
+
+    pub fn into_executor(self) -> Result<(KaplumbaChatExecutor, ModelStatus), String> {
+        let config =
+            load_config(&self.model_path.join("config.json")).map_err(|error| error.to_string())?;
+        let generation = load_generation_config(&self.model_path.join("generation_config.json"))
+            .map_err(|error| error.to_string())?;
+        let context_limit = DEFAULT_CONTEXT_LIMIT.min(config.max_position_embeddings);
+        let status = ModelStatus {
+            model_name: self
+                .model_path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("local model")
+                .to_owned(),
+            model_fingerprint: model_fingerprint(&self.model_path)?,
+            state: kaplumba_chat_protocol::ModelState::Ready,
+            context_limit: context_limit as u32,
+            top_k_limit: kaplumba_engine::sampler::MAX_DEVICE_TOP_K as u32,
+            active_run_id: None,
+        };
+        Ok((
+            KaplumbaChatExecutor {
+                model: self.model,
+                tokenizer: self.tokenizer,
+                eos_ids: generation.eos_token_ids,
+                context_limit,
+            },
+            status,
+        ))
+    }
+}
+
+pub struct KaplumbaChatExecutor {
+    model: kaplumba_engine::model::TextModel,
+    tokenizer: kaplumba_engine::tokenizer::GemmaTokenizer,
+    eos_ids: Vec<u32>,
+    context_limit: usize,
+}
+
+impl EngineExecutor<EngineRunRequest, kaplumba_chat_protocol::WorkerEvent, RunSummary>
+    for KaplumbaChatExecutor
+{
+    fn validate(&mut self, request: &mut EngineRunRequest) -> Result<(), WorkerError> {
+        let messages = &mut request.chat.messages;
+        if messages.len() < 2 || messages.len() % 2 != 0 {
+            return Err(WorkerError::InvalidRequest(
+                "chat transcript is not a complete turn branch".into(),
+            ));
+        }
+        let user_index = messages.len() - 2;
+        if messages[user_index].role != Role::User
+            || messages[user_index + 1].role != Role::Assistant
+            || messages[user_index + 1].id != request.assistant_message_id
+        {
+            return Err(WorkerError::InvalidRequest(
+                "pending turn is not the transcript tail".into(),
+            ));
+        }
+        request
+            .chat
+            .settings
+            .validate(
+                kaplumba_engine::sampler::MAX_DEVICE_TOP_K as u32,
+                self.context_limit as u32,
+            )
+            .map_err(|error| WorkerError::InvalidRequest(error.to_string()))?;
+        let prior_messages = &messages[..user_index];
+        let used = prior_messages.iter().try_fold(0usize, |sum, message| {
+            sum.checked_add(message.token_ids.len())
+                .ok_or_else(|| WorkerError::InvalidRequest("context token count overflow".into()))
+        })?;
+        let current_text = &messages[user_index].content;
+        let need = if prior_messages.is_empty() {
+            render_first_turn_with_system(
+                &self.tokenizer,
+                (!request.chat.system_prompt.is_empty())
+                    .then_some(request.chat.system_prompt.as_str()),
+                current_text,
+            )
+        } else {
+            render_next_turn(&self.tokenizer, current_text)
+        }
+        .map_err(|error| WorkerError::InvalidRequest(error.to_string()))?;
+        fits_in_context(
+            used,
+            need.len(),
+            request.chat.settings.max_new_tokens as usize,
+            self.context_limit,
+        )
+        .map_err(|error| WorkerError::InvalidRequest(error.to_string()))?;
+        messages[user_index].token_ids = need;
+        Ok(())
+    }
+
+    fn execute(
+        &mut self,
+        request: EngineRunRequest,
+        cancelled: &AtomicBool,
+        emit: &mut dyn FnMut(kaplumba_chat_protocol::WorkerEvent) -> Result<(), WorkerError>,
+    ) -> Result<RunSummary, WorkerError> {
+        use kaplumba_chat_protocol::{TurnStatus as WireTurnStatus, WorkerEvent};
+
+        let chat = &request.chat;
+        let user_index = chat.messages.len() - 2;
+        let prior = chat.messages[..user_index]
+            .iter()
+            .map(|message| {
+                let role = match message.role {
+                    Role::User => ChatRole::User,
+                    Role::Assistant => ChatRole::Assistant,
+                };
+                let content_token_ids = match role {
+                    ChatRole::User => self
+                        .tokenizer
+                        .encode_text(&message.content)
+                        .map_err(|error| WorkerError::Model(error.to_string()))?,
+                    ChatRole::Assistant => message.token_ids.clone(),
+                }
+                .into_iter()
+                .filter(|id| !self.tokenizer.is_special_id(*id) && !self.tokenizer.is_media_id(*id))
+                .collect();
+                Ok(ChatMessage {
+                    role,
+                    text: message.content.clone(),
+                    token_ids: message.token_ids.clone(),
+                    content_token_ids,
+                })
+            })
+            .collect::<Result<Vec<_>, WorkerError>>()?;
+        let settings = &chat.settings;
+        let sampler = SamplerConfig {
+            temperature: settings.temperature,
+            top_k: settings.top_k as usize,
+            top_p: settings.top_p,
+        };
+        let mut session = ChatSession::new(
+            &mut self.model,
+            &self.tokenizer,
+            sampler,
+            request.resolved_seed,
+            settings.max_new_tokens as usize,
+            self.eos_ids.clone(),
+            self.context_limit,
+        )
+        .map_err(|error| WorkerError::Model(error.to_string()))?;
+        session
+            .set_advanced_sampling_config(AdvancedSamplerConfig {
+                min_p: settings.min_p,
+                repetition_penalty: settings.repetition_penalty,
+            })
+            .map_err(|error| WorkerError::Model(error.to_string()))?;
+        session
+            .replace_transcript(
+                (!chat.system_prompt.is_empty()).then_some(chat.system_prompt.as_str()),
+                prior,
+            )
+            .map_err(|error| WorkerError::Model(error.to_string()))?;
+        let mut sequence = 0u64;
+        let mut emit_error = None;
+        let outcome = session
+            .turn_controlled(
+                &chat.messages[user_index].content,
+                || cancelled.load(Ordering::Acquire),
+                |text| {
+                    let event = WorkerEvent::Delta {
+                        sequence,
+                        text: text.to_owned(),
+                    };
+                    sequence = sequence.saturating_add(1);
+                    match emit(event) {
+                        Ok(()) => Ok(()),
+                        Err(error) => {
+                            emit_error = Some(error.clone());
+                            Err(error.to_string())
+                        }
+                    }
+                },
+            )
+            .map_err(|error| WorkerError::Model(error.to_string()))?;
+        if let Some(error) = emit_error {
+            return Err(error);
+        }
+        let turn_messages = session.messages();
+        let current_user = turn_messages
+            .get(turn_messages.len().saturating_sub(2))
+            .ok_or_else(|| WorkerError::Model("engine did not retain the user turn".into()))?;
+        let current_assistant = turn_messages
+            .last()
+            .ok_or_else(|| WorkerError::Model("engine did not retain the assistant turn".into()))?;
+        emit(WorkerEvent::FinalTokens {
+            user_token_ids: current_user.token_ids.clone(),
+            assistant_token_ids: current_assistant.token_ids.clone(),
+        })?;
+        if let Some(error) = outcome.output_error {
+            return Err(WorkerError::Model(error));
+        }
+        let status = match outcome.status {
+            kaplumba_engine::chat::TurnStatus::Completed => WireTurnStatus::Completed,
+            kaplumba_engine::chat::TurnStatus::Stopped => WireTurnStatus::Stopped,
+        };
+        emit(WorkerEvent::Stats {
+            ttft_ms: Some(outcome.stats.ttft_ms),
+            decode_tokens_per_second: Some(outcome.stats.decode_tok_s),
+        })?;
+        Ok(RunSummary {
+            revision: chat.revision,
+            status,
+            end_reason: Some(if status == WireTurnStatus::Stopped {
+                "stopped".into()
+            } else if outcome.generated_token_ids.len() >= settings.max_new_tokens as usize {
+                "length".into()
+            } else {
+                "eos".into()
+            }),
+            error: None,
+            ttft_ms: Some(outcome.stats.ttft_ms),
+            decode_tokens_per_second: Some(outcome.stats.decode_tok_s),
+        })
+    }
+}
+
+pub fn model_fingerprint(model_path: &Path) -> Result<String, String> {
+    let mut hash = 0xcbf29ce484222325u64;
+    hash_file(&mut hash, &model_path.join("config.json"))?;
+    hash_file(&mut hash, &model_path.join("generation_config.json"))?;
+    let index = model_path.join("model.safetensors.index.json");
+    if index.exists() {
+        hash_file(&mut hash, &index)?;
+    }
+    let mut shards = std::fs::read_dir(model_path)
+        .map_err(|error| error.to_string())?
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .path()
+                .extension()
+                .is_some_and(|extension| extension == "safetensors")
+        })
+        .collect::<Vec<_>>();
+    shards.sort_by_key(|entry| entry.file_name());
+    for shard in shards {
+        hash_bytes(&mut hash, shard.file_name().to_string_lossy().as_bytes());
+        let metadata = shard.metadata().map_err(|error| error.to_string())?;
+        hash_bytes(&mut hash, &metadata.len().to_le_bytes());
+    }
+    Ok(format!("fnv1a64-{hash:016x}"))
+}
+
+pub fn tokenizer_fingerprint(model_path: &Path) -> Result<String, String> {
+    let mut hash = 0xcbf29ce484222325u64;
+    hash_file(&mut hash, &model_path.join("tokenizer.json"))?;
+    let config = model_path.join("tokenizer_config.json");
+    if config.exists() {
+        hash_file(&mut hash, &config)?;
+    }
+    Ok(format!("fnv1a64-{hash:016x}"))
+}
+
+fn hash_file(hash: &mut u64, path: &Path) -> Result<(), String> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path).map_err(|error| error.to_string())?;
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer).map_err(|error| error.to_string())?;
+        if count == 0 {
+            break;
+        }
+        hash_bytes(hash, &buffer[..count]);
+    }
+    Ok(())
+}
+
+fn hash_bytes(hash: &mut u64, bytes: &[u8]) {
+    for byte in bytes {
+        *hash ^= u64::from(*byte);
+        *hash = hash.wrapping_mul(0x100000001b3);
     }
 }
 

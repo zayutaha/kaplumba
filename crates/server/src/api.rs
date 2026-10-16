@@ -1,7 +1,7 @@
 //! Loopback-only, revisioned HTTP API for local saved chats.
 
 use crate::store::{ChatStore, StoreError, append_message};
-use crate::worker::{EngineWorker, RunControl, RunHandle, WorkerError};
+use crate::worker::{EngineRunRequest, EngineWorker, RunControl, RunHandle, WorkerError};
 use axum::body::Body;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -28,7 +28,7 @@ const STREAM_BATCH_INTERVAL: std::time::Duration = std::time::Duration::from_mil
 const HEARTBEAT_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
 const HEARTBEAT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
-pub type RunWorker = EngineWorker<RunRequest, WorkerEvent, RunSummary>;
+pub type RunWorker = EngineWorker<EngineRunRequest, WorkerEvent, RunSummary>;
 
 #[derive(Clone)]
 pub struct ApiState {
@@ -63,10 +63,31 @@ impl ApiState {
     }
 
     pub fn model_status(&self) -> Result<ModelStatus, ApiFailure> {
-        self.model
+        let mut model = self
+            .model
             .read()
             .map(|model| model.clone())
-            .map_err(|_| ApiFailure::internal("model status lock poisoned"))
+            .map_err(|_| ApiFailure::internal("model status lock poisoned"))?;
+        if let Some(worker) = &self.run_worker {
+            match worker.status().snapshot() {
+                Ok(ready) => {
+                    model.model_name = ready.model_name;
+                    model.model_fingerprint = ready.model_fingerprint;
+                    model.context_limit = ready.context_limit;
+                    model.top_k_limit = ready.top_k_limit;
+                    model.state = if worker.is_busy() {
+                        kaplumba_chat_protocol::ModelState::Busy
+                    } else {
+                        kaplumba_chat_protocol::ModelState::Ready
+                    };
+                }
+                Err(message) if message == "model is loading" => {
+                    model.state = kaplumba_chat_protocol::ModelState::Loading;
+                }
+                Err(_) => model.state = kaplumba_chat_protocol::ModelState::Failed,
+            }
+        }
+        Ok(model)
     }
 }
 
@@ -230,6 +251,13 @@ async fn create_chat(
 ) -> Result<(StatusCode, Json<ChatRecord>), ApiFailure> {
     authorize(&headers, &state, true)?;
     let model = state.model_status()?;
+    if model.state != kaplumba_chat_protocol::ModelState::Ready {
+        return Err(ApiFailure::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "model_unavailable",
+            "wait for the model to finish loading before creating a chat",
+        ));
+    }
     let store = state
         .store
         .lock()
@@ -483,16 +511,31 @@ fn admit_and_submit(
     turn.run_id = run_id.to_owned();
     turn.user_message_id = user_message_id;
     turn.settings = settings_snapshot;
-    turn.resolved_seed = resolved_seed;
+    turn.resolved_seed = resolved_seed.clone();
     turn.status = TurnStatus::Running;
     turn.error = None;
     let revision = record.revision.saturating_add(1);
     record.revision = revision;
     record.updated_at_ms = now_ms();
     record.system_prompt_locked = true;
+    let work_request = EngineRunRequest {
+        command: request.clone(),
+        chat: record,
+        assistant_message_id: assistant_message_id.clone(),
+        resolved_seed: resolved_seed
+            .parse()
+            .map_err(|_| ApiFailure::internal("resolved seed is invalid"))?,
+    };
+    let work_request = worker.validate(work_request).map_err(|error| match error {
+        WorkerError::InvalidRequest(message) => {
+            ApiFailure::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_context", message)
+        }
+        other => worker_failure(other),
+    })?;
+    let record = work_request.chat.clone();
     store.checkpoint(&record).map_err(map_store_error)?;
 
-    match worker.submit(request.clone()) {
+    match worker.submit(work_request) {
         Ok(run) => Ok((
             Some(run),
             Admission::New {
@@ -913,6 +956,23 @@ async fn websocket_session(mut socket: WebSocket, worker: Arc<RunWorker>, state:
                             break;
                         }
                     }
+                    StreamEvent::TokenCheckpoint {
+                        user_token_ids,
+                        assistant_token_ids,
+                        ..
+                    } => {
+                        if let Err(error) = persist_token_ids(
+                            &state,
+                            &request.chat_id,
+                            &request.request_id,
+                            &assistant_message_id,
+                            user_token_ids,
+                            assistant_token_ids,
+                        ) {
+                            checkpoint_error = Some(error.message);
+                            control.cancel();
+                        }
+                    }
                     other => {
                         if !send_ws_message(
                             &mut sink,
@@ -1034,6 +1094,20 @@ async fn drain_cancelled_run(
                 ttft_ms = current_ttft;
                 decode_tokens_per_second = current_decode;
             }
+            StreamEvent::TokenCheckpoint {
+                user_token_ids,
+                assistant_token_ids,
+                ..
+            } => {
+                let _ = persist_token_ids(
+                    state,
+                    chat_id,
+                    request_id,
+                    assistant_message_id,
+                    user_token_ids,
+                    assistant_token_ids,
+                );
+            }
             StreamEvent::Terminal {
                 status,
                 end_reason,
@@ -1112,6 +1186,45 @@ fn persist_run_update(
     Ok(revision)
 }
 
+fn persist_token_ids(
+    state: &ApiState,
+    chat_id: &str,
+    request_id: &str,
+    assistant_message_id: &str,
+    user_token_ids: Vec<u32>,
+    assistant_token_ids: Vec<u32>,
+) -> Result<(), ApiFailure> {
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| ApiFailure::internal("chat store lock poisoned"))?;
+    let mut record = store.get(chat_id).map_err(map_store_error)?;
+    let user_message_id = record
+        .turns
+        .iter()
+        .find(|turn| turn.request_id == request_id)
+        .map(|turn| turn.user_message_id.clone())
+        .ok_or_else(|| ApiFailure::internal("persisted run turn is missing"))?;
+    let user = record
+        .messages
+        .iter_mut()
+        .find(|message| message.id == user_message_id)
+        .ok_or_else(|| ApiFailure::internal("persisted user message is missing"))?;
+    user.token_ids = user_token_ids;
+    let assistant = record
+        .messages
+        .iter_mut()
+        .find(|message| message.id == assistant_message_id)
+        .ok_or_else(|| ApiFailure::internal("persisted assistant message is missing"))?;
+    assistant.token_ids = assistant_token_ids;
+    record.revision = record
+        .revision
+        .checked_add(1)
+        .ok_or_else(|| ApiFailure::internal("chat revision exhausted"))?;
+    record.updated_at_ms = now_ms();
+    store.checkpoint(&record).map_err(map_store_error)
+}
+
 fn batched_delta(
     run_id: &str,
     text: &mut String,
@@ -1174,6 +1287,22 @@ fn bridge_worker_run(
                     decode_tokens_per_second,
                 };
                 if events.blocking_send(event).is_err() {
+                    control.cancel();
+                    break;
+                }
+            }
+            Ok(WorkerEvent::FinalTokens {
+                user_token_ids,
+                assistant_token_ids,
+            }) => {
+                if events
+                    .blocking_send(StreamEvent::TokenCheckpoint {
+                        run_id: run_id.clone(),
+                        user_token_ids,
+                        assistant_token_ids,
+                    })
+                    .is_err()
+                {
                     control.cancel();
                     break;
                 }
@@ -1616,14 +1745,28 @@ mod tests {
         WaitForCancel,
         BadSequence,
         SlowCheckpoint,
+        RejectValidation,
     }
 
     struct FakeRunExecutor(FakeMode);
 
-    impl EngineExecutor<RunRequest, WorkerEvent, RunSummary> for FakeRunExecutor {
+    impl EngineExecutor<EngineRunRequest, WorkerEvent, RunSummary> for FakeRunExecutor {
+        fn validate(&mut self, request: &mut EngineRunRequest) -> Result<(), WorkerError> {
+            if matches!(self.0, FakeMode::RejectValidation) {
+                return Err(WorkerError::InvalidRequest(
+                    "prompt plus output exceeds the model context".into(),
+                ));
+            }
+            if request.chat.messages.len() >= 2 {
+                let user = request.chat.messages.len() - 2;
+                request.chat.messages[user].token_ids = vec![11, 12, 13];
+            }
+            Ok(())
+        }
+
         fn execute(
             &mut self,
-            request: RunRequest,
+            request: EngineRunRequest,
             cancelled: &AtomicBool,
             emit: &mut dyn FnMut(WorkerEvent) -> Result<(), WorkerError>,
         ) -> Result<RunSummary, WorkerError> {
@@ -1642,7 +1785,7 @@ mod tests {
                         decode_tokens_per_second: Some(24.0),
                     })?;
                     Ok(RunSummary {
-                        revision: request.expected_revision + 1,
+                        revision: request.command.expected_revision + 1,
                         status: TurnStatus::Completed,
                         end_reason: Some("length".into()),
                         error: None,
@@ -1658,7 +1801,7 @@ mod tests {
                         std::thread::sleep(std::time::Duration::from_millis(5));
                     }
                     Ok(RunSummary {
-                        revision: request.expected_revision + 1,
+                        revision: request.command.expected_revision + 1,
                         status: TurnStatus::Completed,
                         end_reason: Some("length".into()),
                         error: None,
@@ -1672,7 +1815,7 @@ mod tests {
                         text: "gap".into(),
                     })?;
                     Ok(RunSummary {
-                        revision: request.expected_revision + 1,
+                        revision: request.command.expected_revision + 1,
                         status: TurnStatus::Completed,
                         end_reason: None,
                         error: None,
@@ -1690,7 +1833,7 @@ mod tests {
                         return Err(WorkerError::Cancelled);
                     }
                     Ok(RunSummary {
-                        revision: request.expected_revision + 1,
+                        revision: request.command.expected_revision + 1,
                         status: TurnStatus::Completed,
                         end_reason: Some("length".into()),
                         error: None,
@@ -1698,6 +1841,7 @@ mod tests {
                         decode_tokens_per_second: None,
                     })
                 }
+                FakeMode::RejectValidation => unreachable!("rejected before execution"),
             }
         }
     }
@@ -1937,6 +2081,7 @@ mod tests {
         assert_eq!(saved.messages.len(), 2);
         assert_eq!(saved.messages[0].content, "hello");
         assert_eq!(saved.messages[1].content, "hello world");
+        assert_eq!(saved.messages[0].token_ids, vec![11, 12, 13]);
         assert_eq!(saved.turns[0].status, TurnStatus::Completed);
         assert_eq!(saved.turns[0].last_stream_sequence, 1);
         assert_eq!(saved.turns[0].ttft_ms, Some(12.0));
@@ -2170,6 +2315,29 @@ mod tests {
         let failure: ApiError = serde_json::from_str(&body).unwrap();
         assert_eq!(failure.code, "internal");
         std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+        let saved = store.lock().unwrap().get(&chat_id).unwrap();
+        assert_eq!(saved.revision, 1);
+        assert!(saved.messages.is_empty());
+        assert!(saved.turns.is_empty());
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn websocket_owner_context_preflight_rejects_before_any_chat_write() {
+        let (url, token, server, _, chat_id, _root, store) =
+            websocket_fixture(FakeMode::RejectValidation).await;
+        let (mut socket, _) = connect_async(websocket_start_request(&url, &token))
+            .await
+            .unwrap();
+        send_start(&mut socket, sample_run_request(&chat_id)).await;
+        let ClientMessage::Text(body) = socket.next().await.unwrap().unwrap() else {
+            panic!("expected exact context preflight error");
+        };
+        assert_eq!(
+            serde_json::from_str::<ApiError>(&body).unwrap().code,
+            "invalid_context"
+        );
         let saved = store.lock().unwrap().get(&chat_id).unwrap();
         assert_eq!(saved.revision, 1);
         assert!(saved.messages.is_empty());
