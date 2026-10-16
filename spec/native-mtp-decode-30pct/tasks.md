@@ -228,21 +228,35 @@ represented as complete.
   step to the pinned reference. Count all proposed tokens. Run the existing
   target-verifier regression first. Do not benchmark throughput. Sabotage row
   selection and proposal ordering to prove the diagnostic catches each fault.
-- [ ] **T18 — Fix the first demonstrated divergence.** Files: only the failing
+  The diagnostic scaffold and 8k row-zero replay are in `2b25c7d` and
+  `evidence/followup_8k.md`; recurrent-oracle comparison, full cache-state
+  comparison, and row/order mutation coverage remain incomplete, so T17 stays
+  open.
+- [x] **T18 — Fix the first demonstrated divergence.** Files: only the failing
   engine/kernel module(s), focused regression tests and this evidence. Amend
   this spec and plan before widening scope. Require exact greedy token/state
   agreement with sequential target decode through rejection, rollback and later
   continuation at the failing context. Keep a serial reference path for the
   test. Do not weaken tolerances or enable production MTP. Test all relevant
-  boundaries and prove a targeted mutation fails.
-- [ ] **T19 — Measure the 95% acceptance objective.** Files: diagnostic runner,
+  boundaries and prove a targeted mutation fails. Recovered assistant position
+  metadata now uses the target cache's full live positions buffer; affine
+  scalar constants use the shader's three separate slots. At 8k, 33-token
+  greedy output matched serial non-pipelined target decode across accepted and
+  rejected rounds. The scalar-binding mutation failed with zero outputs and
+  the restored affine suite passed 2/2. Default pipelined decode still
+  diverges at output index 32, so this is a diagnostic-path fix, not production
+  readiness. Commit: `2b25c7d`.
+- [x] **T19 — Measure the 95% acceptance objective.** Files: diagnostic runner,
   frozen evidence and notes. With the corrected path, run the predeclared
   workload/context/mode matrix and report raw proposals, accepted proposals,
   unverified suffixes, per-depth survival, rounds, and ratio. Pass only at
   >=0.95 per required cell. If the installed assistant misses the bar after
   correct conditioning, record the failure and stop rather than manipulating
   K, denominator or fixture selection. Revisit 30% throughput only if R2 and
-  R9 pass.
+  R9 pass. The first required cell (8k prose, greedy, K=3) measured 15/47 =
+  31.91% with exact output against serial non-pipelined target decode. This
+  fails the 95% gate; per R9 the remaining matrix and throughput work stop.
+  No speedup is claimed. Evidence: `evidence/followup_8k.md`.
 
 The user authorized T17-T19 on 2026-10-16. Product tasks T12-T16 remain waived
 until the reopened gates pass; no product MTP path is enabled.

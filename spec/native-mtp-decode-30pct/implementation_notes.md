@@ -508,3 +508,30 @@ the first divergence. Current `gpuq status` reports 0.9 GiB top-unused and
 3,228 MiB swap, so the full diagnostic remains gated by the repository's GPU
 resource rule. The experimental runner now counts all generated proposals,
 including proposals left unverified after a first mismatch.
+
+## Reopened diagnostic result — 2026-10-16
+
+Committed the opt-in diagnostic scaffold as `2b25c7d` on the user's current
+branch. It adds shared GPU KV views, a caller-encoded assistant forward, target
+verification hidden rows and `native_mtp_compare`; ordinary generation, chat,
+CLI and server do not select it. Corrected the recovered assistant's
+1,024-entry sliding key-position array to use the target cache's actual
+`positions` buffer. The affine encoded call must use `dispatch_groups_params`
+with three separate 4-byte constants because `affine4_gemv` declares three
+independent constant slots. Packing them in one slot yielded `[0,0,0,0]`; the
+focused test failed against `[15872,15872,15872,15872]`, then passed after the
+fix. Restored `affine_gemv` suite: 2/2 passed; CPU `mtp::tests`: 2/2 passed;
+release example build succeeded.
+
+At the frozen 8k prose fixture, greedy K=3, 33 tokens, and
+`KAPLUMBA_NO_PIPELINE=1`, exact output matched serial target decode across 17
+rounds (15 accepted, 47 proposed = 31.91%). This fails the confirmed 95% gate.
+The same prefix under default pipelined `generate_gpu` first differs at output
+index 32 (pipeline: 600; serial/MTP: 532). Replaying the accepted prefix
+sequentially produces 532, and batched row zero equals a sequential step on the
+same cache through the run. The default pipeline discrepancy is a separate
+unresolved issue and is outside ordinary-decode tuning scope. Do not integrate
+or benchmark MTP; T19's first required cell is a stop failure. T17 remains open
+because assistant recurrence vs pinned oracle, exact cache-state comparison and
+row/order mutations were not completed. Detailed commands/results:
+`evidence/followup_8k.md`.
