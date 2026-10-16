@@ -16,7 +16,7 @@ All kernel experiments use independent variants and paired measurements. First e
 
 Reuse the completed plain-decode measurements in `spec/native-mtp-decode-30pct/evidence/baseline.csv`; do not rerun baseline benchmarks or create a duplicate model-loading harness. The inherited evidence establishes 16k sampled decode at 12.990 tok/s, with the earlier short sampled runs around 14.2–14.4 tok/s. The short runs are not an exact 512-key baseline and must be labeled accordingly. Confirm the currently selected pipelined decode path at `chat.rs` around the device-sampling branch. For `temperature=1.0`, `top_k=64`, verify `device_params` is populated, device top-k and draw dispatches are used, and the host does not read logits back between tokens. Existing per-layer KV semantics at 16,384 are full-attention 16,384 keys and sliding 1,024-key window.
 
-T0 is a source/evidence audit and has no new model benchmark. Later candidate acceptance uses a two-token run and T6a's N−1 fixtures so the timed second sample occurs at exactly 512 or 16,384 KV positions; it uses `decode_tok_s`, temperature 1.0/top-k 64/top-p 0.95, and direct single-process model loading as required by the user. Compare against the inherited baseline while clearly labeling its different context and timing conditions.
+T0 is a source/evidence audit and has no new model benchmark. Candidate acceptance uses T6a's exact 512-token fixture and the inherited exact 16,384-token fixture, with `--max-new-tokens 256`; the named KV length is the prefill length and grows during generation. Measure `decode_tok_s` at temperature 1.0/top-k 64/top-p 0.95, with direct single-process model loading as required by the user. Reuse the inherited baseline and clearly label its different short-context conditions.
 
 ### T1 — Isolated live `fused2_2col` load scheduling
 
@@ -41,6 +41,10 @@ Prototype scheduling the two independent output columns' MCG extraction work tog
 ### T2c — Recheck compiler unroll with the repaired raw-output oracle
 
 The earlier pragma experiment was not judged because its comparator fixture was invalid; it did not establish a parity failure. Use the now-independent source-derived comparator to test `#pragma unroll(2)` on the live fused2 K loop. Isolate this from T2b by constructing the no-pragma candidate reference from the same production source and schedule, differing only by the pragma. Compare raw FP32 output bits over K=16/256/592, include output-write coverage, and perform a targeted fail-first mutation. Keep or reject the pragma only after a candidate-only performance measurement against inherited evidence; do not rerun model baseline measurements.
+
+### T2d — Increase the live K-loop unroll factor
+
+The current combined T2b+T2c candidate measures below both end-to-end targets. Test `#pragma unroll(4)` on the same live fused2 K loop as a distinct compiler scheduling candidate. Keep the loop body, tile ownership, tail, data loads, MCG extraction, per-accumulator update order, reduction, and compiler math flags unchanged. Extend the direct same-source oracle so the only comparator difference is removing the unroll directive; test K=16/256/592 and run a targeted fail-first accumulator mutation. If exact parity passes, compare the four-iteration candidate against the already recorded two-iteration candidate measurements; do not rerun the inherited baseline. Keep the factor only if its isolated kernel result and uninstrumented end-to-end samples improve beyond observed spread. A regression closes this candidate and leaves T6 open.
 
 ### T3 — Tensor base-offset and placement audit (Q1)
 
@@ -94,7 +98,7 @@ Use `short-512.txt` and the inherited 16,384-token prompt fixture with `--max-ne
 
 ## Sequencing and dependencies
 
-T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b and T2c are separate schedule experiments, each gated on direct parity before performance work. T2c's no-pragma reference must match its candidate in every source detail except the pragma. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
+T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b, T2c, and T2d are separate schedule experiments, each gated on direct parity before performance work. T2c and T2d comparators must match their candidate in every source detail except the pragma or unroll factor. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
 
 ## Requirement-to-task mapping
 
@@ -102,7 +106,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
