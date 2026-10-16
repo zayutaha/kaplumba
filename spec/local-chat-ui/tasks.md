@@ -215,14 +215,15 @@ and record evidence. All model runs obey AGENTS.md §10.
   prefix replay. Deterministic reset/reuse seams passed with negative controls;
   real GPU continuation remains part of T12b and obeys `gpuq`. Commit: `bf9a52a`.
 - [ ] **T12b — Packaging and acceptance evidence.** Files:
-  `crates/cli/build.rs`, `crates/server/src/assets.rs`, `scripts/{build-web,check-web}`,
-  Rust WebDriver harness, this spec's notes/evidence/checklists.
-  Package Trunk assets under optional web feature; document prerequisites and
-  launch, preserve normal CLI builds. Run native/Wasm/browser/end-to-end and
-  regression checks, record required negative controls, screenshots and
-  interleaved TTFT/tg/s/pp/s/phys_footprint measurements from spec acceptance.
-  Confirm no background runs, extra model instances, scratch growth or unrelated
-  kernel changes. Mark acceptance individually only with evidence. Commit: pending.
+  `crates/cli/{Cargo.toml,build.rs,src/serve.rs}`, `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}`,
+  `scripts/{build-web,check-web}`, Rust WebDriver harness, and this spec's
+  notes/evidence/checklists. Embed Trunk assets only under the optional web
+  feature, serve them same-origin, document prerequisites/launch, and preserve
+  plain CLI builds without Wasm tools or `dist/`. Run native/Wasm/browser/API
+  checks, record deliberate negative controls and screenshots. Attempt real-model
+  continuation and interleaved TTFT/tg/s/pp/s/phys_footprint acceptance only
+  after `gpuq status` shows at least 14 GiB unused. Record unavailable acceptance
+  explicitly if the machine cannot safely load the model. Commit: pending.
 
 ## Draft bookkeeping
 

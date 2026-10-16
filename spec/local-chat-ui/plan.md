@@ -1,6 +1,7 @@
 # Local chat UI — implementation plan
 
-Status: draft; all file additions below are proposed, not implemented.
+Status: implementation in progress. T1–T12a are implemented; T12b packages the
+current CLI/server arrangement and records remaining acceptance evidence.
 Frontend amendment: Rust/Yew, WebAssembly, Trunk; Rust server and shared types.
 
 ## Architecture and data flow
@@ -85,13 +86,14 @@ been installed or build compatibility demonstrated by this draft.
 | `crates/chat-protocol/{Cargo.toml,src/lib.rs}` | New target-neutral DTOs, validation, versions, settings, run events/errors |
 | `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/**,styles/**}` | New Yew app, transport/reducer, sidebar/transcript/composer/settings, original dark CSS |
 | `crates/server/{Cargo.toml,src/lib.rs,src/api.rs,src/worker.rs,src/store.rs,src/assets.rs}` | New localhost service, single engine owner, atomic store, asset handling |
-| `crates/cli/{Cargo.toml,build.rs,src/args.rs,src/main.rs}` | Parse `--serve`/`--port`; branch before stdin drain/model load; optional server feature/asset packaging |
+| `crates/cli/{Cargo.toml,build.rs,src/args.rs,src/main.rs,src/serve.rs}` | Parse `--serve`/`--port`; branch before stdin drain/model load; build-time feature-gated asset packaging and launch |
+| `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}` | Optional embedded-asset feature, generated asset map, same-origin static fallback |
 | `crates/engine/src/{chat.rs,tokenizer.rs}` | Existing first/next render and blocking turn → system role, exact-token restore, per-turn settings, explicit cancel/finalization, chunked replay |
 | `crates/engine/src/{sampler.rs,model.rs}` | Existing host/device selection → advanced sampler policy, content-membership state, bounded parameters/buffers; preserve neutral fast path |
 | `crates/kernels/src/elements.metal`, kernel dispatch bindings as needed | Existing top-k/draw → penalty-aware candidate ranking and min-p filtering; unrelated math unchanged |
 | `crates/{chat-protocol,server,web-ui,engine}/tests/**` | Future protocol/store/session/GPU/browser validation, including deliberate negative controls |
 | `crates/server/examples/mock_web.rs` | Optional loopback fake-engine browser smoke harness; uses temporary chat storage and serves the built `dist/` assets without loading the model |
-| `scripts/build-web`, `scripts/check-web` | Future shell/Rust build and verification entry points; no Python/Node |
+| `scripts/{build-web,check-web}` | Reproducible Trunk/CLI packaging and model-free validation entry points; no Python/Node |
 | `spec/local-chat-ui/implementation_notes.md` | Commands, actual evidence, decisions, and commit handover |
 
 New names may be split into smaller modules during implementation; update this
@@ -291,6 +293,21 @@ verified.
 | R2 packaged browser layout and actions | T8, T10, T11, T12b |
 | R6 incremental same-chat turns and exact reconstruction | T4, T7c2, T12a, T12b |
 | R7 stop/disconnect cache invalidation | T3, T7c1, T12a, T12b |
+
+### T12b packaging implementation details
+
+The current repository has a CLI `web` feature and a separate mock server, but
+no static asset route or build-time embedding. Add an `embedded-assets` server
+feature required by the CLI web feature. Its build script reads the completed
+Trunk `dist/` tree only when that feature is enabled and generates a path-to-byte
+asset table; a missing or empty distribution fails with an actionable message.
+The server router serves `/` and generated asset paths with MIME types, while
+existing `/api/v1` routes retain priority. The plain CLI build remains independent
+of Trunk, Wasm, and `dist/`. Add shell scripts for Trunk build, model-free
+protocol/server/Wasm checks, and packaging checks. Add a Rust WebDriver smoke
+harness only if the installed ChromeDriver is available; browser evidence can
+use the existing fake-engine server and must not load the model. Real-model
+continuation and performance acceptance remain conditional on `gpuq` capacity.
 
 - Cancellation and borrowed session ownership are the highest correctness risk;
   establish engine outcomes/replay first, before connecting browser actions.
