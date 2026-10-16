@@ -194,6 +194,10 @@ Add a separately named Metal pipeline that is identical to the active `colmajor_
 
 The default route is `linear_gemv_ishizuki_k3_colmajor_1col_sk2`, with `tn=tg%tiles_n; sk=tg/tiles_n`, `SK=2`, and 672 groups at N=5,376. Compare the same job mapping as T35 (`tn=tg/SK; sk=tg%SK`) with an identical grid. Preserve one-column output ownership, K ranges, packed loads, arithmetic, partial-buffer layout, and finalizer. Require raw f32 partial parity, complete NaN-prefill coverage, and fail-first output mutation at K=5,376/N=5,376 before randomized rotating A/B/A with same-kernel controls. The active route makes this a direct test of the default decode path. Run candidate-only full-model samples only if isolated timing clears observed A/A noise; reuse all stored baseline samples without rerunning them.
 
+### T38 — Add and evaluate the one-column mapping as a guarded model candidate
+
+Add a separately named Metal kernel identical to the default one-column `colmajor_1col_sk2` except for T37's split/tile group mapping, plus an explicit opt-in route selector. Keep the current route as default during evaluation; preserve contig4 and existing one-column precedence, output buffer layout, bindings, grid size and all arithmetic. Require direct raw split-partial parity and fail-first output mutation through the candidate. Run only candidate end-to-end samples for exact 512 and 16,384 prefill contexts with the confirmed Gxma-repacked checkpoint, temperature 1.0/top-k 64/top-p 0.95, seed 42, 256 generated tokens and `decode_tok_s`. Capture physical-memory and swap evidence; do not rerun baseline. Keep the route only if both contexts improve over stored T2m candidate medians, and adopt it as default only after that gain is confirmed. If the target remains unmet, continue optimization.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -232,3 +236,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R7 | T0, T4 |
 | R4, R9, R11 | T35, T36, T6 |
 | R4, R5, R11 | T37, T6 |
+| R4, R5, R9, R11 | T38, T6 |
