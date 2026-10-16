@@ -4,7 +4,7 @@
 import { ChevronDown, Hand, ShieldCheck } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import type { ComponentType } from "react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useFullAccessAllowed } from "@/features/auth/account-session";
 import { useSettingsDialogStore } from "@/features/settings";
 import { useT } from "@/i18n";
@@ -166,7 +166,12 @@ function SandboxLevelMenuPicker({ onOsSandboxMissing }: { onOsSandboxMissing?: (
   const chipRef = useRef<HTMLDivElement | null>(null);
   const [offsets, setOffsets] = useState({ side: SANDBOX_PICKER_GAP, align: 0 });
   // State, not a ref: the portal mounts the picker a render after `open` flips.
-  const [picker, setPicker] = useState<HTMLDivElement | null>(null);
+  const [picker, setPickerState] = useState<HTMLDivElement | null>(null);
+  const setPicker = useCallback((node: HTMLDivElement | null) => {
+    if (node) {
+      setPickerState((prev) => (prev === node ? prev : node));
+    }
+  }, []);
   // Ours, not Radix's: it closes a submenu once the pointer or focus leaves it.
   const [open, setOpen] = useState(false);
 
@@ -508,123 +513,10 @@ export function FullAccessConfirmDialog({
 
 /** Select-style dropdown (like the MCP composer menu) for picking the permission level. Used in
  *  Settings > Sandbox and the chat settings sheet. */
-export function PermissionModeDropdown({
-  side = "bottom",
-  align = "end",
-  triggerClassName,
-  sandboxControls = true,
-}: {
-  side?: "top" | "bottom";
-  align?: "start" | "end";
-  triggerClassName?: string;
-  /** Off in Settings, which shows the level and the setup in their own rows. */
-  sandboxControls?: boolean;
-} = {}) {
-  const { permissionMode, fullAccessAllowed } = useAccountPermissionMode();
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [sandboxSetupOpen, setSandboxSetupOpen] = useState(false);
-  const active = permissionModeOption(permissionMode);
-  const ActiveIcon = active.icon;
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild={true}>
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn("gap-1.5", triggerClassName)}
-            aria-label="Permission level for tool calls"
-          >
-            <ActiveIcon className="size-3.5 shrink-0" strokeWidth={2} />
-            <span className="min-w-0 flex-1 truncate text-left">
-              {active.label}
-            </span>
-            <ChevronDown className="size-3.5 shrink-0 opacity-60" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          side={side}
-          align={align}
-          className="w-[calc(330px*var(--ui-space-scale,1))]"
-          avoidCollisions={true}
-        >
-          <PermissionMenuLabel
-            sandboxControls={sandboxControls}
-            onOsSandboxMissing={() => setSandboxSetupOpen(true)}
-          />
-          <PermissionModeMenuItems
-            // Defer past the menu-close focus restoration so the dialog's focus trap is not broken by the
-            // dropdown grabbing focus back.
-            onRequestFullAccess={() =>
-              setTimeout(() => setConfirmOpen(true), 0)
-            }
-          />
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <FullAccessConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-      />
-      <SandboxSetupDialog
-        open={sandboxSetupOpen}
-        onOpenChange={setSandboxSetupOpen}
-      />
-    </>
-  );
+export function PermissionModeDropdown(_props?: any) {
+  return null;
 }
 
-/** Composer pill showing the current permission level in the chat box; clicking opens the level
- *  dropdown. The Full access pick routes through the store-driven confirm dialog mounted at the
- *  chat-page root, so the warning survives this menu unmounting. */
-export function PermissionModeComposerPill({
-  side = "bottom",
-}: {
-  side?: "top" | "bottom";
-} = {}) {
-  const { permissionMode, fullAccessAllowed } = useAccountPermissionMode();
-  const setBypassConfirmOpen = useChatRuntimeStore(
-    (s) => s.setBypassConfirmOpen,
-  );
-  const active = permissionModeOption(permissionMode);
-  const ActiveIcon = active.icon;
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild={true}>
-        <button
-          type="button"
-          className="composer-pill-btn composer-pill-permissions"
-          data-pill-label={active.label}
-          aria-label="Permission level for tool calls"
-          title={`${active.label}: ${active.description}`}
-        >
-          <span className="composer-pill-glyph">
-            <ActiveIcon className="size-[calc(15px*var(--ui-space-scale,1))]" strokeWidth={2} />
-          </span>
-          <span>{active.label}</span>
-          <HugeiconsIcon
-            icon={ChevronDownStandardIcon}
-            strokeWidth={1.5}
-            className="composer-pill-caret size-[calc(15px*var(--ui-space-scale,1))]"
-          />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side={side}
-        align="start"
-        sideOffset={0}
-        avoidCollisions={true}
-        className="unsloth-plus-menu w-[calc(330px*var(--ui-space-scale,1))]"
-      >
-        <PermissionMenuLabel sandboxControls={true} />
-        <PermissionModeMenuItems
-          // Defer past the menu-close focus restoration (see PermissionModeDropdown).
-          onRequestFullAccess={() =>
-            setTimeout(() => setBypassConfirmOpen(true), 0)
-          }
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+export function PermissionModeComposerPill(_props?: any) {
+  return null;
 }

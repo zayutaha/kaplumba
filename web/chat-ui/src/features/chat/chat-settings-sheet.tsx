@@ -203,7 +203,7 @@ export function ParamSlider({
   const shown = draft ?? value;
   if (inline) {
     return (
-      <div className="flex items-center gap-3">
+      <div className="field flex items-center gap-3">
         {/* A floor rather than a fixed width, so a longer label is never clipped. */}
         <div className="flex min-w-[calc(104px*var(--ui-space-scale,1))] shrink-0 items-center gap-1.5">
           <span className="text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
@@ -235,7 +235,7 @@ export function ParamSlider({
     );
   }
   return (
-    <div className="space-y-2">
+    <div className="field space-y-2">
       <div className="flex min-h-8 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
@@ -313,6 +313,7 @@ function CollapsibleSection({
   children,
   defaultOpen = false,
   first = false,
+  className,
 }: {
   label: string;
   /** When set, the label becomes an external link instead of part of the toggle. The chevron
@@ -326,6 +327,7 @@ function CollapsibleSection({
   children?: ReactNode;
   defaultOpen?: boolean;
   first?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(() => {
     const saved = loadCollapsibleState();
@@ -346,6 +348,7 @@ function CollapsibleSection({
   return (
     <div
       className={cn(
+        className,
         !first && "border-t border-[rgb(0_0_0_/_calc(0.13*var(--contrast-edge-gain,1)))] dark:border-[rgb(255_255_255_/_calc(0.09*var(--contrast-edge-gain,1)))]",
       )}
     >
@@ -1127,7 +1130,7 @@ export function ChatSettingsPanel({
 
   const settingsContent = (
     <>
-      <div className="hint-on-hover flex h-full min-h-0 flex-col">
+      <div className="settings hint-on-hover flex h-full min-h-0 flex-col">
       {/* Header is outside the scroll area so the scrollbar never shifts the close button.
           Reuse the chat header metrics so the toggle stays put when the panel opens. */}
       <div className="flex h-[var(--studio-chat-header-height,48px)] shrink-0 items-start gap-2 bg-panel-surface pl-[calc(18px*var(--ui-space-scale,1))] pr-[calc(18px*var(--ui-space-scale,1))] pt-[var(--studio-chat-header-padding-top,11px)]">
@@ -1147,7 +1150,7 @@ export function ChatSettingsPanel({
                   type="button"
                   onClick={() => onOpenChange?.(false)}
                   className="mt-[calc((var(--studio-chat-control-height,33px)-30px*var(--ui-space-scale,1))/2)] flex size-[calc(30px*var(--ui-space-scale,1))] cursor-pointer items-center justify-center rounded-[10px] text-nav-icon-idle dark:text-nav-fg-muted transition-colors hover:bg-nav-surface-hover hover:text-black dark:hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  aria-label="Close run settings"
+                  aria-label="Close sampling settings"
                 >
                   <HugeiconsIcon
                     icon={PanelRightIcon}
@@ -1480,7 +1483,8 @@ export function ChatSettingsPanel({
         ) : null}
 
         <CollapsibleSection
-          label="System Prompt"
+          label="System prompt"
+          className="field"
           defaultOpen={true}
           onLabelClick={openSystemPromptEditor}
           headerAction={
@@ -1621,7 +1625,7 @@ export function ChatSettingsPanel({
             ) : null}
             {showRepetitionPenalty ? (
               <ParamSlider
-                label="Repetition Penalty"
+                label="Repetition penalty"
                 value={params.repetitionPenalty}
                 min={1}
                 max={2}
@@ -1644,7 +1648,7 @@ export function ChatSettingsPanel({
               />
             ) : null}
             <ParamSlider
-              label="Max Tokens"
+              label="Max new tokens"
               value={params.maxTokens}
               min={
                 isExternalModel
@@ -1709,33 +1713,6 @@ export function ChatSettingsPanel({
           </div>
         </CollapsibleSection>
 
-            {showStudioToolLoopControls ? (
-          <CollapsibleSection label="Tools">
-            <div className="flex flex-col gap-5">
-              {isExternalModel ? null : (
-                <>
-                  <AutoHealToolCallsToggle />
-                  <NudgeToolCallsToggle />
-                </>
-              )}
-              <DeduplicateToolCallsToggle />
-              {isExternalModel ? null : (
-                <>
-                  <ConfirmToolCallsToggle />
-                  <BypassPermissionsToggle />
-                </>
-              )}
-              <MaxToolCallsSlider />
-              <ToolCallTimeoutSlider />
-            </div>
-          </CollapsibleSection>
-            ) : null}
-
-            {isExternalModel ? null : (
-          <CollapsibleSection label="Retrieval">
-            <RetrievalSettingsSection />
-          </CollapsibleSection>
-            )}
       </div>
       </div>
       </div>
