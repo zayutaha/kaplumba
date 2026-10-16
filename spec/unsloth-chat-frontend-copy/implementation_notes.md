@@ -2,7 +2,7 @@
 
 ## Current status
 
-Spec and plan drafted; implementation has not started. This records source inspection and constraints so the implementation can proceed from pinned evidence.
+Spec/plan were committed as `d05a091`. T1 source audit and pinned UI capture are recorded in `evidence/`; the direct frontend implementation is next. No application files have changed yet.
 
 ## User decisions
 
@@ -22,10 +22,11 @@ Spec and plan drafted; implementation has not started. This records source inspe
 
 ## Evidence limits
 
-- No upstream npm install or running frontend baseline was captured yet.
-- An old official docs image at `/tmp/unsloth-reference-chat.png` is a cropped light-theme composer and is not a valid golden reference for the pinned dark UI.
+- Upstream `npm ci --ignore-scripts` succeeded; `npm run build` succeeded. Vite reports a 2,549.97 kB minified / 781.29 kB gzip chat chunk and 46 MB complete `dist/` tree. Full build output is intentionally outside this repository at `/tmp/unsloth-studio/studio/frontend/dist`.
+- Running baseline screenshot: `evidence/upstream-chat-new-dark-1440x900.png`; browser JSON and SHA-256 manifest accompany it. It captures the actual pinned Vite UI at 1440×900 with a dark class, but backend was unavailable so model status was 502. It is not yet a ready-model or multi-turn baseline.
+- An old official docs image at `/tmp/unsloth-reference-chat.png` is a cropped light-theme composer and is not used as a golden reference.
 - No memory values in `spec.md` have been measured; they are proposed acceptance budgets.
-- No application source has been changed and no tests have been run for this new spec.
+- No Kaplumba application source has been changed and no Kaplumba tests have been run for this new spec.
 
 ## Environment and exact commands
 
@@ -34,6 +35,16 @@ Reference commit check:
 ```sh
 git -C /tmp/unsloth-studio rev-parse HEAD
 ```
+
+Upstream source build and baseline:
+
+```sh
+cd /tmp/unsloth-studio/studio/frontend
+npm ci --ignore-scripts
+npm run build
+```
+
+The screenshot was captured from Chrome using the Vite dev server at port 5173 and Chrome DevTools Protocol. A placeholder auth token bypassed only the route guard; backend API requests still failed and are called out in the evidence record.
 
 Initial source checks were read-only. Before any model run, follow `AGENTS.md` §10: inspect `scripts/gpuq status`, use `scripts/gpuq try --`, treat exit 75 as busy, and run only one model at once. UI/API checks should use deterministic fixtures and must not load a model.
 
