@@ -231,6 +231,26 @@ marked schedule block with the original independent sequence, then sabotage an
 accumulator expression and require a raw-output mismatch. No performance run
 has been made.
 
+### T2b — Independent-column dequant schedule correctness gate
+
+The direct fused-MLP test now reconstructs the pre-candidate schedule in its
+source-derived baseline: it reverses indexed-load substitutions, replaces the
+marked candidate schedule with the original one-column-at-a-time sequence, and
+restores the single `float v[8]` declaration. The production candidate keeps
+the original update order for every accumulator while extracting weights for
+the two independent output columns before each pair of updates.
+
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words
+fused_mlp_indexed_quad_words_match_separate_reference_projections -- --exact
+--nocapture` passed at K=16/256/592 after the change. Fail-first mutation
+changed candidate `acc0_0`'s first `p00` multiply to `p10`; the test failed on
+raw f32 mismatch at K=256, then passed all three cases after restoring the
+candidate. This demonstrates that the comparator is independent of the
+candidate schedule and detects a production arithmetic error. Existing
+`fused2_2col_writes_all_production_outputs` coverage had already passed in the
+10/10 `linear_metal` suite. No model benchmark was run; the candidate has no
+performance claim yet.
+
 ## T3 — Historical tensor-placement hypothesis (closed as moot)
 
 Reused `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` rather than

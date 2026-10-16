@@ -107,6 +107,47 @@ fn baseline_fused2_pipeline(device: &Device) -> ComputePipelineState {
         );
     }
 
+    // This test is the raw-output oracle for T2b. Restore the original
+    // accumulation schedule inside a bounded marker region so edits to the
+    // candidate do not silently alter the comparator too.
+    let schedule_begin = "            // T2b independent-column schedule begin.\n";
+    let schedule_end = "            // T2b independent-column schedule end.\n";
+    assert_eq!(baseline.matches(schedule_begin).count(), 1);
+    assert_eq!(baseline.matches(schedule_end).count(), 1);
+    let schedule_content_start = baseline
+        .find(schedule_begin)
+        .expect("candidate schedule begin")
+        + schedule_begin.len();
+    let schedule_content_end = schedule_content_start
+        + baseline[schedule_content_start..]
+            .find(schedule_end)
+            .expect("candidate schedule end");
+    let original_schedule = r#"            extract_v_mcg_32(w0_0_0, w0_0_1, sh0, rsh0, v);
+            acc0_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
+            acc0_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
+
+            extract_v_mcg_32(w1_0_0, w1_0_1, sh0, rsh0, v);
+            acc0_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
+            acc0_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
+
+            extract_v_mcg_32(w0_1_0, w0_1_1, sh0, rsh0, v);
+            acc1_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
+            acc1_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
+
+            extract_v_mcg_32(w1_1_0, w1_1_1, sh0, rsh0, v);
+            acc1_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
+            acc1_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
+"#;
+    baseline.replace_range(
+        schedule_content_start..schedule_content_end,
+        original_schedule,
+    );
+    replace_once(
+        &mut baseline,
+        "            float v0[8];\n            float v1[8];",
+        "            float v[8];",
+    );
+
     let combined = format!(
         "{}\n{}\n{}{}{}",
         include_str!("../../kernels/src/linear.metal"),

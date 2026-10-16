@@ -538,28 +538,29 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
             const device uint *t0_1 = col1 + (tk + 0u) * stride;
             const device uint *t1_1 = col1 + (tk + 1u) * stride;
 
-            float v[8];
+            float v0[8];
+            float v1[8];
 
             const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
             const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);
             const uint2 w0_1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);
             const uint2 w1_1 = load_indexed_quad_words(t1_1, word, target_lane, last_lane);
 
-            extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0, v);
-            acc0_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
-            acc0_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
+            // T2b independent-column schedule begin.
+            extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0, v0);
+            extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0, v1);
+            acc0_0 += p00 * v0[0] + p01 * v0[1] + p02 * v0[2] + p03 * v0[3];
+            acc0_1 += p00 * v0[4] + p01 * v0[5] + p02 * v0[6] + p03 * v0[7];
+            acc1_0 += p00 * v1[0] + p01 * v1[1] + p02 * v1[2] + p03 * v1[3];
+            acc1_1 += p00 * v1[4] + p01 * v1[5] + p02 * v1[6] + p03 * v1[7];
 
-            extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0, v);
-            acc0_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
-            acc0_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
-
-            extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0, v);
-            acc1_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
-            acc1_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
-
-            extract_v_mcg_32(w1_1.x, w1_1.y, sh0, rsh0, v);
-            acc1_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
-            acc1_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
+            extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0, v0);
+            extract_v_mcg_32(w1_1.x, w1_1.y, sh0, rsh0, v1);
+            acc0_0 += p10 * v0[0] + p11 * v0[1] + p12 * v0[2] + p13 * v0[3];
+            acc0_1 += p10 * v0[4] + p11 * v0[5] + p12 * v0[6] + p13 * v0[7];
+            acc1_0 += p10 * v1[0] + p11 * v1[1] + p12 * v1[2] + p13 * v1[3];
+            acc1_1 += p10 * v1[4] + p11 * v1[5] + p12 * v1[6] + p13 * v1[7];
+            // T2b independent-column schedule end.
         }
 
         for (tk = k_unroll_end + sg; tk < tiles_k; tk += SG) {
