@@ -170,7 +170,7 @@ task. The plain production path remains unchanged.
   proposals across 248 rounds). This fails exactness, so the remaining contexts,
   modes, CI schedule and product gates were stopped. The elapsed figures include
   separate prefills and are explicitly not decode throughput. No product code
-  was enabled. The 30% goal remains unmet.
+  was enabled. The 30% goal remains unmet. Commit: `297936b`.
 
 ## Waived product work (G3 failed)
 
