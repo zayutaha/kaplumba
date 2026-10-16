@@ -456,3 +456,26 @@ there is no repeatable gain beyond noise. Restore production source to
 T6 remains open. The direct comparator helper now removes a single unroll
 directive by parsing its actual factor, so the raw-parity test remains valid
 across future factor trials. No baseline model measurement was repeated.
+
+## T2f — Sixteen-iteration compiler unroll rejected
+
+The `#pragma unroll(16)` live-kernel candidate compiled and passed exact raw
+FP32 comparisons against both the pre-T2b accumulator schedule and dynamic
+unroll(2) at K=16/256/592. Fail-first `p00`→`p10` corruption failed at K=256
+with the expected raw mismatch; after reverting it, parity passed. Production
+shape output-write coverage passed as well.
+
+The same rotating-buffer production-shape microbenchmark measured five
+alternating GPU-timestamped samples per variant. Exact output is in
+`evidence/t2f-unroll16-microbenchmark.txt`:
+
+| Variant | Samples | Median | Range |
+|---|---|---:|---:|
+| Production unroll(16) | 210.34, 210.97, 211.63, 212.66, 211.63 | 211.63 | 210.34–212.66 |
+| Comparator unroll(2) | 212.99, 211.78, 212.45, 213.39, 211.81 | 212.45 | 211.78–213.39 |
+
+Unroll(16) is about 0.4% lower at the median and loses on four of five paired
+samples; the ranges overlap. Reject it without model runs and restore
+`#pragma unroll(2)`. No inherited baseline was rerun. The supported unroll
+factors 4, 8, and 16 did not show a gain, so further loop-unroll increases are
+not the next lever; continue with another legal scheduling/traffic candidate.
