@@ -162,10 +162,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** At 1,344 groups for 1,344 pair jobs, each threadgroup executes one grid-stride iteration. Remove only the post-store barrier used to protect shared `red` reuse on a second iteration; keep the reduction barrier and all arithmetic unchanged.
   - **Test:** Raw f32/full NaN-prefill coverage passed at K=16/256/592/5,376; fail-first output mutation changed both vectors. Ten rotating 32-dispatch A/B/A/B/A samples at equal 1,344-group grids gave +0.47 GB/s median with 5/10 wins, below 0.54 GB/s median A/A variation (3.20 maximum). Reject; reuse the established baseline without rerunning it.
 
-- [x] **T33 — Compare split-K and non-split fused3 Q/K/V routes (rejected).** Commits: `95b598c` (correctness/evidence), pending task-status commit.
+- [x] **T33 — Compare split-K and non-split fused3 Q/K/V routes (rejected).** Commits: `95b598c` (correctness/evidence), `e76f645` (task status).
   - **Files:** Direct route comparator/test and isolated benchmark in `crates/engine/tests/fused_qkv_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t33-qkv-split-route/`. No production route change.
   - **Intent:** Compare active `fused3_sk2` plus `finalize_simd3_sk2` with existing `fused3_2col` plus `finalize_simd3` at K=5,376 and Q/K/V widths 8,192/4,096/4,096.
   - **Test:** Exact finalized fp16 outputs for Q/K/V passed at short and production shapes; fail-first stride mutation changed K/V outputs. Ten rotating 128-dispatch samples including finalizers had -0.253 GB/s median paired delta and 3/10 wins. Reject non-split; reuse the established baseline without rerunning it.
+
+- [ ] **T34 — Hoist packed loads in active o_proj/down_proj `colmajor_2col_sk2`.**
+  - **Files:** Source-derived comparator, direct correctness test, and isolated benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t34-sk2-load-hoist/`. Production shader only if parity, isolated timing, and end-to-end candidate gates pass.
+  - **Intent:** Move four independent K0/K1 × output-column packed-word loads before activation scalar loads in the live SK2 kernel, leaving all math and split/reduction order unchanged.
+  - **Test:** Raw f32 split-partial parity and full NaN-prefill coverage at K=5,376/N=5,376, fail-first packed-index mutation, then randomized rotating A/B/A with same-kernel controls. Reuse the baseline without rerunning it.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

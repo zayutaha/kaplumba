@@ -178,6 +178,10 @@ At the one-pair-per-group grid, `ntg == total_pairs`, so every threadgroup execu
 
 The active fused QKV path defaults to `linear_gemv_ishizuki_k3_fused3_sk2` plus `linear_finalize_simd3_sk2`. The existing alternate is `fused3_2col` plus `linear_finalize_simd3`. Compare both complete dispatch+finalizer routes at the checkpoint's Q/K/V dimensions (8,192/4,096/4,096 output widths, K=5,376) and the same transformed activation. Require exact finalized fp16 output for all three projections and a fail-first activation-stride mutation before randomized rotating A/B/A timing. Include finalizer costs in samples. Only consider routing production to non-split if it clears same-kernel controls and then improves end-to-end decode; reuse, never rerun, the inherited baseline.
 
+### T34 — Hoist four packed loads in active `colmajor_2col_sk2`
+
+The live `o_proj` and `down_proj` kernel loads activation scalars and then issues four independent packed-word loads for two K tiles × two output columns. Compare a source-derived version that issues those exact four weight loads before the activation scalar loads. Preserve packed indices, every activation value, MCG extraction, FP expressions/accumulation order, split mapping, tails, and finalizer. Require raw f32 partial parity, full NaN-prefill coverage, and fail-first packed-index mutation at K=5,376/N=5,376. If correctness passes, run rotating A/B/A with same-kernel controls on the actual active entry point; use end-to-end candidate runs only if the isolated improvement clears noise. Reuse, never rerun, the inherited model baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
