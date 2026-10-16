@@ -250,6 +250,10 @@ Build a source-derived one-column SK2 comparator that changes only `extract_v_mc
 
 In a source-derived default one-column SK2 kernel, move only the independent second-pair activation loads, packed tile pointers, and indexed packed-word loads from after first-pair accumulation to immediately after the first pair's packed-word loads. Keep both pairs' existing MCG extraction and accumulator updates in the same order, with unchanged addresses, split boundaries, loop/tail control, reductions, and output layout. Require raw f32 split parity and full NaN-prefilled coverage at K/N=256 and 5,376, then fail-first corrupt the hoisted second-pair tile address. Only after correctness passes, run randomized rotating A/B/A with same-kernel controls at 672 groups. No production change or model run absent isolated gain beyond noise; reuse baseline evidence.
 
+### T52 — Decode both adjacent K tiles before their accumulator updates
+
+In a source-derived default one-column SK2 kernel, decode the already-loaded first and second packed K tiles into separate `v0`/`v1` arrays before applying either tile's existing accumulator expressions. Preserve the order of the two accumulator updates, packed/activation loads, MCG extraction, split/tail logic, and outputs. Require exact raw f32 partial parity and NaN-prefilled coverage at K/N=256 and 5,376; fail-first perturb a decoded value in `v1`. If both pass, compare randomized rotating A/B/A at 672 groups with same-kernel controls. No production change or model run absent benefit beyond noise; reuse stored baselines.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -302,3 +306,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T49 |
 | R2, R4, R5, R11 | T50 |
 | R2, R4, R5, R11 | T51 |
+| R2, R4, R5, R11 | T52 |
