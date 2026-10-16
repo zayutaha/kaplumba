@@ -106,6 +106,10 @@ Use `short-512.txt` and the inherited 16,384-token prompt fixture with `--max-ne
 
 The active `encode_gemv_fused2` host path launches half as many threadgroups as the shader's `total_pairs` when Gate and Up have equal output width. Each group therefore processes two pairs through its grid-stride loop and executes the shared-memory reduction barrier twice. Compare a grid with one threadgroup per pair (`groups = (tiles_a + tiles_b) / 2`) against the current grid (`groups = tiles_a / 2`). Keep the production shader and all arithmetic unchanged. Directly verify raw output parity and complete output coverage, inject a binding/index sabotage that fails, then use alternating streaming GPU-timed samples. Reject if the higher group count loses beyond noise or shows no repeatable gain. Only a repeatable isolated gain qualifies for end-to-end candidate samples; no baseline rerun.
 
+### T2m — Partial grid-stride iteration sweep
+
+The T2l endpoint comparison was bit-exact but inconclusive. Sweep the production pair-grid counts at 1.25× and 1.5× the current group count in addition to both already-recorded endpoints. These choices leave a fraction of groups with one fewer grid-stride iteration while retaining Gate/Up pair locality in the groups that process both. Keep the shader, bindings, math, and output ownership unchanged. Verify bit identity and coverage for each count, then alternate at least five streaming samples per count against the current grid. Adopt only a repeatable gain outside the combined spread; otherwise close this grid-shape axis.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -138,7 +142,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |

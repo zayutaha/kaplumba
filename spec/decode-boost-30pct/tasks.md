@@ -77,6 +77,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare current `groups = tiles_a / 2` with one group per shader pair, `groups = (tiles_a + tiles_b) / 2`. Preserve the production shader, bindings, packed layout, all per-output arithmetic, and reduction order.
   - **Test:** Raw f32 parity and full output coverage passed at (K,N)=16/64, 256/256, 592/256, and 5,376/21,504. Fail-first `stride_x=0` binding sabotage changed Up outputs. Five alternating rotating-buffer samples measured 213.06 GB/s median for one pair/group vs 212.17 GB/s current, with only 3/5 paired wins and overlapping ranges; reject and leave dispatch unchanged. The full focused target passed (2 passed, 2 ignored). No model run or inherited baseline rerun.
 
+- [ ] **T2m — Sweep intermediate fused2 pair-grid sizes.**
+  - **Files:** focused comparator/benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2m-pair-grid-sweep/`.
+  - **Intent:** Compare 1.25× and 1.5× the current production grid against the current and one-pair endpoints already measured in T2l. Preserve production shader, buffers, bindings, outputs, and arithmetic.
+  - **Test:** Raw f32 parity and full coverage for each group count; fail-first binding sabotage remains active. Run at least five alternating rotating-buffer samples per size. Retain only a gain outside the paired spread; do not run the model or repeat baseline for this isolated sweep.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
