@@ -302,10 +302,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Decode both K tiles for both output columns before applying the original ordered Gate/Up accumulator updates.
   - **Result:** Exact raw f32 Gate/Up equality and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; fail-first decoded tile/column corruption changed production-shaped Gate output. Nineteen usable randomized rotating A/B/A pairs at 1,008 groups won 11/19 with +0.265 GB/s median paired delta versus 0.420 GB/s median same-kernel bracket spread (2.190 max). Reject as below noise; no production change, model run, or baseline rerun. Evidence: `evidence/t60-fused2-decode-overlap/`.
 
-- [ ] **T61 — Test SG10 fused2 at the retained 1.5x grid.**
-  - **Files:** Source-derived SG10 comparator, finalized-fp16 equality/fail-first test, and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t61-fused2-sg10/`. Production routing remains unchanged unless correctness and isolated performance gates pass.
+- [x] **T61 — Reject SG10 fused2 on finalized-output mismatch.** Commit: pending.
+  - **Files:** Temporary source-derived SG10 comparator and finalized-fp16 equality test in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; failure evidence under `evidence/t61-fused2-sg10/`. Comparator removed after failure.
   - **Intent:** Test the unmeasured intermediate 10-simdgroup/320-thread geometry at the currently retained 1,008-group grid.
-  - **Test:** Require exact finalized fp16 Gate/Up outputs and full NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first perturb the simdgroup K start; then 20 randomized rotating 64-dispatch A/B/A rounds at 1,008 groups with same-kernel brackets. No model/baseline rerun unless isolated gain clears noise.
+  - **Result:** SG10 finalized Gate output differed at K=5,376/N=21,504, output 442: candidate fp16 bits 19122 vs production 19123. Stop at correctness gate; fail-first and timing were not reached. Remove comparator. No model or baseline rerun. Failure: `evidence/t61-fused2-sg10/parity.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

@@ -1336,3 +1336,13 @@ source remains unchanged. No model run or baseline rerun. Evidence:
 Commands:
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_full_decode_overlap_matches_and_detects_bad_decode -- --exact --nocapture`
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_full_decode_overlap_streaming_microbenchmark -- --ignored --exact --nocapture`
+
+## T61 — SG10 fused2 rejected on one fp16 output mismatch
+
+The source-derived SG=10, 320-thread kernel compiled and produced fully written
+finite outputs at the 1,008-group grid. Finalized fp16 Gate parity failed at
+K=5,376/N=21,504, output 442: SG10 bits 19122 vs production 19123. The
+fail-first mutation and performance measurement were not reached; remove the
+comparator. No model run or baseline rerun. Failure command:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg10_grid1008_matches_finalized_outputs_and_detects_bad_k_start -- --exact --nocapture`.
+Evidence: `evidence/t61-fused2-sg10/parity.txt`.
