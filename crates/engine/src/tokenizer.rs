@@ -110,6 +110,41 @@ impl GemmaTokenizer {
     }
 
     pub fn encode_prompt(&self, prompt: &str) -> Result<Vec<u32>, TokenizerError> {
+        self.validate_prompt(prompt)?;
+        let rendered = Self::render_prompt(prompt);
+        let ids = self
+            .inner
+            .encode(rendered, false)
+            .map_err(|error| TokenizerError::Operation(error.to_string()))?
+            .get_ids()
+            .to_vec();
+        if ids.iter().any(|id| self.media_ids.contains(id)) {
+            return Err(TokenizerError::MediaToken);
+        }
+        Ok(ids)
+    }
+
+    /// Encode a user prompt with the production chat wrapper and return the
+    /// rendered-text byte offsets for each token. Offsets are used only for
+    /// diagnostic fixture construction; generation still consumes `encode_prompt`.
+    pub fn encode_prompt_with_offsets(
+        &self,
+        prompt: &str,
+    ) -> Result<(Vec<u32>, Vec<(usize, usize)>), TokenizerError> {
+        self.validate_prompt(prompt)?;
+        let rendered = Self::render_prompt(prompt);
+        let encoding = self
+            .inner
+            .encode(rendered, false)
+            .map_err(|error| TokenizerError::Operation(error.to_string()))?;
+        let ids = encoding.get_ids().to_vec();
+        if ids.iter().any(|id| self.media_ids.contains(id)) {
+            return Err(TokenizerError::MediaToken);
+        }
+        Ok((ids, encoding.get_offsets().to_vec()))
+    }
+
+    fn validate_prompt(&self, prompt: &str) -> Result<(), TokenizerError> {
         if prompt.is_empty() {
             return Err(TokenizerError::EmptyPrompt);
         }
@@ -126,19 +161,11 @@ impl GemmaTokenizer {
         {
             return Err(TokenizerError::MediaToken);
         }
-        let rendered = format!(
-            "<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>"
-        );
-        let ids = self
-            .inner
-            .encode(rendered, false)
-            .map_err(|error| TokenizerError::Operation(error.to_string()))?
-            .get_ids()
-            .to_vec();
-        if ids.iter().any(|id| self.media_ids.contains(id)) {
-            return Err(TokenizerError::MediaToken);
-        }
-        Ok(ids)
+        Ok(())
+    }
+
+    fn render_prompt(prompt: &str) -> String {
+        format!("<bos><|turn>user\n{prompt}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>")
     }
 
     pub fn encode_text(&self, text: &str) -> Result<Vec<u32>, TokenizerError> {

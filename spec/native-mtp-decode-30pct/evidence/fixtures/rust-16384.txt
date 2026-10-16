@@ -1,0 +1,1298 @@
+Use the following material as context. Answer the request at the end.
+
+use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use metal::Buffer;
+use thiserror::Error;
+
+use kaplumba_kernels::attention::{
+    AttentionEncodeRequest, AttentionKernels, AttentionRequest, decode_partial_elements,
+};
+use kaplumba_kernels::elements::{ElementKernels, RopeBufferRequest, RopeRequest};
+use kaplumba_kernels::encoder::MetalEncoder;
+use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate, KernelError};
+use kaplumba_kernels::linear::{
+    LinearBufferRequest, LinearEncodeRequest, LinearKernels, LinearRequest, PrefillEncodeRequest,
+    PrefillRequest,
+};
+use kaplumba_kernels::pipeline_audit;
+
+use crate::exl3::unpack_signs;
+use crate::gpu_cache::{
+    GpuCacheError, GpuKvCache, sliding_capacity_needed, wait_for_sliding_growth,
+};
+use crate::kv_cache::{FullKvCache, KvCache, KvCacheError, SlidingKvCache};
+use crate::metal::{MetalContext, MetalError};
+use crate::safetensors::inspect_model_dir;
+use crate::weights::{TextWeights, WeightError};
+
+/// Rows of prompt fed through one pass of the network.
+///
+/// Caps the activation scratch independently of prompt length, per AGENTS.md §8.
+/// 1024 rows: measured, not chosen for tidiness. The breakdown at 1024 rows:
+///
+/// | buffer | bytes | scales with chunk |
+/// |---|---|---|
+/// | `raw` (f32, `chunk * inter`) | 88.08 MB | yes |
+/// | `transformed` (u16, `chunk * inter`) | 44.04 MB | yes |
+/// | `gate` + `up` + `activated` (u16, `chunk * inter`) | 132.12 MB | yes |
+/// | `q` (u16, `chunk * q_max`, q_max = 16384) | 33.55 MB | yes |
+/// | `k` + `v` (u16, `chunk * kv_max`, kv_max = 4096) | 16.78 MB | yes |
+/// | `hidden_a/b/normed/attended/proj` (u16, `chunk * hidden`) | 55.05 MB | yes |
+/// | `attn_partials` (f32, `16 splits * q_heads * (head_dim + 2)`) | 1.05 MB | no |
+/// | `logits` + `capped` + fixed | 1.20 MB | no |
+/// | **total** | **~372 MB** | |
+///
+/// That is 4x the 93 MB it was at 256 rows, and the standing budget is 12 GiB
+/// of a 24 GiB box, so it has to be paid for out of measured RSS. It is:
+/// interleaved A/B on the real checkpoint, `--max-new-tokens 1 --metrics`,
+/// `peak_rss_bytes` median of 5 at 614 tokens and 5 at 7814:
+///
+/// | chunk | 614 tok/s | rss @614 | 7814 tok/s | rss @7814 |
+/// |---|---:|---:|---:|---:|
+/// | 256 | 70.62 (69.75-70.93) | 7.85 GiB | 69.34 (69.08-69.42) | 8.15 GiB |
+/// | 512 | 71.97 (71.52-72.21) | 7.90 GiB | -- | -- |
+/// | **1024** | **77.79 (77.55-78.23)** | **8.01 GiB** | **74.57 (74.30-74.59)** | **7.91 GiB** |
+///
+/// +160 MB at 614 and nothing measurable at 7814 -- the extra scratch displaces
+/// file cache, not the 15.5 GB of weights. Budget headroom is unchanged.
+///
+/// ### Why the chunk size is what it is
+///
+/// The premise for raising it was that a 614-token prompt's last 102-token
+/// chunk is only 40% of a 512-row tile. **That premise is false, and the
+/// measurement says so.** `linear_gemm_mma` dispatches
+/// `ceil(queries / 128)` threadgroups along y, so the number of 128-query tiles
+/// is a property of the TOKEN count, not of the chunk count: 614 tokens is
+/// `ceil(614/128) = 5` tiles whether they arrive as 256+256+102, as 512+102, or
+/// as one 614-row chunk. Measured per-chunk GEMM own_ms at 614 tokens, from the
+/// `KAPLUMBA_GPU_PROFILE=1` per-chunk table:
+///
+/// | chunk | tiles/dispatch | ms per 128-row tile | GEMM total |
+/// |---|---:|---:|---:|
+/// | 128 | 1 | 1354.0 | 6783.5 |
+/// | 256 | 2, 2, 1 | 1271.7 | 6429.6 |
+/// | 512 | 4, 1 | 1222.8 | 6235.9 |
+/// | 1024 | 5 | 1204.1 | 6020.7 |
+///
+/// All four issue the same 5 tiles and waste the same 26 of 640 rows (4.06%);
+/// what improves monotonically is the ms *per tile* as the grid grows, because a
+/// small grid does not fill 20 GPU cores. So the loss was never the partial
+/// tail -- that part is irreducible without sub-128-row tiles, which the 8x8 MMA
+/// shape cannot use -- it was that splitting 5 tiles across 3 dispatches cost
+/// 6.4% of GEMM versus issuing them as one. 256 -> 1024 is 4x the scratch for
+/// 10.2% at 614 tokens and 7.5% at 7814.
+///
+/// 2048 was not adopted: it needs 743 MB of scratch for no measured gain once
+/// the grid is already 1344 threadgroups, and it pushes a 7814-token prompt to
+/// four chunks rather than eight. The knob stays at 1024, the largest power of
+/// two that still covers a 614-token prompt in ONE dispatch.
+///
+/// The `128`-row entry is the control that proves the story: it issues the same
+/// 5 tiles in 5 dispatches of 1 and is the slowest of all four.
+///
+/// ### What is NOT in this table
+///
+/// Per-element accumulation order. A chunk boundary splits QUERY rows, never K,
+/// so every output element is still produced by exactly one threadgroup running
+/// the identical K loop: outputs are bit-identical at 256 and at 1024 rows, and
+/// `linear_metal`'s 2.1603336e-3 worst error is untouched. Only the dispatch
+/// grid changes.
+///
+/// | buffer | bytes | scales with chunk |
+/// |---|---|---|
+/// | `raw` (f32, `chunk * inter`) | 22.02 MB | yes |
+/// | `transformed` (u16, `chunk * inter`) | 11.01 MB | yes |
+/// | `gate` + `up` + `activated` (u16, `chunk * inter`) | 33.03 MB | yes |
+/// | `q` (u16, `chunk * q_max`, q_max = 16384) | 8.39 MB | yes |
+/// | `k` + `v` (u16, `chunk * kv_max`, kv_max = 4096) | 4.19 MB | yes |
+/// | `hidden_a/b/normed/attended/proj` (u16, `chunk * hidden`) | 13.76 MB | yes |
+/// | `attn_partials` (f32, `16 splits * q_heads * (head_dim + 2)`) | 1.05 MB | no |
+/// | `logits` + `capped` + fixed | 1.20 MB | no |
+/// | **total** | **~90 MB** | |
+///
+/// This was 64 rows until the attention scratch was right-sized. It had been
+/// allocated `q_max * 1024` = `q_heads * head_dim * 1024` floats, but the old
+/// split-key buffer was indexed by *head*, so the real requirement was
+/// `q_heads * key_count`. That made it 67.11 MB, which alone pushed a 256-row
+/// chunk to 160.7 MB and forced the chunk down to 64. Right-sizing it bought
+/// back the 4x larger chunk (fewer, fatter dispatches) *and* trimmed the
+/// minimum footprint — and then sizing it from a construction-time cache
+/// capacity instead of the live key count broke decode outright past 1024 keys.
+/// It is now split-KV flash decoding: `ATTENTION_SPLITS_MAX * q_heads *
+/// (head_dim + 2)` floats, fixed, with no dependence on context length.
+pub const PREFILL_CHUNK: usize = 1024;
+
+/// Largest token batch routed to the multi-RHS GEMV prefill fast path.
+///
+/// `encode_linear` sends `2..=MRHS_MAX_QUERIES` rows to
+/// `LinearKernels::encode_gemv_mrhs` and everything larger to `encode_gemm`.
+/// The kernels are register-specialised at m4/m8/m16/m32 (a query count is
+/// rounded up into the next bucket), so 32 is the largest compiled bucket; a
+/// larger batch would have to fall back anyway. On the roofline, M4 Pro tensor
+/// cores beat a plain-FMA GEMV for this weight shape past ~128 rows, so the
+/// MMA tile wins well before the register pressure of m64 would hurt.
+///
+/// `encode_gemv_mrhs` also rejects ineligible shapes itself (rate/codebook is
+/// not MCG 3 bpw, `KAPLUMBA_DISABLE_MRHS`), so this constant only sets where the
+/// fast path is *preferred*, never the only possible dispatch.
+pub const MRHS_MAX_QUERIES: usize = 32;
+
+/// Which kernel family a batch of `tokens` activation rows is routed to.
+///
+/// [`crate::model::DecoderLayer::encode_linear`] dispatches on this; the enum
+/// exists so the routing table is a pure function that can be unit-tested
+/// without a 12 GB checkpoint on the GPU.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinearRoute {
+    /// One row: the decode GEMV (fused paths, split-K attention downstream).
+    DecodeGemv,
+    /// 2..=[`MRHS_MAX_QUERIES`] rows: multi-RHS GEMV, one weight sweep per
+    /// linear, register accumulators, no threadgroup barriers in the K-loop.
+    SmallBatchMrhs,
+    /// More than [`MRHS_MAX_QUERIES`] rows: the tensor-core MMA tile, where the
+    /// arithmetic intensity makes the window bigger than the code.
+    LargeBatchGemm,
+}
+
+#[cfg(test)]
+mod qkv_sign_tests {
+    use super::{projection_input_signs_match, qkv_input_signs_are_shared};
+
+    #[test]
+    fn shared_projection_transforms_require_identical_signs() {
+        let q = [0x3c00, 0xbc00, 0x3c00];
+        let same = [0x3c00, 0xbc00, 0x3c00];
+        let different = [0xbc00, 0xbc00, 0x3c00];
+
+        assert!(qkv_input_signs_are_shared(&q, &same, Some(&same)));
+        assert!(!qkv_input_signs_are_shared(&q, &different, Some(&same)));
+        assert!(qkv_input_signs_are_shared(&q, &same, None));
+        assert!(projection_input_signs_match(&q, &same));
+        assert!(!projection_input_signs_match(&q, &different));
+    }
+}
+
+/// The routing table for [`LinearRoute`].
+///
+/// `tokens == 0` keeps the decode arm: `encode_gemv` already refuses zero work
+/// and the encode paths treat an empty batch as a no-op.
+pub fn route_linear(tokens: usize) -> LinearRoute {
+    match tokens {
+        0 | 1 => LinearRoute::DecodeGemv,
+        n if n <= MRHS_MAX_QUERIES => LinearRoute::SmallBatchMrhs,
+        _ => LinearRoute::LargeBatchGemm,
+    }
+}
+
+/// MEASUREMENT OVERRIDE: `KAPLUMBA_PREFILL_CHUNK=N` replaces [`PREFILL_CHUNK`]
+/// for this process so one binary can A/B chunk sizes without a rebuild per
+/// value. Falls back to the constant unless the variable names a power of two
+/// of at least 32. Not a product setting — nothing reads it in the shipped
+/// path, and it can push `scratch_max_tokens()` past [`PREFILL_CHUNK`], which
+/// the doc comment there forbids. It exists so the next agent does not have to
+/// rebuild five times to re-measure the table above.
+pub fn prefill_chunk() -> usize {
+    static CACHE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *CACHE.get_or_init(|| {
+        match std::env::var("KAPLUMBA_PREFILL_CHUNK")
+            .ok()
+            .and_then(|value| value.trim().parse::<usize>().ok())
+        {
+            Some(value) if value >= 32 && value.is_power_of_two() => value,
+            _ => PREFILL_CHUNK,
+        }
+    })
+}
+
+/// Decode command buffers created, decode dispatches encoded, and decode steps
+/// run, since the process started.
+///
+/// A process-wide counter rather than a field on [`TextModel`], because the only
+/// thing that wants it is the `KAPLUMBA_COUNT_BUFFERS` diagnostic, and adding a
+/// field to `TextModel` for it would put a diagnostic-only member in the type
+/// every layer and forward path carries.
+///
+/// Relaxed ordering: a diagnostic tally with no synchronisation to carry, whose
+/// only reader is a human after the run has finished.
+fn decode_counters() -> (
+    &'static AtomicUsize,
+    &'static AtomicUsize,
+    &'static AtomicUsize,
+) {
+    static BUFFERS: AtomicUsize = AtomicUsize::new(0);
+    static DISPATCHES: AtomicUsize = AtomicUsize::new(0);
+    static STEPS: AtomicUsize = AtomicUsize::new(0);
+    (&BUFFERS, &DISPATCHES, &STEPS)
+}
+
+/// Command buffers and dispatches per decode step over the process's lifetime,
+/// if `KAPLUMBA_COUNT_BUFFERS` is set.
+///
+/// The dispatch tally is the denominator a fusion is judged on: measured own
+/// time for the non-GEMV kernels is 7.45 ms against an uninstrumented step of
+/// ~81.5 ms, so a large part of what the remaining non-GEMV time costs is
+/// per-dispatch launch latency, and that is only removable by issuing fewer.
+pub fn report_buffers_per_step() {
+    if std::env::var_os("KAPLUMBA_COUNT_BUFFERS").is_none() {
+        return;
+    }
+    let (buffers, dispatches, steps) = decode_counters();
+    let buffers = buffers.load(Ordering::Relaxed);
+    let dispatches = dispatches.load(Ordering::Relaxed);
+    let steps = steps.load(Ordering::Relaxed);
+    eprintln!(
+        "BUFFERS total={buffers} steps={steps} per_step={:.2} | DISPATCHES total={dispatches} \
+         steps={steps} per_step={:.1}",
+        buffers as f64 / steps.max(1) as f64,
+        dispatches as f64 / steps.max(1) as f64,
+    );
+}
+
+/// Fold one decode step's encoder tallies into the process-wide counters.
+///
+/// Must be called before the encoder is committed, since `commit_and_wait`
+/// consumes it. No-ops unless `KAPLUMBA_COUNT_BUFFERS` is set, so the common
+/// path pays one env lookup per step and nothing else.
+pub(crate) fn record_decode_step_tallies(encoder: &MetalEncoder) {
+    if std::env::var_os("KAPLUMBA_COUNT_BUFFERS").is_none() {
+        return;
+    }
+    let (buffers, dispatches, steps) = decode_counters();
+    buffers.fetch_add(encoder.command_buffers_created(), Ordering::Relaxed);
+    dispatches.fetch_add(encoder.dispatches_encoded(), Ordering::Relaxed);
+    steps.fetch_add(1, Ordering::Relaxed);
+}
+
+#[derive(Debug, Error)]
+pub enum ModelError {
+    #[error(transparent)]
+    Kernel(#[from] KernelError),
+    #[error(transparent)]
+    Cache(#[from] KvCacheError),
+    #[error(transparent)]
+    GpuCache(#[from] GpuCacheError),
+    #[error("invalid layer configuration: {0}")]
+    InvalidConfig(String),
+    /// Another process holds the GPU. Not a fault of this run: the caller should
+    /// treat it as "not now" and retry later, which is why it is a distinct
+    /// variant rather than an `InvalidConfig` string. Two instances on this
+    /// 24 GiB box swap and collapse to ~1.4 tok/s, so this is load-bearing
+    /// protection, not a nicety.
+    #[error("{0}")]
+    GpuBusy(String),
+    #[error("invalid layer weights: {0}")]
+    InvalidWeights(String),
+    #[error("invalid layer input: {0}")]
+    InvalidInput(String),
+    #[error("checkpoint inspection failed: {0}")]
+    Checkpoint(String),
+    #[error(transparent)]
+    Weights(#[from] WeightError),
+    #[error(transparent)]
+    Metal(#[from] MetalError),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RopeMode {
+    Default,
+    Proportional,
+}
+
+/// Name and RMS of one intermediate activation, used by layer diagnostics.
+pub type StepMagnitude = (&'static str, f64);
+
+#[derive(Debug, Clone, Copy)]
+pub struct LayerConfig {
+    pub hidden_size: usize,
+    pub intermediate_size: usize,
+    pub q_heads: usize,
+    pub kv_heads: usize,
+    pub head_dim: usize,
+    pub max_sequence_len: usize,
+    pub full_attention: bool,
+    pub sliding_window: usize,
+    pub rms_norm_eps: f32,
+    pub rope_theta: f32,
+    pub rope_mode: RopeMode,
+    pub rope_partial_factor: f32,
+}
+
+impl LayerConfig {
+    pub fn validate(&self) -> Result<(), ModelError> {
+        if self.hidden_size == 0
+            || self.intermediate_size == 0
+            || self.q_heads == 0
+            || self.kv_heads == 0
+            || self.head_dim == 0
+            || self.head_dim > 512
+            || self.max_sequence_len == 0
+            || !self.q_heads.is_multiple_of(self.kv_heads)
+            || !self.rms_norm_eps.is_finite()
+            || self.rms_norm_eps <= 0.0
+            || !self.rope_theta.is_finite()
+            || self.rope_theta <= 0.0
+        {
+            return Err(ModelError::InvalidConfig(
+                "layer dimensions and numeric parameters are invalid".to_string(),
+            ));
+        }
+        if !self.full_attention && self.sliding_window == 0 {
+            return Err(ModelError::InvalidConfig(
+                "sliding layers require a non-zero window".to_string(),
+            ));
+        }
+        if self.rope_mode == RopeMode::Proportional
+            && (!self.rope_partial_factor.is_finite()
+                || self.rope_partial_factor <= 0.0
+                || self.rope_partial_factor > 1.0)
+        {
+            return Err(ModelError::InvalidConfig(
+                "proportional RoPE factor must be in (0, 1]".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct QuantizedLinear {
+    pub in_features: usize,
+    pub out_features: usize,
+    pub rate: Exl3Rate,
+    pub codebook: Exl3Codebook,
+    pub packed: Vec<u16>,
+    pub metal_buffer: Option<Buffer>,
+    /// Byte offset of the packed tensor inside `metal_buffer`.
+    ///
+    /// Zero-copy weights share one buffer per shard, so the tensor does not
+    /// start at offset zero.
+    pub metal_offset: u64,
+    /// Packed element count. A zero-copy buffer is a page-aligned window around
+    /// the tensor, so its length cannot be used to infer this.
+    pub packed_len: Option<usize>,
+    /// Tile permutation selector. 0 is the row-major default implied by the
+    /// reference packer; other values are the candidate fragment shuffles that
+    /// the coherence probe searches.
+    pub permutation_mode: u32,
+    pub input_signs: Vec<u16>,
+    pub output_signs: Vec<u16>,
+    /// GPU-resident copies of the sign vectors, uploaded once so the hot path
+    /// never re-uploads them per call.
+    pub input_signs_buffer: Option<Buffer>,
+    pub output_signs_buffer: Option<Buffer>,
+}
+
+impl QuantizedLinear {
+    pub fn new(
+        in_features: usize,
+        out_features: usize,
+        rate: Exl3Rate,
+        codebook: Exl3Codebook,
+        packed: Vec<u16>,
+        input_signs: Vec<u16>,
+        output_signs: Vec<u16>,
+    ) -> Result<Self, ModelError> {
+        let linear = Self {
+            in_features,
+            out_features,
+            rate,
+            codebook,
+            packed,
+            metal_buffer: None,
+            metal_offset: 0,
+            packed_len: None,
+            permutation_mode: 0,
+            input_signs,
+            output_signs,
+            input_signs_buffer: None,
+            output_signs_buffer: None,
+        };
+        linear.validate()?;
+        Ok(linear)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_metal_buffer(
+        in_features: usize,
+        out_features: usize,
+        rate: Exl3Rate,
+        codebook: Exl3Codebook,
+        metal_buffer: Buffer,
+        metal_offset: u64,
+        packed_len: Option<usize>,
+        input_signs: Vec<u16>,
+        output_signs: Vec<u16>,
+    ) -> Result<Self, ModelError> {
+        let linear = Self {
+            in_features,
+            out_features,
+            rate,
+            codebook,
+            packed: Vec::new(),
+            metal_buffer: Some(metal_buffer),
+            metal_offset,
+            packed_len,
+            permutation_mode: 0,
+            input_signs,
+            output_signs,
+            input_signs_buffer: None,
+            output_signs_buffer: None,
+        };
+        linear.validate()?;
+        Ok(linear)
+    }
+
+    pub fn validate(&self) -> Result<(), ModelError> {
+        if self.in_features == 0
+            || self.out_features == 0
+            || !self.in_features.is_multiple_of(128)
+            || !self.out_features.is_multiple_of(128)
+        {
+            return Err(ModelError::InvalidWeights(
+                "linear dimensions must be non-zero multiples of 128".to_string(),
+            ));
+        }
+        if matches!(self.rate, Exl3Rate::Fractional(_)) && self.codebook != Exl3Codebook::Mul1 {
+            return Err(ModelError::InvalidWeights(
+                "fractional EXL3 requires mul1".to_string(),
+            ));
+        }
+        if let Exl3Rate::Integer(bits) = self.rate
+            && !(1..=8).contains(&bits)
+        {
+            return Err(ModelError::InvalidWeights(format!(
+                "unsupported integer EXL3 rate {bits}"
+            )));
+        }
+        if let Exl3Rate::Fractional(bits) = self.rate
+            && !(1..=3).contains(&bits)
+        {
+            return Err(ModelError::InvalidWeights(format!(
+                "unsupported fractional EXL3 rate {bits}.5"
+            )));
+        }
+        let expected = self
+            .in_features
+            .checked_div(16)
+            .and_then(|rows| {
+                self.out_features
+                    .checked_div(16)
+                    .and_then(|cols| rows.checked_mul(cols))
+            })
+            .and_then(|tiles| tiles.checked_mul(self.rate.packed_words()))
+            .ok_or_else(|| ModelError::InvalidWeights("linear shape overflows".to_string()))?;
+        let packed_len = match (self.packed_len, &self.metal_buffer) {
+            (Some(len), _) => len,
+            (None, Some(buffer)) => usize::try_from(buffer.length() / 2).map_err(|_| {
+                ModelError::InvalidWeights("packed buffer is too large".to_string())
+            })?,
+            (None, None) => self.packed.len(),
+        };
+        if packed_len != expected
+            || self.input_signs.len() != self.in_features
+            || self.output_signs.len() != self.out_features
+        {
+            return Err(ModelError::InvalidWeights(format!(
+                "linear buffers do not match {}x{} shape",
+                self.in_features, self.out_features
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// Upload a linear's sign vectors to the GPU once.
+fn upload_sign_buffers(linear: &mut QuantizedLinear) -> Result<(), ModelError> {
+    if linear.input_signs.is_empty() || linear.output_signs.is_empty() {
+        return Ok(());
+    }
+    linear.input_signs_buffer = Some(u16_device_buffer(&linear.input_signs)?);
+    linear.output_signs_buffer = Some(u16_device_buffer(&linear.output_signs)?);
+    Ok(())
+}
+
+fn system_device() -> Result<metal::Device, ModelError> {
+    metal::Device::system_default()
+        .ok_or_else(|| ModelError::Checkpoint("Metal system device is unavailable".to_string()))
+}
+
+fn u16_device_buffer(values: &[u16]) -> Result<Buffer, ModelError> {
+    if values.is_empty() {
+        return Err(ModelError::InvalidWeights(
+            "device buffer source cannot be empty".to_string(),
+        ));
+    }
+    let device = system_device()?;
+    Ok(device.new_buffer_with_data(
+        values.as_ptr() as *const std::ffi::c_void,
+        std::mem::size_of_val(values) as u64,
+        // Tracked: the norm/sign weights are read by kernels whose predecessors
+        // write scratch; Metal's hazard barrier keeps the ordering. Untracked
+        // (eed081e) dropped it. See ForwardScratch::new for the full rationale.
+        metal::MTLResourceOptions::StorageModeShared,
+    ))
+}
+
+/// Read-only per-layer vectors uploaded to the GPU once at load time.
+struct LayerGpuWeights {
+    q_norm: Buffer,
+    k_norm: Buffer,
+    input_norm: Buffer,
+    post_attention_norm: Buffer,
+    pre_ffn_norm: Buffer,
+    post_ffn_norm: Buffer,
+}
+
+#[derive(Debug, Clone)]
+pub struct DecoderLayerWeights {
+    pub q_proj: QuantizedLinear,
+    pub k_proj: QuantizedLinear,
+    pub v_proj: Option<QuantizedLinear>,
+    pub o_proj: QuantizedLinear,
+    pub gate_proj: QuantizedLinear,
+    pub up_proj: QuantizedLinear,
+    pub down_proj: QuantizedLinear,
+    pub q_norm: Vec<u16>,
+    pub k_norm: Vec<u16>,
+    pub input_norm: Vec<u16>,
+    pub post_attention_norm: Vec<u16>,
+    pub pre_ffn_norm: Vec<u16>,
+    pub post_ffn_norm: Vec<u16>,
+    pub layer_scalar: f32,
+}
+
+impl DecoderLayerWeights {
+    pub fn validate(&self, config: &LayerConfig) -> Result<(), ModelError> {
+        self.q_proj.validate()?;
+        self.k_proj.validate()?;
+        if let Some(v_proj) = &self.v_proj {
+            v_proj.validate()?;
+        }
+        if config.full_attention && self.v_proj.is_some() {
+            return Err(ModelError::InvalidWeights(
+                "full attention layers must reuse the raw K projection for V".to_string(),
+            ));
+        }
+        if !config.full_attention && self.v_proj.is_none() {
+            return Err(ModelError::InvalidWeights(
+                "sliding attention layers require a V projection".to_string(),
+            ));
+        }
+        self.o_proj.validate()?;
+        self.gate_proj.validate()?;
+        self.up_proj.validate()?;
+        self.down_proj.validate()?;
+        if self.q_proj.in_features != config.hidden_size
+            || self.q_proj.out_features != config.q_heads * config.head_dim
+            || self.k_proj.in_features != config.hidden_size
+            || self.k_proj.out_features != config.kv_heads * config.head_dim
+            || self.o_proj.in_features != config.q_heads * config.head_dim
+            || self.o_proj.out_features != config.hidden_size
+            || self.gate_proj.in_features != config.hidden_size
+            || self.gate_proj.out_features != config.intermediate_size
+            || self.up_proj.in_features != config.hidden_size
+            || self.up_proj.out_features != config.intermediate_size
+            || self.down_proj.in_features != config.intermediate_size
+            || self.down_proj.out_features != config.hidden_size
+        {
+            return Err(ModelError::InvalidWeights(
+                "projection shapes do not match layer configuration".to_string(),
+            ));
+        }
+        if self.q_norm.len() != config.head_dim
+            || self.k_norm.len() != config.head_dim
+            || self.input_norm.len() != config.hidden_size
+            || self.post_attention_norm.len() != config.hidden_size
+            || self.pre_ffn_norm.len() != config.hidden_size
+            || self.post_ffn_norm.len() != config.hidden_size
+            || !self.layer_scalar.is_finite()
+        {
+            return Err(ModelError::InvalidWeights(
+                "normalization weights or layer scalar are invalid".to_string(),
+            ));
+        }
+        if let Some(v_proj) = &self.v_proj
+            && (v_proj.in_features != config.hidden_size
+                || v_proj.out_features != config.kv_heads * config.head_dim)
+        {
+            return Err(ModelError::InvalidWeights(
+                "V projection shape does not match layer configuration".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Per-operation wall-clock accumulator for the phase profiler.
+///
+/// The laps measure CPU-side encode cost around each dispatch, NOT GPU
+/// execution: dispatches into one command buffer run asynchronously, so a lap
+/// is only the host time to submit the work. Relative encode-cost shares can
+/// still be useful (a 1000-dispatch phase has proportionally more submit
+/// overhead), but GPU time attribution must come from the flush-boundary
+/// phases, from [`GpuProfile`] (the real one), or from the attribution env
+/// switches (KAPLUMBA_LINEARS_ONLY, KAPLUMBA_SKIP_ATTENTION), which move real
+/// GPU work.
+///
+/// Lap call sites live at the same boundaries [`GpuProfile`] stamps, so the two
+/// tables line up row for row and the difference between them is the
+/// submit-versus-execute gap. Under the phase profiler the first lap of a layer
+/// also absorbs that layer's `flush_and_wait`, so it reads far larger than its
+/// neighbours; that is a host-timing artefact, not a hotspot.
+pub struct OpTimer<'t> {
+    map: &'t mut std::collections::BTreeMap<&'static str, f64>,
+    last: std::time::Instant,
+    on: bool,
+}
+
+impl<'t> OpTimer<'t> {
+    fn new(map: &'t mut std::collections::BTreeMap<&'static str, f64>, on: bool) -> Self {
+        Self {
+            map,
+            last: std::time::Instant::now(),
+            on,
+        }
+    }
+
+    pub fn lap(&mut self, name: &'static str) {
+        if self.on {
+            let now = std::time::Instant::now();
+            *self.map.entry(name).or_default() += now.duration_since(self.last).as_secs_f64() * 1e6;
+            self.last = now;
+        }
+    }
+}
+
+/// Median of the plausible samples, or `None` if the GPU clock gave us nothing
+/// usable.
+///
+/// `GPUStartTime` / `GPUEndTime` are documented as undefined before completion,
+/// and a command buffer with no dispatches can legitimately read back as exactly
+/// zero (start == end). So a floor is only reported when at least one sample came
+/// back in a believable range.
+fn median_floor_ms(samples: Vec<f64>) -> Option<f64> {
+    let mut samples: Vec<f64> = samples
+        .into_iter()
+        .filter(|ms| *ms > 0.0 && *ms < 1.0)
+        .collect();
+    if samples.is_empty() {
+        return None;
+    }
+    samples.sort_by(f64::total_cmp);
+    Some(samples[samples.len() / 2])
+}
+
+/// Stamped command buffers waiting to be turned into [`GpuStamp`]s, and the
+/// cadence at which they are drained.
+///
+/// `commit_stamped` deliberately does *not* apply `MAX_IN_FLIGHT` back-pressure
+/// (it is a diagnostic path), but `new_command_buffer` still blocks once too many
+/// buffers are outstanding on a queue — the encoder module measured ~175 ms of
+/// blocking past ~64 outstanding. A 60-layer forward has 15 boundaries per layer,
+/// so 900 retained buffers per chunk would stall the host mid-forward. Draining
+/// every 15 boundaries (one layer's worth) keeps the window at a quarter of that
+/// and costs at most one wait per layer.
+///
+/// The wait is also the profiler's main distortion: it serialises host encoding
+/// against GPU execution, so the *gaps* between buffers are an artefact of the
+/// profiler, not of the model. That is why [`GpuStamp::gap_ms`] exists and why the
+/// table reports own-time and gap-time as separate columns. Attribution
+/// (own_ms per kernel) is unaffected; total wall time is not.
+const DRAIN_EVERY: usize = 15;
+
+/// The process-wide [`AttentionKernels`] instance.
+///
+/// `AttentionKernels::new()` recompiles `attention.metal` and rebuilds every
+/// pipeline, and all sixty `DecoderLayer`s used to call it, so a load ran the
+/// same shader compilation sixty-one times. This lives here rather than in
+/// `attention.rs` because the accessor belongs next to the type it caches;
+/// `ElementKernels::shared` and `LinearKernels::shared` are the same change in
+/// the crates that own those types. The type has no `&mut self` method.
+fn shared_attention_kernels() -> Result<&'static AttentionKernels, ModelError> {
+    static INSTANCE: std::sync::OnceLock<Result<AttentionKernels, KernelError>> =
+        std::sync::OnceLock::new();
+    match INSTANCE.get_or_init(AttentionKernels::new) {
+        Ok(kernels) => Ok(kernels),
+        // `get_or_init` borrows the cell, so a stored `KernelError` cannot be
+        // moved out of it and it is not `Clone`. Construction failed at startup,
+        // so this path is not hot; the message is what a caller needs.
+        Err(error) => Err(ModelError::Kernel(KernelError::Shader(error.to_string()))),
+    }
+}
+
+/// Cached "is this attribution switch set?" lookup.
+///
+/// These used to be live `std::env::var_os` calls evaluated inside the forward
+/// pass -- `KAPLUMBA_LINEARS_ONLY` and `KAPLUMBA_SKIP_ATTENTION` once per layer
+/// each, so ~120 environment-lock acquisitions and `environ` scans per generated
+/// token. A switch is set before the process starts or not at all, so reading it
+/// once is behaviour-preserving.
+fn env_flag(name: &str) -> bool {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, bool>>> =
+        std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    // A poisoned lock only means some other thread panicked during a lookup; the
+    // values in the map are still correct.
+    let mut cache = cache.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some(value) = cache.get(name) {
+        return *value;
+    }
+    let value = std::env::var_os(name).is_some();
+    cache.insert(name.to_string(), value);
+    value
+}
+
+/// Cached `usize` switch, for the measurement aids that take a count. Read once
+/// for the same reason as [`env_flag`], and parsed once so a malformed value
+/// cannot be re-parsed per layer.
+fn env_usize(name: &str) -> usize {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, usize>>> =
+        std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let mut cache = cache.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some(value) = cache.get(name) {
+        return *value;
+    }
+    let value = std::env::var(name)
+        .ok()
+        .and_then(|raw| raw.trim().parse::<usize>().ok())
+        .unwrap_or(0);
+    cache.insert(name.to_string(), value);
+    value
+}
+
+/// [`env_usize`], clamped into a `u32` for a shader parameter.
+fn env_u32(name: &str) -> Option<u32> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, u32>>> =
+        std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+    let mut cache = cache.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some(value) = cache.get(name) {
+        return Some(*value);
+    }
+    let value = std::env::var(name)
+        .ok()
+        .and_then(|raw| raw.trim().parse::<u32>().ok());
+    if let Some(value) = value {
+        cache.insert(name.to_string(), value);
+    }
+    value
+}
+
+/// Per-kernel GPU time, accumulated across every chunk of one forward pass.
+///
+/// This is the real profiler. `KAPLUMBA_PROFILE_PHASES` (and [`OpTimer`]) measure
+/// host encode time plus flush boundaries, which is why the old numbers were
+/// useless; this one reads `GPUStartTime` / `GPUEndTime` off every command buffer
+/// the forward stamps, so every number is GPU-clock time.
+///
+/// One instance spans the whole `forward_buffer_into`, so a 614-token prefill
+/// (one 614-row chunk, since [`PREFILL_CHUNK`] is 1024) produces one table.
+pub struct GpuProfile {
+    /// `KAPLUMBA_GPU_PROFILE=1`. When false every method is a no-op and
+    /// [`Self::stamp`] returns without touching the encoder, so the non-profiling
+    /// path is unchanged.
+    enabled: bool,
+    /// kernel name -> (invocations, total own ms), summed over all layers and
+    /// chunks. The key is the part of a stamped label after the `/`.
+    by_kernel: std::collections::BTreeMap<String, (u64, f64)>,
+    /// `layer07` -> (invocations, total own ms), for the per-layer view.
+    by_layer: std::collections::BTreeMap<String, (u64, f64)>,
+    /// MEASUREMENT AID: `"<rows>:<kernel>"` -> (invocations, total own ms), so a
+    /// multi-chunk prefill can be split per chunk. `rows` is the row count of the
+    /// chunk in flight when the stamp was ingested, which is the only place the
+    /// chunk length is known without threading it through every label.
+    by_chunk: std::collections::BTreeMap<String, (u64, f64)>,
+    /// Row count of the chunk currently being encoded.
+    chunk_rows: usize,
+    /// Stamped buffers committed since the last drain.
+    pending: usize,
+    boundaries: u64,
+    stamps_ingested: u64,
+    chunks: u64,
+    tokens: usize,
+    layers: usize,
+    /// Sum of every buffer's own GPU time: the cost of the instrumented work.
+    total_own_ms: f64,
+    /// Sum of the idle intervals between consecutive buffers. Under this profiler
+    /// that is submission latency plus the drain waits, i.e. mostly overhead.
+    total_gap_ms: f64,
+    first_start_s: Option<f64>,
+    last_end_s: Option<f64>,
+    /// Median own_ms of a committed buffer with no dispatches in it: the floor
+    /// every row in the table sits on.
+    empty_commit_ms: Option<f64>,
+    /// Median own_ms of a buffer holding exactly one trivial dispatch: the floor
+    /// for a one-kernel row.
+    one_dispatch_ms: Option<f64>,
+}
+
+impl GpuProfile {
+    pub fn new(enabled: bool) -> Self {
+        Self {
+            enabled,
+            by_kernel: std::collections::BTreeMap::new(),
+            by_layer: std::collections::BTreeMap::new(),
+            by_chunk: std::collections::BTreeMap::new(),
+            chunk_rows: 0,
+            pending: 0,
+            boundaries: 0,
+            stamps_ingested: 0,
+            chunks: 0,
+            tokens: 0,
+            layers: 0,
+            total_own_ms: 0.0,
+            total_gap_ms: 0.0,
+            first_start_s: None,
+            last_end_s: None,
+            empty_commit_ms: None,
+            one_dispatch_ms: None,
+        }
+    }
+
+    pub fn enabled(&self) -> bool {
+        self.enabled
+    }
+
+    /// Per-kernel own time for this forward, as `(name, invocations, own_ms)`,
+    /// in name order.
+    ///
+    /// Exists for `KAPLUMBA_DECODE_PROFILE=kernel`, which accumulates a decode
+    /// step's table into one process-wide report instead of printing a table per
+    /// generated token. The per-kernel detail is private, so without this the
+    /// accumulator could only be handed a total and the mode would be
+    /// indistinguishable from `step`.
+    pub fn kernel_rows(&self) -> Vec<(String, u64, f64)> {
+        self.by_kernel
+            .iter()
+            .map(|(name, (count, own))| (name.clone(), *count, *own))
+            .collect()
+    }
+
+    /// `first stamped start`, `last stamped end` on the GPU timeline, if any
+    /// stamp came back. The span between them is the forward's duration with
+    /// the gaps a per-boundary stamp introduces left *inside* it, so it is
+    /// reported rather than used as a stopwatch.
+    pub fn gpu_span_s(&self) -> Option<(f64, f64)> {
+        self.first_start_s.zip(self.last_end_s)
+    }
+
+    /// Sum of every stamped buffer's own GPU time for this forward.
+    pub fn own_ms(&self) -> f64 {
+        self.total_own_ms
+    }
+
+    /// End the current command buffer under `label` and continue on a fresh one,
+    /// so the label's GPU duration can be read back later.
+    ///
+    /// The boundary is the distortion: work that a single command buffer would
+    /// have overlapped across the boundary is now split into two buffers, and a
+    /// Metal command queue executes them one after the other. That is why the
+    /// table reports own-time per boundary (still correct) and treats the
+    /// inter-boundary gap as profiler overhead.
+    pub fn stamp(&mut self, encoder: &mut MetalEncoder, label: &str) -> Result<(), ModelError> {
+        if !self.enabled {
+            return Ok(());
+        }
+        encoder.commit_stamped(label).map_err(ModelError::from)?;
+        self.pending += 1;
+        self.boundaries += 1;
+        if self.pending >= DRAIN_EVERY {
+            self.drain(encoder)?;
+        }
+        Ok(())
+    }
+
+    /// Fold the retained stamps into the totals. Public so the table can be unit
+    /// tested without a model; see `tests/gpu_profile_table.rs`.
+    ///
+    /// A disabled profile absorbs nothing, so the non-profiling path cannot
+    /// accumulate by accident even if a caller gets this far.
+    pub fn ingest(&mut self, stamps: &[kaplumba_kernels::encoder::GpuStamp]) {
+        if !self.enabled {
+            return;
+        }
+        self.stamps_ingested += stamps.len() as u64;
+        for stamp in stamps {
+            // `layer07/q_proj` splits into a per-layer row and a per-kernel row;
+            // anything else (`chunk/embedding`, `head/gemv`) is per-chunk work and
+            // keeps its qualified name, so the two never collide in the table.
+            let (layer, kernel) = match stamp.label.split_once('/') {
+                Some((layer, kernel)) if layer.starts_with("layer") => {
+                    (Some(layer.to_string()), kernel.to_string())
+                }
+                _ => (None, stamp.label.clone()),
+            };
+            let kernel_name = kernel.clone();
+            let kernel_slot = self.by_kernel.entry(kernel).or_default();
+            kernel_slot.0 += 1;
+            kernel_slot.1 += stamp.own_ms;
+            if let Some(layer) = layer {
+                let layer_slot = self.by_layer.entry(layer).or_default();
+                layer_slot.0 += 1;
+                layer_slot.1 += stamp.own_ms;
+                let chunk_slot = self
+                    .by_chunk
+                    .entry(format!("{}r/{}", self.chunk_rows, kernel_name))
+                    .or_default();
+                chunk_slot.0 += 1;
+                chunk_slot.1 += stamp.own_ms;
+            }
+            self.total_own_ms += stamp.own_ms;
+            self.total_gap_ms += stamp.gap_ms;
+            self.first_start_s = Some(
+                self.first_start_s
+                    .map_or(stamp.start_s, |s: f64| s.min(stamp.start_s)),
+            );
+            self.last_end_s = Some(
+                self.last_end_s
+                    .map_or(stamp.end_s, |e: f64| e.max(stamp.end_s)),
+            );
+        }
+    }
+
+    /// Wait for the retained buffers and fold them in. This is the back-pressure
+    /// that keeps the queue from blocking, and the serialisation that inflates
+    /// wall time; see [`DRAIN_EVERY`].
+    pub fn drain(&mut self, encoder: &mut MetalEncoder) -> Result<(), ModelError> {
+        if !self.enabled || self.pending == 0 {
+            return Ok(());
+        }
+        let stamps = encoder.take_gpu_stamps();
+        self.pending = 0;
+        self.ingest(&stamps);
+        Ok(())
+    }
+
+    /// Record the measured per-boundary floors. The first calibration wins, so a
+    /// later chunk cannot move a floor a reader has already seen quoted.
+    pub fn set_calibration(&mut self, empty_commit_ms: Option<f64>, one_dispatch_ms: Option<f64>) {
+        if self.empty_commit_ms.is_none() {
+            self.empty_commit_ms = empty_commit_ms;
+        }
+        if self.one_dispatch_ms.is_none() {
+            self.one_dispatch_ms = one_dispatch_ms;
+        }
+    }
+
+    /// Fold a calibration batch: the `cal/*` stamps become the measured floor,
+    /// and anything else in the batch is real work that was still pending, so it
+    /// is ingested rather than discarded.
+    ///
+    /// This is why the classifier looks at the label rather than at the batch's
+    /// contents by position: calibration runs at the top of a chunk, and the
+    /// previous chunk's tail boundaries can still be retained. Taking them here
+    /// and throwing them into the calibration sample pool silently lost them from
+    /// the table -- 10 of 2718 stamps in the first working run, and every one of
+    /// the previous chunk's `head/*` and `chunk/*` rows with it.
+    pub fn ingest_calibration(
+        &mut self,
+        stamps: &[kaplumba_kernels::encoder::GpuStamp],
+    ) -> (Vec<f64>, Vec<f64>) {
+        let mut empty = Vec::new();
+        let mut one = Vec::new();
+        let mut real = Vec::new();
+        for stamp in stamps {
+            match stamp.label.strip_prefix("cal/") {
+                Some("empty") => empty.push(stamp.own_ms),
+                Some(_) => one.push(stamp.own_ms),
+                None => real.push(stamp.clone()),
+            }
+        }
+        self.ingest(&real);
+        // The batch emptied the encoder's retained list, so `pending` is exactly
+        // what was taken; re-derive it instead of leaving a stale count that would
+        // desynchronise the drain cadence for the rest of the forward.
+        self.pending = real.len();
+        (empty, one)
+    }
+
+    /// The report. Kernel table sorted by total descending, then the layer
+    /// subtotal, then the overhead and the gap/own split.
+    pub fn render(&self) -> String {
+        let mut out = String::new();
+        out.push_str(&format!(
+            "\n=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===\n\
+             tokens={} chunks={} layers={} boundaries={} stamps_ingested={}\n\
+             sum of per-kernel GPU own_ms = {:.3} ms   inter-boundary gap = {:.3} ms   \
+             wall span = {:.3} ms\n",
+            self.tokens,
+            self.chunks,
+            self.layers,
+            self.boundaries,
+            self.stamps_ingested,
+            self.total_own_ms,
+            self.total_gap_ms,
+            self.last_end_s
+                .zip(self.first_start_s)
+                .map_or(0.0, |(end, start)| (end - start) * 1e3),
+        ));
+        match (self.empty_commit_ms, self.one_dispatch_ms) {
+            (None, None) => {
+                out.push_str("overhead: unavailable (GPU clock returned no plausible sample)\n")
+            }
+            (empty, one) => {
+                let ms = |value: Option<f64>| match value {
+                    Some(value) => format!("{value:.4} ms"),
+                    None => "unavailable".to_string(),
+                };
+                out.push_str(&format!(
+                    "overhead floor: empty commit {} | one trivial dispatch {} \
+                     (discount rows below this)\n",
+                    ms(empty),
+                    ms(one)
+                ));
+            }
+        }
+        // A profiler that silently drops boundaries is worse than no profiler, so
+        // say so. `boundaries > 0` because a profile fed directly through
+        // `ingest` (tests) never committed anything to compare against.
+        if self.boundaries > 0 && self.stamps_ingested != self.boundaries {
+            out.push_str(&format!(
+                "WARNING: {} of {} stamped boundaries were not read back; this table under-counts\n",
+                self.boundaries.saturating_sub(self.stamps_ingested),
+                self.boundaries
+            ));
+        }
+        out.push_str(&format!(
+            "  {:<26} {:>7} {:>11} {:>11}\n",
+            "kernel", "count", "total_ms", "mean_ms"
+        ));
+        let mut rows: Vec<(&String, &u64, &f64)> = self
+            .by_kernel
+            .iter()
+            .map(|(name, (count, total))| (name, count, total))
+            .collect();
+        rows.sort_by(|a, b| b.2.total_cmp(a.2).then_with(|| a.0.cmp(b.0)));
+        for (name, count, total) in rows {
+            out.push_str(&format!(
+                "  {name:<26} {count:>7} {total:>11.3} {:>11.4}\n",
+                total / *count as f64
+            ));
+        }
+        // Per-layer subtotal: which layers are expensive regardless of which
+        // kernel inside them is.
+        let mut layer_rows: Vec<(&String, &u64, &f64)> = self
+            .by_layer
+            .iter()
+            .map(|(name, (count, total))| (name, count, total))
+            .collect();
+        layer_rows.sort_by(|a, b| b.2.total_cmp(a.2).then_with(|| a.0.cmp(b.0)));
+        if !layer_rows.is_empty() {
+            let layer_total: f64 = layer_rows.iter().map(|row| row.2).sum();
+            let fastest = layer_rows.last().map_or(0.0, |row| *row.2);
+            out.push_str(&format!(
+                "  per-layer: {} layers, sum {:.3} ms, slowest {} {:.3} ms, fastest {} {:.3} ms\n",
+                layer_rows.len(),
+                layer_total,
+                layer_rows.first().map_or("", |row| row.0.as_str()),
+                layer_rows.first().map_or(0.0, |row| *row.2),
+                layer_rows.last().map_or("", |row| row.0.as_str()),
+                fastest,
+            ));
+            out.push_str("  per-layer totals (slowest first): ");
+            for (name, _, total) in &layer_rows {
+                out.push_str(&format!("{name}={total:.1} "));
+            }
+            out.push('\n');
+        }
+        if !self.by_chunk.is_empty() {
+            out.push_str("  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):\n");
+            for (key, (count, total)) in &self.by_chunk {
+                out.push_str(&format!("    {key:<28} {count:>6} {total:>11.3}\n"));
+            }
+        }
+        out
+    }
+}
+
+pub struct DecoderLayer {
+    pub config: LayerConfig,
+    pub weights: DecoderLayerWeights,
+    /// Host mirror of the cache, created on demand for the legacy slice path.
+    ///
+    /// The GPU path keeps its authoritative cache in `gpu_cache`, so holding a
+    /// second full copy here would add ~1.5 GB of duplicated KV at 8k context
+    /// and can push the real checkpoint past the Metal allocation ceiling.
+    cache: Option<KvCache>,
+    // Shared, process-wide kernel sets rather than per-layer copies. Every
+    // `DecoderLayer` used to construct its own, which meant 61
+    // `new_library_with_source` calls on the same `include_str!`'d source and 61
+    // distinct `MTLComputePipelineState` objects for identical code -- a large
+    // one-off load cost, and a blocker on any future binding dedup. The kernel
+    // types have no `&mut self` method, so sharing is sound.
+    elements: &'static ElementKernels,
+    linear: &'static LinearKernels,
+    attention: &'static AttentionKernels,
+    /// GPU-resident mirror of the host cache, used by the buffer forward path.
+    pub gpu_cache: GpuKvCache,
+    gpu_weights: LayerGpuWeights,
+}
+
+impl DecoderLayer {
+    /// Fused decode QKV kernels take one input-sign vector for all projections.
+    fn qkv_share_input_signs(&self) -> bool {
+        qkv_input_signs_are_shared(
+            &self.weights.q_proj.input_signs,
+            &self.weights.k_proj.input_signs,
+            self.weights
+                .v_proj
+                .as_ref()
+                .map(|v| v.input_signs.as_slice()),
+        )
+    }
+
+    fn gate_up_share_input_signs(&self) -> bool {
+        projection_input_signs_match(
+            &self.weights.gate_proj.input_signs,
+            &self.weights.up_proj.input_signs,
+        )
+    }
+
+    pub fn new(config: LayerConfig, weights: DecoderLayerWeights) -> Result<Self, ModelError> {
+        config.validate()?;
+        weights.validate(&config)?;
+        let device = system_device()?;
+        // Full-attention caches start at a small capacity and grow on demand
+        // (1.25x per rung, `gpu_cache.rs`) up to `max_sequence_len`; allocating
+        // the worst case up front was most of the KV footprint for conversations
+        // that only need a few hundred positions.
+        const INITIAL_FULL_CACHE: usize = 512;
+        const INITIAL_SLIDING_CACHE: usize = 2;
+
+        // `KAPLUMBA_KV_INITIAL` preallocates instead of growing there.
+        //
+        // It exists because growth has a transient the ladder cannot avoid: each
+        // rung holds the old and new buffer at once. Reaching 32768 takes 19
+        // rungs, and the top rung is 26214 -> 32768 -- a ~6.5 GB spike on top of
+        // a ~15 GB resident set. On a 24 GiB box that is the same over-supply
+        // condition which makes the 4 bpw checkpoint swap (measured: 17.59 GiB
+        // of dirty, incompressible anonymous memory against 16-17 GiB of
+        // supply, 96 s per token). Paying it once at load beats paying it
+        // mid-conversation, but it is still a real cost, so the default is
+        // unchanged.
+        //
+        // Rejected rather than clamped, matching `metal::resident_limit_bytes`:
+        // a typo that silently becomes 512 is worse than a load that refuses.
+        // The clamp to `max_sequence_len` (and to `MAX_POLICY_CAPACITY`, which
+        // `GpuKvCache::new` applies itself) happens below and after this.
+        let initial_full_cache: usize = match std::env::var("KAPLUMBA_KV_INITIAL") {
+            Ok(raw) => match raw.trim().parse::<usize>() {
+                Ok(value) if value >= 64 => value,
+                Ok(value) => panic!(
+                    "KAPLUMBA_KV_INITIAL is {value}, which is below the 64-position floor; \
+                     a cache smaller than a single attention tile is a typo or a unit mistake"
+                ),
+                Err(_) => {
+                    panic!("KAPLUMBA_KV_INITIAL is {raw:?}, which is not a position count")
+                }
+            },
+            Err(_) => INITIAL_FULL_CACHE,
+        };
+
+        let gpu_cache = if config.full_attention {
+            GpuKvCache::new(
+                &device,
+                config.max_sequence_len.min(initial_full_cache),
+                config.kv_heads,
+                config.head_dim,
+            )?
+        } else {
+            GpuKvCache::new(
+                &device,
+                INITIAL_SLIDING_CACHE,
+                config.kv_heads,
+                config.head_dim,
+            )?
+        };
+        let gpu_weights = LayerGpuWeights {
+            q_norm: u16_device_buffer(&weights.q_norm)?,
+            k_norm: u16_device_buffer(&weights.k_norm)?,
+            input_norm: u16_device_buffer(&weights.input_norm)?,
+            post_attention_norm: u16_device_buffer(&weights.post_attention_norm)?,
+            pre_ffn_norm: u16_device_buffer(&weights.pre_ffn_norm)?,
+            post_ffn_norm: u16_device_buffer(&weights.post_ffn_norm)?,
+        };
+        let mut weights = weights;
+        upload_sign_buffers(&mut weights.q_proj)?;
+        upload_sign_buffers(&mut weights.k_proj)?;
+        if let Some(v_proj) = &mut weights.v_proj {
+            upload_sign_buffers(v_proj)?;
+        }
+        upload_sign_buffers(&mut weights.o_proj)?;
+        upload_sign_buffers(&mut weights.gate_proj)?;
+        upload_sign_buffers(&mut weights.up_proj)?;
+        upload_sign_buffers(&mut weights.down_proj)?;
+        Ok(Self {
+            elements: ElementKernels::shared()?,
+            linear: LinearKernels::shared()?,
+            attention: shared_attention_kernels()?,
+            config,
+            weights,
+            cache: None,
+            gpu_cache,
+            gpu_weights,
+        })
+    }
+
+    pub fn forward(&mut self, input: &[u16], positions: &[u32]) -> Result<Vec<u16>, ModelError> {
+        self.host_cache()?;
+        self.validate_input(input, positions)?;
+        let tokens = positions.len();
+        let normalized = self.elements.rms_norm(
+            input,
+            &self.weights.input_norm,
+            tokens,
+            self.config.hidden_size,
+            self.config.rms_norm_eps,
+        )?;
+        let q = self.run_linear(&self.weights.q_proj, &normalized, tokens)?;
+        let k = self.run_linear(&self.weights.k_proj, &normalized, tokens)?;
+        let raw_v = if let Some(v_proj) = &self.weights.v_proj {
+            self.run_linear(v_proj, &normalized, tokens)?
+        } else {
+            k.clone()
+        };
+        let q = self.elements.rms_norm(
+            &q,
+            &self.weights.q_norm,
+            tokens * self.config.q_heads,
+            self.config.head_dim,
+            self.config.rms_norm_eps,
+        )?;
+        let k = self.elements.rms_norm(
+            &k,
+            &self.weights.k_norm,
+            tokens * self.config.kv_heads,
+            self.config.head_dim,
+            self.config.rms_norm_eps,
+        )?;
+        let v = self.elements.rms_norm_unweighted(
+            &raw_v,
+            tokens * self.config.kv_heads,
+            self.config.head_dim,
+            self.config.rms_norm_eps,
+        )?;
+        let offset = positions[0] as usize;
+        let q = self.elements.rope(RopeRequest {
+            input: &q,
+            tokens,
+            heads: self.config.q_heads,
+            head_dim: self.config.head_dim,
+            offset,
+            theta: self.config.rope_theta,
+            partial_factor: self.config.rope_partial_factor,
+            proportional: self.config.rope_mode == RopeMode::Proportional,
+        })?;
+        let k = self.elements.rope(RopeRequest {
+            input: &k,
+            tokens,
+            heads: self.config.kv_heads,
+            head_dim: self.config.head_dim,
+            offset,
+            theta: self.config.rope_theta,
+            partial_factor
+
+Request: Explain the key invariant maintained by this implementation.

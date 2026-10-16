@@ -1,0 +1,512 @@
+Use the following material as context. Answer the request at the end.
+
+# Agent coordination
+
+Multiple agents work this repo concurrently. This file is how they coordinate.
+It is the shared, non-code state that complements `AGENTS.md`.
+
+## The box is the scarce resource
+
+24 GiB of unified memory, no discrete GPU. The model needs 11.5-15 GiB. Two
+concurrent model instances exceed physical memory and were measured swapping
+3.9 GiB and collapsing to 1.4 tok/s. **One model process at a time, ever.**
+
+```bash
+scripts/gpuq status          # instant: holder, queue depth, available memory
+scripts/gpuq try -- <cmd>    # runs only if free; exit 75 if busy
+scripts/gpuq run -- <cmd>    # blocks until free, heartbeat every 5s
+```
+
+`try` is the default. **If `try` exits 75, do not sleep and retry.** Do the
+analysis that needs no GPU — read code, draft the kernel, count instructions —
+then try again. `run` is for when there is genuinely nothing else to do, and a
+20-minute block is a wasted 20 minutes.
+
+Do not trust `vm_stat` `Pages free` for memory. It ignores the file cache; on an
+idle box it read 1.47 GiB while `top` said 14 GiB unused and a load took 10.8 s.
+Use `gpuq status`, which reads `top`.
+
+## Worktrees
+
+Every agent that edits code gets its own worktree, so two agents never have the
+same file open:
+
+```bash
+git worktree add /tmp/wt-<tag> HEAD
+cd /tmp/wt-<tag>
+export CARGO_TARGET_DIR=/tmp/wt-<tag>-target   # sharing target/ breaks other
+mkdir -p scripts && cp ../scripts/gpuq scripts/ # agents' benchmarks
+```
+
+Never edit the main tree from a worktree agent. Never commit to master — leave
+changes uncommitted and report the diff. Clean up with
+`git worktree remove /tmp/wt-<tag> --force` and delete any
+`crates/engine/examples/*.rs` you added. A stray benchmark binary holds the GPU
+and is invisible to the next agent.
+
+## Per-agent spec, under `spec/agents/<tag>/`
+
+Each agent gets `spec/agents/<tag>/` with the four `AGENTS.md` files, so its
+reasoning survives even if the agent's context is exhausted. Write them as you
+go, not at the end — an agent that runs out of context with nothing written has
+wasted its work.
+
+```
+spec/agents/<tag>/spec.md                 # what I was asked, and the goal
+spec/agents/<tag>/plan.md                 # the design I chose and why
+spec/agents/<tag>/tasks.md                # done / not done / blocked
+spec/agents/<tag>/implementation_notes.md # measurements, dead ends, invariants
+```
+
+`implementation_notes.md` is the important one. It must contain, densely:
+
+- every number measured, with the command that produced it
+- every approach tried that FAILED, and the number that killed it
+- any invariant discovered in existing code that constrains later work
+- exact commands for build, test and benchmark
+
+Write down wrong conclusions too, and the measurement that disproved them. This
+repo has produced three false test-coverage claims and two wrong performance
+diagnoses; all five cost hours. The one that survives is the record of how they
+were killed.
+
+## Do not ask questions
+
+**Assume an answer and record it.** An agent that stops to ask has stalled, and
+the question may not get answered before the window closes. Instead:
+
+1. Pick the most defensible option.
+2. Write it into `spec/agents/<tag>/spec.md` under "Assumptions".
+3. Keep going.
+
+If a wrong assumption turns out to matter, the note says so and the next agent
+knows to revisit it. That is strictly better than silence. The exceptions are
+genuinely destructive, irreversible, or ambiguous-in-a-way-that-destroys-work —
+e.g. a quality/accuracy trade, a licence question, or spending the last of a
+scarce resource. Those go in the shared `spec/engine-performance/` notes as an
+explicit open question with the options, and the agent picks the reversible one
+and says so.
+
+## Reporting
+
+- Numbers with units and the command that produced them. Not "much faster" but
+  "68.8 -> 71.5 tok/s, median of 5 interleaved runs".
+- Medians and spreads, never single readings. This box has produced 3.7 to 6.4
+  tok/s from the same binary minutes apart.
+- Negative results stated plainly. "Nothing beat 71.5, here is why it is at the
+  ceiling" is a valuable result and stops the next agent retrying it.
+- What is left running. If you started a benchmark or left a worktree, say so.
+# `spec/alu-boost` — findings
+
+Measured, model-free, on this box (M4 Pro, 20 GPU cores, 24 GiB). Instrument:
+`crates/engine/examples/alu_boost.rs`. Raw log: `raw/final.txt`.
+
+Nothing here is quoted from another spec; every number is from this instrument or
+from a probe re-run today. Where an older in-tree number disagrees it is called
+out as a disagreement, not resolved by assertion.
+
+## The question
+
+The 3 bpw EXL3 decode GEMV runs at **199.4 GB/s effective** while this box's own
+streaming probe reaches **238–244 GB/s** (`probe_bw_250gb`, re-run today, 2/6/12 GB
+buffers, three thread configurations, `stream_uint1` = 238.5, `stream_uint4` =
+244.3). That is 82–84 % of the ceiling. The ask was: what has to change to reach
+95 % (≈ 232 GB/s) — the ALU, or the access pattern?
+
+## Result 1 — the split, at the shipping ring access pattern
+
+All arms read the same 256 MiB with the shipping ring indexing (one 16×16 tile =
+24 words at 3 bpw; each of 32 lanes issues its `j0`, `j1`, `j2` word loads out of
+that same 96-byte tile). Bytes are UNIQUE bytes = what reaches DRAM. Medians of 9
+interleaved rounds (one pass over every arm per round).
+
+| arm | GB/s | vs prev | what it isolates |
+|---|---:|---:|---|
+| `arm_seq` — coalesced, 1 word/lane, 8-way load ILP | **217.1** | — | this harness's DRAM ceiling |
+| `arm_ring1` — ring, **1** load/lane | 200.5 | −7.6 % | dropping 2 of the 3 loads |
+| `arm_ring3` — ring, **3** loads/lane | 182.9 | −8.6 % | the 3-load amplification |
+| `arm_extract` — + all 8 bit-window extractions, **no** decode | 162.9 | −10.9 % | the extraction ALU |
+| `arm_decode` — + the real `decode_state_mcg` × 8 | 161.1 | −1.1 % | the decode ALU |
+
+**The decode arithmetic itself is nearly free (1 %). The extraction is the ALU
+cost (11 %). The ring access pattern is the bigger single item (16 %).**
+
+Repeated runs agree on the shape (pattern 16–17 %, extraction 10–11 %, decode 1–7 %);
+the decode's share is the noisiest because it is the last increment on a
+memory-limited arm. Three runs: `.052`/`.083`, control drift 8.9–43.6 %.
+
+`arm_ring1` vs `arm_ring3` is worth separating out: **the three loads per lane cost
+8.6 %**, and that is a pure load-count effect at otherwise identical bytes.
+
+## Result 2 — a bit-exact +5–9 %: unroll the tile loop four deep
+
+`arm_decode_u4` is the SAME tile assignment and the SAME per-thread accumulation
+order as `arm_decode`, unrolled four deep with the iteration stride. Because each
+thread still consumes its own tiles in the same order, the float sum is unchanged.
+
+Verified, not asserted: both arms are run over the full input in the same process
+and all 2560 output words compared.
+
+```
+[check] arm_decode vs arm_decode_u4 over 2560 words: 0 differ  -> BIT-EXACT
+```
+
+| run | `arm_decode` | `arm_decode_u4` | ratio |
+|---|---:|---:|---:|
+| interleaved run 9 | 154.0 GB/s | 168.6 GB/s | **1.095×** |
+| interleaved final | 161.1 GB/s | 169.4 GB/s | **1.052×** |
+
+This is the one shippable lever found. It is a loop-shape change in the decode
+GEMV's tile loop, it keeps the mapping, and it is proven bit-identical on real
+data rather than argued from the absence of a reassociation flag.
+
+## Result 3 — negatives, recorded because they were paid for
+
+- **Accumulating the decoded `half2` in half precision** (removing the per-code
+  unpack + convert + add, keeping one HADD2) is **0.936× — slower**, and is not
+  bit-exact anyway. The float ops are already hidden behind the integer work; do
+  not try to remove them. `arm_decode_h2`, two runs, 0.936× and 0.970×.
+- **Repartitioning the tiles** (`tpi` = 2/4/8, i.e. letting one lane take
+  consecutive tiles) is 1.04–1.11× but **changes the reduction order and is not
+  bit-exact**. It is not shippable and it is not the same effect as Result 2.
+- **Load width is not the wall** — reconfirmed today by the project's own probe:
+  `uint1` 4 B/load = 238.5 GB/s, `uint4` 16 B/load = 244.3 GB/s, **+2.5 %** for a
+  quarter of the load instructions. Note this does NOT contradict Result 1: there,
+  3 loads vs 1 load at *identical bytes and identical width* is 8.6 %, which is a
+  different experiment.
+
+## Result 4 — the machine's fp32 issue ceiling, measured
+
+`p2_*`: independent accumulator chains under `#pragma unroll` with literal indices,
+swept 4/8/16/32 chains so a latency-bound result cannot be mistaken for a ceiling.
+
+```
+p2_fp4   95.0   p2_fp8  112.6   p2_fp16 116.9   p2_fp32 120.7   G warp-instr/s
+```
+
+It rises and then plateaus: **≈ 119 G warp-instructions/s** = 3.8 T lane-FMA/s,
+which is 128 FP32 lanes × 20 cores × ~1.48 GHz. The sweep recovers the datasheet
+width from a microbenchmark, so the instrument is calibrated.
+
+**The `p2_int*` arms are NOT trustworthy and are reported as a failure of the
+instrument**: they scale as `n²` (4→26.7 ms, 8→106.8, 16→428.6, 32→1759), which is
+not a hardware property. Do not quote an integer-op ceiling from this file.
+Consequently `p2_mix16` cannot answer "do the int and fp pipes overlap?" either;
+that question is still open and needs a corrected generator.
+
+## What this means for 95 % of bandwidth
+
+- 95 % of the measured 244 GB/s ceiling = **232 GB/s**. The engine is at 199.4, so
+  the ask is **+16.4 %**.
+- The bit-exact unroll is worth **+5–9 %** on the decode portion → ~210–217 GB/s,
+  i.e. **86–89 %** of the ceiling. Not 95 %.
+- The remaining 16 % is the ring access pattern: 8.6 % from the three loads per
+  lane, and ~8 % from the lanes' scattered word offsets. Closing either needs a
+  change to the packing or to the lane→word mapping, not to the arithmetic.
+- Instruction budget, as a cross-check: at 3 bpw the model is 32.155 G codes. At
+  199.4 GB/s the engine runs 531 Gcodes/s. At 232 GB/s it needs 618 Gcodes/s.
+  Against the 119 G warp-instr/s ceiling that allows **6.2 instructions per code**.
+  The tree's in-kernel figure is ~9.375, so even with the ALU fully overlapped the
+  current instruction count does not fit — the extraction has to shrink too.
+
+## Reproduce
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target"
+cargo build --release -p kaplumba-engine --example alu_boost
+scripts/gpuq try -- ./target/release/examples/alu_boost
+```
+
+Takes ~40 s, loads no model, takes no GPU lock, and self-checks the decode
+transcription against an independent Rust re-implementation before reporting.
+
+## Instrument bugs found and fixed (kept, because each produced a wrong number)
+
+1. `out` was sized for the ring arms' 2560 writers but `arm_seq` writes by `gid`
+   up to 81919 → ~320 KiB past the end → the command buffer faulted and
+   `wait_until_completed` returned instantly, reporting a **1.7 TB/s "DRAM
+   ceiling"**.
+2. `float fa[8]` was indexed to 31 in the 16- and 32-chain fp arms → the extra
+   instructions were eliminated and the fp arms looked flat.
+3. Arms were swept **sequentially**, and two sequential sweeps drifted 10 % apart
+   on the same arm (`arm_seq` 189.7 → 210.4 GB/s). All arms are now interleaved
+   round-robin with an explicit drift control.
+# `spec/alu-boost` — plan
+
+## Architecture
+
+One self-contained example, `crates/engine/examples/alu_boost.rs`. The Metal
+source is **generated in Rust** and compiled at runtime with
+`new_library_with_source`, so:
+
+- there is no `include_str!` staleness hazard (editing a `.metal` file is
+  invisible until the host crate recompiles — a trap already paid for twice in
+  this tree), and
+- the op count of every body is a property of the generator, not a hand-typed
+  constant.
+
+Functions are emitted with **concrete names** (`arm_seq`, `p1_arm0`, `p2_int4`),
+never as C++ templates: the runtime compiler mangles template-instantiation names
+and `Library::get_function("foo<4u>")` will not find them.
+
+## Part 1 — data flow
+
+Input is 256 MiB of pseudo-random u32 in one `StorageModeShared` buffer. 320
+threadgroups × 256 threads. Every arm except `arm_seq` walks 24-word tiles.
+
+Shared prologue, emitted into every ring arm verbatim from the shipping kernel's
+`exl3_decode8` at `ka = 3`:
+
+```
+lo = (lane*8 + 1)*3 + 768 - 16;  sh = lo % 32;  i0 = lo / 32;
+j0 = i0 % 24;  j1 = (j0+1) % 24;  j2 = (j1+1) % 24;
+```
+
+Then per tile: three word loads, the two 64-bit windows `a` and `c`, and eight
+16-bit fields at bit offsets `64 - (i*3 + 16)`.
+
+The arms vary exactly one thing each:
+
+| arm | variable |
+|---|---|
+| `arm_seq` | none — coalesced, 8 independent loads per thread |
+| `arm_ring1` | 1 load instead of 3 |
+| `arm_ring3` | 3 loads, 2 extractions, no decode |
+| `arm_extract` | + all 8 extractions, summed as integers |
+| `arm_decode` | + `decode_state_mcg` × 8, f32 accumulation |
+| `arm_decode2/4/8` | tiles per lane per iteration (repartitions) |
+| `arm_decode_u4` | 4-deep unroll, **same** mapping, in-iteration stride |
+| `arm_decode_h2` | decode with a `half2` accumulator (not bit-exact) |
+
+## Part 2 — ALU issue ceiling
+
+Independent accumulator chains in a `#pragma unroll` loop with literal indices,
+swept 1..32 chains so latency cannot be mistaken for throughput. `p2_fp*` is
+valid; `p2_int*` and `p2_mix*` are not (see findings — `n²` scaling).
+
+## Measurement discipline
+
+- **Interleaved**: for each of 9 rounds, every arm runs once; then per-arm median.
+  Two sequential sweeps drifted 10 % apart on the same arm, so non-interleaved
+  comparison here is worthless.
+- **Control**: `arm_seq`'s min/max across rounds is printed as a drift figure.
+- **Self-check before timing**: the decoded f32 for (lane 0, tile 0) is compared
+  against an independent Rust re-implementation of `decode_state_mcg` that does
+  real round-to-nearest-even binary16 arithmetic. Timings are refused if it fails.
+- **Bit-exactness check**: `arm_decode` and `arm_decode_u4` are dispatched over the
+  full input and all 2560 output words compared bitwise.
+
+## Touchpoints
+
+- `crates/engine/examples/alu_boost.rs` — new, the whole instrument.
+- Nothing in `crates/kernels/src/*.metal` or `crates/engine/src/` is modified.
+- `probe_bw_250gb` (existing) is re-run, not edited, to get the box's own ceiling.
+
+## Risks and fallbacks
+
+| risk | fallback |
+|---|---|
+| arms too small to be DRAM-bound | `arm_seq` is measured first and printed; if it is far below `probe_bw_250gb` the run is read as *relative* only |
+| compiler eliminates a body | each check and each arm prints a checksum-bearing output word; the decode arm is bit-compared against Rust |
+| box drift | interleaved rounds + printed drift control |
+| template-name mangling | concrete function names only |
+
+## Requirement → task mapping
+
+| requirement | satisfied by |
+|---|---|
+| 1 harness ceiling | `arm_seq` + `probe_bw_250gb` re-run |
+| 2 one-variable decomposition | `arm_ring1/ring3/extract/decode` |
+| 3 interleaving | 9 interleaved rounds + `arm_seq` drift control |
+| 4 transcription check | `decode_mcg_ref` assert before timing |
+| 5 bit-exact claim | 2560-word bitwise comparison of `arm_decode` vs `arm_decode_u4` |
+| 6 negatives | `arm_decode_h2`, `arm_decode2/4/8`, `p2_int*` |
+# `spec/alu-boost` — spec
+
+## Goal
+
+Find out whether the 3 bpw EXL3 decode GEMV is limited by the ALU or by its
+memory access pattern, and identify a change that moves it toward the box's
+measured memory bandwidth. Report the split as measured numbers, and ship any
+lever that is bit-exact.
+
+## Non-goals / restrictions
+
+- **No quality loss.** Any lever that changes the greedy output is out of scope
+  for the shipping default; it may only be reported as a rejected candidate.
+- **No model.** Every measurement here is model-free and takes no GPU lock.
+- **No Python.**
+- Not a rewrite: the deliverable is a decomposition plus, at most, a loop-shape
+  change inside an existing kernel.
+- Do not quote another spec's numbers as evidence for this one.
+
+## Requirements
+
+1. Measure the DRAM ceiling of the harness itself, so "the box can do X" and
+   "this harness can do X" are not confused. (Satisfied: `arm_seq`, and
+   `probe_bw_250gb` re-run today for the box's own figure.)
+2. Decompose the shipping ring access pattern into: pattern alone, + extraction,
+   + decode — with identical bytes, identical loop structure, and one variable
+   changed at a time.
+3. All arms must be measured **interleaved**, with an explicit control arm whose
+   drift across rounds is printed.
+4. Verify the transcribed decode against an independent implementation before
+   reporting any timing.
+5. Any claimed speedup must be shown **bit-exact by comparing kernel outputs
+   bit-for-bit**, not argued from the absence of a reassociation flag.
+6. Record negative results with their numbers.
+
+## Acceptance criteria
+
+- `cargo build --release -p kaplumba-engine --example alu_boost` succeeds.
+- The run prints `[check] decode transcription verified` and
+  `[check] arm_decode vs arm_decode_u4 ... 0 differ`.
+- `spec/alu-boost/findings.md` contains the decomposition table, the bit-exact
+  unroll ratio from ≥2 runs, the fp32 issue ceiling, and the negatives.
+- The GPU is left free and no model process is started.
+
+## Open questions
+
+- **Do the integer and floating-point pipes overlap on Apple9?** The `p2_mix*`
+  arms were meant to answer this and are void (they scale as `n²`). A corrected
+  generator is needed before the shipping decode can be rebalanced across pipes
+  — this matters, because the decode is 1 IMAD + 1 LOP3 + ~1.5 SHF + ~1 AND per
+  code against ~4 float ops, and which side is binding is unknown.
+- The 4-deep unroll is measured on a synthetic replica of the ring, not on the
+  shipping kernel. It must be measured in-engine before it is claimed as a
+  decode-tok/s number.
+# `spec/alu-boost` — tasks
+
+- [x] T1 `crates/engine/examples/alu_boost.rs`: Rust-generated MSL, concrete
+      function names, decoded-value self-check against a Rust reference.
+      Tested: `cargo build --release -p kaplumba-engine --example alu_boost`;
+      run prints `[check] decode transcription verified ... |d| 0.000e0`.
+- [x] T2 Fix instrument bug 1 — `out` sized for the widest writer. Before:
+      `arm_seq` wrote ~320 KiB past the buffer, faulted the command buffer, and
+      reported a 1.7 TB/s "DRAM ceiling". After: 151 GB/s with 4 B loads.
+- [x] T3 Fix instrument bug 2 — `float fa[8]` indexed to 31 in the 16/32-chain
+      arms; the extra instructions were eliminated and fp looked flat. After:
+      fp rises 95 → 120.7 G warp-instr/s and plateaus.
+- [x] T4 Fix instrument bug 3 — interleave the arms. Two sequential sweeps
+      drifted 10 % apart on `arm_seq`. After: 9 interleaved rounds + printed
+      drift control.
+- [x] T5 Give `arm_seq` 8-way load ILP. Before: 151 GB/s (load-latency-bound).
+      After: 205–219 GB/s, against the box's own 238–244.
+- [x] T6 Split the decode from the extraction (`arm_extract`) so the ALU cost is
+      attributed. Result: extraction 10–11 %, decode 1–7 %.
+- [x] T7 Add `arm_decode_u4`, the same-mapping 4-deep unroll, and check it
+      bit-for-bit against `arm_decode`. Result: 0 of 2560 words differ; +5.2 %
+      and +9.5 % in two interleaved runs.
+- [x] T8 Record the negatives: `arm_decode_h2` 0.936× / 0.970× (dead),
+      `arm_decode2/4/8` not bit-exact, `p2_int*` void (`n²` scaling).
+- [x] T9 Re-run the project's own `probe_bw_250gb` unchanged, to get the box's
+      ceiling today: 238.5 GB/s `uint1`, 244.3 GB/s `uint4`.
+- [x] T10 Write `findings.md`; commit the instrument and the raw log.
+- [ ] T11 **Not done: measure `arm_decode_u4` in the shipping kernel.** The
+      +5–9 % is on a synthetic replica of the ring. It must be applied to
+      `linear_gemv_ishizuki_k3_colmajor_contig4` (`linear_repacked.metal:1992`)
+      and measured in-engine before any decode-tok/s number is claimed.
+- [ ] T12 **Not done: fix the part-2 integer generator.** `p2_int*` scales as
+      `n²` and `p2_mix*` is therefore void, so "do the int and fp pipes
+      overlap?" — the question this spec is named after — is still open.
+# Findings — pinned GitHub branch, 2026-10-14
+
+## Decision from the small GPU test
+
+**Worth a narrow full-model trial: scalar 32-bit extraction in QKV split-K.**
+The settled model-free `fused2_sk2` comparison found approximately **3.6–3.7%**
+median paired kernel-throughput improvement on two larger shapes, with zero
+raw FP32 output differences on the deterministic synthetic fixture. All 16
+paired comparisons favored the candidate on each larger shape. The tiny tail
+shape gave no persuasive improvement. This does **not** establish application
+tg/s, checkpoint-wide correctness, long-context acceptance or 250 GB/s.
+
+| K / N_a / N_b | Baseline median ms | Scalar candidate median ms | Median paired gain | Paired spread | Positive pairs |
+|---|---:|---:|---:|---:|---:|
+| 5376 / 8192 / 4096 | 0.139664 | 0.134682 | +3.702% | +2.255 to +14.916% | 16/16 |
+| 5376 / 16384 / 2048 | 0.206253 | 0.199279 | +3.636% | +2.202 to +4.429% | 16/16 |
+| 592 / 256 / 128 | 0.003505 | 0.003500 | +0.533% | -7.893 to +10.784% | 9/16 |
+
+The gain column is the median of paired `A_ms/B_ms - 1`, not a ratio of
+unpaired medians. A/A noise-control medians were +0.006%, -0.040% and -0.643%;
+their ranges were [-1.160,+5.031], [-11.392,+3.476], [-7.317,+5.721] percent.
+Outliers remain in the record. A previous shorter-warmup run gave +3.784% and
++3.768% on the larger shapes, but showed clear clock ramp on the first shape.
+It is preserved, not substituted for the settled run.
+
+The GPU probe compiles the exact pinned fused2 split-K shader body plus a
+candidate; scalar state preparation changes, original scalar MCG and FP
+accumulation expressions remain. Data are seeded random ring words and finite
+FP16 activations, not model weights. The outputs are the raw split-K partials,
+before signs/finalization. Tested 24,576 + 36,864 + 768 = **62,208** raw FP32 words
+with zero candidate differences. An actual shader mutation adding 1 to acc0
+produced 12,288, 18,432 and 192 unequal outputs respectively. These checks
+exercise main and tail paths; they are not an exhaustive model correctness gate.
+
+Important failed variant: direct use of the existing **uint4/vector MCG helper**
+changed **6,607 / 24,576** raw FP32 words on the first shape and stopped before
+timing. Its shader sabotage changed 18,895 outputs. The root cause of those
+numeric differences is not established; source-level algebra did not preserve
+the compiler's scalar numerical behavior. Do not ship that substitution or
+relax the raw-bit gate to make it pass. The scalar-only variant passed instead.
+
+Measurement limitations: same buffers repeatedly warmed, 8 dispatches per timed
+command buffer, 128 alternating warmup batches, 16 ABBA comparison blocks and
+16 A/A control blocks per shape. Metal `gpuStartTime/gpuEndTime`, command-buffer
+success checked. Metal fast math enabled in the standalone library; full
+production compiler options/library context remain a future gate. This is
+kernel GPU duration, not a physical DRAM measurement or an application timer.
+Host memory was pressured (0.1–0.4 GiB top-unused during probe runs), though the
+small synthetic buffers fit and the probe acquired the engine's lock file
+nonblocking. No full checkpoint was loaded. Repeat in healthy memory conditions
+and the actual concatenated production library before an implementation decision.
+
+## What the supplied Gemini conversation misses at this revision
+
+Source evidence is from the fetched GitHub commit, accessible through the
+[pinned tree](https://github.com/zayutaha/kaplumba/tree/7ddf20f901ae7ad4d1e7342ca71677e266bbe847).
+GitHub web browsing failed; `git ls-remote`, `git fetch` and `git archive`
+provided the actual source. Local HEAD initially was `819a551`; local edits
+were excluded from the audit.
+
+1. The local checkpoint config is **60-layer dense**, hidden size 5376,
+   intermediate size 21504, EXL3 3.0 bpw and 6-bit head. The original 30-layer,
+   K=2816, affine-nibble/MoE scenario is another model/format.
+2. `linear_repacked.metal:53–63,2286–2386` already uses 32-bit eight-state
+   extraction, vector MCG transforms, loop-invariant indices/shifts and immediate
+   decoded-array reuse. Helper unification is not a new performance lever.
+3. `contig4` means four contiguous K **tiles**, not four states. Each lane
+   reconstructs eight states per tile. The actual start is
+   `((lane*8+1)*3+768-16)%768`; shifts are **{3,11,19,27}** and eight states
+   span **37 bits**. The pasted 25-bit/four-state replacement is incomplete.
+4. Lane 0 starts at word 23, shift 19 and wraps to word 0. Ring wrap is not
+   confined to the imaginary final-column schedule in Gemini's explanation.
+5. The MCG function remains multiply/mask/xor/half2/half-add/float. Byte sum plus
+   affine reconstruction describes a different codebook.
+6. `fused2_sk2:1349` and `fused3_sk2:1890` still contain ulong windows; pipeline
+   selection in `linear.rs:2738,3120` makes QKV split-K default when available.
+   O/down use their own selected split-K kernels (`model.rs:2085,2386`). A test
+   of `_contig4` alone does not establish full-route coverage.
+7. `trace_gemv` (`linear.rs:2292`) prints each name once. It does not log
+   dispatch frequency, dimensions, or cumulative GPU time as Gemini assumes.
+8. Norm/RoPE/cache fusion (`model.rs:1781`), greedy device selection/pipelined
+   handoff (`generate.rs:977`), and decode command-buffer rolling already exist.
+9. `#pragma unroll` plus constant K already appears in baseline split-K loops.
+   Do not infer a *variable* 64-bit per-state shift in the compiled kernel from
+   this source loop. Profiling/compiler inspection must establish instruction cost.
+
+## Independent CPU state proof and negative controls
+
+An external Rust test compares the current eight-state formulas with an
+independent MSB-first reader of individual ring bits. It sweeps each of 768
+ring basis bits across all 32 lanes, six uniform patterns and 4,096 seeded
+random tiles: **1,246,720 state comparisons**, zero differences. Both functions
+are linear bit selectors over the ring, so the basis sweep establishes state
+equivalence for all ring contents at these reachable lane offsets. It does not
+prove GPU compilation, half arithmetic, or GEMV accumulation correctness.
+
+Mutation failures (separate executions, exit 1):
+
+- Zero wrapped successor: `basis bit 0 lane=0 state=0 expected=0004 got=0000
+
+Request: Using the supplied project documents, answer: what performance risks must be measured before a decode optimization is accepted?

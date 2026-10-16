@@ -1,0 +1,975 @@
+Use the following material as context. Answer the request at the end.
+
+# Agent coordination
+
+Multiple agents work this repo concurrently. This file is how they coordinate.
+It is the shared, non-code state that complements `AGENTS.md`.
+
+## The box is the scarce resource
+
+24 GiB of unified memory, no discrete GPU. The model needs 11.5-15 GiB. Two
+concurrent model instances exceed physical memory and were measured swapping
+3.9 GiB and collapsing to 1.4 tok/s. **One model process at a time, ever.**
+
+```bash
+scripts/gpuq status          # instant: holder, queue depth, available memory
+scripts/gpuq try -- <cmd>    # runs only if free; exit 75 if busy
+scripts/gpuq run -- <cmd>    # blocks until free, heartbeat every 5s
+```
+
+`try` is the default. **If `try` exits 75, do not sleep and retry.** Do the
+analysis that needs no GPU — read code, draft the kernel, count instructions —
+then try again. `run` is for when there is genuinely nothing else to do, and a
+20-minute block is a wasted 20 minutes.
+
+Do not trust `vm_stat` `Pages free` for memory. It ignores the file cache; on an
+idle box it read 1.47 GiB while `top` said 14 GiB unused and a load took 10.8 s.
+Use `gpuq status`, which reads `top`.
+
+## Worktrees
+
+Every agent that edits code gets its own worktree, so two agents never have the
+same file open:
+
+```bash
+git worktree add /tmp/wt-<tag> HEAD
+cd /tmp/wt-<tag>
+export CARGO_TARGET_DIR=/tmp/wt-<tag>-target   # sharing target/ breaks other
+mkdir -p scripts && cp ../scripts/gpuq scripts/ # agents' benchmarks
+```
+
+Never edit the main tree from a worktree agent. Never commit to master — leave
+changes uncommitted and report the diff. Clean up with
+`git worktree remove /tmp/wt-<tag> --force` and delete any
+`crates/engine/examples/*.rs` you added. A stray benchmark binary holds the GPU
+and is invisible to the next agent.
+
+## Per-agent spec, under `spec/agents/<tag>/`
+
+Each agent gets `spec/agents/<tag>/` with the four `AGENTS.md` files, so its
+reasoning survives even if the agent's context is exhausted. Write them as you
+go, not at the end — an agent that runs out of context with nothing written has
+wasted its work.
+
+```
+spec/agents/<tag>/spec.md                 # what I was asked, and the goal
+spec/agents/<tag>/plan.md                 # the design I chose and why
+spec/agents/<tag>/tasks.md                # done / not done / blocked
+spec/agents/<tag>/implementation_notes.md # measurements, dead ends, invariants
+```
+
+`implementation_notes.md` is the important one. It must contain, densely:
+
+- every number measured, with the command that produced it
+- every approach tried that FAILED, and the number that killed it
+- any invariant discovered in existing code that constrains later work
+- exact commands for build, test and benchmark
+
+Write down wrong conclusions too, and the measurement that disproved them. This
+repo has produced three false test-coverage claims and two wrong performance
+diagnoses; all five cost hours. The one that survives is the record of how they
+were killed.
+
+## Do not ask questions
+
+**Assume an answer and record it.** An agent that stops to ask has stalled, and
+the question may not get answered before the window closes. Instead:
+
+1. Pick the most defensible option.
+2. Write it into `spec/agents/<tag>/spec.md` under "Assumptions".
+3. Keep going.
+
+If a wrong assumption turns out to matter, the note says so and the next agent
+knows to revisit it. That is strictly better than silence. The exceptions are
+genuinely destructive, irreversible, or ambiguous-in-a-way-that-destroys-work —
+e.g. a quality/accuracy trade, a licence question, or spending the last of a
+scarce resource. Those go in the shared `spec/engine-performance/` notes as an
+explicit open question with the options, and the agent picks the reversible one
+and says so.
+
+## Reporting
+
+- Numbers with units and the command that produced them. Not "much faster" but
+  "68.8 -> 71.5 tok/s, median of 5 interleaved runs".
+- Medians and spreads, never single readings. This box has produced 3.7 to 6.4
+  tok/s from the same binary minutes apart.
+- Negative results stated plainly. "Nothing beat 71.5, here is why it is at the
+  ceiling" is a valuable result and stops the next agent retrying it.
+- What is left running. If you started a benchmark or left a worktree, say so.
+# `spec/alu-boost` — findings
+
+Measured, model-free, on this box (M4 Pro, 20 GPU cores, 24 GiB). Instrument:
+`crates/engine/examples/alu_boost.rs`. Raw log: `raw/final.txt`.
+
+Nothing here is quoted from another spec; every number is from this instrument or
+from a probe re-run today. Where an older in-tree number disagrees it is called
+out as a disagreement, not resolved by assertion.
+
+## The question
+
+The 3 bpw EXL3 decode GEMV runs at **199.4 GB/s effective** while this box's own
+streaming probe reaches **238–244 GB/s** (`probe_bw_250gb`, re-run today, 2/6/12 GB
+buffers, three thread configurations, `stream_uint1` = 238.5, `stream_uint4` =
+244.3). That is 82–84 % of the ceiling. The ask was: what has to change to reach
+95 % (≈ 232 GB/s) — the ALU, or the access pattern?
+
+## Result 1 — the split, at the shipping ring access pattern
+
+All arms read the same 256 MiB with the shipping ring indexing (one 16×16 tile =
+24 words at 3 bpw; each of 32 lanes issues its `j0`, `j1`, `j2` word loads out of
+that same 96-byte tile). Bytes are UNIQUE bytes = what reaches DRAM. Medians of 9
+interleaved rounds (one pass over every arm per round).
+
+| arm | GB/s | vs prev | what it isolates |
+|---|---:|---:|---|
+| `arm_seq` — coalesced, 1 word/lane, 8-way load ILP | **217.1** | — | this harness's DRAM ceiling |
+| `arm_ring1` — ring, **1** load/lane | 200.5 | −7.6 % | dropping 2 of the 3 loads |
+| `arm_ring3` — ring, **3** loads/lane | 182.9 | −8.6 % | the 3-load amplification |
+| `arm_extract` — + all 8 bit-window extractions, **no** decode | 162.9 | −10.9 % | the extraction ALU |
+| `arm_decode` — + the real `decode_state_mcg` × 8 | 161.1 | −1.1 % | the decode ALU |
+
+**The decode arithmetic itself is nearly free (1 %). The extraction is the ALU
+cost (11 %). The ring access pattern is the bigger single item (16 %).**
+
+Repeated runs agree on the shape (pattern 16–17 %, extraction 10–11 %, decode 1–7 %);
+the decode's share is the noisiest because it is the last increment on a
+memory-limited arm. Three runs: `.052`/`.083`, control drift 8.9–43.6 %.
+
+`arm_ring1` vs `arm_ring3` is worth separating out: **the three loads per lane cost
+8.6 %**, and that is a pure load-count effect at otherwise identical bytes.
+
+## Result 2 — a bit-exact +5–9 %: unroll the tile loop four deep
+
+`arm_decode_u4` is the SAME tile assignment and the SAME per-thread accumulation
+order as `arm_decode`, unrolled four deep with the iteration stride. Because each
+thread still consumes its own tiles in the same order, the float sum is unchanged.
+
+Verified, not asserted: both arms are run over the full input in the same process
+and all 2560 output words compared.
+
+```
+[check] arm_decode vs arm_decode_u4 over 2560 words: 0 differ  -> BIT-EXACT
+```
+
+| run | `arm_decode` | `arm_decode_u4` | ratio |
+|---|---:|---:|---:|
+| interleaved run 9 | 154.0 GB/s | 168.6 GB/s | **1.095×** |
+| interleaved final | 161.1 GB/s | 169.4 GB/s | **1.052×** |
+
+This is the one shippable lever found. It is a loop-shape change in the decode
+GEMV's tile loop, it keeps the mapping, and it is proven bit-identical on real
+data rather than argued from the absence of a reassociation flag.
+
+## Result 3 — negatives, recorded because they were paid for
+
+- **Accumulating the decoded `half2` in half precision** (removing the per-code
+  unpack + convert + add, keeping one HADD2) is **0.936× — slower**, and is not
+  bit-exact anyway. The float ops are already hidden behind the integer work; do
+  not try to remove them. `arm_decode_h2`, two runs, 0.936× and 0.970×.
+- **Repartitioning the tiles** (`tpi` = 2/4/8, i.e. letting one lane take
+  consecutive tiles) is 1.04–1.11× but **changes the reduction order and is not
+  bit-exact**. It is not shippable and it is not the same effect as Result 2.
+- **Load width is not the wall** — reconfirmed today by the project's own probe:
+  `uint1` 4 B/load = 238.5 GB/s, `uint4` 16 B/load = 244.3 GB/s, **+2.5 %** for a
+  quarter of the load instructions. Note this does NOT contradict Result 1: there,
+  3 loads vs 1 load at *identical bytes and identical width* is 8.6 %, which is a
+  different experiment.
+
+## Result 4 — the machine's fp32 issue ceiling, measured
+
+`p2_*`: independent accumulator chains under `#pragma unroll` with literal indices,
+swept 4/8/16/32 chains so a latency-bound result cannot be mistaken for a ceiling.
+
+```
+p2_fp4   95.0   p2_fp8  112.6   p2_fp16 116.9   p2_fp32 120.7   G warp-instr/s
+```
+
+It rises and then plateaus: **≈ 119 G warp-instructions/s** = 3.8 T lane-FMA/s,
+which is 128 FP32 lanes × 20 cores × ~1.48 GHz. The sweep recovers the datasheet
+width from a microbenchmark, so the instrument is calibrated.
+
+**The `p2_int*` arms are NOT trustworthy and are reported as a failure of the
+instrument**: they scale as `n²` (4→26.7 ms, 8→106.8, 16→428.6, 32→1759), which is
+not a hardware property. Do not quote an integer-op ceiling from this file.
+Consequently `p2_mix16` cannot answer "do the int and fp pipes overlap?" either;
+that question is still open and needs a corrected generator.
+
+## What this means for 95 % of bandwidth
+
+- 95 % of the measured 244 GB/s ceiling = **232 GB/s**. The engine is at 199.4, so
+  the ask is **+16.4 %**.
+- The bit-exact unroll is worth **+5–9 %** on the decode portion → ~210–217 GB/s,
+  i.e. **86–89 %** of the ceiling. Not 95 %.
+- The remaining 16 % is the ring access pattern: 8.6 % from the three loads per
+  lane, and ~8 % from the lanes' scattered word offsets. Closing either needs a
+  change to the packing or to the lane→word mapping, not to the arithmetic.
+- Instruction budget, as a cross-check: at 3 bpw the model is 32.155 G codes. At
+  199.4 GB/s the engine runs 531 Gcodes/s. At 232 GB/s it needs 618 Gcodes/s.
+  Against the 119 G warp-instr/s ceiling that allows **6.2 instructions per code**.
+  The tree's in-kernel figure is ~9.375, so even with the ALU fully overlapped the
+  current instruction count does not fit — the extraction has to shrink too.
+
+## Reproduce
+
+```sh
+export CARGO_TARGET_DIR="$PWD/target"
+cargo build --release -p kaplumba-engine --example alu_boost
+scripts/gpuq try -- ./target/release/examples/alu_boost
+```
+
+Takes ~40 s, loads no model, takes no GPU lock, and self-checks the decode
+transcription against an independent Rust re-implementation before reporting.
+
+## Instrument bugs found and fixed (kept, because each produced a wrong number)
+
+1. `out` was sized for the ring arms' 2560 writers but `arm_seq` writes by `gid`
+   up to 81919 → ~320 KiB past the end → the command buffer faulted and
+   `wait_until_completed` returned instantly, reporting a **1.7 TB/s "DRAM
+   ceiling"**.
+2. `float fa[8]` was indexed to 31 in the 16- and 32-chain fp arms → the extra
+   instructions were eliminated and the fp arms looked flat.
+3. Arms were swept **sequentially**, and two sequential sweeps drifted 10 % apart
+   on the same arm (`arm_seq` 189.7 → 210.4 GB/s). All arms are now interleaved
+   round-robin with an explicit drift control.
+# `spec/alu-boost` — plan
+
+## Architecture
+
+One self-contained example, `crates/engine/examples/alu_boost.rs`. The Metal
+source is **generated in Rust** and compiled at runtime with
+`new_library_with_source`, so:
+
+- there is no `include_str!` staleness hazard (editing a `.metal` file is
+  invisible until the host crate recompiles — a trap already paid for twice in
+  this tree), and
+- the op count of every body is a property of the generator, not a hand-typed
+  constant.
+
+Functions are emitted with **concrete names** (`arm_seq`, `p1_arm0`, `p2_int4`),
+never as C++ templates: the runtime compiler mangles template-instantiation names
+and `Library::get_function("foo<4u>")` will not find them.
+
+## Part 1 — data flow
+
+Input is 256 MiB of pseudo-random u32 in one `StorageModeShared` buffer. 320
+threadgroups × 256 threads. Every arm except `arm_seq` walks 24-word tiles.
+
+Shared prologue, emitted into every ring arm verbatim from the shipping kernel's
+`exl3_decode8` at `ka = 3`:
+
+```
+lo = (lane*8 + 1)*3 + 768 - 16;  sh = lo % 32;  i0 = lo / 32;
+j0 = i0 % 24;  j1 = (j0+1) % 24;  j2 = (j1+1) % 24;
+```
+
+Then per tile: three word loads, the two 64-bit windows `a` and `c`, and eight
+16-bit fields at bit offsets `64 - (i*3 + 16)`.
+
+The arms vary exactly one thing each:
+
+| arm | variable |
+|---|---|
+| `arm_seq` | none — coalesced, 8 independent loads per thread |
+| `arm_ring1` | 1 load instead of 3 |
+| `arm_ring3` | 3 loads, 2 extractions, no decode |
+| `arm_extract` | + all 8 extractions, summed as integers |
+| `arm_decode` | + `decode_state_mcg` × 8, f32 accumulation |
+| `arm_decode2/4/8` | tiles per lane per iteration (repartitions) |
+| `arm_decode_u4` | 4-deep unroll, **same** mapping, in-iteration stride |
+| `arm_decode_h2` | decode with a `half2` accumulator (not bit-exact) |
+
+## Part 2 — ALU issue ceiling
+
+Independent accumulator chains in a `#pragma unroll` loop with literal indices,
+swept 1..32 chains so latency cannot be mistaken for throughput. `p2_fp*` is
+valid; `p2_int*` and `p2_mix*` are not (see findings — `n²` scaling).
+
+## Measurement discipline
+
+- **Interleaved**: for each of 9 rounds, every arm runs once; then per-arm median.
+  Two sequential sweeps drifted 10 % apart on the same arm, so non-interleaved
+  comparison here is worthless.
+- **Control**: `arm_seq`'s min/max across rounds is printed as a drift figure.
+- **Self-check before timing**: the decoded f32 for (lane 0, tile 0) is compared
+  against an independent Rust re-implementation of `decode_state_mcg` that does
+  real round-to-nearest-even binary16 arithmetic. Timings are refused if it fails.
+- **Bit-exactness check**: `arm_decode` and `arm_decode_u4` are dispatched over the
+  full input and all 2560 output words compared bitwise.
+
+## Touchpoints
+
+- `crates/engine/examples/alu_boost.rs` — new, the whole instrument.
+- Nothing in `crates/kernels/src/*.metal` or `crates/engine/src/` is modified.
+- `probe_bw_250gb` (existing) is re-run, not edited, to get the box's own ceiling.
+
+## Risks and fallbacks
+
+| risk | fallback |
+|---|---|
+| arms too small to be DRAM-bound | `arm_seq` is measured first and printed; if it is far below `probe_bw_250gb` the run is read as *relative* only |
+| compiler eliminates a body | each check and each arm prints a checksum-bearing output word; the decode arm is bit-compared against Rust |
+| box drift | interleaved rounds + printed drift control |
+| template-name mangling | concrete function names only |
+
+## Requirement → task mapping
+
+| requirement | satisfied by |
+|---|---|
+| 1 harness ceiling | `arm_seq` + `probe_bw_250gb` re-run |
+| 2 one-variable decomposition | `arm_ring1/ring3/extract/decode` |
+| 3 interleaving | 9 interleaved rounds + `arm_seq` drift control |
+| 4 transcription check | `decode_mcg_ref` assert before timing |
+| 5 bit-exact claim | 2560-word bitwise comparison of `arm_decode` vs `arm_decode_u4` |
+| 6 negatives | `arm_decode_h2`, `arm_decode2/4/8`, `p2_int*` |
+# `spec/alu-boost` — spec
+
+## Goal
+
+Find out whether the 3 bpw EXL3 decode GEMV is limited by the ALU or by its
+memory access pattern, and identify a change that moves it toward the box's
+measured memory bandwidth. Report the split as measured numbers, and ship any
+lever that is bit-exact.
+
+## Non-goals / restrictions
+
+- **No quality loss.** Any lever that changes the greedy output is out of scope
+  for the shipping default; it may only be reported as a rejected candidate.
+- **No model.** Every measurement here is model-free and takes no GPU lock.
+- **No Python.**
+- Not a rewrite: the deliverable is a decomposition plus, at most, a loop-shape
+  change inside an existing kernel.
+- Do not quote another spec's numbers as evidence for this one.
+
+## Requirements
+
+1. Measure the DRAM ceiling of the harness itself, so "the box can do X" and
+   "this harness can do X" are not confused. (Satisfied: `arm_seq`, and
+   `probe_bw_250gb` re-run today for the box's own figure.)
+2. Decompose the shipping ring access pattern into: pattern alone, + extraction,
+   + decode — with identical bytes, identical loop structure, and one variable
+   changed at a time.
+3. All arms must be measured **interleaved**, with an explicit control arm whose
+   drift across rounds is printed.
+4. Verify the transcribed decode against an independent implementation before
+   reporting any timing.
+5. Any claimed speedup must be shown **bit-exact by comparing kernel outputs
+   bit-for-bit**, not argued from the absence of a reassociation flag.
+6. Record negative results with their numbers.
+
+## Acceptance criteria
+
+- `cargo build --release -p kaplumba-engine --example alu_boost` succeeds.
+- The run prints `[check] decode transcription verified` and
+  `[check] arm_decode vs arm_decode_u4 ... 0 differ`.
+- `spec/alu-boost/findings.md` contains the decomposition table, the bit-exact
+  unroll ratio from ≥2 runs, the fp32 issue ceiling, and the negatives.
+- The GPU is left free and no model process is started.
+
+## Open questions
+
+- **Do the integer and floating-point pipes overlap on Apple9?** The `p2_mix*`
+  arms were meant to answer this and are void (they scale as `n²`). A corrected
+  generator is needed before the shipping decode can be rebalanced across pipes
+  — this matters, because the decode is 1 IMAD + 1 LOP3 + ~1.5 SHF + ~1 AND per
+  code against ~4 float ops, and which side is binding is unknown.
+- The 4-deep unroll is measured on a synthetic replica of the ring, not on the
+  shipping kernel. It must be measured in-engine before it is claimed as a
+  decode-tok/s number.
+# `spec/alu-boost` — tasks
+
+- [x] T1 `crates/engine/examples/alu_boost.rs`: Rust-generated MSL, concrete
+      function names, decoded-value self-check against a Rust reference.
+      Tested: `cargo build --release -p kaplumba-engine --example alu_boost`;
+      run prints `[check] decode transcription verified ... |d| 0.000e0`.
+- [x] T2 Fix instrument bug 1 — `out` sized for the widest writer. Before:
+      `arm_seq` wrote ~320 KiB past the buffer, faulted the command buffer, and
+      reported a 1.7 TB/s "DRAM ceiling". After: 151 GB/s with 4 B loads.
+- [x] T3 Fix instrument bug 2 — `float fa[8]` indexed to 31 in the 16/32-chain
+      arms; the extra instructions were eliminated and fp looked flat. After:
+      fp rises 95 → 120.7 G warp-instr/s and plateaus.
+- [x] T4 Fix instrument bug 3 — interleave the arms. Two sequential sweeps
+      drifted 10 % apart on `arm_seq`. After: 9 interleaved rounds + printed
+      drift control.
+- [x] T5 Give `arm_seq` 8-way load ILP. Before: 151 GB/s (load-latency-bound).
+      After: 205–219 GB/s, against the box's own 238–244.
+- [x] T6 Split the decode from the extraction (`arm_extract`) so the ALU cost is
+      attributed. Result: extraction 10–11 %, decode 1–7 %.
+- [x] T7 Add `arm_decode_u4`, the same-mapping 4-deep unroll, and check it
+      bit-for-bit against `arm_decode`. Result: 0 of 2560 words differ; +5.2 %
+      and +9.5 % in two interleaved runs.
+- [x] T8 Record the negatives: `arm_decode_h2` 0.936× / 0.970× (dead),
+      `arm_decode2/4/8` not bit-exact, `p2_int*` void (`n²` scaling).
+- [x] T9 Re-run the project's own `probe_bw_250gb` unchanged, to get the box's
+      ceiling today: 238.5 GB/s `uint1`, 244.3 GB/s `uint4`.
+- [x] T10 Write `findings.md`; commit the instrument and the raw log.
+- [ ] T11 **Not done: measure `arm_decode_u4` in the shipping kernel.** The
+      +5–9 % is on a synthetic replica of the ring. It must be applied to
+      `linear_gemv_ishizuki_k3_colmajor_contig4` (`linear_repacked.metal:1992`)
+      and measured in-engine before any decode-tok/s number is claimed.
+- [ ] T12 **Not done: fix the part-2 integer generator.** `p2_int*` scales as
+      `n²` and `p2_mix*` is therefore void, so "do the int and fp pipes
+      overlap?" — the question this spec is named after — is still open.
+# Findings — pinned GitHub branch, 2026-10-14
+
+## Decision from the small GPU test
+
+**Worth a narrow full-model trial: scalar 32-bit extraction in QKV split-K.**
+The settled model-free `fused2_sk2` comparison found approximately **3.6–3.7%**
+median paired kernel-throughput improvement on two larger shapes, with zero
+raw FP32 output differences on the deterministic synthetic fixture. All 16
+paired comparisons favored the candidate on each larger shape. The tiny tail
+shape gave no persuasive improvement. This does **not** establish application
+tg/s, checkpoint-wide correctness, long-context acceptance or 250 GB/s.
+
+| K / N_a / N_b | Baseline median ms | Scalar candidate median ms | Median paired gain | Paired spread | Positive pairs |
+|---|---:|---:|---:|---:|---:|
+| 5376 / 8192 / 4096 | 0.139664 | 0.134682 | +3.702% | +2.255 to +14.916% | 16/16 |
+| 5376 / 16384 / 2048 | 0.206253 | 0.199279 | +3.636% | +2.202 to +4.429% | 16/16 |
+| 592 / 256 / 128 | 0.003505 | 0.003500 | +0.533% | -7.893 to +10.784% | 9/16 |
+
+The gain column is the median of paired `A_ms/B_ms - 1`, not a ratio of
+unpaired medians. A/A noise-control medians were +0.006%, -0.040% and -0.643%;
+their ranges were [-1.160,+5.031], [-11.392,+3.476], [-7.317,+5.721] percent.
+Outliers remain in the record. A previous shorter-warmup run gave +3.784% and
++3.768% on the larger shapes, but showed clear clock ramp on the first shape.
+It is preserved, not substituted for the settled run.
+
+The GPU probe compiles the exact pinned fused2 split-K shader body plus a
+candidate; scalar state preparation changes, original scalar MCG and FP
+accumulation expressions remain. Data are seeded random ring words and finite
+FP16 activations, not model weights. The outputs are the raw split-K partials,
+before signs/finalization. Tested 24,576 + 36,864 + 768 = **62,208** raw FP32 words
+with zero candidate differences. An actual shader mutation adding 1 to acc0
+produced 12,288, 18,432 and 192 unequal outputs respectively. These checks
+exercise main and tail paths; they are not an exhaustive model correctness gate.
+
+Important failed variant: direct use of the existing **uint4/vector MCG helper**
+changed **6,607 / 24,576** raw FP32 words on the first shape and stopped before
+timing. Its shader sabotage changed 18,895 outputs. The root cause of those
+numeric differences is not established; source-level algebra did not preserve
+the compiler's scalar numerical behavior. Do not ship that substitution or
+relax the raw-bit gate to make it pass. The scalar-only variant passed instead.
+
+Measurement limitations: same buffers repeatedly warmed, 8 dispatches per timed
+command buffer, 128 alternating warmup batches, 16 ABBA comparison blocks and
+16 A/A control blocks per shape. Metal `gpuStartTime/gpuEndTime`, command-buffer
+success checked. Metal fast math enabled in the standalone library; full
+production compiler options/library context remain a future gate. This is
+kernel GPU duration, not a physical DRAM measurement or an application timer.
+Host memory was pressured (0.1–0.4 GiB top-unused during probe runs), though the
+small synthetic buffers fit and the probe acquired the engine's lock file
+nonblocking. No full checkpoint was loaded. Repeat in healthy memory conditions
+and the actual concatenated production library before an implementation decision.
+
+## What the supplied Gemini conversation misses at this revision
+
+Source evidence is from the fetched GitHub commit, accessible through the
+[pinned tree](https://github.com/zayutaha/kaplumba/tree/7ddf20f901ae7ad4d1e7342ca71677e266bbe847).
+GitHub web browsing failed; `git ls-remote`, `git fetch` and `git archive`
+provided the actual source. Local HEAD initially was `819a551`; local edits
+were excluded from the audit.
+
+1. The local checkpoint config is **60-layer dense**, hidden size 5376,
+   intermediate size 21504, EXL3 3.0 bpw and 6-bit head. The original 30-layer,
+   K=2816, affine-nibble/MoE scenario is another model/format.
+2. `linear_repacked.metal:53–63,2286–2386` already uses 32-bit eight-state
+   extraction, vector MCG transforms, loop-invariant indices/shifts and immediate
+   decoded-array reuse. Helper unification is not a new performance lever.
+3. `contig4` means four contiguous K **tiles**, not four states. Each lane
+   reconstructs eight states per tile. The actual start is
+   `((lane*8+1)*3+768-16)%768`; shifts are **{3,11,19,27}** and eight states
+   span **37 bits**. The pasted 25-bit/four-state replacement is incomplete.
+4. Lane 0 starts at word 23, shift 19 and wraps to word 0. Ring wrap is not
+   confined to the imaginary final-column schedule in Gemini's explanation.
+5. The MCG function remains multiply/mask/xor/half2/half-add/float. Byte sum plus
+   affine reconstruction describes a different codebook.
+6. `fused2_sk2:1349` and `fused3_sk2:1890` still contain ulong windows; pipeline
+   selection in `linear.rs:2738,3120` makes QKV split-K default when available.
+   O/down use their own selected split-K kernels (`model.rs:2085,2386`). A test
+   of `_contig4` alone does not establish full-route coverage.
+7. `trace_gemv` (`linear.rs:2292`) prints each name once. It does not log
+   dispatch frequency, dimensions, or cumulative GPU time as Gemini assumes.
+8. Norm/RoPE/cache fusion (`model.rs:1781`), greedy device selection/pipelined
+   handoff (`generate.rs:977`), and decode command-buffer rolling already exist.
+9. `#pragma unroll` plus constant K already appears in baseline split-K loops.
+   Do not infer a *variable* 64-bit per-state shift in the compiled kernel from
+   this source loop. Profiling/compiler inspection must establish instruction cost.
+
+## Independent CPU state proof and negative controls
+
+An external Rust test compares the current eight-state formulas with an
+independent MSB-first reader of individual ring bits. It sweeps each of 768
+ring basis bits across all 32 lanes, six uniform patterns and 4,096 seeded
+random tiles: **1,246,720 state comparisons**, zero differences. Both functions
+are linear bit selectors over the ring, so the basis sweep establishes state
+equivalence for all ring contents at these reachable lane offsets. It does not
+prove GPU compilation, half arithmetic, or GEMV accumulation correctness.
+
+Mutation failures (separate executions, exit 1):
+
+- Zero wrapped successor: `basis bit 0 lane=0 state=0 expected=0004 got=0000`.
+- LSB-direction extraction: same diagnosable failure at basis bit 0.
+- Omit state 7: `basis bit 8 lane=0 state=7 expected=8000 got=0000`.
+
+Source, commands and raw GPU logs are preserved in implementation_notes.md.
+
+## tg/s priorities after the QKV experiment
+
+| Priority | Candidate | Why examine it / what is still unknown |
+|---|---|---|
+| 1 | Scalar 32-bit extraction in active QKV split-K | Newly measured small kernel win; fused3 and full-model behavior untested. |
+| 2 | Gate/up and down register lifetimes/load scheduling | Historical ablations rank these as large costs; already-unrolled families need a new isolated experiment, not wholesale unroll. |
+| 3 | Positive-temperature CPU sampling/readback/allocation | `generate_gpu` still converts FP16 logits into a newly allocated FP32 vector and samples on CPU. Profile exact cost before proposing device sampling. |
+| 4 | Remaining encoding/handoff gaps | Greedy pipelining already exists; independent wall timing must audit startup, callbacks, EOS and instrumentation route differences. |
+| 5 | Long-context attention and residency | Attention can dominate at 8k/16k; exact scheduling and cache behavior eligible, reassociated splits not silently acceptable. Verify current shared-mmap fix in live chat. |
+| Conditional | Shift classes and lossless ring-load sharing | Could reduce instruction count, but divergent specialization/shuffles can reduce occupancy or lose to the baseline. No promised gain. |
+
+Historical `spec/alu-boost/findings.md` reports +5–9% on a synthetic four-deep
+unroll but explicitly leaves its shipping-kernel trial unfinished. At this
+GitHub revision multiple actual families already contain unrolling. Similarly,
+`MEMORY.md`'s 63% ALU / 8% loads ablation and the newer alu-boost probe's ~11%
+extraction / ~16% ring penalties are different experiments. Neither is a
+hardware-counter measurement of this newly tested candidate. Ablation timings
+are non-additive when they change instruction overlap, registers or cache state.
+Do not turn these numbers into a guaranteed application speedup.
+
+Do not revive lossy 3-bit-state-only repacking, half accumulations, previously
+slower 4-column/cooperative-load variants, or attention split reassociation
+without new evidence and the stated quality gates. Current spec history records
+128-token gates that missed long-context token divergence.
+
+## Authorized T3/T4 implementation trial on local branch tip 95969c5
+
+After the user authorized implementation, scalar extraction was applied to the
+active `fused2_sk2` and `fused3_sk2` kernels. The tests compared the exact
+candidate body against the pre-478c 64-bit shader body, then injected an
+output-changing mutation into the actual candidate before recording timings.
+These are a new harness/run set relative to the earlier exploratory fused2
+figures above; preserve both records rather than treat their timing medians as
+one sample. Complete command output, paired values, harness and limitations are
+in `implementation_notes.md` and `harnesses/raw_compare3.swift`.
+
+The final `fused2_sk2` run matched 62,208 raw FP32 words over three shapes and
+its mutation changed 12,288 / 18,432 / 192. Paired median kernel gains were
++4.621% and +4.321% on larger shapes (16/16 and 14/16 wins), and +0.531% on the
+small shape (11/16 wins). `fused3_sk2` matched 32,768 / 40,960 / 1,024 raw words;
+its mutation changed 16,384 / 20,480 / 256. Paired median gains were +4.197%
+and +4.767% (12/16 and 14/16 wins) on larger shapes, and +1.340% (13/16) on the
+small shape, whose spread included a large outlier. These timings indicate the
+kernel experiment is promising, but are synthetic repeated-dispatch times, not
+full-model decode or DRAM rates. `cargo test -p kaplumba-engine --test
+fused_bit_exact -- --nocapture` passed 4/4 (34.96 s) on the combined edits.
+
+The change remains experimental: no Gxma chat token-ID comparison or
+end-to-end `tg/s` run was possible because `scripts/gpuq status` reported under
+1 GiB top-unused with about 3.3 GiB swap, below the model-run threshold. Thus
+the objective to improve application `tg/s`, and 250 useful GB/s, remain
+unproven.
+
+## The 250 GB/s target and tg/s arithmetic
+
+Historical useful-weight accounting is **12.039487488 GB/token**, not 2.164 GB.
+It must be re-audited from the actual checkpoint before acceptance. With that W:
+
+`effective application GB/s = 12.039487488 * application tg/s`.
+
+- 250 GB/s requires **20.765 tg/s**, or **48.158 ms/token** end-to-end.
+- A kernel-only 250 GB/s stream already consumes 48.158 ms/token; additional
+  non-overlapped work lowers application throughput below that target.
+- At 244.3 GB/s, weights alone imply 20.292 tg/s. With an illustrative 1.5 ms
+  residual, the serial model implies 19.692 tg/s; with 7.3 ms, 17.674 tg/s.
+- Reaching 250 application GB/s with those residuals would require effective
+  GEMV rates **258.04** and **294.67 GB/s**, respectively.
+
+Those residual values illustrate sensitivity; they are not additive measured
+lower bounds for the pinned pipelined chat route. Cache reuse, overlap and exact
+critical-path attribution must be measured. Historical streaming results range
+from ~238–244 to ~250+ depending on probe/run, and some probes were invalidated
+by cache/DCE issues. This audit does not establish a physical DRAM ceiling or
+prove 250 application GB/s impossible. It establishes why a small ALU win cannot
+justify that promise. Optimize verified `tg/s` even if the stretch is unmet.
+# Implementation notes — investigation only
+
+D0 documentation and preserved standalone evidence committed as `61be419`.
+The follow-up documentation commit records this hash in tasks.md. No production
+source was staged. Scratch snapshot/binaries/logs removed after preserving source
+and all raw measurement logs here; no benchmark process left running.
+
+T3 scalar fused2 extraction committed as `fcf1eab`; tasks.md records the code
+commit in the follow-up ledger commit.
+
+## D0 — 2026-10-14
+
+- User confirmed scope before spec creation; later explicitly requested tg/s
+  investigation and a small test proving whether implementation merits a trial.
+- GitHub tip fetched: `7ddf20f901ae7ad4d1e7342ca71677e266bbe847`.
+  Local initial HEAD `819a551` had a pre-existing exl3.rs edit; later another
+  actor changed the shared tree (model.rs dirty). Neither was edited/staged here.
+- Read AGENTS.md, MEMORY.md, spec/alu-boost, decode-19tok-repacked-250gb,
+  decode-20tok-crux, decode-25tok-peak-bandwidth and mlock-clean-mmap evidence,
+  plus actual pinned kernel, dispatch, generation, encoder and model source.
+- Findings changed the planned first experiment: scalar preparation in still-ulong
+  QKV split-K, rather than re-implementing the already-32-bit non-split contig4.
+- Standalone tests are entirely outside the working repository. The archive
+  snapshot has no user code modifications. Reproduction source is embedded below
+  so cleanup/OS scratch removal does not erase evidence.
+- Probe acquires the real GPU flock file nonblocking and releases it on exit;
+  gpuq itself remains unchanged and takes no lock. No full model run. Memory
+  reports at GPU runs were 0.1–0.9 GiB unused with existing swap. These runs
+  are preliminary model-free evidence, not production throughput acceptance.
+- Initial direct vector-helper substitution failed raw FP32 equality. A later
+  scalar state-preparation substitution kept original scalar MCG and succeeded.
+  Root cause of vector numerics remains undiagnosed; no waiver inferred.
+- Longer warmup was justified by the initial first-shape clock ramp. A/A controls
+  added to quantify noise. Preserve all samples, including outliers.
+- No runtime performance counters, register allocation or disassembly collected.
+  No full checkpoint, finalized FP16 or generated-token identity tests executed.
+  Do not claim those gates passed. Implementation tasks T1–T8 remain unchecked.
+- Swift compiler warned that fastMathEnabled is deprecated and shape need not
+  be mutable; neither was a shader skip or compile failure. A source-slicing
+  marker initially used `static inline` for the generic decoder, corrected to
+  the pinned source's actual `static float` before execution.
+- A diagnostic output-buffer flush was added after an initial assertion failure
+  hid stdout. This changes logging only; no invalid elapsed-time result accepted.
+
+## Exact reproduction commands
+
+Extract the fenced source blocks below into files in a new scratch directory;
+replace AUDIT with that absolute directory. Fetch/archive the same revision.
+Never execute these inside the project code tree.
+
+```sh
+AUDIT=$(mktemp -d /tmp/kaplumba-alu-audit.XXXXXX)
+git archive 7ddf20f901ae7ad4d1e7342ca71677e266bbe847 | tar -x -C "$AUDIT"
+# Save source blocks below as "$AUDIT/extract_audit.rs" and "$AUDIT/qkv_probe.swift".
+rustc -O "$AUDIT/extract_audit.rs" -o "$AUDIT/extract_audit"
+"$AUDIT/extract_audit"
+"$AUDIT/extract_audit" nowrap  # expected exit 1
+"$AUDIT/extract_audit" lsb     # expected exit 1
+"$AUDIT/extract_audit" omit8   # expected exit 1
+swiftc -O "$AUDIT/qkv_probe.swift" -o "$AUDIT/qkv_probe"
+scripts/gpuq status
+PROBE_SCALAR=1 scripts/gpuq try -- "$AUDIT/qkv_probe" "$AUDIT"
+# Vector-helper variant: expected equality failure, not benchmark success.
+scripts/gpuq status
+scripts/gpuq try -- "$AUDIT/qkv_probe" "$AUDIT"
+# Exit 75 means GPU busy; do useful CPU work and retry later.
+```
+
+The failed vector run below used `v0[0] += 1` as sabotage. The final source also
+adds 1 to acc0, so it still must fail, but its corrupted-output count may differ.
+The short-warmup log predates the longer warmup and A/A control additions.
+
+
+## Independent CPU source
+
+```rust
+fn current(w: &[u32;24], lane: usize, mutant: &str) -> [u32;8] {
+    let bit = ((lane*8+1)*3+768-16)%768;
+    let j=bit/32; let s=bit%32;
+    let wa=w[j]; let wb=if mutant=="nowrap" && j==23 {0} else {w[(j+1)%24]};
+    let hi=if mutant=="lsb" {(wa>>s)|(wb<<(32-s))} else {(wa<<s)|(wb>>(32-s))};
+    let lo=wb<<s;
+    let mut out=[0;8];
+    for i in 0..6 {out[i]=(hi>>(16-3*i))&65535;}
+    out[6]=((hi<<2)|(lo>>30))&65535;
+    out[7]=((hi<<5)|(lo>>27))&65535;
+    if mutant=="omit8" {out[7]=0;}
+    out
+}
+fn reference(w: &[u32;24], lane: usize) -> [u32;8] {
+    let start=((lane*8+1)*3+768-16)%768;
+    std::array::from_fn(|i| {let mut v=0;for b in 0..16 {let pos=(start+i*3+b)%768;v=(v<<1)|((w[pos/32]>>(31-pos%32))&1);}v})
+}
+fn main() {
+    let mutant=std::env::args().nth(1).unwrap_or_default();
+    let shifts:std::collections::BTreeSet<_>=(0..32).map(|l|((l*8+1)*3+768-16)%32).collect();
+    println!("actual lane shifts: {:?}; contig4 = 4 tiles, 8 states/lane/tile",shifts);
+    let mut checks=0;
+    let mut check=|w:&[u32;24], label:&str| {for lane in 0..32 {let expected=reference(w,lane);let got=current(w,lane,&mutant);if expected!=got {let i=(0..8).find(|&i|expected[i]!=got[i]).unwrap();eprintln!("FAIL {label} lane={lane} state={i} expected={:04x} got={:04x} mutant={mutant}",expected[i],got[i]);std::process::exit(1);}checks+=8;}};
+    for bit in 0..768 {let mut w=[0;24];w[bit/32]=1<<(31-bit%32);check(&w,&format!("basis bit {bit}"));}
+    for value in [0, u32::MAX, 0x55555555, 0xaaaaaaaa, 0x80000000,1] {check(&[value;24],"uniform");}
+    let mut seed=0x8765432101234567u64;
+    for _ in 0..4096 {let mut w=[0;24];for x in &mut w {seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;*x=seed as u32;}check(&w,"random");}
+    println!("PASS {checks} state comparisons against independent ring-bit reader; basis sweep proves linear extraction for all ring contents at actual lane offsets (CPU only)");
+}
+```
+
+## Standalone GPU probe source
+
+```swift
+import Foundation
+import Metal
+import Darwin
+setbuf(stdout, nil)
+let root = CommandLine.arguments[1]
+let lockPath = ProcessInfo.processInfo.environment["KAPLUMBA_GPU_LOCK_FILE"] ?? NSHomeDirectory()+"/.kaplumba/gpu.lock"
+let lockFD = open(lockPath, O_RDWR|O_CREAT, mode_t(0o600))
+guard lockFD >= 0 && flock(lockFD, LOCK_EX|LOCK_NB) == 0 else { print("GPU busy"); exit(75) }
+defer { flock(lockFD, LOCK_UN); close(lockFD) }
+let src = try String(contentsOfFile: root+"/crates/kernels/src/linear_repacked.metal", encoding: .utf8)
+let lin = try String(contentsOfFile: root+"/crates/kernels/src/linear.metal", encoding: .utf8)
+func slice(_ s:String,_ a:String,_ b:String)->String { let start=s.range(of:a)!.lowerBound; let end=s.range(of:b,range:start..<s.endIndex)!.lowerBound; return String(s[start..<end]) }
+let mcg = slice(lin,"static inline float decode_state_mcg(","static float decode_state(")
+let helper = slice(src,"static inline void extract_v_mcg_32(","static inline void decode_and_accum_4tile_2col(")
+let original = slice(src,"kernel void linear_gemv_ishizuki_k3_fused2_sk2(","kernel void linear_gemv_ishizuki_k3_fused3(")
+let baseline = original.replacingOccurrences(of:"linear_gemv_ishizuki_k3_fused2_sk2",with:"probe_a")
+var candidate = original.replacingOccurrences(of:"linear_gemv_ishizuki_k3_fused2_sk2",with:"probe_b")
+let mainStart = candidate.range(of:"        float v0[8], v1[8], v2[8], v3[8];")!.lowerBound
+let mainEnd = candidate.range(of:"        acc0 += p00",range:mainStart..<candidate.endIndex)!.lowerBound
+let mainReplacement = "        float v0[8], v1[8], v2[8], v3[8];\n" + (0..<4).map { "        extract_v_mcg_32(w\($0)a, w\($0)b, sh0, 32u-sh0, v\($0));\n" }.joined()
+candidate.replaceSubrange(mainStart..<mainEnd,with:mainReplacement)
+let tailStart = candidate.range(of:"        float v[8];")!.lowerBound
+let tailEnd = candidate.range(of:"        acc0 += p0",range:tailStart..<candidate.endIndex)!.lowerBound
+candidate.replaceSubrange(tailStart..<tailEnd,with:"        float v[8];\n        extract_v_mcg_32(a0, a1, sh0, 32u-sh0, v);\n")
+candidate = candidate.replacingOccurrences(of:"const ulong",with:"const uint")
+let re = try NSRegularExpression(pattern:"        const uint A[0-3] = .*;\\n")
+candidate = re.stringByReplacingMatches(in:candidate,range:NSRange(candidate.startIndex...,in:candidate),withTemplate:"")
+let scalarHelper = """
+static inline uint probe_state32(uint wa, uint wb, uint s, uint i) {
+    const uint H = (wa << s) | (wb >> (32u-s));
+    const uint L = wb << s;
+    if (i < 6u) return (H >> (16u-3u*i)) & 0xffffu;
+    if (i == 6u) return ((H << 2u) | (L >> 30u)) & 0xffffu;
+    return ((H << 5u) | (L >> 27u)) & 0xffffu;
+}
+"""
+if ProcessInfo.processInfo.environment["PROBE_SCALAR"] != nil {
+    candidate = original.replacingOccurrences(of:"linear_gemv_ishizuki_k3_fused2_sk2",with:"probe_b")
+    for t in 0..<4 {
+        candidate = candidate.replacingOccurrences(of:"decode_state_mcg(uint(A\(t) >> (64u - rad)) & 0xffffu)",with:"decode_state_mcg(probe_state32(w\(t)a, w\(t)b, sh0, i))")
+    }
+    candidate = candidate.replacingOccurrences(of:"decode_state_mcg(uint(A0 >> (64u - rad)) & 0xffffu)",with:"decode_state_mcg(probe_state32(a0, a1, sh0, i))")
+    candidate = candidate.replacingOccurrences(of:"v[i] = decode_state_mcg(probe_state32(w0a, w0b, sh0, i));",with:"v[i] = decode_state_mcg(probe_state32(a0, a1, sh0, i));")
+    candidate = candidate.replacingOccurrences(of:"const ulong",with:"const uint")
+    candidate = re.stringByReplacingMatches(in:candidate,range:NSRange(candidate.startIndex...,in:candidate),withTemplate:"")
+}
+var sabotage = candidate.replacingOccurrences(of:"probe_b",with:"probe_bad").replacingOccurrences(of:"extract_v_mcg_32(w0a, w0b, sh0, 32u-sh0, v0);",with:"extract_v_mcg_32(w0a, w0b, sh0, 32u-sh0, v0); v0[0] += 1.0f;")
+sabotage = sabotage.replacingOccurrences(of:"acc0 += p00",with:"acc0 += 1.0f; acc0 += p00")
+let msl = "#include <metal_stdlib>\nusing namespace metal;\n"+mcg+helper+scalarHelper+baseline+candidate+sabotage
+try msl.write(toFile:root+"/qkv_variants.metal",atomically:true,encoding:.utf8)
+guard let device=MTLCreateSystemDefaultDevice(),let queue=device.makeCommandQueue() else { fatalError("Metal unavailable") }
+let options=MTLCompileOptions(); options.fastMathEnabled=true
+let lib=try device.makeLibrary(source:msl,options:options)
+let pipes=try ["probe_a","probe_b","probe_bad"].map { try device.makeComputePipelineState(function:lib.makeFunction(name:$0)!) }
+func median(_ x:[Double])->Double { let s=x.sorted(); return (s[(s.count-1)/2]+s[s.count/2])/2 }
+func experiment(_ K:Int,_ Na:Int,_ Nb:Int) throws {
+    let weightBytes=K*(Na+Nb)*3/8
+    var seed:UInt64=0x8765432101234567
+    func random()->UInt32 {seed ^= seed<<13;seed ^= seed>>7;seed ^= seed<<17;return UInt32(truncatingIfNeeded:seed)}
+    func weights(_ n:Int)->MTLBuffer {let b=device.makeBuffer(length:n,options:.storageModeShared)!;let p=b.contents().bindMemory(to:UInt32.self,capacity:n/4);for i in 0..<n/4 {p[i]=random()};return b}
+    let wa=weights(K*Na*3/8), wb=weights(K*Nb*3/8)
+    let x=device.makeBuffer(length:K*2,options:.storageModeShared)!
+    let xp=x.contents().bindMemory(to:UInt16.self,capacity:K)
+    for i in 0..<K {xp[i]=Float16(Float(Int(random()%2001)-1000)/1024).bitPattern}
+    let outputs=(0..<3).map {_ in [device.makeBuffer(length:Na*8,options:.storageModeShared)!,device.makeBuffer(length:Nb*8,options:.storageModeShared)!]}
+    var shape=[UInt32(K),UInt32(Na),UInt32(Nb)]
+    func run(_ arm:Int,_ repeats:Int)->Double {
+        let cb=queue.makeCommandBuffer()!;let enc=cb.makeComputeCommandEncoder()!
+        enc.setComputePipelineState(pipes[arm]);enc.setBuffer(wa,offset:0,index:0);enc.setBuffer(wb,offset:0,index:1);enc.setBuffer(x,offset:0,index:2)
+        enc.setBuffer(outputs[arm][0],offset:0,index:3);enc.setBuffer(outputs[arm][1],offset:0,index:4)
+        shape.withUnsafeBytes {enc.setBytes($0.baseAddress!,length:$0.count,index:5)}
+        for _ in 0..<repeats {enc.dispatchThreadgroups(MTLSize(width:(Na+Nb)/16*2,height:1,depth:1),threadsPerThreadgroup:MTLSize(width:256,height:1,depth:1))}
+        enc.endEncoding();cb.commit();cb.waitUntilCompleted()
+        guard cb.status == .completed else {fatalError("command buffer failed: \(String(describing:cb.error))")}
+        return (cb.gpuEndTime-cb.gpuStartTime)*1000/Double(repeats)
+    }
+    for a in 0..<3 {_=run(a,1)}
+    var bad=0, mismatch=0
+    for col in 0..<2 {let n=(col==0 ? Na:Nb)*2;let a=outputs[0][col].contents().bindMemory(to:UInt32.self,capacity:n);let b=outputs[1][col].contents().bindMemory(to:UInt32.self,capacity:n);let c=outputs[2][col].contents().bindMemory(to:UInt32.self,capacity:n)
+        for i in 0..<n {if a[i] != b[i] {mismatch += 1};if a[i] != c[i] {bad += 1}}
+    }
+    print("CHECK K=\(K) Na=\(Na) Nb=\(Nb) fp32_words=\((Na+Nb)*2) candidate_differences=\(mismatch) sabotaged_differences=\(bad)")
+    guard mismatch==0 && bad>0 else {fatalError("bit equality or shader sabotage gate failed")}
+    for _ in 0..<128 {_=run(0,8);_=run(1,8)}
+    var controls=[Double]()
+    for _ in 0..<16 {let a1=run(0,8),b1=run(0,8),b2=run(0,8),a2=run(0,8);controls.append(100*((a1+a2)/(b1+b2)-1))}
+    print(String(format:"CONTROL_AA median_pct=%.3f min=%.3f max=%.3f",median(controls),controls.min()!,controls.max()!))
+    var aTimes=[Double](),bTimes=[Double](),gains=[Double]()
+    for block in 0..<16 {let a1=run(0,8),b1=run(1,8),b2=run(1,8),a2=run(0,8);let a=(a1+a2)/2,b=(b1+b2)/2;aTimes.append(a);bTimes.append(b);gains.append(100*(a/b-1));print(String(format:"PAIR %02d A_ms=%.6f B_ms=%.6f gain_pct=%.3f",block,a,b,100*(a/b-1)))}
+    print(String(format:"RESULT bytes=%d A_median_ms=%.6f B_median_ms=%.6f paired_gain_median_pct=%.3f gain_min=%.3f gain_max=%.3f positive_pairs=%d/16",weightBytes,median(aTimes),median(bTimes),median(gains),gains.min()!,gains.max()!,gains.filter{$0>0}.count))
+}
+print("SCALAR_MODE \(ProcessInfo.processInfo.environment["PROBE_SCALAR"] != nil)"); print("DEVICE \(device.name); exact pinned shader bodies; synthetic data; warmed repeated-buffer GPU timing; fastMath=true; NOT DRAM bandwidth or tg/s")
+try experiment(5376,8192,4096)
+try experiment(5376,16384,2048)
+try experiment(592,256,128)
+```
+
+## Failed vector-helper run
+
+```text
+DEVICE Apple M4 Pro; exact pinned shader bodies; synthetic data; warmed repeated-buffer GPU timing; fastMath=true; NOT DRAM bandwidth or tg/s
+CHECK K=5376 Na=8192 Nb=4096 fp32_words=24576 candidate_differences=6607 sabotaged_differences=18895
+qkv_probe/qkv_probe.swift:63: Fatal error: bit equality or shader sabotage gate failed
+```
+
+## Initial short-warmup scalar run
+
+```text
+SCALAR_MODE true
+DEVICE Apple M4 Pro; exact pinned shader bodies; synthetic data; warmed repeated-buffer GPU timing; fastMath=true; NOT DRAM bandwidth or tg/s
+CHECK K=5376 Na=8192 Nb=4096 fp32_words=24576 candidate_differences=0 sabotaged_differences=12288
+PAIR 00 A_ms=0.209706 B_ms=0.239445 gain_pct=-12.420
+PAIR 01 A_ms=0.207633 B_ms=0.228839 gain_pct=-9.267
+PAIR 02 A_ms=0.215812 B_ms=0.199508 gain_pct=8.172
+PAIR 03 A_ms=0.184708 B_ms=0.179021 gain_pct=3.177
+PAIR 04 A_ms=0.185518 B_ms=0.176576 gain_pct=5.065
+PAIR 05 A_ms=0.173891 B_ms=0.161589 gain_pct=7.613
+PAIR 06 A_ms=0.166846 B_ms=0.160703 gain_pct=3.823
+PAIR 07 A_ms=0.164122 B_ms=0.160477 gain_pct=2.272
+PAIR 08 A_ms=0.158513 B_ms=0.153172 gain_pct=3.487
+PAIR 09 A_ms=0.152854 B_ms=0.148706 gain_pct=2.790
+PAIR 10 A_ms=0.181964 B_ms=0.144852 gain_pct=25.621
+PAIR 11 A_ms=0.150039 B_ms=0.139734 gain_pct=7.374
+PAIR 12 A_ms=0.142060 B_ms=0.135117 gain_pct=5.138
+PAIR 13 A_ms=0.139727 B_ms=0.134578 gain_pct=3.826
+PAIR 14 A_ms=0.138370 B_ms=0.133375 gain_pct=3.745
+PAIR 15 A_ms=0.139099 B_ms=0.135534 gain_pct=2.630
+RESULT bytes=24772608 A_median_ms=0.165484 B_median_ms=0.156824 paired_gain_median_pct=3.784 gain_min=-12.420 gain_max=25.621 positive_pairs=14/16
+CHECK K=5376 Na=16384 Nb=2048 fp32_words=36864 candidate_differences=0 sabotaged_differences=18432
+PAIR 00 A_ms=0.205570 B_ms=0.198172 gain_pct=3.733
+PAIR 01 A_ms=0.207128 B_ms=0.198000 gain_pct=4.610
+PAIR 02 A_ms=0.206245 B_ms=0.198906 gain_pct=3.689
+PAIR 03 A_ms=0.205534 B_ms=0.198500 gain_pct=3.544
+PAIR 04 A_ms=0.210297 B_ms=0.199141 gain_pct=5.602
+PAIR 05 A_ms=0.207297 B_ms=0.198922 gain_pct=4.210
+PAIR 06 A_ms=0.214362 B_ms=0.198518 gain_pct=7.981
+PAIR 07 A_ms=0.207167 B_ms=0.200940 gain_pct=3.099
+PAIR 08 A_ms=0.207008 B_ms=0.199536 gain_pct=3.744
+PAIR 09 A_ms=0.206839 B_ms=0.199359 gain_pct=3.752
+PAIR 10 A_ms=0.207008 B_ms=0.199555 gain_pct=3.735
+PAIR 11 A_ms=0.207203 B_ms=0.199271 gain_pct=3.981
+PAIR 12 A_ms=0.206141 B_ms=0.198672 gain_pct=3.759
+PAIR 13 A_ms=0.206055 B_ms=0.198422 gain_pct=3.847
+PAIR 14 A_ms=0.206185 B_ms=0.198682 gain_pct=3.776
+PAIR 15 A_ms=0.206797 B_ms=0.198576 gain_pct=4.140
+RESULT bytes=37158912 A_median_ms=0.206923 B_median_ms=0.198794 paired_gain_median_pct=3.768 gain_min=3.099 gain_max=7.981 positive_pairs=16/16
+CHECK K=592 Na=256 Nb=128 fp32_words=768 candidate_differences=0 sabotaged_differences=192
+PAIR 00 A_ms=0.003039 B_ms=0.003073 gain_pct=-1.102
+PAIR 01 A_ms=0.003031 B_ms=0.003026 gain_pct=0.172
+PAIR 02 A_ms=0.003026 B_ms=0.003008 gain_pct=0.606
+PAIR 03 A_ms=0.003018 B_ms=0.002987 gain_pct=1.046
+PAIR 04 A_ms=0.002990 B_ms=0.002969 gain_pct=0.702
+PAIR 05 A_ms=0.003005 B_ms=0.003000 gain_pct=0.174
+PAIR 06 A_ms=0.003206 B_ms=0.002977 gain_pct=7.699
+PAIR 07 A_ms=0.003422 B_ms=0.003422 gain_pct=0.000
+PAIR 08 A_ms=0.003289 B_ms=0.003026 gain_pct=8.692
+PAIR 09 A_ms=0.002982 B_ms=0.003039 gain_pct=-1.885
+PAIR 10 A_ms=0.003018 B_ms=0.003099 gain_pct=-2.605
+PAIR 11 A_ms=0.003016 B_ms=0.003034 gain_pct=-0.601
+PAIR 12 A_ms=0.003026 B_ms=0.003029 gain_pct=-0.086
+PAIR 13 A_ms=0.003047 B_ms=0.002987 gain_pct=2.005
+PAIR 14 A_ms=0.002984 B_ms=0.003000 gain_pct=-0.521
+PAIR 15 A_ms=0.003065 B_ms=0.003021 gain_pct=1.466
+RESULT bytes=85248 A_median_ms=0.003026 B_median_ms=0.003023 paired_gain_median_pct=0.173 gain_min=-2.605 gain_max=8.692 positive_pairs=10/16
+```
+
+## Longer-warmup scalar run and A/A controls
+
+```text
+SCALAR_MODE true
+DEVICE Apple M4 Pro; exact pinned shader bodies; synthetic data; warmed repeated-buffer GPU timing; fastMath=true; NOT DRAM bandwidth or tg/s
+CHECK K=5376 Na=8192 Nb=4096 fp32_words=24576 candidate_differences=0 sabotaged_differences=12288
+CONTROL_AA median_pct=0.006 min=-1.160 max=5.031
+PAIR 00 A_ms=0.139766 B_ms=0.133969 gain_pct=4.327
+PAIR 01 A_ms=0.139659 B_ms=0.134406 gain_pct=3.908
+PAIR 02 A_ms=0.139513 B_ms=0.135424 gain_pct=3.019
+PAIR 03 A_ms=0.138479 B_ms=0.133901 gain_pct=3.419
+PAIR 04 A_ms=0.145711 B_ms=0.134693 gain_pct=8.180
+PAIR 05 A_ms=0.139669 B_ms=0.136589 gain_pct=2.255
+PAIR 06 A_ms=0.139227 B_ms=0.135039 gain_pct=3.101
+PAIR 07 A_ms=0.139831 B_ms=0.134870 gain_pct=3.678
+PAIR 08 A_ms=0.146297 B_ms=0.134128 gain_pct=9.073
+PAIR 09 A_ms=0.139487 B_ms=0.134875 gain_pct=3.419
+PAIR 10 A_ms=0.154667 B_ms=0.134591 gain_pct=14.916
+PAIR 11 A_ms=0.139690 B_ms=0.134672 gain_pct=3.726
+PAIR 12 A_ms=0.139299 B_ms=0.135195 gain_pct=3.036
+PAIR 13 A_ms=0.139995 B_ms=0.134380 gain_pct=4.178
+PAIR 14 A_ms=0.139060 B_ms=0.133344 gain_pct=4.287
+PAIR 15 A_ms=0.139125 B_ms=0.135326 gain_pct=2.808
+RESULT bytes=24772608 A_median_ms=0.139664 B_median_ms=0.134682 paired_gain_median_pct=3.702 gain_min=2.255 gain_max=14.916 positive_pairs=16/16
+CHECK K=5376 Na=16384 Nb=2048 fp32_words=36864 candidate_differences=0 sabotaged_differences=18432
+CONTROL_AA median_pct=-0.040 min=-11.392 max=3.476
+PAIR 00 A_ms=0.205956 B_ms=0.197435 gain_pct=4.316
+PAIR 01 A_ms=0.206349 B_ms=0.198029 gain_pct=4.202
+PAIR 02 A_ms=0.206214 B_ms=0.197581 gain_pct=4.369
+PAIR 03 A_ms=0.205854 B_ms=0.197943 gain_pct=3.997
+PAIR 04 A_ms=0.206378 B_ms=0.199836 gain_pct=3.274
+PAIR 05 A_ms=0.205953 B_ms=0.199565 gain_pct=3.201
+PAIR 06 A_ms=0.205443 B_ms=0.198313 gain_pct=3.595
+PAIR 07 A_ms=0.206117 B_ms=0.201677 gain_pct=2.202
+PAIR 08 A_ms=0.206070 B_ms=0.200299 gain_pct=2.881
+PAIR 09 A_ms=0.205549 B_ms=0.200086 gain_pct=2.731
+PAIR 10 A_ms=0.207005 B_ms=0.199227 gain_pct=3.904
+PAIR 11 A_ms=0.206794 B_ms=0.198023 gain_pct=4.429
+PAIR 12 A_ms=0.206292 B_ms=0.199318 gain_pct=3.499
+PAIR 13 A_ms=0.206565 B_ms=0.199240 gain_pct=3.677
+PAIR 14 A_ms=0.206445 B_ms=0.199448 gain_pct=3.508
+PAIR 15 A_ms=0.206659 B_ms=0.199328 gain_pct=3.678
+RESULT bytes=37158912 A_median_ms=0.206253 B_median_ms=0.199279 paired_gain_median_pct=3.636 gain_min=2.202 gain_max=4.429 positive_pairs=16/16
+CHECK K=592 Na=256 Nb=128 fp32_words=768 candidate_differences=0 sabotaged_differences=192
+CONTROL_AA median_pct=-0.643 min=-7.317 max=5.721
+PAIR 00 A_ms=0.003503 B_ms=0.003521 gain_pct=-0.518
+PAIR 01 A_ms=0.003521 B_ms=0.003531 gain_pct=-0.295
+PAIR 02 A_ms=0.003221 B_ms=0.003497 gain_pct=-7.893
+PAIR 03 A_ms=0.003529 B_ms=0.003451 gain_pct=2.264
+PAIR 04 A_ms=0.003307 B_ms=0.003263 gain_pct=1.357
+PAIR 05 A_ms=0.003307 B_ms=0.003508 gain_pct=-5.716
+PAIR 06 A_ms=0.003534 B_ms=0.003510 gain_pct=0.668
+PAIR 07 A_ms=0.003279 B_ms=0.003344 gain_pct=-1.947
+PAIR 08 A_ms=0.003312 B_ms=0.003297 gain_pct=0.474
+PAIR 09 A_ms=0.003508 B_ms=0.003487 gain_pct=0.597
+PAIR 10 A_ms=0.003510 B_ms=0.003513 gain_pct=-0.074
+PAIR 11 A_ms=0.003344 B_ms=0.003503 gain_pct=-4.535
+PAIR 12 A_ms=0.003531 B_ms=0.003505 gain_pct=0.743
+PAIR 13 A_ms=0.003336 B_ms=0.003049 gain_pct=9.394
+PAIR 14 A_ms=0.003531 B_ms=0.003188 gain_pct=10.784
+PAIR 15 A_ms=0.003539 B_ms=0.003518 gain_pct=0.592
+RESULT bytes=85248 A_median_ms=0.003505 B_median_ms=0.003500 paired_gain_median_pct=0.533 gain_min=-7.893 gain_max=10.784 positive_pairs=9/16
+```
+
+## T3 — exact scalar extraction in `fused2_sk2`
+
+The 478c7de path called the existing **vector** MCG helper. My earlier standalone
+A/B found 6,607 of 24,576 raw FP32 outputs differed, although finalized output
+integration tests passed. T3 therefore replaced only fused2's helper calls with
+`extract_v_mcg_32_scalar`: an eight-state, unrolled scalar loop calls the original
+`decode_state_mcg` unchanged. Existing vector helper and fused3 remain untouched
+for T4. Split geometry, float multiply/add expressions and accumulator order do
+not change.
+
+Direct GPU comparison compiled the original 64-bit fused2 function body from
+parent `478c7de^` beside the exact current fused2 shader body. Seeded random
+packed ring words and finite FP16 x; K=5376 realistic q/kv shape pairs plus a
+592-feature split-tail case. Compare every raw split partial (not just finalized
+fp16) and run an acc0 mutation negative control:
+
+```text
+5376 / 8192 / 4096: 24,576 words, candidate 0 diffs, sabotaged 12,288 diffs
+5376 / 16384 / 2048: 36,864 words, candidate 0 diffs, sabotaged 18,432 diffs
+592 / 256 / 128: 768 words, candidate 0 diffs, sabotaged 192 diffs
+```
+
+`cargo test -p kaplumba-engine --test fused_bit_exact -- --nocapture` in the
+isolated worktree: **4 passed, 0 failed**, 35.59 s; includes real equal/unequal
+QKV shapes, stride-x and existing fail-first weight mutation.
+
+Standalone warmed synthetic kernel timings, ABBA with 16 pairs and 8 A/A controls;
+no model or DRAM claim:
+
+| K/Na/Nb | baseline ms | scalar ms | paired gain median | range | wins |
+|---|---:|---:|---:|---:|---:|
+| 5376/8192/4096 | .139527 | .133243 | +4.621% | +3.289..+9.675% | 16/16 |
+| 5376/16384/2048 | .207406 | .198815 | +4.321% | -16.030..+11.191% | 14/16 |
+| 592/256/128 | .003194 | .002980 | +.531% | -4.852..+8.800% | 11/16 |
+
+A/A median/range: +0.539% [-5.893,+6.397], -0.146% [-2.844,+6.531],
+-0.350% [-8.692,+0.972]. Preserve the wide/outlier ranges. Timings are from
+short repeated GPU dispatch buffers and host memory pressure remained high; use
+only as evidence the kernel trial is worthwhile. They are not end-to-end tg/s.
+
+Reproduce from an isolated worktree at the post-478c revision: the baseline source
+is `git show 478c7de^:crates/kernels/src/linear_repacked.metal`; the current
+kernel and scalar
+
+Request: Using these project documents, explain the main performance risks to measure before accepting a decode optimization.

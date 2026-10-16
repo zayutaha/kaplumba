@@ -311,3 +311,50 @@ project scripts. No model runtime or mutation-tested coverage is claimed by
 these document checks. Staged `git diff --cached --check` passed. D1 was
 committed as `93ada92` (four files, this directory only). This ledger-only
 follow-up records that resulting hash; all implementation tasks remain open.
+
+## T0b1 — Frozen exact tokenizer fixtures — 2026-10-16
+
+Added `crates/engine/examples/mtp_fixture_tokens.rs`. The tool loads only
+`GemmaTokenizer`, renders prompts with the exact `GemmaTokenizer::encode_prompt`
+chat wrapper, and uses tokenizer byte offsets plus local re-encoding to find an
+exact context boundary. It can independently count prompts and verify the
+manifest. Hash checking shells out to macOS `shasum -a 256`; no crate or script
+dependency was added. `GemmaTokenizer::encode_prompt_with_offsets` exposes
+offsets for this CPU-only fixture workflow while the production encoding path
+continues to return IDs without allocating offsets.
+
+`evidence/fixtures.json` pins the installed tokenizer JSON hash, each prompt's
+exact encoded token count, byte length and SHA-256, and aggregate source hashes.
+There are nine nonempty prompts: three lengths (8,192/16,384/20,480) across
+repository prose/conversation, Rust engine source, and technical-document Q&A.
+The source collections and generation requests are recorded in the manifest.
+Some requests needed wording changes because a particular source-prefix
+boundary skipped the desired token count; the final prompt text is frozen and
+all lengths were independently verified. No synthetic token padding was used.
+The fixture tool strips trailing whitespace on each source line before prompt
+search, avoiding irrelevant source whitespace while keeping the frozen prompt
+hash as the definitive baseline input.
+
+Validation:
+
+- `cargo test -p kaplumba-engine --example mtp_fixture_tokens`: 2/2 pass for
+  UTF-8 boundary selection and positive target parsing.
+- `KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-repacked" cargo test
+  -p kaplumba-engine --test tokenizer_sampler --test chat_render --
+  --include-ignored`: 9/9 pass against the installed target tokenizer/chat
+  wrapper; these tests do not load model weights.
+- `cargo run -q -p kaplumba-engine --example mtp_fixture_tokens -- --verify
+  "$HOME/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit"
+  spec/native-mtp-decode-30pct/evidence/fixtures.json`: verified all 9 hashes,
+  byte lengths and exact tokenizer counts. Tokenizer-only; no model weights or
+  GPU were loaded.
+- Mutation: changed the first expected prompt SHA-256 to 64 zeroes in a copy of
+  the manifest. Verification exited 2 with `prompt hash mismatch for ...`,
+  identifying the changed fixture before accepting the manifest.
+- Error probes rejected a missing source, an empty source, `<|image|>`, and a
+  zero-token target with exit 2 and specific diagnostics.
+
+The first exact-boundary search scanned too many complete prompts. Tokenizer
+offsets reduced the search to a local neighborhood; offsets are an estimate,
+so every emitted prompt is still re-encoded and checked exactly. T0b2 remains
+open; the fixture set is ready for the plain production-generation baseline.

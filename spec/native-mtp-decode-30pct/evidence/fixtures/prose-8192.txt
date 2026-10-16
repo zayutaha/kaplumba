@@ -1,0 +1,613 @@
+Use the following material as context. Answer the request at the end.
+
+# Handoff prompt — interactive chat CLI for `kaplumba`
+
+Paste everything below the line into a fresh agent session with working
+directory `/Users/zayaantaha/coding/kaplumba`.
+
+---
+
+## Your task
+
+Add an interactive multi-turn chat mode to `kaplumba`, invoked as
+`kaplumba --chat`. It reads a message from stdin, generates a streamed response,
+and repeats until the user exits — the interaction shape of `llama-cli`.
+
+**Conversation context must carry across turns.** Turn _n_ must see turns
+1.._n_-1. This is the entire point of the feature and the thing most likely to be
+got wrong, so read §3 and §4 of the plan before writing code.
+
+This is a pure **caller-side** feature. Do not modify a single line under
+`crates/kernels/`, and do not change any numeric path in
+`crates/engine/src/model.rs`. The engine already supports everything you need.
+
+### Read these first, in this order
+
+1. `AGENTS.md` — the repo's operating rules. §9 is the checklist you must follow,
+   §8 the standing constraints, §10 the GPU discipline. This repo enforces its own
+   process and you will be judged on following it.
+2. `spec/chat-cli/spec.md` — requirements R1–R10, acceptance criteria AC1–AC8.
+3. `spec/chat-cli/plan.md` — the technical design. Verified file:line references,
+   the exact token sequences, the traps, the test plan.
+
+Both documents are written against the current tree and their line references
+were checked. If a reference has drifted, re-derive it and say so rather than
+trusting it.
+
+### Process you must follow (AGENTS.md §9)
+
+This is a non-trivial task — it spans multiple files and adds a user-facing
+subsystem — so the full workflow applies:
+
+1. Read `AGENTS.md` and the two spec documents above.
+2. Create `spec/chat-cli/tasks.md` with small, independently verifiable steps,
+   each naming the files touched and how it will be tested.
+3. Implement **one task at a time**. After each: run the tests, update
+   `tasks.md` with status + commit hash, append anything surprising to
+   `implementation_notes.md`, and commit.
+4. Run the full suite before each commit (§6 below).
+5. Prove the acceptance criteria before declaring done, and record what you
+   observed — including the platypus test in AC1.
+
+Do not batch unrelated changes. Do not commit broken code or a half-updated
+`tasks.md`.
+
+---
+
+## 1. What already exists (verified — do not rebuild it)
+
+A Rust workspace: `crates/kernels` (raw Metal shaders), `crates/engine`
+(inference), `crates/cli` (the `kaplumba` binary). The engine is a complete,
+working Gemma 4 31B EXL3 inference engine running at **15.85 tok/s** decode with
+**bit-exact** greedy output. You are adding a front end, not an engine.
+
+The critical insight, and the reason this task is smaller than it looks:
+
+> **Multi-turn context requires no KV-cache management of any kind.** The cache is
+> already append-only and self-tracking. You append tokens at absolute positions
+> and it just works.
+
+- `TextModel::forward_buffer_into_vec(token_ids, positions, out)`
+  (`crates/engine/src/model.rs:3684`) runs a forward for arbitrary tokens at
+  **absolute** positions, and the cache advances itself during the encode.
+- `GpuKeyValueCache::reserve` (`crates/engine/src/gpu_cache.rs:230`) **returns an
+  error unless `position == next_position`**. That is a safety net, not an
+  obstacle: append contiguously from `gpu_next_position()` and it holds by
+  construction. A bug that skips or repeats a position fails loudly instead of
+  silently corrupting output.
+- Full-attention layers grow on demand via `ensure_capacity`
+  (`model.rs:1718`), doubling as needed up to the cap. No pre-allocation step,
+  no reallocation logic.
+- `TextModel::gpu_next_position()` (`model.rs:4407`) gives the committed
+  position — the number the context-limit check uses.
+
+**Do not call `reset_gpu_caches()` between turns.** It is called once at session
+start and on `/reset`. There are only two non-test call sites today
+(`generate.rs:258` and `generate.rs:882`); if you add a third inside a turn, you
+have broken the feature.
+
+Existing CLI shape: `crates/cli/src/args.rs` holds `CliArgs::parse` with
+hand-rolled validation and its own unit tests; `crates/cli/src/main.rs` loads
+the model and tokenizer, then dispatches. There is no `tests/` directory under
+`crates/cli` — the parsing tests live inline in `args.rs`, so follow that.
+
+## 2. Model facts you need (all verified)
+
+From `~/.kaplumba/models/Gxma-repacked/config.json` and
+`crates/engine/src/config.rs:225-241`:
+
+- 60 layers, `hidden_size 5376`, `intermediate_size 21504`, `vocab_size 262144`
+- 32 query heads × 256 head_dim, 16 KV heads, 4 global KV heads
+- `sliding_window 1024`; layer types are `index % 6 == 5 → Full`, i.e. **50
+  sliding layers and 10 full-attention layers**
+- KV cache capped at `max_sequence_len = 8192` (`model.rs:3273`), matching
+  `DEFAULT_CONTEXT_LIMIT = 8192` (`generate.rs:13`). Treat 8192 as one constant.
+- `generation_config.json`: `eos_token_ids = [1, 106, 50]`
+- Full-attention caches start at 512 positions and double on demand
+  (`INITIAL_FULL_CACHE`, `model.rs:1075`)
+
+Because 10 layers attend over the whole conversation, **memory grows linearly
+with conversation length** — roughly 0.84 GiB of KV at the 8192 cap, on top of
+an 11.58 GiB resident model, in a 24 GiB machine. The context limit is a real
+resource ceiling. That is why the spec errors and stops the turn instead of
+silently dropping old turns.
+
+### Chat template markers
+
+`~/.kaplumba/models/Gxma-repacked/chat_template.jinja` is authoritative. The
+markers and their IDs, verified against `tokenizer.json`:
+
+| markup | id |
+|---|---|
+| `<bos>` | 2 |
+| `<eos>` | 1 |
+| `<pad>` | 0 |
+| `<\|turn>` | 105 |
+| `<turn\|>` | 106 |
+| `<\|channel>` | 100 |
+| `<channel\|>` | 101 |
+
+Turn 1 must render **exactly** what `GemmaTokenizer::encode_prompt`
+(`crates/engine/src/tokenizer.rs:87`) already renders today:
+
+```
+<bos><|turn>user\n{text}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>
+```
+
+Reuse that function. Do not hand-roll a first-turn renderer — AC2 requires
+`--chat` and `--prompt` to produce identical token IDs for the same message, and
+reusing the existing renderer makes that true by construction instead of by a
+test that has to be maintained.
+
+Resolve the marker IDs **through the tokenizer** at startup and assert they match
+the table above; fail loudly on mismatch. Do not assume a checkpoint swap left
+them alone.
+
+## 3. The two traps
+
+These are the bugs you will write if you do not read this section. Both fail
+*silently* — the tool runs, prints plausible text, and is subtly wrong.
+
+### Trap 1: the terminator is not fed to the cache
+
+`generate_gpu` (`generate.rs:300-338`) checks EOS **before** forwarding:
+
+```rust
+let token = argmax_logits(&logits);
+if config.eos_ids.contains(&token) { stopped_on_eos = true; break; }  // not fed
+generated_ids.push(token);
+...
+model.forward_buffer_into_vec(&[token], &[position], &mut logits);
+```
+
+So when a turn ends on EOS, the cache holds every generated token **except the
+terminator**. Your loop must do the same: break on EOS without forwarding it.
+
+Getting this wrong shifts every subsequent position by one and the model
+degrades with no error anywhere. The check: after a turn,
+`gpu_next_position() == prompt_start + prompt_len + (generated_tokens - 1)`.
+Assert that in a test.
+
+### Trap 2: turn _n_ > 1 needs a leading `<turn|>`
+
+The model produced a terminator that was never fed to the cache. To render turn
+_n_ correctly you must emit it:
+
+```
+<turn|>\n<|turn>user\n{text}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>
+```
+
+Note `106` appears **twice**: once leading, to close the assistant's previous
+turn, and once mid-string to close the *user's* turn. Omitting the leading one
+leaves the model's turn unterminated — the model answers turn 2 somewhat worse
+than it should, silently. Assert the exact `Vec<u32>` in a test.
+
+If the model stopped on EOS 1 or 50 rather than 106, still emit `<turn|>`: the
+template requires a closed role block, so that is the well-formed choice.
+
+## 4. What you cannot reuse
+
+`generate_gpu` (`generate.rs:218`) and `generate_gpu_greedy` (`generate.rs:849`)
+both take `prompt: &str` and call `reset_gpu_caches()` before prefilling. Calling
+either per turn re-prefills the entire conversation: _O(L²)_ work across a
+session, visibly slower every turn.
+
+So the chat needs its own generate loop over
+`forward_buffer_into_vec` / `forward_buffer_into_step`. That duplicates ~40
+lines of `generate_gpu`. This duplication is **deliberate and correct** — justify
+it in `tasks.md` against R3 and move on. Refactoring `generate_gpu` to accept a
+pre-populated cache is a separate change carrying real risk to the bit-exactness
+suites, and it is out of scope.
+
+One performance note, so you don't mistake slowness for a bug: the 15.85 tok/s
+figure comes from the **pipelined** single-token path
+(`forward_step_pipelined`, `model.rs:3622` + `read_host_token`, `model.rs:3671`).
+A naive `forward_buffer_into_vec`-per-token loop will be slower. Build the
+simple version first, measure it, and only then consider pipelining — and do not
+break bit-exactness to chase the number. The point of this feature is a usable
+chat tool, not a speed record.
+
+## 5. Interface
+
+```
+kaplumba --chat [--model PATH] [--temperature F] [--top-k N] [--top-p F]
+                [--seed N] [--max-new-tokens N]
+```
+
+- Reject `--chat` combined with `--prompt`, `--prompt-file`, or `--benchmark`
+  with a clear `ArgsError::Invalid` — do not silently ignore them.
+- Load the model and tokenizer **once**, print the ~7.1 s load time, then enter
+  the loop. Branch *after* the load so chat costs one load, not one per turn.
+- Defaults from `generation_config.json` via `load_generation_config`:
+  temperature 1.0, top_k 64, top_p 0.95. Existing flags override for the
+  session. `--temperature 0` selects greedy.
+- Loop: print `> `, flush, read a line. Empty/whitespace lines are ignored and do
+  not end the session. EOF (Ctrl-D) exits 0.
+- Slash commands: `/help`, `/exit` (`/quit`), `/reset`, `/history`, `/stats`.
+  An unknown `/`-prefixed line prints a message and the help; it is **not**
+  treated as a chat message.
+- Stream via `Detokenizer::push` (`tokenizer.rs:195`), flushing on each chunk.
+  `Detokenizer` is **per turn**, not per session — construct one per turn and
+  call `finish()` (`tokenizer.rs:230`) at the end, or the final partial UTF-8
+  sequence is dropped. `finish()` returning a chunk is normal, not an error.
+- An error in one turn prints a message and returns to the prompt. Only a failure
+  to load the model is fatal.
+
+Preserve the existing behaviour of `main.rs`'s exit paths, including the GPU-busy
+message and `ExitCode::from(75)`.
+
+## 6. Tests
+
+Unit tests (no GPU, no TTY) belong inline in `crates/engine/src/chat.rs`
+following the `args.rs` convention:
+
+- `render_first_turn` produces the same ids as `GemmaTokenizer::encode_prompt`
+  for the same text (this is AC2)
+- `render_next_turn` produces an exact literal `Vec<u32>`, so a template change
+  shows up as a visible diff
+- marker resolution returns 2/1/0/105/106/100/101
+- the context-limit boundary: exactly 8192 allowed, one over refused
+- slash-command parsing, including unknown commands
+- EOS bookkeeping: for a turn of _k_ generated tokens ending in EOS, the
+  committed position is `start + prompt_len + k - 1`
+
+Extend the existing `args.rs` tests for the new flag — that file already asserts
+boundary conditions, and a new flag with no test is a gap.
+
+Before every commit:
+
+```bash
+cargo test --release --workspace
+```
+
+The bit-exactness suites are the ones that matter most — they are what proves
+you did not perturb the numerics:
+
+```bash
+cargo test --release --test live_kernel_bit_exact --test fused_bit_exact \
+  --test repacked_golden --test argmax_engine_parity --test norm_rope_qkv_bit_exact
+```
+
+Manual GPU verification, **one model process at a time** (AGENTS.md §10 — a
+second instance overruns physical memory and destroys the measurements):
+
+```bash
+scripts/gpuq try -- ./target/release/kaplumba --chat \
+  --model ~/.kaplumba/models/Gxma-repacked
+```
+
+Prove AC1 by hand: turn 1 "remember the word platypus", turn 2 "what word did I
+ask you to remember?" — the answer must contain `platypus`. That test is what
+distinguishes real context reuse from a tool that quietly forgets. Then prove
+AC5 by driving the conversation past 8192 tokens and confirming it reports the
+committed/required counts rather than truncating. Finally confirm AC8:
+`--prompt "The capital of France is"` still yields `Paris`.
+
+`AGENTS.md` §10.7 warns that a missing output is not a hang: a prompt over 8192
+tokens is rejected *before* loading with "prompt plus generation exceeds context
+limit", which looks exactly like a silent failure if you only read the tail of a
+pipe.
+
+## 7. Definition of done
+
+- Every task in `tasks.md` complete, each committed separately with its hash
+  recorded.
+- AC1–AC8 demonstrated, with what you observed written into
+  `implementation_notes.md`.
+- `git diff --stat` over `crates/kernels/` is empty for this feature.
+- Full workspace suite green; golden prompt intact.
+- `implementation_notes.md` updated with anything the plan did not predict —
+  especially if a documented file:line reference was wrong, or if the naive
+  decode loop turned out faster or slower than §4 suggests.
+
+## 8. Honest notes on scope
+
+The spec makes two judgement calls you should know about rather than discover:
+
+- **Context overflow errors instead of auto-truncating.** When the limit is
+  hit, the tool says so and stops that turn; the user can `/reset`. Silently
+  dropping the oldest turns was rejected because invisible history loss is worse
+  than an explicit message. If the user actually wants auto-truncate, it is a
+  small change to the `fits` check — but ask before making it.
+- **No system-prompt flag.** The template supports a system block
+  (`<|turn>system\n{text}<turn|>\n` as a turn-0 prefill), but it is left out to
+  keep this one reviewable unit. Mention it as a natural follow-up; do not build
+  it unasked.
+
+There is no ambiguity left in the requirements that needs asking about. If you
+find one, ask rather than guessing — but the design is settled.# TASKS: Interactive Chat REPL (`spec/chat-cli`)
+
+Source: `spec.md` (R1–R10, AC1–AC8), `plan.md` (design, traps, test plan).
+
+Constraint: no changes under `crates/kernels/`; no numeric changes in
+`crates/engine/src/model.rs`. New logic lives in `crates/engine/src/chat.rs`
+and `crates/cli/src/chat.rs`.
+
+- [x] **T1 — Tokenizer marker lookup.** `crates/engine/src/tokenizer.rs`: add
+  `pub fn token_id(&self, piece: &str) -> Option<u32>` wrapping the inner
+  `token_to_id`. Unit test: the seven chat markers resolve to
+  2/1/0/105/106/100/101. Test by: `cargo test -p kaplumba-engine tokenizer`.
+  Done in `2975d47` (tested via `chat_render.rs`, which needs the real
+  tokenizer file — a pure unit test has nothing to resolve against).
+- [x] **T2 — Engine `chat.rs`: markers + renderer.** New `crates/engine/src/chat.rs`
+  + `pub mod chat` in `lib.rs`. `resolve_markers()` asserts the seven ids;
+  `render_first_turn()` delegates to `GemmaTokenizer::encode_prompt`;
+  `render_next_turn()` tokenizes the delta string in one `encode_text` call.
+  Unit tests: first-turn ids == `encode_prompt` ids (AC2); next-turn ids equal
+  the exact literal `Vec<u32>`; concatenation of turn1+turn2 ids equals
+  `encode_text` of the full two-turn string (proves the special-token
+  boundaries make concatenation exact). Test by: `cargo test -p kaplumba-engine chat`.
+  Done in `2975d47` (3/3 `chat_render` pass).
+- [x] **T3 — Engine `chat.rs`: `ChatSession::turn`.** Prefill-only-new-tokens
+  at absolute positions from `gpu_next_position()`; decode loop with
+  check-EOS-before-forward (the §3 trap); per-turn `Detokenizer`;
+  overflow check `used + new + max_new > 8192` returning counts, never
+  truncating; greedy argmax at temperature 0 else `Sampler::sample`;
+  message history store; `reset()`; per-turn tok/s. Test by: pure-logic unit
+  tests (overflow boundary 8192/8193, EOS bookkeeping formula) + GPU run
+  in T6. Code done; GPU verification pending in T6.
+- [x] **T4 — CLI `--chat` flag.** `crates/cli/src/args.rs`: `chat` field,
+  `--chat` arm, reject combos with `--prompt`/`--prompt-file`/`--benchmark`,
+  help text, unit tests. Test by: `cargo test -p kaplumba-cli`. Done
+  (`chat_flag_and_conflicts` passes).
+- [x] **T5 — CLI REPL + dispatch.** New `crates/cli/src/chat.rs`: `> ` prompt,
+  streaming flush, `/help /exit /quit /reset /history /stats`, unknown-command
+  handling, per-turn errors return to prompt, EOF exits 0. `main.rs` branches
+  to it after the shared model+tokenizer load. Test by: build + manual GPU
+  session in T6. Code done, release build green; GPU verification pending.
+- [x] **T6 — GPU acceptance.** Full workspace suite green (incl. the five
+  bit-exact suites); `--prompt "The capital of France is"` still `Paris`
+  (AC8); hand-run `--chat`: platypus memory test (AC1), first-turn parity vs
+  `--prompt` at temperature 0 (AC2), streaming visible (AC4), overflow past
+  8192 reports counts (AC5). Record observations in
+  `spec/chat-cli/implementation_notes.md`. Done: AC1 `platypus` clean,
+  AC2 text-identical, AC3 turn-2 prefill 29 tokens, AC5 via `fits_in_context`
+  unit test (GPU drive to 8192 skipped as disproportionate), AC8 `Paris`.
+  Two bugs found and fixed in passing: the single-token staging bug
+  (`model.rs`) and the stdin drain (`main.rs`); see `implementation_notes.md`
+  §1-§2. Sabotage check passed.
+# PLAN: Interactive Chat REPL
+
+Read `spec.md` first. This document is the technical design: what to build, where,
+and why each piece is shaped the way it is. Everything here was verified against
+the current tree; the file:line references are real and should be re-checked if
+they have moved.
+
+---
+
+## 1. Where the code goes
+
+```
+crates/engine/src/chat.rs      NEW   conversation state machine, no I/O
+crates/cli/src/chat.rs         NEW   REPL: stdin/stdout, slash commands
+crates/engine/src/lib.rs       EDIT  + pub mod chat;
+crates/cli/src/args.rs         EDIT  + `--chat` field, parse arm, help text
+crates/cli/src/main.rs         EDIT  dispatch to the REPL after load
+```
+
+`chat.rs` in the engine owns the token bookkeeping and the model calls. It takes
+no `std::io` types, so it is unit-testable without a terminal and without a GPU.
+The CLI file owns everything the user sees. That split is the reason the tests
+in R7 can assert exact token sequences.
+
+---
+
+## 2. The engine already supports this; do not build a cache
+
+The single most important thing to understand before writing code: **multi-turn
+context requires no cache management at all.** The KV cache is already
+append-only and self-tracking.
+
+- `TextModel::forward_buffer_into_vec(token_ids, positions, out)`
+  (`model.rs:3684`) runs a forward for arbitrary `token_ids` at **absolute**
+  `positions`, and `GpuKeyValueCache::advance` runs during the encode, so
+  `next_position` is correct for the next call. Positions are absolute, so the
+  caller passes `gpu_next_position() + i` for token `i`.
+- `GpuKeyValueCache::reserve` (`gpu_cache.rs:230`) **errors unless
+  `position == next_position`**. This is a helpful invariant, not an obstacle: as
+  long as the caller appends contiguously from `gpu_next_position()`, it holds by
+  construction. A bug that skipped or duplicated a position fails loudly.
+- Full-attention layers grow on demand: `ensure_capacity(&device, offset+tokens,
+  config.max_sequence_len)` (`model.rs:1718`) doubles the buffer as needed.
+  Sliding layers ring at a fixed 1024 and are untouched. So there is no
+  pre-allocation step and no reallocation logic to write.
+- `TextModel::gpu_next_position()` (`model.rs:4407`) reports the committed
+  position — this is the number R7's overflow arithmetic uses.
+
+**Do not** call `reset_gpu_caches()` between turns. That is the whole bug this
+feature exists to avoid; it is called once at session start and on `/reset`.
+
+---
+
+## 3. Attention shape, and why the context limit is 8192
+
+From `config.json` (`text_config`) and `config.rs:225-241`:
+
+- 60 layers, `hidden_size 5376`, `intermediate_size 21504`, `vocab_size 262144`
+- `sliding_window 1024`, and `layer_types` is `index % 6 == 5 → Full` — so
+  **50 sliding layers and 10 full-attention layers** (indices 5, 11, 17, …, 59)
+- 32 query heads × 256 head_dim, 16 KV heads, 4 global KV heads
+
+Consequence for the chat: the 10 full-attention layers hold every token of the
+conversation, so **memory grows linearly with conversation length** and the
+8192-token cap is a real resource ceiling, not a formality. At 8192 positions
+those layers hold roughly 10 × 8192 × (16+4) × 256 × 2 × 2 B ≈ 0.84 GiB on top
+of an 11.58 GiB resident model. This is why R7 errors rather than truncates: the
+user should learn the ceiling from the tool, not from the machine swapping.
+
+`max_sequence_len` is set to 8192 at `model.rs:3273`, matching
+`DEFAULT_CONTEXT_LIMIT` (`generate.rs:13`). Treat 8192 as one constant, not two.
+
+---
+
+## 4. Turn-by-turn data flow
+
+### Turn 1
+
+```
+ids = [2, 105] + tokenize("user\n" + text) + [106, 107, 105] + tokenize("model\n")
+      + [100] + tokenize("thought\n") + [101]
+```
+
+Better: reuse `GemmaTokenizer::encode_prompt(text)`
+(`tokenizer.rs:87`), which already produces exactly this string:
+
+```
+<bos><|turn>user\n{text}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>
+```
+
+**Turn 1 must call `encode_prompt` and nothing else.** It is the R4/AC2
+invariant: identical to `--prompt`, by construction rather than by a
+hand-rolled renderer that could drift.
+
+```
+start = model.gpu_next_position()          // 0 after reset
+positions = (start..start + ids.len())
+model.forward_buffer_into_vec(&ids, &positions, &mut logits)
+```
+
+then decode: `argmax(logits)` (or `Sampler::sample`) → check EOS (R5) →
+`Detokenizer::push` → stream → `forward_buffer_into_vec(&[token], &[pos], …)`.
+
+### Turn _n_ > 1
+
+```
+delta = [106, 107]                       // close previous model turn
+      + [105] + tokenize("user\n" + text)
+      + [106, 107] + [105] + tokenize("model\n")
+      + [100] + tokenize("thought\n") + [101]
+start = model.gpu_next_position()
+```
+
+Note `106` (`<turn|>`) appears twice: once leading, to terminate the assistant's
+previous turn, and once mid-string to close the *user's* turn. Getting the
+leading one wrong produces a model that answers turn 2 slightly worse than it
+should, with no error — verify it explicitly in a test.
+
+**Marker tokens must be emitted as IDs, not tokenized from text.** All seven
+markers are single vocab entries, so `tokenizer.encode("<turn|>")` returns the
+right id — but only if the tokenizer treats them as special/added tokens. Do not
+assume: resolve each marker once through the tokenizer at startup and assert the
+ids are 2/1/0/105/106/100/101. If any differ, **fail loudly at startup** rather
+than rendering a subtly wrong template. Hardcoding the numbers in the renderer
+while separately asserting them is the right split: the renderer stays readable,
+the assertion catches a checkpoint swap.
+
+---
+
+## 5. R5 in detail — what is in the cache after a turn
+
+This is the part that is easy to get wrong, so state it plainly.
+
+`generate_gpu` (`generate.rs:300-350`) checks EOS **before** forwarding:
+
+```rust
+let token = argmax_logits(&logits);
+if config.eos_ids.contains(&token) { stopped_on_eos = true; break; }  // not fed
+generated_ids.push(token);
+…
+model.forward_buffer_into_vec(&[token], &[position], &mut logits);
+```
+
+So when a turn ends on EOS, the cache holds *every generated token except the
+terminator*. The chat loop must do the same: **break on EOS without forwarding
+it.** Forwarding the terminator would push every position on by one and the
+next turn's `<turn|>` would appear twice in the rendered stream.
+
+Consequence, stated as a rule: after a turn, `gpu_next_position()` equals
+`prompt_start + ids.len() + (generated_tokens - 1)`. Assert this in a test for a
+hand-run case; it is the cheapest available check that the bookkeeping is right.
+
+---
+
+## 6. Why `generate_gpu` cannot be reused as-is
+
+`generate_gpu` (`generate.rs:218`) calls `model.reset_gpu_caches()` at line 258
+before prefilling, and takes `prompt: &str` — it renders one prompt and starts
+from an empty cache. Calling it per turn would re-prefill the entire
+conversation: _O(L²) work across a session, and visibly slower every turn.
+`generate_gpu_greedy` (line 849) has the same shape and the same reset.
+
+So the chat needs its own generate loop over
+`forward_buffer_into_vec` / `forward_buffer_into_step`. That is a deliberate
+duplication of ~40 lines of `generate_gpu`. Justify it in `tasks.md` as R3 and
+move on; refactoring `generate_gpu` to accept a pre-populated cache is a
+separate change with its own risk to the bit-exact suites.
+
+If greedy (`--temperature 0`) is wanted, note `forward_step_pipelined`
+(`model.rs:3622`) + `read_host_token` (`model.rs:3671`) is the pipelined
+single-token path that `generate_gpu_greedy` uses, and it is what makes greedy
+decode reach 15.85 tok/s. A naive `forward_buffer_into_vec` per token in the REPL
+will be slower. Start with the simple path, measure, and only then consider
+pipelining — and see the memory note in §8 before adding it.
+
+---
+
+## 7. CLI shape
+
+`args.rs` gains one `bool` field and one match arm:
+
+```rust
+"--chat" => chat = true,
+```
+
+and in the existing validation block, reject `--chat` combined with
+`--prompt`/`--prompt-file`/`--benchmark` (`ArgsError::Invalid`). Extend
+`help_text()` and the `args.rs` unit tests to match — those tests assert
+boundary conditions, so a new flag with no test is a gap.
+
+`main.rs` splits after the model+tokenizer load (which is shared) into:
+
+```
+if arguments.chat { chat::run(...) } else { /* existing one-shot path */ }
+```
+
+Loading once and then branching is why chat costs one 7.1 s load rather than one
+per turn.
+
+REPL skeleton:
+
+```
+loop {
+    print!("> "); flush;
+    let line = read_line()?;            // None on EOF -> break
+    if line.trim().is_empty() { continue }
+    match parse_command(&line) { ... }  // /help /exit /reset /history /stats
+    let reply = engine_chat.turn(&line, &mut |chunk| { print!("{chunk}"); flush })?;
+    println!();
+}
+```
+
+`Detokenizer` (`tokenizer.rs:180`) is per-turn, not per-session: construct one at
+the start of each turn and call `finish()` (`tokenizer.rs:230`) at the end, or
+the last partial UTF-8 sequence is dropped. `finish()` returning a chunk is
+normal, not an error.
+
+---
+
+## 8. Memory and performance constraints that apply to this feature
+
+From the measured state of the tree (`spec/decode-25tok-peak-bandwidth/`):
+
+- **Resident model is 11.58 GiB** (`phys_footprint`, not `ru_maxrss` — see
+  AGENTS.md §10.3; `peak_resident_pages_bytes` is `getrusage` and understates by
+  ~5 GiB). Total budget is 24 GiB, so a long conversation has ~10 GiB of room
+  and the 8192 cap is what stops it being exceeded.
+- **Decode is 15.85 tok/s** (63.1 ms/token). A 200-token answer is ~12.6 s.
+  Print the per-turn tok/s in `/stats` so the user can see this rather than
+  think it has hung.
+- **Model load is ~7.1 s.** Print it before the first prompt.
+- One model process at a time: the engine holds a kernel `flock` and a second
+  process exits 75. `main.rs` already maps that to `ExitCode::from(75)` and a
+  "GPU busy" line — leave that path intact.
+
+---
+
+## 9. Requirement → task map
+
+| Req | Satisfied by |
+|---|---|
+| R1 invocation | T2 (`--chat` flag + validation), T5 (dispatch in `main.rs`) |
+| R2 prompt loop
+
+Request: Continue the conversation by explaining which user requirement the plan protects and how.

@@ -1,0 +1,42 @@
+T0b1 tokenizer fixture validation (2026-10-16)
+
+Command:
+  cargo test -p kaplumba-engine --example mtp_fixture_tokens
+Result: 2 passed, 0 failed (UTF-8 byte-boundary selection; positive target parsing).
+
+Command:
+  KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-repacked" cargo test \
+    -p kaplumba-engine --test tokenizer_sampler --test chat_render -- \
+    --include-ignored
+Result: 9 passed, 0 failed. This ran the existing Gemma tokenizer and chat
+rendering tests against the installed target tokenizer; no model weights or GPU
+were loaded.
+
+Command:
+  cargo run -q -p kaplumba-engine --example mtp_fixture_tokens -- --verify \
+    "$HOME/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit" \
+    spec/native-mtp-decode-30pct/evidence/fixtures.json
+Result: verified 9 exact prompt fixtures. The verifier checks target tokenizer
+SHA-256, each prompt SHA-256, byte length, and token count through the actual
+GemmaTokenizer chat wrapper. It loads tokenizer files only; no model weights or
+GPU were loaded.
+
+Mutation check:
+  Copied the manifest to /tmp/mtp-fixtures-mutated.json and replaced the first
+  fixture's expected prompt SHA-256 with 64 zeroes.
+  Verification exited 2:
+  mtp_fixture_tokens: prompt hash mismatch for .../prose-8192.txt: expected
+  0000000000000000000000000000000000000000000000000000000000000000, got
+  0eb891433be03795a6595113cc78f8cc859facf7216c9d7d9d484a5656d4c195
+
+Input rejection probes (all exited 2):
+  Missing source: No such file or directory.
+  Empty source: SOURCE_FILE is empty.
+  Source containing <|image|>: prompt contains unsupported media tokens.
+  Target token count 0: TARGET_TOKENS must be positive.
+
+The fixtures cover prose/conversation, Rust source, and technical-document
+Q&A at 8192, 16384, and 20480 rendered prompt tokens. Exact prompt paths,
+requests, tokenizer identity, and prompt/source hashes are in fixtures.json.
+Source line-end whitespace is stripped before finding a prompt boundary; each
+final prompt hash and token count is then independently checked by the verifier.

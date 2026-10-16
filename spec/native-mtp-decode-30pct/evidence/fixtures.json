@@ -1,0 +1,108 @@
+{
+  "format_version": 1,
+  "tokenizer": {
+    "model_dir": "~/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit",
+    "tokenizer_json_sha256": "75a6583c1a418e2bbd79c60d95d28e0f5bf549ad3f2990b5bdb5238c6c2bf70c",
+    "wrapper": "GemmaTokenizer::encode_prompt"
+  },
+  "sources": {
+    "prose": {
+      "method": "sorted concatenation of spec/chat-*/*.md; trim trailing whitespace per source line",
+      "sha256": "f75b6477bab0c283c39f1995ff23ebdf60d61af7bcadb3cffca3b2da621ba0b3",
+      "bytes": 123009
+    },
+    "rust": {
+      "method": "crates/engine/src/model.rs, generate.rs, chat.rs concatenated in that order; trim trailing whitespace per source line",
+      "sha256": "df2d6f093597803809602457df27c06f56609b3757641e55d1d8a29a89ae8a73",
+      "bytes": 437924
+    },
+    "docqa": {
+      "method": "sorted concatenation of all spec/**/*.md; trim trailing whitespace per source line",
+      "sha256": "34bc60a9709035883a5d2bdb2cd1f7fca447b08638f91265170b456d9d6f3492",
+      "bytes": 4062583
+    }
+  },
+  "fixtures": [
+    {
+      "family": "prose",
+      "context_tokens": 8192,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/prose-8192.txt",
+      "prompt_bytes": 27841,
+      "prompt_sha256": "0eb891433be03795a6595113cc78f8cc859facf7216c9d7d9d484a5656d4c195",
+      "request": "Continue the conversation by explaining which user requirement the plan protects and how.",
+      "source": "prose"
+    },
+    {
+      "family": "prose",
+      "context_tokens": 16384,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/prose-16384.txt",
+      "prompt_bytes": 55058,
+      "prompt_sha256": "25e765b3cc72f886a0e3317c78f6da9e84d5e3723244837b10e9a5b3973c16e7",
+      "request": "Continue the conversation by explaining which user requirement the plan protects and how.",
+      "source": "prose"
+    },
+    {
+      "family": "prose",
+      "context_tokens": 20480,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/prose-20480.txt",
+      "prompt_bytes": 70071,
+      "prompt_sha256": "7649ec73342d6e3c626f8324e9979f298cab2548fe3b18553a70b56d3493e21d",
+      "request": "Continue the conversation by explaining which user requirement the plan protects and how.",
+      "source": "prose"
+    },
+    {
+      "family": "rust",
+      "context_tokens": 8192,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/rust-8192.txt",
+      "prompt_bytes": 26113,
+      "prompt_sha256": "570a154fc12af69f211b78210581ee670e2de8860ef20390806bffab91372a4b",
+      "request": "Review this Rust implementation and identify the most relevant state invariant.",
+      "source": "rust"
+    },
+    {
+      "family": "rust",
+      "context_tokens": 16384,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/rust-16384.txt",
+      "prompt_bytes": 54514,
+      "prompt_sha256": "36858eaa445b134595b63aa0935ed6d8b96bb0bfa64955e883ce900fcced7e0e",
+      "request": "Explain the key invariant maintained by this implementation.",
+      "source": "rust"
+    },
+    {
+      "family": "rust",
+      "context_tokens": 20480,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/rust-20480.txt",
+      "prompt_bytes": 70767,
+      "prompt_sha256": "3df5700f91e8aef905a0a5f966dae42a139339ee1da58ac6466336ee7ad9c1dd",
+      "request": "Review the Rust code above. State the core invariant and why it matters.",
+      "source": "rust"
+    },
+    {
+      "family": "docqa",
+      "context_tokens": 8192,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/docqa-8192.txt",
+      "prompt_bytes": 26729,
+      "prompt_sha256": "b675e7fdca9b1e9fec582612457d9875abead4ca4c022923801914cdca8ca9d1",
+      "request": "Using the supplied project documents, answer: what performance risks must be measured before a decode optimization is accepted?",
+      "source": "docqa"
+    },
+    {
+      "family": "docqa",
+      "context_tokens": 16384,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/docqa-16384.txt",
+      "prompt_bytes": 49025,
+      "prompt_sha256": "55b60876a55e249352696582a814fd923661013708b3ec8e1ab9074910f7d249",
+      "request": "Using the supplied project documents, answer: what performance risks must be measured before a decode optimization is accepted?",
+      "source": "docqa"
+    },
+    {
+      "family": "docqa",
+      "context_tokens": 20480,
+      "prompt_file": "spec/native-mtp-decode-30pct/evidence/fixtures/docqa-20480.txt",
+      "prompt_bytes": 56150,
+      "prompt_sha256": "b8187c903a1b93ddb257ad72e4b89f1e30cee33c05b1035b73c19a84bf4ed48d",
+      "request": "Using these project documents, explain the main performance risks to measure before accepting a decode optimization.",
+      "source": "docqa"
+    }
+  ]
+}
