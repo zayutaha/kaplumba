@@ -292,7 +292,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace repeated K-index-based activation and packed tile pointer expressions with fixed pointer increments, preserving the two-tile iteration schedule, all loads, MCG decoding, FP update order, tail, and reduction.
   - **Result:** Exact raw f32 Gate/Up equality and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; fail-first packed-pointer corruption changed Gate output and was detected. Nineteen usable randomized rotating 64-dispatch A/B/A rounds at 1,008 groups produced 0/19 wins and -19.005 GB/s median paired delta versus 0.970 GB/s median same-kernel bracket spread (2.870 max). Reject; no production change, model run, or baseline rerun. Evidence: `evidence/t58-fused2-pointer-recurrence/`.
 
-- [x] **T59 — Reject SG4 fused2 at the retained 1.5x grid on finalized-output mismatch.** Commit: pending.
+- [x] **T59 — Reject SG4 fused2 at the retained 1.5x grid on finalized-output mismatch.** Commit: 6eec5af.
   - **Files:** Temporary source-derived SG4 comparator and finalized-fp16 equality test in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; failure evidence under `evidence/t59-fused2-sg4-grid1008/`. Comparator removed after failure; production routing remains unchanged.
   - **Intent:** Measure the interaction between the previously neutral SG4 threadgroup and T2m's adopted 1,008-group launch grid.
   - **Result:** The SG4 pipeline compiled and wrote finite values, but exact fp16 Gate equality failed at K=5,376/N=21,504. Stop at correctness gate; fail-first sabotage and timing were not reached. Remove comparator. No model run or baseline rerun. Failure: `evidence/t59-fused2-sg4-grid1008/parity.txt`.
