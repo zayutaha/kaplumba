@@ -238,6 +238,10 @@ The kernel grid-strides over `total_groups = tiles_n * SK`, so a 336-group grid 
 
 Repeat T47 with a 512-group grid (rather than 672) on the identical production kernel and tensors. The grid-stride loop distributes 672 split/output jobs over 512 groups, leaving 160 groups with a second iteration. Preserve the pipeline, arithmetic, bindings, and output layout. Require raw partial parity, full NaN-prefill coverage, and fail-first output mutation, then randomized rotating A/B/A with same-kernel controls. Keep only if benefit clears noise; model validation is candidate-only and reuses stored baselines.
 
+### T49 — Compare direct packed-word neighbor loads on the live one-column SK2 kernel
+
+The active one-column SK2 kernel uses `load_indexed_quad_words`, which issues one packed-word load and obtains its neighbor with `quad_shuffle`. Build a source-derived comparator that changes only this helper to load the computed neighbor word directly, with wraparound at `WORDS`, while preserving both returned word order and every MCG/dequant/accumulation operation. Require raw f32 split parity and complete coverage at K/N=256 and 5,376, then fail-first corrupt the neighbor index at production shape. Only after those pass, run rotating A/B/A against the same-kernel control; keep no route change unless timing clears noise. Do not rerun model baselines.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -287,3 +291,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T46 |
 | R2, R4, R5, R11 | T47 |
 | R2, R4, R5, R11 | T48 |
+| R2, R4, R5, R11 | T49 |
