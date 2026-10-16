@@ -787,3 +787,15 @@ measured +0.305 GB/s median paired gain with 6/10 wins, below +0.323 GB/s
 median absolute A/A variation (maximum 2.104 GB/s). Reject and remove the
 comparator; no production change, model decode, or inherited baseline rerun.
 Raw timings are in `evidence/t2u-half2-activations/streaming.txt`.
+
+## T2v — Four-simdgroup fused2 variant rejected
+
+Compared the active `fused2_2col` at SG=8/256 threads with a source-derived
+SG=4/128-thread version at the same 1,008-group grid. This halves workgroup
+size and changes only how K tiles are assigned/reduced across simdgroups.
+Two rotating production-shape fixtures had exact fp16 values after K
+accumulation; NaN-prefilled buffers were fully overwritten. Fail-first lane
+offset shift changed outputs. Ten alternating 64-dispatch rounds measured
++0.440 GB/s median paired gain (8/10 wins), below +0.962 GB/s median absolute
+A/A variation. Reject; no host/shader production changes or model decode.
+Raw timing is `evidence/t2v-fused2-sg4/streaming.txt`.

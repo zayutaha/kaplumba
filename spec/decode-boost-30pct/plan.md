@@ -142,9 +142,9 @@ T2r moved all packed-word loads ahead of the four activation scalar loads. T2s a
 
 The active `fused2_2col` loop loads activation values at offsets `[0,1]` and `[8,9]` from each K tile as four scalar half reads. T2u loaded each adjacent pair as an aligned `half2` and converted its components to float at the same points. Raw f32 outputs and coverage were exact at K=5,376/N=21,504, and fail-first lane swap changed output. Ten randomized timing rounds showed 6/10 wins and +0.305 GB/s median paired gain, below +0.323 GB/s median absolute A/A variation (maximum 2.104). Reject; no production change, model decode, or baseline rerun.
 
-### T2v — Four-simdgroup `fused2_2col` occupancy candidate
+### T2v — Four-simdgroup `fused2_2col` occupancy candidate (rejected)
 
-The active fused2 kernel uses `SG=8`, 256 threads per group, and eight simdgroups cooperating on each output pair. Build a source-derived comparator with `SG=4` and 128 threads per group, keeping the same 1,008-group production grid and output ownership. Compare exact finalized fp16 outputs across split partials because changing SG changes K accumulation grouping; require full coverage and fail-first output/index corruption. Measure only if finalized outputs are bit-identical. Retain only if ten-round rotating A/B/A throughput clears same-kernel controls; no model or baseline run unless the isolated gain clears.
+The active fused2 kernel uses `SG=8`, 256 threads per group, and eight simdgroups cooperating on each output pair. T2v compared `SG=4`/128 threads at the same 1,008-group grid. Exact fp16 outputs after K accumulation matched on two rotating fixtures and a lane-offset sabotage changed outputs. Ten-round throughput was 8/10 wins with +0.440 GB/s median paired gain against +0.962 GB/s median absolute A/A variation. Reject and leave dispatch unchanged; no model or baseline run.
 
 ## Measurement and correctness protocol
 
