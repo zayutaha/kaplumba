@@ -1,0 +1,10 @@
+T70 SG2-v8 QKV candidate: rejected at isolated timing gate.
+
+Parity: direct raw FP32 split partials/full writes matched active SG8 at K=1,024, 1,056 and production K=5,376 for Q/K/V. Deliberate candidate packed-word mutation failed the parity assertion at K=1,024, projection 0 (`SG2 virtual-eight raw partial mismatch`). After reverting, test passed (1/1, 7.90s).
+
+Timing command:
+cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_sg2_vs_sg4_virtual8_streaming_microbenchmark -- --ignored --exact --nocapture --test-threads=1
+
+20 alternating rotating-buffer A/B/A rounds, 2,048 groups, 32 dispatches/sample, exact same eight virtual K partitions. Excluding cold sample 0: 19 usable paired samples, SG2 won 10/19, median paired gain +0.090 GB/s. Median absolute same-kernel bracket spread was 0.580 GB/s; maximum was 6.490 GB/s. Reject as below noise and remove source-derived comparator. No production route, model run, or established baseline rerun.
+
+Raw output: streaming.txt. Failure and restored-pass test logs: fail-first.log, parity-pass.log.

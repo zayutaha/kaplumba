@@ -330,6 +330,10 @@ After T69a correctness passes, take five valid candidate-only `decode_tok_s` sam
 
 Starting from the exact SG4 candidate, compare 64-thread SG2 groups where each physical simdgroup serially computes four of the same eight virtual K partitions (`vsg = sg, sg+2, sg+4, sg+6`). Preserve each virtual partition's active arithmetic and reduction slot, split boundaries, group count, tail behavior, and finalizer. Build an isolated direct comparator with production Q/K/V shapes, raw partial parity/full-write checks across K=1,024/1,056/5,376, and fail-first packed-word mutation. Only if exact, compare rotating-buffer candidate timing against the promoted SG4 route; candidate-only timing, no established baseline rerun. Promote behind a separate opt-in only if the repeatable gain clears A/A variation, then measure candidate-only end-to-end decode. If rejected, preserve SG4 and continue to another live GEMV candidate.
 
+### T71 — Evaluate exact SG2 virtual-eight scheduling on live Gate/Up fused2
+
+Unlike the rejected QKV SG2 candidate, this test targets the dominant equal-width Gate/Up stream. Derive a 64-thread version of live `fused2_2col`: each physical simdgroup serially computes four of the existing eight virtual K partitions, preserving each partition's two-tile accumulator order and reduction slot. Keep 1,008 groups, both output pairs, the packed-word loader, sign stride, and kernel/finalizer boundaries. Require exact raw FP32 Gate/Up outputs, NaN-prefilled full coverage at short/tail/production K, and fail-first packed-word corruption. If exact, compare against T2m's retained 1,008-group production route with rotating buffers and A/A brackets. Candidate-only kernel timing; no model run or baseline rerun unless a repeatable gain clears A/A noise.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -398,5 +402,5 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T65 |
 | R2, R4, R5, R11 | T66 |
 | R2, R4, R5, R11 | T67 |
-| R2, R4, R5, R11 | T68, T70 |
-| R1, R2, R3, R4, R5, R9, R10, R11 | T69a, T69b, T70 (if advanced) |
+| R2, R4, R5, R11 | T68, T70, T71 |
+| R1, R2, R3, R4, R5, R9, R10, R11 | T69a, T69b, T71 (if advanced) |

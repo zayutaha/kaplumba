@@ -352,10 +352,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Determine whether T69a improves measured end-to-end decode and whether either target is met.
   - **Result:** Five direct sequential runs per context with exact prompt counts and 256 generated tokens: median 14.918 tok/s at 512 (range 14.902–14.950), median 13.338 tok/s at 16,384 (range 13.324–13.346); zero process swaps. Deltas over stored T2m candidate medians are +0.055 and +0.061 tok/s; targets remain unmet. Keep route opt-in and continue optimization. No established baseline rerun. Raw evidence: `evidence/t69-qkv-sg4-candidate/`.
 
-- [ ] **T70 — Test SG2 physical groups over the exact eight-partition QKV split.**
+- [x] **T70 — Reject SG2 QKV geometry below isolated noise.**
   - **Files:** source-derived candidate and raw-partial/fail-first coverage in `crates/engine/tests/fused_qkv_quad_words.rs`; `implementation_notes.md`; candidate production shader/dispatch only if isolated timing clears noise.
   - **Intent:** Test whether two physical simdgroups, each computing four ordered virtual K partitions, improve QKV streaming over the exact promoted SG4 route.
-  - **Test:** Require raw FP32 partial parity/full writes at K=1,024/1,056/5,376 and Q/K/V production widths; prove a packed-word mutation fails. Only then compare rotating-buffer timing with the SG4 candidate and same-kernel A/A controls. Do not rerun the established model baseline.
+  - **Result:** Raw partials and full writes matched at K=1,024/1,056/5,376 across Q/K/V. Fail-first packed-word mutation failed the raw parity assertion, then reverted clean test passed. Twenty A/B/A rounds at 2,048 groups produced 19 usable pairs; SG2 won 10/19 with +0.090 GB/s median paired gain vs +0.580 GB/s median absolute bracket spread (6.490 max). Reject and remove comparator; no model load or established baseline rerun. Evidence: `evidence/t70-qkv-sg2-v8/`.
+
+- [ ] **T71 — Evaluate exact SG2 virtual-eight scheduling on live Gate/Up fused2.**
+  - **Files:** source-derived candidate and raw-output/fail-first coverage in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; production shader/dispatch only if isolated timing clears noise.
+  - **Intent:** Test two physical simdgroups, each computing four ordered virtual K partitions, on the dominant live equal-width Gate/Up path.
+  - **Test:** Require exact raw FP32 outputs and NaN-prefilled full coverage at short, tail, and production shapes; demonstrate a targeted packed-word mutation fails. Only then compare rotating-buffer timing against retained T2m production with A/A brackets. No established baseline rerun.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

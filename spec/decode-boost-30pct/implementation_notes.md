@@ -1467,3 +1467,27 @@ The inherited native-MTP baseline was not rerun. Continue optimizing.
 ## T70 — SG2 QKV geometry proposal
 
 Prior task T68 measured four physical simdgroups against the active eight-simdgroup layout while retaining the same eight virtual K partitions. T69 retained SG4 as an opt-in route after its candidate-only decode medians improved slightly. T70 will test two physical simdgroups, each serially visiting four ordered virtual partitions; no model run is authorized unless isolated timing first clears the A/A noise gate. The OMLX reference `reference/omlx/omlx/custom_kernels/bonsai/csrc/quantized.h:886-976` uses four simdgroups, each computing four output rows, in a distinct quantized matrix-vector geometry. It supports SG4 as a known mapping to compare against; it does not establish that SG2 is beneficial or directly port its kernel.
+
+## T70 — SG2 QKV candidate rejected below isolated timing noise
+
+Derived a two-physical-simdgroup kernel where each physical group serially
+computed four of the exact eight virtual K partitions. Raw FP32 partial parity
+and full writes passed at K=1,024, 1,056, and 5,376 across Q/K/V. The fail-first
+packed-word mutation caused the expected raw partial mismatch at K=1,024,
+projection 0; reverting it restored the clean 3-shape pass.
+
+Twenty randomized rotating-buffer A/B/A rounds compared SG2 with promoted SG4
+at 2,048 groups and 32 dispatches per sample. Excluding cold sample 0, SG2 won
+10/19 usable pairs with +0.090 GB/s median paired delta, below +0.580 GB/s
+median absolute A/A bracket variation (6.490 GB/s maximum). Reject and remove
+the comparator. No production route, model run, or established baseline rerun.
+Evidence: `evidence/t70-qkv-sg2-v8/`.
+
+## T71 — Exact SG2 virtual-eight candidate for Gate/Up
+
+T70's geometry did not improve the smaller QKV stream beyond noise. T71 shifts
+the same exact virtual-partition mapping to the much larger live `fused2_2col`
+Gate/Up stream: two physical simdgroups each compute four of the original eight
+ordered partitions, with the retained 1,008-group launch grid. This differs from
+T2v's SG4 test, which changed K grouping; T71 must preserve each active virtual
+partition and its reduction slot bit-for-bit before timing.
