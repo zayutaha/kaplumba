@@ -62,6 +62,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare direct adjacent packed-word loads with `load_indexed_quad_words` on the live Gate/Up kernel. Preserve every decoded value, FP operation, output owner, and reduction order. The direct form may trade quad-shuffle/address work for duplicate coalesced reads; no benefit is assumed.
   - **Test:** Source-derived comparator differing only in the helper; raw f32 equality passed at K=16/256/592. Fail-first last-lane index corruption failed at K=16; restoration passed. Five alternating GPU-timed samples measured 195.01 GB/s median for direct loads vs 211.87 GB/s for quad shuffle, with disjoint ranges. Reject and restore source. No native-MTP baseline rerun and no model run. Samples are in `evidence/t2i-neighbor-loads/samples.txt`.
 
+- [ ] **T2j — Manually widen fused2 K-loop work to four tiles while preserving tile order.**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`; focused same-source test in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; isolated evidence under `evidence/t2j-*`.
+  - **Intent:** Issue two existing two-tile K pairs' packed loads before dequantization, retaining each simdgroup's exact old tile assignment and accumulator update order. Handle the remainder with the original pair and tail mappings. This tests actual load/dequant overlap, unlike compiler unroll pragmas that did not change the two-tile source step.
+  - **Test:** Compare raw f32 outputs with a same-source two-tile baseline at K=16/256/592/5376; include fail-first packed-load corruption and production output coverage. Then run five alternating GPU-timed production-shape samples with rotating buffers. Retain only a clear isolated gain. Do not rerun inherited baseline model measurements.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

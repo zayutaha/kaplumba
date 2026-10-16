@@ -66,6 +66,10 @@ The live `_colmajor_2col_sk2` kernel handles o_proj and down_proj and still dequ
 
 The live fused2 kernel's `load_indexed_quad_words` loads one word per lane and uses `quad_shuffle` to obtain its adjacent word. Test a second helper that loads the exact two packed words directly from the same tile addresses, including the ring-wrap case, and use it only in the live `fused2_2col` candidate. The direct form may issue duplicate lane-level loads, while cache-line coalescing may make that cheaper than the shuffle and address path; this is a hypothesis only. Preserve decoded states, output ownership, all FP operations, reduction order, and production compiler options. Add a source-derived baseline that differs only in the load helper; require raw output equality and a fail-first index mutation before benchmarking the production Gate/Up shape with rotating buffers. Retain only a gain beyond paired spread. No inherited baseline model rerun; do not run a model candidate unless the isolated result is repeatable and useful.
 
+### T2j — Manually widen the live fused2 K loop to four tiles
+
+The prior `#pragma unroll(4/8/16)` directives did not widen the source loop's actual two-tile step and did not improve timing. Prototype an explicit four-tile window in the live fused2 kernel by combining two existing `SG*2` K-pairs per loop iteration, issuing all eight packed `uint2` loads before dequantization. Keep each simdgroup's original tile assignment and per-accumulator update order exactly: the second pair belongs at `tk+SG*2`, not `tk+2`. Handle a remaining 16-tile block with the original pair mapping and a final sub-16 tail with the original tail mapping. Use a dynamically reconstructed production two-tile comparator, verify raw f32 output parity at boundary and production K, and fail-first mutate a candidate load before measuring. Retain only a clear isolated gain. No inherited baseline model rerun.
+
 ### T3 — Tensor base-offset and placement audit (Q1)
 
 **Touchpoints:** `crates/engine/tests/` (a focused alignment/placement probe), read-only inspection of `crates/engine/src/weights.rs`, and implementation notes. Modify weight loading only if a controlled result supports it.
@@ -118,7 +122,7 @@ Use `short-512.txt` and the inherited 16,384-token prompt fixture with `--max-ne
 
 ## Sequencing and dependencies
 
-T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b through T2i are separate schedule/load experiments, each gated on direct parity before performance work. Comparators must differ only by the schedule or load helper under test. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
+T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b through T2j are separate schedule/load experiments, each gated on direct parity before performance work. Comparators must differ only by the schedule or load helper under test. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
 
 ## Requirement-to-task mapping
 
@@ -126,7 +130,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
