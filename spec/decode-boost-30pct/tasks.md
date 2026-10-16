@@ -27,6 +27,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Interleave the two independent output columns' MCG dequantization while preserving each FP accumulator's exact update order. Avoid the unvalidated pragma-only candidate.
   - **Test:** The source-derived comparator restores the pre-candidate accumulator schedule and storage declaration. Candidate matched raw f32 bits against the independent pre-change schedule and separate projections at K=16/256/592. Fail-first candidate accumulator corruption failed raw parity at K=256; restoration passed all cases. Existing production-shape output write coverage is in `linear_metal.rs` and passed in the prior 10/10 suite. No model benchmark was run.
 
+- [ ] **T2c — Recheck the compiler-unroll candidate with an independent oracle.**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`; `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`.
+  - **Intent:** Isolate `#pragma unroll(2)` on the live K loop from T2b's independent-column schedule. Compile a no-pragma comparator from the same candidate source and prove raw f32 equality at K=16/256/592. The earlier pragma trial had an invalid comparator and yielded no verdict.
+  - **Test:** Require fail-first corruption of the pragma candidate to fail raw-output parity. Measure only the candidate after correctness; reuse native-MTP baseline evidence.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

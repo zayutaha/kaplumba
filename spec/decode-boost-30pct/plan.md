@@ -38,6 +38,10 @@ Directly dispatch the exact production function at K=5,376/N=21,504 and verify a
 
 Prototype scheduling the two independent output columns' MCG extraction work together while preserving each accumulator's exact two-tile update order. Keep the pragma-only candidate out of the source until a trustworthy production-shaped raw-output oracle exists; the previous generated fixture produced non-finite outputs and its dynamic baseline pipeline was not a valid comparator. The existing fused MLP test reconstructs its baseline from current source, so extend its bounded source transformation to restore the pre-candidate accumulation order independently. Use it at K=16/256/592 to exercise the body and tail. Require fail-first corruption of a candidate accumulator to change the raw parity result, then add production-shape output coverage. Only benchmark an independently correct candidate. If no safe win appears, continue through remaining hot paths; targets remain open.
 
+### T2c — Recheck compiler unroll with the repaired raw-output oracle
+
+The earlier pragma experiment was not judged because its comparator fixture was invalid; it did not establish a parity failure. Use the now-independent source-derived comparator to test `#pragma unroll(2)` on the live fused2 K loop. Isolate this from T2b by constructing the no-pragma candidate reference from the same production source and schedule, differing only by the pragma. Compare raw FP32 output bits over K=16/256/592, include output-write coverage, and perform a targeted fail-first mutation. Keep or reject the pragma only after a candidate-only performance measurement against inherited evidence; do not rerun model baseline measurements.
+
 ### T3 — Tensor base-offset and placement audit (Q1)
 
 **Touchpoints:** `crates/engine/tests/` (a focused alignment/placement probe), read-only inspection of `crates/engine/src/weights.rs`, and implementation notes. Modify weight loading only if a controlled result supports it.
@@ -86,7 +90,7 @@ Run at least five valid uninstrumented candidate samples at exactly 512 and 16,3
 
 ## Sequencing and dependencies
 
-T-spec records the user's confirmed implementation scope. T0 pins path and baseline before any candidate. T1 first verifies that the candidate kernel is live; T1 and T2 are independent experiments, each gated on direct parity before performance work. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
+T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b and T2c are separate schedule experiments, each gated on direct parity before performance work. T2c's no-pragma reference must match its candidate in every source detail except the pragma. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
 
 ## Requirement-to-task mapping
 
@@ -94,7 +98,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and basel
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T5, T6 |
-| R4, R12 | T0, T1, T2, T3, T4, T5, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T3, T4, T5, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
