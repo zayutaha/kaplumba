@@ -158,6 +158,10 @@ Compare `SG=6`/192 threads per group with current `SG=8`/256 threads at the same
 
 Compare `SG=12`/384 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. The device accepted the group size; two rotating fixtures had exact fp16 output/full coverage and fail-first lane-offset corruption changed outputs. Ten rounds measured -3.5 GB/s median paired delta and lost 10/10. Reject and retain SG=8; no model/baseline run.
 
+### T2z — Compare Gate/Up split-K route with 2-column route
+
+The active `encode_gemv_fused2_mlp` has an opt-in `KAPLUMBA_USE_SK` branch that dispatches `fused2_sk2` with twice as many split output jobs and finalizes the two partials. Compare this route end-to-end at the direct kernel+finalizer level against current `fused2_2col`+`finalize_simd`, with same packed tensors, activation, signs, and output dimensions. Require exact finalized fp16 output, full output coverage, and fail-first packed-weight corruption. Interleave ten rotating production-shape A/B samples and controls, counting both kernel and finalizer GPU times. Only consider setting the model dispatch default if the isolated gain clears noise; no baseline rerun.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.

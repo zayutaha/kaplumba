@@ -137,10 +137,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare SG=6/192 threads with current SG=8/256 at the same output grid.
   - **Test:** Exact post-accumulation fp16 parity/full coverage passed on two fixtures; fail-first lane-offset mutation changed results. Ten rounds had +0.052 GB/s median paired gain (6/10 wins), below +0.839 GB/s median absolute A/A variation. Reject without model/baseline run. Raw sample in `evidence/t2x-fused2-sg6/streaming.txt`.
 
-- [x] **T2y — Compare twelve simdgroups per fused2 Gate/Up threadgroup (rejected).** Commits: `0f5f5d8` (evidence), pending task-status commit.
+- [x] **T2y — Compare twelve simdgroups per fused2 Gate/Up threadgroup (rejected).** Commits: `0f5f5d8` (evidence), `354a75a` (task status).
   - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2y-fused2-sg12/`.
   - **Intent:** Compare SG=12/384 threads with production SG=8/256 at the same output grid.
   - **Test:** Device accepted 384 threads; exact post-accumulation fp16 parity/full coverage passed on two fixtures and fail-first lane mutation changed output. Ten rounds lost 10/10 with -3.5 GB/s median paired delta. Reject; no model/baseline run. Raw timing in `evidence/t2y-fused2-sg12/streaming.txt`.
+
+- [ ] **T2z — Compare Gate/Up split-K and current 2-column dispatch.**
+  - **Files:** direct kernel+finalizer comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2z-fused2-sk2/`. Change production dispatch only if the gate passes.
+  - **Intent:** Compare existing `fused2_sk2`+split finalizer against `fused2_2col`+ordinary finalizer at matching production dimensions and buffers.
+  - **Test:** Exact final fp16 parity/full coverage and fail-first packed-weight corruption, then ten interleaved rotating A/B samples including both kernel/finalizer phases plus A/A controls. No baseline rerun.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
