@@ -176,7 +176,7 @@ Obtain current paired measurements. 13.05 -> 16.965 tok/s is only arithmetic.
 
 | Gate | Work allowed before the decision | Pass / stop rule |
 |---|---|---|
-| G0: trustworthy setup | T0a-T0b2, T1-T2: provenance, exact frozen prompts, plain baseline, exact reference contract and repaired acceptance diagnostic | Fail on missing model/reference, wrong conditioning/positions, degenerate fixtures or silent skips; do not optimize an invalid probe. |
+| G0: trustworthy setup | T0a-T0b2, T1a-T2: provenance, exact frozen prompts, plain baseline, validated native config/reference contract and repaired acceptance diagnostic | Fail on missing model/reference, wrong conditioning/positions, degenerate fixtures or silent skips; do not optimize an invalid probe. |
 | G1: useful budget | T2-T3: per-depth survival at K=1..5; current exactness/cost of B=2..6 target verification; include full heads and rollback | Record actual costs and a per-cell candidate budget. Reject the unchanged route if over budget; permit a bounded encoding pilot only when measured decomposition identifies the specific removable cost. Perfect proposals bound the current verifier, not all future kernels. |
 | G2: bounded implementation pilot | T4-T9: GPU views, encoded assistant, and only needed exact small-block kernels | Require exact target state and measured local costs inside G1 budgets at all contexts. At most two verifier variants per family; record negatives. Stop before the transactional runner if no measured combination remains plausible. |
 | G3: real native rounds | T10-T11: transactional test runner with frozen workloads | Actual complete-round >=1.30 ratio at every required context/mode/workload, exact outputs, valid resource accounting; uncertainty must clear the lower-bound rule. No product integration on an extrapolation. |
@@ -282,7 +282,7 @@ their current home directories. No files in `reference/` are changed.
 
 | Requirement | Tasks |
 |---|---|
-| R1 | T0a, T0b1, T0b2, T1, T2 |
+| R1 | T0a, T0b1, T0b2, T1a, T1b, T2 |
 | R2 | T2, T3, T7, T8, T9, T10, T15 |
 | R3 | T4, T9, T10, T13, T14, T15 |
 | R4 | T4, T5, T6, T7, T8, T9 |
@@ -291,9 +291,10 @@ their current home directories. No files in `reference/` are changed.
 | R7 | T10, T12, T13, T14, T15 |
 | R8 | every future task; final evidence T16 |
 
-Dependencies: T0a -> T0b1 -> T0b2 -> T1 -> T2/T3 -> G1 decision -> T4 -> T5 -> T6 ->
+Dependencies: T0a -> T0b1 -> (T0b2 and T1a) -> T1b -> T2/T3 -> G1 decision -> T4 -> T5 -> T6 ->
 conditional T7/T8 -> T9 -> G2 decision -> T10 -> T11/G3 -> T12 -> T13 ->
 T14 -> T15 -> T16/G4. T7/T8 are omitted only with recorded proof that the
 existing target route already meets both exactness and cost requirements.
-Here T7 means T7a-T7c, T8 means T8a-T8b, and T14 means T14a-T14b.
+Here T7 means T7a-T7c, T8 means T8a-T8b, and T14 means T14a-T14b. T1a is
+CPU-only and may overlap T0b2; T1b begins after both are complete.
 Implement and commit one checklist item at a time.

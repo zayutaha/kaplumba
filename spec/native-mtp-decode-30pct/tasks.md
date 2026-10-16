@@ -43,9 +43,18 @@ after each independently verifiable task and commit.
   token-count boundaries independently. Requires T0b1 and a free GPU; serialize
   runs through `scripts/gpuq try --`. This is the contemporaneous plain
   baseline, not final interleaved acceptance. Commit separately.
-- [ ] **T1 — Make the native assistant oracle durable.** Files:
-  `crates/engine/tests/drafter_forward.rs`, new bounded native-MTP fixture data,
-  `crates/engine/src/drafter.rs` only for demonstrated config validation gaps.
+- [x] **T1a — Validate the native assistant config before loading weights.**
+  Files: `crates/engine/src/drafter.rs`, focused CPU-only config tests.
+  Reject incompatible model type, dimensions, layer types, RoPE/window/MLP
+  settings, embedding/head tying, ordered embeddings, or affine quantization
+  before allocating Metal buffers. Pin the accepted local config hash and test
+  each rejected boundary by mutating one field. This validation subtask can run
+  while T0b2 uses its isolated benchmark binary. Passed the native synthetic
+  config cases and actual installed config; deleting the sliding-window check
+  made the boundary test fail with `unwrap_err` receiving `Ok`, then restoring
+  it returned all 4 tests to passing. Commit hash follows in the ledger.
+- [ ] **T1b — Make the native assistant oracle durable.** Files:
+  `crates/engine/tests/drafter_forward.rs`, new bounded native-MTP fixture data.
   Pin the installed native reference contract and test 10752 ->1024 ->5376
   hidden flow, own 1024-wide head, target embedding scale, fixed position and
   shared masks at early and wrapped contexts. Required fixtures fail if absent;

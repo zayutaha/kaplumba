@@ -358,3 +358,37 @@ The first exact-boundary search scanned too many complete prompts. Tokenizer
 offsets reduced the search to a local neighborhood; offsets are an estimate,
 so every emitted prompt is still re-encoded and checked exactly. T0b2 remains
 open; the fixture set is ready for the plain production-generation baseline.
+
+## T1a — Native assistant config validation — 2026-10-16
+
+`DrafterWeights::load` now reads and validates `config.json` before reading the
+safetensors shard or allocating Metal buffers. The accepted contract is the
+installed Gemma 4 assistant: 5376-wide target interface; 1024 hidden; 262144
+vocabulary; four layers (three 1024-window sliding, one full); 32 Q heads,
+16/4 sliding/full KV heads and 256/512 head widths; shared KV on all four
+layers; Gemma4 split RoPE settings; GELU-tanh 8192 MLP; tied head; no ordered
+embeddings; affine 4-bit/group-64 in both quantization config fields.
+
+The installed config SHA-256 is
+`b4023f8991570a8e92fc164f72b0952b4d8afb1fa597c16a06690b69637a026e`, matching
+`evidence/provenance.json`. Pinned read-only MLX-VLM source hashes for T1b are:
+`mlx_vlm/speculative/mtp.py` `d5493d8c90925c78573a8c98801c4151dcd8b1c4fd109245f0211c112ac98826`,
+`.../gemma4_assistant/gemma4_assistant.py`
+`5cef7c031e3b4fd325211a156188426d36a1f5e8b7ebea81d49fcd9264e94a85`, and
+`.../gemma4_assistant/masks.py`
+`c2770ee38b81c321197dc85756bf01db29019364fb964307794b812941285916` under
+`~/.local/share/uv/tools/mlx-vlm/lib/python3.13/site-packages/`.
+
+`KAPLUMBA_DRAFTER_DIR="$HOME/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit"
+CARGO_TARGET_DIR=/tmp/kaplumba-mtp-t1-target cargo test -p kaplumba-engine
+drafter::config_tests --lib -- --include-ignored` passed 4/4, including the
+actual installed config. The CPU-only synthetic boundary test independently
+mutates 27 supported settings. For the required mutation check, the sliding
+window validation was temporarily removed; the unsupported-boundary test
+failed because validation returned `Ok`. The check was restored and the 4/4
+run passed. No model weights or GPU were loaded by T1a.
+
+T1 was split into T1a (CPU-only config validation) and T1b (runtime numerical
+oracle). The plan allows T1a to overlap T0b2: the benchmark binary is built in
+`/tmp/kaplumba-mtp-target`, while these tests use
+`/tmp/kaplumba-mtp-t1-target`; neither shares build artifacts with the other.
