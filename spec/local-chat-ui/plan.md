@@ -310,6 +310,10 @@ protocol/server/Wasm checks, and packaging checks. Add a Rust WebDriver smoke
 harness only if the installed ChromeDriver is available; browser evidence can
 use the existing fake-engine server and must not load the model. Real-model
 continuation and performance acceptance remain conditional on `gpuq` capacity.
+Split final evidence into T12b3 browser evidence and T12b4 real-model acceptance.
+T12b3 uses only the deterministic preview executor. T12b4 loads a real model and
+may start only when `gpuq status` reports at least 14 GiB unused. If that
+threshold is unavailable, record memory/swap and leave model acceptance pending.
 
 - Cancellation and borrowed session ownership are the highest correctness risk;
   establish engine outcomes/replay first, before connecting browser actions.

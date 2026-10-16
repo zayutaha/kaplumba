@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T11, T12a, T12b1, and T12b2 are complete; T12b3 remains.
+Status: implementation in progress. T1–T11, T12a, T12b1, and T12b2 are complete; T12b3–T12b4 remain.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -226,14 +226,18 @@ and record evidence. All model runs obey AGENTS.md §10.
   Add repeatable Trunk build and model-free checks, document prerequisites and
   `kaplumba --serve` launch. Verify a clean release package contains the built
   UI and serves offline. Build/check workflow passed. Commit: `fa52cf4`.
-- [ ] **T12b3 — Browser and final acceptance evidence.** Files:
+- [ ] **T12b3 — Browser evidence.** Files:
   `crates/server/examples/webdriver_smoke.rs`, `scripts/browser-smoke`,
   `spec/local-chat-ui/implementation_notes.md`, evidence/checklists. Exercise
   the fake-engine app at desktop/tablet/mobile,
   capture screenshots and test socket loss. Record deliberate negative controls.
-  Attempt real-model continuation and interleaved TTFT/tg/s/pp/s/phys_footprint
-  only after `gpuq status` shows at least 14 GiB unused; record unavailable
-  acceptance explicitly if the machine cannot safely load the model. Commit: pending.
+  Commit: pending.
+- [ ] **T12b4 — Real-model and performance acceptance.** Files:
+  acceptance checklist and `spec/local-chat-ui/implementation_notes.md`. Check
+  `gpuq status` first and proceed only with at least 14 GiB unused. Verify
+  incremental second-turn KV continuation and record interleaved TTFT/tg/s/pp/s/
+  phys_footprint numbers. If memory remains below the gate, record the measured
+  state and leave this task pending until a safe run is possible. Commit: pending.
 
 ## Draft bookkeeping
 
