@@ -200,7 +200,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
 - [ ] **T40 — Increase manual K-loop unroll in default one-column SK2 from four to eight tiles.**
   - **Files:** Source-derived one-column SK2 comparator, correctness test, and isolated streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t40-1col-sk2-unroll8/`. Production shader remains unchanged unless isolated and model gates pass.
   - **Intent:** Extend the current two-pair (four K tile) main-loop body with the next two pairs, keeping each output accumulator's tile order unchanged. Update loop condition/step only; preserve split boundaries and existing pair/scalar tails.
-  - **Test:** Raw f32 parity/full NaN-prefill coverage and fail-first mutation of a newly duplicated packed load at K/N=256 and 5,376. Run randomized rotating A/B/A with same-kernel controls at 672 groups; only proceed to model candidates if timing clears A/A noise. Reuse baseline results, never rerun the baseline.
+  - **Test:** Raw f32 parity/full NaN-prefill coverage and fail-first mutation of a newly duplicated pair's K-tile address at production K/N=5,376. Run randomized rotating A/B/A with same-kernel controls at 672 groups; only proceed to model candidates if timing clears A/A noise. Reuse baseline results, never rerun the baseline.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
