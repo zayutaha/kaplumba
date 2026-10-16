@@ -1,0 +1,4 @@
+T2p active fused2_2col pair-grid refinement, K=5,376/N_gate=N_up=21,504.
+Correctness ran the production kernel with 672, 840, 1,008, 1,092, 1,176, 1,260, and 1,344 groups; raw FP32 outputs and full coverage matched all variants for the small, tail, and production cases. Existing fail-first Up binding mutation changed outputs.
+
+Ten randomized streaming rounds measured each grid once with 64 dispatches and two 64-dispatch 1,008-group A/A controls per round. Candidate minus retained-grid paired medians: 1,092 +0.170 GB/s (5/10 wins), 1,176 +0.130 (5/10), 1,260 +0.135 (6/10), 1,344 -0.155 (4/10). Maximum absolute A/A difference 2.79 GB/s. No candidate clears control variation; retain 1,008.

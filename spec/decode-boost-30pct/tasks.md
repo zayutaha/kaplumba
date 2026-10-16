@@ -92,10 +92,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test whether fixing the known Gate/Up `tiles_k=336` removes enough loop-bound/tail overhead to improve the active K=5,376/N=21,504 kernel. Preserve all arithmetic, packed loads, output ownership, and compiler math settings.
   - **Test/evidence:** The fixed `tiles_k=336` kernel matched production raw FP32 outputs and complete coverage at K=5,376/N=21,504; fail-first `tiles_k=320` changed both Gate and Up outputs. Ten controlled rounds measured 213.612 GB/s median for production and 209.579 GB/s for fixed-K (median paired delta -3.942 GB/s, 10/10 losses); maximum absolute production A/A difference was 1.504 GB/s. Rejected and removed the test prototype. No production change or model run.
 
-- [ ] **T2p — Refine the fused2 pair-grid sweep above 1.5×.**
+- [x] **T2p — Reject further fused2 pair-grid refinement.** Commit: pending.
   - **Files:** `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2p-pair-grid-refine/`. Production dispatch only if the measured gate passes.
   - **Intent:** Compare 1,092, 1,176, and 1,260 groups with the retained 1,008 groups, approaching the already-measured 1,344 endpoint in smaller steps.
-  - **Test:** Require raw FP32 equality and complete output coverage at short, tail, and production shapes, plus the existing fail-first binding sabotage. Run randomized interleaved production-shape streaming samples with same-grid A/A controls. Keep only a repeatable gain above control noise; if rejected, restore the T2m grid and do not run the model. Never rerun baseline.
+  - **Test/evidence:** Raw FP32 equality and complete coverage passed at the short, tail, and production shapes for 672/840/1,008/1,092/1,176/1,260/1,344 groups; fail-first Up-binding sabotage remains active and passed. Ten randomized rounds showed no candidate clearing the 2.79 GB/s maximum absolute A/A variation: 1,092 median paired gain 0.170 GB/s (5/10 wins), 1,176 +0.130 (5/10), 1,260 +0.135 (6/10), and 1,344 -0.155 (4/10). Restored 1,008 groups and removed the sweep edits. No model run.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

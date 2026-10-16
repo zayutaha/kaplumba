@@ -678,3 +678,17 @@ model run was made. Correctly labeled raw timing output is
 `evidence/t2o-fixed-k-tiles/streaming-corrected.txt`. The first exploratory
 output had A/B labels swapped on odd rounds and is not evidence; it is retained
 as `initial-labeling-error.txt` to preserve the audit trail.
+
+## T2p — Further fused2 pair-grid refinement rejected
+
+Extended the active fused2 grid correctness/timing probe to 672, 840, 1,008,
+1,092, 1,176, 1,260, and 1,344 groups. Raw FP32 outputs and complete coverage
+passed for the existing short, tail, and production cases; the fail-first
+Up-binding mutation still changed the output. Ten randomized production-shape
+rounds compared each candidate with retained 1,008 groups and included two
+same-grid controls per round. Paired median deltas/wins were: 1,092 +0.170
+GB/s (5/10), 1,176 +0.130 (5/10), 1,260 +0.135 (6/10), and 1,344 -0.155
+(4/10). The maximum absolute A/A difference was 2.79 GB/s, so none clears
+control noise. Restored the committed 1,008-group production dispatch and
+removed the test sweep. Raw records are in
+`evidence/t2p-pair-grid-refine/streaming.txt`. No model run.

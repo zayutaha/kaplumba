@@ -118,9 +118,9 @@ The experiment compared conditional and unconditional post-write barriers in act
 
 The repacked checkpoint fixes Gate/Up at K=5,376, or 336 K tiles, while the active fused2 kernel loads K from the shape buffer. A same-source comparator with only `tiles_k` fixed to 336 matched active production raw FP32 outputs and full output coverage; a fail-first 320-tile specialization changed both Gate and Up. Ten controlled rounds measured 213.612 GB/s median for production and 209.579 GB/s for fixed-K (median paired delta -3.942 GB/s; fixed-K lost 10/10). Maximum absolute same-kernel A/A difference was 1.504 GB/s. Reject the specialization; no production dispatch change or model run.
 
-### T2p — Refine the fused2 pair-grid sweep above 1.5×
+### T2p — Further pair-grid refinement rejected
 
-T2m retained 1,008 groups (1.5× 672) while 1,344 groups (one group per output pair) did not show a repeatable gain. Sweep 1.625× (1,092), 1.75× (1,176), and 1.875× (1,260) groups against the retained 1,008 count. These values reduce the number of second grid-stride iterations in steps while staying below the already measured endpoint. Use the active fused2 kernel, exact production K/N, rotating weights, raw output parity/coverage, and randomized interleaved timing with same-grid A/A controls. Keep only a repeatable gain beyond A/A noise; otherwise restore 1,008 and continue to another mechanism. Candidate model samples are allowed only after a positive isolated result; do not rerun baseline.
+Tested 1,092, 1,176, and 1,260 groups between the retained 1,008 setting and the 1,344 endpoint. Raw FP32 parity and complete output coverage passed at 672/840/1,008/1,092/1,176/1,260/1,344 groups for short, tail, and production shapes; the existing fail-first Up-binding sabotage remained effective. Ten randomized rounds did not show a repeatable gain over the retained grid: paired medians were +0.170 GB/s (5/10 wins), +0.130 (5/10), and +0.135 (6/10), while maximum absolute same-grid A/A variation was 2.79 GB/s. The 1,344 endpoint median delta was -0.155 GB/s (4/10). Restore 1,008 groups; do not run model candidates.
 
 ## Measurement and correctness protocol
 
