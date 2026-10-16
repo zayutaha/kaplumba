@@ -112,10 +112,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test alternating independent activation scalar and packed-word loads per K tile before existing dequantization and accumulation. Preserve each value, FP expression/update order, split ownership, tail, and reduction.
   - **Test:** Direct raw-bit parity, complete output coverage, and targeted fail-first corruption passed at production Q/K/V shapes. Ten exploratory rounds won 10/10 but had 4.22 GB/s maximum A/A difference; an extended 20-round comparison won 12/20 with median paired delta -0.005 GB/s, median absolute A/A difference 1.711 GB/s and maximum 3.009. Rejected without model runs; no baseline rerun. Raw logs under `evidence/t2s-qkv-interleaved-loads/`.
 
-- [x] **T2t — Vectorize state decode in live QKV `fused3_sk2` (rejected).** Commits: `a2eec24` (evidence), pending task-status commit.
+- [x] **T2t — Vectorize state decode in live QKV `fused3_sk2` (rejected).** Commits: `a2eec24` (evidence), `4e2d529` (task status).
   - **Files:** source-derived comparator under `crates/engine/tests/`; `implementation_notes.md`; evidence under `evidence/t2t-qkv-vector-decode/`. Production `linear_repacked.metal` only if the isolated timing clears A/A noise.
   - **Intent:** Replace eight scalar `decode_state_mcg` operations with the existing exact `uint4`/half2 `extract_v_mcg_32` schedule, changing only state decode scheduling and preserving raw results.
   - **Test:** Four rotating production-shape fixtures had exact post-reduction fp16 Q/K/V outputs and full coverage; raw partial max absolute f32 difference was 6.68e-6. Fail-first state-index mutation changed finalized outputs. Ten alternating rounds measured -0.550 GB/s median paired delta and 2/10 wins. Reject without model run; no baseline rerun. Raw sample in `evidence/t2t-qkv-vector-decode/streaming.txt`.
+
+- [ ] **T2u — Pair adjacent activation loads in fused2 Gate/Up GEMV.**
+  - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2u-half2-activations/`. Production Metal changes only if isolated timing clears control noise.
+  - **Intent:** Replace four scalar activation loads with two aligned `half2` loads per K tile, preserving component values and all subsequent exact arithmetic/accumulation.
+  - **Test:** Active fused2 production-shape raw output parity/full coverage and fail-first activation-lane offset corruption before randomized rotating-buffer A/B/A streaming samples. Reject without end-to-end model runs if no isolated gain; do not rerun baseline.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
