@@ -278,6 +278,10 @@ Build a source-derived fused2 kernel with an alternate `extract_v_mcg_32` schedu
 
 Build a source-derived active `fused2_2col` comparator that keeps its current two-tile loop, threadgroup ownership, weights, activation reads, decode helper, FP expressions, and reduction order but advances `xr0`, `xr1`, `t0_0`, `t1_0`, `t0_1`, and `t1_1` using fixed pointer increments between loop iterations. Initialize pointers at the exact current `sg * 2` tile, preserving the existing K-loop bound and scalar tail. Require exact raw f32 Gate/Up equality and NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first perturb a production packed-tile pointer and prove the diagnostic catches it. If correct, compare 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No production change or model candidate unless the isolated gain exceeds bracket noise.
 
+### T59 — Recheck four-simdgroup fused2 with the retained 1.5x grid
+
+The earlier four-simdgroup candidate was measured at the original grid before T2m adopted the 1.5x grid. Build a source-derived active `fused2_2col` with `SG=4`, dispatch 128 threads per group, and compare it against production at the currently retained 1,008-group grid. Preserve source weights, all arithmetic and output ownership; expect raw f32 partials may differ due to the changed K reduction, so require exact model-visible fp16 Gate/Up equality after the existing finalization conversion and complete NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504. Fail-first perturb the simdgroup-to-K starting offset and assert finalized output changes. If correct, run 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No model run unless isolated gain clears noise.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -337,3 +341,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T56 |
 | R2, R4, R5, R11 | T57 |
 | R2, R4, R5, R11 | T58 |
+| R2, R4, R5, R11 | T59 |
