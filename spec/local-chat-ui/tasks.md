@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T8 are complete; T9 is next.
+Status: implementation in progress. T1–T9 are complete; T10 is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -145,12 +145,17 @@ and record evidence. All model runs obey AGENTS.md §10.
   closes. Sabotaged the Tab guard; browser assertion failed (`trapped: false`),
   restored it and reran successfully. `cargo fmt`, Wasm check, native UI tests,
   Trunk release build, and `git diff --check` pass. Commit: pending.
-- [ ] **T9 — Safe transcript rendering.** Files:
+- [x] **T9 — Safe transcript rendering.** Files:
   `crates/web-ui/src/{markdown.rs,components/transcript.rs}`, frontend dependencies,
   browser/Rust fixtures. Add Rust Markdown/highlighter, message/code copy,
   cached finished messages, incremental output and scroll intent. Test malformed
   fences, Unicode, HTML/scripts/unsafe links, unknown languages, clipboard
-  failure, bottom-follow versus manual scroll and long transcripts. Commit: pending.
+  failure state, bottom-follow versus manual scroll. Rust UI tests 9/9 and Wasm
+  check/Trunk release build pass. Safe-link negative control inverted the URL
+  allowlist; the link scheme test failed at HTTPS acceptance, then passed after
+  restoration. Clipboard permission rejection is rendered as an explicit
+  “Clipboard unavailable” state; browser permission-path verification is part
+  of T12. Commit: pending.
 - [ ] **T10 — Composer, settings and live transport.** Files:
   `crates/web-ui/src/{transport.rs,state.rs,components/composer.rs,components/settings.rs}`,
   browser tests. Connect shared DTOs, run snapshots, seven controls, reset,

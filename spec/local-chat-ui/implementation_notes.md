@@ -528,3 +528,34 @@ it when invoking Trunk. `data-wasm-opt=0` prevents Trunk trying to fetch
 `wasm-opt` from GitHub; Rust release optimization is still enabled. The normal
 Trunk asset output is ignored at `/dist`. `git diff --check` passed. No model
 was loaded.
+
+### T9 — Safe transcript renderer (2026-10-16)
+
+Added `pulldown-cmark 0.13.4` (docs checked at
+https://docs.rs/pulldown-cmark/0.13.4/) with a Rust event-to-Yew-node renderer.
+Raw HTML events become Yew text nodes; Markdown links retain only `http`,
+`https`, or `mailto` destinations, and open in a new tab with `noopener
+noreferrer`. Images are represented as text spans, never fetched. Code blocks
+support a small Rust tokenizer highlighter for Rust, shell, JSON, JavaScript /
+TypeScript, Python, HTML, CSS, SQL and C/C++; unknown languages render escaped
+plain text. Copy buttons copy source text and show an explicit clipboard failure
+status. Completed message content is memoized by source string. Transcript
+scrolling follows new output only within 120 px of the bottom; a jump-to-latest
+control appears after manual scroll-away.
+
+Validation:
+
+```sh
+cargo test -p kaplumba-web-ui # 9 passed
+cargo check -p kaplumba-web-ui --target wasm32-unknown-unknown # passed
+cd crates/web-ui && env -u NO_COLOR /tmp/kaplumba-toolchain/bin/trunk build --release # passed
+cargo fmt --manifest-path crates/web-ui/Cargo.toml -- --check # passed
+```
+
+The fixtures cover common Markdown, malformed fences, Unicode, script text,
+unsafe link parsing and preserved labels, supported language aliases / fallback,
+token coloring categories, and the scroll threshold. Negative control changed
+the URL allowlist to accept only misspelled schemes; `link_schemes_are_allowlisted_case_insensitively`
+failed (`None` versus expected HTTPS destination), then passed after restoration.
+`git diff --check` passed. Browser interaction for clipboard permission denial
+will be exercised after T10 connects the transcript to the app.
