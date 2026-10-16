@@ -799,3 +799,13 @@ offset shift changed outputs. Ten alternating 64-dispatch rounds measured
 +0.440 GB/s median paired gain (8/10 wins), below +0.962 GB/s median absolute
 A/A variation. Reject; no host/shader production changes or model decode.
 Raw timing is `evidence/t2v-fused2-sg4/streaming.txt`.
+
+## T2w — Sixteen-simdgroup fused2 variant rejected
+
+The device accepted an SG=16, 512-thread `fused2_2col` pipeline. Against
+production SG=8/256 at the same 1,008-group grid, two rotating fixtures had
+exact fp16 outputs after K accumulation, full output coverage, and the
+fail-first lane-offset mutation changed results. Ten alternating 64-dispatch
+rounds lost 10/10; throughput was about 203.8 GB/s vs 213.4 GB/s production,
+median paired delta approximately -9.5 GB/s. Reject; retain production SG=8.
+No model decode. Raw timing is `evidence/t2w-fused2-sg16/streaming.txt`.
