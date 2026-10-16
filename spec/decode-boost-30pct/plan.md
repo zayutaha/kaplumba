@@ -54,6 +54,10 @@ Unroll(4) did not improve streaming throughput over unroll(2), but its short loo
 
 The unroll(8) window remains within noise. Test `#pragma unroll(16)` as a bounded attempt to eliminate most loop-control overhead for each simdgroup's K span. Hold all arithmetic and data ownership constant. Require raw parity, targeted fail-first, and production write coverage before candidate timing. Compare the production-shape candidate against dynamically compiled unroll(2) with the same five alternating GPU-timestamped samples and rotating buffers. Run full model acceptance only if the isolated result improves beyond noise; otherwise restore unroll(2) and continue to a different mechanism. No baseline model rerun.
 
+### T2g — Isolate T2b's interleaved dequant schedule
+
+The current end-to-end measurements combine T2b and T2c, so they do not establish whether independent-column dequant interleaving helps. Reuse the existing source-derived pre-T2b pipeline, which restores the original one-column-at-a-time schedule and storage declaration while leaving the candidate's unroll(2) directive in place. Compare that reference with the production T2b schedule at K=5,376/N=21,504 using the same four rotating A/B weight-buffer pairs, GPU-only timing, and five alternating samples. Both paths must pass the existing raw parity test first. Retain the schedule only if its median improvement exceeds the paired spread; otherwise revert it and re-run candidate end-to-end samples only after another change is independently beneficial. No baseline model rerun.
+
 ### T3 — Tensor base-offset and placement audit (Q1)
 
 **Touchpoints:** `crates/engine/tests/` (a focused alignment/placement probe), read-only inspection of `crates/engine/src/weights.rs`, and implementation notes. Modify weight loading only if a controlled result supports it.
@@ -106,7 +110,7 @@ Use `short-512.txt` and the inherited 16,384-token prompt fixture with `--max-ne
 
 ## Sequencing and dependencies
 
-T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b, T2c, T2d, T2e, and T2f are separate schedule experiments, each gated on direct parity before performance work. Their comparators must match each candidate in every source detail except the pragma or unroll factor. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
+T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b through T2g are separate schedule experiments, each gated on direct parity before performance work. Comparators must differ only by the schedule or unroll directive under test. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
 
 ## Requirement-to-task mapping
 
@@ -114,7 +118,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
