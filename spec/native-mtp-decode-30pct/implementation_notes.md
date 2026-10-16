@@ -496,10 +496,12 @@ fixture; fix only the first fault that comparison identifies.
 
 Subsequent source audit of the recovered prototype found a concrete candidate
 for the long-context mismatch: its `DrafterScratch` sliding-position buffer
-contained 1,024 entries, but `GpuKvCache::key_count(false)` can equal the larger
-physical cache capacity after long prefill. The assistant online-attention
-kernel indexes positions through `key_count`, so an 8k view can exceed that
-buffer and read invalid position metadata. The isolated reconstruction now
+contained 1,024 entries, but the engine sliding cache can reach
+`sliding_window + prefill_chunk` = 2,048 slots at current defaults. It does not
+grow to the 8k prompt length; `key_count(false)` is capped by capacity. The
+assistant online-attention kernel indexes positions through `key_count`, so a
+2,048-slot view can exceed that buffer and read invalid position metadata. The
+isolated reconstruction now
 passes the live `kv.positions` buffer and uses the real `n-1` query position;
 it compiles with `cargo check --release -p kaplumba-engine --example
 native_mtp_compare` using `CARGO_TARGET_DIR=/tmp/kaplumba-mtp-debug-target`.
@@ -557,7 +559,7 @@ serial non-pipelined target decode. It is not yet a valid final claim that the
 installed assistant fails R9, because its recurrence has not passed the
 correctly laid out oracle and the default production pipeline diverges from
 serial decode at token 32 (600 vs 532). The recovered 1,024-slot position
-buffer was definitely too short for an 8,192-entry view, but no controlled
+buffer was too short for the 2,048-slot long-prefill view, but no controlled
 before/after isolates it as the original cause. The affine scalar-binding bug
 was introduced in the diagnostic reconstruction, not proven present in the
 removed original prototype.
@@ -573,3 +575,41 @@ per-depth survival for K=1..5. If the assistant oracle passes but acceptance
 remains low, the likely remaining problem is proposal quality/conditioning,
 not target verification. Do not broaden to throughput until target exactness
 and assistant recurrence are established.
+
+### T17 diagnostic harness work — 2026-10-16
+
+Added `crates/engine/tests/native_mtp_assistant.rs` with mandatory early and
+wrapped frozen fixtures. It uses the fixture KV arrays in raw engine layout
+`[position][kv_head][head_dim]`, applies the recorded target embedding scale,
+and compares GPU plus host hidden, post-projection and assistant logits to the
+oracle. The prior temporary draft had this corrected layout but was never run;
+this durable version is likewise not yet run. It compiles with:
+
+```bash
+CARGO_TARGET_DIR=/tmp/kaplumba-native-mtp-target cargo test --release \
+  -p kaplumba-engine --test native_mtp_assistant --no-run
+```
+
+Added `crates/engine/tests/native_mtp_pipeline.rs` to compare the frozen 8,192-
+token prompt under default pipelined and serial greedy target generation in
+one process and one binary. It records both token streams and the first
+mismatch. It compiles with:
+
+```bash
+CARGO_TARGET_DIR=/tmp/kaplumba-native-mtp-target cargo test --release \
+  -p kaplumba-engine --test native_mtp_pipeline --no-run
+```
+
+Both no-run builds passed. `rustfmt --edition 2024 --check` passed after
+formatting. No model process was launched: the latest `scripts/gpuq status`
+reported 3.8 GiB top-unused, below the required 14 GiB load gate. T17 is still
+open; no oracle, pipeline comparison, mutation, or acceptance result is
+claimed.
+
+Capacity audit correction: `PREFILL_CHUNK=1024`; sliding growth asks for
+`sliding_window + prefill_chunk` (2,048 slots for Gemma) and
+`key_count(false)` never exceeds cache capacity. The recovered 1,024-entry
+position array was too short, but the earlier 8,192-entry overrun description
+was incorrect. `shared_kv_views()` exposes the actual ring positions buffer;
+the diagnostic scaffold uses it. The available evidence still does not
+establish that this defect caused the token divergence.

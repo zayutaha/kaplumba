@@ -15,13 +15,16 @@ wrapped-position error `0.96875` is invalid evidence against the assistant.
 The encoded GPU path has not yet been rerun with this corrected fixture
 interpretation, so a passing assistant oracle is not established.
 
-The newly recovered 1,024-entry position buffer versus an 8,192-entry cache
-view is a definite out-of-bounds metadata defect in that prototype. Passing
-the live cache position buffer fixes that defect in the diagnostic scaffold,
-but no controlled before/after run isolates it as the cause of the original
-stream divergence. The packed affine-constant binding was a separate bug in
-the reconstructed encoded diagnostic and is not evidence about the original
-prototype.
+The newly recovered 1,024-entry position buffer was too short for the
+engine's sliding-cache view, but the earlier description of an 8,192-entry
+view was wrong. With defaults, `ensure_sliding_capacity` grows the sliding
+cache only to the window plus the incoming prefill chunk (2,048 slots), and
+`key_count(false)` is capped at that capacity. The metadata read still
+overruns the 1,024-entry prototype array; passing the live positions buffer
+fixes that structural defect in the diagnostic scaffold. No controlled
+before/after run isolates it as the cause of the original stream divergence.
+The packed affine-constant binding was a separate bug in the reconstructed
+encoded diagnostic and is not evidence about the original prototype.
 
 ### Acceptance probes that cannot be used as evidence
 
@@ -45,13 +48,13 @@ confirmation is pending on whether R9's 95% bar includes sampled mode. Do not
 alter the sampling contract or reinterpret the metric while that is open.
 
 The removed assistant prototype allocated 1,024 sliding key-position entries,
-but the 8,192-token target cache view exposed `key_count = 8,192`. The online
-attention kernel indexes the position buffer through `key_count`; the old
-prototype therefore had an out-of-bounds metadata read and could apply invalid
-attention masks. The diagnostic now borrows the cache's real `positions` buffer
-and passes query position `n-1` directly. This confirms a structural defect in
-the recovered prototype. It does not, by itself, prove that this defect caused
-every previous output mismatch.
+but a long-prefill target cache can expose 2,048 slots at the default chunk and
+window sizes. The online-attention kernel indexes positions through
+`key_count`; the old prototype therefore had an out-of-bounds metadata read
+and could apply invalid attention masks. The diagnostic now borrows the
+cache's real `positions` buffer and passes query position `n-1` directly. This
+confirms a structural defect in the recovered prototype. It does not, by
+itself, prove that this defect caused every previous output mismatch.
 
 The first diagnostic run also found a reconstruction error in the new encoded
 affine GEMV call: it bound the three scalar constants as one packed buffer,

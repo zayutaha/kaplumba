@@ -194,14 +194,17 @@ either side is correct from aggregate stream equality alone.
 
 Source audit found one concrete long-context defect candidate in the removed
 assistant prototype: `DrafterScratch` allocated only 1,024 sliding key-position
-entries, while `GpuKvCache::key_count(false)` can return the full cache capacity
-after long prefill (8,192 in the pilot shape). The online-attention kernel
-indexes key positions up to `key_count`, so this path can read beyond the
-position buffer and apply invalid masks. The candidate correction is to pass the
-retained cache's live `positions` buffer directly, with its absolute query
-position, rather than synthesizing a 1,024-entry array. This is not yet a
-confirmed root cause: exercise it against the frozen 8k fixture and add a
-regression before closing T17/T18.
+entries, while the engine's sliding cache can grow beyond that. The precise
+bound is `sliding_window + prefill_chunk` (2,048 slots with the current 1,024
+token values), not the 8,192-token prompt length: `ensure_sliding_capacity`
+retains enough slots for the window plus the whole incoming chunk, and
+`key_count(false)` is capped by that capacity. The online-attention kernel
+indexes positions up to `key_count`, so a cache at 2,048 slots can overrun the
+old array. The candidate correction is to pass the retained cache's live
+`positions` buffer directly, with its absolute query position, rather than
+synthesizing a fixed 1,024-entry array. The current diagnostic does this. This
+is not yet a confirmed root cause: exercise it against the frozen 8k fixture
+and add a regression before closing T17/T18.
 
 Repair only the first demonstrated divergence. Keep sequential target decode
 as the correctness reference; it may diagnose but cannot pass the throughput

@@ -235,7 +235,12 @@ complete.
   The diagnostic scaffold and 8k row-zero replay are in `2b25c7d` and
   `evidence/followup_8k.md`; recurrent-oracle comparison, full cache-state
   comparison, and row/order mutation coverage remain incomplete, so T17 stays
-  open.
+  open. Durable early/wrapped assistant-oracle and 8k pipeline-vs-serial tests
+  have been added and compile with `--no-run`; runtime validation is pending
+  the 14 GiB GPU-load gate. Source review corrected the sliding-cache bound:
+  it can reach `sliding_window + prefill_chunk` (2,048 default), not the
+  8,192-token prompt length. The 1,024-entry prototype buffer was too short,
+  but that fact alone does not identify the original divergence.
 - [ ] **T18 — Fix the first demonstrated divergence.** Files: only the failing
   engine/kernel module(s), focused regression tests and this evidence. Amend
   this spec and plan before widening scope. Require exact greedy token/state
