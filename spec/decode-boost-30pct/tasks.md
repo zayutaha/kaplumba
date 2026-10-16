@@ -47,10 +47,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Determine whether another V staging optimization is needed. The active `attention_decode_flash_512_8` path already batches heads sharing a KV head in one threadgroup, so no duplicate staging candidate was justified.
   - **Evidence:** The direct full-shape test covers 17 key/split combinations through 24,576 keys and passed with maximum fp16 difference 0.000488 (existing tolerance 0.005). Shifting the V source index by one half failed at keys=64/splits=1 with difference 0.016357; after reverting, the test passed. No source change or model baseline run.
 
-- [ ] **T6a — Freeze exact pre-measurement context inputs.** Initial short fixture: `19e14b6`; corrected semantics are being implemented.
+- [x] **T6a — Freeze exact pre-measurement context inputs.** Semantics amendment: `be5ba4d`; fixtures/test: `c4cd843`.
   - **Files:** `spec/decode-boost-30pct/evidence/fixtures/short-511.txt`, `long-16383.txt`; a focused CPU-only fixture assertion under `crates/engine/tests/`; `implementation_notes.md`.
   - **Intent:** `decode_tok_s` excludes the first generated token and times subsequent forwards. For measured KV length N, freeze an N−1 prompt so one forward appends the first generated token and the second sample occurs with N cached positions. Inherited native-MTP evidence has exact 16,384 prompt tokens but no 16,383 or 511 prompt.
-  - **Test:** Verify both counts through target `encode_prompt`; fail-first alter one expected count and require the observed count in the diagnostic, then restore. Record fixture hashes. Do not load weights or repeat baseline measurements for fixture validation.
+  - **Test:** Target `encode_prompt` verified 511/16,383 prompt tokens; `decode_tok_s`'s next forward adds the first generated token and samples at 512/16,384 KV. Fail-first changed the short expected KV count to 513 and failed with observed 512; restore passed. Fixture hashes are in implementation notes. Tokenizer-only checks loaded no weights; no baseline was rerun.
 
 - [ ] **T6 — End-to-end target acceptance and continued optimization.**
   - **Files:** `spec/decode-boost-30pct/implementation_notes.md`; use T6a's N−1 prompt fixtures for the exact measured KV lengths; add a harness only if existing CLI metrics cannot collect required candidate evidence.
