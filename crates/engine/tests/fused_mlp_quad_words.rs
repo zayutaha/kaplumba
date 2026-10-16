@@ -175,8 +175,17 @@ fn no_unroll_fused2_pipeline(device: &Device) -> ComputePipelineState {
     let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
     let (body, suffix) = tail.split_once(end).expect("production 4col kernel");
     let mut no_unroll = format!("{start}{body}");
-    assert_eq!(no_unroll.matches("#pragma unroll(2)").count(), 1);
-    no_unroll = no_unroll.replacen("#pragma unroll(2)\n", "", 1);
+    let pragma = no_unroll
+        .lines()
+        .find(|line| line.trim().starts_with("#pragma unroll("))
+        .expect("one production K-loop unroll directive")
+        .to_owned();
+    assert_eq!(
+        no_unroll.matches("#pragma unroll(").count(),
+        1,
+        "the direct comparison must remove only the K-loop unroll directive"
+    );
+    no_unroll = no_unroll.replacen(&format!("{pragma}\n"), "", 1);
     no_unroll = no_unroll.replacen(
         "linear_gemv_ishizuki_k3_fused2_2col",
         "linear_gemv_ishizuki_k3_fused2_2col_no_unroll",

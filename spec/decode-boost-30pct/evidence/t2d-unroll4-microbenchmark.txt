@@ -1,0 +1,22 @@
+Command:
+  cargo test --release -p kaplumba-engine --test fused_mlp_quad_words \
+    fused2_unroll4_vs_unroll2_streaming_microbenchmark -- --ignored --exact --nocapture
+
+Production shape: K=5376, N=21504; two packed 3-bpw matrices per dispatch.
+Rotating working set: four A/B buffer pairs, approximately 347 MB (> 48 MB L2).
+GPU-only timestamp; 64 dispatches per sample; A/B order alternated.
+
+Corrected output (decimal GB/s, bytes = K * N * 3/8 * 2 matrices * 64 reps):
+sample=0 variant=unroll4 gpu_ms=26.396 aggregate_weight_GBps=210.22
+sample=0 variant=unroll2 gpu_ms=26.257 aggregate_weight_GBps=211.34
+sample=1 variant=unroll2 gpu_ms=26.142 aggregate_weight_GBps=212.27
+sample=1 variant=unroll4 gpu_ms=26.248 aggregate_weight_GBps=211.41
+sample=2 variant=unroll2 gpu_ms=26.046 aggregate_weight_GBps=213.05
+sample=2 variant=unroll4 gpu_ms=26.310 aggregate_weight_GBps=210.91
+sample=3 variant=unroll4 gpu_ms=26.201 aggregate_weight_GBps=211.79
+sample=3 variant=unroll2 gpu_ms=26.058 aggregate_weight_GBps=212.95
+sample=4 variant=unroll4 gpu_ms=26.232 aggregate_weight_GBps=211.54
+sample=4 variant=unroll2 gpu_ms=26.295 aggregate_weight_GBps=211.03
+
+Median: unroll4=211.41 GB/s; unroll2=212.27 GB/s. Ranges overlap.
+An initial run used a byte-count formula eight times too large and was discarded.

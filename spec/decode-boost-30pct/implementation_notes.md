@@ -393,3 +393,39 @@ set sizes and the 12.046 GB successfully locked model pages. This field is
 therefore not treated as a valid total-footprint acceptance number for these
 runs; AC6's physical-footprint proof remains unresolved. The system-wide swap
 delta was zero.
+
+## T2d — Four-iteration compiler unroll rejected
+
+Added `#pragma unroll(4)` to the live `linear_gemv_ishizuki_k3_fused2_2col`
+K loop, with no other kernel-body changes. The source-derived direct test
+compared its raw FP32 outputs against both the independent pre-T2b schedule and
+a same-source no-unroll pipeline at K=16/256/592; all bits matched. Fail-first
+changed the candidate's first `acc0_0` multiply from `p00` to `p10`; the direct
+test failed diagnostically at K=256 with `gate raw f32 mismatch`. After
+restoration it passed. The separate production-shape
+`fused2_2col_writes_all_production_outputs` test also passed.
+
+An isolated production-shape stream comparison used the production fused2
+dispatch at K=5,376/N=21,504, four rotating weight-buffer pairs (about 347 MB,
+above the M4 Pro's L2), 64 dispatches per sample, GPU timestamps, and alternating
+candidate/comparator order. Corrected samples (decimal GB/s, complete two-matrix
+weight bytes) were:
+
+| Variant | Samples | Median | Range |
+|---|---|---:|---:|
+| `#pragma unroll(4)` | 210.22, 211.41, 210.91, 211.79, 211.54 | 211.41 | 210.22–211.79 |
+| `#pragma unroll(2)` | 211.34, 212.27, 213.05, 212.95, 211.03 | 212.27 | 211.03–213.05 |
+
+The four-iteration median is about 0.4% lower and the spreads overlap. Reject
+unroll(4); no end-to-end run was justified by this isolated result. The source
+was restored to `#pragma unroll(2)`. First timing output was discarded: the
+initial print formula treated 3-bit values as 3 bytes rather than 3/8 byte and
+inflated both rates eightfold; the corrected formula was rerun before making a
+decision. The first-run arithmetic error is documented so its ~1.7 TB/s values
+are not reused.
+
+The reference checkout exists but the specific paths listed in `AGENTS.md`
+(`reference/omlx/patches/qwen35_verify_qmm.py` and
+`reference/omlx/custom_kernels/bonsai/csrc/quantized.h`) are absent from this
+checkout. No external kernel code was ported. T2d is closed as a negative
+candidate; T6 remains open and optimization continues.
