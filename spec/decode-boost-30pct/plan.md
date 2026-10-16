@@ -112,7 +112,7 @@ The T2l endpoint comparison was bit-exact but inconclusive. Sweep the production
 
 ### T2n — Skip the post-write barrier when a threadgroup is done
 
-In active `fused2_2col`, the post-write `threadgroup_barrier` protects the next grid-stride iteration from reusing `red`; it is not needed after the group's final iteration. Guard only that barrier with the uniform group condition `tg + ntg < total_pairs`. Leave the pre-reduction barrier, output writes, arithmetic, and reduction untouched. Compare against a same-source unconditional-barrier pipeline on the T2m 1.5× grid. Require raw-bit equality, full output coverage, a fail-first inverted guard that fails, and alternating streaming samples with A/A controls. If isolated timing confirms the gain, keep the barrier guard and run candidate-only end-to-end samples; never repeat the inherited baseline.
+In active `fused2_2col`, the post-write `threadgroup_barrier` protects the next grid-stride iteration from reusing `red`; it is not needed after the group's final iteration. Guard only that barrier with the uniform group condition `tg + ntg < total_pairs`. Leave the pre-reduction barrier, output writes, arithmetic, and reduction untouched. Compare against a same-source unconditional-barrier pipeline on the T2m 1.5× grid. Require raw-bit equality, full output coverage, a fail-first output-index sabotage that fails, and alternating streaming samples with A/A controls. Do not claim barrier-race coverage from an inverted-guard mutation: an initial inversion passed on the tested device and shapes. If isolated timing confirms the gain, keep the barrier guard and run candidate-only end-to-end samples; never repeat the inherited baseline.
 
 ## Measurement and correctness protocol
 
