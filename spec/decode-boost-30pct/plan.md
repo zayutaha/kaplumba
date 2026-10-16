@@ -262,6 +262,10 @@ In a source-derived default one-column SK2 kernel, replace scalar reads of activ
 
 Build a source-derived `fused2_2col` candidate where each threadgroup owns one matching output-pair index and computes both Gate and Up projections, rather than selecting only one projection per job. Load each projection's own weights and activation base (`x` and `x + stride_x`); when `stride_x=0`, the input is shared. Preserve each of the eight output accumulators' existing K update sequence, MCG operations, reductions, and output addresses. Require raw f32 parity and complete NaN-prefilled coverage for both outputs at short and production Gate/Up shapes; fail-first corrupt the Up packed binding. If correct, compare total Gate+Up bytes at 672 dual-projection groups against production's 1,008-group 1.5x grid using randomized rotating A/B/A and bracket controls. Do not change production routing or run model candidates unless the isolated gain clears noise.
 
+### T55 — Issue fused2 packed-weight reads before activation reads
+
+In a source-derived production `fused2_2col` candidate, move only the eight independent indexed packed-word reads (four K tiles × two output columns) ahead of the activation scalar reads for the same loop iteration. Keep every pointer/index, each activation value, both vector MCG extractions, all per-accumulator update order, split/tail/control flow, and outputs unchanged. Require exact raw f32 Gate/Up outputs and full NaN-prefilled coverage at K=256/N=256 and K=5,376/N=21,504; fail-first mutate a packed tile address. If correct, compare total Gate+Up weight traffic at the retained 1,008-group grid with randomized rotating A/B/A and same-kernel bracket controls. No production change or model run absent isolated gain beyond noise; reuse established baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -317,3 +321,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T52 |
 | R2, R4, R5, R11 | T53 |
 | R2, R4, R5, R11 | T54 |
+| R2, R4, R5, R11 | T55 |

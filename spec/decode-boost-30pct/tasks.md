@@ -272,6 +272,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compute matching Gate and Up output pairs in one threadgroup, so the group issues weight reads from both projection streams and shares/duplicates the activation path according to `stride_x`. Preserve exact per-accumulator update order and outputs.
   - **Result:** The source-derived dual-projection kernel compiled but failed exact raw f32 parity at the first short shape (K=256/N=256): Gate output index 2 differed by one ULP, candidate 0x42013afc (32.307601929) vs production 0x42013afb (32.307598114). The failure occurred before fail-first or timing; prototype was removed. Cause is unresolved. No model run or baseline rerun. Failure: `evidence/t54-fused2-dual-projection/parity.txt`.
 
+- [ ] **T55 — Hoist fused2 packed reads before activation reads.**
+  - **Files:** Source-derived `fused2_2col` comparator, exact-output/fail-first test, and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t55-fused2-weight-load-first/`. Production kernel remains unchanged unless isolated timing clears noise.
+  - **Intent:** Move only the four K-tile × two-output-column indexed packed-word loads ahead of the activation reads in the active fused2 loop. Preserve every address, MCG decode, accumulator order, and output.
+  - **Test:** Require exact raw f32 equality and complete NaN-prefilled Gate/Up outputs at K/N=256 and K=5,376/N=21,504; fail-first corrupt a packed tile pointer. If parity passes, run 20 rotating A/B/A samples at the retained 1,008-group grid and compare against same-kernel bracket spread. No baseline rerun; defer model testing unless the isolated gain clears noise.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
