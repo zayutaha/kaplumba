@@ -150,9 +150,9 @@ The active fused2 kernel uses `SG=8`, 256 threads per group, and eight simdgroup
 
 Compare `SG=16`/512 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. The device accepted 512-thread groups; post-accumulation fp16 output matched on two fixtures and fail-first lane-offset corruption changed output. Ten rounds lost 10/10, with median paired delta -9.5 GB/s. Reject and retain SG=8; no model/baseline run.
 
-### T2x — Six-simdgroup `fused2_2col` occupancy candidate
+### T2x — Six-simdgroup `fused2_2col` occupancy candidate (rejected)
 
-Compare `SG=6`/192 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. Preserve each output's FP expression/update order while changing K-tile assignment; require exact fp16 output equality, full coverage, and fail-first lane-offset corruption. Use ten rotating production-shape A/B/A rounds and same-kernel controls after correctness passes. No model/baseline run unless the isolated gain clears control variation.
+Compare `SG=6`/192 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. Two rotating production fixtures had exact fp16 outputs/full coverage and fail-first lane-offset corruption changed output. Ten rounds had 6/10 wins and +0.052 GB/s median paired gain against +0.839 GB/s median absolute A/A variation. Reject and retain SG=8; no model/baseline run.
 
 ## Measurement and correctness protocol
 

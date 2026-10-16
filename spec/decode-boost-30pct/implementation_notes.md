@@ -809,3 +809,13 @@ fail-first lane-offset mutation changed results. Ten alternating 64-dispatch
 rounds lost 10/10; throughput was about 203.8 GB/s vs 213.4 GB/s production,
 median paired delta approximately -9.5 GB/s. Reject; retain production SG=8.
 No model decode. Raw timing is `evidence/t2w-fused2-sg16/streaming.txt`.
+
+## T2x — Six-simdgroup fused2 variant rejected
+
+Compared SG=6/192 threads with production SG=8/256 at the same 1,008-group
+grid. Two rotating production-shaped fixtures had exact fp16 results after K
+accumulation and full finite output coverage; the fail-first lane-offset
+mutation changed outputs. Ten alternating 64-dispatch rounds gave 6/10 wins
+and +0.052 GB/s median paired gain, below +0.839 GB/s median absolute A/A
+variation. Reject; retain production SG=8, with no model decode. Raw timing is
+`evidence/t2x-fused2-sg6/streaming.txt`.
