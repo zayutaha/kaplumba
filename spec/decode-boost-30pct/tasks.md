@@ -237,7 +237,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Exercise the same grid-stride kernel with 336 groups so each group handles both split jobs for its output tile, against the current 672-group one-job grid.
   - **Result:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first output-store mutation was detected. Nineteen usable rotating pairs lost 16/19, with −2.232 GB/s median gain versus 0.675 GB/s median A/A variation (2.060 maximum). Reject without production change or model run. Samples: `evidence/t47-sk2-grid-cap/streaming.txt`.
 
-- [x] **T48 — Reject 512-group SK2 grid on noise-level slowdown.** Commit: pending.
+- [x] **T48 — Reject 512-group SK2 grid on noise-level slowdown.** Commit: `9c24dca`.
   - **Files:** `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t48-sk2-grid512/`. Production source and routing remain unchanged unless the isolated gate passes.
   - **Intent:** Use the same grid-stride SK2 pipeline at 512 groups against the default 672 groups.
   - **Result:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first output-store mutation was detected. Nineteen usable rotating pairs won 7/19 with −0.152 GB/s median delta versus 0.865 GB/s median A/A variation (8.080 maximum). Reject without production change or model run. Samples: `evidence/t48-sk2-grid512/streaming.txt`.
