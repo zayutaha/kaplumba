@@ -10,13 +10,14 @@ fn main() {
 
     let workspace =
         PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("manifest dir")).join("../..");
-    let dist = workspace.join("dist");
+    let dist = workspace.join("web/chat-ui/dist");
     if !dist.join("index.html").is_file() {
         panic!(
-            "the `embedded-assets` feature requires a Trunk distribution at {}; run `scripts/build-web` first",
+            "the `embedded-assets` feature requires a Vite distribution at {}; run `scripts/build-web` first",
             dist.display()
         );
     }
+    println!("cargo:rerun-if-changed={}", dist.display());
 
     let mut files = Vec::new();
     collect_files(&dist, &dist, &mut files);

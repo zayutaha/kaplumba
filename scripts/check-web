@@ -4,12 +4,8 @@ set -eu
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 "$repo_root/scripts/build-web"
 cd "$repo_root"
-
 cargo test -p kaplumba-chat-protocol
-cargo test -p kaplumba-web-ui
-cargo check -p kaplumba-web-ui --target wasm32-unknown-unknown
 cargo test -p kaplumba-server --lib
 cargo test -p kaplumba-server --features embedded-assets assets::tests
-cargo check -p kaplumba-server --example mock_web --example webdriver_smoke
 cargo check -p kaplumba-cli --no-default-features
 cargo build --release -p kaplumba-cli --features web

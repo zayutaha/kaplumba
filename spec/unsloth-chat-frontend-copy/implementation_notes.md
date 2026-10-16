@@ -60,3 +60,13 @@ Initial source checks were read-only. Before any model run, follow `AGENTS.md` Â
 
 - Preserve unrelated current working-tree changes in `crates/engine/src/tokenizer.rs`, `crates/engine/examples/mtp_fixture_tokens.rs`, and `spec/native-mtp-decode-30pct/evidence/fixtures/` plus prefill evidence files. Do not stage these with frontend work.
 - First implementation task is T1. Do not claim a visual match before capturing and comparing the pinned running upstream UI.
+
+## Latest verification (2026-10-16)
+
+- `npm run build` succeeds: Vite 8.0.16, 272.96 kB JS (86.95 kB gzip), 10.17 kB CSS (3.10 kB gzip).
+- Browser smoke command: `CHROMEDRIVER_BIN=/tmp/kaplumba-chromedriver-155/chromedriver-mac-arm64/chromedriver CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' KAPLUMBA_EVIDENCE_DIR=spec/unsloth-chat-frontend-copy/evidence/browser scripts/browser-smoke`. Passed using `mock_web` test-only server: viewport captures, settings panel open, prompt-dependent fake streaming, socket-drop recovery. This is not proof of Rust/Metal inference.
+- `scripts/build-web && cargo build --release -p kaplumba-cli --features web && cargo test -p kaplumba-server --features embedded-assets assets::tests` passed (3 embedded asset tests). Build emits existing unrelated Rust warnings.
+- `git diff --check` passed.
+- `scripts/gpuq status` reports model owner PID 18863, 0.2 GiB top-unused, 4402 MiB swap. Do not run a model while this owner is active; no real two-turn verification was performed.
+- Socket failure handling was added in `web/chat-ui/src/api.ts`: unexpected close/error before terminal now signals the UI to clear generation state; intentional close and terminal completion do not report an error.
+- T4 remains incomplete: current frontend is still an independently authored compact adaptation, and therefore does not meet the spec's direct-copy requirement. Do not ship this as completion or claim exact Unsloth parity.
