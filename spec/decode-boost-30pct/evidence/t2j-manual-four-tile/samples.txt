@@ -1,0 +1,30 @@
+T2j manual four-tile source candidate vs live two-tile fused2_2col.
+K=5376, N=21504; five alternating GPU-timestamped samples after 8-dispatch
+warmups per arm; four rotating A/B weight-buffer pairs; 64 dispatches/sample.
+No model was loaded and no inherited native-MTP baseline was rerun.
+
+sample  variant  GPU ms  aggregate weight GB/s
+0       manual4  29.873  185.75
+0       two_tile 26.250  211.39
+1       two_tile 26.340  210.67
+1       manual4  26.251  211.39
+2       two_tile 26.261  211.31
+2       manual4  26.481  209.55
+3       manual4  26.506  209.35
+3       two_tile 26.100  212.61
+4       manual4  26.531  209.15
+4       two_tile 26.092  212.67
+
+Manual-four median 209.35 GB/s, range 185.75–211.39.
+Two-tile median 211.39 GB/s, range 210.67–212.67.
+Manual-four loses four of five paired samples; ranges overlap. Reject.
+
+Correctness gate:
+- Dynamically compiled candidate matched the live two-tile raw f32 output at
+  K=16/256/592/768/1008/5376, exercising the sub-16 tail, 16-tile remainder,
+  31-tile remainder, and full production K.
+- Fail-first replaced the candidate's first packed word with the next K-pair's
+  word. The test failed at K=592 with a gate raw f32 mismatch. Restoring the
+  load passed all six shapes.
+- Candidate source and helper were removed after rejection; production source
+  remains on the original two-tile loop.

@@ -556,3 +556,20 @@ median for direct loads (194.49–195.51) versus 211.87 GB/s for quad shuffle
 candidate and restore the shuffle path. Exact samples are in
 `evidence/t2i-neighbor-loads/samples.txt`. No model process was loaded, no
 end-to-end candidate was run, and no inherited baseline was repeated.
+
+## T2j — Manual four-tile fused2 loop rejected
+
+Built a dynamically compiled variant that combined two existing `SG*2`
+K-pairs, loading both pairs before dequantization. The second pair stayed at
+`tk+SG*2`, preserving each simdgroup's original tile assignment and FP update
+order. A source-derived test matched the live two-tile kernel raw f32 outputs
+at K=16/256/592/768/1008/5376, covering the sub-16 tail and 16/31-tile
+remainders. Fail-first substituted the first packed word with the next pair's
+word; the test failed at K=592. Restoring the load passed all six cases.
+
+Five alternating, warm-started production-shape GPU samples measured 209.35
+GB/s median for manual-four (185.75–211.39) vs 211.39 GB/s for the two-tile
+loop (210.67–212.67). The candidate lost four of five paired samples and ranges
+overlap. Reject; production source remains unchanged. Samples are in
+`evidence/t2j-manual-four-tile/samples.txt`. No model process or inherited
+baseline run was used.
