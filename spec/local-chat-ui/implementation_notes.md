@@ -823,6 +823,19 @@ stopped. Both readings are below the 14 GiB model-load gate. No model load, real
 second-turn KV continuation, or performance measurement was attempted. Those
 acceptance criteria remain open under T12b4.
 
+### T13 — Reference correction (2026-10-16)
+
+The implementation used a Claude-inspired shell even though the original
+request was to inspect and adapt Unsloth Studio's main chat page. User clarified
+the intended source after seeing the built UI. Updated R2 and the visual plan
+to require Unsloth Studio's chat structure and visual language, while retaining
+the previously agreed scope (dark-only, basic local chat, saved chats, sampling
+controls, no model download or unrelated Studio tools). Inspected upstream at
+`/tmp/unsloth-studio`, commit
+`ec411c3f74495cabbe9236be9e1b6ad32d4960ba`; its Studio UI is AGPL-3.0-only.
+Only layout and interaction patterns are a reference. No upstream code, CSS,
+brand assets, or images are to be copied. T13 implementation remains pending.
+
 ```sh
 TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk \
 CHROMEDRIVER_BIN=/tmp/kaplumba-webdriver/chromedriver-mac-arm64/chromedriver \

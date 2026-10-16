@@ -59,16 +59,20 @@ GPU produces the existing exit 75. Existing CLI modes remain available.
 
 ### R2 — Layout and basic input
 
-Use a Claude-inspired, dark chat layout while keeping original Kaplumba branding
-and assets. At desktop widths, provide a wide collapsible saved-chat sidebar,
-main chat area with a compact title bar, scrollable transcript, and composer.
-Keep sampling controls behind a top-bar button; opening them shows a right-side
-panel without permanently narrowing the conversation. Empty chats place a
-welcoming heading and composer together near the center; active conversations
-keep the composer at the bottom. At widths below 768 px use modal drawers for
-sidebar/settings, opening one at a time. Support 360 px screens without page
-overflow; code blocks may scroll horizontally. Use warm near-black surfaces,
-serif welcome typography, subtle separators, and no remote fonts or assets.
+Match the structure and visual language of the Unsloth Studio main chat page,
+with only basic text chat, saved conversations, and sampling controls. Keep
+Kaplumba branding and implement the design in original Rust/Yew and CSS; use no
+Unsloth source code, CSS, icons, images, or other assets. At desktop widths,
+provide a compact collapsible chat sidebar with a New Chat action and Recents
+list; a compact header that identifies the startup-loaded model and exposes
+sampling controls; a centered empty-chat welcome and composer; and a scrollable
+transcript with the composer docked at the bottom once the chat has messages.
+Use the reference's restrained sans-serif typography, compact spacing, muted
+dark surfaces, rounded controls, and subtle borders. At widths below 768 px use
+modal drawers for sidebar/settings, opening one at a time. Support 360 px
+screens without page overflow; code blocks may scroll horizontally. Dark theme
+only, with no remote fonts or assets. Do not add Unsloth navigation or features
+outside this scope.
 
 Empty chats show a simple invitation to type. Enter sends, Shift+Enter inserts
 a newline; IME composition must never submit. Reject whitespace-only messages

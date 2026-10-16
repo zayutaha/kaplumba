@@ -64,13 +64,17 @@ Cache completed message render trees and throttle active-message repaint to one
 animation frame; never reparse the whole conversation per token.
 
 Use system fonts and original CSS/icons (inline simple SVG is sufficient), no
-Unsloth or Claude asset copying. The visual direction is a Claude-inspired
-two-column chat shell: wide saved-chat sidebar, compact title bar, centered
-empty-state composer, and a right sampling panel opened only on demand. Recreate
-the layout with original Kaplumba CSS, warm near-black surfaces, and serif
-welcome typography; do not load remote fonts or assets. Keyboard focus
-traps/drawer restoration, slider labels, numeric validation, scroll tracking,
-clipboard failures, and IME composition are first-class component behavior.
+Unsloth source or asset copying. Match the main chat structure in the inspected
+Unsloth Studio checkout at `/tmp/unsloth-studio`, commit
+`ec411c3f74495cabbe9236be9e1b6ad32d4960ba`: compact chat sidebar with New Chat
+and Recents, model identity in the top bar, a centered welcome/composer for a
+new conversation, and a bottom-docked composer for an active conversation.
+Adapt only these structural and visual patterns to Kaplumba branding and its
+local model API; omit Studio navigation, downloads, tools, projects, compare,
+and all other unrelated features. Use restrained sans-serif type, dark muted
+surfaces, compact spacing, and rounded controls. Keyboard focus traps/drawer
+restoration, slider labels, numeric validation, scroll tracking, clipboard
+failures, and IME composition remain first-class component behavior.
 
 Official tool references checked during drafting:
 [Yew getting started](https://yew.rs/docs/getting-started/introduction),
@@ -246,6 +250,7 @@ race, failure and protocol tests; only T7d loads the real model.
 | R6 | T3, T4, T7, T10, T11, T12a, T12b |
 | R7 | T3, T7, T10, T11, T12a, T12b |
 | R8 | T1, T2, T7, T10, T11, T12b |
+| R2 Unsloth Studio visual alignment | T13 |
 
 ### T10 frontend integration slices
 
