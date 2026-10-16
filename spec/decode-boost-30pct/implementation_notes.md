@@ -1200,3 +1200,20 @@ baseline rerun. Commands:
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_dual_decode_matches_and_detects_bad_second -- --exact --nocapture`
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_dual_decode_streaming_microbenchmark -- --ignored --exact --nocapture`
 Raw timing log: `evidence/t52-sk2-dual-decode/streaming.txt`.
+
+## T53 — Half2 activation loads rejected on isolated slowdown
+
+A source-derived one-column SK2 kernel loaded the aligned activation pairs at
+`[0,1]` and `[8,9]` through `device half2` pointers, then converted the same
+four components to float before unchanged arithmetic. Exact raw f32 split
+partials and NaN-prefilled output coverage passed at K/N=256 and 5,376. A
+fail-first component swap changed production-shaped output. The first harness
+attempt caught that the sabotage anchor appeared three times; narrowing the
+source mutation to the first occurrence yielded the intended fail-first test
+and a clean pass. Twenty randomized rotating 256-dispatch A/B/A rounds at 672
+groups yielded 19 usable pairs. Half2 won 6/19 with -0.440 GB/s median paired
+delta versus 1.060 GB/s median same-kernel bracket spread (5.290 maximum).
+Reject; no production source change, model run, or baseline rerun. Commands:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_half2_activations_match_and_detect_bad_component_order -- --exact --nocapture`
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_half2_activations_streaming_microbenchmark -- --ignored --exact --nocapture`
+Raw timing: `evidence/t53-sk2-half2-activations/streaming.txt`.

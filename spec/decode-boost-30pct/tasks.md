@@ -262,10 +262,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compute first- and second-tile MCG decode arrays before applying either tile's existing accumulator expressions, preserving exact accumulation order.
   - **Result:** Raw f32 split parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first second-tile decode corruption changed production-shaped output. Twenty randomized rotating 256-dispatch A/B/A rounds at 672 groups yielded 19 usable pairs; dual decode won 10/19 with -0.070 GB/s median paired delta versus 0.415 GB/s median same-kernel A/A spread (7.390 maximum). Reject; no model run and no baseline rerun. Samples: `evidence/t52-sk2-dual-decode/streaming.txt`.
 
-- [ ] **T53 — Pair aligned half2 activation loads in one-column SK2.**
+- [x] **T53 — Reject half2 activation loads on isolated slowdown.** Commit: pending.
   - **Files:** Source-derived one-column SK2 comparator, raw-partial parity/fail-first test, and isolated rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t53-sk2-half2-activations/`. Production shader remains unchanged unless isolated timing clears noise.
   - **Intent:** Replace activation reads `[0,1]` and `[8,9]` with aligned half2 loads in the pair loop and scalar tail, preserving the four converted float values and every arithmetic update.
-  - **Test:** Require raw f32 partial equality and NaN-prefilled coverage at K/N=256 and 5,376; fail-first swap components in a pair; if parity passes, run 20 randomized rotating A/B/A rounds at 672 groups and exclude the cold round. Do not rerun model baselines; only measure model candidates after a clear isolated gain.
+  - **Result:** Raw f32 partial equality and NaN-prefilled coverage passed at K/N=256 and 5,376; fail-first component swap changed output. Twenty randomized rotating A/B/A rounds yielded 19 usable pairs; half2 won 6/19 with -0.440 GB/s median paired delta versus 1.060 GB/s median same-kernel A/A spread (5.290 maximum). Reject without model run or baseline rerun. Samples: `evidence/t53-sk2-half2-activations/streaming.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

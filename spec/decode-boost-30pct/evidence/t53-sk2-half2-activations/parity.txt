@@ -1,0 +1,4 @@
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_half2_activations_match_and_detect_bad_component_order -- --exact --nocapture
+
+Result: passed (1 test). At K/N=256 and 5,376, the source-derived half2 activation-load candidate's raw f32 split partials exactly matched production and all NaN-prefilled output slots were written. A fail-first swap of the first pair's half components changed production-shaped output. The first test attempt stopped in the source-derived sabotage builder because the anchor appeared three times; the builder was narrowed to mutate only the first occurrence, then the complete test passed.
