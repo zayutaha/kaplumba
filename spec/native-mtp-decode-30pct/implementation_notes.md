@@ -235,6 +235,30 @@ GPU status reported 2.0 GiB top-unused and 1100 MiB existing swap; per
 threshold. T0 work may proceed without a model load; baseline timing remains
 unmeasured until the environment can safely run one.
 
+## T0a — Code and model provenance, 2026-10-16
+
+Pinned source commit `2d091bb2574134739503154014862aa5f93f1b4b` and release
+binary SHA-256 `86674aaef67964820e18e32118033b1fb330829e429b33fb5bcc74628b86cb87`
+in `evidence/provenance.json`. The binary predates the capture and is not
+proven to have been built from that commit. At capture the tracked tree was
+clean; three unrelated untracked prefill-research files existed and are listed
+in the manifest. The target is the local 3.0-bpw EXL3 Gxma-repacked checkpoint
+(two shards, 16,028,388,994 bytes); the requested local assistant is the
+264,141,359-byte affine-int4/group64 Gemma 4 assistant. Shard, index, config,
+tokenizer, template and generation-config hashes are pinned in the manifest.
+
+The target and assistant `tokenizer.json` SHA-256 values differ. Token-ID
+mapping has not been compared, so compatibility remains an explicit G0 gate;
+no assistant proposal has been used. The manifest parses, its target config
+hash matches disk, and a deliberately altered expected hash was rejected.
+
+No model process was started. `scripts/gpuq status` before file hashing showed
+2.0 GiB top-unused and 1100 MiB existing swap; after hashing the two target
+shards it showed 0.1 GiB top-unused and the same swap. A subsequent status
+still showed 0.1 GiB unused. These readings are recorded in the manifest; the
+14 GiB load threshold is not met. T0b fixture/baseline work and all model/GPU
+tests remain pending. Do not attempt to load until `gpuq status` is safe.
+
 ## Handover / outstanding work
 
 All runtime gates and AC1-AC6 remain unmeasured/unmet. First implementation

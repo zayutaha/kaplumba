@@ -1,0 +1,56 @@
+{
+  "captured_at_utc": "2026-10-16T02:02:07Z",
+  "source": {
+    "repository": "/Users/zayaantaha/coding/kaplumba",
+    "branch": "stepwise-clean-3724c01",
+    "commit": "2d091bb2574134739503154014862aa5f93f1b4b",
+    "tracked_tree_clean_at_capture": true,
+    "untracked_paths_at_capture": [
+      "spec/prefill-12k-20k-exact-research/evidence/model_ab.txt",
+      "spec/prefill-12k-20k-exact-research/evidence/model_checked.txt",
+      "spec/prefill-12k-20k-exact-research/results.md"
+    ],
+    "release_binary": {
+      "path": "target/release/kaplumba",
+      "size_bytes": 11237728,
+      "sha256": "86674aaef67964820e18e32118033b1fb330829e429b33fb5bcc74628b86cb87",
+      "source_commit_verified": false,
+      "note": "Binary predates this provenance capture; no build-to-source identity claim."
+    }
+  },
+  "target": {
+    "path": "/Users/zayaantaha/.kaplumba/models/Gxma-repacked",
+    "quantization": "EXL3 3.0 bpw; 6 bpw output head",
+    "files": [
+      {"path": "model-00001-of-00002.safetensors", "size_bytes": 8498859202, "sha256": "aad10a83de6a5dd8e3fb4f0fe2e43043a0e02a5a1b6477782da41b72ed625ef6"},
+      {"path": "model-00002-of-00002.safetensors", "size_bytes": 7529529792, "sha256": "6dd1c01f3c71ac937fbbe1a065fe7079a6ffecb9d2b9716fb5046c9b9b1ec6c4"},
+      {"path": "model.safetensors.index.json", "size_bytes": 247633, "sha256": "ae98439e47a3459fb0181e89a8e1c3f28e445480cca7ab2d7831ed847871e9627"},
+      {"path": "config.json", "size_bytes": 5962, "sha256": "2c1166d457ce92b770217f0dc3ac0e4f5f163dbcafa8b2d7831ed847871e9627"},
+      {"path": "quantization_config.json", "sha256": "616fd9be84afdb9880dfbb08de38b1f7f69ab9b0efdb223816ae9236856ab7e7"},
+      {"path": "tokenizer.json", "size_bytes": 32169626, "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f"},
+      {"path": "tokenizer_config.json", "size_bytes": 2719, "sha256": "4ec2ae02eb171cd3f97e954ed8d9d15a6f4987f58bf27502aad70c6a8f7d61b8"},
+      {"path": "chat_template.jinja", "size_bytes": 16755, "sha256": "94899c0f917d93f6fe81c95744d1e8ddab2d21d39228d2e4aec1fb2a25bff413"},
+      {"path": "generation_config.json", "size_bytes": 203, "sha256": "ac8409fab7a6b0cfbbaad252ac672c1e543f1ffe51093b1fceafc50826efc607"}
+    ]
+  },
+  "assistant": {
+    "path": "/Users/zayaantaha/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit",
+    "geometry": "Gemma4AssistantForCausalLM; affine int4/group64; 4 shared-KV layers; 1024 assistant hidden, 5376 backbone; no assistant KV cache",
+    "files": [
+      {"path": "model.safetensors", "size_bytes": 264141359, "sha256": "2c0252eb9b57efe6dd9005c83863e16a3e58b9a21ce25e3880e2cc324f64aead"},
+      {"path": "config.json", "size_bytes": 2962, "sha256": "b4023f8991570a8e92fc164f72b0952b4d8afb1fa597c16a06690b69637a026e"},
+      {"path": "tokenizer.json", "size_bytes": 32169440, "sha256": "75a6583c1a418e2bbd79c60d95d28e0f5bf549ad3f2990b5bdb5238c6c2bf70c"},
+      {"path": "tokenizer_config.json", "size_bytes": 2682, "sha256": "2084566efe9ae430fa5fa7f901373d9c2e027865a417e119c3598fdcc69a35f8"},
+      {"path": "chat_template.jinja", "sha256": "2f1b4d75d067bae3fe44e676721c7f077d243bc007156cb9c2f8b5836613d082"},
+      {"path": "generation_config.json", "sha256": "fb53f4c64e58896a63472e8eb304397db4a39453e1da0f5d57625ec5a8c1050e"}
+    ],
+    "tokenizer_id_mapping_verified": false
+  },
+  "environment": {
+    "hardware": "Apple M4 Pro, 20 GPU cores, 24 GiB unified memory",
+    "gpuq_before_hashing": {"gpu": "none", "queue": 0, "top_unused_gib": 2.0, "swap_used_mib": 1100},
+    "gpuq_after_hashing": {"gpu": "none", "queue": 0, "top_unused_gib": 0.1, "swap_used_mib": 1100},
+    "model_run_attempted": false,
+    "baseline_status": "pending: gpuq reports less than the repository's 14 GiB model-load threshold"
+  }
+}

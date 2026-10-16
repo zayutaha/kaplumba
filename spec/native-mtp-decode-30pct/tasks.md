@@ -16,12 +16,13 @@ after each independently verifiable task and commit.
 
 ## Future diagnostic stages: G0/G1
 
-- [ ] **T0a — Pin code and model provenance.** Files: new
+- [x] **T0a — Pin code and model provenance.** Files: new
   `evidence/provenance.json`, this ledger/notes. Record exact source commit and
   dirty-tree status, binary identity if already built, target/assistant/tokenizer
   paths, sizes and hashes, runtime/config details, and current OS memory/swap.
   Validate the manifest against deliberately changed expected values. Do not
-  load a model for this task. Commit evidence separately.
+  load a model for this task. Hash-mutation check passed; evidence and notes
+  committed as the T0a step (ledger hash follow-up pending).
 - [ ] **T0b — Freeze fixtures and plain decode baseline.** Files: new
   `evidence/fixtures.json`, `evidence/baseline.csv`, frozen prompt fixtures,
   this ledger/notes. Build the 18 context/workload/mode cells from nondegenerate
