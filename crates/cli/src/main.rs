@@ -2,6 +2,8 @@ mod args;
 mod chat;
 mod paste;
 mod report;
+#[cfg(feature = "web")]
+mod serve;
 
 use std::env;
 use std::io::IsTerminal;
@@ -46,6 +48,17 @@ fn run() -> Result<(), String> {
         return Ok(());
     };
     let mut arguments = arguments;
+
+    if arguments.serve {
+        #[cfg(feature = "web")]
+        {
+            return serve::run(&arguments.model_path, arguments.port);
+        }
+        #[cfg(not(feature = "web"))]
+        {
+            return Err("this binary was built without the web feature".into());
+        }
+    }
 
     // Bare `kaplumba --model DIR` on an interactive terminal used to block in
     // `read_prompt`, which reads stdin to EOF when no `--prompt`/`--prompt-file`

@@ -660,9 +660,12 @@ dependencies = [
 name = "kaplumba-cli"
 version = "0.1.0"
 dependencies = [
+ "kaplumba-chat-protocol",
  "kaplumba-engine",
+ "kaplumba-server",
  "libc",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]

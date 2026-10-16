@@ -474,3 +474,23 @@ Validation on 2026-10-16: `cargo test -p kaplumba-chat-protocol` — 8 passed;
 the protocol, server, and CLI packages. A workspace-wide `cargo fmt --all
 -- --check` reports extensive pre-existing formatting drift across engine/kernel
 files unrelated to this task. No model was loaded.
+
+### T7d — CLI serve launch
+
+`kaplumba --serve [--port PORT]` now branches before prompt stdin reads and the
+legacy one-shot model load. `--port` requires `--serve`; port zero and conflicting
+generation/chat/benchmark options are rejected. The `web` feature is default and
+enables optional Axum server/Tokio deps; `--no-default-features` keeps legacy
+CLI builds available and reports a direct error if `--serve` is requested.
+The server binds `127.0.0.1`, prints its URL, opens `~/.kaplumba/chats`, and
+loads model/tokenizer inside the dedicated worker. The worker status drives the
+loading/ready/busy/failed API DTO, and a GPU-lock busy error reaches existing
+exit code 75.
+
+Validation: `cargo test -p kaplumba-cli` — 23 passed;
+`cargo test -p kaplumba-cli --no-default-features` — 23 passed;
+protocol 8/8 and server 28/28 passed in this sequence. GPU queue check on
+2026-10-16 reported 1.8 GiB top-unused, 1220 MiB swap, and no holder. No model
+was loaded under that memory pressure. The real server/model conversation is
+still required for acceptance after assets are packaged and GPU memory is
+available.

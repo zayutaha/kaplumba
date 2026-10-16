@@ -122,13 +122,17 @@ and record evidence. All model runs obey AGENTS.md §10.
   covered by the later single-model acceptance run. Protocol 8/8 and server
   28/28 pass; scoped formatter and whitespace checks pass. Bypassing the
   validation hook made the context rejection test receive a run event and fail;
-  restored and reran. Commit: pending.
-- [ ] **T7d — CLI serve launch and model check.** Files:
+  restored and reran. Commit: `e3e6287`.
+- [x] **T7d — CLI serve launch and model check.** Files:
   `crates/cli/src/{args.rs,main.rs}`, CLI manifest, server integration tests.
   Parse `--serve`/`--port`; branch before stdin reading/model loading, reject
   conflicts, start service, preserve normal modes and propagate exit 75. Test
-  parser/mode matrix and no-web feature compilation; one real single-model
-  conversation remains part of acceptance. CLI tests 23/23 pass. Commit: pending.
+  parser/mode matrix and no-web feature compilation pass: CLI tests 23/23 with
+  default features and 23/23 with `--no-default-features`. The service checks
+  model readiness in `/api/v1/status` and propagates the engine's GPU-busy
+  result to the CLI's exit-75 path. Real model conversation remains part of
+  acceptance; current `gpuq status` reports only 1.8 GiB top-unused and 1220
+  MiB swap, so no model was loaded. Commit: pending.
 - [ ] **T8 — Yew build and original dark shell.** Files:
   `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/main.rs,src/app.rs,styles/**}`,
   workspace configuration. Add Yew CSR, no engine dependencies in Wasm, desktop

@@ -8,7 +8,14 @@ license.workspace = true
 name = "kaplumba"
 path = "src/main.rs"
 
+[features]
+default = ["web"]
+web = ["dep:kaplumba-server", "dep:tokio"]
+
 [dependencies]
 kaplumba-engine = { path = "../engine" }
+kaplumba-chat-protocol = { path = "../chat-protocol" }
+kaplumba-server = { path = "../server", optional = true }
 libc = { workspace = true }
 serde_json = { workspace = true }
+tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread", "net"], optional = true }

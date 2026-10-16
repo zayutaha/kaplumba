@@ -56,6 +56,9 @@ pub struct CliArgs {
     /// Interactive multi-turn chat: read lines from stdin, keep the KV cache
     /// across turns. Rejects `--prompt`/`--prompt-file`/`--benchmark`.
     pub chat: bool,
+    /// Serve the local browser chat interface.
+    pub serve: bool,
+    pub port: u16,
     /// Use the legacy host-slice forward path instead of the GPU-resident one.
     pub legacy_path: bool,
 }
@@ -89,6 +92,9 @@ impl CliArgs {
         let mut show_metrics = false;
         let mut benchmark = false;
         let mut chat = false;
+        let mut serve = false;
+        let mut port = 3000u16;
+        let mut port_explicit = false;
         let mut legacy_path = false;
         while let Some(argument) = args.next() {
             match argument.as_str() {
@@ -97,6 +103,13 @@ impl CliArgs {
                 "--metrics" => show_metrics = true,
                 "--benchmark" => benchmark = true,
                 "--chat" => chat = true,
+                "--serve" => serve = true,
+                "--port" => {
+                    port = value(&mut args, "--port")?
+                        .parse()
+                        .map_err(|_| ArgsError::Invalid("invalid --port".to_string()))?;
+                    port_explicit = true;
+                }
                 "--legacy-path" => legacy_path = true,
                 "--model" => model_path = PathBuf::from(value(&mut args, "--model")?),
                 "--prompt" => prompt = Some(value(&mut args, "--prompt")?),
@@ -140,8 +153,22 @@ impl CliArgs {
         }
         if chat && (prompt.is_some() || prompt_file.is_some() || benchmark) {
             return Err(ArgsError::Invalid(
-                "--chat takes its prompts from stdin; drop --prompt, --prompt-file and --benchmark".to_string(),
+                "--chat takes its prompts from stdin; drop --prompt, --prompt-file and --benchmark"
+                    .to_string(),
             ));
+        }
+        if serve && (prompt.is_some() || prompt_file.is_some() || benchmark || chat) {
+            return Err(ArgsError::Invalid(
+                "--serve cannot be combined with prompt, chat, or benchmark modes".to_string(),
+            ));
+        }
+        if port == 0 {
+            return Err(ArgsError::Invalid(
+                "--port must be between 1 and 65535".to_string(),
+            ));
+        }
+        if port_explicit && !serve {
+            return Err(ArgsError::Invalid("--port requires --serve".to_string()));
         }
         if max_new_tokens == 0 {
             return Err(ArgsError::Invalid(
@@ -174,6 +201,8 @@ impl CliArgs {
             show_metrics,
             benchmark,
             chat,
+            serve,
+            port,
             legacy_path,
         }))
     }
@@ -226,6 +255,8 @@ pub fn help_text() -> String {
          --metrics                  Print timing and memory metrics\n  \
          --benchmark                Run the fixed 2k/8-warmup/128-token benchmark\n  \
          --chat                     Interactive multi-turn chat on stdin (no --prompt)\n  \
+         --serve                    Serve the local browser chat interface\n  \
+         --port PORT                Loopback HTTP port for --serve (default: 3000)\n  \
          -h, --help                 Show this help\n"
     )
 }
@@ -317,6 +348,45 @@ mod tests {
             CliArgs::parse(args(&["--unknown"])),
             Err(ArgsError::Unknown(_))
         ));
+        assert!(matches!(
+            CliArgs::parse(args(&["--port", "3001"])),
+            Err(ArgsError::Invalid(_))
+        ));
+        assert!(matches!(
+            CliArgs::parse(args(&["--serve", "--port", "0"])),
+            Err(ArgsError::Invalid(_))
+        ));
+        for conflict in [
+            vec!["--serve", "--prompt", "hello"],
+            vec!["--serve", "--prompt-file", "prompt.txt"],
+            vec!["--serve", "--chat"],
+            vec!["--serve", "--benchmark"],
+        ] {
+            assert!(matches!(
+                CliArgs::parse(args(&conflict)),
+                Err(ArgsError::Invalid(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn parses_loopback_serve_mode_and_port() {
+        let default = CliArgs::parse(args(&["--serve"])).unwrap().unwrap();
+        assert!(default.serve);
+        assert_eq!(default.port, 3000);
+        assert!(default.prompt.is_none());
+        let custom = CliArgs::parse(args(&[
+            "--serve",
+            "--model",
+            "/models/test",
+            "--port",
+            "4321",
+        ]))
+        .unwrap()
+        .unwrap();
+        assert!(custom.serve);
+        assert_eq!(custom.port, 4321);
+        assert_eq!(custom.model_path, std::path::PathBuf::from("/models/test"));
     }
 
     #[test]
