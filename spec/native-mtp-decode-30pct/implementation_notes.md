@@ -277,6 +277,25 @@ about 693 MiB (`evidence/benchmark_smoke.txt`). Do not use or repeat this
 diagnostic result as a baseline. The production generation path remains to be
 tested on frozen fixtures.
 
+## Production-path long-context smoke — 2026-10-16
+
+At the user's direction, ran the existing `kaplumba` release binary through
+`generate_gpu` with a spec-derived prompt. It completed at 7,546 prompt tokens
+and emitted 162 tokens before EOS: prefill 83.970 tok/s, decode 13.907 tok/s,
+TTFT 89.873 s. The generated answer identified numerical drift/cached-state
+divergence and G3 as the product gate. This confirms that a multi-thousand-token
+production-path run can complete; it does not establish the exact 8k cell or a
+paired baseline. Full command, prompt hash, raw metrics and limitations are in
+`evidence/long_context_probe_7546.md` and
+`evidence/long_context_probe_7546.txt`.
+
+System swap rose from 1,721 MiB before the run to 1,935 MiB after it; record
+this as a contaminated memory observation. The executable hash was taken after
+the run and is not proven to identify the exact file image used at launch.
+Repo HEAD advanced through concurrent local-chat documentation commits while
+this work was in progress, so the smoke is not attributed to a clean named
+source revision. No MTP path was exercised. T0b remains open.
+
 D1 review completed: required headings and R1-R8/AC1-AC6 definitions present;
 all plan task references resolve (including the T7/T8/T14 task groups); code
 fences balance and no trailing whitespace was found. An independent local
