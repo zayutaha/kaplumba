@@ -201,30 +201,24 @@ bound extra load-in-flight changes to small gains. T1 is closed as inapplicable;
 continue with an isolated tile-loop unroll candidate. No model benchmark was
 run for T1.
 
-## T2 — Compiler-unroll candidate gate (rejected)
+## T2 — Compiler-unroll candidate gate (inconclusive; invalid fixture)
 
-Tested `#pragma unroll 2` on the live
-`linear_gemv_ishizuki_k3_fused2_2col` 16-tile loop, then reverted it. A temporary
-direct comparison test built a second pipeline from the included production
-shader by removing only that pragma and renaming the entry point. At
-K=5,376/N=21,504, the candidate differed in 128 of 21,504 Gate raw FP32 outputs;
-the first mismatch was output index 0. The output arrays included non-finite bit
-patterns from the synthetic packed fixture, so this is recorded as raw bit
-inequality rather than a claim about the magnitude or user-visible quality of
-the difference. The candidate failed the required bitwise gate and was not
-performance tested. The temporary comparator was removed after recording the
-rejection; no parity claim is made for the current write-coverage test.
+The original `#pragma unroll 2` candidate was removed. The first production-size
+comparison used row-major packed matrices with the column-major live kernel and
+is invalid. A second attempt reordered the matrices, but all 43,008 outputs in
+the synthetic MCG fixture were non-finite, and a separately compiled no-pragma
+baseline produced canonical NaNs while the candidate did not. This does not
+provide a trustworthy candidate-vs-baseline parity result. No performance
+measurement is valid for this fixture. The direct production write-coverage
+test remains useful only for confirming output stores: skipping element zero
+failed with exactly one unwritten element; after reverting the mutation the
+test passed. The full linear Metal suite passed 10/10 with the write-only test.
 
-The write-coverage test separately dispatches the exact live pipeline and
-checks all 43,008 Gate/Up output slots against a sentinel. Fail-first mutation
-skipped the store for output element zero; the test failed with exactly one
-unwritten element. After restoring the shader, the clean test passed. Full
-`cargo test -p kaplumba-engine --test linear_metal -- --test-threads=1` passed
-10/10 before adding the raw comparator; the comparator test failed as above.
-An earlier digest-based comparison was unreliable and is withdrawn; no digest
-or parity claim from that attempt should be reused. No kernel source change and
-no model benchmark remains from this candidate. Next work (T2b) is a different
-live schedule gated on raw-output parity before any performance evaluation.
+An earlier digest-based comparison is withdrawn. Do not reuse its digest or the
+128-output raw mismatch as a correctness result. T2 remains open; T2b will test
+independent column dequantization interleaving against the existing direct
+fused-MLP raw parity oracle at K=16/256/592 and then add production-shape write
+coverage. No model benchmark was run.
 
 ## T3 — Historical tensor-placement hypothesis (closed as moot)
 

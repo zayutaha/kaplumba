@@ -34,9 +34,9 @@ The first candidate adds `#pragma unroll 2` to the existing 16-tile loop in the 
 
 Directly dispatch the exact production function at K=5,376/N=21,504 and verify all output slots are written. Sabotage one store and require a useful unwritten-element failure, then revert and pass. Compare raw outputs with a no-pragma copy of the same source. Do not run a performance benchmark for a candidate that fails this correctness gate. Do not repeat model baseline runs.
 
-### T2b — Continue live GEMV scheduling search
+### T2b — Interleave independent column dequantization
 
-First correct T2's synthetic tensor layout and rerun the pragma candidate comparison. If that corrected candidate still changes raw bits, discard it and search for a different schedule. Gate every candidate with direct raw-output equality and the same fail-first output coverage before running rotating-buffer performance samples. If no correct performance win appears, continue through the remaining decode hot paths; the end-to-end target remains open.
+Prototype scheduling the two independent output columns' MCG extraction work together while preserving each accumulator's exact two-tile update order. Keep the pragma-only candidate out of the source until a trustworthy production-shaped raw-output oracle exists; the previous generated fixture produced non-finite outputs and its dynamic baseline pipeline was not a valid comparator. Use the existing fused MLP direct parity test at K=16/256/592 to exercise the body and tail. Require fail-first corruption to change that test, then add production-shape output coverage. Only benchmark an independently correct candidate. If no safe win appears, continue through remaining hot paths; targets remain open.
 
 ### T3 — Tensor base-offset and placement audit (Q1)
 
