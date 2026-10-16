@@ -174,6 +174,10 @@ The active fused2 kernel assigns the first `pairs_a` group IDs to Gate and the n
 
 At the one-pair-per-group grid, `ntg == total_pairs`, so every threadgroup executes the grid-stride loop once. The second `threadgroup_barrier` protects reuse of `red` on a subsequent loop iteration and is redundant in this geometry. Build a source-derived candidate that removes only this post-store barrier and dispatch it at exactly `total_pairs` groups. Keep the pre-store reduction barrier, the current 1,008-group production path, all weight/activation accesses, arithmetic, output order, and the complete projection unchanged. Require raw f32 parity, full NaN-prefill coverage and a fail-first output mutation before isolated A/B/A timing against the unchanged kernel at the same one-pair grid. Also compare end-to-end only if the isolated gain clears A/A noise; reuse, never rerun, the inherited baseline.
 
+### T33 — Compare default split-K and non-split fused3 Q/K/V projections
+
+The active fused QKV path defaults to `linear_gemv_ishizuki_k3_fused3_sk2` plus `linear_finalize_simd3_sk2`. The existing alternate is `fused3_2col` plus `linear_finalize_simd3`. Compare both complete dispatch+finalizer routes at the checkpoint's Q/K/V dimensions (8,192/4,096/4,096 output widths, K=5,376) and the same transformed activation. Require exact finalized fp16 output for all three projections and a fail-first activation-stride mutation before randomized rotating A/B/A timing. Include finalizer costs in samples. Only consider routing production to non-split if it clears same-kernel controls and then improves end-to-end decode; reuse, never rerun, the inherited baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
