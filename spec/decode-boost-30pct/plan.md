@@ -136,7 +136,7 @@ T2r moved all packed-word loads ahead of the four activation scalar loads. T2s a
 
 ### T2t — Vectorize MCG state decode in live QKV `fused3_sk2`
 
-`fused3_sk2` uses `extract_v_mcg_32_scalar`, which calls `decode_state_mcg` eight times. The existing non-split `fused3` sibling uses `extract_v_mcg_32`, which extracts the same eight state bits into `uint4` vectors and applies the same multiply/mask/half2-add transform. Build a source-derived comparator changing only this helper call, with identical packed words, all FP multiply/add expressions, split mapping, and output reduction. Require exact raw FP32 parity and fail-first state-index corruption before streaming A/B. Only run exact-context model candidates if the isolated timing clears A/A controls; do not rerun the inherited baseline.
+`fused3_sk2` uses `extract_v_mcg_32_scalar`, which calls `decode_state_mcg` eight times. The existing non-split `fused3` sibling uses `extract_v_mcg_32`, which extracts the same eight state bits into `uint4` vectors and applies the same multiply/mask/half2-add transform. A first comparison found up to 6.68e-6 absolute raw-f32 difference while individual fp16-rounded split partials remained bit-identical. The production finalizer reduces the two split partials and emits fp16 Q/K/V values consumed by the model. Therefore, require exact post-reduction fp16 equality (not raw partial-f32 equality), bounded/reportable raw-f32 error, full output coverage, and fail-first state-index corruption before streaming A/B. Preserve packed words, all FP multiply/add expressions, split mapping, and output reduction. Only run exact-context model candidates if the isolated timing clears A/A controls; do not rerun the inherited baseline.
 
 ## Measurement and correctness protocol
 

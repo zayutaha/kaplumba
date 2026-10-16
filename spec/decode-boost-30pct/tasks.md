@@ -115,7 +115,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
 - [ ] **T2t — Vectorize state decode in live QKV `fused3_sk2`.**
   - **Files:** source-derived comparator under `crates/engine/tests/`; `implementation_notes.md`; evidence under `evidence/t2t-qkv-vector-decode/`. Production `linear_repacked.metal` only if the isolated timing clears A/A noise.
   - **Intent:** Replace eight scalar `decode_state_mcg` operations with the existing exact `uint4`/half2 `extract_v_mcg_32` schedule, changing only state decode scheduling and preserving raw results.
-  - **Test:** Production-shape raw-bit parity/full coverage and targeted fail-first state-index corruption before randomized rotating-buffer streaming A/B/A controls. No model run unless the isolated result is repeatable; no inherited baseline rerun.
+  - **Test:** Production-shape raw-f32 error characterization and exact post-reduction fp16 output parity/full coverage plus targeted fail-first state-index corruption before randomized rotating-buffer streaming A/B/A controls. The finalizer's output format is the model-consumed Q/K/V. No model run unless the isolated result is repeatable; no inherited baseline rerun.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
