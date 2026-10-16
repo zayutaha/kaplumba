@@ -936,3 +936,23 @@ outlier; excluding sample 0, the hoisted route's median paired delta was
 median and 3.800 maximum. Reject; no production shader change or model run.
 The native-MTP baseline was not rerun. Raw records are in
 `evidence/t34-sk2-load-hoist/`.
+
+## T35 — Interleaved SK2 split/pair mapping clears isolated timing gate
+
+Compared the active pair-major mapping (`tn = tg % pairs_n; sk = tg /
+pairs_n`) with split-minor/pair-major (`tn = tg / SK; sk = tg % SK`). The
+candidate changes only ownership of the same pair/split jobs; each job keeps
+its K range, extraction, accumulator order, and output address. Raw f32 split
+partials matched bit-for-bit and fully overwrote NaN-prefilled outputs at
+K/N=256 and 5,376. The final fail-first output-store `sum + 1.0f` mutation
+changed output and was detected. Focused command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output -- --exact --nocapture`.
+
+For 336 groups, eight rotating packed buffers, and 256 dispatches/sample, the
+20-round A/B/A stream had 19 usable pairs after excluding the cold sample. The
+interleaved mapping won 18/19; median paired gain was +2.20 GB/s. Same-kernel
+A/A control absolute differences had 0.565 GB/s median and 7.56 GB/s maximum.
+This is a strong isolated timing signal despite a large maximum outlier; proceed
+to a candidate-only full-model validation against the current T2m route, without
+repeating the inherited native-MTP baseline. Logs are in
+`evidence/t35-sk2-grid-mapping/`.

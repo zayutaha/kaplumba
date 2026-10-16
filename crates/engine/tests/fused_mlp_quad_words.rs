@@ -415,6 +415,62 @@ fn sk2_loads_before_activations_pipeline(
         .expect("compile SK2 candidate pipeline")
 }
 
+fn sk2_interleaved_mapping_pipeline(device: &Device, corrupt_output: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk4(";
+    let (prefix, tail) = source
+        .split_once(start)
+        .expect("production colmajor SK2 kernel");
+    let (body, suffix) = tail
+        .split_once(end)
+        .expect("production colmajor SK4 kernel");
+    let mut candidate = format!("{start}{body}");
+    replace_once(
+        &mut candidate,
+        "        const uint tn = tg % pairs_n;\n        const uint sk = tg / pairs_n;",
+        "        const uint tn = tg / SK;\n        const uint sk = tg % SK;",
+    );
+    if corrupt_output {
+        replace_once(
+            &mut candidate,
+            "y[sk * N + out_tn * 16u + out_lane] = sum;",
+            "y[sk * N + out_tn * 16u + out_lane] = sum + 1.0f;",
+        );
+    }
+    candidate = candidate.replacen(
+        "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
+        if corrupt_output {
+            "linear_gemv_ishizuki_k3_colmajor_2col_sk2_bad_output"
+        } else {
+            "linear_gemv_ishizuki_k3_colmajor_2col_sk2_interleaved"
+        },
+        1,
+    );
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile SK2 interleaved mapping");
+    let name = if corrupt_output {
+        "linear_gemv_ishizuki_k3_colmajor_2col_sk2_bad_output"
+    } else {
+        "linear_gemv_ishizuki_k3_colmajor_2col_sk2_interleaved"
+    };
+    let function = library
+        .get_function(name, None)
+        .expect("SK2 mapping entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile SK2 mapping pipeline")
+}
+
 fn dispatch_colmajor_sk2(
     pipeline: &ComputePipelineState,
     device: &Device,
@@ -1118,6 +1174,86 @@ fn colmajor_sk2_weight_hoist_matches_raw_partials_and_detects_bad_word() {
 }
 
 #[test]
+fn colmajor_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_2col_sk2")
+        .expect("active colmajor_2col_sk2 pipeline");
+    let candidate = sk2_interleaved_mapping_pipeline(&device, false);
+    let sabotaged = sk2_interleaved_mapping_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 5_376)]
+        .into_iter()
+        .enumerate()
+    {
+        let packed_words =
+            packed_projection_xorshift(in_features, out_features, 0x45d3 + case as u32);
+        let packed = upload_u16(&device, &packed_words);
+        let input_words: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 29 + 11) as f32 * 0.014).cos()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_words);
+        let expected = dispatch_colmajor_sk2(
+            &production,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let actual = dispatch_colmajor_sk2(
+            &candidate,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let expected_bits = raw_output(&expected, out_features * 2);
+        let actual_bits = raw_output(&actual, out_features * 2);
+        assert!(
+            expected_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "production mapping left partial output unwritten at case {case}"
+        );
+        assert!(
+            actual_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "interleaved mapping left partial output unwritten at case {case}"
+        );
+        assert_eq!(
+            actual_bits, expected_bits,
+            "raw split partials differ at K={in_features}, N={out_features}"
+        );
+        if case == 0 {
+            let bad = dispatch_colmajor_sk2(
+                &sabotaged,
+                &device,
+                &queue,
+                &packed,
+                &input,
+                in_features,
+                out_features,
+            );
+            assert_ne!(
+                raw_output(&bad, out_features * 2),
+                expected_bits,
+                "fail-first split-index mutation unexpectedly preserved output"
+            );
+        }
+    }
+}
+
+#[test]
 #[ignore = "microbenchmark; run explicitly after raw partial parity passes"]
 fn colmajor_sk2_weight_hoist_streaming_microbenchmark() {
     const K: usize = 5_376;
@@ -1203,6 +1339,108 @@ fn colmajor_sk2_weight_hoist_streaming_microbenchmark() {
             encoder
                 .commit_stamped_and_wait(label)
                 .expect("finish SK2 benchmark batch");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after raw split-partial parity passes"]
+fn colmajor_sk2_interleaved_pair_split_mapping_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 5_376;
+    const ROTATIONS: usize = 8;
+    const REPS: usize = 256;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_2col_sk2")
+        .expect("active colmajor_2col_sk2 pipeline");
+    let candidate = sk2_interleaved_mapping_pipeline(&device, false);
+    let packed_words = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0xa351_7d2bu32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_words);
+        for _ in 0..packed_words {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let weights: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let raw = device.new_buffer((OUT * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = (OUT / 32) as u64 * 2;
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&weights[i % ROTATIONS], 0),
+                    TensorRef::new(&input, 0),
+                    TensorRef::new(&raw, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode SK2 mapping benchmark dispatch");
+    };
+    for pipeline in [production, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("SK2 mapping warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup
+            .commit_and_wait()
+            .expect("wait for SK2 mapping warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("interleaved_a", &candidate),
+                ("production", production),
+                ("interleaved_b", &candidate),
+            ]
+        } else {
+            [
+                ("production_a", production),
+                ("interleaved", &candidate),
+                ("production_b", production),
+            ]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("SK2 mapping benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish SK2 mapping benchmark");
             let gpu_ms: f64 = encoder
                 .take_gpu_stamps()
                 .iter()
