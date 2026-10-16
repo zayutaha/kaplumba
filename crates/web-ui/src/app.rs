@@ -912,8 +912,8 @@ pub(crate) fn app() -> Html {
                     <button class="icon-button mobile-only" aria-label="Close chats" onclick={close_drawer.clone()}>{icon("close")}</button>
                     <button class="icon-button desktop-only" aria-label="Collapse sidebar" onclick={toggle_sidebar.clone()}>{icon("panel-left")}</button>
                 </div>
-                <button class="new-chat-button" onclick={new_chat.clone()}>{icon("plus")}<span>{"New"}</span><span class="shortcut">{"⌘ K"}</span></button>
-                <div class="sidebar-section-heading"><span class="sidebar-label">{"CHATS AND TASKS"}</span><button class="icon-button" aria-label="Chat list options">{icon("sliders")}</button></div>
+                <button class="new-chat-button" onclick={new_chat.clone()}>{icon("plus")}<span>{"New Chat"}</span></button>
+                <div class="sidebar-section-heading"><span class="sidebar-label">{"Recents"}</span></div>
                 <ChatList
                     chats={(*chats).clone()}
                     selected_id={selected.as_ref().map(|chat| chat.id.clone())}
@@ -923,8 +923,7 @@ pub(crate) fn app() -> Html {
                     on_delete={delete_chat}
                 />
                 <div class="sidebar-bottom">
-                    <div class="local-badge"><span class={classes!("status-dot", (!model_ready).then_some("loading-dot"))}></span><span>{format!("Local model · {}", model.as_ref().map_or("Loading", |status| match status.state { ModelState::Loading => "Loading", ModelState::Ready => "Ready", ModelState::Busy => "Busy", ModelState::Failed => "Unavailable" }))}</span></div>
-                    <div class="profile-row"><div class="avatar">{"K"}</div><div class="profile-copy"><strong>{"Kaplumba"}</strong><span>{"Private workspace"}</span></div><button class="icon-button" aria-label="Workspace menu">{icon("more")}</button></div>
+                    <div class="local-badge"><span class={classes!("status-dot", (!model_ready).then_some("loading-dot"))}></span><span>{format!("{} · {}", model.as_ref().map_or("Local model", |status| status.model_name.as_str()), model.as_ref().map_or("Loading", |status| match status.state { ModelState::Loading => "Loading", ModelState::Ready => "Ready", ModelState::Busy => "Busy", ModelState::Failed => "Unavailable" }))}</span></div>
                 </div>
             </aside>
 
@@ -933,7 +932,9 @@ pub(crate) fn app() -> Html {
                     <div class="topbar-left">
                         <button class="icon-button mobile-only" aria-label="Open chats" onclick={open_chats}>{icon("menu")}</button>
                         if !*sidebar_open { <button class="icon-button desktop-only" aria-label="Show chats" onclick={toggle_sidebar}>{icon("panel-left")}</button> }
-                    <button class="chat-title" aria-label="Rename conversation" onclick={Callback::from({let rename_chat = rename_chat.clone(); let id = selected.as_ref().map(|chat| chat.id.clone()); move |_| if let Some(id) = &id { rename_chat.emit(id.clone()); }})}><span>{title}</span><span class="chevron">{"⌄"}</span></button>
+                        <span class="topbar-model" title={model.as_ref().map_or_else(|| "Local model".to_owned(), |status| status.model_name.clone())}><span class={classes!("status-dot", (!model_ready).then_some("loading-dot"))}></span><span>{model.as_ref().map_or("Local model", |status| status.model_name.as_str())}</span></span>
+                        <span class="topbar-divider" aria-hidden="true"></span>
+                        <button class="chat-title" aria-label="Rename conversation" onclick={Callback::from({let rename_chat = rename_chat.clone(); let id = selected.as_ref().map(|chat| chat.id.clone()); move |_| if let Some(id) = &id { rename_chat.emit(id.clone()); }})}><span>{title}</span><span class="chevron">{"⌄"}</span></button>
                     </div>
                     <div class="topbar-right">
                         <button class="sampling-button" aria-label="Open sampling settings" onclick={open_settings}>{icon("sliders")}<span>{"Sampling"}</span></button>
@@ -941,7 +942,7 @@ pub(crate) fn app() -> Html {
                 </header>
                 <section class={classes!("conversation", if is_empty { "empty-conversation" } else { "active-conversation" })} aria-label="Conversation">
                     if is_empty {
-                        <div class="empty-state"><div class="welcome-mark">{"✳"}</div><h1>{"What would you like to work on?"}</h1></div>
+                        <div class="empty-state"><div class="welcome-mark" aria-hidden="true">{"k"}</div><h1>{"What would you like to work on?"}</h1></div>
                     }
                     if !is_empty { <Transcript messages={messages.clone()} on_edit={on_edit_message} on_regenerate={on_regenerate_message} actions_disabled={*busy || !model_ready || !chat_compatible} streaming_text={(*streaming_text).clone()} /> }
                     <Composer value={(*draft).clone()} on_input={on_input} on_send={on_send} on_stop={on_stop} disabled={!model_ready || !chat_compatible} can_send={chat_compatible && state::can_send((*model).as_ref(), *busy, &draft)} busy={*busy} validation_message={state::message_too_long(&draft).then(|| "Message exceeds the 64 KiB limit".to_owned())} send_label={pending_run_intent.as_ref().is_some_and(|intent| matches!(intent, RunIntent::Edit(_))).then(|| "Resend edited message".to_owned())} />
