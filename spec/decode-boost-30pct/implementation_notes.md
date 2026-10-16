@@ -1140,3 +1140,17 @@ GB/s median A/A spread (8.080 maximum). Keep the 672-group default; no model
 run. Command:
 `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_grid512_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Samples: `evidence/t48-sk2-grid512/streaming.txt`.
+
+## T49 — Direct packed-word neighbor loads rejected
+
+Changed only the live one-column SK2 kernel's word-neighbor helper in a
+source-derived comparator: each lane directly loads the required adjacent
+packed word, with wraparound, instead of `quad_shuffle`. Raw f32 split partials
+matched at K/N=256 and 5,376; full NaN-prefilled coverage passed. A fail-first
+neighbor-index-to-own-word mutation changed production-shaped output. Twenty
+randomized rotating 256-dispatch A/B/A rounds at 672 groups yielded 19 usable
+pairs; direct loads lost 19/19 with -10.655 GB/s median paired delta versus
+0.980 GB/s median A/A spread (4.250 maximum). Keep the quad-shuffle production
+helper; no model run. Command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_direct_neighbor_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Samples: `evidence/t49-sk2-direct-neighbor/streaming.txt`.
