@@ -324,3 +324,72 @@ V source by one half element; at keys=64/splits=1 the difference rose to
 This is existing default behavior; no extra V staging, split-count change, or
 model benchmark was made. The tolerance is the preexisting flash-vs-scalar
 contract, not a new bitwise-equivalence claim.
+
+## T6 — Candidate end-to-end sample set at `bdabcb0` (targets not met)
+
+The user clarified to reuse the baseline already measured in
+`spec/native-mtp-decode-30pct`; no baseline model run was repeated. To measure
+the current combined T2b+T2c candidate, five uninstrumented candidate runs were
+completed at each required prefill length. Each was a separate sequential
+process; `pgrep -x kaplumba` was checked before launch, the normal engine lock
+was retained, and the repacked checkpoint reported all 12,046,221,312 eligible
+bytes successfully mlocked. Runtime settings were `temperature=1.0`,
+`top_k=64`, `top_p=0.95`, `seed=42`, `--metrics`, and `--max-new-tokens 256`.
+The shipped device sampler is selected for this configuration. The release
+binary used the production Metal build (including the repository's enabled
+fast-math setting); source revision was `bdabcb061c961cad51aab0ef17ac4085c931074a`.
+
+Commands used the following prompt files, with no profile environment variables
+and no `gpuq` wrapper:
+
+```sh
+/usr/bin/time -l ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-repacked" \
+  --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt \
+  --max-new-tokens 256 --temperature 1.0 --top-k 64 --top-p 0.95 \
+  --seed 42 --metrics
+
+/usr/bin/time -l ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-repacked" \
+  --prompt-file spec/native-mtp-decode-30pct/evidence/fixtures/prose-16384.txt \
+  --max-new-tokens 256 --temperature 1.0 --top-k 64 --top-p 0.95 \
+  --seed 42 --metrics
+```
+
+Short prompt SHA-256 is
+`67c885abf95db6745770c7587068ab6d7af74382942037357edbfe92f9df635c`;
+long prompt SHA-256 is
+`25e765b3cc72f886a0e3317c78f6da9e84d5e3723244837b10e9a5b3973c16e7`.
+The exact unrounded CLI samples are in
+`evidence/candidate/t2c-short-256/run-{1..5}.txt` and
+`evidence/candidate/t2c-long-256/run-{1..5}.txt`:
+
+| Prefill KV | `decode_tok_s` samples | Median | Range | Target |
+|---:|---|---:|---:|---:|
+| 512 | 14.812, 14.808, 14.808, 14.817, 14.821 | 14.812 | 14.808–14.821 | 19.50 |
+| 16,384 | 13.231, 13.249, 13.243, 13.248, 13.248 | 13.248 | 13.231–13.249 | 18.00 |
+
+All ten runs completed 256 generated tokens without EOS. CLI prompt counts were
+exactly 512 and 16,384. Before the first measured forward, all layers hold 512
+KV positions in the short case; at 16k, each sliding layer holds 1,024 and each
+full-attention layer 16,384. Those lengths grow during generation (sliding
+layers remain capped at 1,024). `/usr/bin/time -l` reported maximum resident
+set sizes of 13,341,327,360–13,396,738,048 bytes short and
+14,658,387,968–15,080,882,176 bytes long; each run's log retains its exact value.
+Each engine run reported zero process swaps. System swap stayed at
+1,343.69 MiB before and after the long sample set. System-wide `top` PhysMem
+snapshots fluctuated with unrelated activity, so they are preserved alongside
+the run logs.
+
+**Result:** both medians miss the acceptance target by a wide margin. The five
+candidate runs are combined T2b+T2c measurements and do not isolate the
+`#pragma unroll(2)` effect; T2c's isolated performance gate remains open. Do
+not present these samples as proof that either source change improved over the
+inherited baseline. T6 remains incomplete, and optimization continues.
+
+`/usr/bin/time -l` also printed `peak memory footprint` values of about
+1.47–1.50 GB short and 4.12–4.25 GB long, far below the corresponding resident
+set sizes and the 12.046 GB successfully locked model pages. This field is
+therefore not treated as a valid total-footprint acceptance number for these
+runs; AC6's physical-footprint proof remains unresolved. The system-wide swap
+delta was zero.
