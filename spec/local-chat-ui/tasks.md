@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T11a are complete; T11b is next.
+Status: implementation in progress. T1–T11 are complete; T12 is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -194,14 +194,16 @@ and record evidence. All model runs obey AGENTS.md §10.
   rename, delete, select, cancel-save-switch and cancel-save-delete. Server tests
   passed 28/28; UI tests 17/17, Wasm check and Trunk release build passed.
   Commit: `fdc14bb`.
-- [ ] **T11b — Edit, regenerate, and recovery actions.** Files:
+- [x] **T11b — Edit, regenerate, and recovery actions.** Files:
   `crates/web-ui/src/{state.rs,components/transcript.rs,app.rs}` and server only
   if current protocol action semantics require correction. Add user-message
   edit-and-resend and assistant regenerate controls, tail-removal confirmation,
   interrupted-turn recovery, model fingerprint mismatch handling, and retained
   history on admission failures. Test older-turn edit/regenerate, locked system
   prompt, rejection preserving draft/history, interrupted and restart recovery.
-  Commit: pending.
+  Browser verified branch replacement/regeneration, confirmation, context
+  rejection preserving draft/history and stopped-turn recovery. UI tests 19/19,
+  Wasm check and Trunk release build pass; server tests 28/28. Commit: `f76b2a5`.
 - [ ] **T12 — Packaging and acceptance evidence.** Files:
   `crates/cli/build.rs`, `crates/server/src/assets.rs`, `scripts/{build-web,check-web}`,
   Rust WebDriver harness, this spec's notes/evidence/checklists.
