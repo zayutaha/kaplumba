@@ -1,0 +1,9 @@
+T2n final post-write barrier guard, active fused2_2col at 1,008 groups
+K=5,376; N_gate=N_up=21,504; 64 dispatches/sample; 4 rotating weight buffers/projection
+Two 10-round interleaved runs, each with two unconditional-barrier A/A controls per round. Full raw records: timing-run-{1,2}.txt.
+
+Run 1 paired guarded-minus-unconditional GB/s: -1.26, -1.19, -0.58, -0.55, -0.44, -0.09, +0.84, -2.74, +0.46, -0.90. Median -0.565 GB/s; guarded wins 2/10.
+Run 2 paired guarded-minus-unconditional GB/s: -0.92, +0.05, +0.52, -1.82, +0.68, -1.41, +0.89, +0.95, -0.36, -2.80. Median -0.155 GB/s; guarded wins 5/10.
+Combined: 7/20 wins, median paired gain below zero. A/A controls show timing variation comparable to or smaller than candidate changes. Reject; keep unconditional barrier.
+
+Correctness: guarded path matched unconditional raw f32 output and full coverage at K/N=16/64, 256/256, 592/256, and 5,376/21,504. The first inverted-guard sabotage unexpectedly produced identical outputs on these device/shapes; do not claim it detects barrier races. A lane-swap output sabotage also passed because this synthetic fixture had repeated adjacent values. Replacing each output with `sum + 1.0f` produced the expected raw mismatch, demonstrating the test observes the production output path. No model was loaded for this rejected task.

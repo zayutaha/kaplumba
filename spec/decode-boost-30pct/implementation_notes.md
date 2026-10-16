@@ -645,3 +645,20 @@ process swaps. Raw logs and memory details are in
 `evidence/candidate/t2m-{short,long}/run-{1..5}.txt`; summaries are in the
 adjacent `samples.txt`. The small measured gain does not close T6; continue
 looking for larger legal improvements.
+
+## T2n — Final post-write barrier guard rejected
+
+Tested a uniform `tg + ntg < total_pairs` guard around only the final
+post-write barrier in active `fused2_2col`, using the retained T2m 1,008-group
+grid. Candidate and unconditional variants matched raw FP32 and full output
+coverage at K/N 16/64, 256/256, 592/256, and 5,376/21,504. Fail-first details:
+an inverted guard unexpectedly produced identical outputs on these shapes; a
+lane swap also passed because the synthetic fixture repeated adjacent values;
+adding `1.0f` to each output then correctly caused raw mismatches. Thus, retain
+no claim that the test detects races. Two separate ten-round alternating
+streaming sweeps with same-grid controls produced 7/20 guarded wins and
+negative median paired gains (-0.565 and -0.155 GB/s). Rejected the guard and
+restored both shader and test to the T2m source. Full focused test command
+after restore, `cargo test --offline -p kaplumba-engine --test
+fused_mlp_quad_words`, passed (2 passed, 3 ignored). Raw timings and summary:
+`evidence/t2n-final-barrier/`. No model process was loaded.
