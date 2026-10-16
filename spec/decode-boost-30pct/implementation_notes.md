@@ -1266,3 +1266,25 @@ Reject; no production route change, model run, or baseline rerun. Commands:
 `cargo test -p kaplumba-engine --test probe_mlpdispatch_tree fused2_4col_is_reachable_and_is_the_only_unmeasured_mlp_cell -- --exact --nocapture`
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_4col_vs_2col_streaming_microbenchmark -- --ignored --exact --nocapture`
 Evidence: `evidence/t56-fused2-4col/`.
+
+## T57 — MCG integer/half2 overlap schedule rejected
+
+Added a source-derived `fused2_2col` comparator that computes both independent
+`uint4` MCG transforms before unpacking either set to `half2`. The decoded bits,
+half2 sums, float conversions, and Gate/Up accumulator update order remain
+unchanged. Exact raw f32 Gate/Up parity and NaN-prefilled coverage passed at
+K/N=256 and K=5,376/N=21,504. Fail-first corruption of a decoded value changed
+the production-shaped output and was detected. The focused parity test is
+`fused2_mcg_integer_overlap_matches_and_detects_bad_decode`.
+
+Twenty randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups left
+19 usable pairs after excluding the cold first round. The overlap schedule won
+0/19, with a -2.385 GB/s median paired aggregate weight-throughput delta against
+1.150 GB/s median same-kernel bracket spread (2.680 GB/s maximum). Reject the
+candidate; production source and routing remain unchanged. No model run and no
+baseline rerun. Raw evidence: `evidence/t57-mcg-decode-overlap/parity.txt` and
+`streaming.txt`. Commands:
+
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_mcg_integer_overlap_matches_and_detects_bad_decode -- --exact --nocapture`
+
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_mcg_integer_overlap_streaming_microbenchmark -- --ignored --exact --nocapture`
