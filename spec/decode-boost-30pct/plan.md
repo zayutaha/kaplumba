@@ -134,6 +134,10 @@ The active QKV kernel processes four K tiles per loop but currently loads one ti
 
 T2r moved all packed-word loads ahead of the four activation scalar loads. T2s alternated independent activation scalar loads and packed-word loads by K tile, then performed the original extraction/FMA blocks in exact order. It preserved every tile value, split ownership, arithmetic, tail, and reduction. Direct production-shape raw FP32 parity and fail-first packed-word corruption passed. In the extended 20-round streaming comparison it won 12/20, with median paired delta -0.005 GB/s versus median absolute A/A variation 1.711 GB/s (maximum 3.009 GB/s). Reject and do not route into the model; no model decode or baseline rerun.
 
+### T2t — Vectorize MCG state decode in live QKV `fused3_sk2`
+
+`fused3_sk2` uses `extract_v_mcg_32_scalar`, which calls `decode_state_mcg` eight times. The existing non-split `fused3` sibling uses `extract_v_mcg_32`, which extracts the same eight state bits into `uint4` vectors and applies the same multiply/mask/half2-add transform. Build a source-derived comparator changing only this helper call, with identical packed words, all FP multiply/add expressions, split mapping, and output reduction. Require exact raw FP32 parity and fail-first state-index corruption before streaming A/B. Only run exact-context model candidates if the isolated timing clears A/A controls; do not rerun the inherited baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
