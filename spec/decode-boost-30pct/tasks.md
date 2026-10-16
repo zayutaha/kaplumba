@@ -222,10 +222,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Add a third K pair to the existing four-tile body, with the main loop advancing three SG steps. Preserve per-accumulator sequence, data addresses, extraction, tails, reduction, and output layout.
   - **Result:** Raw f32 parity, full NaN-prefill coverage, and fail-first output-store mutation passed at K/N=256 and 5,376. Nineteen usable rotating pairs won 1/19 with −0.603 GB/s median delta versus 1.310 GB/s median A/A spread (2.970 maximum). Reject; production route unchanged and no model run. Samples: `evidence/t44-1col-sk2-unroll6/streaming.txt`.
 
-- [ ] **T45 — Test head-major workgroup scheduling in full-attention decode.**
+- [x] **T45 — Reject head-major decode mapping because gain is within noise.** Commit: pending.
   - **Files:** Source-derived decode kernel comparator, raw-partial equality/fail-first test, and isolated rotating benchmark in `crates/engine/tests/attention_decode_schedule.rs`; `implementation_notes.md`; evidence under `evidence/t45-attention-decode-map/`. Production source changes only if timing clears noise.
   - **Intent:** At 16,384 keys, 16 splits, four KV heads, compare existing split-major group IDs with head-major IDs. Preserve all key ranges, math, partial layout, and combine order.
-  - **Test:** Require exact raw f32 `(m,s,O)` partial equality and full output coverage; corrupt one source-derived partial store and require failure. Then run randomized rotating A/B/A with same-kernel controls. Consider only candidate end-to-end samples after an isolated gain clears noise; never rerun the baseline.
+  - **Result:** At 16,384 keys/16 splits/four KV heads, exact raw partial parity and source-derived partial-store fail-first mutation passed. Two warmed 19-pair rotating A/B/A runs gave +4.16 vs 3.25 GB/s median A/A noise, then +2.50 vs 4.73; neither clears noise. Reject without production change or model run. Evidence: `evidence/t45-attention-decode-map/`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

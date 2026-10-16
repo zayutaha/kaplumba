@@ -1089,3 +1089,18 @@ was -0.603 GB/s versus 1.310 GB/s median A/A spread (2.970 maximum). Reject
 without production change or model run. Command:
 `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_unroll6_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Raw samples are in `evidence/t44-1col-sk2-unroll6/streaming.txt`.
+
+## T45 — Head-major full-attention decode mapping rejected as noise-level
+
+Compiled a source-derived head-major variant of the live full-attention decode
+flash kernel. At 16,384 keys, 16 splits, and four KV heads, exact raw fp32
+`(m,s,O)` partials matched; NaN-free full coverage passed; a fail-first `+1.0f`
+partial-store mutation changed raw output. The first un-warmed run was highly
+noisy and retained only as `streaming-cold.txt`. After adding two complete
+warmups per kernel per rotated KV set, two 19-pair A/B/A runs measured median
+gains of +4.16 and +2.50 GB/s, against median same-kernel A/A spreads of 3.25
+and 4.73 GB/s respectively. Neither clears noise. Keep split-major production
+mapping; no model run. Benchmark command:
+`cargo test --offline -p kaplumba-engine --test attention_decode_schedule head_major_decode_mapping_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Raw samples: `evidence/t45-attention-decode-map/streaming-warm1.txt` and
+`streaming-warm2.txt`.

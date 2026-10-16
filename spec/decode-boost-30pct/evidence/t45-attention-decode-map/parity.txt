@@ -1,0 +1,11 @@
+T45 raw-partial and fail-first gates
+===================================
+
+Command:
+cargo test --offline -p kaplumba-engine --test attention_decode_schedule head_major_decode_mapping_matches_partials_and_detects_store_mutation -- --exact --nocapture
+
+Result: PASS at 16,384 keys, 16 splits, four KV heads, and 512 dimensions.
+The head-major mapping's complete fp32 `(m,s,O)` partial buffer matched the
+production split-major buffer bit-for-bit and was fully finite. A source-derived
+mutation adding 1.0 to each written partial O element produced a raw mismatch,
+as required by the fail-first gate.
