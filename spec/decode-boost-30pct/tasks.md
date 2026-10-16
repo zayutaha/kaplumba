@@ -17,7 +17,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Production Gate/Up dimensions select `linear_gemv_ishizuki_k3_fused2_2col`; `fused2_co` is shadowed. Source inspection shows all four independent packed-weight `uint2` loads for the two K tiles and two columns are issued before the first extraction. No additional load-hoist edit is available without changing the pipeline schedule; proceed to the distinct tile-unroll experiment.
   - **Test:** Audited the live Metal body and prior load-scheduling measurements in `spec/decode-20tps-memory-side/implementation_notes.md` (T4.1, F3). No kernel changed, so no direct parity test or benchmark was run.
 
-- [ ] **T2 — Compiler-unroll candidate gate (rejected).**
+- [x] **T2 — Compiler-unroll candidate gate (rejected).** Commit: `f58bfb8`.
   - **Files:** `crates/kernels/src/linear_repacked.metal`; relevant `crates/kernels/src/` dispatch selection; `crates/engine/tests/linear_metal.rs` or a narrowly named new direct test; `implementation_notes.md`.
   - **Intent:** Test a two-iteration compiler unroll on the original 16-tile K loop in the live `linear_gemv_ishizuki_k3_fused2_2col` kernel. Keep the loop body, tile ownership, tail, `fastMathEnabled`, FMA contraction, MCG extraction semantics, and output reduction ordering unchanged. This is isolated from T1.
   - **Test:** The direct production-shape comparison against the same source without the pragma found 128/21,504 Gate raw FP32 outputs differed (first index 0). The candidate was discarded before performance measurement. A targeted output-store sabotage made the production-path write test fail with exactly one unwritten element; after reverting the sabotage, the clean path passed. No model baseline was rerun.
