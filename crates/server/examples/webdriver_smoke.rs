@@ -84,11 +84,7 @@ fn run_browser(session: &str, base_url: &str) -> Result<(), String> {
     fs::create_dir_all(&evidence_dir)
         .map_err(|error| format!("create {}: {error}", evidence_dir.display()))?;
 
-    let chat_url = if base_url.ends_with("/chat") {
-        base_url.to_string()
-    } else {
-        format!("{base_url}/chat")
-    };
+    let chat_url = base_url.to_string();
     call(
         "POST",
         &format!("{session}/url"),

@@ -105,31 +105,6 @@ async fn asset(Path(file): Path<String>) -> impl IntoResponse {
     }
 }
 
-async fn api_fallback(Path(path): Path<String>) -> impl IntoResponse {
-    if path.starts_with("chat/threads/") || path.starts_with("inference/chat-runs") {
-        return (
-            StatusCode::NOT_FOUND,
-            [(header::CONTENT_TYPE, "application/json")],
-            serde_json::json!({ "error": "not found" }).to_string(),
-        );
-    }
-    let json = match path.as_str() {
-        "chat/projects" => serde_json::json!({ "projects": [] }),
-        "chat/agents-md" => serde_json::json!({ "text": "" }),
-        "settings/pinned-models" => serde_json::json!({ "models": [], "pinned_models": [] }),
-        "models" => serde_json::json!({ "models": [] }),
-        "models/loras" => serde_json::json!({ "outputs_dir": "", "loras": [] }),
-        "health" => serde_json::json!({ "status": "ok" }),
-        "inference/chat/count_tokens" => serde_json::json!({ "input_tokens": 0 }),
-        _ => serde_json::json!({}),
-    };
-    (
-        StatusCode::OK,
-        [(header::CONTENT_TYPE, "application/json")],
-        json.to_string(),
-    )
-}
-
 fn file_response(file: &str) -> axum::response::Response {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../web/chat-ui/dist")
@@ -187,17 +162,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_run_worker(worker);
     let app = api::router(state)
         .route("/", get(index))
-        .route(
-            "/openapi.json",
-            axum::routing::any(|| async {
-                (
-                    StatusCode::OK,
-                    [(header::CONTENT_TYPE, "application/json")],
-                    "{}",
-                )
-            }),
-        )
-        .route("/api/{*path}", axum::routing::any(api_fallback))
         .route("/{*file}", get(asset));
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     println!("http://127.0.0.1:{}", listener.local_addr()?.port());

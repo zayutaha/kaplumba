@@ -109,6 +109,17 @@ pub fn router(state: ApiState) -> Router {
             "/api/v1/chats/{id}",
             get(get_chat).patch(patch_chat).delete(delete_chat),
         )
+        .route(
+            "/openapi.json",
+            axum::routing::any(|| async {
+                (
+                    StatusCode::OK,
+                    [(header::CONTENT_TYPE, "application/json")],
+                    "{}",
+                )
+            }),
+        )
+        .route("/api/{*path}", axum::routing::any(api_fallback))
         .layer(axum::extract::DefaultBodyLimit::max(MAX_REQUEST_BYTES));
     #[cfg(feature = "embedded-assets")]
     let router = router.fallback(get(crate::assets::serve));
@@ -223,7 +234,7 @@ async fn session(
     host_and_origin(&headers, state.port, false)?;
     let mut response = Json(serde_json::json!({ "ready": true })).into_response();
     let cookie = format!(
-        "{SESSION_COOKIE}={}; Path=/api/v1; HttpOnly; SameSite=Strict",
+        "{SESSION_COOKIE}={}; Path=/; HttpOnly; SameSite=Strict",
         state.session_token
     );
     let value =
@@ -416,6 +427,33 @@ async fn unload_model_stub(
 ) -> Result<Json<serde_json::Value>, ApiFailure> {
     authorize(&headers, &state, true)?;
     Ok(Json(serde_json::json!({ "status": "ok" })))
+}
+
+async fn api_fallback(
+    axum::extract::Path(path): axum::extract::Path<String>,
+) -> impl IntoResponse {
+    if path.starts_with("chat/threads/") || path.starts_with("inference/chat-runs") {
+        return (
+            StatusCode::NOT_FOUND,
+            [(header::CONTENT_TYPE, "application/json")],
+            serde_json::json!({ "error": "not found" }).to_string(),
+        );
+    }
+    let json = match path.as_str() {
+        "chat/projects" => serde_json::json!({ "projects": [] }),
+        "chat/agents-md" => serde_json::json!({ "text": "" }),
+        "settings/pinned-models" => serde_json::json!({ "models": [], "pinned_models": [] }),
+        "models" => serde_json::json!({ "models": [] }),
+        "models/loras" => serde_json::json!({ "outputs_dir": "", "loras": [] }),
+        "health" => serde_json::json!({ "status": "ok" }),
+        "inference/chat/count_tokens" => serde_json::json!({ "input_tokens": 0 }),
+        _ => serde_json::json!({}),
+    };
+    (
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, "application/json")],
+        json.to_string(),
+    )
 }
 
 async fn list_chats(

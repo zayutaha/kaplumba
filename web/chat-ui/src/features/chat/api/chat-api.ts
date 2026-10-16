@@ -400,7 +400,7 @@ export async function getInferenceStatus(
       const isLoading = k.state === "loading";
       return {
         active_model: isReady ? modelName : null,
-        model_identifier: k.model_fingerprint || "preview-model-v1",
+        model_identifier: modelName,
         is_vision: false,
         is_local_model: true,
         loading: isLoading ? [modelName] : [],
@@ -417,7 +417,7 @@ export async function getInferenceStatus(
   } catch {}
   return {
     active_model: "Kaplumba",
-    model_identifier: "preview-model-v1",
+    model_identifier: "Kaplumba",
     is_vision: false,
     is_local_model: true,
     loading: [],

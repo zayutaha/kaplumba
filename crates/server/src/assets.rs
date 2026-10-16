@@ -11,7 +11,17 @@ pub async fn serve(uri: axum::http::Uri) -> Response {
     } else {
         requested
     };
-    let Some((_, mime, bytes)) = EMBEDDED_ASSETS.iter().find(|(name, _, _)| *name == path) else {
+    let (mime, bytes) = if let Some((_, mime, bytes)) = EMBEDDED_ASSETS.iter().find(|(name, _, _)| *name == path) {
+        (*mime, *bytes)
+    } else if !path.contains('.') && !path.starts_with("api/") {
+        let Some((_, mime, bytes)) = EMBEDDED_ASSETS.iter().find(|(name, _, _)| *name == "index.html") else {
+            return Response::builder()
+                .status(StatusCode::NOT_FOUND)
+                .body(Body::from("Not found"))
+                .expect("static response is valid");
+        };
+        (*mime, *bytes)
+    } else {
         return Response::builder()
             .status(StatusCode::NOT_FOUND)
             .body(Body::from("Not found"))
@@ -24,7 +34,7 @@ pub async fn serve(uri: axum::http::Uri) -> Response {
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),
         )
-        .body(Body::from(*bytes))
+        .body(Body::from(bytes))
         .expect("asset response is valid")
 }
 
@@ -47,6 +57,13 @@ mod tests {
             std::str::from_utf8(&body)
                 .unwrap()
                 .contains("<title>Kaplumba</title>")
+        );
+
+        let chat = serve(axum::http::Uri::from_static("/chat")).await;
+        assert_eq!(chat.status(), StatusCode::OK);
+        assert_eq!(
+            chat.headers().get(header::CONTENT_TYPE).unwrap(),
+            "text/html; charset=utf-8"
         );
 
         let missing = serve(axum::http::Uri::from_static("/missing.js")).await;

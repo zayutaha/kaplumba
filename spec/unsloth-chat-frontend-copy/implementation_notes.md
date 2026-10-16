@@ -97,5 +97,19 @@ Initial source checks were read-only. Before any model run, follow `AGENTS.md` ย
   - All 6/6 browser evidence screenshots passed and were generated under `spec/unsloth-chat-frontend-copy/evidence/browser/` (`desktop.png`, `tablet.png`, `mobile.png`, `sampling.png`, `conversation.png`, `socket-loss.png`).
   - Negative control: sabotaged the sampling panel assertions in `crates/server/examples/webdriver_smoke.rs` to require `"Sabotage Nonexistent Parameter"`. Ran `./scripts/browser-smoke`, confirmed it failed with exit code 1 and exact diagnostic message: `Error: "sampling panel is missing Sabotage Nonexistent Parameter: ..."`. Reverted the sabotage and re-ran `./scripts/browser-smoke` to confirm 100% clean pass.
 
+## Route Fallback Fix and Live Model Serving (2026-10-16)
 
+- Root Cause Analysis:
+  1. The user ran `./target/release/kaplumba` which was an older binary from 08:51 am that predated the T4.1-T4.4 implementations and lacked embedded assets for the new UI routes.
+  2. In `crates/server/src/assets.rs`, unknown paths without file extensions (such as direct visits or refreshes on `/chat`) previously returned 404 plain text `"Not found"` instead of falling back to `index.html`.
+  3. In `crates/server/src/api.rs`, background compatibility endpoints (e.g. `/api/chat/projects`, `/api/chat/agents-md`, `/api/health`, `/api/settings/pinned-models`, `/api/models/loras`, `/api/inference/chat/count_tokens`) returned 404 text `"Not found"`, triggering JSON parsing errors and route suspension in the UI.
+  4. In `web/chat-ui/src/features/chat/api/chat-api.ts`, `getInferenceStatus` returned `model_identifier: k.model_fingerprint` (the SHA256 string) instead of `model_identifier: modelName`, causing a mismatch between `residentCheckpoint` and `inferenceCheckpoint`.
+- Fixes implemented:
+  - `crates/server/src/assets.rs`: Added SPA fallback so any path without a dot and not starting with `api/` serves `index.html`. Added unit test in `serves_index_and_returns_not_found_for_unknown_assets`.
+  - `crates/server/src/api.rs`: Added `/openapi.json` and `/api/{*path}` compatibility stub `api_fallback` returning valid empty JSON structures. Set session cookie `Path=/; HttpOnly; SameSite=Strict`.
+  - `web/chat-ui/src/features/chat/api/chat-api.ts`: Aligned `model_identifier` with `modelName` in `getInferenceStatus`.
+  - Rebuilt production frontend via `./scripts/build-web` and release binary via `cargo build --release -p kaplumba-cli --features web`.
+- Negative control (AGENTS.md ยง3.4):
+  - Sabotaged `/chat` fallback test in `crates/server/src/assets.rs` to assert `StatusCode::NOT_FOUND`. Ran `cargo test -p kaplumba-server --features embedded-assets`, confirmed failure: `assertion 'left == right' failed: left: 200, right: 404`. Reverted sabotage and verified 36/36 tests pass.
+  - Ran `./scripts/browser-smoke` navigating directly to root URL `/`: confirmed 100% clean pass and 6/6 browser screenshots captured.
 
