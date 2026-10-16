@@ -1346,3 +1346,12 @@ fail-first mutation and performance measurement were not reached; remove the
 comparator. No model run or baseline rerun. Failure command:
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg10_grid1008_matches_finalized_outputs_and_detects_bad_k_start -- --exact --nocapture`.
 Evidence: `evidence/t61-fused2-sg10/parity.txt`.
+
+## T62 — SG7 fused2 rejected on one fp16 output mismatch
+
+The source-derived SG=7, 224-thread kernel failed finalized fp16 Gate parity at
+K=5,376/N=21,504, output 32: SG7 bits 49023 vs production 49024. Stop before
+fail-first or timing and remove the comparator. No model run or baseline
+rerun. Failure command:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg7_grid1008_matches_finalized_outputs_and_detects_bad_k_start -- --exact --nocapture`.
+Evidence: `evidence/t62-fused2-sg7/parity.txt`.

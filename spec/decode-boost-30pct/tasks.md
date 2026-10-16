@@ -307,10 +307,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test the unmeasured intermediate 10-simdgroup/320-thread geometry at the currently retained 1,008-group grid.
   - **Result:** SG10 finalized Gate output differed at K=5,376/N=21,504, output 442: candidate fp16 bits 19122 vs production 19123. Stop at correctness gate; fail-first and timing were not reached. Remove comparator. No model or baseline rerun. Failure: `evidence/t61-fused2-sg10/parity.txt`.
 
-- [ ] **T62 — Test SG7 fused2 at the retained 1.5x grid.**
-  - **Files:** Source-derived SG7 comparator, finalized-fp16 equality/fail-first test, and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t62-fused2-sg7/`. Production routing remains unchanged unless correctness and isolated performance gates pass.
+- [x] **T62 — Reject SG7 fused2 on finalized-output mismatch.** Commit: pending.
+  - **Files:** Temporary source-derived SG7 comparator and finalized-fp16 equality test in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; failure evidence under `evidence/t62-fused2-sg7/`. Comparator removed after failure.
   - **Intent:** Test a nearby, unmeasured seven-simdgroup/224-thread geometry at 1,008 groups.
-  - **Test:** Require exact finalized fp16 Gate/Up outputs and full NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first perturb the simdgroup K start; then 20 randomized rotating 64-dispatch A/B/A rounds at 1,008 groups with same-kernel brackets. Candidate-only measurement; no baseline rerun.
+  - **Result:** SG7 finalized Gate output differed at K=5,376/N=21,504, output 32: candidate fp16 bits 49023 vs production 49024. Stop at correctness gate; fail-first and timing were not reached. Remove comparator. No model or baseline rerun. Failure: `evidence/t62-fused2-sg7/parity.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
