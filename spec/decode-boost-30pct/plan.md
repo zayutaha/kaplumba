@@ -186,6 +186,10 @@ The live `o_proj` and `down_proj` kernel loads activation scalars and then issue
 
 The active `colmajor_2col_sk2` maps `tg` to output pair first and split second: `tn=tg%pairs_n; sk=tg/pairs_n`. Compare `tn=tg/SK; sk=tg%SK` at the identical `pairs_n*SK` grid. This changes only which independent pair/split job a threadgroup receives; the exact K interval, per-output accumulation and reduction remain unchanged. Require raw f32 split-buffer parity, complete NaN-prefill coverage, and a fail-first output-store mutation at K=5,376/N=5,376, then measure randomized rotating A/B/A with same-kernel controls. Reuse the established baseline; only run model candidates if timing clears noise.
 
+### T36 — Expose the passing SK2 mapping as an opt-in production candidate
+
+Add a separately named Metal pipeline that is identical to the active `colmajor_2col_sk2` except for the T35 pair/split group mapping, and add a route switch in `encode_gemv_raw_sk2` that selects it only when explicitly enabled. Default routing remains the current mapping for this candidate stage. Keep the production grid, bindings, dimensions, arithmetic, output layout, and `SK2_1COL` precedence unchanged. Extend exact dispatch/path tests so both names resolve and the candidate route is selectable. Require raw split-partial parity and fail-first output mutation through the candidate pipeline. Once built, run candidate-only end-to-end samples at both exact contexts with the confirmed Gxma-repacked checkpoint and sampling settings; reuse native-MTP baseline evidence and do not rerun baseline samples. Record decode_tok_s, 256-token generation, physical footprint, swap, context lengths, and every valid sample. If either target is missed, continue optimization rather than weakening acceptance.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -222,3 +226,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T2q, T2r, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
+| R4, R9, R11 | T35, T36, T6 |

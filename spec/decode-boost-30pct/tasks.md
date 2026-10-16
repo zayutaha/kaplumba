@@ -172,10 +172,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Move four independent K0/K1 × output-column packed-word loads before activation scalar loads in the live SK2 kernel, leaving all math and split/reduction order unchanged.
   - **Test:** Raw f32 split-partial parity and full NaN-prefill coverage passed at K=256/N=256 and K=5,376/N=5,376; fail-first `j0` XOR mutation changed output. After excluding one cold-start sample, 19 rotating controlled pairs had -0.005 GB/s median delta and 9/19 wins versus 0.795 GB/s median A/A variation (3.800 maximum). Reject; reuse the baseline without rerunning it.
 
-- [ ] **T35 — Interleave split and output-pair threadgroup IDs for active o/down GEMV.**
+- [x] **T35 — Interleave split and output-pair threadgroup IDs for active o/down GEMV (isolated timing gate passed).** Commit: `b9ab6d8`.
   - **Files:** Source-derived SK2 comparator, correctness test, and isolated benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t35-sk2-grid-mapping/`. Production kernel/dispatch only if parity and timing gates pass.
   - **Intent:** Compare pair-major/split-minor mapping with split-minor/pair-major mapping at the same total threadgroup count, preserving every split's K range and accumulator sequence.
-  - **Test:** Raw split-buffer equality and NaN-prefill coverage at K=256/N=256 and K=5,376/N=5,376; mutate one output store and require a raw mismatch; then rotating A/B/A with same-kernel controls. Do not rerun the inherited baseline.
+  - **Test:** Raw split-buffer equality and NaN-prefill coverage at K=256/N=256 and K=5,376/N=5,376; fail-first `sum + 1.0f` output mutation detected. Twenty rotating A/B/A rounds at 336 groups and 256 dispatches/sample (excluding cold sample 0) won 18/19 with +2.20 GB/s median paired gain; same-kernel A/A median absolute difference was 0.565 GB/s (7.56 maximum). Candidate advances to isolated full-model evaluation; inherited native-MTP baseline not rerun.
+
+- [ ] **T36 — Expose the passing SK2 group mapping as an opt-in production candidate.**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, focused route/parity coverage in `crates/engine/tests/fused_mlp_quad_words.rs`, and `implementation_notes.md`.
+  - **Intent:** Add a separately named kernel differing from production only in T35 group mapping; select it with an explicit env flag, leaving current route default and preserving existing 1-column precedence. Then run candidate-only model samples for exact 512 and 16,384 prefill contexts using Gxma-repacked, temperature 1.0/top-k 64/top-p 0.95, 256 generated tokens. Reuse baseline evidence; do not repeat baseline runs.
+  - **Test:** Route identity, raw split-partial parity, full NaN-prefill coverage, and fail-first output corruption through candidate pipeline. Candidate acceptance uses at least five valid uninstrumented samples/context, with decode_tok_s, physical footprint and swap recorded. If targets miss, preserve restrictions and continue optimizing.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
