@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T10b are complete; T11a is next.
+Status: implementation in progress. T1–T11a are complete; T11b is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -184,15 +184,16 @@ and record evidence. All model runs obey AGENTS.md §10.
   the draft; Chrome network emulation did not reliably terminate the in-flight
   socket, so disconnect recovery still needs deterministic browser verification
   in T12. Implementation commit: `8005113`.
-- [ ] **T11a — Saved-chat actions and safe navigation.** Files:
+- [x] **T11a — Saved-chat actions and safe navigation.** Files:
   `crates/web-ui/src/{transport.rs,state.rs,components/sidebar.rs,app.rs}`,
   `crates/server/examples/mock_web.rs` (slower deterministic stream for the
   cancel-before-navigation browser check).
   Connect new/select/rename/delete and stale-revision refresh. Cancel and await
   active generation before switching, creating or deleting; confirm deletion;
-  preserve current view on mutation failures. Test rename/delete confirmation,
-  stop-save-switch/new/delete ordering, conflicts, and failed actions. Commit:
-  pending.
+  preserve current view on mutation failures. Browser fake-engine verified
+  rename, delete, select, cancel-save-switch and cancel-save-delete. Server tests
+  passed 28/28; UI tests 17/17, Wasm check and Trunk release build passed.
+  Commit: `fdc14bb`.
 - [ ] **T11b — Edit, regenerate, and recovery actions.** Files:
   `crates/web-ui/src/{state.rs,components/transcript.rs,app.rs}` and server only
   if current protocol action semantics require correction. Add user-message
