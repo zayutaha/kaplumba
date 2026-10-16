@@ -254,6 +254,10 @@ In a source-derived default one-column SK2 kernel, move only the independent sec
 
 In a source-derived default one-column SK2 kernel, decode the already-loaded first and second packed K tiles into separate `v0`/`v1` arrays before applying either tile's existing accumulator expressions. Preserve the order of the two accumulator updates, packed/activation loads, MCG extraction, split/tail logic, and outputs. Require exact raw f32 partial parity and NaN-prefilled coverage at K/N=256 and 5,376; fail-first perturb a decoded value in `v1`. If both pass, compare randomized rotating A/B/A at 672 groups with same-kernel controls. No production change or model run absent benefit beyond noise; reuse stored baselines.
 
+### T53 — Pair aligned activation loads in one-column SK2
+
+In a source-derived default one-column SK2 kernel, replace scalar reads of activation components `[0,1]` and `[8,9]` with aligned `half2` reads, then assign the same four converted float scalars before the unchanged accumulator expressions. Cover both K-pair loops and the single-tile tail without changing addresses or arithmetic order. Require exact raw f32 partial parity and NaN-prefilled coverage at K/N=256 and 5,376; fail-first swap a pair's half components and observe a production-shaped output mismatch. If correctness passes, measure 20 randomized rotating A/B/A rounds at the 672-group production grid, excluding cold sample 0 and computing paired throughput deltas plus same-kernel bracket spread. Keep production unchanged and skip model timing absent isolated benefit beyond noise; do not rerun established baselines.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -307,3 +311,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T50 |
 | R2, R4, R5, R11 | T51 |
 | R2, R4, R5, R11 | T52 |
+| R2, R4, R5, R11 | T53 |
