@@ -92,6 +92,10 @@ Initial source checks were read-only. Before any model run, follow `AGENTS.md` ย
   - In `model-download-staging.ts`: updated `isLocalModelPath()` to recognize slash-free local model names as local, bypassing Hugging Face token requests and download staging.
   - In `chat-page.tsx`: passed `additionalOnDeviceModels={models}` to `<ModelSelector>` and guaranteed `isDownloaded: true` for local models in `handleCheckpointChange()`.
   - In `model-selector.tsx` and `pickers.tsx`: defaulted picker section to `"downloaded"` ("On Device") and rendered local model rows cleanly with `model.name` and without Hub URLs.
-  - Frontend build verified: `npm --prefix web/chat-ui run build` passed in 1.82s.
+- T4.5: Executed browser acceptance smoke test and negative control per AGENTS.md ยง3.4:
+  - Command: `CHROME_BIN='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' KAPLUMBA_EVIDENCE_DIR=spec/unsloth-chat-frontend-copy/evidence/browser ./scripts/browser-smoke`
+  - All 6/6 browser evidence screenshots passed and were generated under `spec/unsloth-chat-frontend-copy/evidence/browser/` (`desktop.png`, `tablet.png`, `mobile.png`, `sampling.png`, `conversation.png`, `socket-loss.png`).
+  - Negative control: sabotaged the sampling panel assertions in `crates/server/examples/webdriver_smoke.rs` to require `"Sabotage Nonexistent Parameter"`. Ran `./scripts/browser-smoke`, confirmed it failed with exit code 1 and exact diagnostic message: `Error: "sampling panel is missing Sabotage Nonexistent Parameter: ..."`. Reverted the sabotage and re-ran `./scripts/browser-smoke` to confirm 100% clean pass.
+
 
 
