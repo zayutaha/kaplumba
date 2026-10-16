@@ -49,7 +49,7 @@ after each independently verifiable task and commit.
   medians across the three prompt families: 8k greedy 13.680/sample 13.764,
   16k greedy 13.042/sample 12.990, 20k greedy 12.824/sample 12.542 tok/s.
   These characterize throughput only and do not pass memory acceptance.
-  Commit separately.
+  Commit: `5f5b8a2`.
 - [x] **T1a — Validate the native assistant config before loading weights.**
   Files: `crates/engine/src/drafter.rs`, focused CPU-only config tests.
   Reject incompatible model type, dimensions, layer types, RoPE/window/MLP
