@@ -1355,3 +1355,20 @@ fail-first or timing and remove the comparator. No model run or baseline
 rerun. Failure command:
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg7_grid1008_matches_finalized_outputs_and_detects_bad_k_start -- --exact --nocapture`.
 Evidence: `evidence/t62-fused2-sg7/parity.txt`.
+
+## T63 — Compact boundary-word loader rejected on severe slowdown
+
+The source-derived loader skipped each quad's lane-3 global load, used
+simdgroup shuffles to reconstruct the same `uint2`, and handled lane 30/31
+wraparound. Exact raw f32 Gate/Up equality and NaN-prefilled coverage passed at
+K/N=256 and K=5,376/N=21,504. Fail-first changing the lane-30 wrap source to
+lane 29 changed production-shaped Gate output.
+
+Twenty randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups left
+19 usable pairs after excluding the cold first round. The compact loader won
+0/19, with -92.460 GB/s median paired aggregate weight-throughput delta versus
+0.500 GB/s median same-kernel bracket spread (1.680 GB/s maximum). Reject; the
+divergent skipped-load and extra simdgroup-shuffle path costs far more than the
+redundant boundary reads. No production change, model run, or baseline rerun.
+Evidence: `evidence/t63-fused2-compact-quad-load/parity.txt` and
+`streaming.txt`.
