@@ -1023,3 +1023,20 @@ Median paired gain was +0.480 GB/s with 10/19 wins, below the 1.010 GB/s
 median same-kernel A/A variation (5.030 maximum). Reject; no production change
 or model run. Raw stream is in
 `evidence/t39-1col-sk2-load-hoist/streaming.txt`.
+
+## T40 — Eight-tile one-column main-loop unroll rejected
+
+The comparator extends the existing two-pair (four K tile) iteration to four
+pairs (eight tiles), keeping pair order unchanged and letting the existing pair
+remainder handle leftover tiles. Raw FP32 split partials matched at K/N=256
+and 5,376; NaN-prefilled outputs were fully written. A fail-first mutation
+changed the third duplicated pair's K-tile base to the fourth pair's base; the
+production-shape comparison detected the resulting output mismatch. Focused
+command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_unroll8_matches_and_detects_bad_duplicated_tile -- --exact --nocapture`.
+
+Twenty randomized rotating 256-dispatch A/B/A rounds at 672 groups yielded
+19 usable pairs after excluding the cold sample. Unroll8 lost 18/19, with
+-2.605 GB/s median paired gain versus 0.740 GB/s median A/A variation (4.930
+maximum). Reject; no production edit or model run. Raw stream is in
+`evidence/t40-1col-sk2-unroll8/streaming.txt`.

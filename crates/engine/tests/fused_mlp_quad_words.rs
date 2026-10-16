@@ -650,6 +650,76 @@ fn sk2_1col_load_hoisted_pipeline(device: &Device, corrupt_output: bool) -> Comp
         .expect("compile one-column SK2 load-hoisted pipeline")
 }
 
+fn sk2_1col_unroll8_pipeline(device: &Device, corrupt_duplicate: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(";
+    let (prefix, tail) = source
+        .split_once(start)
+        .expect("production colmajor 1col SK2 kernel");
+    let (body, suffix) = tail
+        .split_once(end)
+        .expect("one-column SK2 candidate boundary");
+    let mut candidate = format!("{start}{body}");
+    replace_once(
+        &mut candidate,
+        "for (; tk + step < k_unroll_end; tk += 2u * step) {",
+        "for (; tk + 3u * step < k_unroll_end; tk += 4u * step) {",
+    );
+
+    let block_start = candidate
+        .find("            // Second trip of the pair")
+        .expect("existing second-pair unroll block");
+    let loop_end = candidate[block_start..]
+        .find("\n        }\n\n        for (; tk < k_unroll_end;")
+        .map(|relative| block_start + relative)
+        .expect("main K loop end after unrolled pair");
+    let block = candidate[block_start..loop_end].to_string();
+    let mut third_pair = block.clone();
+    replace_once(
+        &mut third_pair,
+        "const uint tkx = tk + step;",
+        "const uint tkx = tk + 2u * step;",
+    );
+    let mut fourth_pair = block;
+    replace_once(
+        &mut fourth_pair,
+        "const uint tkx = tk + step;",
+        "const uint tkx = tk + 3u * step;",
+    );
+    if corrupt_duplicate {
+        replace_once(
+            &mut third_pair,
+            "const uint tkx = tk + 2u * step;",
+            "const uint tkx = tk + 3u * step;",
+        );
+    }
+    candidate.insert_str(loop_end, &format!("\n{third_pair}\n{fourth_pair}"));
+    let bad_name = if corrupt_duplicate {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_bad_unroll8"
+    } else {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_unroll8"
+    };
+    candidate = candidate.replacen("linear_gemv_ishizuki_k3_colmajor_1col_sk2", bad_name, 1);
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile one-column SK2 unroll8 variant");
+    let function = library
+        .get_function(bad_name, None)
+        .expect("one-column SK2 unroll8 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile one-column SK2 unroll8 pipeline")
+}
+
 fn dispatch_colmajor_sk2(
     pipeline: &ComputePipelineState,
     device: &Device,
@@ -1537,7 +1607,7 @@ fn colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_outp
             actual_bits, expected_bits,
             "one-column raw split partials differ at K={in_features}, N={out_features}"
         );
-        if case == 0 {
+        if case == 1 {
             let bad = dispatch_colmajor_1col_sk2(
                 &sabotaged,
                 &device,
@@ -1631,6 +1701,93 @@ fn colmajor_1col_sk2_load_hoist_matches_and_detects_bad_output() {
                 raw_output(&bad, out_features * 2),
                 expected_bits,
                 "fail-first output-store mutation unexpectedly preserved load-hoist outputs"
+            );
+        }
+    }
+}
+
+#[test]
+fn colmajor_1col_sk2_unroll8_matches_and_detects_bad_duplicated_tile() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("active default colmajor_1col_sk2 pipeline");
+    let candidate = sk2_1col_unroll8_pipeline(&device, false);
+    let sabotaged = sk2_1col_unroll8_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 5_376)]
+        .into_iter()
+        .enumerate()
+    {
+        let packed_words =
+            packed_projection_xorshift(in_features, out_features, 0x8849 + case as u32);
+        let packed = upload_u16(&device, &packed_words);
+        let input_words: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 29 + 11) as f32 * 0.014).cos()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_words);
+        let expected = dispatch_colmajor_1col_sk2(
+            production,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let actual = dispatch_colmajor_1col_sk2(
+            &candidate,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let expected_bits = raw_output(&expected, out_features * 2);
+        let actual_bits = raw_output(&actual, out_features * 2);
+        assert!(
+            expected_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "production one-column unroll path left partial output unwritten at case {case}"
+        );
+        assert!(
+            actual_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "unroll8 path left partial output unwritten at case {case}"
+        );
+        if actual_bits != expected_bits {
+            let (index, (actual, expected)) = actual_bits
+                .iter()
+                .zip(&expected_bits)
+                .enumerate()
+                .find(|(_, (actual, expected))| actual != expected)
+                .expect("unequal vectors have a differing element");
+            panic!(
+                "unroll8 raw split partial differs at K={in_features}, N={out_features}, index={index}: actual={actual:08x}, expected={expected:08x}"
+            );
+        }
+        if case == 1 {
+            let bad = dispatch_colmajor_1col_sk2(
+                &sabotaged,
+                &device,
+                &queue,
+                &packed,
+                &input,
+                in_features,
+                out_features,
+            );
+            assert_ne!(
+                raw_output(&bad, out_features * 2),
+                expected_bits,
+                "fail-first duplicated K-tile mutation unexpectedly preserved production-shape output"
             );
         }
     }
@@ -2570,6 +2727,106 @@ fn fused2_partial_pair_grid_streaming_microbenchmark() {
             println!(
                 "sample={sample} control=current_grid_aa_{control} groups={} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}",
                 grids[0]
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after raw unroll8 parity passes"]
+fn colmajor_1col_sk2_unroll8_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 5_376;
+    const ROTATIONS: usize = 8;
+    const REPS: usize = 256;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("active default colmajor_1col_sk2 pipeline");
+    let candidate = sk2_1col_unroll8_pipeline(&device, false);
+    let packed_words = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0x59a3_8c17u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_words);
+        for _ in 0..packed_words {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let weights: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let raw = device.new_buffer((OUT * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = (OUT / 16) as u64 * 2;
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&weights[i % ROTATIONS], 0),
+                    TensorRef::new(&input, 0),
+                    TensorRef::new(&raw, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode one-column SK2 unroll8 dispatch");
+    };
+    for pipeline in [production, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("unroll8 warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup.commit_and_wait().expect("wait for unroll8 warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("unroll8_a", &candidate),
+                ("production", production),
+                ("unroll8_b", &candidate),
+            ]
+        } else {
+            [
+                ("production_a", production),
+                ("unroll8", &candidate),
+                ("production_b", production),
+            ]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("unroll8 benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish unroll8 benchmark");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
             );
         }
     }
