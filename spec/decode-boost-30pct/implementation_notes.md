@@ -1005,3 +1005,21 @@ the candidate opt-in, do not switch the default, and continue optimization.
 Targets remain missed. Raw logs and per-run PhysMem/swap snapshots are under
 `evidence/candidate/t38-1col-sk2-{short-512,long-16384}/`. Existing baseline
 samples were not rerun.
+
+## T39 — One-column packed-load hoist rejected
+
+Built a source-derived candidate for the default `colmajor_1col_sk2` that moves
+the existing indexed packed-word reads before the corresponding activation
+scalar loads in both two-tile unrolled trips, the pair remainder, and the scalar
+K tail. Packed pointers and indices, output/split mapping, extraction, and every
+accumulator expression remained unchanged. Raw FP32 split partials matched at
+K/N=256 and 5,376, outputs were fully overwritten from NaN, and fail-first
+output-store `sum + 1.0f` was detected. Focused test:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_load_hoist_matches_and_detects_bad_output -- --exact --nocapture`.
+
+Twenty randomized rotating 256-dispatch A/B/A samples at the 672-group
+production grid had 19 usable pairs after excluding the cold first sample.
+Median paired gain was +0.480 GB/s with 10/19 wins, below the 1.010 GB/s
+median same-kernel A/A variation (5.030 maximum). Reject; no production change
+or model run. Raw stream is in
+`evidence/t39-1col-sk2-load-hoist/streaming.txt`.
