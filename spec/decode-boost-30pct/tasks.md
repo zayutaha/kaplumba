@@ -212,6 +212,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare existing `linear_gemv_ishizuki_k3_colmajor_1col` (336 groups at K/N=5,376) with default `..._1col_sk2` plus SK2 finalizer (672 GEMV groups and finalizer), on identical inputs/signs.
   - **Result:** Complete finite-output coverage passed at K/N=5,376, but exact finalized fp16 equality failed. Per the gate, mutation, timing, and model run were not reached. Temporary comparator code was removed; production route is unchanged. Evidence: `evidence/t42-1col-vs-sk2/parity.txt`.
 
+- [ ] **T43 — Reduce the default one-column SK2 main-loop unroll from four K tiles to two.**
+  - **Files:** Source-derived SK2 comparator, raw-partial parity/fail-first test, and isolated rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t43-1col-sk2-unroll2/`. Production shader changes only if isolated timing clears noise.
+  - **Intent:** Replace the two-pair/four-tile main-loop body with one pair/two tiles per iteration, preserving split boundaries, every per-output update order, load addresses, extraction, tails, reductions, and output layout.
+  - **Test:** Require raw f32 split parity and NaN-prefill coverage at K/N=256 and 5,376, fail-first output-store corruption at production shape, then randomized rotating A/B/A at 672 groups with same-kernel noise controls. Candidate-only model samples are allowed only after isolated gain clears noise; reuse stored baselines.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
