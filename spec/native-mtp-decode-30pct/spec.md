@@ -103,10 +103,17 @@ alter the denominator or omit low-confidence proposals from accounting.
    the first-token embedding/hidden pairing, final norm, constant query
    position, shared-cache selection, RoPE, and masks against the pinned
    installed MLX MTP implementation. Do not reuse old acceptance as a gate.
-2. **R2 — Exact target authority.** Use deterministic greedy assistant
-   proposals in both modes. At each reached verified row, draw exactly the
-   token the plain target sampler would draw. Continue only while that token
-   equals the proposal; at the first mismatch emit the target token and stop.
+   For assistant sliding attention, keep RoPE and causal masking at the last
+   valid position `kv_valid_len - 1`, while matching MLX's lower sliding-window
+   boundary at the next cache offset. Never admit a stale key at `kv_valid_len`.
+2. **R2 — Exact target distribution.** Greedy mode remains exact token
+   comparison. Sampled mode uses exact speculative accept/reject: draw each
+   proposal from the assistant's configured truncated distribution `q`, accept
+   it with probability `min(1, p(token)/q(token))` using the target distribution
+   `p`, and on rejection draw from normalized `max(p-q, 0)`. Preserve top-k,
+   top-p, temperature, target softcap and full target support. This preserves
+   the target output distribution; a fixed-seed sampled stream need not be
+   token-identical to ordinary sequential sampling.
    With all proposals matched, emit the next target token. Target RNG advances
    only for emitted positions; unused future rows and assistant work consume
    no target draws. Preserve tie rules, softcap, full target support, filters,
@@ -154,18 +161,22 @@ alter the denominator or omit low-confidence proposals from accounting.
    all negative results. Mutation failures must demonstrate the actual tested
    branch before any test-coverage claim.
 9. **R9 — High draft acceptance.** After the exact target-token path is
-   established, achieve at least 95% accepted proposals over proposals issued
-   in every required workload/context/mode cell. Count proposals after the
-   first rejection in the denominator; report first-position agreement and
-   accepted-prefix length separately. Never manufacture this rate by omitting
-   proposals from accounting. If the installed assistant cannot meet the
-   threshold under correct conditioning, report the measured shortfall rather
-   than claiming the objective is complete.
+   established, first measure a fixed short-context prompt with enough output
+   to avoid EOS truncation. Do not repeat the 8k measurement until the short
+   context reaches 95%. Then achieve at least 95% accepted proposals over
+   proposals issued in every required workload/context/mode cell. Count
+   proposals after the first rejection in the denominator; report
+   first-position agreement and accepted-prefix length separately. Never
+   manufacture this rate by omitting proposals from accounting. If the
+   installed assistant cannot meet the threshold under correct conditioning,
+   report the measured shortfall rather than claiming the objective is
+   complete.
 
 ## Acceptance criteria
 
 - **AC1 — Correctness:** G2's target-row/state exactness and G3's native rounds
-  pass; full greedy and fixed-seed sampled output IDs match plain decode on
+  pass; greedy output matches plain decode and sampled output is
+  distribution-exact against plain decode on
   prose/dialogue, Rust coding, and document-Q&A fixtures at all three contexts.
   Exercise multiple seeds, ties, rejection at every depth, all-accepted rounds,
   EOS at every output slot, ring wrap, capacity growth, errors and later-turn
@@ -208,13 +219,11 @@ These are future acceptance conditions, not test or benchmark results.
 
 ## Open questions
 
-1. Does the 95% accepted/proposed requirement apply to sampled mode as well as
-   greedy mode? The current exact sampled path proposes the assistant argmax,
-   then independently samples from the target and accepts only on token
-   equality. Its per-position match probability is the target probability of
-   that argmax (and can be far below 95%). Reaching 95% sampled acceptance may
-   require a different proposal/sampling contract; that must not be silently
-   changed because exact target distribution is a hard restriction.
+1. The fixed assistant/target pair reached 51.79% over 168 K=1 proposals in
+   the 256-token short-context run, and the MTP arm was slower than plain decode.
+   Is the user willing to allow a different or target-calibrated assistant if
+   this checkpoint cannot reach 95%? Using target logits to manufacture
+   proposals can trivially raise acceptance but removes the decode benefit.
 
 Assistant acceptance, exact batched arithmetic and achievable full-round cost
 remain experimental gates, not assumed facts.

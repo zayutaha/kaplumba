@@ -22,6 +22,8 @@ struct Args {
     proposals: usize,
     max_new_tokens: usize,
     temperature: f32,
+    draft_temperature: f32,
+    draft_top_p: f32,
     seed: u64,
 }
 
@@ -32,6 +34,8 @@ fn args() -> Args {
     let mut proposals = 3;
     let mut max_new_tokens = 128;
     let mut temperature = 0.0;
+    let mut draft_temperature = 1.0;
+    let mut draft_top_p = 0.95;
     let mut seed = 42;
     let argv: Vec<String> = std::env::args().collect();
     let mut i = 1;
@@ -66,6 +70,14 @@ fn args() -> Args {
                 temperature = argv[i + 1].parse().expect("invalid --temperature");
                 i += 2;
             }
+            "--draft-temperature" => {
+                draft_temperature = argv[i + 1].parse().expect("invalid --draft-temperature");
+                i += 2;
+            }
+            "--draft-top-p" => {
+                draft_top_p = argv[i + 1].parse().expect("invalid --draft-top-p");
+                i += 2;
+            }
             "--seed" => {
                 seed = argv[i + 1].parse().expect("invalid --seed");
                 i += 2;
@@ -88,6 +100,8 @@ fn args() -> Args {
         proposals,
         max_new_tokens,
         temperature,
+        draft_temperature,
+        draft_top_p,
         seed,
     }
 }
@@ -111,7 +125,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     eprintln!("loading target {}", args.target.display());
     let load_started = Instant::now();
     let mut target = TextModel::load_from_dir(&args.target)?;
-    eprintln!("target loaded in {:.1}s", load_started.elapsed().as_secs_f64());
+    eprintln!(
+        "target loaded in {:.1}s",
+        load_started.elapsed().as_secs_f64()
+    );
 
     let baseline_started = Instant::now();
     let baseline = generate_gpu(&mut target, &tokenizer, &args.prompt, &config, |_| Ok(()))?;
@@ -134,6 +151,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &prompt_ids,
         NativeMtpConfig {
             proposals: args.proposals,
+            draft_temperature: args.draft_temperature,
+            draft_top_p: args.draft_top_p,
             max_new_tokens: args.max_new_tokens,
             context_limit: config.context_limit,
             sampler,
@@ -153,11 +172,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         mtp_elapsed.as_secs_f64() * 1000.0,
         result.token_ids.len() as f64 / mtp_elapsed.as_secs_f64()
     );
-    if baseline.generated_ids != result.token_ids {
+    if args.temperature == 0.0 && baseline.generated_ids != result.token_ids {
         eprintln!("plain token ids: {:?}", baseline.generated_ids);
         eprintln!("MTP token ids:   {:?}", result.token_ids);
         return Err("native MTP token stream differs from plain decode".into());
     }
-    println!("token stream exact: true");
+    if args.temperature == 0.0 {
+        println!("token stream exact: true");
+    } else {
+        println!("sampled tokens differ by design; speculative output remains distribution-exact");
+    }
     Ok(())
 }

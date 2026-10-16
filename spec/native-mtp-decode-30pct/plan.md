@@ -203,18 +203,24 @@ indexes positions up to `key_count`, so a cache at 2,048 slots can overrun the
 old array. The candidate correction is to pass the retained cache's live
 `positions` buffer directly, with its absolute query position, rather than
 synthesizing a fixed 1,024-entry array. The current diagnostic does this. This
-is not yet a confirmed root cause: exercise it against the frozen 8k fixture
-and add a regression before closing T17/T18.
+Oracle comparison exposed a separate boundary error: MLX uses the last cached
+position for RoPE and causal masking but maps the next cache offset
+(`kv_valid_len`) to the local sliding-window boundary. At a full 1,024-key
+window this masks the oldest key. Preserve causal masking at the last valid
+position, shift only the sliding-window lower edge, and test that a stale row
+at `kv_valid_len` remains excluded on host and GPU.
 
 Repair only the first demonstrated divergence. Keep sequential target decode
 as the correctness reference; it may diagnose but cannot pass the throughput
 gate. If batched verification is the source, a performance candidate must
 preserve sequential target decisions and retained state. If assistant
 recurrence or cache-view wiring is the source, correct that path and rerun the
-same exact fixture. Once exactness passes, measure R9's raw accepted/proposed
-counts on the frozen long-context fixtures before any broad speed matrix. The
-95% target cannot be met by selecting K=1, dropping difficult cells, or
-counting only reached proposals.
+same exact fixture. For R9, start with the fixed short-context prompt and a
+generation budget long enough to avoid EOS truncation; proceed to another 8k
+measurement only after the short-context accepted/proposed rate reaches 95%.
+Once exactness and that gate pass, measure R9 on the frozen long-context
+fixtures before any broad speed matrix. The 95% target cannot be met by
+selecting K=1, dropping difficult cells, or counting only reached proposals.
 
 G1 may proceed to G2 only with a written per-cell cost budget and a specific
 repair supported by a demonstrated bottleneck, such as per-operation waits,

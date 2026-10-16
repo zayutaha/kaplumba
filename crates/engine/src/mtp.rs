@@ -14,6 +14,10 @@ use crate::sampler::{Sampler, SamplerConfig, SamplerError};
 #[derive(Clone, Copy, Debug)]
 pub struct NativeMtpConfig {
     pub proposals: usize,
+    /// Assistant proposal temperature; target sampling stays `sampler`.
+    pub draft_temperature: f32,
+    /// Assistant proposal nucleus; target nucleus stays `sampler.top_p`.
+    pub draft_top_p: f32,
     pub max_new_tokens: usize,
     pub context_limit: usize,
     pub sampler: SamplerConfig,
@@ -24,6 +28,8 @@ impl Default for NativeMtpConfig {
     fn default() -> Self {
         Self {
             proposals: 3,
+            draft_temperature: 1.0,
+            draft_top_p: 0.95,
             max_new_tokens: 256,
             context_limit: DEFAULT_CONTEXT_LIMIT,
             sampler: SamplerConfig::default(),
@@ -57,10 +63,10 @@ pub enum NativeMtpError {
     Sampler(#[from] SamplerError),
 }
 
-/// Generate IDs using the exact native MTP token walk. This diagnostic engine
-/// path keeps target sampling authoritative, proposes greedily, and retracts all
-/// target KV rows after the first mismatch. It returns the same visible token
-/// stream as ordinary generation when batched target rows are bit-equivalent.
+/// Generate IDs using native MTP verification. Greedy mode matches ordinary
+/// decode token-for-token. Sampled mode uses p/q acceptance and residual
+/// correction to preserve the target distribution; its fixed-seed token stream
+/// is not expected to match ordinary sequential sampling.
 pub fn generate_native_mtp(
     target: &mut TextModel,
     drafter: &DrafterModel,
@@ -104,6 +110,13 @@ pub fn generate_native_mtp(
     let mut pending = first;
     let mut next_position = prompt_ids.len();
     let greedy = config.sampler.temperature == 0.0;
+    let draft_sampler_config = SamplerConfig {
+        temperature: config.draft_temperature,
+        top_p: config.draft_top_p,
+        ..config.sampler
+    };
+    let mut draft_sampler =
+        Sampler::new(draft_sampler_config, config.seed ^ 0xd1b5_4a32_d192_ed03)?;
     let mut did_replay_prefix = false;
 
     while result.token_ids.len() < config.max_new_tokens {
@@ -133,9 +146,11 @@ pub fn generate_native_mtp(
         {
             let stale_row0 = sequential_row0;
             target.reset_gpu_caches();
-            let prompt_positions: Vec<u32> =
-                (0..prompt_ids.len()).map(|position| position as u32).collect();
-            let (mut clean_hidden, _) = target.forward_with_hidden(prompt_ids, &prompt_positions)?;
+            let prompt_positions: Vec<u32> = (0..prompt_ids.len())
+                .map(|position| position as u32)
+                .collect();
+            let (mut clean_hidden, _) =
+                target.forward_with_hidden(prompt_ids, &prompt_positions)?;
             for (index, token) in result.token_ids[..result.token_ids.len() - 1]
                 .iter()
                 .enumerate()
@@ -164,9 +179,21 @@ pub fn generate_native_mtp(
         let initial_input = mtp_input(target.embedding(&[pending]), &previous_hidden)?;
         let mut draft_input = initial_input;
         let mut proposals = Vec::with_capacity(proposal_count);
+        let mut proposal_distributions = Vec::with_capacity(proposal_count);
         for index in 0..proposal_count {
             let (step, logits) = drafter.forward_gpu(&draft_input, &shared, assistant_position)?;
-            let proposed = greedy_argmax(&logits);
+            let proposed = if greedy {
+                greedy_argmax(&logits)
+            } else {
+                let row = logits
+                    .iter()
+                    .map(|bits| f16::from_bits(*bits).to_f32())
+                    .collect::<Vec<_>>();
+                let distribution = draft_sampler.distribution(&row)?;
+                let proposed = draft_sampler.sample_distribution(&distribution)?;
+                proposal_distributions.push(distribution);
+                proposed
+            };
             proposals.push(proposed);
             if index + 1 < proposal_count {
                 draft_input = mtp_input(target.embedding(&[proposed]), &step.last_hidden)?;
@@ -211,13 +238,50 @@ pub fn generate_native_mtp(
         let mut accepted_this_round = 0usize;
         for row in 0..rows {
             let logits = &verified_logits[row * vocab_size..(row + 1) * vocab_size];
-            let token = select_target_token(logits, &mut sampler, greedy)?;
+            let target_row = logits
+                .iter()
+                .map(|bits| f16::from_bits(*bits).to_f32())
+                .collect::<Vec<_>>();
+            let target_distribution = if greedy {
+                Vec::new()
+            } else {
+                sampler.distribution(&target_row)?
+            };
+            let (token, proposal_accepted) = if row < proposal_count {
+                if greedy {
+                    let token = greedy_argmax(logits);
+                    (token, token == proposals[row])
+                } else {
+                    let proposal = proposals[row];
+                    let p = distribution_probability(&target_distribution, proposal);
+                    let q = distribution_probability(&proposal_distributions[row], proposal);
+                    let accepted = q > 0.0 && sampler.uniform() < (p / q).min(1.0);
+                    if accepted {
+                        (proposal, true)
+                    } else {
+                        let residual = residual_distribution(
+                            &target_distribution,
+                            &proposal_distributions[row],
+                        );
+                        (sampler.sample_distribution(&residual)?, false)
+                    }
+                }
+            } else {
+                (
+                    if greedy {
+                        greedy_argmax(logits)
+                    } else {
+                        sampler.sample_distribution(&target_distribution)?
+                    },
+                    false,
+                )
+            };
             verified_tokens.push(token);
             processed_rows = row + 1;
             next_pending = Some(token);
             result.verified_rows += 1;
 
-            if row < proposal_count && token == proposals[row] {
+            if row < proposal_count && proposal_accepted {
                 result.accepted_proposals += 1;
                 accepted_this_round += 1;
             } else {
@@ -294,6 +358,35 @@ fn greedy_argmax(logits: &[u16]) -> u32 {
     best as u32
 }
 
+fn distribution_probability(distribution: &[(u32, f32)], token: u32) -> f32 {
+    distribution
+        .iter()
+        .find_map(|(candidate, probability)| (*candidate == token).then_some(*probability))
+        .unwrap_or(0.0)
+}
+
+fn residual_distribution(target: &[(u32, f32)], draft: &[(u32, f32)]) -> Vec<(u32, f32)> {
+    let mut residual = target
+        .iter()
+        .filter_map(|(token, probability)| {
+            let draft_probability = distribution_probability(draft, *token);
+            let difference = (*probability - draft_probability).max(0.0);
+            (difference > 0.0).then_some((*token, difference))
+        })
+        .collect::<Vec<_>>();
+    let total = residual
+        .iter()
+        .map(|(_, probability)| *probability)
+        .sum::<f32>();
+    if total <= f32::EPSILON {
+        return target.to_vec();
+    }
+    for (_, probability) in &mut residual {
+        *probability /= total;
+    }
+    residual
+}
+
 fn select_target_token(
     logits: &[u16],
     sampler: &mut Sampler,
@@ -337,5 +430,38 @@ mod tests {
         assert_eq!(input[5375], 12);
         assert_eq!(input[5376], 21);
         assert_eq!(input[10751], 22);
+    }
+
+    #[test]
+    fn residual_distribution_has_exact_target_residual_mass() {
+        let target = [(1, 0.6), (2, 0.4)];
+        let draft = [(1, 0.2), (2, 0.5), (3, 0.3)];
+        let residual = residual_distribution(&target, &draft);
+        assert_eq!(residual.len(), 1);
+        assert_eq!(residual[0].0, 1);
+        assert!((residual[0].1 - 1.0).abs() < 1e-6);
+
+        let equal = [(1, 0.25), (2, 0.75)];
+        assert_eq!(residual_distribution(&equal, &equal), equal);
+    }
+
+    #[test]
+    fn speculative_acceptance_plus_residual_reconstructs_target_distribution() {
+        let target = [(1, 0.7), (2, 0.3)];
+        let draft = [(1, 0.2), (2, 0.3), (3, 0.5)];
+        let residual = residual_distribution(&target, &draft);
+        let rejection_probability = target
+            .iter()
+            .map(|(token, p)| (p - distribution_probability(&draft, *token)).max(0.0))
+            .sum::<f32>();
+        let accepted_mass = target
+            .iter()
+            .map(|(token, p)| p.min(distribution_probability(&draft, *token)))
+            .collect::<Vec<_>>();
+        for (index, (token, target_probability)) in target.iter().enumerate() {
+            let correction = rejection_probability * distribution_probability(&residual, *token);
+            assert!((accepted_mass[index] + correction - target_probability).abs() < 1e-6);
+        }
+        assert_eq!(distribution_probability(&residual, 3), 0.0);
     }
 }

@@ -221,6 +221,46 @@ complete.
 
 ## Reopened correctness and 95% acceptance follow-up
 
+The active acceptance target is sampled decoding at temperature 1.0, top-k 64
+(top-p remains the configured 0.95 default). Short context must reach 95%
+before any new 8k acceptance run. Sampled assistant proposals use a
+distribution-exact accept/reject walk; fixed-seed sampled token equality is not
+required, but the output distribution must remain exact.
+
+- [x] **T20 — Diagnose sampled token-equality acceptance.** Files:
+  `crates/engine/src/sampler.rs`, `crates/engine/src/mtp.rs`, sampler/MTP unit
+  tests, this ledger and notes. Compare greedy proposals, common-random-number
+  proposals and assistant sampling. Preserve exact seeded target output during
+  this diagnosis, then replace token-equality sampling when evidence shows it
+  cannot serve the 95% gate. Result: common random numbers reached 16/65 =
+  24.62% at K=3 and were superseded by T21. Evidence:
+  `evidence/sampled_acceptance_2026-10-16.md`.
+- [x] **T21 — Implement distribution-exact sampled acceptance.** Files:
+  `crates/engine/src/sampler.rs`, `crates/engine/src/mtp.rs`, tests and notes.
+  Expose the configured truncated distribution and implement p/q acceptance and
+  p-q residual correction. Test normalization, support, q=p, disjoint support,
+  and target-distribution reconstruction. Count accepted proposals over all
+  proposals issued. The residual sign sabotage failed with a diagnosable test
+  error, and the restored implementation passed. Statistical end-to-end
+  validation remains under T22.
+
+- [ ] **T22 — Pursue the 95% short-context threshold.** Files: proposal policy,
+  short-context evidence and notes. Keep target temperature 1.0/top-k 64 and
+  exact target distribution. Tune only assistant proposal policy; raw counts
+  include unverified tails. Do not run 8k before a >=95% short-context result.
+  Current best stable estimate is 87/168 = 51.79% at K=1, draft temperature
+  0.0; the diagnostic MTP arm is slower than plain decode. The one-step MLX
+  oracle passes. If the installed assistant cannot reach the gate, record the
+  result and request a scope change before using another drafter or target
+  logits.
+
+T20 experiment: K=3 reached 16/65 = 24.62%, despite fixed-seed output equality.
+T21's p/q path is implemented and unit-tested, but its statistical end-to-end
+distribution check remains open. Short-context evidence
+now includes a 256-token K=1 run at target temp=1/top-k=64: 87/168 = 51.79%;
+plain 14.39 tok/s, MTP 7.61 tok/s. One-step assistant oracle passes early and
+wrapped. The 95% bar remains unmet; no 8k run has been made.
+
 - [ ] **T17 — Localize the 8k mismatch with row-level evidence.** Files:
   focused `native_mtp_diagnostic` test/example, `evidence/`, this ledger and
   notes. Reconstruct only the opt-in diagnostic path needed to log pending
@@ -241,7 +281,17 @@ complete.
   it can reach `sliding_window + prefill_chunk` (2,048 default), not the
   8,192-token prompt length. The 1,024-entry prototype buffer was too short,
   but that fact alone does not identify the original divergence.
-- [ ] **T18 — Fix the first demonstrated divergence.** Files: only the failing
+- [x] **T18a — Match the wrapped assistant mask boundary.** Files:
+  `crates/engine/src/drafter_model.rs`,
+  `crates/engine/tests/native_mtp_assistant.rs`, this spec/plan and evidence.
+  Keep rotary/causal position at `kv_valid_len - 1`; shift only the sliding
+  lower boundary to match MLX's local offset. Early/wrapped host and Metal
+  oracle passed, and adding a stale key at `kv_valid_len` leaves all outputs
+  bit-identical. Reverting the lower-boundary shift makes wrapped hidden error
+  1.0; moving causal position to `kv_valid_len` leaks the stale key. No target
+  model or 8k prompt is loaded by this oracle. Commit hash will be recorded
+  after the corrected implementation is committed.
+- [ ] **T18 — Fix the remaining target decode divergence.** Files: only the failing
   engine/kernel module(s), focused regression tests and this evidence. Amend
   this spec and plan before widening scope. Require exact greedy token/state
   agreement with sequential target decode through rejection, rollback and later
@@ -255,25 +305,25 @@ complete.
   the restored affine suite passed 2/2. These are diagnostic scaffold repairs,
   not an isolated fix for the original divergence: the recovered position
   defect lacks a controlled before/after result, and default pipelined decode
-  still diverges at output index 32. The previous assistant-oracle failure was
-  a transposed-KV fixture bug; raw-layout host comparison is within 0.015625,
-  while the corrected encoded oracle remains unrun. T18 stays open until the
-  first end-to-end fault is isolated and the correct target path is exact.
+  still diverges at output index 32 (token 600 vs 532). The previous
+  assistant-oracle failure was a transposed-KV fixture bug; raw-layout host
+  comparison is within tolerance, and T18a closes the wrapped mask defect.
+  The full target-pipeline mismatch remains open.
   Diagnostic scaffold commit: `2b25c7d`.
 - [ ] **T19 — Measure the 95% acceptance objective.** Files: diagnostic runner,
-  frozen evidence and notes. With the corrected path, run the predeclared
-  workload/context/mode matrix and report raw proposals, accepted proposals,
-  unverified suffixes, per-depth survival, rounds, and ratio. Pass only at
-  >=0.95 per required cell. If the installed assistant misses the bar after
-  correct conditioning, record the failure and stop rather than manipulating
-  K, denominator or fixture selection. Revisit 30% throughput only if R2 and
-  R9 pass. The first required cell (8k prose, greedy, K=3) measured 15/47 =
-  31.91% on the serial-target diagnostic, with
-  exact output against serial non-pipelined target decode. This is a real
-  diagnostic result but not a final R9 verdict until the corrected assistant
-  recurrence oracle passes and the production-vs-serial target discrepancy is
-  resolved. Do not proceed to the broader matrix or throughput work yet. No
-  speedup is claimed. Evidence: `evidence/followup_8k.md`.
+  frozen evidence and notes. Start with the fixed short-context cell; run the
+  frozen 8k workload only if short-context acceptance reaches >=0.95. Report
+  raw proposals, accepted proposals, unverified suffixes, per-depth survival,
+  rounds, and ratio. Count every issued proposal. If the installed assistant
+  misses the bar after correct conditioning, record the shortfall and stop
+  rather than manipulating K, denominator or fixture selection. Revisit 30%
+  throughput only if R2 and R9 pass. The corrected 8k prose, greedy, K=3
+  rerun measured 13/51 = 25.49%, with exact output against the serial
+  non-pipelined baseline. The initial short prompt ended at EOS after six
+  proposals (3/6); the fixed open-ended prompt issued 55 proposals and
+  accepted 20 (36.36%), with exact output. The short gate fails, so do not run
+  another 8k measurement or the broader matrix. No speedup is claimed.
+  Evidence: `evidence/followup_8k.md` and the 2026-10-16 implementation notes.
 
 The user authorized T17-T19 on 2026-10-16. Product tasks T12-T16 remain waived
 until the reopened gates pass; no product MTP path is enabled.

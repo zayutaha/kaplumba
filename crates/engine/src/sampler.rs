@@ -173,6 +173,7 @@ pub fn nucleus_filter(weights: &[(u32, f32)], top_p: f32) -> Result<Vec<(u32, f3
     Ok(weights[..keep].to_vec())
 }
 
+#[derive(Clone)]
 pub struct Sampler {
     config: SamplerConfig,
     advanced: AdvancedSamplerConfig,
@@ -629,6 +630,71 @@ impl Sampler {
         self.sample_legacy(logits)
     }
 
+    /// Return the exact truncated sampling distribution used by this sampler.
+    /// Probabilities are dense only over retained top-k/top-p token IDs.
+    pub fn distribution(&self, logits: &[f32]) -> Result<Vec<(u32, f32)>, SamplerError> {
+        if logits.is_empty() || logits.iter().any(|value| !value.is_finite()) {
+            return Err(SamplerError::InvalidLogits);
+        }
+        if self.config.temperature == 0.0 {
+            return Ok(vec![(argmax(logits), 1.0)]);
+        }
+        let order = top_k_order(logits, self.config.top_k);
+        let maximum = logits[order[0]];
+        let weights = order
+            .iter()
+            .map(|index| ((logits[*index] - maximum) / self.config.temperature).exp())
+            .collect::<Vec<_>>();
+        if weights.iter().any(|weight| !weight.is_finite()) {
+            return Err(SamplerError::InvalidLogits);
+        }
+        let ranked = weights
+            .iter()
+            .enumerate()
+            .map(|(index, weight)| (order[index] as u32, *weight))
+            .collect::<Vec<_>>();
+        let kept = nucleus_filter(&ranked, self.config.top_p)?;
+        let total = kept.iter().map(|(_, weight)| *weight).sum::<f32>();
+        Ok(kept
+            .into_iter()
+            .map(|(token, weight)| (token, weight / total))
+            .collect())
+    }
+
+    /// Draw from non-empty, normalized categorical probabilities.
+    pub fn sample_distribution(
+        &mut self,
+        probabilities: &[(u32, f32)],
+    ) -> Result<u32, SamplerError> {
+        let total = probabilities
+            .iter()
+            .map(|(_, probability)| *probability)
+            .sum::<f32>();
+        if probabilities.is_empty()
+            || probabilities
+                .iter()
+                .any(|(_, probability)| !probability.is_finite() || *probability < 0.0)
+            || !total.is_finite()
+            || total <= 0.0
+        {
+            return Err(SamplerError::InvalidLogits);
+        }
+        let target = self.next_f64() as f32 * total;
+        let mut cumulative = 0.0;
+        for (token, probability) in probabilities {
+            cumulative += *probability;
+            if target <= cumulative {
+                return Ok(*token);
+            }
+        }
+        Ok(probabilities.last().expect("non-empty distribution").0)
+    }
+
+    /// Consume one uniform draw for speculative acceptance tests.
+    pub fn uniform(&mut self) -> f32 {
+        self.next_f64() as f32
+    }
+
     /// CPU reference sampler for non-neutral repetition penalty or min-p.
     /// Neutral settings dispatch to the historical implementation unchanged.
     pub fn sample_with_history(
@@ -845,6 +911,58 @@ mod tests {
                 "two identically-seeded samplers diverged at {step}"
             );
         }
+    }
+
+    #[test]
+    fn cloned_sampler_replays_draws_without_advancing_target_state() {
+        let logits = row(512, 128);
+        let config = SamplerConfig {
+            temperature: 1.0,
+            top_k: 64,
+            top_p: 0.95,
+        };
+        let mut target = Sampler::new(config, 99).expect("target sampler");
+        target.sample(&logits).expect("advance target once");
+        let target_state = target.state();
+        let mut draft = target.clone();
+        let mut target_replay = target.clone();
+
+        for step in 0..8 {
+            assert_eq!(
+                draft.sample(&logits).expect("draft sample"),
+                target_replay.sample(&logits).expect("target replay"),
+                "cloned stream diverged at proposal {step}"
+            );
+        }
+        assert_eq!(
+            target.state(),
+            target_state,
+            "draft draws changed target RNG"
+        );
+    }
+
+    #[test]
+    fn distribution_applies_top_k_and_normalizes_top_p_survivors() {
+        let sampler = Sampler::new(
+            SamplerConfig {
+                temperature: 1.0,
+                top_k: 3,
+                top_p: 0.8,
+            },
+            7,
+        )
+        .unwrap();
+        let probabilities = sampler
+            .distribution(&[4.0, 3.0, 2.0, 1.0, 0.0])
+            .expect("distribution");
+        assert!(probabilities.len() <= 3);
+        assert!(
+            probabilities
+                .iter()
+                .all(|(token, p)| *token < 3 && *p > 0.0)
+        );
+        let total = probabilities.iter().map(|(_, p)| *p).sum::<f32>();
+        assert!((total - 1.0).abs() < 1e-6);
     }
 
     /// `top_k >= len` must not panic and must keep everything. `select_nth` is

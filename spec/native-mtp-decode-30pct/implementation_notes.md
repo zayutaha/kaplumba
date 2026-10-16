@@ -613,3 +613,89 @@ position array was too short, but the earlier 8,192-entry overrun description
 was incorrect. `shared_kv_views()` exposes the actual ring positions buffer;
 the diagnostic scaffold uses it. The available evidence still does not
 establish that this defect caused the token divergence.
+
+### Wrapped assistant mask correction — 2026-10-16
+
+The durable raw-layout assistant oracle passed early but failed wrapped when
+both attention implementations used the RoPE query position as the mask
+position. Wrapped errors were GPU hidden/projection/logits `1.0/0.8046875/0.91796875`
+and host `0.96875/0.8125/0.91796875`. The fixture has 1,024 sliding keys at
+absolute positions 3072..4095 and `kv_valid_len=4096`; MLX assistant source
+`~/.local/share/uv/tools/mlx-vlm/lib/python3.13/site-packages/mlx_vlm/speculative/drafters/gemma4_assistant/masks.py`
+uses a local sliding query offset capped at `kv_len`, separate from the RoPE
+position. With local q=1024 and local keys 0..1023, strict `< window` masks
+key 0. The pinned source hashes are in `evidence/native-assistant/manifest.json`.
+
+Changed `DrafterModel` to preserve RoPE position `position` while supplying
+`valid_end` / `position + 1` as the attention mask position. GPU input now
+requires `position + 1 == valid_end`. The wrapped case then passed on both
+host and GPU: hidden/projection/logit max errors `0.03125/0.03125/0.03125`
+(GPU) and `0.03125/0.03125/0.025390625` (host). Early remained within the same
+pinned tolerances (`GPU 0.0234375/0.026367188/0.03125`; host
+`0.015625/0.03125/0.02734375`).
+
+Mutation proof: temporarily set the GPU attention mask position back to
+`position`; the oracle failed specifically at wrapped hidden max abs `1.0`
+(exit 101). Restored `valid_end`; the oracle passed. Command:
+
+```bash
+scripts/gpuq try -- env CARGO_TARGET_DIR=/tmp/kaplumba-native-mtp-target \
+  KAPLUMBA_DRAFTER_DIR="$HOME/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit" \
+  cargo test --release -p kaplumba-engine --test native_mtp_assistant -- \
+  --ignored --exact encoded_assistant_matches_early_and_wrapped_oracle --nocapture
+```
+
+The frozen 8k plain-target pipeline-vs-serial test also reran and still failed
+at token 32: pipeline chose 600, serial chose 532. It completed both 40-token
+greedy streams in 218.27s with the target model loaded once. This is a separate
+unresolved target path issue; the assistant mask change cannot affect that
+comparison.
+
+Acceptance was rerun after the mask fix using the same 8k prose prompt,
+greedy K=3, 33 outputs, and serial target path: 13 accepted / 51 issued =
+25.49%, exact output, 19 rounds. This is lower than the earlier 15/47
+measurement; the former assistant mask let one extra oldest sliding key into
+the wrapped window. The short-context gate was then run as requested. The
+starter prompt ended at EOS after 4 outputs with 3/6 accepted (50%), too few
+proposals to judge. A fixed open-ended prompt (`Write a short story about a
+lost robot who finds its way home. Begin:`), 40 outputs, issued 55 proposals
+and accepted 20 (36.36%); output exactly matched plain decode. Plain took
+3.296s / 12.14 tok/s and MTP took 6.398s / 6.25 tok/s, diagnostic timings
+under paging and not a throughput claim. The short-context 95% gate fails, so
+per the updated R9 workflow do not rerun 8k or broaden the matrix until that
+gate is met. The current installed assistant and correct recurrence do not
+approach 95%; no denominator, prompt, or proposal-count change is justified.
+All model runs used `scripts/gpuq status` and `scripts/gpuq try --`.
+
+### Sampled acceptance diagnosis — 2026-10-16
+
+The short fixed prompt was rerun at target temperature 1.0/top-k 64/top-p .95
+with the installed assistant. An initial sampled MTP implementation proposed
+assistant argmax tokens and compared against target sampled tokens; it was
+wrong for sampled exactness. Sampling assistant tokens with a cloned target RNG
+made fixed-seed output identical but reached only 16/65 = 24.62% at K=3, so it
+was not retained as the sampled algorithm.
+
+Replaced the sampled walk with distribution-exact p/q acceptance and
+`max(p-q,0)` residual correction. `Sampler::distribution` applies target or
+assistant temperature/top-k/top-p and normalizes the retained support.
+Assistant RNG is independent and configurable (`draft_temperature`,
+`draft_top_p`); target temperature/top-k/top-p remain unchanged. Fixed-seed
+sampled tokens are not expected to equal ordinary decoding under rejection
+sampling, though the marginal target distribution is preserved. Algebraic
+tests verify accepted mass plus residual correction reconstructs target p.
+Mutation proof: swapping p-q to q-p failed the residual test with two tokens
+instead of one; restoring p-q passed. A statistical end-to-end distribution
+test is still outstanding.
+
+Measured acceptance/results are recorded in
+`evidence/sampled_acceptance_2026-10-16.md`. Longest short-context result is
+K=1, assistant draft temperature 0, 87/168 = 51.79% over 256 outputs; K=1
+avoids the unverified proposal suffix. The MTP arm ran at 7.61 tok/s versus
+14.39 tok/s plain in that run. Short 40-token runs ranged from 26.98% to
+77.27%; they are too small for a stable rate. Assistant temperature 0/.1/1
+and top-p .95/1 did not approach 95%. The durable one-step early/wrapped MLX
+assistant oracle passed at max errors <=0.03125. Since K=1 only uses one
+assistant step per round, a within-round recurrent-state error cannot explain
+the K=1 result. The specified assistant/target pair currently misses the 95%
+short-context bar; do not proceed to 8k or claim this objective passed.
