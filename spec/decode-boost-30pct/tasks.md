@@ -112,10 +112,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test alternating independent activation scalar and packed-word loads per K tile before existing dequantization and accumulation. Preserve each value, FP expression/update order, split ownership, tail, and reduction.
   - **Test:** Direct raw-bit parity, complete output coverage, and targeted fail-first corruption passed at production Q/K/V shapes. Ten exploratory rounds won 10/10 but had 4.22 GB/s maximum A/A difference; an extended 20-round comparison won 12/20 with median paired delta -0.005 GB/s, median absolute A/A difference 1.711 GB/s and maximum 3.009. Rejected without model runs; no baseline rerun. Raw logs under `evidence/t2s-qkv-interleaved-loads/`.
 
-- [ ] **T2t — Vectorize state decode in live QKV `fused3_sk2`.**
+- [x] **T2t — Vectorize state decode in live QKV `fused3_sk2` (rejected).** Commit: pending evidence commit.
   - **Files:** source-derived comparator under `crates/engine/tests/`; `implementation_notes.md`; evidence under `evidence/t2t-qkv-vector-decode/`. Production `linear_repacked.metal` only if the isolated timing clears A/A noise.
   - **Intent:** Replace eight scalar `decode_state_mcg` operations with the existing exact `uint4`/half2 `extract_v_mcg_32` schedule, changing only state decode scheduling and preserving raw results.
-  - **Test:** Production-shape raw-f32 error characterization and exact post-reduction fp16 output parity/full coverage plus targeted fail-first state-index corruption before randomized rotating-buffer streaming A/B/A controls. The finalizer's output format is the model-consumed Q/K/V. No model run unless the isolated result is repeatable; no inherited baseline rerun.
+  - **Test:** Four rotating production-shape fixtures had exact post-reduction fp16 Q/K/V outputs and full coverage; raw partial max absolute f32 difference was 6.68e-6. Fail-first state-index mutation changed finalized outputs. Ten alternating rounds measured -0.550 GB/s median paired delta and 2/10 wins. Reject without model run; no baseline rerun. Raw sample in `evidence/t2t-qkv-vector-decode/streaming.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

@@ -754,3 +754,22 @@ but had up to 4.22 GB/s A/A variation. The extended 20-round run was mixed:
 1.711 GB/s, maximum 3.009 GB/s. Reject; no production change, model decode,
 or native-MTP baseline rerun. Both raw logs are in
 `evidence/t2s-qkv-interleaved-loads/`. Test prototype removed after recording.
+
+## T2t — QKV vector MCG state decode rejected
+
+Compared the active scalar MCG decode in `fused3_sk2` with its existing
+`uint4`/half2 helper, changing only the helper call. On four rotating
+production-shape Q/K/V fixture sets, split partial raw f32 differed (maximum
+absolute error 6.675720215e-6), but summing both split outputs and converting
+to fp16 yielded bit-identical model-visible values for all outputs. A
+fail-first mutation changing one vector state shift (`A_hi >> 10` to `>> 9`)
+changed finalized fp16 values and was detected. The gate was amended before
+timing to require model-visible post-reduction fp16 equality rather than
+internal raw-f32 partial identity; all arithmetic and split ownership remain
+unchanged.
+
+Ten randomized/interleaved 64-dispatch samples measured -0.550 GB/s median
+paired delta for vector decode, with 2/10 wins; reject. No production change,
+model decode, or native-MTP baseline rerun. Raw timing is
+`evidence/t2t-qkv-vector-decode/streaming.txt`; direct comparator removed after
+recording evidence.
