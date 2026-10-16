@@ -362,6 +362,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test two physical simdgroups, each computing four ordered virtual K partitions, on the dominant live equal-width Gate/Up path.
   - **Test:** Exact raw FP32 outputs and NaN-prefilled full coverage passed at (K,width)=(256,256),(592,256),(5,376,21,504); fail-first packed-word mutation failed at K=256, then clean parity passed. Twenty randomized rotating A/B/A rounds at 1,008 groups yielded 19 usable pairs after cold sample 0. SG2 lost 0/19, with +0.227 ms median paired latency (slower) against +0.054 ms median same-kernel bracket variation (0.143 ms max). Reject and remove comparator; no production change, model load, or established baseline rerun. Evidence: `evidence/t71-gateup-sg2-v8/`.
 
+- [ ] **T72 — Evaluate exact SG4 virtual-eight scheduling on live Gate/Up fused2.**
+  - **Files:** source-derived candidate and exact raw-output/fail-first coverage in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; production shader/dispatch only if isolated timing clears noise.
+  - **Intent:** Test four physical simdgroups, each serially computing two of the active eight ordered K partitions, on equal-width Gate/Up.
+  - **Test:** Require exact FP32 outputs and NaN-prefilled full coverage at short, tail, and production shapes; prove packed-word mutation fails. Only then compare against retained T2m production with rotating-buffer A/A brackets. Model run only if timing clears noise; no established baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

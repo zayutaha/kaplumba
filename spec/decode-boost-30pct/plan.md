@@ -334,6 +334,10 @@ Starting from the exact SG4 candidate, compare 64-thread SG2 groups where each p
 
 Unlike the rejected QKV SG2 candidate, this test targets the dominant equal-width Gate/Up stream. Derive a 64-thread version of live `fused2_2col`: each physical simdgroup serially computes four of the existing eight virtual K partitions, preserving each partition's two-tile accumulator order and reduction slot. Keep 1,008 groups, both output pairs, the packed-word loader, sign stride, and kernel/finalizer boundaries. Require exact raw FP32 Gate/Up outputs, NaN-prefilled full coverage at short/tail/production K, and fail-first packed-word corruption. If exact, compare against T2m's retained 1,008-group production route with rotating buffers and A/A brackets. Candidate-only kernel timing; no model run or baseline rerun unless a repeatable gain clears A/A noise.
 
+### T72 — Test exact SG4 virtual-eight scheduling on live Gate/Up fused2
+
+Derive a 128-thread `fused2_2col` candidate where each physical simdgroup serially computes two of the same eight virtual K partitions (`vsg=sg` and `vsg=sg+4`). Preserve the active two-tile accumulator sequence within every virtual partition, eight reduction slots/order, 1,008-group grid, output pair jobs, packed loader, scalar tail, sign stride, finalizer boundary, and math flags. This is different from T2v: T2v changed K grouping and passed only at finalized fp16 output, while T72 requires exact active virtual-partition FP32 values. Require NaN-prefilled full coverage at short, tail, and production shapes and a fail-first packed-word mutation. If correct, use rotating buffers with A/A brackets against retained T2m production. Only a repeatable gain beyond noise advances to guarded production route and candidate-only decode; never rerun the established baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -402,5 +406,6 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T65 |
 | R2, R4, R5, R11 | T66 |
 | R2, R4, R5, R11 | T67 |
-| R2, R4, R5, R11 | T68, T70, T71 |
+| R2, R4, R5, R11 | T68, T70, T71, T72 |
 | R1, R2, R3, R4, R5, R9, R10, R11 | T69a, T69b, T71 (if advanced) |
+| R1, R2, R3, R4, R5, R9, R10, R11 | T72 (only if advanced to an opt-in route) |

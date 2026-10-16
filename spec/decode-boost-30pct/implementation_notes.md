@@ -1510,3 +1510,14 @@ ms median paired dispatch latency; its median same-kernel bracket variation
 was +0.054 ms (0.143 ms maximum). Reject and remove the comparator. No
 production code changed, no model was loaded, and the established native-MTP
 baseline was not rerun. Full logs: `evidence/t71-gateup-sg2-v8/`.
+
+## T72 proposal — Exact SG4 virtual-eight Gate/Up mapping
+
+T71's SG2 candidate preserves exact Gate/Up partials but loses clearly. T72
+tests four physical simdgroups, each serially computing two of the active
+kernel's eight virtual K partitions (`vsg=sg`, `sg+4`). Unlike T2v's changed
+K grouping, this keeps each virtual partition's arithmetic and reduction slot
+exact, following the validated QKV mapping from T68/T69. First gate: exact raw
+FP32 parity and fail-first mutation, then rotating isolated timing. Do not load
+the model unless the gain clears A/A variation. The inherited baseline remains
+the only baseline; do not rerun it.
