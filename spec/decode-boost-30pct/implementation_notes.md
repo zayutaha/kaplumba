@@ -1491,3 +1491,22 @@ Gate/Up stream: two physical simdgroups each compute four of the original eight
 ordered partitions, with the retained 1,008-group launch grid. This differs from
 T2v's SG4 test, which changed K grouping; T71 must preserve each active virtual
 partition and its reduction slot bit-for-bit before timing.
+
+## T71 result — SG2 virtual-eight Gate/Up candidate rejected
+
+Added a test-only source-derived `fused2_2col` variant with two physical
+simdgroups serially processing the same eight virtual K partitions. It retained
+the 1,008-group grid, each virtual partition's two-tile accumulator order,
+packed loader, scalar tail, sign stride, output layout, and eight-slot reduction.
+Raw FP32 Gate/Up values and NaN-prefilled full writes matched at
+(K,width)=(256,256),(592,256),(5,376,21,504). A fail-first packed-word address
+mutation failed at K=256; reverting it restored the clean three-shape parity
+pass.
+
+Twenty randomized rotating A/B/A runs (32 dispatches per variant per sample)
+compared this SG2 candidate against retained 256-thread production at 1,008
+groups. After excluding the cold sample, SG2 lost 0/19 pairs and added +0.227
+ms median paired dispatch latency; its median same-kernel bracket variation
+was +0.054 ms (0.143 ms maximum). Reject and remove the comparator. No
+production code changed, no model was loaded, and the established native-MTP
+baseline was not rerun. Full logs: `evidence/t71-gateup-sg2-v8/`.

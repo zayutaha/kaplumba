@@ -1,0 +1,15 @@
+T71: exact SG2 virtual-eight Gate/Up candidate
+
+Correctness:
+- `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg2_virtual8_matches_raw_and_detects_bad_word -- --exact --nocapture --test-threads=1`
+- Raw FP32 equality and NaN-prefilled full coverage passed at K/width 256/256, 592/256, and 5,376/21,504.
+- Fail-first packed-word mutation failed the raw parity assertion at K=256; clean rerun passed.
+- Logs: parity-pass.log, fail-first.log.
+
+Timing:
+- `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg2_virtual8_streaming_microbenchmark -- --ignored --exact --nocapture --test-threads=1`
+- Twenty randomized rotating A/B/A rounds, 32 dispatches per variant per sample, 1,008 groups; cold sample 0 excluded.
+- SG2 lost 0/19 pairs; median paired candidate latency delta +0.227 ms (slower).
+- Median same-kernel bracket variation 0.054 ms; max 0.143 ms.
+- Reject; no production change, model run, or established baseline rerun.
+- Full output: streaming.txt.
