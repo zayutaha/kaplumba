@@ -589,3 +589,23 @@ hoisted loads (211.40–212.37) vs 212.30 GB/s for load-then-shuffle
 Reject T2k and restore the original call order. Exact samples are in
 `evidence/t2k-load-hoist/samples.txt`. No model process was loaded and the
 inherited native-MTP baseline was not repeated.
+
+## T2l — One output pair per fused2 threadgroup rejected
+
+The production host grid launches 672 groups for 1,344 fused2 output-pair jobs
+at the Gate/Up shape, so each group executes the shader's grid-stride loop
+twice. Added a direct production-pipeline comparison using 672 versus 1,344
+groups; this changes only grid geometry. Raw f32 outputs matched at K/N
+16/64, 256/256, 592/256, and 5,376/21,504, with all output slots finite in
+both geometries. A fail-first Up-input binding sabotage (zeroing `stride_x`)
+changed the Up projection as expected. The initial test fixture exposed an
+existing test-helper assumption that output width equals 256; the helper was
+parameterized by output width and the test then passed.
+
+Five alternating production-shape streaming samples measured 213.06 GB/s
+median for one pair per group (1,344 groups) and 212.17 GB/s for the current
+two-pair loop (672 groups), but candidate won only three of five pairs and the
+ranges overlap. Reject as an unproven gain; production `linear.rs` dispatch is
+unchanged. Exact samples are in `evidence/t2l-pair-grid/samples.txt`. The full
+focused test target passed (2 passed, 2 ignored). No model was loaded and the
+inherited native-MTP baseline was not repeated.

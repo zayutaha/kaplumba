@@ -1,0 +1,21 @@
+T2l production fused2_2col group-grid comparison
+Device path: M4 Pro Metal, production pipeline/source and fast-math build
+K=5,376; N_gate=N_up=21,504; 64 dispatches/sample; four rotating packed buffers per projection
+Old geometry: 672 threadgroups (two pair iterations per group)
+Candidate geometry: 1,344 threadgroups (one pair iteration per group)
+Aggregate weight byte formula: K * N * 3 bits * 2 projections / 8, per dispatch
+
+sample=0 variant=one_pair_per_group groups=1344 gpu_ms=26.278 aggregate_weight_GBps=211.16
+sample=0 variant=two_pairs_per_group groups=672 gpu_ms=26.191 aggregate_weight_GBps=211.87
+sample=1 variant=two_pairs_per_group groups=672 gpu_ms=26.154 aggregate_weight_GBps=212.17
+sample=1 variant=one_pair_per_group groups=1344 gpu_ms=25.874 aggregate_weight_GBps=214.47
+sample=2 variant=one_pair_per_group groups=1344 gpu_ms=25.950 aggregate_weight_GBps=213.84
+sample=2 variant=two_pairs_per_group groups=672 gpu_ms=26.203 aggregate_weight_GBps=211.77
+sample=3 variant=two_pairs_per_group groups=672 gpu_ms=26.147 aggregate_weight_GBps=212.23
+sample=3 variant=one_pair_per_group groups=1344 gpu_ms=26.200 aggregate_weight_GBps=211.79
+sample=4 variant=one_pair_per_group groups=1344 gpu_ms=26.044 aggregate_weight_GBps=213.06
+sample=4 variant=two_pairs_per_group groups=672 gpu_ms=26.150 aggregate_weight_GBps=212.21
+
+Sorted candidate GB/s: 211.16, 211.79, 213.06, 213.84, 214.47; median 213.06.
+Sorted current GB/s: 211.77, 211.87, 212.17, 212.21, 212.23; median 212.17.
+Paired wins: candidate 3/5. Ranges overlap; reject as non-repeatable. No model was loaded and no inherited baseline was repeated.

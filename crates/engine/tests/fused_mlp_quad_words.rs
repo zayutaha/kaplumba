@@ -15,10 +15,10 @@ fn upload_u16(device: &Device, values: &[u16]) -> Buffer {
     )
 }
 
-fn packed_projection(in_features: usize, seed: u32) -> Vec<u16> {
+fn packed_projection(in_features: usize, out_features: usize, seed: u32) -> Vec<u16> {
     let mut state = seed;
-    let mut packed = Vec::with_capacity((in_features / 16) * (N / 16) * 48);
-    for _ in 0..(in_features / 16) * (N / 16) {
+    let mut packed = Vec::with_capacity((in_features / 16) * (out_features / 16) * 48);
+    for _ in 0..(in_features / 16) * (out_features / 16) {
         let mut tile = [0u16; 256];
         for value in &mut tile {
             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -26,7 +26,7 @@ fn packed_projection(in_features: usize, seed: u32) -> Vec<u16> {
         }
         packed.extend(pack_integer_states(&tile, BITS).expect("pack MCG tile").0);
     }
-    reorder_tensor_to_colmajor(&packed, in_features, N).expect("reorder projection")
+    reorder_tensor_to_colmajor(&packed, in_features, out_features).expect("reorder projection")
 }
 
 fn raw_output(buffer: &Buffer, n: usize) -> Vec<u32> {
@@ -221,15 +221,27 @@ fn reference_fused_projection(
     up: &Buffer,
     inputs: &Buffer,
     in_features: usize,
+    out_features: usize,
+    groups: u64,
 ) -> (Buffer, Buffer) {
-    let raw_gate = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let raw_up = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_gate = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let raw_up = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     let mut encoder = MetalEncoder::new(queue).expect("baseline encoder");
-    let shape = [in_features as u32, N as u32, N as u32, in_features as u32];
+    let shape = [
+        in_features as u32,
+        out_features as u32,
+        out_features as u32,
+        in_features as u32,
+    ];
     let params = unsafe {
         std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
     };
-    let groups = (N / 16 / 2) as u64;
     encoder
         .dispatch_1d_offset(
             pipeline,
@@ -251,6 +263,165 @@ fn reference_fused_projection(
     (raw_gate, raw_up)
 }
 
+fn fused2_grid_projection(
+    pipeline: &ComputePipelineState,
+    device: &Device,
+    queue: &metal::CommandQueue,
+    gate: &Buffer,
+    up: &Buffer,
+    inputs: &Buffer,
+    in_features: usize,
+    out_features: usize,
+    groups: u64,
+    up_stride: usize,
+) -> (Buffer, Buffer) {
+    let raw_gate = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let raw_up = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    for output in [&raw_gate, &raw_up] {
+        let ptr = output.as_ref().contents() as *mut f32;
+        for index in 0..out_features {
+            unsafe { ptr.add(index).write(f32::NAN) };
+        }
+    }
+    let shape = [
+        in_features as u32,
+        out_features as u32,
+        out_features as u32,
+        up_stride as u32,
+    ];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let mut encoder = MetalEncoder::new(queue).expect("fused2 grid encoder");
+    encoder
+        .dispatch_1d_offset(
+            pipeline,
+            &[
+                TensorRef::new(gate, 0),
+                TensorRef::new(up, 0),
+                TensorRef::new(inputs, 0),
+                TensorRef::new(&raw_gate, 0),
+                TensorRef::new(&raw_up, 0),
+            ],
+            params,
+            groups * 256,
+            256,
+        )
+        .expect("encode fused2 grid projection");
+    encoder.commit_and_wait().expect("wait for fused2 grid");
+    (raw_gate, raw_up)
+}
+
+#[test]
+fn fused2_one_pair_per_threadgroup_matches_current_grid() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let pipeline = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("active fused2_2col pipeline");
+    let queue = device.new_command_queue().to_owned();
+
+    for (case, (in_features, out_features)) in
+        [(16usize, 64usize), (256, 256), (592, 256), (5_376, 21_504)]
+            .into_iter()
+            .enumerate()
+    {
+        let gate_words = packed_projection(in_features, out_features, 0x3711 + case as u32);
+        let up_words = packed_projection(in_features, out_features, 0x941b + case as u32);
+        let gate = upload_u16(&device, &gate_words);
+        let up = upload_u16(&device, &up_words);
+        let mut inputs = Vec::with_capacity(in_features * 2);
+        inputs.extend(
+            (0..in_features).map(|i| f16::from_f32(((i * 7 + 3) as f32 * 0.017).sin()).to_bits()),
+        );
+        inputs.extend(
+            (0..in_features).map(|i| f16::from_f32(((i * 11 + 5) as f32 * 0.013).cos()).to_bits()),
+        );
+        let inputs = upload_u16(&device, &inputs);
+        let pair_count = (out_features / 16) as u64;
+        let old_groups = pair_count / 2;
+        let one_pair_groups = pair_count;
+        let (old_gate, old_up) = fused2_grid_projection(
+            &pipeline,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            old_groups,
+            in_features,
+        );
+        let (new_gate, new_up) = fused2_grid_projection(
+            &pipeline,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            one_pair_groups,
+            in_features,
+        );
+        let old_gate_bits = raw_output(&old_gate, out_features);
+        let old_up_bits = raw_output(&old_up, out_features);
+        let new_gate_bits = raw_output(&new_gate, out_features);
+        let new_up_bits = raw_output(&new_up, out_features);
+        assert!(
+            old_gate_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "old grid left unwritten gate output at case {case}"
+        );
+        assert!(
+            old_up_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "old grid left unwritten up output at case {case}"
+        );
+        assert_eq!(
+            new_gate_bits, old_gate_bits,
+            "gate bits differ at K={in_features}, N={out_features}"
+        );
+        assert_eq!(
+            new_up_bits, old_up_bits,
+            "up bits differ at K={in_features}, N={out_features}"
+        );
+
+        if case == 1 {
+            // Fail-first binding sabotage: route Up to Gate's activation row.
+            let (_, bad_up) = fused2_grid_projection(
+                &pipeline,
+                &device,
+                &queue,
+                &gate,
+                &up,
+                &inputs,
+                in_features,
+                out_features,
+                one_pair_groups,
+                0,
+            );
+            assert_ne!(
+                raw_output(&bad_up, out_features),
+                new_up_bits,
+                "binding sabotage unexpectedly passed"
+            );
+        }
+    }
+}
+
 #[test]
 fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
     let Some(device) = Device::system_default() else {
@@ -266,8 +437,8 @@ fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
     // Includes the minimum tile, complete 24-word ring groups, and a 37-tile
     // K dimension whose final lane block exercises the unrolled-loop tail.
     for (case, in_features) in [16usize, 256, 592].into_iter().enumerate() {
-        let gate_words = packed_projection(in_features, 0x1357 + case as u32);
-        let up_words = packed_projection(in_features, 0x2468 + case as u32);
+        let gate_words = packed_projection(in_features, N, 0x1357 + case as u32);
+        let up_words = packed_projection(in_features, N, 0x2468 + case as u32);
         let gate = upload_u16(&device, &gate_words);
         let up = upload_u16(&device, &up_words);
         let gate_input: Vec<u16> = (0..in_features)
@@ -318,6 +489,8 @@ fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
             &up,
             &both_inputs,
             in_features,
+            N,
+            (N / 32) as u64,
         );
         assert_eq!(
             raw_output(&raw_gate, N),
@@ -338,6 +511,8 @@ fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
             &up,
             &both_inputs,
             in_features,
+            N,
+            (N / 32) as u64,
         );
         assert_eq!(
             raw_output(&raw_gate, N),
@@ -446,6 +621,103 @@ fn fused2_t2b_schedule_vs_original_streaming_microbenchmark() {
             let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
             println!(
                 "sample={sample} variant={label} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after raw parity passes"]
+fn fused2_one_pair_grid_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 21_504;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let pipeline = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("production fused2_2col pipeline");
+    let packed_elems = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0x71c3_9a25u32;
+    let mut weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| weights()).collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS).map(|_| weights()).collect();
+    let input_words: Vec<u16> = (0..2 * K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let inputs = upload_u16(&device, &input_words);
+    let raw_a = device.new_buffer((OUT * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_b = device.new_buffer((OUT * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32, OUT as u32, K as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let dispatch = |encoder: &mut MetalEncoder, groups: u64, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&packed_a[i % ROTATIONS], 0),
+                    TensorRef::new(&packed_b[i % ROTATIONS], 0),
+                    TensorRef::new(&inputs, 0),
+                    TensorRef::new(&raw_a, 0),
+                    TensorRef::new(&raw_b, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode pair-grid benchmark dispatch");
+    };
+    let old_groups = (OUT / 32) as u64;
+    let one_pair_groups = (OUT / 16) as u64;
+    for groups in [old_groups, one_pair_groups] {
+        let mut warmup = MetalEncoder::new(&queue).expect("warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, groups, i);
+        }
+        warmup.commit_and_wait().expect("wait for pair-grid warmup");
+    }
+    for (sample, candidate_first) in [true, false, true, false, true].into_iter().enumerate() {
+        for (label, groups) in if candidate_first {
+            [
+                ("one_pair_per_group", one_pair_groups),
+                ("two_pairs_per_group", old_groups),
+            ]
+        } else {
+            [
+                ("two_pairs_per_group", old_groups),
+                ("one_pair_per_group", one_pair_groups),
+            ]
+        } {
+            let mut encoder = MetalEncoder::new(&queue).expect("benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, groups, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish pair-grid benchmark dispatches");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
             );
         }
     }
