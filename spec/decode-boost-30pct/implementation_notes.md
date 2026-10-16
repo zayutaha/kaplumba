@@ -1305,3 +1305,15 @@ Twenty randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups left
 0.970 GB/s median same-kernel bracket spread (2.870 GB/s maximum). Reject; no
 production change, model run, or baseline rerun. Raw evidence:
 `evidence/t58-fused2-pointer-recurrence/parity.txt` and `streaming.txt`.
+
+## T59 — SG4 fused2 at the retained 1,008-group grid rejected
+
+Rechecked the four-simdgroup/128-thread fused2 geometry at the current T2m
+1,008-group grid. The source-derived pipeline compiled and NaN-prefilled output
+buffers were fully written with finite values, but finalized fp16 Gate output
+did not match production at K=5,376/N=21,504. The failure occurs before the
+fail-first mutation or any timing; the candidate was removed. No model run or
+baseline rerun. Failure command:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg4_grid1008_matches_finalized_outputs_and_detects_bad_k_start -- --exact --nocapture`.
+Captured assertion with vectors omitted:
+`evidence/t59-fused2-sg4-grid1008/parity.txt`.
