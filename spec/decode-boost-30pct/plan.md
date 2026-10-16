@@ -258,6 +258,10 @@ In a source-derived default one-column SK2 kernel, decode the already-loaded fir
 
 In a source-derived default one-column SK2 kernel, replace scalar reads of activation components `[0,1]` and `[8,9]` with aligned `half2` reads, then assign the same four converted float scalars before the unchanged accumulator expressions. Cover both K-pair loops and the single-tile tail without changing addresses or arithmetic order. Require exact raw f32 partial parity and NaN-prefilled coverage at K/N=256 and 5,376; fail-first swap a pair's half components and observe a production-shaped output mismatch. If correctness passes, measure 20 randomized rotating A/B/A rounds at the 672-group production grid, excluding cold sample 0 and computing paired throughput deltas plus same-kernel bracket spread. Keep production unchanged and skip model timing absent isolated benefit beyond noise; do not rerun established baselines.
 
+### T54 — Co-schedule matching Gate and Up output pairs
+
+Build a source-derived `fused2_2col` candidate where each threadgroup owns one matching output-pair index and computes both Gate and Up projections, rather than selecting only one projection per job. Load each projection's own weights and activation base (`x` and `x + stride_x`); when `stride_x=0`, the input is shared. Preserve each of the eight output accumulators' existing K update sequence, MCG operations, reductions, and output addresses. Require raw f32 parity and complete NaN-prefilled coverage for both outputs at short and production Gate/Up shapes; fail-first corrupt the Up packed binding. If correct, compare total Gate+Up bytes at 672 dual-projection groups against production's 1,008-group 1.5x grid using randomized rotating A/B/A and bracket controls. Do not change production routing or run model candidates unless the isolated gain clears noise.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -312,3 +316,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T51 |
 | R2, R4, R5, R11 | T52 |
 | R2, R4, R5, R11 | T53 |
+| R2, R4, R5, R11 | T54 |
