@@ -97,6 +97,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare 1,092, 1,176, and 1,260 groups with the retained 1,008 groups, approaching the already-measured 1,344 endpoint in smaller steps.
   - **Test/evidence:** Raw FP32 equality and complete coverage passed at the short, tail, and production shapes for 672/840/1,008/1,092/1,176/1,260/1,344 groups; fail-first Up-binding sabotage remains active and passed. Ten randomized rounds showed no candidate clearing the 2.79 GB/s maximum absolute A/A variation: 1,092 median paired gain 0.170 GB/s (5/10 wins), 1,176 +0.130 (5/10), 1,260 +0.135 (6/10), and 1,344 -0.155 (4/10). Restored 1,008 groups and removed the sweep edits. No model run.
 
+- [ ] **T2q — Measure active Gate/Up binding order with real checkpoint tensors.**
+  - **Files:** focused checkpoint-backed comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2q-real-gate-up-order/`. Production host binding only if the measured gate passes.
+  - **Intent:** Test whether actual tensor addresses/order affect the live `fused2_2col` throughput. The prior tensor-placement result used a dead kernel and cannot answer this for the current dispatch.
+  - **Test:** Load only Gate/Up trellis tensors for four layers from `~/.kaplumba/models/Gxma-repacked` using production zero-copy mappings. Record actual shard/pointers/offsets, verify semantic raw output identity when bindings and outputs are both swapped, and require fail-first binding sabotage. Run ten randomized/interleaved 1,008-group streaming rounds with A/A controls. This is a kernel microbenchmark on the specified checkpoint tensors, not an end-to-end baseline run.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

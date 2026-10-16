@@ -122,6 +122,10 @@ The repacked checkpoint fixes Gate/Up at K=5,376, or 336 K tiles, while the acti
 
 Tested 1,092, 1,176, and 1,260 groups between the retained 1,008 setting and the 1,344 endpoint. Raw FP32 parity and complete output coverage passed at 672/840/1,008/1,092/1,176/1,260/1,344 groups for short, tail, and production shapes; the existing fail-first Up-binding sabotage remained effective. Ten randomized rounds did not show a repeatable gain over the retained grid: paired medians were +0.170 GB/s (5/10 wins), +0.130 (5/10), and +0.135 (6/10), while maximum absolute same-grid A/A variation was 2.79 GB/s. The 1,344 endpoint median delta was -0.155 GB/s (4/10). Restore 1,008 groups; do not run model candidates.
 
+### T2q — Measure Gate/Up order with real repacked tensors
+
+The historical placement result used a kernel that is not live, so it does not settle whether the active `fused2_2col` responds to the real Gate/Up tensor addresses. Load only the first four layers' Gate/Up trellis tensors from `~/.kaplumba/models/Gxma-repacked` through the production `TextWeights` mmap/zero-copy path, then exercise the exact active kernel and 1,008-group grid with those bytes. Record shard, tensor, actual pointer/offset, and span lengths. Compare Gate-first and Up-first binding order while swapping output destinations to preserve semantic outputs. Require raw output identity and complete coverage for the reordered bindings, fail-first swapped-output/binding sabotage, rotating four-layer inputs, and ten randomized/interleaved streaming rounds with A/A controls. This is a kernel microbenchmark on the specified checkpoint tensors, not an end-to-end baseline run.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -154,7 +158,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T2q, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T2q, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
