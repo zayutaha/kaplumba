@@ -212,7 +212,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare existing `linear_gemv_ishizuki_k3_colmajor_1col` (336 groups at K/N=5,376) with default `..._1col_sk2` plus SK2 finalizer (672 GEMV groups and finalizer), on identical inputs/signs.
   - **Result:** Complete finite-output coverage passed at K/N=5,376, but exact finalized fp16 equality failed. Per the gate, mutation, timing, and model run were not reached. Temporary comparator code was removed; production route is unchanged. Evidence: `evidence/t42-1col-vs-sk2/parity.txt`.
 
-- [x] **T43 — Reject two-tile one-column SK2 unroll on isolated slowdown.** Commit: pending.
+- [x] **T43 — Reject two-tile one-column SK2 unroll on isolated slowdown.** Commit: `7ec501f`.
   - **Files:** Source-derived SK2 comparator, raw-partial parity/fail-first test, and isolated rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t43-1col-sk2-unroll2/`. Production shader changes only if isolated timing clears noise.
   - **Intent:** Replace the two-pair/four-tile main-loop body with one pair/two tiles per iteration, preserving split boundaries, every per-output update order, load addresses, extraction, tails, reductions, and output layout.
   - **Result:** Raw f32 parity and complete NaN-prefill coverage passed at K/N=256 and 5,376; fail-first output-store mutation was detected at production shape. Nineteen usable randomized rotating pairs lost 18/19, with −4.578 GB/s median paired delta versus 0.715 GB/s median A/A noise (7.530 maximum). Reject without production change or model run. Samples: `evidence/t43-unroll2-streaming.txt`.
