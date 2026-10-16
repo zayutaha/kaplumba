@@ -1170,3 +1170,17 @@ pairs; scalar decode lost 19/19 with -9.070 GB/s median paired delta versus
 no model run. Command:
 `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_scalar_mcg_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Samples: `evidence/t50-sk2-scalar-mcg/streaming.txt`.
+
+## T51 — Second-pair load hoist rejected
+
+Moved only the second pair's activation reads, packed tile pointers, and
+indexed packed-word loads ahead of the first pair's MCG extraction and
+accumulation. Per-accumulator update order and all data indices remained
+unchanged. Raw f32 split partials matched at K/N=256 and 5,376; NaN-prefilled
+coverage passed; a fail-first second-pair K base mutation changed output at
+production shape. Twenty randomized rotating 256-dispatch A/B/A rounds at 672
+groups yielded 19 usable pairs. Hoisting won 8/19 with -0.193 GB/s median
+paired delta versus 0.940 GB/s median A/A spread (6.750 maximum). Keep the
+production load schedule; no model run. Command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_pair_load_hoist_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Samples: `evidence/t51-sk2-pair-load-hoist/streaming.txt`.

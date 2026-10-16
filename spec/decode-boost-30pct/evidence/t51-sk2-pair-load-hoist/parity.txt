@@ -1,0 +1,10 @@
+T51 raw-partial and fail-first gates
+===================================
+
+Command:
+cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_pair_load_hoist_matches_and_detects_bad_tile -- --exact --nocapture
+
+Result: PASS at K/N=256 and 5,376. Hoisting second-pair activation and packed
+loads produced bitwise-identical raw fp32 split partials to the production
+schedule, with all NaN-prefilled slots written. Changing the hoisted pair's K
+base from `tk + step` to `tk + 2 * step` caused a raw mismatch at K/N=5,376.

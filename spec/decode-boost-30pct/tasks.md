@@ -252,10 +252,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace only vectorized `extract_v_mcg_32` with the existing `extract_v_mcg_fast` bit-window decoder.
   - **Result:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first toggling bit 63 of the extracted window was detected. Nineteen usable rotating pairs lost 19/19 with −9.070 GB/s median delta versus 0.935 GB/s median A/A variation (3.430 maximum). Reject without production change or model run. Samples: `evidence/t50-sk2-scalar-mcg/streaming.txt`.
 
-- [ ] **T51 — Hoist second-pair SK2 loads before first-pair dequantization.**
+- [x] **T51 — Reject second-pair load hoist on noise-level slowdown.** Commit: pending.
   - **Files:** Source-derived one-column SK2 comparator, raw-partial parity/fail-first test, and rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t51-sk2-pair-load-hoist/`. Production code remains unchanged unless timing passes.
   - **Intent:** Move only independent activation/packed loads for the second K pair ahead of first-pair MCG extraction and accumulation, preserving all accumulator updates and data addresses.
-  - **Test:** Require raw f32 split parity/full NaN-prefill coverage at K/N=256 and 5,376; mutate the hoisted pair's tile address and require mismatch; then randomized rotating A/B/A with same-kernel controls at 672 groups. Model candidate runs require an isolated gain beyond noise; never rerun the baseline.
+  - **Result:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first second-pair tile-address mutation was detected. Nineteen usable rotating pairs won 8/19 with −0.193 GB/s median delta versus 0.940 GB/s median A/A variation (6.750 maximum). Reject without production change or model run. Samples: `evidence/t51-sk2-pair-load-hoist/streaming.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
