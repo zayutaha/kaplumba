@@ -1,0 +1,32 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 1077 ms
+The technical design primarily protects **R3 (conversation context)**, **R4 (identical generation to `--prompt`)**, and **R7 (respecting the context limit)**. The plan prevents these from being broken by framing them as absolute invariants, rooted in the existing state of the engine rather than new logic.
+
+Here is how the plan protects those requirements:
+
+### 1. Protecting R3: Conversation Context
+The biggest risk to R3 is accidental cache clearing. If a developer used existing high-level functions like `generate_gpu`, the session would be reset on every turn, losing all history.
+*   **How it's protected:** The plan explicitly forbids the use of `generate_gpu` and `generate_gpu_greedy` for the turn loop (§6). It mandates a custom loop using `forward_buffer_into_vec` at **absolute positions** starting from `gpu_next_position()`. By making the cache append-only and forbidding `reset_gpu_caches()` between turns, R3 becomes a guarantee of the engine's state machine rather than a feature that must be managed manually.
+
+### 2. Protecting R4: Identical Generation to `--prompt`
+The risk to R4 is "
+prompt_tokens=8192 generated_tokens=256 stopped_on_eos=false load_ms=1076.684 ttft_ms=100447.898 prefill_tok_s=81.560 decode_tok_s=13.485 peak_resident_pages_bytes=13171507200
+      121.31 real         0.87 user         2.34 sys
+         13171507200  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1047589  page reclaims
+               17594  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 987  voluntary context switches
+               44683  involuntary context switches
+         27255192013  instructions retired
+         12456390074  cycles elapsed
+          3393352760  peak memory footprint

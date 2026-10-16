@@ -1,0 +1,31 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 962 ms
+Based on the provided documentation, a decode optimization must be measured against the following performance and correctness risks before acceptance:
+
+### 1. Memory Bandwidth & Access Patterns
+*   **The Ring Access Pattern:** The documentation identifies the ring access pattern as a primary bottleneck. Specifically, the three loads per lane cost approximately **8.6%** of performance, and scattered word offsets cost another **~8%**. Any optimization must determine if it addresses these patterns or merely the ALU.
+*   **DRAM Ceiling:** Optimizations must be measured against both the harness's own DRAM ceiling (`arm_seq`) and the box's physical ceiling (`probe_bw_250gb`) to ensure the improvement is real and not a result of harness limitations.
+*   **Load Width:** While load width is not the primary wall (only a ~2.5% difference between `uint1` and `uint4`), it remains a factor to monitor.
+
+### 2. ALU & Instruction Budget
+*   **Instruction Ceiling:** The M4 Pro has a measured ceiling of approximately **119 G warp-instructions/s**. At 232 GB/s, the engine requires 618 Gcodes/s, allowing only
+prompt_tokens=8192 generated_tokens=256 stopped_on_eos=false load_ms=961.554 ttft_ms=99492.522 prefill_tok_s=82.343 decode_tok_s=13.657 peak_resident_pages_bytes=13403684864
+      120.04 real         0.78 user         2.36 sys
+         13403684864  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1062642  page reclaims
+                4779  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2156  voluntary context switches
+               35792  involuntary context switches
+         28176670974  instructions retired
+         12155551346  cycles elapsed
+          3394974848  peak memory footprint

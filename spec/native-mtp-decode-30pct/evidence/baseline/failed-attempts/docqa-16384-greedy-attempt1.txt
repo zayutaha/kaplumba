@@ -1,0 +1,16 @@
+run=docqa-16384-greedy
+source_commit=34738976c6d3789d653f39c14b0cf8b181df6427
+binary=/tmp/kaplumba-mtp-target/release/kaplumba
+binary_sha256=cedb17fdeb93b483dbb6df53b4205eefcbbee2c16711b405e003991773822795
+prompt=/Users/zayaantaha/coding/kaplumba/spec/native-mtp-decode-30pct/evidence/fixtures/docqa-16384.txt
+prompt_sha256=55b60876a55e249352696582a814fd923661013708b3ec8e1ab9074910f7d249
+mode=greedy seed=42 max_new_tokens=256
+before_gpuq_status:
+gpu: none (stale lock, pid 34362 is gone)
+queue: 0 waiting
+memory: 1.9 GiB top-unused, 4.4 GiB system active pages, 4094 MiB swap
+warning: top reports 1.9 GiB unused; this does not show per-process locks or predict paging during a model load
+before_top:
+PhysMem: 22G used (4029M wired, 2636M compressor), 1743M unused.
+before_swap:
+total = 5120.00M  used = 4093.75M  free = 1026.25M  (encrypted)

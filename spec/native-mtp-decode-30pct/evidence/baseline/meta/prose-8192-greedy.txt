@@ -1,0 +1,14 @@
+run=prose-8192-greedy
+source_commit=34738976c6d3789d653f39c14b0cf8b181df6427
+binary=/tmp/kaplumba-mtp-target/release/kaplumba
+binary_sha256=cedb17fdeb93b483dbb6df53b4205eefcbbee2c16711b405e003991773822795
+prompt=spec/native-mtp-decode-30pct/evidence/fixtures/prose-8192.txt
+prompt_sha256=0eb891433be03795a6595113cc78f8cc859facf7216c9d7d9d484a5656d4c195
+mode=greedy temperature=0 top_k=64 top_p=0.95 seed=42 max_new_tokens=256
+before_gpuq_status=none; queue=0; top_unused=1.3GiB; swap=1671MiB
+exit=0
+prompt_tokens=8192 generated_tokens=256 stopped_on_eos=false load_ms=7507.275 ttft_ms=99138.246 prefill_tok_s=82.636 decode_tok_s=13.770 peak_resident_pages_bytes=13307789312
+physical_footprint_from_time_l=3391124512 (inconsistent with locked model bytes; not used for resource conclusions)
+real_time=126.39s; process_swapouts=0
+post_gpuq_status=none; top_unused=0.2GiB; swap=3214MiB
+resource_observation=contaminated: global swap increased by approximately 1543MiB during this run

@@ -1,0 +1,41 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 921 ms
+Based on the provided code, the most relevant state invariant is the **strict alignment and dimensionality requirement for linear layers**, specifically that all linear projection dimensions must be **non-zero multiples of 128**.
+
+This invariant is enforced in the `QuantizedLinear::validate` method:
+
+```rust
+if self.in_features == 0 
+    || self.out_features == 0 
+    || !self.in_features.is_multiple_of(128) 
+    || !self.out_features.is_multiple_of(128) 
+{ 
+    return Err(ModelError::InvalidWeights( 
+        "linear dimensions must be non-zero multiples of 128".to_string() 
+    )); 
+}
+```
+
+### Why this is the most relevant invariant:
+1. **Hardware Dependency:** The documentation reveals that the system relies on Metal's **8x8 MMA (Matrix Multiply-Accumulate) shapes** and dispatches threadgroups in tiles of 128 queries. If this invariant is violated, the GPU kernels would fail to map correctly to the hardware's tensor cores.
+2. **Memory Safety:**
+prompt_tokens=8192 generated_tokens=256 stopped_on_eos=false load_ms=920.703 ttft_ms=99098.273 prefill_tok_s=82.670 decode_tok_s=13.680 peak_resident_pages_bytes=13801259008
+      119.49 real         0.82 user         1.87 sys
+         13801259008  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1045982  page reclaims
+                2911  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 994  voluntary context switches
+               32152  involuntary context switches
+         25411324980  instructions retired
+         10340378727  cycles elapsed
+          3393500168  peak memory footprint

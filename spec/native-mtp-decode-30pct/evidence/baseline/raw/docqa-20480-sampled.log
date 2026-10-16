@@ -1,0 +1,30 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 897 ms
+Based on the provided coordination materials and findings, the main performance risks to measure before accepting a decode optimization are categorized into **Application-Level Throughput**, **Hardware Ceiling Boundaries**, and **Numeric/Quality Gates**.
+
+### 1. Application-Level Throughput (tg/s) vs. Kernel-Only Gains
+There is a significant risk of conflating a "small kernel win" with actual application speedup. The documents highlight a dangerous gap between synthetic measurements and real-world performance:
+*   **The Residual Cost:** End-to-end throughput is not just GEMV duration. Non-overlapped work (sampling, readback, allocation) creates residuals that lower effective application GB/s. The findings note that even with a kernel running at 244 GB/s, a residual of 7.3 ms can drop application throughput significantly.
+*   **Synthetic vs. Real:** Current experiments (like the scalar 32-bit extraction) show paired kernel gains of ~3.6–4.7%, but these are synthetic repeated-dispatch times using seeded random data, not full-model decode runs. An optimization must be measured in the actual production library with a full checkpoint loaded to prove it increases tokens per second.
+
+###
+prompt_tokens=20480 generated_tokens=256 stopped_on_eos=false load_ms=897.338 ttft_ms=283978.032 prefill_tok_s=72.121 decode_tok_s=12.542 peak_resident_pages_bytes=14234533888
+      306.40 real         1.09 user         3.54 sys
+         14234533888  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1391633  page reclaims
+                5049  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 971  voluntary context switches
+               40308  involuntary context switches
+         39427828763  instructions retired
+         17722573873  cycles elapsed
+          4499961824  peak memory footprint

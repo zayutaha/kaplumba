@@ -1,0 +1,31 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 912 ms
+Based on the provided code and extensive documentation in the comments, the key invariant maintained by this implementation is the **preservation of numerical output identity across different prefill chunk sizes.**
+
+Specifically, the implementation ensures that splitting a prompt into multiple chunks (e.g., 256 rows vs. 1024 rows) does not change the resulting output elements. This is achieved through the following architectural decisions:
+
+### 1. Query-Centric Chunking
+The implementation maintains an invariant where **chunk boundaries split QUERY rows, never K (Key) rows**. Because every output element is produced by exactly one threadgroup running an identical K-loop, the accumulation order remains consistent regardless of how many queries are processed in a single dispatch. The documentation explicitly states: *"outputs are bit-identical at 256 and at 1024 rows."*
+
+### 2. Grid-Independent Tile Dispatch
+The system maintains a stable relationship between token count and GPU work. The `linear_gemm_mma` kernel dispatches threadgroups based on the total number of queries (`ceil(queries / 128)`), not the chunk size. This means that whether 614 tokens arrive as one large chunk or several small ones
+prompt_tokens=16384 generated_tokens=256 stopped_on_eos=false load_ms=912.471 ttft_ms=219684.295 prefill_tok_s=74.583 decode_tok_s=13.042 peak_resident_pages_bytes=13826195456
+      240.86 real         0.95 user         3.29 sys
+         13826195456  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1325014  page reclaims
+                5408  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 902  voluntary context switches
+               37299  involuntary context switches
+         36264995591  instructions retired
+         16391674414  cycles elapsed
+          4124456496  peak memory footprint

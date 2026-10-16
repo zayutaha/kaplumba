@@ -1,0 +1,31 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 1274 ms
+Based on the provided materials, a decode optimization must be measured against the following performance and correctness risks before acceptance:
+
+### 1. Bandwidth & ALU Bottlenecks
+*   **Bandwidth Ceiling:** It must be measured against both the instrument's DRAM ceiling (`arm_seq`) and the box's native streaming probe (`probe_bw_250gb`) to determine if the optimization is hitting a physical memory limit rather than an ALU limit.
+*   **ALU Split:** The optimization must be decomposed to understand which component is binding: the memory access pattern (ring indexing), the extraction ALU (bit-windowing), or the decode arithmetic. 
+*   **Instruction Budget:** The optimization must be checked against the machine's warp-instruction ceiling ($\approx 119$ G warp-instr/s). If the instruction count per code exceeds the available budget (e.g., the current tree's ~9.375 instructions per code), the ALU cannot be fully overlapped.
+
+### 2. Numerical & Bit-Exactness Risks
+*   **Bit-Identity:** Any claimed speedup must be proven **bit-exact** by comparing kernel outputs bit-for-bit against the baseline. The materials
+prompt_tokens=8192 generated_tokens=256 stopped_on_eos=false load_ms=1274.125 ttft_ms=97502.022 prefill_tok_s=84.024 decode_tok_s=13.783 peak_resident_pages_bytes=13471367168
+      117.96 real         0.71 user         1.69 sys
+         13471367168  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              974913  page reclaims
+               72042  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 961  voluntary context switches
+               36016  involuntary context switches
+         25121700768  instructions retired
+          9626158438  cycles elapsed
+          3392533704  peak memory footprint

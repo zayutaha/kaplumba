@@ -1,0 +1,23 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 899 ms
+time: command terminated abnormally
+       48.04 real         0.44 user         1.24 sys
+         13630767104  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              931827  page reclaims
+                2128  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 926  voluntary context switches
+               12627  involuntary context switches
+         14392837140  instructions retired
+          5413696048  cycles elapsed
+          2827301536  peak memory footprint
+time: signal: Invalid argument

@@ -1,0 +1,36 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 889 ms
+The core invariant in this code is the **fixed maximum scratch memory allocation** tied to the constant `PREFILL_CHUNK` (1024 rows). This represents a strict boundary on how many rows of activation can be processed in a single dispatch.
+
+### Why It Matters: The Trade-off Between Throughput and Memory
+
+The extensive documentation within the code reveals that this invariant is the result of a careful optimization balancing three competing pressures:
+
+**1. GPU Throughput (Grid Saturation)** 
+The author discovered that larger dispatch grids fill more GPU cores, improving milliseconds-per-tile. Increasing the chunk size from 256 to 1024 rows improves prefill performance (e.g., from ~70 to ~77 tok/s) because it reduces the number of separate command buffer dispatches and maximizes the work each dispatch performs.
+
+**2. Memory Footprint and RSS Pressure** 
+The memory required for activation buffers (scratch) scales linearly with the chunk size. 
+*   At **256 rows**, the footprint is **~90 MB**.
+*   At **1024 rows**, it jumps to **~372 MB**. 
+If the chunk size were increased
+prompt_tokens=20480 generated_tokens=256 stopped_on_eos=false load_ms=888.902 ttft_ms=286609.758 prefill_tok_s=71.460 decode_tok_s=12.314 peak_resident_pages_bytes=14109114368
+      309.33 real         1.06 user         3.91 sys
+         14109114368  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1407399  page reclaims
+                3551  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                1466  voluntary context switches
+               38479  involuntary context switches
+         42361845298  instructions retired
+         19467800457  cycles elapsed
+          4503533392  peak memory footprint

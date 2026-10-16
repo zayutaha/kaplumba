@@ -356,8 +356,20 @@ Validation:
 
 The first exact-boundary search scanned too many complete prompts. Tokenizer
 offsets reduced the search to a local neighborhood; offsets are an estimate,
-so every emitted prompt is still re-encoded and checked exactly. T0b2 remains
-open; the fixture set is ready for the plain production-generation baseline.
+so every emitted prompt is still re-encoded and checked exactly.
+
+## T0b2 — Plain long-context baseline — 2026-10-16
+
+All 18 frozen cells completed through production `generate_gpu`, each requested
+and emitted exactly 256 tokens without EOS. `evidence/baseline.csv` preserves
+hashes, source/binary identity, TTFT/prefill/decode, `ru_maxrss`, and resource
+readings. Medians across prompt families: 8k greedy 13.680 and sampled 13.764;
+16k greedy 13.042 and sampled 12.990; 20k greedy 12.824 and sampled 12.542
+tok/s. Every cell is marked contaminated: pre-run swap was already 3.1–5.2
+GiB and stayed elevated. These values characterize the plain path but cannot
+pass the clean-resource acceptance gate. The baseline used a separate binary
+in `/tmp/kaplumba-mtp-target`; benchmark command and inputs are frozen in
+`evidence/baseline/meta` and raw output in `evidence/baseline/raw`.
 
 ## T1a — Native assistant config validation — 2026-10-16
 

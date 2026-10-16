@@ -1,0 +1,29 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 953 ms
+This plan protects **R3 (Incremental context, no re-prefill)** and **R5 (Strict Overhead Bound)** by ensuring that the engine's memory and resource management remain stable during long-running interactive sessions.
+
+Specifically:
+
+1. **Protection of R3 (Incremental Context):** The plan addresses a potential resource leak that occurs when the engine discards "lookahead" work during an EOS event. Because the chat mode maintains a standing KV cache across turns, it repeatedly performs this prefill-then-discard cycle. If abandoned Metal command objects accumulate in the autorelease pool, the system will eventually hang or crash. By implementing a local autorelease scope in `MetalEncoder::pair`, the plan ensures that abandoned resources are reclaimed immediately, allowing the session to continue indefinitely without degrading or stalling.
+
+2. **Protection of R5 (Strict Overhead Bound):** The plan targets the elimination of the 1.76-second first-decode stall. By warming up the pipelined decode path during model load, it ensures that the first token of Turn 1 is delivered within the 300ms window. The immediate streaming of Token 1 (before waiting on the next decode step) further reduces perceived TTFT, ensuring the user
+prompt_tokens=20480 generated_tokens=256 stopped_on_eos=false load_ms=953.423 ttft_ms=292289.807 prefill_tok_s=70.071 decode_tok_s=12.824 peak_resident_pages_bytes=14113832960
+      314.10 real         1.06 user         5.11 sys
+         14113832960  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1474879  page reclaims
+                8120  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                1026  voluntary context switches
+               44087  involuntary context switches
+         49042929967  instructions retired
+         23558801013  cycles elapsed
+          4501190576  peak memory footprint

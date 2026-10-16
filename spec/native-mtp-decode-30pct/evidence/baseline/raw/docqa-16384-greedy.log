@@ -1,0 +1,33 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 881 ms
+Based on the provided documentation, a decode optimization cannot be accepted based on synthetic kernel-only wins alone. The following performance risks must be measured and verified:
+
+### 1. Application-Level Throughput (`tg/s`)
+Synthetic kernel gains do not automatically translate to application speedups. The documentation notes that a kernel-only 250 GB/s stream already consumes the entire time budget for a 20.765 tg/s target. Therefore, the following must be measured:
+*   **End-to-End `tg/s`:** Actual tokens per second must be measured, as non-overlapped work (residuals) can lower application throughput even if the kernel is faster.
+*   **Critical-Path Attribution:** The exact cost of non-GEMV work (e.g., CPU sampling, readback, allocation) must be audited to determine how much they constrain the final throughput.
+
+### 2. Full-Model and Route Coverage
+Small-scale synthetic probes are insufficient for acceptance. The following must be verified:
+*   **Full-Model Trial:** The optimization must be tested with a full checkpoint loaded, not just model-free synthetic buffers.
+*   **Route Coverage:** Since different kernels
+prompt_tokens=16384 generated_tokens=256 stopped_on_eos=false load_ms=881.315 ttft_ms=216848.680 prefill_tok_s=75.558 decode_tok_s=13.113 peak_resident_pages_bytes=13999177728
+      238.04 real         0.98 user         2.79 sys
+         13999177728  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1279139  page reclaims
+                2054  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 921  voluntary context switches
+               36095  involuntary context switches
+         34086553211  instructions retired
+         14379008742  cycles elapsed
+          4123916040  peak memory footprint

@@ -34,7 +34,7 @@ after each independently verifiable task and commit.
   Validation passed: 9 exact fixture hashes/counts verified; deliberate hash
   mutation rejected; malformed inputs rejected; 9 tokenizer/chat tests and 2
   helper tests passed. Commit: `110f32a`.
-- [ ] **T0b2 — Measure the plain long-context baseline.** Files:
+- [x] **T0b2 — Measure the plain long-context baseline.** Files:
   `evidence/baseline.csv`, this ledger/notes. For each frozen fixture, run
   greedy and default sampled generation through the existing production
   `generate_gpu` path with 256 requested output tokens and fixed seed. Record
@@ -42,7 +42,14 @@ after each independently verifiable task and commit.
   OS memory/swap; preserve all failures and contaminated runs. Check timing and
   token-count boundaries independently. Requires T0b1 and a free GPU; serialize
   runs through `scripts/gpuq try --`. This is the contemporaneous plain
-  baseline, not final interleaved acceptance. Commit separately.
+  baseline, not final interleaved acceptance. All 18 cells completed with 256
+  tokens and no EOS; metrics, hashes and before/after resource state are in
+  `evidence/baseline.csv`. Every cell is marked resource-contaminated because
+  swap was already 3.1–5.2 GiB before runs and remained elevated. Decode-rate
+  medians across the three prompt families: 8k greedy 13.680/sample 13.764,
+  16k greedy 13.042/sample 12.990, 20k greedy 12.824/sample 12.542 tok/s.
+  These characterize throughput only and do not pass memory acceptance.
+  Commit separately.
 - [x] **T1a — Validate the native assistant config before loading weights.**
   Files: `crates/engine/src/drafter.rs`, focused CPU-only config tests.
   Reject incompatible model type, dimensions, layer types, RoPE/window/MLP

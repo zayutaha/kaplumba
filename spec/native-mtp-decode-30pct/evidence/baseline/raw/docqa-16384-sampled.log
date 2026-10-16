@@ -1,0 +1,33 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 930 ms
+Based on the provided project documents, a decode optimization cannot be accepted based on isolated kernel timings. The following performance risks must be measured to ensure the optimization is viable and doesn't create new bottlenecks:
+
+### 1. End-to-End Application Throughput (`tg/s`)
+Small kernel-level wins are insufficient because they do not prove improvement in actual token generation per second. The documents highlight several risks here:
+*   **Non-overlapped Work:** Kernel duration is only part of the critical path. Residual costs (startup, callbacks, EOS, etc.) can significantly lower application throughput.
+*   **Serial Model Sensitivity:** Even with a 250 GB/s GEMV rate, residuals as small as 1.5ms to 7.3ms can drag application throughput down from 20.292 tg/s to 17.674 tg/s.
+*   **Route Coverage:** Optimizations in specific kernels (like `fused2_sk2`) may not establish full-route coverage across all selection pipeline possibilities.
+
+### 2. Memory Bandwidth vs. ALU Ceiling
+An optimization must be evaluated against the physical hardware limits to determine if further work is possible:
+*
+prompt_tokens=16384 generated_tokens=256 stopped_on_eos=false load_ms=930.140 ttft_ms=219376.963 prefill_tok_s=74.688 decode_tok_s=13.105 peak_resident_pages_bytes=13827178496
+      240.47 real         0.89 user         3.30 sys
+         13827178496  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1328415  page reclaims
+                5339  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 930  voluntary context switches
+               37594  involuntary context switches
+         36728586462  instructions retired
+         16150765873  cycles elapsed
+          4123850432  peak memory footprint

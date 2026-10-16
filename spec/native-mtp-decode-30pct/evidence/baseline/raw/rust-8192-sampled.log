@@ -1,0 +1,30 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 929 ms
+Based on the provided code, the most relevant state invariant is that **all linear projection dimensions must be non-zero multiples of 128.**
+
+This invariant is explicitly enforced across multiple layers of the implementation:
+
+1.  **In the `QuantizedLinear::validate` method:** The code checks that both `in_features` and `out_features` are non-zero multiples of 128. If they are not, it returns a `ModelError::InvalidWeights`. This is critical because the underlying Metal kernels are designed around 128-row tiles and 8x8 MMA (Matrix Multiply-Accumulate) shapes.
+2.  **In the `DecoderLayerWeights::validate` method:** The implementation validates that all projections in a layer (`q_proj`, `k_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`, and conditionally `v_proj`) comply with the `LayerConfig` dimensions, which are themselves subject to the 128-multiple constraint via their respective `QuantizedLinear` instances.
+
+**Why it is the most relevant:** The extensive documentation and measurement tables in the code emphasize that performance is tied to how threadgroups are
+prompt_tokens=8192 generated_tokens=256 stopped_on_eos=false load_ms=929.471 ttft_ms=98756.385 prefill_tok_s=82.959 decode_tok_s=13.764 peak_resident_pages_bytes=13579517952
+      118.92 real         0.75 user         1.93 sys
+         13579517952  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1056369  page reclaims
+                2887  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 932  voluntary context switches
+               32584  involuntary context switches
+         25770437176  instructions retired
+         10314274195  cycles elapsed
+          3393926104  peak memory footprint

@@ -1,0 +1,29 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 913 ms
+Based on the provided documentation, the main performance risks to measure before accepting a decode optimization are categorized into **architectural bottlenecks**, **measurement validity**, and **application-level overheads**.
+
+### 1. Architectural Bottlenecks (ALU vs. Memory)
+The primary risk is misattributing a performance gain to the ALU when the system is actually memory-bound.
+*   **The Memory Ceiling:** The box has a measured streaming ceiling of ~244 GB/s. The engine runs at ~199 GB/s. Any optimization that claims to move the engine toward 250 GB/s must account for the fact that the "ring access pattern" (scattered word offsets and multiple loads per lane) accounts for roughly 16% of the performance penalty.
+*   **ALU Overlap:** There is an open question regarding whether integer and floating-point pipes overlap on the Apple M4 Pro. Because the decode process involves both integer extraction and floating-point accumulation, an optimization that reduces one may not yield a linear gain if the other pipe is the actual bottleneck.
+*   **Instruction Budget:** At 3 bpw, the engine requires roughly 6.2 instructions per code to stay under the 
+prompt_tokens=20480 generated_tokens=256 stopped_on_eos=false load_ms=912.681 ttft_ms=284614.579 prefill_tok_s=71.960 decode_tok_s=12.870 peak_resident_pages_bytes=14568079360
+      306.23 real         0.98 user         2.91 sys
+         14568079360  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1353842  page reclaims
+                4421  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 958  voluntary context switches
+               38488  involuntary context switches
+         36641383301  instructions retired
+         15078237656  cycles elapsed
+          4498847616  peak memory footprint

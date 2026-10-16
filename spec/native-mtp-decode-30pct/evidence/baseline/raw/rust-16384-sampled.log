@@ -1,0 +1,33 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 930 ms
+Based on the provided code and extensive documentation in the comments, the key invariant maintained by this implementation is the **decoupling of the GPU activation scratch memory from the total sequence length**.  
+
+This is achieved through the implementation of a **chunked prefill strategy** with a fixed maximum buffer size. Here is the detailed explanation of how this invariant is maintained and why it is critical:
+
+### 1. The Scratch Memory Invariant
+The implementation maintains a fixed budget for activation scratch memory, capped at 1024 rows, regardless of whether the prompt contains 614 tokens or 7814 tokens. This is governed by the constant `PREFILL_CHUNK = 1024`.  
+
+The documentation provides a detailed breakdown of this budget (approximately **372 MB** for 1024 rows). By capping the chunk size at 1024, the implementation ensures that the memory pressure on the GPU remains constant during prefill, preventing the resident set size (RSS) from scaling linearly with sequence length and avoiding OOM (out-of-memory) failures on memory-constrained devices.
+
+### 2. Balancing Throughput and Memory
+The choice of 1024 is a calculated invariant that
+prompt_tokens=16384 generated_tokens=256 stopped_on_eos=false load_ms=929.526 ttft_ms=218841.441 prefill_tok_s=74.871 decode_tok_s=12.990 peak_resident_pages_bytes=14135132160
+      240.20 real         0.96 user         2.52 sys
+         14135132160  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1264909  page reclaims
+                3215  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 966  voluntary context switches
+               36488  involuntary context switches
+         32333176010  instructions retired
+         13492619345  cycles elapsed
+          4127028784  peak memory footprint

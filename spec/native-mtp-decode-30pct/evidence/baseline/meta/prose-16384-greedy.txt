@@ -1,0 +1,26 @@
+run=prose-16384-greedy
+source_commit=34738976c6d3789d653f39c14b0cf8b181df6427
+binary=/tmp/kaplumba-mtp-target/release/kaplumba
+binary_sha256=cedb17fdeb93b483dbb6df53b4205eefcbbee2c16711b405e003991773822795
+prompt=/Users/zayaantaha/coding/kaplumba/spec/native-mtp-decode-30pct/evidence/fixtures/prose-16384.txt
+prompt_sha256=25e765b3cc72f886a0e3317c78f6da9e84d5e3723244837b10e9a5b3973c16e7
+mode=greedy seed=42 max_new_tokens=256
+before_gpuq_status:
+gpu: none (stale lock, pid 3283 is gone)
+queue: 0 waiting
+memory: 2.8 GiB top-unused, 3.8 GiB system active pages, 3882 MiB swap
+warning: top reports 2.8 GiB unused; this does not show per-process locks or predict paging during a model load
+before_top:
+PhysMem: 21G used (3546M wired, 3008M compressor), 2840M unused.
+before_swap:
+total = 5120.00M  used = 3881.56M  free = 1238.44M  (encrypted)
+exit=0
+after_gpuq_status:
+gpu: none (stale lock, pid 5136 is gone)
+queue: 0 waiting
+memory: 3.8 GiB top-unused, 4.7 GiB system active pages, 4511 MiB swap
+warning: top reports 3.8 GiB unused; this does not show per-process locks or predict paging during a model load
+after_top:
+PhysMem: 20G used (3094M wired, 1937M compressor), 3903M unused.
+after_swap:
+total = 5120.00M  used = 4511.12M  free = 608.88M  (encrypted)

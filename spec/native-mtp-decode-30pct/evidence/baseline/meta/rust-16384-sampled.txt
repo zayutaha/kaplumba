@@ -1,0 +1,26 @@
+run=rust-16384-sampled
+source_commit=34738976c6d3789d653f39c14b0cf8b181df6427
+binary=/tmp/kaplumba-mtp-target/release/kaplumba
+binary_sha256=cedb17fdeb93b483dbb6df53b4205eefcbbee2c16711b405e003991773822795
+prompt=/Users/zayaantaha/coding/kaplumba/spec/native-mtp-decode-30pct/evidence/fixtures/rust-16384.txt
+prompt_sha256=36858eaa445b134595b63aa0935ed6d8b96bb0bfa64955e883ce900fcced7e0e
+mode=sampled seed=42 max_new_tokens=256
+before_gpuq_status:
+gpu: none (stale lock, pid 20126 is gone)
+queue: 0 waiting
+memory: 3.9 GiB top-unused, 4.7 GiB system active pages, 5200 MiB swap
+warning: top reports 3.9 GiB unused; this does not show per-process locks or predict paging during a model load
+before_top:
+PhysMem: 19G used (3508M wired, 1494M compressor), 4070M unused.
+before_swap:
+total = 6144.00M  used = 5200.38M  free = 943.62M  (encrypted)
+exit=0
+after_gpuq_status:
+gpu: none (stale lock, pid 23149 is gone)
+queue: 0 waiting
+memory: 3.8 GiB top-unused, 3.7 GiB system active pages, 4832 MiB swap
+warning: top reports 3.8 GiB unused; this does not show per-process locks or predict paging during a model load
+after_top:
+PhysMem: 20G used (3421M wired, 1844M compressor), 3932M unused.
+after_swap:
+total = 6144.00M  used = 4832.38M  free = 1311.62M  (encrypted)
