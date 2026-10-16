@@ -222,7 +222,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   and `dist/`. Test release web build, plain CLI build, unknown asset, MIME, and
   missing-assets failure with an observed negative control. Commit: `ba02bed`.
 - [ ] **T12b2 — Reproducible build and launch docs.** Files:
-  `scripts/{build-web,check-web}`, `crates/cli/src/serve.rs`, spec docs.
+  `scripts/{build-web,check-web}`, `crates/web-ui/README.md`.
   Add repeatable Trunk build and model-free checks, document prerequisites and
   `kaplumba --serve` launch. Verify a clean release package contains the built
   UI and serves offline. Commit: pending.

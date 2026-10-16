@@ -94,6 +94,7 @@ been installed or build compatibility demonstrated by this draft.
 | `crates/{chat-protocol,server,web-ui,engine}/tests/**` | Future protocol/store/session/GPU/browser validation, including deliberate negative controls |
 | `crates/server/examples/mock_web.rs` | Optional loopback fake-engine browser smoke harness; uses temporary chat storage and serves the built `dist/` assets without loading the model |
 | `scripts/{build-web,check-web}` | Reproducible Trunk/CLI packaging and model-free validation entry points; no Python/Node |
+| `crates/web-ui/README.md` | Local prerequisites, build steps, and opt-in model server launch |
 | `spec/local-chat-ui/implementation_notes.md` | Commands, actual evidence, decisions, and commit handover |
 
 New names may be split into smaller modules during implementation; update this
