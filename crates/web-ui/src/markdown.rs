@@ -295,8 +295,8 @@ fn highlight_token(token: &str, language: &str) -> Option<&'static str> {
     }
 }
 
-fn highlighted(source: &str, language: &str) -> Html {
-    let mut result = Vec::<Html>::new();
+fn highlighted_segments(source: &str, language: &str) -> Vec<(Option<&'static str>, String)> {
+    let mut result = Vec::new();
     let mut start = 0;
     let mut current = None::<&str>;
     for (index, ch) in source
@@ -312,17 +312,28 @@ fn highlighted(source: &str, language: &str) -> Html {
                 highlight_token(&tail[..end], language)
             };
         if index > start && category != current {
-            let text = source[start..index].to_owned();
-            result.push(if let Some(class) = current {
-                html! { <span class={class}>{text}</span> }
-            } else {
-                html! { {text} }
-            });
+            result.push((current, source[start..index].to_owned()));
             start = index;
         }
         current = category;
     }
-    result.into_iter().collect()
+    if start < source.len() {
+        result.push((current, source[start..].to_owned()));
+    }
+    result
+}
+
+fn highlighted(source: &str, language: &str) -> Html {
+    highlighted_segments(source, language)
+        .into_iter()
+        .map(|(class, text)| {
+            if let Some(class) = class {
+                html! { <span class={class}>{text}</span> }
+            } else {
+                html! { {text} }
+            }
+        })
+        .collect()
 }
 
 #[derive(Properties, PartialEq)]
@@ -485,6 +496,12 @@ mod tests {
         assert_eq!(highlight_token("\"hello\"", "rust"), Some("tok-string"));
         assert_eq!(highlight_token("42", "rust"), Some("tok-number"));
         assert_eq!(highlight_token("anything", "unknown"), None);
+        let source = "fn main() { println!(\"Kaplumba\"); }\n";
+        let rendered: String = highlighted_segments(source, "rust")
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect();
+        assert_eq!(rendered, source);
     }
 
     #[test]

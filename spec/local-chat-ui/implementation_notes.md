@@ -557,5 +557,16 @@ unsafe link parsing and preserved labels, supported language aliases / fallback,
 token coloring categories, and the scroll threshold. Negative control changed
 the URL allowlist to accept only misspelled schemes; `link_schemes_are_allowlisted_case_insensitively`
 failed (`None` versus expected HTTPS destination), then passed after restoration.
-`git diff --check` passed. Browser interaction for clipboard permission denial
-will be exercised after T10 connects the transcript to the app.
+`git diff --check` passed. After T10 wired the renderer, Chrome 155 / matching
+ChromeDriver verified that clipboard permission denial produces
+`Clipboard unavailable` and a successful render preserves the complete Rust
+code block source including the closing `); }` and newline.
+
+Follow-up bug found during browser rendering: the highlighter flushed a segment
+only when token class changed, so a final unstyled tail after a string was
+omitted. The browser showed `fn main() { println!("Kaplumba"` instead of the
+full code. Added `highlighted_segments` tail flush; source reconstruction test
+now asserts exact equality. Negative control removed that flush; the test failed
+with the left side ending after the quote while the expected source included
+`); }\n`. Restored and the focused test passed. Full suite: 15 passed. Wasm
+check and Trunk release build passed after the fix.

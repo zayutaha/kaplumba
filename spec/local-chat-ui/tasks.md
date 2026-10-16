@@ -144,25 +144,34 @@ and record evidence. All model runs obey AGENTS.md §10.
   asset requests, settings dialog receives focus, Tab is trapped and Escape
   closes. Sabotaged the Tab guard; browser assertion failed (`trapped: false`),
   restored it and reran successfully. `cargo fmt`, Wasm check, native UI tests,
-  Trunk release build, and `git diff --check` pass. Commit: pending.
+  Trunk release build, and `git diff --check` pass. Commit: `6a39a7f`.
 - [x] **T9 — Safe transcript rendering.** Files:
   `crates/web-ui/src/{markdown.rs,components/transcript.rs}`, frontend dependencies,
   browser/Rust fixtures. Add Rust Markdown/highlighter, message/code copy,
   cached finished messages, incremental output and scroll intent. Test malformed
   fences, Unicode, HTML/scripts/unsafe links, unknown languages, clipboard
-  failure state, bottom-follow versus manual scroll. Rust UI tests 9/9 and Wasm
-  check/Trunk release build pass. Safe-link negative control inverted the URL
-  allowlist; the link scheme test failed at HTTPS acceptance, then passed after
-  restoration. Clipboard permission rejection is rendered as an explicit
-  “Clipboard unavailable” state; browser permission-path verification is part
-  of T12. Commit: pending.
-- [ ] **T10 — Composer, settings and live transport.** Files:
-  `crates/web-ui/src/{transport.rs,state.rs,components/composer.rs,components/settings.rs}`,
-  browser tests. Connect shared DTOs, run snapshots, seven controls, reset,
-  system lock, input drafts, sequence handling, stop/disconnect and metrics.
-  Test IME/multiline, duplicate send, every numeric bound, decimal seeds,
-  per-chat defaults/saves, edits during generation, socket loss, late events,
-  unavailable metrics and context errors. Commit: pending.
+  failure state, bottom-follow versus manual scroll. Rust UI tests pass (15/15),
+  with Wasm check and Trunk release build. Safe-link negative control inverted
+  the URL allowlist; the link scheme test failed at HTTPS acceptance, then
+  passed after restoration. Browser test confirmed clipboard denial shows
+  “Clipboard unavailable” and code copy renders all source including trailing
+  punctuation/newline. A browser check found the syntax highlighter dropped the
+  final plain-text segment; deleting the tail flush made the new source-preserve
+  test fail (`left` ended after the string, `right` included `); }\n`); restored
+  and reran. Initial commit: `eff0777`; follow-up correction: pending.
+- [ ] **T10a — Browser session, chat loading and composer.** Files:
+  `crates/web-ui/src/{transport.rs,state.rs,components/composer.rs,app.rs}`.
+  Establish session cookie; load model status and chat list; create/select a chat;
+  wire IME-safe multiline composer and prevent duplicate sends. Test API loading
+  failures, whitespace/Unicode/IME, and ready/loading/failed states. Commit:
+  pending.
+- [ ] **T10b — Sampling controls and live run transport.** Files:
+  `crates/web-ui/src/{transport.rs,state.rs,components/settings.rs,components/transcript.rs,app.rs}`.
+  Connect shared DTOs and WebSocket command/events, seven settings controls,
+  reset/save, sequence validation, stop/disconnect, stats and context errors.
+  Test every numeric bound, decimal seeds, per-chat defaults/saves, edits during
+  generation, socket loss, late events, unavailable metrics and context errors.
+  Commit: pending.
 - [ ] **T11 — Saved-chat actions and context rebuild UX.** Files:
   `crates/web-ui/src/{state.rs,components/sidebar.rs,components/transcript.rs}`,
   server action handlers/tests as necessary. Connect new/select/rename/delete,
