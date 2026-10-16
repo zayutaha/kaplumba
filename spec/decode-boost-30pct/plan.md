@@ -118,6 +118,10 @@ The experiment compared conditional and unconditional post-write barriers in act
 
 The repacked checkpoint fixes Gate/Up at K=5,376, or 336 K tiles, while the active fused2 kernel loads K from the shape buffer. A same-source comparator with only `tiles_k` fixed to 336 matched active production raw FP32 outputs and full output coverage; a fail-first 320-tile specialization changed both Gate and Up. Ten controlled rounds measured 213.612 GB/s median for production and 209.579 GB/s for fixed-K (median paired delta -3.942 GB/s; fixed-K lost 10/10). Maximum absolute same-kernel A/A difference was 1.504 GB/s. Reject the specialization; no production dispatch change or model run.
 
+### T2p — Refine the fused2 pair-grid sweep above 1.5×
+
+T2m retained 1,008 groups (1.5× 672) while 1,344 groups (one group per output pair) did not show a repeatable gain. Sweep 1.625× (1,092), 1.75× (1,176), and 1.875× (1,260) groups against the retained 1,008 count. These values reduce the number of second grid-stride iterations in steps while staying below the already measured endpoint. Use the active fused2 kernel, exact production K/N, rotating weights, raw output parity/coverage, and randomized interleaved timing with same-grid A/A controls. Keep only a repeatable gain beyond A/A noise; otherwise restore 1,008 and continue to another mechanism. Candidate model samples are allowed only after a positive isolated result; do not rerun baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -150,7 +154,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
