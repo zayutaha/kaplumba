@@ -246,6 +246,10 @@ The active one-column SK2 kernel uses `load_indexed_quad_words`, which issues on
 
 Build a source-derived one-column SK2 comparator that changes only `extract_v_mcg_32` to assemble the same shifted 64-bit bit window and call the existing `extract_v_mcg_fast` decoder. Preserve packed loads, activation addresses, accumulator expression/order, split boundaries, reduction, and stores. Require raw f32 split parity and complete coverage at K/N=256 and 5,376, then fail-first perturb one extracted MCG state and require a mismatch. If exact parity passes, run rotating A/B/A at the production 672-group grid with same-kernel noise controls. No production change or model run unless isolated timing clears noise; reuse stored baselines.
 
+### T51 — Hoist the second K-pair loads before first-pair dequantization
+
+In a source-derived default one-column SK2 kernel, move only the independent second-pair activation loads, packed tile pointers, and indexed packed-word loads from after first-pair accumulation to immediately after the first pair's packed-word loads. Keep both pairs' existing MCG extraction and accumulator updates in the same order, with unchanged addresses, split boundaries, loop/tail control, reductions, and output layout. Require raw f32 split parity and full NaN-prefilled coverage at K/N=256 and 5,376, then fail-first corrupt the hoisted second-pair tile address. Only after correctness passes, run randomized rotating A/B/A with same-kernel controls at 672 groups. No production change or model run absent isolated gain beyond noise; reuse baseline evidence.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -297,3 +301,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T48 |
 | R2, R4, R5, R11 | T49 |
 | R2, R4, R5, R11 | T50 |
+| R2, R4, R5, R11 | T51 |
