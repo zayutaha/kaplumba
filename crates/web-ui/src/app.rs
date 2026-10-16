@@ -1,7 +1,7 @@
 use crate::components::composer::Composer;
 use crate::components::settings::SettingsPanel;
 use crate::components::sidebar::ChatList;
-use crate::components::transcript::Transcript;
+use crate::components::transcript::{Transcript, TranscriptMessage};
 use crate::{state, transport};
 use futures_channel::mpsc::UnboundedSender;
 use futures_util::{SinkExt, StreamExt};
@@ -28,6 +28,13 @@ enum PendingNavigation {
     Delete(String),
 }
 
+#[derive(Clone, PartialEq)]
+enum RunIntent {
+    Send,
+    Edit(String),
+    Regenerate(String),
+}
+
 #[function_component(App)]
 pub(crate) fn app() -> Html {
     let drawer = use_state(|| None::<Drawer>);
@@ -36,6 +43,7 @@ pub(crate) fn app() -> Html {
     let chats = use_state(Vec::<ChatRecord>::new);
     let selected = use_state(|| None::<ChatRecord>);
     let draft = use_state(String::new);
+    let pending_run_intent = use_state(|| None::<RunIntent>);
     let error = use_state(|| None::<String>);
     let busy = use_state(|| false);
     let pending_navigation = use_state(|| None::<PendingNavigation>);
@@ -147,6 +155,7 @@ pub(crate) fn app() -> Html {
         let selected = selected.clone();
         let error = error.clone();
         let drawer = drawer.clone();
+        let pending_run = pending_run_intent.clone();
         Callback::from(move |action: PendingNavigation| {
             if *busy {
                 pending.set(Some(action));
@@ -163,8 +172,9 @@ pub(crate) fn app() -> Html {
                 let selected = selected.clone();
                 let error = error.clone();
                 let drawer = drawer.clone();
+                let pending_run = pending_run.clone();
                 spawn_local(async move {
-                    perform_navigation(action, chats, selected, error, drawer).await;
+                    perform_navigation(action, chats, selected, error, drawer, pending_run).await;
                 });
             }
         })
@@ -178,6 +188,7 @@ pub(crate) fn app() -> Html {
         let selected = selected.clone();
         let error = error.clone();
         let drawer = drawer.clone();
+        let pending_run = pending_run_intent.clone();
         use_effect_with((busy, pending), move |(busy, pending)| {
             if !*busy {
                 if let Some(action) = pending.clone() {
@@ -186,8 +197,10 @@ pub(crate) fn app() -> Html {
                     let selected = selected.clone();
                     let error = error.clone();
                     let drawer = drawer.clone();
+                    let pending_run = pending_run.clone();
                     spawn_local(async move {
-                        perform_navigation(action, chats, selected, error, drawer).await;
+                        perform_navigation(action, chats, selected, error, drawer, pending_run)
+                            .await;
                     });
                 }
             }
@@ -293,6 +306,37 @@ pub(crate) fn app() -> Html {
         })
     };
 
+    let on_edit_message = {
+        let pending = pending_run_intent.clone();
+        let draft = draft.clone();
+        let busy = busy.clone();
+        let error = error.clone();
+        Callback::from(
+            move |(id, content, has_later_turns): (String, String, bool)| {
+                if *busy {
+                    return;
+                }
+                if has_later_turns {
+                    let confirmed = web_sys::window()
+                        .and_then(|window| {
+                            window
+                                .confirm_with_message(
+                                    "Editing this message will remove all later turns. Continue?",
+                                )
+                                .ok()
+                        })
+                        .unwrap_or(false);
+                    if !confirmed {
+                        return;
+                    }
+                }
+                pending.set(Some(RunIntent::Edit(id)));
+                draft.set(content);
+                error.set(None);
+            },
+        )
+    };
+
     let on_input = {
         let draft = draft.clone();
         Callback::from(move |event: InputEvent| {
@@ -300,7 +344,7 @@ pub(crate) fn app() -> Html {
             draft.set(textarea.value());
         })
     };
-    let on_send = {
+    let start_run = {
         let draft = draft.clone();
         let error = error.clone();
         let model = model.clone();
@@ -315,8 +359,27 @@ pub(crate) fn app() -> Html {
         let run_id_state = run_id.clone();
         let command_state = commands.clone();
         let cancel_requested = cancel_requested.clone();
-        Callback::from(move |_| {
-            if !state::can_send((*model).as_ref(), *busy, &draft) {
+        let pending_run = pending_run_intent.clone();
+        Callback::from(move |intent: RunIntent| {
+            let (action, target_message_id, regenerate) = match &intent {
+                RunIntent::Send => (RunAction::Send, None, false),
+                RunIntent::Edit(id) => (RunAction::EditAndResend, Some(id.clone()), false),
+                RunIntent::Regenerate(id) => (RunAction::Regenerate, Some(id.clone()), true),
+            };
+            let compatible = state::chat_matches_model(
+                selected
+                    .as_ref()
+                    .map(|chat| chat.model_fingerprint.as_str()),
+                (*model).as_ref(),
+            );
+            let model_status = compatible.then(|| (*model).clone()).flatten();
+            if !compatible {
+                error.set(Some(
+                    "This chat belongs to a different model checkpoint. It is read-only; create a new chat to continue.".into(),
+                ));
+                return;
+            }
+            if !state::can_start_run(model_status.as_ref(), *busy, &draft, regenerate) {
                 return;
             }
             let text = (*draft).clone();
@@ -340,6 +403,8 @@ pub(crate) fn app() -> Html {
             let run_id_state = run_id_state.clone();
             let command_state = command_state.clone();
             let cancel_requested = cancel_requested.clone();
+            let pending_run = pending_run.clone();
+            let intent = intent.clone();
             spawn_local(async move {
                 let mut chat = if let Some(current) = (*selected).clone() {
                     match transport::get_chat(&current.id).await {
@@ -386,9 +451,9 @@ pub(crate) fn app() -> Html {
                     ),
                     chat_id: chat.id.clone(),
                     expected_revision: chat.revision,
-                    action: RunAction::Send,
-                    target_message_id: None,
-                    text: Some(text),
+                    action,
+                    target_message_id,
+                    text: (!regenerate).then_some(text),
                 };
                 let socket = match transport::open_stream() {
                     Ok(socket) => socket,
@@ -445,7 +510,12 @@ pub(crate) fn app() -> Html {
                                     state::replace_chat(&mut list, updated);
                                     chats.set(list);
                                 }
-                                draft.set(String::new());
+                                if !regenerate {
+                                    draft.set(String::new());
+                                }
+                                if matches!(&intent, RunIntent::Edit(_)) {
+                                    pending_run.set(None);
+                                }
                             }
                             Ok(Some(StreamEvent::Delta {
                                 run_id,
@@ -580,6 +650,39 @@ pub(crate) fn app() -> Html {
         })
     };
 
+    let on_send = {
+        let start_run = start_run.clone();
+        let pending_run = pending_run_intent.clone();
+        Callback::from(move |_| {
+            start_run.emit(pending_run.as_ref().cloned().unwrap_or(RunIntent::Send));
+        })
+    };
+
+    let on_regenerate_message = {
+        let start_run = start_run.clone();
+        let busy = busy.clone();
+        Callback::from(move |(id, has_later_turns): (String, bool)| {
+            if *busy {
+                return;
+            }
+            if has_later_turns {
+                let confirmed = web_sys::window()
+                    .and_then(|window| {
+                        window
+                            .confirm_with_message(
+                                "Regenerating this response will remove all later turns. Continue?",
+                            )
+                            .ok()
+                    })
+                    .unwrap_or(false);
+                if !confirmed {
+                    return;
+                }
+            }
+            start_run.emit(RunIntent::Regenerate(id));
+        })
+    };
+
     let on_stop = {
         let commands = commands.clone();
         let run_id = run_id.clone();
@@ -655,20 +758,29 @@ pub(crate) fn app() -> Html {
         .map(|chat| chat.title.as_str())
         .unwrap_or("New chat")
         .to_owned();
-    let messages: Vec<(String, String)> = selected
+    let messages: Vec<TranscriptMessage> = selected
         .as_ref()
         .map(|chat| {
             chat.messages
                 .iter()
                 .map(|message| {
-                    (
-                        match message.role {
+                    let turn_index = chat.turns.iter().position(|turn| match message.role {
+                        Role::User => turn.user_message_id == message.id,
+                        Role::Assistant => turn.assistant_message_id == message.id,
+                    });
+                    let turn = turn_index.and_then(|index| chat.turns.get(index));
+                    TranscriptMessage {
+                        id: message.id.clone(),
+                        role: match message.role {
                             Role::User => "user",
                             Role::Assistant => "assistant",
                         }
                         .to_owned(),
-                        message.content.clone(),
-                    )
+                        source: message.content.clone(),
+                        status: turn.map(|turn| turn.status),
+                        has_later_turns: turn_index
+                            .is_some_and(|index| index + 1 < chat.turns.len()),
+                    }
                 })
                 .collect()
         })
@@ -677,6 +789,12 @@ pub(crate) fn app() -> Html {
     let model_ready = model
         .as_ref()
         .is_some_and(|status| status.state == ModelState::Ready);
+    let chat_compatible = state::chat_matches_model(
+        selected
+            .as_ref()
+            .map(|chat| chat.model_fingerprint.as_str()),
+        (*model).as_ref(),
+    );
 
     {
         let command_handle = commands.clone();
@@ -825,9 +943,10 @@ pub(crate) fn app() -> Html {
                     if is_empty {
                         <div class="empty-state"><div class="welcome-mark">{"✳"}</div><h1>{"What would you like to work on?"}</h1></div>
                     }
-                    if !is_empty { <Transcript messages={messages.clone()} streaming_text={(*streaming_text).clone()} /> }
-                    <Composer value={(*draft).clone()} on_input={on_input} on_send={on_send} on_stop={on_stop} disabled={!model_ready} can_send={state::can_send((*model).as_ref(), *busy, &draft)} busy={*busy} validation_message={state::message_too_long(&draft).then(|| "Message exceeds the 64 KiB limit".to_owned())} />
-                    if let Some(message) = &*error { <div class="app-error" role="status">{message.clone()}</div> }
+                    if !is_empty { <Transcript messages={messages.clone()} on_edit={on_edit_message} on_regenerate={on_regenerate_message} actions_disabled={*busy || !model_ready || !chat_compatible} streaming_text={(*streaming_text).clone()} /> }
+                    <Composer value={(*draft).clone()} on_input={on_input} on_send={on_send} on_stop={on_stop} disabled={!model_ready || !chat_compatible} can_send={chat_compatible && state::can_send((*model).as_ref(), *busy, &draft)} busy={*busy} validation_message={state::message_too_long(&draft).then(|| "Message exceeds the 64 KiB limit".to_owned())} send_label={pending_run_intent.as_ref().is_some_and(|intent| matches!(intent, RunIntent::Edit(_))).then(|| "Resend edited message".to_owned())} />
+                    if !chat_compatible { <div class="app-error" role="status">{"This chat belongs to a different model checkpoint. It is read-only; create a new chat to continue."}</div> }
+                    else if let Some(message) = &*error { <div class="app-error" role="status">{message.clone()}</div> }
                 </section>
             </section>
 
@@ -840,6 +959,7 @@ pub(crate) fn app() -> Html {
                     top_k_limit={model.as_ref().map_or(64, |status| status.top_k_limit)}
                     context_limit={model.as_ref().map_or(32768, |status| status.context_limit)}
                     saving={*saving_settings}
+                    disabled={!chat_compatible}
                     error={(*settings_error).clone()}
                     ttft_ms={*ttft_ms}
                     decode_tokens_per_second={*decode_tps}
@@ -859,6 +979,7 @@ async fn perform_navigation(
     selected: UseStateHandle<Option<ChatRecord>>,
     error: UseStateHandle<Option<String>>,
     drawer: UseStateHandle<Option<Drawer>>,
+    pending_run: UseStateHandle<Option<RunIntent>>,
 ) {
     match action {
         PendingNavigation::New => match transport::create_chat().await {
@@ -867,6 +988,7 @@ async fn perform_navigation(
                 state::replace_chat(&mut list, chat.clone());
                 chats.set(list);
                 selected.set(Some(chat));
+                pending_run.set(None);
                 error.set(None);
                 drawer.set(None);
             }
@@ -878,6 +1000,7 @@ async fn perform_navigation(
                 state::replace_chat(&mut list, chat.clone());
                 chats.set(list);
                 selected.set(Some(chat));
+                pending_run.set(None);
                 error.set(None);
                 drawer.set(None);
             }
@@ -899,6 +1022,7 @@ async fn perform_navigation(
                     list.retain(|chat| chat.id != id);
                     chats.set(list.clone());
                     if was_selected {
+                        pending_run.set(None);
                         if let Some(next) = list.first() {
                             match transport::get_chat(&next.id).await {
                                 Ok(chat) => selected.set(Some(chat)),

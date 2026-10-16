@@ -679,3 +679,28 @@ revision conflicts, deletion semantics, edit/regenerate branch handling,
 disconnect cancellation and recovery. UI suite remains 17/17; Wasm check, Trunk
 release build and server example check passed. Engine/kernel warnings from the
 server dependency build are pre-existing.
+
+### T11b — Edit, regenerate, and recovery actions (2026-10-16)
+
+Transcript messages now carry their stable message ID, associated turn status,
+and whether later turns will be removed by a branch edit. User messages expose
+Edit; assistant messages expose Regenerate. Editing loads the source into the
+composer and keeps an edit target until the server accepts the request; the
+composer labels the pending resend. Older branch changes require an explicit
+confirmation. Regenerate can run with an empty draft. Failed admission keeps the
+draft, pending edit target, and previous saved branch. Stopped, interrupted and
+failed assistant turns show their state and retain the regenerate action,
+including empty partial responses. Chats with a different model fingerprint
+remain readable but cannot be continued or have sampling settings changed.
+
+Chrome 155 fake-engine checks exercised two turns, edited the first user message
+and confirmed that the later turn disappeared, regenerated the first answer
+after creating a later turn and confirmed the later branch disappeared, and
+attempted an edit with the fake context-overflow input. That rejection retained
+the original user/assistant pair and left `[[context-error]]` in the composer
+with the server error visible. Reloading a chat containing stopped turns showed
+the `Stopped` labels and regenerate actions. The fingerprint helper's negative
+control (always true) made the old-fingerprint test fail; restored and reran.
+`cargo test -p kaplumba-web-ui` passed 19/19; Wasm check, Trunk release build,
+formatter and scoped diff checks passed. Server's 28/28 suite covers
+edit/regenerate branch transforms and model mismatch before durable mutation.

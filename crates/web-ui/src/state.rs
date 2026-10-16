@@ -3,10 +3,24 @@ use kaplumba_chat_protocol::{
 };
 
 pub fn can_send(model: Option<&ModelStatus>, busy: bool, text: &str) -> bool {
+    can_start_run(model, busy, text, false)
+}
+
+pub fn can_start_run(
+    model: Option<&ModelStatus>,
+    busy: bool,
+    text: &str,
+    regenerate: bool,
+) -> bool {
     !busy
         && model.is_some_and(|model| model.state == ModelState::Ready)
-        && !text.trim().is_empty()
-        && !message_too_long(text)
+        && (regenerate || (!text.trim().is_empty() && !message_too_long(text)))
+}
+
+pub fn chat_matches_model(chat_fingerprint: Option<&str>, model: Option<&ModelStatus>) -> bool {
+    chat_fingerprint.is_none_or(|fingerprint| {
+        model.is_some_and(|status| fingerprint == status.model_fingerprint)
+    })
 }
 
 pub fn message_too_long(text: &str) -> bool {
@@ -41,7 +55,8 @@ pub fn validate_sampling(
 #[cfg(test)]
 mod tests {
     use super::{
-        can_send, message_too_long, next_sequence, should_submit_enter, validate_sampling,
+        can_send, can_start_run, chat_matches_model, message_too_long, next_sequence,
+        should_submit_enter, validate_sampling,
     };
     use kaplumba_chat_protocol::{ModelState, ModelStatus, SamplingSettings};
 
@@ -82,6 +97,43 @@ mod tests {
         let unicode = "🦀".repeat((64 * 1024) / 4);
         assert!(!message_too_long(&unicode));
         assert!(message_too_long(&format!("{unicode}x")));
+    }
+
+    #[test]
+    fn regenerate_can_start_without_a_draft_but_still_requires_ready_idle_model() {
+        assert!(can_start_run(
+            Some(&model(ModelState::Ready)),
+            false,
+            "",
+            true
+        ));
+        assert!(!can_start_run(
+            Some(&model(ModelState::Loading)),
+            false,
+            "",
+            true
+        ));
+        assert!(!can_start_run(
+            Some(&model(ModelState::Ready)),
+            true,
+            "",
+            true
+        ));
+        assert!(!can_start_run(
+            Some(&model(ModelState::Ready)),
+            false,
+            "",
+            false
+        ));
+    }
+
+    #[test]
+    fn saved_chats_only_continue_on_their_original_model_fingerprint() {
+        let ready = model(ModelState::Ready);
+        assert!(chat_matches_model(None, None));
+        assert!(chat_matches_model(Some("fp"), Some(&ready)));
+        assert!(!chat_matches_model(Some("old-fp"), Some(&ready)));
+        assert!(!chat_matches_model(Some("fp"), None));
     }
 
     #[test]

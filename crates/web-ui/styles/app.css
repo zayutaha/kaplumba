@@ -126,6 +126,7 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 2.7v
 .code-block code { white-space: pre; }
 .tok-keyword { color: #d6a6cf; }.tok-string { color: #a8bd8f; }.tok-number { color: #d7b17e; }
 .message-actions { min-height: 23px; margin-top: 4px; opacity: .6; }
+.turn-status { margin-left: 8px; color: #d8a899; font-size: 11px; }
 .message-action { min-width: 43px; text-align: center; }
 .streaming-message .message-content::after { content: ""; display: inline-block; width: 6px; height: 15px; margin-left: 3px; background: #d88161; vertical-align: -2px; animation: pulse 1s steps(2, start) infinite; }
 

@@ -1,4 +1,5 @@
 use crate::markdown::Markdown;
+use kaplumba_chat_protocol::TurnStatus;
 use yew::prelude::*;
 
 fn should_follow_bottom(scroll_height: i32, client_height: i32, scroll_top: i32) -> bool {
@@ -7,8 +8,14 @@ fn should_follow_bottom(scroll_height: i32, client_height: i32, scroll_top: i32)
 
 #[derive(Properties, PartialEq)]
 pub struct MessageViewProps {
+    pub message_id: String,
     pub role: String,
     pub source: String,
+    pub status: Option<TurnStatus>,
+    pub has_later_turns: bool,
+    pub on_edit: Callback<(String, String, bool)>,
+    pub on_regenerate: Callback<(String, bool)>,
+    pub actions_disabled: bool,
     #[prop_or(false)]
     pub streaming: bool,
 }
@@ -35,6 +42,19 @@ pub fn message_view(props: &MessageViewProps) -> Html {
         });
     });
     let user = props.role == "user";
+    let edit = {
+        let callback = props.on_edit.clone();
+        let id = props.message_id.clone();
+        let source = props.source.clone();
+        let later = props.has_later_turns;
+        Callback::from(move |_| callback.emit((id.clone(), source.clone(), later)))
+    };
+    let regenerate = {
+        let callback = props.on_regenerate.clone();
+        let id = props.message_id.clone();
+        let later = props.has_later_turns;
+        Callback::from(move |_| callback.emit((id.clone(), later)))
+    };
     let rendered = use_memo(props.source.clone(), |source| {
         html! { <Markdown source={source.clone()} /> }
     });
@@ -46,6 +66,16 @@ pub fn message_view(props: &MessageViewProps) -> Html {
             </div>
             <div class="message-actions">
                 <button class="message-action" aria-label="Copy message" onclick={on_copy}>{if *copy_result == Some(true) { "Copied" } else { "Copy" }}</button>
+                if let Some(status) = props.status {
+                    if status == TurnStatus::Stopped { <span class="turn-status">{"Stopped"}</span> }
+                    else if status == TurnStatus::Interrupted { <span class="turn-status">{"Interrupted"}</span> }
+                    else if status == TurnStatus::Failed { <span class="turn-status">{"Failed"}</span> }
+                }
+                if user && !props.streaming {
+                    <button class="message-action" aria-label="Edit message" disabled={props.actions_disabled} onclick={edit}>{"Edit"}</button>
+                } else if !props.streaming {
+                    <button class="message-action" aria-label="Regenerate response" disabled={props.actions_disabled} onclick={regenerate}>{"Regenerate"}</button>
+                }
                 if *copy_result == Some(false) { <span class="copy-error" role="status">{"Clipboard unavailable"}</span> }
             </div>
         </article>
@@ -54,9 +84,21 @@ pub fn message_view(props: &MessageViewProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 pub struct TranscriptProps {
-    pub messages: Vec<(String, String)>,
+    pub messages: Vec<TranscriptMessage>,
+    pub on_edit: Callback<(String, String, bool)>,
+    pub on_regenerate: Callback<(String, bool)>,
+    pub actions_disabled: bool,
     #[prop_or_default]
     pub streaming_text: Option<String>,
+}
+
+#[derive(Clone, PartialEq)]
+pub struct TranscriptMessage {
+    pub id: String,
+    pub role: String,
+    pub source: String,
+    pub has_later_turns: bool,
+    pub status: Option<TurnStatus>,
 }
 
 #[function_component(Transcript)]
@@ -102,9 +144,9 @@ pub fn transcript(props: &TranscriptProps) -> Html {
     html! {
         <div class="transcript-scroll" ref={transcript_ref} onscroll={on_scroll}>
           <div class="transcript">
-            {for props.messages.iter().map(|(role, source)| html! { <MessageView role={role.clone()} source={source.clone()} /> })}
+            {for props.messages.iter().map(|message| html! { <MessageView message_id={message.id.clone()} role={message.role.clone()} source={message.source.clone()} status={message.status} has_later_turns={message.has_later_turns} on_edit={props.on_edit.clone()} on_regenerate={props.on_regenerate.clone()} actions_disabled={props.actions_disabled} /> })}
             if let Some(text) = &props.streaming_text {
-                <MessageView role="assistant" source={text.clone()} streaming={true} />
+                <MessageView message_id="streaming" role="assistant" source={text.clone()} status={None} has_later_turns={false} on_edit={props.on_edit.clone()} on_regenerate={props.on_regenerate.clone()} actions_disabled={true} streaming={true} />
             }
           </div>
           if !*near_bottom { <button class="jump-latest" onclick={jump}>{"↓ Latest response"}</button> }
