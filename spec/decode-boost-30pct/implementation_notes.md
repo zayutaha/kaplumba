@@ -1127,3 +1127,16 @@ lost 16/19 with -2.232 GB/s median paired delta versus 0.675 GB/s median A/A
 spread (2.060 maximum). Keep the 672-group default; no model run. Command:
 `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_grid336_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Samples: `evidence/t47-sk2-grid-cap/streaming.txt`.
+
+## T48 — 512-group one-column SK2 grid rejected
+
+Dispatched the production one-column SK2 pipeline with 512 groups (672 split
+and output-tile jobs grid-stride over those groups). Exact raw f32 partial parity
+and full NaN-prefilled coverage passed at K/N=256 and 5,376; a fail-first
+`sum + 1.0f` output-store mutation changed output at production shape. Twenty
+randomized rotating 256-dispatch A/B/A rounds produced 19 usable pairs; the
+512-group grid won 7/19 with a -0.152 GB/s median paired delta versus 0.865
+GB/s median A/A spread (8.080 maximum). Keep the 672-group default; no model
+run. Command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_grid512_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Samples: `evidence/t48-sk2-grid512/streaming.txt`.

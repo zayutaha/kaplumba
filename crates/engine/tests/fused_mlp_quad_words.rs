@@ -3191,6 +3191,87 @@ fn colmajor_1col_sk2_unroll6_matches_and_detects_bad_output() {
 }
 
 #[test]
+fn colmajor_1col_sk2_grid512_matches_and_detects_bad_output() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("default one-column SK2 pipeline");
+    let sabotaged = onecol_sk2_bad_output_pipeline(&device);
+    let queue = device.new_command_queue().to_owned();
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 5_376)]
+        .into_iter()
+        .enumerate()
+    {
+        let packed_words =
+            packed_projection_xorshift(in_features, out_features, 0xe182 + case as u32);
+        let packed = upload_u16(&device, &packed_words);
+        let input_words: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 29 + 11) as f32 * 0.014).cos()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_words);
+        let expected = dispatch_colmajor_1col_sk2_grid(
+            production,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+            out_features / 16 * 2,
+        );
+        let actual = dispatch_colmajor_1col_sk2_grid(
+            production,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+            out_features / 16 * 2 * 512 / 672,
+        );
+        let expected_bits = raw_output(&expected, out_features * 2);
+        let actual_bits = raw_output(&actual, out_features * 2);
+        assert!(
+            expected_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "672-group path left a split partial unwritten at case {case}"
+        );
+        assert!(
+            actual_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "512-group path left a split partial unwritten at case {case}"
+        );
+        assert_eq!(
+            actual_bits, expected_bits,
+            "512-group raw partial differs at K={in_features}, N={out_features}"
+        );
+        if case == 1 {
+            let bad = dispatch_colmajor_1col_sk2_grid(
+                &sabotaged,
+                &device,
+                &queue,
+                &packed,
+                &input,
+                in_features,
+                out_features,
+                out_features / 16 * 2 * 512 / 672,
+            );
+            assert_ne!(
+                raw_output(&bad, out_features * 2),
+                expected_bits,
+                "fail-first grid output mutation unexpectedly preserved output"
+            );
+        }
+    }
+}
+
+#[test]
 fn colmajor_1col_sk2_grid336_matches_and_detects_bad_output() {
     let Some(device) = Device::system_default() else {
         eprintln!("no Metal device; skipping");
@@ -3557,6 +3638,106 @@ fn colmajor_1col_sk2_grid336_streaming_microbenchmark() {
             encoder
                 .commit_stamped_and_wait(label)
                 .expect("finish grid-cap benchmark");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after grid512 parity passes"]
+fn colmajor_1col_sk2_grid512_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 5_376;
+    const ROTATIONS: usize = 8;
+    const REPS: usize = 256;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let pipeline = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("default one-column SK2 pipeline");
+    let packed_words = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0x12fd_6a31u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_words);
+        for _ in 0..packed_words {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let weights: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let raw = device.new_buffer((OUT * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups_672 = (OUT / 16) as u64 * 2;
+    let groups_512 = groups_672 * 512 / 672;
+    let dispatch = |encoder: &mut MetalEncoder, groups: u64, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&weights[i % ROTATIONS], 0),
+                    TensorRef::new(&input, 0),
+                    TensorRef::new(&raw, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode SK2 grid512 dispatch");
+    };
+    for groups in [groups_672, groups_512] {
+        let mut warmup = MetalEncoder::new(&queue).expect("grid512 warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, groups, i);
+        }
+        warmup.commit_and_wait().expect("wait for grid512 warmup");
+    }
+    let candidate_first = [
+        true, false, true, false, false, true, false, true, false, true, false, true, true, false,
+        false, true, true, false, true, false,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("grid512_a", groups_512),
+                ("grid672", groups_672),
+                ("grid512_b", groups_512),
+            ]
+        } else {
+            [
+                ("grid672_a", groups_672),
+                ("grid512", groups_512),
+                ("grid672_b", groups_672),
+            ]
+        };
+        for (label, groups) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("grid512 benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, groups, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish grid512 benchmark");
             let gpu_ms: f64 = encoder
                 .take_gpu_stamps()
                 .iter()
