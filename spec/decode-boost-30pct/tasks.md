@@ -152,10 +152,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Inline four copies of the existing two-tile-per-simdgroup loop body at `tk + n*step` while preserving exact per-thread tile and accumulator order, unlike the earlier widened spatial schedule.
   - **Test:** Raw f32 equality/full output coverage passed at K=16/256/592/1,024/5,376; fail-first second-copy load corruption changed output. Ten rounds measured -0.425 GB/s median paired delta with 1/10 wins. Reject without model/baseline rerun. Raw sample in `evidence/t30-fused2-manual-u4/streaming.txt`.
 
-- [ ] **T31 — Interleave Gate/Up pair jobs across the fused2 grid.**
-  - **Files:** `crates/kernels/src/linear_repacked.metal` (candidate only if isolated timing wins); source-derived comparator and correctness test in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t31-fused2-interleaved-jobs/`.
+- [x] **T31 — Interleave Gate/Up pair jobs across the fused2 grid (rejected).** Commits: `b30648a` (correctness/evidence), pending task-status commit.
+  - **Files:** Source-derived comparator, correctness test, and isolated microbenchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t31-fused2-interleaved-jobs/`. No production dispatch change.
   - **Intent:** Compare even/odd Gate/Up job assignment at equal grid width against the contiguous production mapping, retaining identical per-output arithmetic and K order.
-  - **Test:** Raw f32 parity and NaN-prefill full coverage at K=16/256/592/5,376, including the 1.5x production grid; mutate pair mapping and require output mismatch. If correctness passes, use isolated rotating A/B/A measurements; reuse the native-MTP baseline without rerunning it. Retain production changes only if the candidate clears noise.
+  - **Test:** Raw f32 parity and NaN-prefill full coverage passed at K=16/256/592/5,376, including the 1.5x production grid; fail-first pair-index mutation changed both outputs. Ten alternating 32-dispatch samples had +0.23 GB/s median paired delta and 5/10 wins. Reject as too small and inconsistent; reuse the native-MTP baseline without rerunning it.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
