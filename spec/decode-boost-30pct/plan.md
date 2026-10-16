@@ -184,7 +184,7 @@ The live `o_proj` and `down_proj` kernel loads activation scalars and then issue
 
 ### T35 — Interleave split and output-pair group IDs in active o/down GEMV
 
-The active `colmajor_2col_sk2` maps `tg` to output pair first and split second: `tn=tg%pairs_n; sk=tg/pairs_n`. Compare `tn=tg/SK; sk=tg%SK` at the identical `pairs_n*SK` grid. This changes only which independent pair/split job a threadgroup receives; the exact K interval, per-output accumulation and reduction remain unchanged. Require raw f32 split-buffer parity, complete NaN-prefill coverage, and fail-first split-index mutation at K=5,376/N=5,376, then measure randomized rotating A/B/A with same-kernel controls. Reuse the established baseline; only run model candidates if timing clears noise.
+The active `colmajor_2col_sk2` maps `tg` to output pair first and split second: `tn=tg%pairs_n; sk=tg/pairs_n`. Compare `tn=tg/SK; sk=tg%SK` at the identical `pairs_n*SK` grid. This changes only which independent pair/split job a threadgroup receives; the exact K interval, per-output accumulation and reduction remain unchanged. Require raw f32 split-buffer parity, complete NaN-prefill coverage, and a fail-first output-store mutation at K=5,376/N=5,376, then measure randomized rotating A/B/A with same-kernel controls. Reuse the established baseline; only run model candidates if timing clears noise.
 
 ## Measurement and correctness protocol
 

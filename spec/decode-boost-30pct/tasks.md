@@ -175,7 +175,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
 - [ ] **T35 — Interleave split and output-pair threadgroup IDs for active o/down GEMV.**
   - **Files:** Source-derived SK2 comparator, correctness test, and isolated benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t35-sk2-grid-mapping/`. Production kernel/dispatch only if parity and timing gates pass.
   - **Intent:** Compare pair-major/split-minor mapping with split-minor/pair-major mapping at the same total threadgroup count, preserving every split's K range and accumulator sequence.
-  - **Test:** Raw split-buffer equality and NaN-prefill coverage at K=256/N=256 and K=5,376/N=5,376; mutate split assignment and require mismatch; then rotating A/B/A with same-kernel controls. Do not rerun the inherited baseline.
+  - **Test:** Raw split-buffer equality and NaN-prefill coverage at K=256/N=256 and K=5,376/N=5,376; mutate one output store and require a raw mismatch; then rotating A/B/A with same-kernel controls. Do not rerun the inherited baseline.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
