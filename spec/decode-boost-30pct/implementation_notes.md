@@ -236,3 +236,14 @@ on the production decode path. The live Gate/Up path is
 threadgroup. There is no supported placement effect to implement from that
 comparison. No source or weight-layout change was made, and no model benchmark
 was repeated.
+
+## T4 — Launch fusion audit (closed; no source change)
+
+`crates/engine/src/model.rs` selects `encode_norm_rope_qkv_cache` for decode
+when the measurement overrides are absent; `KAPLUMBA_NO_NORM_ROPE_CACHE` and
+`KAPLUMBA_NO_NORM_ROPE_QKV` restore fallback paths. The shipped static census
+test reports 750 dispatches per step, with 124 single-threadgroup operations.
+The live fused cache append already avoids the separate six-dispatch path, so
+no new cache fusion was implemented. Existing fused-vs-separate bit-exact test
+passed for the tested kernel shapes. No measured, bit-exact additional fusion
+candidate was found; source remains unchanged. No model benchmark was run.

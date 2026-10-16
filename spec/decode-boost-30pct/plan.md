@@ -48,7 +48,7 @@ Reconcile the reported same-shape Gate/Up spread against `spec/decode-20tps-memo
 
 **Touchpoints:** `crates/engine/src/model.rs` around fused norm/RoPE/QKV/cache flow; `crates/kernels/src/elements.metal` for `norm_rope_qkv_cache`; related Rust dispatch code and focused tests.
 
-The current checkout already selects the fused norm/RoPE/QKV/cache-append path by default; the separate cache append exists as a fallback. T4 first verifies the selected branch and dispatch census. Do not schedule “fold cache append” as a new optimization or claim 60 launches saved. Identify remaining independent one-threadgroup or launch-bound epilogues from measured traces. Any fusion must preserve output bits, cache destinations, synchronization, and fallback behavior. Implement only a separately specified candidate with measured headroom and user authorization.
+The current checkout already selects the fused norm/RoPE/QKV/cache-append path for decode unless either `KAPLUMBA_NO_NORM_ROPE_CACHE` or `KAPLUMBA_NO_NORM_ROPE_QKV` is set. The static shipped census is 750 dispatches per step; 124 are one-threadgroup operations. The existing fused-vs-separate bit-exact test passes on real kernel shapes. Do not schedule cache append folding as new work or claim 60 launches saved. The remaining single-threadgroup reductions are constrained by their ordered arithmetic; no safe launch-fusion candidate is established by this audit. Leave engine source unchanged unless a separately measured, bit-exact candidate is found.
 
 ### T5 — Grouped-query V reuse experiment
 
