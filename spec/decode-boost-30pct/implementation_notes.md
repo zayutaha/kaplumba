@@ -1184,3 +1184,19 @@ paired delta versus 0.940 GB/s median A/A spread (6.750 maximum). Keep the
 production load schedule; no model run. Command:
 `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_pair_load_hoist_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Samples: `evidence/t51-sk2-pair-load-hoist/streaming.txt`.
+
+## T52 — Dual adjacent-tile decode rejected as noise-level
+
+A source-derived one-column SK2 candidate decoded both adjacent tiles into
+separate `v0`/`v1` arrays before applying either tile's existing accumulator
+expressions. Raw f32 split partials matched bit-for-bit with production and
+NaN-prefilled output coverage passed at K/N=256 and 5,376. A fail-first `v1[0]
++= 1.0f` mutation changed production-shaped output. Twenty randomized rotating
+256-dispatch A/B/A rounds at 672 groups produced 19 usable pairs after
+excluding cold sample 0. Dual decode won 10/19; median paired delta was
+-0.070 GB/s versus 0.415 GB/s median same-kernel bracket spread (7.390 max).
+Reject; production shader and selector remain unchanged. No model run and no
+baseline rerun. Commands:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_dual_decode_matches_and_detects_bad_second -- --exact --nocapture`
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_dual_decode_streaming_microbenchmark -- --ignored --exact --nocapture`
+Raw timing log: `evidence/t52-sk2-dual-decode/streaming.txt`.

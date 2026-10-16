@@ -1,0 +1,4 @@
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_dual_decode_matches_and_detects_bad_second -- --exact --nocapture
+
+Result: passed (1 test). At K/N=256 and 5,376 the candidate's raw f32 split partials exactly matched the production one-column SK2 kernel, with all NaN-prefilled output slots written. The fail-first second-tile decoded-value mutation changed the production-shaped output.

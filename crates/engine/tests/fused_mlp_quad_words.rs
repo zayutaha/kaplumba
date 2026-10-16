@@ -1043,6 +1043,52 @@ fn sk2_1col_pair_load_hoisted_pipeline(
         .expect("compile second-pair load-hoisted SK2 pipeline")
 }
 
+fn sk2_1col_dual_decode_pipeline(device: &Device, corrupt_second: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(";
+    let (prefix, tail) = source
+        .split_once(start)
+        .expect("production one-column SK2 kernel");
+    let (body, suffix) = tail
+        .split_once(end)
+        .expect("one-column SK2 interleaved boundary");
+    let mut candidate = format!("{start}{body}");
+    let old_block = "            float v[8];\n\n            const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);\n            const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);\n\n            extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0, v);\n            acc0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];\n            acc1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];\n\n            extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0, v);\n            acc0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];\n            acc1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];\n\n            // Second trip of the pair — tiles tk+step, tk+step+1 (same order).\n            {\n                const uint tkx = tk + step;\n                const device half *xr0b = x + (tkx + 0u) * 16u + r0;\n                const float q00 = float(xr0b[0]), q01 = float(xr0b[1]), q02 = float(xr0b[8]), q03 = float(xr0b[9]);\n                const device half *xr1b = x + (tkx + 1u) * 16u + r0;\n                const float q10 = float(xr1b[0]), q11 = float(xr1b[1]), q12 = float(xr1b[8]), q13 = float(xr1b[9]);\n\n                const device uint *u0_0 = col0 + (tkx + 0u) * stride;\n                const device uint *u1_0 = col0 + (tkx + 1u) * stride;\n\n                const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);\n                const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);\n\n                extract_v_mcg_32(x0_0.x, x0_0.y, sh0, rsh0, v);\n                acc0 += q00 * v[0] + q01 * v[1] + q02 * v[2] + q03 * v[3];\n                acc1 += q00 * v[4] + q01 * v[5] + q02 * v[6] + q03 * v[7];\n\n                extract_v_mcg_32(x1_0.x, x1_0.y, sh0, rsh0, v);\n                acc0 += q10 * v[0] + q11 * v[1] + q12 * v[2] + q13 * v[3];\n                acc1 += q10 * v[4] + q11 * v[5] + q12 * v[6] + q13 * v[7];\n            }";
+    let new_block = "            float v0[8], v1[8];\n\n            const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);\n            const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);\n\n            extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0, v0);\n            extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0, v1);\n            acc0 += p00 * v0[0] + p01 * v0[1] + p02 * v0[2] + p03 * v0[3];\n            acc1 += p00 * v0[4] + p01 * v0[5] + p02 * v0[6] + p03 * v0[7];\n            acc0 += p10 * v1[0] + p11 * v1[1] + p12 * v1[2] + p13 * v1[3];\n            acc1 += p10 * v1[4] + p11 * v1[5] + p12 * v1[6] + p13 * v1[7];\n\n            // Second trip of the pair — tiles tk+step, tk+step+1 (same order).\n            {\n                const uint tkx = tk + step;\n                const device half *xr0b = x + (tkx + 0u) * 16u + r0;\n                const float q00 = float(xr0b[0]), q01 = float(xr0b[1]), q02 = float(xr0b[8]), q03 = float(xr0b[9]);\n                const device half *xr1b = x + (tkx + 1u) * 16u + r0;\n                const float q10 = float(xr1b[0]), q11 = float(xr1b[1]), q12 = float(xr1b[8]), q13 = float(xr1b[9]);\n\n                const device uint *u0_0 = col0 + (tkx + 0u) * stride;\n                const device uint *u1_0 = col0 + (tkx + 1u) * stride;\n\n                const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);\n                const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);\n\n                extract_v_mcg_32(x0_0.x, x0_0.y, sh0, rsh0, v0);\n                extract_v_mcg_32(x1_0.x, x1_0.y, sh0, rsh0, v1);\n                acc0 += q00 * v0[0] + q01 * v0[1] + q02 * v0[2] + q03 * v0[3];\n                acc1 += q00 * v0[4] + q01 * v0[5] + q02 * v0[6] + q03 * v0[7];\n                acc0 += q10 * v1[0] + q11 * v1[1] + q12 * v1[2] + q13 * v1[3];\n                acc1 += q10 * v1[4] + q11 * v1[5] + q12 * v1[6] + q13 * v1[7];\n            }";
+    replace_once(&mut candidate, old_block, new_block);
+    if corrupt_second {
+        replace_once(
+            &mut candidate,
+            "extract_v_mcg_32(x1_0.x, x1_0.y, sh0, rsh0, v1);",
+            "extract_v_mcg_32(x1_0.x, x1_0.y, sh0, rsh0, v1);\n                v1[0] += 1.0f;",
+        );
+    }
+    let name = if corrupt_second {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_dual_decode_bad_second"
+    } else {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_dual_decode"
+    };
+    candidate = candidate.replacen("linear_gemv_ishizuki_k3_colmajor_1col_sk2", name, 1);
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile dual-decode SK2 candidate");
+    let function = library
+        .get_function(name, None)
+        .expect("dual-decode SK2 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile dual-decode SK2 pipeline")
+}
+
 fn dispatch_colmajor_sk2(
     pipeline: &ComputePipelineState,
     device: &Device,
@@ -3437,6 +3483,85 @@ fn colmajor_1col_sk2_pair_load_hoist_matches_and_detects_bad_tile() {
 }
 
 #[test]
+fn colmajor_1col_sk2_dual_decode_matches_and_detects_bad_second() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("default one-column SK2 pipeline");
+    let candidate = sk2_1col_dual_decode_pipeline(&device, false);
+    let sabotaged = sk2_1col_dual_decode_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 5_376)]
+        .into_iter()
+        .enumerate()
+    {
+        let packed_words =
+            packed_projection_xorshift(in_features, out_features, 0x7d21 + case as u32);
+        let packed = upload_u16(&device, &packed_words);
+        let input_words: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 29 + 11) as f32 * 0.014).cos()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_words);
+        let expected = dispatch_colmajor_1col_sk2(
+            production,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let actual = dispatch_colmajor_1col_sk2(
+            &candidate,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let expected_bits = raw_output(&expected, out_features * 2);
+        let actual_bits = raw_output(&actual, out_features * 2);
+        assert!(
+            expected_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "production one-column SK2 left a partial unwritten at case {case}"
+        );
+        assert!(
+            actual_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "dual-decode candidate left a partial unwritten at case {case}"
+        );
+        assert_eq!(
+            actual_bits, expected_bits,
+            "dual-decode raw split partial differs at K={in_features}, N={out_features}"
+        );
+        if case == 1 {
+            let bad = dispatch_colmajor_1col_sk2(
+                &sabotaged,
+                &device,
+                &queue,
+                &packed,
+                &input,
+                in_features,
+                out_features,
+            );
+            assert_ne!(
+                raw_output(&bad, out_features * 2),
+                expected_bits,
+                "fail-first second-tile decode mutation unexpectedly preserved output"
+            );
+        }
+    }
+}
+
+#[test]
 fn colmajor_1col_sk2_scalar_mcg_matches_and_detects_bad_state() {
     let Some(device) = Device::system_default() else {
         eprintln!("no Metal device; skipping");
@@ -4446,6 +4571,108 @@ fn colmajor_1col_sk2_pair_load_hoist_streaming_microbenchmark() {
             encoder
                 .commit_stamped_and_wait(label)
                 .expect("finish pair-load benchmark");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after dual-decode parity passes"]
+fn colmajor_1col_sk2_dual_decode_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 5_376;
+    const ROTATIONS: usize = 8;
+    const REPS: usize = 256;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("default one-column SK2 pipeline");
+    let candidate = sk2_1col_dual_decode_pipeline(&device, false);
+    let packed_words = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0x7b19_42e3u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_words);
+        for _ in 0..packed_words {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let weights: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let raw = device.new_buffer((OUT * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = (OUT / 16) as u64 * 2;
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&weights[i % ROTATIONS], 0),
+                    TensorRef::new(&input, 0),
+                    TensorRef::new(&raw, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode dual-decode SK2 dispatch");
+    };
+    for pipeline in [production, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("dual-decode warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup
+            .commit_and_wait()
+            .expect("wait for dual-decode warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("dual_a", &candidate),
+                ("production", production),
+                ("dual_b", &candidate),
+            ]
+        } else {
+            [
+                ("production_a", production),
+                ("dual", &candidate),
+                ("production_b", production),
+            ]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("dual-decode benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish dual-decode benchmark");
             let gpu_ms: f64 = encoder
                 .take_gpu_stamps()
                 .iter()

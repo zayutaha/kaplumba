@@ -257,10 +257,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Move only independent activation/packed loads for the second K pair ahead of first-pair MCG extraction and accumulation, preserving all accumulator updates and data addresses.
   - **Result:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first second-pair tile-address mutation was detected. Nineteen usable rotating pairs won 8/19 with −0.193 GB/s median delta versus 0.940 GB/s median A/A variation (6.750 maximum). Reject without production change or model run. Samples: `evidence/t51-sk2-pair-load-hoist/streaming.txt`.
 
-- [ ] **T52 — Decode both adjacent SK2 tiles before accumulator updates.**
+- [x] **T52 — Reject dual adjacent-tile decode on noise-level slowdown.** Commit: pending.
   - **Files:** Source-derived one-column SK2 comparator, raw-partial parity/fail-first test, and rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t52-sk2-dual-decode/`. Production source remains unchanged unless timing clears noise.
   - **Intent:** Compute first- and second-tile MCG decode arrays before applying either tile's existing accumulator expressions, preserving exact accumulation order.
-  - **Test:** Require raw f32 split parity/full NaN-prefill coverage at K/N=256 and 5,376; fail-first perturb a decoded second-tile value; then randomized rotating A/B/A at 672 groups with same-kernel controls. Model runs require isolated gain beyond noise; reuse baseline results.
+  - **Result:** Raw f32 split parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first second-tile decode corruption changed production-shaped output. Twenty randomized rotating 256-dispatch A/B/A rounds at 672 groups yielded 19 usable pairs; dual decode won 10/19 with -0.070 GB/s median paired delta versus 0.415 GB/s median same-kernel A/A spread (7.390 maximum). Reject; no model run and no baseline rerun. Samples: `evidence/t52-sk2-dual-decode/streaming.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
