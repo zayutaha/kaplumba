@@ -157,10 +157,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare even/odd Gate/Up job assignment at equal grid width against the contiguous production mapping, retaining identical per-output arithmetic and K order.
   - **Test:** Raw f32 parity and NaN-prefill full coverage passed at K=16/256/592/5,376, including the 1.5x production grid; fail-first pair-index mutation changed both outputs. Ten alternating 32-dispatch samples had +0.23 GB/s median paired delta and 5/10 wins. Reject as too small and inconsistent; reuse the native-MTP baseline without rerunning it.
 
-- [ ] **T32 — Remove redundant fused2 barrier at one pair per threadgroup.**
-  - **Files:** Source-derived comparator, correctness test, and isolated streaming check in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t32-fused2-single-job-barrier/`. Production kernel only if the candidate wins the isolated gate and end-to-end candidate check.
+- [x] **T32 — Remove redundant fused2 barrier at one pair per threadgroup (rejected).** Commits: `ba64b80` (correctness/evidence), pending task-status commit.
+  - **Files:** Source-derived comparator, correctness test, and isolated streaming check in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t32-fused2-single-job-barrier/`. No production change.
   - **Intent:** At 1,344 groups for 1,344 pair jobs, each threadgroup executes one grid-stride iteration. Remove only the post-store barrier used to protect shared `red` reuse on a second iteration; keep the reduction barrier and all arithmetic unchanged.
-  - **Test:** Compare raw f32/full NaN-prefill coverage at K=16/256/592/5,376, sabotage one output and require a clear mismatch, then use randomized rotating A/B/A at equal 1,344-group grids with same-kernel controls. Reuse the established baseline without rerunning it.
+  - **Test:** Raw f32/full NaN-prefill coverage passed at K=16/256/592/5,376; fail-first output mutation changed both vectors. Ten rotating 32-dispatch A/B/A/B/A samples at equal 1,344-group grids gave +0.47 GB/s median with 5/10 wins, below 0.54 GB/s median A/A variation (3.20 maximum). Reject; reuse the established baseline without rerunning it.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
