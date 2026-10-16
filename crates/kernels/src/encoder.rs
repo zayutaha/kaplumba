@@ -492,10 +492,24 @@ impl<'q> MetalEncoder<'q> {
         groups: u64,
         threads_per_group: u64,
     ) -> Result<(), KernelError> {
+        self.dispatch_groups_params(pipeline, bindings, &[params], groups, threads_per_group)
+    }
+
+    /// Threadgroup dispatch with multiple independent constant-buffer slots.
+    /// Metal kernels that declare scalar `constant T&` parameters use one slot
+    /// per scalar, unlike kernels that declare a packed parameter struct.
+    pub fn dispatch_groups_params(
+        &mut self,
+        pipeline: &ComputePipelineState,
+        bindings: &[Option<&Buffer>],
+        params: &[&[u8]],
+        groups: u64,
+        threads_per_group: u64,
+    ) -> Result<(), KernelError> {
         self.assert_live();
-        if groups == 0 || threads_per_group == 0 {
+        if groups == 0 || threads_per_group == 0 || params.is_empty() {
             return Err(KernelError::InvalidInput(
-                "kernel group and threadgroup counts must be non-zero".to_string(),
+                "kernel group, threadgroup, and parameter counts must be non-zero".to_string(),
             ));
         }
         self.encoder.set_compute_pipeline_state(pipeline);
@@ -503,11 +517,18 @@ impl<'q> MetalEncoder<'q> {
             self.encoder
                 .set_buffer(index as u64, binding.map(|value| &**value), 0);
         }
-        self.encoder.set_bytes(
-            bindings.len() as u64,
-            params.len() as u64,
-            params.as_ptr() as *const c_void,
-        );
+        for (index, param) in params.iter().enumerate() {
+            if param.is_empty() {
+                return Err(KernelError::InvalidInput(
+                    "kernel constant parameter must be non-empty".to_string(),
+                ));
+            }
+            self.encoder.set_bytes(
+                (bindings.len() + index) as u64,
+                param.len() as u64,
+                param.as_ptr() as *const c_void,
+            );
+        }
         self.encoder.dispatch_thread_groups(
             MTLSize::new(groups, 1, 1),
             MTLSize::new(threads_per_group, 1, 1),

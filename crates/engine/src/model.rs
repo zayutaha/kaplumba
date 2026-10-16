@@ -5013,6 +5013,18 @@ impl TextModel {
         token_ids: &[u32],
         positions: &[u32],
     ) -> Result<Vec<u16>, ModelError> {
+        self.forward_verify_with_hidden(token_ids, positions)
+            .map(|(_, logits)| logits)
+    }
+
+    /// T10: target verification rows plus their normalized hidden states.
+    /// The caller uses hidden row `accepted_prefix` as the next assistant
+    /// anchor after retracting rejected target-cache rows.
+    pub fn forward_verify_with_hidden(
+        &mut self,
+        token_ids: &[u32],
+        positions: &[u32],
+    ) -> Result<(Vec<u16>, Vec<u16>), ModelError> {
         if token_ids.len() != positions.len() || token_ids.is_empty() {
             return Err(ModelError::InvalidInput(
                 "model token and position counts must match and be non-empty".to_string(),
@@ -5032,7 +5044,18 @@ impl TextModel {
             return Err(error);
         }
         encoder.commit_and_wait()?;
-        Ok(self.head_rows_matrix(rows))
+        let hidden_count = rows
+            .checked_mul(self.hidden_size)
+            .ok_or_else(|| ModelError::InvalidInput("verify hidden size overflow".to_string()))?;
+        let mut hidden = vec![0u16; hidden_count];
+        unsafe {
+            std::ptr::copy_nonoverlapping(
+                self.scratch.last_hidden.contents() as *const u16,
+                hidden.as_mut_ptr(),
+                hidden_count,
+            );
+        }
+        Ok((hidden, self.head_rows_matrix(rows)))
     }
 
     /// One forward step, committed and waited, returning the logits.
@@ -6280,6 +6303,35 @@ impl TextModel {
         output
     }
 
+    /// Encode one scaled target embedding row into a caller-owned MTP command
+    /// stream. Returns an error for host-only embedding checkpoints so the
+    /// caller can select the bounded host-controlled drafter path.
+    pub fn encode_mtp_embedding(
+        &self,
+        encoder: &mut MetalEncoder<'_>,
+        token_ids: &Buffer,
+        output: &Buffer,
+    ) -> Result<(), ModelError> {
+        let embedding = self.embedding_buffer.as_ref().ok_or_else(|| {
+            ModelError::InvalidInput(
+                "target embedding table has no GPU buffer for batched MTP drafting".to_string(),
+            )
+        })?;
+        self.elements.encode_embedding_scaled(
+            encoder,
+            token_ids,
+            embedding,
+            output,
+            1,
+            self.hidden_size,
+            self.vocab_size,
+            (self.hidden_size as f32).sqrt(),
+            self.embedding_offset,
+            self.embedding_is_bf16,
+        )?;
+        Ok(())
+    }
+
     /// Diagnostic: trace one layer's internal magnitudes.
     pub fn trace_layer(
         &mut self,
@@ -6728,6 +6780,51 @@ impl TextModel {
             slots.push(layer.gpu_cache.slot_for(position, full));
         }
         Ok((keys, values, positions, slots, kv_heads, head_dim))
+    }
+
+    /// Retain the last target cache allocation for each native assistant layer
+    /// type. These handles share the GPU buffers; unlike `layer_kv_to_host`,
+    /// this does not copy cache contents to host memory.
+    pub fn shared_kv_views(&self) -> Result<crate::gpu_cache::SharedKvViews, ModelError> {
+        let mut sliding = None;
+        let mut full = None;
+        for (index, layer) in self.layers.iter().enumerate() {
+            if layer.config.full_attention {
+                full = Some((index, layer.gpu_cache.view(true)));
+            } else {
+                sliding = Some((index, layer.gpu_cache.view(false)));
+            }
+        }
+        let (sliding_layer, sliding) = sliding.ok_or_else(|| {
+            ModelError::InvalidInput("target has no sliding-attention layer".to_string())
+        })?;
+        let (full_layer, full) = full.ok_or_else(|| {
+            ModelError::InvalidInput("target has no full-attention layer".to_string())
+        })?;
+        if sliding.valid_end != full.valid_end {
+            return Err(ModelError::InvalidInput(format!(
+                "shared target caches disagree on valid end: sliding {}, full {}",
+                sliding.valid_end, full.valid_end
+            )));
+        }
+        Ok(crate::gpu_cache::SharedKvViews {
+            sliding_layer,
+            full_layer,
+            sliding,
+            full,
+        })
+    }
+
+    /// Check retained assistant cache views before encoding work that depends
+    /// on them. Appends, rollbacks, reset, or growth invalidate prior views.
+    pub fn shared_kv_views_are_current(&self, views: &crate::gpu_cache::SharedKvViews) -> bool {
+        self.layers
+            .get(views.sliding_layer)
+            .is_some_and(|layer| layer.gpu_cache.view_is_current(&views.sliding))
+            && self
+                .layers
+                .get(views.full_layer)
+                .is_some_and(|layer| layer.gpu_cache.view_is_current(&views.full))
     }
 }
 

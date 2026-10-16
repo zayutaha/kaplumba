@@ -130,9 +130,21 @@ impl AffineKernels {
         encoder.set_buffer(2, Some(b), 0);
         encoder.set_buffer(3, Some(x), 0);
         encoder.set_buffer(4, Some(y), 0);
-        encoder.set_bytes(5, size_of::<u32>() as u64, n_bytes.as_ptr() as *const c_void);
-        encoder.set_bytes(6, size_of::<u32>() as u64, k_bytes.as_ptr() as *const c_void);
-        encoder.set_bytes(7, size_of::<u32>() as u64, g_bytes.as_ptr() as *const c_void);
+        encoder.set_bytes(
+            5,
+            size_of::<u32>() as u64,
+            n_bytes.as_ptr() as *const c_void,
+        );
+        encoder.set_bytes(
+            6,
+            size_of::<u32>() as u64,
+            k_bytes.as_ptr() as *const c_void,
+        );
+        encoder.set_bytes(
+            7,
+            size_of::<u32>() as u64,
+            g_bytes.as_ptr() as *const c_void,
+        );
         encoder.dispatch_thread_groups(
             metal::MTLSize::new(n_rows as u64, 1, 1),
             metal::MTLSize::new(256, 1, 1),
@@ -143,10 +155,61 @@ impl AffineKernels {
         Ok(())
     }
 
+    /// Encode affine GEMV into a caller-owned command stream.
+    pub fn gemv_buffers_encoded(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder<'_>,
+        x: &Buffer,
+        w: &Buffer,
+        s: &Buffer,
+        b: &Buffer,
+        y: &Buffer,
+        n_rows: usize,
+        k_dim: usize,
+        group_size: usize,
+    ) -> Result<(), KernelError> {
+        if n_rows == 0 || k_dim == 0 || group_size == 0 || k_dim % 8 != 0 || k_dim % group_size != 0
+        {
+            return Err(KernelError::InvalidInput(
+                "invalid affine GEMV shape".to_string(),
+            ));
+        }
+        let weight_bytes = n_rows.checked_mul(k_dim / 8).and_then(|n| n.checked_mul(4));
+        let aux_elems = n_rows.checked_mul(k_dim / group_size);
+        let input_bytes = k_dim.checked_mul(2);
+        let output_bytes = n_rows.checked_mul(2);
+        if weight_bytes.is_none_or(|n| w.length() < n as u64)
+            || aux_elems.is_none_or(|n| s.length() < (n * 2) as u64 || b.length() < (n * 2) as u64)
+            || input_bytes.is_none_or(|n| x.length() < n as u64)
+            || output_bytes.is_none_or(|n| y.length() < n as u64)
+        {
+            return Err(KernelError::InvalidInput(
+                "affine GEMV buffer is too small".to_string(),
+            ));
+        }
+        let params = [
+            u32::try_from(n_rows)
+                .map_err(|_| KernelError::InvalidInput("row count overflows u32".to_string()))?,
+            u32::try_from(k_dim)
+                .map_err(|_| KernelError::InvalidInput("input width overflows u32".to_string()))?,
+            u32::try_from(group_size)
+                .map_err(|_| KernelError::InvalidInput("group size overflows u32".to_string()))?,
+        ];
+        let row_bytes = params[0].to_le_bytes();
+        let width_bytes = params[1].to_le_bytes();
+        let group_bytes = params[2].to_le_bytes();
+        encoder.dispatch_groups_params(
+            &self.gemv_pipeline,
+            &[Some(w), Some(s), Some(b), Some(x), Some(y)],
+            &[&row_bytes, &width_bytes, &group_bytes],
+            n_rows as u64,
+            256,
+        )
+    }
+
     pub fn alloc_u16(&self, count: usize) -> Result<Buffer, KernelError> {
-        Ok(self.device.new_buffer(
-            (count * 2) as u64,
-            MTLResourceOptions::StorageModeShared,
-        ))
+        Ok(self
+            .device
+            .new_buffer((count * 2) as u64, MTLResourceOptions::StorageModeShared))
     }
 }

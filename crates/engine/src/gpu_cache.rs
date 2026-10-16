@@ -104,6 +104,32 @@ pub struct GpuKvCache {
     keys: Buffer,
     values: Buffer,
     positions: Buffer,
+    generation: u64,
+}
+
+/// Retained, read-only handles to the live GPU cache allocation. The generation
+/// changes on append, retract, reset, or reallocation, so callers can reject a
+/// view that no longer describes the target's current prefix.
+#[derive(Clone)]
+pub struct GpuKvView {
+    pub keys: Buffer,
+    pub values: Buffer,
+    pub positions: Buffer,
+    pub capacity: usize,
+    pub key_count: usize,
+    pub kv_heads: usize,
+    pub head_dim: usize,
+    pub valid_end: usize,
+    pub oldest_position: usize,
+    pub generation: u64,
+}
+
+#[derive(Clone)]
+pub struct SharedKvViews {
+    pub sliding_layer: usize,
+    pub full_layer: usize,
+    pub sliding: GpuKvView,
+    pub full: GpuKvView,
 }
 
 impl GpuKvCache {
@@ -132,8 +158,7 @@ impl GpuKvCache {
         let options = MTLResourceOptions::StorageModeShared;
         let keys = device.new_buffer(key_bytes, options);
         let values = device.new_buffer(key_bytes, options);
-        let positions =
-            device.new_buffer((capacity * 4) as u64, options);
+        let positions = device.new_buffer((capacity * 4) as u64, options);
         // Empty slots must read as "no position" (all bits set) so the attention
         // kernel's window check discards them; Metal does not promise zeroed
         // contents for a freshly created buffer.
@@ -150,6 +175,7 @@ impl GpuKvCache {
             keys,
             values,
             positions,
+            generation: 0,
         })
     }
 
@@ -183,6 +209,33 @@ impl GpuKvCache {
 
     pub fn resident_bytes(&self) -> usize {
         (self.capacity * self.stream_len * 2 * 2) + (self.capacity * 4)
+    }
+
+    /// Retain the current GPU allocation for a single read-only consumer.
+    pub fn view(&self, full_attention: bool) -> GpuKvView {
+        let key_count = self.key_count(full_attention);
+        GpuKvView {
+            keys: self.keys.clone(),
+            values: self.values.clone(),
+            positions: self.positions.clone(),
+            capacity: self.capacity,
+            key_count,
+            kv_heads: self.kv_heads,
+            head_dim: self.head_dim,
+            valid_end: self.next_position,
+            oldest_position: if full_attention {
+                0
+            } else {
+                self.next_position.saturating_sub(key_count)
+            },
+            generation: self.generation,
+        }
+    }
+
+    pub fn view_is_current(&self, view: &GpuKvView) -> bool {
+        view.generation == self.generation
+            && view.valid_end == self.next_position
+            && view.capacity == self.capacity
     }
 
     /// Number of key slots the attention kernel should scan.
@@ -263,8 +316,7 @@ impl GpuKvCache {
         let options = MTLResourceOptions::StorageModeShared;
         let new_keys = device.new_buffer(new_bytes, options);
         let new_values = device.new_buffer(new_bytes, options);
-        let new_positions =
-            device.new_buffer((target * 4) as u64, options);
+        let new_positions = device.new_buffer((target * 4) as u64, options);
 
         // Carry the live prefix over. Full caches only hold valid entries in the
         // low slots, so the copy is a straight prefix copy; sliding caches never
@@ -317,6 +369,7 @@ impl GpuKvCache {
         self.values = new_values;
         self.positions = new_positions;
         self.capacity = target;
+        self.generation = self.generation.wrapping_add(1);
         Ok(())
     }
 
@@ -395,6 +448,7 @@ impl GpuKvCache {
         self.values = new_values;
         self.positions = new_positions;
         self.capacity = target;
+        self.generation = self.generation.wrapping_add(1);
         Ok(())
     }
 
@@ -422,14 +476,17 @@ impl GpuKvCache {
 
     pub fn advance(&mut self, tokens: usize) {
         self.next_position += tokens;
+        self.generation = self.generation.wrapping_add(1);
     }
 
     pub fn retract(&mut self, tokens: usize) {
         self.next_position = self.next_position.saturating_sub(tokens);
+        self.generation = self.generation.wrapping_add(1);
     }
 
     pub fn reset(&mut self) {
         self.next_position = 0;
+        self.generation = self.generation.wrapping_add(1);
         unsafe {
             let pointer = self.positions.contents() as *mut u32;
             std::ptr::write_bytes(pointer, 0xFF, self.capacity);
@@ -576,7 +633,10 @@ fn growth_target(
     // The step can overshoot `max_capacity` by at most GROWTH_NUM/GROWTH_DEN - 1,
     // and clamping down onto the bound is safe: property 1 above.
     let target = target.min(max_capacity);
-    debug_assert!(target >= needed, "clamped ladder target {target} < needed {needed}");
+    debug_assert!(
+        target >= needed,
+        "clamped ladder target {target} < needed {needed}"
+    );
     Ok(target)
 }
 
@@ -660,8 +720,7 @@ mod tests {
             }
         }
         assert_eq!(
-            capacity,
-            MAX_POLICY_CAPACITY,
+            capacity, MAX_POLICY_CAPACITY,
             "the ladder must land exactly on the bound"
         );
         assert_eq!(
@@ -710,7 +769,10 @@ mod tests {
         assert_eq!(grow_once(16_384), 20_480);
         assert_eq!(grow_once(usize::MAX), usize::MAX, "must not wrap or stall");
         for current in 1..4096usize {
-            assert!(grow_once(current) > current, "grow_once({current}) did not grow");
+            assert!(
+                grow_once(current) > current,
+                "grow_once({current}) did not grow"
+            );
         }
     }
 

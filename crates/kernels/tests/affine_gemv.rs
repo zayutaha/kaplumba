@@ -3,6 +3,10 @@
 //! `crates/engine/tests/mlx_affine_unpack.rs`).
 
 use kaplumba_kernels::affine::AffineKernels;
+use kaplumba_kernels::encoder::MetalEncoder;
+use metal::{Device, MTLResourceOptions};
+use std::ffi::c_void;
+use std::mem::size_of;
 
 fn to_f32(bits: u16) -> f32 {
     half::f16::from_bits(bits).to_f32()
@@ -85,4 +89,69 @@ fn affine4_gemv_matches_host() {
         to_f32(got[0]),
         to_f32(want[0])
     );
+}
+
+#[test]
+fn affine4_gemv_encoded_binds_each_scalar_constant_separately() {
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let n_rows = 4;
+    let k_dim = 64;
+    let group = 64;
+    let weight = vec![0x7654_3210u32; n_rows * k_dim / 8];
+    let scales = vec![half::f16::from_f32(0.125).to_bits(); n_rows];
+    let biases = vec![half::f16::from_f32(-0.25).to_bits(); n_rows];
+    let input: Vec<u16> = (0..k_dim)
+        .map(|i| half::f16::from_f32((i as f32 - 31.0) / 32.0).to_bits())
+        .collect();
+    let expected = host_gemv(&input, &weight, &scales, &biases, n_rows, k_dim, group);
+    let buffer = |values: *const c_void, bytes: usize| {
+        device.new_buffer_with_data(values, bytes as u64, MTLResourceOptions::StorageModeShared)
+    };
+    let weight_buffer = buffer(
+        weight.as_ptr() as *const c_void,
+        weight.len() * size_of::<u32>(),
+    );
+    let scale_buffer = buffer(
+        scales.as_ptr() as *const c_void,
+        scales.len() * size_of::<u16>(),
+    );
+    let bias_buffer = buffer(
+        biases.as_ptr() as *const c_void,
+        biases.len() * size_of::<u16>(),
+    );
+    let input_buffer = buffer(
+        input.as_ptr() as *const c_void,
+        input.len() * size_of::<u16>(),
+    );
+    let output_buffer = device.new_buffer(
+        (n_rows * size_of::<u16>()) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+
+    let kernels = AffineKernels::shared().expect("affine kernels");
+    let mut encoder = MetalEncoder::new(&queue).expect("encoder");
+    kernels
+        .gemv_buffers_encoded(
+            &mut encoder,
+            &input_buffer,
+            &weight_buffer,
+            &scale_buffer,
+            &bias_buffer,
+            &output_buffer,
+            n_rows,
+            k_dim,
+            group,
+        )
+        .expect("encode affine GEMV");
+    encoder.commit_and_wait().expect("GEMV completion");
+    let mut got = vec![0u16; n_rows];
+    unsafe {
+        std::ptr::copy_nonoverlapping(
+            output_buffer.contents() as *const u16,
+            got.as_mut_ptr(),
+            n_rows,
+        );
+    }
+    assert_eq!(got, expected);
 }
