@@ -297,6 +297,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Measure the interaction between the previously neutral SG4 threadgroup and T2m's adopted 1,008-group launch grid.
   - **Result:** The SG4 pipeline compiled and wrote finite values, but exact fp16 Gate equality failed at K=5,376/N=21,504. Stop at correctness gate; fail-first sabotage and timing were not reached. Remove comparator. No model run or baseline rerun. Failure: `evidence/t59-fused2-sg4-grid1008/parity.txt`.
 
+- [ ] **T60 — Test full two-tile MCG decode overlap in active fused2.**
+  - **Files:** Source-derived fused2 comparator, exact raw-output/fail-first test, and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t60-fused2-decode-overlap/`. Production shader remains unchanged unless isolated timing clears noise.
+  - **Intent:** Decode both K tiles for both output columns before applying the original ordered Gate/Up accumulator updates.
+  - **Test:** Require exact raw f32 Gate/Up equality and NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first corrupt one decoded tile/column; then 20 randomized rotating 64-dispatch A/B/A rounds at 1,008 groups with same-kernel brackets. Candidate-only measurement; no baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
