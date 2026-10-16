@@ -75,9 +75,23 @@ struct RunMessage<Request, Event, Response> {
     done: SyncSender<Result<Response, WorkerError>>,
 }
 
+pub type ModelSwapFactory<Request, Event, Response> = Box<
+    dyn FnOnce() -> Result<
+            (
+                Box<dyn EngineExecutor<Request, Event, Response>>,
+                ModelStatus,
+            ),
+            String,
+        > + Send,
+>;
+
 enum Message<Request, Event, Response> {
     Validate(Request, SyncSender<Result<Request, WorkerError>>),
     Run(RunMessage<Request, Event, Response>),
+    Swap(
+        ModelSwapFactory<Request, Event, Response>,
+        SyncSender<Result<ModelStatus, WorkerError>>,
+    ),
     Shutdown,
 }
 
@@ -178,6 +192,28 @@ where
                             }
                             active_for_thread.store(false, Ordering::Release);
                         }
+                        Message::Swap(new_factory, reply) => {
+                            drop(executor);
+                            if let Ok(mut state) = status_for_thread.0.write() {
+                                *state = Err("model is loading".into());
+                            }
+                            match new_factory() {
+                                Ok((new_exec, capabilities)) => {
+                                    if let Ok(mut state) = status_for_thread.0.write() {
+                                        *state = Ok(capabilities.clone());
+                                    }
+                                    executor = new_exec;
+                                    let _ = reply.send(Ok(capabilities));
+                                }
+                                Err(error) => {
+                                    if let Ok(mut state) = status_for_thread.0.write() {
+                                        *state = Err(error.clone());
+                                    }
+                                    let _ = reply.send(Err(WorkerError::Model(error)));
+                                    return;
+                                }
+                            }
+                        }
                     }
                 }
             })
@@ -218,6 +254,37 @@ where
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         let result = match self.sender.try_send(Message::Validate(request, reply_tx)) {
             Ok(()) => reply_rx.recv().unwrap_or(Err(WorkerError::Stopped)),
+            Err(TrySendError::Full(_)) => Err(WorkerError::Busy),
+            Err(TrySendError::Disconnected(_)) => Err(WorkerError::Stopped),
+        };
+        self.active.store(false, Ordering::Release);
+        result
+    }
+
+    /// Swap the model dynamically on the owner thread. The previous executor
+    /// and its GPU memory allocations are released before the new factory runs.
+    pub fn swap<F>(&self, factory: F) -> Result<ModelStatus, WorkerError>
+    where
+        F: FnOnce() -> Result<
+                (
+                    Box<dyn EngineExecutor<Request, Event, Response>>,
+                    ModelStatus,
+                ),
+                String,
+            > + Send
+            + 'static,
+    {
+        if self
+            .active
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return Err(WorkerError::Busy);
+        }
+        let (done_sender, done_receiver) = mpsc::sync_channel(1);
+        let send_result = self.sender.try_send(Message::Swap(Box::new(factory), done_sender));
+        let result = match send_result {
+            Ok(()) => done_receiver.recv().unwrap_or(Err(WorkerError::Stopped)),
             Err(TrySendError::Full(_)) => Err(WorkerError::Busy),
             Err(TrySendError::Disconnected(_)) => Err(WorkerError::Stopped),
         };
@@ -935,6 +1002,32 @@ mod tests {
         let run = worker.submit(()).unwrap();
         assert_eq!(run.recv_event().unwrap(), 7);
         assert_ne!(run.finish().unwrap(), caller);
+        worker.shutdown();
+    }
+
+    #[test]
+    fn worker_swap_updates_executor_and_status() {
+        let worker = ready_worker();
+        wait_for_status(&worker);
+        let status = worker.status().snapshot().unwrap();
+        assert_eq!(status.state, ModelState::Ready);
+
+        let swapped = worker
+            .swap(|| {
+                let owner_thread = thread::current().id();
+                let mut status = model_status(ModelState::Ready);
+                status.model_name = "swapped-model".into();
+                Ok((Box::new(ThreadCheckingExecutor { owner_thread }), status))
+            })
+            .unwrap();
+
+        assert_eq!(swapped.model_name, "swapped-model");
+        let status_now = worker.status().snapshot().unwrap();
+        assert_eq!(status_now.model_name, "swapped-model");
+
+        let run = worker.submit(()).unwrap();
+        assert_eq!(run.recv_event().unwrap(), 7);
+        assert_ne!(run.finish().unwrap(), thread::current().id());
         worker.shutdown();
     }
 

@@ -70,3 +70,21 @@ Initial source checks were read-only. Before any model run, follow `AGENTS.md` Â
 - `scripts/gpuq status` reports model owner PID 18863, 0.2 GiB top-unused, 4402 MiB swap. Do not run a model while this owner is active; no real two-turn verification was performed.
 - Socket failure handling was added in `web/chat-ui/src/api.ts`: unexpected close/error before terminal now signals the UI to clear generation state; intentional close and terminal completion do not report an error.
 - T4 remains incomplete: current frontend is still an independently authored compact adaptation, and therefore does not meet the spec's direct-copy requirement. Do not ship this as completion or claim exact Unsloth parity.
+
+## Follow-up after user screenshot (2026-10-16)
+
+- The screenshot at 08:48:56 was captured before restoring the upstream source; it showed the previous compact recreation. The user was correct that the visible UI had not changed at that time.
+- Restored `web/chat-ui/src` and `public` from the pinned upstream-import commit `d3e0270`, preserving the upstream React app/components instead of the authored `ui.tsx` recreation. `scripts/build-web && cargo build --release -p kaplumba-cli --features web` now succeeds. The current embedded `dist` is 46 MB; the upstream chat chunk is 2,549.96 kB / 781.29 kB gzip. This is not memory-efficient and includes unrelated Studio features.
+- Upstream chat request seam is `src/features/chat/api/chat-api.ts::streamChatCompletions`, currently POSTing OpenAI-compatible `/v1/chat/completions`; Kaplumba instead exposes `/api/v1/stream` WebSocket plus revisioned chat CRUD. The persistence and stream adapters are not yet connected.
+- No process was listening on port 3000 at follow-up check. Do not assume the user's old server automatically picked up the new release binary.
+- Current state is intentionally reported incomplete: source is now the actual upstream tree, but app is not stripped or wired to Kaplumba's server. Do not mark T4/T7/T10/T11 complete.
+
+## Unsloth UI Stripping and Model Swapping (2026-10-16)
+
+- T4.1: Pruned Settings tabs to General, Appearance, Chat, Keyboard Shortcuts, About (`settings-tab-visibility.ts`, `settings-dialog.tsx`). Removed user avatar trigger, profile info, and account popup menu from `app-sidebar.tsx`, replacing with a direct single-user Settings NavItem.
+- T4.2: Stripped Tools and Retrieval collapsible sections from `chat-settings-sheet.tsx`. Stubbed `PermissionModeDropdown` and `PermissionModeComposerPill` in `permission-mode-select.tsx` and `bypass-permissions-menu-item.tsx` to return `null`.
+- T4.3: Added dynamic model discovery and swap to `crates/server`:
+  - `EngineWorker::swap()` acquires the atomic run gate, sends `Message::Swap` to the owner thread to drop the previous model/executor, runs the factory closure, and returns the updated `ModelStatus`. Tested in `worker_swap_updates_executor_and_status`.
+  - Added `GET /api/v1/models` (and `/api/models`) scanning `~/.kaplumba/models` (or `KAPLUMBA_MODELS_DIR`), returning sorted valid directories and `active_model`.
+  - Added `POST /api/v1/models/load` (and `/api/models/load`), rejecting path traversal (`..`, `/`, `\`) and non-existent directories, executing the swap on the worker thread, and atomically updating `model` and `tokenizer_fingerprint`. Tested in `list_models_and_load_validations`. 33 server unit tests pass.
+

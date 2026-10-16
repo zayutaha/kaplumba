@@ -8,14 +8,15 @@ use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use futures_util::{Sink, SinkExt, StreamExt};
 use kaplumba_chat_protocol::{
     ApiError, ChatRecord, ChatSummary, MessageRecord, ModelStatus, Role, RunAction, RunRequest,
     RunSummary, SamplingSettings, StreamCommand, StreamEvent, TurnRecord, TurnStatus, WorkerEvent,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 use uuid::Uuid;
 
@@ -34,7 +35,7 @@ pub type RunWorker = EngineWorker<EngineRunRequest, WorkerEvent, RunSummary>;
 pub struct ApiState {
     store: Arc<Mutex<ChatStore>>,
     model: Arc<RwLock<ModelStatus>>,
-    tokenizer_fingerprint: Arc<String>,
+    tokenizer_fingerprint: Arc<RwLock<String>>,
     port: u16,
     session_token: Arc<String>,
     run_worker: Option<Arc<RunWorker>>,
@@ -50,7 +51,7 @@ impl ApiState {
         Self {
             store: Arc::new(Mutex::new(store)),
             model: Arc::new(RwLock::new(model)),
-            tokenizer_fingerprint: Arc::new(tokenizer_fingerprint),
+            tokenizer_fingerprint: Arc::new(RwLock::new(tokenizer_fingerprint)),
             port,
             session_token: Arc::new(Uuid::new_v4().simple().to_string()),
             run_worker: None,
@@ -95,6 +96,10 @@ pub fn router(state: ApiState) -> Router {
     let router = Router::new()
         .route("/api/v1/session", get(session))
         .route("/api/v1/status", get(status))
+        .route("/api/v1/models", get(list_models_v1))
+        .route("/api/v1/models/load", post(load_model_v1))
+        .route("/api/models", get(list_models_v1))
+        .route("/api/models/load", post(load_model_v1))
         .route("/api/v1/stream", get(stream))
         .route("/api/v1/chats", get(list_chats).post(create_chat))
         .route("/api/v1/chat-summaries", get(list_chat_summaries))
@@ -236,6 +241,136 @@ async fn status(
     Ok(Json(state.model_status()?))
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ModelCatalogItem {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ModelCatalogResponse {
+    pub models: Vec<ModelCatalogItem>,
+    pub active_model: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct LoadModelPayload {
+    pub model: String,
+}
+
+pub fn models_directory() -> Result<PathBuf, ApiFailure> {
+    if let Some(dir) = std::env::var_os("KAPLUMBA_MODELS_DIR") {
+        return Ok(PathBuf::from(dir));
+    }
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .ok_or_else(|| ApiFailure::internal("HOME is not set; cannot locate ~/.kaplumba/models"))?;
+    Ok(home.join(".kaplumba").join("models"))
+}
+
+async fn list_models_v1(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+) -> Result<Json<ModelCatalogResponse>, ApiFailure> {
+    authorize(&headers, &state, false)?;
+    let dir = models_directory()?;
+    let mut models = Vec::new();
+    if dir.is_dir() {
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                        if !name.starts_with('.') {
+                            models.push(ModelCatalogItem {
+                                id: name.to_string(),
+                                name: name.to_string(),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    models.sort_by(|a, b| a.name.cmp(&b.name));
+    let active_model = state.model_status().ok().map(|s| s.model_name);
+    Ok(Json(ModelCatalogResponse {
+        models,
+        active_model,
+    }))
+}
+
+async fn load_model_v1(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+    Json(payload): Json<LoadModelPayload>,
+) -> Result<Json<ModelStatus>, ApiFailure> {
+    authorize(&headers, &state, true)?;
+    let model_name = payload.model.trim();
+    if model_name.is_empty()
+        || model_name.contains('/')
+        || model_name.contains('\\')
+        || model_name.contains("..")
+    {
+        return Err(ApiFailure::new(
+            StatusCode::BAD_REQUEST,
+            "invalid_model_name",
+            "invalid model name",
+        ));
+    }
+    let dir = models_directory()?;
+    let target_path = dir.join(model_name);
+    if !target_path.is_dir() {
+        return Err(ApiFailure::new(
+            StatusCode::NOT_FOUND,
+            "model_not_found",
+            format!("model directory '{model_name}' does not exist"),
+        ));
+    }
+
+    let Some(worker) = &state.run_worker else {
+        return Err(ApiFailure::internal("model worker is not configured"));
+    };
+
+    let target_path_for_worker = target_path.clone();
+    let swap_result = worker.swap(move || {
+        let owner = crate::worker::KaplumbaModelOwner::load(&target_path_for_worker)?;
+        let (executor, status) = owner.into_executor()?;
+        Ok((Box::new(executor), status))
+    });
+
+    match swap_result {
+        Ok(new_status) => {
+            if let Ok(new_fp) = crate::worker::tokenizer_fingerprint(&target_path) {
+                if let Ok(mut fp_guard) = state.tokenizer_fingerprint.write() {
+                    *fp_guard = new_fp;
+                }
+            }
+            if let Ok(mut model_guard) = state.model.write() {
+                *model_guard = new_status.clone();
+            }
+            Ok(Json(new_status))
+        }
+        Err(WorkerError::Busy) => {
+            Err(ApiFailure::new(
+                StatusCode::CONFLICT,
+                "model_busy",
+                "model is busy with active generation",
+            ))
+        }
+        Err(WorkerError::Model(err)) => {
+            Err(ApiFailure::new(
+                StatusCode::BAD_REQUEST,
+                "load_failed",
+                format!("failed to load model: {err}"),
+            ))
+        }
+        Err(err) => {
+            Err(ApiFailure::internal(format!("model swap failed: {err}")))
+        }
+    }
+}
+
 async fn list_chats(
     State(state): State<ApiState>,
     headers: HeaderMap,
@@ -277,11 +412,16 @@ async fn create_chat(
         .store
         .lock()
         .map_err(|_| ApiFailure::internal("chat store lock poisoned"))?;
+    let tokenizer_fingerprint = state
+        .tokenizer_fingerprint
+        .read()
+        .map(|fp| fp.clone())
+        .unwrap_or_default();
     let record = store
         .create(
             now_ms(),
             model.model_fingerprint,
-            (*state.tokenizer_fingerprint).clone(),
+            tokenizer_fingerprint,
         )
         .map_err(map_store_error)?;
     Ok((StatusCode::CREATED, Json(record)))
@@ -479,8 +619,13 @@ fn admit_and_submit(
             actual: record.revision,
         }));
     }
+    let active_tokenizer_fp = state
+        .tokenizer_fingerprint
+        .read()
+        .map(|fp| fp.clone())
+        .unwrap_or_default();
     if record.model_fingerprint != model.model_fingerprint
-        || record.tokenizer_fingerprint != *state.tokenizer_fingerprint
+        || record.tokenizer_fingerprint != active_tokenizer_fp
     {
         return Err(ApiFailure::new(
             StatusCode::CONFLICT,
@@ -2504,5 +2649,59 @@ mod tests {
             last_pong,
         ));
         assert!(heartbeat_expired(last_pong + HEARTBEAT_TIMEOUT, last_pong,));
+    }
+
+    #[tokio::test]
+    async fn list_models_and_load_validations() {
+        let root = TempDir::new().unwrap();
+        let models_root = TempDir::new().unwrap();
+        std::fs::create_dir_all(models_root.path().join("zebra-model")).unwrap();
+        std::fs::create_dir_all(models_root.path().join("alpha-model")).unwrap();
+        std::fs::create_dir_all(models_root.path().join(".hidden-dir")).unwrap();
+        std::fs::write(models_root.path().join("file-not-dir.txt"), b"ignore").unwrap();
+
+        unsafe {
+            std::env::set_var("KAPLUMBA_MODELS_DIR", models_root.path());
+        }
+
+        let api_state = state(&root, 34126);
+        let app = router(api_state);
+        let (app, cookie) = establish_session(app, 34126).await;
+
+        // GET /api/v1/models
+        let req = request("GET", "/api/v1/models", 34126);
+        let response = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let catalog: ModelCatalogResponse =
+            serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap()).unwrap();
+        assert_eq!(catalog.active_model.as_deref(), Some("fixture"));
+        assert_eq!(catalog.models.len(), 2);
+        assert_eq!(catalog.models[0].name, "alpha-model");
+        assert_eq!(catalog.models[1].name, "zebra-model");
+
+        // GET /api/models alias
+        let req = request("GET", "/api/models", 34126);
+        let response = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+
+        // POST /api/v1/models/load with path traversal
+        let mut req = request("POST", "/api/v1/models/load", 34126);
+        *req.body_mut() = Body::from(serde_json::json!({ "model": "../etc/passwd" }).to_string());
+        req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        let req = same_origin(req, 34126, Some(&cookie));
+        let response = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
+        // POST /api/v1/models/load with missing model
+        let mut req = request("POST", "/api/v1/models/load", 34126);
+        *req.body_mut() = Body::from(serde_json::json!({ "model": "non-existent" }).to_string());
+        req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        let req = same_origin(req, 34126, Some(&cookie));
+        let response = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+        unsafe {
+            std::env::remove_var("KAPLUMBA_MODELS_DIR");
+        }
     }
 }
