@@ -225,3 +225,14 @@ An earlier digest-based comparison was unreliable and is withdrawn; no digest
 or parity claim from that attempt should be reused. No kernel source change and
 no model benchmark remains from this candidate. Next work (T2b) is a different
 live schedule gated on raw-output parity before any performance evaluation.
+
+## T3 — Historical tensor-placement hypothesis (closed as moot)
+
+Reused `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` rather than
+repeating measurements. The earlier same-shape Gate/Up spread was measured on
+`linear_gemv_ishizuki_k3_colmajor_2col`, which the dispatch audit proved is not
+on the production decode path. The live Gate/Up path is
+`linear_gemv_ishizuki_k3_fused2_2col`; live kernel timing varies with bytes per
+threadgroup. There is no supported placement effect to implement from that
+comparison. No source or weight-layout change was made, and no model benchmark
+was repeated.

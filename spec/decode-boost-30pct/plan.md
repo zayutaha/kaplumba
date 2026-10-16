@@ -42,7 +42,7 @@ Use the T2 failure as a constraint: do not rely on loop pragmas that alter compi
 
 **Touchpoints:** `crates/engine/tests/` (a focused alignment/placement probe), read-only inspection of `crates/engine/src/weights.rs`, and implementation notes. Modify weight loading only if a controlled result supports it.
 
-Alternate tensor measurement order and vary controlled base offsets while keeping contents, kernel, dimensions, and allocation conditions fixed. Include repeated A/B/A/B order to separate tensor identity from thermal/run-order effects. First reproduce the reported same-shape Gate/Up spread; do not infer memory-channel striping from a single pair. Only if a reproducible offset effect remains should a separate implementation task propose layout/placement changes and their memory-budget impact.
+Reconcile the reported same-shape Gate/Up spread against `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` before any new placement experiment. That evidence shows the two compared Gate kernels were `_colmajor_2col`, which is not the live decode path; the active Gate/Up kernel is `fused2_2col`. The live per-shape spread follows bytes per threadgroup and is not an identity-controlled placement result. Close the historical placement hypothesis as moot as posed; do not change weight placement or rerun model baselines on that premise.
 
 ### T4 — Launch/epilogue audit and bounded reduction
 

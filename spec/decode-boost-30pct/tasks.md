@@ -27,10 +27,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Explore a different schedule that preserves each FP accumulator's bitwise result while increasing independent integer work. No loop pragma candidate that changes raw output bits may be retained.
   - **Test:** Direct production dispatch, raw bit comparison against the unmodified kernel, and fail-first output-store mutation before any performance samples. Keep the candidate only if isolated rotating-buffer measurements exceed the inherited noise floor. Never rerun the established model baseline.
 
-- [ ] **T3 — Gate/Up tensor offset and order audit (Q1).**
+- [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: pending.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
-  - **Intent:** Determine whether the reported same-shape throughput spread follows tensor identity, base offset, allocation/placement, or measurement order. Do not alter persistent weight layout or model loading on the basis of one measurement.
-  - **Test:** Repeat interleaved A/B/A/B measurements across both tensors and controlled offsets with content/kernel/shape held constant; rotate order and report distributions. A placement change requires a separately specified candidate and repeatable model-wide improvement. If the effect disappears under controlled order, close Q1 as noise without source changes.
+  - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
+  - **Evidence:** `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` shows the reported pair used `_colmajor_2col`, which is not called in production. Live Gate/Up uses `fused2_2col`; per-shape bandwidth varies with bytes per threadgroup. The historical placement hypothesis is moot as posed. No new model or kernel benchmark was run.
 
 - [ ] **T4 — Verify current launch fusion and locate any remaining launch-bound work.**
   - **Files:** Inspect `crates/engine/src/model.rs`, `crates/kernels/src/elements.metal`, `crates/engine/tests/perf_probe_dispatch_census.rs`, `crates/engine/tests/perf_probe_fusion_census.rs`, and `crates/engine/tests/norm_rope_qkv_bit_exact.rs`; update `implementation_notes.md`. Modify source only under a separately reviewed amendment if a new redundant launch is found.
