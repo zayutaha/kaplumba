@@ -212,6 +212,45 @@ fn no_unroll_fused2_pipeline(device: &Device) -> ComputePipelineState {
         .expect("compile no-unroll fused2 pipeline")
 }
 
+fn unroll2_fused2_pipeline(device: &Device) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+    let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+    let (body, suffix) = tail.split_once(end).expect("production 4col kernel");
+    let mut unroll2 = format!("{start}{body}");
+    let pragma = unroll2
+        .lines()
+        .find(|line| line.trim().starts_with("#pragma unroll("))
+        .expect("one production K-loop unroll directive")
+        .to_owned();
+    assert_eq!(unroll2.matches("#pragma unroll(").count(), 1);
+    unroll2 = unroll2.replacen(&format!("{pragma}\n"), "#pragma unroll(2)\n", 1);
+    unroll2 = unroll2.replacen(
+        "linear_gemv_ishizuki_k3_fused2_2col",
+        "linear_gemv_ishizuki_k3_fused2_2col_unroll2",
+        1,
+    );
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        unroll2,
+        end,
+        suffix
+    );
+    let options = CompileOptions::new();
+    let library = device
+        .new_library_with_source(&combined, &options)
+        .expect("compile unroll2 comparison library");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_2col_unroll2", None)
+        .expect("unroll2 fused2 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile unroll2 fused2 pipeline")
+}
+
 fn reference_fused_projection(
     pipeline: &ComputePipelineState,
     device: &Device,
@@ -348,5 +387,98 @@ fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
             raw_output(&no_unroll_up, N),
             "up raw f32 mismatch against same-source no-unroll at K={in_features}"
         );
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after raw parity passes"]
+fn fused2_production_vs_unroll2_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const N: usize = 21_504;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let candidate = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("production fused2_2col pipeline");
+    let unroll2 = unroll2_fused2_pipeline(&device);
+
+    let packed_elems = (K / 16) * (N / 16) * 48;
+    let mut state = 0x6d2b_79f5u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..2 * K)
+        .map(|i| f16::from_f32(((i * 13 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let inputs = upload_u16(&device, &input_words);
+    let raw_a = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_b = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, N as u32, N as u32, K as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&packed_a[i % ROTATIONS], 0),
+                    TensorRef::new(&packed_b[i % ROTATIONS], 0),
+                    TensorRef::new(&inputs, 0),
+                    TensorRef::new(&raw_a, 0),
+                    TensorRef::new(&raw_b, 0),
+                ],
+                params,
+                (N / 32 * 256) as u64,
+                256,
+            )
+            .expect("encode fused2 benchmark dispatch");
+    };
+
+    for pipeline in [candidate, &unroll2] {
+        let mut warmup = MetalEncoder::new(&queue).expect("warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup.commit_and_wait().expect("wait for warmup");
+    }
+
+    for (sample, candidate_first) in [true, false, false, true, true].into_iter().enumerate() {
+        for (label, pipeline) in if candidate_first {
+            [("production", candidate), ("unroll2", &unroll2)]
+        } else {
+            [("unroll2", &unroll2), ("production", candidate)]
+        } {
+            let mut encoder = MetalEncoder::new(&queue).expect("benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish benchmark dispatches");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * N * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
     }
 }

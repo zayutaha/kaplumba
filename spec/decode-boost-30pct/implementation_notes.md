@@ -429,3 +429,30 @@ The reference checkout exists but the specific paths listed in `AGENTS.md`
 `reference/omlx/custom_kernels/bonsai/csrc/quantized.h`) are absent from this
 checkout. No external kernel code was ported. T2d is closed as a negative
 candidate; T6 remains open and optimization continues.
+
+## T2e — Eight-iteration compiler unroll rejected
+
+Tested `#pragma unroll(8)` on the same live K loop, leaving T2b's independent
+column arithmetic schedule unchanged. Raw FP32 parity passed against the
+independent pre-T2b schedule and the dynamically compiled same-source unroll(2)
+pipeline at K=16/256/592. Fail-first changed the candidate's first `acc0_0`
+multiply from `p00` to `p10`; the comparator failed at K=256 with
+`gate raw f32 mismatch`. Reverting the mutation restored the pass. The direct
+production-shape all-output write test also passed.
+
+The rotating-buffer GPU-only microbenchmark was the same production K=5,376,
+N=21,504 shape, four A/B weight-buffer pairs (~347 MB), 64 dispatches per
+sample, and five alternating samples. Exact data is in
+`evidence/t2e-unroll8-microbenchmark.txt`:
+
+| Variant | Samples | Median | Range |
+|---|---|---:|---:|
+| Production unroll(8) | 211.83, 213.21, 210.30, 210.90, 212.01 | 211.83 | 210.30–213.21 |
+| Comparator unroll(2) | 212.26, 211.29, 211.47, 213.19, 210.61 | 211.47 | 210.61–213.19 |
+
+The apparent median difference is 0.17%, and the ranges overlap completely;
+there is no repeatable gain beyond noise. Restore production source to
+`#pragma unroll(2)` and skip model runs for this candidate. T2e is rejected;
+T6 remains open. The direct comparator helper now removes a single unroll
+directive by parsing its actual factor, so the raw-parity test remains valid
+across future factor trials. No baseline model measurement was repeated.

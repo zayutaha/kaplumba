@@ -1,0 +1,22 @@
+Command:
+  cargo test --release -p kaplumba-engine --test fused_mlp_quad_words \
+    fused2_production_vs_unroll2_streaming_microbenchmark -- --ignored --exact --nocapture
+
+Production shape: K=5376, N=21504; two packed 3-bpw matrices per dispatch.
+Rotating working set: four A/B buffer pairs, approximately 347 MB (> 48 MB L2).
+GPU-only timestamp; 64 dispatches per sample; A/B order alternated.
+
+Corrected output (decimal GB/s, bytes = K * N * 3/8 * 2 matrices * 64 reps):
+sample=0 variant=production gpu_ms=26.195 aggregate_weight_GBps=211.83
+sample=0 variant=unroll2 gpu_ms=26.143 aggregate_weight_GBps=212.26
+sample=1 variant=unroll2 gpu_ms=26.263 aggregate_weight_GBps=211.29
+sample=1 variant=production gpu_ms=26.027 aggregate_weight_GBps=213.21
+sample=2 variant=unroll2 gpu_ms=26.240 aggregate_weight_GBps=211.47
+sample=2 variant=production gpu_ms=26.386 aggregate_weight_GBps=210.30
+sample=3 variant=production gpu_ms=26.311 aggregate_weight_GBps=210.90
+sample=3 variant=unroll2 gpu_ms=26.029 aggregate_weight_GBps=213.19
+sample=4 variant=production gpu_ms=26.174 aggregate_weight_GBps=212.01
+sample=4 variant=unroll2 gpu_ms=26.348 aggregate_weight_GBps=210.61
+
+Median: production unroll8=211.83 GB/s; comparator unroll2=211.47 GB/s.
+The ranges overlap; do not treat the 0.17% median difference as a gain.
