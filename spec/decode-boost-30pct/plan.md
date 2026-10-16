@@ -318,6 +318,10 @@ Derive a three-output-tile fused2 GEMV from the active `fused2_2col` arithmetic 
 
 The active `fused3_sk2` launches one 256-thread group per tile/split and reduces eight simdgroup partials in order. Build a source-derived 128-thread candidate: each physical simdgroup serially computes two of the same eight virtual K partitions, writes each partial to the same ordered shared reduction slots, and sums slots 0–7 in the active order. Preserve both split boundaries, scalar MCG decode, all FMA expressions, output layout, and tail ownership. Require raw split-partial parity/full-write coverage at K=1,024, 1,056, and production K=5,376 with dimensions including actual Q/K/V widths, and fail-first one packed-word mutation. If exact, compare rotating-buffer QKV GEMV streaming against active 256-thread `fused3_sk2`. No model load or established baseline rerun.
 
+### T69 — Add an opt-in exact QKV SG4 route and measure only the candidate
+
+Promote the T68 source-derived kernel to a separately named production pipeline. Select it only when `KAPLUMBA_QKV_SG4_SK2=1` and the split-K QKV route is enabled; leave the default 256-thread path unchanged. Keep the same QKV finalizer, buffers, group count, and output layout. Verify route identity, exact raw partials/final fp16 outputs, and fail-first packed-word corruption. Then run five valid candidate-only `decode_tok_s` samples at each exact prefill context, temperature 1.0/top-k=64/top-p=.95, 256 generated tokens, using the specified repacked checkpoint. Compare to the already stored baseline and current candidate evidence; do not rerun baseline. If the candidate does not meet target, keep the opt-in route only if it improves measured decode and continue with the next optimization.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -387,3 +391,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T66 |
 | R2, R4, R5, R11 | T67 |
 | R2, R4, R5, R11 | T68 |
+| R1, R2, R3, R4, R5, R9, R10, R11 | T69 |
