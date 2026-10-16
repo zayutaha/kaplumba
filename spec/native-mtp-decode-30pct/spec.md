@@ -1,7 +1,7 @@
 # Native Gemma MTP: 30% faster long-context decode
 
-Status: specification only. The user confirmed this scope on 2026-10-16.
-Only D1 in `tasks.md` is being completed now; all runtime work is future work.
+Status: implementation authorized on 2026-10-16. Work follows the diagnostic
+gates in `plan.md`; product integration remains gated on the measured pilot.
 
 ## Goal
 
@@ -24,9 +24,10 @@ streaming latency, and memory are regression gates.
   native MTP assistant. Do not reinterpret it as permission for alternatives.
 - Both greedy and ordinary sampled chat, including the defaults
   `(temperature=1, top_k=64, top_p=.95)`.
-- Documentation only in this delivery. No source edits, model downloads,
-  checkpoint conversion, new harnesses, or runtime experiments are authorized
-  by completing D1. Future tasks require an instruction to implement.
+- The initial delivery was documentation only. The user's later instruction
+  “impl it” authorizes implementation of the tasks below, subject to their
+  evidence-backed stop gates. No model downloads, checkpoint conversion, or
+  alternate drafting methods are included.
 
 ## Why this is worth a bounded pilot
 

@@ -1,9 +1,9 @@
 # Task ledger
 
-Only **D1 (documentation)** is authorized by the user's 2026-10-16 instruction.
-All unchecked tasks describe future implementation, not work started here.
-G0-G4 are decision gates in `plan.md`; stopping a failed pilot is valid, but
-does not satisfy the >=30% runtime acceptance criteria.
+The user authorized implementation on 2026-10-16 after the documentation-only
+draft. Proceed through G0-G4 in `plan.md`; a failed pilot is a valid stop, but
+does not satisfy the >=30% runtime acceptance criteria. Update this ledger
+after each independently verifiable task and commit.
 
 - [x] **D1 — Draft the confirmed MTP-only specification.** Files: `spec.md`,
   `plan.md`, `tasks.md`, `implementation_notes.md` in this folder. Record native
@@ -16,14 +16,21 @@ does not satisfy the >=30% runtime acceptance criteria.
 
 ## Future diagnostic stages: G0/G1
 
-- [ ] **T0 — Freeze provenance and a credible plain baseline.** Files: future
-  `evidence/provenance.json`, `evidence/fixtures.json`, `evidence/baseline.csv`,
-  this ledger/notes; use existing measurement entry points first. Pin actual
-  source tree/binary/model/config/tokenizer hashes and all 18 context/workload/
-  mode cells. Record pipelined baseline, native model inventory and OS memory;
-  do not benchmark untracked concurrent changes as a named commit. Validate
-  source and fixture manifests against intentionally changed hashes, and verify
-  emitted-token/timing boundaries independently. Commit evidence separately.
+- [ ] **T0a — Pin code and model provenance.** Files: new
+  `evidence/provenance.json`, this ledger/notes. Record exact source commit and
+  dirty-tree status, binary identity if already built, target/assistant/tokenizer
+  paths, sizes and hashes, runtime/config details, and current OS memory/swap.
+  Validate the manifest against deliberately changed expected values. Do not
+  load a model for this task. Commit evidence separately.
+- [ ] **T0b — Freeze fixtures and plain decode baseline.** Files: new
+  `evidence/fixtures.json`, `evidence/baseline.csv`, frozen prompt fixtures,
+  this ledger/notes. Build the 18 context/workload/mode cells from nondegenerate
+  prose/dialogue, Rust, and document-Q&A inputs using the real chat template.
+  Run interleaved plain decode through the existing pipelined route, record
+  source/binary/model identity, timing, output count and OS memory/swap, and
+  validate token/timing boundaries and the fixture manifest's sensitivity to
+  changed hashes. Never benchmark untracked concurrent changes as a named
+  commit. Requires T0a and a safe GPU window; commit evidence separately.
 - [ ] **T1 — Make the native assistant oracle durable.** Files:
   `crates/engine/tests/drafter_forward.rs`, new bounded native-MTP fixture data,
   `crates/engine/src/drafter.rs` only for demonstrated config validation gaps.

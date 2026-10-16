@@ -225,11 +225,21 @@ retroactively present proposed commands as executed. A worktree must set its
 own `CARGO_TARGET_DIR`. Never launch another target to investigate an active
 run; inspect GPU ownership first and treat exit 75 as scheduling.
 
+## Implementation authorization update — 2026-10-16
+
+The user instructed “impl it” after reviewing the documentation-only draft.
+Implementation is now authorized within the native Gemma MTP scope and gated
+sequence. No runtime acceptance is implied by this authorization. The initial
+GPU status reported 2.0 GiB top-unused and 1100 MiB existing swap; per
+`AGENTS.md` §10.2, no target model load is attempted below the 14 GiB warning
+threshold. T0 work may proceed without a model load; baseline timing remains
+unmeasured until the environment can safely run one.
+
 ## Handover / outstanding work
 
-Only D1 is in scope now. All runtime gates and AC1-AC6 remain unmeasured/unmet.
-First future action is T0 provenance and workload freeze, then independent
-native conditioning before updating the acceptance verdict. Do not begin by
+All runtime gates and AC1-AC6 remain unmeasured/unmet. First implementation
+action is T0 provenance and workload freeze, then independent native
+conditioning before updating the acceptance verdict. Do not begin by
 downloading a new drafter, porting EAGLE, enabling existing DFlash, trusting
 the old "implied" rate, or adding another full KV cache.
 
