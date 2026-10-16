@@ -220,6 +220,17 @@ independent column dequantization interleaving against the existing direct
 fused-MLP raw parity oracle at K=16/256/592 and then add production-shape write
 coverage. No model benchmark was run.
 
+The T2b interleaved dequant candidate now compiles and passed
+`fused_mlp_indexed_quad_words_match_separate_reference_projections` for its
+K=16/256/592 cases. That pass is not yet valid evidence: the test constructs its
+comparison kernel from the current production source, so it inherited the same
+schedule edit. A first fail-first mutation changed a load anchor and failed in
+the baseline-source builder before dispatch; this also does not prove the
+candidate arithmetic is covered. Next amend that helper to replace a bounded,
+marked schedule block with the original independent sequence, then sabotage an
+accumulator expression and require a raw-output mismatch. No performance run
+has been made.
+
 ## T3 — Historical tensor-placement hypothesis (closed as moot)
 
 Reused `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` rather than

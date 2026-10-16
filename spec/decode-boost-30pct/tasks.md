@@ -25,7 +25,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
 - [ ] **T2b — Continue live GEMV scheduling search.**
   - **Files:** `crates/kernels/src/linear_repacked.metal`; `crates/engine/tests/linear_metal.rs`; `implementation_notes.md`.
   - **Intent:** Interleave the two independent output columns' MCG dequantization while preserving each FP accumulator's exact update order. Avoid the unvalidated pragma-only candidate.
-  - **Test:** Use `fused_mlp_quad_words` direct raw parity over K=16/256/592, plus fail-first index corruption that must cause a diagnostic failure. Add production-shape output write coverage. Benchmark only after bitwise correctness is established; never rerun the model baseline.
+  - **Test:** Extend `fused_mlp_quad_words` so its source-derived baseline explicitly restores the pre-candidate accumulator schedule; it currently inherits edits from production source. Require fail-first corruption of a candidate accumulator to cause a raw-output mismatch over K=16/256/592. Add production-shape output write coverage. Benchmark only after bitwise correctness is established; never rerun the model baseline.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
