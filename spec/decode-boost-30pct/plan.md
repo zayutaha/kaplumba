@@ -302,6 +302,10 @@ The active helper maps four lanes to overlapping adjacent word pairs, so each qu
 
 On the shared-sign model route, the host sets `stride_x=0`, yet the active kernel loads `shape[3]` and computes `x_cur` through a per-pair condition. Build a source-derived comparator that replaces only those two statements with `const device half *x_cur = x;`, leaving the generic production kernel available for non-shared input. Require exact raw f32 Gate/Up parity and NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504 with `stride_x=0`; fail-first offset `x_cur` by one half and prove the gate catches it. If correct, run 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No production route change or model candidate unless isolated gain clears noise.
 
+### T65 — Compare fused2 Gate/Up+GELU against the active two-kernel sequence
+
+The existing `linear_gemv_ishizuki_k3_fused2_co_gelu` computes Gate and Up, applies the sign transforms and GELU, and writes the transformed fp16 activation in one dispatch. Compare its model-visible transformed fp16 output with the active `fused2_2col` GEMV followed by `linear_finalize_gated_gelu_and_down_input_transform`, at K/N=256 and K=5,376/N=21,504 with shared input. Fail-first corrupt one Gate packed-tile index and require a changed transformed output. If exact, measure the complete one-dispatch candidate against the complete two-dispatch production sequence using randomized rotating buffers and GPU timestamps. No model run unless the end-to-end kernel-sequence timing clears noise.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -367,3 +371,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T62 |
 | R2, R4, R5, R11 | T63 |
 | R2, R4, R5, R11 | T64 |
+| R2, R4, R5, R11 | T65 |

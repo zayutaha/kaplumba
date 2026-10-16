@@ -322,6 +322,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Remove the runtime `stride_x` read and conditional pointer select only for Gate/Up with shared input (`stride_x=0`).
   - **Result:** Exact raw f32 Gate/Up equality and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; fail-first one-half input offset changed production-shaped Gate output. Two randomized rotating A/B/A runs produced 19 usable pairs each. Run 1: 15/19 wins, +0.680 GB/s median delta vs 1.020 GB/s median bracket spread (2.500 max). Run 2: 13/19 wins, +0.175 GB/s vs 0.970 GB/s spread (2.660 max). Reject as non-repeatable and below noise; no production change, model run, or baseline rerun. Evidence: `evidence/t64-fused2-shared-input/`.
 
+- [ ] **T65 — Test the fused Gate/Up+GELU kernel sequence.**
+  - **Files:** Focused complete-sequence parity/fail-first test and rotating A/B/A benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t65-fused2-co-gelu/`. No route changes unless correctness and sequence-level timing gates pass.
+  - **Intent:** Compare the existing single-dispatch `fused2_co_gelu` path against production fused2 GEMV plus finalization, measuring both GEMV and GELU/fp16/sign-transform work.
+  - **Test:** Require exact transformed fp16 output and full NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first corrupt Gate packed weight. Then compare complete candidate and production command-buffer sequences with randomized rotating buffers and A/A controls. Candidate-only kernel benchmark; no baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
