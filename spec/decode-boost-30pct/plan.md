@@ -310,6 +310,10 @@ The existing `linear_gemv_ishizuki_k3_fused2_co_gelu` computes Gate and Up, appl
 
 T65 found the old co-GELU kernel assigns simdgroups to output tiles and accumulates all K in each simdgroup, while active `fused2_2col` assigns the eight simdgroups across K and sums those partials in a fixed order. Prototype a source-derived co-GELU variant that retains the existing 128-output transform grouping but serially visits the active eight K partitions for each output simdgroup, applying the same subgroup shuffles and adding each partial in production order. Keep the packed decode, FMA expressions, tail ownership, and epilogue unchanged. Require exact transformed fp16 output and NaN-prefilled full-write coverage at K/N=256 and K=5,376/N=21,504, plus a fail-first packed-word mutation. Only if exact, compare this one-dispatch prototype with the full active GEMV+finalizer sequence using candidate-only rotating-buffer GPU timing. Keep production routing unchanged unless timing clears noise and a separate end-to-end candidate run proves benefit. No established baseline rerun.
 
+### T67 — Test a three-column fused2 output tile
+
+Derive a three-output-tile fused2 GEMV from the active `fused2_2col` arithmetic and eight-simdgroup K split. Each threadgroup computes three consecutive 16-value tiles from either Gate or Up; for N=21,504, this is 448 groups per projection (896 total), between the active 672 pairs/projection and rejected four-column's 336 quads/projection. Keep exact MCG extraction, accumulator order, and reduction order. Require raw f32 parity and NaN-prefilled coverage at divisible test shapes plus production K=5,376/N=21,504; fail-first mutate a packed-word tile. If exact, compare complete Gate+Up streaming traffic with active fused2_2col in randomized rotating A/B/A GPU-timestamped rounds. Candidate-only kernel timing; no model or baseline rerun.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -377,3 +381,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T64 |
 | R2, R4, R5, R11 | T65 |
 | R2, R4, R5, R11 | T66 |
+| R2, R4, R5, R11 | T67 |
