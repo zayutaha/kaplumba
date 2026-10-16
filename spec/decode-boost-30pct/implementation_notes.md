@@ -1436,8 +1436,8 @@ Validation passed:
 `env_flag` caches each switch at first use. The candidate route test must therefore
 start in a fresh test process with `KAPLUMBA_QKV_SG4_SK2=1`; changing it after
 an active dispatch does not change the selected kernel. No model was loaded and
-no established baseline was rerun. T69b candidate-only end-to-end samples remain
-pending.
+no established baseline was rerun. T69b candidate-only end-to-end samples are
+recorded below.
 
 ## T69b — Candidate-only SG4 decode evaluation
 
@@ -1463,3 +1463,7 @@ Keep the SG4 route as opt-in: both medians improved over the stored T2m
 candidate and T68's isolated streaming gain exceeded its A/A bracket noise.
 These changes are small, do not meet acceptance, and do not establish a ceiling.
 The inherited native-MTP baseline was not rerun. Continue optimizing.
+
+## T70 — SG2 QKV geometry proposal
+
+Prior task T68 measured four physical simdgroups against the active eight-simdgroup layout while retaining the same eight virtual K partitions. T69 retained SG4 as an opt-in route after its candidate-only decode medians improved slightly. T70 will test two physical simdgroups, each serially visiting four ordered virtual partitions; no model run is authorized unless isolated timing first clears the A/A noise gate. The OMLX reference `reference/omlx/omlx/custom_kernels/bonsai/csrc/quantized.h:886-976` uses four simdgroups, each computing four output rows, in a distinct quantized matrix-vector geometry. It supports SG4 as a known mapping to compare against; it does not establish that SG2 is beneficial or directly port its kernel.
