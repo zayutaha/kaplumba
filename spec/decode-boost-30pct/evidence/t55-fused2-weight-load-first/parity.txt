@@ -1,0 +1,4 @@
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_weight_reads_before_activation_reads_match_and_detect_bad_tile -- --exact --nocapture
+
+Result: passed (1 test). Exact raw f32 Gate and Up outputs matched production at K=256/N=256 and K=5,376/N=21,504. NaN-prefilled outputs were fully written. The fail-first packed tile pointer mutation changed Gate output at production shape.

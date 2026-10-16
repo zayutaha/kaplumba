@@ -1229,3 +1229,19 @@ production `0x42013afb`, 32.307598114). The candidate's changed instruction and
 register schedule may affect compiler contraction, but that cause is not
 proven. Exact raw output is required, so the prototype was removed. No model
 run or baseline rerun. Failure record: `evidence/t54-fused2-dual-projection/parity.txt`.
+
+## T55 — Fused2 weight-first loads rejected as neutral
+
+In a source-derived production `fused2_2col` kernel, moved the four indexed
+packed-word loads for both output columns ahead of the two activation scalar
+reads in the same K iteration. All data pointers, decoded values, accumulator
+expressions, and update order remained unchanged. Exact raw f32 Gate/Up outputs
+and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; a fail-first
+packed tile pointer mutation changed Gate output at the production shape.
+Twenty randomized rotating 64-dispatch A/B/A rounds at 1,008 groups yielded
+19 usable pairs. Weight-first won 10/19 with -0.008 GB/s median paired delta
+versus 0.755 GB/s median same-kernel bracket spread (2.290 maximum). Reject;
+no production change, model run, or baseline rerun. Commands:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_weight_reads_before_activation_reads_match_and_detect_bad_tile -- --exact --nocapture`
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_weight_reads_before_activation_reads_streaming_microbenchmark -- --ignored --exact --nocapture`
+Raw timing: `evidence/t55-fused2-weight-load-first/streaming.txt`.
