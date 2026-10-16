@@ -192,6 +192,17 @@ sequential one-token target decode from the same frozen prefix, and compare
 recurrent assistant steps against the pinned native oracle. Do not assume
 either side is correct from aggregate stream equality alone.
 
+Source audit found one concrete long-context defect candidate in the removed
+assistant prototype: `DrafterScratch` allocated only 1,024 sliding key-position
+entries, while `GpuKvCache::key_count(false)` can return the full cache capacity
+after long prefill (8,192 in the pilot shape). The online-attention kernel
+indexes key positions up to `key_count`, so this path can read beyond the
+position buffer and apply invalid masks. The candidate correction is to pass the
+retained cache's live `positions` buffer directly, with its absolute query
+position, rather than synthesizing a 1,024-entry array. This is not yet a
+confirmed root cause: exercise it against the frozen 8k fixture and add a
+regression before closing T17/T18.
+
 Repair only the first demonstrated divergence. Keep sequential target decode
 as the correctness reference; it may diagnose but cannot pass the throughput
 gate. If batched verification is the source, a performance candidate must

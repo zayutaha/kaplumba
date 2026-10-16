@@ -446,10 +446,9 @@ is responsible. The final-row copy fix is committed as `e866e0b`.
 ## Reopened investigation — 2026-10-16
 
 User authorized a follow-up to fix the exact-output mismatch and target 95%
-proposal acceptance. Provisional metric interpretation in `spec.md`: accepted
-proposal tokens / all proposals issued, including proposals beyond the first
-rejection; report per workload/context/mode. User was asked asynchronously to
-confirm the denominator. No production MTP code has been restored or changed.
+proposal acceptance. User confirmed the metric is accepted proposal tokens /
+all proposals issued, including proposals beyond the first rejection; report
+per workload/context/mode. No production MTP code has been restored or changed.
 
 Read-only tokenizer comparison of the pinned target and assistant
 `tokenizer.json` files found identical 262,144-entry base vocabularies and
@@ -494,3 +493,18 @@ Post-run `scripts/gpuq status`: no holder, queue empty, 1.3 GiB top-unused,
 improves or the user explicitly directs a forced diagnostic run. T17 must add
 per-round traces and a sequential-vs-batched comparison at the failing 8k
 fixture; fix only the first fault that comparison identifies.
+
+Subsequent source audit of the recovered prototype found a concrete candidate
+for the long-context mismatch: its `DrafterScratch` sliding-position buffer
+contained 1,024 entries, but `GpuKvCache::key_count(false)` can equal the larger
+physical cache capacity after long prefill. The assistant online-attention
+kernel indexes positions through `key_count`, so an 8k view can exceed that
+buffer and read invalid position metadata. The isolated reconstruction now
+passes the live `kv.positions` buffer and uses the real `n-1` query position;
+it compiles with `cargo check --release -p kaplumba-engine --example
+native_mtp_compare` using `CARGO_TARGET_DIR=/tmp/kaplumba-mtp-debug-target`.
+This has not been exercised on the 8k GPU fixture and is not yet confirmed as
+the first divergence. Current `gpuq status` reports 0.9 GiB top-unused and
+3,228 MiB swap, so the full diagnostic remains gated by the repository's GPU
+resource rule. The experimental runner now counts all generated proposals,
+including proposals left unverified after a first mismatch.
