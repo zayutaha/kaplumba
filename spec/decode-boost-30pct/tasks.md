@@ -202,10 +202,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Extend the current two-pair (four K tile) main-loop body with the next two pairs, keeping each output accumulator's tile order unchanged. Update loop condition/step only; preserve split boundaries and existing pair/scalar tails.
   - **Test:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first mutation of the third duplicated pair's K-tile address was detected at the production shape. Twenty randomized rotating 256-dispatch A/B/A samples at 672 groups (excluding cold sample 0) lost 18/19 with -2.605 GB/s median paired gain versus 0.740 GB/s median same-kernel A/A variation (4.930 maximum). Reject; no model run or baseline rerun.
 
-- [ ] **T41 — Compare default one-column SK2 with existing two-column SK4 route.**
+- [x] **T41 — Reject two-column SK4 route on finalized-output mismatch.** Commit: `33be0a5`.
   - **Files:** Focused complete-route comparator, correctness test, and rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t41-sk2-vs-sk4/`. No production code change.
   - **Intent:** Compare default `_colmajor_1col_sk2` plus SK2 finalization against existing `_colmajor_2col_sk4` plus SK4 finalization on the same K=5,376/N=5,376 tensors, activations, and signs. Both launch grids are 672 groups.
-  - **Test:** Require raw buffer coverage and exact finalized fp16 equality; fail-first mutate SK4's output store and require finalized mismatch. Randomized rotating A/B/A timing must include both projection and finalizer dispatches. Only if isolated performance clears same-kernel noise may model candidates use `KAPLUMBA_SK4=1`/`KAPLUMBA_O_SK4=1`; reuse stored T2m results, never rerun baseline.
+  - **Result:** The focused Metal comparison passed the K/N=256 case but failed exact finalized fp16 equality at K/N=5,376. The gate correctly stopped before fail-first mutation, timing, or any model load; retain no comparator code and make no SK4 route change. Evidence: `evidence/t41-sk2-vs-sk4/parity.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

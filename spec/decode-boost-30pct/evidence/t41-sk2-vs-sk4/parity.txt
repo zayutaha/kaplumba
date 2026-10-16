@@ -1,0 +1,14 @@
+T41 output-equivalence gate
+===========================
+
+Command:
+cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_matches_colmajor_2col_sk4_after_finalize -- --exact --nocapture
+
+Result: FAILED at production shape K=5,376, N=5,376 after the K/N=256 case
+passed. Both raw split buffers were finite/fully initialized and both finalized
+outputs were finite. Exact finalized fp16 equality failed at the explicit
+`assert_eq!(sk4_bits, sk2_bits)` check (test source line 2003 at run time).
+
+The fail-first output mutation, isolated timing, and model candidate gates were
+not reached. No model process was started. Temporary comparison helpers and
+test were removed; production files were unchanged.

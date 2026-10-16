@@ -1040,3 +1040,16 @@ Twenty randomized rotating 256-dispatch A/B/A rounds at 672 groups yielded
 -2.605 GB/s median paired gain versus 0.740 GB/s median A/A variation (4.930
 maximum). Reject; no production edit or model run. Raw stream is in
 `evidence/t40-1col-sk2-unroll8/streaming.txt`.
+
+## T41 — Two-column SK4 rejected on finalized output mismatch
+
+Compared the production one-column SK2 route (two split partials) with the
+existing two-column SK4 route (four split partials), including their production
+finalizers, at K/N=256 and 5,376. The 256 case passed exact fp16 equality. The
+production-shaped case failed exact finalized fp16 equality at the explicit
+`assert_eq!(sk4_bits, sk2_bits)` gate. The intended safety gate therefore
+stopped the experiment before sabotage, timing, or model loading. No performance
+claim can be made for this route; its different split/reduction partition is
+not bitwise interchangeable with the default. Temporary comparator code was
+removed. Failure summary and exact command are in
+`evidence/t41-sk2-vs-sk4/parity.txt`.
