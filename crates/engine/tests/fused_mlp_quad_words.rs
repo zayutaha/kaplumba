@@ -357,6 +357,44 @@ fn fused2_weight_load_first_pipeline(device: &Device, corrupt_tile: bool) -> Com
         .expect("compile fused2 weight-load-first pipeline")
 }
 
+fn fused2_4col_bad_column_pipeline(device: &Device) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_co(";
+    let (prefix, tail) = source
+        .split_once(start)
+        .expect("production fused2 4col kernel");
+    let (body, suffix) = tail.split_once(end).expect("production fused2 co boundary");
+    let mut candidate = format!("{start}{body}");
+    replace_once(
+        &mut candidate,
+        "const uint tn1 = tn0 + 1u;",
+        "const uint tn1 = tn0 + 2u;",
+    );
+    candidate = candidate.replacen(
+        "linear_gemv_ishizuki_k3_fused2_4col",
+        "linear_gemv_ishizuki_k3_fused2_4col_bad_column",
+        1,
+    );
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile fail-first fused2 4col pipeline");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_4col_bad_column", None)
+        .expect("fail-first fused2 4col entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile fail-first fused2 4col pipeline")
+}
+
 fn single_job_no_post_barrier_fused2_pipeline(
     device: &Device,
     corrupt_output: bool,
@@ -1586,6 +1624,112 @@ fn fused2_weight_reads_before_activation_reads_match_and_detect_bad_tile() {
 }
 
 #[test]
+fn fused2_4col_matches_2col_and_detects_bad_output_column() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let two_col = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("active fused2_2col pipeline");
+    let four_col = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col")
+        .expect("existing fused2_4col pipeline");
+    let sabotaged = fused2_4col_bad_column_pipeline(&device);
+    let queue = device.new_command_queue().to_owned();
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 21_504)]
+        .into_iter()
+        .enumerate()
+    {
+        let gate_words =
+            packed_projection_xorshift(in_features, out_features, 0xb17d + case as u32);
+        let up_words = packed_projection_xorshift(in_features, out_features, 0xd39b + case as u32);
+        let gate = upload_u16(&device, &gate_words);
+        let up = upload_u16(&device, &up_words);
+        let mut input_words = Vec::with_capacity(in_features * 2);
+        input_words.extend(
+            (0..in_features).map(|i| f16::from_f32(((i * 7 + 3) as f32 * 0.017).sin()).to_bits()),
+        );
+        input_words.extend(
+            (0..in_features).map(|i| f16::from_f32(((i * 11 + 5) as f32 * 0.013).cos()).to_bits()),
+        );
+        let inputs = upload_u16(&device, &input_words);
+        let two_col_groups = ((out_features / 32) * 3).div_ceil(2) as u64;
+        let four_col_groups = (out_features / 32) as u64;
+        let expected = fused2_grid_projection(
+            two_col,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            two_col_groups,
+            0,
+        );
+        let actual = fused2_grid_projection(
+            four_col,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            four_col_groups,
+            0,
+        );
+        let expected_gate = raw_output(&expected.0, out_features);
+        let expected_up = raw_output(&expected.1, out_features);
+        let actual_gate = raw_output(&actual.0, out_features);
+        let actual_up = raw_output(&actual.1, out_features);
+        assert!(
+            expected_gate
+                .iter()
+                .chain(&expected_up)
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "production fused2_2col left output unwritten at case {case}"
+        );
+        assert!(
+            actual_gate
+                .iter()
+                .chain(&actual_up)
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "fused2_4col left output unwritten at case {case}"
+        );
+        assert_eq!(
+            actual_gate, expected_gate,
+            "fused2_4col raw Gate output differs at K={in_features}, N={out_features}"
+        );
+        assert_eq!(
+            actual_up, expected_up,
+            "fused2_4col raw Up output differs at K={in_features}, N={out_features}"
+        );
+        if case == 1 {
+            let bad = fused2_grid_projection(
+                &sabotaged,
+                &device,
+                &queue,
+                &gate,
+                &up,
+                &inputs,
+                in_features,
+                out_features,
+                four_col_groups,
+                0,
+            );
+            assert_ne!(
+                raw_output(&bad.0, out_features),
+                expected_gate,
+                "fail-first fused2_4col output-column mutation unexpectedly preserved Gate"
+            );
+        }
+    }
+}
+
+#[test]
 fn fused2_one_pair_per_threadgroup_matches_current_grid() {
     let Some(device) = Device::system_default() else {
         eprintln!("no Metal device; skipping");
@@ -1940,6 +2084,117 @@ fn fused2_interleaved_gate_up_jobs_streaming_microbenchmark() {
                 .map(|stamp| stamp.own_ms)
                 .sum();
             let weight_bytes = (K * OUT * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after exact fused2_4col parity passes"]
+fn fused2_4col_vs_2col_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const N: usize = 21_504;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let two_col = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("active fused2_2col pipeline");
+    let four_col = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col")
+        .expect("existing fused2_4col pipeline");
+    let packed_elems = (K / 16) * (N / 16) * 48;
+    let mut state = 0x4d9b_6e21u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let inputs = upload_u16(&device, &input_words);
+    let raw_a = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_b = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, N as u32, N as u32, 0u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let two_col_groups = ((N / 32) * 3).div_ceil(2) as u64;
+    let four_col_groups = (N / 32) as u64;
+    let dispatch =
+        |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, groups: u64, i: usize| {
+            encoder
+                .dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(&packed_a[i % ROTATIONS], 0),
+                        TensorRef::new(&packed_b[i % ROTATIONS], 0),
+                        TensorRef::new(&inputs, 0),
+                        TensorRef::new(&raw_a, 0),
+                        TensorRef::new(&raw_b, 0),
+                    ],
+                    params,
+                    groups * 256,
+                    256,
+                )
+                .expect("encode fused2 output-tile benchmark dispatch");
+        };
+    for (pipeline, groups) in [(two_col, two_col_groups), (four_col, four_col_groups)] {
+        let mut warmup = MetalEncoder::new(&queue).expect("fused2 tile-width warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, groups, i);
+        }
+        warmup
+            .commit_and_wait()
+            .expect("wait for fused2 tile warmup");
+    }
+    let four_col_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, four_col_first) in four_col_first.into_iter().enumerate() {
+        let order = if four_col_first {
+            [
+                ("four_col_a", four_col, four_col_groups),
+                ("two_col", two_col, two_col_groups),
+                ("four_col_b", four_col, four_col_groups),
+            ]
+        } else {
+            [
+                ("two_col_a", two_col, two_col_groups),
+                ("four_col", four_col, four_col_groups),
+                ("two_col_b", two_col, two_col_groups),
+            ]
+        };
+        for (label, pipeline, groups) in order {
+            let mut encoder =
+                MetalEncoder::new(&queue).expect("fused2 tile-width benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, groups, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish fused2 tile-width benchmark");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * N * 3 * 2 * REPS) as f64 / 8.0;
             let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
             println!(
                 "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"

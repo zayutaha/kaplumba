@@ -1,0 +1,7 @@
+Commands:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_4col_matches_2col_and_detects_bad_output_column -- --exact --nocapture
+cargo test -p kaplumba-engine --test probe_mlpdispatch_tree fused2_4col_is_reachable_and_is_the_only_unmeasured_mlp_cell -- --exact --nocapture
+
+Results: both passed. The static selector check confirms KAPLUMBA_FUSED2_4COL selects the existing pipeline at 672 groups. On shared transformed input (stride_x=0, the production Gate/Up contract), raw f32 Gate and Up outputs matched bit-for-bit at K/N=256 and K=5,376/N=21,504; NaN-prefilled output coverage passed. A fail-first `tn1` output-column pointer mutation changed Gate output at production shape.
+
+The first parity attempt used stride_x=K, which is unsupported by the existing four-column kernel interface; the fixture was corrected to the actual shared-input MLP contract before evaluating parity.

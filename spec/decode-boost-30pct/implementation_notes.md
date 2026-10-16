@@ -1245,3 +1245,24 @@ no production change, model run, or baseline rerun. Commands:
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_weight_reads_before_activation_reads_match_and_detect_bad_tile -- --exact --nocapture`
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_weight_reads_before_activation_reads_streaming_microbenchmark -- --ignored --exact --nocapture`
 Raw timing: `evidence/t55-fused2-weight-load-first/streaming.txt`.
+
+## T56 — Existing fused2 four-column MLP kernel rejected on slowdown
+
+Measured the opt-in `linear_gemv_ishizuki_k3_fused2_4col` against the active
+`fused2_2col` route. The static dispatch-tree test confirmed
+`KAPLUMBA_FUSED2_4COL` reaches the existing kernel at 672 groups. An initial
+parity fixture passed `stride_x=K`, but the 4-column kernel interface accepts a
+shared Gate/Up activation, matching production MLP semantics; after correcting
+the fixture to `stride_x=0`, exact raw f32 Gate and Up outputs matched at
+K/N=256 and K=5,376/N=21,504. NaN-prefilled coverage passed, and fail-first
+corrupting `tn1` changed Gate output at production shape.
+
+Twenty randomized rotating 64-dispatch A/B/A rounds compared the 4-column
+672-group grid with the retained 2-column 1,008-group grid. After excluding the
+cold first round, four-column lost 19/19 usable pairs with -11.348 GB/s median
+paired delta versus 0.555 GB/s median same-kernel bracket spread (2.420 max).
+Reject; no production route change, model run, or baseline rerun. Commands:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_4col_matches_2col_and_detects_bad_output_column -- --exact --nocapture`
+`cargo test -p kaplumba-engine --test probe_mlpdispatch_tree fused2_4col_is_reachable_and_is_the_only_unmeasured_mlp_cell -- --exact --nocapture`
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_4col_vs_2col_streaming_microbenchmark -- --ignored --exact --nocapture`
+Evidence: `evidence/t56-fused2-4col/`.
