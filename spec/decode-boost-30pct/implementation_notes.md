@@ -1,5 +1,12 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — T65 fused2+GELU parity rejection
+
+- Candidate-only kernel probe; no model checkpoint was loaded and no established baseline was rerun.
+- Compared the existing `linear_gemv_ishizuki_k3_fused2_co_gelu` output to the active `fused2_2col` plus `linear_finalize_gated_gelu_and_down_input_transform` sequence at K/N=256 and K=5,376/N=21,504. Small shape matched exact fp16 bits and all outputs were written/finite. Production shape failed exact parity at index 465: candidate `54553`, active sequence `54552` (one fp16 ULP).
+- Command: `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_co_gelu_matches_active_sequence_and_detects_bad_stride -- --exact --nocapture`; result: failed at the exact parity assertion after completing the production-shaped case. Timing and the later fail-first stride mutation were skipped after parity rejection. The temporary comparator was removed from the source test file; result retained in `evidence/t65-fused2-co-gelu/parity.txt`.
+- T65 closed as rejected; existing kernel and active route remain unchanged.
+
 **Spec Name:** `spec/decode-boost-30pct`
 **Date:** 2026-10-16
 

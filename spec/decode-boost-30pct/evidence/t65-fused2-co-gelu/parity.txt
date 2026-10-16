@@ -1,0 +1,9 @@
+T65 candidate-only parity result
+Date: 2026-10-17
+
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_co_gelu_matches_active_sequence_and_detects_bad_stride -- --exact --nocapture
+
+The isolated Metal comparator compiled and completed both the K/N=256 case and the production-shaped K=5,376/N=21,504 case. The small case passed exact transformed-fp16 parity and full-write/finite checks. At production shape, exact parity failed at output index 465: candidate co_gelu bits 54553, active fused2_2col plus finalizer bits 54552 (one fp16 ULP).
+
+The test stopped on the correctness gate before timing and before its optional stride mutation check. T65 is rejected: the existing one-dispatch kernel does not preserve the active sequence's exact transformed-fp16 output. No model was loaded, no model baseline was rerun, and no production route or shader was changed.
