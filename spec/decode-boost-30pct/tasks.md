@@ -27,7 +27,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Explore a different schedule that preserves each FP accumulator's bitwise result while increasing independent integer work. No loop pragma candidate that changes raw output bits may be retained.
   - **Test:** Direct production dispatch, raw bit comparison against the unmodified kernel, and fail-first output-store mutation before any performance samples. Keep the candidate only if isolated rotating-buffer measurements exceed the inherited noise floor. Never rerun the established model baseline.
 
-- [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: pending.
+- [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
   - **Evidence:** `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` shows the reported pair used `_colmajor_2col`, which is not called in production. Live Gate/Up uses `fused2_2col`; per-shape bandwidth varies with bytes per threadgroup. The historical placement hypothesis is moot as posed. No new model or kernel benchmark was run.
