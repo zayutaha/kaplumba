@@ -253,6 +253,24 @@ IME/duplicate sends, settings edits during generation, context errors, socket
 loss and partial recovery. This keeps the usable first pass independently
 reviewable before committing boundary fixes and their negative controls.
 
+### T11 saved-chat action slices
+
+T11 is split before implementation because navigation/mutations and transcript
+branching have different state and failure paths. T11a wires the existing
+revision-checked REST CRUD endpoints into the sidebar and makes navigation wait
+for cancellation/terminal persistence. T11b adds per-message edit/regenerate
+controls on top of the existing `RunAction` protocol, with a confirmation step
+before dropping later turns. Both slices refresh from the server after success
+or admission conflict and keep the visible branch/draft when an operation fails.
+
+| Requirement | Task |
+|---|---|
+| R3 copy and message actions, branch removal notice | T9, T11b |
+| R4 new/select/rename/delete durable chats | T2, T7b, T11a |
+| R6 edit/regenerate reconstruction and fingerprint checks | T4, T7c2, T11b, T12 |
+| R7 cancel before switch/new/delete | T3, T7c1, T11a |
+| R8 revision conflicts and stale view recovery | T7b, T7c2, T11a, T11b |
+
 - Cancellation and borrowed session ownership are the highest correctness risk;
   establish engine outcomes/replay first, before connecting browser actions.
 - GPU arithmetic changes can disturb neutral seeded draws. Preserve the neutral

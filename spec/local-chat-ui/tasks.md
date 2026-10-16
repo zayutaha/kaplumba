@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T10b are complete; T11 is next.
+Status: implementation in progress. T1–T10b are complete; T11a is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -184,13 +184,21 @@ and record evidence. All model runs obey AGENTS.md §10.
   the draft; Chrome network emulation did not reliably terminate the in-flight
   socket, so disconnect recovery still needs deterministic browser verification
   in T12. Implementation commit: `8005113`.
-- [ ] **T11 — Saved-chat actions and context rebuild UX.** Files:
-  `crates/web-ui/src/{state.rs,components/sidebar.rs,components/transcript.rs}`,
-  server action handlers/tests as necessary. Connect new/select/rename/delete,
-  regenerate/edit-and-resend, destructive-tail notice, loading/replay and
-  interrupted response recovery. Test stop-save-switch/new/delete, failures
-  preserving view/draft, restart, revision conflicts, older-turn edits,
-  locked-system prompt and fingerprint mismatch. Commit: pending.
+- [ ] **T11a — Saved-chat actions and safe navigation.** Files:
+  `crates/web-ui/src/{transport.rs,state.rs,components/sidebar.rs,app.rs}`.
+  Connect new/select/rename/delete and stale-revision refresh. Cancel and await
+  active generation before switching, creating or deleting; confirm deletion;
+  preserve current view on mutation failures. Test rename/delete confirmation,
+  stop-save-switch/new/delete ordering, conflicts, and failed actions. Commit:
+  pending.
+- [ ] **T11b — Edit, regenerate, and recovery actions.** Files:
+  `crates/web-ui/src/{state.rs,components/transcript.rs,app.rs}` and server only
+  if current protocol action semantics require correction. Add user-message
+  edit-and-resend and assistant regenerate controls, tail-removal confirmation,
+  interrupted-turn recovery, model fingerprint mismatch handling, and retained
+  history on admission failures. Test older-turn edit/regenerate, locked system
+  prompt, rejection preserving draft/history, interrupted and restart recovery.
+  Commit: pending.
 - [ ] **T12 — Packaging and acceptance evidence.** Files:
   `crates/cli/build.rs`, `crates/server/src/assets.rs`, `scripts/{build-web,check-web}`,
   Rust WebDriver harness, this spec's notes/evidence/checklists.
