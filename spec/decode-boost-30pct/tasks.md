@@ -207,7 +207,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare default `_colmajor_1col_sk2` plus SK2 finalization against existing `_colmajor_2col_sk4` plus SK4 finalization on the same K=5,376/N=5,376 tensors, activations, and signs. Both launch grids are 672 groups.
   - **Result:** The focused Metal comparison passed the K/N=256 case but failed exact finalized fp16 equality at K/N=5,376. The gate correctly stopped before fail-first mutation, timing, or any model load; retain no comparator code and make no SK4 route change. Evidence: `evidence/t41-sk2-vs-sk4/parity.txt`.
 
-- [x] **T42 — Reject unsplit one-column GEMV on finalized-output mismatch.** Commit: pending.
+- [x] **T42 — Reject unsplit one-column GEMV on finalized-output mismatch.** Commit: `9fd0da7`.
   - **Files:** Source-derived direct GEMV comparator, production finalization parity test, and (only if exact parity passes) rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t42-1col-vs-sk2/`. No production edits before parity and timing gates pass.
   - **Intent:** Compare existing `linear_gemv_ishizuki_k3_colmajor_1col` (336 groups at K/N=5,376) with default `..._1col_sk2` plus SK2 finalizer (672 GEMV groups and finalizer), on identical inputs/signs.
   - **Result:** Complete finite-output coverage passed at K/N=5,376, but exact finalized fp16 equality failed. Per the gate, mutation, timing, and model run were not reached. Temporary comparator code was removed; production route is unchanged. Evidence: `evidence/t42-1col-vs-sk2/parity.txt`.
