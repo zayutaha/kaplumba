@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T11 and T12a are complete; T12b remains.
+Status: implementation in progress. T1–T11, T12a, and T12b1 are complete; T12b2–T12b3 remain.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -214,13 +214,13 @@ and record evidence. All model runs obey AGENTS.md §10.
   deterministic seam and prove normal second turns do not call cache reset or
   prefix replay. Deterministic reset/reuse seams passed with negative controls;
   real GPU continuation remains part of T12b and obeys `gpuq`. Commit: `bf9a52a`.
-- [ ] **T12b1 — Embed and serve web assets.** Files:
+- [x] **T12b1 — Embed and serve web assets.** Files:
   `crates/cli/Cargo.toml`, `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}`.
   Add feature-gated generated asset mapping, same-origin SPA/static routes and
   MIME handling; missing/empty `dist/` gives an actionable build failure. Plain
   CLI and server builds without embedded-assets must remain independent of Trunk
   and `dist/`. Test release web build, plain CLI build, unknown asset, MIME, and
-  missing-assets failure with an observed negative control. Commit: pending.
+  missing-assets failure with an observed negative control. Commit: `ba02bed`.
 - [ ] **T12b2 — Reproducible build and launch docs.** Files:
   `scripts/{build-web,check-web}`, `crates/cli/src/serve.rs`, spec docs.
   Add repeatable Trunk build and model-free checks, document prerequisites and
