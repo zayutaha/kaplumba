@@ -297,7 +297,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Measure the interaction between the previously neutral SG4 threadgroup and T2m's adopted 1,008-group launch grid.
   - **Result:** The SG4 pipeline compiled and wrote finite values, but exact fp16 Gate equality failed at K=5,376/N=21,504. Stop at correctness gate; fail-first sabotage and timing were not reached. Remove comparator. No model run or baseline rerun. Failure: `evidence/t59-fused2-sg4-grid1008/parity.txt`.
 
-- [x] **T60 — Reject full two-tile MCG decode overlap as within streaming noise.** Commit: pending.
+- [x] **T60 — Reject full two-tile MCG decode overlap as within streaming noise.** Commit: e314946.
   - **Files:** Source-derived fused2 comparator, exact raw-output/fail-first test, and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t60-fused2-decode-overlap/`. Production shader remains unchanged.
   - **Intent:** Decode both K tiles for both output columns before applying the original ordered Gate/Up accumulator updates.
   - **Result:** Exact raw f32 Gate/Up equality and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; fail-first decoded tile/column corruption changed production-shaped Gate output. Nineteen usable randomized rotating A/B/A pairs at 1,008 groups won 11/19 with +0.265 GB/s median paired delta versus 0.420 GB/s median same-kernel bracket spread (2.190 max). Reject as below noise; no production change, model run, or baseline rerun. Evidence: `evidence/t60-fused2-decode-overlap/`.
