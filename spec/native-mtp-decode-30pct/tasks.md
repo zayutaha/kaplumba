@@ -52,7 +52,8 @@ after each independently verifiable task and commit.
   while T0b2 uses its isolated benchmark binary. Passed the native synthetic
   config cases and actual installed config; deleting the sliding-window check
   made the boundary test fail with `unwrap_err` receiving `Ok`, then restoring
-  it returned all 4 tests to passing. Commit hash follows in the ledger.
+  it returned all 4 tests to passing. Implementation commit: `aa66484`; this
+  ledger follow-up records its hash.
 - [ ] **T1b — Make the native assistant oracle durable.** Files:
   `crates/engine/tests/drafter_forward.rs`, new bounded native-MTP fixture data.
   Pin the installed native reference contract and test 10752 ->1024 ->5376
