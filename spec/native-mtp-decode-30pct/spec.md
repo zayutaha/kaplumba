@@ -1,8 +1,10 @@
 # Native Gemma MTP: 30% faster long-context decode
 
-Status: **closed — no-go**, 2026-10-16. The first 8k greedy pilot failed exact
-output equality; the 30% goal was not met, and no product MTP path was
-integrated. Evidence is in `evidence/pilot_decision.md`.
+Status: **reopened for correctness and acceptance follow-up**, 2026-10-16.
+The first 8k greedy pilot failed exact output equality; the 30% goal was not
+met, and no product MTP path was integrated. The follow-up must localize and
+fix the first mismatch before any speed sweep. Evidence is in
+`evidence/pilot_decision.md`.
 
 ## Goal
 
@@ -62,9 +64,13 @@ result closes the pilot, but never satisfies the throughput requirement.
 The pilot ended at its first hard failure: the 8k greedy MTP candidate differed
 from plain decode and accepted only 7 proposals over 248 rounds. This is a
 no-go for the tested design, not a claim that the 30% objective was achieved.
-The diagnostic candidate was removed after recording the result. Resume only
-with a new, narrowly scoped task that fixes the exact-output mismatch before
-performing another long-context speed sweep.
+The user has now authorized a narrow follow-up: diagnose and fix exact-output
+divergence, then target at least 95% draft-token acceptance. The current
+working interpretation is accepted proposal tokens divided by all proposals
+issued, including an unverified suffix after the first rejection, reported per
+required workload/context/mode cell. Confirm or revise that interpretation
+before acceptance reporting. This threshold is a measured gate, not permission
+to alter the denominator or omit low-confidence proposals from accounting.
 
 ## Non-goals / restrictions
 
@@ -145,6 +151,14 @@ performing another long-context speed sweep.
    and separate diagnostic profiling from uninstrumented throughput. Preserve
    all negative results. Mutation failures must demonstrate the actual tested
    branch before any test-coverage claim.
+9. **R9 — High draft acceptance.** After the exact target-token path is
+   established, achieve at least 95% accepted proposals over proposals issued
+   in every required workload/context/mode cell. Count proposals after the
+   first rejection in the denominator; report first-position agreement and
+   accepted-prefix length separately. Never manufacture this rate by omitting
+   proposals from accounting. If the installed assistant cannot meet the
+   threshold under correct conditioning, report the measured shortfall rather
+   than claiming the objective is complete.
 
 ## Acceptance criteria
 
@@ -183,11 +197,18 @@ performing another long-context speed sweep.
   messages and restored results. Run affected existing regression suites.
   Distinguish completed D1 documentation from unchecked implementation tasks
   and unmet runtime acceptance criteria.
+- **AC7 — Acceptance rate:** R9 passes for every required cell using raw
+  proposed and accepted counts, with no unverified-tail or EOS accounting
+  ambiguity. A rate below 95% is a failed objective even if exactness and
+  throughput otherwise pass.
 
 These are future acceptance conditions, not test or benchmark results.
 
 ## Open questions
 
-None about scope. Assistant acceptance, exact batched arithmetic and achievable
-full-round cost are explicit experimental gates, not assumed facts. A required
-scope change must amend this specification before implementation.
+The user is being asked to confirm that 95% means accepted proposals divided
+by all issued proposals, with proposals after the first rejection counted in
+the denominator, and that the bar applies per required workload/context/mode
+cell. Work proceeds on that explicit provisional interpretation; update this
+section when the user replies. Assistant acceptance, exact batched arithmetic
+and achievable full-round cost remain experimental gates, not assumed facts.

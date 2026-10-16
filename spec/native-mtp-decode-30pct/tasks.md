@@ -215,6 +215,34 @@ the stopped pilot, but the final-tree host-path oracle failed its wrapped
 fixture and was withdrawn; the required mutation suite was not completed. The
 full round prototype was removed after its failed output comparison. T1b/T2/
 T4-T10 and T12-T16 remain unchecked or are waived above; none is to be
-represented as complete. The negative pilot decision is the complete outcome
-for this design. Each future task requires a new authorization and separate
-ledger entries.
+represented as complete.
+
+## Reopened correctness and 95% acceptance follow-up
+
+- [ ] **T17 — Localize the 8k mismatch with row-level evidence.** Files:
+  focused `native_mtp_diagnostic` test/example, `evidence/`, this ledger and
+  notes. Reconstruct only the opt-in diagnostic path needed to log pending
+  token/position, K proposals, each target row decision, cache cursor, accepted
+  prefix, rollback and first mismatch. Compare sequential and batched target
+  rows/cache from the same frozen 8k fixture; compare every recurrent assistant
+  step to the pinned reference. Count all proposed tokens. Run the existing
+  target-verifier regression first. Do not benchmark throughput. Sabotage row
+  selection and proposal ordering to prove the diagnostic catches each fault.
+- [ ] **T18 — Fix the first demonstrated divergence.** Files: only the failing
+  engine/kernel module(s), focused regression tests and this evidence. Amend
+  this spec and plan before widening scope. Require exact greedy token/state
+  agreement with sequential target decode through rejection, rollback and later
+  continuation at the failing context. Keep a serial reference path for the
+  test. Do not weaken tolerances or enable production MTP. Test all relevant
+  boundaries and prove a targeted mutation fails.
+- [ ] **T19 — Measure the 95% acceptance objective.** Files: diagnostic runner,
+  frozen evidence and notes. With the corrected path, run the predeclared
+  workload/context/mode matrix and report raw proposals, accepted proposals,
+  unverified suffixes, per-depth survival, rounds, and ratio. Pass only at
+  >=0.95 per required cell. If the installed assistant misses the bar after
+  correct conditioning, record the failure and stop rather than manipulating
+  K, denominator or fixture selection. Revisit 30% throughput only if R2 and
+  R9 pass.
+
+The user authorized T17-T19 on 2026-10-16. Product tasks T12-T16 remain waived
+until the reopened gates pass; no product MTP path is enabled.

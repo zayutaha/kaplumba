@@ -182,6 +182,26 @@ Obtain current paired measurements. 13.05 -> 16.965 tok/s is only arithmetic.
 | G3: real native rounds | T10-T11: transactional test runner with frozen workloads | Require exact outputs and an actual complete-round >=1.30 ratio at every required context/mode/workload, with valid resource accounting and the lower-bound rule. Stop at the first exact-output mismatch or required cell below 1.30; remaining expensive cells are unnecessary after a hard failure. No product integration on an extrapolation. |
 | G4: product acceptance | T12-T16: shared runtime/config, chat/server/CLI wiring and acceptance matrix | All AC1-AC6; only then recommend default enablement in a separately reviewable decision. |
 
+## Reopened correctness and acceptance follow-up
+
+The prior no-go closed the uninstrumented prototype. The follow-up must emit a
+round trace with pending token, absolute position, assistant proposals, target
+row argmaxes, selected cache rows, rollback count and the first output index
+that differs from plain decode. Compare batched verifier rows against
+sequential one-token target decode from the same frozen prefix, and compare
+recurrent assistant steps against the pinned native oracle. Do not assume
+either side is correct from aggregate stream equality alone.
+
+Repair only the first demonstrated divergence. Keep sequential target decode
+as the correctness reference; it may diagnose but cannot pass the throughput
+gate. If batched verification is the source, a performance candidate must
+preserve sequential target decisions and retained state. If assistant
+recurrence or cache-view wiring is the source, correct that path and rerun the
+same exact fixture. Once exactness passes, measure R9's raw accepted/proposed
+counts on the frozen long-context fixtures before any broad speed matrix. The
+95% target cannot be met by selecting K=1, dropping difficult cells, or
+counting only reached proposals.
+
 G1 may proceed to G2 only with a written per-cell cost budget and a specific
 repair supported by a demonstrated bottleneck, such as per-operation waits,
 full-KV copying or redundant weight decoding. An arithmetic memory-bandwidth
@@ -290,6 +310,7 @@ their current home directories. No files in `reference/` are changed.
 | R6 | T0a, T0b1, T0b2, T4, T6, T9, T11, T16 |
 | R7 | T10, T12, T13, T14, T15 |
 | R8 | every future task; final evidence T16 |
+| R9 | T17-T19 |
 
 Dependencies: T0a -> T0b1 -> (T0b2 and T1a) -> T1b -> T2/T3 -> G1 decision -> T4 -> T5 -> T6 ->
 conditional T7/T8 -> T9 -> G2 decision -> T10 -> T11/G3 -> T12 -> T13 ->
@@ -298,3 +319,7 @@ existing target route already meets both exactness and cost requirements.
 Here T7 means T7a-T7c, T8 means T8a-T8b, and T14 means T14a-T14b. T1a is
 CPU-only and may overlap T0b2; T1b begins after both are complete.
 Implement and commit one checklist item at a time.
+
+For the reopened task, run T17 before T18, then T19. T18 may be split into
+separate spec tasks if the trace identifies independent target and assistant
+faults. T12-T16 stay waived until T17-T19 pass.

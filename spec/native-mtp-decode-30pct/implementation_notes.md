@@ -442,3 +442,55 @@ passing oracle test in the final tree. The assistant mutation suite and target
 verifier divergence's exact root cause remain unresolved and are waived by this
 no-go; do not claim the native assistant is incompatible or the verifier alone
 is responsible. The final-row copy fix is committed as `e866e0b`.
+
+## Reopened investigation — 2026-10-16
+
+User authorized a follow-up to fix the exact-output mismatch and target 95%
+proposal acceptance. Provisional metric interpretation in `spec.md`: accepted
+proposal tokens / all proposals issued, including proposals beyond the first
+rejection; report per workload/context/mode. User was asked asynchronously to
+confirm the denominator. No production MTP code has been restored or changed.
+
+Read-only tokenizer comparison of the pinned target and assistant
+`tokenizer.json` files found identical 262,144-entry base vocabularies and
+identical added-token ID/content pairs except target-only `<|video|>` at ID
+258884. The frozen inputs are text-only, so a vocabulary ID mapping mismatch
+does not explain this run. The differing tokenizer hashes alone were not
+sufficient evidence of incompatibility.
+
+Recovered the removed experimental `mtp.rs` runner from the local Codex session
+transcript for inspection; did not put it back into the repository. It uses the
+expected pending-token conditioning `[target_embed(pending), previous target
+hidden]` at `next_position - 1`, drafts K tokens, then calls
+`forward_verify_with_hidden([pending, drafts...])`. That verifier had been
+implemented via `HeadPick::Rows` (multi-row target forward) and the pilot only
+compared the completed stream. It did not capture the first mismatch or compare
+each verifier row and retained cache with sequential decode. Therefore a
+batched-vs-sequential numerical/state discrepancy is a credible suspect, not a
+confirmed cause.
+
+Ran the existing GPU regression on the installed Gxma-repacked target:
+
+```bash
+scripts/gpuq status
+scripts/gpuq try -- env \
+  KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-repacked" \
+  CARGO_TARGET_DIR=/tmp/kaplumba-mtp-investigate-target \
+  cargo test --release -p kaplumba-engine --test dflash_verify_head \
+  batched_m3_matches_sequential_at_dflash_prompt_token_77 \
+  -- --ignored --exact --nocapture
+```
+
+Result: pass. At the test's short natural prompt, all three M=3 batched greedy
+rows matched sequential decode (row max-logit deltas 0.080078, 0.062500,
+0.044922); retracted continuation matched, and repeated one-accepted/two-
+rejected M=3 rounds matched through output token 79. This disproves the blanket
+claim that M=3 batched verification always changes target decisions, but it
+does not cover the pilot's 8k prompt, native assistant cache views, or complete
+MTP rounds. The 95% acceptance target remains unmeasured.
+
+Post-run `scripts/gpuq status`: no holder, queue empty, 1.3 GiB top-unused,
+3,244 MiB swap. Do not start another model process until the resource snapshot
+improves or the user explicitly directs a forced diagnostic run. T17 must add
+per-round traces and a sequential-vs-batched comparison at the failing 8k
+fixture; fix only the first fault that comparison identifies.
