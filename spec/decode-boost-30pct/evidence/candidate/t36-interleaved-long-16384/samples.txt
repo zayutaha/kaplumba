@@ -1,0 +1,10 @@
+T36 candidate-only end-to-end run set; no baseline rerun.
+Checkpoint: ~/.kaplumba/models/Gxma-repacked
+Route: KAPLUMBA_NO_SK2_1COL=1 KAPLUMBA_SK2_INTERLEAVED=1
+Settings: exact prefill 16,384, max_new_tokens=256, temperature=1.0, top_k=64, top_p=0.95, seed=42, device sampler.
+Command: /usr/bin/time -l env KAPLUMBA_NO_SK2_1COL=1 KAPLUMBA_SK2_INTERLEAVED=1 ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --prompt-file spec/native-mtp-decode-30pct/evidence/fixtures/prose-16384.txt --max-new-tokens 256 --temperature 1.0 --top-k 64 --top-p 0.95 --seed 42 --metrics
+
+Run decode_tok_s values: 13.147, 13.178, 13.151, 13.170, 13.163.
+Median 13.163 tok/s; range 13.147–13.178. All five reported prompt_tokens=16384, generated_tokens=256, and zero process swaps. T2m's already-recorded candidate median was 13.277 tok/s; this route is slower by 0.114 tok/s at the median. No baseline model run was repeated.
+
+Raw /usr/bin/time -l output is in run-{1..5}.txt. Before/after PhysMem and vm.swapusage snapshots are in the adjacent run files. The output reports peak_resident_pages_bytes ~13.6–13.9 GB and peak memory footprint ~4.1 GB; preserve these raw values as distinct OS metrics rather than treating the latter as total model footprint.

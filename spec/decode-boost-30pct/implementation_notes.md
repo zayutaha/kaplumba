@@ -939,9 +939,11 @@ The native-MTP baseline was not rerun. Raw records are in
 
 ## T35 — Interleaved SK2 split/pair mapping clears isolated timing gate
 
-Compared the active pair-major mapping (`tn = tg % pairs_n; sk = tg /
-pairs_n`) with split-minor/pair-major (`tn = tg / SK; sk = tg % SK`). The
-candidate changes only ownership of the same pair/split jobs; each job keeps
+Compared the pair-major mapping in the two-column SK2 fallback (`tn = tg %
+pairs_n; sk = tg / pairs_n`) with split-minor/pair-major (`tn = tg / SK; sk =
+tg % SK`). The default route is `_colmajor_1col_sk2`; the two-column route is
+selected when `KAPLUMBA_NO_SK2_1COL=1`. The candidate changes only ownership of
+the same pair/split jobs; each job keeps
 its K range, extraction, accumulator order, and output address. Raw f32 split
 partials matched bit-for-bit and fully overwrote NaN-prefilled outputs at
 K/N=256 and 5,376. The final fail-first output-store `sum + 1.0f` mutation
@@ -956,3 +958,9 @@ This is a strong isolated timing signal despite a large maximum outlier; proceed
 to a candidate-only full-model validation against the current T2m route, without
 repeating the inherited native-MTP baseline. Logs are in
 `evidence/t35-sk2-grid-mapping/`.
+
+## T36 — Two-column SK2 interleaving rejected end-to-end
+
+Exposed T35's mapping temporarily as `linear_gemv_ishizuki_k3_colmajor_2col_sk2_interleaved`, selected only with `KAPLUMBA_NO_SK2_1COL=1` and `KAPLUMBA_SK2_INTERLEAVED=1`. The existing one-column default and contig4 precedence were retained. The exact candidate pipeline matched production split partials at K/N=256 and 5,376; NaN-prefill coverage passed, and fail-first output-store `sum + 1.0f` was detected. The pure route-selection test covered default, interleaved opt-in, one-column precedence, and contig4 precedence.
+
+Built release at source revision `9b53a36` plus the uncommitted T36 candidate route. Ran five candidate-only samples per exact context with Gxma-repacked, temperature 1.0, top-k 64, top-p .95, seed 42, device sampler and 256 generated tokens. Short rates were 14.716/14.703/14.693/14.691/14.690 tok/s, median 14.693 (range 14.690–14.716), versus stored T2m candidate median 14.863. Long rates were 13.147/13.178/13.151/13.170/13.163, median 13.163 (range 13.147–13.178), versus stored T2m median 13.277. All samples generated 256 tokens with no process swap growth. Reject and remove the production clone/switch; keep T35's isolated comparator and results. The established baseline was not rerun. Full raw output and memory/swap snapshots are in `evidence/candidate/t36-interleaved-{short-512,long-16384}/`.
