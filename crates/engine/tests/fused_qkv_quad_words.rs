@@ -58,6 +58,7 @@ fn dispatch_fused3_route(
     kernels: &LinearKernels,
     queue: &metal::CommandQueue,
     split_k: bool,
+    qkv_sg4: bool,
     packed: [&Buffer; 3],
     signs: [&Buffer; 3],
     outputs: [&Buffer; 3],
@@ -69,12 +70,18 @@ fn dispatch_fused3_route(
 ) {
     let previous_no_split = std::env::var_os("KAPLUMBA_NO_QKV_SK2");
     let previous_force_split = std::env::var_os("KAPLUMBA_USE_SK");
+    let previous_qkv_sg4 = std::env::var_os("KAPLUMBA_QKV_SG4_SK2");
     unsafe {
         std::env::remove_var("KAPLUMBA_USE_SK");
         if split_k {
             std::env::remove_var("KAPLUMBA_NO_QKV_SK2");
         } else {
             std::env::set_var("KAPLUMBA_NO_QKV_SK2", "1");
+        }
+        if qkv_sg4 {
+            std::env::set_var("KAPLUMBA_QKV_SG4_SK2", "1");
+        } else {
+            std::env::remove_var("KAPLUMBA_QKV_SG4_SK2");
         }
     }
     let mut encoder = MetalEncoder::new(queue).expect("QKV route encoder");
@@ -113,6 +120,10 @@ fn dispatch_fused3_route(
         match previous_force_split {
             Some(value) => std::env::set_var("KAPLUMBA_USE_SK", value),
             None => std::env::remove_var("KAPLUMBA_USE_SK"),
+        }
+        match previous_qkv_sg4 {
+            Some(value) => std::env::set_var("KAPLUMBA_QKV_SG4_SK2", value),
+            None => std::env::remove_var("KAPLUMBA_QKV_SG4_SK2"),
         }
     }
     result.expect("encode QKV route");
@@ -288,6 +299,13 @@ fn baseline_fused3_sk2_pipeline(device: &Device) -> ComputePipelineState {
 }
 
 fn fused3_sk2_sg4_virtual8_pipeline(device: &Device, corrupt_word: bool) -> ComputePipelineState {
+    if !corrupt_word {
+        let kernels = LinearKernels::new().expect("compile production kernels");
+        return kernels
+            .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8")
+            .expect("production SG4 virtual-eight QKV pipeline")
+            .clone();
+    }
     let source = include_str!("../../kernels/src/linear_repacked.metal");
     let start = "kernel void linear_gemv_ishizuki_k3_fused3_sk2(";
     let end = "kernel void linear_gemv_ishizuki_k3_colmajor_stream(";
@@ -299,7 +317,7 @@ fn fused3_sk2_sg4_virtual8_pipeline(device: &Device, corrupt_word: bool) -> Comp
         if corrupt_word {
             "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_bad_word"
         } else {
-            "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_probe"
+            "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8"
         },
         1,
     );
@@ -377,7 +395,7 @@ fn fused3_sk2_sg4_virtual8_pipeline(device: &Device, corrupt_word: bool) -> Comp
     let name = if corrupt_word {
         "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_bad_word"
     } else {
-        "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_probe"
+        "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8"
     };
     let library = device
         .new_library_with_source(&combined, &CompileOptions::new())
@@ -823,6 +841,7 @@ fn fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation(
             &kernels,
             &queue,
             true,
+            std::env::var_os("KAPLUMBA_QKV_SG4_SK2").is_some(),
             [&packed[0], &packed[1], &packed[2]],
             [&signs[0], &signs[1], &signs[2]],
             [&outputs[0], &outputs[1], &outputs[2]],
@@ -838,6 +857,41 @@ fn fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation(
             output_half_bits(&outputs[2], widths[2]),
         ];
 
+        let outputs_sg4 = widths.map(|width| {
+            let buffer =
+                device.new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared);
+            let ptr = buffer.as_ref().contents() as *mut u16;
+            for i in 0..width {
+                unsafe { ptr.add(i).write(0x7e00) };
+            }
+            buffer
+        });
+        dispatch_fused3_route(
+            &kernels,
+            &queue,
+            true,
+            true,
+            [&packed[0], &packed[1], &packed[2]],
+            [&signs[0], &signs[1], &signs[2]],
+            [&outputs_sg4[0], &outputs_sg4[1], &outputs_sg4[2]],
+            &input,
+            [&raw[0], &raw[1], &raw[2]],
+            in_features,
+            widths,
+            0,
+        );
+        let sg4_bits = [
+            output_half_bits(&outputs_sg4[0], widths[0]),
+            output_half_bits(&outputs_sg4[1], widths[1]),
+            output_half_bits(&outputs_sg4[2], widths[2]),
+        ];
+        for projection in 0..3 {
+            assert_eq!(
+                sg4_bits[projection], split_bits[projection],
+                "SG4 finalized fp16 differs for QKV projection {projection} at K={in_features}"
+            );
+        }
+
         let outputs_nonsplit = widths.map(|width| {
             let buffer =
                 device.new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared);
@@ -850,6 +904,7 @@ fn fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation(
         dispatch_fused3_route(
             &kernels,
             &queue,
+            false,
             false,
             [&packed[0], &packed[1], &packed[2]],
             [&signs[0], &signs[1], &signs[2]],
@@ -889,6 +944,7 @@ fn fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation(
             dispatch_fused3_route(
                 &kernels,
                 &queue,
+                false,
                 false,
                 [&packed[0], &packed[1], &packed[2]],
                 [&signs[0], &signs[1], &signs[2]],

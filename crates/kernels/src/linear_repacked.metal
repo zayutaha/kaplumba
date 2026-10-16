@@ -4392,3 +4392,163 @@ kernel void linear_gemv_ishizuki_k3_fused2_co_gelu(
 
 
 
+kernel void linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8(
+    const device ushort *packed_a [[buffer(0)]],
+    const device ushort *packed_b [[buffer(1)]],
+    const device ushort *packed_c [[buffer(2)]],
+    const device half *x [[buffer(3)]],
+    device float *y_a [[buffer(4)]],
+    device float *y_b [[buffer(5)]],
+    device float *y_c [[buffer(6)]],
+    constant const uint *shape [[buffer(7)]],
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint ntg [[threadgroups_per_grid]]) {
+    constexpr uint KA = 3u;
+    constexpr int CB = 1;
+    constexpr uint RING = 256u * KA;
+    constexpr uint WORDS = RING / 32u;
+    const uint K = shape[0];
+    const uint N_a = shape[1];
+    const uint N_b = shape[2];
+    const uint N_c = shape[3];
+    const uint tiles_a = N_a / 16u;
+    const uint tiles_b = N_b / 16u;
+    const uint tiles_c = N_c / 16u;
+    const uint total_tiles = tiles_a + tiles_b + tiles_c;
+    const uint tiles_k = K / 16u;
+    constexpr int SG = 4;
+    constexpr uint SK = 2u;
+    threadgroup float red[8][16];
+    const uint r0 = (lane % 4u) * 2u;
+
+    const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
+    const uint sh0 = lo0 % 32u;
+    const uint rsh0 = 32u - sh0;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
+
+    const uint tg_tile = tgid % total_tiles;
+    const uint sk = tgid / total_tiles;
+    if (sk >= SK) return;
+
+    const device ushort *packed;
+    device float *y;
+    uint tn;
+    uint N_curr;
+
+    if (tg_tile < tiles_a) {
+        packed = packed_a;
+        y = y_a;
+        tn = tg_tile;
+        N_curr = N_a;
+    } else if (tg_tile < tiles_a + tiles_b) {
+        packed = packed_b;
+        y = y_b;
+        tn = tg_tile - tiles_a;
+        N_curr = N_b;
+    } else {
+        packed = packed_c;
+        y = y_c;
+        tn = tg_tile - (tiles_a + tiles_b);
+        N_curr = N_c;
+        if (tn >= tiles_c) return;
+    }
+
+    const uint stride_x = shape[4];
+    const device half *x_cur = (stride_x == 0u) ? x : (
+        (tg_tile < tiles_a) ? x : (
+            (tg_tile < tiles_a + tiles_b) ? (x + stride_x) : (x + 2u * stride_x)
+        )
+    );
+
+    const uint k_per_split = ((tiles_k / SK) / 32u) * 32u;
+    const uint k_start = sk * k_per_split;
+    const uint k_end = (sk == SK - 1u) ? tiles_k : (k_start + k_per_split);
+
+    float acc0 = 0.0f;
+    float acc1 = 0.0f;
+    const device uint *column = (const device uint *)packed + tn * (tiles_k * WORDS);
+    const uint stride = WORDS;
+
+    const uint step = 32u;
+const uint k_unroll_end = k_start + ((k_end - k_start) / step) * step;
+for (uint vsg = sg; vsg < 8u; vsg += 4u) {
+float part0 = 0.0f;
+float part1 = 0.0f;
+    uint tk = k_start + vsg * 4u;
+    for (; tk < k_unroll_end; tk += step) {
+        const device uint *t0 = column + (tk + 0u) * stride;
+        const device uint *t1 = column + (tk + 1u) * stride;
+        const device uint *t2 = column + (tk + 2u) * stride;
+        const device uint *t3 = column + (tk + 3u) * stride;
+
+        const device half *xr0 = x_cur + (tk + 0u) * 16u + r0;
+        const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
+        const device half *xr1 = x_cur + (tk + 1u) * 16u + r0;
+        const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
+        const device half *xr2 = x_cur + (tk + 2u) * 16u + r0;
+        const float p20 = float(xr2[0]), p21 = float(xr2[1]), p22 = float(xr2[8]), p23 = float(xr2[9]);
+        const device half *xr3 = x_cur + (tk + 3u) * 16u + r0;
+        const float p30 = float(xr3[0]), p31 = float(xr3[1]), p32 = float(xr3[8]), p33 = float(xr3[9]);
+
+        float v[8];
+
+        const uint2 w0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w0.x, w0.y, sh0, rsh0, v);
+        part0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
+        part1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
+
+        const uint2 w1 = load_indexed_quad_words(t1, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w1.x, w1.y, sh0, rsh0, v);
+        part0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
+        part1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
+
+        const uint2 w2 = load_indexed_quad_words(t2, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w2.x, w2.y, sh0, rsh0, v);
+        part0 += p20 * v[0] + p21 * v[1] + p22 * v[2] + p23 * v[3];
+        part1 += p20 * v[4] + p21 * v[5] + p22 * v[6] + p23 * v[7];
+
+        const uint2 w3 = load_indexed_quad_words(t3, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(w3.x, w3.y, sh0, rsh0, v);
+        part0 += p30 * v[0] + p31 * v[1] + p32 * v[2] + p33 * v[3];
+        part1 += p30 * v[4] + p31 * v[5] + p32 * v[6] + p33 * v[7];
+    }
+
+    for (tk = k_unroll_end + vsg; tk < k_end; tk += 8u) {
+        const device uint *t0 = column + tk * stride;
+        const device half *xr0 = x_cur + tk * 16u + r0;
+        const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
+        float v[8];
+        const uint2 a0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
+        extract_v_mcg_32_scalar(a0.x, a0.y, sh0, rsh0, v);
+        part0 += p0 * v[0] + p1 * v[1] + p2 * v[2] + p3 * v[3];
+        part1 += p0 * v[4] + p1 * v[5] + p2 * v[6] + p3 * v[7];
+    }
+
+    part0 += simd_shuffle_xor(part0, 1u);
+    part0 += simd_shuffle_xor(part0, 2u);
+    part1 += simd_shuffle_xor(part1, 1u);
+    part1 += simd_shuffle_xor(part1, 2u);
+    if (lane % 4u == 0u) {
+        red[vsg][lane / 4u] = part0;
+        red[vsg][lane / 4u + 8u] = part1;
+    }
+
+}
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (lid < 16u) {
+        float sum = 0.0f;
+        for (int g = 0; g < 8; ++g) {
+            sum += red[g][lid];
+        }
+        y[(sk * N_curr) + tn * 16u + lid] = sum;
+    }
+}
+
+

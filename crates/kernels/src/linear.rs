@@ -3228,10 +3228,15 @@ impl LinearKernels {
         // `fused_bit_exact` asserts. `KAPLUMBA_USE_SK` keeps its old meaning
         // as an independent opt-in; opt out with `KAPLUMBA_NO_QKV_SK2`.
         if env_flag("KAPLUMBA_USE_SK") || !env_flag("KAPLUMBA_NO_QKV_SK2") {
-            if let Some(pipeline) =
-                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_sk2")
-            {
-                Self::trace_gemv("linear_gemv_ishizuki_k3_fused3_sk2");
+            let use_sg4 = env_flag("KAPLUMBA_QKV_SG4_SK2");
+            let kernel_name = if use_sg4 {
+                "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8"
+            } else {
+                "linear_gemv_ishizuki_k3_fused3_sk2"
+            };
+            let threads = if use_sg4 { 128 } else { 256 };
+            if let Some(pipeline) = self.ishizuki_gemv_pipeline_by_name(kernel_name) {
+                Self::trace_gemv(kernel_name);
                 let groups = (tiles_a + tiles_b + tiles_c) * 2;
                 encoder.dispatch_1d_offset(
                     pipeline,
@@ -3245,8 +3250,8 @@ impl LinearKernels {
                         TensorRef::new(raw_c, 0),
                     ],
                     params_bytes(&shape),
-                    groups * 256,
-                    256,
+                    groups * threads,
+                    threads,
                 )?;
                 let blocks_a = to_u32(out_features_a / 128, "output dimension a")?;
                 let blocks_b = to_u32(out_features_b / 128, "output dimension b")?;
