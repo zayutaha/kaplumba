@@ -1317,3 +1317,22 @@ baseline rerun. Failure command:
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg4_grid1008_matches_finalized_outputs_and_detects_bad_k_start -- --exact --nocapture`.
 Captured assertion with vectors omitted:
 `evidence/t59-fused2-sg4-grid1008/parity.txt`.
+
+## T60 — Full two-tile MCG decode scheduling rejected as noise-level
+
+Changed only the active fused2 two-tile schedule: retain all four existing
+packed loads, decode the two K tiles for both output columns into four arrays,
+then apply each original FP expression in its original per-accumulator order.
+Raw f32 Gate/Up equality and NaN-prefilled coverage passed at K/N=256 and
+K=5,376/N=21,504. Fail-first adding 1.0 to one decoded value changed the
+production-shaped Gate output and was detected.
+
+Twenty randomized rotating 64-dispatch A/B/A rounds at 1,008 groups yielded
+19 usable pairs after excluding the cold first round. The candidate won 11/19
+with +0.265 GB/s median paired aggregate weight-throughput delta, below 0.420
+GB/s median same-kernel bracket spread (2.190 GB/s maximum). Reject; production
+source remains unchanged. No model run or baseline rerun. Evidence:
+`evidence/t60-fused2-decode-overlap/parity.txt` and `streaming.txt`.
+Commands:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_full_decode_overlap_matches_and_detects_bad_decode -- --exact --nocapture`
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_full_decode_overlap_streaming_microbenchmark -- --ignored --exact --nocapture`
