@@ -539,3 +539,20 @@ K=5376 showed strong first-sample warm-up effects. Reject T2h and keep the
 production schedule. Detailed readings are in
 `evidence/t2h-sk2-schedule/samples.txt`. No model was loaded, no end-to-end
 candidate was run, and the native-MTP baseline was not repeated.
+
+## T2i — Direct packed-word neighbor loads rejected
+
+Added a candidate helper for the active `fused2_2col` kernel that directly
+loads the neighboring word rather than obtaining it via `quad_shuffle`. The
+source-derived comparator restored the original shuffle helper while keeping
+the same kernel body. Raw f32 outputs matched at K=16/256/592. Fail-first
+changed the last-lane neighbor index to the current word; the production path
+test failed at K=16 with a gate raw-output mismatch. Restoring the index passed
+again.
+
+The five-pair rotating-buffer production-shape comparison measured 195.01 GB/s
+median for direct loads (194.49–195.51) versus 211.87 GB/s for quad shuffle
+(211.16–212.36), about a 7.9% loss with disjoint ranges. Reject the direct-load
+candidate and restore the shuffle path. Exact samples are in
+`evidence/t2i-neighbor-loads/samples.txt`. No model process was loaded, no
+end-to-end candidate was run, and no inherited baseline was repeated.

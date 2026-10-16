@@ -1,0 +1,32 @@
+T2i isolated comparison: live fused2 Gate/Up GEMV, K=5376, N=21504.
+Five alternating GPU-timestamped samples after 8-dispatch warmups per arm;
+four rotating A/B weight-buffer pairs; 64 dispatches per sample. No model
+process was loaded and no inherited native-MTP baseline was rerun.
+
+sample  variant       GPU ms  aggregate weight GB/s
+0       direct_load   28.532  194.49
+0       quad_shuffle  26.191  211.87
+1       quad_shuffle  26.275  211.19
+1       direct_load   28.461  194.97
+2       quad_shuffle  26.138  212.30
+2       direct_load   28.382  195.51
+3       direct_load   28.440  195.12
+3       quad_shuffle  26.279  211.16
+4       direct_load   28.456  195.01
+4       quad_shuffle  26.131  212.36
+
+Direct-load median 195.01 GB/s, range 194.49–195.51.
+Quad-shuffle median 211.87 GB/s, range 211.16–212.36.
+Reject direct loads: they lose about 7.9%, with disjoint ranges.
+
+Correctness gate before timing:
+- Raw f32 equality passed against both the existing same-source reference and
+  a dynamically compiled quad-shuffle reference at K=16/256/592.
+- Fail-first changed the direct helper's last-lane neighbor index to the
+  current word. The exact fused production entry point failed at K=16 with a
+  gate raw-output mismatch. After restoring the index, the complete test passed.
+- Production output-write coverage remains covered by the existing focused
+  `linear_metal` test for `fused2_2col`; the direct helper changes only loads.
+
+Restore the original `load_indexed_quad_words` call sites and remove the
+candidate helper/test code after rejecting the isolated regression.
