@@ -234,14 +234,14 @@ race, failure and protocol tests; only T7d loads the real model.
 
 | Requirement | Tasks |
 |---|---|
-| R1 | T1, T7, T12 |
-| R2 | T8, T10, T12 |
-| R3 | T9, T10, T11, T12 |
-| R4 | T2, T3, T7, T11, T12 |
-| R5 | T1, T4, T5, T6, T10, T12 |
-| R6 | T3, T4, T7, T10, T11, T12 |
-| R7 | T3, T7, T10, T11, T12 |
-| R8 | T1, T2, T7, T10, T11, T12 |
+| R1 | T1, T7, T12a, T12b |
+| R2 | T8, T10, T12b |
+| R3 | T9, T10, T11, T12b |
+| R4 | T2, T3, T7, T11, T12b |
+| R5 | T1, T4, T5, T6, T10, T12b |
+| R6 | T3, T4, T7, T10, T11, T12a, T12b |
+| R7 | T3, T7, T10, T11, T12a, T12b |
+| R8 | T1, T2, T7, T10, T11, T12b |
 
 ### T10 frontend integration slices
 
@@ -272,6 +272,25 @@ or admission conflict and keep the visible branch/draft when an operation fails.
 | R6 edit/regenerate reconstruction and fingerprint checks | T4, T7c2, T11b, T12 |
 | R7 cancel before switch/new/delete | T3, T7c1, T11a |
 | R8 revision conflicts and stale view recovery | T7b, T7c2, T11a, T11b |
+
+### T12 acceptance slices
+
+T12a corrects the resident-cache lifecycle before packaging/evidence. The
+executor retains the active chat identity, system prompt, exact token transcript,
+and whether its GPU cache is valid. A normal Send may reuse the KV cache only
+when the request is for the same chat, its exact prior transcript equals the
+owner-thread transcript, the system prompt matches, and the model cache position
+matches the recorded position. Chat switches, edit/regenerate, interruption,
+invalid cache, or any prefix mismatch rebuild from persisted token IDs. T12b
+packages the app and records browser/model acceptance after this lifecycle is
+verified.
+
+| Requirement | Task |
+|---|---|
+| R1 packaged optional web feature and model startup | T7d, T12b |
+| R2 packaged browser layout and actions | T8, T10, T11, T12b |
+| R6 incremental same-chat turns and exact reconstruction | T4, T7c2, T12a, T12b |
+| R7 stop/disconnect cache invalidation | T3, T7c1, T12a, T12b |
 
 - Cancellation and borrowed session ownership are the highest correctness risk;
   establish engine outcomes/replay first, before connecting browser actions.
