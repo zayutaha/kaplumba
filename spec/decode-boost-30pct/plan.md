@@ -198,6 +198,10 @@ The default route is `linear_gemv_ishizuki_k3_colmajor_1col_sk2`, with `tn=tg%ti
 
 Add a separately named Metal kernel identical to the default one-column `colmajor_1col_sk2` except for T37's split/tile group mapping, plus an explicit opt-in route selector. Keep the current route as default during evaluation; preserve contig4 and existing one-column precedence, output buffer layout, bindings, grid size and all arithmetic. Require direct raw split-partial parity and fail-first output mutation through the candidate. Run only candidate end-to-end samples for exact 512 and 16,384 prefill contexts with the confirmed Gxma-repacked checkpoint, temperature 1.0/top-k 64/top-p 0.95, seed 42, 256 generated tokens and `decode_tok_s`. Capture physical-memory and swap evidence; do not rerun baseline. Keep the route only if both contexts improve over stored T2m candidate medians, and adopt it as default only after that gain is confirmed. If the target remains unmet, continue optimization.
 
+### T39 — Hoist packed quad-word loads in default one-column SK2
+
+The active one-column SK2 loop currently reads two activation tiles before issuing the independent indexed packed-word loads for those same K tiles. Compare a source-derived schedule that computes the same pointers and issues both `load_indexed_quad_words` reads before activation scalar loads, preserving all packed indices, extraction calls, FMA expression order, accumulator updates, split ownership, tails, and output layout. Test raw f32 split-partial parity, complete NaN-prefill coverage, and fail-first packed-index or output mutation at K/N=256 and 5,376. If correctness passes, run randomized rotating A/B/A at 672 groups with same-kernel controls. Keep the production source unchanged unless the isolated gain clears noise; then evaluate candidate-only model samples against stored T2m results without rerunning baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -237,3 +241,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R4, R9, R11 | T35, T36, T6 |
 | R4, R5, R11 | T37, T6 |
 | R4, R5, R9, R11 | T38, T6 |
+| R5, R11 | T39 |
