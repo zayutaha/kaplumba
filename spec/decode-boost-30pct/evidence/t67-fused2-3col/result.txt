@@ -1,0 +1,13 @@
+T67 candidate-only streaming result
+Date: 2026-10-17
+
+Raw GPU timestamp samples: `streaming.txt`.
+Command: `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_3col_vs_2col_streaming_microbenchmark -- --ignored --exact --nocapture`.
+
+Twenty randomized A/B/A rounds used four rotating synthetic Gate/Up weight pairs and 64 dispatches per sample. Three-column used 896 groups; active two-column used 1,008 groups.
+
+- Three-column candidate won 0/20 paired rounds.
+- Median paired throughput delta: -11.02 GB/s.
+- Median absolute A/A bracket difference: 0.43 GB/s; maximum: 2.77 GB/s.
+
+Reject the three-column tile as a clear slowdown. Production shader and route are unchanged. No model was loaded and no established baseline was rerun.

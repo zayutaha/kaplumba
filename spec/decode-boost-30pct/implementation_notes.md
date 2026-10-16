@@ -1,5 +1,11 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — T67 three-column fused2 rejected
+
+- A source-derived three-output-tile kernel, retaining the active two-column kernel's K-split and reduction, passed exact raw f32 Gate/Up parity plus NaN-prefilled coverage at K/N=384 and K=5,376/N=21,504. The fail-first first Gate packed-word index mutation changed production output. Command: `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_3col_matches_2col_and_detects_bad_packed_word -- --exact --nocapture`.
+- Candidate-only randomized A/B/A streaming timing used four rotating synthetic Gate/Up weight pairs, 64 dispatches/sample, 20 rounds, 896 candidate groups vs 1,008 active groups. Three-column won 0/20, with -11.02 GB/s median paired delta vs 0.43 GB/s median A/A bracket difference (2.77 max). Raw samples and summary: `evidence/t67-fused2-3col/`.
+- Reject; remove temporary comparator and ignored benchmark. No production shader/routing change, model load, or established baseline rerun.
+
 ## 2026-10-17 — T66 exact split-K co-GELU candidate rejected on timing
 
 - Probed the existing one-dispatch co-GELU kernel with each output simdgroup serially accumulating the same eight K partitions as active `fused2_2col`. A first version summed local partials directly and differed at 32/21,504 fp16 outputs (first index 16,134, one ULP). Recording partials to threadgroup memory and summing in active order restored exact final fp16 parity.

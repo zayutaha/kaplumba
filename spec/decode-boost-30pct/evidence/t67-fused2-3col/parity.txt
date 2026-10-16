@@ -1,0 +1,9 @@
+T67 candidate-only parity result
+Date: 2026-10-17
+
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_3col_matches_2col_and_detects_bad_packed_word -- --exact --nocapture
+
+The source-derived three-column kernel matched active `fused2_2col` raw f32 Gate and Up outputs exactly at K/N=384 and K=5,376/N=21,504. Both candidate and active outputs were fully written and finite. The fail-first mutation changed one Gate packed-word index and changed the production-shaped output. Comparator/test source was removed after the isolated timing gate rejected it.
+
+No model was loaded and no established baseline was rerun.

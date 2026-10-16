@@ -332,10 +332,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Retain the existing 128-output transform grouping while serially accumulating the same eight K partitions and ordered partial reduction as active fused2; fuse its existing GELU/sign/down-input finalization into the same dispatch.
   - **Result:** Exact transformed fp16 parity and NaN-prefilled full-write checks passed at both shapes; fail-first one-word corruption changed the production output. Twenty rotating A/B/A samples measured 15.0066 ms median/32 candidate sequences versus 13.0777 ms for the active two-dispatch sequence (14.7% slower). Reject; temporary comparator removed, production unchanged. No model load or established baseline rerun. Evidence: `evidence/t66-fused2-co-gelu-splitk/`.
 
-- [ ] **T67 — Compare a three-column fused2 output tile.**
+- [x] **T67 — Reject three-column fused2 tile on isolated slowdown.** Commit: pending.
   - **Files:** Source-derived 3-column kernel comparator, exact raw-f32/fail-first test, and (only if exact) rotating A/B/A streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t67-fused2-3col/`.
   - **Intent:** Test an intermediate output tile width between active 2col and rejected 4col while preserving K split and exact arithmetic.
-  - **Test:** Require exact raw f32 Gate/Up parity and NaN-prefilled coverage at K/N=384 and production K=5,376/N=21,504; corrupt a packed tile and require changed output. If exact, compare full Gate+Up weight traffic with production 2col using four rotating weight pairs and A/A brackets. No model load or baseline rerun.
+  - **Result:** Exact raw f32 parity and full-write/finite coverage passed at both shapes; fail-first packed-word mutation changed production output. Twenty rotating A/B/A rounds at 896 versus 1,008 groups yielded 0/20 candidate wins and -11.02 GB/s median paired delta versus 0.43 GB/s median A/A bracket variation (2.77 max). Reject and remove the comparator; production unchanged. No model load or baseline rerun. Evidence: `evidence/t67-fused2-3col/`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
