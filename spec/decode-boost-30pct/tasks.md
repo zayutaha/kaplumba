@@ -312,7 +312,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test a nearby, unmeasured seven-simdgroup/224-thread geometry at 1,008 groups.
   - **Result:** SG7 finalized Gate output differed at K=5,376/N=21,504, output 32: candidate fp16 bits 49023 vs production 49024. Stop at correctness gate; fail-first and timing were not reached. Remove comparator. No model or baseline rerun. Failure: `evidence/t62-fused2-sg7/parity.txt`.
 
-- [x] **T63 — Reject compact fused2 boundary-word loads on isolated slowdown.** Commit: pending.
+- [x] **T63 — Reject compact fused2 boundary-word loads on isolated slowdown.** Commit: 2f9d6eb.
   - **Files:** Source-derived compact loader and fused2 kernel, raw-output/fail-first test, and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t63-fused2-compact-quad-load/`. Production helper remains unchanged.
   - **Intent:** Avoid the redundant lane-3 boundary-word load per quad by obtaining the same pair through simdgroup shuffles, with explicit simdgroup wrap handling.
   - **Result:** Exact raw f32 Gate/Up parity and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; fail-first cross-quad source-lane corruption changed production-shaped Gate output. Nineteen usable randomized rotating A/B/A pairs at 1,008 groups won 0/19 with -92.460 GB/s median paired delta versus 0.500 GB/s median same-kernel bracket spread (1.680 max). Reject; no production change, model run, or baseline rerun. Evidence: `evidence/t63-fused2-compact-quad-load/`.
