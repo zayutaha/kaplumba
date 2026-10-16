@@ -1372,3 +1372,19 @@ divergent skipped-load and extra simdgroup-shuffle path costs far more than the
 redundant boundary reads. No production change, model run, or baseline rerun.
 Evidence: `evidence/t63-fused2-compact-quad-load/parity.txt` and
 `streaming.txt`.
+
+## T64 — Shared-input pointer specialization rejected below noise
+
+The checkpoint's shared Gate/Up-sign path passes `stride_x=0`. A source-derived
+fused2 variant replaced only the `shape[3]` read and conditional `x_cur` pointer
+selection with `x_cur=x`. Exact raw f32 Gate/Up equality and NaN-prefilled
+coverage passed at K/N=256 and K=5,376/N=21,504. Fail-first `x+1` changed the
+production-shaped Gate output.
+
+Two randomized rotating A/B/A runs at 1,008 groups yielded 19 usable pairs
+each. First: 15/19 wins and +0.680 GB/s median paired gain vs 1.020 GB/s median
+same-kernel bracket spread (2.500 max). Repeat: 13/19 wins and +0.175 GB/s
+median gain vs 0.970 GB/s spread (2.660 max). Reject as not repeatable and
+below noise. No production change, model run, or baseline rerun. Evidence:
+`evidence/t64-fused2-shared-input/parity.txt`, `streaming.txt`, and
+`streaming-repeat.txt`.

@@ -711,6 +711,52 @@ fn fused2_compact_quad_load_pipeline(device: &Device, corrupt_lane: bool) -> Com
         .expect("compile compact fused2 quad-load pipeline")
 }
 
+fn fused2_shared_input_pipeline(device: &Device, corrupt_input: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+    let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+    let (body, suffix) = tail
+        .split_once(end)
+        .expect("production fused2 4col boundary");
+    let mut candidate = format!("{start}{body}");
+    replace_once(
+        &mut candidate,
+        "        const uint stride_x = shape[3];\n        const device half *x_cur = (is_b && stride_x != 0u) ? (x + stride_x) : x;",
+        "        const device half *x_cur = x;",
+    );
+    if corrupt_input {
+        replace_once(
+            &mut candidate,
+            "const device half *x_cur = x;",
+            "const device half *x_cur = x + 1;",
+        );
+    }
+    let name = if corrupt_input {
+        "linear_gemv_ishizuki_k3_fused2_2col_shared_input_bad_offset"
+    } else {
+        "linear_gemv_ishizuki_k3_fused2_2col_shared_input"
+    };
+    candidate = candidate.replacen("linear_gemv_ishizuki_k3_fused2_2col", name, 1);
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile shared-input fused2 candidate");
+    let function = library
+        .get_function(name, None)
+        .expect("shared-input fused2 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile shared-input fused2 pipeline")
+}
+
 fn single_job_no_post_barrier_fused2_pipeline(
     device: &Device,
     corrupt_output: bool,
@@ -2444,6 +2490,105 @@ fn fused2_compact_quad_load_matches_and_detects_bad_lane() {
 }
 
 #[test]
+fn fused2_shared_input_matches_and_detects_bad_offset() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("active fused2_2col pipeline");
+    let candidate = fused2_shared_input_pipeline(&device, false);
+    let sabotaged = fused2_shared_input_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 21_504)]
+        .into_iter()
+        .enumerate()
+    {
+        let gate = upload_u16(
+            &device,
+            &packed_projection_xorshift(in_features, out_features, 0x72b9 + case as u32),
+        );
+        let up = upload_u16(
+            &device,
+            &packed_projection_xorshift(in_features, out_features, 0xc413 + case as u32),
+        );
+        let inputs = upload_u16(
+            &device,
+            &(0..in_features)
+                .map(|i| f16::from_f32(((i * 43 % 2017) as f32 - 1008.0) / 1008.0).to_bits())
+                .collect::<Vec<_>>(),
+        );
+        let groups = ((out_features / 32) * 3).div_ceil(2) as u64;
+        let expected = fused2_grid_projection(
+            production,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            groups,
+            0,
+        );
+        let actual = fused2_grid_projection(
+            &candidate,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            groups,
+            0,
+        );
+        let expected_gate = raw_output(&expected.0, out_features);
+        let expected_up = raw_output(&expected.1, out_features);
+        let actual_gate = raw_output(&actual.0, out_features);
+        let actual_up = raw_output(&actual.1, out_features);
+        assert!(
+            expected_gate
+                .iter()
+                .chain(&expected_up)
+                .chain(&actual_gate)
+                .chain(&actual_up)
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "production or shared-input kernel left output unwritten at case {case}"
+        );
+        assert_eq!(
+            actual_gate, expected_gate,
+            "shared-input raw Gate output differs at K={in_features}, N={out_features}"
+        );
+        assert_eq!(
+            actual_up, expected_up,
+            "shared-input raw Up output differs at K={in_features}, N={out_features}"
+        );
+        if case == 1 {
+            let bad = fused2_grid_projection(
+                &sabotaged,
+                &device,
+                &queue,
+                &gate,
+                &up,
+                &inputs,
+                in_features,
+                out_features,
+                groups,
+                0,
+            );
+            assert_ne!(
+                raw_output(&bad.0, out_features),
+                expected_gate,
+                "fail-first shared-input offset mutation unexpectedly preserved Gate output"
+            );
+        }
+    }
+}
+
+#[test]
 fn fused2_one_pair_per_threadgroup_matches_current_grid() {
     let Some(device) = Device::system_default() else {
         eprintln!("no Metal device; skipping");
@@ -3435,6 +3580,112 @@ fn fused2_compact_quad_load_streaming_microbenchmark() {
             encoder
                 .commit_stamped_and_wait(label)
                 .expect("finish compact-loader benchmark");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * N * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "isolated shared-input fused2 streaming benchmark"]
+fn fused2_shared_input_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const N: usize = 21_504;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("active fused2_2col pipeline");
+    let candidate = fused2_shared_input_pipeline(&device, false);
+    let packed_elems = (K / 16) * (N / 16) * 48;
+    let mut state = 0x924e_1b67u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let inputs = upload_u16(&device, &input_words);
+    let raw_a = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_b = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, N as u32, N as u32, 0u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = ((N / 32) * 3).div_ceil(2) as u64;
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&packed_a[i % ROTATIONS], 0),
+                    TensorRef::new(&packed_b[i % ROTATIONS], 0),
+                    TensorRef::new(&inputs, 0),
+                    TensorRef::new(&raw_a, 0),
+                    TensorRef::new(&raw_b, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode shared-input dispatch");
+    };
+    for pipeline in [production, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("shared-input warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup
+            .commit_and_wait()
+            .expect("wait for shared-input warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("shared_input_a", &candidate),
+                ("production", production),
+                ("shared_input_b", &candidate),
+            ]
+        } else {
+            [
+                ("production_a", production),
+                ("shared_input", &candidate),
+                ("production_b", production),
+            ]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("shared-input benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish shared-input benchmark");
             let gpu_ms: f64 = encoder
                 .take_gpu_stamps()
                 .iter()
