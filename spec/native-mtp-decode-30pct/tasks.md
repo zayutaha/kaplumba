@@ -12,7 +12,7 @@ does not satisfy the >=30% runtime acceptance criteria.
   document consistency, source pointers, byte/time arithmetic, links, whitespace
   and docs-only scope. Structure/source/arithmetic validation passed; all
   future tasks remain unchecked. No runtime or test-coverage claim. Commit:
-  recorded immediately after commit creation in the ledger follow-up.
+  `93ada92`; this ledger follow-up records the resulting hash.
 
 ## Future diagnostic stages: G0/G1
 

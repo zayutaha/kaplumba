@@ -245,5 +245,6 @@ target, so the documented command is `--bin kaplumba`.
 
 Validation used one-off Ruby document/header/arithmetic checks, without adding
 project scripts. No model runtime or mutation-tested coverage is claimed by
-these document checks. D1 documentation is complete; its resulting commit
-hash will be recorded immediately after creation in a ledger-only follow-up.
+these document checks. Staged `git diff --cached --check` passed. D1 was
+committed as `93ada92` (four files, this directory only). This ledger-only
+follow-up records that resulting hash; all implementation tasks remain open.
