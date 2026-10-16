@@ -327,6 +327,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare the existing single-dispatch `fused2_co_gelu` path against production fused2 GEMV plus finalization, measuring both GEMV and GELU/fp16/sign-transform work.
   - **Result:** Candidate and active sequence matched exactly at K/N=256 with full-write/finite checks. At production K=5,376/N=21,504, transformed fp16 output differed by one ULP at index 465 (candidate bits 54553, active sequence bits 54552). Correctness gate rejected the candidate before timing; no baseline rerun or model load. Evidence: `evidence/t65-fused2-co-gelu/parity.txt`.
 
+- [ ] **T66 — Prototype fused2+GELU with active split-K reduction order.**
+  - **Files:** Source-derived kernel comparator, exact transformed-fp16 parity/fail-first test, and (only if exact) candidate-only sequence timing in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t66-fused2-co-gelu-splitk/`.
+  - **Intent:** Preserve the active fused2 pair mapping and ordered eight-simdgroup K reduction while fusing the existing GELU/sign/down-input finalization into the same dispatch.
+  - **Test:** Exact transformed fp16 parity and NaN-prefilled full-write checks at K/N=256 and K=5,376/N=21,504; fail-first mutate one packed word and prove the comparison catches it. If parity passes, measure candidate versus the complete active two-dispatch sequence on rotating kernel-only buffers. No model load or baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

@@ -306,6 +306,10 @@ On the shared-sign model route, the host sets `stride_x=0`, yet the active kerne
 
 The existing `linear_gemv_ishizuki_k3_fused2_co_gelu` computes Gate and Up, applies the sign transforms and GELU, and writes the transformed fp16 activation in one dispatch. Compare its model-visible transformed fp16 output with the active `fused2_2col` GEMV followed by `linear_finalize_gated_gelu_and_down_input_transform`, at K/N=256 and K=5,376/N=21,504 with shared input. Fail-first corrupt one Gate packed-tile index and require a changed transformed output. If exact, measure the complete one-dispatch candidate against the complete two-dispatch production sequence using randomized rotating buffers and GPU timestamps. A parity failure rejects the candidate and closes this branch without timing. No model run unless the end-to-end kernel-sequence timing clears noise.
 
+### T66 — Preserve active split-K reduction order in fused2+GELU
+
+T65 found the old co-GELU kernel assigns simdgroups to output tiles and accumulates all K in each simdgroup, while active `fused2_2col` assigns simdgroups across K and sums eight partials in a fixed order. Prototype a source-derived co-GELU kernel with the active pair-to-threadgroup mapping, K-strided simdgroup loop, and ordered shared-memory reduction; then apply the existing transform/sign/GELU/fp16 epilogue to the two finalized projection values before storing. Do not change FMA expressions or reduction order. Require exact transformed fp16 output and NaN-prefilled full-write coverage at K/N=256 and K=5,376/N=21,504, plus a fail-first packed-word mutation. Only if exact, compare this one-dispatch prototype with the full active GEMV+finalizer sequence using candidate-only rotating-buffer GPU timing. Keep production routing unchanged unless timing clears noise and a separate end-to-end candidate run proves benefit. No established baseline rerun.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -372,3 +376,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T63 |
 | R2, R4, R5, R11 | T64 |
 | R2, R4, R5, R11 | T65 |
+| R2, R4, R5, R11 | T66 |
