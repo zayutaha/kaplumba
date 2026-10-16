@@ -276,8 +276,10 @@ used directly for the long context.
 `evidence/fixtures/short-512.txt` is a 1,930-byte prefix of the frozen
 `prose-8192.txt`; target tokenizer SHA-256 is
 `67c885abf95db6745770c7587068ab6d7af74382942037357edbfe92f9df635c`.
-`cargo test -p kaplumba-engine --test decode_boost_fixtures` validates its exact
-512 token count. An earlier exact-one-step experiment used 511 prompt tokens
+`cargo test -p kaplumba-engine --test decode_boost_fixtures` passed at exactly
+512 tokens. Fail-first changed the expected count to 513; it failed with
+observed `left: 512, right: 513`, then passed 1/1 after restoration. An earlier
+exact-one-step experiment used 511 prompt tokens
 and `--max-new-tokens 2`; it reported 38.27–38.88 tok/s at 512 and 34.132 tok/s
 in one 16k sample. These short runs are retained under
 `evidence/candidate/t2c-*`, but are not acceptance evidence: a single decode
