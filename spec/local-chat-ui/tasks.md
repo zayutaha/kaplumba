@@ -214,16 +214,25 @@ and record evidence. All model runs obey AGENTS.md §10.
   deterministic seam and prove normal second turns do not call cache reset or
   prefix replay. Deterministic reset/reuse seams passed with negative controls;
   real GPU continuation remains part of T12b and obeys `gpuq`. Commit: `bf9a52a`.
-- [ ] **T12b — Packaging and acceptance evidence.** Files:
-  `crates/cli/{Cargo.toml,build.rs,src/serve.rs}`, `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}`,
-  `scripts/{build-web,check-web}`, Rust WebDriver harness, and this spec's
-  notes/evidence/checklists. Embed Trunk assets only under the optional web
-  feature, serve them same-origin, document prerequisites/launch, and preserve
-  plain CLI builds without Wasm tools or `dist/`. Run native/Wasm/browser/API
-  checks, record deliberate negative controls and screenshots. Attempt real-model
-  continuation and interleaved TTFT/tg/s/pp/s/phys_footprint acceptance only
-  after `gpuq status` shows at least 14 GiB unused. Record unavailable acceptance
-  explicitly if the machine cannot safely load the model. Commit: pending.
+- [ ] **T12b1 — Embed and serve web assets.** Files:
+  `crates/cli/{Cargo.toml,build.rs}`, `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}`.
+  Add feature-gated generated asset mapping, same-origin SPA/static routes and
+  MIME handling; missing/empty `dist/` gives an actionable build failure. Plain
+  CLI and server builds without embedded-assets must remain independent of Trunk
+  and `dist/`. Test release web build, plain CLI build, unknown asset, MIME, and
+  missing-assets failure with an observed negative control. Commit: pending.
+- [ ] **T12b2 — Reproducible build and launch docs.** Files:
+  `scripts/{build-web,check-web}`, `crates/cli/src/serve.rs`, spec docs.
+  Add repeatable Trunk build and model-free checks, document prerequisites and
+  `kaplumba --serve` launch. Verify a clean release package contains the built
+  UI and serves offline. Commit: pending.
+- [ ] **T12b3 — Browser and final acceptance evidence.** Files:
+  Rust WebDriver harness, `spec/local-chat-ui/implementation_notes.md`,
+  evidence/checklists. Exercise the fake-engine app at desktop/tablet/mobile,
+  capture screenshots and test socket loss. Record deliberate negative controls.
+  Attempt real-model continuation and interleaved TTFT/tg/s/pp/s/phys_footprint
+  only after `gpuq status` shows at least 14 GiB unused; record unavailable
+  acceptance explicitly if the machine cannot safely load the model. Commit: pending.
 
 ## Draft bookkeeping
 
