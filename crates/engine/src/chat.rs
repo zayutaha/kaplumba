@@ -164,13 +164,19 @@ fn content_token_ids(tokenizer: &GemmaTokenizer, ids: &[u32]) -> Vec<u32> {
         .collect()
 }
 
+fn maybe_reset_cache(reset_cache: bool, reset: impl FnOnce()) {
+    if reset_cache {
+        reset();
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChatRole {
     User,
     Assistant,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatMessage {
     pub role: ChatRole,
     pub text: String,
@@ -319,6 +325,88 @@ impl<'a> ChatSession<'a> {
         eos_ids: Vec<u32>,
         context_limit: usize,
     ) -> Result<Self, ChatError> {
+        Self::new_inner(
+            model,
+            tokenizer,
+            sampler,
+            seed,
+            max_new_tokens,
+            eos_ids,
+            context_limit,
+            true,
+        )
+    }
+
+    /// Create a turn session around an already populated model KV cache.
+    /// `messages` must be the exact prefix currently resident in `model`.
+    /// Unlike `new` and `replace_transcript`, this path never resets the cache.
+    pub fn from_cached_prefix(
+        model: &'a mut TextModel,
+        tokenizer: &'a GemmaTokenizer,
+        sampler: SamplerConfig,
+        seed: u64,
+        max_new_tokens: usize,
+        eos_ids: Vec<u32>,
+        context_limit: usize,
+        system_prompt: Option<&str>,
+        messages: Vec<ChatMessage>,
+        expected_cache_position: usize,
+    ) -> Result<Self, ChatError> {
+        let mut session = Self::new_inner(
+            model,
+            tokenizer,
+            sampler,
+            seed,
+            max_new_tokens,
+            eos_ids,
+            context_limit,
+            false,
+        )?;
+        if session.model.gpu_next_position() != expected_cache_position {
+            return Err(ChatError::IncompatibleTranscript);
+        }
+        session.install_transcript(system_prompt, messages, false)?;
+        Ok(session)
+    }
+
+    /// Create a session by rebuilding the supplied exact transcript once.
+    /// This avoids resetting an empty session and immediately resetting it
+    /// again when attaching its replay prefix.
+    pub fn from_transcript(
+        model: &'a mut TextModel,
+        tokenizer: &'a GemmaTokenizer,
+        sampler: SamplerConfig,
+        seed: u64,
+        max_new_tokens: usize,
+        eos_ids: Vec<u32>,
+        context_limit: usize,
+        system_prompt: Option<&str>,
+        messages: Vec<ChatMessage>,
+    ) -> Result<Self, ChatError> {
+        let mut session = Self::new_inner(
+            model,
+            tokenizer,
+            sampler,
+            seed,
+            max_new_tokens,
+            eos_ids,
+            context_limit,
+            false,
+        )?;
+        session.install_transcript(system_prompt, messages, true)?;
+        Ok(session)
+    }
+
+    fn new_inner(
+        model: &'a mut TextModel,
+        tokenizer: &'a GemmaTokenizer,
+        sampler: SamplerConfig,
+        seed: u64,
+        max_new_tokens: usize,
+        eos_ids: Vec<u32>,
+        context_limit: usize,
+        reset_cache: bool,
+    ) -> Result<Self, ChatError> {
         if sampler.top_k > crate::sampler::MAX_DEVICE_TOP_K {
             return Err(SamplerError::DeviceTopKTooLarge {
                 top_k: sampler.top_k,
@@ -329,7 +417,7 @@ impl<'a> ChatSession<'a> {
         // Fail loudly at startup on a renumbered checkpoint, before any turn.
         let _ = resolve_markers(tokenizer)?;
         let sampler = Sampler::new(sampler, seed)?;
-        model.reset_gpu_caches();
+        maybe_reset_cache(reset_cache, || model.reset_gpu_caches());
         Ok(Self {
             model,
             tokenizer,
@@ -338,7 +426,7 @@ impl<'a> ChatSession<'a> {
             max_new_tokens,
             eos_ids,
             context_limit,
-            cache_valid: true,
+            cache_valid: reset_cache,
             turns: 0,
             messages: Vec::new(),
             last_stats: None,
@@ -472,6 +560,15 @@ impl<'a> ChatSession<'a> {
         system_prompt: Option<&str>,
         messages: Vec<ChatMessage>,
     ) -> Result<(), ChatError> {
+        self.install_transcript(system_prompt, messages, true)
+    }
+
+    fn install_transcript(
+        &mut self,
+        system_prompt: Option<&str>,
+        messages: Vec<ChatMessage>,
+        reset_cache: bool,
+    ) -> Result<(), ChatError> {
         if messages.len() % 2 != 0
             || messages
                 .chunks_exact(2)
@@ -520,8 +617,8 @@ impl<'a> ChatSession<'a> {
                 limit: self.context_limit,
             });
         }
-        self.model.reset_gpu_caches();
-        self.cache_valid = false;
+        maybe_reset_cache(reset_cache, || self.model.reset_gpu_caches());
+        self.cache_valid = !reset_cache;
         self.messages = messages;
         self.turns = self.messages.len() / 2;
         self.system_prompt = prompt.map(str::to_owned);
@@ -1294,7 +1391,7 @@ pub fn default_context_limit() -> usize {
 mod tests {
     use super::{
         ChatError, ChatMessage, ChatRole, SessionTotals, TurnStats, fits_in_context,
-        unique_content_ids,
+        maybe_reset_cache, unique_content_ids,
     };
 
     #[test]
@@ -1407,6 +1504,15 @@ mod tests {
         assert_eq!(stats.generated_tokens, 30);
         assert_eq!(stats.decode_tok_s, 16.5);
         assert_eq!(stats.ttft_ms, 125.4);
+    }
+
+    #[test]
+    fn cached_session_initialization_does_not_reset_the_gpu_cache() {
+        let resets = std::cell::Cell::new(0);
+        maybe_reset_cache(false, || resets.set(resets.get() + 1));
+        assert_eq!(resets.get(), 0, "continuation must preserve resident KV");
+        maybe_reset_cache(true, || resets.set(resets.get() + 1));
+        assert_eq!(resets.get(), 1, "rebuild paths must reset before replay");
     }
 }
 

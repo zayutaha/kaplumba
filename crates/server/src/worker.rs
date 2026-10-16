@@ -4,7 +4,7 @@
 //! model, tokenizer, and executor there; only plain request/event/status values
 //! cross the worker boundary.
 
-use kaplumba_chat_protocol::{ChatRecord, ModelStatus, Role, RunRequest, RunSummary};
+use kaplumba_chat_protocol::{ChatRecord, ModelStatus, Role, RunAction, RunRequest, RunSummary};
 use kaplumba_engine::chat::{
     ChatMessage, ChatRole, ChatSession, fits_in_context, render_first_turn_with_system,
     render_next_turn,
@@ -406,6 +406,11 @@ impl KaplumbaModelOwner {
                 tokenizer: self.tokenizer,
                 eos_ids: generation.eos_token_ids,
                 context_limit,
+                active_chat_id: None,
+                active_system_prompt: None,
+                active_messages: Vec::new(),
+                active_cache_position: 0,
+                active_cache_valid: false,
             },
             status,
         ))
@@ -417,6 +422,31 @@ pub struct KaplumbaChatExecutor {
     tokenizer: kaplumba_engine::tokenizer::GemmaTokenizer,
     eos_ids: Vec<u32>,
     context_limit: usize,
+    active_chat_id: Option<String>,
+    active_system_prompt: Option<String>,
+    active_messages: Vec<ChatMessage>,
+    active_cache_position: usize,
+    active_cache_valid: bool,
+}
+
+fn can_reuse_chat_cache(
+    action: RunAction,
+    chat_id: &str,
+    system_prompt: Option<&str>,
+    prior_messages: &[ChatMessage],
+    active_chat_id: Option<&str>,
+    active_system_prompt: Option<&str>,
+    active_messages: &[ChatMessage],
+    active_cache_valid: bool,
+    active_cache_position: usize,
+    model_cache_position: usize,
+) -> bool {
+    action == RunAction::Send
+        && active_cache_valid
+        && active_chat_id == Some(chat_id)
+        && active_system_prompt == system_prompt
+        && active_messages == prior_messages
+        && active_cache_position == model_cache_position
 }
 
 impl EngineExecutor<EngineRunRequest, kaplumba_chat_protocol::WorkerEvent, RunSummary>
@@ -515,27 +545,69 @@ impl EngineExecutor<EngineRunRequest, kaplumba_chat_protocol::WorkerEvent, RunSu
             top_k: settings.top_k as usize,
             top_p: settings.top_p,
         };
-        let mut session = ChatSession::new(
-            &mut self.model,
-            &self.tokenizer,
-            sampler,
-            request.resolved_seed,
-            settings.max_new_tokens as usize,
-            self.eos_ids.clone(),
-            self.context_limit,
-        )
-        .map_err(|error| WorkerError::Model(error.to_string()))?;
+        let system_prompt = (!chat.system_prompt.is_empty()).then_some(chat.system_prompt.as_str());
+        let reuse_cache = can_reuse_chat_cache(
+            request.command.action,
+            &chat.id,
+            system_prompt,
+            &prior,
+            self.active_chat_id.as_deref(),
+            self.active_system_prompt.as_deref(),
+            &self.active_messages,
+            self.active_cache_valid,
+            self.active_cache_position,
+            self.model.gpu_next_position(),
+        );
+        // Any failure below must force a replay on the next request. A cache is
+        // made reusable again only after a completed turn and all final events
+        // have been emitted successfully.
+        self.active_cache_valid = false;
+        let mut session = if reuse_cache {
+            match ChatSession::from_cached_prefix(
+                &mut self.model,
+                &self.tokenizer,
+                sampler,
+                request.resolved_seed,
+                settings.max_new_tokens as usize,
+                self.eos_ids.clone(),
+                self.context_limit,
+                system_prompt,
+                prior.clone(),
+                self.active_cache_position,
+            ) {
+                Ok(session) => session,
+                Err(_) => ChatSession::from_transcript(
+                    &mut self.model,
+                    &self.tokenizer,
+                    sampler,
+                    request.resolved_seed,
+                    settings.max_new_tokens as usize,
+                    self.eos_ids.clone(),
+                    self.context_limit,
+                    system_prompt,
+                    prior,
+                )
+                .map_err(|error| WorkerError::Model(error.to_string()))?,
+            }
+        } else {
+            ChatSession::from_transcript(
+                &mut self.model,
+                &self.tokenizer,
+                sampler,
+                request.resolved_seed,
+                settings.max_new_tokens as usize,
+                self.eos_ids.clone(),
+                self.context_limit,
+                system_prompt,
+                prior,
+            )
+            .map_err(|error| WorkerError::Model(error.to_string()))?
+        };
         session
             .set_advanced_sampling_config(AdvancedSamplerConfig {
                 min_p: settings.min_p,
                 repetition_penalty: settings.repetition_penalty,
             })
-            .map_err(|error| WorkerError::Model(error.to_string()))?;
-        session
-            .replace_transcript(
-                (!chat.system_prompt.is_empty()).then_some(chat.system_prompt.as_str()),
-                prior,
-            )
             .map_err(|error| WorkerError::Model(error.to_string()))?;
         let mut sequence = 0u64;
         let mut emit_error = None;
@@ -559,6 +631,11 @@ impl EngineExecutor<EngineRunRequest, kaplumba_chat_protocol::WorkerEvent, RunSu
                 },
             )
             .map_err(|error| WorkerError::Model(error.to_string()))?;
+        let cache_valid_after = outcome.kv_cache_valid
+            && outcome.status == kaplumba_engine::chat::TurnStatus::Completed
+            && outcome.output_error.is_none();
+        let cached_messages = session.messages().to_vec();
+        let cached_position = session.context_used();
         if let Some(error) = emit_error {
             return Err(error);
         }
@@ -584,6 +661,11 @@ impl EngineExecutor<EngineRunRequest, kaplumba_chat_protocol::WorkerEvent, RunSu
             ttft_ms: Some(outcome.stats.ttft_ms),
             decode_tokens_per_second: Some(outcome.stats.decode_tok_s),
         })?;
+        self.active_chat_id = Some(chat.id.clone());
+        self.active_system_prompt = system_prompt.map(str::to_owned);
+        self.active_messages = cached_messages;
+        self.active_cache_position = cached_position;
+        self.active_cache_valid = cache_valid_after;
         Ok(RunSummary {
             revision: chat.revision,
             status,
@@ -675,6 +757,130 @@ mod tests {
             top_k_limit: 64,
             active_run_id: None,
         }
+    }
+
+    fn cached_prefix() -> Vec<ChatMessage> {
+        vec![
+            ChatMessage {
+                role: ChatRole::User,
+                text: "first".into(),
+                token_ids: vec![1, 2],
+                content_token_ids: vec![1],
+            },
+            ChatMessage {
+                role: ChatRole::Assistant,
+                text: "answer".into(),
+                token_ids: vec![3, 4],
+                content_token_ids: vec![3, 4],
+            },
+        ]
+    }
+
+    #[test]
+    fn same_chat_send_reuses_only_the_identical_valid_owner_cache() {
+        let prefix = cached_prefix();
+        let reusable = || {
+            can_reuse_chat_cache(
+                RunAction::Send,
+                "chat-a",
+                Some("system"),
+                &prefix,
+                Some("chat-a"),
+                Some("system"),
+                &prefix,
+                true,
+                42,
+                42,
+            )
+        };
+        assert!(reusable(), "ordinary second turn must continue in-place");
+
+        assert!(!can_reuse_chat_cache(
+            RunAction::EditAndResend,
+            "chat-a",
+            Some("system"),
+            &prefix,
+            Some("chat-a"),
+            Some("system"),
+            &prefix,
+            true,
+            42,
+            42,
+        ));
+        assert!(!can_reuse_chat_cache(
+            RunAction::Regenerate,
+            "chat-a",
+            Some("system"),
+            &prefix,
+            Some("chat-a"),
+            Some("system"),
+            &prefix,
+            true,
+            42,
+            42,
+        ));
+        assert!(!can_reuse_chat_cache(
+            RunAction::Send,
+            "chat-b",
+            Some("system"),
+            &prefix,
+            Some("chat-a"),
+            Some("system"),
+            &prefix,
+            true,
+            42,
+            42,
+        ));
+        assert!(!can_reuse_chat_cache(
+            RunAction::Send,
+            "chat-a",
+            Some("changed system"),
+            &prefix,
+            Some("chat-a"),
+            Some("system"),
+            &prefix,
+            true,
+            42,
+            42,
+        ));
+        let mut changed_prefix = prefix.clone();
+        changed_prefix[0].token_ids[1] = 99;
+        assert!(!can_reuse_chat_cache(
+            RunAction::Send,
+            "chat-a",
+            Some("system"),
+            &changed_prefix,
+            Some("chat-a"),
+            Some("system"),
+            &prefix,
+            true,
+            42,
+            42,
+        ));
+        assert!(!can_reuse_chat_cache(
+            RunAction::Send,
+            "chat-a",
+            Some("system"),
+            &prefix,
+            Some("chat-a"),
+            Some("system"),
+            &prefix,
+            false,
+            42,
+            42,
+        ));
+        assert!(!can_reuse_chat_cache(
+            RunAction::Send,
+            "chat-a",
+            Some("system"),
+            &prefix,
+            Some("chat-a"),
+            Some("system"),
+            &prefix,
+            true,
+            42,
+            41,
+        ));
     }
 
     struct ThreadCheckingExecutor {

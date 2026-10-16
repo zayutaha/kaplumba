@@ -704,3 +704,34 @@ control (always true) made the old-fingerprint test fail; restored and reran.
 `cargo test -p kaplumba-web-ui` passed 19/19; Wasm check, Trunk release build,
 formatter and scoped diff checks passed. Server's 28/28 suite covers
 edit/regenerate branch transforms and model mismatch before durable mutation.
+
+### T12a — Resident KV continuity (2026-10-16)
+
+The production executor had been constructing `ChatSession::new` for every
+request. That reset GPU caches, and the following `replace_transcript` reset
+again before replaying the whole history. Added `ChatSession::from_cached_prefix`
+for a validated, already-resident prefix and `from_transcript` for one-reset
+rebuilds. The worker reuses state only for a normal Send when chat ID, system
+prompt, exact prior `ChatMessage` values, cache-valid flag, and live GPU cache
+position all match. Every other action replays. It invalidates its metadata
+before executing and marks it valid again only after a completed turn, valid
+engine outcome, and successful final events; stop, error, or output failure
+therefore forces a replay next time.
+
+Deterministic seam tests cover cache-reset suppression/rebuild and the full reuse
+predicate. Negative controls were run and restored: forcing the predicate true
+made the edit/rebuild assertion fail; inverting the reset seam made the cache
+continuation assertion fail. `cargo test -p kaplumba-engine --lib` passed
+151 tests with 2 ignored; `cargo test -p kaplumba-server` passed 29 tests;
+`cargo check -p kaplumba-server --lib` passed. These tests prove the branch
+selection and reset seam, but do not load a model or prove a real GPU continuation.
+`gpuq status` must permit a real-model second-turn check before T12b can claim
+the GPU acceptance criteria.
+
+Commands:
+
+```sh
+cargo test -p kaplumba-engine --lib
+cargo test -p kaplumba-server
+cargo check -p kaplumba-server --lib
+```
