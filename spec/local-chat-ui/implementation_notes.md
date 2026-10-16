@@ -618,3 +618,41 @@ ChromeDriver 153 sessions. The pinned Chrome-for-Testing / driver 155 pair under
 `/tmp/kaplumba-webdriver` stayed stable. The fake harness directory is created
 under `tempfile::tempdir()` and removed on process exit. `gpuq status` at the
 time showed 2.7 GiB unused and 1164 MiB swap; no real model was loaded.
+
+### T10b — Validation and stream boundary hardening (2026-10-16)
+
+Aligned the browser composer with the protocol's existing 64 KiB UTF-8 byte
+limit. The send guard disables over-limit requests and the composer reports the
+limit inline while preserving its draft. Sampling panel validation now uses a
+single UI boundary wrapper over shared protocol validation. Added tests for exact
+and over-limit ASCII/UTF-8 byte lengths, all sampling bounds including NaN,
+runtime top-k/context ceilings, decimal seed rejection, sequence gaps/overlap,
+and Enter/Shift-Enter/IME behavior.
+
+Negative controls were run and restored: inverting the IME keycode check made
+the Enter test fail; accepting overlapping sequence ranges made the duplicate
+range assertion fail (`Some(2)` vs `None`); treating the 64 KiB boundary as too
+long made the exact-limit assertion fail; bypassing `SamplingSettings::validate`
+made the NaN case fail (`Ok` vs expected error). Focused tests passed after each
+restoration. The browser fake-engine context-rejection case displayed the server
+message `prompt plus generation exceeds the context limit` and retained the
+draft. The existing T10a browser checks cover settings edits during generation,
+stop, metrics and decimal seed UI. A network-offline attempt did not force a
+reproducible WebSocket close in Chrome 155 before the short fake response
+completed; socket-loss runtime verification remains in T12.
+
+Commands/results for T10b:
+
+```sh
+cargo fmt --manifest-path crates/web-ui/Cargo.toml # passed
+cargo fmt --manifest-path crates/server/Cargo.toml # passed
+cargo test -p kaplumba-web-ui # 17 passed
+cargo check -p kaplumba-web-ui --target wasm32-unknown-unknown # passed
+cargo check -p kaplumba-server --example mock_web # passed
+cd crates/web-ui && env -u NO_COLOR /tmp/kaplumba-toolchain/bin/trunk build --release # passed
+```
+
+The first Trunk invocation from the workspace root failed because Trunk could
+not locate the crate root; rerunning from `crates/web-ui` passed. Server/example
+build emitted pre-existing engine/kernel warnings. Browser fake server remains
+model-free. No GPU model was loaded.

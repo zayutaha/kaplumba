@@ -75,6 +75,7 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 2.7v
 .composer textarea::placeholder { color: #999892; }
 .composer-toolbar { justify-content: space-between; padding-top: 6px; }
 .composer-hint { font-size: 11px; color: var(--subtle); padding-left: 3px; }
+.composer-error { color: #edb6a8; }
 .composer-actions { gap: 8px; }
 .send-button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 10px; background: #deddd6; color: #252522; cursor: pointer; }
 .send-button:hover { background: #f0efe9; }

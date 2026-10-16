@@ -1,3 +1,4 @@
+use crate::state::validate_sampling;
 use kaplumba_chat_protocol::SamplingSettings;
 use web_sys::{HtmlInputElement, HtmlTextAreaElement, InputEvent};
 use yew::prelude::*;
@@ -89,7 +90,11 @@ pub fn settings_panel(props: &SettingsProps) -> Html {
             on_save.emit((SamplingSettings::default(), (*system_prompt).clone()))
         })
     };
-    let validation = settings.validate(props.top_k_limit.max(1), props.context_limit.max(1));
+    let validation = validate_sampling(
+        &settings,
+        props.top_k_limit.max(1),
+        props.context_limit.max(1),
+    );
     let changed = *settings != props.settings || *system_prompt != props.system_prompt;
     let seed_valid = settings.seed_u64().is_ok();
 

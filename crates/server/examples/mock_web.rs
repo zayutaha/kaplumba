@@ -18,6 +18,15 @@ use tokio::net::TcpListener;
 struct PreviewExecutor;
 
 impl EngineExecutor<EngineRunRequest, WorkerEvent, RunSummary> for PreviewExecutor {
+    fn validate(&mut self, request: &mut EngineRunRequest) -> Result<(), WorkerError> {
+        if request.command.text.as_deref() == Some("[[context-error]]") {
+            return Err(WorkerError::InvalidRequest(
+                "prompt plus generation exceeds the context limit".into(),
+            ));
+        }
+        Ok(())
+    }
+
     fn execute(
         &mut self,
         request: EngineRunRequest,
@@ -33,8 +42,13 @@ impl EngineExecutor<EngineRunRequest, WorkerEvent, RunSummary> for PreviewExecut
             request.command.text.as_deref().unwrap_or("")
         );
         let characters: Vec<char> = output.chars().collect();
+        let delay = if request.command.text.as_deref() == Some("[[slow]]") {
+            std::time::Duration::from_millis(200)
+        } else {
+            std::time::Duration::from_millis(25)
+        };
         for (sequence, chunk) in characters.chunks(12).enumerate() {
-            std::thread::sleep(std::time::Duration::from_millis(25));
+            std::thread::sleep(delay);
             if cancelled.load(Ordering::Acquire) {
                 return Ok(RunSummary {
                     revision: request.chat.revision,

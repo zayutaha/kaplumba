@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T9 are complete; T10 is next.
+Status: implementation in progress. T1–T10 are complete; T11 is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -174,8 +174,13 @@ and record evidence. All model runs obey AGENTS.md §10.
   Harden sequence rejection, duplicate-send guard, decimal seed handling, model
   readiness, context/transport errors, settings edits during generation, and
   stop/disconnect recovery. Test every numeric bound, per-chat defaults/saves,
-  socket loss, late events, unavailable metrics and context errors. Commit:
-  pending.
+  socket loss, late events, unavailable metrics and context errors. Shared
+  numeric-bound tests cover NaN/ranges/device top-k/context/decimal-u64; composer
+  tests cover 64 KiB exact/over-limit UTF-8 bytes; browser confirmed context error
+  preserves the draft. Negative controls: IME submit predicate failed on normal
+  Enter after inversion; sequence test failed on an overlapping range; message
+  boundary test failed at exactly 64 KiB; sampling test failed when shared
+  validation was bypassed. Restored each control. Commit: pending.
 - [ ] **T11 — Saved-chat actions and context rebuild UX.** Files:
   `crates/web-ui/src/{state.rs,components/sidebar.rs,components/transcript.rs}`,
   server action handlers/tests as necessary. Connect new/select/rename/delete,

@@ -1,7 +1,16 @@
-use kaplumba_chat_protocol::{ChatRecord, ModelState, ModelStatus};
+use kaplumba_chat_protocol::{
+    ChatRecord, ModelState, ModelStatus, SamplingSettings, ValidationError,
+};
 
 pub fn can_send(model: Option<&ModelStatus>, busy: bool, text: &str) -> bool {
-    !busy && model.is_some_and(|model| model.state == ModelState::Ready) && !text.trim().is_empty()
+    !busy
+        && model.is_some_and(|model| model.state == ModelState::Ready)
+        && !text.trim().is_empty()
+        && !message_too_long(text)
+}
+
+pub fn message_too_long(text: &str) -> bool {
+    text.len() > 64 * 1024
 }
 
 pub fn should_submit_enter(key: &str, shift: bool, composing: bool, key_code: u32) -> bool {
@@ -21,10 +30,20 @@ pub fn next_sequence(expected: u64, start: u64, end: u64) -> Option<u64> {
     (start == expected && end >= start).then(|| end.saturating_add(1))
 }
 
+pub fn validate_sampling(
+    settings: &SamplingSettings,
+    top_k_limit: u32,
+    context_limit: u32,
+) -> Result<(), ValidationError> {
+    settings.validate(top_k_limit, context_limit)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{can_send, next_sequence, should_submit_enter};
-    use kaplumba_chat_protocol::{ModelState, ModelStatus};
+    use super::{
+        can_send, message_too_long, next_sequence, should_submit_enter, validate_sampling,
+    };
+    use kaplumba_chat_protocol::{ModelState, ModelStatus, SamplingSettings};
 
     fn model(state: ModelState) -> ModelStatus {
         ModelStatus {
@@ -49,6 +68,20 @@ mod tests {
             false,
             "  hi 🐢\n "
         ));
+        assert!(!can_send(
+            Some(&model(ModelState::Ready)),
+            false,
+            &"x".repeat(64 * 1024 + 1)
+        ));
+    }
+
+    #[test]
+    fn message_limit_counts_utf8_bytes_and_accepts_exact_boundary() {
+        assert!(!message_too_long(&"x".repeat(64 * 1024)));
+        assert!(message_too_long(&"x".repeat(64 * 1024 + 1)));
+        let unicode = "🦀".repeat((64 * 1024) / 4);
+        assert!(!message_too_long(&unicode));
+        assert!(message_too_long(&format!("{unicode}x")));
     }
 
     #[test]
@@ -65,6 +98,62 @@ mod tests {
         assert_eq!(next_sequence(0, 0, 0), Some(1));
         assert_eq!(next_sequence(1, 1, 4), Some(5));
         assert_eq!(next_sequence(2, 3, 4), None);
+        assert_eq!(next_sequence(2, 1, 1), None);
         assert_eq!(next_sequence(2, 2, 1), None);
+    }
+
+    #[test]
+    fn sampling_controls_enforce_every_shared_numeric_and_seed_bound() {
+        let valid = SamplingSettings::default();
+        assert!(validate_sampling(&valid, 64, 32768).is_ok());
+        let mut invalid = Vec::new();
+        let mut value = valid.clone();
+        value.temperature = f32::NAN;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.temperature = 2.01;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.top_p = 0.0;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.top_p = 1.01;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.top_k = 0;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.top_k = 65;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.min_p = -0.01;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.min_p = 1.01;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.repetition_penalty = 0.99;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.repetition_penalty = 2.01;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.max_new_tokens = 0;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.max_new_tokens = 32769;
+        invalid.push(value);
+        let mut value = valid.clone();
+        value.seed = Some("1e3".into());
+        invalid.push(value);
+        let mut value = valid;
+        value.seed = Some("18446744073709551616".into());
+        invalid.push(value);
+        for settings in invalid {
+            assert!(
+                validate_sampling(&settings, 64, 32768).is_err(),
+                "{settings:?}"
+            );
+        }
     }
 }

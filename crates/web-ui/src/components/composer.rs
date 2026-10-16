@@ -11,6 +11,7 @@ pub struct ComposerProps {
     pub disabled: bool,
     pub can_send: bool,
     pub busy: bool,
+    pub validation_message: Option<String>,
 }
 
 #[function_component(Composer)]
@@ -62,7 +63,9 @@ pub fn composer(props: &ComposerProps) -> Html {
                     disabled={props.disabled}
                 />
                 <div class="composer-toolbar">
-                    <div class="composer-hint">{"Enter to send · Shift + Enter for a new line"}</div>
+                    <div class={classes!("composer-hint", props.validation_message.as_ref().map(|_| "composer-error"))} role={props.validation_message.as_ref().map(|_| "alert")}>
+                        {props.validation_message.clone().unwrap_or_else(|| "Enter to send · Shift + Enter for a new line".into())}
+                    </div>
                     <div class="composer-actions">
                         if props.busy {
                             <button class="stop-button" aria-label="Stop response" onclick={stop}>{"Stop"}</button>

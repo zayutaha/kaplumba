@@ -724,7 +724,7 @@ pub(crate) fn app() -> Html {
                         <div class="empty-state"><div class="welcome-mark">{"✳"}</div><h1>{"What would you like to work on?"}</h1></div>
                     }
                     if !is_empty { <Transcript messages={messages.clone()} streaming_text={(*streaming_text).clone()} /> }
-                    <Composer value={(*draft).clone()} on_input={on_input} on_send={on_send} on_stop={on_stop} disabled={!model_ready} can_send={state::can_send((*model).as_ref(), *busy, &draft)} busy={*busy} />
+                    <Composer value={(*draft).clone()} on_input={on_input} on_send={on_send} on_stop={on_stop} disabled={!model_ready} can_send={state::can_send((*model).as_ref(), *busy, &draft)} busy={*busy} validation_message={state::message_too_long(&draft).then(|| "Message exceeds the 64 KiB limit".to_owned())} />
                     if let Some(message) = &*error { <div class="app-error" role="status">{message.clone()}</div> }
                 </section>
             </section>
