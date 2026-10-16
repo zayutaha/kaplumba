@@ -520,3 +520,22 @@ four of five pairs. Remove `#pragma unroll(2)`; retain T2b's interleaved
 dequant schedule. The combined T2b+T2c model samples remain historical candidate
 measurements, not evidence of an unroll gain. No baseline was rerun and no
 additional model run was justified.
+
+## T2h — o/down sk2 interleaved schedule rejected
+
+Applied T2b's independent-column MCG dequant order to the active
+`linear_gemv_ishizuki_k3_colmajor_2col_sk2` kernel, preserving each FP
+accumulator's update order. A focused direct Metal test compared the production
+pipeline with a same-source reconstruction of the original schedule. Raw f32
+outputs matched and every output was written at K=256/1024/5376/21504, N=5376.
+Fail-first mutation (`p00` to `p10`) failed equality at K=1024; after reverting,
+all shapes passed again. The test file and candidate source were removed after
+the experiment was rejected.
+
+Five alternating GPU-timed samples with four rotating weight buffers and 64
+dispatches/sample produced medians 177.80 vs 176.01 GB/s at K=5376 and 197.49
+vs 195.94 GB/s at K=21504 (interleaved vs original). Both ranges overlap, and
+K=5376 showed strong first-sample warm-up effects. Reject T2h and keep the
+production schedule. Detailed readings are in
+`evidence/t2h-sk2-schedule/samples.txt`. No model was loaded, no end-to-end
+candidate was run, and the native-MTP baseline was not repeated.

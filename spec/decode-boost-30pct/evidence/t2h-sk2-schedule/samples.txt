@@ -1,0 +1,48 @@
+T2h isolated comparison: live o/down linear_gemv_ishizuki_k3_colmajor_2col_sk2.
+Five alternating GPU-timestamped samples per K; four rotating weight buffers;
+64 dispatches per sample. No model process was loaded and no inherited
+native-MTP baseline was rerun.
+
+K=5376, N=5376
+sample  variant      GPU ms  weight GB/s
+0       interleaved  11.190  61.99
+0       original      6.774  102.39
+1       original      5.152  134.63
+1       interleaved   3.929  176.54
+2       original      3.941  176.01
+2       interleaved   3.882  178.69
+3       interleaved   3.901  177.80
+3       original      3.930  176.50
+4       interleaved   3.876  178.97
+4       original      3.864  179.52
+
+Interleaved median 177.80 GB/s, range 61.99–178.97.
+Original median 176.01 GB/s, range 102.39–179.52.
+
+K=21504, N=5376
+sample  variant      GPU ms  weight GB/s
+0       interleaved  14.350  193.34
+0       original     14.255  194.63
+1       original     14.284  194.24
+1       interleaved  13.999  198.20
+2       original     14.130  196.35
+2       interleaved  14.066  197.26
+3       interleaved  14.049  197.49
+3       original     14.107  196.67
+4       interleaved  13.987  198.36
+4       original     14.160  195.94
+
+Interleaved median 197.49 GB/s, range 193.34–198.36.
+Original median 195.94 GB/s, range 194.24–196.67.
+
+Both median deltas are small and the ranges overlap. Reject T2h and restore
+the production schedule. The K=5376 first two samples show clear warm-up
+effects; the sample set is retained as observed and is not evidence for an
+end-to-end improvement.
+
+Correctness gate before timing:
+- Direct production-kernel raw f32 equality and output coverage passed at
+  K=256, 1024, 5376, and 21504, N=5376.
+- Fail-first changed the candidate's p00 update to p10; equality failed at
+  K=1024 with raw-output mismatch. The mutation was reverted and all four
+  parity shapes passed again.
