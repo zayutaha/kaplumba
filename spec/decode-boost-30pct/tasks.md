@@ -117,10 +117,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace eight scalar `decode_state_mcg` operations with the existing exact `uint4`/half2 `extract_v_mcg_32` schedule, changing only state decode scheduling and preserving raw results.
   - **Test:** Four rotating production-shape fixtures had exact post-reduction fp16 Q/K/V outputs and full coverage; raw partial max absolute f32 difference was 6.68e-6. Fail-first state-index mutation changed finalized outputs. Ten alternating rounds measured -0.550 GB/s median paired delta and 2/10 wins. Reject without model run; no baseline rerun. Raw sample in `evidence/t2t-qkv-vector-decode/streaming.txt`.
 
-- [ ] **T2u — Pair adjacent activation loads in fused2 Gate/Up GEMV.**
+- [x] **T2u — Pair adjacent activation loads in fused2 Gate/Up GEMV (rejected).** Commit: pending evidence commit.
   - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2u-half2-activations/`. Production Metal changes only if isolated timing clears control noise.
   - **Intent:** Replace four scalar activation loads with two aligned `half2` loads per K tile, preserving component values and all subsequent exact arithmetic/accumulation.
-  - **Test:** Active fused2 production-shape raw output parity/full coverage and fail-first activation-lane offset corruption before randomized rotating-buffer A/B/A streaming samples. Reject without end-to-end model runs if no isolated gain; do not rerun baseline.
+  - **Test:** Active fused2 production-shape raw f32 parity and full coverage passed; fail-first lane swap changed output. Ten randomized rounds measured +0.305 GB/s median paired gain (6/10 wins), below +0.323 GB/s median absolute A/A variation (max 2.104). Rejected without model runs; no baseline rerun. Raw sample in `evidence/t2u-half2-activations/streaming.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

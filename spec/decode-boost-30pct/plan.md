@@ -138,9 +138,9 @@ T2r moved all packed-word loads ahead of the four activation scalar loads. T2s a
 
 `fused3_sk2` uses `extract_v_mcg_32_scalar`, which calls `decode_state_mcg` eight times. The existing non-split `fused3` sibling uses `extract_v_mcg_32`, which extracts the same eight state bits into `uint4` vectors and applies the same multiply/mask/half2-add transform. Across four production-shape fixtures, raw partial f32 differed by at most 6.68e-6, but exact fp16 values after split reduction matched. A state-index mutation was detected at finalized fp16. Ten alternating timing rounds measured -0.550 GB/s median paired delta, with only 2/10 wins; reject and do not run the model. No production change or inherited baseline rerun.
 
-### T2u — Pair adjacent activation loads in live fused2 Gate/Up GEMV
+### T2u — Pair adjacent activation loads in live fused2 Gate/Up GEMV (rejected)
 
-The active `fused2_2col` loop loads activation values at offsets `[0,1]` and `[8,9]` from each K tile as four scalar half reads. Compare loading each adjacent pair as an aligned `half2` and converting its components to float at the same points. Keep all activation bits, packed weights, dequantization, FP expressions/update order, split/reduction, and dispatch unchanged. Use the active production dimensions K=5,376/N=21,504 with exact raw-f32 parity, full output coverage, and a targeted fail-first activation-lane mutation before rotating-buffer A/B/A timing. Only retain a candidate if its isolated gain clears A/A controls; no inherited baseline rerun.
+The active `fused2_2col` loop loads activation values at offsets `[0,1]` and `[8,9]` from each K tile as four scalar half reads. T2u loaded each adjacent pair as an aligned `half2` and converted its components to float at the same points. Raw f32 outputs and coverage were exact at K=5,376/N=21,504, and fail-first lane swap changed output. Ten randomized timing rounds showed 6/10 wins and +0.305 GB/s median paired gain, below +0.323 GB/s median absolute A/A variation (maximum 2.104). Reject; no production change, model decode, or baseline rerun.
 
 ## Measurement and correctness protocol
 

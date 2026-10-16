@@ -773,3 +773,17 @@ paired delta for vector decode, with 2/10 wins; reject. No production change,
 model decode, or native-MTP baseline rerun. Raw timing is
 `evidence/t2t-qkv-vector-decode/streaming.txt`; direct comparator removed after
 recording evidence.
+
+## T2u — Half2 activation loads rejected
+
+Tested two aligned `half2` reads for each tile's `[0,1]` and `[8,9]`
+activation pairs in the active `fused2_2col` kernel. Converted each component
+to float at the original expression sites; weight loads, dequantization,
+accumulator operations, and dispatch were unchanged. At K=5,376/N=21,504,
+two rotating packed fixtures matched production raw f32 outputs exactly and
+all NaN-prefilled output slots were overwritten with finite values. Fail-first
+swapping `p00`/`p01` changed outputs. Ten interleaved 64-dispatch rounds
+measured +0.305 GB/s median paired gain with 6/10 wins, below +0.323 GB/s
+median absolute A/A variation (maximum 2.104 GB/s). Reject and remove the
+comparator; no production change, model decode, or inherited baseline rerun.
+Raw timings are in `evidence/t2u-half2-activations/streaming.txt`.
