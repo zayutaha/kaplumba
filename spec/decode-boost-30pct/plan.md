@@ -206,6 +206,10 @@ The active one-column SK2 loop currently reads two activation tiles before issui
 
 The active one-column SK2 main loop explicitly accumulates two pairs of K tiles (four tiles) per loop iteration. Build a source-derived candidate that accumulates four consecutive pairs (eight tiles) in the same per-output sequence, advances the main-loop step accordingly, and leaves the pair remainder and scalar tail to cover all residual tiles. Preserve the split K interval, every activation/packed index, MCG extraction, FP expression and accumulator order, reduction tree, and output buffer. Require raw f32 split-partial parity, full NaN-prefill coverage, and fail-first corruption of one newly duplicated pair's K-tile address at K/N=5,376. Run randomized rotating A/B/A with same-kernel controls at the 672-group production grid. Proceed to candidate-only model measurement only if isolated gain clears noise; reuse baseline evidence.
 
+### T41 — Compare default one-column SK2 with existing two-column SK4 route
+
+At the production K/N=5,376 shape, compare the default one-column SK2 kernel plus two-split finalizer with the existing two-column SK4 kernel plus four-split finalizer. Preserve packed tensors, transformed activations, output signs, and exact production grids (672 groups for both). Require complete raw-partial coverage and exact finalized fp16 output before randomized rotating A/B/A timings that include both GEMV and finalizer dispatches. Add a fail-first mutation to a source-derived SK4 copy and require a finalized output mismatch. If SK4 clears same-kernel timing noise, test it as a candidate-only model route using the existing per-projection switches; do not rerun the baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -247,3 +251,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R4, R5, R9, R11 | T38, T6 |
 | R5, R11 | T39 |
 | R4, R5, R11 | T40, T6 |
+| R2, R4, R5, R11 | T41 |
