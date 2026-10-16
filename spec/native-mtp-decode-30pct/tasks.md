@@ -23,7 +23,7 @@ after each independently verifiable task and commit.
   Validate the manifest against deliberately changed expected values. Do not
   load a model for this task. Hash-mutation check passed. Commit:
   `5179de6` (ledger follow-up).
-- [ ] **T0b1 — Freeze exact tokenizer-backed prompt fixtures.** Files: new
+- [x] **T0b1 — Freeze exact tokenizer-backed prompt fixtures.** Files: new
   `crates/engine/examples/mtp_fixture_tokens.rs`,
   `evidence/fixtures.json`, nine frozen prompt fixtures, this ledger/notes.
   Use distinct repository prose, Rust source, and technical documents; render
@@ -31,7 +31,9 @@ after each independently verifiable task and commit.
   20,480-token inputs. Reject unsupported media markers, missing/empty sources,
   wrong counts and changed hashes. Keep the helper deterministic and CPU-only.
   Validate it against the target tokenizer and a deliberately changed hash.
-  Commit separately.
+  Validation passed: 9 exact fixture hashes/counts verified; deliberate hash
+  mutation rejected; malformed inputs rejected; 9 tokenizer/chat tests and 2
+  helper tests passed. Commit: `110f32a`.
 - [ ] **T0b2 — Measure the plain long-context baseline.** Files:
   `evidence/baseline.csv`, this ledger/notes. For each frozen fixture, run
   greedy and default sampled generation through the existing production
