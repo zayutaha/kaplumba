@@ -477,7 +477,7 @@ fn sk2_1col_interleaved_mapping_pipeline(
 ) -> ComputePipelineState {
     let source = include_str!("../../kernels/src/linear_repacked.metal");
     let start = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(";
-    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(";
     let (prefix, tail) = source
         .split_once(start)
         .expect("production colmajor 1col SK2 kernel");
@@ -1364,7 +1364,9 @@ fn colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_outp
     let production = kernels
         .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
         .expect("active default colmajor_1col_sk2 pipeline");
-    let candidate = sk2_1col_interleaved_mapping_pipeline(&device, false);
+    let candidate = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
+        .expect("production interleaved one-column SK2 candidate pipeline");
     let sabotaged = sk2_1col_interleaved_mapping_pipeline(&device, true);
     let queue = device.new_command_queue().to_owned();
 
@@ -1389,7 +1391,7 @@ fn colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_outp
             out_features,
         );
         let actual = dispatch_colmajor_1col_sk2(
-            &candidate,
+            candidate,
             &device,
             &queue,
             &packed,

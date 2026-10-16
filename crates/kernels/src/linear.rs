@@ -69,6 +69,19 @@ fn env_flag(name: &str) -> bool {
     value
 }
 
+fn sk2_kernel_name(bits: u8, contig4: bool, onecol: bool, interleaved_1col: bool) -> String {
+    let variant = if contig4 {
+        "colmajor_contig4_sk2"
+    } else if onecol && interleaved_1col {
+        "colmajor_1col_sk2_interleaved"
+    } else if onecol {
+        "colmajor_1col_sk2"
+    } else {
+        "colmajor_2col_sk2"
+    };
+    format!("linear_gemv_ishizuki_k{bits}_{variant}")
+}
+
 /// GEMM-MMA prefill variant ids, see [`force_gemm_mma_variant`].
 ///
 /// The env-flag arm reads `KAPLUMBA_MMA_4SG` / `KAPLUMBA_REGPIPE` /
@@ -2617,21 +2630,12 @@ impl LinearKernels {
                 // median of 23: **76.35 ms -> 75.57 ms**, with all 90 greedy
                 // token ids byte-identical. Opt out with `KAPLUMBA_NO_SK2_1COL`.
                 let use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL");
-                let (name, groups) = if use_contig4 {
-                    (
-                        format!("linear_gemv_ishizuki_k{bits}_colmajor_contig4_sk2"),
-                        ((out_features / 16) as u64) * 2,
-                    )
-                } else if use_1col {
-                    (
-                        format!("linear_gemv_ishizuki_k{bits}_colmajor_1col_sk2"),
-                        ((out_features / 16) as u64) * 2,
-                    )
+                let interleaved_1col = env_flag("KAPLUMBA_SK2_1COL_INTERLEAVED");
+                let name = sk2_kernel_name(bits, use_contig4, use_1col, interleaved_1col);
+                let groups = if use_contig4 || use_1col {
+                    ((out_features / 16) as u64) * 2
                 } else {
-                    (
-                        format!("linear_gemv_ishizuki_k{bits}_colmajor_2col_sk2"),
-                        (((out_features / 16) / 2) as u64) * 2,
-                    )
+                    (((out_features / 16) / 2) as u64) * 2
                 };
                 if let Some(pipeline) = self.ishizuki_gemv_by_name.get(&name) {
                     Self::trace_gemv(&name);
@@ -4660,4 +4664,29 @@ fn read_f32_buffer(buffer: &Buffer) -> Result<Vec<f32>, KernelError> {
         return Err(KernelError::CommandFailed);
     }
     Ok(unsafe { std::slice::from_raw_parts(pointer, length / size_of::<f32>()) }.to_vec())
+}
+
+#[cfg(test)]
+mod sk2_route_tests {
+    use super::sk2_kernel_name;
+
+    #[test]
+    fn interleaved_one_column_route_is_opt_in_with_existing_precedence() {
+        assert_eq!(
+            sk2_kernel_name(3, false, true, false),
+            "linear_gemv_ishizuki_k3_colmajor_1col_sk2"
+        );
+        assert_eq!(
+            sk2_kernel_name(3, false, true, true),
+            "linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved"
+        );
+        assert_eq!(
+            sk2_kernel_name(3, false, false, true),
+            "linear_gemv_ishizuki_k3_colmajor_2col_sk2"
+        );
+        assert_eq!(
+            sk2_kernel_name(3, true, true, true),
+            "linear_gemv_ishizuki_k3_colmajor_contig4_sk2"
+        );
+    }
 }

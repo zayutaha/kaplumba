@@ -981,3 +981,27 @@ the remaining 19 A/B/A pairs all favored the candidate. Median paired gain was
 variation. This clears the isolated gate and proceeds to the guarded
 production candidate/full-model check. Raw timings are in
 `evidence/t37-1col-sk2-mapping/streaming.txt`.
+
+## T38 — One-column mapping retained as an opt-in candidate
+
+Added a separately named clone of the production one-column SK2 kernel,
+changing only `tn/sk` group ownership. `KAPLUMBA_SK2_1COL_INTERLEAVED=1` selects
+it only while the one-column route is active; contig4 selection remains ahead
+of the opt-in. The old route remains the default. The route selector test covers
+current default, candidate, two-column fallback, and contig4 precedence. The
+candidate's raw partial parity, full NaN-prefill coverage, and fail-first
+output-store mutation passed at K/N=256 and 5,376. The release build succeeded.
+
+Five candidate-only, uninstrumented model runs per exact context used
+Gxma-repacked, device sampling, temperature 1.0/top-k 64/top-p .95, seed 42,
+and 256 generated tokens. At 512 prefill, decode_tok_s was
+14.881/14.860/14.867/14.872/14.862: median 14.867, range 14.860–14.881,
+versus stored T2m median 14.863. At 16,384 prefill, rates were
+13.284/13.288/13.294/13.295/13.288: median 13.288, range 13.284–13.295,
+versus stored T2m median 13.277. Every sample generated 256 tokens at the
+exact requested prefill length and reported zero process swaps. The medians
+are slightly higher but gains are within noise (0.004 and 0.011 tok/s); keep
+the candidate opt-in, do not switch the default, and continue optimization.
+Targets remain missed. Raw logs and per-run PhysMem/swap snapshots are under
+`evidence/candidate/t38-1col-sk2-{short-512,long-16384}/`. Existing baseline
+samples were not rerun.
