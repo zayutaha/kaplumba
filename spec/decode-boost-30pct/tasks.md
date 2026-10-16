@@ -52,6 +52,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare the production T2b schedule with the test's independently reconstructed pre-T2b one-column-at-a-time schedule. Keep unroll(2), production shape, buffers, compiler flags, and kernel dispatch identical. This resolves whether the current schedule is beneficial before retaining it in the shipped path.
   - **Test:** Raw-bit parity passed first. With four rotating production-shape weight pairs and five alternating GPU-timestamped samples, T2b measured 211.21 GB/s median vs 200.83 GB/s original schedule, with non-overlapping ranges. Keep T2b. Exact samples are in `evidence/t2g-t2b-schedule-microbenchmark.txt`; no model run or inherited baseline rerun.
 
+- [ ] **T2h — Interleave dequant scheduling on live o/down `_colmajor_2col_sk2`.**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`; new focused direct test under `crates/engine/tests/`; `implementation_notes.md`.
+  - **Intent:** Apply the proven independent-column schedule to the distinct live o/down kernel, preserving all four FP accumulator update orders and split-K reduction. Keep the output tiling, split count, packed format, and math flags unchanged.
+  - **Test:** Compare the exact production kernel with an independently reconstructed original schedule at K=256/1024/5376/21504 and N=5376; require raw f32 equality, fail-first accumulator corruption, and full output coverage. Then measure five alternating GPU-timed production-shape samples with rotating buffers. Retain only a gain beyond spread. If retained, rebuild and measure five sampled 256-token end-to-end candidates per context; no inherited baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
