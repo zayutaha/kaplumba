@@ -242,6 +242,10 @@ Repeat T47 with a 512-group grid (rather than 672) on the identical production k
 
 The active one-column SK2 kernel uses `load_indexed_quad_words`, which issues one packed-word load and obtains its neighbor with `quad_shuffle`. Build a source-derived comparator that changes only this helper to load the computed neighbor word directly, with wraparound at `WORDS`, while preserving both returned word order and every MCG/dequant/accumulation operation. Require raw f32 split parity and complete coverage at K/N=256 and 5,376, then fail-first corrupt the neighbor index at production shape. Only after those pass, run rotating A/B/A against the same-kernel control; keep no route change unless timing clears noise. Do not rerun model baselines.
 
+### T50 — Compare the existing scalar MCG decode helper on the active SK2 kernel
+
+Build a source-derived one-column SK2 comparator that changes only `extract_v_mcg_32` to assemble the same shifted 64-bit bit window and call the existing `extract_v_mcg_fast` decoder. Preserve packed loads, activation addresses, accumulator expression/order, split boundaries, reduction, and stores. Require raw f32 split parity and complete coverage at K/N=256 and 5,376, then fail-first perturb one extracted MCG state and require a mismatch. If exact parity passes, run rotating A/B/A at the production 672-group grid with same-kernel noise controls. No production change or model run unless isolated timing clears noise; reuse stored baselines.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -292,3 +296,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T47 |
 | R2, R4, R5, R11 | T48 |
 | R2, R4, R5, R11 | T49 |
+| R2, R4, R5, R11 | T50 |
