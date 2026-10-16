@@ -122,7 +122,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace four scalar activation loads with two aligned `half2` loads per K tile, preserving component values and all subsequent exact arithmetic/accumulation.
   - **Test:** Active fused2 production-shape raw f32 parity and full coverage passed; fail-first lane swap changed output. Ten randomized rounds measured +0.305 GB/s median paired gain (6/10 wins), below +0.323 GB/s median absolute A/A variation (max 2.104). Rejected without model runs; no baseline rerun. Raw sample in `evidence/t2u-half2-activations/streaming.txt`.
 
-- [x] **T2v — Compare four simdgroups per fused2 Gate/Up threadgroup (rejected).** Commit: pending evidence commit.
+- [x] **T2v — Compare four simdgroups per fused2 Gate/Up threadgroup (rejected).** Commits: `f3f0f5e` (evidence), pending task-status commit.
   - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2v-fused2-sg4/`. Production dispatch only if outputs and isolated timing gates pass.
   - **Intent:** Compare SG=4/128 threads with current SG=8/256 threads at the same 1,008-group grid, preserving per-output math while measuring the changed K accumulation grouping.
   - **Test:** Exact post-accumulation fp16 output equality/full coverage passed on two rotating fixtures; fail-first lane-offset mutation changed results. Ten randomized rounds had +0.440 GB/s median paired gain and 8/10 wins, below +0.962 GB/s median absolute A/A variation. Reject without model/baseline run. Raw timing in `evidence/t2v-fused2-sg4/streaming.txt`.
