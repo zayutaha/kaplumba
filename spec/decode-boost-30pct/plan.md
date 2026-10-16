@@ -222,6 +222,10 @@ Build a source-derived candidate from the production `_colmajor_1col_sk2` kernel
 
 Build a source-derived candidate that adds one `tk + 2 * step` pair to the existing four-tile main-loop body and advances by `3 * step`. Preserve the exact accumulator update order, addresses, extraction, split, tails, reduction, and output layout. Require raw f32 parity and NaN-prefill coverage at K/N=256 and 5,376, plus fail-first output-store corruption. Only then compare with randomized rotating A/B/A at 672 groups and same-kernel noise controls. No production route or model run without an isolated gain outside A/A noise; baseline evidence stays reused.
 
+### T45 — Interleave full-attention decode split/head workgroups
+
+The live full-attention decode flash path dispatches `splits * kv_heads` independent threadgroups, currently enumerated split-major (`split = tgid / kv_heads`, `key_head = tgid % kv_heads`). Compare a source-derived head-major mapping (`key_head = tgid / splits`, `split = tgid % splits`) at the exact 16,384-key full-attention shape with 16 splits and four KV heads. Preserve every per-thread key traversal, online-softmax update, partial slot address, and combine input. Require bitwise-identical raw fp32 `(m,s,O)` partials, output coverage, and a fail-first partial-store mutation before a randomized rotating A/B/A timing against same-kernel controls. If the isolated result clears noise, switch only the production full-attention decode mapping and verify model candidates against stored baselines; do not repeat baseline measurements.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -267,3 +271,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T42 |
 | R2, R4, R5, R11 | T43 |
 | R2, R4, R5, R11 | T44 |
+| R2, R4, R5, R11 | T45 |
