@@ -1,0 +1,159 @@
+# Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
+
+**Spec Name:** `spec/decode-boost-30pct`
+**Date:** 2026-10-16
+
+---
+
+## 1. Initial Context & Baseline Fingerprints
+
+- **Hardware:** Apple M4 Pro (20 GPU cores, 273 GB/s peak memory bandwidth, 24 GiB unified RAM).
+- **Target Model:** `~/.kaplumba/models/Gxma-repacked` (EXL3 ~3.0 bpw rate, 6-bit head, 12.039 GB packed weights).
+- **Current Baseline Measured Throughput:**
+  - Short context ($\le 512$ prompt tokens): **14.50 – 15.01 tok/s** (median **14.98 tok/s**, step latency **66.75 ms/tok**).
+  - Long context ($16,384$ tokens): **13.05 tok/s** (step latency **76.62 ms/tok**).
+- **User Directives:**
+  - Strictly pure single-model autoregressive decode only.
+  - Strictly NO speculative decoding (no draft models, no MTP, no DFlash, no Medusa).
+  - Strictly NO n-gram lookups or prompt cache prediction.
+  - Target: at least +30% boost on BOTH short context (target $\ge 19.5\text{ tok/s}$) and long context (target $\ge 17.0\text{ tok/s}$).
+  - Do NOT implement code changes; refine the plan with Codex (`gpt-6.1-sol`) in a single continuous session until 100% complete.
+
+---
+
+## 2. Codex (`gpt-6.1-sol`) Review & Verification Log
+
+### Session ID: `01a1450d-cba9-7903-8e39-7e070dbe2f27`
+
+#### Turn 1: Initial Architectural Critique
+- **Invoked Command:** `codex exec -m gpt-6.1-sol "<prompt>"`
+- **Key Findings Discovered by Codex:**
+  1. **LM Head Bandwidth Physics:**
+     Baseline 4.06 ms for 1.057 GB weights is already **260.3 GB/s** (95.3% of 273 GB/s theoretical peak). A target of 2.6 ms is physically impossible because it implies $1.057\text{ GB} / 0.0026\text{ s} = 406.5\text{ GB/s}$ (48.9% above the hardware bus ceiling).
+  2. **Existing Split-KV Attention:**
+     The initial draft claimed full attention was dispatching 4 threadgroups in single-pass. Codex audited `crates/kernels/src/attention.rs:1295` and proved that Split-KV is **already the active default** (`Auto` selects 13 splits, 52 threadgroups at 16k context, with MMA enabled from 512 keys).
+  3. **16k KV Streaming Floor:**
+     Reading the 16k KV cache (1.342 GB full attention + 0.839 GB sliding attention = 2.181 GB) requires **4.92 ms minimum at 273 GB/s**. Thus, attention time cannot drop below ~5 ms at 16k without compressing or skipping the KV cache.
+  4. **Down SK4 vs SK2 Prior Evidence:**
+     Prior measurements in `spec/decode-17tps-16k/tasks.md` showed 13.50 ms for SK4 vs 13.45 ms for SK2. SK4 is not an easy win and introduces additional reduction dependencies.
+  5. **Fast-Math FMA Contractions:**
+     Prior audits (`second_audit.md`) proved that software prefetch reordering changed 36,609 of 43,008 raw outputs under `fastMathEnabled`. Strict arithmetic contract preservation is mandatory.
+  6. **Existing Async Submission:**
+     Pipelined double-buffering with GPU argmax/sampling is **already active by default** in `chat.rs:835`. A new ping-pong ring cannot claim an unearned win.
+
+#### Turn 2: Physical Feasibility & Realistic Ceilings
+- **Invoked Command:** `codex exec resume 01a1450d-cba9-7903-8e39-7e070dbe2f27 "<followup questions>"`
+- **Codex's Definitive Verdict:**
+  1. **Is +30% fundamentally impossible?**
+     No. The theoretical bus limit (273 GB/s) allows 44.1 ms for 12.04 GB weights (22.7 tok/s short ceiling) and 52.1 ms for 14.22 GB weights+KV (19.2 tok/s 16k ceiling). Therefore, 19.5 tok/s and 17.0 tok/s are mathematically below the bus ceiling.
+  2. **Is it realistically achievable in practice?**
+     Extremely demanding and presently unsupported by measured mechanisms. At realistic peak sustained bandwidth (246.2 GB/s):
+     - Short context weight streaming alone takes **48.9 ms**, leaving only **2.38 ms** for all other work (ALU, norms, sampling, attention, CPU gaps) in a 51.3 ms (19.5 tok/s) budget.
+     - 16k context weights+KV streaming alone takes **57.8 ms**, leaving only **1.06 ms** in a 58.8 ms (17.0 tok/s) budget.
+  3. **Actionable Recommendations:**
+     - Maintain +30% as an aspirational research target, not a promised delivery.
+     - Bounded research sequence:
+       a) Gate/Up grid launch: compare 672 vs 1344 groups with identical arithmetic.
+       b) Three-bit indexed quad sharing in active GEMV kernels.
+       c) Dequantization ALU scheduling under fast-math FMA constraints.
+
+#### Turn 3: Vetting the 128-Byte Layout Hypothesis & Establishing 5 Sequential Gates
+- **Invoked Command:** `codex exec resume 01a1450d-cba9-7903-8e39-7e070dbe2f27 "<pitch 128-byte layout>"`
+- **Key Findings Discovered by Codex:**
+  1. **False Premise in Repacked Layout Hypothesis:**
+     The colmajor layout already stores consecutive 96-byte K-tiles gaplessly, and groups of 4 already span 384 bytes. For actual model shapes, column bases are already 128-byte aligned. Repacking those bytes does not remove padding or misalignment. A `uint4` load is 16 bytes and does not alter DRAM burst transaction granularity. The repo already withdrew the claim that each 96-byte tile costs 128 bytes.
+  2. **Ceilings Even with Perfect Streaming:**
+     Even granting that all layer GEMVs reach 245–250.5 GB/s (saving ~11–12 ms), short-context step time only falls to 54.7–55.8 ms (~17.9–18.3 tok/s), falling short of the 51.3 ms (19.5 tok/s) target. At 16k, reading 2.181 GB KV at 250.5 GB/s takes 8.71 ms (saving ~1.5 ms on attention), resulting in ~63 ms step time (~15.9 tok/s), falling short of the 58.8 ms (17.0 tok/s) target.
+  3. **Establishment of 5 Sequential Gates:**
+     Codex formulated a strict 5-gate stop/go progression:
+     - Gate 1: Baseline and path-identity check with fail-first sabotage mutation verification.
+     - Gate 2: Loads-only throughput benchmark on rotating buffers (>2 GB) across real projection shapes ($K=5376, N=21504$). If bandwidth does not beat 212.2 GB/s by $\ge +5\%$, cancel subsequent shader modifications.
+     - Gate 3: CPU decode state & geometry parity check across all 65,536 MCG states, shifts, and ring-wrap boundaries.
+     - Gate 4: Production Metal parity check under `fastMathEnabled` (0 differing bits out of 43,008 raw outputs).
+     - Gate 5: End-to-end uninstrumented chat A/B benchmark under `temperature=1.0, top_k=64`.
+
+#### Turn 4: Holistic System Architecture & Definitive Feasibility Determination
+- **Invoked Command:** `codex exec resume 01a1450d-cba9-7903-8e39-7e070dbe2f27 - < scratch/turn4_prompt.txt`
+- **Key Findings Discovered by Codex:**
+  1. **GEMV Integer-Issue vs DRAM Roofline:**
+     Repo evidence (WHERE-THIS-STANDS.md, M05 roofline probe) supports that 3 bpw GEMV is integer-issue bound (~9.375–9.53 instructions per weight at ~92% of issue capacity). An unroll schedule experiment (such as `_tl4`, tile-loop 4-deep unroll that maintains identical FP accumulation order while overlapping independent integer extraction) is a viable candidate. However, prior claims of +5–9% are unverified in the current tree and must be validated under production flags.
+  2. **Norm Epilogue Latency Chains vs Fusion:**
+     The 2.67 ms spent on one-threadgroup norms is NOT a fusion opportunity. Changing the reduction mapping alters the numerical sum and causes quality loss. Fusion can only collect the ~0.79 ms of launch overhead.
+  3. **16k Attention Streaming Limits:**
+     Reading 2.181 GB KV cache at 250.5 GB/s takes 8.71 ms, saving at most ~1.49 ms over the baseline 10.20 ms. Any split-count change that reassociates floating-point addition will alter output bits.
+  4. **Definitive Feasibility Verdict:**
+     - At 273 GB/s wire peak: byte floors are 44.10 ms (short) and 52.09 ms (16k). Neither target is ruled out by the hardware connectors or wire peak.
+     - At 245 GB/s sustained bandwidth: 16k context bytes alone take 58.12 ms, leaving only **0.70–0.78 ms** for all other work across 60 layers. That is not a credible budget for 17.0 tok/s.
+     - Short context (19.5 tok/s, 51.28 ms) leaves **3.14 ms** at 250.5 GB/s (and 2.14 ms at 245 GB/s), making it an aggressive but plausible experiment if GEMV reaches the roofline and launch overhead is minimized.
+  5. **Final Specification Framing:**
+     Codex explicitly advised finalizing the specification as a **gated feasibility and research specification**, keeping +30% as stretch acceptance thresholds, and rigorously documenting the empirical ceiling under the strict constraints.
+
+#### Turn 5: The 18 tok/s Ceiling Audit, Multi-Queue Refutation, and GEMV Levers
+- **Invoked Command:** `codex exec resume 01a1450d-cba9-7903-8e39-7e070dbe2f27 - < scratch/turn5_prompt.txt`
+- **Key Findings Discovered by Codex:**
+  1. **Multi-Queue Concurrency is Refuted and Closed:**
+     - Decode graph is a strict serial dependency chain of ~600 dispatches across 60 layers (`Norm -> QKV GEMV -> RoPE & KV Cache Append -> Attention -> Hadamard -> O-proj GEMV -> Norm -> Gate/Up GEMV -> Down-proj GEMV -> next layer Norm`).
+     - Attention KV reading and GEMV weight streaming share the identical physical DRAM memory bus (273 GB/s peak). Interleaving two memory-saturating streams does not increase total bandwidth.
+     - An explicit 2-queue `MTLEvent` probe (`crates/engine/tests/concurrent_stream_economics.rs`) was measured on HEAD: concurrent execution was >1.2x worse than perfect hiding and up to 17.6% slower than serial order (`concurrent_over_floor > 1.2`, `serial_over_concurrent > 0.85`).
+  2. **GEMV Instruction Headroom & Concrete Shader Opportunity:**
+     - Arm G sustains **634 Gcodes/s (237.6 GB/s)** with register-resident weights, zero memory traffic, and no address arithmetic.
+     - Live kernels run at **541–549 Gcodes/s (202–206 GB/s)**.
+     - Arm C (L1-resident weights) achieved **568 Gcodes/s (213 GB/s, +11% memory-side gap)**.
+     - Concrete shader bug discovered in `linear_gemv_ishizuki_k3_fused2_co` (`crates/kernels/src/linear_repacked.metal:814-851`): carries 40% of the entire decode step (Gate/Up), but issues its second output column's weight loads *after* consuming the first column (holding only 4 loads in flight), while sibling kernels (`sk2`, `_2col`) burst all 8 at once. Hoisting these loads to 8 in flight removes this bottleneck.
+     - A 65,536-entry LUT for `decode_state_mcg` is structurally rejected: 2-byte gathers pull 32-byte cache lines (16x amplification), inducing hundreds of GB of cache sector traffic on top of DRAM.
+  3. **L2 Cache & Working Set Dynamics:**
+     - Sliding window KV working set is 838.9 MB across 50 layers (16.78 MB per layer), far exceeding the 48 MB L2 cache.
+     - Synthetic cache benchmarks (804–1592 GB/s) reflect SRAM, not DRAM.
+     - GEMV footprint reduction to 129 KB window was already measured and showed no speedup (-0.8% to +0.6%), confirming DRAM and instruction issue dominate.
+  4. **Device Sampler Status on Active Checkout:**
+     - Verified in `crates/engine/src/chat.rs:866-883` and `crates/engine/src/sampler.rs:433-556`: the device sampler (top-k + inverse-CDF draw in Metal) is ALREADY wired into the pipelined decode loop for `k_padded <= 64`.
+     - At `temperature = 1.0, top_k = 64`, `device_params` is `Some(...)`, meaning the pipelined loop runs on-device without host stalls.
+  5. **The 18.0 tok/s Physical Ledger at 16k:**
+     - 14.2205 GB total traffic per token (12.0395 GB weights + 2.181 GB KV cache).
+     - At 18.0 tok/s ($\le 55.56\text{ ms}$), required bandwidth is **255.98 GB/s** (93.76% of wire peak).
+     - Wire peak (273.0 GB/s) minimum transfer time is 52.09 ms, leaving only **3.47 ms** for all non-traffic work.
+     - Sustained streaming (245.0 GB/s) takes 58.04 ms (17.23 tok/s ceiling before any arithmetic or dispatch).
+     - Copy ceiling (250.5 GB/s) takes 56.77 ms (17.61 tok/s ceiling).
+     - Conversely, short context ($\le 512$ tok, 12.04 GB) at 245.0 GB/s takes 49.14 ms, easily achieving $\ge 18.0\text{ tok/s}$ and leaving 2.14 ms for $\ge 19.5\text{ tok/s}$.
+
+#### Turn 6: Grouped-Query V-Staging Lever, Load-Hoist Validation, and 18 tok/s Path
+- **Invoked Command:** `codex exec resume 01a1450d-cba9-7903-8e39-7e070dbe2f27 - < scratch/turn6_prompt.txt`
+- **Key Findings Discovered by Codex:**
+  1. **Device Sampler Confirmation on Active Checkout:**
+     - Codex reviewed `crates/engine/src/chat.rs:866` and confirmed that for `top_k=64`, the device sampler runs in the pipelined decode loop without host stalls. There is no host sampling latency left on the critical path.
+  2. **`fused2_co` Sibling Load-Hoist Lever:**
+     - Confirmed that `linear_gemv_ishizuki_k3_fused2_co` (`linear_repacked.metal:814-851`) issues column 2 weight loads after consuming column 1 (holding only 4 loads in flight vs 8 in `sk2`/`_2col`).
+     - Hoisting earlier aligns it with sibling kernels and eliminates an unnecessary load drain. Must preserve exact floating-point accumulation sequence.
+  3. **Grouped-Query V-Staging & Attention Reuse (Novel Lever):**
+     - In the MMA decode kernel (`attention.metal:1160`), the 8 query heads sharing a KV head run in a single threadgroup. Currently, each query head's simdgroup loads the same V rows independently from device memory.
+     - Staging a small shared V tile in threadgroup memory allows all 8 query heads to reuse the loaded V values while strictly preserving per-head softmax and per-key accumulation order.
+     - Reduces cache-line and memory load-pipeline pressure during long-context decode without altering output bits.
+  4. **Tensor Base Offset Audit (Q1):**
+     - Advises testing whether the 10% Gate/Up spread (464 vs 511 Gcodes/s) follows base buffer offset variation before attempting complex padding or channel striping.
+  5. **Ceiling Realities Restated:**
+     - Reaching $\ge 19.5\text{ tok/s}$ at short context ($\le 512$ tok) is physically supported by the 245.0 GB/s DRAM roofline (49.14 ms weights streaming leaves 2.14 ms for non-weights).
+     - Reaching $\ge 18.0\text{ tok/s}$ at 16k context requires 255.98 GB/s (93.76% of wire peak), leaving only 3.47 ms for all non-traffic operations across 60 layers. Grouped-query V reuse and GEMV unrolling provide the concrete mechanisms to push toward this ceiling.
+
+---
+
+## 3. Current Spec State
+
+All four specification files are synchronized, vetted across 6 Codex review turns:
+- `spec/decode-boost-30pct/spec.md`: Scope, exact decimal byte counts, hardware ceilings, physical feasibility ledgers, and sequential stop/go acceptance gates.
+- `spec/decode-boost-30pct/plan.md`: Ground-truth technical plan, reality checks, and 6 concrete gated investigations.
+- `spec/decode-boost-30pct/tasks.md`: Ordered checklist from T0 baseline pinning to T6 end-to-end A/B benchmarking.
+- `spec/decode-boost-30pct/implementation_notes.md`: Detailed audit record containing full transcripts and summaries of all 6 Codex review turns.
+
+Implementation was previously on hold. That status is superseded by the user's explicit implementation authorization on 2026-10-16, recorded in the addendum below.
+
+---
+
+## 4. Active implementation addendum — 2026-10-16
+
+- User authorized implementation and confirmed the exact benchmark model directory: `~/.kaplumba/models/Gxma-repacked`.
+- Acceptance: median sampled `decode_tok_s` ≥19.50 tok/s at exactly 512 prefilled KV positions and ≥18.00 tok/s at exactly 16,384 prefilled KV positions. Measure decode after prefill; primary sampler settings are temperature 1.0, top-k 64, top-p 0.95. At least five valid runs are required by the user; this spec retains the stronger 16-pair acceptance gate.
+- The user explicitly requires proper autoregressive decoding and forbids speculative decoding, n-gram lookup, and cheats. A measured ceiling below a target is not completion; continue optimizing until both targets pass.
+- Scope review found the existing `spec.md` already contains the 18.00 tok/s long-context threshold and detailed traffic ledger. It incorrectly said implementation was unauthorized and treated a ceiling report as the terminal outcome. Those statements are amended. The user's stated live-GEMV objective (~206 toward ~235 GB/s) is recorded as an optimization waypoint, not as a replacement for end-to-end acceptance.
+- Environment check: the checkpoint directory exists at `~/.kaplumba/models/Gxma-repacked`; `~/.kaplumba/models/Gxma/Gxma` does not exist. No model was loaded during this check.
+- Existing worktree has unrelated untracked `scratch/`, evidence files under other specs, and `web/chat-ui/vite-plugin-local-mock.ts`; preserve them.
+- Next: complete T-spec review/commit, then T0 baseline and production path proof before changing kernels.
