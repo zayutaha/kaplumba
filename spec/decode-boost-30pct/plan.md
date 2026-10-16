@@ -210,6 +210,10 @@ The active one-column SK2 main loop explicitly accumulates two pairs of K tiles 
 
 At the production K/N=5,376 shape, compare the default one-column SK2 kernel plus two-split finalizer with the existing two-column SK4 kernel plus four-split finalizer. Preserve packed tensors, transformed activations, output signs, and exact production grids (672 groups for both). Require complete raw-partial coverage and exact finalized fp16 output before randomized rotating A/B/A timings that include both GEMV and finalizer dispatches. Add a fail-first mutation to a source-derived SK4 copy and require a finalized output mismatch. If SK4 clears same-kernel timing noise, test it as a candidate-only model route using the existing per-projection switches; do not rerun the baseline.
 
+### T42 — Compare the existing unsplit one-column kernel with default SK2
+
+Use the production `linear_gemv_ishizuki_k3_colmajor_1col` implementation at K/N=5,376 against `linear_gemv_ishizuki_k3_colmajor_1col_sk2` plus its production SK2 finalizer. Dispatch unsplit at the production one-group-per-output-tile grid (336 groups) and SK2 at its exact 672-group grid. Use identical packed weights, transformed activation, and signs. Require complete finite output coverage and bitwise equality of finalized fp16 outputs before any randomized rotating-buffer timing. The test must fail on a source-derived unsplit output-store mutation. If exact parity fails, stop and record the route as ineligible; if it passes, compare complete GEMV+finalizer paths under interleaved A/B/A timing with same-kernel noise controls. Do not load the model unless isolated gain clears noise, and then measure candidate-only against stored results. Never rerun the baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -234,7 +238,7 @@ At the production K/N=5,376 shape, compare the default one-column SK2 kernel plu
 
 ## Sequencing and dependencies
 
-T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b through T2k are separate schedule/load experiments, each gated on direct parity before performance work. Comparators must differ only by the schedule or load helper under test. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
+T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b through T2k are separate schedule/load experiments, each gated on direct parity before performance work. Comparators must differ only by the schedule or load helper under test. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. T41 and T42 compare existing split-K shapes only after full-output bitwise checks; failed parity closes the branch without performance or model runs. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
 
 ## Requirement-to-task mapping
 
@@ -252,3 +256,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R5, R11 | T39 |
 | R4, R5, R11 | T40, T6 |
 | R2, R4, R5, R11 | T41 |
+| R2, R4, R5, R11 | T42 |
