@@ -59,9 +59,9 @@ scripts/gpuq try -- env KAPLUMBA_NO_PIPELINE=1 KAPLUMBA_MTP_TRACE=1 \
 Result: `mtp generated=33 rounds=17 proposed=47 accepted=15
 acceptance=0.3191`; final line `token stream exact: true`. The default-pipeline
 comparison was the same command without `KAPLUMBA_NO_PIPELINE=1`, using 40
-tokens; it first diverged at output index 32 and is recorded in
-`/tmp/kaplumba-mtp-8k-corrected.log` and
-`/tmp/kaplumba-mtp-8k-row0.log` on the diagnostic host.
+tokens; it first diverged at output index 32. The complete no-pipeline run log
+with round traces and both token streams is in
+`followup_8k_nopipeline.log`.
 
 Kernel mutation validation and restoration:
 

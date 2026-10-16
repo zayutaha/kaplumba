@@ -1,0 +1,23 @@
+loading target /Users/zayaantaha/.kaplumba/models/Gxma-repacked
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+target loaded in 0.8s
+plain generated=33 eos=false elapsed_ms=102481.701 decode_tok_s=0.322
+MTP_TRACE round=1 pos=8192 pending=818 proposals=[2731, 236789, 236751] verified=[2731, 36501] accepted=1 kept_rows=2 rolled_back=2
+MTP_TRACE round=2 pos=8194 pending=36501 proposals=[506, 5213, 236794] verified=[5213] accepted=0 kept_rows=1 rolled_back=3
+MTP_TRACE round=3 pos=8195 pending=5213 proposals=[171439, 630, 236778] verified=[236794] accepted=0 kept_rows=1 rolled_back=3
+MTP_TRACE round=4 pos=8196 pending=236794 proposals=[236778, 568, 70517] verified=[236800] accepted=0 kept_rows=1 rolled_back=3
+MTP_TRACE round=5 pos=8197 pending=236800 proposals=[568, 70517, 236772] verified=[568, 137604] accepted=1 kept_rows=2 rolled_back=2
+MTP_TRACE round=6 pos=8199 pending=137604 proposals=[17605, 208131, 62902] verified=[4403] accepted=0 kept_rows=1 rolled_back=3
+MTP_TRACE round=7 pos=8200 pending=4403 proposals=[62902, 532, 5213] verified=[1921] accepted=0 kept_rows=1 rolled_back=3
+MTP_TRACE round=8 pos=8201 pending=1921 proposals=[6081, 3418, 11747] verified=[6081, 3418, 11747, 62902] accepted=3 kept_rows=4 rolled_back=0
+MTP_TRACE round=9 pos=8205 pending=62902 proposals=[532, 5213, 236794] verified=[532, 5213, 236794, 236812] accepted=3 kept_rows=4 rolled_back=0
+MTP_TRACE round=10 pos=8209 pending=236812 proposals=[568, 70517, 236772] verified=[568, 22354] accepted=1 kept_rows=2 rolled_back=2
+MTP_TRACE round=11 pos=8211 pending=22354 proposals=[236772, 15396, 3736] verified=[236743] accepted=0 kept_rows=1 rolled_back=3
+MTP_TRACE round=12 pos=8212 pending=236743 proposals=[236770, 1921, 577] verified=[236770, 63334] accepted=1 kept_rows=2 rolled_back=2
+MTP_TRACE round=13 pos=8214 pending=63334 proposals=[607, 6330, 11172] verified=[607, 195800] accepted=1 kept_rows=2 rolled_back=2
+MTP_TRACE round=14 pos=8216 pending=195800 proposals=[32061, 18833, 1018] verified=[32061, 18833, 1018, 1343] accepted=3 kept_rows=4 rolled_back=0
+MTP_TRACE round=15 pos=8220 pending=1343 proposals=[496, 919, 18997] verified=[3530] accepted=0 kept_rows=1 rolled_back=3
+MTP_TRACE round=16 pos=8221 pending=3530 proposals=[31035, 15166] verified=[31035, 12871] accepted=1 kept_rows=2 rolled_back=1
+MTP_TRACE round=17 pos=8223 pending=12871 proposals=[] verified=[532] accepted=0 kept_rows=1 rolled_back=0
+mtp generated=33 rounds=17 proposed=47 accepted=15 acceptance=0.3191 verified=32 elapsed_ms=106549.179 tok_s=0.310
+token stream exact: true
