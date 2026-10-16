@@ -829,3 +829,37 @@ fail-first lane-offset mutation changed output. Ten alternating 64-dispatch
 rounds lost 10/10; median paired delta was approximately -3.5 GB/s. Reject;
 retain SG=8 and do not load the model. Raw timing is
 `evidence/t2y-fused2-sg12/streaming.txt`.
+
+## T2z — Gate/Up split-K route rejected
+
+Compared existing `fused2_2col`+`finalize_simd` with opt-in `fused2_sk2`+
+`finalize_simd_sk2`, including all finalizer GPU time. Two rotating fixture
+pairs had exact final fp16 outputs and complete coverage. A fail-first
+Gate/Up weight binding swap changed outputs. Ten interleaved 64-pair samples
+measured ~210.9 GB/s for 2-column and ~187.7 GB/s for split-K; split-K lost
+10/10, median paired delta ~-23 GB/s. No dispatch change/model decode. Raw
+timings: `evidence/t2z-fused2-sk2/streaming.txt`.
+
+## T30 — Manual same-mapping four-iteration K loop rejected
+
+Read the repository references before continuing kernel scheduling work:
+`reference/omlx/omlx/custom_kernels/bonsai/csrc/quantized.h:1348-1349`
+uses packed uchar4 weights and packed half4 activations for a different
+5-trit layout; `reference/omlx/omlx/patches/qwen35_verify_qmm.py:373-505`
+uses eight simdgroups with per-group K chunks for M>=7, not single-row decode.
+Neither was ported. The native-MTP synthetic `arm_decode_u4` result
+(`spec/native-mtp-decode-30pct/evidence/fixtures/docqa-16384.txt`, Result 2)
+motivated manually spelling out four iterations of the existing fused2
+two-tile loop, retaining per-thread tile assignment and accumulator order.
+
+The comparator keeps a separate unchanged two-tile loop for fewer than four
+iterations and the original scalar tail after complete tiles. This matters:
+rounding `k_unroll_end` down to the four-iteration boundary and sending the
+entire remainder to the scalar tail failed raw parity at K=256 because it
+changed per-simdgroup assignment. After adding the original two-tile remainder
+loop, raw f32 output/full coverage matched at K=16/256/592/1,024/5,376. The
+fail-first second-copy tile-load corruption changed production-shape output.
+Ten randomized/interleaved 64-dispatch rounds measured -0.425 GB/s median
+paired gain, only 1/10 wins. Reject; no production source change, model
+decode, or baseline rerun. Raw timing:
+`evidence/t30-fused2-manual-u4/streaming.txt`.
