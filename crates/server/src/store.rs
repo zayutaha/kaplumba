@@ -1,10 +1,11 @@
 //! Crash-safe, single-process JSON storage for local chat transcripts.
 
 use kaplumba_chat_protocol::{
-    CHAT_SCHEMA_VERSION, ChatRecord, MessageRecord, SamplingSettings, TurnStatus, validate_title,
+    CHAT_SCHEMA_VERSION, ChatRecord, ChatSummary, MessageRecord, SamplingSettings, TurnStatus,
+    validate_title,
 };
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::io::{self, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 use uuid::Uuid;
@@ -137,6 +138,70 @@ impl ChatStore {
         }
         records.sort_by(|a, b| b.updated_at_ms.cmp(&a.updated_at_ms).then(a.id.cmp(&b.id)));
         Ok(records)
+    }
+
+    /// Read sidebar metadata without allocating transcript message or turn trees.
+    pub fn list_summaries(&self) -> Result<Vec<ChatSummary>, StoreError> {
+        #[derive(serde::Deserialize)]
+        struct SummaryFile {
+            schema_version: u32,
+            id: String,
+            revision: u64,
+            title: String,
+            created_at_ms: u64,
+            updated_at_ms: u64,
+        }
+
+        let mut summaries = Vec::new();
+        for entry in fs::read_dir(&self.root)? {
+            let entry = entry?;
+            let path = entry.path();
+            if !path.extension().is_some_and(|ext| ext == "json") {
+                continue;
+            }
+            let id = path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .ok_or_else(|| StoreError::Invalid("chat filename is not valid UTF-8".into()))?;
+            let parsed = (|| {
+                let file = File::open(&path)?;
+                let record: SummaryFile = match serde_json::from_reader(BufReader::new(file)) {
+                    Ok(record) => record,
+                    Err(error) if error.is_io() => {
+                        let kind = error.io_error_kind().unwrap_or(io::ErrorKind::Other);
+                        return Err(StoreError::Io(io::Error::new(kind, error)));
+                    }
+                    Err(error) => return Err(StoreError::Json(error)),
+                };
+                if record.id != id {
+                    return Err(StoreError::Invalid(
+                        "filename and chat ID do not match".into(),
+                    ));
+                }
+                if record.schema_version != CHAT_SCHEMA_VERSION || record.revision == 0 {
+                    return Err(StoreError::Invalid(format!(
+                        "unsupported chat schema or revision: schema {}, revision {}",
+                        record.schema_version, record.revision
+                    )));
+                }
+                validate_title(&record.title)
+                    .map_err(|error| StoreError::Invalid(error.to_string()))?;
+                Ok(ChatSummary {
+                    id: record.id,
+                    revision: record.revision,
+                    title: record.title,
+                    created_at_ms: record.created_at_ms,
+                    updated_at_ms: record.updated_at_ms,
+                })
+            })();
+            match parsed {
+                Ok(summary) => summaries.push(summary),
+                Err(StoreError::Json(_) | StoreError::Invalid(_)) => self.quarantine_file(&path)?,
+                Err(error) => return Err(error),
+            }
+        }
+        summaries.sort_by(|a, b| b.updated_at_ms.cmp(&a.updated_at_ms).then(a.id.cmp(&b.id)));
+        Ok(summaries)
     }
 
     /// Replace one record only if the caller's revision is still current.
@@ -379,6 +444,39 @@ mod tests {
         ));
         store.delete(&old.id, 2).unwrap();
         assert!(matches!(store.get(&old.id), Err(StoreError::NotFound(_))));
+    }
+
+    #[test]
+    fn sidebar_summaries_exclude_transcript_bodies_and_keep_sort_order() {
+        let (_dir, store) = open();
+        let mut older = create(&store);
+        older.messages.push(MessageRecord {
+            id: "large-message".into(),
+            role: Role::Assistant,
+            content: "private transcript body".repeat(100),
+            token_ids: vec![1, 2, 3],
+        });
+        let older = store.update(older, 1, 15, 1024, 8192).unwrap();
+        let newer = store
+            .create(20, "model-b".into(), "tokenizer-b".into())
+            .unwrap();
+
+        let summaries = store.list_summaries().unwrap();
+        assert_eq!(summaries.len(), 2);
+        assert_eq!(summaries[0].id, newer.id);
+        assert_eq!(summaries[1].id, older.id);
+        let wire = serde_json::to_string(&summaries).unwrap();
+        assert!(!wire.contains("private transcript body"));
+        assert!(!wire.contains("token_ids"));
+    }
+
+    #[test]
+    fn sidebar_summary_scan_quarantines_malformed_chat_files() {
+        let (dir, store) = open();
+        fs::write(dir.path().join("broken.json"), "{broken").unwrap();
+        assert!(store.list_summaries().unwrap().is_empty());
+        let quarantined = fs::read_dir(dir.path().join("quarantine")).unwrap().count();
+        assert_eq!(quarantined, 1);
     }
 
     #[test]

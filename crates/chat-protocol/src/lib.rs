@@ -190,6 +190,16 @@ pub struct TurnRecord {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ChatSummary {
+    pub id: String,
+    pub revision: u64,
+    pub title: String,
+    pub created_at_ms: u64,
+    pub updated_at_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ChatRecord {
     pub schema_version: u32,
     pub id: String,

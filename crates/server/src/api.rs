@@ -12,8 +12,8 @@ use axum::routing::get;
 use axum::{Json, Router};
 use futures_util::{Sink, SinkExt, StreamExt};
 use kaplumba_chat_protocol::{
-    ApiError, ChatRecord, MessageRecord, ModelStatus, Role, RunAction, RunRequest, RunSummary,
-    SamplingSettings, StreamCommand, StreamEvent, TurnRecord, TurnStatus, WorkerEvent,
+    ApiError, ChatRecord, ChatSummary, MessageRecord, ModelStatus, Role, RunAction, RunRequest,
+    RunSummary, SamplingSettings, StreamCommand, StreamEvent, TurnRecord, TurnStatus, WorkerEvent,
 };
 use serde::Deserialize;
 use std::sync::{Arc, Mutex, RwLock};
@@ -97,6 +97,7 @@ pub fn router(state: ApiState) -> Router {
         .route("/api/v1/status", get(status))
         .route("/api/v1/stream", get(stream))
         .route("/api/v1/chats", get(list_chats).post(create_chat))
+        .route("/api/v1/chat-summaries", get(list_chat_summaries))
         .route(
             "/api/v1/chats/{id}",
             get(get_chat).patch(patch_chat).delete(delete_chat),
@@ -245,6 +246,18 @@ async fn list_chats(
         .lock()
         .map_err(|_| ApiFailure::internal("chat store lock poisoned"))?;
     store.list().map(Json).map_err(map_store_error)
+}
+
+async fn list_chat_summaries(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<ChatSummary>>, ApiFailure> {
+    authorize(&headers, &state, false)?;
+    let store = state
+        .store
+        .lock()
+        .map_err(|_| ApiFailure::internal("chat store lock poisoned"))?;
+    store.list_summaries().map(Json).map_err(map_store_error)
 }
 
 async fn create_chat(
@@ -1684,6 +1697,18 @@ mod tests {
                 .unwrap();
         assert_eq!(chats.len(), 1);
         assert_eq!(chats[0].id, chat.id);
+
+        let response = app
+            .clone()
+            .oneshot(request("GET", "/api/v1/chat-summaries", 34126))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let summaries: Vec<ChatSummary> =
+            serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap())
+                .unwrap();
+        assert_eq!(summaries.len(), 1);
+        assert_eq!(summaries[0].id, chat.id);
 
         let mut delete = request("DELETE", &format!("/api/v1/chats/{}", chat.id), 34126);
         *delete.body_mut() = Body::from(r#"{"expected_revision":1}"#);
