@@ -1,0 +1,26 @@
+Existing CLI benchmark smoke, 2026-10-16 (failed before timing)
+
+Command:
+scripts/gpuq try -- ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-repacked" --benchmark
+
+Status immediately before: no GPU holder, queue 0, 0.2 GiB top-unused, 1068 MiB
+swap used. The model loaded and all 12,046,221,312 eligible model-page bytes
+were locked. It exited 1 before reporting a benchmark:
+
+`invalid kernel input: packed buffer length 16515392 does not match 16515072`
+
+The 320-byte excess is from the buffer-end length presented to the generic
+buffer GEMM; the safetensors quantization manifest records 16,515,072 bytes
+for each matching 3 bpw projection trellis. The failing layer/tensor was not
+reported. Source inspection shows this CLI mode calls `run_benchmark`, which
+uses `TextModel::forward`; that path calls `gemm_chunk_buffer`, whose default
+contract treats the remainder of the buffer as one packed tensor. Production
+`generate_gpu` uses `forward_buffer_into`, a separate path not exercised by
+this smoke. This result does not establish that production generation fails.
+
+Status immediately after: no GPU holder, queue 0, 0.3 GiB top-unused, 1761 MiB
+swap used. System swap therefore rose by about 693 MiB across this run; the
+run was failed and is excluded from every performance figure. No retry of this
+diagnostic command is planned. The required long-context baseline must use the
+actual pipelined generation path and independently record memory/swap.

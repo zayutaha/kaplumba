@@ -267,6 +267,16 @@ independent native conditioning. Do not begin by
 downloading a new drafter, porting EAGLE, enabling existing DFlash, trusting
 the old "implied" rate, or adding another full KV cache.
 
+After the user directed a forced `kaplumba` load, a one-token production-path
+probe passed with 12,046,221,312 model-page bytes locked and zero process
+swapouts (`evidence/load_probe.txt`). The CLI's fixed 2k `--benchmark` smoke
+then failed before timing with packed-buffer length 16,515,392 vs expected
+16,515,072; it uses `run_benchmark`/`TextModel::forward`, not the production
+`generate_gpu` encoder path. The post-run system swap reading increased by
+about 693 MiB (`evidence/benchmark_smoke.txt`). Do not use or repeat this
+diagnostic result as a baseline. The production generation path remains to be
+tested on frozen fixtures.
+
 D1 review completed: required headings and R1-R8/AC1-AC6 definitions present;
 all plan task references resolve (including the T7/T8/T14 task groups); code
 fences balance and no trailing whitespace was found. An independent local
