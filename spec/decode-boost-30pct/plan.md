@@ -102,6 +102,10 @@ The inherited native-MTP fixtures start at 8,192 tokens and provide no 512-token
 
 Use `short-512.txt` and the inherited 16,384-token prompt fixture with `--max-new-tokens 256`. Run at least five valid uninstrumented candidate samples after each prefill in sampled mode (`temperature=1.0`, `top_k=64`, `top_p=0.95`). Launch directly without `gpuq`, confirm no other model process is active, and retain the engine's single-owner lock. Reuse the established baseline evidence; do not rerun its model measurements. Record every candidate sample, median/spread, revision, checkpoint, actual flags, context and per-layer KV lengths, device sampler route, physical footprint, swap before/after, and the measured traffic estimate. The primary sampled target is ≥19.50 tok/s after 512-key prefill and ≥18.00 tok/s after 16,384-key prefill. If a target fails, record the measured ceiling and remaining budget to direct further work; continue optimization because this is an unmet acceptance criterion.
 
+### T2l — One output pair per `fused2_2col` threadgroup
+
+The active `encode_gemv_fused2` host path launches half as many threadgroups as the shader's `total_pairs` when Gate and Up have equal output width. Each group therefore processes two pairs through its grid-stride loop and executes the shared-memory reduction barrier twice. Compare a grid with one threadgroup per pair (`groups = (tiles_a + tiles_b) / 2`) against the current grid (`groups = tiles_a / 2`). Keep the production shader and all arithmetic unchanged. Directly verify raw output parity and complete output coverage, inject a binding/index sabotage that fails, then use alternating streaming GPU-timed samples. Reject if the higher group count loses beyond noise or shows no repeatable gain. Only a repeatable isolated gain qualifies for end-to-end candidate samples; no baseline rerun.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -134,7 +138,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
