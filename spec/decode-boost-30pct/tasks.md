@@ -227,10 +227,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** At 16,384 keys, 16 splits, four KV heads, compare existing split-major group IDs with head-major IDs. Preserve all key ranges, math, partial layout, and combine order.
   - **Result:** At 16,384 keys/16 splits/four KV heads, exact raw partial parity and source-derived partial-store fail-first mutation passed. Two warmed 19-pair rotating A/B/A runs gave +4.16 vs 3.25 GB/s median A/A noise, then +2.50 vs 4.73; neither clears noise. Reject without production change or model run. Evidence: `evidence/t45-attention-decode-map/`.
 
-- [ ] **T46 — Evaluate existing one-column contig4 SK2 GEMV.**
+- [x] **T46 — Reject contig4 SK2 on raw-partial mismatch.** Commit: pending.
   - **Files:** `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t46-contig4-sk2/`. No production changes unless all gates pass.
   - **Intent:** Compare current one-column SK2 and existing contig4 SK2 using identical tensors, two-split outputs, and finalizer.
-  - **Test:** Raw f32 parity and NaN-prefill coverage at K/N=256 and 5,376; fail-first contig4 output-store mutation; then randomized rotating A/B/A at 672 groups with same-kernel noise controls. Candidate-only model runs only if isolated benefit clears noise; reuse stored baseline data.
+  - **Result:** Both production and contig4 outputs were finite/fully written, but raw f32 split partials differed at K/N=256. The gate stopped before fail-first mutation, timing, and model loading. Temporary comparator removed; no production route change. Evidence: `evidence/t46-contig4-sk2/parity.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

@@ -1,0 +1,13 @@
+T46 raw-partial equality gate
+============================
+
+Command:
+cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_contig4_sk2_matches_default_and_detects_bad_output -- --exact --nocapture
+
+Result: FAILED at K=256, N=256. Both the production default and contig4
+two-split raw output buffers were finite and fully initialized, but exact fp32
+split-partial equality failed at `assert_eq!(actual_bits, expected_bits)`.
+
+The fail-first mutation, isolated timing, and model candidate gates were not
+reached. No model process was started. Temporary comparison helper/test were
+removed; production files were unchanged.

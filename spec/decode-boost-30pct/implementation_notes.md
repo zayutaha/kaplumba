@@ -1104,3 +1104,13 @@ mapping; no model run. Benchmark command:
 `cargo test --offline -p kaplumba-engine --test attention_decode_schedule head_major_decode_mapping_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Raw samples: `evidence/t45-attention-decode-map/streaming-warm1.txt` and
 `streaming-warm2.txt`.
+
+## T46 — Existing contig4 SK2 GEMV rejected on raw mismatch
+
+Compared the production default one-column SK2 kernel with the existing
+`linear_gemv_ishizuki_k3_colmajor_contig4_sk2` pipeline using identical packed
+weights and activation at K/N=256. Both raw outputs were finite and fully
+written, but exact fp32 split-partial equality failed at K/N=256. Per the gate,
+the fail-first mutation, performance comparison, and model route were not
+attempted. Removed the temporary comparator; no production source changed.
+Failure: `evidence/t46-contig4-sk2/parity.txt`.
