@@ -218,6 +218,10 @@ Use the production `linear_gemv_ishizuki_k3_colmajor_1col` implementation at K/N
 
 Build a source-derived candidate from the production `_colmajor_1col_sk2` kernel by removing only the second pair (the `tk + step` block) from the main-loop body and stepping the loop by `step` instead of `2 * step`. Keep the same K split boundaries, activation and packed addresses, MCG extraction helper, per-accumulator update order, tails, reductions, and output layout. Compare raw f32 split partials at K/N=256 and 5,376 with NaN prefill, then source-derived output-store corruption at the production shape. If exact parity and fail-first pass, run randomized rotating A/B/A at 672 groups with same-kernel controls. Add no production route unless isolated gain clears the paired A/A spread; reuse stored end-to-end evidence and do not run the model baseline again.
 
+### T44 — Test an intermediate six-tile one-column SK2 main-loop unroll
+
+Build a source-derived candidate that adds one `tk + 2 * step` pair to the existing four-tile main-loop body and advances by `3 * step`. Preserve the exact accumulator update order, addresses, extraction, split, tails, reduction, and output layout. Require raw f32 parity and NaN-prefill coverage at K/N=256 and 5,376, plus fail-first output-store corruption. Only then compare with randomized rotating A/B/A at 672 groups and same-kernel noise controls. No production route or model run without an isolated gain outside A/A noise; baseline evidence stays reused.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -262,3 +266,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T41 |
 | R2, R4, R5, R11 | T42 |
 | R2, R4, R5, R11 | T43 |
+| R2, R4, R5, R11 | T44 |

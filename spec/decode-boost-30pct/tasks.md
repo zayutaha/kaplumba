@@ -217,6 +217,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace the two-pair/four-tile main-loop body with one pair/two tiles per iteration, preserving split boundaries, every per-output update order, load addresses, extraction, tails, reductions, and output layout.
   - **Result:** Raw f32 parity and complete NaN-prefill coverage passed at K/N=256 and 5,376; fail-first output-store mutation was detected at production shape. Nineteen usable randomized rotating pairs lost 18/19, with −4.578 GB/s median paired delta versus 0.715 GB/s median A/A noise (7.530 maximum). Reject without production change or model run. Samples: `evidence/t43-unroll2-streaming.txt`.
 
+- [ ] **T44 — Test an intermediate six-tile one-column SK2 main-loop unroll.**
+  - **Files:** Source-derived SK2 comparator, raw-partial parity/fail-first test, and isolated rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t44-1col-sk2-unroll6/`. Production shader changes only if isolated timing clears noise.
+  - **Intent:** Add a third K pair to the existing four-tile body, with the main loop advancing three SG steps. Preserve per-accumulator sequence, data addresses, extraction, tails, reduction, and output layout.
+  - **Test:** Require raw f32 split parity and NaN-prefill coverage at K/N=256 and 5,376, fail-first output-store mutation at production shape, then randomized rotating A/B/A at 672 groups with same-kernel noise controls. Candidate-only model samples require isolated gain outside noise; reuse stored baselines.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
