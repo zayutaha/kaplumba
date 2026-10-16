@@ -232,6 +232,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare current one-column SK2 and existing contig4 SK2 using identical tensors, two-split outputs, and finalizer.
   - **Result:** Both production and contig4 outputs were finite/fully written, but raw f32 split partials differed at K/N=256. The gate stopped before fail-first mutation, timing, and model loading. Temporary comparator removed; no production route change. Evidence: `evidence/t46-contig4-sk2/parity.txt`.
 
+- [ ] **T47 — Compare the active one-column SK2 kernel at 672 vs 336 groups.**
+  - **Files:** `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t47-sk2-grid-cap/`. Production source and routing remain unchanged unless isolated timing clears noise.
+  - **Intent:** Exercise the same grid-stride kernel with 336 groups so each group handles both split jobs for its output tile, against the current 672-group one-job grid.
+  - **Test:** Require raw f32 partial equality and full NaN-prefilled coverage at K/N=256 and 5,376; fail-first mutate the exact output store; run randomized rotating A/B/A at 672 groups with same-kernel controls. Candidate model runs are gated on isolated benefit; baseline data are reused.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
