@@ -100,6 +100,8 @@ pub fn router(state: ApiState) -> Router {
         .route("/api/v1/models/load", post(load_model_v1))
         .route("/api/models", get(list_models_v1))
         .route("/api/models/load", post(load_model_v1))
+        .route("/api/inference/load", post(load_model_v1))
+        .route("/api/inference/unload", post(unload_model_stub))
         .route("/api/v1/stream", get(stream))
         .route("/api/v1/chats", get(list_chats).post(create_chat))
         .route("/api/v1/chat-summaries", get(list_chat_summaries))
@@ -255,7 +257,26 @@ pub struct ModelCatalogResponse {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct LoadModelPayload {
+    #[serde(default)]
     pub model: String,
+    #[serde(default)]
+    pub model_path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ModelLoadResponse {
+    pub model_name: String,
+    pub model_fingerprint: String,
+    pub state: kaplumba_chat_protocol::ModelState,
+    pub context_limit: u32,
+    pub top_k_limit: u32,
+    pub active_run_id: Option<String>,
+    pub status: String,
+    pub model: String,
+    pub display_name: String,
+    pub is_vision: bool,
+    pub is_lora: bool,
+    pub is_local_model: bool,
 }
 
 pub fn models_directory() -> Result<PathBuf, ApiFailure> {
@@ -304,9 +325,14 @@ async fn load_model_v1(
     State(state): State<ApiState>,
     headers: HeaderMap,
     Json(payload): Json<LoadModelPayload>,
-) -> Result<Json<ModelStatus>, ApiFailure> {
+) -> Result<Json<ModelLoadResponse>, ApiFailure> {
     authorize(&headers, &state, true)?;
-    let model_name = payload.model.trim();
+    let raw_name = if !payload.model.trim().is_empty() {
+        payload.model.trim()
+    } else {
+        payload.model_path.trim()
+    };
+    let model_name = raw_name;
     if model_name.is_empty()
         || model_name.contains('/')
         || model_name.contains('\\')
@@ -349,7 +375,20 @@ async fn load_model_v1(
             if let Ok(mut model_guard) = state.model.write() {
                 *model_guard = new_status.clone();
             }
-            Ok(Json(new_status))
+            Ok(Json(ModelLoadResponse {
+                model_name: new_status.model_name.clone(),
+                model_fingerprint: new_status.model_fingerprint.clone(),
+                state: new_status.state,
+                context_limit: new_status.context_limit,
+                top_k_limit: new_status.top_k_limit,
+                active_run_id: new_status.active_run_id.clone(),
+                status: "ready".to_string(),
+                model: new_status.model_name.clone(),
+                display_name: new_status.model_name.clone(),
+                is_vision: false,
+                is_lora: false,
+                is_local_model: true,
+            }))
         }
         Err(WorkerError::Busy) => {
             Err(ApiFailure::new(
@@ -369,6 +408,14 @@ async fn load_model_v1(
             Err(ApiFailure::internal(format!("model swap failed: {err}")))
         }
     }
+}
+
+async fn unload_model_stub(
+    State(state): State<ApiState>,
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiFailure> {
+    authorize(&headers, &state, true)?;
+    Ok(Json(serde_json::json!({ "status": "ok" })))
 }
 
 async fn list_chats(

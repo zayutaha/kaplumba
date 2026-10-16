@@ -15,7 +15,7 @@ export function hasGgufSource(x: {
 /** A local-disk model id: Unix absolute, relative, tilde, Windows drive or UNC. Shared so the
  *  loader and the hub-repo predicate classify ids identically. */
 export function isLocalModelPath(id: string): boolean {
-  return /^(\/|\.{1,2}[\\/]|~[\\/]|[A-Za-z]:[\\/]|\\\\)/.test(id);
+  return /^(\/|\.{1,2}[\\/]|~[\\/]|[A-Za-z]:[\\/]|\\\\)/.test(id) || !id.includes("/");
 }
 
 /** An uncached HF hub repo we can download as a full snapshot (non-GGUF safetensors / MLX).

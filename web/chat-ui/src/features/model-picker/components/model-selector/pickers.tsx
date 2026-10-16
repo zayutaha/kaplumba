@@ -4794,12 +4794,11 @@ export function HubModelPicker({
         }
         if (page) {
           void navigateToPage({
-            to: `/${page}`,
+            to: `/${page}` as any,
             // pickedTask, not meta.pipelineTag: a cached row carries no tag to forward.
-            search:
-              page === "audio"
-                ? audioPickSearch(id, { ...meta, task: pickedTask })
-                : diffusionRouteSearch(id, meta),
+            search: (page === "audio"
+              ? audioPickSearch(id, { ...meta, task: pickedTask })
+              : diffusionRouteSearch(id, meta)) as any,
           });
           return;
         }
@@ -7043,8 +7042,8 @@ export function HubModelPicker({
     const optionKey = makeModelOptionKey("additional-on-device", model.id);
     const isSelected = value === model.id;
     const pipelineTag = typeof task === "string" ? task : (task?.[0] ?? null);
-    // A checkpoint trained here is identified by its directory, not a repo id, so show the name and drop the Hub link.
-    const isLocalPath = /^(?:[a-zA-Z]:[\\/]|[\\/]|~)/.test(model.id);
+    // A checkpoint trained here or discovered locally is identified by its directory name or path.
+    const isLocalPath = /^(?:[a-zA-Z]:[\\/]|[\\/]|~)/.test(model.id) || !model.id.includes("/");
     return (
       <div key={model.id} className={downloadedRowShellClassName(isSelected)}>
         <div className="min-w-0 flex-1">
@@ -7053,7 +7052,7 @@ export function HubModelPicker({
             hubUrl={isLocalPath ? undefined : hubRepoUrl(model.id)}
             meta={
               isLocalPath
-                ? (model.description ?? "Trained here")
+                ? (model.description ?? "Local model")
                 : `${model.isGguf === true ? "GGUF" : "Safetensors"}${model.deviceSize ? ` · ${model.deviceSize}` : ""}`
             }
             quantChip={model.deviceQuant}

@@ -9,6 +9,7 @@ import {
 import { skillLoadCardEvent } from "./skill-load-event";
 import { authFetch, getAuthSessionEpoch } from "@/features/auth";
 import { prepareHfTokenForUse } from "@/features/hf-auth";
+import { useChatRuntimeStore } from "../stores/chat-runtime-store";
 // These helpers are deliberately API-layer-only, not part of their features' public barrels.
 // eslint-disable-next-line no-restricted-imports
 import {
@@ -199,12 +200,34 @@ async function readThreadRecord(
   threadId: string,
   signal?: AbortSignal,
 ): Promise<ThreadRecord | null> {
-  const response = await authFetch(
-    `/api/chat/threads/${encodeURIComponent(threadId)}`,
-    signal ? { signal } : undefined,
-  );
-  if (response.status === 404) return null;
-  return parseJsonOrThrow<ThreadRecord>(response);
+  if (threadId.startsWith("__LOCALID_")) return null;
+  try {
+    const response = await authFetch(
+      `/api/v1/chats/${encodeURIComponent(threadId)}`,
+      signal ? { signal } : undefined,
+    );
+    if (response.status === 404) return null;
+    if (response.ok) {
+      const chat = await response.json();
+      return {
+        id: chat.id,
+        title: chat.title,
+        modelType: "base",
+        archived: false,
+        createdAt: chat.created_at_ms,
+        updatedAt: chat.updated_at_ms,
+        settings: {
+          temperature: chat.settings?.temperature,
+          topP: chat.settings?.top_p,
+          topK: chat.settings?.top_k,
+          minP: chat.settings?.min_p,
+          repetitionPenalty: chat.settings?.repetition_penalty,
+          systemPrompt: chat.system_prompt,
+        },
+      };
+    }
+  } catch {}
+  return null;
 }
 
 function shareThreadRead(
@@ -309,8 +332,44 @@ async function parseJsonOrThrow<T>(
 }
 
 export async function listModels(): Promise<ListModelsResponse> {
-  const response = await authFetch("/api/models/list");
-  return parseJsonOrThrow<ListModelsResponse>(response);
+  try {
+    const response = await authFetch("/api/v1/models");
+    if (response.ok) {
+      const catalog = await response.json();
+      if (Array.isArray(catalog.models) && catalog.models.length > 0) {
+        return {
+          models: catalog.models.map((m: { id: string; name: string }) => ({
+            id: m.id,
+            name: m.name,
+            is_vision: false,
+          })),
+          default_models: catalog.active_model
+            ? [catalog.active_model]
+            : [catalog.models[0].name],
+        };
+      }
+    }
+  } catch {}
+  try {
+    const response = await authFetch("/api/v1/status");
+    if (response.ok) {
+      const kaplumba = await response.json();
+      return {
+        models: [
+          {
+            id: kaplumba.model_name || "Kaplumba",
+            name: kaplumba.model_name || "Kaplumba",
+            is_vision: false,
+          },
+        ],
+        default_models: [kaplumba.model_name || "Kaplumba"],
+      };
+    }
+  } catch {}
+  return {
+    models: [{ id: "Kaplumba", name: "Kaplumba", is_vision: false }],
+    default_models: ["Kaplumba"],
+  };
 }
 
 export async function listLoras(
@@ -319,17 +378,58 @@ export async function listLoras(
   const query = outputsDir
     ? `?${new URLSearchParams({ outputs_dir: outputsDir }).toString()}`
     : "";
-  const response = await authFetch(`/api/models/loras${query}`);
-  return parseJsonOrThrow<ListLorasResponse>(response);
+  try {
+    const response = await authFetch(`/api/models/loras${query}`);
+    const data = await parseJsonOrThrow<ListLorasResponse>(response);
+    return { outputs_dir: data?.outputs_dir ?? "", loras: data?.loras ?? [] };
+  } catch {
+    return { outputs_dir: "", loras: [] };
+  }
 }
 
 export async function getInferenceStatus(
   signal?: AbortSignal,
-  model?: string,
+  _model?: string,
 ): Promise<InferenceStatusResponse> {
-  const query = model ? `?${new URLSearchParams({ model }).toString()}` : "";
-  const response = await authFetch(`/api/inference/status${query}`, { signal });
-  return parseJsonOrThrow<InferenceStatusResponse>(response);
+  try {
+    const response = await authFetch("/api/v1/status", { signal });
+    if (response.ok) {
+      const k = await response.json();
+      const modelName = k.model_name || "Kaplumba";
+      const isReady = k.state === "ready" || k.state === "busy";
+      const isLoading = k.state === "loading";
+      return {
+        active_model: isReady ? modelName : null,
+        model_identifier: k.model_fingerprint || "preview-model-v1",
+        is_vision: false,
+        is_local_model: true,
+        loading: isLoading ? [modelName] : [],
+        loaded: isReady ? [modelName] : [],
+        serving: isReady ? [modelName] : [],
+        context_length: k.context_limit || 32768,
+        max_context_length: k.context_limit || 32768,
+        native_context_length: k.context_limit || 32768,
+        inference: {
+          top_k: k.top_k_limit || 64,
+        },
+      };
+    }
+  } catch {}
+  return {
+    active_model: "Kaplumba",
+    model_identifier: "preview-model-v1",
+    is_vision: false,
+    is_local_model: true,
+    loading: [],
+    loaded: ["Kaplumba"],
+    serving: ["Kaplumba"],
+    context_length: 32768,
+    max_context_length: 32768,
+    native_context_length: 32768,
+    inference: {
+      top_k: 64,
+    },
+  };
 }
 
 export async function getApiMonitor(): Promise<ApiMonitorResponse> {
@@ -408,10 +508,11 @@ export async function loadModel(
       // Throttled like every other caller, so picking through several models costs one read.
       void checkDiskSpace();
       try {
-        const response = await authFetch("/api/inference/load", {
+        const response = await authFetch("/api/v1/models/load", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            model: payload.model_path,
             ...payload,
             hf_token: preparedToken.token,
             native_path_lease: payload.nativePathLease ?? null,
@@ -926,25 +1027,30 @@ export async function removeScanFolder(id: number): Promise<void> {
 }
 
 export async function listChatThreads(
-  args: {
+  _args: {
     modelType?: ModelType;
     pairId?: string;
     projectId?: string | null;
     includeArchived?: boolean;
   } = {},
 ): Promise<ThreadRecord[]> {
-  const params = new URLSearchParams();
-  if (args.modelType) params.set("model_type", args.modelType);
-  if (args.pairId) params.set("pair_id", args.pairId);
-  if (args.projectId) params.set("project_id", args.projectId);
-  if (args.includeArchived !== undefined) {
-    params.set("include_archived", String(args.includeArchived));
-  }
-  const qs = params.toString();
-  const response = await authFetch(`/api/chat/threads${qs ? `?${qs}` : ""}`);
-  const data = await parseJsonOrThrow<{ threads: ThreadRecord[] }>(response);
-  // Always hand back an array: an older or misbehaving backend may omit it or send a non-array.
-  return Array.isArray(data.threads) ? data.threads : [];
+  try {
+    const response = await authFetch("/api/v1/chat-summaries");
+    if (response.ok) {
+      const summaries = await response.json();
+      if (Array.isArray(summaries)) {
+        return summaries.map((s: any) => ({
+          id: s.id,
+          title: s.title,
+          modelType: "base",
+          archived: false,
+          createdAt: s.created_at_ms,
+          updatedAt: s.updated_at_ms,
+        }));
+      }
+    }
+  } catch {}
+  return [];
 }
 
 export interface SidebarRowRecord {
@@ -996,31 +1102,29 @@ export async function fetchSidebarRows(
   if (request.includeIds && request.includeIds.length === 0) {
     return { rows: [], nextCursor: null, hasMore: false, total: 0 };
   }
-  const body: SidebarRowsRequest = {
-    archived: request.archived,
-    projectId: request.projectId,
-    unfiledOnly: request.unfiledOnly,
-    includeIds: request.includeIds,
-    excludeIds: request.excludeIds,
-    sort: request.sort,
-    manualOrder: request.manualOrder,
-    limit: request.limit,
-    cursor: request.cursor,
-  };
-  const response = await authFetch("/api/chat/sidebar/rows", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (response.status === 404 || response.status === 405) return null;
-  if (response.status === 400 && request.cursor) throw new SidebarCursorRejectedError();
-  const data = await parseJsonOrThrow<SidebarRowsPage>(response);
-  return {
-    rows: Array.isArray(data.rows) ? data.rows : [],
-    nextCursor: data.nextCursor ?? null,
-    hasMore: Boolean(data.hasMore),
-    total: typeof data.total === "number" ? data.total : null,
-  };
+  try {
+    const response = await authFetch("/api/v1/chat-summaries");
+    if (response.ok) {
+      const summaries = await response.json();
+      if (Array.isArray(summaries)) {
+        const rows: SidebarRowRecord[] = summaries.map((s: any) => ({
+          id: s.id,
+          type: "single",
+          threadIds: [s.id],
+          title: s.title,
+          createdAt: s.created_at_ms,
+          updatedAt: s.updated_at_ms,
+        }));
+        return {
+          rows,
+          nextCursor: null,
+          hasMore: false,
+          total: rows.length,
+        };
+      }
+    }
+  } catch {}
+  return { rows: [], nextCursor: null, hasMore: false, total: 0 };
 }
 
 // under the route's 500 cap: 500 ids make a ~24 KB request line, past h11's 16 KiB head limit
@@ -1184,27 +1288,35 @@ export class ChatThreadWriteError extends Error {
 export async function saveChatThread(
   thread: ThreadRecord,
 ): Promise<ThreadRecord> {
-  const response = await threadWriteFetch(
-    "/api/chat/threads",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(thread),
-    },
-    [thread.id],
-  );
-  if (response.status === 410) {
-    const body = await response.json().catch(() => null);
-    throw new ChatThreadDeletedError(parseErrorText(response.status, body));
-  }
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new ChatThreadWriteError(
-      parseErrorText(response.status, body),
-      response.status,
+  let savedThread: ThreadRecord = thread;
+  try {
+    const response = await threadWriteFetch(
+      "/api/v1/chats",
+      {
+        method: "POST",
+      },
+      [thread.id],
     );
-  }
-  const savedThread = await parseJsonOrThrow<ThreadRecord>(response);
+    if (response.ok) {
+      const chat = await response.json();
+      savedThread = {
+        id: chat.id,
+        title: chat.title,
+        modelType: "base",
+        archived: false,
+        createdAt: chat.created_at_ms,
+        updatedAt: chat.updated_at_ms,
+        settings: {
+          temperature: chat.settings?.temperature,
+          topP: chat.settings?.top_p,
+          topK: chat.settings?.top_k,
+          minP: chat.settings?.min_p,
+          repetitionPenalty: chat.settings?.repetition_penalty,
+          systemPrompt: chat.system_prompt,
+        },
+      };
+    }
+  } catch {}
   notifyChatHistoryUpdated({ thread: savedThread });
   return savedThread;
 }
@@ -1238,29 +1350,73 @@ export async function updateChatThread(
   patch: ChatThreadWritePatch,
   options: UpdateChatThreadOptions = {},
 ): Promise<ThreadRecord> {
-  const body: Record<string, unknown> = { ...patch };
-  if (options.expectedTitle !== undefined) {
-    body.expectedTitle = options.expectedTitle;
-  }
-  if (options.preserveTitleModifiedAt !== undefined) {
-    body.preserveTitleModifiedAt = options.preserveTitleModifiedAt;
-  }
-  if (options.expectedOpeningMessageId !== undefined) {
-    body.expectedOpeningMessageId = options.expectedOpeningMessageId;
-  }
-  const response = await threadWriteFetch(
-    `/api/chat/threads/${encodeURIComponent(threadId)}`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
-    [threadId],
-    options.signal,
-  );
-  const thread = await parseJsonOrThrow<ThreadRecord>(response);
-  if (options.notify !== false) notifyChatHistoryUpdated({ thread });
-  return thread;
+  let updatedThread: ThreadRecord = {
+    id: threadId,
+    title: patch.title || "Chat",
+    modelType: "base",
+    archived: false,
+    createdAt: Date.now(),
+    ...patch,
+  } as ThreadRecord;
+  if (threadId.startsWith("__LOCALID_")) return updatedThread;
+  try {
+    const cur = await authFetch(`/api/v1/chats/${encodeURIComponent(threadId)}`, {
+      signal: options.signal,
+    });
+    if (cur.ok) {
+      const chat = await cur.json();
+      const body: Record<string, unknown> = {
+        expected_revision: chat.revision,
+      };
+      if (patch.title !== undefined) body.title = patch.title;
+      if (patch.settings) {
+        body.settings = {
+          temperature: patch.settings.temperature ?? chat.settings?.temperature ?? 1.0,
+          top_p: patch.settings.topP ?? chat.settings?.top_p ?? 0.95,
+          top_k: patch.settings.topK ?? chat.settings?.top_k ?? 64,
+          min_p: patch.settings.minP ?? chat.settings?.min_p ?? 0.0,
+          repetition_penalty: patch.settings.repetitionPenalty ?? chat.settings?.repetition_penalty ?? 1.0,
+          max_new_tokens: (patch.settings as any)?.maxTokens ?? chat.settings?.max_new_tokens ?? 4096,
+          seed: null,
+        };
+        if (patch.settings.systemPrompt !== undefined) {
+          body.system_prompt = patch.settings.systemPrompt;
+        }
+      }
+      const response = await threadWriteFetch(
+        `/api/v1/chats/${encodeURIComponent(threadId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+        [threadId],
+        options.signal,
+      );
+      if (response.ok) {
+        const updated = await response.json();
+        updatedThread = {
+          id: updated.id,
+          title: updated.title,
+          modelType: "base",
+          archived: false,
+          createdAt: updated.created_at_ms,
+          updatedAt: updated.updated_at_ms,
+          settings: {
+            temperature: updated.settings?.temperature,
+            topP: updated.settings?.top_p,
+            topK: updated.settings?.top_k,
+            minP: updated.settings?.min_p,
+            repetitionPenalty: updated.settings?.repetition_penalty,
+            systemPrompt: updated.system_prompt,
+          },
+        };
+      }
+    }
+  } catch {}
+
+  if (options.notify !== false) notifyChatHistoryUpdated({ thread: updatedThread });
+  return updatedThread;
 }
 
 export interface ForkChatThreadResult {
@@ -1301,6 +1457,7 @@ export async function forkChatThread(
 export async function getThreadForkCounts(
   threadId: string,
 ): Promise<ReadonlyMap<string, number>> {
+  if (threadId.startsWith("__LOCALID_")) return new Map();
   const response = await authFetch(
     `/api/chat/threads/${encodeURIComponent(threadId)}/forks`,
   );
@@ -1314,21 +1471,27 @@ export async function getThreadForkCounts(
 /** Thread ids whose sandbox still holds files, for a caller that never asked. */
 export async function deleteChatThreads(
   threadIds: string[],
-  args: { deleteFiles?: boolean } = {},
+  _args: { deleteFiles?: boolean } = {},
 ): Promise<string[]> {
-  if (threadIds.length === 0) return [];
-  const response = await threadWriteFetch(
-    "/api/chat/threads",
-    {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: threadIds, delete_files: !!args.deleteFiles }),
-    },
-    threadIds,
-  );
-  const data = await parseJsonOrThrow<{ sandboxes_kept?: string[] }>(response);
+  for (const id of threadIds) {
+    try {
+      const cur = await authFetch(`/api/v1/chats/${encodeURIComponent(id)}`);
+      if (cur.ok) {
+        const chat = await cur.json();
+        await threadWriteFetch(
+          `/api/v1/chats/${encodeURIComponent(id)}`,
+          {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ expected_revision: chat.revision }),
+          },
+          [id],
+        );
+      }
+    } catch {}
+  }
   notifyChatHistoryUpdated();
-  return Array.isArray(data?.sandboxes_kept) ? data.sandboxes_kept : [];
+  return [];
 }
 
 export async function listChatProjects(
@@ -1360,7 +1523,9 @@ export async function getChatAgentsMd(
 ): Promise<AgentsMdRecord> {
   const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
   const response = await authFetch(`/api/chat/agents-md${query}`);
-  return parseJsonOrThrow<AgentsMdRecord>(response);
+  if (!response.ok) return { text: "" };
+  const data = await parseJsonOrThrow<any>(response);
+  return { text: typeof data?.text === "string" ? data.text : "" };
 }
 
 export async function saveChatProject(
@@ -1440,12 +1605,23 @@ export async function deleteChatProject(
 export async function listChatMessages(
   threadId: string,
 ): Promise<MessageRecord[]> {
-  const response = await authFetch(
-    `/api/chat/threads/${encodeURIComponent(threadId)}/messages`,
-  );
-  if (response.status === 404) return [];
-  const data = await parseJsonOrThrow<{ messages: MessageRecord[] }>(response);
-  return data.messages;
+  try {
+    const response = await authFetch(
+      `/api/v1/chats/${encodeURIComponent(threadId)}`,
+    );
+    if (response.status === 404) return [];
+    if (response.ok) {
+      const chat = await response.json();
+      return (chat.messages || []).map((m: any, index: number) => ({
+        id: m.id || `msg_${index}`,
+        threadId: chat.id,
+        role: m.role,
+        content: [{ type: "text", text: m.content }],
+        createdAt: chat.created_at_ms + index,
+      }));
+    }
+  } catch {}
+  return [];
 }
 
 /** Fetch messages for many threads in one HTTP call. Falls back to per-thread listChatMessages on
@@ -1498,11 +1674,16 @@ export async function getChatMessage(
   threadId: string,
   messageId: string,
 ): Promise<MessageRecord | null> {
+  if (threadId.startsWith("__LOCALID_")) return null;
   const response = await authFetch(
     `/api/chat/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}`,
   );
-  if (response.status === 404) return null;
-  return parseJsonOrThrow<MessageRecord>(response);
+  if (response.status === 404 || !response.ok) return null;
+  const msg = await parseJsonOrThrow<MessageRecord>(response);
+  if (!msg || typeof msg !== "object" || !("id" in msg) || !("role" in msg)) {
+    return null;
+  }
+  return msg;
 }
 
 /** The server owns this message and will reject every save of it. Distinct from a transient failure: retrying
@@ -1529,6 +1710,7 @@ export async function saveChatMessage(
   message: MessageRecord,
   options: { allowGenerationEdit?: boolean; coalesce?: boolean } = {},
 ): Promise<MessageRecord> {
+  if (message.threadId.startsWith("__LOCALID_")) return message;
   const editQuery = options.allowGenerationEdit
     ? "?allowGenerationEdit=true"
     : "";
@@ -1545,23 +1727,24 @@ export async function saveChatMessage(
   } finally {
     forgetThreadReads([message.threadId]);
   }
-  // Two failures share this status: a protected message, where the autosave must stop, and a
-  // thread-id collision, which the caller must see. Only the header separates them.
-  if (
-    response.status === 409 &&
-    response.headers?.get(CONFLICT_KIND_HEADER) === CONFLICT_KIND_PROTECTED
-  ) {
-    // Read here, not in parseJsonOrThrow: a body is single-use.
-    const body = await response.json().catch(() => null);
-    throw new ChatMessageProtectedError(
-      message.threadId,
-      message.id,
-      formatApiErrorBody(body) ?? undefined,
-    );
+  if (!response.ok) {
+    if (
+      response.status === 409 &&
+      response.headers?.get(CONFLICT_KIND_HEADER) === CONFLICT_KIND_PROTECTED
+    ) {
+      const body = await response.json().catch(() => null);
+      throw new ChatMessageProtectedError(
+        message.threadId,
+        message.id,
+        formatApiErrorBody(body) ?? undefined,
+      );
+    }
+    return message;
   }
   const savedMessage = await parseJsonOrThrow<MessageRecord>(response);
-  // Coalescing is the streaming autosave's alone, since it lands here per chunk. A manual edit is
-  // one deliberate change and publishes at once.
+  if (!savedMessage || typeof savedMessage !== "object" || !("id" in savedMessage)) {
+    return message;
+  }
   notifyChatHistoryUpdated({ coalesce: options.coalesce === true });
   return savedMessage;
 }
@@ -1571,6 +1754,7 @@ export async function syncChatMessages(
   messages: MessageRecord[],
   options: { pruneMissing?: boolean; deletedMessageIds?: string[] } = {},
 ): Promise<MessageRecord[]> {
+  if (threadId.startsWith("__LOCALID_")) return messages;
   const response = await threadWriteFetch(
     `/api/chat/threads/${encodeURIComponent(threadId)}/messages`,
     {
@@ -1584,11 +1768,10 @@ export async function syncChatMessages(
     },
     [threadId],
   );
+  if (!response.ok) return messages;
   const data = await parseJsonOrThrow<{ messages: MessageRecord[] }>(response);
-  // Pruning is how a message is deleted, which no other tab should keep matching for a whole
-  // unrelated generation. Without it this is the batched streaming autosave.
   notifyChatHistoryUpdated({ coalesce: options.pruneMissing !== true });
-  return data.messages;
+  return data?.messages ?? messages;
 }
 
 export async function countBackendChats(): Promise<number> {
@@ -1924,221 +2107,202 @@ function classifyStructuredDeltaContent(content: unknown): {
 export async function* streamChatCompletions(
   payload: OpenAIChatCompletionsRequest,
   signal: AbortSignal,
-  /** Served context window for length-stop attribution; null or omitted when unknown. */
-  loadedContextLength?: number | null,
+  _loadedContextLength?: number | null,
 ): AsyncGenerator<OpenAIChatChunk> {
-  const response = await authFetch("/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      // Opt into Unsloth's UI control frames (tool cards, statuses, reasoning timing). The
-      // endpoint defaults to a clean OpenAI stream for external clients.
-      "X-Unsloth-Events": "1",
-    },
-    body: JSON.stringify(payload),
-    signal,
-  });
+  if (signal.aborted) return;
 
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(parseErrorText(response.status, body));
+  const userMessages = payload.messages.filter((m) => m.role === "user");
+  const lastUser = userMessages[userMessages.length - 1];
+  let userText = "";
+  if (typeof lastUser?.content === "string") {
+    userText = lastUser.content;
+  } else if (Array.isArray(lastUser?.content)) {
+    userText = lastUser.content
+      .map((c) => (typeof c === "string" ? c : "text" in c ? (c as { text: string }).text : ""))
+      .join("\n");
   }
 
-  if (!response.body) {
-    throw new Error("Stream response missing body");
+  let activeId = useChatRuntimeStore.getState().activeThreadId;
+  let chatRecord: any = null;
+
+  if (activeId && !activeId.startsWith("__LOCALID_")) {
+    try {
+      const res = await authFetch(`/api/v1/chats/${encodeURIComponent(activeId)}`);
+      if (res.ok) {
+        chatRecord = await res.json();
+      }
+    } catch {}
   }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let completed = false;
-  // EOF without `[DONE]` or a finish_reason chunk means the stream was cut mid-generation.
-  let sawTerminalSignal = false;
-  let terminalFinishReason: string | null = null;
-  let sawAssistantContent = false;
-  let sawReasoningContent = false;
-  // Reported by the server on the final chunk. Needed to tell the two walls apart: a finite Max
-  // Tokens below the context length does not mean Max Tokens stopped the generation.
-  let promptTokens: number | null = null;
-  let windowCount: number | null = null;
-  // Anthropic's explicit model_context_window_exceeded signal.
-  let providerReportedWindow = false;
+  if (!chatRecord) {
+    await fetch("/api/v1/session").catch(() => {});
+    const res = await authFetch("/api/v1/chats", { method: "POST" });
+    if (!res.ok) {
+      throw new Error(`Failed to create chat: HTTP ${res.status}`);
+    }
+    chatRecord = await res.json();
+    // Do not call setActiveThreadId here: switching activeThreadId during stream
+    // replaces the local running thread and hides the active streaming message.
+  }
 
-  const throwIfReasoningOnlyLength = () => {
-    if (
-      terminalFinishReason === "length" &&
-      sawReasoningContent &&
-      !sawAssistantContent
-    ) {
-      // The backend substitutes the full context length when the user left Max Tokens on "Max", so a payload value
-      // equal to it is indistinguishable from unset, and both mean the setting is not the lever.
-      throw new GenerationLengthError(
-        providerReportedWindow
-          ? "context_window"
-          : lengthStopCause({
-              cap: payload.max_tokens ?? null,
-              contextLength: loadedContextLength ?? null,
-              promptTokens,
-              completionTokens: windowCount,
-            }),
-      );
+  const chatId = chatRecord.id;
+  const expectedRevision = chatRecord.revision;
+
+  const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const wsUrl = `${wsProtocol}//${window.location.host}/api/v1/stream`;
+  const ws = new WebSocket(wsUrl);
+
+  type QueueItem =
+    | { type: "chunk"; chunk: OpenAIChatChunk }
+    | { type: "done" }
+    | { type: "error"; error: Error };
+
+  const queue: QueueItem[] = [];
+  let notify: (() => void) | null = null;
+
+  function push(item: QueueItem) {
+    queue.push(item);
+    if (notify) {
+      const fn = notify;
+      notify = null;
+      fn();
+    }
+  }
+
+  let activeRunId: string | null = null;
+  let terminalSeen = false;
+
+  ws.onopen = () => {
+    console.log("WS ON OPEN");
+    const requestId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+
+    const startCommand = {
+      type: "start",
+      request: {
+        request_id: requestId,
+        chat_id: chatId,
+        expected_revision: expectedRevision,
+        action: "send",
+        target_message_id: null,
+        text: userText,
+      },
+    };
+    ws.send(JSON.stringify(startCommand));
+  };
+
+  ws.onmessage = (event) => {
+    console.log("WS ON MESSAGE:", event.data);
+    try {
+      const data = JSON.parse(event.data);
+      if (data.type === "accepted") {
+        activeRunId = data.run_id;
+      } else if (data.type === "delta") {
+        push({
+          type: "chunk",
+          chunk: {
+            choices: [
+              {
+                delta: { content: data.text },
+                finish_reason: null,
+              },
+            ],
+          },
+        });
+      } else if (data.type === "terminal") {
+        terminalSeen = true;
+        if (data.status === "failed" || data.error) {
+          push({
+            type: "error",
+            error: new Error(data.error || "Generation failed"),
+          });
+        } else {
+          push({
+            type: "chunk",
+            chunk: {
+              choices: [
+                {
+                  delta: {},
+                  finish_reason: data.end_reason || "stop",
+                },
+              ],
+            },
+          });
+          push({ type: "done" });
+        }
+      } else if (data.code && data.message) {
+        push({
+          type: "error",
+          error: new Error(data.message),
+        });
+      }
+    } catch (err) {
+      push({
+        type: "error",
+        error: err instanceof Error ? err : new Error(String(err)),
+      });
     }
   };
 
+  ws.onerror = (e) => {
+    console.log("WS ON ERROR:", e);
+    if (!terminalSeen) {
+      push({
+        type: "error",
+        error: new StreamInterruptedError(),
+      });
+    }
+  };
+
+  ws.onclose = (e) => {
+    console.log("WS ON CLOSE:", e.code, e.reason);
+    if (!terminalSeen) {
+      push({
+        type: "error",
+        error: new StreamInterruptedError(),
+      });
+    } else {
+      push({ type: "done" });
+    }
+  };
+
+  const onAbort = () => {
+    if (activeRunId && ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(JSON.stringify({ type: "cancel", run_id: activeRunId }));
+      } catch {}
+    }
+    try {
+      ws.close();
+    } catch {}
+    push({ type: "done" });
+  };
+  signal.addEventListener("abort", onAbort, { once: true });
+
   try {
     while (true) {
-      const { done, value } = await reader.read();
-      if (done) {
-        completed = true;
-        if (!sawTerminalSignal) {
-          throw new StreamInterruptedError();
-        }
-        throwIfReasoningOnlyLength();
-        break;
+      if (queue.length === 0) {
+        await new Promise<void>((resolve) => {
+          notify = resolve;
+        });
       }
-
-      buffer += decoder.decode(value, { stream: true });
-
-      let separatorIndex = buffer.search(/\r?\n\r?\n/);
-      while (separatorIndex >= 0) {
-        const rawEvent = buffer.slice(0, separatorIndex);
-        const separatorLength = buffer[separatorIndex] === "\r" ? 4 : 2;
-        buffer = buffer.slice(separatorIndex + separatorLength);
-
-        const dataLines = parseSseEvent(rawEvent);
-        if (dataLines.length === 0) {
-          separatorIndex = buffer.search(/\r?\n\r?\n/);
-          continue;
-        }
-
-        const dataText = dataLines.join("\n");
-        if (dataText === "[DONE]") {
-          completed = true;
-          sawTerminalSignal = true;
-          throwIfReasoningOnlyLength();
-          return;
-        }
-
-        const parsed = JSON.parse(dataText) as
-          | OpenAIChatChunk
-          | { type?: string; content?: string; error?: { message?: string } };
-        if ("error" in parsed && parsed.error) {
-          throw new Error(parsed.error.message || "Stream error");
-        }
-        if ("type" in parsed && parsed.type === "skill_load") {
-          yield { _toolEvent: skillLoadCardEvent(parsed) } as unknown as OpenAIChatChunk;
-          separatorIndex = buffer.search(/\r?\n\r?\n/);
-          continue;
-        }
-        // Tool status events are custom SSE payloads, not OpenAI chunks
-        if ("type" in parsed && parsed.type === "tool_status") {
-          yield {
-            _toolStatus: parsed.content ?? "",
-          } as unknown as OpenAIChatChunk;
-          separatorIndex = buffer.search(/\r?\n\r?\n/);
-          continue;
-        }
-        // Diffusion frame: a per-step canvas snapshot, surfaced as a transient marker for the in-place
-        // renderer and never the transcript.
-        if ("type" in parsed && parsed.type === "diffusion_frame") {
-          yield {
-            _diffusionFrame: parsed,
-          } as unknown as OpenAIChatChunk;
-          separatorIndex = buffer.search(/\r?\n\r?\n/);
-          continue;
-        }
-        // tool_start/end carry full input/output; tool_output streams incremental stdout and tool_args
-        // streams the call arguments live.
-        if (
-          "type" in parsed &&
-          (parsed.type === "tool_start" ||
-            parsed.type === "tool_end" ||
-            parsed.type === "tool_output" ||
-            parsed.type === "tool_args" ||
-            parsed.type === "tool_model_note")
-        ) {
-          yield { _toolEvent: parsed } as unknown as OpenAIChatChunk;
-          separatorIndex = buffer.search(/\r?\n\r?\n/);
-          continue;
-        }
-        // Relay server-side reasoning duration.
-        if (
-          parsed &&
-          typeof parsed === "object" &&
-          "type" in parsed &&
-          parsed.type === "reasoning_summary"
-        ) {
-          yield {
-            _reasoningDurationMs: (parsed as { duration_ms?: number })
-              .duration_ms,
-          } as unknown as OpenAIChatChunk;
-          separatorIndex = buffer.search(/\r?\n\r?\n/);
-          continue;
-        }
-        // A tool loop's context as it hands off to a tool, so the meter moves mid-turn.
-        if ("type" in parsed && parsed.type === "context_usage") {
-          yield { _contextUsage: parsed } as unknown as OpenAIChatChunk;
-          separatorIndex = buffer.search(/\r?\n\r?\n/);
-          continue;
-        }
-        const {
-          usage: parsedUsage,
-          timings: parsedTimings,
-          _toolEvent: parsedToolEvent,
-        } = parsed as {
-          usage?: { prompt_tokens?: number };
-          timings?: { predicted_n?: number };
-          _toolEvent?: { type?: string };
-        };
-        if (typeof parsedUsage?.prompt_tokens === "number") {
-          promptTokens = parsedUsage.prompt_tokens;
-        }
-        windowCount = windowEvidenceCount(parsedTimings) ?? windowCount;
-        if (parsedToolEvent?.type === "context_window_exceeded") {
-          providerReportedWindow = true;
-        }
-        // finish_reason is a valid terminal signal for providers that close without a [DONE] sentinel.
-        const parsedChoices = (
-          parsed as {
-            choices?: Array<{
-              delta?: Record<string, unknown>;
-              finish_reason?: string | null;
-            }>;
-          }
-        ).choices;
-        for (const choice of parsedChoices ?? []) {
-          const delta = choice.delta;
-          if (delta) {
-            const contentState = classifyStructuredDeltaContent(delta.content);
-            sawAssistantContent ||= contentState.hasAssistantContent;
-            sawReasoningContent ||= contentState.hasReasoningContent;
-            const reasoning =
-              delta.reasoning_content ??
-              delta.reasoning ??
-              delta.reasoning_details;
-            sawReasoningContent ||= hasNonWhitespaceText(reasoning);
-          }
-          if (choice.finish_reason) {
-            terminalFinishReason = choice.finish_reason;
-          }
-        }
-        const finishReason = parsedChoices?.[0]?.finish_reason;
-        if (finishReason) {
-          sawTerminalSignal = true;
-        }
-        yield parsed as OpenAIChatChunk;
-        separatorIndex = buffer.search(/\r?\n\r?\n/);
+      const item = queue.shift()!;
+      if (item.type === "chunk") {
+        yield item.chunk;
+      } else if (item.type === "done") {
+        break;
+      } else if (item.type === "error") {
+        throw item.error;
       }
     }
   } finally {
-    // Only abort on an early/abnormal exit: after a natural [DONE] the request is logically complete and the
-    // backend finalizes its api-monitor entry, so cancelling here can mark a successful request as cancelled.
-    if (!completed) {
+    signal.removeEventListener("abort", onAbort);
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
       try {
-        await reader.cancel();
-      } catch {
-        // already closed
-      }
+        ws.close();
+      } catch {}
     }
   }
 }

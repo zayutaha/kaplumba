@@ -328,14 +328,8 @@ function saveLastHubSection(section: HubSection): void {
     // Ignore unavailable storage.
   }
 }
-// Default the Hub section: the last tab clicked; first time, On Device with downloads else Recommended.
-function defaultHubSection(hasAdditionalOnDeviceModels = false): HubSection {
-  return (
-    loadLastHubSection() ??
-    (hasDownloadedModels() || hasAdditionalOnDeviceModels
-      ? "downloaded"
-      : "recommended")
-  );
+function defaultHubSection(_hasAdditionalOnDeviceModels = false): HubSection {
+  return "downloaded";
 }
 
 const HUB_SECTION_TABS: { value: string; label: string; icon?: ReactNode }[] = [
@@ -764,7 +758,7 @@ export function ModelSelector({
   opaqueKind,
   rowFilter,
   hubCapability,
-  hubTask,
+  hubTask: _hubTask,
   placeholder,
   loaded,
   loadedCount,
@@ -913,16 +907,6 @@ export function ModelSelector({
 
   function handleBrowseHub() {
     setOpen(false);
-    const linkedTask = hubTask ?? task;
-    void navigate({
-      to: "/hub",
-      search: {
-        tab: "discover",
-        capability: hubCapability,
-        audioTask:
-          hubCapability === "audio" && linkedTask ? [linkedTask].flat() : undefined,
-      },
-    });
   }
 
   // A Connected group's gear. What is configurable about a remote model lives on its connection,

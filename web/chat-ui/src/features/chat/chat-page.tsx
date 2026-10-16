@@ -264,7 +264,7 @@ import {
   resolveToolsEnabledOnLoad,
   useChatRuntimeStore,
 } from "./stores/chat-runtime-store";
-import { wantsDownloadManagerStaging } from "./utils/model-download-staging";
+import { isLocalModelPath, wantsDownloadManagerStaging } from "./utils/model-download-staging";
 import { useChatPreferencesStore } from "./stores/chat-preferences-store";
 import { useResearchRunStore } from "./stores/research-run-store";
 import { useExternalProvidersStore } from "./stores/external-providers-store";
@@ -1503,6 +1503,7 @@ function GeneralCompareHeader({
     >
       <ModelSelector
         models={models}
+        additionalOnDeviceModels={models}
         loraModels={loraModels}
         externalModels={externalModels}
         externalConnections={externalConnections}
@@ -2897,7 +2898,7 @@ export function ChatPage({
     });
   }, [currentProjectId, navigate]);
   const openProjectsList = useCallback(() => {
-    navigate({ to: "/projects" });
+    navigate({ to: "/chat" });
   }, [navigate]);
   const persistedActiveThreadId = isAssistantLocalThreadId(activeThreadId)
     ? null
@@ -4059,7 +4060,7 @@ export function ChatPage({
           source: meta?.source,
           isLora: meta?.isLora,
           ggufVariant: meta?.ggufVariant,
-          isDownloaded: meta?.isDownloaded || isSameLoadedModel,
+          isDownloaded: meta?.isDownloaded || isSameLoadedModel || isLocalModelPath(value),
           expectedBytes: meta?.expectedBytes,
           downloadPresentation: meta?.downloadPresentation,
           isGguf: meta?.isGguf,
@@ -4719,6 +4720,7 @@ export function ChatPage({
             {view.mode !== "compare" && (
               <ModelSelector
                 models={models}
+                additionalOnDeviceModels={models}
                 loraModels={loraModels}
                 externalModels={externalModels}
                 externalConnections={externalConnections}
@@ -4922,7 +4924,7 @@ export function ChatPage({
                       setSettingsOpen(true);
                     }}
                     className="flex size-[calc(30px*var(--ui-space-scale,1))] cursor-pointer items-center justify-center rounded-[10px] text-nav-fg transition-colors hover:bg-nav-surface-hover hover:text-black dark:hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                    aria-label="Open run settings"
+                    aria-label="Open sampling settings"
                   >
                     <HugeiconsIcon
                       icon={LayoutAlignRightIcon}

@@ -87,4 +87,11 @@ Initial source checks were read-only. Before any model run, follow `AGENTS.md` Â
   - `EngineWorker::swap()` acquires the atomic run gate, sends `Message::Swap` to the owner thread to drop the previous model/executor, runs the factory closure, and returns the updated `ModelStatus`. Tested in `worker_swap_updates_executor_and_status`.
   - Added `GET /api/v1/models` (and `/api/models`) scanning `~/.kaplumba/models` (or `KAPLUMBA_MODELS_DIR`), returning sorted valid directories and `active_model`.
   - Added `POST /api/v1/models/load` (and `/api/models/load`), rejecting path traversal (`..`, `/`, `\`) and non-existent directories, executing the swap on the worker thread, and atomically updating `model` and `tokenizer_fingerprint`. Tested in `list_models_and_load_validations`. 33 server unit tests pass.
+- T4.4: Wired frontend ModelSelector to `~/.kaplumba/models`:
+  - In `chat-api.ts`: updated `listModels()` to fetch `/api/v1/models` (falling back to `/api/v1/status`), returning all discovered models; updated `loadModel()` to call `/api/v1/models/load`.
+  - In `model-download-staging.ts`: updated `isLocalModelPath()` to recognize slash-free local model names as local, bypassing Hugging Face token requests and download staging.
+  - In `chat-page.tsx`: passed `additionalOnDeviceModels={models}` to `<ModelSelector>` and guaranteed `isDownloaded: true` for local models in `handleCheckpointChange()`.
+  - In `model-selector.tsx` and `pickers.tsx`: defaulted picker section to `"downloaded"` ("On Device") and rendered local model rows cleanly with `model.name` and without Hub URLs.
+  - Frontend build verified: `npm --prefix web/chat-ui run build` passed in 1.82s.
+
 
