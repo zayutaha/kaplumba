@@ -142,10 +142,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare SG=12/384 threads with production SG=8/256 at the same output grid.
   - **Test:** Device accepted 384 threads; exact post-accumulation fp16 parity/full coverage passed on two fixtures and fail-first lane mutation changed output. Ten rounds lost 10/10 with -3.5 GB/s median paired delta. Reject; no model/baseline run. Raw timing in `evidence/t2y-fused2-sg12/streaming.txt`.
 
-- [ ] **T2z — Compare Gate/Up split-K and current 2-column dispatch.**
+- [x] **T2z — Compare Gate/Up split-K and current 2-column dispatch (rejected).** Commit: pending evidence commit.
   - **Files:** direct kernel+finalizer comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2z-fused2-sk2/`. Change production dispatch only if the gate passes.
   - **Intent:** Compare existing `fused2_sk2`+split finalizer against `fused2_2col`+ordinary finalizer at matching production dimensions and buffers.
-  - **Test:** Exact final fp16 parity/full coverage and fail-first packed-weight corruption, then ten interleaved rotating A/B samples including both kernel/finalizer phases plus A/A controls. No baseline rerun.
+  - **Test:** Exact finalized fp16 parity/full coverage passed on two fixtures; fail-first swapped-weight mutation changed outputs. Ten interleaved rounds including all finalizer phases measured ~187.7 GB/s split-K versus ~210.9 GB/s 2-column, losing 10/10 (median paired delta ~-23 GB/s). Reject without model/baseline rerun. Raw sample in `evidence/t2z-fused2-sk2/streaming.txt`.
+
+- [ ] **T30 — Manually unroll four same-mapping fused2 K iterations.**
+  - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t30-fused2-manual-u4/`. Production kernel changes only if isolated timing clears controls.
+  - **Intent:** Inline four copies of the existing two-tile-per-simdgroup loop body at `tk + n*step` while preserving exact per-thread tile and accumulator order, unlike the earlier widened spatial schedule.
+  - **Test:** Raw f32 equality/full output coverage at K boundaries, remainder tails, and production K; fail-first second-copy load corruption; then ten randomized rotating-buffer A/B/A rounds with A/A controls. No baseline rerun.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

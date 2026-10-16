@@ -158,9 +158,13 @@ Compare `SG=6`/192 threads per group with current `SG=8`/256 threads at the same
 
 Compare `SG=12`/384 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. The device accepted the group size; two rotating fixtures had exact fp16 output/full coverage and fail-first lane-offset corruption changed outputs. Ten rounds measured -3.5 GB/s median paired delta and lost 10/10. Reject and retain SG=8; no model/baseline run.
 
-### T2z — Compare Gate/Up split-K route with 2-column route
+### T2z — Compare Gate/Up split-K route with 2-column route (rejected)
 
-The active `encode_gemv_fused2_mlp` has an opt-in `KAPLUMBA_USE_SK` branch that dispatches `fused2_sk2` with twice as many split output jobs and finalizes the two partials. Compare this route end-to-end at the direct kernel+finalizer level against current `fused2_2col`+`finalize_simd`, with same packed tensors, activation, signs, and output dimensions. Require exact finalized fp16 output, full output coverage, and fail-first packed-weight corruption. Interleave ten rotating production-shape A/B samples and controls, counting both kernel and finalizer GPU times. Only consider setting the model dispatch default if the isolated gain clears noise; no baseline rerun.
+The active `encode_gemv_fused2_mlp` has an opt-in `KAPLUMBA_USE_SK` branch that dispatches `fused2_sk2` with twice as many split output jobs and finalizes the two partials. Compared this route at the direct kernel+finalizer level against current `fused2_2col`+`finalize_simd`, with identical weights, activation, signs, and dimensions. Exact finalized fp16 output/full coverage passed and fail-first swapped weights changed output. Ten rounds measured about 187.7 GB/s for split-K versus 210.9 GB/s for 2-column, losing 10/10 (about -23 GB/s paired). Reject; no host dispatch change/model/baseline rerun.
+
+### T30 — Manual same-mapping four-iteration K unroll
+
+Native-MTP's model-free `arm_decode_u4` evidence reports a +5.2%/+9.5% gain from manually unrolling four iterations while preserving each thread's tile assignment and accumulation order (`spec/native-mtp-decode-30pct/evidence/fixtures/docqa-16384.txt`). Earlier compiler `#pragma unroll(4)` and T2j's widened four-tile schedule are distinct and did not establish this exact schedule in the live fused2 kernel. For each current loop iteration at `tk`, inline the existing two-tile body at `tk`, `tk+step`, `tk+2*step`, and `tk+3*step`, advance by `4*step`, and leave remainder handling at the original mapping. Preserve the order of the four current accumulator updates in each iteration. Require raw f32 identity/full coverage and fail-first packed-word corruption at boundary/tail and production K before interleaved timing. Keep only if live-kernel results clear controls. No baseline rerun.
 
 ## Measurement and correctness protocol
 
