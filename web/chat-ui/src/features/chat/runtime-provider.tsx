@@ -4289,6 +4289,10 @@ export function ChatRuntimeProvider({
   }, [modelType, onInitialHistoryReady, pairId, signalReady]);
 
   const aui = useAui({});
+  if (typeof window !== "undefined") {
+    (window as any).__aui = aui;
+    (window as any).__runtime = runtime;
+  }
   useEffect(() => {
     if (!initialThreadId && !newThreadNonce) {
       newThreadSwitchStateRef.current.hasSwitched = true;

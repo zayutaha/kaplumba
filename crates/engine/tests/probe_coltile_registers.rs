@@ -77,7 +77,8 @@ fn strip_comments(src: &str) -> String {
                 i += 1;
             }
         } else if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
-            while i < bytes.len() && !(bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/')
+            while i < bytes.len()
+                && !(bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/')
             {
                 if bytes[i] != b'\n' {
                     out.push(' ');
@@ -214,7 +215,6 @@ impl Budget {
             + 2 * self.column_bases
             + self.decode_buffer
     }
-
 }
 
 fn scan(src: &str, name: &str) -> Budget {
@@ -222,32 +222,43 @@ fn scan(src: &str, name: &str) -> Budget {
     let loop_block = unrolled_loop(src, name);
 
     // `const uint step = SG * 4u;` -> unroll 4.
-    let unroll = body
-        .split("const uint step = SG *")
-        .nth(1)
-        .and_then(|rest| {
-            rest.chars()
-                .find(|c| c.is_ascii_digit())
-                .and_then(|d| d.to_digit(10))
-        })
-        .unwrap_or_else(|| panic!("{name}: no `const uint step = SG * Nu`")) as usize;
+    let unroll =
+        body.split("const uint step = SG *")
+            .nth(1)
+            .and_then(|rest| {
+                rest.chars()
+                    .find(|c| c.is_ascii_digit())
+                    .and_then(|d| d.to_digit(10))
+            })
+            .unwrap_or_else(|| panic!("{name}: no `const uint step = SG * Nu`")) as usize;
 
     // A column base is `col0/col1/col_a/col_b/column` declared before the loop.
-    let pre_loop = body.split("for (; tk < k_unroll_end").next().unwrap_or(body);
+    let pre_loop = body
+        .split("for (; tk < k_unroll_end")
+        .next()
+        .unwrap_or(body);
     let column_bases = count_identifiers(pre_loop, "col") + count_identifiers(pre_loop, "column");
 
     let accumulators = count_identifiers(body, "acc");
-    let activation = count_identifiers(&loop_block, "p0") + count_identifiers(&loop_block, "p1")
+    let activation = count_identifiers(&loop_block, "p0")
+        + count_identifiers(&loop_block, "p1")
         + count_identifiers(&loop_block, "p2")
         + count_identifiers(&loop_block, "p3");
     let tile_pointers = count_identifiers(&loop_block, "t0_")
         + count_identifiers(&loop_block, "t1_")
         + count_identifiers(&loop_block, "t2_")
         + count_identifiers(&loop_block, "t3_");
-    let decode_buffer = if loop_block.contains("float v[8]") { 8 } else { 0 };
+    let decode_buffer = if loop_block.contains("float v[8]") {
+        8
+    } else {
+        0
+    };
 
     let columns = accumulators / 2;
-    assert!(columns >= 1, "{name}: {accumulators} accumulators is not a whole number of columns");
+    assert!(
+        columns >= 1,
+        "{name}: {accumulators} accumulators is not a whole number of columns"
+    );
 
     Budget {
         unroll,
@@ -304,7 +315,13 @@ fn coltile_register_budget() {
         );
     }
 
-    let get = |n: &str| *budgets.iter().find(|(k, _)| *k == n).map(|(_, b)| b).unwrap();
+    let get = |n: &str| {
+        *budgets
+            .iter()
+            .find(|(k, _)| *k == n)
+            .map(|(_, b)| b)
+            .unwrap()
+    };
     let two = get("linear_gemv_ishizuki_k3_colmajor_2col");
     let four = get("linear_gemv_ishizuki_k3_colmajor_4col");
     let co = get("linear_gemv_ishizuki_k3_fused2_co");
@@ -313,9 +330,15 @@ fn coltile_register_budget() {
     let contig4 = get("linear_gemv_ishizuki_k3_colmajor_contig4");
 
     // A1: `_co` is NOT a register-saving variant of `_2col`. Same loop shape.
-    assert_eq!(co.accumulators, two.accumulators, "_co accumulators != _2col");
+    assert_eq!(
+        co.accumulators, two.accumulators,
+        "_co accumulators != _2col"
+    );
     assert_eq!(co.activation, two.activation, "_co activation != _2col");
-    assert_eq!(co.tile_pointers, two.tile_pointers, "_co tile ptrs != _2col");
+    assert_eq!(
+        co.tile_pointers, two.tile_pointers,
+        "_co tile ptrs != _2col"
+    );
     assert_eq!(co.unroll, two.unroll, "_co unroll != _2col");
     // And the fused2 form of 2col tiling, which is the one that actually runs
     // for gate+up, matches too.
@@ -355,8 +378,10 @@ fn coltile_register_budget() {
 
     // What the unroll costs on its own, holding columns fixed at 1: that is the
     // only knob `_4col` could have turned down, and it did not.
-    assert!(contig4.lower_bound_words() < two.lower_bound_words(),
-        "1 column at unroll 4 should be cheaper than 2 columns at unroll 2");
+    assert!(
+        contig4.lower_bound_words() < two.lower_bound_words(),
+        "1 column at unroll 4 should be cheaper than 2 columns at unroll 2"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -411,13 +436,41 @@ fn coltile_grid_arithmetic() {
         "projection", "TGs(2col)", "TG/core", "TGs(4col)", "TG/core"
     );
     let mut rows: Vec<(&str, u64, u64)> = vec![
-        ("o_proj   N=5376 (2col_sk2)", grid_at_two_col(5376), grid_at_four_col(5376)),
-        ("o_proj   N=8192 (2col_sk2)", grid_at_two_col(8192), grid_at_four_col(8192)),
-        ("down     N=5376 (2col_sk2)", grid_at_two_col(5376), grid_at_four_col(5376)),
-        ("qkv      16 kv heads", grid_fused3_2col(&[8192, 4096, 4096]), 0),
-        ("qkv       4 kv heads", grid_fused3_2col(&[8192, 2048, 2048]), 0),
-        ("gate+up  fused2_2col", grid_fused2_2col(21504, 21504), grid_fused2_co4(21504)),
-        ("gate+up  fused2_co  (unreachable)", grid_fused2_co(21504), grid_fused2_co4(21504)),
+        (
+            "o_proj   N=5376 (2col_sk2)",
+            grid_at_two_col(5376),
+            grid_at_four_col(5376),
+        ),
+        (
+            "o_proj   N=8192 (2col_sk2)",
+            grid_at_two_col(8192),
+            grid_at_four_col(8192),
+        ),
+        (
+            "down     N=5376 (2col_sk2)",
+            grid_at_two_col(5376),
+            grid_at_four_col(5376),
+        ),
+        (
+            "qkv      16 kv heads",
+            grid_fused3_2col(&[8192, 4096, 4096]),
+            0,
+        ),
+        (
+            "qkv       4 kv heads",
+            grid_fused3_2col(&[8192, 2048, 2048]),
+            0,
+        ),
+        (
+            "gate+up  fused2_2col",
+            grid_fused2_2col(21504, 21504),
+            grid_fused2_co4(21504),
+        ),
+        (
+            "gate+up  fused2_co  (unreachable)",
+            grid_fused2_co(21504),
+            grid_fused2_co4(21504),
+        ),
     ];
     for (label, two, four) in rows.drain(..) {
         println!(
@@ -434,8 +487,16 @@ fn coltile_grid_arithmetic() {
     assert_eq!(grid_at_two_col(5376), 336, "o_proj/down split-K2 grid");
     assert_eq!(grid_fused3_2col(&[8192, 4096, 4096]), 512, "qkv grid");
     assert_eq!(grid_fused2_2col(21504, 21504), 1344, "gate+up grid");
-    assert_eq!(grid_at_four_col(5376), 84, "the 84-threadgroup grid T4.2 cites");
-    assert_eq!(grid_at_four_col(8192), 128, "4col grid for the 8192-wide shape");
+    assert_eq!(
+        grid_at_four_col(5376),
+        84,
+        "the 84-threadgroup grid T4.2 cites"
+    );
+    assert_eq!(
+        grid_at_four_col(8192),
+        128,
+        "4col grid for the 8192-wide shape"
+    );
     // `_co` and `_2col` launch the SAME grid for the MLP, so the choice between
     // them cannot be an occupancy question at all.
     assert_eq!(grid_fused2_co(21504), grid_fused2_2col(21504, 21504));

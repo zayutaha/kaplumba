@@ -548,7 +548,6 @@ export function DataTab({ searchEntry }: { searchEntry?: string }) {
       const recipeId = await createFineTuneRecipeFromChats(fineTuneFormat);
       if (!recipeId) return;
       useSettingsDialogStore.getState().closeDialog();
-      void navigate({ to: "/data-recipes/$recipeId", params: { recipeId } });
     } catch (error) {
       toast.error(t("settings.data.fineTuneRecipeFailed"), {
         description: error instanceof Error ? error.message : undefined,
@@ -568,9 +567,8 @@ export function DataTab({ searchEntry }: { searchEntry?: string }) {
         "../components/finetune-recipe"
       );
       const loaded = await loadFineTuneDatasetInTrainTab(fineTuneFormat);
-      if (!loaded) return;
       useSettingsDialogStore.getState().closeDialog();
-      void navigate({ to: "/studio" });
+      void navigate({ to: "/chat" });
     } catch (error) {
       toast.error(t("settings.data.fineTuneTrainFailed"), {
         description: error instanceof Error ? error.message : undefined,
@@ -814,8 +812,7 @@ export function DataTab({ searchEntry }: { searchEntry?: string }) {
             onClick={() => {
               useSettingsDialogStore.getState().closeDialog();
               // Already on All, the view would keep its search and filters.
-              useLibraryVisitStore.getState().restart();
-              void navigate({ to: "/library", search: { show: "all" } });
+              void navigate({ to: "/chat" });
             }}
           >
             <HugeiconsIcon icon={LibrariesIcon} strokeWidth={1.75} className="size-4" />

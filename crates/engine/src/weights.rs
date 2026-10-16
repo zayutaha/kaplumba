@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 use std::sync::Mutex;
 
-use metal::foreign_types::ForeignType;
 use metal::Buffer;
+use metal::foreign_types::ForeignType;
 use rayon::prelude::*;
 use thiserror::Error;
 
@@ -425,8 +425,7 @@ impl WeightArena {
         }
         set.commit();
         set.request_residency();
-        crate::metal::ResidencyRegistration::attach(set, queue.clone())
-            .map_err(WeightError::Metal)
+        crate::metal::ResidencyRegistration::attach(set, queue.clone()).map_err(WeightError::Metal)
     }
 }
 
@@ -1216,9 +1215,7 @@ impl TextWeights {
             .ok_or_else(|| WeightError::Range {
                 shard: tensor.shard.clone(),
             })
-            .and_then(|reader| {
-                reader.advise_random(tensor.start, tensor.end - tensor.start)
-            });
+            .and_then(|reader| reader.advise_random(tensor.start, tensor.end - tensor.start));
         let ok = match result {
             Ok(ok) => ok,
             Err(_) => false,
@@ -1296,8 +1293,7 @@ impl TextWeights {
             .zero_copy_views
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let included = views
-            .as_slice();
+        let included = views.as_slice();
         let included = residency_views_excluding(included, excluded);
         self.arena.create_residency_set_with(queue, &included)
     }
@@ -1840,9 +1836,14 @@ impl ShardReader {
         }
         let page = page_size() as u64;
         let start = offset / page * page;
-        let end = offset.checked_add(len).ok_or(WeightError::ArithmeticOverflow)?;
-        let rounded_end = end.checked_add(page - 1)
-            .ok_or(WeightError::ArithmeticOverflow)? / page * page;
+        let end = offset
+            .checked_add(len)
+            .ok_or(WeightError::ArithmeticOverflow)?;
+        let rounded_end = end
+            .checked_add(page - 1)
+            .ok_or(WeightError::ArithmeticOverflow)?
+            / page
+            * page;
         let length = rounded_end - start;
         if length > device.max_buffer_length() {
             return Err(WeightError::InvalidSegmentSize(length));
@@ -1908,7 +1909,10 @@ unsafe impl Send for ShardReader {}
 
 impl Drop for ShardReader {
     fn drop(&mut self) {
-        self.metal_views.get_mut().unwrap_or_else(|e| e.into_inner()).clear();
+        self.metal_views
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
         unsafe {
             libc::munmap(self.pointer.as_ptr().cast(), self.length);
         }
@@ -1918,11 +1922,7 @@ impl Drop for ShardReader {
 /// Dynamic page size query (16 KiB on Apple Silicon, sysconf(_SC_PAGESIZE)).
 pub fn page_size() -> usize {
     let value = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    if value > 0 {
-        value as usize
-    } else {
-        16384
-    }
+    if value > 0 { value as usize } else { 16384 }
 }
 
 #[cfg(test)]
@@ -2882,7 +2882,10 @@ mod tests {
             buf2.as_ptr(),
             "both tensors occupy the same page range and must share that view"
         );
-        assert_ne!(off1, off2, "tensors must have distinct offsets in the shard");
+        assert_ne!(
+            off1, off2,
+            "tensors must have distinct offsets in the shard"
+        );
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -2901,23 +2904,52 @@ mod tests {
             (page - 1, 2, 0, page * 2),
             (page * 3, 7, page * 3, page),
         ] {
-            let (buffer, local) = reader.no_copy_view(&device, offset as u64, len as u64).unwrap();
-            assert_eq!(buffer.length() as usize, expected_length, "resource must exclude cold pages");
-            assert_eq!(buffer.contents() as usize, reader.pointer.as_ptr() as usize + expected_start);
+            let (buffer, local) = reader
+                .no_copy_view(&device, offset as u64, len as u64)
+                .unwrap();
+            assert_eq!(
+                buffer.length() as usize,
+                expected_length,
+                "resource must exclude cold pages"
+            );
+            assert_eq!(
+                buffer.contents() as usize,
+                reader.pointer.as_ptr() as usize + expected_start
+            );
             assert_eq!(local as usize, offset - expected_start);
-            let actual = unsafe { std::slice::from_raw_parts(
-                (buffer.contents() as *const u8).add(local as usize), len,
-            ) };
+            let actual = unsafe {
+                std::slice::from_raw_parts(
+                    (buffer.contents() as *const u8).add(local as usize),
+                    len,
+                )
+            };
             assert_eq!(actual, &data[offset..offset + len]);
         }
         let (first, _) = reader.no_copy_view(&device, page as u64 + 4, 128).unwrap();
         let (same, _) = reader.no_copy_view(&device, page as u64 + 8, 64).unwrap();
         let (other, _) = reader.no_copy_view(&device, (page * 2) as u64, 64).unwrap();
-        assert_eq!(first.as_ptr(), same.as_ptr(), "reuse identical rounded ranges");
-        assert_ne!(first.as_ptr(), other.as_ptr(), "disjoint pages need independent views");
-        assert!(matches!(reader.no_copy_view(&device, u64::MAX, 2), Err(WeightError::ArithmeticOverflow)));
-        assert!(matches!(reader.no_copy_view(&device, data.len() as u64, 1), Err(WeightError::Range { .. })));
-        assert!(matches!(reader.no_copy_view(&device, 0, 0), Err(WeightError::InvalidSegmentSize(0))));
+        assert_eq!(
+            first.as_ptr(),
+            same.as_ptr(),
+            "reuse identical rounded ranges"
+        );
+        assert_ne!(
+            first.as_ptr(),
+            other.as_ptr(),
+            "disjoint pages need independent views"
+        );
+        assert!(matches!(
+            reader.no_copy_view(&device, u64::MAX, 2),
+            Err(WeightError::ArithmeticOverflow)
+        ));
+        assert!(matches!(
+            reader.no_copy_view(&device, data.len() as u64, 1),
+            Err(WeightError::Range { .. })
+        ));
+        assert!(matches!(
+            reader.no_copy_view(&device, 0, 0),
+            Err(WeightError::InvalidSegmentSize(0))
+        ));
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -3087,9 +3119,7 @@ mod tests {
         .unwrap();
         let index = read_index(&index_path).unwrap();
         let selection = crate::safetensors::load_text_selection(&dir, index).unwrap();
-        let weights =
-            TextWeights::load_dedicated(&dir, &selection, context, 1024 * 1024)
-                .unwrap();
+        let weights = TextWeights::load_dedicated(&dir, &selection, context, 1024 * 1024).unwrap();
 
         if std::env::var_os("KAPLUMBA_SABOTAGE_SHARD_PRUNING").is_some() {
             // Sabotage: assert that all three shards are retained, which must fail
@@ -3152,9 +3182,7 @@ mod tests {
         let index = read_index(&index_path).unwrap();
         let selection = crate::safetensors::load_text_selection(&dir, index).unwrap();
         // `load_dedicated` is what `model.rs` uses, so this is the production shape.
-        let weights =
-            TextWeights::load_dedicated(&dir, &selection, context, 1024 * 1024)
-                .unwrap();
+        let weights = TextWeights::load_dedicated(&dir, &selection, context, 1024 * 1024).unwrap();
 
         if std::env::var_os("KAPLUMBA_SABOTAGE_TRELLIS_ZERO_COPY").is_some() {
             // Inverted on purpose: this asserts the *regressed* condition, so it

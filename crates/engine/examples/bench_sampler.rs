@@ -51,8 +51,15 @@ fn main() {
         .map(|b| half::f16::from_bits(*b).to_f32())
         .collect();
 
-    let mut sampler =
-        Sampler::new(SamplerConfig { temperature: 1.0, top_k: 64, top_p: 0.95 }, 1).unwrap();
+    let mut sampler = Sampler::new(
+        SamplerConfig {
+            temperature: 1.0,
+            top_k: 64,
+            top_p: 0.95,
+        },
+        1,
+    )
+    .unwrap();
 
     for _ in 0..3 {
         let _ = sampler.sample(&logits).unwrap();
@@ -94,7 +101,10 @@ fn main() {
     let mut convert_total = 0.0;
     for _ in 0..iters {
         let started = Instant::now();
-        let widened: Vec<f32> = raw.iter().map(|b| half::f16::from_bits(*b).to_f32()).collect();
+        let widened: Vec<f32> = raw
+            .iter()
+            .map(|b| half::f16::from_bits(*b).to_f32())
+            .collect();
         std::hint::black_box(&widened);
         convert_total += started.elapsed().as_secs_f64() * 1e3;
     }

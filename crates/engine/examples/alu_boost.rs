@@ -178,18 +178,22 @@ fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> Str
     } else {
         ""
     };
-    let decode_decl = if !needs_hacc {
-        ""
-    } else {
-        ""
-    };
+    let decode_decl = if !needs_hacc { "" } else { "" };
     let _ = decode_decl;
     // Three separate word loads are needed for the decode body; for the
     // loads-only arms we let the compiler choose, but keep the same count.
     let (l0, l1, l2) = if loads == 3 {
-        ("packed[base + j0]", "packed[base + j1]", "packed[base + j2]")
+        (
+            "packed[base + j0]",
+            "packed[base + j1]",
+            "packed[base + j2]",
+        )
     } else {
-        ("packed[base + j0]", "packed[base + j0]", "packed[base + j0]")
+        (
+            "packed[base + j0]",
+            "packed[base + j0]",
+            "packed[base + j0]",
+        )
     };
 
     format!(
@@ -288,9 +292,7 @@ fn p2_kind(name: &str, nin: usize, nfp: usize) -> String {
     // the multiply's, so within a chain the two ops are unordered and across
     // chains nothing is shared. Every op still feeds `out`, so none is dead.
     for c in 0..nin {
-        body.push_str(&format!(
-            "            su[c] = su[c] * 0xCBAC1FEDu;\n"
-        ));
+        body.push_str(&format!("            su[c] = su[c] * 0xCBAC1FEDu;\n"));
     }
     for c in 0..nin {
         body.push_str(&format!(
@@ -533,7 +535,9 @@ fn main() {
         }
         let got = unsafe { *(out.contents() as *const f32) } as f64;
         let diff = (got - expect).abs();
-        println!("  [check] decode lane0 tile0   kernel {got:.9}  rust {expect:.9}  |d| {diff:.3e}");
+        println!(
+            "  [check] decode lane0 tile0   kernel {got:.9}  rust {expect:.9}  |d| {diff:.3e}"
+        );
         assert!(diff < 1e-6, "decode transcription does NOT match: {diff}");
         println!("  [check] decode transcription verified against independent Rust reference");
     }
@@ -548,7 +552,13 @@ fn main() {
             let f = lib.get_function(name, None).expect(name);
             let st2 = device.new_compute_pipeline_state_with_function(&f).unwrap();
             let cbbuf = device.new_buffer(2560 * 4, MTLResourceOptions::StorageModeShared);
-            set_p1(&p1buf, tiles, GROUPS as u32, WORDS as u32, (GROUPS * TPT) as u32);
+            set_p1(
+                &p1buf,
+                tiles,
+                GROUPS as u32,
+                WORDS as u32,
+                (GROUPS * TPT) as u32,
+            );
             let cb = queue.new_command_buffer();
             let e = cb.new_compute_command_encoder();
             e.set_compute_pipeline_state(&st2);
@@ -591,16 +601,31 @@ fn main() {
         "arm", "ms", "GB/s", "ns/tile", "what it does"
     );
     let arms = [
-        ("arm_seq", "coalesced 1 word/lane, 8-way ILP — the DRAM ceiling"),
+        (
+            "arm_seq",
+            "coalesced 1 word/lane, 8-way ILP — the DRAM ceiling",
+        ),
         ("arm_ring1", "ring pattern, 1 load/lane/tile, window only"),
         ("arm_ring3", "ring pattern, 3 loads/lane/tile, window only"),
         ("arm_extract", "ring pattern + all 8 extractions, NO decode"),
-        ("arm_decode", "ring pattern + REAL decode (the shipping shape)"),
+        (
+            "arm_decode",
+            "ring pattern + REAL decode (the shipping shape)",
+        ),
         ("arm_decode2", "real decode, 2 tiles/lane/iteration"),
         ("arm_decode4", "real decode, 4 tiles/lane/iteration"),
-        ("arm_decode8", "real decode, 8 tiles/lane/iteration (repartitions)"),
-        ("arm_decode_u4", "real decode, 4-deep unroll, SAME mapping (bit-exact)"),
-        ("arm_decode_h2", "decode, half2 accumulator (NOT bit-exact: a ceiling)"),
+        (
+            "arm_decode8",
+            "real decode, 8 tiles/lane/iteration (repartitions)",
+        ),
+        (
+            "arm_decode_u4",
+            "real decode, 4-deep unroll, SAME mapping (bit-exact)",
+        ),
+        (
+            "arm_decode_h2",
+            "decode, half2 accumulator (NOT bit-exact: a ceiling)",
+        ),
     ];
     let mut gbs = [0.0f64; 10];
     let mut per_arm: Vec<Vec<f64>> = vec![Vec::new(); arms.len()];
@@ -730,7 +755,10 @@ fn main() {
         let f = lib
             .get_function(name, None)
             .unwrap_or_else(|_| panic!("{name} missing; have {:?}", lib.function_names()));
-        p2_states.push((name, device.new_compute_pipeline_state_with_function(&f).unwrap()));
+        p2_states.push((
+            name,
+            device.new_compute_pipeline_state_with_function(&f).unwrap(),
+        ));
         p2_times.push(Vec::new());
     }
     for _round in 0..7 {

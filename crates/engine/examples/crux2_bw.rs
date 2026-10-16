@@ -72,7 +72,10 @@ fn mix32(x: u32) -> u32 {
 fn blk_perm(j: u32, odd: u32, iters: u32) -> u32 {
     // `odd` arrives already reduced mod iters; see the note in the .metal file
     // for why that is load-bearing rather than cosmetic.
-    debug_assert!(odd < iters, "multiplier must be reduced mod iters or the product overflows u32");
+    debug_assert!(
+        odd < iters,
+        "multiplier must be reduced mod iters or the product overflows u32"
+    );
     (j * odd) % iters
 }
 
@@ -111,13 +114,13 @@ fn main() {
     // by the line-duplication guard.
     let sab_fill = flag("--sabotage-fill");
     // Arg parsing. Accepts BOTH `--gb 8` and `--gb=8`.
-//
-// This is not pedantry: the first version only handled `--gb=8`, so a run
-// invoked as `--gb 8` silently fell back to the 6 GB default and printed 6 GB --
-// which is what it measured, so nothing on screen said "wrong". A measurement
-// harness that cannot be trusted to report its own settings cannot be trusted to
-// report its own numbers. Unknown `--x` arguments are a hard error for the same
-// reason.
+    //
+    // This is not pedantry: the first version only handled `--gb=8`, so a run
+    // invoked as `--gb 8` silently fell back to the 6 GB default and printed 6 GB --
+    // which is what it measured, so nothing on screen said "wrong". A measurement
+    // harness that cannot be trusted to report its own settings cannot be trusted to
+    // report its own numbers. Unknown `--x` arguments are a hard error for the same
+    // reason.
     let args: Vec<String> = std::env::args().collect();
     let mut gb: usize = 6;
     let mut rounds: usize = 7;
@@ -145,7 +148,9 @@ fn main() {
             "--rounds" => rounds = take(&mut i).parse().expect("--rounds must be an integer"),
             "--sabotage" | "--sabotage-fill" => {}
             other => {
-                eprintln!("FATAL: unrecognised argument {other}; refusing to run with settings I do not understand");
+                eprintln!(
+                    "FATAL: unrecognised argument {other}; refusing to run with settings I do not understand"
+                );
                 std::process::exit(2);
             }
         }
@@ -155,7 +160,10 @@ fn main() {
     let bytes_total = gb * 1_000_000_000usize;
     let nbuf_max = 8usize;
 
-    println!("# crux2_bw  device={}  working set={gb} GB  rounds={rounds}  sabotage={sab}", device.name());
+    println!(
+        "# crux2_bw  device={}  working set={gb} GB  rounds={rounds}  sabotage={sab}",
+        device.name()
+    );
 
     // ---- allocate the buffers and fault them in -------------------------
     let bytes_per_buf = bytes_total / nbuf_max;
@@ -180,11 +188,18 @@ fn main() {
     );
     let max_elems = bytes_per_buf / 16;
     let count = (max_elems / LCM) * LCM;
-    assert!(count > 0, "requested working set too small for the arm grid");
+    assert!(
+        count > 0,
+        "requested working set too small for the arm grid"
+    );
     let usable_bytes = count * 16 * nbuf_max;
     println!(
         "# {} buffers x {} uint4 = {} elements; usable {} of {} bytes ({:.2}%)",
-        nbuf_max, count, count, usable_bytes, bytes_total,
+        nbuf_max,
+        count,
+        count,
+        usable_bytes,
+        bytes_total,
         100.0 * usable_bytes as f64 / bytes_total as f64
     );
 
@@ -353,7 +368,6 @@ fn main() {
         );
     }
 
-
     let words = 4 * 81_920;
     let out = device.new_buffer((words * 4) as u64, opts);
     let out_words = words;
@@ -369,53 +383,130 @@ fn main() {
 
     // ---- coverage proof, on the host, for every arm ----------------------
     const ODD: [u32; 5] = [
-            2_654_435_761, // Knuth
-            0x9E37_79B1,
-            0x27BB_2EE7,
-            0x85EB_CA6B,
-            0xC2B2_AE35,
-        ];
+        2_654_435_761, // Knuth
+        0x9E37_79B1,
+        0x27BB_2EE7,
+        0x85EB_CA6B,
+        0xC2B2_AE35,
+    ];
     let arms: Vec<Arm> = {
         let mut v = Vec::new();
         // --- pure raster references: no multiply, no modulo ------------------
         // burst=1 is exactly the prior probe's `stream_u4`.
-        v.push(Arm { label: "raster_burst1_buf1".into(), buffers: 1, threads: 81_920, burst: 1, odd: 1, perm: false });
-        v.push(Arm { label: "raster_burst24_buf1".into(), buffers: 1, threads: 81_920, burst: 24, odd: 1, perm: false });
+        v.push(Arm {
+            label: "raster_burst1_buf1".into(),
+            buffers: 1,
+            threads: 81_920,
+            burst: 1,
+            odd: 1,
+            perm: false,
+        });
+        v.push(Arm {
+            label: "raster_burst24_buf1".into(),
+            buffers: 1,
+            threads: 81_920,
+            burst: 24,
+            odd: 1,
+            perm: false,
+        });
         // burst family in raster order. 24 uint4 = 384 B = exactly one 32x32
         // tile's payload at 3 bpw, i.e. the shape the real decode GEMV walks;
         // 16 (256 B) and 32 (512 B) bracket it.
         for &b in &[6usize, 12, 48] {
-            v.push(Arm { label: format!("raster_burst{b}_buf1"), buffers: 1, threads: 81_920, burst: b, odd: 1, perm: false });
+            v.push(Arm {
+                label: format!("raster_burst{b}_buf1"),
+                buffers: 1,
+                threads: 81_920,
+                burst: b,
+                odd: 1,
+                perm: false,
+            });
         }
         // independent allocations, raster within each
-        v.push(Arm { label: "raster_burst1_buf8".into(), buffers: 8, threads: 81_920, burst: 1, odd: 1, perm: false });
-        v.push(Arm { label: "raster_burst24_buf8".into(), buffers: 8, threads: 81_920, burst: 24, odd: 1, perm: false });
+        v.push(Arm {
+            label: "raster_burst1_buf8".into(),
+            buffers: 8,
+            threads: 81_920,
+            burst: 1,
+            odd: 1,
+            perm: false,
+        });
+        v.push(Arm {
+            label: "raster_burst24_buf8".into(),
+            buffers: 8,
+            threads: 81_920,
+            burst: 24,
+            odd: 1,
+            perm: false,
+        });
         // --- the permutation-COST control -----------------------------------
         // Identical instruction sequence to the stride arms (multiply + modulo
         // per burst) but odd == 1, so the visit order is the identity. Any gap
         // between a stride arm and THIS is the permutation's effect on memory,
         // not its arithmetic cost.
-        v.push(Arm { label: "CTRL_modidentity_b24".into(), buffers: 1, threads: 81_920, burst: 24, odd: 1, perm: true });
+        v.push(Arm {
+            label: "CTRL_modidentity_b24".into(),
+            buffers: 1,
+            threads: 81_920,
+            burst: 24,
+            odd: 1,
+            perm: true,
+        });
         // --- ENTROPY / STRIDE SWEEP: the axis the brief calls untested -------
         for (i, &o) in ODD.iter().enumerate() {
-            v.push(Arm { label: format!("stride{i}_b24_buf1"), buffers: 1, threads: 81_920, burst: 24, odd: o, perm: true });
+            v.push(Arm {
+                label: format!("stride{i}_b24_buf1"),
+                buffers: 1,
+                threads: 81_920,
+                burst: 24,
+                odd: o,
+                perm: true,
+            });
         }
-        v.push(Arm { label: "stride0_b24_buf8".into(), buffers: 8, threads: 81_920, burst: 24, odd: ODD[0], perm: true });
-        v.push(Arm { label: "stride0_b1_buf1".into(), buffers: 1, threads: 81_920, burst: 1, odd: ODD[0], perm: true });
+        v.push(Arm {
+            label: "stride0_b24_buf8".into(),
+            buffers: 8,
+            threads: 81_920,
+            burst: 24,
+            odd: ODD[0],
+            perm: true,
+        });
+        v.push(Arm {
+            label: "stride0_b1_buf1".into(),
+            buffers: 1,
+            threads: 81_920,
+            burst: 1,
+            odd: ODD[0],
+            perm: true,
+        });
         // positive control: byte-, thread-, buffer- and order-identical to the
         // first reference arm.
-        v.push(Arm { label: "CONTROL_repeat".into(), buffers: 1, threads: 81_920, burst: 1, odd: 1, perm: false });
+        v.push(Arm {
+            label: "CONTROL_repeat".into(),
+            buffers: 1,
+            threads: 81_920,
+            burst: 1,
+            odd: 1,
+            perm: false,
+        });
         v
     };
 
     println!("\n# coverage + bijection proof (host-side, mirrors the kernel index expression)");
     for a in &arms {
         let per = a.threads / a.buffers;
-        assert_eq!(a.threads % a.buffers, 0, "{}: threads not divisible by buffers", a.label);
+        assert_eq!(
+            a.threads % a.buffers,
+            0,
+            "{}: threads not divisible by buffers",
+            a.label
+        );
         let iters = (count / (per * a.burst)) as u32;
         assert_eq!(
-            iters as usize * a.burst * per, count,
-            "{}: iters*burst*per != count (tail miscounted)", a.label
+            iters as usize * a.burst * per,
+            count,
+            "{}: iters*burst*per != count (tail miscounted)",
+            a.label
         );
         // The block permutation must be a BIJECTION on [0, iters), otherwise the
         // arm skips or repeats a region -- and the checksum would still look
@@ -430,7 +521,11 @@ fn main() {
         }
         while gcd(odd_red, iters) != 1 {
             odd_red += 1;
-            assert!(odd_red < iters, "{}: no coprime multiplier below iters", a.label);
+            assert!(
+                odd_red < iters,
+                "{}: no coprime multiplier below iters",
+                a.label
+            );
         }
         assert!(
             odd_red != 1,
@@ -460,16 +555,25 @@ fn main() {
                 }
             }
             assert_eq!(dup, 0, "{}: VISITED TWICE ({dup} times)", a.label);
-            assert!(seen.iter().all(|&x| x), "{}: some element never visited", a.label);
+            assert!(
+                seen.iter().all(|&x| x),
+                "{}: some element never visited",
+                a.label
+            );
         }
         let bytes = count * 16 * a.buffers;
         println!(
             "  {:<24} per={per:<6} burst={:<3} iters={iters:<6} odd={:<11} bytes={bytes} ({:.4} GB) bijection OK",
-            a.label, a.burst, if a.perm { odd_red } else { 1 }, bytes as f64 / 1e9
+            a.label,
+            a.burst,
+            if a.perm { odd_red } else { 1 },
+            bytes as f64 / 1e9
         );
     }
     if sab {
-        println!("# (sabotage run: full-multiset proof skipped for the sabotaged arm, as intended)");
+        println!(
+            "# (sabotage run: full-multiset proof skipped for the sabotaged arm, as intended)"
+        );
     }
 
     // ---- interleaved measurement ----------------------------------------
@@ -516,8 +620,15 @@ fn main() {
                 e.set_buffer(slot as u64, Some(bb), 0);
             }
             e.set_buffer(8, Some(&out), 0);
-            e.set_bytes(9, std::mem::size_of::<Params>() as u64, &p as *const Params as *const std::ffi::c_void);
-            e.dispatch_threads(MTLSize::new(a.threads as u64, 1, 1), MTLSize::new(TG as u64, 1, 1));
+            e.set_bytes(
+                9,
+                std::mem::size_of::<Params>() as u64,
+                &p as *const Params as *const std::ffi::c_void,
+            );
+            e.dispatch_threads(
+                MTLSize::new(a.threads as u64, 1, 1),
+                MTLSize::new(TG as u64, 1, 1),
+            );
             e.end_encoding();
             let t0 = Instant::now();
             cb.commit();
@@ -556,7 +667,11 @@ fn main() {
         if sab && !sab_fill && a.buffers == bufs.len() {
             expect_arm = expect_arm.wrapping_sub(mix32(0)).wrapping_add(flipped);
         }
-        let expect_label = if sab && !sab_fill { "expect_sab" } else { "expect_arm" };
+        let expect_label = if sab && !sab_fill {
+            "expect_sab"
+        } else {
+            "expect_arm"
+        };
         let ok = uniq.len() == 1 && uniq.contains(&expect_arm);
         if !ok {
             gate_ok = false;
@@ -585,23 +700,37 @@ fn main() {
              #   => every arm reads precisely the buffers it declares; the multibuf numbers are real.\n"
         );
     } else {
-        assert!(gate_ok, "CHECKSUM GATE FAILED on an unsabotaged run -- no number from this run is reportable");
+        assert!(
+            gate_ok,
+            "CHECKSUM GATE FAILED on an unsabotaged run -- no number from this run is reportable"
+        );
     }
 
     // ---- table ------------------------------------------------------------
     let ref_med = {
-        let mut v = results[arms.iter().position(|a| a.label == "raster_burst1_buf1").unwrap()].clone();
+        let mut v = results[arms
+            .iter()
+            .position(|a| a.label == "raster_burst1_buf1")
+            .unwrap()]
+        .clone();
         v.sort_by(|a, b| a.partial_cmp(b).unwrap());
         v[v.len() / 2]
     };
     let ctl_med = {
-        let mut v = results[arms.iter().position(|a| a.label == "CONTROL_repeat").unwrap()].clone();
+        let mut v = results[arms
+            .iter()
+            .position(|a| a.label == "CONTROL_repeat")
+            .unwrap()]
+        .clone();
         v.sort_by(|a, b| a.partial_cmp(b).unwrap());
         v[v.len() / 2]
     };
     let noise = 100.0 * (ctl_med - ref_med) / ref_med;
 
-    println!("\n{:<24} {:>9} {:>9} {:>9} {:>9} {:>8} {:>8}", "arm", "median", "min", "max", "spread%", "vs ref", "%wire");
+    println!(
+        "\n{:<24} {:>9} {:>9} {:>9} {:>9} {:>8} {:>8}",
+        "arm", "median", "min", "max", "spread%", "vs ref", "%wire"
+    );
     for (ai, a) in arms.iter().enumerate() {
         let mut v = results[ai].clone();
         v.sort_by(|x, y| x.partial_cmp(y).unwrap());
@@ -609,7 +738,13 @@ fn main() {
         let spread = 100.0 * (v[v.len() - 1] - v[0]) / med;
         println!(
             "{:<24} {:>9.1} {:>9.1} {:>9.1} {:>9.2} {:>8.2} {:>7.1}%",
-            a.label, med, v[0], v[v.len() - 1], spread, 100.0 * (med - ref_med) / ref_med, 100.0 * med / WIRE_PEAK
+            a.label,
+            med,
+            v[0],
+            v[v.len() - 1],
+            spread,
+            100.0 * (med - ref_med) / ref_med,
+            100.0 * med / WIRE_PEAK
         );
     }
     println!("\n# reference arm burst1_buf1 median = {ref_med:.1} GB/s");
@@ -624,15 +759,28 @@ fn main() {
             s.sort_by(|a, b| a.partial_cmp(b).unwrap());
             (arms[i].label.clone(), s[s.len() - 1])
         })
-        .fold((String::new(), 0.0f64), |acc, (l, b)| if b > acc.1 { (l, b) } else { acc });
-    println!("# best arm = {} at {:.1} GB/s ({:.1}% of wire)", best.0, best.1, 100.0 * best.1 / WIRE_PEAK);
+        .fold((String::new(), 0.0f64), |acc, (l, b)| {
+            if b > acc.1 { (l, b) } else { acc }
+        });
+    println!(
+        "# best arm = {} at {:.1} GB/s ({:.1}% of wire)",
+        best.0,
+        best.1,
+        100.0 * best.1 / WIRE_PEAK
+    );
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Params {
-    count: u32, per: u32, burst: u32, iters: u32,
-    odd: u32, perm: u32, nbuf: u32, _p0: u32,
+    count: u32,
+    per: u32,
+    burst: u32,
+    iters: u32,
+    odd: u32,
+    perm: u32,
+    nbuf: u32,
+    _p0: u32,
 }
 
 fn checksum(out: &metal::Buffer, words: usize) -> u32 {

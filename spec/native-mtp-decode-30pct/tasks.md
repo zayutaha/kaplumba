@@ -296,7 +296,8 @@ The trainer is scratch-only; engine/runtime remains Rust + Metal.
 - [ ] **T25 — Train and select a low-rank logit adapter.** Files: scratch MLX
   trainer outside the repository, standard safetensors adapter under
   `~/.kaplumba/drafters/`, metrics in evidence. Fit `z = z_assistant + c +
-  (h*A)*B` with sparse soft-label target cross-entropy and per-token bias `c`.
+  (x*A)*B`, where `x` concatenates proposal-time target and assistant
+  features, with sparse soft-label target cross-entropy and per-token bias `c`.
   Start rank 16, retain
   multiple ranks only when held-out same-RNG agreement improves. Verify the
   adapter has zero correction before training, finite gradients/loss, decreasing
@@ -322,6 +323,31 @@ The trainer is scratch-only; engine/runtime remains Rust + Metal.
   passes, proceed to the requested 8k context. If it misses, use the held-out
   errors to decide whether to expand rank/data and repeat T25-T27; do not change
   the denominator or substitute target-generated proposals.
+- [ ] **T28 — Expand calibration to proposal-time target features.** Files:
+  `native_mtp_calibration_export.rs`, scratch trainer/parser, evidence, spec and
+  plan. Export the scaled pending-token embedding, previous target hidden,
+  assistant post-projection hidden, and 1024-wide final hidden; preserve the
+  prompt-level split. Train a compact low-rank calibration against the same
+  sparse target distributions. Validate feature ordering/dimensions with a
+  synthetic record and a real short export before training. Keep held-out
+  same-RNG agreement and the >=95% K=1 exact-stream run as gates; only proceed
+  to 8k after the rate passes.
+- [ ] **T29 — Test sample-conditioned proposal calibration.** Files: scratch
+  trainer and held-out evidence. Reconstruct the exact next xorshift uniform
+  from seed and row position; train on `(proposal-time features, uniform)` to
+  predict the recorded target sample. Evaluate actual same-uniform sample
+  matches on the untouched prompt split, with all rows counted. Do not use
+  target logits at proposal time or change target output verification/RNG.
+- [ ] **T30 — Expand target-generated calibration histories.** Files: scratch
+  export/merge/training tools and held-out evidence. Export additional
+  continuations from the existing training prompts under independent sampler
+  seeds, relabel each seed/prompt pair as a unique training sequence, and keep
+  held-out rows only from the original seed/prompt split. Validate full row
+  chains, split boundaries, candidate probabilities and merged-file parsing
+  before fitting. Compare normalized and unnormalized proposal-time adapters
+  on the unchanged held-out prompts. Continue short-context iterations after
+  any miss; do not load the 8k fixture until exact-stream acceptance reaches
+  95%.
 
 T20 reached 16/65 = 24.62% at K=3 with common random numbers. T21's p/q path
 preserved the target distribution but did not preserve fixed-seed output and is
@@ -384,8 +410,9 @@ The 95% bar remains unmet; no 8k run has been made.
   frozen 8k workload only if short-context acceptance reaches >=0.95. Report
   raw proposals, accepted proposals, unverified suffixes, per-depth survival,
   rounds, and ratio. Count every issued proposal. If the installed assistant
-  misses the bar after correct conditioning, record the shortfall and stop
-  rather than manipulating K, denominator or fixture selection. Revisit 30%
+  misses the bar after correct conditioning, record the shortfall and continue
+  in-scope short-context calibration/data experiments without manipulating K,
+  denominator or fixture selection. Revisit 30%
   throughput only if R2 and R9 pass. The corrected 8k prose, greedy, K=3
   rerun measured 13/51 = 25.49%, with exact output against the serial
   non-pipelined baseline. The initial short prompt ended at EOS after six

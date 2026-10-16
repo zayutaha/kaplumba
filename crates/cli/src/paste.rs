@@ -163,11 +163,7 @@ impl TurnReader {
 /// Takes the line source by **value**, not `&mut`. `&mut I` only implements
 /// `Iterator` when `I: Clone`, so passing `&mut self.lines` from the method would
 /// force `StdinLock` to be cloneable — it is not, and cannot be.
-fn read_turn_from<L, P>(
-    mut lines: L,
-    join_pastes: bool,
-    pending: P,
-) -> io::Result<Option<Turn>>
+fn read_turn_from<L, P>(mut lines: L, join_pastes: bool, pending: P) -> io::Result<Option<Turn>>
 where
     L: Iterator<Item = io::Result<String>>,
     P: FnMut(i32) -> bool,
@@ -218,7 +214,13 @@ mod tests {
     #[test]
     fn a_single_line_is_one_turn() {
         let turn = drain_turn("hello".to_string(), source(vec![]), pending_for(0));
-        assert_eq!(turn, Turn { text: "hello".into(), lines: 1 });
+        assert_eq!(
+            turn,
+            Turn {
+                text: "hello".into(),
+                lines: 1
+            }
+        );
         assert!(!turn.is_command());
         assert!(!turn.is_empty());
         assert_eq!(turn.summary(), None);
@@ -233,7 +235,10 @@ mod tests {
         );
         assert_eq!(turn.text, "first\nsecond\nthird");
         assert_eq!(turn.lines, 3);
-        assert_eq!(turn.summary().as_deref(), Some("[pasted 3 lines, 18 chars]"));
+        assert_eq!(
+            turn.summary().as_deref(),
+            Some("[pasted 3 lines, 18 chars]")
+        );
     }
 
     #[test]
@@ -305,8 +310,14 @@ mod tests {
 
     #[test]
     fn summary_counts_characters_not_bytes() {
-        let turn = Turn { text: "é".repeat(10), lines: 4 };
-        assert_eq!(turn.summary().as_deref(), Some("[pasted 4 lines, 10 chars]"));
+        let turn = Turn {
+            text: "é".repeat(10),
+            lines: 4,
+        };
+        assert_eq!(
+            turn.summary().as_deref(),
+            Some("[pasted 4 lines, 10 chars]")
+        );
     }
 
     #[test]
@@ -319,10 +330,26 @@ mod tests {
         // these tests is the real iterator shape.
         let mut iter = vec![Ok("a".to_string()), Ok("b".to_string())].into_iter();
         let first = read_turn_from(&mut iter, false, |_| true).unwrap().unwrap();
-        assert_eq!(first, Turn { text: "a".into(), lines: 1 });
+        assert_eq!(
+            first,
+            Turn {
+                text: "a".into(),
+                lines: 1
+            }
+        );
         let second = read_turn_from(&mut iter, false, |_| true).unwrap().unwrap();
-        assert_eq!(second, Turn { text: "b".into(), lines: 1 });
-        assert!(read_turn_from(&mut iter, false, |_| true).unwrap().is_none());
+        assert_eq!(
+            second,
+            Turn {
+                text: "b".into(),
+                lines: 1
+            }
+        );
+        assert!(
+            read_turn_from(&mut iter, false, |_| true)
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -334,7 +361,13 @@ mod tests {
         ]
         .into_iter();
         let turn = read_turn_from(&mut iter, true, |_| true).unwrap().unwrap();
-        assert_eq!(turn, Turn { text: "a\nb\nc".into(), lines: 3 });
+        assert_eq!(
+            turn,
+            Turn {
+                text: "a\nb\nc".into(),
+                lines: 3
+            }
+        );
         // ...and the next turn starts clean rather than repeating the paste.
         assert!(read_turn_from(&mut iter, true, |_| true).unwrap().is_none());
     }
@@ -364,11 +397,7 @@ mod tests {
         assert_eq!(first.text, "p1a\np1b");
         assert_eq!(first.lines, 2);
 
-        let second = drain_turn(
-            "p2a".to_string(),
-            source(vec!["p2b"]),
-            pending_for(1),
-        );
+        let second = drain_turn("p2a".to_string(), source(vec!["p2b"]), pending_for(1));
         assert_eq!(second.text, "p2a\np2b");
         assert_eq!(second.lines, 2);
     }
@@ -377,11 +406,7 @@ mod tests {
     fn a_paste_typed_after_the_turn_is_not_swallowed() {
         // The fast-typist case the 25 ms timeout exists to protect: input stops
         // being pending, so the turn ends even though more lines are queued.
-        let mut iter = vec![
-            Ok("first".to_string()),
-            Ok("typed next".to_string()),
-        ]
-        .into_iter();
+        let mut iter = vec![Ok("first".to_string()), Ok("typed next".to_string())].into_iter();
         let first = read_turn_from(&mut iter, true, |_| false).unwrap().unwrap();
         assert_eq!(first.text, "first");
         assert_eq!(first.lines, 1);

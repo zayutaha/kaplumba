@@ -46,9 +46,8 @@ fn drafter_load_gemv_matches_host() {
     let w = tensor_bytes("pre_projection.weight");
     let s = tensor_bytes("pre_projection.scales");
     let b = tensor_bytes("pre_projection.biases");
-    let weight: &[u32] = unsafe {
-        std::slice::from_raw_parts(w.as_ptr() as *const u32, w.len() / 4)
-    };
+    let weight: &[u32] =
+        unsafe { std::slice::from_raw_parts(w.as_ptr() as *const u32, w.len() / 4) };
     let scales_f16: Vec<u16> = s
         .chunks_exact(2)
         .map(|p| bf16_to_f16(u16::from_le_bytes([p[0], p[1]])))

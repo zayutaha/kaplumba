@@ -156,14 +156,7 @@ fn read_u16(buffer: &Buffer) -> Vec<u16> {
 }
 
 /// The three reference outputs and the three fused ones.
-type Outputs = (
-    Vec<u16>,
-    Vec<u16>,
-    Vec<u16>,
-    Vec<u16>,
-    Vec<u16>,
-    Vec<u16>,
-);
+type Outputs = (Vec<u16>, Vec<u16>, Vec<u16>, Vec<u16>, Vec<u16>, Vec<u16>);
 
 /// Run the two dispatches the fusion replaces, then the fused dispatch, on
 /// identical inputs.
@@ -307,11 +300,7 @@ fn cross_layer_fusion_is_bit_identical_to_the_two_dispatches_it_replaces() {
             &out.0,
             &out.3,
         );
-        assert_eq_bits(
-            &format!("seed {seed} next layer normed"),
-            &out.1,
-            &out.4,
-        );
+        assert_eq_bits(&format!("seed {seed} next layer normed"), &out.1, &out.4);
         assert_eq_bits(
             &format!("seed {seed} next layer q-input transform"),
             &out.2,

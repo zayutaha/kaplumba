@@ -90,7 +90,7 @@ async function doTauriAutoAuth(options: TauriAutoAuthOptions): Promise<boolean> 
         clearTauriAuthFailure();
         if (mustChangePassword()) {
           const { router } = await import("@/app/router");
-          await router.navigate({ to: "/change-password", replace: true });
+          await router.navigate({ to: "/", replace: true });
         }
         return true;
       }
@@ -98,7 +98,7 @@ async function doTauriAutoAuth(options: TauriAutoAuthOptions): Promise<boolean> 
       clearTauriAuthFailure();
       // The forced startup probe must release the startup screen so the login form can mount; ordinary API recovery still returns false.
       const { router } = await import("@/app/router");
-      await router.navigate({ to: "/login", replace: true });
+      await router.navigate({ to: "/", replace: true });
       return options.force === true;
     }
     tauriLoginRequired = false;

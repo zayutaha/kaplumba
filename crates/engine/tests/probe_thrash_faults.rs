@@ -243,8 +243,9 @@ fn probe_faults_per_token() {
     // ledger is the checkpoint's own and not a number the engine reported about
     // itself (`memory_proof.rs:1-38` is explicit that the engine's own resident
     // figure is not a footprint).
-    let index = kaplumba_engine::safetensors::read_index(&root.join("model.safetensors.index.json"))
-        .expect("index");
+    let index =
+        kaplumba_engine::safetensors::read_index(&root.join("model.safetensors.index.json"))
+            .expect("index");
     let selection =
         kaplumba_engine::safetensors::load_text_selection(root, index).expect("selection");
     let mut source = 0u64;
@@ -266,10 +267,22 @@ fn probe_faults_per_token() {
     println!("PROBE checkpoint            = {checkpoint}");
     println!("PROBE prompt_tokens         = {}", prompt_ids.len());
     println!("PROBE load_ms               = {load_ms}");
-    println!("PROBE selection_bytes       = {source} ({:.3} GiB)", gib(source));
-    println!("PROBE   layer_trellis       = {layers} ({:.3} GiB)", gib(layers));
-    println!("PROBE   lm_head_trellis     = {head} ({:.3} GiB)", gib(head));
-    println!("PROBE   embed_tokens        = {embed} ({:.3} GiB)", gib(embed));
+    println!(
+        "PROBE selection_bytes       = {source} ({:.3} GiB)",
+        gib(source)
+    );
+    println!(
+        "PROBE   layer_trellis       = {layers} ({:.3} GiB)",
+        gib(layers)
+    );
+    println!(
+        "PROBE   lm_head_trellis     = {head} ({:.3} GiB)",
+        gib(head)
+    );
+    println!(
+        "PROBE   embed_tokens        = {embed} ({:.3} GiB)",
+        gib(embed)
+    );
     println!(
         "PROBE scratch_max_tokens    = {}",
         model.scratch_max_tokens()
@@ -294,12 +307,12 @@ fn probe_faults_per_token() {
     );
     println!(
         "PROBE LOAD_HOST free={:.3}GiB supply={:.3}GiB compressor={:.3}GiB wire={:.3}GiB pageouts={} swapouts={}",
-        gib_delta(delta(vm_before_prefill.free, before_load.free), before_load.page_size),
         gib_delta(
-            delta(
-                vm_before_prefill.supply_bytes(),
-                before_load.supply_bytes()
-            ),
+            delta(vm_before_prefill.free, before_load.free),
+            before_load.page_size
+        ),
+        gib_delta(
+            delta(vm_before_prefill.supply_bytes(), before_load.supply_bytes()),
             before_load.page_size
         ),
         gib_delta(
@@ -324,7 +337,9 @@ fn probe_faults_per_token() {
     // --- prefill -----------------------------------------------------------
     let positions = (0..prompt_ids.len()).map(|p| p as u32).collect::<Vec<_>>();
     let t0 = Instant::now();
-    let logits = model.forward_buffer(&prompt_ids, &positions).expect("prefill");
+    let logits = model
+        .forward_buffer(&prompt_ids, &positions)
+        .expect("prefill");
     let prefill_ms = t0.elapsed().as_millis();
     let r1 = rusage();
     let vm_after_prefill = host_vm();
@@ -343,7 +358,10 @@ fn probe_faults_per_token() {
         delta(vm_after_prefill.pageouts, vm_before_prefill.pageouts),
         delta(vm_after_prefill.swapins, vm_before_prefill.swapins),
         delta(vm_after_prefill.swapouts, vm_before_prefill.swapouts),
-        delta(vm_after_prefill.compressions, vm_before_prefill.compressions),
+        delta(
+            vm_after_prefill.compressions,
+            vm_before_prefill.compressions
+        ),
         delta(
             vm_after_prefill.decompressions,
             vm_before_prefill.decompressions

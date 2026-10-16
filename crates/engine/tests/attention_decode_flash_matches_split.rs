@@ -28,7 +28,7 @@
 
 use half::f16;
 use kaplumba_kernels::attention::{
-    decode_gqa_index, decode_partial_elements, AttentionEncodeRequest, AttentionKernels,
+    AttentionEncodeRequest, AttentionKernels, decode_gqa_index, decode_partial_elements,
 };
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, Device, MTLResourceOptions};
@@ -121,10 +121,14 @@ impl Case {
             key_positions: u32buf(&kpos),
             output_a: device.new_buffer(out_bytes, MTLResourceOptions::StorageModeShared),
             output_b: device.new_buffer(out_bytes, MTLResourceOptions::StorageModeShared),
-            partials_a: device
-                .new_buffer((part_elems * 4) as u64, MTLResourceOptions::StorageModeShared),
-            partials_b: device
-                .new_buffer((part_elems * 4) as u64, MTLResourceOptions::StorageModeShared),
+            partials_a: device.new_buffer(
+                (part_elems * 4) as u64,
+                MTLResourceOptions::StorageModeShared,
+            ),
+            partials_b: device.new_buffer(
+                (part_elems * 4) as u64,
+                MTLResourceOptions::StorageModeShared,
+            ),
             shape,
             key_count,
             splits,
@@ -191,13 +195,13 @@ fn decode_flash_matches_scalar_split_on_the_full_shape() {
     // (key_count, splits). Chosen to cover the structural edges listed at the
     // top of the file rather than to be a tidy progression.
     let cases: &[(usize, usize)] = &[
-        (64, 1),    // exactly ATTENTION_MIN_KEYS_PER_SPLIT
-        (65, 1),    // one past it
-        (127, 1),   // odd, ends mid-tile
-        (1000, 1),  // single split over many tiles
-        (64, 2),    // splits, exact division
-        (65, 2),    // splits, ragged: last slice is 1 key
-        (129, 3),   // ragged three ways
+        (64, 1),   // exactly ATTENTION_MIN_KEYS_PER_SPLIT
+        (65, 1),   // one past it
+        (127, 1),  // odd, ends mid-tile
+        (1000, 1), // single split over many tiles
+        (64, 2),   // splits, exact division
+        (65, 2),   // splits, ragged: last slice is 1 key
+        (129, 3),  // ragged three ways
         (1000, 3),
         (4096, 13), // the rule's answer for kv_heads=4
         (8192, 16), // ATTENTION_SPLITS_MAX
@@ -276,7 +280,8 @@ fn decode_flash_declines_the_sliding_shape() {
         )
         .expect_err("the flash decode kernel must refuse the sliding shape");
     assert!(
-        err.to_string().contains("only instantiated for head_dim 512"),
+        err.to_string()
+            .contains("only instantiated for head_dim 512"),
         "unexpected error: {err}"
     );
 }

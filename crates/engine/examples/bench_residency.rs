@@ -61,8 +61,9 @@ impl FileBacked {
     /// Write `data` to a scratch file, then mmap it exactly as the engine does.
     fn create(path: &std::path::Path, data: &[u16]) -> std::io::Result<Self> {
         use std::io::Write;
-        let mut file = std::fs::File::create(path)
-            .map_err(|e| std::io::Error::new(e.kind(), format!("create {}: {e}", path.display())))?;
+        let mut file = std::fs::File::create(path).map_err(|e| {
+            std::io::Error::new(e.kind(), format!("create {}: {e}", path.display()))
+        })?;
         // u16 little-endian, matching the checkpoint's on-disk byte order.
         let mut bytes = Vec::with_capacity(data.len() * 2);
         for v in data {
@@ -288,10 +289,7 @@ fn peak_resident_pages_bytes() -> u64 {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let rounds: usize = args
-        .get(1)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(5);
+    let rounds: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(5);
     let wanted: Vec<String> = args[2..].to_vec();
 
     let device = Device::system_default().expect("Metal device");
@@ -333,7 +331,12 @@ fn main() {
         );
 
         let colmajor = kaplumba_engine::exl3::reorder_tensor_to_colmajor(
-            &build(shape.bits, shape.in_features, shape.out_features, 7 + idx as u32),
+            &build(
+                shape.bits,
+                shape.in_features,
+                shape.out_features,
+                7 + idx as u32,
+            ),
             shape.in_features,
             shape.out_features,
         )
@@ -349,14 +352,18 @@ fn main() {
             },
             input_signs: ones(&device, shape.in_features),
             output_signs: ones(&device, shape.out_features),
-            transformed: device
-                .new_buffer((shape.in_features * 2) as u64, MTLResourceOptions::StorageModeShared),
+            transformed: device.new_buffer(
+                (shape.in_features * 2) as u64,
+                MTLResourceOptions::StorageModeShared,
+            ),
             raw: device.new_buffer(
                 (shape.out_features * 4 * 4) as u64,
                 MTLResourceOptions::StorageModeShared,
             ),
-            output: device
-                .new_buffer((shape.out_features * 2) as u64, MTLResourceOptions::StorageModeShared),
+            output: device.new_buffer(
+                (shape.out_features * 2) as u64,
+                MTLResourceOptions::StorageModeShared,
+            ),
             in_features: shape.in_features,
             out_features: shape.out_features,
             rate: Exl3Rate::Integer(shape.bits),
@@ -391,8 +398,8 @@ fn main() {
                 let g = round_gbps(&kernels, &ctx, kernel, &resident, MIN_ITERS, None);
                 (resident.length() as f64 / g / 1e9) as f64
             };
-            let iters =
-                (((ROUND_TARGET_MS * 1e-3) / secs_per_iter).round() as u64).clamp(MIN_ITERS, MAX_ITERS);
+            let iters = (((ROUND_TARGET_MS * 1e-3) / secs_per_iter).round() as u64)
+                .clamp(MIN_ITERS, MAX_ITERS);
             let _ = round_gbps(&kernels, &ctx, kernel, &resident, MIN_ITERS, None); // warmup
 
             for (arm_i, arm) in arm_names.iter().copied().enumerate() {
@@ -477,7 +484,11 @@ mod tests {
     /// GiB, i.e. an understatement of the memory actually used.
     #[test]
     fn the_documented_footprint_converts_to_the_documented_gib() {
-        assert!((gib(12_156_560_792) - 11.3).abs() < 0.05, "{}", gib(12_156_560_792));
+        assert!(
+            (gib(12_156_560_792) - 11.3).abs() < 0.05,
+            "{}",
+            gib(12_156_560_792)
+        );
         // And the 10.2 % gap that dividing by 1e9 introduces.
         let understated = 12_156_560_792.0 / 1e9;
         assert!(

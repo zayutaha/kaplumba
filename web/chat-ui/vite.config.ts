@@ -8,6 +8,9 @@ import { type Plugin, defineConfig } from "vite";
 import { childSelectorOrder } from "./vite-plugin-child-selectors";
 import { viewportMediaGate } from "./vite-plugin-viewport-media";
 import { previewRuntime } from "./vite-preview-runtime.ts";
+import { localMockPlugin } from "./vite-plugin-local-mock";
+
+const localMock = process.env.KAPLUMBA_UI_MOCK === "1";
 
 function smokeModuleDelay(): Plugin {
   const match = process.env.SMOKE_MODULE_DELAY_MATCH;
@@ -27,12 +30,37 @@ function smokeModuleDelay(): Plugin {
   };
 }
 
+function fixRadixComposeRefs(): Plugin {
+  return {
+    name: "fix-radix-compose-refs",
+    transform(code, id) {
+      if (id.includes("@radix-ui/react-compose-refs")) {
+        return code.replace(
+          /function setRef\(ref, value\) \{[\s\S]*?ref\.current = value;\s*\}\s*\}/,
+          `function setRef(ref, value) {
+  if (typeof ref === "function") {
+    try {
+      return ref(value);
+    } catch (err) {
+      if (value === null) return undefined;
+      throw err;
+    }
+  } else if (ref !== null && ref !== void 0) {
+    ref.current = value;
+  }
+}`
+        );
+      }
+    },
+  };
+}
+
 export default defineConfig({
   // concurrent browser checks use separate dependency optimizer caches.
   cacheDir: process.env.VITE_TEST_CACHE_DIR || "node_modules/.vite",
   // Reasoning's highlighter loads only the grammar it needs in its module worker.
   worker: { format: "es" },
-  plugins: [react(), tailwindcss(), childSelectorOrder(), viewportMediaGate(), smokeModuleDelay(), previewRuntime()],
+  plugins: [react(), tailwindcss(), childSelectorOrder(), viewportMediaGate(), smokeModuleDelay(), previewRuntime(), fixRadixComposeRefs(), ...(localMock ? [localMockPlugin()] : [])],
   // prevent ancestor PostCSS configs from leaking into installs; Tailwind uses its Vite plugin.
   css: {
     postcss: {

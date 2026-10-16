@@ -129,11 +129,7 @@ fn kernels_in(file: &'static str, source: &str) -> Vec<Kernel> {
             let end = rest
                 .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
                 .unwrap_or(rest.len());
-            pending = Some((
-                rest[..end].to_string(),
-                index + 1,
-                format!("{line}\n"),
-            ));
+            pending = Some((rest[..end].to_string(), index + 1, format!("{line}\n")));
         }
     }
     assert!(pending.is_none(), "unterminated kernel in {file}");
@@ -324,7 +320,10 @@ fn cost_of_code_at() -> WindowCost {
     let words = body.matches("trellis_word(").count() as u32;
     let shift_pairs = body.matches("<< 32").count() as u32;
     assert_eq!(words, 3, "exl3_code_at should fetch three ring words");
-    assert_eq!(shift_pairs, 2, "exl3_code_at should build two 64-bit windows");
+    assert_eq!(
+        shift_pairs, 2,
+        "exl3_code_at should build two 64-bit windows"
+    );
     WindowCost {
         words_per_8_codes: words * 8,
         shift_pairs_per_8_codes: shift_pairs * 8,
@@ -337,7 +336,10 @@ fn cost_of_decode8() -> WindowCost {
     let words = body.matches("ring_word<ALIGNED>(").count() as u32;
     let shift_pairs = body.matches("<< 32").count() as u32;
     assert_eq!(words, 3, "exl3_decode8 should fetch three ring words");
-    assert_eq!(shift_pairs, 2, "exl3_decode8 should build two 64-bit windows");
+    assert_eq!(
+        shift_pairs, 2,
+        "exl3_decode8 should build two 64-bit windows"
+    );
     WindowCost {
         words_per_8_codes: words,
         shift_pairs_per_8_codes: shift_pairs,
@@ -666,7 +668,9 @@ fn no_kernel_the_dispatch_can_reach_uses_the_per_code_path() {
     //     `rate < 16u` and takes `fractional_window`, not `exl3_code_at`. So the
     //     generic kernel's `exl3_code_at` is unreachable from both sides.
     assert!(LINEAR_METAL.contains("if (rate < 16u) {"));
-    assert!(LINEAR_METAL.contains("return exl3_code_at(packed, tile_index, local_row, local_column, 256u * rate / 32u, rate);"));
+    assert!(LINEAR_METAL.contains(
+        "return exl3_code_at(packed, tile_index, local_row, local_column, 256u * rate / 32u, rate);"
+    ));
 
     // The classifier must be able to *report* a per-code path, or the loop above
     // proves nothing. `linear_gemv_fast3` is the witness, and it is a real
@@ -723,14 +727,8 @@ fn every_fused_kernel_is_on_the_hoisted_path() {
         // `j0`, `j1` and `sh0` depend only on the lane, so they are computed
         // once per kernel, above every tile loop. If a window index were moved
         // back inside the loop this fails.
-        let hoisted = kernel
-            .body
-            .find("const uint j0 =")
-            .expect("j0 is hoisted");
-        let first_use = kernel
-            .body
-            .find("[j0]")
-            .expect("j0 is used");
+        let hoisted = kernel.body.find("const uint j0 =").expect("j0 is hoisted");
+        let first_use = kernel.body.find("[j0]").expect("j0 is used");
         assert!(
             hoisted < first_use,
             "{name}: the window index is used before it is defined, or it was \
@@ -794,14 +792,20 @@ fn the_eight_x_penalty_is_derived_not_quoted() {
     // The column-major twin is narrower still, and it is what this model runs.
     assert_eq!(extract_v.words_per_8_codes, 2);
 
-    assert_eq!(code_at.penalty_vs(decode8), 8.0, "the comment's eight times");
+    assert_eq!(
+        code_at.penalty_vs(decode8),
+        8.0,
+        "the comment's eight times"
+    );
     assert_eq!(code_at.penalty_vs(extract_v), 12.0);
 
     // `trellis_word` is `static inline` and is two 16-bit loads, so in load
     // *instructions* it is 48 vs 3. The comment's "eight times the loads" is
     // about ring-word fetches; both numbers are recorded so the distinction
     // cannot be quietly lost.
-    assert!(LINEAR_METAL.contains("uint(packed[index * 2u]) | (uint(packed[index * 2u + 1u]) << 16)"));
+    assert!(
+        LINEAR_METAL.contains("uint(packed[index * 2u]) | (uint(packed[index * 2u + 1u]) << 16)")
+    );
 
     // And the 8x is NOT reachable inside `linear_gemv_fast*`, which is the only
     // place the 24-fetch path lives.
@@ -904,15 +908,14 @@ fn the_runtime_codebook_branch_is_unreachable_for_an_mcg_checkpoint() {
 
     // (b) `fast_gemv_pipeline` refuses a non-MCG codebook, so even if the final
     //     `else` were reached it would pick the generic `linear_gemv`.
-    assert!(LINEAR_RS.contains(
-        "if codebook != Exl3Codebook::Mcg {\n            return None;\n        }"
-    ));
+    assert!(
+        LINEAR_RS
+            .contains("if codebook != Exl3Codebook::Mcg {\n            return None;\n        }")
+    );
 
     // (c) The EXL3 arm covers every integer rate, which is what makes the final
     //     `else` -- and therefore `linear_gemv_fast*` -- unreachable.
-    assert!(LINEAR_RS.contains(
-        "Some(1 + family * 16 + aligned * 8 + (bits as usize - 1))"
-    ));
+    assert!(LINEAR_RS.contains("Some(1 + family * 16 + aligned * 8 + (bits as usize - 1))"));
     for bits in 1..=8u8 {
         assert!(
             LINEAR_METAL.contains(&format!("kernel void linear_gemv_exl3_k{bits}_mcg(")),
@@ -937,16 +940,20 @@ fn prefill_takes_the_hoisted_path_and_the_fallback_is_per_code() {
     // and three writes.
     assert_eq!(mma.body.matches("pre[3u * jw +").count(), 12);
     // Both integer arms consume the staged window rather than re-deriving it.
-    assert!(mma
-        .body
-        .contains("const ulong wa = ((g0 << 32) | g1) << sh | (sh ? (g2 >> (32 - sh)) : 0ul);"));
-    assert!(mma
-        .body
-        .contains("const ulong wc = ((g1 << 32) | g2) << sh;"));
+    assert!(
+        mma.body
+            .contains("const ulong wa = ((g0 << 32) | g1) << sh | (sh ? (g2 >> (32 - sh)) : 0ul);")
+    );
+    assert!(
+        mma.body
+            .contains("const ulong wc = ((g1 << 32) | g2) << sh;")
+    );
     // The folded-MCG arm at linear.metal:10256 has no `r <= 64u` select at all,
     // because at ka == 3 every code offset is 16..37.
     assert_eq!(
-        mma.body.matches("const uint r = (j + 4u * dc) * 3u + 16u;").count(),
+        mma.body
+            .matches("const uint r = (j + 4u * dc) * 3u + 16u;")
+            .count(),
         1,
         "the folded-MCG arm lost its literal rate"
     );

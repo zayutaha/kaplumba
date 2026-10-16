@@ -917,41 +917,7 @@ function TauriWrapper({ children }: { children: ReactNode }) {
   }, [usesNativeMacTitlebar]);
 
   if (!isTauri) {
-    return (
-      <>
-        {children}
-        {/* One bottom-right stack so overlays never overlap. */}
-        {/* Capped to the viewport: a long download list plus expanded notes would
-            push the top of the stack off screen. */}
-        <div
-          ref={cornerInsetScope}
-          // Scrolls at the cap rather than spilling cards off screen; the gutter keeps the card shadows out of that clip.
-          className="pointer-events-none fixed bottom-0 right-0 flex max-h-[100dvh] flex-col items-end gap-2 overflow-y-auto overflow-x-hidden overscroll-contain"
-          // Measured from the outside, per card, by tests/studio/playwright_update_banner_layout.py.
-          data-testid="overlay-rail"
-          // Gutters in px, never a spacing utility: those are rem, and the cards would drift off the corner.
-          style={{
-            paddingTop: STACK_SHADOW_GUTTER_TOP,
-            paddingBottom: STACK_SHADOW_GUTTER_BOTTOM,
-            paddingLeft: STACK_SHADOW_GUTTER_LEFT,
-            paddingRight: STACK_CARD_INSET_RIGHT_PAST_PANEL,
-            zIndex: Z_LAYER.OVERLAY_STACK,
-          }}
-        >
-          <WebUpdateBanner
-            positioned={false}
-            enabled={!WEB_UPDATE_HIDDEN_ROUTES.has(pathname)}
-          />
-          <LlamaUpdateBanner
-            positioned={false}
-            enabled={!WEB_UPDATE_HIDDEN_ROUTES.has(pathname)}
-          />
-          <DownloadManagerPanel positioned={false} />
-          {/* Last in the stack, so the persistent card sits at the corner. */}
-          <LoadedModelsIndicator positioned={false} />
-        </div>
-      </>
-    );
+    return <>{children}</>;
   }
 
   const showApp = canMountApp && appShellReady;

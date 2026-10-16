@@ -91,20 +91,90 @@ const SLIDING_LAYERS: usize = 50;
 const FULL_LAYERS: usize = 10;
 
 const SHAPES: &[Shape] = &[
-    Shape { name: "sliding/q", k: HIDDEN, n: SLIDING_Q, count: SLIDING_LAYERS },
-    Shape { name: "sliding/k", k: HIDDEN, n: SLIDING_KV, count: SLIDING_LAYERS },
-    Shape { name: "sliding/v", k: HIDDEN, n: SLIDING_KV, count: SLIDING_LAYERS },
-    Shape { name: "sliding/o", k: SLIDING_Q, n: HIDDEN, count: SLIDING_LAYERS },
-    Shape { name: "sliding/gate", k: HIDDEN, n: INTERMEDIATE, count: SLIDING_LAYERS },
-    Shape { name: "sliding/up", k: HIDDEN, n: INTERMEDIATE, count: SLIDING_LAYERS },
-    Shape { name: "sliding/down", k: INTERMEDIATE, n: HIDDEN, count: SLIDING_LAYERS },
-    Shape { name: "full/q", k: HIDDEN, n: FULL_Q, count: FULL_LAYERS },
-    Shape { name: "full/kv", k: HIDDEN, n: FULL_KV, count: FULL_LAYERS },
-    Shape { name: "full/o", k: FULL_Q, n: HIDDEN, count: FULL_LAYERS },
-    Shape { name: "full/gate", k: HIDDEN, n: INTERMEDIATE, count: FULL_LAYERS },
-    Shape { name: "full/up", k: HIDDEN, n: INTERMEDIATE, count: FULL_LAYERS },
-    Shape { name: "full/down", k: INTERMEDIATE, n: HIDDEN, count: FULL_LAYERS },
-    Shape { name: "lm_head", k: HIDDEN, n: VOCAB, count: 1 },
+    Shape {
+        name: "sliding/q",
+        k: HIDDEN,
+        n: SLIDING_Q,
+        count: SLIDING_LAYERS,
+    },
+    Shape {
+        name: "sliding/k",
+        k: HIDDEN,
+        n: SLIDING_KV,
+        count: SLIDING_LAYERS,
+    },
+    Shape {
+        name: "sliding/v",
+        k: HIDDEN,
+        n: SLIDING_KV,
+        count: SLIDING_LAYERS,
+    },
+    Shape {
+        name: "sliding/o",
+        k: SLIDING_Q,
+        n: HIDDEN,
+        count: SLIDING_LAYERS,
+    },
+    Shape {
+        name: "sliding/gate",
+        k: HIDDEN,
+        n: INTERMEDIATE,
+        count: SLIDING_LAYERS,
+    },
+    Shape {
+        name: "sliding/up",
+        k: HIDDEN,
+        n: INTERMEDIATE,
+        count: SLIDING_LAYERS,
+    },
+    Shape {
+        name: "sliding/down",
+        k: INTERMEDIATE,
+        n: HIDDEN,
+        count: SLIDING_LAYERS,
+    },
+    Shape {
+        name: "full/q",
+        k: HIDDEN,
+        n: FULL_Q,
+        count: FULL_LAYERS,
+    },
+    Shape {
+        name: "full/kv",
+        k: HIDDEN,
+        n: FULL_KV,
+        count: FULL_LAYERS,
+    },
+    Shape {
+        name: "full/o",
+        k: FULL_Q,
+        n: HIDDEN,
+        count: FULL_LAYERS,
+    },
+    Shape {
+        name: "full/gate",
+        k: HIDDEN,
+        n: INTERMEDIATE,
+        count: FULL_LAYERS,
+    },
+    Shape {
+        name: "full/up",
+        k: HIDDEN,
+        n: INTERMEDIATE,
+        count: FULL_LAYERS,
+    },
+    Shape {
+        name: "full/down",
+        k: INTERMEDIATE,
+        n: HIDDEN,
+        count: FULL_LAYERS,
+    },
+    Shape {
+        name: "lm_head",
+        k: HIDDEN,
+        n: VOCAB,
+        count: 1,
+    },
 ];
 
 // ===========================================================================
@@ -143,10 +213,12 @@ fn kernels(src: &str) -> Vec<(usize, String, String)> {
 /// `(file, line, name, body)`.
 fn red_window_ishizuki_kernels() -> Vec<(&'static str, usize, String, String)> {
     let mut out = Vec::new();
-    for (file, src) in [("linear.metal", LINEAR_METAL), ("linear_repacked.metal", LINEAR_REPACKED)] {
+    for (file, src) in [
+        ("linear.metal", LINEAR_METAL),
+        ("linear_repacked.metal", LINEAR_REPACKED),
+    ] {
         for (line, name, body) in kernels(src) {
-            if name.starts_with("linear_gemv_ishizuki_")
-                && body.contains("threadgroup float red[")
+            if name.starts_with("linear_gemv_ishizuki_") && body.contains("threadgroup float red[")
             {
                 out.push((file, line, name, body));
             }
@@ -193,7 +265,10 @@ fn the_tree_is_exactly_four_lanes_wide_everywhere() {
     );
     for (file, line, name, body) in &kernels {
         let masks = shuffle_masks(body);
-        assert!(!masks.is_empty(), "{file}:{line} {name}: no shuffles at all");
+        assert!(
+            !masks.is_empty(),
+            "{file}:{line} {name}: no shuffles at all"
+        );
         for m in &masks {
             assert!(
                 m == "1u" || m == "2u",
@@ -254,8 +329,7 @@ fn the_kernel_family_is_one_with_a_barrier_inside_the_k_loop() {
         .map(|(_, _, name, _)| name.as_str())
         .collect();
     assert_eq!(
-        offenders,
-        BARRIER_IN_K_LOOP,
+        offenders, BARRIER_IN_K_LOOP,
         "the set of kernels with an in-loop barrier changed"
     );
     assert!(
@@ -440,7 +514,10 @@ fn the_trailing_barrier_is_not_yet_guarded() {
         s.insert_str(at, "if (tn + ntg < tiles_n) ");
         s
     };
-    assert_ne!(landed, k3, "the sabotage did not apply: no barrier to guard");
+    assert_ne!(
+        landed, k3,
+        "the sabotage did not apply: no barrier to guard"
+    );
     assert!(
         trailing_barrier_is_guarded(&landed),
         "the detector does not see the guard it is supposed to detect"
@@ -500,7 +577,12 @@ impl Reduction {
         let tg_loads = SG as f64;
         // `y[tn * 16u + lid] = sum`, one per output.
         let g_stores = 1.0;
-        Self { shuffles, tg_stores, tg_loads, g_stores }
+        Self {
+            shuffles,
+            tg_stores,
+            tg_loads,
+            g_stores,
+        }
     }
 
     fn total(&self) -> f64 {
@@ -624,7 +706,10 @@ fn reduction_fraction_per_shape_is_under_one_half_a_percent() {
     let gate = r / (r + d * HIDDEN as f64);
     let down = r / (r + d * INTERMEDIATE as f64);
     assert!((q - gate).abs() < 1e-12, "gate and q share K=5376");
-    assert!(down < q / 3.0, "down_proj (K=21504) dilutes the epilogue further");
+    assert!(
+        down < q / 3.0,
+        "down_proj (K=21504) dilutes the epilogue further"
+    );
 }
 
 /// Time-weighted across a whole token, which is the number that matters,
@@ -868,7 +953,9 @@ impl Tile {
         }
 
         // --- the barrier (a no-op on the CPU) and the final 8-way sum ---
-        (0..TILE_N).map(|lid| (0..SG).map(|g| red[g][lid]).sum()).collect()
+        (0..TILE_N)
+            .map(|lid| (0..SG).map(|g| red[g][lid]).sum())
+            .collect()
     }
 }
 
@@ -916,8 +1003,14 @@ fn shuffle_mask_matcher_can_fail() {
         widened_masks.contains(&"4u".to_string()),
         "the masker missed an injected 4u mask"
     );
-    let bad: Vec<&String> = widened_masks.iter().filter(|m| *m != "1u" && *m != "2u").collect();
-    assert!(!bad.is_empty(), "the `4-lane only` assertion would not have failed");
+    let bad: Vec<&String> = widened_masks
+        .iter()
+        .filter(|m| *m != "1u" && *m != "2u")
+        .collect();
+    assert!(
+        !bad.is_empty(),
+        "the `4-lane only` assertion would not have failed"
+    );
 }
 
 #[test]
@@ -948,7 +1041,10 @@ fn kernel_body_extraction_can_fail() {
         !k3.2.contains("linear_gemv_ishizuki_k4"),
         "the k3 body leaked into k4"
     );
-    assert!(!k3.2.contains("decode_state_mul1"), "the k3 body leaked into k8");
+    assert!(
+        !k3.2.contains("decode_state_mul1"),
+        "the k3 body leaked into k8"
+    );
     // And the reduction window must not be found in a kernel that has none.
     let stream = kernels(LINEAR_REPACKED)
         .into_iter()

@@ -559,10 +559,8 @@ fn norm_rope_qkv_cache_is_bit_identical_to_separate_append() {
             (capacity * kv_len * 2) as u64,
             MTLResourceOptions::StorageModeShared,
         );
-        let pos_cache_ref = device.new_buffer(
-            (capacity * 4) as u64,
-            MTLResourceOptions::StorageModeShared,
-        );
+        let pos_cache_ref =
+            device.new_buffer((capacity * 4) as u64, MTLResourceOptions::StorageModeShared);
 
         let mut encoder = MetalEncoder::new(&queue).expect("encoder");
         kernels
@@ -612,10 +610,8 @@ fn norm_rope_qkv_cache_is_bit_identical_to_separate_append() {
             (capacity * kv_len * 2) as u64,
             MTLResourceOptions::StorageModeShared,
         );
-        let pos_cache_fused = device.new_buffer(
-            (capacity * 4) as u64,
-            MTLResourceOptions::StorageModeShared,
-        );
+        let pos_cache_fused =
+            device.new_buffer((capacity * 4) as u64, MTLResourceOptions::StorageModeShared);
 
         let mut encoder2 = MetalEncoder::new(&queue).expect("encoder2");
         kernels
@@ -646,7 +642,11 @@ fn norm_rope_qkv_cache_is_bit_identical_to_separate_append() {
         // --- Bit-exact comparison ---
         let q_ref_bits = download(&q_ref, q_len);
         let q_fused_bits = download(&q_fused, q_len);
-        assert_eq!(q_ref_bits, q_fused_bits, "Q bits mismatch for case {}", case.name);
+        assert_eq!(
+            q_ref_bits, q_fused_bits,
+            "Q bits mismatch for case {}",
+            case.name
+        );
 
         let k_cache_ref_bits = download(&key_cache_ref, capacity * kv_len);
         let k_cache_fused_bits = download(&key_cache_fused, capacity * kv_len);
@@ -664,13 +664,15 @@ fn norm_rope_qkv_cache_is_bit_identical_to_separate_append() {
             case.name
         );
 
-        let pos_ref = unsafe {
-            std::slice::from_raw_parts(pos_cache_ref.contents() as *const u32, capacity)
-        };
+        let pos_ref =
+            unsafe { std::slice::from_raw_parts(pos_cache_ref.contents() as *const u32, capacity) };
         let pos_fused = unsafe {
             std::slice::from_raw_parts(pos_cache_fused.contents() as *const u32, capacity)
         };
-        assert_eq!(pos_ref, pos_fused, "Position cache mismatch for case {}", case.name);
+        assert_eq!(
+            pos_ref, pos_fused,
+            "Position cache mismatch for case {}",
+            case.name
+        );
     }
 }
-

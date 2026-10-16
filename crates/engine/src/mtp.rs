@@ -16,6 +16,8 @@ pub struct NativeMtpConfig {
     pub proposals: usize,
     /// Assistant proposal temperature; target sampling stays `sampler`.
     pub draft_temperature: f32,
+    /// Assistant proposal top-k; target top-k stays `sampler.top_k`.
+    pub draft_top_k: usize,
     /// Assistant proposal nucleus; target nucleus stays `sampler.top_p`.
     pub draft_top_p: f32,
     pub max_new_tokens: usize,
@@ -29,6 +31,7 @@ impl Default for NativeMtpConfig {
         Self {
             proposals: 3,
             draft_temperature: 1.0,
+            draft_top_k: 64,
             draft_top_p: 0.95,
             max_new_tokens: 256,
             context_limit: DEFAULT_CONTEXT_LIMIT,
@@ -63,10 +66,9 @@ pub enum NativeMtpError {
     Sampler(#[from] SamplerError),
 }
 
-/// Generate IDs using native MTP verification. Greedy mode matches ordinary
-/// decode token-for-token. Sampled mode uses p/q acceptance and residual
-/// correction to preserve the target distribution; its fixed-seed token stream
-/// is not expected to match ordinary sequential sampling.
+/// Generate IDs using native MTP verification. Greedy and sampled modes match
+/// ordinary decode token-for-token. Sampled proposals use a clone of the
+/// target RNG cursor and are accepted only when they equal the target sample.
 pub fn generate_native_mtp(
     target: &mut TextModel,
     drafter: &DrafterModel,
@@ -112,13 +114,43 @@ pub fn generate_native_mtp(
     let greedy = config.sampler.temperature == 0.0;
     let draft_sampler_config = SamplerConfig {
         temperature: config.draft_temperature,
+        top_k: config.draft_top_k,
         top_p: config.draft_top_p,
         ..config.sampler
     };
-    let mut draft_sampler =
-        Sampler::new(draft_sampler_config, config.seed ^ 0xd1b5_4a32_d192_ed03)?;
-    let mut did_replay_prefix = false;
-
+    const SWEEP_TEMPERATURES: [f32; 6] = [0.0, 0.2, 0.5, 0.8, 1.0, 1.5];
+    const SWEEP_TOP_KS: [usize; 4] = [16, 32, 64, 128];
+    const SWEEP_TOP_PS: [f32; 2] = [0.95, 1.0];
+    let sweep_enabled = std::env::var_os("KAPLUMBA_MTP_TEMPERATURE_SWEEP").is_some();
+    let sweep_configs = if sweep_enabled {
+        let mut configs = Vec::new();
+        for temperature in SWEEP_TEMPERATURES {
+            for top_k in SWEEP_TOP_KS {
+                for top_p in SWEEP_TOP_PS {
+                    configs.push((
+                        temperature,
+                        top_k,
+                        top_p,
+                        Sampler::new(
+                            SamplerConfig {
+                                temperature,
+                                top_k,
+                                top_p,
+                            },
+                            1,
+                        )?,
+                    ));
+                }
+            }
+        }
+        Some(configs)
+    } else {
+        None
+    };
+    let mut sweep_overlap = sweep_configs
+        .as_ref()
+        .map(|configs| vec![0.0_f64; configs.len()])
+        .unwrap_or_default();
     while result.token_ids.len() < config.max_new_tokens {
         if next_position >= config.context_limit {
             return Err(NativeMtpError::ContextLimit);
@@ -132,54 +164,17 @@ pub fn generate_native_mtp(
             .min(remaining.saturating_sub(1))
             .min(context_rows.saturating_sub(1));
 
-        let mut sequential_row0 = if std::env::var_os("KAPLUMBA_MTP_COMPARE_ROW0").is_some() {
-            let (_, logits) = target.forward_with_hidden(&[pending], &[next_position as u32])?;
-            target.retract_gpu_caches(1);
-            Some(greedy_argmax(&logits))
-        } else {
-            None
-        };
-
-        if !did_replay_prefix
-            && result.token_ids.len() >= 32
-            && std::env::var_os("KAPLUMBA_MTP_REPLAY_PREFIX").is_some()
-        {
-            let stale_row0 = sequential_row0;
-            target.reset_gpu_caches();
-            let prompt_positions: Vec<u32> = (0..prompt_ids.len())
-                .map(|position| position as u32)
-                .collect();
-            let (mut clean_hidden, _) =
-                target.forward_with_hidden(prompt_ids, &prompt_positions)?;
-            for (index, token) in result.token_ids[..result.token_ids.len() - 1]
-                .iter()
-                .enumerate()
-            {
-                let position = prompt_ids.len() + index;
-                let (hidden, _) = target.forward_with_hidden(&[*token], &[position as u32])?;
-                clean_hidden = hidden;
-            }
-            previous_hidden.copy_from_slice(&clean_hidden);
-            let (_, clean_logits) =
-                target.forward_with_hidden(&[pending], &[next_position as u32])?;
-            target.retract_gpu_caches(1);
-            sequential_row0 = Some(greedy_argmax(&clean_logits));
-            eprintln!(
-                "MTP_CACHE_REPLAY pos={} pending={} live_argmax={:?} clean_argmax={}",
-                next_position,
-                pending,
-                stale_row0,
-                sequential_row0.expect("clean row present")
-            );
-            did_replay_prefix = true;
-        }
-
         let shared = target.shared_kv_views()?;
         let assistant_position = next_position - 1;
         let initial_input = mtp_input(target.embedding(&[pending]), &previous_hidden)?;
         let mut draft_input = initial_input;
+        // Mirror the target's next random draws for this round. This clone is
+        // discarded after verification, so rejected draft suffixes never move
+        // the target RNG cursor.
+        let mut draft_sampler = sampler.clone();
+        draft_sampler.set_config(draft_sampler_config)?;
         let mut proposals = Vec::with_capacity(proposal_count);
-        let mut proposal_distributions = Vec::with_capacity(proposal_count);
+        let mut proposal_logit_rows = Vec::with_capacity(proposal_count);
         for index in 0..proposal_count {
             let (step, logits) = drafter.forward_gpu(&draft_input, &shared, assistant_position)?;
             let proposed = if greedy {
@@ -189,9 +184,11 @@ pub fn generate_native_mtp(
                     .iter()
                     .map(|bits| f16::from_bits(*bits).to_f32())
                     .collect::<Vec<_>>();
+                if sweep_enabled {
+                    proposal_logit_rows.push(row.clone());
+                }
                 let distribution = draft_sampler.distribution(&row)?;
                 let proposed = draft_sampler.sample_distribution(&distribution)?;
-                proposal_distributions.push(distribution);
                 proposed
             };
             proposals.push(proposed);
@@ -210,34 +207,28 @@ pub fn generate_native_mtp(
         let mut verify_tokens = Vec::with_capacity(proposal_count + 1);
         verify_tokens.push(pending);
         verify_tokens.extend_from_slice(&proposals);
-        let verify_positions: Vec<u32> = (next_position..next_position + verify_tokens.len())
-            .map(|position| position as u32)
-            .collect();
-        let (verified_hidden, verified_logits) =
-            target.forward_verify_with_hidden(&verify_tokens, &verify_positions)?;
         let rows = proposal_count + 1;
-        if verified_hidden.len() != rows * hidden_size || verified_logits.len() != rows * vocab_size
-        {
+        if verify_tokens.len() != rows {
             return Err(NativeMtpError::HiddenShape);
-        }
-        if let Some(sequential) = sequential_row0 {
-            let batch = greedy_argmax(&verified_logits[..vocab_size]);
-            eprintln!(
-                "MTP_ROW0_COMPARE pos={} pending={} sequential={} batched={} exact={}",
-                next_position,
-                pending,
-                sequential,
-                batch,
-                sequential == batch
-            );
         }
 
         let mut processed_rows = 0usize;
         let mut next_pending = None;
         let mut verified_tokens = Vec::with_capacity(rows);
         let mut accepted_this_round = 0usize;
+        let mut last_target_hidden = None;
         for row in 0..rows {
-            let logits = &verified_logits[row * vocab_size..(row + 1) * vocab_size];
+            // Keep target arithmetic and RNG draw order identical to ordinary
+            // single-token decode. The prior batched verifier changed sampled
+            // row-zero decisions at short context, so it cannot serve as the
+            // exact-output acceptance path yet.
+            let position = next_position + row;
+            let (target_hidden, logits) =
+                target.forward_with_hidden(&[verify_tokens[row]], &[position as u32])?;
+            if target_hidden.len() != hidden_size || logits.len() != vocab_size {
+                return Err(NativeMtpError::HiddenShape);
+            }
+            last_target_hidden = Some(target_hidden);
             let target_row = logits
                 .iter()
                 .map(|bits| f16::from_bits(*bits).to_f32())
@@ -247,31 +238,32 @@ pub fn generate_native_mtp(
             } else {
                 sampler.distribution(&target_row)?
             };
+            if row < proposal_count && sweep_enabled && !greedy {
+                for (index, (_, _, _, sweep_sampler)) in sweep_configs
+                    .as_ref()
+                    .expect("enabled proposal sweep")
+                    .iter()
+                    .enumerate()
+                {
+                    let q = sweep_sampler.distribution(&proposal_logit_rows[row])?;
+                    sweep_overlap[index] +=
+                        common_uniform_agreement(&target_distribution, &q) as f64;
+                }
+            }
             let (token, proposal_accepted) = if row < proposal_count {
                 if greedy {
-                    let token = greedy_argmax(logits);
+                    let token = greedy_argmax(&logits);
                     (token, token == proposals[row])
                 } else {
-                    let proposal = proposals[row];
-                    let p = distribution_probability(&target_distribution, proposal);
-                    let q = distribution_probability(&proposal_distributions[row], proposal);
-                    let accepted = q > 0.0 && sampler.uniform() < (p / q).min(1.0);
-                    if accepted {
-                        (proposal, true)
-                    } else {
-                        let residual = residual_distribution(
-                            &target_distribution,
-                            &proposal_distributions[row],
-                        );
-                        (sampler.sample_distribution(&residual)?, false)
-                    }
+                    let token = sampler.sample(&target_row)?;
+                    (token, token == proposals[row])
                 }
             } else {
                 (
                     if greedy {
-                        greedy_argmax(logits)
+                        greedy_argmax(&logits)
                     } else {
-                        sampler.sample_distribution(&target_distribution)?
+                        sampler.sample(&target_row)?
                     },
                     false,
                 )
@@ -300,19 +292,17 @@ pub fn generate_native_mtp(
             result.token_ids.push(token);
         }
 
-        let rejected_rows = rows - processed_rows;
-        if rejected_rows > 0 {
-            target.retract_gpu_caches(rejected_rows);
-        }
-        let last_hidden_start = (processed_rows - 1) * hidden_size;
-        previous_hidden
-            .copy_from_slice(&verified_hidden[last_hidden_start..last_hidden_start + hidden_size]);
+        previous_hidden.copy_from_slice(
+            &last_target_hidden
+                .as_deref()
+                .ok_or(NativeMtpError::HiddenShape)?,
+        );
         next_position += processed_rows;
         result.rounds += 1;
 
         if std::env::var_os("KAPLUMBA_MTP_TRACE").is_some() {
             eprintln!(
-                "MTP_TRACE round={} pos={} pending={} proposals={:?} verified={:?} accepted={} kept_rows={} rolled_back={}",
+                "MTP_TRACE round={} pos={} pending={} proposals={:?} verified={:?} accepted={} kept_rows={} rolled_back=0",
                 result.rounds,
                 next_position - processed_rows,
                 pending,
@@ -320,7 +310,6 @@ pub fn generate_native_mtp(
                 verified_tokens,
                 accepted_this_round,
                 processed_rows,
-                rejected_rows,
             );
         }
 
@@ -328,6 +317,20 @@ pub fn generate_native_mtp(
             break;
         }
         pending = next_pending.expect("checked above");
+    }
+    if sweep_enabled {
+        for ((temperature, top_k, top_p, _), accepted_mass) in sweep_configs
+            .as_ref()
+            .expect("enabled proposal sweep")
+            .iter()
+            .zip(sweep_overlap)
+        {
+            let rate = accepted_mass / result.proposed_tokens.max(1) as f64;
+            eprintln!(
+                "MTP_PROPOSAL_SWEEP temperature={temperature:.2} top_k={top_k} top_p={top_p:.2} expected_same_seed_acceptance={rate:.4} proposals={}",
+                result.proposed_tokens
+            );
+        }
     }
     Ok(result)
 }
@@ -358,33 +361,22 @@ fn greedy_argmax(logits: &[u16]) -> u32 {
     best as u32
 }
 
-fn distribution_probability(distribution: &[(u32, f32)], token: u32) -> f32 {
-    distribution
-        .iter()
-        .find_map(|(candidate, probability)| (*candidate == token).then_some(*probability))
-        .unwrap_or(0.0)
-}
-
-fn residual_distribution(target: &[(u32, f32)], draft: &[(u32, f32)]) -> Vec<(u32, f32)> {
-    let mut residual = target
-        .iter()
-        .filter_map(|(token, probability)| {
-            let draft_probability = distribution_probability(draft, *token);
-            let difference = (*probability - draft_probability).max(0.0);
-            (difference > 0.0).then_some((*token, difference))
-        })
-        .collect::<Vec<_>>();
-    let total = residual
-        .iter()
-        .map(|(_, probability)| *probability)
-        .sum::<f32>();
-    if total <= f32::EPSILON {
-        return target.to_vec();
+fn common_uniform_agreement(p: &[(u32, f32)], q: &[(u32, f32)]) -> f32 {
+    let mut p_start = 0.0_f64;
+    let mut agreement = 0.0_f64;
+    for (p_token, p_probability) in p {
+        let p_end = p_start + f64::from(*p_probability);
+        let mut q_start = 0.0_f64;
+        for (q_token, q_probability) in q {
+            let q_end = q_start + f64::from(*q_probability);
+            if p_token == q_token {
+                agreement += (p_end.min(q_end) - p_start.max(q_start)).max(0.0);
+            }
+            q_start = q_end;
+        }
+        p_start = p_end;
     }
-    for (_, probability) in &mut residual {
-        *probability /= total;
-    }
-    residual
+    agreement.clamp(0.0, 1.0) as f32
 }
 
 fn select_target_token(
@@ -433,35 +425,44 @@ mod tests {
     }
 
     #[test]
-    fn residual_distribution_has_exact_target_residual_mass() {
-        let target = [(1, 0.6), (2, 0.4)];
-        let draft = [(1, 0.2), (2, 0.5), (3, 0.3)];
-        let residual = residual_distribution(&target, &draft);
-        assert_eq!(residual.len(), 1);
-        assert_eq!(residual[0].0, 1);
-        assert!((residual[0].1 - 1.0).abs() < 1e-6);
+    fn same_rng_draws_preserve_stream_when_proposal_matches_target_sample() {
+        let p = [(7, 0.55), (9, 0.30), (2, 0.15)];
+        let q = [(7, 0.55), (9, 0.30), (2, 0.15)];
+        assert_eq!(common_uniform_agreement(&p, &q), 1.0);
 
-        let equal = [(1, 0.25), (2, 0.75)];
-        assert_eq!(residual_distribution(&equal, &equal), equal);
+        let different_cdfs = [(9, 0.30), (7, 0.55), (2, 0.15)];
+        assert!(common_uniform_agreement(&p, &different_cdfs) < 1.0);
+        assert!(common_uniform_agreement(&p, &different_cdfs) >= 0.0);
     }
 
     #[test]
-    fn speculative_acceptance_plus_residual_reconstructs_target_distribution() {
-        let target = [(1, 0.7), (2, 0.3)];
-        let draft = [(1, 0.2), (2, 0.3), (3, 0.5)];
-        let residual = residual_distribution(&target, &draft);
-        let rejection_probability = target
-            .iter()
-            .map(|(token, p)| (p - distribution_probability(&draft, *token)).max(0.0))
-            .sum::<f32>();
-        let accepted_mass = target
-            .iter()
-            .map(|(token, p)| p.min(distribution_probability(&draft, *token)))
+    fn draft_rng_clone_does_not_change_plain_target_sample_sequence() {
+        let target_config = SamplerConfig {
+            temperature: 1.0,
+            top_k: 64,
+            top_p: 0.95,
+        };
+        let draft_config = SamplerConfig {
+            temperature: 0.5,
+            top_k: 64,
+            top_p: 1.0,
+        };
+        let logits = (0..128)
+            .map(|index| -((index as f32) / 12.0))
             .collect::<Vec<_>>();
-        for (index, (token, target_probability)) in target.iter().enumerate() {
-            let correction = rejection_probability * distribution_probability(&residual, *token);
-            assert!((accepted_mass[index] + correction - target_probability).abs() < 1e-6);
+        let mut target = Sampler::new(target_config, 42).unwrap();
+        let mut plain = Sampler::new(target_config, 42).unwrap();
+
+        for _ in 0..8 {
+            let mut draft = target.clone();
+            draft.set_config(draft_config).unwrap();
+            let q = draft.distribution(&logits).unwrap();
+            let _proposal = draft.sample_distribution(&q).unwrap();
+            assert_eq!(
+                target.sample(&logits).unwrap(),
+                plain.sample(&logits).unwrap(),
+                "draft draws must not advance or replace target samples"
+            );
         }
-        assert_eq!(distribution_probability(&residual, 3), 0.0);
     }
 }

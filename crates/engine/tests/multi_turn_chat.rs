@@ -51,8 +51,7 @@ use kaplumba_engine::chat::SessionTotals;
 // ---------------------------------------------------------------------------
 
 fn model_path() -> String {
-    std::env::var("KAPLUMBA_TEST_MODEL")
-        .expect("set KAPLUMBA_TEST_MODEL to a checkpoint directory")
+    std::env::var("KAPLUMBA_TEST_MODEL").expect("set KAPLUMBA_TEST_MODEL to a checkpoint directory")
 }
 
 fn binary() -> String {
@@ -86,7 +85,9 @@ fn chat_session(turns: &[&str], max_new_tokens: u32, no_pipeline: bool) -> Strin
         command.env("KAPLUMBA_NO_PIPELINE", "1");
     }
 
-    let mut child = command.spawn().expect("failed to spawn the kaplumba binary");
+    let mut child = command
+        .spawn()
+        .expect("failed to spawn the kaplumba binary");
     {
         use std::io::Write;
         let stdin = child.stdin.as_mut().expect("piped stdin");
@@ -463,7 +464,10 @@ fn decode_rate_is_sustained_across_a_growing_session() {
 fn session_rate_is_token_weighted_not_a_mean_of_turn_rates() {
     // 2 tokens in 1.0 s, then 20 tokens in 1.0 s.
     let equal_time = SessionTotals::from_accumulated(2, 12, 22, 2.0);
-    assert_eq!(equal_time.decode_tok_s, 11.0, "the arithmetic mean happens to be right here");
+    assert_eq!(
+        equal_time.decode_tok_s, 11.0,
+        "the arithmetic mean happens to be right here"
+    );
 
     // 2 tokens in 0.5 s (4 tok/s), then 20 tokens in 1.5 s (13.33 tok/s).
     // The mean of those rates is 8.67; the token-weighted rate is 22/2.0 = 11.0.
@@ -505,8 +509,16 @@ fn the_parser_keeps_state_and_drops_timing() {
     assert_eq!(
         parsed.turns,
         vec![
-            Turn { prefill: 31, generated: 21, context: 51 },
-            Turn { prefill: 14, generated: 15, context: 79 },
+            Turn {
+                prefill: 31,
+                generated: 21,
+                context: 51
+            },
+            Turn {
+                prefill: 14,
+                generated: 15,
+                context: 79
+            },
         ]
     );
     assert_eq!(parsed.summary, Some((2, 45, 36)));
@@ -532,9 +544,18 @@ fn the_parser_keeps_state_and_drops_timing() {
     for (label, mutated) in [
         ("reply", session.replace("2, 3, 5", "2, 3, 7")),
         ("context position", session.replace("51 ctx]", "52 ctx]")),
-        ("per-turn prefill", session.replace("31 prefill", "32 prefill")),
-        ("per-turn generated", session.replace("21 generated", "22 generated")),
-        ("summary token total", session.replace("45 prefill", "46 prefill")),
+        (
+            "per-turn prefill",
+            session.replace("31 prefill", "32 prefill"),
+        ),
+        (
+            "per-turn generated",
+            session.replace("21 generated", "22 generated"),
+        ),
+        (
+            "summary token total",
+            session.replace("45 prefill", "46 prefill"),
+        ),
     ] {
         assert_ne!(
             parse_transcript(&mutated),
@@ -582,11 +603,8 @@ fn the_parser_keeps_state_and_drops_timing() {
 /// fails.
 #[test]
 fn the_pipelined_chat_loop_encodes_before_it_waits_and_commits_after() {
-    let src = std::fs::read_to_string(format!(
-        "{}/src/chat.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("chat.rs");
+    let src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("chat.rs");
 
     let loop_body = src
         .split("loop {")
@@ -629,11 +647,8 @@ fn the_pipelined_chat_loop_encodes_before_it_waits_and_commits_after() {
          turn, which in a multi-turn chat is most of them."
     );
 
-    let model_src = std::fs::read_to_string(format!(
-        "{}/src/model.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("model.rs");
+    let model_src = std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("model.rs");
     let step = model_src
         .split("pub fn forward_step_pipelined(")
         .nth(1)
@@ -659,11 +674,8 @@ fn the_pipelined_chat_loop_encodes_before_it_waits_and_commits_after() {
 
 #[test]
 fn cli_sparse_row_is_staged_after_wait_and_before_submit() {
-    let src = std::fs::read_to_string(format!(
-        "{}/src/generate.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("generate.rs");
+    let src = std::fs::read_to_string(format!("{}/src/generate.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("generate.rs");
     let pipelined = src
         .split("for step_idx in 1..total_to_generate")
         .nth(1)
@@ -689,11 +701,8 @@ fn cli_sparse_row_is_staged_after_wait_and_before_submit() {
 
 #[test]
 fn failed_deferred_forward_abandons_work_and_restores_each_cache_cursor() {
-    let src = std::fs::read_to_string(format!(
-        "{}/src/model.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("model.rs");
+    let src = std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("model.rs");
     let step = src
         .split("pub fn forward_step_pipelined(")
         .nth(1)
@@ -726,11 +735,8 @@ fn failed_deferred_forward_abandons_work_and_restores_each_cache_cursor() {
 /// - 1) at the top of iteration step").
 #[test]
 fn a_staged_token_is_read_after_its_encoder_is_waited_on() {
-    let src = std::fs::read_to_string(format!(
-        "{}/src/chat.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("chat.rs");
+    let src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("chat.rs");
     let pipelined = src
         .split("loop {")
         .nth(1)
@@ -756,11 +762,8 @@ fn a_staged_token_is_read_after_its_encoder_is_waited_on() {
 /// Otherwise the KV cursor drifts forward by phantom tokens on every turn.
 #[test]
 fn the_pipelined_chat_loop_retracts_kv_cache_on_eos() {
-    let src = std::fs::read_to_string(format!(
-        "{}/src/chat.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("chat.rs");
+    let src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("chat.rs");
     let pipelined = src
         .split("loop {")
         .nth(1)

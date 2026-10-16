@@ -248,8 +248,14 @@ mod guard_tests {
             }
         };
         let cases = [
-            ("PhysMem: 23G used (21G wired, 533M compressor), 112M unused.", 0.112),
-            ("PhysMem: 14G used (2922M wired, 410M compressor), 9625M unused.", 9.625),
+            (
+                "PhysMem: 23G used (21G wired, 533M compressor), 112M unused.",
+                0.112,
+            ),
+            (
+                "PhysMem: 14G used (2922M wired, 410M compressor), 9625M unused.",
+                9.625,
+            ),
             ("PhysMem: 5G used, 554M unused.", 0.554),
             ("PhysMem: 12G used, 19G unused.", 19.0),
             ("PhysMem: 3G used, 2.5T unused.", 2500.0),
@@ -279,9 +285,7 @@ fn fill_is_non_repeating(buf: &metal::Buffer, bytes: usize) -> (usize, usize) {
     // Sample the MIDDLE of each step-sized window, and clamp the first sample so
     // it cannot read before the buffer. An earlier version computed
     // `i * step - step / 2` in `usize`, which wrapped to ~2^64 for `i == 0`.
-    let mut seen: Vec<u64> = (0..n)
-        .map(|i| fold(i * step + step / 2))
-        .collect();
+    let mut seen: Vec<u64> = (0..n).map(|i| fold(i * step + step / 2)).collect();
     seen.sort_unstable();
     // After sorting, each run of equal values of length L contributes L-1
     // adjacent-equal pairs, so this IS the duplicate count.
@@ -388,7 +392,10 @@ fn box_state(tag: &str) {
     // are not in RSS (AGENTS.md §10.3), so the process list plus `PhysMem` is the
     // only honest summary.
     let holders = std::process::Command::new("/bin/sh")
-        .args(["-c", "ps -Ao pid,rss,etime,comm | grep -i -E 'kaplumba' | grep -v grep"])
+        .args([
+            "-c",
+            "ps -Ao pid,rss,etime,comm | grep -i -E 'kaplumba' | grep -v grep",
+        ])
         .output()
         .ok()
         .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
@@ -451,7 +458,11 @@ fn run_arm(
         e.set_buffer(1, Some(out), 0);
         e.set_bytes(2, 4, &count as *const u32 as *const std::ffi::c_void);
         e.set_bytes(3, 4, &streams as *const u32 as *const std::ffi::c_void);
-        e.set_bytes(4, 4, &tgs_per_stream as *const u32 as *const std::ffi::c_void);
+        e.set_bytes(
+            4,
+            4,
+            &tgs_per_stream as *const u32 as *const std::ffi::c_void,
+        );
         e.dispatch_threads(MTLSize::new(arm.threads, 1, 1), MTLSize::new(arm.tg, 1, 1));
         e.end_encoding();
         cb.commit();
@@ -467,7 +478,11 @@ fn run_arm(
         e.set_buffer(1, Some(out), 0);
         e.set_bytes(2, 4, &count as *const u32 as *const std::ffi::c_void);
         e.set_bytes(3, 4, &streams as *const u32 as *const std::ffi::c_void);
-        e.set_bytes(4, 4, &tgs_per_stream as *const u32 as *const std::ffi::c_void);
+        e.set_bytes(
+            4,
+            4,
+            &tgs_per_stream as *const u32 as *const std::ffi::c_void,
+        );
         // `repeat` passes per command buffer, so launch latency (~0.2 ms) is
         // amortised and cannot masquerade as a bandwidth difference between arms
         // of different duration.
@@ -559,8 +574,8 @@ fn main() {
         device.max_threads_per_threadgroup().width
     );
 
-    let res_opts = MTLResourceOptions::StorageModeShared
-        | MTLResourceOptions::HazardTrackingModeUntracked;
+    let res_opts =
+        MTLResourceOptions::StorageModeShared | MTLResourceOptions::HazardTrackingModeUntracked;
     let data = device.new_buffer(bytes, res_opts);
     println!("filling and faulting in {} GB ...", gib);
     fill_and_fault(&data, bytes as usize);
@@ -665,10 +680,16 @@ fn main() {
         };
         run_arm(&device, &queue, &pipe, &data, &out, &full, 2, 1);
         let a = reduce_out(&out, 40_960 * 4);
-        let half = Arm { bytes: bytes / 2, ..full.clone() };
+        let half = Arm {
+            bytes: bytes / 2,
+            ..full.clone()
+        };
         run_arm(&device, &queue, &pipe, &data, &out, &half, 2, 1);
         let b = reduce_out(&out, 40_960 * 4);
-        assert_ne!(a, b, "SABOTAGE FAILED: half the bytes gave the same checksum");
+        assert_ne!(
+            a, b,
+            "SABOTAGE FAILED: half the bytes gave the same checksum"
+        );
         println!("  full {a:#010x} vs half {b:#010x} -> detected. The instrument has teeth.\n");
     }
 
@@ -715,7 +736,9 @@ fn main() {
         "threads", "median", "best", "worst", "spread", "GB/s @6GB", "waves@81920"
     );
     let mut a_arms: Vec<Arm> = Vec::new();
-    for threads in [2_560u64, 5_120, 10_240, 20_480, 30_720, 40_960, 61_440, 81_920] {
+    for threads in [
+        2_560u64, 5_120, 10_240, 20_480, 30_720, 40_960, 61_440, 81_920,
+    ] {
         a_arms.push(Arm {
             kernel: "stream_u4",
             threads,
@@ -752,7 +775,10 @@ fn main() {
     }
     let mut by_label: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
     for (arm, r) in &a_res {
-        by_label.entry(arm.label.as_str()).or_default().extend(r.gbps.clone());
+        by_label
+            .entry(arm.label.as_str())
+            .or_default()
+            .extend(r.gbps.clone());
     }
     let mut rows: Vec<(u64, f64, f64, f64)> = Vec::new();
     let mut med_by_arm: BTreeMap<&str, f64> = BTreeMap::new();
@@ -782,8 +808,16 @@ fn main() {
     }
     let best_a = rows.iter().map(|r| r.1).fold(0.0, f64::max);
     println!("\n  best median on axis A: {best_a:.1} GB/s");
-    let at_20480 = rows.iter().find(|r| r.0 == 20_480).map(|r| r.1).unwrap_or(0.0);
-    let at_max = rows.iter().find(|r| r.0 == 81_920).map(|r| r.1).unwrap_or(0.0);
+    let at_20480 = rows
+        .iter()
+        .find(|r| r.0 == 20_480)
+        .map(|r| r.1)
+        .unwrap_or(0.0);
+    let at_max = rows
+        .iter()
+        .find(|r| r.0 == 81_920)
+        .map(|r| r.1)
+        .unwrap_or(0.0);
     println!(
         "  20,480 -> 81,920 threads: {:+.1}%   (the sweep decode-19tok never ran)",
         100.0 * (at_max / at_20480 - 1.0)
@@ -805,17 +839,98 @@ fn main() {
         "arm", "B/load", "in-flight", "median", "spread", "vs stream_u4", "requests/GB"
     );
     let mut bc: Vec<Arm> = vec![
-        Arm { kernel: "stream_u1", bytes, elem_bytes: 4, out_words: 1, threads: max_threads, tg: 256, streams: 1, label: "stream_u1".into() },
-        Arm { kernel: "stream_u2", bytes, elem_bytes: 8, out_words: 1, threads: max_threads, tg: 256, streams: 1, label: "stream_u2".into() },
-        Arm { kernel: "stream_u4", bytes, elem_bytes: 16, out_words: 4, threads: max_threads, tg: 256, streams: 1, label: "stream_u4".into() },
-        Arm { kernel: "stream_u4_u2", bytes, elem_bytes: 16, out_words: 4, threads: max_threads, tg: 256, streams: 1, label: "stream_u4_u2".into() },
-        Arm { kernel: "stream_u4_u4", bytes, elem_bytes: 16, out_words: 4, threads: max_threads, tg: 256, streams: 1, label: "stream_u4_u4".into() },
-        Arm { kernel: "stream_u4_u8", bytes, elem_bytes: 16, out_words: 4, threads: max_threads, tg: 256, streams: 1, label: "stream_u4_u8".into() },
-        Arm { kernel: "stream_u4_u16", bytes, elem_bytes: 16, out_words: 4, threads: max_threads, tg: 256, streams: 1, label: "stream_u4_u16".into() },
+        Arm {
+            kernel: "stream_u1",
+            bytes,
+            elem_bytes: 4,
+            out_words: 1,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u1".into(),
+        },
+        Arm {
+            kernel: "stream_u2",
+            bytes,
+            elem_bytes: 8,
+            out_words: 1,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u2".into(),
+        },
+        Arm {
+            kernel: "stream_u4",
+            bytes,
+            elem_bytes: 16,
+            out_words: 4,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u4".into(),
+        },
+        Arm {
+            kernel: "stream_u4_u2",
+            bytes,
+            elem_bytes: 16,
+            out_words: 4,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u4_u2".into(),
+        },
+        Arm {
+            kernel: "stream_u4_u4",
+            bytes,
+            elem_bytes: 16,
+            out_words: 4,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u4_u4".into(),
+        },
+        Arm {
+            kernel: "stream_u4_u8",
+            bytes,
+            elem_bytes: 16,
+            out_words: 4,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u4_u8".into(),
+        },
+        Arm {
+            kernel: "stream_u4_u16",
+            bytes,
+            elem_bytes: 16,
+            out_words: 4,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u4_u16".into(),
+        },
         // 16 B in flight but FOUR requests: the discriminator between
         // "bytes in flight" and "requests in flight".
-        Arm { kernel: "stream_u1_u4", bytes, elem_bytes: 4, out_words: 1, threads: max_threads, tg: 256, streams: 1, label: "stream_u1_u4".into() },
-        Arm { kernel: "stream_u1_u8", bytes, elem_bytes: 4, out_words: 1, threads: max_threads, tg: 256, streams: 1, label: "stream_u1_u8".into() },
+        Arm {
+            kernel: "stream_u1_u4",
+            bytes,
+            elem_bytes: 4,
+            out_words: 1,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u1_u4".into(),
+        },
+        Arm {
+            kernel: "stream_u1_u8",
+            bytes,
+            elem_bytes: 4,
+            out_words: 1,
+            threads: max_threads,
+            tg: 256,
+            streams: 1,
+            label: "stream_u1_u8".into(),
+        },
     ];
     // --- POSITIVE CONTROL ----------------------------------------------------
     // `CONTROL_repeat` is byte-for-byte, thread-for-byte, round-for-round
@@ -829,11 +944,29 @@ fn main() {
     // for this working set on this box, and no difference smaller than it may be
     // reported as an effect. `decode-19tok`'s "bandwidth is flat from 8 to 32
     // bytes in flight" is only a real plateau if it is larger than this.
-    bc.push(Arm { kernel: "stream_u4", bytes, elem_bytes: 16, out_words: 4, threads: max_threads, tg: 256, streams: 1, label: "CONTROL_repeat".into() });
+    bc.push(Arm {
+        kernel: "stream_u4",
+        bytes,
+        elem_bytes: 16,
+        out_words: 4,
+        threads: max_threads,
+        tg: 256,
+        streams: 1,
+        label: "CONTROL_repeat".into(),
+    });
     // A second kind of control: `tg` is a launch parameter, not a work
     // parameter. The work is identical, so if the measured rate moves with `tg`
     // alone, the metric is sensitive to something other than bandwidth.
-    bc.push(Arm { kernel: "stream_u4", bytes, elem_bytes: 16, out_words: 4, threads: max_threads, tg: 512, streams: 1, label: "CONTROL_tg512".into() });
+    bc.push(Arm {
+        kernel: "stream_u4",
+        bytes,
+        elem_bytes: 16,
+        out_words: 4,
+        threads: max_threads,
+        tg: 512,
+        streams: 1,
+        label: "CONTROL_tg512".into(),
+    });
     // Round order is the construction order above, left alone. A `sort_by` here
     // would interleave `stream_u4` and `CONTROL_repeat` by name, which is fine
     // but obscures the point; the two are adjacent by construction instead.
@@ -843,7 +976,8 @@ fn main() {
         pipes.entry(arm.kernel).or_insert_with(|| {
             device
                 .new_compute_pipeline_state_with_function(
-                    &lib.get_function(arm.kernel, None).unwrap_or_else(|e| panic!("{}: {e}", arm.kernel)),
+                    &lib.get_function(arm.kernel, None)
+                        .unwrap_or_else(|e| panic!("{}: {e}", arm.kernel)),
                 )
                 .unwrap_or_else(|e| panic!("pipeline {}: {e}", arm.kernel))
         });
@@ -943,7 +1077,11 @@ fn main() {
         for (k, d) in &rows {
             println!(
                 "  {k:<16} {d:+7.2}%  {}",
-                if d.abs() <= floor { "within noise floor" } else { "MEASURABLE" }
+                if d.abs() <= floor {
+                    "within noise floor"
+                } else {
+                    "MEASURABLE"
+                }
             );
         }
         let below: Vec<&str> = rows
@@ -1069,8 +1207,16 @@ fn main() {
     } else {
         let mut m = plausible.iter().map(|(_, v)| *v).collect::<Vec<_>>();
         m.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        println!("  usable best  : {:.1} GB/s ({:.1}% of wire peak)", m[m.len() - 1], m[m.len() - 1] / PEAK * 100.0);
-        println!("  usable median: {:.1} GB/s ({:.1}% of wire peak)", m[m.len() / 2], m[m.len() / 2] / PEAK * 100.0);
+        println!(
+            "  usable best  : {:.1} GB/s ({:.1}% of wire peak)",
+            m[m.len() - 1],
+            m[m.len() - 1] / PEAK * 100.0
+        );
+        println!(
+            "  usable median: {:.1} GB/s ({:.1}% of wire peak)",
+            m[m.len() / 2],
+            m[m.len() / 2] / PEAK * 100.0
+        );
         // Only arms in the top half are quoted as "the achievable bandwidth":
         // a median over ALL arms mixes the deliberately bad ones (16-deep
         // unroll, 64 streams) into the denominator.
@@ -1095,9 +1241,7 @@ fn main() {
     if std::env::args().any(|a| a == "--sabotage-fill") {
         println!("\n--- SABOTAGE-FILL: the historical tiled buffer ---");
         let probe = device
-            .new_compute_pipeline_state_with_function(
-                &lib.get_function("stream_u4", None).unwrap(),
-            )
+            .new_compute_pipeline_state_with_function(&lib.get_function("stream_u4", None).unwrap())
             .unwrap();
         // 256 MiB is plenty to demonstrate the effect and keeps the run quick.
         // A tiled buffer needs only 64 MiB of unique content, so the whole
@@ -1107,7 +1251,10 @@ fn main() {
         tiled_fill(&tiled, small);
         let (coll, n) = fill_is_non_repeating(&tiled, small);
         println!("  guard: {coll} of {n} sampled lines are duplicates -> REJECTED (as it must be)");
-        assert!(coll > 0, "the guard failed to reject the tiled fill it exists to reject");
+        assert!(
+            coll > 0,
+            "the guard failed to reject the tiled fill it exists to reject"
+        );
 
         let (p1, p2) = pass_ratio_probe(
             &device,
@@ -1118,7 +1265,10 @@ fn main() {
             max_threads,
             ((small / 16) as u32).max(1),
         );
-        println!("  tiled 256 MiB: pass 1 {p1:.1} GB/s, pass 2 {p2:.1} GB/s (ratio {:.3})", p2 / p1);
+        println!(
+            "  tiled 256 MiB: pass 1 {p1:.1} GB/s, pass 2 {p2:.1} GB/s (ratio {:.3})",
+            p2 / p1
+        );
         println!(
             "  a tiled buffer re-reads the same addresses on pass 2, so whatever the ratio \
              comes out as, the traffic is not compulsory. The load is L2/L3-served by \
@@ -1139,7 +1289,10 @@ fn main() {
             max_threads,
             ((small / 16) as u32).max(1),
         );
-        println!("  honest 256 MiB: pass 1 {q1:.1} GB/s, pass 2 {q2:.1} GB/s (ratio {:.3})", q2 / q1);
+        println!(
+            "  honest 256 MiB: pass 1 {q1:.1} GB/s, pass 2 {q2:.1} GB/s (ratio {:.3})",
+            q2 / q1
+        );
         println!(
             "  the honest fill is rejected by neither guard. Note that at 256 MiB the ratio \
              is not a clean discriminator on its own — the cache is big enough that even \

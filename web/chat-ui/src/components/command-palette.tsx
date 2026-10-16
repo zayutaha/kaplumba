@@ -91,53 +91,6 @@ const WORKSPACES: {
     icon: Message01Icon,
     labelKey: "shell.commandPalette.chat",
   },
-  {
-    id: "switchToProjects",
-    icon: Folder01Icon,
-    labelKey: "shell.navigation.projects",
-  },
-  {
-    id: "switchToHub",
-    icon: DashboardCircleIcon,
-    labelKey: "shell.navigation.hub",
-    aliases: ["models"],
-  },
-  {
-    id: "switchToTrain",
-    icon: TestTubeOutlineIcon,
-    labelKey: "shell.navigation.train",
-    aliases: ["fine-tune", "training"],
-  },
-  {
-    id: "switchToRecipes",
-    icon: ChefHatIcon,
-    labelKey: "shell.navigation.recipes",
-    aliases: ["data", "datasets"],
-  },
-  {
-    id: "switchToImages",
-    icon: Image03Icon,
-    labelKey: "shell.navigation.images",
-    aliases: ["generate"],
-  },
-  {
-    id: "switchToVideo",
-    icon: FlimSlateIcon,
-    labelKey: "shell.navigation.video",
-    aliases: ["generate"],
-  },
-  {
-    id: "switchToAudio",
-    icon: AiSpeechIcon,
-    labelKey: "shell.navigation.audio",
-    aliases: ["speech", "tts", "voice", "music", "transcribe"],
-  },
-  {
-    id: "switchToExport",
-    icon: DownloadSquare01Icon,
-    labelKey: "shell.navigation.export",
-    aliases: ["gguf", "checkpoint"],
-  },
 ];
 
 const SETTINGS_TAB_LABELS: Record<SettingsTab, TranslationKey> = {
@@ -296,19 +249,6 @@ function PaletteContent() {
               onSelect={runAndClose(() => void triggerShortcut(workspace.id))}
             />
           ))}
-          <PaletteItem
-            onSelect={runAndClose(() => void navigate({ to: "/library" }))}
-          >
-            <HugeiconsIcon icon={LibrariesIcon} strokeWidth={1.75} />
-            <span>{t("shell.navigation.library")}</span>
-          </PaletteItem>
-          <PaletteItem
-            onSelect={runAndClose(() => void navigate({ to: "/api-monitor" }))}
-            keywords={["api", "monitor", "requests"]}
-          >
-            <HugeiconsIcon icon={ApiIcon} strokeWidth={1.75} />
-            <span>{t("shell.navigation.api")}</span>
-          </PaletteItem>
           <PaletteItem onSelect={openSettings()} keywords={["preferences"]}>
             <HugeiconsIcon icon={Settings02Icon} strokeWidth={1.75} />
             <span>{t("shell.navigation.settings")}</span>

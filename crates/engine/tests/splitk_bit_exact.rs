@@ -93,14 +93,19 @@ fn scratch(device: &Device, in_f: usize, out_f: usize) -> Scratch {
         input_signs: mk(&ones_u16(in_f)),
         output_signs: mk(&ones_u16(out_f)),
         transformed: device.new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
-        raw: device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared),
+        raw: device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        ),
         output: device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared),
     }
 }
 
 fn read_f32(buffer: &Buffer, len: usize) -> Vec<u32> {
     let ptr = buffer.as_ref().contents() as *const f32;
-    (0..len).map(|i| unsafe { ptr.add(i).read() }.to_bits()).collect()
+    (0..len)
+        .map(|i| unsafe { ptr.add(i).read() }.to_bits())
+        .collect()
 }
 
 /// Records that split-K is NOT bit-exact, as a regression test rather than a
@@ -128,12 +133,11 @@ fn splitk_reassociates_and_is_not_bit_exact() {
 
     for (idx, (name, in_f, out_f)) in SHAPES.iter().enumerate() {
         let packed = build(*in_f, *out_f, 11 + idx as u32);
-        let buf = device
-            .new_buffer_with_data(
-                packed.as_ptr() as *const std::ffi::c_void,
-                (packed.len() * 2) as u64,
-                MTLResourceOptions::StorageModeShared,
-            );
+        let buf = device.new_buffer_with_data(
+            packed.as_ptr() as *const std::ffi::c_void,
+            (packed.len() * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
         let sc = scratch(&device, *in_f, *out_f);
 
         let run = |kernel: &str| -> Vec<u32> {
@@ -225,12 +229,11 @@ fn the_comparison_can_actually_fail() {
 
     let (in_f, out_f) = (5376usize, 2048usize);
     let mut packed = build(in_f, out_f, 99);
-    let buf = device
-        .new_buffer_with_data(
-            packed.as_ptr() as *const std::ffi::c_void,
-            (packed.len() * 2) as u64,
-            MTLResourceOptions::StorageModeShared,
-        );
+    let buf = device.new_buffer_with_data(
+        packed.as_ptr() as *const std::ffi::c_void,
+        (packed.len() * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     let sc = scratch(&device, in_f, out_f);
 
     let run = |kernel: &str, buffer: &Buffer| -> Vec<u32> {
@@ -265,12 +268,11 @@ fn the_comparison_can_actually_fail() {
 
     // Sabotage: flip one bit of one weight word. Same kernel, same everything.
     packed[7] ^= 0x0000_0001;
-    let sabotaged = device
-        .new_buffer_with_data(
-            packed.as_ptr() as *const std::ffi::c_void,
-            (packed.len() * 2) as u64,
-            MTLResourceOptions::StorageModeShared,
-        );
+    let sabotaged = device.new_buffer_with_data(
+        packed.as_ptr() as *const std::ffi::c_void,
+        (packed.len() * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     let dirty = run("linear_gemv_ishizuki_k3_colmajor", &sabotaged);
 
     assert_ne!(

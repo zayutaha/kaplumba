@@ -58,7 +58,12 @@ fn words_per_tile(bits: u8) -> usize {
 /// `(tn * tiles_k + tk) * W`, and a tile's `W` words are copied verbatim.
 /// `the_colmajor_repack_is_a_pure_tile_permutation` checks that against the
 /// production function at 3 bpw, so this is not a second opinion.
-fn reorder_to_colmajor(packed: &[u16], in_features: usize, out_features: usize, bits: u8) -> Vec<u16> {
+fn reorder_to_colmajor(
+    packed: &[u16],
+    in_features: usize,
+    out_features: usize,
+    bits: u8,
+) -> Vec<u16> {
     let tiles_k = in_features / 16;
     let tiles_n = out_features / 16;
     let w = words_per_tile(bits) * 2;
@@ -97,7 +102,8 @@ fn build_rowmajor(in_f: usize, out_f: usize, bits: u8, seed: u32) -> Vec<u16> {
     for tile in 0..tiles {
         let mut states = [0u16; 256];
         for (code, slot) in states.iter_mut().enumerate() {
-            let mut z = u64::from(seed) ^ (tile as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            let mut z = u64::from(seed)
+                ^ (tile as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
                 ^ (code as u64).wrapping_mul(0xD1B5_4A32_D192_ED03);
             z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
             z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -165,8 +171,8 @@ fn cpu_reference(
     for tn in 0..tiles_n {
         for tk in 0..tiles_k {
             let tile = &rowmajor[(tk * tiles_n + tn) * w..(tk * tiles_n + tn + 1) * w];
-            let weights = decode_tile(tile, BitRate::Integer(bits), Codebook::Mcg)
-                .expect("decode tile");
+            let weights =
+                decode_tile(tile, BitRate::Integer(bits), Codebook::Mcg).expect("decode tile");
             for row in 0..16 {
                 let xk = x[tk * 16 + row];
                 for col in 0..16 {
@@ -343,7 +349,11 @@ fn the_two_word_window_is_safe_exactly_at_rates_one_through_four() {
                 let lo = (lane * 8 + 1) * ka + ring - 16;
                 let i0 = (lo / 32) as usize;
                 let shift = lo % 32;
-                let j0 = if i0 >= word_count { i0 - word_count } else { i0 };
+                let j0 = if i0 >= word_count {
+                    i0 - word_count
+                } else {
+                    i0
+                };
                 let j1 = (j0 + 1) % word_count;
                 let j2 = (j1 + 1) % word_count;
                 let w0 = u64::from(words[j0]);
@@ -351,7 +361,8 @@ fn the_two_word_window_is_safe_exactly_at_rates_one_through_four() {
                 let w2 = u64::from(words[j2]);
                 // Three-word form: `unpack_integer`'s, and the 3/5/6/7 bpw
                 // kernels' reference semantics.
-                let a3 = ((w0 << 32) | w1) << shift | if shift != 0 { w2 >> (32 - shift) } else { 0 };
+                let a3 =
+                    ((w0 << 32) | w1) << shift | if shift != 0 { w2 >> (32 - shift) } else { 0 };
                 let c3 = ((w1 << 32) | w2) << shift;
                 // Two-word form: what `..._contig4_bench` at 3 and 4 bpw computes.
                 let a2 = ((w0 << 32) | w1) << shift;
@@ -442,7 +453,8 @@ fn the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference() {
     // Err is how a broken kernel reaches a measurement: the harness prints "no
     // device, skipping", the test goes green, and the bandwidth number comes out
     // of a library without the kernel in it.
-    let kernels = LinearKernels::new().expect("LinearKernels::new failed; the Metal library did not build");
+    let kernels =
+        LinearKernels::new().expect("LinearKernels::new failed; the Metal library did not build");
     let queue = device.new_command_queue().to_owned();
 
     // Shapes chosen for loop coverage, not for realism:
@@ -477,29 +489,18 @@ fn the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference() {
             let output_signs: Vec<f16> = (0..out_f)
                 .map(|i| f16::from_f32(if i % 5 == 0 { -0.0031 } else { 0.0023 }))
                 .collect();
-            let expected = cpu_reference(
-                &row,
-                in_f,
-                out_f,
-                bits,
-                &input,
-                &input_signs,
-                &output_signs,
-            );
+            let expected =
+                cpu_reference(&row, in_f, out_f, bits, &input, &input_signs, &output_signs);
 
             let sig = Sig {
                 input: upload_f16(&device, &input),
                 input_signs: upload_f16(&device, &input_signs),
                 output_signs: upload_f16(&device, &output_signs),
-                transformed: device.new_buffer(
-                    (in_f * 2) as u64,
-                    MTLResourceOptions::StorageModeShared,
-                ),
+                transformed: device
+                    .new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
                 raw: device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
-                output: device.new_buffer(
-                    (out_f * 2) as u64,
-                    MTLResourceOptions::StorageModeShared,
-                ),
+                output: device
+                    .new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared),
             };
             let got = run(&kernels, &queue, kernel, &packed, in_f, out_f, bits, &sig);
 
@@ -520,7 +521,9 @@ fn the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference() {
             println!(
                 "{in_f}x{out_f}@{bits} {kernel}: {}/{} fp16 outputs differ, \
                  max {max_ulp} ULP",
-                dev.differing, dev.total, max_ulp = dev.max_ulp
+                dev.differing,
+                dev.total,
+                max_ulp = dev.max_ulp
             );
             match (bits, baseline) {
                 // The 3 bpw arm sets the bar. It is the production kernel, so
@@ -561,7 +564,8 @@ fn the_engine_cannot_dispatch_the_four_bpw_measurement_kernel() {
     let Some(device) = Device::system_default() else {
         return;
     };
-    let kernels = LinearKernels::new().expect("LinearKernels::new failed; the Metal library did not build");
+    let kernels =
+        LinearKernels::new().expect("LinearKernels::new failed; the Metal library did not build");
     let names = kernels.ishizuki_gemv_kernel_names();
     let mine = "linear_gemv_ishizuki_k4_colmajor_contig4_bench";
     assert!(
@@ -764,8 +768,7 @@ fn dram_line_traffic_is_1x_at_every_rate_so_the_amplification_is_requests_only()
             let column_bytes = tiles_k * tile_bytes;
             // A tile is fully read by the lanes that cover it -- asserted
             // separately -- so the union over the column is the column.
-            let covered_words: std::collections::BTreeSet<usize> =
-                (0..words).collect();
+            let covered_words: std::collections::BTreeSet<usize> = (0..words).collect();
             assert_eq!(
                 covered_words.len(),
                 words,

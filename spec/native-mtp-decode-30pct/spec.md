@@ -176,17 +176,27 @@ alter the denominator or omit low-confidence proposals from accounting.
    first-position agreement and accepted-prefix length separately. Never
    manufacture this rate by omitting proposals from accounting. If the
    installed assistant cannot meet the threshold under correct conditioning,
-   report the measured shortfall rather than claiming the objective is
-   complete.
-10. **R10 — Calibrate the installed assistant, if required.** Use the existing
-    assistant's final 1024-wide hidden as input to a trainable low-rank logit
-    correction plus a trainable per-token offset. Train only on paired
-    assistant hidden states and target
-    distributions produced by the fixed Gxma checkpoint under target
-    temperature 1/top-k 64/top-p .95. Capture positions from the target's own
+   report each measured shortfall and continue short-context investigation
+   within the fixed-checkpoint restriction. Do not mark the objective complete
+   or run 8k while the gate fails.
+10. **R10 — Calibrate the installed assistant, if required.** Use the exact
+    proposal-time inputs already available to MTP: pending-token embedding,
+    previous target hidden, assistant post-projection hidden, and assistant
+    final 1024-wide hidden. A learned
+    low-rank logit correction may consume any or all of these features, plus a
+    trainable per-token offset. Also evaluate a sample-conditioned proposal
+    head that receives the next target RNG uniform and trains against the
+    recorded target sample; it may use no target logits at proposal time.
+    Train only on paired proposal-time features and target distributions
+    produced by the fixed Gxma checkpoint under target temperature 1/top-k
+    64/top-p .95. Capture positions from the target's own
     generated continuation, not corpus next-token labels. Use separate train
     and held-out prompts/seeds. Keep the base target and assistant immutable;
-    store adapter tensors in standard safetensors. Train in scratch outside the
+    distribution overlap (`sum_i min(p_i,q_i)`) is a diagnostic for the p/q
+    rejection path only; it does not count as the required exact-stream
+    accepted/proposed result. The acceptance gate is measured by the runtime
+    proposal/verification path on held-out continuations. Store adapter tensors
+    in standard safetensors. Train in scratch outside the
     repository; no Python source enters project, engine, scripts or tests. Apply
     the adapter only to assistant proposal logits, retain same-RNG equality
     verification and exact sampled token IDs, and count all proposals issued.

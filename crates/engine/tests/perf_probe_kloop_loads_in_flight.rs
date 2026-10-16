@@ -342,9 +342,14 @@ fn unrolled_loop_body<'a>(kernel_src: &'a str, kernel: &str) -> &'a str {
 /// `threadgroup <type> name[...]`. Not for `threadgroup_barrier` and not for the
 /// `[[thread_position_in_threadgroup]]` attribute.
 fn declares_threadgroup_memory(line: &str) -> bool {
-    ["threadgroup float", "threadgroup uint", "threadgroup int", "threadgroup half"]
-        .iter()
-        .any(|p| line.contains(p))
+    [
+        "threadgroup float",
+        "threadgroup uint",
+        "threadgroup int",
+        "threadgroup half",
+    ]
+    .iter()
+    .any(|p| line.contains(p))
 }
 
 /// True when the last `acc` in the loop body comes after the last weight-load
@@ -505,10 +510,7 @@ fn loads_in_flight_is_eight_per_thread_in_every_live_k_loop() {
         let loop_body = unrolled_loop_body(&src, name);
         let w = weight_loads_before_first_consume(loop_body);
         let a = activation_loads_before_first_consume(loop_body);
-        println!(
-            "{name:<48} {w:>8} {a:>8} {:>7} {want:>7}  {role}",
-            w + a
-        );
+        println!("{name:<48} {w:>8} {a:>8} {:>7} {want:>7}  {role}", w + a);
         assert_eq!(
             w, *want,
             "{name}: expected {want} weight word-loads issued before the first \
@@ -522,8 +524,8 @@ fn loads_in_flight_is_eight_per_thread_in_every_live_k_loop() {
     // would be distinguishable from one that is structurally the same shape.
     let body = unrolled_loop_body(&src, "linear_gemv_ishizuki_k3_colmajor_2col_sk2");
     for t in ["t0_0", "t1_0", "t0_1", "t1_1"] {
-        let hits = body.matches(&format!("{t}[j0]")).count()
-            + body.matches(&format!("{t}[j1]")).count();
+        let hits =
+            body.matches(&format!("{t}[j0]")).count() + body.matches(&format!("{t}[j1]")).count();
         assert_eq!(hits, 2, "{t}: expected both words loaded exactly once");
     }
 
@@ -543,8 +545,12 @@ fn loads_in_flight_is_eight_per_thread_in_every_live_k_loop() {
         "_2col_sk2 should hoist all 8 loads above the first consume"
     );
     println!("\nT4.3's hoist, visible as a source diff between the two kernels:");
-    println!("  _colmajor_2col      col1 load at byte offset {col1_load}, first consume at {first_consume}  -> 4 in flight");
-    println!("  _colmajor_2col_sk2  col1 load before the first consume                                  -> 8 in flight");
+    println!(
+        "  _colmajor_2col      col1 load at byte offset {col1_load}, first consume at {first_consume}  -> 4 in flight"
+    );
+    println!(
+        "  _colmajor_2col_sk2  col1 load before the first consume                                  -> 8 in flight"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -658,7 +664,10 @@ fn the_lane_window_is_two_words_and_covers_every_word_exactly() {
         assert_eq!(sh0(lane as u32), sh0((lane % 4) as u32));
     }
 
-    println!("\nwords/tile {} ({} B), lane-requests {} -> amp {amp:.4}", WORDS, TILE_BYTES, requests);
+    println!(
+        "\nwords/tile {} ({} B), lane-requests {} -> amp {amp:.4}",
+        WORDS, TILE_BYTES, requests
+    );
     println!("per-word load counts: {per_word:?}");
     println!("sh0 = {{3, 11, 19, 27}}, period 4 lanes");
     println!("\nNote: the 3-word `ring_word` window in the brief is NOT on this path.");
@@ -838,9 +847,12 @@ fn the_loop_is_over_k_tiles_and_each_simdgroup_stream_is_forward_sequential() {
     let tiles_k_down = 21504u32 / 16;
     let tiles_k_gate = 5376u32 / 16;
     for (tk, sub, col) in [(100u32, 0u32, 0u32), (100, 1, 0), (100, 0, 1), (116, 1, 1)] {
-        let addr_words =
-            u64::from(col) * u64::from(tiles_k_down) * WORDS as u64 + u64::from(tk + sub) * WORDS as u64;
-        println!("col {col} tile {tk}+{sub} -> word {addr_words}, byte {}", addr_words * 4);
+        let addr_words = u64::from(col) * u64::from(tiles_k_down) * WORDS as u64
+            + u64::from(tk + sub) * WORDS as u64;
+        println!(
+            "col {col} tile {tk}+{sub} -> word {addr_words}, byte {}",
+            addr_words * 4
+        );
         assert!(addr_words < u64::from(tiles_k_down) * WORDS as u64 * 2);
     }
     // Step in bytes, per simdgroup, between consecutive iterations.
@@ -979,8 +991,7 @@ fn little_law_says_the_current_mlp_is_ample() {
     println!();
     for tgs_per_core in [3usize, 6] {
         let simdgroups_resident = CORES * tgs_per_core * SG;
-        let bytes_in_flight =
-            simdgroups_resident as f64 * bytes_in_flight_per_simdgroup as f64;
+        let bytes_in_flight = simdgroups_resident as f64 * bytes_in_flight_per_simdgroup as f64;
         // Little's law: sustained B/s = bytes_in_flight / latency. Invert it:
         // the latency this much in-flight data can hide while still moving
         // WIRE_GBPS is bytes_in_flight / WIRE_GBPS nanoseconds.
@@ -1007,8 +1018,7 @@ fn little_law_says_the_current_mlp_is_ample() {
         "Doubling loads-in-flight (cross-iteration prefetch, 8 -> 16) would move \
          that number to ~{:.0} ns. Little's law does not distinguish 100 ns from \
          200 ns; both are covered.",
-        CORES as f64 * 3.0 * SG as f64 * 2.0 * bytes_in_flight_per_simdgroup as f64
-            / WIRE_GBPS
+        CORES as f64 * 3.0 * SG as f64 * 2.0 * bytes_in_flight_per_simdgroup as f64 / WIRE_GBPS
     );
     println!(
         "\nThe resource that WOULD be consumed by a deeper prefetch is the \
@@ -1045,7 +1055,11 @@ fn detectors_can_fail() {
     // 2. load counter: halve the burst by consuming earlier -> still 8 (the
     //    detector counts the head, so this proves the counter tracks the burst
     //    boundary rather than total subscripts in the body).
-    let earlier = real.replacen("float v[8];", "float v[8]; extract_v_mcg_32(0u,0u,sh0,rsh0,v);", 1);
+    let earlier = real.replacen(
+        "float v[8];",
+        "float v[8]; extract_v_mcg_32(0u,0u,sh0,rsh0,v);",
+        1,
+    );
     assert!(
         weight_loads_before_first_consume(&earlier) < 8,
         "the counter must be sensitive to where the first consume sits"
@@ -1059,15 +1073,13 @@ fn detectors_can_fail() {
                 let h = ((l * 8 + 1) * 4 + 256 * 4 - 16) / 32;
                 (if h as usize >= 32 { h - 32 } else { h }) as usize
             })
-            .chain(
-                (0..32u32).map(|l| {
-                    let j = {
-                        let h = ((l * 8 + 1) * 4 + 256 * 4 - 16) / 32;
-                        if h as usize >= 32 { h - 32 } else { h }
-                    };
-                    (if j + 1 >= 32 { j + 1 - 32 } else { j + 1 }) as usize
-                }),
-            )
+            .chain((0..32u32).map(|l| {
+                let j = {
+                    let h = ((l * 8 + 1) * 4 + 256 * 4 - 16) / 32;
+                    if h as usize >= 32 { h - 32 } else { h }
+                };
+                (if j + 1 >= 32 { j + 1 - 32 } else { j + 1 }) as usize
+            }),)
             .collect::<std::collections::BTreeSet<_>>()
             .len(),
         32,

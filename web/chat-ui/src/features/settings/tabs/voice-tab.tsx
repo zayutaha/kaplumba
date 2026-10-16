@@ -1703,11 +1703,7 @@ export function VoiceTab() {
                     size="sm"
                     onClick={() => {
                       useSettingsDialogStore.getState().closeDialog();
-                      // Audio keeps the mode it was left in, so name the TTS task.
-                      void navigate({
-                        to: "/audio",
-                        search: { task: "text-to-speech" },
-                      });
+                      void navigate({ to: "/chat" });
                     }}
                   >
                     <HugeiconsIcon

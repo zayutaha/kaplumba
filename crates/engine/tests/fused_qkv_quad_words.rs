@@ -286,22 +286,48 @@ fn fused3_sk2_indexed_quad_words_match_baseline_split_partials() {
         let input = upload_u16(&device, &input_data);
 
         // Buffers hold 2 splits of N f32 values:
-        let raw_base_a = device.new_buffer((NA * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_cand_a = device.new_buffer((NA * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_base_b = device.new_buffer((NB * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_cand_b = device.new_buffer((NB * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_base_c = device.new_buffer((NC * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_cand_c = device.new_buffer((NC * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_base_a =
+            device.new_buffer((NA * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_cand_a =
+            device.new_buffer((NA * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_base_b =
+            device.new_buffer((NB * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_cand_b =
+            device.new_buffer((NB * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_base_c =
+            device.new_buffer((NC * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_cand_c =
+            device.new_buffer((NC * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
 
         dispatch_fused3_sk2(
-            &baseline, &queue, &packed_a, &packed_b, &packed_c, &input,
-            &raw_base_a, &raw_base_b, &raw_base_c,
-            in_features, NA, NB, NC,
+            &baseline,
+            &queue,
+            &packed_a,
+            &packed_b,
+            &packed_c,
+            &input,
+            &raw_base_a,
+            &raw_base_b,
+            &raw_base_c,
+            in_features,
+            NA,
+            NB,
+            NC,
         );
         dispatch_fused3_sk2(
-            &candidate, &queue, &packed_a, &packed_b, &packed_c, &input,
-            &raw_cand_a, &raw_cand_b, &raw_cand_c,
-            in_features, NA, NB, NC,
+            &candidate,
+            &queue,
+            &packed_a,
+            &packed_b,
+            &packed_c,
+            &input,
+            &raw_cand_a,
+            &raw_cand_b,
+            &raw_cand_c,
+            in_features,
+            NA,
+            NB,
+            NC,
         );
 
         for (name, base_buf, cand_buf, n_elems) in [

@@ -191,8 +191,7 @@ fn element_gated_silu_matches_cpu() {
         .zip(right.iter())
         .map(|(gate, up)| {
             let value = f16::from_bits(*gate).to_f32();
-            f16::from_f32(value / (1.0 + (-value).exp())).to_f32()
-                * f16::from_bits(*up).to_f32()
+            f16::from_f32(value / (1.0 + (-value).exp())).to_f32() * f16::from_bits(*up).to_f32()
         })
         .collect::<Vec<_>>();
     let actual_gated = kernels.gated_silu(&left, &right).unwrap();
@@ -370,7 +369,11 @@ fn gated_silu_is_not_gated_gelu() {
             (input, (a - b).abs())
         })
         .fold((0.0_f32, 0.0_f32), |(at, worst), (input, diff)| {
-            if diff > worst { (input, diff) } else { (at, worst) }
+            if diff > worst {
+                (input, diff)
+            } else {
+                (at, worst)
+            }
         });
     assert!(
         worst.1 > 0.1,

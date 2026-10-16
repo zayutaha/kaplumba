@@ -34,7 +34,7 @@
 //! a diff, not an error.
 
 use half::f16;
-use kaplumba_engine::exl3::{decode_tile, hadamard_128, BitRate, Codebook};
+use kaplumba_engine::exl3::{BitRate, Codebook, decode_tile, hadamard_128};
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{LinearEncodeRequest, LinearKernels, PrefillEncodeRequest};
@@ -149,8 +149,8 @@ fn cpu_reference(
     for tn in 0..tiles_n {
         for tk in 0..tiles_k {
             let tile = &rowmajor[(tk * tiles_n + tn) * w..(tk * tiles_n + tn + 1) * w];
-            let weights = decode_tile(tile, BitRate::Integer(bits), Codebook::Mcg)
-                .expect("decode tile");
+            let weights =
+                decode_tile(tile, BitRate::Integer(bits), Codebook::Mcg).expect("decode tile");
             for row in 0..16 {
                 let xk = x[tk * 16 + row];
                 for col in 0..16 {
@@ -415,7 +415,9 @@ fn four_bpw_layers_and_the_eight_bpw_head_decode_real_weights_exactly() {
         5376,
         4,
     );
-    check_module(&kernels, &device, &queue, &model, "lm_head", 5376, 262144, 8);
+    check_module(
+        &kernels, &device, &queue, &model, "lm_head", 5376, 262144, 8,
+    );
 }
 
 /// The PREFILL (multi-query) dispatch of the same modules, against the same CPU
@@ -481,7 +483,9 @@ fn four_bpw_layers_prefill_real_weights_exactly() {
         );
     }
     // The head is 8 bpw, and is the module with no two-word kernel.
-    check_prefill_module(&kernels, &device, &queue, &model, "lm_head", 5376, 262144, 8, 2);
+    check_prefill_module(
+        &kernels, &device, &queue, &model, "lm_head", 5376, 262144, 8, 2,
+    );
 }
 
 /// One real quantized module through `encode_gemm`, every query row compared to

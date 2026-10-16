@@ -89,8 +89,8 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let device = Device::system_default().expect("no Metal device");
-        let kernels = AttentionKernels::new()
-            .unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
+        let kernels =
+            AttentionKernels::new().unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
         let queue = device.new_command_queue().to_owned();
         let f = Self {
             device,
@@ -179,12 +179,14 @@ impl Fixture {
             values: self.row(kv, 29.0),
             query_positions: self.u32(&query_positions),
             key_positions: self.u32(&key_positions),
-            out_single: self
-                .device
-                .new_buffer((out_elements * 2) as u64, MTLResourceOptions::StorageModeShared),
-            out_pass: self
-                .device
-                .new_buffer((out_elements * 2) as u64, MTLResourceOptions::StorageModeShared),
+            out_single: self.device.new_buffer(
+                (out_elements * 2) as u64,
+                MTLResourceOptions::StorageModeShared,
+            ),
+            out_pass: self.device.new_buffer(
+                (out_elements * 2) as u64,
+                MTLResourceOptions::StorageModeShared,
+            ),
             state: self.device.new_buffer(
                 (attention::prefill_pass_state_elements(queries_count, Q_HEADS, HEAD_DIM) * 4)
                     as u64,
@@ -284,7 +286,8 @@ fn assert_bit_exact(fx: &Fixture, case: &Case, block: usize, pass_keys: usize) -
         }
     }
     assert_eq!(
-        differing, 0,
+        differing,
+        0,
         "a pass chain of {pass_keys} keys over {} keys is NOT bit-exact ({} block={}): \
          {differing} of {} fp16 values differ, worst |diff| = {worst}, \
          first at (query, head, dim) = {first_bad:?}",
@@ -383,7 +386,8 @@ fn pass_boundaries_are_snapped_to_the_key_tile() {
             let edges = attention::prefill_pass_edges(key_count, pass_keys);
             assert_eq!(edges[0], 0, "the chain must start at key 0");
             assert_eq!(
-                edges[edges.len() - 1], key_count,
+                edges[edges.len() - 1],
+                key_count,
                 "the chain must end at key_count, or the last dispatch would return an \
                  unnormalised accumulator"
             );
@@ -397,7 +401,10 @@ fn pass_boundaries_are_snapped_to_the_key_tile() {
             }
             // Monotone and non-empty.
             for pair in edges.windows(2) {
-                assert!(pair[1] >= pair[0], "edges must not run backwards: {edges:?}");
+                assert!(
+                    pair[1] >= pair[0],
+                    "edges must not run backwards: {edges:?}"
+                );
             }
             assert!(
                 edges.len() >= 2 && edges[1] > 0,
@@ -438,7 +445,11 @@ fn pass_boundaries_are_snapped_to_the_key_tile() {
     // A pass size below one tile is floored to one tile, never to zero passes.
     for tiny in [1usize, 2, 63] {
         let e = attention::prefill_pass_edges(8192, tiny);
-        assert_eq!(e.len() - 1, 128, "pass_keys={tiny} must become 1 tile per pass: {e:?}");
+        assert_eq!(
+            e.len() - 1,
+            128,
+            "pass_keys={tiny} must become 1 tile per pass: {e:?}"
+        );
     }
 }
 
@@ -452,7 +463,10 @@ fn pass_edges_tile_the_key_range_exactly() {
             assert_eq!(*edges.last().unwrap(), count);
             for pair in edges.windows(2) {
                 assert!(pair[1] >= pair[0], "edges must not run backwards ({count})");
-                assert!(pair[1] <= count, "an edge must not pass key_count ({count})");
+                assert!(
+                    pair[1] <= count,
+                    "an edge must not pass key_count ({count})"
+                );
             }
         }
     }
@@ -654,16 +668,17 @@ fn a_declined_dispatch_encodes_nothing() {
     );
     {
         let mut enc = fx.encoder();
-        assert!(!fx
-            .kernels
-            .encode_online_attention_passes_explicit(
-                &mut enc,
-                case.request(&dec),
-                2,
-                &case.state,
-                999_999,
-            )
-            .unwrap());
+        assert!(
+            !fx.kernels
+                .encode_online_attention_passes_explicit(
+                    &mut enc,
+                    case.request(&dec),
+                    2,
+                    &case.state,
+                    999_999,
+                )
+                .unwrap()
+        );
         enc.commit_and_wait().expect("wait");
     }
     let after = fx.read_u16(&dec);
@@ -671,16 +686,17 @@ fn a_declined_dispatch_encodes_nothing() {
     // "written" are distinguishable.
     {
         let mut enc = fx.encoder();
-        assert!(fx
-            .kernels
-            .encode_online_attention_passes_explicit(
-                &mut enc,
-                case.request(&dec),
-                2,
-                &case.state,
-                512,
-            )
-            .unwrap());
+        assert!(
+            fx.kernels
+                .encode_online_attention_passes_explicit(
+                    &mut enc,
+                    case.request(&dec),
+                    2,
+                    &case.state,
+                    512,
+                )
+                .unwrap()
+        );
         enc.commit_and_wait().expect("wait");
     }
     let written = fx.read_u16(&dec);
@@ -805,9 +821,10 @@ fn bit_exactness_can_fail() {
     // one-dispatch kernel on both value tables and requiring a difference. If
     // the outputs matched anyway, every bit-exactness assertion above would be
     // comparing something that does not depend on V.
-    let mut out_a = fx
-        .device
-        .new_buffer((1024 * Q_HEADS * HEAD_DIM * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let mut out_a = fx.device.new_buffer(
+        (1024 * Q_HEADS * HEAD_DIM * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     let mut out_b = fx.device.new_buffer(
         (1024 * Q_HEADS * HEAD_DIM * 2) as u64,
         MTLResourceOptions::StorageModeShared,
@@ -833,9 +850,9 @@ fn bit_exactness_can_fail() {
                 &mut enc,
                 request_with_values(&a, &a.values, &out_b),
                 AttentionQk::Flash,
-            2,
-        )
-        .unwrap();
+                2,
+            )
+            .unwrap();
         enc.commit_and_wait().expect("wait");
     }
     let ra = fx.read_u16(&out_a);

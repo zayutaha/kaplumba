@@ -84,5 +84,7 @@ fn shared_metal_weight_buffers_are_never_wired_and_mapped_file_is_clean() {
         panic!("SABOTAGE ACTIVE: buffer was mlocked, wiring down physical pages!");
     }
 
-    println!("Shared weight buffer verified clean: mapped_file_dirty={mapped_file_dirty_bytes}, wired_pages_total={wired_pages}");
+    println!(
+        "Shared weight buffer verified clean: mapped_file_dirty={mapped_file_dirty_bytes}, wired_pages_total={wired_pages}"
+    );
 }

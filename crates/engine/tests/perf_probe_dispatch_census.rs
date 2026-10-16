@@ -50,7 +50,7 @@
 
 use kaplumba_engine::model::HeadPick;
 use kaplumba_kernels::encoder::{
-    decode_max_dispatches_per_buffer, MetalEncoder, MAX_DISPATCHES_PER_BUFFER, MAX_IN_FLIGHT,
+    MAX_DISPATCHES_PER_BUFFER, MAX_IN_FLIGHT, MetalEncoder, decode_max_dispatches_per_buffer,
 };
 
 /// One decoder layer as the decode dispatcher sees it.
@@ -364,11 +364,7 @@ fn census_reproduces_the_shipped_decode_shape() {
     // + layer 59, full and last (14).
     assert_eq!(census.layer_dispatches, 741, "{}", render(&census));
     assert_eq!(census.head_dispatches, 9, "{}", render(&census));
-    assert_eq!(
-        census.total, 750,
-        "one decode step: {}",
-        render(&census)
-    );
+    assert_eq!(census.total, 750, "one decode step: {}", render(&census));
 }
 
 #[test]
@@ -380,7 +376,8 @@ fn one_hundred_and_twenty_one_dispatches_run_a_single_threadgroup() {
     // input_norm_and_qkv_transform (layer 0), plus the epilogue's
     // final_norm / argmax_clear / argmax_to_token.
     assert_eq!(
-        census.single_threadgroup, 124,
+        census.single_threadgroup,
+        124,
         "single-threadgroup dispatches per decode step: {}",
         render(&census)
     );
@@ -417,8 +414,14 @@ fn the_profile_boundary_count_is_not_the_dispatch_count() {
 #[test]
 fn the_rolling_scheme_splits_a_step_into_fifteen_command_buffers() {
     let census = shipped();
-    assert_eq!(MAX_DISPATCHES_PER_BUFFER, 50, "MLX's value, per encoder.rs:205");
-    assert_eq!(MAX_IN_FLIGHT, 8, "MLX's MAX_ACTIVE_TASKS is 10; we stay under");
+    assert_eq!(
+        MAX_DISPATCHES_PER_BUFFER, 50,
+        "MLX's value, per encoder.rs:205"
+    );
+    assert_eq!(
+        MAX_IN_FLIGHT, 8,
+        "MLX's MAX_ACTIVE_TASKS is 10; we stay under"
+    );
     assert_eq!(
         census.command_buffers(MAX_DISPATCHES_PER_BUFFER),
         16,
@@ -513,8 +516,22 @@ fn the_single_pass_attention_kernel_saves_one_dispatch_per_layer() {
 
 #[test]
 fn a_full_attention_layer_costs_two_more_than_a_sliding_one() {
-    let sliding = Census::build(&[Layer { full_attention: false, has_prev: true, has_next: true }], Flags::shipped());
-    let full = Census::build(&[Layer { full_attention: true, has_prev: true, has_next: true }], Flags::shipped());
+    let sliding = Census::build(
+        &[Layer {
+            full_attention: false,
+            has_prev: true,
+            has_next: true,
+        }],
+        Flags::shipped(),
+    );
+    let full = Census::build(
+        &[Layer {
+            full_attention: true,
+            has_prev: true,
+            has_next: true,
+        }],
+        Flags::shipped(),
+    );
     assert_eq!(
         full.total - sliding.total,
         2,
@@ -527,7 +544,11 @@ fn a_full_attention_layer_costs_two_more_than_a_sliding_one() {
 fn the_census_moves_when_a_layer_is_added() {
     let mut layers = gxma_layers();
     let before = Census::build(&layers, Flags::shipped());
-    layers.push(Layer { full_attention: false, has_prev: true, has_next: false });
+    layers.push(Layer {
+        full_attention: false,
+        has_prev: true,
+        has_next: false,
+    });
     let after = Census::build(&layers, Flags::shipped());
     assert_eq!(after.layers, before.layers + 1);
     assert_eq!(
@@ -647,7 +668,8 @@ fn real_weights_decode_step_issues_the_census_number() {
          means a context-length-dependent branch was reached"
     );
     assert_eq!(
-        first, census.total,
+        first,
+        census.total,
         "measured {first} dispatches for one decode step, census says {}: {}",
         census.total,
         render(&census),

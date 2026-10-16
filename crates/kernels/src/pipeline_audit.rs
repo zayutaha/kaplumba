@@ -41,8 +41,8 @@
 //! property and only a `KAPLUMBA_STEP_TRACE` run can see it. Both are real;
 //! they are different costs and this module measures the compile one.
 
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use metal::{ComputePipelineState, Device, Library};

@@ -270,11 +270,7 @@ fn splits_add_up_for_both_known_checkpoints() {
             },
         },
     ] {
-        check_split(
-            &recorded.split,
-            &[EMBED, HEAD],
-            true,
-        );
+        check_split(&recorded.split, &[EMBED, HEAD], true);
         println!(
             "SPLIT {}: text {:.2} GiB, mapped {:.2} GiB, arena capacity {:.2} GiB",
             recorded.label,
@@ -352,8 +348,7 @@ fn resident_and_mapped_weights_add_up_to_the_checkpoint() {
     let index = safetensors::read_index(&root.join("model.safetensors.index.json")).unwrap();
     let selection = safetensors::load_text_selection(root, index).unwrap();
     let context = MetalContext::new().unwrap();
-    let weights =
-        TextWeights::load_dedicated(root, &selection, context, u64::MAX).unwrap();
+    let weights = TextWeights::load_dedicated(root, &selection, context, u64::MAX).unwrap();
 
     let mut mapped_names = Vec::new();
     let mut mapped_bytes = 0_u64;

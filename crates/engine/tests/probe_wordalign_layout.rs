@@ -89,7 +89,11 @@ fn new_chunk_bits(lane: usize, i: usize, ka: u32) -> Vec<u32> {
 /// = `16 + (codes-1)*KA`, matching the record's `used_lo = 48 - 7*KA` since
 /// `64 - used_lo = 16 + 7*KA`.
 fn span_bits(codes: usize, ka: u32) -> u32 {
-    if codes == 0 { 0 } else { 16u32 + (codes as u32 - 1u32) * ka }
+    if codes == 0 {
+        0
+    } else {
+        16u32 + (codes as u32 - 1u32) * ka
+    }
 }
 
 /// `used_lo`: lowest `a` bit any of the 8 windows touches (gen_exl3_gemv.py:138).
@@ -125,8 +129,11 @@ fn max_codes_per_32bit_load_is_6_at_3bpw() {
     while span_bits(c + 1, 3) <= 32 {
         c += 1;
     }
-    println!("KA=3: span(6)={} span(7)={} -> at most {c} codes in one 32-bit load",
-             span_bits(6, 3), span_bits(7, 3));
+    println!(
+        "KA=3: span(6)={} span(7)={} -> at most {c} codes in one 32-bit load",
+        span_bits(6, 3),
+        span_bits(7, 3)
+    );
     assert_eq!(c, 6, "the kernel cannot do 7, let alone 8");
     assert!(
         LANES * c < TILE_CODES,
@@ -135,9 +142,13 @@ fn max_codes_per_32bit_load_is_6_at_3bpw() {
     );
     for ka in 1u32..=6 {
         let mut m = 0usize;
-        while span_bits(m + 1, ka) <= 32 { m += 1; }
+        while span_bits(m + 1, ka) <= 32 {
+            m += 1;
+        }
         let mut r = 0usize;
-        while span_bits(r + 1, ka) > 32 { r += 1; }
+        while span_bits(r + 1, ka) > 32 {
+            r += 1;
+        }
         println!(
             "KA={ka}: span(8)={:3} used_lo={:2} sh_max={:2} max codes/32b load={} (needs {} words)",
             span_bits(8, ka),
@@ -154,10 +165,17 @@ fn second_word_is_dead_exactly_at_ka_le_2() {
     // `a`'s used bits are [used_lo, 64).  The 2nd loaded word is dead only when
     // every used bit is at `a` bit >= 32, i.e. `used_lo >= 32`.
     for ka in 1u32..=6 {
-        println!("KA={ka}: used_lo={:2} 2nd word dead={}", used_lo(ka), used_lo(ka) >= 32);
+        println!(
+            "KA={ka}: used_lo={:2} 2nd word dead={}",
+            used_lo(ka),
+            used_lo(ka) >= 32
+        );
     }
     assert!(used_lo(3) < 32, "3 bpw genuinely needs word 2");
-    assert!(used_lo(2) >= 32, "2 bpw does not -> amp 1.0 there, and that is why it is not an option");
+    assert!(
+        used_lo(2) >= 32,
+        "2 bpw does not -> amp 1.0 there, and that is why it is not an option"
+    );
     assert_eq!(used_lo(3), 27);
 }
 
@@ -168,10 +186,18 @@ fn three_word_margin_is_sh_max_eq_used_lo_at_3_and_4() {
     assert_eq!(used_lo(3), 27);
     assert_eq!(sh_max(4), 20);
     assert_eq!(used_lo(4), 20);
-    println!("KA=3 two-word margin = {} bits; KA=4 = {} bits (both exactly zero)",
-             used_lo(3) as i32 - sh_max(3) as i32, used_lo(4) as i32 - sh_max(4) as i32);
+    println!(
+        "KA=3 two-word margin = {} bits; KA=4 = {} bits (both exactly zero)",
+        used_lo(3) as i32 - sh_max(3) as i32,
+        used_lo(4) as i32 - sh_max(4) as i32
+    );
     for ka in 1u32..=6 {
-        println!("KA={ka}: used_lo={} sh_max={} safe={}", used_lo(ka), sh_max(ka), used_lo(ka) >= sh_max(ka));
+        println!(
+            "KA={ka}: used_lo={} sh_max={} safe={}",
+            used_lo(ka),
+            sh_max(ka),
+            used_lo(ka) >= sh_max(ka)
+        );
     }
 }
 
@@ -190,13 +216,20 @@ fn lane_windows_are_distinct_blocks_not_rotations() {
     let mut b = window_bits(16, 0, 3);
     b.sort_unstable();
     b.dedup();
-    assert!(!a.iter().any(|x| b.contains(x)), "lane 0 and lane 16 windows are disjoint");
+    assert!(
+        !a.iter().any(|x| b.contains(x)),
+        "lane 0 and lane 16 windows are disjoint"
+    );
     let mut all: Vec<u32> = (0..LANES)
         .flat_map(|l| (0..8).flat_map(move |i| window_bits(l, i, 3)))
         .collect();
     all.sort_unstable();
     all.dedup();
-    println!("union over all 32 lanes = {} of {} ring bits (not 37)", all.len(), ring_bits(3));
+    println!(
+        "union over all 32 lanes = {} of {} ring bits (not 37)",
+        all.len(),
+        ring_bits(3)
+    );
     assert_eq!(all.len(), ring_bits(3) as usize);
 }
 
@@ -209,9 +242,18 @@ fn the_256_codes_tile_the_ring_exactly() {
     let mut distinct: Vec<u32> = all.clone();
     distinct.sort_unstable();
     distinct.dedup();
-    println!("{} chunk slots, {} distinct ring positions (ring = {})", all.len(), distinct.len(), rb);
+    println!(
+        "{} chunk slots, {} distinct ring positions (ring = {})",
+        all.len(),
+        distinct.len(),
+        rb
+    );
     assert_eq!(all.len(), 3 * TILE_CODES);
-    assert_eq!(distinct.len(), rb as usize, "the 256 chunks tile the ring exactly once");
+    assert_eq!(
+        distinct.len(),
+        rb as usize,
+        "the 256 chunks tile the ring exactly once"
+    );
 }
 
 #[test]
@@ -240,8 +282,7 @@ fn each_lane_gets_24_consecutive_bits_of_codes() {
 
         // The window spans exactly the two words the kernel loads, and no others.
         let (_, _, j0, j1) = setup(lane, 3);
-        let words: std::collections::BTreeSet<u32> =
-            win.iter().map(|p| (p / 32) % 24).collect();
+        let words: std::collections::BTreeSet<u32> = win.iter().map(|p| (p / 32) % 24).collect();
         assert_eq!(words.len(), 2, "lane {lane} window spans 2 words");
         assert!(words.contains(&j0) && words.contains(&j1));
 
@@ -255,8 +296,10 @@ fn each_lane_gets_24_consecutive_bits_of_codes() {
         }
     }
     println!("(code bits in word j0, code bits in word j1) -> lanes: {splits:?}");
-    println!("=> 8 lanes hold all 24 code bits in one word but still need the other for state; \
-8 hold 21+3, 8 hold 13+11, 8 hold 5+19.  No lane is served by one word.");
+    println!(
+        "=> 8 lanes hold all 24 code bits in one word but still need the other for state; \
+8 hold 21+3, 8 hold 13+11, 8 hold 5+19.  No lane is served by one word."
+    );
     assert_eq!(splits.values().sum::<usize>(), LANES);
     assert!(
         splits.keys().all(|(a, b)| *a < 24 || *b < 24),
@@ -278,12 +321,15 @@ fn amp_is_lane_requests_not_dram_amplification() {
     }
     let distinct: std::collections::BTreeSet<u32> = req.iter().copied().collect();
     let mut mult: std::collections::BTreeMap<u32, u32> = Default::default();
-    for w in &req { *mult.entry(*w).or_default() += 1; }
+    for w in &req {
+        *mult.entry(*w).or_default() += 1;
+    }
     println!(
         "64 lane word-requests -> {} distinct words of a {}-word tile; \
          every tile word IS read => DRAM amplification exactly 1.000; \
          per-word multiplicity {:?}",
-        distinct.len(), words_per_tile(3),
+        distinct.len(),
+        words_per_tile(3),
         mult.values().collect::<Vec<_>>()
     );
     assert_eq!(req.len(), 64);
@@ -321,34 +367,58 @@ fn lane_local_repack_is_bit_exact_and_costs_37_bits_per_lane() {
     let mut s = anchor;
     for i in 0..8 {
         truth[i] = s;
-        if i < 7 { s = ((s << 3) | chunks[i]) & 0xffff; }
+        if i < 7 {
+            s = ((s << 3) | chunks[i]) & 0xffff;
+        }
     }
     // Repacked lane: (anchor, chunks[0..7]) -> 37 bits, no ring read at all.
     let mut recon = [0u32; 8];
     let mut t = anchor;
     recon[0] = t;
-    for i in 0..7 { t = ((t << 3) | chunks[i]) & 0xffff; recon[i + 1] = t; }
-    assert_eq!(truth, recon, "repack is bit-exact: all 8 windows reproduced");
+    for i in 0..7 {
+        t = ((t << 3) | chunks[i]) & 0xffff;
+        recon[i + 1] = t;
+    }
+    assert_eq!(
+        truth, recon,
+        "repack is bit-exact: all 8 windows reproduced"
+    );
 
     let payload = span_bits(8, 3);
     assert_eq!(payload, 37);
     let packed_bits = LANES as u32 * payload;
     println!("--- cost of the lossless lane-local repack, per 16x16 tile ---");
     println!("today                         : 24 words =  96 B  (768 bits, 1.000x)");
-    println!("32 words (the brief's option) : 32 words = 128 B  ({:.3}x) -- CANNOT HOLD {} bits",
-             32.0 * 4.0 / 96.0, packed_bits);
-    println!("37 words, lane payloads packed : {} words = {} B  ({:.3}x)",
-             (packed_bits + 31) / 32, (packed_bits + 31) / 32 * 4,
-             ((packed_bits + 31) / 32 * 4) as f64 / 96.0);
-    println!("64 words, lane-aligned pairs  : 64 words = 256 B  ({:.3}x)", 256.0 / 96.0);
+    println!(
+        "32 words (the brief's option) : 32 words = 128 B  ({:.3}x) -- CANNOT HOLD {} bits",
+        32.0 * 4.0 / 96.0,
+        packed_bits
+    );
+    println!(
+        "37 words, lane payloads packed : {} words = {} B  ({:.3}x)",
+        (packed_bits + 31) / 32,
+        (packed_bits + 31) / 32 * 4,
+        ((packed_bits + 31) / 32 * 4) as f64 / 96.0
+    );
+    println!(
+        "64 words, lane-aligned pairs  : 64 words = 256 B  ({:.3}x)",
+        256.0 / 96.0
+    );
     assert_eq!((packed_bits + 31) / 32, 37);
     assert_eq!((packed_bits + 7) / 8, 148);
-    assert!(32u32 * 32 < packed_bits, "32 words (1024 bits) cannot hold 32 x 37 = 1184 bits");
+    assert!(
+        32u32 * 32 < packed_bits,
+        "32 words (1024 bits) cannot hold 32 x 37 = 1184 bits"
+    );
     // And 6-codes-per-lane (the only count that fits a word) does not tile either.
     let groups = (TILE_CODES as u32 + 5) / 6;
-    println!("6 codes/lane instead          : {} words = {} B  ({:.3}x), and 32 lanes cover \
+    println!(
+        "6 codes/lane instead          : {} words = {} B  ({:.3}x), and 32 lanes cover \
               only 192 of 256 codes",
-             groups, groups * 4, groups as f64 * 4.0 / 96.0);
+        groups,
+        groups * 4,
+        groups as f64 * 4.0 / 96.0
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -358,26 +428,44 @@ fn lane_local_repack_is_bit_exact_and_costs_37_bits_per_lane() {
 #[test]
 fn sh0_never_zero_so_the_funnel_cannot_be_deleted() {
     let mut set = std::collections::BTreeSet::new();
-    for lane in 0..LANES { set.insert(setup(lane, 3).1); }
-    println!("sh0 at KA=3: {set:?}  sh_max={}", *set.iter().max().unwrap());
+    for lane in 0..LANES {
+        set.insert(setup(lane, 3).1);
+    }
+    println!(
+        "sh0 at KA=3: {set:?}  sh_max={}",
+        *set.iter().max().unwrap()
+    );
     assert_eq!(*set.iter().max().unwrap(), used_lo(3));
     assert!(!set.contains(&0), "sh0 == 0 never occurs at 3 bpw");
     // A word-aligned layout means sh0 == 0, and `rsh0 = 32 - sh0 = 32`, which is an
     // out-of-range shift; the funnel must be deleted, not simplified.  Deleting it
     // is only legal if the whole span fits in A_hi, i.e. used_lo >= 32, i.e. KA <= 2.
     assert_eq!(32u32 - 0u32, 32u32);
-    assert!(used_lo(3) < 32, "deleting the funnel at KA=3 reads garbage into v[6], v[7]");
+    assert!(
+        used_lo(3) < 32,
+        "deleting the funnel at KA=3 reads garbage into v[6], v[7]"
+    );
 }
 
 #[test]
 fn sh0_is_a_constant_at_ka4_and_the_window_overflows_at_ka6() {
     for ka in [2u32, 3, 4, 6] {
         let mut set = std::collections::BTreeSet::new();
-        for lane in 0..LANES { set.insert(setup(lane, ka).1); }
-        println!("KA={ka}: sh0 set={set:?} used_lo={} span(8)={}", used_lo(ka), span_bits(8, ka));
+        for lane in 0..LANES {
+            set.insert(setup(lane, ka).1);
+        }
+        println!(
+            "KA={ka}: sh0 set={set:?} used_lo={} span(8)={}",
+            used_lo(ka),
+            span_bits(8, ka)
+        );
     }
     let s4: std::collections::BTreeSet<u32> = (0..LANES).map(|l| setup(l, 4).1).collect();
-    assert_eq!(s4.len(), 1, "KA=4 sh0 is the constant 20 -- and span is still 44 > 32");
+    assert_eq!(
+        s4.len(),
+        1,
+        "KA=4 sh0 is the constant 20 -- and span is still 44 > 32"
+    );
     assert_eq!(*s4.iter().next().unwrap(), 20);
     assert_eq!(span_bits(8, 6), 58);
 }

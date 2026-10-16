@@ -88,7 +88,9 @@ fn finalize_body(marker: &str) -> (usize, String) {
     let at = src
         .find(marker)
         .unwrap_or_else(|| panic!("{marker} not found"));
-    let start = src[..at].rfind("kernel void ").expect("a kernel header before marker");
+    let start = src[..at]
+        .rfind("kernel void ")
+        .expect("a kernel header before marker");
     let end = src[at..]
         .find("\nkernel void ")
         .map(|i| at + i)
@@ -127,7 +129,7 @@ fn reduction_block_runs_exactly_once_per_threadgroup() {
     // Every real projection shape, so the "one trip" claim is not vacuous for
     // the shapes that actually run.
     let shapes = [
-        (5376, Q_HEADS * SLIDING_HEAD_DIM),      // q_proj, sliding
+        (5376, Q_HEADS * SLIDING_HEAD_DIM),          // q_proj, sliding
         (5376, SLIDING_KV_HEADS * SLIDING_HEAD_DIM), // k_proj, sliding
         (5376, SLIDING_KV_HEADS * SLIDING_HEAD_DIM), // v_proj, sliding
         (5376, 5376),                                // o_proj
@@ -139,7 +141,11 @@ fn reduction_block_runs_exactly_once_per_threadgroup() {
         (16384, 5376),                               // o_proj, full attention
     ];
     for (k, n) in shapes {
-        assert_eq!(grid_for(n), (n / 32) * SK, "k={k} n={n}: grid != pairs_n*SK");
+        assert_eq!(
+            grid_for(n),
+            (n / 32) * SK,
+            "k={k} n={n}: grid != pairs_n*SK"
+        );
     }
 }
 
@@ -185,7 +191,10 @@ fn reduction_slots_per_warp() -> f64 {
         "expected 2 stores into red[1]; the reduction shape changed"
     );
     assert!(tail.contains("if (lid < 32u)"), "final arm moved");
-    assert!(tail.contains("for (int g = 0; g < SG; ++g)"), "final arm moved");
+    assert!(
+        tail.contains("for (int g = 0; g < SG; ++g)"),
+        "final arm moved"
+    );
 
     let shuffles_and_adds = 16.0;
     let stores = 4.0 + 1.0;
@@ -195,8 +204,7 @@ fn reduction_slots_per_warp() -> f64 {
     let barrier2 = 1.0;
     let warps = (THREADS / 32) as f64;
     let total = shuffles_and_adds + stores + barrier1 + barrier2;
-    (total * (warps - 1.0) + total + final_arm_other * (warps - 1.0) + final_arm_warp0)
-        / warps
+    (total * (warps - 1.0) + total + final_arm_other * (warps - 1.0) + final_arm_warp0) / warps
 }
 
 /// Issue slots for the K loop of one warp, one threadgroup, one `tg` trip.
@@ -213,7 +221,7 @@ fn kloop_slots_per_warp(k: usize) -> f64 {
         + 16.0                            // half x-loads + float(half)
         + 4.0 * 2.0 * 8.0                // mul/add per accumulator (fused)
         + 6.0                             // address IMADs
-        + 3.0;                            // loop bookkeeping
+        + 3.0; // loop bookkeeping
     let tiles_k = k / 16;
     let k_per_split = tiles_k / SK;
     let step = SG * 2; // `const uint step = SG * 2u`
@@ -243,7 +251,10 @@ fn reduction_is_under_five_percent_of_the_live_gemv() {
         per_trip / 32.0
     );
 
-    for (label, k) in [("K=5376 (q/k/v/o/gate/up)", 5376usize), ("K=21504 (down)", 21504)] {
+    for (label, k) in [
+        ("K=5376 (q/k/v/o/gate/up)", 5376usize),
+        ("K=21504 (down)", 21504),
+    ] {
         let frac = red / kloop_slots_per_warp(k);
         assert!(
             frac < 0.05,
@@ -272,9 +283,7 @@ fn reduction_fraction_is_independent_of_n() {
     );
 
     // ...but so does the work being reduced, so the fraction is identical.
-    let frac = |n: usize| {
-        (n / 32) as f64 * SK as f64 * red / ((n / 32) as f64 * SK as f64 * kloop)
-    };
+    let frac = |n: usize| (n / 32) as f64 * SK as f64 * red / ((n / 32) as f64 * SK as f64 * kloop);
     assert!(
         (frac(INTER) - frac(HIDDEN)).abs() < 1e-12,
         "MLP projections pay a different reduction *fraction* than o_proj"
@@ -301,8 +310,16 @@ fn reduction_is_under_one_percent_of_gemv_time_per_token() {
 
     for layer in 0..LAYERS {
         let full = layer % 6 == 5;
-        let head_dim = if full { FULL_HEAD_DIM } else { SLIDING_HEAD_DIM };
-        let kv_heads = if full { FULL_KV_HEADS } else { SLIDING_KV_HEADS };
+        let head_dim = if full {
+            FULL_HEAD_DIM
+        } else {
+            SLIDING_HEAD_DIM
+        };
+        let kv_heads = if full {
+            FULL_KV_HEADS
+        } else {
+            SLIDING_KV_HEADS
+        };
         let q_out = Q_HEADS * head_dim;
         let kv_out = kv_heads * head_dim;
         let shapes = [
@@ -613,7 +630,11 @@ fn power_of_two_group_splits_are_bit_exact_and_42_blocks_is_not() {
     }
 
     // 42 does not divide 32 (nor 256). The T5.6 plan cannot be bit-exact.
-    assert_eq!(32 % 42, 32, "42 no longer fails to divide the 32 parallel nodes");
+    assert_eq!(
+        32 % 42,
+        32,
+        "42 no longer fails to divide the 32 parallel nodes"
+    );
     assert_ne!(
         frozen.to_bits(),
         norm_sum_42_blocks(&input).to_bits(),

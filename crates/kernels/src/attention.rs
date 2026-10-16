@@ -395,11 +395,7 @@ pub fn prefill_pass_count(
 /// 1024 queries x 32 heads x (512 + 2) -- affordable inside the 20 GiB budget
 /// that the 24k run measures at 18.35 GiB, and it is **scratch**, not weights, so
 /// the 11.51 GiB weight footprint does not move.
-pub fn prefill_pass_state_elements(
-    queries: usize,
-    q_heads: usize,
-    head_dim: usize,
-) -> usize {
+pub fn prefill_pass_state_elements(queries: usize, q_heads: usize, head_dim: usize) -> usize {
     queries
         .saturating_mul(q_heads)
         .saturating_mul(head_dim)
@@ -623,20 +619,18 @@ fn decode_splits_with(
         // Only this arm changes. The 50 sliding layers have kv_heads 16 and a
         // 1024-key ring, so `key_count > 1024` is never true for them and they
         // keep the thread-target rule below, which is the 16 that ships today.
-        (DecodeSplitRule::Auto, Some(budget)) if key_count > 1024 && q_heads == 32 && kv_heads == 4 => {
+        (DecodeSplitRule::Auto, Some(budget))
+            if key_count > 1024 && q_heads == 32 && kv_heads == 4 =>
+        {
             (budget / kv_heads).clamp(1, 16)
         }
-        (DecodeSplitRule::WorkgroupsPerCore, Some(budget)) => {
-            (budget / kv_heads).clamp(1, 16)
-        }
+        (DecodeSplitRule::WorkgroupsPerCore, Some(budget)) => (budget / kv_heads).clamp(1, 16),
         (DecodeSplitRule::Auto, Some(budget)) if key_count > 1024 => {
             (budget / kv_heads).clamp(1, 16)
         }
         // Either the thread target rule, short context in auto mode, or a width
         // whose budget was never measured: the historical thread target.
-        _ => {
-            (ATTENTION_DECODE_THREADS_TARGET / (32 * q_heads.max(1))).clamp(1, 16)
-        }
+        _ => (ATTENTION_DECODE_THREADS_TARGET / (32 * q_heads.max(1))).clamp(1, 16),
     };
     wanted.min(affordable).max(1)
 }
@@ -1070,8 +1064,7 @@ impl AttentionKernels {
                 // T1: built unconditionally so the selection is an env-var
                 // choice between two already-compiled pipelines, never a
                 // compile inside a measured dispatch.
-                attention_gqa_mma_pipelines
-                    .push(extra(&gqa_mma_pipeline_name(head_dim, nsg))?);
+                attention_gqa_mma_pipelines.push(extra(&gqa_mma_pipeline_name(head_dim, nsg))?);
                 decode_split_pipelines.push(extra(&decode_split_pipeline_name(head_dim, nsg))?);
             }
         }
@@ -1119,13 +1112,12 @@ impl AttentionKernels {
         let attention_flash_pass_pipeline =
             crate::pipeline_audit::build(&device, &library, "online_attention_flash_pass_512_8")
                 .ok();
-        let attention_flash_pass_bq1_pipeline =
-            crate::pipeline_audit::build(
-                &device,
-                &library,
-                "online_attention_flash_pass_bq1_512_8",
-            )
-            .ok();
+        let attention_flash_pass_bq1_pipeline = crate::pipeline_audit::build(
+            &device,
+            &library,
+            "online_attention_flash_pass_bq1_512_8",
+        )
+        .ok();
         // T2b: decode flash. Built unconditionally like the prefill twins so a
         // missing kernel is a fallback, not a library-wide failure.
         let decode_flash_pipeline =
@@ -1335,9 +1327,7 @@ impl AttentionKernels {
             && request.head_dim == 512
             && groups == 8
             && decode_flash_enabled(request.key_count);
-        self.encode_decode_split_explicit(
-            encoder, request, partials, index, splits, flash,
-        )
+        self.encode_decode_split_explicit(encoder, request, partials, index, splits, flash)
     }
 
     /// [`Self::encode_decode_split_with_splits`] with the kernel chosen by the
@@ -1794,7 +1784,8 @@ impl AttentionKernels {
     /// kernel must NOT disable the one-dispatch flash kernel: it only means the
     /// prefill dispatch runs as one key range, which is what it does today.
     pub fn prefill_pass_available(&self) -> bool {
-        self.attention_flash_pass_pipeline.is_some() && self.attention_flash_pass_bq1_pipeline.is_some()
+        self.attention_flash_pass_pipeline.is_some()
+            && self.attention_flash_pass_bq1_pipeline.is_some()
     }
 
     /// Prefill attention as `passes` key-range dispatches (OQ9), each handing its
@@ -1854,12 +1845,7 @@ impl AttentionKernels {
             return Ok(false);
         }
         Self::encode_online_attention_passes_explicit(
-            self,
-            encoder,
-            request,
-            block,
-            state,
-            pass_keys,
+            self, encoder, request, block, state, pass_keys,
         )
     }
 
@@ -1897,13 +1883,10 @@ impl AttentionKernels {
             scale,
             window,
         } = request;
-        if queries_count == 0
-            || kv_heads == 0
-            || q_heads == 0
-            || q_heads % kv_heads != 0
-        {
+        if queries_count == 0 || kv_heads == 0 || q_heads == 0 || q_heads % kv_heads != 0 {
             return Err(KernelError::InvalidInput(
-                "attention dimensions must be non-zero and q_heads divisible by kv_heads".to_string(),
+                "attention dimensions must be non-zero and q_heads divisible by kv_heads"
+                    .to_string(),
             ));
         }
         let groups = q_heads / kv_heads;
@@ -2061,11 +2044,10 @@ impl AttentionKernels {
             if empty_dummy && elements == 0 {
                 return Ok(size_of::<u16>() as u64);
             }
-            Ok(checked_product(
-                elements,
-                size_of::<u16>(),
-                KvAttentionError::ShapeOverflow,
-            )? as u64)
+            Ok(
+                checked_product(elements, size_of::<u16>(), KvAttentionError::ShapeOverflow)?
+                    as u64,
+            )
         };
         let position_bytes = checked_product(
             position_count,
@@ -2194,12 +2176,14 @@ impl AttentionKernels {
         // dummy: the Metal body only indexes ctx K/V when `k < n_ctx`, which is
         // never, so the dummy is never read. `queries` must stay non-empty.
         let ctx_key_buffer = if ctx_keys.is_empty() {
-            self.device.new_buffer(2, MTLResourceOptions::StorageModeShared)
+            self.device
+                .new_buffer(2, MTLResourceOptions::StorageModeShared)
         } else {
             self.make_u16_buffer(ctx_keys)?
         };
         let ctx_value_buffer = if ctx_values.is_empty() {
-            self.device.new_buffer(2, MTLResourceOptions::StorageModeShared)
+            self.device
+                .new_buffer(2, MTLResourceOptions::StorageModeShared)
         } else {
             self.make_u16_buffer(ctx_values)?
         };

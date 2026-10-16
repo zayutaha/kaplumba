@@ -154,12 +154,11 @@ function StorageSection() {
     return () => window.cancelAnimationFrame(frame);
   }, [consumeScrollTarget, scrollTarget]);
 
-  const open = (link: LibrarySearch) => {
+  const open = (_link: LibrarySearch) => {
     closeDialog();
     setView("list");
     // Already on that tab, the view would keep its search and filters and show less than counted.
-    restartLibrary();
-    void navigate({ to: "/library", search: link });
+    void navigate({ to: "/chat" });
   };
 
   return (

@@ -32,7 +32,7 @@ use std::path::{Path, PathBuf};
 
 use half::f16;
 use kaplumba_engine::exl3::{
-    reconstruct_matrix, reorder_tensor_to_colmajor, BitRate, Codebook, SignVector,
+    BitRate, Codebook, SignVector, reconstruct_matrix, reorder_tensor_to_colmajor,
 };
 
 fn drafter_dir() -> PathBuf {
@@ -55,9 +55,7 @@ fn read(dir: &Path, name: &str) -> Vec<u8> {
             .expect("dir")
             .filter_map(|entry| entry.ok())
             .map(|entry| entry.path())
-            .filter(|path| {
-                path.extension().and_then(|value| value.to_str()) == Some("safetensors")
-            })
+            .filter(|path| path.extension().and_then(|value| value.to_str()) == Some("safetensors"))
             .collect();
         shards.sort();
         for shard in shards {
@@ -75,7 +73,9 @@ fn read(dir: &Path, name: &str) -> Vec<u8> {
     }
     let header = kaplumba_engine::safetensors::read_shard_header(&dir.join("model.safetensors"))
         .expect("header");
-    let (start, end) = header.absolute_range(name).unwrap_or_else(|| panic!("{name}"));
+    let (start, end) = header
+        .absolute_range(name)
+        .unwrap_or_else(|| panic!("{name}"));
     let mut file = std::fs::File::open(dir.join("model.safetensors")).expect("open");
     file.seek(SeekFrom::Start(start)).expect("seek");
     let mut bytes = vec![0u8; usize::try_from(end - start).unwrap()];
@@ -128,9 +128,7 @@ fn shard_of(dir: &Path) -> PathBuf {
             .expect("dir")
             .filter_map(|entry| entry.ok())
             .map(|entry| entry.path())
-            .filter(|path| {
-                path.extension().and_then(|value| value.to_str()) == Some("safetensors")
-            })
+            .filter(|path| path.extension().and_then(|value| value.to_str()) == Some("safetensors"))
             .collect();
         shards.sort();
         shards

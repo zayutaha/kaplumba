@@ -97,7 +97,9 @@ fn block_from<'a>(haystack: &'a str, needle: &str, close: &str) -> &'a str {
 /// How many characters into `haystack` the first `needle` sits. For messages.
 #[allow(dead_code)]
 fn offset_of(haystack: &str, needle: &str) -> usize {
-    haystack.find(needle).unwrap_or_else(|| panic!("{needle:?}"))
+    haystack
+        .find(needle)
+        .unwrap_or_else(|| panic!("{needle:?}"))
 }
 
 // ---------------------------------------------------------------------------
@@ -192,7 +194,10 @@ fn the_metal_chain_is_exactly_modes_zero_through_nine_in_order() {
                  this file is stale"
             )
         });
-        assert!(at > last, "mode {mode} is out of order -- the arms were reordered");
+        assert!(
+            at > last,
+            "mode {mode} is out of order -- the arms were reordered"
+        );
         last = at;
     }
 
@@ -209,8 +214,14 @@ fn the_metal_chain_is_exactly_modes_zero_through_nine_in_order() {
         (4, "return row * 16u + ((col + 4u) & 15u);"),
         (5, "return row * 16u + (col % 4u) * 4u + (col / 4u);"),
         (6, "return row * 16u + (col % 8u) * 2u + (col / 8u);"),
-        (7, "for (uint i = 0u; i < 8u; ++i) { r = (r << 1u) | (v & 1u); v >>= 1u; }"),
-        (8, "return ((row * 16u + col) & 0xF0u) | (((row * 16u + col) >> 4u) & 0x0Fu);"),
+        (
+            7,
+            "for (uint i = 0u; i < 8u; ++i) { r = (r << 1u) | (v & 1u); v >>= 1u; }",
+        ),
+        (
+            8,
+            "return ((row * 16u + col) & 0xF0u) | (((row * 16u + col) >> 4u) & 0x0Fu);",
+        ),
         (9, "return row * 16u + ((col + 8u) & 15u);"),
     ];
     for (mode, expected) in ARM_BODIES {
@@ -285,9 +296,21 @@ fn the_metal_chain_is_exactly_modes_zero_through_nine_in_order() {
     assert_eq!(permutation_index(0, 0), 0);
     assert_eq!(permutation_index(1, 1), 16);
     // The three arms whose order is self-evident from the code.
-    assert_eq!(permutation_index(0b0000_0001, 7), 0b1000_0000, "mode 7 bit-reverses");
-    assert_eq!(permutation_index(0b0000_0001, 4), 0b0000_0101, "mode 4 rotates by 4");
-    assert_eq!(permutation_index(0b0000_0001, 9), 0b0000_1001, "mode 9 rotates by 8");
+    assert_eq!(
+        permutation_index(0b0000_0001, 7),
+        0b1000_0000,
+        "mode 7 bit-reverses"
+    );
+    assert_eq!(
+        permutation_index(0b0000_0001, 4),
+        0b0000_0101,
+        "mode 4 rotates by 4"
+    );
+    assert_eq!(
+        permutation_index(0b0000_0001, 9),
+        0b0000_1001,
+        "mode 9 rotates by 8"
+    );
     // 4 and 9 really are row rotations, exhaustively.
     for row in 0..16u32 {
         for col in 0..16u32 {
@@ -337,11 +360,7 @@ fn only_mode_zero_can_reach_permutation_index() {
     // (b) The only rate that gets past that guard is `16 + bits`, i.e.
     //     `Exl3Rate::Fractional`. The engine's loader refuses to build one:
     //     `integer_rate` rejects any rate with a fractional part.
-    let ir = block_from(
-        MODEL_RS,
-        "fn integer_rate(bits: f32, field: &str)",
-        "\n}\n",
-    );
+    let ir = block_from(MODEL_RS, "fn integer_rate(bits: f32, field: &str)", "\n}\n");
     assert!(
         ir.contains("bits.fract() != 0.0 || !(1.0..=8.0).contains(&bits)"),
         "integer_rate no longer refuses fractional rates, so an Exl3Rate::Fractional \
@@ -378,12 +397,16 @@ fn only_mode_zero_can_reach_permutation_index() {
          permutation_index"
     );
     assert_eq!(
-        LINEAR_METAL.matches("static uint permutation_index(").count(),
+        LINEAR_METAL
+            .matches("static uint permutation_index(")
+            .count(),
         1,
         "linear.metal now defines permutation_index more than once"
     );
     assert_eq!(
-        LINEAR_METAL.matches("uint lane = permutation_index(").count(),
+        LINEAR_METAL
+            .matches("uint lane = permutation_index(")
+            .count(),
         1,
         "the single permutation_index call site moved out of packed_state"
     );
@@ -407,7 +430,10 @@ fn only_mode_zero_can_reach_permutation_index() {
     // The two encode paths that *do* take a caller-supplied perm_mode
     // (`LinearEncodeRequest`, `PrefillEncodeRequest`) are only ever called by
     // `model.rs` with `linear.permutation_mode`, which is 0 or 1.
-    for ty in ["pub struct LinearEncodeRequest<'a> {", "pub struct PrefillEncodeRequest<'a> {"] {
+    for ty in [
+        "pub struct LinearEncodeRequest<'a> {",
+        "pub struct PrefillEncodeRequest<'a> {",
+    ] {
         assert!(
             block_from(LINEAR_RS, ty, "\n}\n").contains("pub perm_mode: u32"),
             "{ty} no longer carries a perm_mode field"
@@ -419,7 +445,9 @@ fn only_mode_zero_can_reach_permutation_index() {
          literal was substituted, modes 2..=9 may be reachable"
     );
     assert_eq!(
-        MODEL_RS.matches("perm_mode: linear.permutation_mode,").count(),
+        MODEL_RS
+            .matches("perm_mode: linear.permutation_mode,")
+            .count(),
         2,
         "one of the two forward sites (gemv, gemm) changed"
     );
@@ -518,8 +546,7 @@ fn the_rust_side_treats_permutation_mode_as_a_boolean() {
             if let Some(at) = line.find(pat) {
                 let rest = line[at + pat.len()..].trim_start();
                 if let Some(lit) = rest.strip_prefix(|c: char| c.is_ascii_digit()) {
-                    let digits: String =
-                        rest.chars().take_while(char::is_ascii_digit).collect();
+                    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
                     writes.push((i + 1, format!("{pat}{digits}: {line}")));
                     let _ = lit;
                 }
@@ -566,9 +593,18 @@ fn the_rust_side_treats_permutation_mode_as_a_boolean() {
         "\n        }\n",
     );
     for proj in [
-        "q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
     ] {
-        assert!(load.contains(proj), "the colmajor block no longer covers {proj}");
+        assert!(
+            load.contains(proj),
+            "the colmajor block no longer covers {proj}"
+        );
     }
     assert!(
         !load.contains("lm_head"),
@@ -621,15 +657,13 @@ fn mode_one_means_two_different_transposes() {
     //     [tiles_n, tiles_k, 48] col-major. Same length, same bytes, same codes --
     //     the trellis is not re-encoded, only reordered.
     assert!(
-        ENGINE_EXL3_RS.contains(
-            "/// In row-major, tile (tk, tn) is at index (tk * tiles_n + tn) * 48."
-        ),
+        ENGINE_EXL3_RS
+            .contains("/// In row-major, tile (tk, tn) is at index (tk * tiles_n + tn) * 48."),
         "reorder_tensor_to_colmajor's contract comment moved (exl3.rs:731)"
     );
     assert!(
-        ENGINE_EXL3_RS.contains(
-            "/// In column-major, tile (tk, tn) is at index (tn * tiles_k + tk) * 48."
-        ),
+        ENGINE_EXL3_RS
+            .contains("/// In column-major, tile (tk, tn) is at index (tn * tiles_k + tk) * 48."),
         "reorder_tensor_to_colmajor's contract comment moved (exl3.rs:732)"
     );
     assert!(
@@ -891,7 +925,10 @@ fn perm_mode_cannot_rescue_a_misaligned_tensor() {
              which encode entry point can bypass ishizuki_gemv_pipeline's gate"
         );
     }
-    let selector = offset_of(LINEAR_RS, "if let Some(pipeline) = self.ishizuki_gemv_pipeline(rate, packed_offset, perm_mode)");
+    let selector = offset_of(
+        LINEAR_RS,
+        "if let Some(pipeline) = self.ishizuki_gemv_pipeline(rate, packed_offset, perm_mode)",
+    );
     assert!(
         sk2 > selector && selector > raw,
         "the ishizuki_gemv_pipeline call inside encode_gemv_raw moved; the ordering \
@@ -949,12 +986,18 @@ fn perm_mode_cannot_rescue_a_misaligned_tensor() {
 #[test]
 fn the_row_major_arm_of_the_colmajor_comparison_no_longer_exists() {
     // (a) The harness has no row-major arm.
-    let build = offset_of(BENCH_COLMAJOR_RS, "let packed_orig = build(in_f, out_f, bits, 7);");
+    let build = offset_of(
+        BENCH_COLMAJOR_RS,
+        "let packed_orig = build(in_f, out_f, bits, 7);",
+    );
     let repack = offset_of(
         BENCH_COLMAJOR_RS,
         "let packed = reorder_tensor_to_colmajor(&packed_orig, in_f, out_f)",
     );
-    assert!(build < repack, "bench_colmajor's construction order changed");
+    assert!(
+        build < repack,
+        "bench_colmajor's construction order changed"
+    );
     assert_eq!(
         BENCH_COLMAJOR_RS.matches("packed_orig").count(),
         2,

@@ -157,7 +157,7 @@ fn ishizuki_w2_has_two_ring_loads_and_exl3_has_three() {
         "exl3_decode8_mcg should read exactly three ring words (linear.metal:{dec_line})"
     );
     // The third word `w2` is read, and it is folded into BOTH `a` and `c` -- the
-// `c` fold is the `B0` arm, live at 6/7/8 bpw and dead at 3 bpw, but EXL3 has
+    // `c` fold is the `B0` arm, live at 6/7/8 bpw and dead at 3 bpw, but EXL3 has
     // no rate-specialised build so it always pays for it.
     assert!(
         dec.contains("const ulong a = ((w0 << 32) | w1) << sh | (sh ? (w2 >> (32 - sh)) : 0ul);"),
@@ -352,7 +352,10 @@ fn two_word_is_safe(bits: u32) -> (bool, String) {
         .max()
         .expect("32 lanes");
     if r_max > 64 {
-        return (false, format!("r_max={r_max} > 64, so the B0 path reads w0c"));
+        return (
+            false,
+            format!("r_max={r_max} > 64, so the B0 path reads w0c"),
+        );
     }
     if used_lo < sh_max as i64 {
         return (
@@ -379,7 +382,10 @@ fn two_word_safe_rates_are_exactly_1_to_4_and_the_kernels_agree() {
     // none missing at or below 4.
     let emitted: BTreeSet<u32> = all_kernel_names()
         .iter()
-        .filter_map(|n| n.strip_prefix("linear_gemv_ishizuki_k")?.strip_suffix("_w2"))
+        .filter_map(|n| {
+            n.strip_prefix("linear_gemv_ishizuki_k")?
+                .strip_suffix("_w2")
+        })
         .filter_map(|s| s.parse::<u32>().ok())
         .collect();
     let want: BTreeSet<u32> = derived.iter().copied().collect();
@@ -395,8 +401,14 @@ fn two_word_safe_rates_are_exactly_1_to_4_and_the_kernels_agree() {
     // fragile invariant in the live decode kernel.
     let (_, why3) = two_word_is_safe(3);
     let (_, why4) = two_word_is_safe(4);
-    assert!(why3.contains("used [27,63] >= max sh 27"), "3 bpw margin changed: {why3}");
-    assert!(why4.contains("used [20,63] >= max sh 20"), "4 bpw margin changed: {why4}");
+    assert!(
+        why3.contains("used [27,63] >= max sh 27"),
+        "3 bpw margin changed: {why3}"
+    );
+    assert!(
+        why4.contains("used [20,63] >= max sh 20"),
+        "4 bpw margin changed: {why4}"
+    );
 
     // 6 bpw is `lm_head`, and it is NOT safe -- which is why `lm_head` runs the
     // EXL3 `_u_mcg` arm and why that is not a loss.
@@ -435,12 +447,23 @@ const MODEL_SHAPES: &[(u32, u32, u32, u32)] = &[
 fn the_transcribed_model_shapes_are_self_consistent() {
     let total: usize = MODEL_SHAPES.iter().map(|s| s.3 as usize).sum();
     assert_eq!(total, 411, "quantized tensor count moved; re-transcribe");
-    let at3: usize = MODEL_SHAPES.iter().filter(|s| s.0 == 3).map(|s| s.3 as usize).sum();
-    let at6: usize = MODEL_SHAPES.iter().filter(|s| s.0 == 6).map(|s| s.3 as usize).sum();
+    let at3: usize = MODEL_SHAPES
+        .iter()
+        .filter(|s| s.0 == 3)
+        .map(|s| s.3 as usize)
+        .sum();
+    let at6: usize = MODEL_SHAPES
+        .iter()
+        .filter(|s| s.0 == 6)
+        .map(|s| s.3 as usize)
+        .sum();
     assert_eq!((at3, at6), (410, 1), "the 410/1 rate split moved");
     // Every shape must satisfy the kernels' own divisibility requirement.
     for &(bits, k, n, _) in MODEL_SHAPES {
-        assert!(k % 16 == 0 && n % 16 == 0, "shape {k}x{n} is not tile-aligned");
+        assert!(
+            k % 16 == 0 && n % 16 == 0,
+            "shape {k}x{n} is not tile-aligned"
+        );
         if bits == 3 {
             assert!(
                 two_word_is_safe(3).0,
@@ -550,7 +573,9 @@ fn ishizuki_is_unconditional_for_aligned_integer_rates() {
         .find("if let Some(pipeline) = self.ishizuki_gemv_pipeline(rate, packed_offset, perm_mode)")
         .expect("ishizuki arm in encode_gemv_raw");
     let exl_at = enc_body
-        .find("else if let Some(pipeline) = self.decode_gemv_pipeline(rate, packed_offset, codebook)")
+        .find(
+            "else if let Some(pipeline) = self.decode_gemv_pipeline(rate, packed_offset, codebook)",
+        )
         .expect("exl3 arm in encode_gemv_raw");
     assert!(
         ish_at < exl_at,
@@ -587,7 +612,8 @@ fn nr0_knob_is_unreachable_without_own_gemv() {
     // *name* an r-variant for a (3 bpw, aligned) tensor. Naming it is not
     // reaching it.
     assert!(
-        LINEAR_RS.contains("let base = self.exl3_gemv_kernel_name(rate, packed_offset, codebook)?;"),
+        LINEAR_RS
+            .contains("let base = self.exl3_gemv_kernel_name(rate, packed_offset, codebook)?;"),
         "decode_gemv_kernel_name no longer resolves through the EXL3 table"
     );
     assert!(
@@ -619,7 +645,9 @@ fn gemv_max_groups_defaults_to_uncapped_despite_the_comment() {
     // KAPLUMBA_GEMV_MAX_GROUPS is unset, so the cap is *inert by default* and
     // the grid is always the full `out_features/16`. The documented tail
     // flattening therefore does not happen in the default configuration.
-    let fn_at = LINEAR_RS.find("fn gemv_max_groups").expect("gemv_max_groups");
+    let fn_at = LINEAR_RS
+        .find("fn gemv_max_groups")
+        .expect("gemv_max_groups");
     let body: String = LINEAR_RS[fn_at..].chars().take(600).collect();
     assert!(
         body.contains(".unwrap_or(u64::MAX)"),
@@ -648,7 +676,11 @@ fn the_nod_probes_are_unreachable() {
         .into_iter()
         .filter(|n| n.ends_with("_nod"))
         .collect();
-    assert_eq!(nod.len(), 8, "expected one _nod probe per rate, got {nod:?}");
+    assert_eq!(
+        nod.len(),
+        8,
+        "expected one _nod probe per rate, got {nod:?}"
+    );
     for n in &nod {
         // Assert on the FULL name only. Trimming the `_nod` suffix yields
         // `linear_gemv_ishizuki_k3`, which is a real and reachable kernel (the

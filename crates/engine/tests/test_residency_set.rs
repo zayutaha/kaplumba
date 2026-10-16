@@ -18,7 +18,9 @@ fn residency_set_tracks_the_inference_queue_and_detaches_cleanly() {
     };
 
     let mut arena = WeightArena::new(context, 4096, 4096).expect("failed to create WeightArena");
-    arena.allocate(4096).expect("failed to allocate arena buffer");
+    arena
+        .allocate(4096)
+        .expect("failed to allocate arena buffer");
     let loader_queue = arena.context().queue().clone();
     let inference_queue = arena.context().device().new_command_queue();
     let mut registration = arena

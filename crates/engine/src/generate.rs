@@ -992,10 +992,8 @@ where
         let (pick, mut sampler) = if config.sampler.temperature == 0.0 {
             (crate::model::HeadPick::Argmax, None)
         } else {
-            let params = crate::sampler::SamplerParams::from_config(
-                config.sampler,
-                model.vocab_size(),
-            )?;
+            let params =
+                crate::sampler::SamplerParams::from_config(config.sampler, model.vocab_size())?;
             let sampler = Sampler::new(config.sampler, config.seed)?;
             (crate::model::HeadPick::Sample(params), Some(sampler))
         };
@@ -1038,20 +1036,16 @@ where
                 if generated_ids.len() < config.max_new_tokens {
                     let total_to_generate = config.max_new_tokens - generated_ids.len();
 
-                    let pos0 = u32::try_from(prompt_len)
-                        .map_err(|_| GenerationError::ContextExceeded {
+                    let pos0 = u32::try_from(prompt_len).map_err(|_| {
+                        GenerationError::ContextExceeded {
                             limit: config.context_limit,
-                        })?;
+                        }
+                    })?;
                     let mut enc0 = MetalEncoder::new(&queue).map_err(ModelError::from)?;
-                    enc0.set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
-                    model.forward_step_pipelined(
-                        &mut enc0,
-                        pos0,
-                        Some(token),
-                        0,
-                        0,
-                        pick,
-                    )?;
+                    enc0.set_max_dispatches(
+                        kaplumba_kernels::encoder::decode_max_dispatches_per_buffer(),
+                    );
+                    model.forward_step_pipelined(&mut enc0, pos0, Some(token), 0, 0, pick)?;
                     crate::model::record_decode_step_tallies(&enc0);
                     enc0.commit_terminal().map_err(ModelError::from)?;
 
@@ -1062,13 +1056,16 @@ where
 
                     for step_idx in 1..total_to_generate {
                         let slot = step_idx % 2;
-                        let pos = u32::try_from(prompt_len + step_idx)
-                            .map_err(|_| GenerationError::ContextExceeded {
+                        let pos = u32::try_from(prompt_len + step_idx).map_err(|_| {
+                            GenerationError::ContextExceeded {
                                 limit: config.context_limit,
-                            })?;
+                            }
+                        })?;
 
                         let mut next_enc = MetalEncoder::new(&queue).map_err(ModelError::from)?;
-                        next_enc.set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
+                        next_enc.set_max_dispatches(
+                            kaplumba_kernels::encoder::decode_max_dispatches_per_buffer(),
+                        );
                         model.forward_step_pipelined(
                             &mut next_enc,
                             pos,
@@ -1183,7 +1180,9 @@ where
                     })?;
                 let step_started = Instant::now();
                 let mut encoder = MetalEncoder::new(&queue).map_err(ModelError::from)?;
-                encoder.set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
+                encoder.set_max_dispatches(
+                    kaplumba_kernels::encoder::decode_max_dispatches_per_buffer(),
+                );
                 crate::decode_profile::begin_step(&mut encoder, |encoder| {
                     model.calibration_dispatch(encoder)
                 })

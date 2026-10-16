@@ -31,7 +31,7 @@
 
 use std::time::Instant;
 
-use kaplumba_engine::sampler::{top_k_order, Sampler, SamplerConfig};
+use kaplumba_engine::sampler::{Sampler, SamplerConfig, top_k_order};
 
 const VOCAB: usize = 262_144;
 const TOP_K: usize = 64;
@@ -77,7 +77,10 @@ fn shipped_sample(logits: &[f32], config: SamplerConfig, state: &mut u64) -> u32
         .map(|index| ((logits[*index] - maximum) / config.temperature).exp())
         .collect::<Vec<_>>();
     let total = weights.iter().sum::<f32>();
-    assert!(total.is_finite() && total > 0.0, "oracle hit the InvalidLogits path");
+    assert!(
+        total.is_finite() && total > 0.0,
+        "oracle hit the InvalidLogits path"
+    );
     let mut cumulative = 0.0;
     let mut selected = 0;
     for (index, weight) in weights.iter().enumerate() {
@@ -133,7 +136,9 @@ fn seed_state(seed: u64) -> u64 {
 // ---------------------------------------------------------------------------
 
 fn widen(raw: &[u16]) -> Vec<f32> {
-    raw.iter().map(|bits| half::f16::from_bits(*bits).to_f32()).collect()
+    raw.iter()
+        .map(|bits| half::f16::from_bits(*bits).to_f32())
+        .collect()
 }
 
 struct Lcg(u64);
@@ -309,7 +314,11 @@ fn tie_dense_rows_match_the_shipped_select() {
                 if k == 0 {
                     continue;
                 }
-                assert_same(&logits, k, &format!("tie_dense(len={len},distinct={distinct})"));
+                assert_same(
+                    &logits,
+                    k,
+                    &format!("tie_dense(len={len},distinct={distinct})"),
+                );
                 checked += 1;
             }
         }
@@ -460,7 +469,11 @@ fn random_f32_rows_match_the_shipped_select() {
 /// the decode loop.
 #[test]
 fn seeded_sampling_produces_the_identical_token_sequence() {
-    let config = SamplerConfig { temperature: 1.0, top_k: TOP_K, top_p: 0.95 };
+    let config = SamplerConfig {
+        temperature: 1.0,
+        top_k: TOP_K,
+        top_p: 0.95,
+    };
     for seed in [0_u64, 1, 12345, u64::MAX] {
         let mut sampler = Sampler::new(config, seed).expect("sampler");
         let mut oracle_state = seed_state(seed);
@@ -493,7 +506,11 @@ fn seeded_sampling_matches_across_the_config_grid() {
     for temperature in [0.05_f32, 0.7, 1.0, 2.0] {
         for top_p in [0.5_f32, 0.95, 1.0] {
             for top_k in [1_usize, 8, 64, 512] {
-                let config = SamplerConfig { temperature, top_k, top_p };
+                let config = SamplerConfig {
+                    temperature,
+                    top_k,
+                    top_p,
+                };
                 let mut sampler = Sampler::new(config, 99).expect("sampler");
                 let mut oracle_state = seed_state(99);
                 for step in 0..6 {
@@ -532,10 +549,18 @@ fn greedy_is_still_argmax_and_never_touches_the_selection() {
         }
         best as u32
     };
-    assert_eq!(expected(&logits), 7, "the tie-dense row's first argmax moved");
+    assert_eq!(
+        expected(&logits),
+        7,
+        "the tie-dense row's first argmax moved"
+    );
     for top_k in [1_usize, 64, 4096] {
         let mut sampler = Sampler::new(
-            SamplerConfig { temperature: 0.0, top_k, top_p: 0.95 },
+            SamplerConfig {
+                temperature: 0.0,
+                top_k,
+                top_p: 0.95,
+            },
             7,
         )
         .expect("sampler");
@@ -610,7 +635,11 @@ fn interleaved(iters: usize, mut old: impl FnMut(), mut new: impl FnMut()) -> (T
 /// on: the counting select must not be the slower one on ANY row.
 #[test]
 fn probe_top_k_selection_timing() {
-    let config = SamplerConfig { temperature: 1.0, top_k: TOP_K, top_p: 0.95 };
+    let config = SamplerConfig {
+        temperature: 1.0,
+        top_k: TOP_K,
+        top_p: 0.95,
+    };
     let iters = 41;
 
     println!("\n=== B3: top-k selection, shipped select_nth vs counting select ===");
@@ -644,11 +673,15 @@ fn probe_top_k_selection_timing() {
 
     for (name, raw) in &rows {
         let logits = widen(raw);
-        let (old, new) = interleaved(iters, || {
-            std::hint::black_box(shipped_top_k_order(std::hint::black_box(&logits), TOP_K));
-        }, || {
-            std::hint::black_box(top_k_order(std::hint::black_box(&logits), TOP_K));
-        });
+        let (old, new) = interleaved(
+            iters,
+            || {
+                std::hint::black_box(shipped_top_k_order(std::hint::black_box(&logits), TOP_K));
+            },
+            || {
+                std::hint::black_box(top_k_order(std::hint::black_box(&logits), TOP_K));
+            },
+        );
         println!(
             "{:<15} {:>9.3} {:>9.3} {:>9.3}   {:>9.3} {:>9.3} {:>9.3}   {:>6.1}x",
             name,
@@ -669,8 +702,14 @@ fn probe_top_k_selection_timing() {
     // bounded heap would have (4.95 ms on the ascending row, 2.6x the partition's
     // own worst). A per-row "must be faster" assertion would be false and would
     // have to be deleted to go green, which is how a real limitation gets hidden.
-    let worst_old = selection.iter().map(|(_, old, _)| old.max).fold(0.0_f64, f64::max);
-    let worst_new = selection.iter().map(|(_, _, new)| new.max).fold(0.0_f64, f64::max);
+    let worst_old = selection
+        .iter()
+        .map(|(_, old, _)| old.max)
+        .fold(0.0_f64, f64::max);
+    let worst_new = selection
+        .iter()
+        .map(|(_, _, new)| new.max)
+        .fold(0.0_f64, f64::max);
     println!(
         "\nworst single sample over every row: shipped {:.3} ms, counting {:.3} ms ({:.1}x)",
         worst_old,
@@ -682,8 +721,7 @@ fn probe_top_k_selection_timing() {
             println!(
                 "  note: the partition is faster on `{name}` ({:.3} vs {:.3} ms) -- \
                  Introselect is a single pass on presorted input",
-                old.median,
-                new.median
+                old.median, new.median
             );
         }
     }
@@ -695,16 +733,31 @@ fn probe_top_k_selection_timing() {
 
     // End to end through `sample`, which is what the decode step actually pays.
     println!("\nwhole `sample()` (T=1.0, top_k={TOP_K}, top_p=0.95), ms/token");
-    println!("{:<15} {:>9} {:>9} {:>7}   {:>9} {:>9} {:>7}   {:>7}", "row", "shipped_ms", "lo", "hi", "now_ms", "lo", "hi", "speedup");
+    println!(
+        "{:<15} {:>9} {:>9} {:>7}   {:>9} {:>9} {:>7}   {:>7}",
+        "row", "shipped_ms", "lo", "hi", "now_ms", "lo", "hi", "speedup"
+    );
     for (name, raw) in &rows {
         let logits = widen(raw);
         let mut sampler = Sampler::new(config, 1).expect("sampler");
         let mut state = seed_state(1);
-        let (old, new) = interleaved(iters, || {
-            std::hint::black_box(shipped_sample(std::hint::black_box(&logits), config, &mut state));
-        }, || {
-            std::hint::black_box(sampler.sample(std::hint::black_box(&logits)).expect("sample"));
-        });
+        let (old, new) = interleaved(
+            iters,
+            || {
+                std::hint::black_box(shipped_sample(
+                    std::hint::black_box(&logits),
+                    config,
+                    &mut state,
+                ));
+            },
+            || {
+                std::hint::black_box(
+                    sampler
+                        .sample(std::hint::black_box(&logits))
+                        .expect("sample"),
+                );
+            },
+        );
         println!(
             "{:<15} {:>9.3} {:>9.3} {:>9.3}   {:>9.3} {:>9.3} {:>9.3}   {:>6.1}x",
             name,
@@ -723,9 +776,13 @@ fn probe_top_k_selection_timing() {
     println!("\ntop_k sweep on the tailed row (counting select), ms/call");
     let logits = widen(&row_tailed(VOCAB));
     for k in [1_usize, 8, 64, 256, 1024, 4096, 16_384] {
-        let (_, new) = interleaved(11, || {}, || {
-            std::hint::black_box(top_k_order(std::hint::black_box(&logits), k));
-        });
+        let (_, new) = interleaved(
+            11,
+            || {},
+            || {
+                std::hint::black_box(top_k_order(std::hint::black_box(&logits), k));
+            },
+        );
         println!("  k={k:<6} {:>8.3} ms", new.median);
     }
 }

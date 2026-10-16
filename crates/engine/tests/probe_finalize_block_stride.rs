@@ -153,9 +153,9 @@ fn block_strides(body: &str) -> Vec<(u32, usize)> {
             "unexpected block-loop spelling at body line {}: {line:?}",
             index + 1
         );
-        let stride: u32 = digits
-            .parse()
-            .unwrap_or_else(|error| panic!("stride {digits:?} at body line {}: {error}", index + 1));
+        let stride: u32 = digits.parse().unwrap_or_else(|error| {
+            panic!("stride {digits:?} at body line {}: {error}", index + 1)
+        });
         found.push((stride, index + 1));
     }
     assert!(

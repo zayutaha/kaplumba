@@ -235,7 +235,12 @@ impl Kernel {
 /// Evaluate the right-hand side of a `constexpr ... SG = ...;` to a constant.
 /// Handles the two forms in the tree: a literal, and `N / 32u`.
 fn eval_const(rhs: &str) -> Option<u64> {
-    let expr = rhs.trim().trim_end_matches(';').trim().trim_end_matches('u').trim();
+    let expr = rhs
+        .trim()
+        .trim_end_matches(';')
+        .trim()
+        .trim_end_matches('u')
+        .trim();
     if let Some((num, den)) = expr.split_once('/') {
         let num = num.trim().trim_end_matches('u');
         let den = den.trim().trim_end_matches('u');
@@ -504,7 +509,11 @@ fn ishizuki_family_is_eight_simdgroups_everywhere() {
         .find(|k| k.name == "linear_gemv_ishizuki_k3")
         .expect("linear_gemv_ishizuki_k3");
     assert_eq!(k3.sg, Some(8), "constexpr int SG = 8 (linear.metal:1840)");
-    assert_eq!(k3.red, vec![8, 16], "threadgroup float red[SG][16] (linear.metal:1841)");
+    assert_eq!(
+        k3.red,
+        vec![8, 16],
+        "threadgroup float red[SG][16] (linear.metal:1841)"
+    );
     assert_eq!(k3.red_bytes(), 512, "8 x 16 floats");
     assert_eq!(k3.required_threads(), Some(256), "8 simdgroups x 32 lanes");
     assert_eq!(k3.barrier_sites, 2, "linear.metal:1921 and :1930");
@@ -553,7 +562,10 @@ fn exl3_decode_matvec_is_bound_to_256_the_same_way() {
         .into_iter()
         .filter(|k| k.name.starts_with("linear_gemv_exl3_k"))
         .collect();
-    assert!(!exl3.is_empty(), "the exl3 family vanished from linear.metal");
+    assert!(
+        !exl3.is_empty(),
+        "the exl3 family vanished from linear.metal"
+    );
     for k in &exl3 {
         assert_eq!(
             k.red.first().copied(),
@@ -617,7 +629,11 @@ fn gemv_tpg_check_notices_a_launch_change() {
 fn the_checkers_reject_a_source_that_lost_the_family() {
     // Anti-vacuity the other way: a truncated or mis-parsed source must be an
     // error, not an empty pass.
-    let truncated: String = LINEAR_METAL.lines().take(500).collect::<Vec<_>>().join("\n");
+    let truncated: String = LINEAR_METAL
+        .lines()
+        .take(500)
+        .collect::<Vec<_>>()
+        .join("\n");
     let err = geom_check(&parse_kernels("linear.metal", &truncated))
         .expect_err("a 500-line source has no ishizuki kernels");
     assert!(err.contains("parsed"), "got: {err}");
@@ -642,7 +658,10 @@ fn barrier_census_per_decode_token() {
         .into_iter()
         .filter(|k| k.barrier_sites == 2)
         .count();
-    assert!(gemv_bodies >= 30, "expected the 2-barrier GEMV bodies, got {gemv_bodies}");
+    assert!(
+        gemv_bodies >= 30,
+        "expected the 2-barrier GEMV bodies, got {gemv_bodies}"
+    );
 
     let grid = threadgroups_per_token();
     assert_eq!(
@@ -670,8 +689,14 @@ fn barrier_census_per_decode_token() {
             .unwrap_or_else(|| panic!("{name} is gone; the census below would be fiction"))
             .barrier_sites as u64
     };
-    assert_eq!(barrier_sites("linear_finalize_o_proj_and_pre_ffn_transform_sk4"), 5);
-    assert_eq!(barrier_sites("linear_finalize_and_post_ffn_norm_scale_sk4"), 3);
+    assert_eq!(
+        barrier_sites("linear_finalize_o_proj_and_pre_ffn_transform_sk4"),
+        5
+    );
+    assert_eq!(
+        barrier_sites("linear_finalize_and_post_ffn_norm_scale_sk4"),
+        3
+    );
     assert_eq!(barrier_sites("input_norm_and_qkv_transform"), 2);
     assert_eq!(
         barrier_sites("linear_finalize_simd_sk4"),
@@ -689,8 +714,7 @@ fn barrier_census_per_decode_token() {
     assert_eq!(post_ffn_finalize, 12);
     assert_eq!(input_transform, 9);
 
-    let finalize_barriers = DECODE_LAYERS
-        * (o_proj_finalize + post_ffn_finalize + input_transform);
+    let finalize_barriers = DECODE_LAYERS * (o_proj_finalize + post_ffn_finalize + input_transform);
     assert_eq!(finalize_barriers, 2_640);
     println!(
         "barriers/token: gemv(reduction) {gemv_barrier_executions}, finalize {finalize_barriers}"
@@ -699,8 +723,7 @@ fn barrier_census_per_decode_token() {
     // Cost bound: at <=30 cycles per converged barrier and 20 cores, the GEMV
     // arm is <=184 us against a 62 ms token. This is the number that makes
     // "reduce the barrier count" a non-lever before anybody spends a run on it.
-    let us_at_30_cycles =
-        (gemv_barrier_executions as f64 / CORES as f64) * 30.0 / 2.5e9 * 1e6;
+    let us_at_30_cycles = (gemv_barrier_executions as f64 / CORES as f64) * 30.0 / 2.5e9 * 1e6;
     assert!(
         us_at_30_cycles < 62_000.0 * 0.005,
         "barrier bound {us_at_30_cycles:.0} us is no longer negligible; re-derive"
@@ -796,10 +819,18 @@ fn tail_quantisation_and_reduction_cost_cross_at_256() {
     // `red[SG][16]` and the `for (g = 0; g < SG; ++g)` that drains it.
     let mut all = parse_kernels("linear.metal", LINEAR_METAL);
     all.extend(parse_kernels("linear_repacked.metal", REPACKED_METAL));
-    let k3 = all.iter().find(|k| k.name == "linear_gemv_ishizuki_k3").unwrap();
-    let body_start = REPACKED_METAL.find("kernel void linear_gemv_ishizuki_k3_colmajor(").unwrap();
+    let k3 = all
+        .iter()
+        .find(|k| k.name == "linear_gemv_ishizuki_k3")
+        .unwrap();
+    let body_start = REPACKED_METAL
+        .find("kernel void linear_gemv_ishizuki_k3_colmajor(")
+        .unwrap();
     let tail = &REPACKED_METAL[body_start..body_start + 8000];
-    assert!(tail.contains("for (int g = 0; g < SG; ++g)"), "the epilogue loop moved");
+    assert!(
+        tail.contains("for (int g = 0; g < SG; ++g)"),
+        "the epilogue loop moved"
+    );
     assert_eq!(k3.red_bytes(), 512);
     assert!(
         MAX_TOTAL_THREADS_PER_TG >= 512,
@@ -851,10 +882,8 @@ fn the_tg_axis_is_closed_by_the_recorded_sweep() {
     // The verdict, as data, so a future reader can tell a measurement from a
     // recollection. 12 cells exist and are named exactly as the notes describe.
     for cell in [
-        "sk1_t128", "sk1_t256", "sk1_t512",
-        "sk2_t128", "sk2_t256", "sk2_t512",
-        "sk4_t128", "sk4_t256", "sk4_t512",
-        "sk8_t128", "sk8_t256", "sk8_t512",
+        "sk1_t128", "sk1_t256", "sk1_t512", "sk2_t128", "sk2_t256", "sk2_t512", "sk4_t128",
+        "sk4_t256", "sk4_t512", "sk8_t128", "sk8_t256", "sk8_t512",
     ] {
         assert!(
             SWEEP_METAL.contains(&format!("kernel void gemv_sweep_k3_colmajor_{cell}(")),
@@ -895,7 +924,10 @@ fn the_tg_axis_is_closed_by_the_recorded_sweep() {
          best possible per-shape choice {PER_SHAPE_AUTOTUNE_PCT}% = {ceiling_us:.0} us/token \
          (bar: {AUTOTUNE_BAR_PCT}%)"
     );
-    assert!(ceiling_us < 62_000.0 * 0.02, "the ceiling is bigger than quoted");
+    assert!(
+        ceiling_us < 62_000.0 * 0.02,
+        "the ceiling is bigger than quoted"
+    );
 }
 
 #[test]

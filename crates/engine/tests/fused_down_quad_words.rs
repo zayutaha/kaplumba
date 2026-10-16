@@ -40,8 +40,12 @@ fn baseline_colmajor_1col_sk2_pipeline(device: &Device) -> ComputePipelineState 
     let source = include_str!("../../kernels/src/linear_repacked.metal");
     let start = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(";
     let end = "kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(";
-    let (prefix, tail) = source.split_once(start).expect("production 1col_sk2 kernel start");
-    let (_body, suffix) = tail.split_once(end).expect("production 2col_sk2 kernel end");
+    let (prefix, tail) = source
+        .split_once(start)
+        .expect("production 1col_sk2 kernel start");
+    let (_body, suffix) = tail
+        .split_once(end)
+        .expect("production 2col_sk2 kernel end");
 
     let baseline_body = r#"kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_baseline(
     const device ushort *packed [[buffer(0)]],
@@ -270,10 +274,14 @@ fn colmajor_1col_sk2_indexed_quad_words_match_baseline_split_partials() {
         let input = upload_u16(&device, &input_data);
 
         // Buffer holds 2 splits of N f32 values = 2 * N * 4 bytes = 512 f32 values.
-        let raw_baseline =
-            device.new_buffer((out_features * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_candidate =
-            device.new_buffer((out_features * 4 * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_baseline = device.new_buffer(
+            (out_features * 4 * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_candidate = device.new_buffer(
+            (out_features * 4 * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
 
         dispatch_sk2(
             &baseline,
@@ -304,7 +312,8 @@ fn colmajor_1col_sk2_indexed_quad_words_match_baseline_split_partials() {
             }
         }
         assert_eq!(
-            diffs, 0,
+            diffs,
+            0,
             "K={in_features}: {diffs}/{} split partials differed between baseline and candidate",
             out_features * 2
         );

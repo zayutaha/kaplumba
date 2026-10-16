@@ -235,7 +235,8 @@ fn the_production_path_applies_the_documented_grid_gate() {
     assert_eq!(
         case.documented(),
         0,
-        "the documented gate declines a {} -threadgroup grid", grid
+        "the documented gate declines a {} -threadgroup grid",
+        grid
     );
     // Not for lack of eligibility: the same shape with the grid gate bypassed DOES
     // dispatch a chain, so a `false` from production can only be the gate.
@@ -309,9 +310,17 @@ fn the_gate_boundary_is_512_threadgroups_on_the_production_path() {
     let at = Case::new(256, 16_384); // ceil(256/2) * 4 = 512
     let above = Case::new(258, 16_384); // ceil(258/2) * 4 = 516
     assert_eq!(at.block(), 2);
-    assert_eq!(at.grid(), 512, "the boundary shape must sit exactly ON the gate");
+    assert_eq!(
+        at.grid(),
+        512,
+        "the boundary shape must sit exactly ON the gate"
+    );
     assert_eq!(above.grid(), 516);
-    assert_eq!(at.documented(), 0, "512 groups keeps one dispatch (gate is `<=`)");
+    assert_eq!(
+        at.documented(),
+        0,
+        "512 groups keeps one dispatch (gate is `<=`)"
+    );
     assert!(
         above.documented() >= 2,
         "516 groups is above the gate and must slice"
@@ -338,7 +347,8 @@ fn the_sabotage_for_this_file_is_written_down() {
     // A trivially-true assertion whose only job is to make the recorded sabotage
     // findable by grep from the failure it is meant to cause.
     assert_eq!(
-        attention::PREFILL_PASS_MIN_GROUPS, 512,
+        attention::PREFILL_PASS_MIN_GROUPS,
+        512,
         "if this constant has moved, the grid numbers in the two tests above are stale \
          and must be recomputed (the boundary is asserted, not hard-coded)"
     );

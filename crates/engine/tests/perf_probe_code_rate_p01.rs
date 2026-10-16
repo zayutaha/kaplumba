@@ -785,7 +785,10 @@ kernel void probe_code_ceiling(
 
 /// The GEMV arms, in interleaved order.
 const ARMS: [(&str, &str); 5] = [
-    ("linear_gemv_ishizuki_k3_colmajor_2col", "(a) production _colmajor_2col"),
+    (
+        "linear_gemv_ishizuki_k3_colmajor_2col",
+        "(a) production _colmajor_2col",
+    ),
     ("probe_2col_ref", "(b) replica (FIDELITY gate)"),
     ("probe_2col_noload", "(c) NO weight loads, decode live"),
     ("probe_2col_constshift", "(d) constant shift amount"),
@@ -862,7 +865,8 @@ fn read_shard_headers(model: &Path) -> Vec<ShardHeader> {
     let index_path = model.join("model.safetensors.index.json");
     if index_path.exists() {
         let index: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&index_path).expect("index")).expect("index json");
+            serde_json::from_slice(&std::fs::read(&index_path).expect("index"))
+                .expect("index json");
         if let Some(map) = index["weight_map"].as_object() {
             for v in map.values() {
                 if let Some(s) = v.as_str() {
@@ -877,7 +881,11 @@ fn read_shard_headers(model: &Path) -> Vec<ShardHeader> {
         let mut found: Vec<String> = Vec::new();
         for entry in std::fs::read_dir(model).expect("model dir") {
             let path = entry.expect("dir entry").path();
-            let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string();
             if name.ends_with(".safetensors") {
                 found.push(name);
             }
@@ -928,7 +936,8 @@ fn read_shard_headers(model: &Path) -> Vec<ShardHeader> {
                 .max()
                 .unwrap_or(0);
             assert_eq!(
-                data_start + max_end, file_len,
+                data_start + max_end,
+                file_len,
                 "{shard}: the data section does not end where the file does \
                  (base {data_start} + last end {max_end} != {file_len}). The \
                  header's data_offsets are relative to the data section, which \
@@ -1430,7 +1439,10 @@ fn p01_code_rate_issue_bound() {
 
         let (a, b, c, d, e) = (min(0), min(1), min(2), min(3), min(4));
         println!("\n  --- ratios (all against the replica (b) except (c)/(a)) ---");
-        println!("  (b)/(a) replica overhead          {:+.1}%", (b - a) / a * 100.0);
+        println!(
+            "  (b)/(a) replica overhead          {:+.1}%",
+            (b - a) / a * 100.0
+        );
         println!(
             "  (c)/(a) load-free floor vs real   {:+.1}%   <- negative means the loads COST that",
             (c - a) / a * 100.0

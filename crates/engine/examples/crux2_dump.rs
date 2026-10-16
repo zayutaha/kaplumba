@@ -61,19 +61,32 @@ fn main() {
                 .map(|x| x.as_u64().unwrap())
                 .collect();
             let b = e["data_offsets"][1].as_u64().unwrap() - e["data_offsets"][0].as_u64().unwrap();
-            rows.push((name.clone(), e["dtype"].as_str().unwrap().to_string(), shape, b));
+            rows.push((
+                name.clone(),
+                e["dtype"].as_str().unwrap().to_string(),
+                shape,
+                b,
+            ));
         }
     }
 
     // ---- Q1: the biggest text tensors ------------------------------------
-    let is_vision = |n: &str| n.starts_with("model.vision_tower.") || n.starts_with("model.embed_vision.");
+    let is_vision =
+        |n: &str| n.starts_with("model.vision_tower.") || n.starts_with("model.embed_vision.");
     let text: Vec<_> = rows.iter().filter(|(n, ..)| !is_vision(n)).collect();
     let mut by_size: Vec<_> = text.clone();
     by_size.sort_by_key(|(_, _, _, b)| std::cmp::Reverse(*b));
     println!("=== 40 largest TEXT tensors (a conditionally-read tensor would show here) ===");
-    println!("{:<62} {:>7} {:>22} {:>14}", "tensor", "dtype", "shape", "bytes");
+    println!(
+        "{:<62} {:>7} {:>22} {:>14}",
+        "tensor", "dtype", "shape", "bytes"
+    );
     for (n, d, s, b) in by_size.iter().take(40) {
-        let shp = s.iter().map(|x| x.to_string()).collect::<Vec<_>>().join("x");
+        let shp = s
+            .iter()
+            .map(|x| x.to_string())
+            .collect::<Vec<_>>()
+            .join("x");
         println!("{:<62} {:>7} {:>22} {:>14}", n, d, shp, b);
     }
 
@@ -106,7 +119,10 @@ fn main() {
         }
     }
     println!("\n=== text tensors by family (index-stripped) ===");
-    println!("{:<62} {:>5} {:>16}  dtypes/shapes", "family", "count", "total bytes");
+    println!(
+        "{:<62} {:>5} {:>16}  dtypes/shapes",
+        "family", "count", "total bytes"
+    );
     let mut famv: Vec<_> = fam.iter().collect();
     famv.sort_by_key(|(_, (_, b, _))| std::cmp::Reverse(*b));
     for (name, (cnt, b, shapes)) in &famv {
@@ -130,7 +146,9 @@ fn main() {
             }
         };
         if expect != *b {
-            println!("  MISMATCH {n} dtype={d} shape={s:?} params={params} bytes={b} expected={expect}");
+            println!(
+                "  MISMATCH {n} dtype={d} shape={s:?} params={params} bytes={b} expected={expect}"
+            );
             bad += 1;
         }
     }
@@ -145,7 +163,12 @@ fn main() {
         if is_normish && (d == "BF16" || d == "F16") {
             norms_params += s.iter().product::<u64>();
             norms_bytes += b;
-            println!("  {n:<62} {:>6} {:>16} bytes={}", d, s.iter().product::<u64>(), b);
+            println!(
+                "  {n:<62} {:>6} {:>16} bytes={}",
+                d,
+                s.iter().product::<u64>(),
+                b
+            );
         }
     }
     println!(
@@ -156,7 +179,21 @@ fn main() {
 
     println!("\n=== totals ===");
     let text_bytes: u64 = text.iter().map(|(_, _, _, b)| b).sum();
-    let vision_bytes: u64 = rows.iter().filter(|(n, ..)| is_vision(n)).map(|(_, _, _, b)| b).sum();
-    println!("  text tensors {} bytes {} ({:.4} GB)", text.len(), text_bytes, text_bytes as f64 / 1e9);
-    println!("  vision tensors {} bytes {} ({:.4} GB)", rows.len() - text.len(), vision_bytes, vision_bytes as f64 / 1e9);
+    let vision_bytes: u64 = rows
+        .iter()
+        .filter(|(n, ..)| is_vision(n))
+        .map(|(_, _, _, b)| b)
+        .sum();
+    println!(
+        "  text tensors {} bytes {} ({:.4} GB)",
+        text.len(),
+        text_bytes,
+        text_bytes as f64 / 1e9
+    );
+    println!(
+        "  vision tensors {} bytes {} ({:.4} GB)",
+        rows.len() - text.len(),
+        vision_bytes,
+        vision_bytes as f64 / 1e9
+    );
 }

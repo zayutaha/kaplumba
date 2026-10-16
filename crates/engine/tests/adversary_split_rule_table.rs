@@ -21,7 +21,11 @@ fn print_the_two_rules_over_the_key_counts_the_spec_uses() {
         kaplumba_kernels::attention::decode_split_rule()
     );
     for (label, q_heads, kv_heads) in [
-        ("10 full  (32q/4kv/d512, 256-thread groups)", 32usize, 4usize),
+        (
+            "10 full  (32q/4kv/d512, 256-thread groups)",
+            32usize,
+            4usize,
+        ),
         ("50 sliding (32q/16kv/d256, 64-thread groups)", 32, 16),
     ] {
         println!("-- {label} --");

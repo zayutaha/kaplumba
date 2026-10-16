@@ -92,7 +92,11 @@ fn reference(
                     } else {
                         ((key - n_ctx) * KV_HEADS + key_head) * HEAD_DIM
                     };
-                    let values = if key < n_ctx { ctx_values } else { block_values };
+                    let values = if key < n_ctx {
+                        ctx_values
+                    } else {
+                        block_values
+                    };
                     acc += scores[key] * f16::from_bits(values[base + d]).to_f32();
                 }
                 output[o_base + d] = acc / sum;
@@ -124,7 +128,9 @@ fn assert_close(actual: &[u16], expected: &[f32], tolerance: f32, name: &str) {
 fn dflash_block_attention_matches_host_in_every_mask_mode() {
     let kernels = AttentionKernels::new().expect("Metal attention kernels should compile");
     let n_ctx = 40usize;
-    let positions = (0..n_ctx + ROWS).map(|index| index as u32).collect::<Vec<_>>();
+    let positions = (0..n_ctx + ROWS)
+        .map(|index| index as u32)
+        .collect::<Vec<_>>();
 
     let queries = pattern(ROWS * Q_HEADS * HEAD_DIM, 0.1);
     let ctx_keys = pattern(n_ctx * KV_HEADS * HEAD_DIM, 0.7);
@@ -182,7 +188,9 @@ fn dflash_block_attention_agrees_with_online_attention_when_both_are_causal() {
     // ctx+block array and one as the engine's own path. They must agree.
     let kernels = AttentionKernels::new().expect("Metal attention kernels should compile");
     let n_ctx = 24usize;
-    let positions = (0..n_ctx + ROWS).map(|index| index as u32).collect::<Vec<_>>();
+    let positions = (0..n_ctx + ROWS)
+        .map(|index| index as u32)
+        .collect::<Vec<_>>();
 
     let queries = pattern(ROWS * Q_HEADS * HEAD_DIM, 3.1);
     let ctx_keys = pattern(n_ctx * KV_HEADS * HEAD_DIM, 4.2);
@@ -256,7 +264,9 @@ fn dflash_block_attention_window_is_narrower_than_causal() {
     // assert a *different* row changes, not that they all change.
     let kernels = AttentionKernels::new().expect("Metal attention kernels should compile");
     let n_ctx = 8usize;
-    let positions = (0..n_ctx + ROWS).map(|index| index as u32).collect::<Vec<_>>();
+    let positions = (0..n_ctx + ROWS)
+        .map(|index| index as u32)
+        .collect::<Vec<_>>();
 
     let queries = pattern(ROWS * Q_HEADS * HEAD_DIM, 8.1);
     let ctx_keys = pattern(n_ctx * KV_HEADS * HEAD_DIM, 9.2);
@@ -311,5 +321,10 @@ fn dflash_block_attention_window_is_narrower_than_causal() {
             }
         }
     }
-    assert_close(&narrow, &expected, 0.0, "window 1 returns the row's own value");
+    assert_close(
+        &narrow,
+        &expected,
+        0.0,
+        "window 1 returns the row's own value",
+    );
 }

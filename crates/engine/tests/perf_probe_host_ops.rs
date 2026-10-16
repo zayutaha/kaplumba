@@ -83,10 +83,7 @@ fn function_body<'a>(source: &'a str, signature: &str) -> &'a str {
     let rest = &source[start..];
     // Skip the signature itself; a `}` on the signature line belongs to a
     // `where` block or a return type, not to the body.
-    let open = rest
-        .find('\n')
-        .map(|index| index + 1)
-        .unwrap_or(rest.len());
+    let open = rest.find('\n').map(|index| index + 1).unwrap_or(rest.len());
     let body = &rest[open..];
     // First line that is exactly `}` at column 0 closes the function. Fall back
     // to the rest of the source if the pattern misses, which the caller's
@@ -134,9 +131,7 @@ fn static_str_stamp_sites() -> usize {
         .lines()
         .filter(|line| {
             let line = line.trim();
-            line.starts_with("profile.stamp(")
-                && line.contains('"')
-                && !line.contains("format!(")
+            line.starts_with("profile.stamp(") && line.contains('"') && !line.contains("format!(")
         })
         .count()
 }
@@ -158,7 +153,10 @@ fn per_dispatch_format_in_linear() -> Vec<(usize, String)> {
         .map(|(index, line)| {
             (
                 index + 1,
-                line.trim().trim_start_matches("format!(").trim().to_string(),
+                line.trim()
+                    .trim_start_matches("format!(")
+                    .trim()
+                    .to_string(),
             )
         })
         .collect()
@@ -282,8 +280,10 @@ fn uncached_env_reads_per_token() {
     //    not gated on any cache. Scoped to `generate_gpu`'s body for the same
     //    reason as (1): the legacy `generate()` has its own copy at :203, and a
     //    file-wide search would find whichever comes first.
-    let generate_gpu_body =
-        function_body(GENERATE_RS, "pub fn generate_gpu<F>(\n    model: &mut TextModel");
+    let generate_gpu_body = function_body(
+        GENERATE_RS,
+        "pub fn generate_gpu<F>(\n    model: &mut TextModel",
+    );
     assert!(
         generate_gpu_body.contains("KAPLUMBA_STEP_TRACE"),
         "KAPLUMBA_STEP_TRACE is no longer read inside generate_gpu's decode \
@@ -475,11 +475,15 @@ fn the_device_token_handoff_exists_and_the_row_follows_the_pick() {
     // field declaration + use, not by a one-line grep, which is why this probe
     // was green-by-construction before and why it reads the declaration.
     assert!(
-        MODEL_RS.lines().any(|line| line.trim() == "pub host_tokens: Buffer,"),
+        MODEL_RS
+            .lines()
+            .any(|line| line.trim() == "pub host_tokens: Buffer,"),
         "ForwardScratch no longer declares host_tokens"
     );
     assert!(
-        MODEL_RS.lines().any(|line| line.trim() == "let host_tokens ="),
+        MODEL_RS
+            .lines()
+            .any(|line| line.trim() == "let host_tokens ="),
         "ForwardScratch::new no longer allocates host_tokens"
     );
     eprintln!(
@@ -675,8 +679,7 @@ fn detokenizer_push_replays_every_id_emitted_so_far() {
     // five lines by rustfmt (tokenizer.rs:217-222), so the match is on the two
     // ends of the chain rather than one contiguous string.
     assert!(
-        push.contains("let mut decoded = String::new();")
-            && push.contains(".zip(decoded.chars())"),
+        push.contains("let mut decoded = String::new();") && push.contains(".zip(decoded.chars())"),
         "Detokenizer::push no longer rebuilds `decoded` and re-diffs it against \
          `emitted`"
     );
@@ -709,7 +712,9 @@ fn detokenizer_push_is_quadratic_in_tokens_generated() {
 
     let path = std::env::var_os("KAPLUMBA_TEST_MODEL")
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("/Users/zayaantaha/.kaplumba/models/Gxma/Gxma"));
+        .unwrap_or_else(|| {
+            std::path::PathBuf::from("/Users/zayaantaha/.kaplumba/models/Gxma/Gxma")
+        });
     let tokenizer = GemmaTokenizer::from_model_dir(&path).expect("checkpoint tokenizer");
     // A prompt whose answer is ~256 tokens of ordinary English.
     let ids = tokenizer
@@ -755,7 +760,10 @@ fn detokenizer_push_is_quadratic_in_tokens_generated() {
     }
     let first = per_bucket_ms[0] / per_bucket_n[0].max(1) as f64;
     let last = per_bucket_ms[3] / per_bucket_n[3].max(1) as f64;
-    eprintln!("DETOK growth first->last bucket: {first:.3} -> {last:.3} ms/push ({:.1}x)", last / first.max(1e-9));
+    eprintln!(
+        "DETOK growth first->last bucket: {first:.3} -> {last:.3} ms/push ({:.1}x)",
+        last / first.max(1e-9)
+    );
 
     // The claim: the last quarter of a response costs *more* per token than the
     // first quarter. A linear-per-token detokenizer would be flat across
@@ -785,9 +793,9 @@ fn per_token_host_operation_census() {
     let host_reads = 1; // read_host_token: one u32 from shared memory.
     assert_eq!(host_reads, 1);
     let env_reads_uncached = 3; // COUNT_BUFFERS, STEP_TRACE, and the decode-loop
-                                 // record_decode_step_tallies gate.
+    // record_decode_step_tallies gate.
     let encoder_allocs = 1; // MetalEncoder::new per step: queue.new_command_buffer()
-                             // + new_compute_command_encoder().
+    // + new_compute_command_encoder().
     let barriers = 1; // prev.wait() -- the structural per-token barrier.
 
     // --- Per step, scaled by layer count ---
@@ -796,14 +804,14 @@ fn per_token_host_operation_census() {
     // comment at model.rs:1454 is the count), of which ~9 are format!-built.
     let format_allocs_per_layer = 9;
     let matvec_name_formats_per_layer = 4; // qkv(fused3), o_proj(sk2), gate_up(fused2),
-                                           // down(sk2) -- each builds a pipeline
-                                           // name via format!.
+    // down(sk2) -- each builds a pipeline
+    // name via format!.
     let ablated_mutexes_per_layer = 4; // qkv_gemv, o_proj_gemv, gate_up_gemv,
-                                       // down_gemv (model.rs); the kernel-side
-                                       // sites add more.
+    // down_gemv (model.rs); the kernel-side
+    // sites add more.
     let env_flag_lookups_per_layer = 6; // NO_CROSS_LAYER, SK4, NO_SK2, D_NOSK,
-                                        // NO_NORM_ROPE_CACHE, NO_NORM_ROPE_QKV
-                                        // -- each a Mutex<HashMap> lock.
+    // NO_NORM_ROPE_CACHE, NO_NORM_ROPE_QKV
+    // -- each a Mutex<HashMap> lock.
 
     let format_allocs_per_step = format_allocs_per_layer * LAYERS;
     let matvec_allocs_per_step = matvec_name_formats_per_layer * LAYERS;
@@ -814,12 +822,19 @@ fn per_token_host_operation_census() {
     eprintln!("-- fixed per step --");
     eprintln!("  MetalEncoder::new (new_command_buffer + new_compute_encoder) : {encoder_allocs}");
     eprintln!("  wait_until_completed barriers                                : {barriers}");
-    eprintln!("  uncached std::env::var reads                                 : {env_reads_uncached}");
+    eprintln!(
+        "  uncached std::env::var reads                                 : {env_reads_uncached}"
+    );
     eprintln!("-- scaled by layer count --");
-    eprintln!("  runtime format! stamp labels  : {stamp_label_formats} sites, ~{format_allocs_per_step}/step");
+    eprintln!(
+        "  runtime format! stamp labels  : {stamp_label_formats} sites, ~{format_allocs_per_step}/step"
+    );
     eprintln!("  runtime format! matvec names  : ~{matvec_allocs_per_step}/step");
     eprintln!("  ablated() mutex lock + hash   : ~{ablated_mutexes_per_step}/step");
-    eprintln!("  env_flag() mutex lock + hash  : ~{} /step", env_flag_lookups_per_layer * LAYERS);
+    eprintln!(
+        "  env_flag() mutex lock + hash  : ~{} /step",
+        env_flag_lookups_per_layer * LAYERS
+    );
     eprintln!("-- rolling / buffers --");
     eprintln!(
         "  MAX_DISPATCHES_PER_BUFFER={} -> ~{} command buffers per step if a \
@@ -867,7 +882,8 @@ fn the_decode_step_rolls_command_buffers_so_encode_and_execute_overlap() {
     // `tick` rolls unconditionally on every dispatch_* -- there is no
     // "prefill only" special case, so a decode step gets the same treatment.
     assert!(
-        ENCODER_RS.contains("if self.dispatches >= self.max_dispatches {\n            self.roll()?;"),
+        ENCODER_RS
+            .contains("if self.dispatches >= self.max_dispatches {\n            self.roll()?;"),
         "the rolling trigger in tick() changed"
     );
     // The window bounds how many buffers may be outstanding before the oldest is
@@ -903,7 +919,10 @@ fn reading_a_staged_token_requires_waiting_on_its_encoder_first() {
     // guards, so a file-wide search would match the comment and pass for the
     // wrong reason. Verified by sabotage: moving the real read above the real
     // wait was invisible to the file-wide form.
-    let turn = function_body(CHAT_RS, "pub fn turn<F>(&mut self, text: &str, mut on_text: F)");
+    let turn = function_body(
+        CHAT_RS,
+        "pub fn turn<F>(&mut self, text: &str, mut on_text: F)",
+    );
     // AND skipping comments. `chat.rs:397` sits *inside* `turn`'s body and names
     // `read_host_token(step - 1)` in the comment that documents the very bug
     // this guards. Scoping to the function is not enough on its own -- I found
@@ -959,7 +978,9 @@ fn reading_a_staged_token_requires_waiting_on_its_encoder_first() {
 fn host_readback_bytes_per_token() {
     assert!(
         MODEL_RS.contains("out.resize(self.vocab_size, 0);")
-            && MODEL_RS.contains("std::ptr::copy_nonoverlapping(logits, out.as_mut_ptr(), self.vocab_size);"),
+            && MODEL_RS.contains(
+                "std::ptr::copy_nonoverlapping(logits, out.as_mut_ptr(), self.vocab_size);"
+            ),
         "forward_buffer_into_vec's 512 KiB logits readback changed shape"
     );
     assert!(
@@ -977,8 +998,7 @@ fn host_readback_bytes_per_token() {
         row_bytes as f64 / 1024.0
     );
     assert_eq!(
-        row_bytes,
-        524_288,
+        row_bytes, 524_288,
         "the logits row is 262,144 fp16 values; if VOCAB or the dtype changed \
          the readback table is wrong"
     );
@@ -1030,14 +1050,19 @@ fn sampling_cannot_overlap_with_the_gpu_today() {
     );
 
     // And the same shape in chat.rs's fallback, scoped to `turn`.
-    let turn = function_body(CHAT_RS, "pub fn turn<F>(&mut self, text: &str, mut on_text: F)");
+    let turn = function_body(
+        CHAT_RS,
+        "pub fn turn<F>(&mut self, text: &str, mut on_text: F)",
+    );
     let chat_sample = turn
         .lines()
         .position(|line| line.contains("self.sampler.sample(&last)?"))
         .expect("chat fallback samples");
     let chat_forward = turn
         .lines()
-        .position(|line| line.contains(".forward_buffer_into_vec(&[token], &[position], &mut logits)?;"))
+        .position(|line| {
+            line.contains(".forward_buffer_into_vec(&[token], &[position], &mut logits)?;")
+        })
         .expect("chat fallback forwards");
     assert!(
         chat_sample < chat_forward,
@@ -1080,7 +1105,9 @@ fn sampler_allocates_per_call() {
     );
     let collects = SAMPLER_RS
         .lines()
-        .filter(|line| line.contains("collect::<Vec<_>>()") || line.contains("collect::<Vec<f32>>()"))
+        .filter(|line| {
+            line.contains("collect::<Vec<_>>()") || line.contains("collect::<Vec<f32>>()")
+        })
         .count();
     eprintln!(
         "SAMPLER-ALLOC per call: order Vec<usize> ({} B at vocab={VOCAB}), weights \

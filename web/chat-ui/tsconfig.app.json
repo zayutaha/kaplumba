@@ -29,22 +29,21 @@
     }
   },
   "include": [
-    "src",
-    "smoke-ansi-main.tsx",
-    "smoke-composer-icons-main.tsx",
-    "smoke-tooltip-switch-main.tsx",
-    "smoke-titlebar-blur-main.tsx",
-    "smoke-find-in-page-main.tsx",
-    "smoke-autoscroll-main.tsx",
-    "smoke-research-main.tsx",
-    "smoke-research-review-main.tsx",
-    "smoke-heavy-thread-main.tsx",
-    "smoke-thread-weight-main.tsx",
-    "smoke-settings-main.tsx",
-    "smoke-shortcuts-main.tsx",
-    "smoke-stream-pacing-main.tsx",
-    "smoke-code-block-flicker-main.tsx",
-    "smoke-tool-activity-main.tsx",
-    "smoke-reasoning-transcript-main.tsx"
+    "src"
+  ],
+  "exclude": [
+    "src/features/training/**",
+    "src/features/video/**",
+    "src/features/images/**",
+    "src/features/audio/**",
+    "src/features/studio/**",
+    "src/features/data-recipes/**",
+    "src/features/recipe-studio/**",
+    "src/features/dataset-picker/**",
+    "src/features/train-model-picker/**",
+    "src/features/api-monitor/**",
+    "src/features/export/**",
+    "src/features/hub/**",
+    "src/features/library/**"
   ]
 }

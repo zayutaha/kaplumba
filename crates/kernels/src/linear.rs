@@ -701,11 +701,8 @@ impl LinearKernels {
             &library,
             "linear_finalize_gated_gelu_and_down_input_transform_sk2",
         )?;
-        let finalize_and_post_ffn_norm_scale_pipeline = pipeline_audit::build(
-            &device,
-            &library,
-            "linear_finalize_and_post_ffn_norm_scale",
-        )?;
+        let finalize_and_post_ffn_norm_scale_pipeline =
+            pipeline_audit::build(&device, &library, "linear_finalize_and_post_ffn_norm_scale")?;
         let finalize_and_post_ffn_norm_scale_sk2_pipeline = pipeline_audit::build(
             &device,
             &library,
@@ -716,11 +713,8 @@ impl LinearKernels {
             &library,
             "linear_finalize_and_post_ffn_norm_scale_sk4",
         )?;
-        let post_attn_pre_ffn_transform_pipeline = pipeline_audit::build(
-            &device,
-            &library,
-            "post_attn_pre_ffn_transform",
-        )?;
+        let post_attn_pre_ffn_transform_pipeline =
+            pipeline_audit::build(&device, &library, "post_attn_pre_ffn_transform")?;
         let finalize_o_proj_and_pre_ffn_transform_pipeline = pipeline_audit::build(
             &device,
             &library,
@@ -736,11 +730,8 @@ impl LinearKernels {
             &library,
             "linear_finalize_o_proj_and_pre_ffn_transform_sk4",
         )?;
-        let input_norm_and_qkv_transform_pipeline = pipeline_audit::build(
-            &device,
-            &library,
-            "input_norm_and_qkv_transform",
-        )?;
+        let input_norm_and_qkv_transform_pipeline =
+            pipeline_audit::build(&device, &library, "input_norm_and_qkv_transform")?;
         let cross_layer_pipeline = pipeline_audit::build(
             &device,
             &library,
@@ -2802,11 +2793,31 @@ impl LinearKernels {
                 );
             }
         }
-        let (pipeline, groups) = if out_features_a == out_features_b && !env_flag("KAPLUMBA_NO_FUSED2_CO") {
-            if out_features_a % 32 == 0 && env_flag("KAPLUMBA_FUSED2_CO4") {
-                if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co4") {
-                    (pipe, tiles_a / 2)
-                } else if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co") {
+        let (pipeline, groups) =
+            if out_features_a == out_features_b && !env_flag("KAPLUMBA_NO_FUSED2_CO") {
+                if out_features_a % 32 == 0 && env_flag("KAPLUMBA_FUSED2_CO4") {
+                    if let Some(pipe) =
+                        self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co4")
+                    {
+                        (pipe, tiles_a / 2)
+                    } else if let Some(pipe) =
+                        self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co")
+                    {
+                        (pipe, tiles_a)
+                    } else {
+                        (
+                            self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
+                                .ok_or_else(|| {
+                                    KernelError::InvalidInput(
+                                        "missing linear_gemv_ishizuki_k3_fused2".to_string(),
+                                    )
+                                })?,
+                            tiles_a + tiles_b,
+                        )
+                    }
+                } else if let Some(pipe) =
+                    self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co")
+                {
                     (pipe, tiles_a)
                 } else {
                     (
@@ -2819,8 +2830,26 @@ impl LinearKernels {
                         tiles_a + tiles_b,
                     )
                 }
-            } else if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co") {
-                (pipe, tiles_a)
+            } else if out_features_a % 32 == 0
+                && out_features_b % 32 == 0
+                && !env_flag("KAPLUMBA_NO_FUSED2_2COL")
+            {
+                if let Some(pipe) =
+                    self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+                {
+                    Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col");
+                    (pipe, (tiles_a + tiles_b) / 2)
+                } else {
+                    (
+                        self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
+                            .ok_or_else(|| {
+                                KernelError::InvalidInput(
+                                    "missing linear_gemv_ishizuki_k3_fused2".to_string(),
+                                )
+                            })?,
+                        tiles_a + tiles_b,
+                    )
+                }
             } else {
                 (
                     self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
@@ -2831,33 +2860,7 @@ impl LinearKernels {
                         })?,
                     tiles_a + tiles_b,
                 )
-            }
-        } else if out_features_a % 32 == 0 && out_features_b % 32 == 0 && !env_flag("KAPLUMBA_NO_FUSED2_2COL") {
-            if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col") {
-                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col");
-                (pipe, (tiles_a + tiles_b) / 2)
-            } else {
-                (
-                    self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
-                        .ok_or_else(|| {
-                            KernelError::InvalidInput(
-                                "missing linear_gemv_ishizuki_k3_fused2".to_string(),
-                            )
-                        })?,
-                    tiles_a + tiles_b,
-                )
-            }
-        } else {
-            (
-                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
-                    .ok_or_else(|| {
-                        KernelError::InvalidInput(
-                            "missing linear_gemv_ishizuki_k3_fused2".to_string(),
-                        )
-                    })?,
-                tiles_a + tiles_b,
-            )
-        };
+            };
         encoder.dispatch_1d_offset(
             pipeline,
             &[
@@ -2985,25 +2988,37 @@ impl LinearKernels {
         let (pipeline, groups) = if env_flag("KAPLUMBA_FUSED2_4COL")
             && out_features_gate % 64 == 0
             && out_features_up % 64 == 0
-            && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").is_some()
+            && self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col")
+                .is_some()
         {
-            let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").unwrap();
+            let pipe = self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col")
+                .unwrap();
             Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_4col (mlp)");
             (pipe, (tiles_a + tiles_b) / 4)
         } else if !env_flag("KAPLUMBA_NO_FUSED2_2COL")
             && out_features_gate % 32 == 0
             && out_features_up % 32 == 0
-            && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").is_some()
+            && self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+                .is_some()
         {
-            let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").unwrap();
+            let pipe = self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+                .unwrap();
             Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col (mlp)");
             (pipe, tiles_a / 2)
         } else if out_features_gate == out_features_up && !env_flag("KAPLUMBA_NO_FUSED2_CO") {
             if out_features_gate % 32 == 0 && env_flag("KAPLUMBA_FUSED2_CO4") {
-                if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co4") {
+                if let Some(pipe) =
+                    self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co4")
+                {
                     Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co4 (mlp)");
                     (pipe, tiles_a / 2)
-                } else if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co") {
+                } else if let Some(pipe) =
+                    self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co")
+                {
                     Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co (mlp)");
                     (pipe, tiles_a)
                 } else {
@@ -3017,7 +3032,9 @@ impl LinearKernels {
                         tiles_a + tiles_b,
                     )
                 }
-            } else if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co") {
+            } else if let Some(pipe) =
+                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co")
+            {
                 Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co (mlp)");
                 (pipe, tiles_a)
             } else {
@@ -3109,7 +3126,9 @@ impl LinearKernels {
         let pipeline = self
             .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co_gelu")
             .ok_or_else(|| {
-                KernelError::InvalidInput("missing linear_gemv_ishizuki_k3_fused2_co_gelu".to_string())
+                KernelError::InvalidInput(
+                    "missing linear_gemv_ishizuki_k3_fused2_co_gelu".to_string(),
+                )
             })?;
         Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co_gelu");
         let shape = [
@@ -3246,14 +3265,18 @@ impl LinearKernels {
             && out_features_c % 32 == 0
             && !env_flag("KAPLUMBA_NO_FUSED3_2COL")
         {
-            if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_2col") {
+            if let Some(pipe) =
+                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_2col")
+            {
                 Self::trace_gemv("linear_gemv_ishizuki_k3_fused3_2col");
                 (pipe, (tiles_a + tiles_b + tiles_c) / 2)
             } else {
                 (
                     self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3")
                         .ok_or_else(|| {
-                            KernelError::InvalidInput("missing linear_gemv_ishizuki_k3_fused3".to_string())
+                            KernelError::InvalidInput(
+                                "missing linear_gemv_ishizuki_k3_fused3".to_string(),
+                            )
                         })?,
                     tiles_a + tiles_b + tiles_c,
                 )
@@ -3262,7 +3285,9 @@ impl LinearKernels {
             (
                 self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3")
                     .ok_or_else(|| {
-                        KernelError::InvalidInput("missing linear_gemv_ishizuki_k3_fused3".to_string())
+                        KernelError::InvalidInput(
+                            "missing linear_gemv_ishizuki_k3_fused3".to_string(),
+                        )
                     })?,
                 tiles_a + tiles_b + tiles_c,
             )
@@ -4290,7 +4315,6 @@ impl LinearKernels {
         encoder.commit_and_wait()?;
         read_u16_buffer(&output)
     }
-
 
     fn encode(
         &self,

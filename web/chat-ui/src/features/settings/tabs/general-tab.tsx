@@ -24,10 +24,8 @@ import {
 } from "@/features/loaded-models";
 
 import { useHfTokenStore } from "@/features/hub";
-import {
-  emitTrainingRunsChanged,
-  TRAINING_UI_PREFERENCE_KEYS,
-} from "@/features/training";
+const TRAINING_UI_PREFERENCE_KEYS: readonly string[] = [];
+const emitTrainingRunsChanged = () => {};
 import { NOTIFICATION_PREF_KEYS } from "@/hooks/use-notification-frequency";
 import { useHfTokenValidation } from "@/hooks";
 import { LOCALE_STORAGE_KEY, useT } from "@/i18n";

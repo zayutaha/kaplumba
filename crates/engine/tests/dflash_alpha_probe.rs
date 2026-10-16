@@ -54,7 +54,7 @@ use std::path::{Path, PathBuf};
 
 use half::f16;
 use kaplumba_engine::dflash::{DflashConfig, DflashKvCache, DflashModel, DflashWeights};
-use kaplumba_engine::exl3::{apply_hadamard_matrix, decode_tile, BitRate, Codebook, SignVector};
+use kaplumba_engine::exl3::{BitRate, Codebook, SignVector, apply_hadamard_matrix, decode_tile};
 use kaplumba_engine::model::TextModel;
 use kaplumba_engine::tokenizer::GemmaTokenizer;
 
@@ -835,11 +835,7 @@ fn measure_case(
                         .map(move |(t, target_dist)| (row, t, acceptance(target_dist, dist)))
                 })
                 .fold((0usize, 0usize, 0.0_f64), |best, item| {
-                    if item.2 > best.2 {
-                        item
-                    } else {
-                        best
-                    }
+                    if item.2 > best.2 { item } else { best }
                 });
             let mut distinct = per_row[..]
                 .chunks_exact(vocab)
@@ -928,11 +924,7 @@ fn measure_case(
                             })
                         })
                         .fold((0usize, 0usize, 0.0_f64), |best, item| {
-                            if item.2 > best.2 {
-                                item
-                            } else {
-                                best
-                            }
+                            if item.2 > best.2 { item } else { best }
                         });
                     let mut distinct = scaled.tokens.clone();
                     distinct.sort_unstable();
@@ -1000,11 +992,7 @@ fn measure_case(
                     .map(move |(t, target_dist)| (row, t, acceptance(target_dist, dist)))
             })
             .fold((0usize, 0usize, 0.0_f64), |best, item| {
-                if item.2 > best.2 {
-                    item
-                } else {
-                    best
-                }
+                if item.2 > best.2 { item } else { best }
             });
         let raw_max = widened_max(&scaled_logits);
         println!(
@@ -1146,11 +1134,11 @@ fn alpha_at_temperature_1_top_k_64() {
                 })
                 .count();
             println!(
-            "  [t12] {pinned} of {} capped logits sit at the softcap (> 29.9), in {rows_pinned} of \
+                "  [t12] {pinned} of {} capped logits sit at the softcap (> 29.9), in {rows_pinned} of \
              {} rows",
-            case.block_logits.len(),
-            config.block_size
-        );
+                case.block_logits.len(),
+                config.block_size
+            );
             println!(
                 "  mean alpha on the round's diagonal: {:.4}; best {:.4} at row {} vs t={}",
                 case.mean_diagonal, case.best_alpha, case.best_row, case.best_t

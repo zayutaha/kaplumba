@@ -291,7 +291,11 @@ fn temperature_path_is_wait_copy_widen_sample_submit() {
     // file; the one that matters is inside `generate_gpu`, after the
     // temperature==0 early return.
     let gate = nth(GENERATE_RS, "pub fn generate_gpu<F>(", 1);
-    let loop_start = nth(&GENERATE_RS[gate..], "for step in 0..config.max_new_tokens {", 1) + gate;
+    let loop_start = nth(
+        &GENERATE_RS[gate..],
+        "for step in 0..config.max_new_tokens {",
+        1,
+    ) + gate;
     let body = &GENERATE_RS[loop_start..loop_start + 3000];
 
     // Within one iteration: the token is picked first, and only then is the
@@ -363,7 +367,9 @@ fn the_roll_threshold_reaches_the_non_pipelined_path() {
     // barrier-per-token arm), and separately one *prefill* site that must not be
     // swept up by the change.
     assert_eq!(
-        GENERATE_RS.matches("decode_max_dispatches_per_buffer()").count(),
+        GENERATE_RS
+            .matches("decode_max_dispatches_per_buffer()")
+            .count(),
         3,
         "generate.rs no longer sets the decode threshold on exactly its three \
          decode sites; find out which moved before changing the constant"
@@ -414,7 +420,8 @@ fn every_commit_path_records_in_flight() {
     let tick = nth(ENCODER_RS, "fn tick(&mut self)", 1);
     let tick = &ENCODER_RS[tick..tick + 320];
     assert!(
-        tick.contains("if self.dispatches >= self.max_dispatches {") && tick.contains("self.roll()"),
+        tick.contains("if self.dispatches >= self.max_dispatches {")
+            && tick.contains("self.roll()"),
         "tick no longer gates the roll on the dispatch counter"
     );
     let roll = nth(ENCODER_RS, "fn roll(&mut self)", 1);
@@ -573,7 +580,10 @@ fn the_depth_one_prize_is_a_small_host_tail() {
     }
     // Exactly one member grows with the response length. If a second O(n) item
     // joins, the depth-1 argument's magnitude changes and this must fail.
-    let growing = ops.iter().filter(|op| op.contains("replays every id")).count();
+    let growing = ops
+        .iter()
+        .filter(|op| op.contains("replays every id"))
+        .count();
     assert_eq!(growing, 1, "a second O(n) item joined the tail:\n{ops:#?}");
 }
 
@@ -608,12 +618,7 @@ fn pipelined_step(gpu_busy_ms: f64, encode_ms: f64, tail_ms: f64) -> Timeline {
     }
 }
 
-fn barrier_step(
-    gpu_busy_ms: f64,
-    encode_ms: f64,
-    tail_ms: f64,
-    readback_ms: f64,
-) -> Timeline {
+fn barrier_step(gpu_busy_ms: f64, encode_ms: f64, tail_ms: f64, readback_ms: f64) -> Timeline {
     // No overlap at all, and the readback sits inside the timed region.
     Timeline {
         step_ms: encode_ms + gpu_busy_ms + tail_ms + readback_ms,
@@ -632,7 +637,10 @@ fn timeline_model_separates_the_two_topologies() {
     let b = barrier_step(gpu_busy, encode, tail, readback);
 
     // The pipelined step hides the encode entirely, because 60 > 6.8.
-    assert!((p.step_ms - 60.104).abs() < 1e-9, "the model lost the encode hiding");
+    assert!(
+        (p.step_ms - 60.104).abs() < 1e-9,
+        "the model lost the encode hiding"
+    );
 
     // The tail is in BOTH topologies, so it cancels: the barrier topology's
     // excess is exactly the encode it cannot hide plus the readback it must do.
@@ -643,7 +651,10 @@ fn timeline_model_separates_the_two_topologies() {
          readback: {excess} vs {}",
         encode + readback
     );
-    assert_eq!(p.gpu_idle_ms, tail, "on the pipelined topology the only GPU idle is the tail");
+    assert_eq!(
+        p.gpu_idle_ms, tail,
+        "on the pipelined topology the only GPU idle is the tail"
+    );
     assert!(
         b.gpu_idle_ms > readback,
         "the barrier topology's idle must at least contain the readback"

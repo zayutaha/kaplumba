@@ -296,7 +296,10 @@ fn gemm_error_grows_with_k_at_the_production_shapes() {
                     if worst < 2.1603e-3 { "OK" } else { "OVER" }
                 );
             }
-            Err(e) => println!("{k:>7} {n:>7} {:>26} {:>14} {:>11} {:>9}  encode_gemm: {e}", label, "-", "-", "SKIP"),
+            Err(e) => println!(
+                "{k:>7} {n:>7} {:>26} {:>14} {:>11} {:>9}  encode_gemm: {e}",
+                label, "-", "-", "SKIP"
+            ),
         }
     }
 

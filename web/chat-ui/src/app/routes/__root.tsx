@@ -8,10 +8,6 @@ import { CommandPalette } from "@/components/command-palette";
 import { Navbar } from "@/components/navbar";
 import { SidebarEdgeTrigger } from "@/components/sidebar-edge-trigger";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { fetchDeviceType, usePlatformStore } from "@/config/env";
-import { videoNavHint } from "@/config/hardware-verdict";
-import { ApiMonitorOverlay } from "@/features/api-monitor/api-monitor-overlay";
-import { DownloadApprovalDialog } from "@/features/browser";
 import {
   AUTH_SESSION_CLEARED_EVENT,
   AUTH_SESSION_STORED_EVENT,
@@ -24,20 +20,13 @@ import {
   type ChatSearch,
   hydrateModelDisclaimerPreference,
   openFolderAsProject,
-  startLlamaCppAutoReload,
   StopRunningChatsDialog,
   useOpeningFolder,
   useChatRuntimeStore,
 } from "@/features/chat";
-import { useExportRuntimeLifecycle } from "@/features/export";
 import { FIND_SCOPE_ATTRIBUTE, FindInPage } from "@/features/find-in-page";
-import { HfTokenWarningDialog } from "@/features/hf-auth";
 import { InterfaceZoom, zoomInterfaceFromMenu } from "@/features/interface-zoom";
 import { bootstrapPersistedCredentials } from "@/features/credentials/bootstrap";
-import {
-  ManagedEngineOfferDialog,
-  SharedRunConfigLinkHandler,
-} from "@/features/model-picker";
 import { backfillModelOverrides } from "@/features/model-picker/api/migrate-model-overrides";
 import { hydratePins } from "@/lib/pins-mirror";
 import { usePersonalizationSync } from "@/features/profile";
@@ -53,11 +42,6 @@ import {
   useShortcutAvailable,
 } from "@/features/settings";
 import { useLowDiskNotice } from "@/features/settings/hooks/use-low-disk-notice";
-import { useTrainingUnloadGuard } from "@/features/training";
-import { TransformersUpgradeDialog } from "@/features/transformers-upgrade";
-import { LlmCompressorConsentDialog } from "@/features/export/components/llm-compressor-consent-dialog";
-import { useNativePathLeasesSupported } from "@/features/native-intents";
-import { useRagAvailabilityStore } from "@/features/rag";
 import { useIsMobileShell } from "@/hooks/use-mobile";
 import { useSidebarPin } from "@/hooks/use-sidebar-pin";
 import { useTypeToActivate } from "@/hooks/use-type-to-activate";
@@ -162,21 +146,6 @@ function RouteBoundary({
   );
 }
 
-// ImagesPage is mounted persistently below (not via the /images route) so an in-flight batch survives leaving the tab,
-// mirroring ChatPage. Kept lazy so its bundle still loads only on the first /images visit.
-const ImagesPage = lazy(() =>
-  import("@/features/images").then((m) => ({ default: m.ImagesPage })),
-);
-
-// VideoPage gets the same persistent mount so an in-flight generation survives leaving the tab; still lazy on first /video visit.
-const VideoPage = lazy(() =>
-  import("@/features/video").then((m) => ({ default: m.VideoPage })),
-);
-
-// AudioPage gets the same persistent mount so an in-flight generation keeps its UI state; still lazy on first /audio visit.
-const AudioPage = lazy(() =>
-  import("@/features/audio").then((m) => ({ default: m.AudioPage })),
-);
 
 // Enabled once the session is settled, not once a token exists. The first read runs once per session, so a read
 // refused mid password change would leave personalization unhydrated, and every save paused, until a reload. The
@@ -222,52 +191,10 @@ function CredentialBootstrapGate({
   active: boolean;
   children: ReactNode;
 }) {
-  const [ready, setReady] = useState(false);
-  const runRevision = useRef(0);
-
-  useEffect(() => {
-    if (!active) {
-      runRevision.current += 1;
-      setReady(false);
-      return;
-    }
-    let mounted = true;
-    const reconcile = () => {
-      const revision = ++runRevision.current;
-      if (!hasAuthToken()) {
-        setReady(false);
-        return;
-      }
-      setReady(false);
-      void bootstrapPersistedCredentials().finally(() => {
-        if (
-          mounted &&
-          revision === runRevision.current &&
-          hasAuthToken()
-        ) {
-          setReady(true);
-        }
-      });
-    };
-
-    window.addEventListener(AUTH_SESSION_CLEARED_EVENT, reconcile);
-    window.addEventListener(AUTH_SESSION_STORED_EVENT, reconcile);
-    reconcile();
-    return () => {
-      mounted = false;
-      runRevision.current += 1;
-      window.removeEventListener(AUTH_SESSION_CLEARED_EVENT, reconcile);
-      window.removeEventListener(AUTH_SESSION_STORED_EVENT, reconcile);
-    };
-  }, [active]);
-  useEffect(() => {
-    if (active && ready) return startLlamaCppAutoReload();
-  }, [active, ready]);
-
   return (
     <>
-      <SettingsDialogMount active={active && ready} />
-      {active && !ready ? <RouteFallback /> : children}
+      <SettingsDialogMount active={active} />
+      {children}
     </>
   );
 }
@@ -318,27 +245,13 @@ function isChatOnlyAllowed(pathname: string): boolean {
 }
 
 export const Route = createRootRoute({
-  beforeLoad: async ({ location }) => {
-    // Fetch platform info before the chat-only guard. fetchDeviceType caches,
-    // so later navigations are instant.
-    await fetchDeviceType();
-    const { isChatOnly, capabilitiesUnknown } = usePlatformStore.getState();
-    const unmeasured = capabilitiesUnknown();
-    if (
-      isChatOnly() &&
-      !isChatOnlyAllowed(location.pathname) &&
-      !(unmeasured && waitsOutUnknownVerdict(location.pathname))
-    ) {
-      throw redirect({ to: "/chat" });
-    }
-  },
   component: RootLayout,
 });
 
 const HIDDEN_NAVBAR_ROUTES = ["/login", "/change-password"];
 
 // Fallback when no matched route declares a `staticData.title`.
-const DEFAULT_DOCUMENT_TITLE = "Unsloth";
+const DEFAULT_DOCUMENT_TITLE = "Kaplumba";
 
 function RootLayout() {
   const t = useT();
@@ -357,15 +270,6 @@ function RootLayout() {
   const isAuthFlowRoute = useMatches({
     select: (matches) => matches.some((match) => match.staticData.isAuthFlow),
   });
-  // Measured, not guessed: the same pair the sidebar reads to gray Train out.
-  const chatOnlyMeasured = usePlatformStore(
-    (s) => s.isChatOnly() && !s.capabilitiesUnknown(),
-  );
-  const chatOnlyReason = usePlatformStore((s) => s.chatOnlyReason);
-  // Video is the other row the sidebar grays out, on the two verdicts its pipelines cannot run on
-  // at all. Same hint the row reads, so the two cannot disagree about which hosts they are.
-  const videoDisabled =
-    videoNavHint(chatOnlyMeasured, chatOnlyReason) !== undefined;
   // Exact match: a prefix would treat /chatty as chat, hiding its not-found UI.
   const isChatRoute = pathname === "/chat";
   const { pinned, setPinned, togglePinned } = useSidebarPin();
@@ -409,48 +313,10 @@ function RootLayout() {
   const chatSearch = isChatRoute ? liveChatSearch : frozenChatSearch;
   const shouldMountChat = isChatRoute || chatMounted;
 
-  // Same persistent mount for /images so a long batch keeps generating off-tab. Mounts lazily on first visit, then stays
-  // mounted, hidden+inert while off-route. `active` is a visibility flag only: it lags the matches by a render, so ImagesPage
-  // reads ?model= from its own match instead of trusting it.
-  const isImagesRoute = pathname === "/images";
-  const [imagesMounted, setImagesMounted] = useState(isImagesRoute);
-  if (isImagesRoute && !imagesMounted) {
-    setImagesMounted(true);
-  }
-  const shouldMountImages = isImagesRoute || imagesMounted;
+  const isChatLike = true;
+  const nonChatTopInset = "";
 
-  // Same persistent mount for /video so a long generation keeps running off-tab. Mounts lazily on first visit, then stays mounted, hidden+inert while off-route.
-  const isVideoRoute = pathname === "/video";
-  const [videoMounted, setVideoMounted] = useState(isVideoRoute);
-  if (isVideoRoute && !videoMounted) {
-    setVideoMounted(true);
-  }
-  const shouldMountVideo = isVideoRoute || videoMounted;
-
-  // Same persistent mount for /audio so generation UI state survives leaving the tab.
-  const isAudioRoute = pathname === "/audio";
-  const isLibraryRoute = pathname === "/library";
-  const [audioMounted, setAudioMounted] = useState(isAudioRoute);
-  if (isAudioRoute && !audioMounted) {
-    setAudioMounted(true);
-  }
-  const shouldMountAudio = isAudioRoute || audioMounted;
-  // Chat, Images, Video and Audio each render their own full-height shell, so all four want the chat-style layout: no outer pt-14 inset, no outer
-  // scroll. Keying off isChatRoute alone pushed the picker down and clipped the gallery. Container padding/overflow only; keep-alive stays per route.
-  const isChatLike = isChatRoute || isImagesRoute || isVideoRoute || isAudioRoute;
-  // Reserves the navbar the shell actually rendered. Read off the same hook
-  // Navbar uses, not the `md` breakpoint: a narrowed desktop window keeps the
-  // desktop navbar, and a CSS rule would reserve the mobile one's 56px and
-  // leave --studio-titlebar-height at 0 for the pages sized off it.
-  const nonChatTopInset = useIsMobileShell()
-    ? "pt-14"
-    : "pt-[calc(var(--studio-non-chat-content-top-inset,var(--studio-content-top-inset,0px))-var(--studio-non-chat-scroller-top,0px))] [--studio-titlebar-height:var(--studio-non-chat-content-top-inset,var(--studio-content-top-inset,0px))]";
-
-  useTrainingUnloadGuard();
   useTypeToActivate();
-  // Global export driver: streams worker logs and tracks status from any route
-  // so an export keeps running and stays visible while training / chatting.
-  useExportRuntimeLifecycle();
 
   const matchedTitle = useMatches({
     select: (matches) => {
@@ -542,8 +408,8 @@ function RootLayout() {
   });
 
   // The desktop File and View menus. Open Folder links the folder, so it needs path leases and RAG.
-  const pathLeasesSupported = useNativePathLeasesSupported();
-  const ragUnavailable = useRagAvailabilityStore((s) => s.isUnavailable());
+  const pathLeasesSupported = false;
+  const ragUnavailable = true;
   const openingFolder = useOpeningFolder();
   const desktopShellReady = useDesktopShellReady();
   // Menu items for web shortcuts are live exactly while a mounted handler would take them.
@@ -605,17 +471,8 @@ function RootLayout() {
       routeShortcutEnabled,
       () => void navigate({ to: "/chat", search: chatSearch }),
     ),
-    "go-projects": goAction(routeShortcutEnabled, goTo("/projects")),
-    "go-library": goAction(routeShortcutEnabled, goTo("/library")),
-    "go-hub": goAction(routeShortcutEnabled, goTo("/hub")),
-    "go-train": goAction(routeShortcutEnabled && !chatOnlyMeasured, goTo("/studio")),
-    "go-recipes": goAction(routeShortcutEnabled, goTo("/data-recipes")),
-    "go-images": goAction(routeShortcutEnabled, goTo("/images")),
-    "go-video": goAction(routeShortcutEnabled && !videoDisabled, goTo("/video")),
-    "go-audio": goAction(routeShortcutEnabled, goTo("/audio")),
-    "go-export": goAction(routeShortcutEnabled, goTo("/export")),
     ...settingsActions,
-  }, desktopShellReady);
+  } as any, desktopShellReady);
 
   // Workspaces. The shell is mounted on every route, so the chords live here.
   // Carry the frozen search back: a bare /chat is a fresh chat, so switching
@@ -625,37 +482,6 @@ function RootLayout() {
     () => void navigate({ to: "/chat", search: chatSearch }),
     { enabled: routeShortcutEnabled },
   );
-  useShortcut("switchToProjects", goTo("/projects"), {
-    enabled: routeShortcutEnabled,
-  });
-  useShortcut("switchToHub", goTo("/hub"), {
-    enabled: routeShortcutEnabled,
-  });
-  // Train is the one workspace the chat-only guard turns away, so its chord is the one that has to
-  // ask first: firing it on a host without the hardware would bounce off /studio and land the user
-  // on /chat, away from whatever they had open. The sidebar disables the row on the same measured
-  // check, and only once measured, since the guess is what the row waits out too.
-  useShortcut("switchToTrain", goTo("/studio"), {
-    enabled: routeShortcutEnabled && !chatOnlyMeasured,
-  });
-  useShortcut("switchToRecipes", goTo("/data-recipes"), {
-    enabled: routeShortcutEnabled,
-  });
-  useShortcut("switchToImages", goTo("/images"), {
-    enabled: routeShortcutEnabled,
-  });
-  // /video checks auth and nothing else, so an ungated chord would put the
-  // unsupported-hardware gate where the user's workspace was. Train's chord
-  // waits on the same measurement; this one has its own predicate to wait on.
-  useShortcut("switchToVideo", goTo("/video"), {
-    enabled: routeShortcutEnabled && !videoDisabled,
-  });
-  useShortcut("switchToAudio", goTo("/audio"), {
-    enabled: routeShortcutEnabled,
-  });
-  useShortcut("switchToExport", goTo("/export"), {
-    enabled: routeShortcutEnabled,
-  });
 
   useEffect(() => {
     if (isChatRoute) return;
@@ -679,15 +505,7 @@ function RootLayout() {
       <ReloadSnapshotPrivacy />
       {!isAuthFlowRoute && <ChatSettingsHydrationMount />}
       {!isAuthFlowRoute && <LowDiskNoticeMount />}
-      {/* Opens itself when API traffic arrives; hides on the full monitor page. */}
-      {!isAuthFlowRoute && <ApiMonitorOverlay />}
-      <HfTokenWarningDialog />
       <RemoteCodeConsentDialog />
-      <DownloadApprovalDialog />
-      <TransformersUpgradeDialog />
-      <ManagedEngineOfferDialog />
-      <LlmCompressorConsentDialog />
-      {/* At the root, not under /chat: a swap can start from the Hub too. */}
       <StopRunningChatsDialog />
       <ImageViewer />
       {!hideNavbar && <CommandPalette />}
@@ -710,10 +528,7 @@ function RootLayout() {
             className={
               isChatLike
                 ? "overflow-hidden"
-                : // Reserve the scrollbar so the Library does not shift when it appears.
-                  isLibraryRoute
-                  ? "mt-[var(--studio-non-chat-scroller-top,0px)] overflow-y-auto [scrollbar-gutter:stable]"
-                  : "mt-[var(--studio-non-chat-scroller-top,0px)] overflow-y-auto"
+                : "mt-[var(--studio-non-chat-scroller-top,0px)] overflow-y-auto"
             }
           >
             <Navbar />
@@ -721,14 +536,7 @@ function RootLayout() {
               {...{ [FIND_SCOPE_ATTRIBUTE]: "" }}
               className={`relative flex min-h-0 min-w-0 flex-1 basis-0 flex-col ${isChatLike ? "overflow-hidden" : "overflow-visible"} ${isChatLike ? "" : nonChatTopInset}`}
             >
-              {/* The find bar floats over this region and searches it: the workspace on screen,
-                  without the sidebar, the navbar, or the off-route workspaces parked here under
-                  `inert`. Gated off behind a modal, which owns Escape while it is up. */}
               <FindInPage enabled={routeShortcutEnabled} />
-              {/* Stays mounted across navigation so an in-flight generation is
-                  not cancelled when leaving /chat; hidden (not unmounted) off-route.
-                  `active` lets ChatPage close its body-portaled surfaces (model
-                  selector, settings sheet, tour) so they don't bleed over other tabs. */}
               {shouldMountChat && (
                 <div
                   className={
@@ -741,69 +549,7 @@ function RootLayout() {
                   <ChatPage search={chatSearch} active={isChatRoute} />
                 </div>
               )}
-              {/* Same keep-alive treatment for Images so a long batch keeps generating off-tab; `active` force-closes its body-portaled overlays (model selector, recipe popover, aspect dropdown) so none bleed over another tab while hidden. */}
-              {shouldMountImages && (
-                <div
-                  className={
-                    isImagesRoute
-                      ? "flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden"
-                      : "hidden"
-                  }
-                  inert={!isImagesRoute || undefined}
-                >
-                  <Suspense fallback={<RouteFallback />}>
-                    <InitialReadyPage>
-                      {(signalReady) => (
-                        <ImagesPage active={isImagesRoute} onInitialReady={signalReady} />
-                      )}
-                    </InitialReadyPage>
-                  </Suspense>
-                </div>
-              )}
-              {/* Same keep-alive treatment for Video so a long generation keeps running off-tab; `active` force-closes its body-portaled overlays so none bleed over another tab while hidden. */}
-              {shouldMountVideo && (
-                <div
-                  className={
-                    isVideoRoute
-                      ? "flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden"
-                      : "hidden"
-                  }
-                  inert={!isVideoRoute || undefined}
-                >
-                  <Suspense fallback={<RouteFallback />}>
-                    <InitialReadyPage>
-                      {(signalReady) => (
-                        <VideoPage active={isVideoRoute} onInitialReady={signalReady} />
-                      )}
-                    </InitialReadyPage>
-                  </Suspense>
-                </div>
-              )}
-              {/* Same keep-alive treatment for Audio so generation and training UI state survive off-tab; `active` force-closes its body-portaled overlays so none bleed over another tab while hidden. */}
-              {shouldMountAudio && (
-                <div
-                  className={
-                    isAudioRoute
-                      ? "flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden"
-                      : "hidden"
-                  }
-                  inert={!isAudioRoute || undefined}
-                >
-                  <Suspense fallback={<RouteFallback />}>
-                    <InitialReadyPage>
-                      {(signalReady) => (
-                        <AudioPage active={isAudioRoute} onInitialReady={signalReady} />
-                      )}
-                    </InitialReadyPage>
-                  </Suspense>
-                </div>
-              )}
-              {/* Use mode="popLayout" instead of "wait" to prevent UI freezes when
-                  switching from heavy pages (like Export with many checkpoints).
-                  "popLayout" allows the new route to mount immediately while the
-                  old one animates out, avoiding blocking on expensive exit renders.
-                  See issue #5850. */}
-              {!isChatRoute && !isImagesRoute && !isVideoRoute && !isAudioRoute && (
+              {!isChatRoute && (
                 <AnimatePresence initial={false} mode="popLayout">
                   <motion.div
                     key={pathname}
@@ -823,7 +569,6 @@ function RootLayout() {
           </SidebarInset>
         </SidebarProvider>
       )}
-      {/* This side-effect-only mount stays last so it cannot shift existing React useId paths. */}
       {!isAuthFlowRoute && <HubSourceNoticeMount />}
     </>
   );
@@ -831,9 +576,6 @@ function RootLayout() {
   return (
     <AppProvider>
       <CredentialBootstrapGate active={!isAuthFlowRoute}>
-        <SharedRunConfigLinkHandler
-          chatSearch={shouldMountChat ? chatSearch : null}
-        />
         {content}
       </CredentialBootstrapGate>
     </AppProvider>

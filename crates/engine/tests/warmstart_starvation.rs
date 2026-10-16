@@ -34,9 +34,7 @@
 
 use std::time::Instant;
 
-use metal::{
-    CompileOptions, ComputePipelineState, Device, MTLResourceOptions, MTLSize,
-};
+use metal::{CompileOptions, ComputePipelineState, Device, MTLResourceOptions, MTLSize};
 
 const SOURCE: &str = r#"
 #include <metal_stdlib>

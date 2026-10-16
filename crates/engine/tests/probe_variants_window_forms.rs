@@ -314,7 +314,9 @@ fn two_word_verdict(bits: u32) -> (bool, u32, i64, u32, String) {
     } else if used_lo < sh_max as i64 {
         format!("lowest used A0 bit {used_lo} < max sh {sh_max}, so some lane reads w0c")
     } else {
-        format!("used bits start at {used_lo} >= every lane's sh (max {sh_max}), and r_max={r_max} <= 64")
+        format!(
+            "used bits start at {used_lo} >= every lane's sh (max {sh_max}), and r_max={r_max} <= 64"
+        )
     };
     (
         r_max <= 64 && used_lo >= sh_max as i64,
@@ -890,8 +892,10 @@ fn no_decode_is_never_dispatched_and_only_the_probe_harness_names_it() {
         "the harness must still say the probe is never dispatched"
     );
     // The generator, too, says it.
-    assert!(GENERATOR
-        .contains("**This kernel computes garbage and is never dispatched by the engine.**"));
+    assert!(
+        GENERATOR
+            .contains("**This kernel computes garbage and is never dispatched by the engine.**")
+    );
 }
 
 /// It is not free. `LinearKernels::new` builds a pipeline for **every**

@@ -49,7 +49,7 @@ import {
   isHiddenModelId,
   useHubInventory,
 } from "@/features/hub";
-import { modelLabelKey } from "@/features/library";
+import { modelLabelKey } from "@/features/library/file-kind";
 import { useChatProjects } from "../hooks/use-chat-projects";
 import { useChatSidebarItems } from "../hooks/use-chat-sidebar-items";
 import {
@@ -586,10 +586,9 @@ const FORMAT_LABELS: Partial<Record<ModelInventoryFormat, string>> = {
 function downloadedModelRows(
   cachedRows: readonly CachedInventoryRow[],
   localRows: readonly LocalInventoryRow[],
-  navigate: ReturnType<typeof useNavigate>,
+  _navigate: ReturnType<typeof useNavigate>,
 ): Row[] {
-  const open = (id: string) => () =>
-    navigate({ to: "/hub", search: { tab: "downloaded", model: id } });
+  const open = (_id: string) => () => {};
   // The server already hides infrastructure cache rows, but not optimistic ones.
   const cached = cachedRows
     .filter(
@@ -682,7 +681,7 @@ function chatRow(
 function libraryRow(
   { item, icon }: LibrarySearchEntry,
   kind: "files" | "models",
-  navigate: ReturnType<typeof useNavigate>,
+  _navigate: ReturnType<typeof useNavigate>,
 ): Row {
   return {
     key: `library:${item.id}`,
@@ -698,11 +697,7 @@ function libraryRow(
       .join(" ")
       .toLowerCase(),
     icon,
-    open: () =>
-      navigate({
-        to: "/library",
-        search: { show: kind === "models" ? "models" : "all", item: item.id },
-      }),
+    open: () => {},
   };
 }
 

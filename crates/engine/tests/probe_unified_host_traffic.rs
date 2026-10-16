@@ -248,7 +248,10 @@ const REPORT_ITERATIONS: usize = 2048;
 
 /// Count occurrences of `needle` in `haystack` as whole lines.
 fn count_sites(haystack: &str, needle: &str) -> usize {
-    haystack.lines().filter(|line| line.contains(needle)).count()
+    haystack
+        .lines()
+        .filter(|line| line.contains(needle))
+        .count()
 }
 
 /// `DecoderLayer::forward_buffer` labels every profiling boundary with
@@ -288,7 +291,10 @@ fn stamp_sites_build_a_label_with_format() {
 /// *optimistic* direction, so the test must notice.
 #[test]
 fn gputimer_stamp_guards_before_touching_the_encoder() {
-    let body = fn_body(MODEL_RS, "pub fn stamp(&mut self, encoder: &mut MetalEncoder, label: &str)");
+    let body = fn_body(
+        MODEL_RS,
+        "pub fn stamp(&mut self, encoder: &mut MetalEncoder, label: &str)",
+    );
     assert!(
         body.contains("if !self.enabled") && body.contains("return Ok(())"),
         "GpuProfile::stamp no longer early-returns on `!self.enabled` before \
@@ -306,7 +312,9 @@ fn gputimer_stamp_guards_before_touching_the_encoder() {
 #[test]
 fn optimer_lap_guards_before_reading_the_clock() {
     let body = fn_body(MODEL_RS, "pub fn lap(&mut self, name: &'static str)");
-    let guard = body.find("if self.on").expect("OpTimer::lap lost its `if self.on` guard");
+    let guard = body
+        .find("if self.on")
+        .expect("OpTimer::lap lost its `if self.on` guard");
     let clock = body
         .find("Instant::now()")
         .expect("OpTimer::lap no longer reads the clock");
@@ -390,7 +398,9 @@ fn ablated_recovers_from_an_unset_env_var_on_every_call() {
         "ablated no longer reads KAPLUMBA_ABLATE; the per-call environment read \
          this census attributes to the production path no longer exists"
     );
-    let guard = body.find("if roles.is_empty()").expect("ablated lost its emptiness guard");
+    let guard = body
+        .find("if roles.is_empty()")
+        .expect("ablated lost its emptiness guard");
     let read = body
         .find("std::env::var(\"KAPLUMBA_ABLATE\")")
         .expect("ablated lost its environment read");
@@ -439,13 +449,9 @@ fn gemv_name_format_is_inside_the_live_arm() {
 /// decode step — everything else the host touches is code, not model state.
 #[test]
 fn decode_host_data_path_is_three_u32s() {
-    let staged_token = MODEL_RS
-        .matches("*token_ptr = t;")
-        .count();
+    let staged_token = MODEL_RS.matches("*token_ptr = t;").count();
     let staged_pos = MODEL_RS.matches("*pos_ptr = position;").count();
-    let readback = MODEL_RS
-        .matches("*ptr.add(step_idx)")
-        .count();
+    let readback = MODEL_RS.matches("*ptr.add(step_idx)").count();
     assert_eq!(
         (staged_token, staged_pos, readback),
         (1, 1, 1),
@@ -471,7 +477,10 @@ fn decode_host_data_path_is_three_u32s() {
 fn repack_sets_permutation_mode_so_the_fused_arms_are_live() {
     // The per-layer body is `DecoderLayer::forward_buffer`, and there are two
     // `pub fn forward(` in this file, so the header has to be the unambiguous one.
-    let layer = fn_body(MODEL_RS, "pub fn forward_buffer(\n        &mut self,\n        index: usize,");
+    let layer = fn_body(
+        MODEL_RS,
+        "pub fn forward_buffer(\n        &mut self,\n        index: usize,",
+    );
     // The qkv fused arm is chosen on `permutation_mode == 1`.
     assert!(
         layer.contains("decode && self.weights.q_proj.permutation_mode == 1"),
@@ -630,7 +639,10 @@ fn decode_commits_the_next_step_before_waiting_on_the_current_one() {
 /// `env::var_os` that is *not* cached.
 #[test]
 fn per_step_uncached_environment_read() {
-    let tallies = fn_body(MODEL_RS, "pub(crate) fn record_decode_step_tallies(encoder: &MetalEncoder)");
+    let tallies = fn_body(
+        MODEL_RS,
+        "pub(crate) fn record_decode_step_tallies(encoder: &MetalEncoder)",
+    );
     assert!(
         tallies.contains("std::env::var_os(\"KAPLUMBA_COUNT_BUFFERS\")"),
         "record_decode_step_tallies no longer reads KAPLUMBA_COUNT_BUFFERS"
@@ -833,7 +845,10 @@ fn gemv_pipeline_name_is_built_and_hashed_per_dispatch() {
         let name = format!("linear_gemv_ishizuki_k{bits}_colmajor_2col");
         map.get(&name).copied()
     });
-    assert_eq!(calls, 1, "expected exactly one allocation (the formatted name)");
+    assert_eq!(
+        calls, 1,
+        "expected exactly one allocation (the formatted name)"
+    );
     assert!(
         bytes >= 32 && bytes <= 128,
         "the 2col kernel name allocated {bytes} B, outside the range this \
@@ -864,7 +879,12 @@ fn linear_sign_bytes(in_features: usize, out_features: usize) -> u64 {
 
 /// `hidden * q_heads * head_dim` for the given layer kind.
 fn q_dim(full: bool) -> usize {
-    Q_HEADS * if full { HEAD_DIM_FULL } else { HEAD_DIM_SLIDING }
+    Q_HEADS
+        * if full {
+            HEAD_DIM_FULL
+        } else {
+            HEAD_DIM_SLIDING
+        }
 }
 
 /// `kv_heads * head_dim` for the given layer kind.
@@ -943,7 +963,6 @@ fn host_sign_vectors_are_resident_but_not_touched_per_token() {
     );
 }
 
-
 // ---------------------------------------------------------------------------
 // 4. The report.
 // ---------------------------------------------------------------------------
@@ -961,16 +980,16 @@ fn print_table(title: &str, unit: &str, rows: &[Row], total: u64) {
     println!("\n--- {title} {}", "=".repeat(74 - title.len()));
     println!(
         "  {:<50} {:>12} {:>14}  {}",
-        "item", "count/token", format!("{unit}/token"), "source"
+        "item",
+        "count/token",
+        format!("{unit}/token"),
+        "source"
     );
     println!("  {}", "-".repeat(96));
     for row in rows {
         println!(
             "  {:<50} {:>12} {:>14}  {}",
-            row.what,
-            row.count,
-            row.bytes,
-            row.where_
+            row.what, row.count, row.bytes, row.where_
         );
     }
     println!("  {}", "-".repeat(96));
@@ -1017,9 +1036,8 @@ fn probe_report() {
     // ---- measurements ------------------------------------------------
     // Nine independent estimates each, and the *median* of the nine is what
     // feeds the table, so the printed ms carries its own spread.
-    let mut label_samples = nine_estimates(|| {
-        best_of_ns(REPORT_ITERATIONS, |j| stamp_label(j % LAYERS, "q_proj"))
-    });
+    let mut label_samples =
+        nine_estimates(|| best_of_ns(REPORT_ITERATIONS, |j| stamp_label(j % LAYERS, "q_proj")));
     let label_ns = median(&mut label_samples);
     // `layer07/` alone, for the split between the two allocations. The prefix
     // is 8 bytes of payload ("layer07/"), the full label 13 ("layer07/q_proj"),
@@ -1042,13 +1060,11 @@ fn probe_report() {
     ] {
         env_flag_cached(name);
     }
-    let mut env_flag_samples = nine_estimates(|| {
-        best_of_ns(REPORT_ITERATIONS, |_| env_flag_cached("KAPLUMBA_NO_2COL"))
-    });
+    let mut env_flag_samples =
+        nine_estimates(|| best_of_ns(REPORT_ITERATIONS, |_| env_flag_cached("KAPLUMBA_NO_2COL")));
     let env_flag_ns = median(&mut env_flag_samples);
-    let mut ablated_samples = nine_estimates(|| {
-        best_of_ns(REPORT_ITERATIONS, |_| ablated_as_shipped("o_proj_gemv"))
-    });
+    let mut ablated_samples =
+        nine_estimates(|| best_of_ns(REPORT_ITERATIONS, |_| ablated_as_shipped("o_proj_gemv")));
     let ablated_ns = median(&mut ablated_samples);
     let ablated_fixed_ns = best_of_ns(REPORT_ITERATIONS, |_| ablated_fixed("o_proj_gemv"));
 
@@ -1066,8 +1082,7 @@ fn probe_report() {
         let name = format!("linear_gemv_ishizuki_k{bits}_colmajor_2col");
         std::hint::black_box(gemv_name_map.get(&name).copied())
     };
-    let mut gemv_name_samples =
-        nine_estimates(|| best_of_ns(REPORT_ITERATIONS, gemv_name_probe));
+    let mut gemv_name_samples = nine_estimates(|| best_of_ns(REPORT_ITERATIONS, gemv_name_probe));
     let gemv_name_ns = median(&mut gemv_name_samples);
     let (_, gemv_name_bytes, _) = measured(2048, gemv_name_probe);
 
@@ -1078,13 +1093,48 @@ fn probe_report() {
         "A. HOST DATA per token (model bytes crossing the CPU boundary)",
         "bytes",
         &[
-            Row { what: "token id -> token_ids_decode[slot]", count: 1, bytes: u32_bytes, where_: "model.rs:3763" },
-            Row { what: "position -> query_positions_decode[slot]", count: 1, bytes: u32_bytes, where_: "model.rs:3768" },
-            Row { what: "argmax result <- host_tokens[step_idx]", count: 1, bytes: u32_bytes, where_: "model.rs:3796" },
-            Row { what: "sign vectors read by the host", count: 0, bytes: 0, where_: "mirrors only: model.rs:2506" },
-            Row { what: "logits row read by the host (pipelined)", count: 0, bytes: 0, where_: "GPU argmax: model.rs:4469" },
-            Row { what: "weight bytes read by the host", count: 0, bytes: 0, where_: "GPU streams them" },
-            Row { what: "host token/position staging in forward_chunk", count: 0, bytes: 0, where_: "gated on tokens>1: model.rs:4073" },
+            Row {
+                what: "token id -> token_ids_decode[slot]",
+                count: 1,
+                bytes: u32_bytes,
+                where_: "model.rs:3763",
+            },
+            Row {
+                what: "position -> query_positions_decode[slot]",
+                count: 1,
+                bytes: u32_bytes,
+                where_: "model.rs:3768",
+            },
+            Row {
+                what: "argmax result <- host_tokens[step_idx]",
+                count: 1,
+                bytes: u32_bytes,
+                where_: "model.rs:3796",
+            },
+            Row {
+                what: "sign vectors read by the host",
+                count: 0,
+                bytes: 0,
+                where_: "mirrors only: model.rs:2506",
+            },
+            Row {
+                what: "logits row read by the host (pipelined)",
+                count: 0,
+                bytes: 0,
+                where_: "GPU argmax: model.rs:4469",
+            },
+            Row {
+                what: "weight bytes read by the host",
+                count: 0,
+                bytes: 0,
+                where_: "GPU streams them",
+            },
+            Row {
+                what: "host token/position staging in forward_chunk",
+                count: 0,
+                bytes: 0,
+                where_: "gated on tokens>1: model.rs:4073",
+            },
         ],
         host_data_bytes,
     );
@@ -1169,7 +1219,9 @@ fn probe_report() {
             "ablated() re-reading KAPLUMBA_ABLATE",
             ablated_calls_per_step,
             ablated_ms,
-            format!("{ablated_ns:.0} ns x {ablated_calls_per_step} (vs {ablated_fixed_ns:.0} ns resolved)"),
+            format!(
+                "{ablated_ns:.0} ns x {ablated_calls_per_step} (vs {ablated_fixed_ns:.0} ns resolved)"
+            ),
         ),
         (
             "env_flag() cached mutex+String hash",
@@ -1186,7 +1238,10 @@ fn probe_report() {
         "TOTAL [reachable arms]",
         "",
         host_ms,
-        format!("{:.2} % of a {MS_PER_STEP_BASELINE} ms step", 100.0 * host_ms / MS_PER_STEP_BASELINE)
+        format!(
+            "{:.2} % of a {MS_PER_STEP_BASELINE} ms step",
+            100.0 * host_ms / MS_PER_STEP_BASELINE
+        )
     );
     println!(
         "  {:<50} {:>10} {:>12.4}  {}",
@@ -1226,8 +1281,14 @@ fn probe_report() {
     let share_upper = 100.0 * host_ms_upper / MS_PER_STEP_BASELINE;
     let gpu_ms = MS_PER_STEP_BASELINE - host_ms;
     println!("\n--- D. THE ARITHMETIC {}", "=".repeat(57));
-    println!("  GPU bytes per token                    {:.3} GB", GPU_BYTES_PER_TOKEN as f64 / 1e9);
-    println!("  host bytes per token                   {host_bytes} B  ({:.4} MB)", host_bytes as f64 / 1e6);
+    println!(
+        "  GPU bytes per token                    {:.3} GB",
+        GPU_BYTES_PER_TOKEN as f64 / 1e9
+    );
+    println!(
+        "  host bytes per token                   {host_bytes} B  ({:.4} MB)",
+        host_bytes as f64 / 1e6
+    );
     println!("  ratio                                  1 : {ratio:.0}");
     println!(
         "  bandwidth-bound test: if the host's {host_ms:.2} ms of CPU were DRAM-limited, at\n\
@@ -1281,10 +1342,16 @@ fn probe_report() {
     println!(
         "  dispatches per step                            {DISPATCHES_PER_STEP_CURRENT} current ({DISPATCHES_PER_STEP_PRE_FUSION} pre-fusion)"
     );
-    println!("  layer label builders (eager format! pair)       {layer_labels}  (x{LAYERS} layers = {layer_stamps_per_step} boundaries/step, UPPER BOUND)");
-    println!("  ... of which reachable in one layer            {REACHABLE_LABELS_PER_LAYER}  (x{LAYERS} layers = {reachable_stamps_per_step}/step, the figure to quote)");
+    println!(
+        "  layer label builders (eager format! pair)       {layer_labels}  (x{LAYERS} layers = {layer_stamps_per_step} boundaries/step, UPPER BOUND)"
+    );
+    println!(
+        "  ... of which reachable in one layer            {REACHABLE_LABELS_PER_LAYER}  (x{LAYERS} layers = {reachable_stamps_per_step}/step, the figure to quote)"
+    );
     println!("  literal-label stamps (no allocation)           {literal_stamps}");
-    println!("  ablated() call sites in model.rs                {ablated_sites}  (x{LAYERS} + 1 head = {ablated_calls_per_step}/step)");
+    println!(
+        "  ablated() call sites in model.rs                {ablated_sites}  (x{LAYERS} + 1 head = {ablated_calls_per_step}/step)"
+    );
     println!("  env_flag() calls reaching the encoder, per step  >={env_flag_min}");
     println!("\n--- G. NOT ON THE PATH {} {}", "=".repeat(57), "");
     println!("  * SPIN_THREADS ({SPIN_THREADS}) is a GPU threadgroup width for the");
@@ -1311,7 +1378,10 @@ fn probe_report() {
 
     // Invariants the table rests on. These are counts of sites in the source,
     // not timings, so they can be exact.
-    assert!(layer_labels >= 8, "layer label builders fell to {layer_labels}");
+    assert!(
+        layer_labels >= 8,
+        "layer label builders fell to {layer_labels}"
+    );
     assert_eq!(layer_stamps_per_step, layer_labels * LAYERS);
     assert!(
         layer_labels >= REACHABLE_LABELS_PER_LAYER,
@@ -1319,8 +1389,14 @@ fn probe_report() {
          ({REACHABLE_LABELS_PER_LAYER}); REACHABLE_LABELS_PER_LAYER's derivation \
          is stale"
     );
-    assert!(env_flag_sites >= 40, "env_flag census fell to {env_flag_sites} sites");
-    assert!(ablated_sites >= 3, "ablated census fell to {ablated_sites} sites");
+    assert!(
+        env_flag_sites >= 40,
+        "env_flag census fell to {env_flag_sites} sites"
+    );
+    assert!(
+        ablated_sites >= 3,
+        "ablated census fell to {ablated_sites} sites"
+    );
     assert!(
         host_ms < MS_PER_STEP_BASELINE * 0.05,
         "host CPU {host_ms:.2} ms is over 5 % of a step; that would change the \

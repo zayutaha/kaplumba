@@ -106,13 +106,20 @@ fn top_k_order_does_not_allocate_a_vocabulary_sized_index_vector() {
              over the {BUDGET} B budget. A vocabulary-sized index vector is 2 MiB, so \
              this is the allocation the counting select was supposed to remove"
         );
-        println!("top_k={top_k:<6} peak {peak:>9} B ({:.1} KiB)", peak as f64 / 1024.0);
+        println!(
+            "top_k={top_k:<6} peak {peak:>9} B ({:.1} KiB)",
+            peak as f64 / 1024.0
+        );
     }
 
     // The width must not matter, which is the property the budget is really about:
     // at 4x the vocabulary the same code must not allocate 4x anything.
     let (peak, _) = peak_of(|| top_k_order(&logits, 64));
-    let wide: Vec<f32> = logits.iter().copied().chain(logits.iter().copied()).collect();
+    let wide: Vec<f32> = logits
+        .iter()
+        .copied()
+        .chain(logits.iter().copied())
+        .collect();
     let (wide_peak, order) = peak_of(|| top_k_order(&wide, 64));
     assert_eq!(order.len(), 64);
     println!(

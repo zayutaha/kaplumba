@@ -11,9 +11,7 @@
 //!
 //! spec/decode-20tps: T1
 
-use metal::{
-    CompileOptions, ComputePipelineState, Device, MTLResourceOptions, MTLSize,
-};
+use metal::{CompileOptions, ComputePipelineState, Device, MTLResourceOptions, MTLSize};
 use std::time::Instant;
 
 const SOURCE: &str = r#"
@@ -168,19 +166,13 @@ fn t1_concurrent_threadgroup_scheduling() {
     enc.set_buffer(0, Some(&flag_buf), 0);
     enc.set_buffer(1, Some(&scratch_buf), 0);
     enc.set_buffer(2, Some(&iter_buf), 0);
-    enc.dispatch_thread_groups(
-        MTLSize::new(1, 1, 1),
-        MTLSize::new(256, 1, 1),
-    );
+    enc.dispatch_thread_groups(MTLSize::new(1, 1, 1), MTLSize::new(256, 1, 1));
 
     // Dispatch B: wait_and_mark — 1 threadgroup of 32 threads
     enc.set_compute_pipeline_state(&wait_pipeline);
     enc.set_buffer(0, Some(&flag_buf), 0);
     enc.set_buffer(1, Some(&output_buf), 0);
-    enc.dispatch_thread_groups(
-        MTLSize::new(1, 1, 1),
-        MTLSize::new(32, 1, 1),
-    );
+    enc.dispatch_thread_groups(MTLSize::new(1, 1, 1), MTLSize::new(32, 1, 1));
 
     enc.end_encoding();
     cb.commit();
@@ -196,7 +188,10 @@ fn t1_concurrent_threadgroup_scheduling() {
     eprintln!("=== T1: Concurrent Threadgroup Scheduling Test ===");
     eprintln!("  Wall time:    {:.1} ms", elapsed.as_secs_f64() * 1000.0);
     eprintln!("  Marker:       0x{marker:04X}");
-    eprintln!("  Kernel B ran: {}", if ran == 0xDEAD { "yes" } else { "no" });
+    eprintln!(
+        "  Kernel B ran: {}",
+        if ran == 0xDEAD { "yes" } else { "no" }
+    );
     eprintln!("  Spin count:   {spins}");
 
     if marker == 0xCAFE {

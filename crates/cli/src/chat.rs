@@ -84,7 +84,11 @@ pub fn run(
         }
         // A command only when it is the whole turn: a pasted block that happens
         // to start with `/` is text to answer, not a command to run.
-        if let Some(command) = turn.is_command().then(|| turn.text.trim()).and_then(|t| t.strip_prefix('/')) {
+        if let Some(command) = turn
+            .is_command()
+            .then(|| turn.text.trim())
+            .and_then(|t| t.strip_prefix('/'))
+        {
             match command.to_ascii_lowercase().as_str() {
                 "help" => print_help(),
                 "exit" | "quit" => {

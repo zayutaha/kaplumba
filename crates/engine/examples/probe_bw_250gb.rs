@@ -65,8 +65,8 @@ fn run_probe_for_kernel(
         count /= 2;
     }
 
-    let res_opts = MTLResourceOptions::StorageModeShared
-        | MTLResourceOptions::HazardTrackingModeUntracked;
+    let res_opts =
+        MTLResourceOptions::StorageModeShared | MTLResourceOptions::HazardTrackingModeUntracked;
     let data = device.new_buffer(bytes, res_opts);
     fill_high_entropy_buffer(&data, bytes as usize);
 
@@ -83,10 +83,7 @@ fn run_probe_for_kernel(
         enc.set_buffer(1, Some(&out), 0);
         enc.set_bytes(2, 4, &count as *const _ as *const std::ffi::c_void);
 
-        enc.dispatch_threads(
-            MTLSize::new(threads, 1, 1),
-            MTLSize::new(tg_size, 1, 1),
-        );
+        enc.dispatch_threads(MTLSize::new(threads, 1, 1), MTLSize::new(tg_size, 1, 1));
         enc.end_encoding();
 
         let t0 = Instant::now();
@@ -127,8 +124,32 @@ fn run_probe_for_kernel(
 
 fn test_sabotage(device: &Device, queue: &metal::CommandQueue, lib: &metal::Library) {
     println!("\n--- T2: Fail-First Sabotage Verification ---");
-    let normal = run_probe_for_kernel(device, queue, lib, "stream_uint4", 40960, 256, 1, 16, 4, false).unwrap();
-    let sabotaged = run_probe_for_kernel(device, queue, lib, "stream_uint4", 40960, 256, 1, 16, 4, true).unwrap();
+    let normal = run_probe_for_kernel(
+        device,
+        queue,
+        lib,
+        "stream_uint4",
+        40960,
+        256,
+        1,
+        16,
+        4,
+        false,
+    )
+    .unwrap();
+    let sabotaged = run_probe_for_kernel(
+        device,
+        queue,
+        lib,
+        "stream_uint4",
+        40960,
+        256,
+        1,
+        16,
+        4,
+        true,
+    )
+    .unwrap();
 
     println!("Normal sum:    {:#010x}", normal.3);
     println!("Sabotaged sum: {:#010x}", sabotaged.3);
@@ -169,14 +190,14 @@ fn load_width_sensitivity(device: &Device, queue: &metal::CommandQueue, lib: &me
     const ROUNDS: usize = 9;
 
     let arms: [(&str, u64, u64); 3] = [
-        ("stream_uint1", 4, 1),   // (kernel, bytes per load, u32 written per thread)
+        ("stream_uint1", 4, 1), // (kernel, bytes per load, u32 written per thread)
         ("stream_uint2", 8, 1),
         ("stream_uint4", 16, 4),
     ];
 
     let bytes = GIB * 1_000_000_000u64;
-    let res_opts = MTLResourceOptions::StorageModeShared
-        | MTLResourceOptions::HazardTrackingModeUntracked;
+    let res_opts =
+        MTLResourceOptions::StorageModeShared | MTLResourceOptions::HazardTrackingModeUntracked;
 
     // One buffer, filled once, shared by every arm. The original harness
     // reallocates and refills per call, which at 6 GB costs seconds; the point
@@ -190,7 +211,8 @@ fn load_width_sensitivity(device: &Device, queue: &metal::CommandQueue, lib: &me
         .map(|(name, _, _)| {
             device
                 .new_compute_pipeline_state_with_function(
-                    &lib.get_function(name, None).unwrap_or_else(|e| panic!("{name}: {e}")),
+                    &lib.get_function(name, None)
+                        .unwrap_or_else(|e| panic!("{name}: {e}")),
                 )
                 .unwrap_or_else(|e| panic!("pipeline {name}: {e}"))
         })
@@ -244,7 +266,9 @@ fn load_width_sensitivity(device: &Device, queue: &metal::CommandQueue, lib: &me
         }
     }
 
-    println!("\n=== LOAD-WIDTH SENSITIVITY ({GIB} GB, th={THREADS} tg={TG}, {ROUNDS} interleaved rounds, min) ===");
+    println!(
+        "\n=== LOAD-WIDTH SENSITIVITY ({GIB} GB, th={THREADS} tg={TG}, {ROUNDS} interleaved rounds, min) ==="
+    );
     assert_eq!(
         sums[0], sums[1],
         "stream_uint1 and stream_uint2 disagree on the checksum ({:#010x} vs {:#010x}). \
@@ -258,7 +282,10 @@ fn load_width_sensitivity(device: &Device, queue: &metal::CommandQueue, lib: &me
          Same bytes, same order, so they MUST agree; the comparison is void.",
         sums[0], sums[2]
     );
-    println!("  GATE: all three arms read the same bytes (checksum {:#010x})\n", sums[0]);
+    println!(
+        "  GATE: all three arms read the same bytes (checksum {:#010x})\n",
+        sums[0]
+    );
 
     let mut gbps = [0.0f64; 3];
     println!(
@@ -307,25 +334,33 @@ fn main() {
     let device = Device::system_default().expect("Metal device");
     let queue = device.new_command_queue();
     let opts = CompileOptions::new();
-    let lib = device.new_library_with_source(SRC, &opts).expect("compile metal");
+    let lib = device
+        .new_library_with_source(SRC, &opts)
+        .expect("compile metal");
 
     // Run T2 Fail-First Sabotage Check
     test_sabotage(&device, &queue, &lib);
 
     println!("=== M4 Pro Bandwidth Probe (Untracked, Full Entropy) ===");
 
-    let configs = [
-        (40960u64, 256u64),
-        (81920u64, 256u64),
-        (81920u64, 512u64),
-    ];
+    let configs = [(40960u64, 256u64), (81920u64, 256u64), (81920u64, 512u64)];
 
     for &gib in &[2u64, 6, 12] {
         println!("\n--- Testing Buffer Size: {} GB ---", gib);
         for &(threads, tg_size) in &configs {
             let res = run_probe_for_kernel(
-                &device, &queue, &lib, "stream_uint4", threads, tg_size, gib, 16, 4, false
-            ).unwrap();
+                &device,
+                &queue,
+                &lib,
+                "stream_uint4",
+                threads,
+                tg_size,
+                gib,
+                16,
+                4,
+                false,
+            )
+            .unwrap();
             let (med, best, worst, sum) = res;
             let pct = (med / 273.0) * 100.0;
             println!(

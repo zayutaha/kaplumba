@@ -199,7 +199,7 @@ export function LoadedModelsIndicator({
         return;
       }
       // Navigation only (Audio carries its workflow): no new thread, no reload.
-      void navigate({ to: target.to, search: target.search });
+      void navigate({ to: target.to as any, search: target.search as any });
     },
     [navigate],
   );

@@ -203,7 +203,15 @@ impl Ctx {
         // `set_buffer`'s offset is in BYTES, which is why the half index is
         // shifted by 2.
         enc.set_buffer(0, Some(&self.data), half * STREAM_BYTES);
-        enc.set_buffer(1, Some(if half == 0 { &self.sink_a } else { &self.sink_b }), 0);
+        enc.set_buffer(
+            1,
+            Some(if half == 0 {
+                &self.sink_a
+            } else {
+                &self.sink_b
+            }),
+            0,
+        );
         enc.set_buffer(2, Some(&self.params), 0);
         enc.dispatch_thread_groups(MTLSize::new(GROUPS, 1, 1), MTLSize::new(256, 1, 1));
         enc.end_encoding();
@@ -261,7 +269,9 @@ impl Ctx {
 
         // The lighter second stream gets its own `params` word count, so it does
         // proportionally less work in the same dispatch shape.
-        let short_params = self.device.new_buffer(4, MTLResourceOptions::StorageModeShared);
+        let short_params = self
+            .device
+            .new_buffer(4, MTLResourceOptions::StorageModeShared);
         unsafe {
             *(short_params.contents() as *mut u32) =
                 ((STREAM_BYTES / 4) as u32) / denominator.max(1);
@@ -345,7 +355,10 @@ fn overlapping_two_bandwidth_bound_streams_does_not_pay() {
     let concurrent_over_floor = conc / floor;
 
     eprintln!("=== T2b overlap economics (median of {repeats}, interleaved) ===");
-    eprintln!("  each stream reads {STREAM_BYTES} B ({:.1} MB)", STREAM_BYTES as f64 / 1e6);
+    eprintln!(
+        "  each stream reads {STREAM_BYTES} B ({:.1} MB)",
+        STREAM_BYTES as f64 / 1e6
+    );
     eprintln!("  half 0 alone:            {a:8.3} ms");
     eprintln!("  half 1 alone:            {b:8.3} ms");
     eprintln!("  serial (both, one queue):{ser:8.3} ms");

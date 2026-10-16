@@ -817,12 +817,60 @@ reached 65.30%. Distribution maximal-coupling overlap was 66.66% before
 adaptation. The best adapter is not integrated, and no 8k run was made. The
 installed assistant README says its weights were split from
 `google/gemma-4-31B-it-qat-q4_0-unquantized-assistant`; the live Gxma checkpoint
-does not record its upstream source. A user clarification about allowing the
-paired QAT target is pending; continue with Gxma unless the user changes that
-constraint.
+does not record its upstream source. The user fixed Gxma as the target; no
+paired QAT target may be substituted. The current low-rank adapter only
+consumes assistant hidden state. T28 broadens calibration to the proposal-time
+target embedding and prior target hidden already present in the MTP input, while
+preserving the fixed checkpoint pair. KCAL3 reached 65.5% held-out at best from
+64.64% base despite 16,283 rows; rank64, nonlinear rank256, and rank512 did not
+improve it. Next, include `DrafterStep.last_hidden` (the 5376-wide state used by
+the tied vocabulary projection) in KCAL4; the current exporter only writes the
+1024-wide assistant final norm.
 
 Additional rank-256 in-sample diagnostic reached 83.47% on training records but
 64.51% on held-out records at step 2,500; best held-out checkpoint was 64.90%.
 This confirms overfitting rather than enough latent capacity in the current
 adapter. It does not prove the assistant itself cannot reach 95% with a paired
 target or a different training method.
+
+### KCAL4 metric audit and continued short-context work — 2026-10-16
+
+The user's active instruction is to continue short-context work until exact
+accepted/proposed reaches 95%; no 8k run is authorized before that. Updated
+R9/T19 to continue in-scope data/calibration experiments after a miss. Added
+T30 for independently seeded target continuations on training prompts while
+retaining the original held-out prompt/seed rows.
+
+Acceptance diagnostics were separated: held-out shared-uniform agreement was
+63.99% base and 65.01% with rank-128 GELU; p/q maximal-coupling overlap was
+66.12% base and 67.19% with the adapter. Neither is the required end-to-end
+accepted/proposed count. The actual exact-stream run remains 87/168 = 51.79%.
+Assistant top-64 support contains 97.12% target mass, so support alone is not
+the limiting factor. Rank128 train/held overlap was 72.23%/67.19%; rank256 was
+85.02%/67.06%, indicating overfit.
+
+Sample-conditioned rank64 trained for 500 steps with 8 uniforms/row reached
+64.61% held-out same-uniform matching. A second 2,000-step fit with 16
+uniforms/row, uniform feature scale 20, GELU and LR 3e-4 reached 64.48% best
+(initial 64.04%). Per-block feature scaling using measured standard deviations
+(pending embedding 1.5886, prior target hidden 4.7279, assistant post-projection
+3.5168, assistant norm 4.3057) did not improve rank128 GELU held-out overlap:
+best 67.07%, same as the unnormalized run. Scripts and adapters remain in
+`/tmp` and `~/.kaplumba/drafters/`; no project decode path was changed.
+
+Tokenizer audit found the target and assistant tokenizer model, pre-tokenizer,
+normalizer and decoder identical. The sole `tokenizer.json` added-token
+difference is target-only `<|video|>` at ID 258884, irrelevant to these text
+fixtures. Both configs have vocab size 262,144 and compatible Gemma4 text
+dimensions; this does not disprove target weight-lineage mismatch.
+
+The KCAL4 merge tool `/tmp/merge_kcal4.py` passed a self-merge/parser check and
+preserves held-out rows only from the base export. Additional model exports
+have not run: `scripts/gpuq status` repeatedly reports 4.9-8.8 GiB top-unused,
+below the required 14 GiB. Retry `scripts/gpuq status` before loading either
+checkpoint. Do not bypass this gate. Next productive step once memory is
+available: export at least two more seeds for the first 32 training prompts,
+merge them with the original held-out half, train a same-uniform sample head
+and an unconditioned target-distribution head, then evaluate on the untouched
+held-out half. No 8k run or adapter integration until the short-context gate
+passes.

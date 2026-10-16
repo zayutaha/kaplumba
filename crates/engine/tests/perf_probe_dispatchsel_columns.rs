@@ -183,29 +183,29 @@ const MODEL_RS: &str = include_str!("../src/model.rs");
 /// memoises on first read, so a table computed here and a table the engine
 /// computed are only comparable when the process agrees on these.
 const TABLE_DEFINING_FLAGS: &[&str] = &[
-    "KAPLUMBA_OWN_GEMV",      // linear.rs:1514 -- flips ishizuki off entirely
-    "KAPLUMBA_LEGACY_GEMV",   // linear.rs:1615 -- EXL3 arm off
-    "KAPLUMBA_REPACKED_GEMV", // linear.rs:1539 -- forces the colmajor lookup
-    "KAPLUMBA_ISHIZUKI_3WORD",// linear.rs:1551 -- forces the 3-word slot
-    "KAPLUMBA_USE_SK",        // linear.rs:1996/2368/2530/2735 -- split-K opt-in
-    "KAPLUMBA_QKV_SK2",       // linear.rs:2368/2735
-    "KAPLUMBA_NO_SK2",        // model.rs:1942/2243 -- opt-OUT of o/down split-K
-    "KAPLUMBA_D_NOSK",        // model.rs:2244
-    "KAPLUMBA_O_NOSK",        // model.rs:1943
-    "KAPLUMBA_O_SK4",         // model.rs:1936
-    "KAPLUMBA_SK4",           // model.rs:2237
-    "KAPLUMBA_NO_2COL",       // linear.rs:2133 -- o/down non-sk2 2-column
-    "KAPLUMBA_4COL",          // linear.rs:2108
-    "KAPLUMBA_NO_FUSED2_2COL",// linear.rs:2434/2590
-    "KAPLUMBA_NO_FUSED3_2COL",// linear.rs:2783
-    "KAPLUMBA_NO_FUSED2_CO",  // linear.rs:2404/2598
-    "KAPLUMBA_FUSED2_CO4",    // linear.rs:2405/2599
-    "KAPLUMBA_FUSED2_4COL",   // linear.rs:2582
-    "KAPLUMBA_SK2_CONTIG4",   // linear.rs:2243
-    "KAPLUMBA_SK2_1COL",      // linear.rs:2244
-    "KAPLUMBA_DECODE_NR0",    // linear.rs:78 -- only reaches the EXL3 arm
-    "KAPLUMBA_ABLATE",        // model.rs:1500/1934/2190/2249/4417
-    "KAPLUMBA_LINEARS_ONLY",  // model.rs:1329 -- reroutes every projection
+    "KAPLUMBA_OWN_GEMV",       // linear.rs:1514 -- flips ishizuki off entirely
+    "KAPLUMBA_LEGACY_GEMV",    // linear.rs:1615 -- EXL3 arm off
+    "KAPLUMBA_REPACKED_GEMV",  // linear.rs:1539 -- forces the colmajor lookup
+    "KAPLUMBA_ISHIZUKI_3WORD", // linear.rs:1551 -- forces the 3-word slot
+    "KAPLUMBA_USE_SK",         // linear.rs:1996/2368/2530/2735 -- split-K opt-in
+    "KAPLUMBA_QKV_SK2",        // linear.rs:2368/2735
+    "KAPLUMBA_NO_SK2",         // model.rs:1942/2243 -- opt-OUT of o/down split-K
+    "KAPLUMBA_D_NOSK",         // model.rs:2244
+    "KAPLUMBA_O_NOSK",         // model.rs:1943
+    "KAPLUMBA_O_SK4",          // model.rs:1936
+    "KAPLUMBA_SK4",            // model.rs:2237
+    "KAPLUMBA_NO_2COL",        // linear.rs:2133 -- o/down non-sk2 2-column
+    "KAPLUMBA_4COL",           // linear.rs:2108
+    "KAPLUMBA_NO_FUSED2_2COL", // linear.rs:2434/2590
+    "KAPLUMBA_NO_FUSED3_2COL", // linear.rs:2783
+    "KAPLUMBA_NO_FUSED2_CO",   // linear.rs:2404/2598
+    "KAPLUMBA_FUSED2_CO4",     // linear.rs:2405/2599
+    "KAPLUMBA_FUSED2_4COL",    // linear.rs:2582
+    "KAPLUMBA_SK2_CONTIG4",    // linear.rs:2243
+    "KAPLUMBA_SK2_1COL",       // linear.rs:2244
+    "KAPLUMBA_DECODE_NR0",     // linear.rs:78 -- only reaches the EXL3 arm
+    "KAPLUMBA_ABLATE",         // model.rs:1500/1934/2190/2249/4417
+    "KAPLUMBA_LINEARS_ONLY",   // model.rs:1329 -- reroutes every projection
 ];
 
 // ---------------------------------------------------------------------------
@@ -467,7 +467,10 @@ fn the_parsed_inventory_is_the_ishizuki_family() {
     );
     let mut sorted = inventory.clone();
     sorted.sort();
-    assert_eq!(inventory, sorted, "inventory must be sorted, as ishizuki_kernel_names is");
+    assert_eq!(
+        inventory, sorted,
+        "inventory must be sorted, as ishizuki_kernel_names is"
+    );
     // The unsuffixed rate kernels, linear.metal:1598-2382.
     for bits in 1u8..=8 {
         assert!(
@@ -551,7 +554,8 @@ fn the_three_bpw_slot_goes_to_the_unsuffixed_kernel() {
         "an unexpected k3 name shape: {k3:?}"
     );
     assert!(
-        k3.iter().all(|n| n.len() == PREFIX.len() || n.as_str()[PREFIX.len()..].starts_with('_')),
+        k3.iter()
+            .all(|n| n.len() == PREFIX.len() || n.as_str()[PREFIX.len()..].starts_with('_')),
         "a k3 name does not extend the unsuffixed name with an underscore: {k3:?}"
     );
 }
@@ -622,7 +626,8 @@ fn every_kernel_in_the_table_exists() {
         assert!(
             inventory.contains(&row.kernel.to_string()),
             "{} claims {} but that name is not in the parsed Metal sources",
-            row.projection, row.kernel
+            row.projection,
+            row.kernel
         );
     }
 }
@@ -716,9 +721,7 @@ fn the_head_falls_through_to_the_three_word_slot() {
 #[test]
 fn permutation_mode_is_global_and_the_head_is_the_outlier() {
     assert_eq!(
-        MODEL_RS
-            .matches("linear.permutation_mode = 1;")
-            .count(),
+        MODEL_RS.matches("linear.permutation_mode = 1;").count(),
         1,
         "the colmajor assignment is no longer a single unconditional write; \
          re-audit which tensors it covers"
@@ -815,7 +818,8 @@ fn no_projection_falls_through_to_the_exl3_arm() {
             !row.kernel.starts_with("linear_gemv_exl3_"),
             "{} dispatches the EXL3 arm ({}); every trellis of Gxma-repacked is \
              4-byte aligned, so nothing should",
-            row.projection, row.kernel
+            row.projection,
+            row.kernel
         );
         // The selector resolves for every row, which is the condition for never
         // falling through: `ishizuki_gemv_pipeline` returning `None` is the ONLY
@@ -825,7 +829,8 @@ fn no_projection_falls_through_to_the_exl3_arm() {
         // `_colmajor_contig4`, which is exactly the kernel this audit finds
         // unreachable. What matters here is `None`, not *which* name.
         assert!(
-            ishizuki_gemv_pipeline_name(&inventory, row.bits, 0, row.perm_mode, &no_flags).is_some(),
+            ishizuki_gemv_pipeline_name(&inventory, row.bits, 0, row.perm_mode, &no_flags)
+                .is_some(),
             "{} resolves to None, so it takes the EXL3 arm; every trellis of \
              Gxma-repacked is 4-byte aligned",
             row.projection
@@ -1189,8 +1194,7 @@ fn the_notes_byte_model_assumes_every_layer_is_sliding() {
     let qkv_sliding = bytes(8192, HIDDEN) + 2.0 * bytes(SLIDING_KV, HIDDEN);
     let qkv_full = bytes(16384, HIDDEN) + bytes(FULL_KV, HIDDEN);
     let qkv = SLIDING_LAYERS as f64 * qkv_sliding + FULL_LAYERS as f64 * qkv_full;
-    let o = SLIDING_LAYERS as f64 * bytes(HIDDEN, 8192)
-        + FULL_LAYERS as f64 * bytes(HIDDEN, 16384);
+    let o = SLIDING_LAYERS as f64 * bytes(HIDDEN, 8192) + FULL_LAYERS as f64 * bytes(HIDDEN, 16384);
     let gate_up = 60.0 * 2.0 * bytes(INTERMEDIATE, HIDDEN);
     let down = 60.0 * bytes(HIDDEN, INTERMEDIATE);
     let head = VOCAB as f64 * HIDDEN as f64 * 6.0 / 8.0;
@@ -1199,8 +1203,14 @@ fn the_notes_byte_model_assumes_every_layer_is_sliding() {
     // remembered.
     let notes_qkv = 60.0 * qkv_sliding;
     let notes_o = 60.0 * bytes(HIDDEN, 8192);
-    assert!((notes_qkv / 1e9 - 1.982).abs() < 0.001, "notes say 1.982 GB/token");
-    assert!((notes_o / 1e9 - 0.991).abs() < 0.001, "notes say 0.991 GB/token");
+    assert!(
+        (notes_qkv / 1e9 - 1.982).abs() < 0.001,
+        "notes say 1.982 GB/token"
+    );
+    assert!(
+        (notes_o / 1e9 - 0.991).abs() < 0.001,
+        "notes say 0.991 GB/token"
+    );
     assert!(
         qkv > notes_qkv && o > notes_o,
         "the two-population model must exceed the all-sliding one it contradicts"
@@ -1222,7 +1232,10 @@ fn the_notes_byte_model_assumes_every_layer_is_sliding() {
     let find = |want: &str| corrected.iter().find(|(n, _, _)| *n == want).unwrap();
 
     // The head's figure is unaffected -- its bytes were already right.
-    assert!((find("head").2 - 253.0).abs() < 1.5, "head should stay ~253 GB/s");
+    assert!(
+        (find("head").2 - 253.0).abs() < 1.5,
+        "head should stay ~253 GB/s"
+    );
     // o_proj is the outlier, in the *good* direction.
     assert!(
         find("o_proj").2 > 170.0,
@@ -1300,7 +1313,7 @@ fn the_heads_advantage_is_rate_and_grid_not_a_better_kernel() {
     // Grid arithmetic, from the dispatch the audit established.
     let head_groups = (VOCAB / 16) as u64; // linear.rs:1479-1480, uncapped (u64::MAX)
     let o_groups = (((HIDDEN / 16) / 2) * 2) as u64; // linear.rs:2258, encode_gemv_raw_sk2
-    let gate_up_groups = ((((INTERMEDIATE / 16) * 2) / 2)) as u64; // linear.rs:2597
+    let gate_up_groups = (((INTERMEDIATE / 16) * 2) / 2) as u64; // linear.rs:2597
     assert_eq!(head_groups, 16384);
     assert_eq!(o_groups, 336);
     assert_eq!(gate_up_groups, 1344);

@@ -138,21 +138,12 @@ fn main() {
 
     // The sliding ring never grows: `model.rs:1655` gates ensure_capacity on
     // `full`, and `GpuKvCache::new` is handed `sliding_window` as the capacity.
-    let sliding = GpuKvCache::new(
-        &device,
-        SLIDING_WINDOW,
-        SLIDING_KV_HEADS,
-        SLIDING_HEAD_DIM,
-    )
-    .expect("sliding cache");
-    let key_count_at = |position: usize| {
-        let mut cache = GpuKvCache::new(
-            &device,
-            SLIDING_WINDOW,
-            SLIDING_KV_HEADS,
-            SLIDING_HEAD_DIM,
-        )
+    let sliding = GpuKvCache::new(&device, SLIDING_WINDOW, SLIDING_KV_HEADS, SLIDING_HEAD_DIM)
         .expect("sliding cache");
+    let key_count_at = |position: usize| {
+        let mut cache =
+            GpuKvCache::new(&device, SLIDING_WINDOW, SLIDING_KV_HEADS, SLIDING_HEAD_DIM)
+                .expect("sliding cache");
         cache.advance(position);
         cache.key_count(false)
     };

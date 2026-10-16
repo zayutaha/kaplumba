@@ -145,7 +145,7 @@
 //! (its header explains the history), so hand-editing is safe and
 //! `scripts/gen_exl3_gemv.py` will not revert it.
 
-use kaplumba_engine::bench::{per_token_weight_bytes, FULL_LAYERS, SHAPES, SLIDING_LAYERS};
+use kaplumba_engine::bench::{FULL_LAYERS, SHAPES, SLIDING_LAYERS, per_token_weight_bytes};
 
 const HIDDEN: usize = 5376;
 const INTERMEDIATE: usize = 21504;
@@ -427,8 +427,7 @@ fn column_block_loop_wraps_the_k_loop_in_every_kernel() {
         "_colmajor_2col_sk2 no longer decomposes tg inline"
     );
     assert_eq!(
-        sk2
-            .lines()
+        sk2.lines()
             .filter(|l| l.contains("tg < total_groups"))
             .count(),
         1,
@@ -438,7 +437,11 @@ fn column_block_loop_wraps_the_k_loop_in_every_kernel() {
     // These three derive `tn` (and `sk`) from `tgid` once, inline, with no loop --
     // so each threadgroup reads exactly one column block. `_colmajor_sk4` uses
     // `tgid` twice because it unpacks both tn and sk from it.
-    for (name, uses) in [("_colmajor_sk4", 2), ("_colmajor_stream", 1), ("_colmajor_u4", 1)] {
+    for (name, uses) in [
+        ("_colmajor_sk4", 2),
+        ("_colmajor_stream", 1),
+        ("_colmajor_u4", 1),
+    ] {
         let b = kernel_body(REPACKED, &format!("linear_gemv_ishizuki_k3{name}"));
         let found = b
             .lines()
@@ -533,14 +536,18 @@ fn x_is_never_a_bandwidth_bottleneck_even_if_free() {
     // The upper bound on this entire angle: delete 100% of `x` from DRAM.
     let dram = x_dram_bytes_per_token() as f64;
     let ms = dram / (MEASURED_WEIGHT_GB_S * 1e9) * 1e3;
-    assert!((ms - 0.0260).abs() < 0.0005, "0.0260 ms expected, got {ms:.4}");
+    assert!(
+        (ms - 0.0260).abs() < 0.0005,
+        "0.0260 ms expected, got {ms:.4}"
+    );
     let gain = 1000.0 / (MEASURED_STEP_MS - ms) - 1000.0 / MEASURED_STEP_MS;
     assert!(
         (gain - 0.0067).abs() < 0.0005,
         "freeing all x is worth {gain:.4} tok/s, expected ~0.0067"
     );
     // And the step is nowhere near the 273 GB/s roof, so `x` cannot be the limit.
-    let total_gb_s = (per_token_weight_bytes() + dram as u64) as f64 / (MEASURED_STEP_MS / 1e3) / 1e9;
+    let total_gb_s =
+        (per_token_weight_bytes() + dram as u64) as f64 / (MEASURED_STEP_MS / 1e3) / 1e9;
     assert!(
         total_gb_s < PEAK_GB_S,
         "the model already exceeds the {PEAK_GB_S} GB/s roof at {total_gb_s}"
@@ -585,7 +592,11 @@ fn the_coalescer_collapses_the_eightfold_lane_redundancy() {
     let issued = d.lane_loads() * HALF_BYTES;
     assert_eq!(issued, 172_032, "bytes issued per threadgroup");
     // Distinct data is the threadgroup's own K slice: half of K, not all of it.
-    assert_eq!(d.x_distinct_bytes(), 21_504, "distinct x bytes per threadgroup");
+    assert_eq!(
+        d.x_distinct_bytes(),
+        21_504,
+        "distinct x bytes per threadgroup"
+    );
     assert_eq!(
         issued / d.x_distinct_bytes(),
         8,
@@ -639,8 +650,16 @@ fn x_loads_are_two_aligned_uint_pairs() {
     // become 2 uint loads + 2 unpacks: identical bits, half the instructions.
     for lane in 0..32u64 {
         let r0 = (lane % 4) * 2;
-        assert_eq!(r0 % 2, 0, "lane {lane}: r0={r0} odd, pair not 4-byte aligned");
-        assert_eq!((r0 * HALF_BYTES) % 4, 0, "lane {lane}: first pair unaligned");
+        assert_eq!(
+            r0 % 2,
+            0,
+            "lane {lane}: r0={r0} odd, pair not 4-byte aligned"
+        );
+        assert_eq!(
+            (r0 * HALF_BYTES) % 4,
+            0,
+            "lane {lane}: first pair unaligned"
+        );
         assert_eq!(((r0 + 8) * HALF_BYTES) % 4, 0, "lane {lane}: second pair");
         assert_eq!((r0 + 8) - r0, 8, "the two pairs are 8 halfs apart");
     }
@@ -685,7 +704,10 @@ fn co_and_2col_share_x_identically_and_2col_is_default() {
         + co[load..]
             .find("acc_b0 += p00 * v[0]")
             .expect("fused2_co reuses p for column B");
-    assert!(load < use_b, "fused2_co no longer shares x across its two columns");
+    assert!(
+        load < use_b,
+        "fused2_co no longer shares x across its two columns"
+    );
 
     // `_2col` does the same thing, between two adjacent output tiles.
     let two = kernel_body(REPACKED, "linear_gemv_ishizuki_k3_fused2_2col");
@@ -700,7 +722,10 @@ fn co_and_2col_share_x_identically_and_2col_is_default() {
         + two[l2..]
             .find("acc1_0 += p00 * v[0]")
             .expect("fused2_2col reuses p for its second column");
-    assert!(l2 < u2, "fused2_2col no longer shares x across its two columns");
+    assert!(
+        l2 < u2,
+        "fused2_2col no longer shares x across its two columns"
+    );
 
     // Both halve the grid to one threadgroup per 2 output blocks.
     assert!(
@@ -916,8 +941,13 @@ fn dispatch_groups_match_the_linear_rs_arithmetic() {
         "qkv fused3_2col grid formula moved"
     );
     assert_eq!(
-        ((2 * INTERMEDIATE) / 32) as u64, 1344,
+        ((2 * INTERMEDIATE) / 32) as u64,
+        1344,
         "gate/up dispatches 1344 threadgroups"
     );
-    assert_eq!((HIDDEN / 16) as u64, 336, "o_proj/down_proj dispatch 336 groups");
+    assert_eq!(
+        (HIDDEN / 16) as u64,
+        336,
+        "o_proj/down_proj dispatch 336 groups"
+    );
 }

@@ -6,7 +6,9 @@ use kaplumba_engine::drafter::DrafterWeights;
 use kaplumba_engine::drafter_model::{DrafterModel, DrafterSharedKv, KvSlice};
 
 fn golden_dir() -> PathBuf {
-    PathBuf::from("/private/var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/opencode/drafter_golden")
+    PathBuf::from(
+        "/private/var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/opencode/drafter_golden",
+    )
 }
 
 fn read_raw(name: &str) -> Vec<u16> {
@@ -23,11 +25,13 @@ fn to_bf16_as_f32(bits: u16) -> f32 {
 
 #[test]
 fn drafter_forward_matches_mlx_golden() {
-    let dir = std::env::var("KAPLUMBA_DRAFTER_DIR").map(PathBuf::from).unwrap_or_else(|_| {
-        PathBuf::from(
-            "/Users/zayaantaha/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit",
-        )
-    });
+    let dir = std::env::var("KAPLUMBA_DRAFTER_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            PathBuf::from(
+                "/Users/zayaantaha/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit",
+            )
+        });
     if !dir.join("model.safetensors").exists() || !golden_dir().join("last_hidden.raw").exists() {
         eprintln!("drafter or golden missing; skipping");
         return;
@@ -61,8 +65,10 @@ fn drafter_forward_matches_mlx_golden() {
         for t in 0..kv_len {
             let src = (h * kv_len + t) * head_dim_sliding;
             let dst = (t * n_kv_sliding + h) * head_dim_sliding;
-            sliding_keys[dst..dst + head_dim_sliding].copy_from_slice(&sliding_k[src..src + head_dim_sliding]);
-            sliding_values[dst..dst + head_dim_sliding].copy_from_slice(&sliding_v[src..src + head_dim_sliding]);
+            sliding_keys[dst..dst + head_dim_sliding]
+                .copy_from_slice(&sliding_k[src..src + head_dim_sliding]);
+            sliding_values[dst..dst + head_dim_sliding]
+                .copy_from_slice(&sliding_v[src..src + head_dim_sliding]);
         }
     }
     for h in 0..n_kv_full {
@@ -70,7 +76,8 @@ fn drafter_forward_matches_mlx_golden() {
             let src = (h * kv_len + t) * head_dim_full;
             let dst = (t * n_kv_full + h) * head_dim_full;
             full_keys[dst..dst + head_dim_full].copy_from_slice(&full_k[src..src + head_dim_full]);
-            full_values[dst..dst + head_dim_full].copy_from_slice(&full_v[src..src + head_dim_full]);
+            full_values[dst..dst + head_dim_full]
+                .copy_from_slice(&full_v[src..src + head_dim_full]);
         }
     }
 
@@ -93,9 +100,7 @@ fn drafter_forward_matches_mlx_golden() {
         },
     };
 
-    let step = model
-        .forward(&inputs, &shared, kv_len)
-        .expect("forward");
+    let step = model.forward(&inputs, &shared, kv_len).expect("forward");
     assert_eq!(step.last_hidden.len(), want_hidden.len());
 
     let mut max_abs = 0.0f32;

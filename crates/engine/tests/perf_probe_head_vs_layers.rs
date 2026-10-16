@@ -321,7 +321,12 @@ fn production_rows() -> Vec<Row> {
         // so neither the 4col nor the 2col arm can fire, and `_k6_w2` does not
         // exist (TWO_WORD_SAFE_RATES == (1,2,3,4), gen_exl3_gemv.py:151) so this
         // is the three-word row-major kernel, split-K 1.
-        Row::new("head/lm_head", &["lm_head"], Route::Head, groups_1col(262_144)),
+        Row::new(
+            "head/lm_head",
+            &["lm_head"],
+            Route::Head,
+            groups_1col(262_144),
+        ),
         // model.rs:1504 -> linear.rs:2785-2787. One dispatch for q+k+v.
         Row::new(
             "layer/qkv (fused3_2col)",
@@ -374,7 +379,10 @@ fn model_bytes() -> (u64, u64) {
     .iter()
     .map(|n| shape(n).weight_bytes())
     .sum::<u64>();
-    (50 * sliding + 10 * full + shape("lm_head").weight_bytes(), shape("lm_head").weight_bytes())
+    (
+        50 * sliding + 10 * full + shape("lm_head").weight_bytes(),
+        shape("lm_head").weight_bytes(),
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -479,13 +487,19 @@ fn perf_probe_head_dispatch_arithmetic() {
 #[test]
 fn fused_rows_count_every_tensor_they_stream() {
     let rows = production_rows();
-    let gate_up = rows.iter().find(|r| r.label.starts_with("layer/gate_up")).expect("row");
+    let gate_up = rows
+        .iter()
+        .find(|r| r.label.starts_with("layer/gate_up"))
+        .expect("row");
     assert_eq!(
         gate_up.bytes(),
         shape("sliding/gate").weight_bytes() + shape("sliding/up").weight_bytes(),
         "the fused2 row must count both tensors"
     );
-    let qkv = rows.iter().find(|r| r.label.starts_with("layer/qkv")).expect("row");
+    let qkv = rows
+        .iter()
+        .find(|r| r.label.starts_with("layer/qkv"))
+        .expect("row");
     assert_eq!(
         qkv.bytes(),
         shape("sliding/q").weight_bytes()
@@ -493,7 +507,10 @@ fn fused_rows_count_every_tensor_they_stream() {
             + shape("sliding/v").weight_bytes(),
         "the fused3 row must count all three tensors"
     );
-    let head = rows.iter().find(|r| r.label.starts_with("head")).expect("row");
+    let head = rows
+        .iter()
+        .find(|r| r.label.starts_with("head"))
+        .expect("row");
     assert_eq!(head.bytes(), 1_056_964_608, "lm_head at 6 bpw");
     assert_eq!(head.n(), 262_144);
     assert_eq!(head.k(), 5376);
@@ -534,7 +551,10 @@ fn perf_probe_head_byte_accounting() {
 
     // The head's measured code rate: 1.409e9 codes in 4.17 ms (§18.2).
     let head_rate = 1_409_372_160.0 / 4.17e-3;
-    assert!((head_rate * HEAD_BPC / 1e9 - 253.0).abs() < 1.0, "head GB/s");
+    assert!(
+        (head_rate * HEAD_BPC / 1e9 - 253.0).abs() < 1.0,
+        "head GB/s"
+    );
 
     // The layer code rate implied by §18.2's deltas. The four layer GEMVs account
     // for every byte of the model except the head, so their codes/token is
@@ -560,11 +580,20 @@ fn perf_probe_head_byte_accounting() {
     for (label, rate, bpc) in [
         ("head as measured (338)", head_rate, HEAD_BPC),
         ("layers as measured", layer_rate, LAYER_BPC),
-        ("best 3-bpw microbenchmark (203 GB/s)", best_3bpw_rate, LAYER_BPC),
+        (
+            "best 3-bpw microbenchmark (203 GB/s)",
+            best_3bpw_rate,
+            LAYER_BPC,
+        ),
         ("needed for 253 GB/s at 3 bpw", needed_rate, LAYER_BPC),
     ] {
         let ms = step_ms(rate, bpc);
-        println!("  {label:<38} {:>6.1}  ->  {:>5.1} ms  ->  {:>5.2} tok/s", rate / 1e9, ms, 1e3 / ms);
+        println!(
+            "  {label:<38} {:>6.1}  ->  {:>5.1} ms  ->  {:>5.2} tok/s",
+            rate / 1e9,
+            ms,
+            1e3 / ms
+        );
     }
     println!(
         "\n  head and layers differ in code rate by {:.3}x and in GB/s by {:.3}x; \
@@ -822,7 +851,11 @@ impl Scratch {
 /// and the GPU span covers a fraction of the work, reporting up to 6500 GB/s),
 /// and long runs (a 4.7 ms measurement reported a 3.5x spread between adjacent
 /// K values from clock ramp alone).
-fn time_ms<F: FnMut(&mut MetalEncoder)>(queue: &CommandQueue, label: &str, mut dispatch: F) -> (f64, usize) {
+fn time_ms<F: FnMut(&mut MetalEncoder)>(
+    queue: &CommandQueue,
+    label: &str,
+    mut dispatch: F,
+) -> (f64, usize) {
     let reps = {
         let mut enc = MetalEncoder::new(queue).expect("encoder");
         enc.set_max_dispatches(u32::MAX);
@@ -977,11 +1010,7 @@ fn load_row(device: &Device, row: Row, model: Option<&Path>, override_bits: Opti
         assert_eq!(bytes.words(), expect, "{name}");
         println!(
             "  {:<7} {part:<12} {name:<58} {:>8.1} MB ({bits} bpw, {} x {}, {})",
-            if model.is_some() {
-                "loaded"
-            } else {
-                "synth"
-            },
+            if model.is_some() { "loaded" } else { "synth" },
             bytes.words() as f64 * 2.0 / 1e6,
             s.in_features,
             s.out_features,
@@ -1389,8 +1418,14 @@ fn measure_one_grid() {
 /// this fails, and the (a)/(b)/(c) hypotheses have to be re-tested rather than
 /// dismissed.
 fn assert_bandwidth_is_bpw(rows: &[Row]) {
-    let head = rows.iter().find(|r| r.label.starts_with("head")).expect("head row");
-    let layers: Vec<&Row> = rows.iter().filter(|r| !r.label.starts_with("head")).collect();
+    let head = rows
+        .iter()
+        .find(|r| r.label.starts_with("head"))
+        .expect("head row");
+    let layers: Vec<&Row> = rows
+        .iter()
+        .filter(|r| !r.label.starts_with("head"))
+        .collect();
     assert!(!layers.is_empty(), "no layer rows");
 
     let head_codes = head.gcodes();

@@ -113,7 +113,10 @@ fn hadamard_is_per_activation_not_per_code() {
     assert!(per_code / hadamard_ops as u64 > 700_000);
 
     // And it is fused into the previous epilogue, so it is on no critical path.
-    assert!(blocks < LANES as usize * 3, "42 blocks is under-saturated by design");
+    assert!(
+        blocks < LANES as usize * 3,
+        "42 blocks is under-saturated by design"
+    );
 }
 
 /// The brief asks whether the Hadamard is shared via threadgroup memory or could
@@ -170,7 +173,10 @@ fn op_counts_per_lane_and_per_projection() {
     let alu_per_lane = SETUP_OPS_PER_LANE + ACC_OPS_PER_LANE + codebook + extract;
     assert_eq!(codebook, 48);
     assert_eq!(extract, 16);
-    assert_eq!(alu_per_lane, 93, "21 setup + 8 acc + 48 codebook + 16 extract");
+    assert_eq!(
+        alu_per_lane, 93,
+        "21 setup + 8 acc + 48 codebook + 16 extract"
+    );
     // ~93 ALU : 7 loads (3 packed + 4 activation). ~13:1 -- the kernel is not
     // ALU-throughput bound, which is why the codebook costs 5% of the time
     // despite being 52% of the integer instructions.
@@ -190,7 +196,8 @@ fn op_counts_per_lane_and_per_projection() {
 #[test]
 fn codebook_is_half_the_alu_and_five_percent_of_the_time() {
     let codebook = CODES_PER_LANE as u32 * MCG_OPS_PER_CODE;
-    let total = SETUP_OPS_PER_LANE + ACC_OPS_PER_LANE
+    let total = SETUP_OPS_PER_LANE
+        + ACC_OPS_PER_LANE
         + CODES_PER_LANE as u32 * (MCG_OPS_PER_CODE + EXTRACT_OPS_PER_CODE);
     assert_eq!(codebook * 100 / total, 51, "48 of 93 integer ops");
 
@@ -208,7 +215,10 @@ fn codebook_is_half_the_alu_and_five_percent_of_the_time() {
     // the wall. This is the number that ends the "is decode arithmetic the
     // bottleneck" question.
     let alu_share = codebook_ms / (codebook as f64 / total as f64);
-    assert!((alu_share / FULL_MS * 100.0 - 9.7).abs() < 1.0, "ALU share {alu_share:.4} ms");
+    assert!(
+        (alu_share / FULL_MS * 100.0 - 9.7).abs() < 1.0,
+        "ALU share {alu_share:.4} ms"
+    );
 }
 
 #[test]
@@ -216,7 +226,10 @@ fn codebook_ceiling_is_five_percent() {
     // The step is pure bandwidth: 12.04 GB/token at 193 GB/s = 62.3 ms = 1/16.05
     // s. So any percentage of the matvec is that percentage of the step.
     let from_bandwidth_ms = BYTES_PER_TOKEN / (ACHIEVED_GBPS * 1e9) * 1e3;
-    assert!((from_bandwidth_ms - STEP_MS).abs() < 0.5, "bandwidth-implied {from_bandwidth_ms} ms");
+    assert!(
+        (from_bandwidth_ms - STEP_MS).abs() < 0.5,
+        "bandwidth-implied {from_bandwidth_ms} ms"
+    );
     assert!((1000.0 / STEP_MS - TOK_S).abs() < 0.05);
 
     // Deleting the codebook ENTIRELY -- a lookup with zero cost -- is the hard
@@ -264,7 +277,13 @@ impl Window {
         let j0 = wrap(i0);
         let j1 = wrap(j0 + 1);
         let j2 = wrap(j1 + 1);
-        Self { lo, i0, sh, j: [j0, j1, j2], ring_words }
+        Self {
+            lo,
+            i0,
+            sh,
+            j: [j0, j1, j2],
+            ring_words,
+        }
     }
 
     /// Which `a` bit index does code `i` read first? Code i reads
@@ -277,11 +296,19 @@ impl Window {
         let g = |idx: usize| u64::from(words[idx]);
         let sh = u64::from(self.sh);
         let a = ((g(self.j[0]) << 32) | g(self.j[1])) << sh
-            | if self.sh != 0 { g(self.j[2]) >> (32 - sh) } else { 0 };
+            | if self.sh != 0 {
+                g(self.j[2]) >> (32 - sh)
+            } else {
+                0
+            };
         let c = ((g(self.j[1]) << 32) | g(self.j[2])) << sh;
         for i in 0..CODES_PER_LANE as u32 {
             let r = i * ka + 16;
-            let s = if r <= 64 { (a >> (64 - r)) as u32 } else { (c >> (96 - r)) as u32 };
+            let s = if r <= 64 {
+                (a >> (64 - r)) as u32
+            } else {
+                (c >> (96 - r)) as u32
+            };
             v[i as usize] = decode_state_mcg(s & 0xffff);
         }
     }
@@ -314,7 +341,10 @@ fn the_codebook_is_not_a_function_of_the_code() {
                 ambiguous += 1;
             }
         }
-        assert_eq!(ambiguous, codes, "ka={ka}: every code's decode depends on the low bits");
+        assert_eq!(
+            ambiguous, codes,
+            "ka={ka}: every code's decode depends on the low bits"
+        );
     }
 
     // At ka = 3 that is 8 codes x 8192 low-bit fillings, each code spreading over
@@ -326,7 +356,11 @@ fn the_codebook_is_not_a_function_of_the_code() {
         let distinct: std::collections::BTreeSet<u32> = (0..(1u32 << 13))
             .map(|low| decode_state_mcg((code << 13) | low).to_bits())
             .collect();
-        assert!(distinct.len() > 4000, "code {code} -> {} distinct values", distinct.len());
+        assert!(
+            distinct.len() > 4000,
+            "code {code} -> {} distinct values",
+            distinct.len()
+        );
     }
 }
 
@@ -338,7 +372,11 @@ fn the_low_bits_of_the_window_are_the_neighbours_bits() {
     // and 256 codes x bits = bits*256 bits. bits*8*32 == bits*256 exactly.
     for ka in 1..=8u32 {
         let ring_bits = u64::from(ka) * 8 * 32;
-        assert_eq!(ring_bits, 256 * u64::from(ka), "ka={ka}: ring is exactly dense");
+        assert_eq!(
+            ring_bits,
+            256 * u64::from(ka),
+            "ka={ka}: ring is exactly dense"
+        );
     }
     assert_eq!(KA * 8 * 32, 256 * KA);
 
@@ -346,7 +384,10 @@ fn the_low_bits_of_the_window_are_the_neighbours_bits() {
     // only `ka` are this code; the other 16-ka belong to codes 1, 2, 3, ...
     // Concretely, at ka = 3 the low 13 bits of code i's window are 4+ codes.
     let neighbours = 16 / KA;
-    assert_eq!(neighbours, 5, "a 16-bit window spans 5 codes' worth of 3-bit fields");
+    assert_eq!(
+        neighbours, 5,
+        "a 16-bit window spans 5 codes' worth of 3-bit fields"
+    );
 }
 
 // ===========================================================================
@@ -378,8 +419,15 @@ fn the_third_ring_word_is_dead_at_ka3() {
     assert_eq!(read_lo, 27);
     // The funnel fills bits [0, max_sh) = [0, 27), so bit 26 is the highest it
     // can reach -- one below the lowest bit any code reads.
-    assert_eq!(max_sh, read_lo, "funnel must stop exactly where reading starts");
-    assert!(max_sh - 1 < read_lo, "w2 can only reach a bit {}", max_sh - 1);
+    assert_eq!(
+        max_sh, read_lo,
+        "funnel must stop exactly where reading starts"
+    );
+    assert!(
+        max_sh - 1 < read_lo,
+        "w2 can only reach a bit {}",
+        max_sh - 1
+    );
 
     // `c` is only read when r > 64; at ka = 3, r_max = 37.
     let r_max = 7 * KA + 16;
@@ -397,7 +445,10 @@ fn the_third_ring_word_is_dead_at_ka3() {
             max_sh = max_sh.max(Window::new(lane, ka).sh);
         }
         let read_lo = Window::a_bit_of_code(7, ka);
-        assert!(max_sh <= read_lo, "ka={ka}: max_sh {max_sh} <= read_lo {read_lo}");
+        assert!(
+            max_sh <= read_lo,
+            "ka={ka}: max_sh {max_sh} <= read_lo {read_lo}"
+        );
     }
 }
 
@@ -446,7 +497,10 @@ fn trimming_w2_is_bit_exact() {
         }
     }
     assert_eq!(compared, tiles * 32 * 8, "every lane of every tile");
-    assert_eq!(mismatches, 0, "dropping w2 must not change a single output bit");
+    assert_eq!(
+        mismatches, 0,
+        "dropping w2 must not change a single output bit"
+    );
 }
 
 /// The saving, quantified per lane and per token.
@@ -484,7 +538,10 @@ fn trimming_w2_saves_one_load_and_about_eleven_ops() {
     assert_eq!(total_bytes_now, 16);
     assert_eq!(total_bytes_trim, 12);
     // So total load bytes per lane fall 25%, and per-lane load INSTRUCTIONS 12 -> 10.
-    assert_eq!((total_bytes_now - total_bytes_trim) * 100 / total_bytes_now, 25);
+    assert_eq!(
+        (total_bytes_now - total_bytes_trim) * 100 / total_bytes_now,
+        25
+    );
 
     // Honest ceiling. The phase split puts loads at 55% of the kernel and ALU at
     // ~10%. Removing 1 of 3 packed loads is 1/7 of all loads -> at most
@@ -497,7 +554,10 @@ fn trimming_w2_saves_one_load_and_about_eleven_ops() {
     for gain in [floor, 0.05, ceiling] {
         let ms = STEP_MS * (1.0 - gain);
         let tok_s = 1000.0 / ms;
-        assert!(tok_s > TOK_S && tok_s < 17.5, "gain {gain:.3} -> {tok_s:.2} tok/s");
+        assert!(
+            tok_s > TOK_S && tok_s < 17.5,
+            "gain {gain:.3} -> {tok_s:.2} tok/s"
+        );
     }
     assert!((1000.0 / (STEP_MS * (1.0 - ceiling)) - 17.43).abs() < 0.05);
     assert!((1000.0 / (STEP_MS * (1.0 - floor)) - 16.35).abs() < 0.05);

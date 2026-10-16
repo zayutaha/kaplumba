@@ -232,14 +232,7 @@ fn occupancy_census() {
         };
         println!(
             "{:<46} {:>7} {:>8} {:>6} {:>9.1} {:>9} {:>5} B  {}",
-            row.label,
-            row.k,
-            row.n,
-            row.threadgroups,
-            per_core,
-            verdict,
-            row.tg_bytes,
-            row.kernel,
+            row.label, row.k, row.n, row.threadgroups, per_core, verdict, row.tg_bytes, row.kernel,
         );
         println!("{:<46} {}", "", row.dispatch);
     }
@@ -275,8 +268,14 @@ fn occupancy_census() {
     // with the largest grids (gate+up 1344, head 16384) bracket the two with
     // 336, and they do NOT order with measured bandwidth. That is the whole
     // reason occupancy is not the limiter for the long-K layer GEMVs.
-    let under = rows.iter().filter(|r| r.threadgroups < RESIDENT_LOWER_BOUND_TG).count();
-    assert_eq!(under, 0, "no production shape is below the 168-TG lower bound");
+    let under = rows
+        .iter()
+        .filter(|r| r.threadgroups < RESIDENT_LOWER_BOUND_TG)
+        .count();
+    assert_eq!(
+        under, 0,
+        "no production shape is below the 168-TG lower bound"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -350,7 +349,11 @@ fn pipeline_static_limits() {
         .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_2col_sk2")
         .expect("live kernel");
     assert_eq!(probe.thread_execution_width(), 32, "SIMD-group width");
-    assert_eq!(probe.static_threadgroup_memory_length(), 1024, "red[2][8][16]");
+    assert_eq!(
+        probe.static_threadgroup_memory_length(),
+        1024,
+        "red[2][8][16]"
+    );
     assert!(
         probe.max_total_threads_per_threadgroup() >= 256,
         "a 256-thread dispatch must be legal",

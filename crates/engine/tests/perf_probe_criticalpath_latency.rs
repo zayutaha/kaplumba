@@ -69,7 +69,7 @@
 //! `cargo test --test perf_probe_criticalpath_latency` (no flags, no GPU).
 
 use kaplumba_kernels::attention::decode_one_wave_workgroups;
-use kaplumba_kernels::encoder::{decode_max_dispatches_per_buffer, MAX_DISPATCHES_PER_BUFFER};
+use kaplumba_kernels::encoder::{MAX_DISPATCHES_PER_BUFFER, decode_max_dispatches_per_buffer};
 
 const LINEAR_RS: &str = include_str!("../../kernels/src/linear.rs");
 const ATTENTION_RS: &str = include_str!("../../kernels/src/attention.rs");
@@ -193,16 +193,56 @@ struct Shape {
 /// dispatch, an order of magnitude below `sliding/gate`'s 43.4 MB, and 27%
 /// slower *in rate* despite having a third of the work.
 const SHAPES: &[Shape] = &[
-    Shape { name: "sliding/q", bytes_per_dispatch: 16_542_212.0, measured_gb_s: 172.6 },
-    Shape { name: "sliding/k", bytes_per_dispatch: 8_276_484.0, measured_gb_s: 161.3 },
-    Shape { name: "sliding/v", bytes_per_dispatch: 8_276_484.0, measured_gb_s: 161.1 },
-    Shape { name: "sliding/o", bytes_per_dispatch: 16_542_212.0, measured_gb_s: 173.7 },
-    Shape { name: "sliding/gate", bytes_per_dispatch: 43_405_828.0, measured_gb_s: 183.2 },
-    Shape { name: "sliding/up", bytes_per_dispatch: 43_405_828.0, measured_gb_s: 179.8 },
-    Shape { name: "sliding/down", bytes_per_dispatch: 43_405_828.0, measured_gb_s: 181.8 },
-    Shape { name: "full/q", bytes_per_dispatch: 33_073_668.0, measured_gb_s: 178.4 },
-    Shape { name: "full/k", bytes_per_dispatch: 4_143_620.0, measured_gb_s: 134.6 },
-    Shape { name: "full/o", bytes_per_dispatch: 33_073_668.0, measured_gb_s: 179.5 },
+    Shape {
+        name: "sliding/q",
+        bytes_per_dispatch: 16_542_212.0,
+        measured_gb_s: 172.6,
+    },
+    Shape {
+        name: "sliding/k",
+        bytes_per_dispatch: 8_276_484.0,
+        measured_gb_s: 161.3,
+    },
+    Shape {
+        name: "sliding/v",
+        bytes_per_dispatch: 8_276_484.0,
+        measured_gb_s: 161.1,
+    },
+    Shape {
+        name: "sliding/o",
+        bytes_per_dispatch: 16_542_212.0,
+        measured_gb_s: 173.7,
+    },
+    Shape {
+        name: "sliding/gate",
+        bytes_per_dispatch: 43_405_828.0,
+        measured_gb_s: 183.2,
+    },
+    Shape {
+        name: "sliding/up",
+        bytes_per_dispatch: 43_405_828.0,
+        measured_gb_s: 179.8,
+    },
+    Shape {
+        name: "sliding/down",
+        bytes_per_dispatch: 43_405_828.0,
+        measured_gb_s: 181.8,
+    },
+    Shape {
+        name: "full/q",
+        bytes_per_dispatch: 33_073_668.0,
+        measured_gb_s: 178.4,
+    },
+    Shape {
+        name: "full/k",
+        bytes_per_dispatch: 4_143_620.0,
+        measured_gb_s: 134.6,
+    },
+    Shape {
+        name: "full/o",
+        bytes_per_dispatch: 33_073_668.0,
+        measured_gb_s: 179.5,
+    },
 ];
 
 /// Measured time of one dispatch, in microseconds.
@@ -224,7 +264,8 @@ fn fit_two_parameter(a: &Shape, b: &Shape) -> (f64, f64) {
     assert!(
         (ta - tb).abs() > 1.0,
         "{} and {} are indistinguishable in time; pick anchors further apart",
-        a.name, b.name
+        a.name,
+        b.name
     );
     let bytes_per_us = (a.bytes_per_dispatch - b.bytes_per_dispatch) / (ta - tb);
     let us = ta - a.bytes_per_dispatch / bytes_per_us;
@@ -278,7 +319,8 @@ fn fn_body<'a>(source: &'a str, name: &str) -> &'a str {
         .unwrap_or_else(|| panic!("no `pub fn {name}(` in the included source"));
     // Skip the parameter list: the first `)` at bracket depth 0 closes `name(`.
     let bytes = source.as_bytes();
-    let (mut depth, mut i, mut in_string, mut in_comment) = (0usize, start + needle.len(), false, false);
+    let (mut depth, mut i, mut in_string, mut in_comment) =
+        (0usize, start + needle.len(), false, false);
     while i < bytes.len() {
         let c = bytes[i];
         if in_comment {
@@ -412,7 +454,10 @@ fn dispatch_groups_args(body: &str, nth: usize) -> (u64, u64) {
         )
     });
     let tpg = args[4].parse::<u64>().unwrap_or_else(|_| {
-        panic!("dispatch_groups threads_per_group is not a literal: {:?}", args[4])
+        panic!(
+            "dispatch_groups threads_per_group is not a literal: {:?}",
+            args[4]
+        )
     });
     (groups, tpg)
 }
@@ -461,7 +506,11 @@ fn dispatch_1d_args(body: &str, nth: usize) -> (String, String) {
             i += 1;
         }
     }
-    assert_eq!(args.len(), 5, "dispatch_1d call did not split into 5 args: {args:?}");
+    assert_eq!(
+        args.len(),
+        5,
+        "dispatch_1d call did not split into 5 args: {args:?}"
+    );
     (args[3].clone(), args[4].clone())
 }
 
@@ -495,7 +544,15 @@ impl TokenBytes {
         let v = N_SLIDING * SLIDING_V;
         let o = N_SLIDING * SLIDING_Q + N_FULL * FULL_Q;
         let mlp = N_LAYERS * MLP;
-        Self { q, k, v, o, mlp_each: mlp, head: HEAD, layers: q + k + v + o + 3 * mlp }
+        Self {
+            q,
+            k,
+            v,
+            o,
+            mlp_each: mlp,
+            head: HEAD,
+            layers: q + k + v + o + 3 * mlp,
+        }
     }
 
     fn all(&self) -> u64 {
@@ -507,7 +564,8 @@ fn kv_bytes_per_token(position: u64) -> u64 {
     use anchors::*;
     let sliding_keys = position.min(SLIDING_WINDOW);
     // keys and values, fp16, over the live window
-    let sliding = N_SLIDING * sliding_keys * SLIDING_KV_HEADS * SLIDING_HEAD_DIM * KV_BYTES_PER_ELEMENT * 2;
+    let sliding =
+        N_SLIDING * sliding_keys * SLIDING_KV_HEADS * SLIDING_HEAD_DIM * KV_BYTES_PER_ELEMENT * 2;
     let full = N_FULL * position * FULL_KV_HEADS * FULL_HEAD_DIM * KV_BYTES_PER_ELEMENT * 2;
     sliding + full
 }
@@ -531,12 +589,18 @@ fn per_token_bytes_are_12_055_gb_from_the_checkpoint() {
     // 12.04 GB in the brief, 11.93 GB if the norms' 2.58 MB are folded in. Both
     // round from this one number.
     let gb = t.all() as f64 / 1e9;
-    assert!((gb - 12.055).abs() < 0.002, "per-token bytes drifted: {gb:.4} GB");
+    assert!(
+        (gb - 12.055).abs() < 0.002,
+        "per-token bytes drifted: {gb:.4} GB"
+    );
 
     // The MLP is 64.8% of the token. Any plan that does not touch the MLP has
     // 35% of the budget to play with.
     let mlp_share = 3.0 * t.mlp_each as f64 / t.all() as f64;
-    assert!((mlp_share - 0.6478).abs() < 0.002, "MLP share moved: {mlp_share:.4}");
+    assert!(
+        (mlp_share - 0.6478).abs() < 0.002,
+        "MLP share moved: {mlp_share:.4}"
+    );
 }
 
 #[test]
@@ -561,7 +625,8 @@ fn the_notes_byte_table_is_1_84_percent_low_because_v_does_not_exist_on_full_lay
     assert_eq!(truth_qkv, 2_026_931_880);
     // The whole 41.2 MB difference is the 10 full-attention layers' extra q.
     let full_extra_q = anchors::N_FULL * (anchors::FULL_Q - anchors::SLIDING_Q);
-    let full_missing_kv = anchors::N_FULL * (anchors::SLIDING_K + anchors::SLIDING_V - anchors::FULL_K);
+    let full_missing_kv =
+        anchors::N_FULL * (anchors::SLIDING_K + anchors::SLIDING_V - anchors::FULL_K);
     assert_eq!(full_extra_q, 165_314_560);
     assert_eq!(full_missing_kv, 124_093_480);
     assert_eq!(truth_qkv - notes_qkv, full_extra_q - full_missing_kv);
@@ -570,8 +635,14 @@ fn the_notes_byte_table_is_1_84_percent_low_because_v_does_not_exist_on_full_lay
     // Consequence, and it is not cosmetic: the ceiling moves.
     let ceiling_notes = notes / (anchors::PEAK_3BPW_GB_S * 1e9) * 1e3;
     let ceiling_truth = truth / (anchors::PEAK_3BPW_GB_S * 1e9) * 1e3;
-    assert!((ceiling_notes - 58.30).abs() < 0.05, "notes ceiling moved: {ceiling_notes:.2}");
-    assert!((ceiling_truth - 59.39).abs() < 0.05, "true ceiling moved: {ceiling_truth:.2}");
+    assert!(
+        (ceiling_notes - 58.30).abs() < 0.05,
+        "notes ceiling moved: {ceiling_notes:.2}"
+    );
+    assert!(
+        (ceiling_truth - 59.39).abs() < 0.05,
+        "true ceiling moved: {ceiling_truth:.2}"
+    );
     assert!(
         ceiling_truth > ceiling_notes,
         "the checkpoint byte count gives a *worse* ceiling; the 12.04 GB in the brief is \
@@ -634,7 +705,10 @@ fn the_fitted_cost_is_nine_microseconds_not_seven() {
     let big = 241.0;
     assert_eq!(big, 4.0 * 60.0 + 1.0);
     let ms = big * us / 1e3;
-    assert!((ms - 2.18).abs() < 0.05, "per-dispatch budget moved to {ms:.2} ms");
+    assert!(
+        (ms - 2.18).abs() < 0.05,
+        "per-dispatch budget moved to {ms:.2} ms"
+    );
 
     // So: this is a *large* fixed cost. 9 us is 4.7% of `down_proj`'s ideal
     // 213.8 us and 0.16% of the head's 4179.8 us. The cost is negligible on
@@ -654,7 +728,10 @@ fn the_implied_constant_scales_with_whichever_dispatch_count_you_assume() {
     // self-consistent arithmetic and it is also a free parameter: the same
     // 2.91 ms divided by any plausible denominator gives a different constant.
     let gap_ms = anchors::MS_PER_STEP - 12_055_327_852.0 / (anchors::PEAK_3BPW_GB_S * 1e9) * 1e3;
-    assert!((gap_ms - 2.91).abs() < 0.02, "the gap moved to {gap_ms:.2} ms");
+    assert!(
+        (gap_ms - 2.91).abs() < 0.02,
+        "the gap moved to {gap_ms:.2} ms"
+    );
 
     // GEMV dispatches only: 241. Every dispatch in a step, from the dispatch
     // walk in `model.rs`: 11 per layer x 60 + 5 in the head/epilogue = 665.
@@ -664,7 +741,10 @@ fn the_implied_constant_scales_with_whichever_dispatch_count_you_assume() {
     assert!((per_dispatch(546.0) - 5.33).abs() < 0.05);
     // 7 us implies exactly this many dispatches, which is not a real number here.
     let implied = gap_ms * 1e3 / 7.0;
-    assert!((implied - 415.7).abs() < 1.0, "the 7 us figure implies {implied:.0} dispatches");
+    assert!(
+        (implied - 415.7).abs() < 1.0,
+        "the 7 us figure implies {implied:.0} dispatches"
+    );
     assert!(
         (implied - 241.0).abs() > 100.0 && (implied - 665.0).abs() > 100.0,
         "7 us now coincides with a real dispatch count; the argument that it is an artefact \
@@ -719,7 +799,10 @@ fn the_fitted_constant_predicts_the_production_aggregate() {
 
     // Measured layer budget: the step minus the two things measured separately.
     let head_ms = t.head as f64 / (anchors::HEAD_GB_S * 1e9) * 1e3;
-    assert!((head_ms - 4.18).abs() < 0.02, "head time moved to {head_ms:.2} ms");
+    assert!(
+        (head_ms - 4.18).abs() < 0.02,
+        "head time moved to {head_ms:.2} ms"
+    );
     let measured_layer_ms = anchors::MS_PER_STEP - anchors::NON_GEMV_MS - head_ms;
     assert!(
         (measured_layer_ms - 56.60).abs() < 0.02,
@@ -872,8 +955,14 @@ fn wave_quantization_is_real_but_already_bought() {
 
     // These formulas are load-bearing for every wave number below, so pin the
     // source expressions themselves.
-    assert!(LINEAR_RS.contains("(tiles_a + tiles_b + tiles_c) / 2"), "fused3_2col grid");
-    assert!(LINEAR_RS.contains("(tiles_a + tiles_b) / 2"), "fused2_2col grid");
+    assert!(
+        LINEAR_RS.contains("(tiles_a + tiles_b + tiles_c) / 2"),
+        "fused3_2col grid"
+    );
+    assert!(
+        LINEAR_RS.contains("(tiles_a + tiles_b) / 2"),
+        "fused2_2col grid"
+    );
     assert!(
         LINEAR_RS.contains("(((out_features / 16) / 2) as u64) * 2"),
         "colmajor_2col_sk2 grid"
@@ -944,7 +1033,10 @@ fn wave_quantization_is_real_but_already_bought() {
 #[test]
 fn two_single_threadgroup_dispatches_per_layer_cost_half_a_millisecond() {
     // Read out of `linear.rs`, not transcribed.
-    let o_finalize = fn_body(LINEAR_RS, "encode_finalize_o_proj_and_pre_ffn_transform_sk2");
+    let o_finalize = fn_body(
+        LINEAR_RS,
+        "encode_finalize_o_proj_and_pre_ffn_transform_sk2",
+    );
     let cross_layer = fn_body(LINEAR_RS, "encode_cross_layer_finalize_and_norm");
     let input_norm = fn_body(LINEAR_RS, "encode_input_norm_and_qkv_transform");
     let input_transform = fn_body(LINEAR_RS, "encode_input_transform");
@@ -980,7 +1072,10 @@ fn two_single_threadgroup_dispatches_per_layer_cost_half_a_millisecond() {
 
     // Two per layer x 60 layers, at the measured one-threadgroup cost.
     let ms = 2.0 * 60.0 * anchors::US_PER_DISPATCH_ONE_TG / 1e3;
-    assert!((ms - 0.552).abs() < 0.01, "the single-threadgroup budget moved to {ms:.3} ms");
+    assert!(
+        (ms - 0.552).abs() < 0.01,
+        "the single-threadgroup budget moved to {ms:.3} ms"
+    );
     let tok_s = 1000.0 / (anchors::MS_PER_STEP - ms) - 1000.0 / anchors::MS_PER_STEP;
     assert!(
         (tok_s - 0.143).abs() < 0.01,
@@ -1143,7 +1238,11 @@ fn the_profiler_table_does_not_agree_with_itself() {
     // Which is why §18.2's head figure can be used and its other four cannot.
     // §18.2 reads 126/125 GB/s for gate_up/down/qkv off the deltas; from
     // §16.2's own_ms the same rows give 119/128/137 GB/s. Neither is 190.
-    let derived: [(f64, f64, f64); 3] = [(43.90, 86.70, 118.5), (20.26, 43.35, 128.4), (14.43, 33.04, 137.4)];
+    let derived: [(f64, f64, f64); 3] = [
+        (43.90, 86.70, 118.5),
+        (20.26, 43.35, 128.4),
+        (14.43, 33.04, 137.4),
+    ];
     for (own_ms, mb, expected) in derived {
         let gb_s = mb * 60.0 / 1000.0 / (own_ms * 1e-3);
         assert!((gb_s - expected).abs() < 0.6);
@@ -1252,7 +1351,8 @@ fn the_decomposition_closes_to_within_half_a_millisecond() {
     );
 
     // The shape of it, which is the deliverable:
-    let recoverable = |ms: f64| 1000.0 / (anchors::MS_PER_STEP - ms) - 1000.0 / anchors::MS_PER_STEP;
+    let recoverable =
+        |ms: f64| 1000.0 / (anchors::MS_PER_STEP - ms) - 1000.0 / anchors::MS_PER_STEP;
     let per_dispatch_gain = recoverable(constant_ms);
     let non_gemv_gain = recoverable(non_gemv_ms);
     assert!(

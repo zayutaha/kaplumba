@@ -123,18 +123,48 @@ const SG: usize = 8;
 /// `trace_gemv` sites in `crates/kernels/src/linear.rs` (2385-2590), not from
 /// the kernel list in the other probe, so the two sets are cross-checkable.
 const LIVE_KERNELS: &[(&str, &str)] = &[
-    ("linear_gemv_ishizuki_k3_fused2_co", "gate_up 5376x43008 (DEFAULT: a==b, no env)"),
-    ("linear_gemv_ishizuki_k3_fused2_2col", "gate_up 5376x43008 (KAPLUMBA_NO_FUSED2_CO)"),
-    ("linear_gemv_ishizuki_k3_fused2_co4", "gate_up (KAPLUMBA_FUSED2_CO4)"),
-    ("linear_gemv_ishizuki_k3_fused2_4col", "gate_up (4col opt-in)"),
-    ("linear_gemv_ishizuki_k3_fused2_sk2", "gate_up (KAPLUMBA_USE_SK)"),
+    (
+        "linear_gemv_ishizuki_k3_fused2_co",
+        "gate_up 5376x43008 (DEFAULT: a==b, no env)",
+    ),
+    (
+        "linear_gemv_ishizuki_k3_fused2_2col",
+        "gate_up 5376x43008 (KAPLUMBA_NO_FUSED2_CO)",
+    ),
+    (
+        "linear_gemv_ishizuki_k3_fused2_co4",
+        "gate_up (KAPLUMBA_FUSED2_CO4)",
+    ),
+    (
+        "linear_gemv_ishizuki_k3_fused2_4col",
+        "gate_up (4col opt-in)",
+    ),
+    (
+        "linear_gemv_ishizuki_k3_fused2_sk2",
+        "gate_up (KAPLUMBA_USE_SK)",
+    ),
     ("linear_gemv_ishizuki_k3_fused3_2col", "qkv 2048x6144"),
-    ("linear_gemv_ishizuki_k3_fused3_sk2", "qkv (KAPLUMBA_USE_SK)"),
-    ("linear_gemv_ishizuki_k3_colmajor_2col", "down/o_proj, pre-T4.3 shape"),
-    ("linear_gemv_ishizuki_k3_colmajor_2col_sk2", "down 21504x5376, o_proj"),
+    (
+        "linear_gemv_ishizuki_k3_fused3_sk2",
+        "qkv (KAPLUMBA_USE_SK)",
+    ),
+    (
+        "linear_gemv_ishizuki_k3_colmajor_2col",
+        "down/o_proj, pre-T4.3 shape",
+    ),
+    (
+        "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
+        "down 21504x5376, o_proj",
+    ),
     ("linear_gemv_ishizuki_k3_colmajor_2col_sk4", "down (sk4)"),
-    ("linear_gemv_ishizuki_k3_colmajor_contig4_sk2", "o_proj (sk2)"),
-    ("linear_gemv_ishizuki_k3_colmajor_contig4_sk4", "o_proj (sk4)"),
+    (
+        "linear_gemv_ishizuki_k3_colmajor_contig4_sk2",
+        "o_proj (sk2)",
+    ),
+    (
+        "linear_gemv_ishizuki_k3_colmajor_contig4_sk4",
+        "o_proj (sk4)",
+    ),
 ];
 
 fn workspace_path(rel: &str) -> PathBuf {
@@ -394,7 +424,9 @@ fn operands(expr: &str) -> Vec<String> {
         let prev_is_alnum = i > 0 && ((bytes[i - 1] as char).is_ascii_alphanumeric());
         if (c.is_ascii_alphabetic() || c == '_' as char) && !prev_is_alnum {
             let start = i;
-            while i < bytes.len() && ((bytes[i] as char).is_ascii_alphanumeric() || bytes[i] == b'_') {
+            while i < bytes.len()
+                && ((bytes[i] as char).is_ascii_alphanumeric() || bytes[i] == b'_')
+            {
                 i += 1;
             }
             let word = &expr[start..i];
@@ -447,7 +479,12 @@ fn dependency_graph_of_the_eight_extractions_has_no_serial_chain() {
     // `load w1 -> compute a -> compute c` chain does not exist.
     assert_eq!(
         hi_ops,
-        vec!["rsh0".to_string(), "sh0".to_string(), "wa".to_string(), "wb".to_string()],
+        vec![
+            "rsh0".to_string(),
+            "sh0".to_string(),
+            "wa".to_string(),
+            "wb".to_string()
+        ],
         "A_hi must read wa, wb, sh0, rsh0 and nothing computed from them"
     );
     assert_eq!(
@@ -477,15 +514,24 @@ fn dependency_graph_of_the_eight_extractions_has_no_serial_chain() {
     for (lhs, ops) in &deps {
         println!("L2  {lhs} <- {ops:?}");
     }
-    let uses_hi = deps.iter().filter(|(_, o)| o.contains(&"A_hi".to_string())).count();
-    let uses_lo = deps.iter().filter(|(_, o)| o.contains(&"A_lo".to_string())).count();
+    let uses_hi = deps
+        .iter()
+        .filter(|(_, o)| o.contains(&"A_hi".to_string()))
+        .count();
+    let uses_lo = deps
+        .iter()
+        .filter(|(_, o)| o.contains(&"A_lo".to_string()))
+        .count();
     println!("extractions reading A_hi: {uses_hi}/8; reading A_lo: {uses_lo}/8");
 
     // v[0..5] come from A_hi alone. v[6], v[7] straddle the 32-bit boundary and
     // so need both. Every one of the eight is an independent level-2 node: no
     // extraction feeds another.
     assert_eq!(uses_hi, 8, "all eight codes read the high half");
-    assert_eq!(uses_lo, 2, "only the two straddling codes read the low half");
+    assert_eq!(
+        uses_lo, 2,
+        "only the two straddling codes read the low half"
+    );
     for (lhs, ops) in &deps {
         assert!(
             !ops.iter().any(|o| o.starts_with('v') && o.ends_with(']')),
@@ -506,8 +552,9 @@ fn dependency_graph_of_the_eight_extractions_has_no_serial_chain() {
 
     // decode_state_mcg must be branchless too, or the path grows a branch.
     let lin = read_metal("linear.metal");
-    let ds = &lin[lin.find("static inline float decode_state_mcg").expect("mcg")
-        ..];
+    let ds = &lin[lin
+        .find("static inline float decode_state_mcg")
+        .expect("mcg")..];
     let ds = &ds[..ds.find("\n}\n").expect("end")];
     println!("\n--- decode_state_mcg ---\n{}\n---", ds.trim());
     assert!(
@@ -545,7 +592,10 @@ fn selection_branch_count_is_zero_on_the_live_path() {
             "{:<50} {:>7} {:>6} {:>6} {:>7} {:>6}  {role}",
             name, j2, rle, r96, sel, total
         );
-        assert_eq!(j2, 0, "{name}: a live kernel reads the third ring word [j2]");
+        assert_eq!(
+            j2, 0,
+            "{name}: a live kernel reads the third ring word [j2]"
+        );
         assert_eq!(
             total, 0,
             "{name}: live K-loop carries {total} selection branches; the claim is zero"
@@ -583,12 +633,19 @@ fn selection_branch_count_is_zero_on_the_live_path() {
             "{name}: the K-loop must not recompute a modulo"
         );
         by_form
-            .entry(if is_32 { "32-bit A_hi/A_lo" } else { "64-bit ulong A0" })
+            .entry(if is_32 {
+                "32-bit A_hi/A_lo"
+            } else {
+                "64-bit ulong A0"
+            })
             .or_default()
             .push(name);
     }
     println!("\ntotal selection branches across all live kernels: {grand}");
-    assert_eq!(grand, 0, "items 4 and 5 of the brief are ALREADY DONE on this path");
+    assert_eq!(
+        grand, 0,
+        "items 4 and 5 of the brief are ALREADY DONE on this path"
+    );
 
     println!("\nthe two branchless two-word window forms in use:");
     for (form, ks) in &by_form {
@@ -666,7 +723,10 @@ fn loads_in_flight_table_covers_every_live_kernel() {
             Burst::Inline { per_tile, tiles } => {
                 println!(
                     "{:<50} {:>9} {:>6} {:>6}  {role}",
-                    name, "inline", per_tile, per_tile * tiles
+                    name,
+                    "inline",
+                    per_tile,
+                    per_tile * tiles
                 );
             }
             Burst::Split { inflight, total } => {
@@ -692,7 +752,11 @@ fn loads_in_flight_table_covers_every_live_kernel() {
         .iter()
         .find(|(n, _, _)| n.ends_with("fused2_co"))
         .expect("fused2_co must appear in the split list");
-    assert_eq!((gate_up.1, gate_up.2), (4, 8), "fused2_co burst shape changed");
+    assert_eq!(
+        (gate_up.1, gate_up.2),
+        (4, 8),
+        "fused2_co burst shape changed"
+    );
     assert_eq!(
         split.len(),
         2,
@@ -759,7 +823,10 @@ fn hoist_col_b_loads(body: &str) -> String {
         .map(|(i, _)| i)
         .collect();
     assert_eq!(load_is.len(), 2, "expected the two col-B load lines");
-    assert!(load_is[0] > use_i, "col B is already hoisted; nothing to do");
+    assert!(
+        load_is[0] > use_i,
+        "col B is already hoisted; nothing to do"
+    );
     let mut after: Vec<&str> = Vec::with_capacity(lines.len());
     for (i, l) in lines.iter().enumerate() {
         if i == use_i {
@@ -855,13 +922,18 @@ fn detectors_can_fail() {
             .max()
             .unwrap();
         let safe = r_max <= 64 && lowest >= max_sh;
-        println!("   KA={ka}: r_max={r_max} lowest_used={lowest} max_sh={max_sh} \
-                  two_word_safe={safe}");
+        println!(
+            "   KA={ka}: r_max={r_max} lowest_used={lowest} max_sh={max_sh} \
+                  two_word_safe={safe}"
+        );
         if ka == 3 {
             assert!(safe, "KA=3 must be safe or T6 was wrong");
         }
         if ka == 5 {
-            assert!(!safe, "KA=5 must be UNSAFE -- the guard must be able to say no");
+            assert!(
+                !safe,
+                "KA=5 must be UNSAFE -- the guard must be able to say no"
+            );
         }
     }
     println!("(f) two-word derivation: accepts KA=3, refuses KA=5 -- observed");
@@ -891,6 +963,9 @@ fn constants_are_pinned_in_source() {
     }
     assert_eq!(SG, 8);
     assert_eq!(KA, 3);
-    println!("all pinned literals present; KA={KA} SG={SG} RING={} WORDS={}",
-             256 * KA, (256 * KA) / 32);
+    println!(
+        "all pinned literals present; KA={KA} SG={SG} RING={} WORDS={}",
+        256 * KA,
+        (256 * KA) / 32
+    );
 }

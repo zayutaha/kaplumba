@@ -32,7 +32,7 @@
 
 use std::time::Instant;
 
-use kaplumba_engine::sampler::{top_k_order, Sampler, SamplerConfig};
+use kaplumba_engine::sampler::{Sampler, SamplerConfig, top_k_order};
 
 const VOCAB: usize = 262_144;
 const TOP_K: usize = 64;
@@ -98,7 +98,9 @@ fn row_descending() -> Vec<u16> {
 }
 
 fn widen(raw: &[u16]) -> Vec<f32> {
-    raw.iter().map(|b| half::f16::from_bits(*b).to_f32()).collect()
+    raw.iter()
+        .map(|b| half::f16::from_bits(*b).to_f32())
+        .collect()
 }
 
 // ---------------------------------------------------------------------------
@@ -154,7 +156,10 @@ fn top_k_heap_f32(logits: &[f32], top_k: usize) -> Vec<usize> {
     let keep = top_k.min(logits.len());
     let mut heap: Vec<HeapEntry> = Vec::with_capacity(keep);
     for index in 0..logits.len() {
-        let candidate = HeapEntry { logit: logits[index], index: index as u32 };
+        let candidate = HeapEntry {
+            logit: logits[index],
+            index: index as u32,
+        };
         if heap.len() < keep {
             heap.push(candidate);
             if heap.len() == keep {
@@ -187,7 +192,11 @@ fn top_k_heap_f32(logits: &[f32], top_k: usize) -> Vec<usize> {
 /// `value_key_upper_bits_are_garbage_for_negatives`.
 #[inline]
 fn sortable16(bits: u16) -> u32 {
-    if (bits & 0x8000) != 0 { !(bits as u32) } else { (bits ^ 0x8000) as u32 }
+    if (bits & 0x8000) != 0 {
+        !(bits as u32)
+    } else {
+        (bits ^ 0x8000) as u32
+    }
 }
 
 /// `value_key` (`elements.metal:531`), verbatim.
@@ -271,7 +280,10 @@ fn top_k_u16(raw: &[u16], top_k: usize) -> (Vec<usize>, bool) {
         }
     }
     heap.sort_unstable_by(|a, b| b.cmp(a));
-    (heap.into_iter().map(|(_, index)| index as usize).collect(), saw_nan)
+    (
+        heap.into_iter().map(|(_, index)| index as usize).collect(),
+        saw_nan,
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -310,7 +322,13 @@ fn top_k_bucket(raw: &[u16], top_k: usize) -> (Vec<usize>, bool) {
     }
     candidates.sort_unstable_by(|a, b| b.cmp(a));
     candidates.truncate(keep);
-    (candidates.into_iter().map(|(_, index)| index as usize).collect(), saw_nan)
+    (
+        candidates
+            .into_iter()
+            .map(|(_, index)| index as usize)
+            .collect(),
+        saw_nan,
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -335,7 +353,11 @@ fn time_ms<T>(iters: u32, mut body: impl FnMut() -> T) -> (f64, f64) {
 /// are the other tests in this file.
 #[test]
 fn probe_sampling_phase_decomposition() {
-    let config = SamplerConfig { temperature: 1.0, top_k: TOP_K, top_p: 0.95 };
+    let config = SamplerConfig {
+        temperature: 1.0,
+        top_k: TOP_K,
+        top_p: 0.95,
+    };
 
     println!("\n=== B1: host sampling phase decomposition, ms/token ===");
     println!("262144-wide row, top_k=64, T=1.0, top_p=0.95; median of 41 (min in parens)\n");
@@ -408,7 +430,10 @@ fn probe_sampling_phase_decomposition() {
         samples.push(started.elapsed().as_secs_f64() * 1e6 / 1000.0);
     }
     samples.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    println!("\n64-element tail (exp + softmax + top-p walk + inverse-CDF): {:.4} us/call", samples[20]);
+    println!(
+        "\n64-element tail (exp + softmax + top-p walk + inverse-CDF): {:.4} us/call",
+        samples[20]
+    );
     println!("  -> 0.007% of `sample()`. Not a candidate for any of the 2.87 ms.");
 }
 
@@ -432,7 +457,10 @@ fn candidate_selection_is_bit_identical_to_the_shipped_one() {
         ("tailed".into(), row_tailed()),
         ("ascending".into(), row_ascending()),
         ("descending".into(), row_descending()),
-        ("all_equal".into(), vec![half::f16::from_f64(3.5).to_bits(); 4096]),
+        (
+            "all_equal".into(),
+            vec![half::f16::from_f64(3.5).to_bits(); 4096],
+        ),
     ];
     // Exact ties straddling the top_k boundary: the only place a tie-break
     // difference changes the SET.
@@ -444,7 +472,10 @@ fn candidate_selection_is_bit_identical_to_the_shipped_one() {
     boundary_ties[TOP_K + 1] = 8.0;
     cases.push((
         "boundary_ties".into(),
-        boundary_ties.iter().map(|b| half::f16::from_f32(*b).to_bits()).collect(),
+        boundary_ties
+            .iter()
+            .map(|b| half::f16::from_f32(*b).to_bits())
+            .collect(),
     ));
     // +/-0.0 exactly on the boundary. `value_key` folds them onto one key; a
     // transcription that omits the fold ranks -0.0 below +0.0 and diverges here.
@@ -453,7 +484,10 @@ fn candidate_selection_is_bit_identical_to_the_shipped_one() {
     signed_zero[TOP_K + 1] = 0.0;
     cases.push((
         "signed_zero_at_boundary".into(),
-        signed_zero.iter().map(|b| half::f16::from_f32(*b).to_bits()).collect(),
+        signed_zero
+            .iter()
+            .map(|b| half::f16::from_f32(*b).to_bits())
+            .collect(),
     ));
 
     let mut checked = 0_usize;
@@ -464,17 +498,27 @@ fn candidate_selection_is_bit_identical_to_the_shipped_one() {
                 continue;
             }
             let shipped = top_k_order(&logits, k);
-            assert_eq!(top_k_heap_f32(&logits, k), shipped, "{name}: heap_f32 at k={k}");
+            assert_eq!(
+                top_k_heap_f32(&logits, k),
+                shipped,
+                "{name}: heap_f32 at k={k}"
+            );
             let (u16_order, saw_nan) = top_k_u16(raw, k);
             assert!(!saw_nan, "{name}: benign row reported NaN at k={k}");
             assert_eq!(u16_order, shipped, "{name}: u16 heap at k={k}");
             let (bucket_order, saw_nan_bucket) = top_k_bucket(raw, k);
-            assert!(!saw_nan_bucket, "{name}: benign row reported NaN (bucket) at k={k}");
+            assert!(
+                !saw_nan_bucket,
+                "{name}: benign row reported NaN (bucket) at k={k}"
+            );
             assert_eq!(bucket_order, shipped, "{name}: bucket select at k={k}");
             checked += 1;
         }
     }
-    assert!(checked >= 40, "expected the row x k grid to be exercised, got {checked}");
+    assert!(
+        checked >= 40,
+        "expected the row x k grid to be exercised, got {checked}"
+    );
     println!("candidate selections == shipped selection: {checked} (row x k) combinations");
 }
 
@@ -551,7 +595,10 @@ fn value_key_upper_bits_are_garbage_for_negatives() {
     );
     // The order only becomes correct once the garbage half is discarded, which is
     // what `argmax_key` does with its `<< 16`.
-    assert!(sortable(negative) < sortable(positive), "sortable must be order-preserving");
+    assert!(
+        sortable(negative) < sortable(positive),
+        "sortable must be order-preserving"
+    );
     assert!(
         (value_key(negative) << 16) < (value_key(positive) << 16),
         "argmax_key's << 16 must repair the ordering"
@@ -607,9 +654,13 @@ fn argmax_key_for(bits: u16, index: u32) -> u32 {
 /// temperature.
 #[test]
 fn top_k_by_logit_and_by_softmax_probability_diverge_only_via_f32_underflow() {
-    for (temperature, expect_divergence) in
-        [(0.05_f32, true), (0.5, false), (1.0, false), (2.0, false), (10.0, false)]
-    {
+    for (temperature, expect_divergence) in [
+        (0.05_f32, true),
+        (0.5, false),
+        (1.0, false),
+        (2.0, false),
+        (10.0, false),
+    ] {
         let mut state = 0x243F_6A88_85A3_08D3u64;
         let mut next = || {
             state ^= state << 13;
@@ -625,7 +676,11 @@ fn top_k_by_logit_and_by_softmax_probability_diverge_only_via_f32_underflow() {
             // over 4096 entries guarantees duplicates.
             let raw: Vec<u16> = (0..4096)
                 .map(|index| {
-                    let base = if index % 97 == 0 { 9.5 } else { -3.0 + (next() * 2.0) as f32 };
+                    let base = if index % 97 == 0 {
+                        9.5
+                    } else {
+                        -3.0 + (next() * 2.0) as f32
+                    };
                     half::f16::from_f64((base as f64) + 1e-7 * (next() - 0.5)).to_bits()
                 })
                 .collect();

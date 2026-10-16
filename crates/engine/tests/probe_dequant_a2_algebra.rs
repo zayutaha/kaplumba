@@ -109,7 +109,7 @@ fn decode_mcg_stages(code: u32) -> (u32, u32, u32) {
 /// bitcast. Two GPU kernels can agree on the same typo; a CPU reference cannot.
 #[test]
 fn mcg_transcription_is_bit_exact_against_the_engine_reference() {
-    use kaplumba_engine::exl3::{decode_state, Codebook};
+    use kaplumba_engine::exl3::{Codebook, decode_state};
 
     // The transcription is pinned to the source text: if anyone edits the
     // kernel's constants, this fails instead of silently going stale.
@@ -135,7 +135,10 @@ fn mcg_transcription_is_bit_exact_against_the_engine_reference() {
         distinct.insert(mine.to_bits());
     }
     // Informational, asserted so a change is noticed rather than missed.
-    println!("distinct f32 outputs over 65536 mcg codes: {}", distinct.len());
+    println!(
+        "distinct f32 outputs over 65536 mcg codes: {}",
+        distinct.len()
+    );
     assert!(distinct.len() > 1024, "the LUT question needs a re-look");
 }
 
@@ -144,7 +147,7 @@ fn mcg_transcription_is_bit_exact_against_the_engine_reference() {
 /// with a diagnosable message. AGENTS.md §3.4.
 #[test]
 fn the_transcription_check_can_fail() {
-    use kaplumba_engine::exl3::{decode_state, Codebook};
+    use kaplumba_engine::exl3::{Codebook, decode_state};
 
     // Mask first, then multiply -- a real and plausible transcription bug.
     let sabotaged = |value: u32| -> f32 {
@@ -317,7 +320,10 @@ fn lop3_immediate_reproduces_and_then_xor_over_the_whole_domain() {
     for p in 0u32..=0xffff {
         let want = (p & MCG_MASK) ^ MCG_XOR;
         let three_op = B_AND_NOTA | (A_AND_B & !p) | (A_AND_NOTB & p);
-        assert_eq!(three_op, want, "the 3-op affine decomposition failed at {p:#06x}");
+        assert_eq!(
+            three_op, want,
+            "the 3-op affine decomposition failed at {p:#06x}"
+        );
         if (B_AND_NOTA | (A_AND_NOTB & p)) != want {
             tempting_two_op_failures += 1;
         }
@@ -341,7 +347,11 @@ fn lop3_immediate_reproduces_and_then_xor_over_the_whole_domain() {
     // p = 1, `p | K` equals `p ^ K` because bit 0 of MCG_XOR is 0, so a
     // pointwise probe reports a false equality. Counting matches over the whole
     // domain has neither failure mode.
-    assert_eq!(MCG_XOR ^ (0 & MCG_MASK), MCG_XOR, "f(0) must equal the constant");
+    assert_eq!(
+        MCG_XOR ^ (0 & MCG_MASK),
+        MCG_XOR,
+        "f(0) must equal the constant"
+    );
     assert_eq!(MCG_XOR & 1, 0, "this is what made the pointwise probe lie");
     const CANDIDATES: [(&str, fn(u32) -> u32); 6] = [
         ("p & K", |p| p & MCG_XOR),
@@ -414,7 +424,10 @@ fn msl_exposes_no_lop3_and_the_source_text_is_the_evidence() {
          re-derivation against the new text"
     );
     // No source-level workaround exists in either kernel file.
-    for (name, src) in [("linear.metal", LINEAR_METAL), ("linear_repacked.metal", REPACKED_METAL)] {
+    for (name, src) in [
+        ("linear.metal", LINEAR_METAL),
+        ("linear_repacked.metal", REPACKED_METAL),
+    ] {
         assert!(
             !src.contains("lop3") && !src.contains("LOP3"),
             "{name} now mentions LOP3; if an MSL route was found, A2's \
@@ -457,7 +470,11 @@ fn the_hash_does_not_split_across_the_code_bytes() {
     };
     let witness_a = 0x0001u32;
     let witness_b = 0x0101u32;
-    assert_eq!(witness_a & 0xff, witness_b & 0xff, "the witness codes must share byte 0");
+    assert_eq!(
+        witness_a & 0xff,
+        witness_b & 0xff,
+        "the witness codes must share byte 0"
+    );
     let pa = witness_a.wrapping_mul(MCG_MUL);
     let pb = witness_b.wrapping_mul(MCG_MUL);
     assert_ne!(
@@ -490,8 +507,14 @@ fn the_hash_does_not_split_across_the_code_bytes() {
             hi_resolves += 1;
         }
     }
-    assert_eq!(lo_resolves, 256, "only {lo_resolves}/256 low bytes actually depend on byte 1");
-    assert_eq!(hi_resolves, 256, "only {hi_resolves}/256 high bytes actually depend on byte 0");
+    assert_eq!(
+        lo_resolves, 256,
+        "only {lo_resolves}/256 low bytes actually depend on byte 1"
+    );
+    assert_eq!(
+        hi_resolves, 256,
+        "only {hi_resolves}/256 high bytes actually depend on byte 0"
+    );
     println!("byte0-resolved values: {lo_resolves}/256;  byte1-resolved: {hi_resolves}/256");
 
     // And the LUT cannot be made narrow enough by finding a coarser index
@@ -503,7 +526,10 @@ fn the_hash_does_not_split_across_the_code_bytes() {
     let distinct: HashSet<u32> = (0u32..=0xffff)
         .map(|c| decode_mcg_transcribed(c).to_bits())
         .collect();
-    println!("distinct f32 outputs over 65536 codes: {} / 65536", distinct.len());
+    println!(
+        "distinct f32 outputs over 65536 codes: {} / 65536",
+        distinct.len()
+    );
     assert_eq!(distinct.len(), 10746, "the distinct-output count moved");
     let min_index_bits = 32 - (distinct.len() as u32 - 1).leading_zeros();
     assert_eq!(min_index_bits, 14, "10746 outputs need a 14-bit index");
@@ -540,9 +566,8 @@ fn lut_is_dead_for_two_independent_reasons() {
     const BOX_CEILING_GB_S: f64 = 250.0;
     const TODAY_GB_S: f64 = 203.0;
     const BITS_PER_CODE: f64 = 3.0;
-    let useful_gb_s = |bytes_per_code: f64| {
-        BOX_CEILING_GB_S * 1e9 / bytes_per_code / (8.0 / BITS_PER_CODE) / 1e9
-    };
+    let useful_gb_s =
+        |bytes_per_code: f64| BOX_CEILING_GB_S * 1e9 / bytes_per_code / (8.0 / BITS_PER_CODE) / 1e9;
     assert!(
         useful_gb_s(4.0) < TODAY_GB_S / 8.0,
         "the fp32 LUT's projected rate {} is no longer fatal",
@@ -641,7 +666,10 @@ fn two_codes_cannot_share_one_register_or_one_imul() {
     // no `dp2a`/`dp4a`, and even a hypothetical `dp4a` computes
     // `a.x*b.x + a.y*b.y + ...` over packed bytes -- a different function from a
     // 32-bit multiply by a constant.
-    for (name, src) in [("linear.metal", LINEAR_METAL), ("linear_repacked.metal", REPACKED_METAL)] {
+    for (name, src) in [
+        ("linear.metal", LINEAR_METAL),
+        ("linear_repacked.metal", REPACKED_METAL),
+    ] {
         assert!(
             !src.contains("dp4a") && !src.contains("dot_product_8bit"),
             "{name} now uses an integer dot product; Q5's exclusion needs revisiting"
@@ -682,7 +710,10 @@ fn the_multiplier_is_already_optimal_and_dense() {
     // depends on the low bits of the code through the carry chain. Demonstrate
     // that changing a single low input bit changes a high output bit.
     let flipped = decode_mcg_transcribed(1).to_bits() != decode_mcg_transcribed(0).to_bits();
-    assert!(flipped, "codes 0 and 1 decode identically, which breaks everything above");
+    assert!(
+        flipped,
+        "codes 0 and 1 decode identically, which breaks everything above"
+    );
 }
 
 /// The `half2` add is already exactly one instruction, and the FMA cannot move
@@ -760,7 +791,9 @@ fn extract_v_op_census_matches_the_repos_own_count() {
         .find("static inline void extract_v_mcg_32")
         .expect("extract_v_mcg_32 is missing from linear_repacked.metal");
     let body = &REPACKED_METAL[start..];
-    let end = body.find("\n}\n").expect("extract_v_mcg_32 has no closing brace");
+    let end = body
+        .find("\n}\n")
+        .expect("extract_v_mcg_32 has no closing brace");
     let body = &body[..end];
     let n_decode = body.matches("decode_state_mcg(").count();
     assert_eq!(n_decode, 8, "extract_v_mcg_32 should decode 8 codes");
@@ -784,7 +817,11 @@ fn extract_v_op_census_matches_the_repos_own_count() {
     let decode_integer = n_decode * 3;
     let decode_fp16 = n_decode;
     assert_eq!(extraction + decode_integer + decode_fp16, 52);
-    assert_eq!(extraction + decode_integer + decode_fp16, 52, "must equal probe_reduction_k04's 52.0");
+    assert_eq!(
+        extraction + decode_integer + decode_fp16,
+        52,
+        "must equal probe_reduction_k04's 52.0"
+    );
 }
 
 /// One trip of `linear_gemv_ishizuki_k3_colmajor_2col_sk2`'s unrolled body
@@ -804,7 +841,14 @@ struct Trip {
 
 impl Trip {
     fn base() -> Self {
-        Self { extract: 52.0, weight_loads: 8.0, half_loads_and_converts: 16.0, fma: 64.0, address_imads: 6.0, bookkeeping: 3.0 }
+        Self {
+            extract: 52.0,
+            weight_loads: 8.0,
+            half_loads_and_converts: 16.0,
+            fma: 64.0,
+            address_imads: 6.0,
+            bookkeeping: 3.0,
+        }
     }
     fn total(self) -> f64 {
         self.extract * 4.0
@@ -840,22 +884,34 @@ fn instruction_counts_and_the_tok_s_they_imply() {
         ("baseline (live kernel)", Trip::base(), "measured"),
         (
             "AND+XOR -> one LOP3",
-            Trip { extract: 44.0, ..Trip::base() },
+            Trip {
+                extract: 44.0,
+                ..Trip::base()
+            },
             "1 op/code saved",
         ),
         (
             "extraction mask -> bit-field extract",
-            Trip { extract: 44.0, ..Trip::base() },
+            Trip {
+                extract: 44.0,
+                ..Trip::base()
+            },
             "8 masks/call saved",
         ),
         (
             "both of the above",
-            Trip { extract: 36.0, ..Trip::base() },
+            Trip {
+                extract: 36.0,
+                ..Trip::base()
+            },
             "16 ops/call saved",
         ),
         (
             "decode deleted entirely (_nod)",
-            Trip { extract: 20.0, ..Trip::base() },
+            Trip {
+                extract: 20.0,
+                ..Trip::base()
+            },
             "MEASURED 26.7% SLOWER",
         ),
     ];
@@ -866,7 +922,14 @@ fn instruction_counts_and_the_tok_s_they_imply() {
         let slots = trip.total();
         let per_weight = slots / WEIGHTS_PER_TRIP;
         let gb_s = TODAY_GB_S * base / slots;
-        table.push((*name, slots, per_weight, gb_s, TODAY_TOK_S * gb_s / TODAY_GB_S, *note));
+        table.push((
+            *name,
+            slots,
+            per_weight,
+            gb_s,
+            TODAY_TOK_S * gb_s / TODAY_GB_S,
+            *note,
+        ));
     }
 
     // The brief's "21 % of the loop" is the decode's AND+XOR only.
@@ -911,8 +974,14 @@ fn instruction_counts_and_the_tok_s_they_imply() {
              {gb_s:>6.1} GB/s  {tok:>5.2} tok/s   [{note}]"
         );
     }
-    println!("\ndecode AND+XOR      : {and_xor:>6.0} slots = {:.1} % of the trip", and_xor / base * 100.0);
-    println!("ALL AND/XOR/XOR ops : {all_logic:>6.0} slots = {:.1} % of the trip", all_logic / base * 100.0);
+    println!(
+        "\ndecode AND+XOR      : {and_xor:>6.0} slots = {:.1} % of the trip",
+        and_xor / base * 100.0
+    );
+    println!(
+        "ALL AND/XOR/XOR ops : {all_logic:>6.0} slots = {:.1} % of the trip",
+        all_logic / base * 100.0
+    );
 }
 
 /// The brief's "21 %" is the decode's AND+XOR alone. Stated separately because
@@ -939,7 +1008,11 @@ fn the_logic_pool_is_thirty_one_percent_not_twenty_one() {
 fn the_instruction_count_model_can_fail() {
     let base = Trip::base().total();
     assert_eq!(base, 305.0);
-    let sabotaged = Trip { extract: 53.0, ..Trip::base() }.total();
+    let sabotaged = Trip {
+        extract: 53.0,
+        ..Trip::base()
+    }
+    .total();
     assert_ne!(base, sabotaged);
     let gb_s = 203.0 * base / sabotaged;
     assert!(
@@ -1015,13 +1088,22 @@ fn the_ilp_reservoir_argument_does_not_transfer_to_the_live_kernel() {
                      {line:?}"
                 );
                 let n: u32 = amount.parse().unwrap();
-                assert!((1..=31).contains(&n), "window shift amount {n} out of range");
+                assert!(
+                    (1..=31).contains(&n),
+                    "window shift amount {n} out of range"
+                );
             }
         }
     }
     assert_eq!(windows, 8, "expected 8 per-code windows");
-    assert!(body.contains("A_hi >> 16) & 0xffffu"), "expected the literal >> 16 window");
-    assert!(body.contains("A_hi >> 13) & 0xffffu"), "expected the literal >> 13 window");
+    assert!(
+        body.contains("A_hi >> 16) & 0xffffu"),
+        "expected the literal >> 16 window"
+    );
+    assert!(
+        body.contains("A_hi >> 13) & 0xffffu"),
+        "expected the literal >> 13 window"
+    );
     // ...and the hoisted pair that the compiler removes once per lane.
     assert!(body.contains("const uint A_hi = (wa << sh0) | (wb >> rsh0);"));
 
@@ -1040,7 +1122,10 @@ fn the_ilp_reservoir_argument_does_not_transfer_to_the_live_kernel() {
     // `_nod`: `float(s & 1u)` -- one AND, one convert. Chains: still 8, but
     // depth 2 and, crucially, the 4 extracts per trip no longer interleave 32
     // integer chains, only 8.
-    assert!(depth_after_lop3 > 2, "the _nod arm's depth, for the comparison");
+    assert!(
+        depth_after_lop3 > 2,
+        "the _nod arm's depth, for the comparison"
+    );
     println!(
         "decode ILP: baseline {chains_before} chains x depth {depth_before}; \
          LOP3 {chains_before} chains x depth {depth_after_lop3}; \
@@ -1071,7 +1156,10 @@ fn the_two_op_affine_rewrite_is_false_and_the_three_op_one_is_worse() {
             false_everywhere += 1;
         }
     }
-    assert_eq!(false_everywhere, 65536, "the two-op rewrite is not false everywhere");
+    assert_eq!(
+        false_everywhere, 65536,
+        "the two-op rewrite is not false everywhere"
+    );
 
     // Three-op: true, but strictly more ops than the source.
     let mut true_everywhere = 0usize;
@@ -1111,7 +1199,10 @@ fn fp16_weights_are_fatal_on_capacity_and_on_bandwidth() {
     const TODAY_GB_S: f64 = 203.0;
 
     let weights = BYTES_PER_TOKEN_PACKED * 8.0 / BITS_PER_CODE;
-    assert!((weights - 32.104e9).abs() / 32.104e9 < 0.001, "weight count moved");
+    assert!(
+        (weights - 32.104e9).abs() / 32.104e9 < 0.001,
+        "weight count moved"
+    );
 
     let fp16_bytes = weights * 2.0;
     assert!(
@@ -1191,7 +1282,10 @@ fn the_discriminating_measurement_is_named_with_its_pre_registered_reading() {
     let arm_c = "const uint y = 0x30003000u | (p & 0x849F849Fu); v[i] = float(as_type<half>(y));";
     for (name, arm) in [("A", arm_a), ("B", arm_b), ("C", arm_c)] {
         assert!(arm.contains("v[i]"), "arm {name} does not write v[i]");
-        assert!(!arm.contains(" if "), "arm {name} has a branch; it would measure the branch");
+        assert!(
+            !arm.contains(" if "),
+            "arm {name} has a branch; it would measure the branch"
+        );
     }
     // B and C must consume `p` (the extracted word) so the extraction above them
     // cannot be dead-code-eliminated and take the ring loads with it -- the

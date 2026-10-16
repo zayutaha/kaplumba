@@ -78,7 +78,9 @@ fn baseline_fused2_pipeline(device: &Device) -> ComputePipelineState {
     ] {
         replace_once(
             &mut baseline,
-            &format!("const uint2 {name} = load_indexed_quad_words({tile}, word, target_lane, last_lane);"),
+            &format!(
+                "const uint2 {name} = load_indexed_quad_words({tile}, word, target_lane, last_lane);"
+            ),
             &format!("const uint {name}_0 = {tile}[j0], {name}_1 = {tile}[j1];"),
         );
         replace_once(
@@ -93,7 +95,9 @@ fn baseline_fused2_pipeline(device: &Device) -> ComputePipelineState {
     ] {
         replace_once(
             &mut baseline,
-            &format!("const uint2 {name} = load_indexed_quad_words({tile}, word, target_lane, last_lane);"),
+            &format!(
+                "const uint2 {name} = load_indexed_quad_words({tile}, word, target_lane, last_lane);"
+            ),
             &format!("const uint {old0} = {tile}[j0], {old1} = {tile}[j1];"),
         );
         replace_once(

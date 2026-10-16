@@ -1557,7 +1557,7 @@ function MarkdownTextRenderer({
   if (audioMatch) {
     return <AudioPlayer src={audioMatch[1]} />;
   }
-
+  console.log("MARKDOWN_TEXT_RENDERER:", { text, displayText, processedText, isStreaming, statusType });
   return (
     <RenderHtmlToolPresenceContext.Provider
       value={messageHasRenderableRenderHtmlTool}
@@ -1603,11 +1603,8 @@ const MarkdownTextImpl = () => {
     aui.part.source === "message" && aui.part.query.type === "index"
       ? aui.part.query.index
       : 0;
-  // Parts are keyed by index, so switching conversations hands this instance a
-  // different message, and Streamdown only extends its parsed blocks: key it per
-  // message. The cache generation joins the key for the case the Markdown string
-  // cannot express, an edit that drops retained blocks without changing the tail.
   const messageId = useAuiState(({ message }) => message.id);
+  console.log("MARKDOWN_TEXT_IMPL:", { text, statusType: status.type, partIndex, messageId });
   // Read once here for every block below: see RenderHtmlToolPresenceContext.
   const messageHasRenderableRenderHtmlTool = useAuiState(({ message }) =>
     partsHaveRenderableRenderHtmlTool(message.parts),

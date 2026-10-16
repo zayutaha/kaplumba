@@ -84,8 +84,7 @@ impl Exl3Kernels {
         let library = device
             .new_library_with_source(SOURCE, &options)
             .map_err(KernelError::Shader)?;
-        let decode_pipeline =
-            crate::pipeline_audit::build(&device, &library, "exl3_decode_tile")?;
+        let decode_pipeline = crate::pipeline_audit::build(&device, &library, "exl3_decode_tile")?;
         let hadamard_pipeline =
             crate::pipeline_audit::build(&device, &library, "hadamard128_vectors")?;
         let queue = device.new_command_queue();

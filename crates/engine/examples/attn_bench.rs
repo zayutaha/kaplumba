@@ -296,7 +296,10 @@ fn main() {
         );
     }
 
-    let rigs: Vec<Rig<'_>> = shapes.iter().map(|s| Rig::new(&device, &queue, s)).collect();
+    let rigs: Vec<Rig<'_>> = shapes
+        .iter()
+        .map(|s| Rig::new(&device, &queue, s))
+        .collect();
 
     // ---------------------------------------------------------------- sweep
     let key_counts = [64usize, 128, 256, 512, 1024, 2048, 4096, 8192, 12288, 16384];
@@ -332,12 +335,7 @@ fn main() {
             } else {
                 (round * 1013 + variant.seed) % (span + 1)
             };
-            let ms = rigs[variant.shape_index].measure(
-                &kernels,
-                shape,
-                variant.key_count,
-                offset,
-            );
+            let ms = rigs[variant.shape_index].measure(&kernels, shape, variant.key_count, offset);
             if round >= WARMUP_ROUNDS {
                 samples[index].push(ms);
             }
@@ -414,7 +412,13 @@ fn main() {
         println!("\n(KAPLUMBA_DECODE_SPLITS={value} was set in the environment)");
     } else {
         for (shape_index, key_count) in [(1usize, 8192usize), (1, 1024), (0, 1024)] {
-            ab_splits(&kernels, &rigs[shape_index], &shapes[shape_index], key_count, &[4, 8, 12, 16]);
+            ab_splits(
+                &kernels,
+                &rigs[shape_index],
+                &shapes[shape_index],
+                key_count,
+                &[4, 8, 12, 16],
+            );
         }
     }
 }

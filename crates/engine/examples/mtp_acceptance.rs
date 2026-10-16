@@ -154,7 +154,9 @@ fn build_kv_slice(
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = parse_args();
     if args.target.is_empty() || args.drafter.is_empty() {
-        eprintln!("usage: mtp_acceptance --target <dir> --drafter <dir> [--rounds N --k K --temperature T --top-k 64 --seed S]");
+        eprintln!(
+            "usage: mtp_acceptance --target <dir> --drafter <dir> [--rounds N --k K --temperature T --top-k 64 --seed S]"
+        );
         std::process::exit(2);
     }
 
@@ -168,7 +170,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let drafter = DrafterModel::new(dweights)?;
     eprintln!("drafter loaded");
 
-    let target_cfg = load_config(std::path::Path::new(&args.target).join("config.json").as_path())?;
+    let target_cfg = load_config(
+        std::path::Path::new(&args.target)
+            .join("config.json")
+            .as_path(),
+    )?;
     // Find the last sliding layer and the last full layer: the drafter reads one
     // shared K/V per layer type, which in mlx-vlm is the last layer of each type
     // to write into its cache.
@@ -193,9 +199,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A real prompt. A BOS-only context makes the target loop on one token, and
     // a loop measures acceptance of ~1.0 for free — the gate must be measured on
     // text the model actually wants to continue.
-    let tokenizer = kaplumba_engine::tokenizer::GemmaTokenizer::from_model_dir(std::path::Path::new(
-        &args.target,
-    ))?;
+    let tokenizer = kaplumba_engine::tokenizer::GemmaTokenizer::from_model_dir(
+        std::path::Path::new(&args.target),
+    )?;
     let mut context: Vec<u32> = tokenizer.encode_prompt(&args.prompt)?;
     eprintln!("prompt tokenized to {} tokens", context.len());
 
@@ -357,9 +363,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if std::env::var_os("MTP_VERBOSE").is_some() {
             let h0 = f16::from_bits(hidden[0]).to_f32();
             let any_nan = hidden.iter().any(|v| f16::from_bits(*v).to_f32().is_nan());
-            let kv_s_nan = shared.sliding.keys.iter().any(|v| f16::from_bits(*v).to_f32().is_nan());
-            let kv_f_nan = shared.full.keys.iter().any(|v| f16::from_bits(*v).to_f32().is_nan());
-            eprintln!("[round {rounds_done}] pos={position} target_hidden[0]={h0} nan_in_hidden={any_nan} nan_in_sliding_kv={kv_s_nan} nan_in_full_kv={kv_f_nan} sliding_len={} full_len={}", shared.sliding.len, shared.full.len);
+            let kv_s_nan = shared
+                .sliding
+                .keys
+                .iter()
+                .any(|v| f16::from_bits(*v).to_f32().is_nan());
+            let kv_f_nan = shared
+                .full
+                .keys
+                .iter()
+                .any(|v| f16::from_bits(*v).to_f32().is_nan());
+            eprintln!(
+                "[round {rounds_done}] pos={position} target_hidden[0]={h0} nan_in_hidden={any_nan} nan_in_sliding_kv={kv_s_nan} nan_in_full_kv={kv_f_nan} sliding_len={} full_len={}",
+                shared.sliding.len, shared.full.len
+            );
             eprintln!("  target G0 = {target_token}");
             eprintln!("  drafts    = {drafts:?}");
             eprintln!("  accepted  = {accepted}");
@@ -386,7 +403,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // has no "roll back" that a `drain` implies), so stop instead of
         // pretending. A long run is a `--rounds` job, not a trimming one.
         if context.len() >= 900 {
-            eprintln!("context reached {} tokens; stopping measurement", context.len());
+            eprintln!(
+                "context reached {} tokens; stopping measurement",
+                context.len()
+            );
             break;
         }
     }
@@ -419,7 +439,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let tokens_per_pass = mean_accepted + 1.0;
     let achieved_tps = tokens_per_pass * 1000.0 / target_pass_ms;
 
-    eprintln!("\n=== MTP acceptance gate (K={}, temperature={:.1}) ===", args.k, args.temperature);
+    eprintln!(
+        "\n=== MTP acceptance gate (K={}, temperature={:.1}) ===",
+        args.k, args.temperature
+    );
     eprintln!("rounds: {}", accepted_hist.len());
     eprintln!("mean accepted drafts/round: {mean_accepted:.3}");
     eprintln!("accepted histogram: {accepted_hist:?}");
@@ -442,9 +465,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             depth1_top20 as f64 / n,
         );
     }
-    eprintln!(
-        "tokens per pass = accepted + 1 bonus = {tokens_per_pass:.3}"
-    );
+    eprintln!("tokens per pass = accepted + 1 bonus = {tokens_per_pass:.3}");
     eprintln!("implied tok/s at {target_pass_ms:.0}ms target pass: {achieved_tps:.2}");
     eprintln!(
         "40 tok/s needs tokens_per_pass >= {:.2} (i.e. accepted >= {:.2})",

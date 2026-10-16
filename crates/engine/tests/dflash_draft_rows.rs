@@ -102,8 +102,7 @@ fn draft_tokens_are_the_masked_rows_not_the_anchor() {
         eprintln!("drafter checkpoint not present at {dir:?}; skipping");
         return;
     }
-    let mut target =
-        TextModel::load_from_dir(Path::new(&model_path())).expect("target model");
+    let mut target = TextModel::load_from_dir(Path::new(&model_path())).expect("target model");
     let device = metal::Device::system_default().expect("metal device");
     let weights = DflashWeights::load(&dir, &device).expect("drafter weights");
     let config = DflashConfig::load(&dir).expect("drafter config");
@@ -211,10 +210,19 @@ fn draft_tokens_are_the_masked_rows_not_the_anchor() {
     let vocab = head.out_features;
     let block_size = config.block_size;
     let draft_rows = config.draft_tokens();
-    assert_eq!(draft_rows, block_size - 1, "a block is one anchor plus masks");
+    assert_eq!(
+        draft_rows,
+        block_size - 1,
+        "a block is one anchor plus masks"
+    );
 
     let logits = drafter
-        .draft_logits(&draft.block.hidden, head, config.final_logit_softcapping, block_size)
+        .draft_logits(
+            &draft.block.hidden,
+            head,
+            config.final_logit_softcapping,
+            block_size,
+        )
         .expect("draft logits");
     assert_eq!(
         logits.len(),

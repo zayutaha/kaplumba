@@ -106,9 +106,9 @@ pub fn shared_contents(buffer: &Buffer) -> Result<*mut std::ffi::c_void, MetalEr
     }
 }
 
+use metal::foreign_types::ForeignType;
 use objc::runtime::Object;
 use objc::{msg_send, sel, sel_impl};
-use metal::foreign_types::ForeignType;
 
 /// Standing Metal 3 residency set holding weight buffers resident on the GPU
 /// without triggering POSIX `mlock` (avoiding wired-memory exhaustion in macOS).
@@ -143,7 +143,8 @@ impl ResidencySet {
             }
             let mut error: *mut Object = std::ptr::null_mut();
             let device_ptr = device.as_ptr() as *mut Object;
-            let set: *mut Object = msg_send![device_ptr, newResidencySetWithDescriptor:desc error:&mut error];
+            let set: *mut Object =
+                msg_send![device_ptr, newResidencySetWithDescriptor:desc error:&mut error];
             let () = msg_send![desc, release];
             if set.is_null() {
                 return Err(MetalError::ResidencySetUnavailable(
@@ -188,7 +189,6 @@ impl ResidencySet {
             }
         }
     }
-
 }
 
 impl Drop for ResidencySet {

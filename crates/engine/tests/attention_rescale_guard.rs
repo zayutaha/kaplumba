@@ -276,7 +276,10 @@ fn assert_bit_exact(fx: &Fixture, case: &Case, block: usize, pass_keys: usize) {
          (queries={} keys={} window={} block={}, {differing} of {n} values differ), \
          above the {FLASH_VS_SCALAR_TOL} tolerance. A guard that fires when the max \
          DID move is a wrong answer, not a rounding difference.",
-        case.queries_count, case.key_count, case.window, block
+        case.queries_count,
+        case.key_count,
+        case.window,
+        block
     );
 
     // And the pass chain, which exercises many tiles and therefore many guard
@@ -297,8 +300,7 @@ fn assert_bit_exact(fx: &Fixture, case: &Case, block: usize, pass_keys: usize) {
         assert!(
             dispatched,
             "the {pass_keys}-key chain declined to dispatch (queries={} keys={})",
-            case.queries_count,
-            case.key_count
+            case.queries_count, case.key_count
         );
     }
     let mut worst_chain = 0.0f32;
@@ -313,7 +315,10 @@ fn assert_bit_exact(fx: &Fixture, case: &Case, block: usize, pass_keys: usize) {
         "the {pass_keys}-key pass chain is {worst_chain} from the scalar reference \
          (queries={} keys={} window={} block={}), above the {FLASH_VS_SCALAR_TOL} \
          tolerance",
-        case.queries_count, case.key_count, case.window, block
+        case.queries_count,
+        case.key_count,
+        case.window,
+        block
     );
 }
 

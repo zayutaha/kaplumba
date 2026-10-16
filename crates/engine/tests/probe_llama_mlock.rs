@@ -82,7 +82,11 @@ fn grow_to_is_incremental_and_page_aligned() {
 
     // One more incremental step.
     lock.grow_to(3 * page);
-    assert_eq!(lock.size(), 3 * page, "incremental growth to the third page");
+    assert_eq!(
+        lock.size(),
+        3 * page,
+        "incremental growth to the third page"
+    );
     assert!(!lock.failed());
     assert_eq!(lock.size() % page, 0, "locked size must stay page-aligned");
 
@@ -152,7 +156,10 @@ fn a_failed_grow_keeps_the_successful_prefix() {
     lock.grow_to(page);
     assert!(!lock.failed());
     lock.grow_to(usize::MAX); // rounds (saturating) then must fail ENOMEM
-    assert!(lock.failed(), "usize::MAX must not succeed and must not panic");
+    assert!(
+        lock.failed(),
+        "usize::MAX must not succeed and must not panic"
+    );
     assert_eq!(
         lock.size(),
         page,

@@ -219,8 +219,18 @@ struct Layer {
     has_v_proj: bool,
 }
 
-const SLIDING: Layer = Layer { q_dim: 8192, kv_dim: 4096, head_dim: 256, has_v_proj: false };
-const FULL: Layer = Layer { q_dim: 16384, kv_dim: 2048, head_dim: 512, has_v_proj: true };
+const SLIDING: Layer = Layer {
+    q_dim: 8192,
+    kv_dim: 4096,
+    head_dim: 256,
+    has_v_proj: false,
+};
+const FULL: Layer = Layer {
+    q_dim: 16384,
+    kv_dim: 2048,
+    head_dim: 512,
+    has_v_proj: true,
+};
 
 fn layer_split(l: &Layer, splits: usize, single_pass: bool, first: bool, last: bool) -> Split {
     let kv_accs = if l.has_v_proj { 3 } else { 2 };
@@ -234,7 +244,10 @@ fn layer_split(l: &Layer, splits: usize, single_pass: bool, first: bool, last: b
         elem(h(HIDDEN), h(HIDDEN) * 2);
     }
     elem(h(HIDDEN), f(l.q_dim) + f(l.kv_dim) * (kv_accs - 1) as u64); // qkv matvec
-    elem(f(l.q_dim) + f(l.kv_dim) * (kv_accs - 1) as u64, h(l.q_dim) + h(l.kv_dim) * (kv_outs - 1) as u64);
+    elem(
+        f(l.q_dim) + f(l.kv_dim) * (kv_accs - 1) as u64,
+        h(l.q_dim) + h(l.kv_dim) * (kv_outs - 1) as u64,
+    );
     if !l.has_v_proj {
         elem(h(l.kv_dim), h(l.kv_dim)); // k -> v copy
     }
@@ -255,7 +268,10 @@ fn layer_split(l: &Layer, splits: usize, single_pass: bool, first: bool, last: b
     elem(h(HIDDEN), f(INTER) * 2); // gate + up matvec
     elem(f(INTER) * 2, h(INTER)); // gated gelu + down input
     elem(h(INTER), 2 * f(HIDDEN)); // down matvec
-    elem(2 * f(HIDDEN) + h(HIDDEN), if last { h(HIDDEN) } else { h(HIDDEN) * 3 });
+    elem(
+        2 * f(HIDDEN) + h(HIDDEN),
+        if last { h(HIDDEN) } else { h(HIDDEN) * 3 },
+    );
     s
 }
 
@@ -263,7 +279,8 @@ fn layer_split(l: &Layer, splits: usize, single_pass: bool, first: bool, last: b
 /// (`perf_probe_activations_traffic.rs:485-497`). Resident weights, but they
 /// are read by the *element* kernels, so they belong in the element partition.
 fn table_bytes(l: &Layer) -> u64 {
-    8 * h(HIDDEN) + 3 * h(l.q_dim)
+    8 * h(HIDDEN)
+        + 3 * h(l.q_dim)
         + 2 * h(l.kv_dim)
         + if l.has_v_proj { h(l.kv_dim) } else { 0 }
         + 3 * h(INTER)
@@ -293,15 +310,13 @@ fn activations(key_count: usize) -> Split {
     out.attention += gf.attention * FULL_LAYERS as u64;
     out.element += l0.element - gs.element; // layer 0 pays its own input norm
     out.element += l59.element - gf.element; // layer 59 skips the next norm
-    
 
     // Head + embedding + argmax: the head's epilogue and the argmax are the
     // roles the `head_argmax` ablation covers, so element-owned.
     // Embedding row -> hidden_a (`model.rs:4155`), copy_last_row (`model.rs:4270`),
     // the vocabulary head's epilogue, and the argmax. All element-owned: the
     // argmax is one of the roles `KAPLUMBA_ABLATE` can switch off.
-    out.element +=
-        h(HIDDEN) * 4 + h(HIDDEN) * 3 + f(262144) * 2 + h(262144) * 2 + 16;
+    out.element += h(HIDDEN) * 4 + h(HIDDEN) * 3 + f(262144) * 2 + h(262144) * 2 + 16;
     out
 }
 
@@ -336,7 +351,10 @@ fn attn_row_ms(key_count: usize, sliding: bool) -> f64 {
     if sliding && key_count > 1024 {
         return capped; // the ring wraps; the count never grows past 1024
     }
-    let idx = ATTN_ROWS.iter().rposition(|(k, ..)| *k <= key_count).expect("a row");
+    let idx = ATTN_ROWS
+        .iter()
+        .rposition(|(k, ..)| *k <= key_count)
+        .expect("a row");
     let lo_k = ATTN_ROWS[idx].0;
     let lo = column(&ATTN_ROWS[idx]).expect("a sliding value");
     match ATTN_ROWS.get(idx + 1) {
@@ -391,10 +409,14 @@ struct Term {
 fn layer_residual_rate() -> f64 {
     let (att_sliding, att_full) = attention_ms(MEASURED_KEYS);
     let layer_bytes = per_token_weight_bytes() as f64 - head_bytes() as f64;
-    layer_bytes / ((MEASURED_STEP_MS - head_ms() - att_sliding - att_full
-        - ELEMENT_LAYER_MS
-        - DETOK_MS_SHORT)
-        * 1e-3)
+    layer_bytes
+        / ((MEASURED_STEP_MS
+            - head_ms()
+            - att_sliding
+            - att_full
+            - ELEMENT_LAYER_MS
+            - DETOK_MS_SHORT)
+            * 1e-3)
         / GB
 }
 
@@ -470,7 +492,11 @@ fn print_budget(title: &str, rows: &[Term], layer_rate: f64) {
         "term", "bytes", "disp", "ms", "GB/s"
     );
     for r in rows {
-        let rate = if r.bytes > 0.0 { r.bytes / (r.ms * 1e-3) / GB } else { 0.0 };
+        let rate = if r.bytes > 0.0 {
+            r.bytes / (r.ms * 1e-3) / GB
+        } else {
+            0.0
+        };
         println!(
             "{:<52} {:>12.3} {:>6.0} {:>9.3} {:>7.1}  {}",
             r.label,
@@ -543,7 +569,10 @@ fn kv_read_per_token_matches_the_two_independent_derivations() {
         kv_read_per_token(cap) - kv_read_per_token(1024),
         81_920 * (cap - 1024) as u64
     );
-    assert_eq!(kv_read_per_token(2048), kv_read_per_token(1024) + 81_920 * 1024);
+    assert_eq!(
+        kv_read_per_token(2048),
+        kv_read_per_token(1024) + 81_920 * 1024
+    );
 }
 
 /// `activations_per_token` must still be what the other probe pinned, or the
@@ -582,16 +611,25 @@ fn the_activation_partition_reproduces_the_other_probes_pinned_totals() {
     assert!(at512.element < at512.attention * 2);
     // Sign/norm tables alone, pinned at 17,285,120 by the other probe, and
     // deliberately OUT of `activations()` — they are resident weights.
-    let tables = table_bytes(&SLIDING) * SLIDING_LAYERS as u64
-        + table_bytes(&FULL) * FULL_LAYERS as u64;
+    let tables =
+        table_bytes(&SLIDING) * SLIDING_LAYERS as u64 + table_bytes(&FULL) * FULL_LAYERS as u64;
     assert_eq!(tables, 17_285_120);
-    assert_eq!(activations(512).all() + tables, element_total(512) + at512.attention);
-    assert!(tables < at512.element, "tables must sit inside the element partition");
+    assert_eq!(
+        activations(512).all() + tables,
+        element_total(512) + at512.attention
+    );
+    assert!(
+        tables < at512.element,
+        "tables must sit inside the element partition"
+    );
     // Attention owns the partials round trip; the element kernels must not.
     let partials_at16 = partials(SLIDING_HEAD_DIM, SPLITS_MAX) * 2 * 50
         + partials(FULL_HEAD_DIM, SPLITS_MAX) * 2 * 10;
     assert_eq!(partials_at16, 73_891_840);
-    assert!(at512.attention < 73_891_840, "splits are 8 at 512 keys, not 16");
+    assert!(
+        at512.attention < 73_891_840,
+        "splits are 8 at 512 keys, not 16"
+    );
 }
 
 /// **The corruption check the brief demands.** If this ever starts failing,
@@ -677,7 +715,11 @@ fn the_attention_ablation_reaches_every_decode_path() {
 #[test]
 fn the_step_budget_closes_to_within_one_millisecond() {
     let (rows, rate) = budget(MEASURED_KEYS);
-    print_budget("BUDGET A — the MEASURED step, 37 keys, --temperature 0", &rows, rate);
+    print_budget(
+        "BUDGET A — the MEASURED step, 37 keys, --temperature 0",
+        &rows,
+        rate,
+    );
     let sum = total(&rows);
     // Built as a residual, so it closes by construction. The real assertion is
     // the next one.
@@ -751,7 +793,10 @@ fn the_step_budget_closes_to_within_one_millisecond() {
         - DETOK_MS_SHORT
         - (per_token_weight_bytes() - head_bytes()) as f64 / (PEAK_3BPW_GB_S * GB) * 1e3;
     println!("  un-priced pool above the 203 GB/s streaming floor: {unpriced:.3} ms");
-    assert!((unpriced - 2.17).abs() < 0.5, "the pool moved to {unpriced:.2} ms");
+    assert!(
+        (unpriced - 2.17).abs() < 0.5,
+        "the pool moved to {unpriced:.2} ms"
+    );
     assert!(unpriced > 1.5 && unpriced < 3.0);
 }
 
@@ -787,14 +832,20 @@ fn the_additive_fit_predicts_the_layer_term_and_the_pure_bandwidth_model_does_no
     );
     // Only A is within 0.5 ms. B over-predicts by more than the whole step.
     assert!((a - residual).abs() < 0.5);
-    assert!((b - residual).abs() > 2.0, "B should be too slow; it is {b:.2}");
+    assert!(
+        (b - residual).abs() > 2.0,
+        "B should be too slow; it is {b:.2}"
+    );
     // D under-predicts by ~2 ms, and that gap IS the per-dispatch constant.
     // Assert the two are the same pool to within 15% — corroboration, not
     // identity, because the fit was calibrated on isolated SK1/TG256 colmajor
     // dispatches while production runs fused kernels at SK2.
     let constant_ms = 240.0 * FIT_US_PER_DISPATCH / 1e3;
     let gap = residual - d;
-    assert!((gap - constant_ms).abs() / constant_ms < 0.15, "gap {gap:.2} vs constant {constant_ms:.2}");
+    assert!(
+        (gap - constant_ms).abs() / constant_ms < 0.15,
+        "gap {gap:.2} vs constant {constant_ms:.2}"
+    );
     // C (the fit's own streaming rate, no constant) lands *between* A and D and
     // is therefore the worst of the four models: it is 1.6 ms slow, and it is
     // the model most likely to be quoted by someone reading the fit alone.
@@ -817,7 +868,10 @@ fn the_three_overhead_numbers_are_disjoint_not_incompatible() {
         element_total(512) as f64 / MB
     );
     assert!((gemv_const_ms - 2.176).abs() < 0.01);
-    assert!(floor_ms < ELEMENT_LAYER_MS, "the floor is inside the measurement");
+    assert!(
+        floor_ms < ELEMENT_LAYER_MS,
+        "the floor is inside the measurement"
+    );
     // They are disjoint: the constant is on GEMV dispatches (241 of them, all
     // many-threadgroup grids), the element term is on 361 dispatches of which
     // 121 run on ONE of 20 cores. Different kernels, different grids, disjoint
@@ -849,12 +903,16 @@ fn the_three_overhead_numbers_are_disjoint_not_incompatible() {
         at_fit + gemv_const_ms - residual,
         achieved - FIT_BW_GB_S
     );
-    assert!((unpriced - 1.944).abs() < 0.02, "the un-priced pool moved to {unpriced:.3} ms");
+    assert!(
+        (unpriced - 1.944).abs() < 0.02,
+        "the un-priced pool moved to {unpriced:.3} ms"
+    );
     assert!(
         (gemv_const_ms - unpriced).abs() / unpriced < 0.12,
         "the fitted constant {} and the un-priced residual {} disagree by >12%; they are \
          supposed to be the same pool",
-        gemv_const_ms, unpriced
+        gemv_const_ms,
+        unpriced
     );
     // The OTHER three pools ARE genuinely additive on top of the residual,
     // because none of them touches a GEMV dispatch.
@@ -887,9 +945,15 @@ fn the_three_overhead_numbers_are_disjoint_not_incompatible() {
     let raw_rt = raw_rt_per_layer as f64 * (SLIDING_LAYERS + FULL_LAYERS) as f64;
     let all_element = element_total(512) as f64;
     let ex_raw = all_element - raw_rt;
-    println!("    f32 raw round trip, all 60 layers: {:6.2} MB", raw_rt / MB);
+    println!(
+        "    f32 raw round trip, all 60 layers: {:6.2} MB",
+        raw_rt / MB
+    );
     for (label, bytes) in [
-        ("ALL element traffic (incl. the f32 round trip)", all_element),
+        (
+            "ALL element traffic (incl. the f32 round trip)",
+            all_element,
+        ),
         ("tables + all f32 raw round trips", tables + raw_rt),
         ("element traffic MINUS the f32 round trip", ex_raw),
     ] {
@@ -912,12 +976,17 @@ fn the_three_overhead_numbers_are_disjoint_not_incompatible() {
         "    element traffic minus the f32 round trip: {} B = {:.4} ms at {:.1} GB/s\n\
          \x20       (at the 203 GB/s peak it would be {:.3} ms — the element kernels do \
          not run at the peak)",
-        ex_raw, reproduced, ACHIEVED_GB_S, ex_raw as f64 / (PEAK_3BPW_GB_S * GB) * 1e3
+        ex_raw,
+        reproduced,
+        ACHIEVED_GB_S,
+        ex_raw as f64 / (PEAK_3BPW_GB_S * GB) * 1e3
     );
     assert!(
         (reproduced - 0.247).abs() < 0.001,
         "the 0.247 ms figure did not reproduce: {} B at {:.1} GB/s = {:.4} ms",
-        ex_raw, ACHIEVED_GB_S, reproduced
+        ex_raw,
+        ACHIEVED_GB_S,
+        reproduced
     );
     // So all three numbers are consistent, and the apparent contradiction in
     // P07's table (0.84 measured / 0.247 floor) is resolved: the 0.59 ms
@@ -925,7 +994,10 @@ fn the_three_overhead_numbers_are_disjoint_not_incompatible() {
     // bandwidth. That is why the two are not double-counting: one prices bytes,
     // the other prices dispatches, and they are disjoint.
     let serial_ms = ELEMENT_LAYER_MS - reproduced;
-    assert!((serial_ms - 0.593).abs() < 0.02, "the serial gap moved to {serial_ms:.3}");
+    assert!(
+        (serial_ms - 0.593).abs() < 0.02,
+        "the serial gap moved to {serial_ms:.3}"
+    );
     println!(
         "    => {reproduced:.3} ms bandwidth + {serial_ms:.3} ms single-threadgroup latency \
          = {ELEMENT_LAYER_MS:.3} ms measured.\n\
@@ -940,7 +1012,8 @@ fn the_three_overhead_numbers_are_disjoint_not_incompatible() {
         (serial_ms / single_tg_ms - 1.0).abs() < 0.10,
         "the serial gap {} is not carried by the 121 single-threadgroup dispatches \
          ({:.3} ms); something else is unpriced",
-        serial_ms, single_tg_ms
+        serial_ms,
+        single_tg_ms
     );
 }
 
@@ -948,8 +1021,8 @@ fn the_three_overhead_numbers_are_disjoint_not_incompatible() {
 #[test]
 fn the_addressable_pool_and_its_blockers() {
     // Everything in the budget that is not the layer GEMV's streaming floor.
-    let streaming_floor = (per_token_weight_bytes() - head_bytes()) as f64 / (PEAK_3BPW_GB_S * GB) * 1e3
-        + head_ms();
+    let streaming_floor =
+        (per_token_weight_bytes() - head_bytes()) as f64 / (PEAK_3BPW_GB_S * GB) * 1e3 + head_ms();
     let non_streaming = MEASURED_STEP_MS - streaming_floor;
     println!(
         "streaming floor (weights @ 203 / head @ 253) : {streaming_floor:6.2} ms\n\
@@ -984,7 +1057,9 @@ fn the_addressable_pool_and_its_blockers() {
     //     grid-wide barrier in Metal, so a two-phase reduction needs two
     //     dispatches and a partials round trip.
     let single_tg_ms = SINGLE_TG_DISPATCHES * 4.6 / 1e3; // measured, lib.rs:27-33
-    println!("  single-threadgroup pool: {SINGLE_TG_DISPATCHES:.0} x 4.6 us = {single_tg_ms:.3} ms");
+    println!(
+        "  single-threadgroup pool: {SINGLE_TG_DISPATCHES:.0} x 4.6 us = {single_tg_ms:.3} ms"
+    );
     assert!((single_tg_ms - 0.557).abs() < 0.01);
     // That is less than the measured element layer, so even a free rewrite of
     // all 121 is worth 0.56 ms and it is barred. Two-pass widening was struck
@@ -1000,7 +1075,10 @@ fn the_addressable_pool_and_its_blockers() {
     // Total genuinely addressable at temperature 0, using the ONLY two bit-exact
     // items on record.
     let addressable = DETOK_MS_SHORT + barrier_win_ms + 0.03 /*stamp format!*/ + 0.02 /*HashMap*/ + 0.02 /*ablated()*/;
-    println!("  addressable at temperature 0: {addressable:.3} ms = +{:.3} tok/s", 1000.0 / (MEASURED_STEP_MS - addressable) - MEASURED_TOK_S);
+    println!(
+        "  addressable at temperature 0: {addressable:.3} ms = +{:.3} tok/s",
+        1000.0 / (MEASURED_STEP_MS - addressable) - MEASURED_TOK_S
+    );
     assert!(addressable < 0.30);
 }
 
@@ -1009,7 +1087,10 @@ fn the_addressable_pool_and_its_blockers() {
 #[test]
 fn the_temperature_one_path_adds_7_30_ms_of_non_overlapped_host_time() {
     let barrier = 1000.0 / CHAT_BARRIER_TOK_S - 1000.0 / CHAT_PIPELINED_TOK_S;
-    assert!((barrier - 3.83).abs() < 0.02, "barrier term moved to {barrier:.2}");
+    assert!(
+        (barrier - 3.83).abs() < 0.02,
+        "barrier term moved to {barrier:.2}"
+    );
 
     let widen = (WIDEN_MS_LOW + WIDEN_MS_HIGH) / 2.0;
     let readback = (READBACK_MS_LOW + READBACK_MS_HIGH) / 2.0;
@@ -1088,7 +1169,10 @@ fn the_temperature_one_path_adds_7_30_ms_of_non_overlapped_host_time() {
     // What a device-side sampler plus a temperature-agnostic pipeline gate buys:
     // everything except the bracketed pair, which is worth at most 0.6 ms.
     let recovered = barrier + SAMPLE_MS;
-    println!("  recoverable by device-side sampler + gate: {recovered:.2} ms = +{:.2} tok/s at temperature 1.0", 1000.0 / (MEASURED_STEP_MS + mid - recovered) - 1000.0 / (MEASURED_STEP_MS + mid));
+    println!(
+        "  recoverable by device-side sampler + gate: {recovered:.2} ms = +{:.2} tok/s at temperature 1.0",
+        1000.0 / (MEASURED_STEP_MS + mid - recovered) - 1000.0 / (MEASURED_STEP_MS + mid)
+    );
     assert!(recovered > 6.0);
 }
 
@@ -1096,9 +1180,17 @@ fn the_temperature_one_path_adds_7_30_ms_of_non_overlapped_host_time() {
 #[test]
 fn the_sixteen_k_step_is_dominated_by_the_full_attention_layers() {
     let (rows, rate) = budget(16384);
-    print_budget("BUDGET B — 16384 keys (attention priced from T7.6.13 own_ms)", &rows, rate);
+    print_budget(
+        "BUDGET B — 16384 keys (attention priced from T7.6.13 own_ms)",
+        &rows,
+        rate,
+    );
     let sum = total(&rows);
-    println!("  -> {} ms = {:.2} tok/s (measured 37-key step is {MEASURED_STEP_MS} ms = {MEASURED_TOK_S})", sum, 1000.0 / sum);
+    println!(
+        "  -> {} ms = {:.2} tok/s (measured 37-key step is {MEASURED_STEP_MS} ms = {MEASURED_TOK_S})",
+        sum,
+        1000.0 / sum
+    );
 
     // Two treatments of the KV stream, because the shipped path is not
     // bandwidth-bound and saying otherwise would repeat P07's error.
@@ -1123,7 +1215,11 @@ fn the_sixteen_k_step_is_dominated_by_the_full_attention_layers() {
     );
     // The 512-token budget — a PREDICTION, and labelled as one.
     let (rows512, rate512) = budget(512);
-    print_budget("BUDGET C — 512 keys (PREDICTED; layer term priced at the 37-key rate)", &rows512, rate512);
+    print_budget(
+        "BUDGET C — 512 keys (PREDICTED; layer term priced at the 37-key rate)",
+        &rows512,
+        rate512,
+    );
     let sum512 = total(&rows512);
     println!("  -> {sum512:.3} ms = {:.2} tok/s", 1000.0 / sum512);
     // Why the 512 number is trustworthy without a measurement at 512: the layer
@@ -1161,8 +1257,7 @@ fn the_sixteen_k_step_is_dominated_by_the_full_attention_layers() {
     let (s512, f512) = attention_ms(512);
     let (s8192, f8192) = attention_ms(8192);
     let (_s16k, f16k) = attention_ms(16384);
-    let sliding_512_8192 =
-        (kv_read_per_token(1024) as f64 - kv512) / ((s8192 - s512) * 1e-3) / GB;
+    let sliding_512_8192 = (kv_read_per_token(1024) as f64 - kv512) / ((s8192 - s512) * 1e-3) / GB;
     let full_512_8192 = (kv_8192_growth(512, 8192)) / ((f8192 - f512) * 1e-3) / GB;
     let full_8192_16k = kv_8192_growth(8192, 16384) / ((f16k - f8192) * 1e-3) / GB;
     println!(
@@ -1215,7 +1310,10 @@ fn the_sixteen_k_step_is_dominated_by_the_full_attention_layers() {
         kv_read_per_token(1024),
         1024 * KV_MAX * 2 * 2 * SLIDING_LAYERS as u64 + 1024 * FULL_KV * 2 * 2 * FULL_LAYERS as u64
     );
-    assert_eq!(kv_read_per_token(16384) - 1024 * KV_MAX * 2 * 2 * SLIDING_LAYERS as u64, full_only_16384);
+    assert_eq!(
+        kv_read_per_token(16384) - 1024 * KV_MAX * 2 * 2 * SLIDING_LAYERS as u64,
+        full_only_16384
+    );
     // 15.0-15.4 tok/s was P07's claim. Report, do not resolve: the 8192 row of
     // the attention table was measured at splits = 16, and the shipped rule
     // now picks `decode_one_wave_workgroups(256) / kv_heads` = 54/4 = 13, a
@@ -1239,7 +1337,10 @@ fn attention_never_reaches_the_weight_stream_within_the_context_cap() {
     // Correct: KV(P) = 922,746,880 + 81,920*P for P > 1024.
     let layers = (per_token_weight_bytes() - head_bytes()) as f64;
     let crossover = (layers - 922_746_880.0) / 81_920.0;
-    assert!((crossover - 122_799.7).abs() < 1.0, "crossover moved to {crossover:.0}");
+    assert!(
+        (crossover - 122_799.7).abs() < 1.0,
+        "crossover moved to {crossover:.0}"
+    );
     println!(
         "  correct crossover (KV read == layer weight bytes): P = {crossover:.0} tokens\n\
          \x20 context cap `MAX_POLICY_CAPACITY`                      : 32768\n\
@@ -1261,7 +1362,10 @@ fn attention_never_reaches_the_weight_stream_within_the_context_cap() {
 fn the_closure_gate_rejects_a_budget_with_a_wrong_term() {
     let (rows, rate) = budget(MEASURED_KEYS);
     let good = total(&rows);
-    assert!((good - MEASURED_STEP_MS).abs() < 1.0, "the real budget must pass");
+    assert!(
+        (good - MEASURED_STEP_MS).abs() < 1.0,
+        "the real budget must pass"
+    );
 
     // Sabotage 1: the corrupt §18.2 element figure (1.52 ms, nine roles) in
     // place of the 0.84 ms production A/B. Because the layer term is a

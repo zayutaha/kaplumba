@@ -179,8 +179,10 @@ fn mem_flags_members(code: &str) -> BTreeSet<String> {
     let mut from = 0usize;
     while let Some(at) = code[from..].find("mem_flags::") {
         let tail = &code[from + at + "mem_flags::".len()..];
-        let member: String =
-            tail.chars().take_while(|c| c.is_ascii_lowercase() || *c == '_').collect();
+        let member: String = tail
+            .chars()
+            .take_while(|c| c.is_ascii_lowercase() || *c == '_')
+            .collect();
         if !member.is_empty() {
             members.insert(member);
         }
@@ -229,7 +231,11 @@ fn window(lane: u32) -> (u32, u32, u32) {
     let sh0 = lo % 32;
     let hi0 = lo / 32;
     let j0 = if hi0 >= WORDS { hi0 - WORDS } else { hi0 };
-    let j1 = if j0 + 1 >= WORDS { j0 + 1 - WORDS } else { j0 + 1 };
+    let j1 = if j0 + 1 >= WORDS {
+        j0 + 1 - WORDS
+    } else {
+        j0 + 1
+    };
     (sh0, j0, j1)
 }
 
@@ -472,7 +478,10 @@ fn the_metal_sdk_headers_contain_no_eviction_or_cache_action_api() {
 /// Which kernel is live. `linear.rs:2133` short-circuits to `_2col`.
 #[test]
 fn live_kernel_is_2col_not_contig4() {
-    let at = line_of(LINEAR_RS, "out_features % 32 == 0 && !env_flag(\"KAPLUMBA_NO_2COL\")");
+    let at = line_of(
+        LINEAR_RS,
+        "out_features % 32 == 0 && !env_flag(\"KAPLUMBA_NO_2COL\")",
+    );
     let arm = &LINEAR_RS.lines().nth(at + 1).expect("arm line").to_string();
     assert!(
         arm.contains("colmajor_2col"),
@@ -481,8 +490,14 @@ fn live_kernel_is_2col_not_contig4() {
     // And `contig4` is only reached by the by-name fallback further up, which
     // this arm pre-empts whenever `out % 32 == 0` (always, for this model).
     assert!(LINEAR_RS.contains("linear_gemv_ishizuki_k{bits}_colmajor_contig4"));
-    assert!(kernel_exists(REPACKED, "linear_gemv_ishizuki_k3_colmajor_2col"));
-    assert!(kernel_exists(REPACKED, "linear_gemv_ishizuki_k3_colmajor_contig4"));
+    assert!(kernel_exists(
+        REPACKED,
+        "linear_gemv_ishizuki_k3_colmajor_2col"
+    ));
+    assert!(kernel_exists(
+        REPACKED,
+        "linear_gemv_ishizuki_k3_colmajor_contig4"
+    ));
 }
 
 fn kernel_exists(source: &str, name: &str) -> bool {
@@ -504,7 +519,10 @@ fn the_decode_path_already_loads_32_bit_words_and_not_2_or_4_byte_scalars() {
     let tw = kernel_or_fn_body(LINEAR, "static inline uint trellis_word");
     assert!(tw.contains("packed[index * 2u]"));
     assert!(tw.contains("packed[index * 2u + 1u]"));
-    assert!(tw.contains("<< 16"), "trellis_word assembles the word big-endian");
+    assert!(
+        tw.contains("<< 16"),
+        "trellis_word assembles the word big-endian"
+    );
 
     // `ring_word<true>`: the one 32-bit load.
     let rw = kernel_or_fn_body(LINEAR, "static inline uint ring_word");
@@ -514,7 +532,10 @@ fn the_decode_path_already_loads_32_bit_words_and_not_2_or_4_byte_scalars() {
     let k2 = kernel_body(REPACKED, "linear_gemv_ishizuki_k3_colmajor_2col");
     assert!(k2.contains("(const device uint *)packed"));
     assert!(k2.contains("const uint stride = WORDS"));
-    assert!(k2.contains("t0_0[j0]"), "the two-word read must be inlined words");
+    assert!(
+        k2.contains("t0_0[j0]"),
+        "the two-word read must be inlined words"
+    );
 
     // And `ring_word` / `exl3_decode8` are *not* in the live kernel: the decode
     // path inlines the same window arithmetic.
@@ -527,7 +548,9 @@ fn kernel_or_fn_body(source: &str, signature: &str) -> String {
         .find(signature)
         .unwrap_or_else(|| panic!("no {signature}"));
     let rest = &source[start..];
-    let end = rest.find("\n}\n").unwrap_or_else(|| panic!("no closing brace after {signature}"));
+    let end = rest
+        .find("\n}\n")
+        .unwrap_or_else(|| panic!("no closing brace after {signature}"));
     rest[..=end].to_string()
 }
 
@@ -581,7 +604,11 @@ fn dram_traffic_is_exactly_1x_and_the_2_667x_is_requests_only() {
     // 96 B of tile means the 2.667x never reaches DRAM, and a 128 B line spans
     // two tiles, so no line is fetched for bytes that are not used.
     assert!(TILE_BYTES < 128);
-    assert_eq!(TILE_BYTES % 16, 0, "a 96 B tile is 6 uint4 -- alignment permits that");
+    assert_eq!(
+        TILE_BYTES % 16,
+        0,
+        "a 96 B tile is 6 uint4 -- alignment permits that"
+    );
 }
 
 /// **Vector loads on the weight stream are structurally impossible, three ways
@@ -620,11 +647,18 @@ fn vector_loads_on_the_weight_stream_are_illegal_for_half_and_three_quarters_of_
             on_u16 += 1;
         }
     }
-    assert_eq!(even, 16, "uint2 (ulong2) is 8-byte aligned for only 16/32 lanes");
+    assert_eq!(
+        even, 16,
+        "uint2 (ulong2) is 8-byte aligned for only 16/32 lanes"
+    );
     assert_eq!(on_u16, 8, "uint4 is 16-byte aligned for only 8/32 lanes");
     // And the offsets are genuinely scattered, not clustered: a repack that made
     // them even would have to change the layout, which T1 shows is impossible.
-    assert_eq!(distinct_j0.len() as u32, 24, "24 distinct j0 across 32 lanes");
+    assert_eq!(
+        distinct_j0.len() as u32,
+        24,
+        "24 distinct j0 across 32 lanes"
+    );
 
     // The alignment precondition, stated positively: the tile base IS aligned,
     // so the whole question reduces to `j0`.
@@ -689,7 +723,7 @@ fn two_words_per_lane_is_a_provable_floor_because_decode_consumes_37_bits() {
     //
     // A plausible-looking shortcut here is to argue from the mask: it clears 6
     // bits, so the slice is 10 effective bits and the span is 10 + 7*3 = 31,
-// which is <= 32 and would NOT prove the floor. That argument is wrong, and it
+    // which is <= 32 and would NOT prove the floor. That argument is wrong, and it
     // is worth asserting that it is wrong rather than leaving the trap in place:
     // the mask is applied to the *product*, after a multiply that has already
     // consumed all 16 slice bits. So the mask buys nothing and the span is the
@@ -712,7 +746,10 @@ fn two_words_per_lane_is_a_provable_floor_because_decode_consumes_37_bits() {
     // The argument that does hold: all 16 slice bits reach the output.
     assert_ne!(mask, u32::MAX);
     let moving = (0..16u32).filter(|bit| f(1u32 << bit) != f(0)).count();
-    assert_eq!(moving, 16, "all 16 slice bits reach the output, mask or no mask");
+    assert_eq!(
+        moving, 16,
+        "all 16 slice bits reach the output, mask or no mask"
+    );
     // Deterministic.
     assert_eq!(f(0), f(0));
 }
@@ -827,12 +864,11 @@ fn activation_loads_are_4_byte_alignable_and_collapse_2_to_1() {
         .lines()
         .filter(|line| line.contains("float(xr0[0])"))
         .count()
-        + k2
-            .lines()
+        + k2.lines()
             .filter(|line| line.contains("float(xr1[0])"))
             .count();
     // The exact change sites, by absolute line number in `linear_repacked.metal`.
-// Three of them: `xr0`/`xr1` once each in the unrolled 4-tile body and `xr0`
+    // Three of them: `xr0`/`xr1` once each in the unrolled 4-tile body and `xr0`
     // once in the `SG`-stride remainder loop. The vectorisation applies to all
     // three identically. (There are 25 such sites across the whole family;
     // these three are the ones in the live kernel.)
@@ -841,9 +877,18 @@ fn activation_loads_are_4_byte_alignable_and_collapse_2_to_1() {
         "xr0 and xr1 in the unrolled body, xr0 in the remainder loop"
     );
     for (line, text) in [
-        (2109u32, "const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);"),
-        (2111, "const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);"),
-        (2141, "const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);"),
+        (
+            2109u32,
+            "const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);",
+        ),
+        (
+            2111,
+            "const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);",
+        ),
+        (
+            2141,
+            "const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);",
+        ),
     ] {
         let actual = REPACKED.lines().nth(line as usize - 1).unwrap_or("");
         assert_eq!(
@@ -866,7 +911,10 @@ fn activation_loads_are_4_byte_alignable_and_collapse_2_to_1() {
     assert!(r0_at > 0);
     for lane in 0..LANES {
         let r0 = (lane % 4) * 2;
-        assert!(r0 % 2 == 0, "lane {lane}: r0 {r0} is odd -> half2 misaligned");
+        assert!(
+            r0 % 2 == 0,
+            "lane {lane}: r0 {r0} is odd -> half2 misaligned"
+        );
         assert_eq!(
             (32u32 * 7 + 2 * r0) % 4,
             0,
@@ -956,10 +1004,15 @@ fn the_cache_negative_predicates_can_actually_fail() {
         // And a mutation inside *code* (not a comment) must fire.
         let coded = REPACKED.replacen(
             "const device uint *col0 = (const device uint *)packed",
-            &format!("const device uint *col0 = (const device uint *)packed; const int {token} = 0;"),
+            &format!(
+                "const device uint *col0 = (const device uint *)packed; const int {token} = 0;"
+            ),
             1,
         );
-        assert!(strip_comments(&coded).contains(token), "code mutation for {token} failed to land");
+        assert!(
+            strip_comments(&coded).contains(token),
+            "code mutation for {token} failed to land"
+        );
     }
 
     // (b) The strip is load-bearing, not decorative: the *raw* source really
@@ -1038,16 +1091,24 @@ fn the_cache_negative_predicates_can_actually_fail() {
         assert_eq!(even_for(ka), 16, "rate {ka} bpw: half the lanes, exactly");
     }
     assert_eq!(even_for(8), 0, "8 bpw: no lane is 8-byte aligned");
-    assert_ne!(even_for(KA), even_for(8), "the alignment verdict must track KA");
+    assert_ne!(
+        even_for(KA),
+        even_for(8),
+        "the alignment verdict must track KA"
+    );
 
     // (f) The instruction accounting is sensitive: the saving must scale with the
-// number of activation tiles, not sit at a hardcoded 4.
+    // number of activation tiles, not sit at a hardcoded 4.
     // One activation tile = 16 codes and currently costs 4 `half` loads; it
     // costs 2 `half2` loads after. So the saving is exactly half, per tile.
     let act_tiles = |codes: u32| codes / 16;
     let saved = |codes: u32| act_tiles(codes) * (4 - 2);
     assert_eq!(act_tiles(32), 2);
-    assert_eq!(saved(32), 4, "_2col's unrolled body: 2 activation tiles, 4 saved");
+    assert_eq!(
+        saved(32),
+        4,
+        "_2col's unrolled body: 2 activation tiles, 4 saved"
+    );
     assert_eq!(saved(64), 8, "twice the tiles, twice the saving");
     assert_ne!(saved(32), saved(64));
     assert_eq!(saved(32) * 2, saved(64));
@@ -1097,8 +1158,7 @@ fn the_881_mb_figure_is_the_allocation_and_3_8_of_it_is_never_written() {
 
     // The live set at the 37-token benchmark context: sliding layers are capped
     // at the window, full layers at `next_position`.
-    let live = SLIDING_LAYERS * 37 * sliding_resident()
-        + FULL_LAYERS * 37 * full_resident();
+    let live = SLIDING_LAYERS * 37 * sliding_resident() + FULL_LAYERS * 37 * full_resident();
     // 33,350,320 B = 31.80 MiB, matching `perf_probe_kv_scaling.rs`'s header.
     // Note the convention: `perf_probe_kv_scaling.rs`'s `read_bytes_at` includes
     // the `u32` `positions` per entry (`gpu_cache.rs`), so does this.
@@ -1112,7 +1172,8 @@ fn the_881_mb_figure_is_the_allocation_and_3_8_of_it_is_never_written() {
     let share = live as f64 / allocated as f64;
     assert!(
         (0.037..0.039).contains(&share),
-        "only {:.2}% of the allocated KV is live at 37 tokens", share * 100.0
+        "only {:.2}% of the allocated KV is live at 37 tokens",
+        share * 100.0
     );
     // The other 96% was never written. "Evicting" a line that has never been
     // allocated is not an event.
@@ -1173,9 +1234,12 @@ fn kv_cross_token_reuse_is_already_destroyed_by_stream_volume_not_by_policy() {
         live_8192_no_pos, 1_509_949_440,
         "matches perf_probe_bytes_per_token.rs's asserted at_8192"
     );
-    let live_8192 = live_8192_no_pos
-        + (SLIDING_LAYERS * SLIDING_WINDOW + FULL_LAYERS * 8192) * POS_U32;
-    assert!(live_8192 > 48 * 1024 * 1024, "live KV at 8192 exceeds any plausible L2");
+    let live_8192 =
+        live_8192_no_pos + (SLIDING_LAYERS * SLIDING_WINDOW + FULL_LAYERS * 8192) * POS_U32;
+    assert!(
+        live_8192 > 48 * 1024 * 1024,
+        "live KV at 8192 exceeds any plausible L2"
+    );
     assert!(
         live_8192 - live_8192_no_pos < 1024 * 1024,
         "the positions u32 add under 1 MiB; they are not what makes KV large"
@@ -1197,14 +1261,16 @@ fn kv_cross_token_reuse_is_already_destroyed_by_stream_volume_not_by_policy() {
     let share = live_37 as f64 / (BYTES_PER_TOKEN + live_37) as f64;
     assert!(
         (0.0027..0.0029).contains(&share),
-        "live KV is {:.3}% of per-token bytes at 37 tokens", share * 100.0
+        "live KV is {:.3}% of per-token bytes at 37 tokens",
+        share * 100.0
     );
     // And at 8192 context, where the KV does become large, it is 11.1% of the
     // bytes -- still short of the point where protecting it could matter.
     let share_8192 = live_8192 as f64 / (BYTES_PER_TOKEN + live_8192) as f64;
     assert!(
         (0.110..0.113).contains(&share_8192),
-        "live KV is {:.2}% of per-token bytes at 8192", share_8192 * 100.0
+        "live KV is {:.2}% of per-token bytes at 8192",
+        share_8192 * 100.0
     );
 }
 
@@ -1246,9 +1312,17 @@ fn segment_size_is_a_placement_constraint_not_a_cache_or_tlb_factor() {
     );
 
     // The single-span invariant, quoted from the source rather than assumed.
-    let at = line_of(WEIGHTS_RS, "if tensor.spans.len() != 1 || tensor.spans[0].offset != 0 {");
+    let at = line_of(
+        WEIGHTS_RS,
+        "if tensor.spans.len() != 1 || tensor.spans[0].offset != 0 {",
+    );
     assert!(at > 0, "tensor_buffer must still reject multi-span tensors");
-    let neighbourhood: String = WEIGHTS_RS.lines().skip(at - 3).take(6).collect::<Vec<_>>().join("\n");
+    let neighbourhood: String = WEIGHTS_RS
+        .lines()
+        .skip(at - 3)
+        .take(6)
+        .collect::<Vec<_>>()
+        .join("\n");
     assert!(neighbourhood.contains("InvalidSpan"));
 
     // lm_head is larger than one segment, so it cannot be arena-resident.

@@ -97,18 +97,24 @@ a synchronized diagnostic forward.
 Sampler-only tuning reached 51.79% actual exact-seed acceptance and at most
 52.67% expected same-uniform agreement on the measured short fixture. Keep the
 installed assistant as the base, but train a compact residual adapter from its
-final normalized hidden `h` (1024 values) to corrections for its 262,144
-assistant logits. A per-token offset `c` captures context-independent target/
+proposal-time feature `x` (pending embedding 5376, previous target hidden 5376,
+assistant post-projection hidden 5376, assistant final-normalized hidden 1024)
+to corrections for its 262,144 assistant
+logits. A per-token offset `c` captures context-independent target/
 assistant logit bias without modifying either base checkpoint:
 
 ```text
-z = z_assistant + c + (h · A) · B
-A: [1024, rank]       B: [rank, 262144]       c: [262144]
+z = z_assistant + c + (x · A) · B
+A: [17152, rank]      B: [rank, 262144]       c: [262144]
 ```
 
 Capture one record per target-generated prefix: the assistant's first-step
-1024-wide hidden and the target's actual temperature 1/top-k 64/top-p .95
-distribution for that next position. Store the target distribution sparsely
+1024-wide hidden, assistant post-projection hidden, exact pending-token
+embedding and previous target hidden already supplied to the assistant, and
+the target's actual temperature 1/top-k
+64/top-p .95 distribution for that next position. This tests whether direct
+conditioning on the fixed target state recovers information lost in the
+mismatched assistant state. Store the target distribution sparsely
 over its retained token IDs (up to 64) and probabilities; no target corpus-next
 token labels. Split prompts and seeds before training. Fit the adapter with
 soft-label cross-entropy, then evaluate the *same-RNG categorical agreement*
@@ -120,6 +126,15 @@ the repository. Do not load the target while training; export first, release
 the target process, then train. At inference, apply the adapter before assistant
 sampling; still emit only target samples and stop at the first proposal
 mismatch, preserving the exact fixed-seed token stream.
+
+As a separate acceptance experiment, reconstruct each row's next xorshift
+uniform from the recorded per-prompt seed and step. Fit an auxiliary proposal
+head on `(x, uniform) -> sampled_next_token`, then measure exact sampled-token
+matches on held-out rows. At runtime, the head may use the cloned target RNG's
+next uniform to choose a draft, but the target sampler state remains untouched;
+target verification remains the sole output authority. Report its acceptance
+separately from distribution-calibrated sampling and retain every proposal in
+the denominator.
 
 Existing MRHS/GEMM may alter reduction order, attention ordering, fusions and
 FP16 rounding. Greedy agreement on a few rows or a loose logit tolerance does
@@ -253,15 +268,22 @@ same exact fixture. For R9, start with the fixed short-context prompt and a
 generation budget long enough to avoid EOS truncation; proceed to another 8k
 measurement only after the short-context accepted/proposed rate reaches 95%.
 Once exactness and that gate pass, measure R9 on the frozen long-context
-fixtures before any broad speed matrix. The 95% target cannot be met by
-selecting K=1, dropping difficult cells, or counting only reached proposals.
+fixtures before any broad speed matrix. A short-context miss keeps R9 open and
+requires another in-scope calibration/data experiment; record each shortfall
+without proceeding to 8k. The 95% target cannot be met by selecting K=1,
+dropping difficult cells, or counting only reached proposals.
 
 G1 may proceed to G2 only with a written per-cell cost budget and a specific
 repair supported by a demonstrated bottleneck, such as per-operation waits,
 full-KV copying or redundant weight decoding. An arithmetic memory-bandwidth
 floor can reject an over-budget design but cannot prove the proposed kernel
-will reach that floor. If the assistant is intrinsically insufficient after
-correct conditioning, stop; do not train/replace it under this scope.
+will reach that floor. If a calibration misses the gate, preserve both fixed
+checkpoints and continue with held-out short-context experiments: first expand
+target-generated training histories with independent sampler seeds, then
+evaluate proposal-time adapters that preserve exact target verification. Do
+not switch the target or assistant, use target logits to generate proposals,
+or proceed to 8k until the measured short-context accepted/proposed rate
+reaches 95%.
 
 Do not use the diagnostic assistant's current host-copy/wait costs as an
 unavoidable lower bound for the proposed encoded path. Show current measured
@@ -360,7 +382,7 @@ their current home directories. No files in `reference/` are changed.
 |---|---|
 | R1 | T0a, T0b1, T0b2, T1a, T1b, T2 |
 | R2 | T2, T3, T7, T8, T9, T10, T15 |
-| R10 | T24, T25, T26, T27 |
+| R10 | T24-T30 |
 | R3 | T4, T9, T10, T13, T14, T15 |
 | R4 | T4, T5, T6, T7, T8, T9 |
 | R5 | T0a, T0b1, T0b2, T2, T3, T6, T9, T11, T16 |
@@ -368,7 +390,7 @@ their current home directories. No files in `reference/` are changed.
 | R7 | T10, T12, T13, T14, T15 |
 | R8 | every future task; final evidence T16 |
 | R9 | T17-T19 |
-| R10 | T24-T27 |
+| R10 | T24-T30 |
 
 Dependencies: T0a -> T0b1 -> (T0b2 and T1a) -> T1b -> T2/T3 -> G1 decision -> T4 -> T5 -> T6 ->
 conditional T7/T8 -> T9 -> G2 decision -> T10 -> T11/G3 -> T12 -> T13 ->

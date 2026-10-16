@@ -4,6 +4,21 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+Error.stackTraceLimit = 100;
+const originalError = console.error;
+(window as any).__last_console_errors = [];
+console.error = function(...args: any[]) {
+  (window as any).__last_console_errors.push(
+    args.map(a => {
+      if (!a) return String(a);
+      if (a.componentStack) return `COMPONENT STACK:\n${a.componentStack}`;
+      if (a.stack) return `ERROR STACK:\n${a.stack}`;
+      return String(a);
+    }).join("\n")
+  );
+  originalError.apply(console, args);
+};
+
 import "./index.css";
 import { App } from "./app/app";
 import {
@@ -38,6 +53,8 @@ if (!rootElement) {
   throw new Error("Root element not found");
 }
 const root = createRoot(rootElement);
+document.documentElement.classList.add("dark");
+fetch("/api/v1/session").catch(() => {});
 
 if (isTauri) {
   document.documentElement.classList.add("tauri");
@@ -76,24 +93,8 @@ watchInputModality(window);
 // Before the first render, so a disabled spell check never flashes underlines.
 watchSpellCheck(window);
 
-function renderApp(): void {
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
-}
-
-const localeInitialization = initializeLocale();
-const interfaceScaleInitialization = applyInterfaceScaleBeforeFirstPaint(
-  useInterfaceScaleStore.getState().scale,
+root.render(
+  <StrictMode>
+    <App />
+  </StrictMode>
 );
-if (typeof localeInitialization !== "string" || isTauri) {
-  Promise.all([localeInitialization, interfaceScaleInitialization]).then(
-    renderApp,
-  );
-} else {
-  renderApp();
-}
-
-fetchDeviceType().catch(() => undefined);

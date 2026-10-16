@@ -425,7 +425,8 @@ impl Arm {
             names.len(),
             1,
             "arm at linear.rs:{} ({:?}) names {names:?}, expected exactly one",
-            self.line, self.cond
+            self.line,
+            self.cond
         );
         names.into_iter().next().unwrap()
     }
@@ -936,7 +937,10 @@ impl Facts {
     }
 
     fn n(&self, name: &str) -> usize {
-        *self.n.get(name).unwrap_or_else(|| panic!("facts are missing {name}"))
+        *self
+            .n
+            .get(name)
+            .unwrap_or_else(|| panic!("facts are missing {name}"))
     }
 
     /// `linear.rs` names the three output widths `out_features_a/b/c` in
@@ -1064,7 +1068,7 @@ fn lex(text: &str) -> Vec<String> {
         } else {
             ""
         };
-        if matches!(two, "&&" | "||" | "==" | "!=") || (two == "% " ) {
+        if matches!(two, "&&" | "||" | "==" | "!=") || (two == "% ") {
             if !cur.is_empty() {
                 out.push(std::mem::take(&mut cur));
             }
@@ -1243,7 +1247,8 @@ fn groups_sum(tokens: &[String], pos: &mut usize, facts: &Facts) -> u64 {
 
 fn groups_term(tokens: &[String], pos: &mut usize, facts: &Facts) -> u64 {
     let mut v = groups_atom(tokens, pos, facts);
-    while tokens.get(*pos).map(String::as_str) == Some("/") || tokens.get(*pos).map(String::as_str) == Some("*")
+    while tokens.get(*pos).map(String::as_str) == Some("/")
+        || tokens.get(*pos).map(String::as_str) == Some("*")
     {
         let op = tokens[*pos].clone();
         *pos += 1;
@@ -1305,9 +1310,12 @@ fn qkv_path(v_proj_present: bool, decode: bool, perm_mode: u32) -> QkvPath {
 /// Which arm `down_proj` / `o_proj` take: model.rs:2237-2247 / :1933-1943.
 fn split_k_path(facts: &Facts, out_features: usize, o: bool) -> &'static str {
     let sk4_flag = if o { "KAPLUMBA_O_SK4" } else { "KAPLUMBA_SK4" };
-    let nosk_flag = if o { "KAPLUMBA_O_NOSK" } else { "KAPLUMBA_D_NOSK" };
-    let shape_ok =
-        facts.perm_mode == 1 && out_features % 32 == 0 && facts.bits == 3;
+    let nosk_flag = if o {
+        "KAPLUMBA_O_NOSK"
+    } else {
+        "KAPLUMBA_D_NOSK"
+    };
+    let shape_ok = facts.perm_mode == 1 && out_features % 32 == 0 && facts.bits == 3;
     if shape_ok && facts.flag_on(sk4_flag) {
         "sk4"
     } else if shape_ok && !facts.flag_on("KAPLUMBA_NO_SK2") && !facts.flag_on(nosk_flag) {
@@ -1339,9 +1347,7 @@ fn cross_layer_fusion(facts: &Facts, next_layer: bool, down_out: usize) -> bool 
 fn sk2_name(bits: u8, facts: &Facts) -> String {
     let suffix = if facts.flag_on("KAPLUMBA_SK2_CONTIG4") {
         "contig4_sk2"
-    } else if facts.flag_on("KAPLUMBA_SK2_1COL")
-        || !facts.flag_on("KAPLUMBA_NO_SK2_1COL")
-    {
+    } else if facts.flag_on("KAPLUMBA_SK2_1COL") || !facts.flag_on("KAPLUMBA_NO_SK2_1COL") {
         "1col_sk2"
     } else {
         "2col_sk2"
@@ -1488,17 +1494,20 @@ fn the_shapes_this_file_uses_are_pinned_by_the_loader() {
     // num_global_key_value_heads, a sliding one takes head_dim / num_key_value_heads.
     assert!(MODEL_RS.contains("metadata.config.num_global_key_value_heads"));
     assert!(MODEL_RS.contains("metadata.config.num_key_value_heads"));
-    assert_eq!(
-        Q_OUT_SLIDING,
-        32 * 256,
-        "q_proj output on a sliding layer"
-    );
+    assert_eq!(Q_OUT_SLIDING, 32 * 256, "q_proj output on a sliding layer");
     assert_eq!(Q_OUT_FULL, 32 * 512);
     assert_eq!(KV_OUT_SLIDING, 16 * 256);
     assert_eq!(KV_OUT_FULL, 4 * 512);
     // Every N the dispatch tree guards on is a multiple of 32, which is what
     // makes every `% 32` and `% 64` arm reachable rather than vacuous.
-    for n in [INTERMEDIATE, Q_OUT_SLIDING, Q_OUT_FULL, KV_OUT_SLIDING, KV_OUT_FULL, HIDDEN] {
+    for n in [
+        INTERMEDIATE,
+        Q_OUT_SLIDING,
+        Q_OUT_FULL,
+        KV_OUT_SLIDING,
+        KV_OUT_FULL,
+        HIDDEN,
+    ] {
         assert_eq!(n % 32, 0, "{n} is not a multiple of 32");
     }
 }
@@ -1543,7 +1552,10 @@ fn colmajor_default_env_selects_two_col_everywhere() {
 
     let m = mlp_tree(LINEAR_RS).select(&facts["gate_up"]);
     assert_eq!(m.kernel, "linear_gemv_ishizuki_k3_fused2_2col");
-    assert_eq!(m.groups, 672, "gate+up: 672 threadgroups (pairs_a = tiles_a / 2)");
+    assert_eq!(
+        m.groups, 672,
+        "gate+up: 672 threadgroups (pairs_a = tiles_a / 2)"
+    );
     assert_eq!(m.threads(), 672 * 256);
 
     let f2 = fused2_tree(LINEAR_RS).select(&facts["qk_full"]);
@@ -1553,7 +1565,10 @@ fn colmajor_default_env_selects_two_col_everywhere() {
         ((Q_OUT_FULL / 16 + KV_OUT_FULL / 16) * 2) as u64,
         "q+k split-K doubles the grid against the 2col arm's half"
     );
-    assert_eq!(f2.groups, 2304, "q+k: 1152 tiles x 2, against the 2col arm's 576");
+    assert_eq!(
+        f2.groups, 2304,
+        "q+k: 1152 tiles x 2, against the 2col arm's 576"
+    );
 
     let f3 = fused3_tree(LINEAR_RS).select(&facts["qkv_sliding"]);
     assert_eq!(f3.kernel, "linear_gemv_ishizuki_k3_fused3_sk2");
@@ -1572,7 +1587,10 @@ fn the_five_decode_kernels_are_exactly_three_layer_kernels_and_a_head() {
     let sk2_pick = sk2_name(3, &Facts::colmajor(3));
     assert_eq!(sk2_pick, "linear_gemv_ishizuki_k3_colmajor_1col_sk2");
     let sk2_groups = (HIDDEN / 16) as u64 * 2;
-    assert_eq!(sk2_groups, 672, "_1col_sk2 doubles the 336-group _2col_sk2 grid");
+    assert_eq!(
+        sk2_groups, 672,
+        "_1col_sk2 doubles the 336-group _2col_sk2 grid"
+    );
 
     let gate_up_pick = mlp_tree(LINEAR_RS).select(&facts["gate_up"]).kernel;
     let qk_pick = fused2_tree(LINEAR_RS).select(&facts["qk_full"]).kernel;
@@ -1625,7 +1643,10 @@ fn fused2_co_is_shadowed_by_fused2_2col_in_the_mlp_entry_point() {
     let base = colmajor_layer_facts()["gate_up"].clone();
 
     // Default: `_2col`.
-    assert_eq!(t.select(&base).kernel, "linear_gemv_ishizuki_k3_fused2_2col");
+    assert_eq!(
+        t.select(&base).kernel,
+        "linear_gemv_ishizuki_k3_fused2_2col"
+    );
 
     // `_co` is arm index 3 in the flattened order and needs arm 1 disabled.
     let without_2col = base.clone().flag("KAPLUMBA_NO_FUSED2_2COL");
@@ -1634,7 +1655,11 @@ fn fused2_co_is_shadowed_by_fused2_2col_in_the_mlp_entry_point() {
         pick.kernel, "linear_gemv_ishizuki_k3_fused2_co",
         "disabling the `_2col` arm does not reach `_co`; the arm order changed"
     );
-    assert_eq!(pick.groups, INTERMEDIATE as u64 / 16, "one TG per gate tile");
+    assert_eq!(
+        pick.groups,
+        INTERMEDIATE as u64 / 16,
+        "one TG per gate tile"
+    );
 
     // `_co4` sits inside the `_co` arm and needs its own flag on top.
     let with_co4 = without_2col.clone().flag("KAPLUMBA_FUSED2_CO4");
@@ -1721,10 +1746,7 @@ fn the_two_fused2_entry_points_disagree_about_co_and_2col_order() {
 
 #[test]
 fn q_and_k_are_never_equal_so_co_is_unreachable_on_either_fused2_path() {
-    for (a, b) in [
-        (Q_OUT_SLIDING, KV_OUT_SLIDING),
-        (Q_OUT_FULL, KV_OUT_FULL),
-    ] {
+    for (a, b) in [(Q_OUT_SLIDING, KV_OUT_SLIDING), (Q_OUT_FULL, KV_OUT_FULL)] {
         assert_ne!(
             a, b,
             "q and k became equal, which makes the `_co` arm of encode_gemv_fused2 \
@@ -1762,11 +1784,7 @@ fn the_qkv_census_is_50_fused3_layers_and_10_fused2_plus_copy() {
 
 #[test]
 fn every_kernel_the_fused_chains_name_exists_in_the_shaders() {
-    for tree_fn in [
-        mlp_tree as fn(&str) -> Tree,
-        fused2_tree,
-        fused3_tree,
-    ] {
+    for tree_fn in [mlp_tree as fn(&str) -> Tree, fused2_tree, fused3_tree] {
         for arm in tree_fn(LINEAR_RS).arms {
             let name = arm.kernel();
             assert!(
@@ -1785,7 +1803,9 @@ fn every_kernel_the_fused_chains_name_exists_in_the_shaders() {
 
 #[test]
 fn split_k_is_an_opt_out_so_down_proj_and_o_proj_get_sk2_by_default() {
-    let facts = Facts::colmajor(3).with("out_features", HIDDEN).with("tokens", 1);
+    let facts = Facts::colmajor(3)
+        .with("out_features", HIDDEN)
+        .with("tokens", 1);
     assert_eq!(split_k_path(&facts, HIDDEN, false), "sk2");
     assert_eq!(split_k_path(&facts, HIDDEN, true), "sk2");
 
@@ -1817,11 +1837,10 @@ fn split_k_is_an_opt_out_so_down_proj_and_o_proj_get_sk2_by_default() {
     }
 
     // The sk2/sk4 entry points' own `perm_mode == 1` guard.
-    let row = Facts::row_major(3).with("out_features", HIDDEN).with("tokens", 1);
-    for header in [
-        "pub fn encode_gemv_raw_sk2(",
-        "pub fn encode_gemv_raw_sk4(",
-    ] {
+    let row = Facts::row_major(3)
+        .with("out_features", HIDDEN)
+        .with("tokens", 1);
+    for header in ["pub fn encode_gemv_raw_sk2(", "pub fn encode_gemv_raw_sk4("] {
         let t = tree(LINEAR_RS, header);
         let arm = t
             .modelled()
@@ -1868,7 +1887,9 @@ fn split_k_is_an_opt_out_so_down_proj_and_o_proj_get_sk2_by_default() {
 
 #[test]
 fn sk4_silently_disables_the_cross_layer_fusion() {
-    let facts = Facts::colmajor(3).with("out_features", HIDDEN).with("tokens", 1);
+    let facts = Facts::colmajor(3)
+        .with("out_features", HIDDEN)
+        .with("tokens", 1);
     assert!(
         cross_layer_fusion(&facts, true, HIDDEN),
         "T3 cross-layer fusion must apply by default"
@@ -1921,7 +1942,10 @@ fn a_row_major_checkpoint_selects_no_colmajor_kernel_anywhere() {
         true,
         HIDDEN
     ));
-    assert_eq!(split_k_path(&row.with("out_features", HIDDEN), HIDDEN, false), "no-split");
+    assert_eq!(
+        split_k_path(&row.with("out_features", HIDDEN), HIDDEN, false),
+        "no-split"
+    );
 
     // `encode_gemv_raw`'s two colmajor arms are `perm_mode == 1`-gated, so both
     // are false and the selection falls through to `ishizuki_gemv_pipeline`,
@@ -1949,10 +1973,7 @@ fn a_row_major_checkpoint_selects_no_colmajor_kernel_anywhere() {
         .iter()
         .map(|a| eval_bool(&a.cond, &raw_facts(1)).unwrap_or(false))
         .collect();
-    assert!(
-        !at_one[0],
-        "the 4col arm fired with KAPLUMBA_4COL unset"
-    );
+    assert!(!at_one[0], "the 4col arm fired with KAPLUMBA_4COL unset");
     assert!(at_one[1], "the 2col arm must fire at perm_mode 1");
 
     // And the selector, resolved from the parsed inventory.
@@ -2042,15 +2063,7 @@ fn bytes_per_threadgroup_table() {
 
     println!(
         "\n{:<36} {:>5} {:>5} {:>11} {:>9} {:>9} {:>10} {:>7} {:>8}",
-        "kernel",
-        "K",
-        "tg",
-        "weights",
-        "B/tg",
-        "waves160",
-        "x@L1",
-        "x@DRAM",
-        "rows/tg"
+        "kernel", "K", "tg", "weights", "B/tg", "waves160", "x@L1", "x@DRAM", "rows/tg"
     );
     for (label, t) in &rows {
         println!(
@@ -2074,9 +2087,18 @@ fn bytes_per_threadgroup_table() {
         + 60 * 86_704_128 // gate + up
         + 60 * 43_352_064 // down
         + 1_056_808_960; // lm_head at 6 bpw
-    println!("\nweights streamed per generated token: {per_token} B = {:.3} GB", per_token as f64 / 1e9);
-    println!("  qkv     {:.3} GB", (SLIDING_LAYERS as u64 * 33_030_144 + FULL_LAYERS as u64 * 37_158_912) as f64 / 1e9);
-    println!("  o_proj  {:.3} GB", (SLIDING_LAYERS as u64 * 16_515_072 + FULL_LAYERS as u64 * 33_030_144) as f64 / 1e9);
+    println!(
+        "\nweights streamed per generated token: {per_token} B = {:.3} GB",
+        per_token as f64 / 1e9
+    );
+    println!(
+        "  qkv     {:.3} GB",
+        (SLIDING_LAYERS as u64 * 33_030_144 + FULL_LAYERS as u64 * 37_158_912) as f64 / 1e9
+    );
+    println!(
+        "  o_proj  {:.3} GB",
+        (SLIDING_LAYERS as u64 * 16_515_072 + FULL_LAYERS as u64 * 33_030_144) as f64 / 1e9
+    );
     println!("  gate+up {:.3} GB", (60u64 * 86_704_128) as f64 / 1e9);
     println!("  down    {:.3} GB", (60u64 * 43_352_064) as f64 / 1e9);
     println!("  head    {:.3} GB", (1_056_808_960u64) as f64 / 1e9);
@@ -2190,7 +2212,10 @@ fn fusion_does_not_reduce_the_weight_traffic() {
 fn inverting_the_2col_opt_out_moves_the_selection_to_co() {
     let t = mlp_tree(LINEAR_RS);
     let facts = colmajor_layer_facts()["gate_up"].clone();
-    assert_eq!(t.select(&facts).kernel, "linear_gemv_ishizuki_k3_fused2_2col");
+    assert_eq!(
+        t.select(&facts).kernel,
+        "linear_gemv_ishizuki_k3_fused2_2col"
+    );
 
     // The anchor includes `out_features_gate`, so the mutation lands in
     // `encode_gemv_fused2_mlp` and not in the earlier `encode_gemv_fused2`.
@@ -2285,9 +2310,7 @@ fn an_unmodelled_guard_is_skipped_loudly_not_ignored() {
     );
     let t = mlp_tree(&mutated);
     assert!(
-        t.skipped
-            .iter()
-            .any(|s| s.contains("scratch_occupancy_ok")),
+        t.skipped.iter().any(|s| s.contains("scratch_occupancy_ok")),
         "a guard containing an unknown function was accepted silently; skipped={:?}",
         t.skipped
     );

@@ -172,7 +172,10 @@ fn parse_time_l(stderr: &str) -> Option<(u64, u64)> {
             .and_then(|line| line.split_whitespace().next())
             .and_then(|value| value.parse::<u64>().ok())
     };
-    Some((field("peak memory footprint")?, field("maximum resident set size")?))
+    Some((
+        field("peak memory footprint")?,
+        field("maximum resident set size")?,
+    ))
 }
 
 /// The probe and the parser must work before any checkpoint is involved, or

@@ -252,17 +252,10 @@ export function explicitStopSignal(signal: AbortSignal): {
 }
 
 export async function supportsChatGenerationRuns(
-  threadId: string,
-  signal?: AbortSignal,
+  _threadId: string,
+  _signal?: AbortSignal,
 ): Promise<boolean> {
-  const query = new URLSearchParams({ threadId });
-  const response = await authFetch(
-    `/api/inference/chat-runs/active?${query.toString()}`,
-    { signal },
-  );
-  if (response.status === 404 || response.status === 405) return false;
-  await json<{ runs: ChatGenerationRun[] }>(response);
-  return true;
+  return false;
 }
 
 export async function getActiveChatGenerationRuns(

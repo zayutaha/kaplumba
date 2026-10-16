@@ -65,17 +65,7 @@ export function DeepLinkHandler({
       if (!intent || intentSequence === null) return hasValidIntent;
 
       void restoreMainWindow().catch(() => undefined);
-      void navigate({
-        to: "/hub",
-        search: {
-          tab: "discover",
-          kind: "models",
-          model: intent.model,
-          file: intent.file,
-
-          intent: intentSequence,
-        },
-      });
+      void navigate({ to: "/chat" });
       return true;
     };
 

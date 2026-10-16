@@ -314,9 +314,8 @@ fn buffer_gemm_honors_packed_offset_for_fp16_and_fp32() {
     let input: Vec<u16> = [1.0_f32, -0.5, 0.25, 0.75]
         .into_iter()
         .flat_map(|scale| {
-            row.iter().map(move |bits| {
-                f16::from_f32(f16::from_bits(*bits).to_f32() * scale).to_bits()
-            })
+            row.iter()
+                .map(move |bits| f16::from_f32(f16::from_bits(*bits).to_f32() * scale).to_bits())
         })
         .collect();
     const PREFIX_WORDS: usize = 64;
@@ -422,22 +421,23 @@ fn buffer_gemm_honors_packed_offset_for_fp16_and_fp32() {
         for (output_kind, result) in [
             (
                 "fp16",
-                kernels.gemm_chunk_buffer_sliced(
-                    LinearBufferRequest {
-                        packed: &embedded_buffer,
-                        packed_offset: PREFIX_BYTES,
-                        input: &input,
-                        input_signs: &input_signs,
-                        output_signs: &output_signs,
-                        in_features: 128,
-                        out_features: 128,
-                        rate: Exl3Rate::Integer(bits),
-                        codebook: Exl3Codebook::Mcg,
-                        perm_mode: 0,
-                    },
-                    bad_len,
-                )
-                .map(|_| ()),
+                kernels
+                    .gemm_chunk_buffer_sliced(
+                        LinearBufferRequest {
+                            packed: &embedded_buffer,
+                            packed_offset: PREFIX_BYTES,
+                            input: &input,
+                            input_signs: &input_signs,
+                            output_signs: &output_signs,
+                            in_features: 128,
+                            out_features: 128,
+                            rate: Exl3Rate::Integer(bits),
+                            codebook: Exl3Codebook::Mcg,
+                            perm_mode: 0,
+                        },
+                        bad_len,
+                    )
+                    .map(|_| ()),
             ),
             (
                 "fp32",
@@ -504,9 +504,8 @@ fn encoded_f32_buffer_gemm_matches_sliced_path_with_offsets() {
             MTLResourceOptions::StorageModeShared,
         )
     };
-    let scratch = |bytes: usize| {
-        device.new_buffer(bytes as u64, MTLResourceOptions::StorageModeShared)
-    };
+    let scratch =
+        |bytes: usize| device.new_buffer(bytes as u64, MTLResourceOptions::StorageModeShared);
 
     for bits in [4, 6] {
         let packed = matrix_packed_integer_shape(bits, 0xD3A0 + u32::from(bits), 8, 8);
@@ -582,25 +581,29 @@ fn encoded_f32_buffer_gemm_matches_sliced_path_with_offsets() {
             assert_eq!(actual, expected, "bits={bits}, queries={queries}");
             if queries == 1 {
                 let mut invalid_encoder = MetalEncoder::new(&queue).expect("Metal encoder");
-                assert!(kernels
-                    .encode_gemm_f32(
-                        &mut invalid_encoder,
-                        LinearF32EncodeRequest {
-                            packed_bytes: packed_bytes - 2,
-                            ..request
-                        },
-                    )
-                    .is_err());
+                assert!(
+                    kernels
+                        .encode_gemm_f32(
+                            &mut invalid_encoder,
+                            LinearF32EncodeRequest {
+                                packed_bytes: packed_bytes - 2,
+                                ..request
+                            },
+                        )
+                        .is_err()
+                );
                 let short_output = scratch(128 * size_of::<f32>() - 1);
-                assert!(kernels
-                    .encode_gemm_f32(
-                        &mut invalid_encoder,
-                        LinearF32EncodeRequest {
-                            output: &short_output,
-                            ..request
-                        },
-                    )
-                    .is_err());
+                assert!(
+                    kernels
+                        .encode_gemm_f32(
+                            &mut invalid_encoder,
+                            LinearF32EncodeRequest {
+                                output: &short_output,
+                                ..request
+                            },
+                        )
+                        .is_err()
+                );
             }
         }
     }

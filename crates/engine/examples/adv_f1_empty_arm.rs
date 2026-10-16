@@ -28,9 +28,7 @@
 //! build path works when the arm is checked.
 
 use half::f16;
-use kaplumba_kernels::attention::{
-    AttentionEncodeRequest, AttentionKernels, AttentionQk,
-};
+use kaplumba_kernels::attention::{AttentionEncodeRequest, AttentionKernels, AttentionQk};
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 use std::time::Instant;
@@ -48,7 +46,11 @@ fn main() {
     let device = Device::system_default().expect("Metal device");
     let kernels = AttentionKernels::new().expect("AttentionKernels::new");
     let queue = device.new_command_queue().to_owned();
-    let fx = Fixture { device, queue, kernels };
+    let fx = Fixture {
+        device,
+        queue,
+        kernels,
+    };
 
     let row = |n: usize, salt: f32| -> Buffer {
         let bits: Vec<u16> = (0..n)
@@ -129,9 +131,7 @@ fn main() {
         println!(
             "{label}: median {:8.2} ms  [min {:.2} max {:.2}]   output non-zero: {ran} \
              (sentinel {sentinel})",
-            ms[1],
-            ms[0],
-            ms[2]
+            ms[1], ms[0], ms[2]
         );
     }
 }

@@ -48,8 +48,8 @@ fn differing(a: &[u16], b: &[u16]) -> usize {
 #[test]
 #[ignore = "requires KAPLUMBA_TEST_MODEL; runs the full GPU forward path"]
 fn taps_capture_the_layers_they_claim_without_perturbing_the_forward() {
-    let mut model = TextModel::load_from_dir(std::path::Path::new(&model_path()))
-        .expect("load target model");
+    let mut model =
+        TextModel::load_from_dir(std::path::Path::new(&model_path())).expect("load target model");
     let hidden = model.hidden_size();
     let tokens = prompt();
     let positions: Vec<u32> = (0..tokens.len() as u32).collect();

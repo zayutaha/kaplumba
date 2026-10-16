@@ -94,12 +94,12 @@ const MSUB_BLOCK: &str = include_str!("blocks/flash_qk_msub_block.metal");
 const LOOP_START: &str = "    for (uint base = range_begin; base < range_end; base += TILE) {";
 /// End of the block: the epilogue's own comment. The replaced region is
 /// everything strictly between `LOOP_START` and this.
-const LOOP_END: &str = "    // Decode: emit the unnormalised `(m, s, O)` partial for this split in the";
+const LOOP_END: &str =
+    "    // Decode: emit the unnormalised `(m, s, O)` partial for this split in the";
 /// The `TILE` declaration the `msub` arms extend with the QK span.
 const TILE_DECL: &str = "    constexpr uint TILE = 64u;";
 /// The body template's parameter list.
-const TEMPLATE_DECL: &str =
-    "template <int HEAD_DIM, int NSG, int BQ, bool PARTIALS, bool PASSES>";
+const TEMPLATE_DECL: &str = "template <int HEAD_DIM, int NSG, int BQ, bool PARTIALS, bool PASSES>";
 /// The body template's invocation from the prefill prefill-macro (2 sites: the
 /// one-dispatch macro and the OQ9 pass macro).
 const CALL_PLAIN: &str = "attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, false>(";
@@ -130,7 +130,8 @@ const QF_LOAD: &str = "\
                                        HEAD_DIM, ulong2(0, 0), true);
                     }";
 /// Positive control.
-const BODY_ANCHOR: &str = "    constexpr float NEG = -1.701411733864e+38f;\n    constexpr uint TILE = 64u;";
+const BODY_ANCHOR: &str =
+    "    constexpr float NEG = -1.701411733864e+38f;\n    constexpr uint TILE = 64u;";
 
 /// Lines in the shipping region between [`LOOP_START`] and [`LOOP_END`]. A
 /// tripwire on the replacement staying pointed at the same block: if the
@@ -150,7 +151,10 @@ enum Expectation {
 
 fn sub_exact(src: &str, find: &str, replacement: &str, want: usize) -> String {
     let hits = src.matches(find).count();
-    assert_eq!(hits, want, "anchor occurs {hits} times, expected {want}: {find:?}");
+    assert_eq!(
+        hits, want,
+        "anchor occurs {hits} times, expected {want}: {find:?}"
+    );
     src.replace(find, replacement)
 }
 
@@ -194,19 +198,58 @@ struct Arm {
 
 fn arms() -> Vec<Arm> {
     let all = vec![
-        Arm { name: "shipped", kind: Kind::Baseline },
-        Arm { name: "msub1", kind: Kind::Msub(1) },
-        Arm { name: "msub2", kind: Kind::Msub(2) },
-        Arm { name: "msub4", kind: Kind::Msub(4) },
-        Arm { name: "qt1", kind: Kind::Qt(1) },
-        Arm { name: "qt2", kind: Kind::Qt(2) },
-        Arm { name: "qt4", kind: Kind::Qt(4) },
-        Arm { name: "abl-noloads", kind: Kind::Abl(2 | 8) },
-        Arm { name: "abl-qk-mma", kind: Kind::Abl(1) },
-        Arm { name: "abl-pv-mma", kind: Kind::Abl(4) },
-        Arm { name: "abl-no-mma", kind: Kind::Abl(1 | 4) },
-        Arm { name: "spin", kind: Kind::Spin },
-        Arm { name: "empty", kind: Kind::Empty },
+        Arm {
+            name: "shipped",
+            kind: Kind::Baseline,
+        },
+        Arm {
+            name: "msub1",
+            kind: Kind::Msub(1),
+        },
+        Arm {
+            name: "msub2",
+            kind: Kind::Msub(2),
+        },
+        Arm {
+            name: "msub4",
+            kind: Kind::Msub(4),
+        },
+        Arm {
+            name: "qt1",
+            kind: Kind::Qt(1),
+        },
+        Arm {
+            name: "qt2",
+            kind: Kind::Qt(2),
+        },
+        Arm {
+            name: "qt4",
+            kind: Kind::Qt(4),
+        },
+        Arm {
+            name: "abl-noloads",
+            kind: Kind::Abl(2 | 8),
+        },
+        Arm {
+            name: "abl-qk-mma",
+            kind: Kind::Abl(1),
+        },
+        Arm {
+            name: "abl-pv-mma",
+            kind: Kind::Abl(4),
+        },
+        Arm {
+            name: "abl-no-mma",
+            kind: Kind::Abl(1 | 4),
+        },
+        Arm {
+            name: "spin",
+            kind: Kind::Spin,
+        },
+        Arm {
+            name: "empty",
+            kind: Kind::Empty,
+        },
     ];
     let want = std::env::var("KAPLUMBA_ARMS").ok();
     match want {
@@ -246,7 +289,12 @@ impl Arm {
         // a time (the halves are consumed in order and separated by barriers)
         // and `tail` still stages the single straddling m-tile of the span,
         // because only the *last* live m-tile can straddle.
-        let mut out = sub_exact(SHIPPING, STH_DECL, "threadgroup float sth[(BQ) * 64 * 8 * KAPLUMBA_MSUB];", 2);
+        let mut out = sub_exact(
+            SHIPPING,
+            STH_DECL,
+            "threadgroup float sth[(BQ) * 64 * 8 * KAPLUMBA_MSUB];",
+            2,
+        );
 
         // ---- 2. the `MSUB` constant, and the body template ------------------
         out = sub_exact(
@@ -261,14 +309,39 @@ impl Arm {
             "template <int HEAD_DIM, int NSG, int BQ, bool PARTIALS, bool PASSES, int MSUB, uint ABL>",
             1,
         );
-        out = sub_exact(&out, CALL_PLAIN, "attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, false, KAPLUMBA_MSUB, KAPLUMBA_ABL>(", 1);
-        out = sub_exact(&out, CALL_PASSES, "attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, true, KAPLUMBA_MSUB, KAPLUMBA_ABL>(", 1);
+        out = sub_exact(
+            &out,
+            CALL_PLAIN,
+            "attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, false, KAPLUMBA_MSUB, KAPLUMBA_ABL>(",
+            1,
+        );
+        out = sub_exact(
+            &out,
+            CALL_PASSES,
+            "attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, true, KAPLUMBA_MSUB, KAPLUMBA_ABL>(",
+            1,
+        );
         // Decode keeps MSUB = 1 and ABL = 0: it emits one query's partial, so a
         // wider QK window has nothing to amortise, and the ablations must never
         // reach the decode path.
-        out = sub_exact(&out, CALL_DECODE, "attention_prefill_flash_body<HEAD_DIM, NSG, 1, true, false, 1, 0u>(", 1);
-        out = sub_exact(&out, "#define KAPLUMBA_MSUB 1", &format!("#define KAPLUMBA_MSUB {msub}u"), 1);
-        out = sub_exact(&out, "#define KAPLUMBA_ABL 0u", &format!("#define KAPLUMBA_ABL {abl}u"), 1);
+        out = sub_exact(
+            &out,
+            CALL_DECODE,
+            "attention_prefill_flash_body<HEAD_DIM, NSG, 1, true, false, 1, 0u>(",
+            1,
+        );
+        out = sub_exact(
+            &out,
+            "#define KAPLUMBA_MSUB 1",
+            &format!("#define KAPLUMBA_MSUB {msub}u"),
+            1,
+        );
+        out = sub_exact(
+            &out,
+            "#define KAPLUMBA_ABL 0u",
+            &format!("#define KAPLUMBA_ABL {abl}u"),
+            1,
+        );
 
         // ---- 3. the key-tile loop itself ------------------------------------
         out = sub_exact(
@@ -280,7 +353,11 @@ impl Arm {
         let start = out
             .find(LOOP_START)
             .unwrap_or_else(|| panic!("LOOP_START not found"));
-        assert_eq!(out.matches(LOOP_START).count(), 1, "LOOP_START is not unique");
+        assert_eq!(
+            out.matches(LOOP_START).count(),
+            1,
+            "LOOP_START is not unique"
+        );
         let end = out
             .find(LOOP_END)
             .unwrap_or_else(|| panic!("LOOP_END not found"));
@@ -354,7 +431,9 @@ impl Arm {
                 out = sub_exact(
                     &out,
                     BODY_ANCHOR,
-                    &format!("{BODY_ANCHOR}\n    // POSITIVE CONTROL: a spin the instrument must resolve.\n    for (uint c = 0; c < 3'000'000u; ++c) {{\n        if (tid == 0u) {{ msb[0] += float(c); }}\n    }}"),
+                    &format!(
+                        "{BODY_ANCHOR}\n    // POSITIVE CONTROL: a spin the instrument must resolve.\n    for (uint c = 0; c < 3'000'000u; ++c) {{\n        if (tid == 0u) {{ msb[0] += float(c); }}\n    }}"
+                    ),
                     1,
                 );
             }
@@ -409,7 +488,10 @@ struct Params {
 }
 
 fn env_usize(key: &str, default: usize) -> usize {
-    std::env::var(key).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+    std::env::var(key)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
 }
 
 fn row(device: &Device, n: usize, salt: f32) -> Buffer {
@@ -457,7 +539,11 @@ fn main() {
             if matches!(arm.kind, Kind::Baseline) {
                 assert_eq!(src, SHIPPING, "arm {} must be the shipping bytes", arm.name);
             } else {
-                assert!(src != SHIPPING, "arm {} produced the shipping source unchanged", arm.name);
+                assert!(
+                    src != SHIPPING,
+                    "arm {} produced the shipping source unchanged",
+                    arm.name
+                );
             }
             println!("  arm {:<10} {} lines", arm.name, src.lines().count());
             if let Some(dir) = &dump {
@@ -491,11 +577,19 @@ fn main() {
         if matches!(arm.kind, Kind::Baseline) {
             assert_eq!(src, SHIPPING, "arm {} must be the shipping bytes", arm.name);
         } else {
-            assert!(src != SHIPPING, "arm {} produced the shipping source unchanged", arm.name);
+            assert!(
+                src != SHIPPING,
+                "arm {} produced the shipping source unchanged",
+                arm.name
+            );
         }
-        println!("  arm {:<10} lines changed vs shipping: {inserted:+}", arm.name);
+        println!(
+            "  arm {:<10} lines changed vs shipping: {inserted:+}",
+            arm.name
+        );
         if let Some(dir) = &dump {
-            std::fs::write(dir.join(format!("{}.metal", arm.name)), &src).expect("write arm source");
+            std::fs::write(dir.join(format!("{}.metal", arm.name)), &src)
+                .expect("write arm source");
         }
         let lib: Library = device
             .new_library_with_source(&src, &metal::CompileOptions::new())
@@ -515,7 +609,11 @@ fn main() {
             "  {:<10} max threads/threadgroup = {tg}  (256 threads dispatched)",
             arm.name
         );
-        assert!(tg >= 256, "arm {} cannot run a 256-thread dispatch", arm.name);
+        assert!(
+            tg >= 256,
+            "arm {} cannot run a 256-thread dispatch",
+            arm.name
+        );
         built.push((
             arm.name,
             get("online_attention_flash_bq1_512_8"),
@@ -527,8 +625,9 @@ fn main() {
     let queries_buf = row(&device, queries_count * q_heads * head_dim, 3.0);
     let keys_buf = row(&device, kv, 11.0);
     let values_buf = row(&device, kv, 29.0);
-    let query_positions: Vec<u32> =
-        (0..queries_count as u32).map(|i| key_count as u32 + i).collect();
+    let query_positions: Vec<u32> = (0..queries_count as u32)
+        .map(|i| key_count as u32 + i)
+        .collect();
     let key_positions: Vec<u32> = (0..key_count as u32).collect();
     let query_positions_buf = u32s(&device, &query_positions);
     let key_positions_buf = u32s(&device, &key_positions);
@@ -559,8 +658,12 @@ fn main() {
         let ce = cb.new_compute_command_encoder();
         ce.set_compute_pipeline_state(pipeline);
         for (index, buf) in [
-            &queries_buf, &keys_buf, &values_buf, &query_positions_buf,
-            &key_positions_buf, &outs[i],
+            &queries_buf,
+            &keys_buf,
+            &values_buf,
+            &query_positions_buf,
+            &key_positions_buf,
+            &outs[i],
         ]
         .iter()
         .enumerate()
@@ -596,10 +699,16 @@ fn main() {
          empty kernel",
         len / 2
     );
-    println!("  {:<10} baseline | non-zero u16: {nonzero} of {}", built[0].0, len / 2);
+    println!(
+        "  {:<10} baseline | non-zero u16: {nonzero} of {}",
+        built[0].0,
+        len / 2
+    );
     for i in 1..built.len() {
         let bytes = outs[i].contents() as *const u8;
-        let diff = (0..len).filter(|k| unsafe { *bytes.add(*k) != *reference.add(*k) }).count();
+        let diff = (0..len)
+            .filter(|k| unsafe { *bytes.add(*k) != *reference.add(*k) })
+            .count();
         match arms[i].expectation() {
             Expectation::Exact => assert_eq!(
                 diff, 0,
@@ -653,20 +762,30 @@ fn main() {
     }
     println!("\n--- ratios vs the shipped kernel (same process, same rounds) ---");
     for (i, (name, _, _)) in built.iter().enumerate().skip(1) {
-        println!("  {name:<10} x{:>6.3}   {:>9.2} ms", medians[0] / medians[i], medians[i]);
+        println!(
+            "  {name:<10} x{:>6.3}   {:>9.2} ms",
+            medians[0] / medians[i],
+            medians[i]
+        );
     }
 
-    let at = |name: &str| -> Option<f64> {
-        built.iter().position(|b| b.0 == name).map(|i| medians[i])
-    };
+    let at =
+        |name: &str| -> Option<f64> { built.iter().position(|b| b.0 == name).map(|i| medians[i]) };
     if let Some(spin) = at("spin") {
         let moved = spin.max(medians[0]) / spin.min(medians[0]);
         println!(
             "\ncontrol `spin`: {spin:9.2} ms vs {:9.2} ms = x{moved:.3} {}",
             medians[0],
-            if moved > 1.5 { "(the timer resolves a real change)" } else { "(VOID: every ratio here is void)" }
+            if moved > 1.5 {
+                "(the timer resolves a real change)"
+            } else {
+                "(VOID: every ratio here is void)"
+            }
         );
-        assert!(moved > 1.5, "the spin control did not move the timer: x{moved:.3}");
+        assert!(
+            moved > 1.5,
+            "the spin control did not move the timer: x{moved:.3}"
+        );
     }
     if let Some(empty) = at("empty") {
         let share = empty / medians[0];
@@ -675,6 +794,9 @@ fn main() {
              of the kernel body",
             share * 100.0
         );
-        assert!(share < 0.05, "`empty` read {share:.1}% of the baseline: this instrument is not measuring the body");
+        assert!(
+            share < 0.05,
+            "`empty` read {share:.1}% of the baseline: this instrument is not measuring the body"
+        );
     }
 }

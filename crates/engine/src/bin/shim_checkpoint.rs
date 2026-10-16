@@ -89,9 +89,9 @@ fn parse_args() -> Result<(PathBuf, PathBuf, bool), Box<dyn std::error::Error>> 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let positional: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
     if positional.len() != 2 {
-        return Err(
-            "usage: shim_checkpoint <src_dir> <dst_dir> [--force]".to_string().into(),
-        );
+        return Err("usage: shim_checkpoint <src_dir> <dst_dir> [--force]"
+            .to_string()
+            .into());
     }
     let force = args.iter().any(|a| a == "--force");
     Ok((
@@ -440,7 +440,9 @@ fn read_mcg_multiplier(
     payload_start: u64,
     tensor: &Value,
 ) -> Result<u32, Box<dyn std::error::Error>> {
-    let offsets = tensor["data_offsets"].as_array().expect("checked by caller");
+    let offsets = tensor["data_offsets"]
+        .as_array()
+        .expect("checked by caller");
     let start = offsets[0].as_u64().expect("checked by caller");
     let end = offsets[1].as_u64().expect("checked by caller");
     if end - start != 4 {

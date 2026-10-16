@@ -9,16 +9,18 @@ export const EMPTY_AGENTS_MD: AgentsMdRecord = { text: "" };
  *  have the last word; with no AGENTS.md this is byte-identical to the prompt before AGENTS.md support. */
 export function composeChatInstructions(parts: {
   agentsMd?: AgentsMdRecord;
-  projectInstructions: string;
-  systemPrompt: string;
+  projectInstructions?: string;
+  systemPrompt?: string;
 }): string {
-  const agentsMd = parts.agentsMd?.text.trim() ?? "";
+  const agentsMd = parts.agentsMd?.text?.trim() ?? "";
+  const projectInstructions = parts.projectInstructions?.trim() ?? "";
+  const systemPrompt = parts.systemPrompt?.trim() ?? "";
   return [
     agentsMd ? `<agents_md>\n${agentsMd}\n</agents_md>` : "",
-    parts.projectInstructions
-      ? `<project_instructions>\n${parts.projectInstructions}\n</project_instructions>`
+    projectInstructions
+      ? `<project_instructions>\n${projectInstructions}\n</project_instructions>`
       : "",
-    parts.systemPrompt.trim(),
+    systemPrompt,
   ]
     .filter(Boolean)
     .join("\n\n");

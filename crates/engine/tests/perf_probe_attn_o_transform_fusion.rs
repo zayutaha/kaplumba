@@ -203,11 +203,7 @@ fn butterfly_levels(x: [f32; 128], factor: f32) -> [f32; 128] {
 /// Sharing the body is deliberate: the reference and the two controls differ in
 /// exactly one argument, so a control cannot accidentally be testing something
 /// other than the thing it names.
-fn butterfly_levels_with_widths(
-    x: [f32; 128],
-    widths: &[usize; 5],
-    factor: f32,
-) -> [f32; 128] {
+fn butterfly_levels_with_widths(x: [f32; 128], widths: &[usize; 5], factor: f32) -> [f32; 128] {
     let mut r = [[0.0f32; 32]; 4];
     for reg in 0..4 {
         for lane in 0..32 {
@@ -392,7 +388,11 @@ fn butterfly_mirror_matches_hand_computed_impulses() {
     x[1] = 1.0;
     let out = butterfly_block(x);
     for (i, v) in out.iter().enumerate() {
-        let want = if i % 2 == 1 { -BUTTERFLY_SCALE } else { BUTTERFLY_SCALE };
+        let want = if i % 2 == 1 {
+            -BUTTERFLY_SCALE
+        } else {
+            BUTTERFLY_SCALE
+        };
         assert_eq!(*v, want, "single impulse at m=1, output {i}");
     }
 
@@ -402,7 +402,11 @@ fn butterfly_mirror_matches_hand_computed_impulses() {
     let out = butterfly_block(x);
     for (i, v) in out.iter().enumerate() {
         let reg = i / 32;
-        let want = if reg % 2 == 0 { 2.0 * BUTTERFLY_SCALE } else { 0.0 };
+        let want = if reg % 2 == 0 {
+            2.0 * BUTTERFLY_SCALE
+        } else {
+            0.0
+        };
         assert_eq!(*v, want, "impulses at m=0 and m=32, output {i} (reg {reg})");
     }
 }
@@ -471,9 +475,7 @@ fn butterfly_mirror_is_sensitive_to_level_order() {
     // with the levels in the wrong order could NOT be caught by comparing two
     // GPU outputs.
     let differing_fp16: usize = (0..128)
-        .filter(|&i| {
-            f16::from_f32(a[i]).to_bits() != f16::from_f32(b[i]).to_bits()
-        })
+        .filter(|&i| f16::from_f32(a[i]).to_bits() != f16::from_f32(b[i]).to_bits())
         .count();
     println!(
         "level order: {differing_f32}/128 outputs differ in f32, \
@@ -518,11 +520,7 @@ fn the_combine_fp16_store_before_the_signs_is_load_bearing() {
         let correct = from_f32_slice(&butterfly_block(correct));
         let wrong = from_f32_slice(&butterfly_block(wrong));
 
-        let differing = correct
-            .iter()
-            .zip(&wrong)
-            .filter(|(a, b)| a != b)
-            .count();
+        let differing = correct.iter().zip(&wrong).filter(|(a, b)| a != b).count();
         if differing > best {
             best = differing;
             best_k = k;
@@ -648,10 +646,10 @@ struct Case {
 impl Fixture {
     fn new() -> Option<Self> {
         let device = Device::system_default()?;
-        let attention = AttentionKernels::new()
-            .unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
-        let linear = LinearKernels::shared()
-            .unwrap_or_else(|e| panic!("LinearKernels::shared failed: {e}"));
+        let attention =
+            AttentionKernels::new().unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
+        let linear =
+            LinearKernels::shared().unwrap_or_else(|e| panic!("LinearKernels::shared failed: {e}"));
         let queue = device.new_command_queue().to_owned();
         Some(Self {
             device,
@@ -713,14 +711,12 @@ impl Fixture {
             values: self.u16(&row(kv, 29.0)),
             query_positions: self.u32(&[key_count as u32]),
             key_positions: self.u32(&(0..key_count as u32).collect::<Vec<_>>()),
-            attended: self.device.new_buffer(
-                (width * 2) as u64,
-                MTLResourceOptions::StorageModeShared,
-            ),
-            transformed: self.device.new_buffer(
-                (width * 2) as u64,
-                MTLResourceOptions::StorageModeShared,
-            ),
+            attended: self
+                .device
+                .new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared),
+            transformed: self
+                .device
+                .new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared),
             signs: self.u16(&signs),
             signs_host: signs,
             partials: self.device.new_buffer(
@@ -903,7 +899,11 @@ fn the_gpu_output_is_not_a_grossly_mis_fused_variant() {
 
             assert_ne!(
                 got,
-                host_fused_blocks_swapped_within_head(&attended, &case.signs_host, shape.head_dim / 128),
+                host_fused_blocks_swapped_within_head(
+                    &attended,
+                    &case.signs_host,
+                    shape.head_dim / 128
+                ),
                 "{} @{key_count}: the hardware matches butterfly blocks SWAPPED \
                  WITHIN A HEAD, i.e. a head index taken from the wrong id",
                 shape.name

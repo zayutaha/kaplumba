@@ -320,9 +320,7 @@ fn a_non_zero_tensor_offset_costs_nothing_per_dispatch() {
         );
         assert!(
             body.contains(".set_buffer(index as u64, Some(&**binding.buffer), binding.offset);")
-                || body.contains(
-                    ".set_buffer(index as u64, binding.map(|value| &**value), 0);"
-                ),
+                || body.contains(".set_buffer(index as u64, binding.map(|value| &**value), 0);"),
             "{label}'s set_buffer call changed shape; the 'offset is free' claim is \
              now unchecked"
         );
@@ -502,7 +500,11 @@ fn the_decode_matvecs_bind_exactly_the_buffers_their_kernels_declare() {
     }
 
     // Per token: the four shipped matvecs at 60 layers + the head.
-    let per_token: usize = rows[..4].iter().map(|(_, _, bound, _)| bound).sum::<usize>() * LAYERS
+    let per_token: usize = rows[..4]
+        .iter()
+        .map(|(_, _, bound, _)| bound)
+        .sum::<usize>()
+        * LAYERS
         + rows[5].2;
     eprintln!(
         "ARG-TABLE total from the {LAYERS}x4+1 matvecs = {per_token} setBuffer/setBytes \
@@ -620,7 +622,9 @@ fn the_shipped_decode_path_builds_two_pipeline_names_per_layer_not_four() {
     ] {
         let body = function_body(LINEAR_RS, entry);
         assert!(
-            body.contains(&format!("format!(\"linear_gemv_ishizuki_k{{bits}}{needle}\")")),
+            body.contains(&format!(
+                "format!(\"linear_gemv_ishizuki_k{{bits}}{needle}\")"
+            )),
             "{entry} no longer builds `{needle}` with a format!; if it was replaced \
              by a static table this test is now VACUOUS and the 120 must be dropped"
         );
@@ -696,8 +700,10 @@ fn fused2_mlp_looks_up_the_2col_pipeline_twice_per_layer() {
                 && line.contains(".is_some()")
         })
         .unwrap_or_else(|| {
-            panic!("the 2col .is_some() guard in encode_gemv_fused2_mlp moved; \
-                    recompute the lookup count")
+            panic!(
+                "the 2col .is_some() guard in encode_gemv_fused2_mlp moved; \
+                    recompute the lookup count"
+            )
         });
     let use_ = body
         .lines()
@@ -706,18 +712,21 @@ fn fused2_mlp_looks_up_the_2col_pipeline_twice_per_layer() {
                 && line.contains(".unwrap()")
         })
         .unwrap_or_else(|| {
-            panic!("the 2col .unwrap() in encode_gemv_fused2_mlp moved; it may now \
+            panic!(
+                "the 2col .unwrap() in encode_gemv_fused2_mlp moved; it may now \
                     be a single lookup, in which case this test is vacuous and the \
-                    60 wasted hashes must be dropped")
+                    60 wasted hashes must be dropped"
+            )
         });
-    assert!(guard < use_, "expected the .is_some() guard to precede the .unwrap()");
+    assert!(
+        guard < use_,
+        "expected the .is_some() guard to precede the .unwrap()"
+    );
 
     // Same shape for 4col, which is off by default but present.
     let guard4 = body
         .lines()
-        .position(|line| {
-            line.contains("fused2_4col\")") && line.contains(".is_some()")
-        })
+        .position(|line| line.contains("fused2_4col\")") && line.contains(".is_some()"))
         .expect("the 4col .is_some() guard");
     let use4 = body
         .lines()
@@ -733,7 +742,8 @@ fn fused2_mlp_looks_up_the_2col_pipeline_twice_per_layer() {
         .matches("ishizuki_gemv_pipeline_by_name(\"linear_gemv_ishizuki_k3_fused3_2col\")")
         .count();
     assert_eq!(
-        fused3_2col_sites, 1,
+        fused3_2col_sites,
+        1,
         "encode_gemv_fused3 now looks fused3_2col up {fused3_2col_sites} times; if it \
          grew the redundant half the double-lookup cost is {}/token, not {LAYERS}",
         3 * LAYERS
@@ -884,9 +894,7 @@ fn trace_gemv_early_outs_but_one_call_site_computes_its_argument_first() {
 
     // The guard is the FIRST statement after the `ONCE` lookup: no mutex, no
     // `to_string()` above it.
-    let guard = body
-        .find("if !on {")
-        .expect("trace_gemv's !on guard moved");
+    let guard = body.find("if !on {").expect("trace_gemv's !on guard moved");
     let mutex = body
         .find("SEEN.get_or_init")
         .expect("trace_gemv's SEEN cache moved");
@@ -900,7 +908,9 @@ fn trace_gemv_early_outs_but_one_call_site_computes_its_argument_first() {
          and it runs on the decode hot path"
     );
     assert!(
-        body.contains("let on = *ONCE.get_or_init(|| std::env::var_os(\"KAPLUMBA_TRACE_GEMV\").is_some());"),
+        body.contains(
+            "let on = *ONCE.get_or_init(|| std::env::var_os(\"KAPLUMBA_TRACE_GEMV\").is_some());"
+        ),
         "trace_gemv's ONCE memo moved; verify it is still read once per process"
     );
 
@@ -1002,7 +1012,8 @@ fn a_decode_step_commits_fifteen_command_buffers_and_blocks_six_times() {
         "MAX_IN_FLIGHT changed; recompute the wait count"
     );
     assert!(
-        ENCODER_RS.contains("if self.dispatches >= self.max_dispatches {\n            self.roll()?;"),
+        ENCODER_RS
+            .contains("if self.dispatches >= self.max_dispatches {\n            self.roll()?;"),
         "the rolling trigger in tick() moved"
     );
     assert!(
@@ -1164,7 +1175,9 @@ fn every_stamp_label_is_two_discarded_allocations_and_the_prefix_closure_is_one_
     ];
     for kernel in LAYER_BOUNDARIES {
         assert!(
-            MODEL_RS.contains(&format!("profile.stamp(encoder, &format!(\"{{}}{kernel}\", prefix()))?;")),
+            MODEL_RS.contains(&format!(
+                "profile.stamp(encoder, &format!(\"{{}}{kernel}\", prefix()))?;"
+            )),
             "the runtime-formatted stamp site for {kernel:?} is gone or was made \
              static; if the latter, it is zero allocations and the 1080 is high"
         );

@@ -2675,42 +2675,8 @@ const DEFAULT_WELCOME: Welcome = {
   sloth: "sloth magnify final.png",
 };
 
-function buildWelcome(hour: number, name: string): Welcome {
-  const g = (key: TranslationKey, sloth: string): Welcome => ({ key, sloth });
-  const named = (
-    key: TranslationKey,
-    namedKey: TranslationKey,
-    sloth: string,
-  ): Welcome => (name ? { key: namedKey, name, sloth } : { key, sloth });
-  // Use the name on ~a third of lines (only direct salutations where it reads
-  // naturally); the rest stay name-free so greetings don't feel repetitive.
-  const base: Welcome[] = [
-    named("welcome.goodToSeeYou", "welcome.goodToSeeYouName", "large sloth wave.png"),
-    g("welcome.readyWhenYouAre", "large sloth thumbs.png"),
-    DEFAULT_WELCOME,
-    g("welcome.howCanIHelp", "sloth sir large.png"),
-  ];
-  if (hour >= 4 && hour < 9) {
-    const morning = named("welcome.goodMorning", "welcome.goodMorningName", "large sloth drink.png");
-    return pickRandom([...base, morning]);
-  }
-  if (hour >= 17 && hour < 23) {
-    const evening: Welcome[] = [
-      named("welcome.goodEvening", "welcome.goodEveningName", "sloth shy large.png"),
-      g("welcome.tonight", "large sloth glasses.png"),
-    ];
-    // Lean toward an evening line, but a base greeting can still appear.
-    return pickRandom(Math.random() < 0.75 ? evening : base);
-  }
-  if (hour >= 23 || hour < 4) {
-    return pickRandom([
-      g("welcome.nightOwl", "large sloth glasses.png"),
-      g("welcome.lateNightIdeas", "large sloth yay.png"),
-      g("welcome.upLate", "large sloth heart.png"),
-      named("welcome.nightShift", "welcome.nightShiftName", "large sloth drink.png"),
-    ]);
-  }
-  return pickRandom(base);
+function buildWelcome(_hour: number, _name: string): Welcome {
+  return DEFAULT_WELCOME;
 }
 
 const ThreadWelcome: FC<{
@@ -2925,7 +2891,7 @@ const Composer: FC<{
   // automatically" next to "Deep research"), which dropped the dictate and
   // send buttons onto a second line. Measuring collapses just enough.
   const { pillRowRef, pillCompact } = useComposerPillFit(
-    isMobile || pillCount > 4,
+    true,
   );
   const setPendingImageEditReference = useChatRuntimeStore(
     (s) => s.setPendingImageEditReference,
@@ -7695,7 +7661,7 @@ const ComposerRightControls: FC<{
                 variant="default"
                 size="icon"
                 className="aui-composer-cancel size-9 rounded-full"
-                aria-label="Stop generating"
+                aria-label="Stop generation"
                 // Cancel only ends the reply; handlePromptQueueRunState then
                 // dispatches the next queued prompt. stop() ends the run.
                 onClick={stop}
@@ -7729,7 +7695,7 @@ const MessageError: FC = () => {
   const researchActive = useThreadResearchActive();
   return (
     <MessagePrimitive.Error>
-      <ErrorPrimitive.Root className="aui-message-error-root mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-destructive/10 p-3 text-destructive text-sm dark:bg-destructive/5 dark:text-red-200">
+      <ErrorPrimitive.Root className="api-error aui-message-error-root mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-destructive/10 p-3 text-destructive text-sm dark:bg-destructive/5 dark:text-red-200">
         <ErrorPrimitive.Message className="aui-message-error-message line-clamp-2 min-w-0 flex-1" />
         {/* Recovery path for interrupted/failed turns: regenerate in place. */}
         {!researchRunId && !researchActive && (
@@ -8287,6 +8253,15 @@ const AssistantMessage: FC = () => {
   const editingId = useChatRuntimeStore((s) => s.editingMessageId);
   const setEditingId = useChatRuntimeStore((s) => s.setEditingMessageId);
   const isEditing = editingId === messageId;
+  const messageParts = useAuiState(({ message }) => message.parts);
+  const rawMessageContent = useAuiState(({ message }) => message.content);
+  console.log("ASSISTANT_MSG_DEBUG: " + JSON.stringify({
+    messageId,
+    isEditing,
+    researchRunId,
+    parts: messageParts,
+    rawContent: rawMessageContent,
+  }));
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 

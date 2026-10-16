@@ -25,12 +25,13 @@
 //! Do not run this while a model is resident (AGENTS.md 10). Use `gpuq try`.
 
 use half::f16;
-use kaplumba_engine::bench::{summarize, Layout, Shape, Summary, SHAPES};
+use kaplumba_engine::bench::{Layout, SHAPES, Shape, Summary, summarize};
 use kaplumba_engine::exl3::{
-    decode_state, extract_ishizuki_lane_codes, pack_integer_states, reorder_tensor_to_colmajor, Codebook,
+    Codebook, decode_state, extract_ishizuki_lane_codes, pack_integer_states,
+    reorder_tensor_to_colmajor,
 };
 use kaplumba_kernels::encoder::MetalEncoder;
-use kaplumba_kernels::sweep::{cells, Cell, SweepKernels, SweepRequest};
+use kaplumba_kernels::sweep::{Cell, SweepKernels, SweepRequest, cells};
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -139,7 +140,9 @@ fn check_codebook_copy(device: &Device, kernels: &SweepKernels) {
     let out = upload_f32(device, &vec![0.0f32; 256]);
     let queue = device.new_command_queue();
     let mut encoder = MetalEncoder::new(&queue).expect("encoder");
-    kernels.dispatch_mcg_probe(&mut encoder, &out).expect("probe");
+    kernels
+        .dispatch_mcg_probe(&mut encoder, &out)
+        .expect("probe");
     encoder.commit_and_wait().expect("wait");
     let got = unsafe { std::slice::from_raw_parts(out.contents() as *const f32, 256) };
     let mut differing = 0usize;
@@ -257,8 +260,16 @@ fn lane_states(words: &[u32; 24], lane: usize) -> [u16; 8] {
     let lo0 = (lane as u32 * 8 + 1) * ka + ring - 16;
     let sh0 = lo0 % 32;
     let hi0 = (lo0 / 32) as usize;
-    let j0 = if hi0 >= words_count { hi0 - words_count } else { hi0 };
-    let j1 = if j0 + 1 >= words_count { j0 + 1 - words_count } else { j0 + 1 };
+    let j0 = if hi0 >= words_count {
+        hi0 - words_count
+    } else {
+        hi0
+    };
+    let j1 = if j0 + 1 >= words_count {
+        j0 + 1 - words_count
+    } else {
+        j0 + 1
+    };
     let a0 = (((words[j0] as u64) << 32) | (words[j1] as u64)) << sh0;
     let mut states = [0u16; 8];
     for (i, slot) in states.iter_mut().enumerate() {
@@ -309,12 +320,13 @@ fn cpu_reference(arm: &Arm, in_f: usize, tile_rows: &[usize]) -> Vec<f32> {
                     // rows q; acc1 covers states 4..8 at rows q + 8. Same columns,
                     // which is why the mapping is a stride on `i` and not a
                     // separate case.
-                    let col = r0 + match i % 4 {
-                        0 => 0,
-                        1 => 1,
-                        2 => 8,
-                        _ => 9,
-                    };
+                    let col = r0
+                        + match i % 4 {
+                            0 => 0,
+                            1 => 1,
+                            2 => 8,
+                            _ => 9,
+                        };
                     let row = q + if i >= 4 { 8 } else { 0 };
                     acc[row] += decode_state(*state, Codebook::Mcg) * x[tk * 16 + col];
                 }
@@ -364,14 +376,20 @@ fn ctx_for(device: &Device, queue: &CommandQueue, shape: &Shape) -> Ctx {
         in_features: in_f,
         out_features: out_f,
         x: upload(device, &x),
-        partials: device.new_buffer((8 * out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
+        partials: device.new_buffer(
+            (8 * out_f * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        ),
         y: device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
     }
 }
 
 /// `(max |a-b|, max |a-b| / max(1, max|b|))` against `reference`.
 fn deviation(got: &[f32], reference: &[f32]) -> (f32, f32) {
-    let scale = reference.iter().fold(0.0f32, |acc, v| acc.max(v.abs())).max(1.0);
+    let scale = reference
+        .iter()
+        .fold(0.0f32, |acc, v| acc.max(v.abs()))
+        .max(1.0);
     let worst = got
         .iter()
         .zip(reference)
@@ -669,7 +687,9 @@ fn print_shape(cells: &BTreeMap<String, Summary>, rows: &[Row]) {
         .collect::<Vec<_>>()
         .first()
     {
-        println!("    cells below the {RESOLVE_TOLERANCE} repeatability floor: {noisy} (and possibly others)");
+        println!(
+            "    cells below the {RESOLVE_TOLERANCE} repeatability floor: {noisy} (and possibly others)"
+        );
     }
     println!();
 }
@@ -871,7 +891,10 @@ fn main() {
                 eprintln!(
                     "  [samples] {:<10} {}",
                     row.cell.label(),
-                    s.iter().map(|v| format!("{v:.1}")).collect::<Vec<_>>().join(" ")
+                    s.iter()
+                        .map(|v| format!("{v:.1}"))
+                        .collect::<Vec<_>>()
+                        .join(" ")
                 );
             }
         }
@@ -927,7 +950,9 @@ fn report_aggregate(table: &BTreeMap<String, BTreeMap<String, Summary>>) {
     for shape in SHAPES {
         let (Some(cells), Some(base)) = (
             table.get(shape.name),
-            table.get(shape.name).and_then(|c| c.get(&Cell::baseline().label())),
+            table
+                .get(shape.name)
+                .and_then(|c| c.get(&Cell::baseline().label())),
         ) else {
             continue;
         };

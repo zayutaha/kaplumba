@@ -225,7 +225,13 @@ fn gemv_bandwidth_sweep() {
                 &kernels,
                 &device,
                 &queue,
-                &Case { label, k, n: 5376, splits, use_sk },
+                &Case {
+                    label,
+                    k,
+                    n: 5376,
+                    splits,
+                    use_sk,
+                },
                 None,
             );
         }
@@ -237,7 +243,13 @@ fn gemv_bandwidth_sweep() {
             &kernels,
             &device,
             &queue,
-            &Case { label: "colmajor_2col_sk2", k: 5376, n: nn, splits: 2, use_sk: true },
+            &Case {
+                label: "colmajor_2col_sk2",
+                k: 5376,
+                n: nn,
+                splits: 2,
+                use_sk: true,
+            },
             None,
         );
     }

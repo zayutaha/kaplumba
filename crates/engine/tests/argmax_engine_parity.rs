@@ -1,5 +1,5 @@
 use half::f16;
-use kaplumba_kernels::elements::{decode_argmax_token, ElementKernels};
+use kaplumba_kernels::elements::{ElementKernels, decode_argmax_token};
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 
@@ -35,10 +35,7 @@ fn test_element_kernels_encode_argmax_parity() {
 
     const VOCAB: usize = 262_144;
     let slots = VOCAB.div_ceil(65536);
-    let best_buf = device.new_buffer(
-        (slots * 4) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
+    let best_buf = device.new_buffer((slots * 4) as u64, MTLResourceOptions::StorageModeShared);
 
     let test_indices = [
         0, 1, 100, 9259, 65535, 65536, 65537, 100000, 131071, 131072, 200000, 262143,
@@ -55,9 +52,7 @@ fn test_element_kernels_encode_argmax_parity() {
             .expect("encode_argmax");
         encoder.commit_and_wait().expect("commit");
 
-        let keys = unsafe {
-            std::slice::from_raw_parts(best_buf.contents() as *const u32, slots)
-        };
+        let keys = unsafe { std::slice::from_raw_parts(best_buf.contents() as *const u32, slots) };
         let device_token = decode_argmax_token(keys);
         let host_token = argmax_logits(&row);
 
@@ -80,14 +75,8 @@ fn test_argmax_sabotage_detection() {
     assert_eq!(normal, 0);
 
     // Deliberately corrupted key with reversed slot order
-    let sabotaged_decode = |k: &[u32]| -> u32 {
-        decode_argmax_token(k) ^ 1
-    };
-    assert_ne!(
-        sabotaged_decode(&keys),
-        0,
-        "Sabotage must be detectable"
-    );
+    let sabotaged_decode = |k: &[u32]| -> u32 { decode_argmax_token(k) ^ 1 };
+    assert_ne!(sabotaged_decode(&keys), 0, "Sabotage must be detectable");
 }
 
 #[test]
@@ -98,10 +87,7 @@ fn test_element_kernels_encode_argmax_to_token() {
 
     const VOCAB: usize = 262_144;
     let slots = VOCAB.div_ceil(65536);
-    let best_buf = device.new_buffer(
-        (slots * 4) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
+    let best_buf = device.new_buffer((slots * 4) as u64, MTLResourceOptions::StorageModeShared);
     let token_out = device.new_buffer(4, MTLResourceOptions::StorageModeShared);
     let host_tokens = device.new_buffer(16 * 4, MTLResourceOptions::StorageModeShared);
 
@@ -134,4 +120,3 @@ fn test_element_kernels_encode_argmax_to_token() {
         assert_eq!(host_val, winner as u32);
     }
 }
-

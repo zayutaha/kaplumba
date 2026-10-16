@@ -119,16 +119,17 @@ impl Case {
 
     fn run_mrhs(&self, m: usize, perm_mode: u32, passes: usize) -> f64 {
         let input = self.activations(m);
-        let transformed = self.device.new_buffer(
-            (m * IN_F * 2) as u64,
+        let transformed = self
+            .device
+            .new_buffer((m * IN_F * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let raw = self.device.new_buffer(
+            (m * OUT_F * 4) as u64,
             MTLResourceOptions::StorageModeShared,
         );
-        let raw = self
-            .device
-            .new_buffer((m * OUT_F * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let output = self
-            .device
-            .new_buffer((m * OUT_F * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let output = self.device.new_buffer(
+            (m * OUT_F * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
         let mut encoder = MetalEncoder::new(&self.queue).unwrap();
         let started = std::time::Instant::now();
         for pass in 0..passes {

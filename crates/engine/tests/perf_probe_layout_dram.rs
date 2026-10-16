@@ -335,13 +335,20 @@ fn a_simdgroup_covers_exactly_one_tile() {
         let lo0 = (lane * 8 + 1) * 3 + RING - 16;
         let hi0 = lo0 / 32;
         let words_u32 = WORDS as u32;
-        let j0 = if hi0 >= words_u32 { hi0 - words_u32 } else { hi0 };
+        let j0 = if hi0 >= words_u32 {
+            hi0 - words_u32
+        } else {
+            hi0
+        };
         let j1 = if j0 + 1 >= words_u32 {
             j0 + 1 - words_u32
         } else {
             j0 + 1
         };
-        assert!(j0 < words_u32 && j1 < words_u32, "lane {lane} left the tile");
+        assert!(
+            j0 < words_u32 && j1 < words_u32,
+            "lane {lane} left the tile"
+        );
         covered[j0 as usize] = true;
         covered[j1 as usize] = true;
         reads += 2;
@@ -458,7 +465,16 @@ fn run_once(
     s: &Sig,
 ) -> Vec<u16> {
     let mut enc = MetalEncoder::new(queue).expect("encoder");
-    encode_gemv(kernels, &mut enc, kernel, packed, packed_offset, in_f, out_f, s);
+    encode_gemv(
+        kernels,
+        &mut enc,
+        kernel,
+        packed,
+        packed_offset,
+        in_f,
+        out_f,
+        s,
+    );
     enc.commit_and_wait().expect("wait");
     let p = s.output.contents() as *const u16;
     (0..out_f).map(|i| unsafe { p.add(i).read() }).collect()
@@ -648,7 +664,10 @@ fn layout_bandwidth_against_a_streaming_ceiling() {
     // The shape in the brief: 5376 in, 21504 out (gate/up_proj).
     let (k, n) = (5376usize, 21504usize);
     let shape_bytes = (k * n * 3 / 8) as usize;
-    assert_eq!(shape_bytes as u64, colmajor_column_bytes(k) * (n / 16) as u64);
+    assert_eq!(
+        shape_bytes as u64,
+        colmajor_column_bytes(k) * (n / 16) as u64
+    );
 
     let row = build_rowmajor(k, n, 0xa11ce);
     let col = reorder_tensor_to_colmajor(&row, k, n).expect("colmajor");
@@ -733,10 +752,7 @@ fn layout_bandwidth_against_a_streaming_ceiling() {
         MTLResourceOptions::StorageModeShared,
     );
     drop(words);
-    let obuf = device.new_buffer(
-        STREAM_THREADS * 16,
-        MTLResourceOptions::StorageModeShared,
-    );
+    let obuf = device.new_buffer(STREAM_THREADS * 16, MTLResourceOptions::StorageModeShared);
     let pipe = stream_pipeline(&device);
     let count = (nvec as u32).to_le_bytes();
     let ceil = measure(&queue, "stream", stream_bytes, |enc, _| {
@@ -759,17 +775,11 @@ fn layout_bandwidth_against_a_streaming_ceiling() {
     }
     println!(
         "{:<22} reps={:<5} gpu={:8.2} ms  = {:7.1} GB/s   (ceiling)",
-        "pure uint4 read",
-        ceil.reps,
-        ceil.gpu_ms,
-        ceil.gbps
+        "pure uint4 read", ceil.reps, ceil.gpu_ms, ceil.gbps
     );
 
-    let (row_gbps, col_gbps, mis_gbps) = (
-        readings[0].1.gbps,
-        readings[1].1.gbps,
-        readings[2].1.gbps,
-    );
+    let (row_gbps, col_gbps, mis_gbps) =
+        (readings[0].1.gbps, readings[1].1.gbps, readings[2].1.gbps);
     println!("\n=== ratios ===");
     println!("colmajor / row-major     = {:.3}", col_gbps / row_gbps);
     println!("colmajor / streaming     = {:.3}", col_gbps / ceil.gbps);

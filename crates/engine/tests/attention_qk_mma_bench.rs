@@ -9,9 +9,7 @@
 //! produced finite output (so a hang or crash still fails).
 
 use half::f16;
-use kaplumba_kernels::attention::{
-    AttentionEncodeRequest, AttentionKernels, AttentionQk,
-};
+use kaplumba_kernels::attention::{AttentionEncodeRequest, AttentionKernels, AttentionQk};
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 
@@ -50,8 +48,8 @@ struct Fixture {
 impl Fixture {
     fn new() -> Option<Self> {
         let device = Device::system_default()?;
-        let kernels = AttentionKernels::new()
-            .unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
+        let kernels =
+            AttentionKernels::new().unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
         let queue = device.new_command_queue().to_owned();
         Some(Self {
             device,
@@ -88,11 +86,7 @@ impl Fixture {
 /// measured regimes -- kv_len 8192 is the 8k prefill case, 1024 is a full
 /// sliding window.
 fn bench_shapes() -> Vec<(Shape, usize, usize)> {
-    vec![
-        (FULL, 8192, 16),
-        (SLIDING, 1024, 64),
-        (SLIDING, 8192, 16),
-    ]
+    vec![(FULL, 8192, 16), (SLIDING, 1024, 64), (SLIDING, 8192, 16)]
 }
 
 fn median(xs: &mut [f32]) -> f32 {
@@ -113,8 +107,9 @@ fn attention_mma_bench_scalar_vs_mma() {
         let queries_buf = fx.row(queries, 3.0);
         let keys_buf = fx.row(kv, 11.0);
         let values_buf = fx.row(kv, 29.0);
-        let query_positions: Vec<u32> =
-            (0..queries_count as u32).map(|i| key_count as u32 + i).collect();
+        let query_positions: Vec<u32> = (0..queries_count as u32)
+            .map(|i| key_count as u32 + i)
+            .collect();
         let key_positions: Vec<u32> = (0..key_count as u32).collect();
         let query_positions_buf = fx.u32(&query_positions);
         let key_positions_buf = fx.u32(&key_positions);
@@ -226,10 +221,9 @@ fn attention_arm_throughput_at_prefill_geometry() {
         let key_positions: Vec<u32> = (0..key_count as u32).collect();
         let query_positions_buf = fx.u32(&query_positions);
         let key_positions_buf = fx.u32(&key_positions);
-        let out = fx.device.new_buffer(
-            (queries * 2) as u64,
-            MTLResourceOptions::StorageModeShared,
-        );
+        let out = fx
+            .device
+            .new_buffer((queries * 2) as u64, MTLResourceOptions::StorageModeShared);
         let request = AttentionEncodeRequest {
             queries: &queries_buf,
             keys: &keys_buf,

@@ -84,8 +84,7 @@ fn workspace_path(rel: &str) -> PathBuf {
 }
 
 fn read(rel: &str) -> String {
-    std::fs::read_to_string(workspace_path(rel))
-        .unwrap_or_else(|e| panic!("read {rel}: {e}"))
+    std::fs::read_to_string(workspace_path(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
 /// Replace comment bodies with spaces, preserving byte length.
@@ -169,11 +168,7 @@ impl Kernel {
 
 fn kernels_in(file: &'static str, source: &str) -> Vec<Kernel> {
     let clean = strip_comments(source);
-    let lines: Vec<(&str, usize)> = clean
-        .lines()
-        .enumerate()
-        .map(|(i, l)| (l, i + 1))
-        .collect();
+    let lines: Vec<(&str, usize)> = clean.lines().enumerate().map(|(i, l)| (l, i + 1)).collect();
     let starts: Vec<(usize, usize, String)> = lines
         .iter()
         .filter_map(|(l, n)| {
@@ -248,10 +243,7 @@ fn classify(k: &Kernel) -> Shape {
     // must not be attributed to the earlier kernel. `nod_stub` is declared at
     // `linear.metal` just after `linear_gemv_ishizuki_k8` and before the `_nod`
     // family, so a naive `contains` reads k8 as a no-decode probe.
-    let n_stub = k
-        .body
-        .find("static float nod_stub")
-        .unwrap_or(k.body.len());
+    let n_stub = k.body.find("static float nod_stub").unwrap_or(k.body.len());
     let b: &str = &k.body[..n_stub];
     let name = &k.name;
 
@@ -276,10 +268,7 @@ fn classify(k: &Kernel) -> Shape {
         let mut idx = 0;
         let mut found = None;
         while idx + 2 < bytes.len() {
-            if bytes[idx] == b'_'
-                && bytes[idx + 1] == b'k'
-                && bytes[idx + 2].is_ascii_digit()
-            {
+            if bytes[idx] == b'_' && bytes[idx + 1] == b'k' && bytes[idx + 2].is_ascii_digit() {
                 let ds: String = name[idx + 2..]
                     .chars()
                     .take_while(|c| c.is_ascii_digit())
@@ -590,7 +579,11 @@ fn census_of_all_138_linear_kernels() {
     // Every name unique, so a row in the census is a row in the library.
     let mut seen = std::collections::BTreeSet::new();
     for k in &kernels {
-        assert!(seen.insert(k.name.clone()), "duplicate kernel name {}", k.name);
+        assert!(
+            seen.insert(k.name.clone()),
+            "duplicate kernel name {}",
+            k.name
+        );
     }
 
     // ---- print the census -------------------------------------------------
@@ -727,8 +720,14 @@ fn census_of_all_138_linear_kernels() {
     };
     let live = [
         ("linear_gemv_ishizuki_k3_fused3_2col", "q,k,v  (50 sliding)"),
-        ("linear_gemv_ishizuki_k3_fused2_2col", "q,k (10 full) + gate,up (60)"),
-        ("linear_gemv_ishizuki_k3_colmajor_2col_sk2", "o_proj, down_proj (60)"),
+        (
+            "linear_gemv_ishizuki_k3_fused2_2col",
+            "q,k (10 full) + gate,up (60)",
+        ),
+        (
+            "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
+            "o_proj, down_proj (60)",
+        ),
         ("linear_gemv_ishizuki_k6", "lm_head (1)"),
     ];
     println!("\nThe four live kernels and every env flag in their dispatch function:");
@@ -798,13 +797,7 @@ fn census_of_all_138_linear_kernels() {
     // which cells a live kernel sits next to and cannot reach. `base` is the
     // prefix the family shares; a cell counts as filled when some kernel in the
     // inventory matches base + (1|2|4)col (+ _sk2|_sk4) at that (cols, SK).
-    fn cell_filled(
-        rows: &[(&Kernel, Shape)],
-        base: &str,
-        cols: u32,
-        sk: u32,
-        alu: &str,
-    ) -> bool {
+    fn cell_filled(rows: &[(&Kernel, Shape)], base: &str, cols: u32, sk: u32, alu: &str) -> bool {
         // These are different tiling *families* that share the base name, not
         // (columns x split) cells of it, so they do not fill a cell.
         const NOT_A_CELL: [&str; 7] = [
@@ -823,8 +816,14 @@ fn census_of_all_138_linear_kernels() {
     println!("\n(columns x split-K) coverage. base = the family's unsuffixed kernel.");
     println!("  rows = SK, cells = columns-per-threadgroup; `--` = kernel does not exist");
     for (label, base) in [
-        ("single-matrix (o_proj/down)", "linear_gemv_ishizuki_k3_colmajor"),
-        ("fused2 (q/k full, gate+up)", "linear_gemv_ishizuki_k3_fused2"),
+        (
+            "single-matrix (o_proj/down)",
+            "linear_gemv_ishizuki_k3_colmajor",
+        ),
+        (
+            "fused2 (q/k full, gate+up)",
+            "linear_gemv_ishizuki_k3_fused2",
+        ),
         ("fused3 (q/k/v sliding)", "linear_gemv_ishizuki_k3_fused3"),
     ] {
         println!("  {label}  [{base}]");
@@ -854,7 +853,9 @@ fn census_of_all_138_linear_kernels() {
         none += 1;
     }
     println!("  {none} of 140: constructed at load, never named by any dispatch site.");
-    println!("  (includes the 8 `_nod` garbage probes, the 2 `gemv_reduce_*`, and the 2 `_bench` kernels)");
+    println!(
+        "  (includes the 8 `_nod` garbage probes, the 2 `gemv_reduce_*`, and the 2 `_bench` kernels)"
+    );
 
     println!("\nC: kernels reachable only through `ishizuki_gemv_pipeline` (the rate-slot");
     println!("   selector), which for THIS checkpoint is entered only by lm_head");
@@ -950,7 +951,8 @@ fn census_of_all_138_linear_kernels() {
     }
     println!(
         "{:<22} {:<42} {:>10.4}",
-        "TOTAL", "(all GEMV)",
+        "TOTAL",
+        "(all GEMV)",
         total as f64 / 1e9
     );
     assert_eq!(cells.len(), 7);
@@ -998,7 +1000,8 @@ fn the_census_detectors_can_fail() {
         ..base.clone_for_test()
     };
     assert_eq!(
-        classify(&m1).loads_in_flight, 4,
+        classify(&m1).loads_in_flight,
+        4,
         "removing both hoisted groups for column 1 must leave only col 0's two \
          bursts, i.e. the pre-T4.3 `colmajor_2col` shape (4, not 6)"
     );
@@ -1020,7 +1023,8 @@ fn the_census_detectors_can_fail() {
         ..co.clone_for_test()
     };
     assert_eq!(
-        classify(&hoisted).loads_in_flight, 8,
+        classify(&hoisted).loads_in_flight,
+        8,
         "hoisting _co's col-B loads above col A's first extract must give it the \
          same 4 bursts as _2col -- this is what the 8->4->8 hoist is"
     );
@@ -1034,7 +1038,8 @@ fn the_census_detectors_can_fail() {
         ..sk2.clone_for_test()
     };
     assert_eq!(
-        classify(&converted).alu_width, "32",
+        classify(&converted).alu_width,
+        "32",
         "removing the ulong declaration must flip the detector"
     );
 
@@ -1047,7 +1052,8 @@ fn the_census_detectors_can_fail() {
         ..sk2.clone_for_test()
     };
     assert_eq!(
-        classify(&no_sk).split_k, 1,
+        classify(&no_sk).split_k,
+        1,
         "the split-K detector reads the source, not the name suffix"
     );
 
@@ -1057,7 +1063,10 @@ fn the_census_detectors_can_fail() {
     let two = find("linear_gemv_ishizuki_k3_fused2_2col");
     assert_eq!(classify(&two).cols, 2);
     let four = Kernel {
-        body: two.body.replace("threadgroup float red[2][SG][16];", "threadgroup float red[4][SG][16];"),
+        body: two.body.replace(
+            "threadgroup float red[2][SG][16];",
+            "threadgroup float red[4][SG][16];",
+        ),
         ..two.clone_for_test()
     };
     assert_eq!(classify(&four).cols, 4);
@@ -1083,7 +1092,8 @@ fn the_census_detectors_can_fail() {
     assert_eq!(classify(&k4).rate, Some(4));
     let reduce = find("gemv_reduce_sk4");
     assert_eq!(
-        classify(&reduce).rate, None,
+        classify(&reduce).rate,
+        None,
         "`gemv_reduce_sk4` has no rate; a parser that stripped non-digits would \
          read 4 and put a split-K reducer in the rate table"
     );
@@ -1094,8 +1104,7 @@ fn the_census_detectors_can_fail() {
     //    Observed: 27 / 27-and-renamed / 26.
     let both = read("crates/kernels/src/linear.metal");
     assert_eq!(
-        kernels_in("linear_repacked.metal", &rep).len()
-            + kernels_in("linear.metal", &both).len(),
+        kernels_in("linear_repacked.metal", &rep).len() + kernels_in("linear.metal", &both).len(),
         140
     );
     let renamed = rep.replacen(
@@ -1188,7 +1197,11 @@ fn every_rate_specialised_family_is_accounted_for() {
     }
     // lm_head is the only projection that is NOT colmajor, which is why the
     // rate-6 slot kernel is the one that runs for it.
-    assert_eq!(VOCAB % 32, 0, "vocab is also %32==0 but the head is perm_mode 0");
+    assert_eq!(
+        VOCAB % 32,
+        0,
+        "vocab is also %32==0 but the head is perm_mode 0"
+    );
     assert!(
         !names.contains(&"linear_gemv_ishizuki_k6_w2"),
         "a two-word rate-6 form now exists; ishizuki_gemv_pipeline would return it \
@@ -1246,8 +1259,14 @@ fn the_head_runs_the_unfolded_codebook_kernel() {
         s.ring_words, "3",
         "KA=6 needs three ring words; two is provably unsafe (TWO_WORD_SAFE_RATES)"
     );
-    assert!(head.body.contains("const ulong A0"), "still the 64-bit window");
-    assert!(head.body.contains("(r <= 64u)"), "still the per-code ternary");
+    assert!(
+        head.body.contains("const ulong A0"),
+        "still the 64-bit window"
+    );
+    assert!(
+        head.body.contains("(r <= 64u)"),
+        "still the per-code ternary"
+    );
     // At KA = 6 the highest bit any lane reads is `7*KA + 16 = 58 <= 64`, so
     // every read lands in `A0` and the `B0` half-window is dead code. That is
     // the arithmetic behind "B0 can be deleted"; the ternary is still written
@@ -1257,10 +1276,10 @@ fn the_head_runs_the_unfolded_codebook_kernel() {
     assert_eq!(r_max, 58);
     assert!(r_max <= 64, "so every read lands in A0 and B0 is dead");
     // `w2` is still needed. At KA = 6, `RING = 1536` and
-// `lo0 = (lane*8+1)*6 + RING - 16 = 48*lane + 1526`, so
-// `sh0 = lo0 % 32 ∈ {22, 6}` and bit `63 + 22 = 85` of the 96-bit window is
-// read -- only `w0`/`w1` cover bits 0..63. So the third word is load-bearing
-// even though `B0` is not: `TWO_WORD_SAFE_RATES = (1,2,3,4)`.
+    // `lo0 = (lane*8+1)*6 + RING - 16 = 48*lane + 1526`, so
+    // `sh0 = lo0 % 32 ∈ {22, 6}` and bit `63 + 22 = 85` of the 96-bit window is
+    // read -- only `w0`/`w1` cover bits 0..63. So the third word is load-bearing
+    // even though `B0` is not: `TWO_WORD_SAFE_RATES = (1,2,3,4)`.
     let sh0: std::collections::BTreeSet<u32> =
         (0..32).map(|lane| (48 * lane + 1526) % 32).collect();
     assert_eq!(

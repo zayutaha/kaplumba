@@ -180,7 +180,16 @@ fn decode_shaped_dispatches_compile_nothing() {
     let norm_weight = zeroes(&device, IN_FEATURES * 2 + 4096);
     drive(&queue, |encoder| {
         elements
-            .encode_rms_norm_residual(encoder, &hidden, &norm_weight, &hidden, &hidden, 1, IN_FEATURES, 1e-6)
+            .encode_rms_norm_residual(
+                encoder,
+                &hidden,
+                &norm_weight,
+                &hidden,
+                &hidden,
+                1,
+                IN_FEATURES,
+                1e-6,
+            )
             .map_err(|error| error.to_string())
     });
 

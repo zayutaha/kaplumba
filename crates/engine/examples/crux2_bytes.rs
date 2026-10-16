@@ -130,7 +130,10 @@ fn read_cfg(dir: &Path) -> Cfg {
     let v: serde_json::Value = serde_json::from_str(&txt).expect("config json");
     let t = &v["text_config"];
     let lt = t["layer_types"].as_array().expect("layer_types");
-    let full = lt.iter().filter(|k| k.as_str() == Some("full_attention")).count() as u64;
+    let full = lt
+        .iter()
+        .filter(|k| k.as_str() == Some("full_attention"))
+        .count() as u64;
     Cfg {
         hidden: as_u(&t["hidden_size"]),
         inter: as_u(&t["intermediate_size"]),
@@ -170,8 +173,17 @@ struct Buckets {
 
 impl Buckets {
     fn weights(&self) -> u64 {
-        self.q + self.k + self.v + self.o + self.gate + self.up + self.down
-            + self.head + self.side + self.norms + self.embed_row
+        self.q
+            + self.k
+            + self.v
+            + self.o
+            + self.gate
+            + self.up
+            + self.down
+            + self.head
+            + self.side
+            + self.norms
+            + self.embed_row
     }
 }
 
@@ -248,7 +260,9 @@ fn family(c: &Cfg, proj: &str) -> (u64, u64) {
         // `attention_k_eq_v: true` -> full layers have NO v_proj.
         "v_proj" => (c.sliding * sl_kv * h, c.sliding),
         "o_proj" => ((c.sliding * sl_q + c.full * fu_q) * h, c.sliding + c.full),
-        "gate_proj" | "up_proj" | "down_proj" => (c.inter * h * (c.sliding + c.full), c.sliding + c.full),
+        "gate_proj" | "up_proj" | "down_proj" => {
+            (c.inter * h * (c.sliding + c.full), c.sliding + c.full)
+        }
         "lm_head" => (c.vocab * h, 1),
         o => panic!("unknown family {o}"),
     }
@@ -261,13 +275,26 @@ fn main() {
     println!(
         "model {}   sabotage={}",
         dir.display(),
-        if sab { "ON (controls MUST fail)" } else { "off" }
+        if sab {
+            "ON (controls MUST fail)"
+        } else {
+            "off"
+        }
     );
     println!(
         "geometry: h={} inter={} vocab={} heads={} kv_heads={} head_dim={} \
          g_kv_heads={} g_head_dim={} window={}  -> {} sliding / {} full",
-        cfg.hidden, cfg.inter, cfg.vocab, cfg.heads, cfg.kv_heads, cfg.head_dim,
-        cfg.g_kv_heads, cfg.g_head_dim, cfg.window, cfg.sliding, cfg.full
+        cfg.hidden,
+        cfg.inter,
+        cfg.vocab,
+        cfg.heads,
+        cfg.kv_heads,
+        cfg.head_dim,
+        cfg.g_kv_heads,
+        cfg.g_head_dim,
+        cfg.window,
+        cfg.sliding,
+        cfg.full
     );
 
     // ---- read every shard header, raw -------------------------------------
@@ -335,8 +362,14 @@ fn main() {
              gaps={gaps} overlaps={overlaps}",
             ts.len()
         );
-        assert_eq!(gaps, 0, "{s}: a gap inside the data region means a dropped tensor");
-        assert_eq!(overlaps, 0, "{s}: overlapping regions means a double-counted tensor");
+        assert_eq!(
+            gaps, 0,
+            "{s}: a gap inside the data region means a dropped tensor"
+        );
+        assert_eq!(
+            overlaps, 0,
+            "{s}: overlapping regions means a double-counted tensor"
+        );
     }
     assert_eq!(dup_names, 0, "a tensor name appears in two shards");
     println!(
@@ -366,8 +399,14 @@ fn main() {
             }
         }
     }
-    println!("  C1  sum(offsets)            = {c1:>14}   vs declared {declared_total:>14}   delta {:>14}", c1 as i64 - declared_total as i64);
-    println!("  C2  sum(file_len - hdr_len) = {c2:>14}   vs declared {declared_total:>14}   delta {:>14}", c2 as i64 - declared_total as i64);
+    println!(
+        "  C1  sum(offsets)            = {c1:>14}   vs declared {declared_total:>14}   delta {:>14}",
+        c1 as i64 - declared_total as i64
+    );
+    println!(
+        "  C2  sum(file_len - hdr_len) = {c2:>14}   vs declared {declared_total:>14}   delta {:>14}",
+        c2 as i64 - declared_total as i64
+    );
     println!("  C3  sum(quant_cfg n_bytes)  = {qc_sum:>14}   over {qc_n} stored tensors");
 
     let mut c1_ok = c1 == declared_total;
@@ -380,8 +419,8 @@ fn main() {
         println!("  SABOTAGE A: +1 byte on {k}  (must break C1)");
         c1_ok = false;
         c2_ok = false; // C2 is a file-level identity and is *not* reachable from
-                       // here; recording it as broken keeps the exit contract
-                       // "sabotage => non-zero" honest.
+        // here; recording it as broken keeps the exit contract
+        // "sabotage => non-zero" honest.
     }
     println!("  C1 {}", if c1_ok { "PASS" } else { "FAIL" });
     println!("  C2 {}", if c2_ok { "PASS" } else { "FAIL" });
@@ -398,7 +437,10 @@ fn main() {
         assert!(!c1_ok, "sabotage A did not break C1");
         println!("  (sabotage behaved as required: C1 failed loudly)\n");
     } else {
-        assert!(c1_ok, "C1 FAILED: header offsets do not reconstruct total_size");
+        assert!(
+            c1_ok,
+            "C1 FAILED: header offsets do not reconstruct total_size"
+        );
         assert!(c2_ok, "C2 FAILED: file sizes do not reconstruct total_size");
     }
 
@@ -415,7 +457,10 @@ fn main() {
         println!("  (selection sabotaged: lm_head.trellis bytes booked to down_proj)");
     }
     println!("=== bytes/token, decomposed ===");
-    println!("{:<14} {:>16} {:>10} {:>8}", "bucket", "bytes", "GB", "share");
+    println!(
+        "{:<14} {:>16} {:>10} {:>8}",
+        "bucket", "bytes", "GB", "share"
+    );
     for (label, v) in [
         ("q_proj", b.q),
         ("k_proj", b.k),
@@ -429,23 +474,55 @@ fn main() {
         ("norms+scalar", b.norms),
         ("embed row", b.embed_row),
     ] {
-        println!("{:<14} {:>16} {:>10.4} {:>7.2}%", label, v, gb(v), 100.0 * v as f64 / b.weights() as f64);
+        println!(
+            "{:<14} {:>16} {:>10.4} {:>7.2}%",
+            label,
+            v,
+            gb(v),
+            100.0 * v as f64 / b.weights() as f64
+        );
     }
-    println!("{:<14} {:>16} {:>10.4}", "WEIGHTS TOTAL", b.weights(), gb(b.weights()));
-    println!("{:<14} {:>16} {:>10.4}   (never read by text decode)", "vision tower", b.vision, gb(b.vision));
+    println!(
+        "{:<14} {:>16} {:>10.4}",
+        "WEIGHTS TOTAL",
+        b.weights(),
+        gb(b.weights())
+    );
+    println!(
+        "{:<14} {:>16} {:>10.4}   (never read by text decode)",
+        "vision tower",
+        b.vision,
+        gb(b.vision)
+    );
     if b.unclassified > 0 {
-        println!("{:<14} {:>16} {:>10.4}", "UNCLASSIFIED", b.unclassified, gb(b.unclassified));
+        println!(
+            "{:<14} {:>16} {:>10.4}",
+            "UNCLASSIFIED",
+            b.unclassified,
+            gb(b.unclassified)
+        );
         for n in &b.unclassified_names {
             println!("    {n}");
         }
     }
-    assert_eq!(b.unclassified, 0, "every text tensor must land in a named bucket");
+    assert_eq!(
+        b.unclassified, 0,
+        "every text tensor must land in a named bucket"
+    );
 
     // Selection control, PER FAMILY. An earlier version of this compared only the
     // grand total -- and a control that only compares a total cannot see a
     // *transfer* between two families, which is exactly the selection error it
     // was written to catch. Caught by sabotaging it; see `crux2.md` §1.2.
-    let fam_names = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"];
+    let fam_names = [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+    ];
     let bucket_of = |p: &str| -> u64 {
         match p {
             "q_proj" => b.q,
@@ -460,7 +537,10 @@ fn main() {
         }
     };
     println!("\n=== selection control (per family) ===");
-    println!("{:<12} {:>16} {:>16} {:>8}", "family", "2nd pass", "bucket", "delta");
+    println!(
+        "{:<12} {:>16} {:>16} {:>8}",
+        "family", "2nd pass", "bucket", "delta"
+    );
     let mut sel_ok = true;
     for p in fam_names {
         let second: u64 = tensors
@@ -505,9 +585,20 @@ fn main() {
 
     // ---- per-projection identity ------------------------------------------
     println!("\n=== per-projection identity: header bytes vs config geometry ===");
-    println!("{:<12} {:>16} {:>7} {:>16} {:>9} {:>10}", "matrix", "trellis B", "count", "params(cfg)", "bpw", "expected n");
+    println!(
+        "{:<12} {:>16} {:>7} {:>16} {:>9} {:>10}",
+        "matrix", "trellis B", "count", "params(cfg)", "bpw", "expected n"
+    );
     let mut layer_params = 0u64;
-    for proj in ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"] {
+    for proj in [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+    ] {
         let (params, n_expect) = family(&cfg, proj);
         layer_params += params;
         let (mut count, mut bytes) = (0u64, 0u64);
@@ -517,41 +608,74 @@ fn main() {
                 bytes += t.end - t.begin;
             }
         }
-        assert_eq!(count, n_expect, "{proj}: checkpoint has {count} matrices, config says {n_expect}");
+        assert_eq!(
+            count, n_expect,
+            "{proj}: checkpoint has {count} matrices, config says {n_expect}"
+        );
         let bpw = bytes as f64 * 8.0 / params as f64;
-        println!("{:<12} {:>16} {:>7} {:>16} {:>9.4} {:>10}", proj, bytes, count, params, bpw, n_expect);
+        println!(
+            "{:<12} {:>16} {:>7} {:>16} {:>9.4} {:>10}",
+            proj, bytes, count, params, bpw, n_expect
+        );
     }
     {
         let (params, _) = family(&cfg, "lm_head");
         let bytes = tensors["lm_head.trellis"].end - tensors["lm_head.trellis"].begin;
-        println!("{:<12} {:>16} {:>7} {:>16} {:>9.4} {:>10}", "lm_head", bytes, 1, params, bytes as f64 * 8.0 / params as f64, 1);
+        println!(
+            "{:<12} {:>16} {:>7} {:>16} {:>9.4} {:>10}",
+            "lm_head",
+            bytes,
+            1,
+            params,
+            bytes as f64 * 8.0 / params as f64,
+            1
+        );
     }
 
     // ---- KV, from config ---------------------------------------------------
-    let kv_sliding = |ctx: u64| cfg.sliding * 2 * 2 * (cfg.kv_heads * cfg.head_dim) * ctx.min(cfg.window);
+    let kv_sliding =
+        |ctx: u64| cfg.sliding * 2 * 2 * (cfg.kv_heads * cfg.head_dim) * ctx.min(cfg.window);
     let kv_full = |ctx: u64| cfg.full * 2 * 2 * (cfg.g_kv_heads * cfg.g_head_dim) * ctx;
     println!("\n=== KV bytes/token (fp16, from config geometry) ===");
-    println!("{:<9} {:>13} {:>13} {:>11} {:>11} {:>13}", "context", "sliding MB", "full MB", "KV GB", "%step", "GB/token");
+    println!(
+        "{:<9} {:>13} {:>13} {:>11} {:>11} {:>13}",
+        "context", "sliding MB", "full MB", "KV GB", "%step", "GB/token"
+    );
     for ctx in [614u64, 1024, 2048, 4096, 8192, 16384, 24576] {
         let (s, f) = (kv_sliding(ctx), kv_full(ctx));
         let kv = s + f;
         let total = b.weights() + kv;
         println!(
             "{:<9} {:>13.1} {:>13.1} {:>11.4} {:>10.2}% {:>13.4}",
-            ctx, s as f64 / 1e6, f as f64 / 1e6, gb(kv), 100.0 * kv as f64 / b.weights() as f64, gb(total)
+            ctx,
+            s as f64 / 1e6,
+            f as f64 / 1e6,
+            gb(kv),
+            100.0 * kv as f64 / b.weights() as f64,
+            gb(total)
         );
     }
 
     // ---- the roofline ------------------------------------------------------
     println!("\n=== roofline: tok/s = GB/s / GB-per-token, ZERO overhead ===");
     let wire = 273.0f64;
-    println!("{:<9} {:>11} {:>8} {:>8} {:>8} {:>8} {:>8} {:>8}", "context", "GB/token", "@220", "@239.8", "@245", "@253.6", "@273", "@285");
+    println!(
+        "{:<9} {:>11} {:>8} {:>8} {:>8} {:>8} {:>8} {:>8}",
+        "context", "GB/token", "@220", "@239.8", "@245", "@253.6", "@273", "@285"
+    );
     for ctx in [8192u64, 16384] {
         let total = b.weights() + kv_sliding(ctx) + kv_full(ctx);
         let row = |gbps: f64| gb(total) / gbps * 1000.0;
         println!(
             "{:<9} {:>11.4} {:>8.2} {:>8.2} {:>8.2} {:>8.2} {:>8.2} {:>8.2}",
-            ctx, gb(total), row(220.0), row(239.8), row(245.0), row(253.6), wire, row(284.78)
+            ctx,
+            gb(total),
+            row(220.0),
+            row(239.8),
+            row(245.0),
+            row(253.6),
+            wire,
+            row(284.78)
         );
     }
 
@@ -560,13 +684,20 @@ fn main() {
     let kv16 = kv_sliding(16384) + kv_full(16384);
     let actual = b.weights() + kv16;
     println!("  actual bytes/token @16k = {:.4} GB", gb(actual));
-    println!("{:>10} {:>14} {:>16} {:>12} {:>12}", "GB/s", "budget GB", "must cut to GB", "cut GB", "cut %");
+    println!(
+        "{:>10} {:>14} {:>16} {:>12} {:>12}",
+        "GB/s", "budget GB", "must cut to GB", "cut GB", "cut %"
+    );
     for gbps in [220.0f64, 239.8, 245.0, 253.6, 273.0] {
         let budget = gbps * 1e9 * 0.050;
         let cut = (actual as f64 - budget) / 1e9;
         println!(
             "{:>10.1} {:>14.4} {:>16.4} {:>12.4} {:>11.2}%",
-            gbps, budget / 1e9, budget / 1e9, cut, 100.0 * cut / gb(actual)
+            gbps,
+            budget / 1e9,
+            budget / 1e9,
+            cut,
+            100.0 * cut / gb(actual)
         );
     }
     // ... and at the implemented 8192 context limit.
@@ -577,11 +708,20 @@ fn main() {
         let budget = gbps * 1e9 * 0.050;
         println!(
             "    @{:>6.1} GB/s -> budget {:.4} GB, {}",
-            gbps, budget / 1e9,
+            gbps,
+            budget / 1e9,
             if budget >= actual8 as f64 {
-                format!("OK, headroom {:.4} GB ({:.2}%)", (budget - actual8 as f64) / 1e9, 100.0 * (budget / actual8 as f64 - 1.0))
+                format!(
+                    "OK, headroom {:.4} GB ({:.2}%)",
+                    (budget - actual8 as f64) / 1e9,
+                    100.0 * (budget / actual8 as f64 - 1.0)
+                )
             } else {
-                format!("SHORT by {:.4} GB ({:.2}%)", (actual8 as f64 - budget) / 1e9, 100.0 * (1.0 - budget / actual8 as f64))
+                format!(
+                    "SHORT by {:.4} GB ({:.2}%)",
+                    (actual8 as f64 - budget) / 1e9,
+                    100.0 * (1.0 - budget / actual8 as f64)
+                )
             }
         );
     }
@@ -589,23 +729,42 @@ fn main() {
     // ---- the bpw that 20 tok/s would need on the layers --------------------
     let head_params = cfg.vocab * cfg.hidden;
     println!("\n=== layer bpw required for 20 tok/s @16k (head held at 6 bpw) ===");
-    println!("  layer params {:>14}   head params {:>14}", layer_params, head_params);
-    println!("{:>10} {:>13} {:>13} {:>11}", "GB/s", "budget GB", "for layers", "layers bpw");
+    println!(
+        "  layer params {:>14}   head params {:>14}",
+        layer_params, head_params
+    );
+    println!(
+        "{:>10} {:>13} {:>13} {:>11}",
+        "GB/s", "budget GB", "for layers", "layers bpw"
+    );
     for gbps in [239.8f64, 245.0, 253.6, 273.0] {
         let budget = gbps * 1e9 * 0.050;
         let for_layers = (budget as i64) - kv16 as i64 - (head_params as f64 * 6.0 / 8.0) as i64;
         let bpw = for_layers as f64 * 8.0 / layer_params as f64;
-        println!("{:>10.1} {:>13.4} {:>13.4} {:>11.4}", gbps, budget / 1e9, for_layers as f64 / 1e9, bpw);
+        println!(
+            "{:>10.1} {:>13.4} {:>13.4} {:>11.4}",
+            gbps,
+            budget / 1e9,
+            for_layers as f64 / 1e9,
+            bpw
+        );
     }
     // What does a uniform rate r bpw give at 16k?
     println!("\n=== if EVERY parameter moved to a uniform rate, KV unchanged ===");
     let allp = layer_params + head_params;
-    println!("{:>8} {:>10} {:>10} {:>10} {:>10}", "bpw", "GB/token", "@245", "@253.6", "@273");
+    println!(
+        "{:>8} {:>10} {:>10} {:>10} {:>10}",
+        "bpw", "GB/token", "@245", "@253.6", "@273"
+    );
     for bpw in [2.0f64, 2.25, 2.4, 2.5, 2.75, 3.0] {
         let bytes = allp as f64 * bpw / 8.0 + kv16 as f64;
         println!(
             "{:>8.2} {:>10.4} {:>10.2} {:>10.2} {:>10.2}",
-            bpw, bytes / 1e9, bytes / 1e9 / 245.0 * 1000.0, bytes / 1e9 / 253.6 * 1000.0, bytes / 1e9 / 273.0 * 1000.0
+            bpw,
+            bytes / 1e9,
+            bytes / 1e9 / 245.0 * 1000.0,
+            bytes / 1e9 / 253.6 * 1000.0,
+            bytes / 1e9 / 273.0 * 1000.0
         );
     }
     // Sanity: cross-check the config-derived param count against the on-disk
@@ -615,8 +774,10 @@ fn main() {
         .filter(|(n, t)| t.dtype == "BF16" && (n.contains("norm") || n.ends_with("layer_scalar")))
         .map(|(_, t)| t.shape.iter().product::<u64>())
         .sum();
-    println!("\n=== dtype cross-check (bf16 norms/scalars: params {} x2 vs header bytes {}) ===",
-        bf16_params, b.norms);
+    println!(
+        "\n=== dtype cross-check (bf16 norms/scalars: params {} x2 vs header bytes {}) ===",
+        bf16_params, b.norms
+    );
 
     // Keep the seeker import meaningful: prove we really read the whole payload
     // span, not just headers, by confirming the last tensor ends at total_size.

@@ -126,9 +126,9 @@ fn page_align_does_not_change_pages_translated() {
     // Realistic shapes: an 8-byte-aligned safetensors offset that is *not* a
     // multiple of 16384, plus the layer-trellis and lm_head magnitudes.
     let cases: &[(u64, u64)] = &[
-        (8, 8),                       // smallest possible tensor
-        (8 + 8 * 7, 8 * 3_366_016),   // ~27 MB, mid-shard
-        (3_502_008, 183_000_000),     // ~183 MB, one layer trellis
+        (8, 8),                         // smallest possible tensor
+        (8 + 8 * 7, 8 * 3_366_016),     // ~27 MB, mid-shard
+        (3_502_008, 183_000_000),       // ~183 MB, one layer trellis
         (8_498_296_712, 1_057_000_000), // ~1.06 GB, lm_head at end of shard 2
         (16_384 * 100 + 8, 1_057_000_000),
     ];
@@ -159,7 +159,10 @@ fn page_align_does_not_change_pages_translated() {
         let delta_16k = start - align_down(start, 16384);
         assert!(delta_4k < 4096 && delta_16k < 16384);
         // 16 KB rounds down further, so the tensor sits *later* in its buffer.
-        assert!(delta_16k >= delta_4k, "16 KB rounding should not shrink the delta");
+        assert!(
+            delta_16k >= delta_4k,
+            "16 KB rounding should not shrink the delta"
+        );
 
         // Both windows cover the tensor exactly: no byte dropped, none aliased in
         // twice within a single view. `no_copy_view` sizes the buffer as
@@ -168,7 +171,10 @@ fn page_align_does_not_change_pages_translated() {
             let base = align_down(start, align);
             let buffer_len = end - base;
             assert!(base <= start, "align {align} rounded up past the tensor");
-            assert!(buffer_len >= len as usize, "align {align} truncated the tensor");
+            assert!(
+                buffer_len >= len as usize,
+                "align {align} truncated the tensor"
+            );
             // And the buffer covers exactly the intended range, no more.
             assert_eq!(base + buffer_len, end);
         }
@@ -205,7 +211,10 @@ fn four_k_round_yields_a_non_page_aligned_base() {
 #[test]
 fn translation_rate_arithmetic() {
     let pages_per_token = (BYTES_PER_TOKEN / VM_PAGE as f64).ceil();
-    assert_eq!(pages_per_token, 734_864.0, "12.04 GB / 16 KB page count moved");
+    assert_eq!(
+        pages_per_token, 734_864.0,
+        "12.04 GB / 16 KB page count moved"
+    );
 
     let fills_per_second = pages_per_token / TOKEN_SECONDS;
     assert!(
@@ -222,7 +231,10 @@ fn translation_rate_arithmetic() {
     // The decisive comparison: two workloads, same GPU, same TLB, same 62.3 ms.
     // A shared resource cannot explain a 31% throughput difference between them.
     let ratio = LM_HEAD_GB_S / LAYER_GB_S;
-    assert!((1.30..1.32).contains(&ratio), "lm_head/layers GB/s ratio moved");
+    assert!(
+        (1.30..1.32).contains(&ratio),
+        "lm_head/layers GB/s ratio moved"
+    );
     assert!(
         LM_HEAD_GB_S / DRAM_PEAK_GB_S > 0.92,
         "lm_head is no longer at the DRAM wall; the differential argument weakens"
@@ -297,7 +309,10 @@ fn checkpoint_tensor_offsets_are_not_page_aligned() {
         let mut file = file;
         std::io::Read::read_exact(&mut file, &mut header_len).expect("read header length");
         let header_len = u64::from_le_bytes(header_len) as usize;
-        assert!(header_len < 64 * 1024 * 1024, "implausible header {header_len}");
+        assert!(
+            header_len < 64 * 1024 * 1024,
+            "implausible header {header_len}"
+        );
         let mut header = vec![0u8; header_len];
         std::io::Read::read_exact(&mut file, &mut header).expect("read header json");
 

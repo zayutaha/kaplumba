@@ -137,11 +137,10 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
     // (1024, 256): 2 blocks of 128, exact 2-tile unrolls.
     // (1056, 256): 2 blocks of 128, 2-tile unrolls + 1 trailing tile.
     // (5376, 21504): Production Gemma 4 FFN dimension (168 blocks of 128).
-    for (case, (in_features, out_features)) in [
-        (1024usize, 256usize),
-        (1056, 256),
-        (5376, 21504),
-    ].into_iter().enumerate() {
+    for (case, (in_features, out_features)) in [(1024usize, 256usize), (1056, 256), (5376, 21504)]
+        .into_iter()
+        .enumerate()
+    {
         let packed_data_g = packed_projection(in_features, out_features, 0xAA00 + case as u32);
         let packed_data_u = packed_projection(in_features, out_features, 0xBB00 + case as u32);
         let packed_gate = upload_u16(&device, &packed_data_g);
@@ -154,36 +153,82 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
 
         // Sign vectors (values are either +1.0 or -1.0 in f16):
         let gate_signs_data: Vec<u16> = (0..out_features)
-            .map(|i| if (i * 7 + 3) % 2 == 0 { f16::ONE.to_bits() } else { (-f16::ONE).to_bits() })
+            .map(|i| {
+                if (i * 7 + 3) % 2 == 0 {
+                    f16::ONE.to_bits()
+                } else {
+                    (-f16::ONE).to_bits()
+                }
+            })
             .collect();
         let up_signs_data: Vec<u16> = (0..out_features)
-            .map(|i| if (i * 11 + 7) % 2 == 0 { f16::ONE.to_bits() } else { (-f16::ONE).to_bits() })
+            .map(|i| {
+                if (i * 11 + 7) % 2 == 0 {
+                    f16::ONE.to_bits()
+                } else {
+                    (-f16::ONE).to_bits()
+                }
+            })
             .collect();
         let down_signs_data: Vec<u16> = (0..out_features)
-            .map(|i| if (i * 13 + 1) % 2 == 0 { f16::ONE.to_bits() } else { (-f16::ONE).to_bits() })
+            .map(|i| {
+                if (i * 13 + 1) % 2 == 0 {
+                    f16::ONE.to_bits()
+                } else {
+                    (-f16::ONE).to_bits()
+                }
+            })
             .collect();
 
         let gate_signs = upload_u16(&device, &gate_signs_data);
         let up_signs = upload_u16(&device, &up_signs_data);
         let down_signs = upload_u16(&device, &down_signs_data);
 
-        let raw_gate = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_up = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_gate = device.new_buffer(
+            (out_features * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_up = device.new_buffer(
+            (out_features * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
 
-        let trans_baseline = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let trans_candidate = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let trans_baseline = device.new_buffer(
+            (out_features * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let trans_candidate = device.new_buffer(
+            (out_features * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
 
         dispatch_baseline(
-            &kernels, &queue, &packed_gate, &packed_up, &input,
-            &gate_signs, &up_signs, &down_signs,
-            &raw_gate, &raw_up, &trans_baseline,
-            in_features, out_features,
+            &kernels,
+            &queue,
+            &packed_gate,
+            &packed_up,
+            &input,
+            &gate_signs,
+            &up_signs,
+            &down_signs,
+            &raw_gate,
+            &raw_up,
+            &trans_baseline,
+            in_features,
+            out_features,
         );
         dispatch_candidate(
-            &candidate, &queue, &packed_gate, &packed_up, &input,
-            &gate_signs, &up_signs, &down_signs,
+            &candidate,
+            &queue,
+            &packed_gate,
+            &packed_up,
+            &input,
+            &gate_signs,
+            &up_signs,
+            &down_signs,
             &trans_candidate,
-            in_features, out_features,
+            in_features,
+            out_features,
         );
 
         let base_bits = raw_output_u16(&trans_baseline, out_features);

@@ -17,8 +17,16 @@ fn extract_original_lane_codes(words: &[u32; WORDS_PER_TILE_ORIGINAL], lane: usi
     let lo0 = (lane as u32 * 8 + 1) * ka + ring - 16;
     let sh0 = lo0 % 32;
     let hi0 = (lo0 / 32) as usize;
-    let j0 = if hi0 >= words_count { hi0 - words_count } else { hi0 };
-    let j1 = if j0 + 1 >= words_count { j0 + 1 - words_count } else { j0 + 1 };
+    let j0 = if hi0 >= words_count {
+        hi0 - words_count
+    } else {
+        hi0
+    };
+    let j1 = if j0 + 1 >= words_count {
+        j0 + 1 - words_count
+    } else {
+        j0 + 1
+    };
     let w0a = words[j0] as u64;
     let w0b = words[j1] as u64;
     let a0 = ((w0a << 32) | w0b) << sh0;
@@ -154,164 +162,224 @@ fn test_metal_gemv_repacked_bit_exact() {
         MTLResourceOptions::StorageModeShared,
     );
 
-    let signs_in = device.new_buffer((in_features * 2) as u64, MTLResourceOptions::StorageModeShared);
-    let signs_out = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let signs_in = device.new_buffer(
+        (in_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let signs_out = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     // Fill signs with 1.0 (0x3c00 in fp16)
     unsafe {
         let p_in = signs_in.contents() as *mut u16;
-        for i in 0..in_features { *p_in.add(i) = 0x3c00; }
+        for i in 0..in_features {
+            *p_in.add(i) = 0x3c00;
+        }
         let p_out = signs_out.contents() as *mut u16;
-        for i in 0..out_features { *p_out.add(i) = 0x3c00; }
+        for i in 0..out_features {
+            *p_out.add(i) = 0x3c00;
+        }
     }
 
-    let trans_orig = device.new_buffer((in_features * 2) as u64, MTLResourceOptions::StorageModeShared);
-    let trans_repack = device.new_buffer((in_features * 2) as u64, MTLResourceOptions::StorageModeShared);
-    let out_orig = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let out_repack = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let final_orig = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
-    let final_repack = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let trans_orig = device.new_buffer(
+        (in_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let trans_repack = device.new_buffer(
+        (in_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let out_orig = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let out_repack = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let final_orig = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let final_repack = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
 
     // Run original Ishizuki kernel
     {
-        unsafe { std::env::remove_var("KAPLUMBA_REPACKED_GEMV"); }
+        unsafe {
+            std::env::remove_var("KAPLUMBA_REPACKED_GEMV");
+        }
         let mut encoder = MetalEncoder::new(&queue).unwrap();
-        kernels.encode_gemv(
-            &mut encoder,
-            LinearEncodeRequest {
-                packed: &original_buf,
-                packed_offset: 0,
-                perm_mode: 0,
-                input: &x_buf,
-                input_signs: &signs_in,
-                output_signs: &signs_out,
-                transformed: &trans_orig,
-                raw: &out_orig,
-                output: &final_orig,
-                in_features,
-                out_features,
-                rate: Exl3Rate::Integer(3),
-                codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
-                pretransformed: false,
-            },
-        ).expect("encode orig");
+        kernels
+            .encode_gemv(
+                &mut encoder,
+                LinearEncodeRequest {
+                    packed: &original_buf,
+                    packed_offset: 0,
+                    perm_mode: 0,
+                    input: &x_buf,
+                    input_signs: &signs_in,
+                    output_signs: &signs_out,
+                    transformed: &trans_orig,
+                    raw: &out_orig,
+                    output: &final_orig,
+                    in_features,
+                    out_features,
+                    rate: Exl3Rate::Integer(3),
+                    codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
+                    pretransformed: false,
+                },
+            )
+            .expect("encode orig");
         encoder.commit_and_wait().unwrap();
     }
 
-    let colmajor_u16 = kaplumba_engine::exl3::reorder_tensor_to_colmajor(&original_u16, in_features, out_features).unwrap();
+    let colmajor_u16 =
+        kaplumba_engine::exl3::reorder_tensor_to_colmajor(&original_u16, in_features, out_features)
+            .unwrap();
     let colmajor_buf = device.new_buffer_with_data(
         colmajor_u16.as_ptr() as *const _,
         bytes as u64,
         MTLResourceOptions::StorageModeShared,
     );
 
-    let out_simd = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let final_simd = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let out_simd = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let final_simd = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
 
     // Run repacked kernel with column-major repacked buffer
     {
         let mut encoder = MetalEncoder::new(&queue).unwrap();
-        kernels.encode_gemv_named(
-            &mut encoder,
-            "linear_gemv_ishizuki_k3_colmajor",
-            &LinearEncodeRequest {
-                packed: &colmajor_buf,
-                packed_offset: 0,
-                perm_mode: 0,
-                input: &x_buf,
-                input_signs: &signs_in,
-                output_signs: &signs_out,
-                transformed: &trans_repack,
-                raw: &out_repack,
-                output: &final_repack,
-                in_features,
-                out_features,
-                rate: Exl3Rate::Integer(3),
-                codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
-                pretransformed: false,
-            },
-        ).expect("encode repacked");
+        kernels
+            .encode_gemv_named(
+                &mut encoder,
+                "linear_gemv_ishizuki_k3_colmajor",
+                &LinearEncodeRequest {
+                    packed: &colmajor_buf,
+                    packed_offset: 0,
+                    perm_mode: 0,
+                    input: &x_buf,
+                    input_signs: &signs_in,
+                    output_signs: &signs_out,
+                    transformed: &trans_repack,
+                    raw: &out_repack,
+                    output: &final_repack,
+                    in_features,
+                    out_features,
+                    rate: Exl3Rate::Integer(3),
+                    codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
+                    pretransformed: false,
+                },
+            )
+            .expect("encode repacked");
         encoder.commit_and_wait().unwrap();
     }
 
     // Run SIMD coalesced repacked kernel with column-major buffer
     {
         let mut encoder = MetalEncoder::new(&queue).unwrap();
-        kernels.encode_gemv_named(
-            &mut encoder,
-            "linear_gemv_ishizuki_k3_colmajor_simd",
-            &LinearEncodeRequest {
-                packed: &colmajor_buf,
-                packed_offset: 0,
-                perm_mode: 0,
-                input: &x_buf,
-                input_signs: &signs_in,
-                output_signs: &signs_out,
-                transformed: &trans_repack,
-                raw: &out_simd,
-                output: &final_simd,
-                in_features,
-                out_features,
-                rate: Exl3Rate::Integer(3),
-                codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
-                pretransformed: false,
-            },
-        ).expect("encode simd");
+        kernels
+            .encode_gemv_named(
+                &mut encoder,
+                "linear_gemv_ishizuki_k3_colmajor_simd",
+                &LinearEncodeRequest {
+                    packed: &colmajor_buf,
+                    packed_offset: 0,
+                    perm_mode: 0,
+                    input: &x_buf,
+                    input_signs: &signs_in,
+                    output_signs: &signs_out,
+                    transformed: &trans_repack,
+                    raw: &out_simd,
+                    output: &final_simd,
+                    in_features,
+                    out_features,
+                    rate: Exl3Rate::Integer(3),
+                    codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
+                    pretransformed: false,
+                },
+            )
+            .expect("encode simd");
         encoder.commit_and_wait().unwrap();
     }
 
     // Run U4 vectorized repacked kernel with column-major buffer
-    let out_u4 = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let final_u4 = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let out_u4 = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let final_u4 = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     {
         let mut encoder = MetalEncoder::new(&queue).unwrap();
-        kernels.encode_gemv_named(
-            &mut encoder,
-            "linear_gemv_ishizuki_k3_colmajor_u4",
-            &LinearEncodeRequest {
-                packed: &colmajor_buf,
-                packed_offset: 0,
-                perm_mode: 0,
-                input: &x_buf,
-                input_signs: &signs_in,
-                output_signs: &signs_out,
-                transformed: &trans_repack,
-                raw: &out_u4,
-                output: &final_u4,
-                in_features,
-                out_features,
-                rate: Exl3Rate::Integer(3),
-                codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
-                pretransformed: false,
-            },
-        ).expect("encode u4");
+        kernels
+            .encode_gemv_named(
+                &mut encoder,
+                "linear_gemv_ishizuki_k3_colmajor_u4",
+                &LinearEncodeRequest {
+                    packed: &colmajor_buf,
+                    packed_offset: 0,
+                    perm_mode: 0,
+                    input: &x_buf,
+                    input_signs: &signs_in,
+                    output_signs: &signs_out,
+                    transformed: &trans_repack,
+                    raw: &out_u4,
+                    output: &final_u4,
+                    in_features,
+                    out_features,
+                    rate: Exl3Rate::Integer(3),
+                    codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
+                    pretransformed: false,
+                },
+            )
+            .expect("encode u4");
         encoder.commit_and_wait().unwrap();
     }
 
     // Run Split-K 4 repacked kernel with column-major buffer
-    let out_sk4 = device.new_buffer((out_features * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let final_sk4 = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let out_sk4 = device.new_buffer(
+        (out_features * 4 * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let final_sk4 = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     {
         let mut encoder = MetalEncoder::new(&queue).unwrap();
-        kernels.encode_gemv_named(
-            &mut encoder,
-            "linear_gemv_ishizuki_k3_colmajor_sk4",
-            &LinearEncodeRequest {
-                packed: &colmajor_buf,
-                packed_offset: 0,
-                perm_mode: 0,
-                input: &x_buf,
-                input_signs: &signs_in,
-                output_signs: &signs_out,
-                transformed: &trans_repack,
-                raw: &out_sk4,
-                output: &final_sk4,
-                in_features,
-                out_features,
-                rate: Exl3Rate::Integer(3),
-                codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
-                pretransformed: false,
-            },
-        ).expect("encode sk4");
+        kernels
+            .encode_gemv_named(
+                &mut encoder,
+                "linear_gemv_ishizuki_k3_colmajor_sk4",
+                &LinearEncodeRequest {
+                    packed: &colmajor_buf,
+                    packed_offset: 0,
+                    perm_mode: 0,
+                    input: &x_buf,
+                    input_signs: &signs_in,
+                    output_signs: &signs_out,
+                    transformed: &trans_repack,
+                    raw: &out_sk4,
+                    output: &final_sk4,
+                    in_features,
+                    out_features,
+                    rate: Exl3Rate::Integer(3),
+                    codebook: kaplumba_kernels::exl3::Exl3Codebook::Mcg,
+                    pretransformed: false,
+                },
+            )
+            .expect("encode sk4");
         encoder.commit_and_wait().unwrap();
     }
 
@@ -324,7 +392,10 @@ fn test_metal_gemv_repacked_bit_exact() {
     // shared entry point therefore has no layout that is correct for both, and
     // guessing one is how this test came to fail. Owning the dispatch makes the
     // layout known: one partial per K-split at `raw[split * out_features + n]`.
-    let sk4_partials = device.new_buffer((out_features * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let sk4_partials = device.new_buffer(
+        (out_features * 4 * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     {
         let pipeline = kernels
             .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_sk4")
@@ -332,24 +403,25 @@ fn test_metal_gemv_repacked_bit_exact() {
         let shape: [u32; 2] = [in_features as u32, out_features as u32];
         let tiles = (out_features / 16) as u64;
         let mut encoder = MetalEncoder::new(&queue).unwrap();
-        encoder.dispatch_1d_offset(
-            pipeline,
-            &[
-                TensorRef::new(&colmajor_buf, 0),
-                TensorRef::new(&trans_repack, 0),
-                TensorRef::new(&sk4_partials, 0),
-            ],
-            &[
-                shape[0].to_le_bytes(),
-                shape[0].to_le_bytes(),
-                shape[1].to_le_bytes(),
-                shape[1].to_le_bytes(),
-            ]
-            .concat(),
-            tiles * 4 * 256,
-            256,
-        )
-        .expect("dispatch sk4 gemv");
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&colmajor_buf, 0),
+                    TensorRef::new(&trans_repack, 0),
+                    TensorRef::new(&sk4_partials, 0),
+                ],
+                &[
+                    shape[0].to_le_bytes(),
+                    shape[0].to_le_bytes(),
+                    shape[1].to_le_bytes(),
+                    shape[1].to_le_bytes(),
+                ]
+                .concat(),
+                tiles * 4 * 256,
+                256,
+            )
+            .expect("dispatch sk4 gemv");
         encoder.commit_and_wait().unwrap();
     }
 
@@ -360,7 +432,9 @@ fn test_metal_gemv_repacked_bit_exact() {
     let p_u4 = out_u4.contents() as *const f32;
     let p_sk4 = sk4_partials.contents() as *const f32;
     let sk4_reduce = |i: usize| -> f32 {
-        (0..4).map(|s| unsafe { *p_sk4.add(s * out_features + i) }).sum()
+        (0..4)
+            .map(|s| unsafe { *p_sk4.add(s * out_features + i) })
+            .sum()
     };
     for i in 0..out_features {
         let v_orig = unsafe { *p_orig.add(i) };
@@ -372,25 +446,35 @@ fn test_metal_gemv_repacked_bit_exact() {
             v_orig.to_bits(),
             v_repack.to_bits(),
             "Output mismatch at element {}: orig {} vs repacked {}",
-            i, v_orig, v_repack
+            i,
+            v_orig,
+            v_repack
         );
         assert_eq!(
             v_orig.to_bits(),
             v_simd.to_bits(),
             "Output mismatch at element {}: orig {} vs simd {}",
-            i, v_orig, v_simd
+            i,
+            v_orig,
+            v_simd
         );
         let diff_u4 = (v_orig - v_u4).abs();
         assert!(
             diff_u4 < 1e-3,
             "U4 output mismatch at element {}: orig {} vs u4 {} (diff {})",
-            i, v_orig, v_u4, diff_u4
+            i,
+            v_orig,
+            v_u4,
+            diff_u4
         );
         let diff = (v_orig - v_sk4).abs();
         assert!(
             diff < 1e-3,
             "SK4 reduced-partial mismatch at element {}: orig {} vs sk4 {} (diff {})",
-            i, v_orig, v_sk4, diff
+            i,
+            v_orig,
+            v_sk4,
+            diff
         );
     }
 
@@ -416,11 +500,15 @@ fn test_metal_gemv_repacked_bit_exact() {
             "Finalized output mismatch at element {}: orig {:#x} vs simd {:#x}",
             i, vf_orig, vf_simd
         );
-        let diff_fp16_u4 = (half::f16::from_bits(vf_orig).to_f32() - half::f16::from_bits(vf_u4).to_f32()).abs();
+        let diff_fp16_u4 =
+            (half::f16::from_bits(vf_orig).to_f32() - half::f16::from_bits(vf_u4).to_f32()).abs();
         assert!(
             diff_fp16_u4 < 0.01,
             "Finalized U4 output mismatch at element {}: orig {:#x} vs u4 {:#x} (diff {})",
-            i, vf_orig, vf_u4, diff_fp16_u4
+            i,
+            vf_orig,
+            vf_u4,
+            diff_fp16_u4
         );
         // Split-K reassociates the float sum, so its fp16 is *not* bit-exact
         // here: measured 2 of 512 elements off by one fp16 ULP (0x2cfd/0x2cfc,
@@ -428,13 +516,19 @@ fn test_metal_gemv_repacked_bit_exact() {
         // the fp16 does come out identical (0 of 5376 / 21504 / 5376). This is
         // the same associativity tolerance U4 gets, and the same reason the
         // split-K kernels stay behind `KAPLUMBA_USE_SK=1`.
-        let diff_fp16 = (half::f16::from_bits(vf_orig).to_f32() - half::f16::from_bits(vf_sk4).to_f32()).abs();
+        let diff_fp16 =
+            (half::f16::from_bits(vf_orig).to_f32() - half::f16::from_bits(vf_sk4).to_f32()).abs();
         assert!(
             diff_fp16 < 0.01,
             "Finalized SK4 output mismatch at element {}: orig {:#x} vs sk4 {:#x} (diff {})",
-            i, vf_orig, vf_sk4, diff_fp16
+            i,
+            vf_orig,
+            vf_sk4,
+            diff_fp16
         );
     }
-    println!("T5: Metal GPU repacked GEMV, SIMD GEMV, and U4 GEMV match original Ishizuki 100% bit-exact across {} elements (raw f32 and finalized f16)! SK4 matches within FP32 associativity tolerance on both the reduced split partials and the finalized f16.", out_features);
+    println!(
+        "T5: Metal GPU repacked GEMV, SIMD GEMV, and U4 GEMV match original Ishizuki 100% bit-exact across {} elements (raw f32 and finalized f16)! SK4 matches within FP32 associativity tolerance on both the reduced split partials and the finalized f16.",
+        out_features
+    );
 }
-

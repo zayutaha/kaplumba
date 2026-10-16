@@ -566,26 +566,66 @@ struct Node {
 }
 
 const LAYER_CHAIN: &[Node] = &[
-    Node { name: "input_norm_qkv_transform", weight_bytes: 0.0,
-           consumes_predecessor: true, reads: "hidden_{a,b} + input_norm" },
-    Node { name: "qkv_proj", weight_bytes: 33.04e6,
-           consumes_predecessor: true, reads: "transformed" },
-    Node { name: "norm_rope_qkv_cache", weight_bytes: 0.0,
-           consumes_predecessor: true, reads: "q, k, v" },
-    Node { name: "attention", weight_bytes: 0.0,
-           consumes_predecessor: true, reads: "q + gpu_cache.{keys,values}" },
-    Node { name: "o_proj_input_transform", weight_bytes: 0.0,
-           consumes_predecessor: true, reads: "attended" },
-    Node { name: "o_proj", weight_bytes: 16.52e6,
-           consumes_predecessor: true, reads: "transformed" },
-    Node { name: "finalize_o_proj_and_pre_ffn_transform", weight_bytes: 0.0,
-           consumes_predecessor: true, reads: "raw" },
-    Node { name: "gate_up_gelu", weight_bytes: 86.70e6,
-           consumes_predecessor: true, reads: "transformed + normed" },
-    Node { name: "down_proj", weight_bytes: 43.35e6,
-           consumes_predecessor: true, reads: "transformed" },
-    Node { name: "finalize_and_post_ffn_norm_scale", weight_bytes: 0.0,
-           consumes_predecessor: true, reads: "raw" },
+    Node {
+        name: "input_norm_qkv_transform",
+        weight_bytes: 0.0,
+        consumes_predecessor: true,
+        reads: "hidden_{a,b} + input_norm",
+    },
+    Node {
+        name: "qkv_proj",
+        weight_bytes: 33.04e6,
+        consumes_predecessor: true,
+        reads: "transformed",
+    },
+    Node {
+        name: "norm_rope_qkv_cache",
+        weight_bytes: 0.0,
+        consumes_predecessor: true,
+        reads: "q, k, v",
+    },
+    Node {
+        name: "attention",
+        weight_bytes: 0.0,
+        consumes_predecessor: true,
+        reads: "q + gpu_cache.{keys,values}",
+    },
+    Node {
+        name: "o_proj_input_transform",
+        weight_bytes: 0.0,
+        consumes_predecessor: true,
+        reads: "attended",
+    },
+    Node {
+        name: "o_proj",
+        weight_bytes: 16.52e6,
+        consumes_predecessor: true,
+        reads: "transformed",
+    },
+    Node {
+        name: "finalize_o_proj_and_pre_ffn_transform",
+        weight_bytes: 0.0,
+        consumes_predecessor: true,
+        reads: "raw",
+    },
+    Node {
+        name: "gate_up_gelu",
+        weight_bytes: 86.70e6,
+        consumes_predecessor: true,
+        reads: "transformed + normed",
+    },
+    Node {
+        name: "down_proj",
+        weight_bytes: 43.35e6,
+        consumes_predecessor: true,
+        reads: "transformed",
+    },
+    Node {
+        name: "finalize_and_post_ffn_norm_scale",
+        weight_bytes: 0.0,
+        consumes_predecessor: true,
+        reads: "raw",
+    },
 ];
 
 /// The graph is a chain: every node consumes its predecessor, so the longest
@@ -594,7 +634,11 @@ const LAYER_CHAIN: &[Node] = &[
 #[test]
 fn the_per_token_dependency_graph_is_a_chain_of_600() {
     let nodes = LAYER_CHAIN.len() * LAYERS;
-    assert_eq!(LAYER_CHAIN.len(), 10, "chain length per layer changed; re-derive");
+    assert_eq!(
+        LAYER_CHAIN.len(),
+        10,
+        "chain length per layer changed; re-derive"
+    );
     assert_eq!(nodes, 600);
 
     // Serial depth: a node may not start before its predecessor finishes.
@@ -638,7 +682,10 @@ fn the_per_token_dependency_graph_is_a_chain_of_600() {
         .iter()
         .find(|node| node.name == "attention")
         .expect("attention node");
-    assert!(attention.reads.contains("gpu_cache"), "attention reads the KV cache");
+    assert!(
+        attention.reads.contains("gpu_cache"),
+        "attention reads the KV cache"
+    );
 
     // Bytes per layer reconcile with the recorded per-projection table.
     let layer_bytes: f64 = LAYER_CHAIN.iter().map(|node| node.weight_bytes).sum();
@@ -712,8 +759,11 @@ fn the_graph_reconciles_with_the_recorded_dispatch_census() {
         CENSUS_STAMPED as usize + CENSUS_UNSTAMPED as usize,
         "sanity"
     );
-    eprintln!("graph: {} nodes/layer x {LAYERS} layers = {} serial steps; census {CENSUS_TOTAL_DISPATCHES} dispatches/step",
-        LAYER_CHAIN.len(), LAYER_CHAIN.len() * LAYERS);
+    eprintln!(
+        "graph: {} nodes/layer x {LAYERS} layers = {} serial steps; census {CENSUS_TOTAL_DISPATCHES} dispatches/step",
+        LAYER_CHAIN.len(),
+        LAYER_CHAIN.len() * LAYERS
+    );
 }
 
 // ===========================================================================
@@ -771,7 +821,9 @@ fn the_four_silent_scratch_hazards_are_still_present() {
     );
     // 2. Host KV reallocation inside a forward.
     assert!(
-        GPU_CACHE_RS.contains("std::ptr::copy_nonoverlapping(\n                    self.keys.contents() as *const u8,"),
+        GPU_CACHE_RS.contains(
+            "std::ptr::copy_nonoverlapping(\n                    self.keys.contents() as *const u8,"
+        ),
         "GpuCache::ensure_capacity copies the live prefix on the host and then \
          replaces the buffers (gpu_cache.rs:250-275)"
     );
@@ -837,8 +889,10 @@ fn bandwidth_headroom_is_not_available_to_a_second_queue() {
     // Idle bandwidth.
     let idle_to_copy_ceiling = COPY_CEILING_GB_S - ACHIEVED_GB_S;
     let idle_to_wire = WIRE_GB_S - ACHIEVED_GB_S;
-    assert!(idle_to_copy_ceiling > 0.0 && idle_to_copy_ceiling < 100.0,
-        "idle to the copy ceiling is {idle_to_copy_ceiling:.1} GB/s");
+    assert!(
+        idle_to_copy_ceiling > 0.0 && idle_to_copy_ceiling < 100.0,
+        "idle to the copy ceiling is {idle_to_copy_ceiling:.1} GB/s"
+    );
     // The "no non-GEMV overhead at all" floor, on the *itemised* byte total
     // because that is the one the recorded 17.2 tok/s figure was derived from
     // (`notes:425-429`: 11.834/0.203 = 58.3 ms).
@@ -881,13 +935,22 @@ fn bandwidth_headroom_is_not_available_to_a_second_queue() {
     eprintln!("  best 3 bpw kernel       {BEST_3BPW_KERNEL_GB_S:6.1} GB/s");
     eprintln!("  copy ceiling            {COPY_CEILING_GB_S:6.1} GB/s");
     eprintln!("  wire                    {WIRE_GB_S:6.1} GB/s");
-    eprintln!("  idle to copy ceiling    {idle_to_copy_ceiling:6.1} GB/s ({:.1}% of ceiling)",
-        100.0 * idle_to_copy_ceiling / COPY_CEILING_GB_S);
-    eprintln!("  idle to wire            {idle_to_wire:6.1} GB/s ({:.1}% of wire)",
-        100.0 * idle_to_wire / WIRE_GB_S);
-    eprintln!("  T5 ideal ceiling        {t5_ideal_tok_s:6.2} tok/s  (+{:.2} tok/s, +{:.2}%)",
-        t5_ideal_tok_s - BASELINE_TOK_S, 100.0 * t5_ceiling_share);
-    eprintln!("  absurd bound (100% idle filled) {free_overlap_tok_s:6.2} tok/s  ({free_overlap_ms:.1} ms)");
+    eprintln!(
+        "  idle to copy ceiling    {idle_to_copy_ceiling:6.1} GB/s ({:.1}% of ceiling)",
+        100.0 * idle_to_copy_ceiling / COPY_CEILING_GB_S
+    );
+    eprintln!(
+        "  idle to wire            {idle_to_wire:6.1} GB/s ({:.1}% of wire)",
+        100.0 * idle_to_wire / WIRE_GB_S
+    );
+    eprintln!(
+        "  T5 ideal ceiling        {t5_ideal_tok_s:6.2} tok/s  (+{:.2} tok/s, +{:.2}%)",
+        t5_ideal_tok_s - BASELINE_TOK_S,
+        100.0 * t5_ceiling_share
+    );
+    eprintln!(
+        "  absurd bound (100% idle filled) {free_overlap_tok_s:6.2} tok/s  ({free_overlap_ms:.1} ms)"
+    );
 
     assert!(
         t5_ceiling_share < 0.02,
@@ -929,9 +992,7 @@ fn the_overlap_mechanism_was_already_measured_and_loses() {
     // Routed through `line_of` rather than `contains` because the doc comment
     // this cites is rewrapped by rustfmt; see `line_of`.
     let dispatch_shape_line = line_of(T2B_RS, "the same order the production GEMVs dispatch");
-    eprintln!(
-        "  harness dispatch shape: concurrent_stream_economics.rs:{dispatch_shape_line}"
-    );
+    eprintln!("  harness dispatch shape: concurrent_stream_economics.rs:{dispatch_shape_line}");
     assert!(
         T2B_RS.contains("StorageModePrivate"),
         "private storage, or the measurement reads L2 and reports impossible \
@@ -989,8 +1050,11 @@ fn attention_reads_too_few_bytes_to_be_the_prize() {
         "50 sliding layers at a 1024-key window read 419.43 MB/token, got \
          {sliding_bytes:.0}"
     );
-    let full_at_cap = FULL_LAYERS as f64 * FULL_CTX_CAP as f64 * FULL_KV_HEADS as f64
-        * FULL_HEAD_DIM as f64 * 2.0;
+    let full_at_cap = FULL_LAYERS as f64
+        * FULL_CTX_CAP as f64
+        * FULL_KV_HEADS as f64
+        * FULL_HEAD_DIM as f64
+        * 2.0;
     let kv_at_cap = sliding_bytes + full_at_cap;
     let share_at_cap = kv_at_cap / BYTES_PER_TOKEN_ITEMISED;
     assert!(
@@ -1000,11 +1064,16 @@ fn attention_reads_too_few_bytes_to_be_the_prize() {
     );
 
     // At the benchmark's own context length it is a rounding error.
-    let kv_at_bench = SLIDING_LAYERS as f64 * BENCHMARK_CONTEXT as f64
+    let kv_at_bench = SLIDING_LAYERS as f64
+        * BENCHMARK_CONTEXT as f64
         * SLIDING_KV_HEADS as f64
-        * SLIDING_HEAD_DIM as f64 * 2.0
-        + FULL_LAYERS as f64 * BENCHMARK_CONTEXT as f64 * FULL_KV_HEADS as f64
-            * FULL_HEAD_DIM as f64 * 2.0;
+        * SLIDING_HEAD_DIM as f64
+        * 2.0
+        + FULL_LAYERS as f64
+            * BENCHMARK_CONTEXT as f64
+            * FULL_KV_HEADS as f64
+            * FULL_HEAD_DIM as f64
+            * 2.0;
     let share_at_bench = kv_at_bench / BYTES_PER_TOKEN_ITEMISED;
 
     let kv_bench_mb = kv_at_bench / 1e6;
@@ -1079,7 +1148,9 @@ fn temperature_positive_is_the_default_and_is_not_pipelined() {
     // generate() short-circuits only at exactly 0.0, so temperature 1.0 lands in
     // generate_gpu, whose loop is a barrier per token.
     assert_eq!(
-        GENERATE_RS.matches("if config.sampler.temperature == 0.0 {").count(),
+        GENERATE_RS
+            .matches("if config.sampler.temperature == 0.0 {")
+            .count(),
         2,
         "two short-circuits (generate.rs:150 and :269); if this count changes, \
          re-check which function temperature 1.0 actually reaches"
@@ -1136,25 +1207,57 @@ fn the_temperature_positive_shortfall_is_about_seven_ms_per_step() {
         widen_ms: (WIDEN_MS_LOW + WIDEN_MS_HIGH) / 2.0,
         readback_ms: (READBACK_MS_LOW + READBACK_MS_HIGH) / 2.0,
     };
-    let best = TempPositiveStep { widen_ms: WIDEN_MS_LOW, readback_ms: READBACK_MS_LOW,
-        ..step };
-    let worst = TempPositiveStep { widen_ms: WIDEN_MS_HIGH, readback_ms: READBACK_MS_HIGH,
-        ..step };
+    let best = TempPositiveStep {
+        widen_ms: WIDEN_MS_LOW,
+        readback_ms: READBACK_MS_LOW,
+        ..step
+    };
+    let worst = TempPositiveStep {
+        widen_ms: WIDEN_MS_HIGH,
+        readback_ms: READBACK_MS_HIGH,
+        ..step
+    };
 
     eprintln!("=== temperature 1.0 (the CLI default) vs temperature 0, per step ===");
-    eprintln!("  [measured] pipelined greedy baseline      {:6.2} ms  {BASELINE_TOK_S:.2} tok/s",
-        step.baseline_ms);
-    eprintln!("  [measured] barrier instead of 2-deep     +{:6.2} ms   (chat.rs:368-370)", step.barrier_ms);
-    eprintln!("  [measured] host Sampler::sample           +{:6.2} ms   (sampler.rs:46)", step.sample_ms);
-    eprintln!("  [bracketed] fp16->f32 widen + Vec<f32>    +{:6.2} ms   (generate.rs:326)", step.widen_ms);
-    eprintln!("  [bracketed] 512 KiB logits readback      +{:6.2} ms   (model.rs:3849)", step.readback_ms);
-    eprintln!("  => temperature 1.0                       {:6.2} ms  {:.2} tok/s",
-        step.total_ms(), step.tok_s());
-    eprintln!("     range from the two bracketed terms     {:6.2}-{:.2} ms  {:.2}-{:.2} tok/s",
-        best.total_ms(), worst.total_ms(), worst.tok_s(), best.tok_s());
-    eprintln!("     shortfall vs the 16.05 baseline        +{:.2} ms  ({:.2} -> {:.2} tok/s, -{:.1}%)",
-        step.shortfall_ms(), BASELINE_TOK_S, step.tok_s(),
-        100.0 * (BASELINE_TOK_S - step.tok_s()) / BASELINE_TOK_S);
+    eprintln!(
+        "  [measured] pipelined greedy baseline      {:6.2} ms  {BASELINE_TOK_S:.2} tok/s",
+        step.baseline_ms
+    );
+    eprintln!(
+        "  [measured] barrier instead of 2-deep     +{:6.2} ms   (chat.rs:368-370)",
+        step.barrier_ms
+    );
+    eprintln!(
+        "  [measured] host Sampler::sample           +{:6.2} ms   (sampler.rs:46)",
+        step.sample_ms
+    );
+    eprintln!(
+        "  [bracketed] fp16->f32 widen + Vec<f32>    +{:6.2} ms   (generate.rs:326)",
+        step.widen_ms
+    );
+    eprintln!(
+        "  [bracketed] 512 KiB logits readback      +{:6.2} ms   (model.rs:3849)",
+        step.readback_ms
+    );
+    eprintln!(
+        "  => temperature 1.0                       {:6.2} ms  {:.2} tok/s",
+        step.total_ms(),
+        step.tok_s()
+    );
+    eprintln!(
+        "     range from the two bracketed terms     {:6.2}-{:.2} ms  {:.2}-{:.2} tok/s",
+        best.total_ms(),
+        worst.total_ms(),
+        worst.tok_s(),
+        best.tok_s()
+    );
+    eprintln!(
+        "     shortfall vs the 16.05 baseline        +{:.2} ms  ({:.2} -> {:.2} tok/s, -{:.1}%)",
+        step.shortfall_ms(),
+        BASELINE_TOK_S,
+        step.tok_s(),
+        100.0 * (BASELINE_TOK_S - step.tok_s()) / BASELINE_TOK_S
+    );
 
     // Band, not a point: two of the five terms are bracketed rather than
     // measured, and pretending otherwise would be exactly the defect AGENTS.md
@@ -1166,7 +1269,8 @@ fn the_temperature_positive_shortfall_is_about_seven_ms_per_step() {
     );
     assert!(
         (14.2..=14.5).contains(&step.tok_s()),
-        "predicted {:.2} tok/s at temperature 1.0", step.tok_s()
+        "predicted {:.2} tok/s at temperature 1.0",
+        step.tok_s()
     );
 
     // CROSS-CHECK against the one historical end-to-end figure: chat at
@@ -1194,9 +1298,12 @@ fn the_temperature_positive_shortfall_is_about_seven_ms_per_step() {
         step.shortfall_ms(),
         (residual_ms - step.shortfall_ms()).abs()
     );
-    eprintln!("  cross-check: 12.2-vs-15.9 gap {historical_gap_ms:.1} ms, minus the \
+    eprintln!(
+        "  cross-check: 12.2-vs-15.9 gap {historical_gap_ms:.1} ms, minus the \
                {sampler_fix_saved_ms:.2} ms `40e018d` recovered = {residual_ms:.2} ms residual \
-               (decomposition says {:.2} ms)", step.shortfall_ms());
+               (decomposition says {:.2} ms)",
+        step.shortfall_ms()
+    );
 }
 
 /// **P06 dwarfs P16.** This is the ordering the register needs.
@@ -1214,14 +1321,21 @@ fn the_temperature_gap_is_about_ten_times_multi_queues_ideal_ceiling() {
     let p06_gain_tok_s = BASELINE_TOK_S - step.tok_s();
 
     eprintln!("=== P16 vs P06, as available tok/s ===");
-    eprintln!("  P16 multi-queue, IDEAL ceiling (attention free) +{t5_gain_tok_s:.2} tok/s  \
+    eprintln!(
+        "  P16 multi-queue, IDEAL ceiling (attention free) +{t5_gain_tok_s:.2} tok/s  \
                ({:+.2}%, and unattainable: the mechanism is measured negative)",
-        100.0 * t5_gain_tok_s / BASELINE_TOK_S);
-    eprintln!("  P16 multi-queue, via concurrency          {:+.2} tok/s  (idle bandwidth is not \
-               reachable by overlapping)", 0.0_f64);
-    eprintln!("  P06 temperature>0 pipelining + device sample +{p06_gain_tok_s:.2} tok/s  \
+        100.0 * t5_gain_tok_s / BASELINE_TOK_S
+    );
+    eprintln!(
+        "  P16 multi-queue, via concurrency          {:+.2} tok/s  (idle bandwidth is not \
+               reachable by overlapping)",
+        0.0_f64
+    );
+    eprintln!(
+        "  P06 temperature>0 pipelining + device sample +{p06_gain_tok_s:.2} tok/s  \
                ({:+.2}%, entirely already-measured host time)",
-        100.0 * p06_gain_tok_s / BASELINE_TOK_S);
+        100.0 * p06_gain_tok_s / BASELINE_TOK_S
+    );
 
     assert!(
         t5_gain_tok_s > 0.0,
@@ -1298,9 +1412,19 @@ fn the_verdict_survives_sabotage_and_the_sabotages_are_detected() {
         widen_ms: (WIDEN_MS_LOW + WIDEN_MS_HIGH) / 2.0,
         readback_ms: (READBACK_MS_LOW + READBACK_MS_HIGH) / 2.0,
     };
-    let no_pipeline = TempPositiveStep { barrier_ms: 0.0, ..real };
-    let no_sampler = TempPositiveStep { sample_ms: 0.0, ..real };
-    let no_bracketed = TempPositiveStep { widen_ms: 0.0, readback_ms: 0.0, ..real };
+    let no_pipeline = TempPositiveStep {
+        barrier_ms: 0.0,
+        ..real
+    };
+    let no_sampler = TempPositiveStep {
+        sample_ms: 0.0,
+        ..real
+    };
+    let no_bracketed = TempPositiveStep {
+        widen_ms: 0.0,
+        readback_ms: 0.0,
+        ..real
+    };
     let cross_check_gap = |shortfall_ms: f64| (residual_ms - shortfall_ms).abs();
 
     assert!(
@@ -1430,8 +1554,11 @@ fn device_side_sampler_exists_and_the_decode_head_dispatches_it() {
         .filter_map(|line| line.trim().strip_prefix("kernel void "))
         .filter_map(|rest| rest.split('(').next())
         .collect();
-    eprintln!("=== elements.metal: {} kernels, sampler included ===\n  {}",
-        kernels.len(), kernels.join("\n  "));
+    eprintln!(
+        "=== elements.metal: {} kernels, sampler included ===\n  {}",
+        kernels.len(),
+        kernels.join("\n  ")
+    );
     // 27, not 25: T5/T6 landed `sample_topk_blocks` + `sample_draw`.
     assert_eq!(
         kernels.len(),
@@ -1446,8 +1573,9 @@ fn device_side_sampler_exists_and_the_decode_head_dispatches_it() {
 #[test]
 fn a_device_side_sampler_would_unlock_both_halves_of_p06() {
     // Half 1: remove the host sample + widen + readback from the critical path.
-    let host_critical_ms =
-        SAMPLE_MS + (WIDEN_MS_LOW + WIDEN_MS_HIGH) / 2.0 + (READBACK_MS_LOW + READBACK_MS_HIGH) / 2.0;
+    let host_critical_ms = SAMPLE_MS
+        + (WIDEN_MS_LOW + WIDEN_MS_HIGH) / 2.0
+        + (READBACK_MS_LOW + READBACK_MS_HIGH) / 2.0;
     assert!(
         (host_critical_ms - 3.47).abs() < 0.05,
         "host sampling + widen + readback is {host_critical_ms:.2} ms/step \
@@ -1461,7 +1589,8 @@ fn a_device_side_sampler_would_unlock_both_halves_of_p06() {
     // `token_ids_decode[next_slot]` and `host_tokens[step_idx]`
     // (model.rs:3778-3779) and the loop reads one u32 (model.rs:3794-3799).
     assert!(
-        MODEL_RS.contains("let next_token_buffer = self.scratch.token_ids_decode[next_slot].clone();"),
+        MODEL_RS
+            .contains("let next_token_buffer = self.scratch.token_ids_decode[next_slot].clone();"),
         "model.rs:3778 -- the hand-off buffer an on-device sampler would write"
     );
     assert!(
@@ -1476,11 +1605,15 @@ fn a_device_side_sampler_would_unlock_both_halves_of_p06() {
     eprintln!("=== payoff of a device-side sampler ===");
     eprintln!("  remove host sample + widen + readback   -{host_critical_ms:.2} ms");
     eprintln!("  open the pipelined loop to temperature>0  -{barrier:.2} ms");
-    eprintln!("  => temperature 1.0 step                 {projected_ms:.2} ms  \
+    eprintln!(
+        "  => temperature 1.0 step                 {projected_ms:.2} ms  \
                ({:.2} tok/s) == the temperature-0 baseline, i.e. PARITY",
-        1000.0 / projected_ms);
-    eprintln!("  the second half is not separable: it is blocked by the first, which \
-               is why this is one task, not two.");
+        1000.0 / projected_ms
+    );
+    eprintln!(
+        "  the second half is not separable: it is blocked by the first, which \
+               is why this is one task, not two."
+    );
 
     assert!(
         (total_recoverable - 7.30).abs() < 0.2,
@@ -1497,10 +1630,12 @@ fn a_device_side_sampler_would_unlock_both_halves_of_p06() {
     // parity, not an improvement.
     let implied_gb_s = BYTES_PER_TOKEN_CURRENT / (projected_ms / 1e3) / 1e9;
     let gemv_only_ms = step_ms_at(BYTES_PER_TOKEN_ITEMISED, BEST_3BPW_KERNEL_GB_S);
-    eprintln!("  projected step implies {implied_gb_s:.0} GB/s; best 3 bpw kernel ever \
+    eprintln!(
+        "  projected step implies {implied_gb_s:.0} GB/s; best 3 bpw kernel ever \
                measured here is {BEST_3BPW_KERNEL_GB_S} GB/s ({gemv_only_ms:.1} ms for the \
                itemised {BYTES_PER_TOKEN_ITEMISED:.0} B). Below {projected_ms:.1} ms is not \
-               supported by this tree.");
+               supported by this tree."
+    );
 
     assert!(
         (implied_gb_s - ACHIEVED_GB_S).abs() < 2.0,

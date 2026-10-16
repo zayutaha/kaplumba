@@ -258,16 +258,7 @@ fn census_layer(layer: &LayerShape) -> Vec<Row> {
 
     macro_rules! push {
         ($kernel:expr, $groups:expr, $tpg:expr, $rb:expr, $wb:expr, $rw:expr, $epi:expr) => {
-            push!(
-                $kernel,
-                $groups,
-                $tpg,
-                $rb,
-                $wb,
-                $rw,
-                0,
-                $epi
-            )
+            push!($kernel, $groups, $tpg, $rb, $wb, $rw, 0, $epi)
         };
         ($kernel:expr, $groups:expr, $tpg:expr, $rb:expr, $wb:expr, $rw:expr, $kv:expr, $epi:expr) => {
             rows.push(Row {
@@ -339,9 +330,10 @@ fn census_layer(layer: &LayerShape) -> Vec<Row> {
             weight_bytes(HIDDEN, q_out + kv_out, LAYER_BPW),
             false
         );
-        for (name, width) in
-            [("linear_finalize_simd (q)", q_out), ("linear_finalize_simd (k)", kv_out)]
-        {
+        for (name, width) in [
+            ("linear_finalize_simd (q)", q_out),
+            ("linear_finalize_simd (k)", kv_out),
+        ] {
             push!(
                 name,
                 (width / 128) as u64,
@@ -352,7 +344,15 @@ fn census_layer(layer: &LayerShape) -> Vec<Row> {
                 false
             );
         }
-        push!("linear_copy_buffer (k -> v)", (kv_out / 64) as u64, 64, h16(kv_out), h16(kv_out), 0, false);
+        push!(
+            "linear_copy_buffer (k -> v)",
+            (kv_out / 64) as u64,
+            64,
+            h16(kv_out),
+            h16(kv_out),
+            0,
+            false
+        );
     }
 
     // ---- 4. Q/K/V RMSNorm + RoPE + KV append ---------------------------
@@ -662,7 +662,10 @@ const LAYER_BOUNDARIES: &[(&str, &[&str])] = &[
             "linear_gemv_ishizuki_k3_colmajor_2col_sk2 (o_proj)",
         ],
     ),
-    ("post_attn_pre_ffn_transform", &["linear_finalize_o_proj_and_pre_ffn_transform_sk2"]),
+    (
+        "post_attn_pre_ffn_transform",
+        &["linear_finalize_o_proj_and_pre_ffn_transform_sk2"],
+    ),
     (
         "gate_up_gelu",
         &[
@@ -670,7 +673,10 @@ const LAYER_BOUNDARIES: &[(&str, &[&str])] = &[
             "linear_finalize_gated_gelu_and_down_input_transform",
         ],
     ),
-    ("down_proj", &["linear_gemv_ishizuki_k3_colmajor_2col_sk2 (down)"]),
+    (
+        "down_proj",
+        &["linear_gemv_ishizuki_k3_colmajor_2col_sk2 (down)"],
+    ),
     (
         "post_ffn_out",
         &[
@@ -704,10 +710,16 @@ const HEAD_BOUNDARIES: &[(&str, &[&str])] = &[
 /// a kernel listed against two boundaries shows up as a double count.
 #[test]
 fn every_dispatch_is_covered_by_exactly_one_stamp_boundary() {
-    for (index, boundary_set) in
-        [(30usize, LAYER_BOUNDARIES), (5, LAYER_BOUNDARIES), (0, LAYER_BOUNDARIES)]
-    {
-        let rows = census_layer(&LayerShape { index, kind: layer_kind(index), key_count: 700 });
+    for (index, boundary_set) in [
+        (30usize, LAYER_BOUNDARIES),
+        (5, LAYER_BOUNDARIES),
+        (0, LAYER_BOUNDARIES),
+    ] {
+        let rows = census_layer(&LayerShape {
+            index,
+            kind: layer_kind(index),
+            key_count: 700,
+        });
         let mut coverage: Vec<(&str, usize)> = Vec::new();
         for (label, kernels) in boundary_set {
             let n = rows.iter().filter(|r| kernels.contains(&r.kernel)).count();
@@ -723,8 +735,11 @@ fn every_dispatch_is_covered_by_exactly_one_stamp_boundary() {
         // At most one boundary per layer may cover nothing: `norm_transform` on
         // layers 1..59, where the dispatch was fused into the previous layer's
         // finalize but the stamp was not removed.
-        let empty: Vec<&str> =
-            coverage.iter().filter(|(_, n)| *n == 0).map(|(label, _)| *label).collect();
+        let empty: Vec<&str> = coverage
+            .iter()
+            .filter(|(_, n)| *n == 0)
+            .map(|(label, _)| *label)
+            .collect();
         assert!(
             empty.len() <= 1,
             "layer {index} has {} boundaries covering no dispatch: {empty:?}; \
@@ -752,8 +767,13 @@ fn every_dispatch_is_covered_by_exactly_one_stamp_boundary() {
 fn norm_transform_commits_an_empty_buffer_on_59_of_60_layers() {
     let empty: Vec<usize> = (0..LAYERS)
         .filter(|&index| {
-            let rows = census_layer(&LayerShape { index, kind: layer_kind(index), key_count: 700 });
-            rows.iter().all(|r| r.kernel != "input_norm_and_qkv_transform")
+            let rows = census_layer(&LayerShape {
+                index,
+                kind: layer_kind(index),
+                key_count: 700,
+            });
+            rows.iter()
+                .all(|r| r.kernel != "input_norm_and_qkv_transform")
         })
         .collect();
     assert_eq!(
@@ -761,7 +781,10 @@ fn norm_transform_commits_an_empty_buffer_on_59_of_60_layers() {
         LAYERS - 1,
         "expected every layer but 0 to have its input norm fused away"
     );
-    assert_eq!(empty[0], 1, "layer 0 has no predecessor, so it must dispatch");
+    assert_eq!(
+        empty[0], 1,
+        "layer 0 has no predecessor, so it must dispatch"
+    );
     eprintln!(
         "{} of {LAYERS} layers commit an empty command buffer per step under the \
          `norm_transform` label, ~{:.2} ms at 0.7 us per commit -- profiler \
@@ -776,7 +799,11 @@ fn census_reproduces_the_measured_stamp_boundary_count() {
     let key_count = 700; // a conversational decode step
     let mut stamped = 0;
     for index in 0..LAYERS {
-        let rows = census_layer(&LayerShape { index, kind: layer_kind(index), key_count });
+        let rows = census_layer(&LayerShape {
+            index,
+            kind: layer_kind(index),
+            key_count,
+        });
         assert!(!rows.is_empty(), "layer {index} produced no dispatches");
         // Every layer reaches all nine `profile.stamp` calls, including layer 0,
         // whose `norm_transform` stamp labels a real dispatch, and layers 1..59,
@@ -791,8 +818,7 @@ fn census_reproduces_the_measured_stamp_boundary_count() {
     }
     stamped += HEAD_BOUNDARIES.len();
     assert_eq!(
-        stamped,
-        MEASURED_STAMPED_BOUNDARIES,
+        stamped, MEASURED_STAMPED_BOUNDARIES,
         "static stamp census disagrees with the instrumented model"
     );
 }
@@ -800,17 +826,29 @@ fn census_reproduces_the_measured_stamp_boundary_count() {
 #[test]
 fn per_layer_dispatch_counts_match_the_source() {
     let key_count = 700;
-    let layer0 = census_layer(&LayerShape { index: 0, kind: layer_kind(0), key_count });
+    let layer0 = census_layer(&LayerShape {
+        index: 0,
+        kind: layer_kind(0),
+        key_count,
+    });
     assert_eq!(layer0.len(), 13, "layer 0: input norm is not fused away");
 
-    let mid_sliding = census_layer(&LayerShape { index: 1, kind: layer_kind(1), key_count });
+    let mid_sliding = census_layer(&LayerShape {
+        index: 1,
+        kind: layer_kind(1),
+        key_count,
+    });
     assert_eq!(
         mid_sliding.len(),
         12,
         "a middle sliding layer's dispatch count changed"
     );
 
-    let full = census_layer(&LayerShape { index: 5, kind: layer_kind(5), key_count });
+    let full = census_layer(&LayerShape {
+        index: 5,
+        kind: layer_kind(5),
+        key_count,
+    });
     assert_eq!(
         full.len(),
         14,
@@ -821,14 +859,19 @@ fn per_layer_dispatch_counts_match_the_source() {
     // one. Its finalize is the non-cross-layer `..._post_ffn_norm_scale_sk2`
     // (no successor), which is a different kernel at the same dispatch count as
     // the cross-layer one, so 14 either way.
-    let last = census_layer(&LayerShape { index: 59, kind: layer_kind(59), key_count });
+    let last = census_layer(&LayerShape {
+        index: 59,
+        kind: layer_kind(59),
+        key_count,
+    });
     assert_eq!(
         last.len(),
         14,
         "layer 59 is a full-attention layer with no successor"
     );
     assert!(
-        last.iter().any(|r| r.kernel == "linear_finalize_and_post_ffn_norm_scale_sk2"),
+        last.iter()
+            .any(|r| r.kernel == "linear_finalize_and_post_ffn_norm_scale_sk2"),
         "layer 59 should fall back to the non-cross-layer finalize"
     );
 
@@ -861,7 +904,11 @@ fn per_layer_dispatch_counts_match_the_source() {
 /// launch; a dispatch that cannot reach the memory system is far more.
 #[test]
 fn grid_geometry_of_the_element_dispatches() {
-    let rows = census_layer(&LayerShape { index: 30, kind: layer_kind(30), key_count: 700 });
+    let rows = census_layer(&LayerShape {
+        index: 30,
+        kind: layer_kind(30),
+        key_count: 700,
+    });
     assert_eq!(
         rows.iter().map(|r| r.seq).collect::<Vec<_>>(),
         (1..=rows.len()).collect::<Vec<_>>(),
@@ -882,7 +929,11 @@ fn grid_geometry_of_the_element_dispatches() {
             ("attention_decode_combine", 128, 64),
             ("linear_input_transform (o_proj)", 64, 32),
             ("linear_finalize_o_proj_and_pre_ffn_transform_sk2", 1, 1024),
-            ("linear_finalize_gated_gelu_and_down_input_transform", 168, 32),
+            (
+                "linear_finalize_gated_gelu_and_down_input_transform",
+                168,
+                32
+            ),
             ("linear_gemv_ishizuki_k3_colmajor_2col_sk2 (down)", 336, 256),
             ("finalize_post_ffn_and_next_input_norm_transform", 1, 1024),
         ]
@@ -894,8 +945,11 @@ fn grid_geometry_of_the_element_dispatches() {
     // The epilogue-fusion boundaries the census flags, in order. These are the
     // only five rows where a dispatch writes a buffer that exists solely to be
     // read back and re-narrowed by the next one.
-    let flagged: Vec<&str> =
-        rows.iter().filter(|r| r.epilogue_candidate).map(|r| r.kernel).collect();
+    let flagged: Vec<&str> = rows
+        .iter()
+        .filter(|r| r.epilogue_candidate)
+        .map(|r| r.kernel)
+        .collect();
     assert_eq!(
         flagged,
         vec![
@@ -913,7 +967,12 @@ fn whole_step_dispatch_total() {
     let key_count = 700;
     let total: usize = (0..LAYERS)
         .map(|index| {
-            census_layer(&LayerShape { index, kind: layer_kind(index), key_count }).len()
+            census_layer(&LayerShape {
+                index,
+                kind: layer_kind(index),
+                key_count,
+            })
+            .len()
         })
         .sum::<usize>()
         + census_head().len();
@@ -923,7 +982,11 @@ fn whole_step_dispatch_total() {
 
 #[test]
 fn single_threadgroup_dispatches_are_the_occupancy_problem() {
-    let rows = census_layer(&LayerShape { index: 30, kind: layer_kind(30), key_count: 700 });
+    let rows = census_layer(&LayerShape {
+        index: 30,
+        kind: layer_kind(30),
+        key_count: 700,
+    });
     let single: Vec<&str> = rows
         .iter()
         .filter(|r| r.single_group)
@@ -946,7 +1009,13 @@ fn only_one_percent_of_the_step_is_addressable_by_activation_fusion() {
     let key_count = 700;
     let (mut weight, mut kv, mut element) = (0u64, 0u64, 0u64);
     let mut all: Vec<Row> = (0..LAYERS)
-        .flat_map(|index| census_layer(&LayerShape { index, kind: layer_kind(index), key_count }))
+        .flat_map(|index| {
+            census_layer(&LayerShape {
+                index,
+                kind: layer_kind(index),
+                key_count,
+            })
+        })
         .collect();
     all.extend(census_head());
     for row in &all {
@@ -1265,7 +1334,10 @@ fn norm_inverse_block_parallel(input: &[f32], width: usize, eps: f32) -> f32 {
 #[test]
 fn reassociating_the_norm_reduction_changes_the_inverse_rms() {
     let raw_bits = pseudo_half(HIDDEN, 0x1234_5678);
-    let input: Vec<f32> = raw_bits.iter().map(|b| f16::from_bits(*b).to_f32()).collect();
+    let input: Vec<f32> = raw_bits
+        .iter()
+        .map(|b| f16::from_bits(*b).to_f32())
+        .collect();
     let eps = 1e-6_f32;
     let documented = norm_inverse_documented_order(&input, HIDDEN, eps);
     let parallel = norm_inverse_block_parallel(&input, HIDDEN, eps);
@@ -1341,7 +1413,10 @@ fn a_moved_fp16_rounding_can_flip_the_argmax_token() {
     // ranks. This is the measurement that says whether the change survives to
     // the output, rather than whether it exists in a register.
     let weights = pseudo_half(HIDDEN, 0xfeed_beef);
-    let wf: Vec<f32> = weights.iter().map(|b| f16::from_bits(*b).to_f32()).collect();
+    let wf: Vec<f32> = weights
+        .iter()
+        .map(|b| f16::from_bits(*b).to_f32())
+        .collect();
     let mut logit_diff = 0usize;
     let mut trials = 0usize;
     for seed in 0..512u32 {

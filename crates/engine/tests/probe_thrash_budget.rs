@@ -124,7 +124,10 @@ fn probe_supply_threshold() {
         "BUDGET total_GiB            = {:.3}",
         gib(base.page_size * base.pages_total)
     );
-    println!("BUDGET baseline_free_GiB    = {:.3}", gib(base.free_count * base.page_size));
+    println!(
+        "BUDGET baseline_free_GiB    = {:.3}",
+        gib(base.free_count * base.page_size)
+    );
     println!(
         "BUDGET baseline_free+spec_GiB = {:.3}",
         gib((base.free_count + base.speculative_count) * base.page_size)
@@ -160,7 +163,8 @@ fn probe_supply_threshold() {
         let spec = gib(now.speculative_count * now.page_size);
         let compr = gib(now.compressor_page_count * now.page_size);
         let wire = gib(now.wire_count * now.page_size);
-        if compr > gib(base.compressor_page_count * base.page_size) + 0.25 && first_compressed_at.is_none()
+        if compr > gib(base.compressor_page_count * base.page_size) + 0.25
+            && first_compressed_at.is_none()
         {
             first_compressed_at = Some(allocated);
         }
@@ -217,7 +221,10 @@ fn swap_used_bytes() -> u64 {
     let mut used = 0u64;
     for field in text.split_whitespace() {
         if let Some(rest) = field.strip_prefix("used") {
-            let digits: String = rest.chars().filter(|c| c.is_ascii_digit() || *c == '.').collect();
+            let digits: String = rest
+                .chars()
+                .filter(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
             let value: f64 = digits.parse().unwrap_or(0.0);
             let mib = if text.contains("M") { 1.0 } else { 1024.0 };
             used = (value * mib * 1_048_576.0) as u64;

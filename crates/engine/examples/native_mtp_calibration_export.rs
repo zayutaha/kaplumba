@@ -15,14 +15,16 @@ use half::f16;
 use kaplumba_engine::drafter::DrafterWeights;
 use kaplumba_engine::drafter_model::DrafterModel;
 use kaplumba_engine::model::TextModel;
-use kaplumba_engine::sampler::{Sampler, SamplerConfig, top_k_order};
+use kaplumba_engine::sampler::{top_k_order, Sampler, SamplerConfig};
 use kaplumba_engine::tokenizer::GemmaTokenizer;
 use metal::Device;
 
-const FEATURE: usize = 1024;
+// [scaled pending-token embedding, previous target hidden, assistant
+// post-projection hidden, assistant final-normalized hidden].
+const FEATURE: usize = 5376 + 5376 + 5376 + 1024;
 const CALIBRATION_CANDIDATE_K: usize = 256;
 const MAX_CANDIDATES: usize = CALIBRATION_CANDIDATE_K * 2;
-const MAGIC: &[u8; 8] = b"KCAL2\0\0\0";
+const MAGIC: &[u8; 8] = b"KCAL4\0\0\0";
 
 struct Args {
     target: PathBuf,
@@ -175,7 +177,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let shared = target.shared_kv_views()?;
             let (assistant_step, assistant_logits) =
                 drafter.forward_gpu(&input, &shared, assistant_position)?;
-            if assistant_step.hidden.len() != FEATURE {
+            if assistant_step.hidden.len() != 1024 || assistant_step.last_hidden.len() != 5376 {
                 return Err("assistant feature width mismatch".into());
             }
             let (target_hidden, target_logits) =
@@ -209,7 +211,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             write_u32(&mut out, step_index as u32)?;
             write_u32(&mut out, pending)?;
             write_u32(&mut out, sampled_next)?;
-            for value in &assistant_step.hidden {
+            for value in input
+                .iter()
+                .chain(&assistant_step.last_hidden)
+                .chain(&assistant_step.hidden)
+            {
                 out.write_all(&value.to_le_bytes())?;
             }
             write_u32(&mut out, candidates.len() as u32)?;

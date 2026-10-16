@@ -91,7 +91,11 @@ fn the_clamp_does_not_weaken_a_smaller_caller_bound() {
     assert_eq!(cache.capacity(), INITIAL_FULL_CACHE);
 
     cache.ensure_capacity(&device, 1000, 1000).unwrap();
-    assert_eq!(cache.capacity(), 1000, "the target is clamped up to the bound");
+    assert_eq!(
+        cache.capacity(),
+        1000,
+        "the target is clamped up to the bound"
+    );
 
     // And a bound below the *current* capacity cannot shrink the cache.
     cache.ensure_capacity(&device, 1000, 10).unwrap();
@@ -107,14 +111,9 @@ fn resident_bytes_counts_keys_values_and_positions() {
     let cache = GpuKvCache::new(&device, 1000, 4, 8).unwrap();
     let stream_len = 4 * 8;
     assert_eq!(cache.stream_len(), stream_len);
+    assert_eq!(cache.resident_bytes(), 1000 * stream_len * 2 * 2 + 1000 * 4,);
     assert_eq!(
-        cache.resident_bytes(),
-        1000 * stream_len * 2 * 2 + 1000 * 4,
-    );
-    assert_eq!(
-        cache.keys().length()
-            + cache.values().length()
-            + cache.positions().length(),
+        cache.keys().length() + cache.values().length() + cache.positions().length(),
         cache.resident_bytes() as u64,
         "resident_bytes must equal the sum of the three buffers it owns"
     );

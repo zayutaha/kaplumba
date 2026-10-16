@@ -287,11 +287,7 @@ const FULL_LAYERS: u64 = 10;
 /// Lane words per trellis tile: 2 for bpw in 1..=4, 3 for bpw in 5..=8. This is
 /// the whole of the "bpw cancels" identity.
 const fn lane_words(bpw: u32) -> u32 {
-    if bpw <= 4 {
-        2
-    } else {
-        3
-    }
+    if bpw <= 4 { 2 } else { 3 }
 }
 
 /// Bytes per lane-load for a given bpw. 3 bpw -> 1.5, 6 bpw -> 2.0. Checked
@@ -385,15 +381,51 @@ fn measured_ladder_is_ordered_and_below_the_wire() {
     let wire = wire_gbps();
 
     let ladder: [(&str, f64, &str); 9] = [
-        ("pure stream 6 GB", PURE_STREAM_6GB, "examples/bw.rs + probe_bw_250gb.rs"),
-        ("pure stream 12 GB best", PURE_STREAM_12GB_BEST, "probe_bw_250gb.rs"),
-        ("lm_head GEMV 6 bpw", HEAD_6BPW_GBPS, "decode-25tok-peak-bandwidth §18.2"),
-        ("pure stream 12 GB median", PURE_STREAM_12GB, "probe_bw_250gb.rs"),
-        ("pure stream, alt harness", PURE_STREAM_ALT_HI, "decode-bandwidth-handover:236"),
-        ("pure stream, alt harness", PURE_STREAM_ALT_LO, "decode-bandwidth-handover:236"),
-        ("best 3 bpw GEMV", LAYER_3BPW_BEST, "gemv_bandwidth.rs (sk4, K=21504)"),
-        ("3 bpw layer GEMV", LAYER_3BPW_GBPS, "linear_..._contig4, isolated"),
-        ("end-to-end aggregate", END_TO_END_GBPS, "MEMORY.md @ 14.150 tok/s"),
+        (
+            "pure stream 6 GB",
+            PURE_STREAM_6GB,
+            "examples/bw.rs + probe_bw_250gb.rs",
+        ),
+        (
+            "pure stream 12 GB best",
+            PURE_STREAM_12GB_BEST,
+            "probe_bw_250gb.rs",
+        ),
+        (
+            "lm_head GEMV 6 bpw",
+            HEAD_6BPW_GBPS,
+            "decode-25tok-peak-bandwidth §18.2",
+        ),
+        (
+            "pure stream 12 GB median",
+            PURE_STREAM_12GB,
+            "probe_bw_250gb.rs",
+        ),
+        (
+            "pure stream, alt harness",
+            PURE_STREAM_ALT_HI,
+            "decode-bandwidth-handover:236",
+        ),
+        (
+            "pure stream, alt harness",
+            PURE_STREAM_ALT_LO,
+            "decode-bandwidth-handover:236",
+        ),
+        (
+            "best 3 bpw GEMV",
+            LAYER_3BPW_BEST,
+            "gemv_bandwidth.rs (sk4, K=21504)",
+        ),
+        (
+            "3 bpw layer GEMV",
+            LAYER_3BPW_GBPS,
+            "linear_..._contig4, isolated",
+        ),
+        (
+            "end-to-end aggregate",
+            END_TO_END_GBPS,
+            "MEMORY.md @ 14.150 tok/s",
+        ),
     ];
 
     for w in ladder.windows(2) {
@@ -407,9 +439,15 @@ fn measured_ladder_is_ordered_and_below_the_wire() {
         );
     }
 
-    println!("\n  {:<26} {:>9}  {:>6}  {}", "figure", "GB/s", "%wire", "source");
+    println!(
+        "\n  {:<26} {:>9}  {:>6}  {}",
+        "figure", "GB/s", "%wire", "source"
+    );
     for (name, gbps, src) in ladder {
-        println!("  {name:<26} {gbps:>9.1}  {:>5.1}%  {src}", gbps / wire * 100.0);
+        println!(
+            "  {name:<26} {gbps:>9.1}  {:>5.1}%  {src}",
+            gbps / wire * 100.0
+        );
         assert!(
             gbps < wire,
             "{name} = {gbps} GB/s is at or above the {wire:.3} GB/s wire"
@@ -547,14 +585,42 @@ fn code_rate_is_not_constant_at_fixed_bit_width() {
         sound: bool,
     }
     let rows = [
-        Row { name: "lm_head", bpw: 6, gbps: HEAD_6BPW_GBPS, sound: true },
-        Row { name: "ablation-delta layers (ARTIFACT)", bpw: 3, gbps: LAYER_ABLATION_LO, sound: false },
-        Row { name: "ablation-delta o_proj (ARTIFACT)", bpw: 3, gbps: LAYER_ABLATION_HI, sound: false },
-        Row { name: "contig4 layers", bpw: 3, gbps: LAYER_3BPW_GBPS, sound: true },
-        Row { name: "best 3 bpw GEMV (sk4)", bpw: 3, gbps: LAYER_3BPW_BEST, sound: true },
+        Row {
+            name: "lm_head",
+            bpw: 6,
+            gbps: HEAD_6BPW_GBPS,
+            sound: true,
+        },
+        Row {
+            name: "ablation-delta layers (ARTIFACT)",
+            bpw: 3,
+            gbps: LAYER_ABLATION_LO,
+            sound: false,
+        },
+        Row {
+            name: "ablation-delta o_proj (ARTIFACT)",
+            bpw: 3,
+            gbps: LAYER_ABLATION_HI,
+            sound: false,
+        },
+        Row {
+            name: "contig4 layers",
+            bpw: 3,
+            gbps: LAYER_3BPW_GBPS,
+            sound: true,
+        },
+        Row {
+            name: "best 3 bpw GEMV (sk4)",
+            bpw: 3,
+            gbps: LAYER_3BPW_BEST,
+            sound: true,
+        },
     ];
 
-    println!("\n  {:<34} {:>4} {:>8} {:>12}", "kernel", "bpw", "GB/s", "Gcodes/s");
+    println!(
+        "\n  {:<34} {:>4} {:>8} {:>12}",
+        "kernel", "bpw", "GB/s", "Gcodes/s"
+    );
     for r in &rows {
         let codes = r.gbps * 8.0 / r.bpw as f64;
         println!(
@@ -805,8 +871,11 @@ fn the_lane_load_law_reproduces_both_points_but_the_fit_is_circular() {
     let l6 = HEAD_6BPW_FIT / bytes_per_lane_load(6);
     let agreement = (l6 - l3).abs() / ((l6 + l3) / 2.0);
 
-    println!("\n  bytes per lane-load: 3 bpw -> {} B, 6 bpw -> {} B",
-        bytes_per_lane_load(3), bytes_per_lane_load(6));
+    println!(
+        "\n  bytes per lane-load: 3 bpw -> {} B, 6 bpw -> {} B",
+        bytes_per_lane_load(3),
+        bytes_per_lane_load(6)
+    );
     println!("  L_LANE from 3 bpw ({LAYER_3BPW_GBPS}): {l3:.3} G/s");
     println!("  L_LANE from 6 bpw ({HEAD_6BPW_FIT}): {l6:.3} G/s");
     println!("  agreement: {agreement:.4}%  <- an INTERPOLATION, not validation");
@@ -925,11 +994,17 @@ fn ablation_delta_bandwidths_do_not_sum_to_a_step() {
     let sum_ms: f64 = deltas.iter().map(|d| d.1).sum();
     const ACTUAL_STEP_MS: f64 = 63.1;
 
-    println!("\n  {:<10} {:>9} {:>9}", "projection", "ms/step", "delta tok/s");
+    println!(
+        "\n  {:<10} {:>9} {:>9}",
+        "projection", "ms/step", "delta tok/s"
+    );
     for (n, ms, dtps) in deltas {
         println!("  {n:<10} {ms:>9.2} {dtps:>9.2}");
     }
-    println!("  {:<10} {sum_ms:>9.2}  vs measured step {ACTUAL_STEP_MS} ms", "SUM");
+    println!(
+        "  {:<10} {sum_ms:>9.2}  vs measured step {ACTUAL_STEP_MS} ms",
+        "SUM"
+    );
     assert!(
         sum_ms > ACTUAL_STEP_MS * 1.3,
         "deltas sum to {sum_ms} ms against a {ACTUAL_STEP_MS} ms step; they are not \
@@ -948,15 +1023,19 @@ fn ablation_delta_bandwidths_do_not_sum_to_a_step() {
     println!("\n  reconstructed from the step instead of the deltas:");
     println!("    step {ACTUAL_STEP_MS} ms - head {head_ms:.2} ms - non-GEMV {non_gemv_ms} ms");
     println!("    = {layer_ms:.2} ms for {layer_gb:.3} GB of 3 bpw layers");
-    println!("    = {effective:.1} GB/s effective, vs {LAYER_3BPW_GBPS} predicted by the lane-load law");
+    println!(
+        "    = {effective:.1} GB/s effective, vs {LAYER_3BPW_GBPS} predicted by the lane-load law"
+    );
     assert!(
         (effective - LAYER_3BPW_GBPS).abs() / LAYER_3BPW_GBPS < 0.05,
         "the step budget implies {effective:.1} GB/s for the layers but the \
          lane-load law says {LAYER_3BPW_GBPS}; a 5% disagreement means one of \
          them is wrong and the reading of Q4 changes"
     );
-    println!("    (the 125-150 GB/s figures imply {LAYER_ABLATION_LO}-{LAYER_ABLATION_HI} \
-              GB/s and are artifacts of the deltas, not measurements of the layers)");
+    println!(
+        "    (the 125-150 GB/s figures imply {LAYER_ABLATION_LO}-{LAYER_ABLATION_HI} \
+              GB/s and are artifacts of the deltas, not measurements of the layers)"
+    );
 }
 
 // ===========================================================================
@@ -1030,19 +1109,34 @@ fn roofline_tok_s_for_the_three_scenarios() {
 
     let tok_s = |gemv_ms: f64, ng: f64| 1000.0 / (gemv_ms + ng);
 
-    println!("\n  bytes/token {BYTES_PER_TOKEN} ({:.3} GB); head {HEAD_BYTES} at {HEAD_6BPW_GBPS} GB/s",
-        BYTES_PER_TOKEN as f64 / 1e9);
-    println!("  non-GEMV: {NON_GEMV_TODAY_MS} ms today, {NON_GEMV_FLOOR_MS} ms at the measured floor\n");
+    println!(
+        "\n  bytes/token {BYTES_PER_TOKEN} ({:.3} GB); head {HEAD_BYTES} at {HEAD_6BPW_GBPS} GB/s",
+        BYTES_PER_TOKEN as f64 / 1e9
+    );
+    println!(
+        "  non-GEMV: {NON_GEMV_TODAY_MS} ms today, {NON_GEMV_FLOOR_MS} ms at the measured floor\n"
+    );
 
     // ---- (a) ----------------------------------------------------------
     let a_now = tok_s(gemv_now_ms, NON_GEMV_TODAY_MS);
     let a_floor = tok_s(gemv_now_ms, NON_GEMV_FLOOR_MS);
     println!("  (a) 3 bpw, as it stands");
-    println!("      GEMV {gemv_now_ms:.2} ms = layers {layers_now_ms:.2} @ {LAYER_3BPW_GBPS} + head {head_ms:.2} @ {HEAD_6BPW_GBPS}");
-    println!("      layers are compute-bound at {:.1}% of the copy ceiling", LAYER_3BPW_GBPS / PURE_STREAM_12GB * 100.0);
+    println!(
+        "      GEMV {gemv_now_ms:.2} ms = layers {layers_now_ms:.2} @ {LAYER_3BPW_GBPS} + head {head_ms:.2} @ {HEAD_6BPW_GBPS}"
+    );
+    println!(
+        "      layers are compute-bound at {:.1}% of the copy ceiling",
+        LAYER_3BPW_GBPS / PURE_STREAM_12GB * 100.0
+    );
     println!("      max tok/s: {a_now:.2} today -> {a_floor:.2} with non-GEMV at its floor");
-    assert!((a_now - 14.41).abs() < 0.02, "(a) today = {a_now:.2}, expected 14.41");
-    assert!((a_floor - 15.25).abs() < 0.02, "(a) floor = {a_floor:.2}, expected 15.25");
+    assert!(
+        (a_now - 14.41).abs() < 0.02,
+        "(a) today = {a_now:.2}, expected 14.41"
+    );
+    assert!(
+        (a_floor - 15.25).abs() < 0.02,
+        "(a) floor = {a_floor:.2}, expected 15.25"
+    );
     // Sanity: the model must agree with the measurement it was calibrated on.
     assert!(
         (a_now - 1000.0 / 70.67).abs() / (1000.0 / 70.67) < 0.03,
@@ -1055,13 +1149,21 @@ fn roofline_tok_s_for_the_three_scenarios() {
     let b_floor = tok_s(gemv_doubled_ms, NON_GEMV_FLOOR_MS);
     let b_gain = b_floor / a_floor;
     println!("\n  (b) code-decode rate doubled");
-    println!("      demand at 3 bpw: {doubled_demand:.1} GB/s = {:.2}x the copy ceiling -> DRAM binds",
-        doubled_demand / PURE_STREAM_12GB);
+    println!(
+        "      demand at 3 bpw: {doubled_demand:.1} GB/s = {:.2}x the copy ceiling -> DRAM binds",
+        doubled_demand / PURE_STREAM_12GB
+    );
     println!("      GEMV {gemv_doubled_ms:.2} ms (capped: the head does not improve at all)");
     println!("      max tok/s: {b_now:.2} today -> {b_floor:.2} with non-GEMV at its floor");
     println!("      gain over (a): {b_gain:.3}x, NOT 2x");
-    assert!((b_now - 18.26).abs() < 0.02, "(b) today = {b_now:.2}, expected 18.26");
-    assert!((b_floor - 19.62).abs() < 0.02, "(b) floor = {b_floor:.2}, expected 19.62");
+    assert!(
+        (b_now - 18.26).abs() < 0.02,
+        "(b) today = {b_now:.2}, expected 18.26"
+    );
+    assert!(
+        (b_floor - 19.62).abs() < 0.02,
+        "(b) floor = {b_floor:.2}, expected 19.62"
+    );
     assert!(
         b_gain < PURE_STREAM_12GB / LAYER_3BPW_GBPS + 0.02,
         "doubling the compute rate gained {b_gain:.3}x; it cannot exceed the \
@@ -1088,13 +1190,29 @@ fn roofline_tok_s_for_the_three_scenarios() {
     println!("      today's compute rate {c_now_rate}: {c1:.2} today -> {c2:.2} at the floor");
     println!("      doubled code rate:     {c3:.2} today -> {c4:.2} at the floor");
     let byte_ratio = BYTES_PER_TOKEN as f64 / (CASE_C_BYTES_PER_TOKEN_G * 1e9);
-    println!("      byte ratio {byte_ratio:.4} but tok/s gain only {:.3}x: the fixed",
-        c2 / a_floor);
-    println!("      {NON_GEMV_FLOOR_MS} ms does not shrink, which is why (c) is not a free {byte_ratio:.2}x");
-    assert!((c1 - 18.30).abs() < 0.02, "(c) today = {c1:.2}, expected 18.30");
-    assert!((c2 - 19.67).abs() < 0.02, "(c) floor = {c2:.2}, expected 19.67");
-    assert!((c3 - 23.46).abs() < 0.03, "(c) doubled today = {c3:.2}, expected 23.46");
-    assert!((c4 - 25.75).abs() < 0.03, "(c) doubled floor = {c4:.2}, expected 25.75");
+    println!(
+        "      byte ratio {byte_ratio:.4} but tok/s gain only {:.3}x: the fixed",
+        c2 / a_floor
+    );
+    println!(
+        "      {NON_GEMV_FLOOR_MS} ms does not shrink, which is why (c) is not a free {byte_ratio:.2}x"
+    );
+    assert!(
+        (c1 - 18.30).abs() < 0.02,
+        "(c) today = {c1:.2}, expected 18.30"
+    );
+    assert!(
+        (c2 - 19.67).abs() < 0.02,
+        "(c) floor = {c2:.2}, expected 19.67"
+    );
+    assert!(
+        (c3 - 23.46).abs() < 0.03,
+        "(c) doubled today = {c3:.2}, expected 23.46"
+    );
+    assert!(
+        (c4 - 25.75).abs() < 0.03,
+        "(c) doubled floor = {c4:.2}, expected 25.75"
+    );
 
     // ---- references ----------------------------------------------------
     let all_copy = tok_s(gemv_ms_at(BYTES_PER_TOKEN, PURE_STREAM_12GB), 0.0);
@@ -1106,11 +1224,18 @@ fn roofline_tok_s_for_the_three_scenarios() {
     // ---- the summary ---------------------------------------------------
     println!("\n  ==== SUMMARY ====");
     println!("  wire peak (arithmetic)          {wire:.1} GB/s");
-    println!("  achievable pure read (measured) {PURE_STREAM_12GB} GB/s = {:.1}% of wire", PURE_STREAM_12GB / wire * 100.0);
-    println!("  253 GB/s is that ceiling:        headroom above it {:.1}% and unrecoverable",
-        (wire - HEAD_6BPW_GBPS) / wire * 100.0);
-    println!("  3 bpw layers                    {LAYER_3BPW_GBPS} GB/s = {:.1}% of it, and NOT waiting on memory",
-        LAYER_3BPW_GBPS / PURE_STREAM_12GB * 100.0);
+    println!(
+        "  achievable pure read (measured) {PURE_STREAM_12GB} GB/s = {:.1}% of wire",
+        PURE_STREAM_12GB / wire * 100.0
+    );
+    println!(
+        "  253 GB/s is that ceiling:        headroom above it {:.1}% and unrecoverable",
+        (wire - HEAD_6BPW_GBPS) / wire * 100.0
+    );
+    println!(
+        "  3 bpw layers                    {LAYER_3BPW_GBPS} GB/s = {:.1}% of it, and NOT waiting on memory",
+        LAYER_3BPW_GBPS / PURE_STREAM_12GB * 100.0
+    );
     println!("  tok/s  (a) as-is        {a_now:>5.2} -> {a_floor:.2} at non-GEMV floor");
     println!("  tok/s  (b) 2x code rate {b_now:>5.2} -> {b_floor:.2}");
     println!("  tok/s  (c) 9 GB         {c1:>5.2} -> {c2:.2}  |  doubled: {c3:.2} -> {c4:.2}");
@@ -1190,7 +1315,10 @@ impl Probe {
     fn pipeline(&self) -> metal::ComputePipelineState {
         self.device
             .new_compute_pipeline_state_with_function(
-                self.lib.get_function("stream", None).expect("stream kernel").as_ref(),
+                self.lib
+                    .get_function("stream", None)
+                    .expect("stream kernel")
+                    .as_ref(),
             )
             .expect("pipeline")
     }
@@ -1211,7 +1339,10 @@ impl Probe {
             metal::MTLResourceOptions::StorageModeShared
                 | metal::MTLResourceOptions::HazardTrackingModeUntracked,
         );
-        assert!(size_of::<u32>() == 4, "u32 must be 4 bytes for this generator");
+        assert!(
+            size_of::<u32>() == 4,
+            "u32 must be 4 bytes for this generator"
+        );
         let p32 = data.contents() as *mut u32;
         let words = bytes / 4;
 
@@ -1251,7 +1382,11 @@ impl Probe {
         e.set_buffer(0, Some(data), 0);
         e.set_buffer(1, Some(out), 0);
         e.set_bytes(2, 4, &chunks as *const _ as *const std::ffi::c_void);
-        e.set_bytes(3, 4, &chunks_per_tile as *const _ as *const std::ffi::c_void);
+        e.set_bytes(
+            3,
+            4,
+            &chunks_per_tile as *const _ as *const std::ffi::c_void,
+        );
         e.set_bytes(4, 4, &alu_iters as *const _ as *const std::ffi::c_void);
         e.dispatch_threads(
             metal::MTLSize::new(threads, 1, 1),
@@ -1271,10 +1406,8 @@ impl Probe {
 
     fn scratch(&self, threads: u64) -> metal::Buffer {
         // uint4 per thread: 16 B, matching `out[gid] = acc`.
-        self.device.new_buffer(
-            threads * 16,
-            metal::MTLResourceOptions::StorageModeShared,
-        )
+        self.device
+            .new_buffer(threads * 16, metal::MTLResourceOptions::StorageModeShared)
     }
 }
 
@@ -1328,7 +1461,10 @@ fn stream_ceiling_ladder() {
     let total_passes = WARMUP_PASSES + TIMED_PASSES;
 
     println!("\n  wire {wire:.3} GB/s; threads {threads}, tg 256");
-    println!("  {:>6} {:>9} {:>9} {:>9} {:>8} {:>9} {:>10}", "buf", "tile B", "med GB/s", "% wire", "best", "worst", "spread");
+    println!(
+        "  {:>6} {:>9} {:>9} {:>9} {:>8} {:>9} {:>10}",
+        "buf", "tile B", "med GB/s", "% wire", "best", "worst", "spread"
+    );
 
     for gib in [2u64, 6, 12] {
         let bytes = (gib * 1_000_000_000u64) as usize;
@@ -1345,7 +1481,8 @@ fn stream_ceiling_ladder() {
                  or the kernel did not read them. This is the 55 GB/s trap."
             );
             assert_ne!(
-                ck & 0xffff, 0,
+                ck & 0xffff,
+                0,
                 "checksum low bits are zero for the {gib} GB buffer; that is what an \
                  under-reading kernel looks like"
             );
@@ -1378,7 +1515,10 @@ fn stream_ceiling_ladder() {
                 bytes as f64 / worst / 1e6,
                 worst / best
             );
-            assert_ne!(checksum, 0, "tile {tile_bytes} B: checksum zero on {gib} GB");
+            assert_ne!(
+                checksum, 0,
+                "tile {tile_bytes} B: checksum zero on {gib} GB"
+            );
         }
     }
 
@@ -1503,7 +1643,10 @@ fn code_rate_vs_bandwidth_discriminator() {
 
     // ---- the discriminating sweep --------------------------------------
     println!("\n  {ALU_ITERS_PER_TILE} ALU iterations per tile, {CODES_PER_TILE} codes per tile");
-    println!("  {:>4} {:>8} {:>10} {:>10} {:>12} {:>12}", "bpw", "tile B", "GB/s", "Gcodes/s", "% of copy", "vs 3 bpw");
+    println!(
+        "  {:>4} {:>8} {:>10} {:>10} {:>12} {:>12}",
+        "bpw", "tile B", "GB/s", "Gcodes/s", "% of copy", "vs 3 bpw"
+    );
     let mut rows: Vec<(u32, f64, f64)> = Vec::new();
     for bpw in BPS {
         let tile_bytes = (CODES_PER_TILE * bpw as u64 / 8) as usize;

@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 
 use half::f16;
 use kaplumba_engine::dflash::{DflashConfig, DflashModel, DflashWeights};
-use kaplumba_engine::exl3::{reconstruct_matrix, BitRate, Codebook, Exl3Error, SignVector};
+use kaplumba_engine::exl3::{BitRate, Codebook, Exl3Error, SignVector, reconstruct_matrix};
 use kaplumba_engine::safetensors::read_shard_header;
 
 /// Input magnitudes for the synthetic taps and embeddings.
@@ -90,7 +90,9 @@ fn stem_bytes(dir: &Path, name: &str) -> Vec<u8> {
     use std::io::{Read, Seek, SeekFrom};
     let path = dir.join("model.safetensors");
     let shard = read_shard_header(&path).expect("header");
-    let (start, end) = shard.absolute_range(name).unwrap_or_else(|| panic!("{name}"));
+    let (start, end) = shard
+        .absolute_range(name)
+        .unwrap_or_else(|| panic!("{name}"));
     let mut file = std::fs::File::open(&path).expect("open");
     file.seek(SeekFrom::Start(start)).expect("seek");
     let mut bytes = vec![0u8; usize::try_from(end - start).unwrap()];
@@ -141,7 +143,8 @@ impl HostLinear {
             "{name} must be the mcg codebook"
         );
         let input = SignVector::from_half_bits(f16_words(&stem_bytes(dir, &format!("{name}.suh"))));
-        let output = SignVector::from_half_bits(f16_words(&stem_bytes(dir, &format!("{name}.svh"))));
+        let output =
+            SignVector::from_half_bits(f16_words(&stem_bytes(dir, &format!("{name}.svh"))));
         let weights = reconstruct_matrix(
             &trellis,
             in_features / 16,
@@ -221,8 +224,7 @@ fn rope(
         for head in 0..heads {
             let base = (row * heads + head) * head_dim;
             for pair in 0..half {
-                let angle =
-                    (offset + row) as f32 / theta.powf(2.0 * pair as f32 / head_dim as f32);
+                let angle = (offset + row) as f32 / theta.powf(2.0 * pair as f32 / head_dim as f32);
                 let (cosine, sine) = (angle.cos(), angle.sin());
                 let low = input[base + pair];
                 let high = input[base + half + pair];
@@ -483,9 +485,7 @@ fn dflash_gpu_encoded_block_matches_slice_block() {
             assert_eq!(left.len(), right.len());
             left.iter()
                 .zip(right)
-                .map(|(a, b)| {
-                    (f16::from_bits(*a).to_f32() - f16::from_bits(*b).to_f32()).abs()
-                })
+                .map(|(a, b)| (f16::from_bits(*a).to_f32() - f16::from_bits(*b).to_f32()).abs())
                 .fold(0.0_f32, f32::max)
         };
         let max_magnitude = |left: &[u16], right: &[u16]| -> f32 {
@@ -560,7 +560,10 @@ fn dflash_gpu_encoded_block_matches_slice_block() {
 }
 
 fn max_of(values: &[f32]) -> f32 {
-    values.iter().map(|value| value.abs()).fold(0.0_f32, f32::max)
+    values
+        .iter()
+        .map(|value| value.abs())
+        .fold(0.0_f32, f32::max)
 }
 
 // ---------------------------------------------------------------------------
@@ -643,7 +646,9 @@ fn dflash_context_kv_matches_host() {
             &format!("{prefix}.self_attn.k_norm"),
             head_dim,
         );
-        let k_raw = harness.lines.per_layer[layer].k.forward(&reference_fused, n_ctx);
+        let k_raw = harness.lines.per_layer[layer]
+            .k
+            .forward(&reference_fused, n_ctx);
         let expected_k = rms_norm(
             &k_raw,
             &k_norm,
@@ -659,11 +664,14 @@ fn dflash_context_kv_matches_host() {
             0,
             harness.config.rope_theta,
         );
-        let expected_v = harness.lines.per_layer[layer].v.forward(&reference_fused, n_ctx);
+        let expected_v = harness.lines.per_layer[layer]
+            .v
+            .forward(&reference_fused, n_ctx);
 
-        for (name, actual, expected) in
-            [("k", f32_of(&k), &expected_k), ("v", f32_of(&v), &expected_v)]
-        {
+        for (name, actual, expected) in [
+            ("k", f32_of(&k), &expected_k),
+            ("v", f32_of(&v), &expected_v),
+        ] {
             let worst = actual
                 .iter()
                 .zip(expected.iter())
@@ -741,7 +749,11 @@ fn dflash_forward_block_matches_host() {
     let scale = 1.0 / (head_dim as f32).sqrt();
     let mut state = vec![0.0_f32; rows * hidden];
     for row in 0..rows {
-        let source = if row == 0 { f32_of(&anchor) } else { f32_of(&mask) };
+        let source = if row == 0 {
+            f32_of(&anchor)
+        } else {
+            f32_of(&mask)
+        };
         state[row * hidden..(row + 1) * hidden].copy_from_slice(&source);
     }
     let mut stage_max = Vec::new();
@@ -758,7 +770,11 @@ fn dflash_forward_block_matches_host() {
         let q_out = line.q.forward(&normed, rows);
         let q_norm = rms_norm(
             &q_out,
-            &norm_weights(&harness.dir, &format!("{prefix}.self_attn.q_norm"), head_dim),
+            &norm_weights(
+                &harness.dir,
+                &format!("{prefix}.self_attn.q_norm"),
+                head_dim,
+            ),
             rows * harness.config.q_heads,
             head_dim,
             eps,
@@ -774,7 +790,11 @@ fn dflash_forward_block_matches_host() {
         let k_block = line.k.forward(&normed, rows);
         let k_block = rms_norm(
             &k_block,
-            &norm_weights(&harness.dir, &format!("{prefix}.self_attn.k_norm"), head_dim),
+            &norm_weights(
+                &harness.dir,
+                &format!("{prefix}.self_attn.k_norm"),
+                head_dim,
+            ),
             rows * harness.config.kv_heads,
             head_dim,
             eps,
@@ -808,8 +828,7 @@ fn dflash_forward_block_matches_host() {
                 for key in 0..rows {
                     let k_pos = (position + key) as u32;
                     let past_ok = bidirectional || k_pos <= q_pos;
-                    let window_ok =
-                        window == 0 || (q_pos as i64 - k_pos as i64) < window as i64;
+                    let window_ok = window == 0 || (q_pos as i64 - k_pos as i64) < window as i64;
                     if past_ok && window_ok {
                         let base = (key * harness.config.kv_heads + key_head) * head_dim;
                         let q_base = (row * harness.config.q_heads + q_head) * head_dim;
@@ -997,11 +1016,17 @@ fn dflash_exl3_decode_matches_host_on_every_linear() {
                  `DflashModel::set_permutation_mode` may not reach the buffer GEMM"
             );
             assert!(
-                mode_one_words.iter().zip(&actual_words).any(|(left, right)| left != right),
+                mode_one_words
+                    .iter()
+                    .zip(&actual_words)
+                    .any(|(left, right)| left != right),
                 "mode-1 fc output is identical; permutation mode did not reach the buffer GEMM"
             );
             harness.model.set_permutation_mode(0);
-            let restored = harness.model.gemm(name, &input).expect("restored mode-0 fc");
+            let restored = harness
+                .model
+                .gemm(name, &input)
+                .expect("restored mode-0 fc");
             assert_eq!(
                 restored, actual_words,
                 "restoring mode 0 did not reproduce the default fc output"
@@ -1009,7 +1034,10 @@ fn dflash_exl3_decode_matches_host_on_every_linear() {
         }
         worst_overall = worst_overall.max(worst);
     }
-    eprintln!("all {} linears agree; worst {worst_overall:.6}", names.len());
+    eprintln!(
+        "all {} linears agree; worst {worst_overall:.6}",
+        names.len()
+    );
 }
 
 /// The drafter's block attention, in f32, over context rows followed by block
@@ -1058,15 +1086,10 @@ fn attended_of(
                 let (keys, base) = if key < ctx_len {
                     (k_ctx, (key * kv_heads + key_head) * head_dim)
                 } else {
-                    (
-                        k_block,
-                        ((key - ctx_len) * kv_heads + key_head) * head_dim,
-                    )
+                    (k_block, ((key - ctx_len) * kv_heads + key_head) * head_dim)
                 };
                 let q_base = (row * q_heads + q_head) * head_dim;
-                let dot: f32 = (0..head_dim)
-                    .map(|d| q[q_base + d] * keys[base + d])
-                    .sum();
+                let dot: f32 = (0..head_dim).map(|d| q[q_base + d] * keys[base + d]).sum();
                 scores.push((key, dot * scale));
             }
             let max = scores
@@ -1081,10 +1104,7 @@ fn attended_of(
                     let (values, base) = if *key < ctx_len {
                         (v_ctx, (*key * kv_heads + key_head) * head_dim)
                     } else {
-                        (
-                            v_block,
-                            ((key - ctx_len) * kv_heads + key_head) * head_dim,
-                        )
+                        (v_block, ((key - ctx_len) * kv_heads + key_head) * head_dim)
                     };
                     acc += (score - max).exp() / total * values[base + d];
                 }
@@ -1148,7 +1168,11 @@ fn host_block(
     let scale = 1.0 / (head_dim as f32).sqrt();
     let mut state = vec![0.0_f32; rows * hidden];
     for row in 0..rows {
-        let source = if row == 0 { f32_of(&anchor) } else { f32_of(&mask) };
+        let source = if row == 0 {
+            f32_of(&anchor)
+        } else {
+            f32_of(&mask)
+        };
         state[row * hidden..(row + 1) * hidden].copy_from_slice(&source);
     }
     let mut stage_max = Vec::new();
@@ -1170,7 +1194,11 @@ fn host_block(
         let q_out = line.q.forward(&normed, rows);
         let q_norm = rms_norm(
             &q_out,
-            &norm_weights(&harness.dir, &format!("{prefix}.self_attn.q_norm"), head_dim),
+            &norm_weights(
+                &harness.dir,
+                &format!("{prefix}.self_attn.q_norm"),
+                head_dim,
+            ),
             rows * harness.config.q_heads,
             head_dim,
             eps,

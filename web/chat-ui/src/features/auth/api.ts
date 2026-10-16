@@ -117,37 +117,9 @@ async function isPasswordChangeRequiredResponse(
   }
 }
 
-async function redirectToAuth(passwordChangeRequired = false): Promise<void> {
-  if (isRedirecting) return;
-  isRedirecting = true;
-
-  let target = "/login";
-  try {
-    const res = await fetch(apiUrl("/api/auth/status"));
-    if (res.ok) {
-      const data = (await res.json()) as {
-        requires_password_change: boolean;
-        login_mode?: "single" | "multi";
-      };
-      // Public status describes the owner. A managed session carries its own requirement.
-      const requiresChange =
-        data.login_mode === "multi"
-          ? passwordChangeRequired || mustChangePassword()
-          : data.requires_password_change;
-      if (requiresChange !== mustChangePassword()) {
-        setMustChangePassword(requiresChange);
-      }
-      if (requiresChange) target = "/change-password";
-    }
-  } catch {
-    // Fall through to /login on error
-  }
-
-  if (window.location.pathname === target) {
-    isRedirecting = false;
-    return;
-  }
-  window.location.href = target;
+async function redirectToAuth(_passwordChangeRequired = false): Promise<void> {
+  // In single-user Kaplumba, there is no multi-tenant login route.
+  return;
 }
 
 /** Copy shown when the backend really is unreachable and the launcher agrees. */
@@ -398,6 +370,21 @@ export async function authFetch(
     return response;
   }
   if (response.status !== 401) return response;
+
+  const resolvedStr = typeof resolvedInput === "string" ? resolvedInput : resolvedInput.toString();
+  if (resolvedStr.includes("/api/v1/")) {
+    try {
+      await fetch(apiUrl("/api/v1/session"));
+      return await fetchWithTauriNetworkRetry(
+        resolvedInput,
+        init,
+        options?.retryNetworkErrors ?? true,
+        options?.beforeRetry,
+      );
+    } catch {
+      return response;
+    }
+  }
 
   const refreshToken = getRefreshToken();
   const refreshed = await refreshSession();

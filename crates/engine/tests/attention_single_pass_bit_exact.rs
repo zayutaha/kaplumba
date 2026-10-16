@@ -43,8 +43,8 @@
 
 use half::f16;
 use kaplumba_kernels::attention::{
-    ATTENTION_SPLITS_MAX, AttentionEncodeRequest, AttentionKernels, AttentionQk,
-    decode_gqa_index, decode_partial_elements,
+    ATTENTION_SPLITS_MAX, AttentionEncodeRequest, AttentionKernels, AttentionQk, decode_gqa_index,
+    decode_partial_elements,
 };
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};

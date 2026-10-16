@@ -68,3 +68,38 @@ scripts/gpuq try -- /tmp/kaplumba-native-mtp-target/release/examples/native_mtp_
   ~/.kaplumba/drafters/gxma-calibration-large-r64.safetensors \
   --rank 64 --steps 3000 --batch-size 32 --learning-rate 0.001
 ```
+
+## KCAL4 proposal-time features and acceptance objective
+
+KCAL4 adds the scaled pending-token embedding, previous target hidden,
+assistant post-projection hidden, and assistant final-normalized hidden. The
+export contains 8,305 rows (3,953 training, 4,352 held out) across 64 prompts;
+the original 66-line prompt file has two prompts that emitted no usable row.
+The KCAL4 file is `/tmp/mtp-calibration-large-kcal4.bin` (SHA-256
+`624ad1af434adc24c340f528273497d29c1d3cae6224413c447bba95d37e755d`). Its
+reader validates target-generated token chains, finite features, support and
+probability normalization. The exact sampler uniform was replayed against the
+stored target distribution on 32 rows.
+
+The acceptance metric must match the runtime path. For shared-uniform token
+comparison, held-out agreement is 63.99% before calibration and 65.01% with the
+rank-128 GELU adapter. For p/q rejection sampling, the expected accepted
+fraction is distribution overlap `sum_i min(p_i,q_i)`: 66.12% before
+calibration and 67.19% with that adapter. These are separate diagnostics; the
+latter is not the measured exact-stream accepted/proposed rate. The best
+sample-conditioned rank-64 experiment reached 64.61% same-uniform matches,
+below the unconditioned rank-128 result.
+
+The assistant's top-64 candidate support contains 97.12% of target probability
+mass on held-out rows, so support alone does not rule out 95%. However,
+rank-128 calibration raised training overlap from 67.23% to 72.23% while held
+overlap reached only 67.19%; rank-256 reached 85.02% training overlap but only
+67.06% held overlap. This points to prompt/history overfitting. No adapter has
+been integrated, the fixed-seed end-to-end acceptance result remains
+87/168 = 51.79%, and no 8k run was made.
+
+The next experiment should expand target-generated training histories with
+additional sampler seeds while keeping the current held-out prompt/seed split
+untouched. A merger can relabel training prompt IDs and retain held-out rows
+only from the original export; it passed a round-trip parser check. Model
+exports remain gated on `scripts/gpuq status` reporting at least 14 GiB unused.

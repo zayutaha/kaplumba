@@ -22,15 +22,20 @@ fn main() -> ExitCode {
         Ok(metadata) => {
             let q = metadata.config;
             println!("OK  {}", dir.display());
-            println!("  quant: {} bpw linears, {} bpw head, codebook {}",
-                q.quantization.bits, q.quantization.head_bits, q.quantization.codebook);
+            println!(
+                "  quant: {} bpw linears, {} bpw head, codebook {}",
+                q.quantization.bits, q.quantization.head_bits, q.quantization.codebook
+            );
             println!("  layout: {:?}", metadata.quantization.layout);
             println!(
                 "  tensor_storage modules: {}",
                 metadata.quantization.tensor_storage.len()
             );
             println!("  text tensors: {}", metadata.selection.tensors.len());
-            println!("  vision tensors excluded: {}", metadata.selection.excluded_vision.len());
+            println!(
+                "  vision tensors excluded: {}",
+                metadata.selection.excluded_vision.len()
+            );
             println!("  text bytes: {}", metadata.selection.text_bytes);
             ExitCode::SUCCESS
         }

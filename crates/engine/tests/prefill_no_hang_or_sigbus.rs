@@ -3,9 +3,8 @@ use std::process::Command;
 #[test]
 #[ignore = "requires live model in ~/.kaplumba/models/Gxma-repacked"]
 fn prefill_2k_runs_cleanly_without_hang_or_sigbus() {
-    let model_path = std::path::PathBuf::from(
-        std::env::var("HOME").unwrap(),
-    ).join(".kaplumba/models/Gxma-repacked");
+    let model_path = std::path::PathBuf::from(std::env::var("HOME").unwrap())
+        .join(".kaplumba/models/Gxma-repacked");
 
     if !model_path.exists() {
         eprintln!("Model path {:?} does not exist, skipping.", model_path);
@@ -62,5 +61,9 @@ fn prefill_2k_runs_cleanly_without_hang_or_sigbus() {
             break;
         }
     }
-    assert!(rate_found, "did not find prefill_tok_s in stdout: {}", stdout);
+    assert!(
+        rate_found,
+        "did not find prefill_tok_s in stdout: {}",
+        stdout
+    );
 }

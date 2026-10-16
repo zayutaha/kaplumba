@@ -50,9 +50,7 @@
 //! pins the scalar arm explicitly so its bit-exact claim is not affected.
 
 use half::f16;
-use kaplumba_kernels::attention::{
-    AttentionEncodeRequest, AttentionKernels, AttentionQk,
-};
+use kaplumba_kernels::attention::{AttentionEncodeRequest, AttentionKernels, AttentionQk};
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 
@@ -159,8 +157,8 @@ struct Case {
 impl Fixture {
     fn new() -> Option<Self> {
         let device = Device::system_default()?;
-        let kernels = AttentionKernels::new()
-            .unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
+        let kernels =
+            AttentionKernels::new().unwrap_or_else(|e| panic!("AttentionKernels::new failed: {e}"));
         let queue = device.new_command_queue().to_owned();
         Some(Self {
             device,
@@ -199,15 +197,21 @@ impl Fixture {
         )
     }
 
-    fn case(&self, shape: Shape, key_count: usize, queries_count: usize, query_abs: u32, scale: f32) -> Case {
+    fn case(
+        &self,
+        shape: Shape,
+        key_count: usize,
+        queries_count: usize,
+        query_abs: u32,
+        scale: f32,
+    ) -> Case {
         let kv = key_count * shape.kv_heads * shape.head_dim;
         let queries = queries_count * shape.q_heads * shape.head_dim;
         let output_elements = queries_count * shape.q_heads * shape.head_dim;
         let key_positions: Vec<u32> = (0..key_count as u32).collect();
         // Consecutive query positions starting at `query_abs`: with
         // `query_abs < key_count` every query sees a different causal cut.
-        let query_positions: Vec<u32> =
-            (0..queries_count as u32).map(|i| query_abs + i).collect();
+        let query_positions: Vec<u32> = (0..queries_count as u32).map(|i| query_abs + i).collect();
         Case {
             queries: self.row(queries, 3.0),
             keys: self.row(kv, 11.0),
@@ -262,12 +266,7 @@ fn read_u16(buffer: &Buffer, n: usize) -> Vec<u16> {
     (0..n).map(|i| unsafe { ptr.add(i).read() }).collect()
 }
 
-fn run(
-    fx: &Fixture,
-    case: &Case,
-    output: &Buffer,
-    qk: AttentionQk,
-) -> Vec<u16> {
+fn run(fx: &Fixture, case: &Case, output: &Buffer, qk: AttentionQk) -> Vec<u16> {
     run_block(fx, case, output, qk, 1)
 }
 
@@ -319,9 +318,16 @@ fn earlier_flash_query_block_preserves_raw_state_and_output() {
             .encode_online_attention(&mut enc, case.request(&case.output_b))
             .unwrap();
         enc.commit_and_wait().unwrap();
-        let actual=read_u16(&case.output_b,baseline.len());
-        let first=baseline.iter().zip(&actual).enumerate().find(|(_, (a,b))| a != b);
-        assert!(first.is_none(),"production FP16 differs: keys={keys} queries={queries} first={first:?}");
+        let actual = read_u16(&case.output_b, baseline.len());
+        let first = baseline
+            .iter()
+            .zip(&actual)
+            .enumerate()
+            .find(|(_, (a, b))| a != b);
+        assert!(
+            first.is_none(),
+            "production FP16 differs: keys={keys} queries={queries} first={first:?}"
+        );
         // An explicit two-pass chain leaves the first pass's raw fp32 state
         // in its buffer. Compare every O/m/s bit before final normalization.
         let count = prefill_pass_state_elements(queries, FULL.q_heads, FULL.head_dim);
@@ -398,15 +404,10 @@ fn attention_mma_matches_scalar() {
             worst_case = case.label();
         }
         if nans > 0 || diff > TOL {
-            failures.push(format!(
-                "{}: diff={diff:.6} nans={nans}",
-                case.label()
-            ));
+            failures.push(format!("{}: diff={diff:.6} nans={nans}", case.label()));
         }
     }
-    println!(
-        "worst |mma - scalar| fp16 abs diff: {worst_seen:.6} at {worst_case} (tol {TOL})"
-    );
+    println!("worst |mma - scalar| fp16 abs diff: {worst_seen:.6} at {worst_case} (tol {TOL})");
     assert!(
         failures.is_empty(),
         "MMA QK diverges from scalar on {} case(s); only the QK scoring differs \
@@ -454,7 +455,10 @@ fn attention_flash_matches_scalar_on_the_full_shape() {
         for block in [1usize, 2usize] {
             let flash = run_block(&fx, &case, &case.output_b, AttentionQk::Flash, block);
             let (diff, nans) = worst(&scalar, &flash);
-            println!("flash BQ={block} {} -> diff={diff:.6} nans={nans}", case.label());
+            println!(
+                "flash BQ={block} {} -> diff={diff:.6} nans={nans}",
+                case.label()
+            );
             if diff > worst_seen {
                 worst_seen = diff;
                 worst_case = format!("BQ={block} {}", case.label());
@@ -467,7 +471,10 @@ fn attention_flash_matches_scalar_on_the_full_shape() {
             }
         }
     }
-    assert!(checked > 0, "no full-attention cases exercised the flash arm");
+    assert!(
+        checked > 0,
+        "no full-attention cases exercised the flash arm"
+    );
     println!(
         "worst |flash - scalar| fp16 abs diff: {worst_seen:.6} at {worst_case} \
          over {checked} cases (tol {TOL})"

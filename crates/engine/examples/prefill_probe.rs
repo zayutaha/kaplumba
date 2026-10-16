@@ -49,9 +49,12 @@ fn median(values: &mut [f64]) -> f64 {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let model_dir = args
-        .next()
-        .unwrap_or_else(|| format!("{}/.kaplumba/models/Gxma/Gxma", std::env::var("HOME").unwrap_or_default()));
+    let model_dir = args.next().unwrap_or_else(|| {
+        format!(
+            "{}/.kaplumba/models/Gxma/Gxma",
+            std::env::var("HOME").unwrap_or_default()
+        )
+    });
     let lengths: Vec<usize> = args
         .map(|value| value.parse::<usize>().expect("length must be an integer"))
         .collect();
@@ -77,13 +80,23 @@ fn main() {
     let vocab = model.vocab_size();
     println!(
         "{:>6} {:>10} {:>10} {:>10} {:>10} {:>9} {:>9} {:>9} {:>8}",
-        "L", "cold_ms", "warm_med", "warm_lo", "warm_hi", "spread%", "cold_tps", "warm_tps", "dispatch"
+        "L",
+        "cold_ms",
+        "warm_med",
+        "warm_lo",
+        "warm_hi",
+        "spread%",
+        "cold_tps",
+        "warm_tps",
+        "dispatch"
     );
 
     let mut warm_points: Vec<(usize, f64)> = Vec::new();
     for length in lengths {
         // Token 0 is <bos>; the rest repeat a real id so nothing is degenerate.
-        let tokens: Vec<u32> = (0..length).map(|i| if i == 0 { 2 } else { 1000 + (i as u32 % 1000) }).collect();
+        let tokens: Vec<u32> = (0..length)
+            .map(|i| if i == 0 { 2 } else { 1000 + (i as u32 % 1000) })
+            .collect();
         let positions: Vec<u32> = (0..length as u32).collect();
 
         let mut timings = Vec::new();
@@ -114,11 +127,16 @@ fn main() {
                     .iter()
                     .enumerate()
                     .max_by(|a, b| {
-                        half::f16::from_bits(*a.1).partial_cmp(&half::f16::from_bits(*b.1)).unwrap()
+                        half::f16::from_bits(*a.1)
+                            .partial_cmp(&half::f16::from_bits(*b.1))
+                            .unwrap()
                     })
                     .map(|(i, _)| i)
                     .unwrap_or(0);
-                eprintln!("  L={length} cold argmax token id {best} (logit row {})", logits.len());
+                eprintln!(
+                    "  L={length} cold argmax token id {best} (logit row {})",
+                    logits.len()
+                );
             }
         }
         let cold = timings[0];
@@ -147,7 +165,10 @@ fn main() {
         let n = warm_points.len() as f64;
         let sum_l: f64 = warm_points.iter().map(|(l, _)| *l as f64).sum();
         let sum_t: f64 = warm_points.iter().map(|(_, t)| *t).sum();
-        let sum_ll: f64 = warm_points.iter().map(|(l, _)| (*l as f64) * (*l as f64)).sum();
+        let sum_ll: f64 = warm_points
+            .iter()
+            .map(|(l, _)| (*l as f64) * (*l as f64))
+            .sum();
         let sum_lt: f64 = warm_points.iter().map(|(l, t)| (*l as f64) * t).sum();
         let denom = n * sum_ll - sum_l * sum_l;
         if denom.abs() > 1e-9 {

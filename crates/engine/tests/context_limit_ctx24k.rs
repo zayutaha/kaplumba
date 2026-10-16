@@ -82,14 +82,9 @@ fn the_staged_token_buffer_covers_the_whole_legal_step_index_space() {
 #[test]
 fn the_host_tokens_buffer_is_really_slots_wide() {
     let Ok(scratch) = ForwardScratch::new(
-        /* max_tokens = */ 8,
-        /* hidden = */ 16,
-        /* q_max = */ 16,
-        /* kv_max = */ 16,
-        /* inter = */ 16,
-        /* vocab = */ 16,
-        /* attn_partials = */ 16,
-        /* attn_pass_state = */ 16,
+        /* max_tokens = */ 8, /* hidden = */ 16, /* q_max = */ 16,
+        /* kv_max = */ 16, /* inter = */ 16, /* vocab = */ 16,
+        /* attn_partials = */ 16, /* attn_pass_state = */ 16,
     ) else {
         eprintln!("no Metal device; skipping");
         return;
@@ -124,7 +119,10 @@ fn a_24k_prompt_fits_the_policy_window_with_generation_headroom() {
     assert!(fits_in_context(PROMPT_24K, 0, budget + 1, DEFAULT_CONTEXT_LIMIT).is_err());
     match fits_in_context(PROMPT_24K, 0, budget + 1, DEFAULT_CONTEXT_LIMIT) {
         Err(kaplumba_engine::chat::ChatError::ContextOverflow { used, need, limit }) => {
-            assert_eq!((used, need, limit), (PROMPT_24K, budget + 1, DEFAULT_CONTEXT_LIMIT));
+            assert_eq!(
+                (used, need, limit),
+                (PROMPT_24K, budget + 1, DEFAULT_CONTEXT_LIMIT)
+            );
         }
         other => panic!("expected ContextOverflow, got {other:?}"),
     }
@@ -149,7 +147,11 @@ fn a_24k_prompt_fits_the_policy_window_with_generation_headroom() {
 fn the_full_attention_cache_grows_to_24k_and_keeps_its_contents() {
     let device = device();
     let mut cache = GpuKvCache::new(&device, INITIAL_FULL_CACHE, 4, 512).unwrap();
-    assert_eq!(cache.stream_len(), 2048, "full-attention layer stream width");
+    assert_eq!(
+        cache.stream_len(),
+        2048,
+        "full-attention layer stream width"
+    );
 
     // Three live positions, with markers in all three buffers: growth that
     // dropped or reordered the prefix is the failure this catches.
@@ -232,7 +234,11 @@ fn growth_past_the_policy_is_refused_at_the_real_shape() {
             capacity: MAX_POLICY_CAPACITY,
         }),
     );
-    assert_eq!(cache.capacity(), before, "a refused growth must not reallocate");
+    assert_eq!(
+        cache.capacity(),
+        before,
+        "a refused growth must not reallocate"
+    );
 }
 
 /// Sliding-window layers (50 of 60) never grow: `model.rs:1811` calls

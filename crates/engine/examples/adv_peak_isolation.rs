@@ -451,7 +451,9 @@ fn main() {
         !mma_peak_src.contains("mma_alu_16out"),
         "the reference kernel must not contain the second kernel"
     );
-    let mmas = mma_peak_src.matches("simdgroup_multiply_accumulate").count();
+    let mmas = mma_peak_src
+        .matches("simdgroup_multiply_accumulate")
+        .count();
     let stores = mma_peak_src.matches("simdgroup_store").count();
     println!(
         "mma_peak's kernel: {mmas} MMA sites, {stores} stores \
@@ -491,10 +493,7 @@ fn main() {
         ce.set_compute_pipeline_state(&pipeline);
         ce.set_buffer(0, Some(&buf), 0);
         ce.set_buffer(1, Some(&iters_buf), 0);
-        ce.dispatch_thread_groups(
-            MTLSize::new(groups, 1, 1),
-            MTLSize::new(32, 1, 1),
-        );
+        ce.dispatch_thread_groups(MTLSize::new(groups, 1, 1), MTLSize::new(32, 1, 1));
         ce.end_encoding();
         cb.commit();
         cb.wait_until_completed();
@@ -516,7 +515,9 @@ fn main() {
 
     // Time one kernel, chosen by name.
     let time_kernel = |name: &str| -> f64 {
-        let f = library.get_function(name, None).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let f = library
+            .get_function(name, None)
+            .unwrap_or_else(|e| panic!("{name}: {e:?}"));
         let p = device
             .new_compute_pipeline_state_with_function(&f)
             .expect("pipeline");
@@ -526,10 +527,7 @@ fn main() {
             ce.set_compute_pipeline_state(&p);
             ce.set_buffer(0, Some(&buf), 0);
             ce.set_buffer(1, Some(&iters_buf), 0);
-            ce.dispatch_thread_groups(
-                MTLSize::new(groups, 1, 1),
-                MTLSize::new(32, 1, 1),
-            );
+            ce.dispatch_thread_groups(MTLSize::new(groups, 1, 1), MTLSize::new(32, 1, 1));
             ce.end_encoding();
             cb.commit();
             cb.wait_until_completed();
@@ -542,7 +540,8 @@ fn main() {
 
     // The FLOPS for a kernel are `chains * 1024` per iteration -- counted from
     // the source, not assumed.
-    let flops_of = |name: &str, chains: usize| groups as f64 * iters as f64 * chains as f64 * 1024.0;
+    let flops_of =
+        |name: &str, chains: usize| groups as f64 * iters as f64 * chains as f64 * 1024.0;
 
     if mode == "matrix" {
         // THE TABLE. Four kernels:
@@ -556,7 +555,10 @@ fn main() {
         // FLOPs it can possibly be executing. If 16/8 runs in the same time as
         // 8/8, the eight `d*` chains were deleted and mma_peak.rs divides a
         // half-length time by a full-length FLOP count.
-        println!("\n{:>7} {:>7} {:>10} {:>11} {:>11} {:>11}", "MMAs", "stores", "ms", "TFLOPS/src", "TFLOPS/live", "vs 8/8");
+        println!(
+            "\n{:>7} {:>7} {:>10} {:>11} {:>11} {:>11}",
+            "MMAs", "stores", "ms", "TFLOPS/src", "TFLOPS/live", "vs 8/8"
+        );
         let mut base8: Option<f64> = None;
         for (name, chains, stores) in [
             ("mma_alu", 16usize, 8usize),
@@ -608,10 +610,7 @@ fn main() {
                 ce.set_compute_pipeline_state(&pipeline);
                 ce.set_buffer(0, Some(&buf), 0);
                 ce.set_buffer(1, Some(&ib), 0);
-                ce.dispatch_thread_groups(
-                    MTLSize::new(groups, 1, 1),
-                    MTLSize::new(32, 1, 1),
-                );
+                ce.dispatch_thread_groups(MTLSize::new(groups, 1, 1), MTLSize::new(32, 1, 1));
                 ce.end_encoding();
                 cb.commit();
                 cb.wait_until_completed();

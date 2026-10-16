@@ -75,7 +75,13 @@ fn all_three_arms_come_from_one_macro() {
     );
     let extracts: Vec<&str> = instantiations
         .iter()
-        .map(|l| l.trim_end_matches(')').rsplit(',').next().expect("has an extract").trim())
+        .map(|l| {
+            l.trim_end_matches(')')
+                .rsplit(',')
+                .next()
+                .expect("has an extract")
+                .trim()
+        })
         .collect();
     assert_eq!(
         extracts,
@@ -201,8 +207,8 @@ fn the_macro_is_a_transcription_and_says_so() {
     // it: that the production kernel it compares against is still the one the
     // sk4 selector names, and that the script is checked in and referenced from
     // the probe's docs.
-    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../scripts/crux3_armA_equiv.py");
+    let script =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/crux3_armA_equiv.py");
     assert!(
         script.exists(),
         "scripts/crux3_armA_equiv.py is missing — the arm-A equivalence proof is \

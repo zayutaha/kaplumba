@@ -57,14 +57,12 @@ fn assert_exact_1x(cache: &GpuKvCache, stage: &str) {
         keys / expected_keys_values.max(1),
     );
     assert_eq!(
-        values,
-        expected_keys_values,
+        values, expected_keys_values,
         "{stage}: values buffer is {values} B but exact 1x is {expected_keys_values} B \
          for capacity {capacity} x stream_len {stream_len} x 2 B",
     );
     assert_eq!(
-        positions,
-        expected_positions,
+        positions, expected_positions,
         "{stage}: positions buffer is {positions} B but exact 1x is \
          {expected_positions} B (4 B per slot x {capacity} slots)",
     );
@@ -253,8 +251,7 @@ fn the_live_key_value_prefix_survives_growth() {
             let k = keys.add(i).read();
             let v = values.add(i).read();
             assert_eq!(
-                k,
-                *expected,
+                k, *expected,
                 "key element {i} of the live prefix changed across growth",
             );
             assert_eq!(

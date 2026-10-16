@@ -180,7 +180,11 @@ impl SweepKernels {
         // leaves `y` untouched. The two were the same binding in the first
         // version of this function and every `SK = 1` cell came back all zeros,
         // which is what `examples/sweep_geom.rs` caught.
-        let out: &Buffer = if cell.sk == 1 { request.y } else { request.partials };
+        let out: &Buffer = if cell.sk == 1 {
+            request.y
+        } else {
+            request.partials
+        };
         let threads_per_group = cell.threads as u64;
         encoder.dispatch_1d_offset(
             pipeline,
@@ -217,7 +221,11 @@ impl SweepKernels {
     /// `decode_state_mcg`, so a caller that wants its table to be about *this
     /// engine's* codebook has to prove the copy is the same function; see the
     /// drift note at the top of `colmajor_sweep.metal`.
-    pub fn dispatch_mcg_probe(&self, encoder: &mut MetalEncoder, out: &Buffer) -> Result<(), KernelError> {
+    pub fn dispatch_mcg_probe(
+        &self,
+        encoder: &mut MetalEncoder,
+        out: &Buffer,
+    ) -> Result<(), KernelError> {
         encoder.dispatch_groups(&self.mcg_probe, &[Some(out)], &[], 1, 256)
     }
 }
@@ -244,7 +252,10 @@ mod tests {
             cells().contains(&baseline),
             "the baseline cell has no kernel, so every gap would be against nothing"
         );
-        assert_eq!(baseline.threads, 256, "every colmajor kernel hardcodes 8 simdgroups");
+        assert_eq!(
+            baseline.threads, 256,
+            "every colmajor kernel hardcodes 8 simdgroups"
+        );
         assert_eq!(baseline.sk, 1, "the engine dispatches no split-K");
     }
 

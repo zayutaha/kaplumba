@@ -193,7 +193,8 @@ pub const FULL_LAYERS: usize = 10;
 /// Bytes of packed weights a single decode step must stream.
 pub fn per_token_weight_bytes() -> u64 {
     let by_name: BTreeMap<&str, &Shape> = SHAPES.iter().map(|s| (s.name, s)).collect();
-    let layer_bytes = |names: &[&str]| -> u64 { names.iter().map(|n| by_name[n].weight_bytes()).sum() };
+    let layer_bytes =
+        |names: &[&str]| -> u64 { names.iter().map(|n| by_name[n].weight_bytes()).sum() };
     let sliding = layer_bytes(&[
         "sliding/q",
         "sliding/k",
@@ -203,8 +204,14 @@ pub fn per_token_weight_bytes() -> u64 {
         "sliding/up",
         "sliding/down",
     ]) * SLIDING_LAYERS as u64;
-    let full = layer_bytes(&["full/q", "full/kv", "full/o", "sliding/gate", "sliding/up", "sliding/down"])
-        * FULL_LAYERS as u64;
+    let full = layer_bytes(&[
+        "full/q",
+        "full/kv",
+        "full/o",
+        "sliding/gate",
+        "sliding/up",
+        "sliding/down",
+    ]) * FULL_LAYERS as u64;
     sliding + full + by_name["lm_head"].weight_bytes()
 }
 
@@ -337,11 +344,20 @@ mod tests {
             if shape.name == "lm_head" {
                 assert_eq!(shape.bits, 6);
                 assert_eq!(shape.layout, Layout::RowMajor);
-                assert_eq!(shape.perm_mode(), 0, "model.rs leaves lm_head at perm_mode 0");
+                assert_eq!(
+                    shape.perm_mode(),
+                    0,
+                    "model.rs leaves lm_head at perm_mode 0"
+                );
             } else {
                 assert_eq!(shape.bits, 3, "{} should be 3 bpw", shape.name);
                 assert_eq!(shape.layout, Layout::Colmajor);
-                assert_eq!(shape.perm_mode(), 1, "{} should dispatch colmajor", shape.name);
+                assert_eq!(
+                    shape.perm_mode(),
+                    1,
+                    "{} should dispatch colmajor",
+                    shape.name
+                );
             }
         }
     }
@@ -386,7 +402,10 @@ mod tests {
             );
             assert_eq!(shape.layout, Layout::Colmajor, "{}", shape.name);
         }
-        let head = SHAPES.iter().find(|s| s.name == "lm_head").expect("lm_head");
+        let head = SHAPES
+            .iter()
+            .find(|s| s.name == "lm_head")
+            .expect("lm_head");
         assert_eq!(
             head.words_per_tile(),
             96,

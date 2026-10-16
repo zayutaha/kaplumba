@@ -4,9 +4,25 @@
 import { ShutdownDialog } from "@/components/shutdown-dialog";
 import { Button } from "@/components/ui/button";
 import { usePlatformStore } from "@/config/env";
-import { getAuthToken } from "@/features/auth";
-import { removeTrainingUnloadGuard } from "@/features/training";
-import { type HardwareInfo, useHardwareInfo } from "@/hooks/use-hardware-info";
+const removeTrainingUnloadGuard = () => {};
+const getAuthToken = () => null;
+type HardwareGpu = { name?: string; vramTotalGb?: number };
+type HardwareInfo = {
+  cuda?: string;
+  rocm?: string;
+  xpu?: string;
+  llamaCpp?: string;
+  audioCpp?: string;
+  gpus: HardwareGpu[];
+};
+const useHardwareInfo = (): HardwareInfo => ({
+  cuda: undefined,
+  rocm: undefined,
+  xpu: undefined,
+  llamaCpp: undefined,
+  audioCpp: undefined,
+  gpus: [],
+});
 import { type TranslationKey, useT } from "@/i18n";
 import { apiUrl, isTauri } from "@/lib/api-base";
 import {

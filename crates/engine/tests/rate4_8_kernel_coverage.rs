@@ -141,12 +141,9 @@ fn the_mcg_fallback_family_covers_every_rate_the_loader_can_produce() {
     // the moment that range widens.
     for bits in 1u8..=8 {
         for (offset, aligned) in [(0u64, true), (2, false)] {
-            let index = LinearKernels::exl3_gemv_index(
-                Exl3Rate::Integer(bits),
-                offset,
-                Exl3Codebook::Mcg,
-            )
-            .unwrap_or_else(|| panic!("no EXL3 slot index for {bits} bpw at {offset}"));
+            let index =
+                LinearKernels::exl3_gemv_index(Exl3Rate::Integer(bits), offset, Exl3Codebook::Mcg)
+                    .unwrap_or_else(|| panic!("no EXL3 slot index for {bits} bpw at {offset}"));
             let name = kernels
                 .exl3_gemv_kernel_name(Exl3Rate::Integer(bits), offset, Exl3Codebook::Mcg)
                 .unwrap_or_else(|| panic!("{bits} bpw at offset {offset} has no kernel name"));

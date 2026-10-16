@@ -278,15 +278,19 @@ fn main() {
 
     // Refuse rather than silently measure cache.
     let free = available_gb();
-    println!("device {} ; max threads/threadgroup = {}", device.name(), device.max_threads_per_threadgroup().width);
+    println!(
+        "device {} ; max threads/threadgroup = {}",
+        device.name(),
+        device.max_threads_per_threadgroup().width
+    );
     println!("available (reclaimable) {free:.1} GB ; requesting {gb} GB working set");
     if free < gb as f64 + 2.0 {
         eprintln!("REFUSING: box cannot give {gb} GB + 2 GB headroom. Would measure cache.");
         std::process::exit(2);
     }
 
-    let opts = MTLResourceOptions::StorageModeShared
-        | MTLResourceOptions::HazardTrackingModeUntracked;
+    let opts =
+        MTLResourceOptions::StorageModeShared | MTLResourceOptions::HazardTrackingModeUntracked;
 
     // --- SABOTAGE-FILL: the historical tiled fill must be rejected ----------
     if sabotage_fill {

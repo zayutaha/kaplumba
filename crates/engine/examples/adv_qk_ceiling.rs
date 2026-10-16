@@ -607,7 +607,11 @@ fn main() {
         // the ONLY one here that does NOT store all sixteen: its source stores
         // eight. Reported both ways, because the difference between the two
         // columns IS the dead-store effect (see adv_peak_isolation.rs).
-        let (chains, live) = if n == 100 { (16.0, 8.0) } else { (n as f64, n as f64) };
+        let (chains, live) = if n == 100 {
+            (16.0, 8.0)
+        } else {
+            (n as f64, n as f64)
+        };
         let rate = groups as f64 * iters as f64 * chains / (med * 1e-3);
         let label = if n == 100 {
             String::from("16ref")
@@ -813,14 +817,13 @@ fn main() {
                 } else {
                     max_rel < 1e-5
                 };
-                let worst = got
-                    .iter()
-                    .zip(base.iter())
-                    .enumerate()
-                    .fold((0usize, 0.0f32), |(bi, bv), (i, (a, b))| {
+                let worst = got.iter().zip(base.iter()).enumerate().fold(
+                    (0usize, 0.0f32),
+                    |(bi, bv), (i, (a, b))| {
                         let d = (a - b).abs();
                         if d > bv { (i, d) } else { (bi, bv) }
-                    });
+                    },
+                );
                 println!(
                     "  variant {v:>2}: {bit_same}/{n_sinks} bit-identical, \
                      max abs diff {max_abs:.3e} (max|base| {scale:.3e}, ratio {:.3e}){}",

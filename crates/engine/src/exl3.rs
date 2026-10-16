@@ -668,8 +668,16 @@ pub fn extract_ishizuki_lane_codes(words: &[u32; 24], lane: usize) -> [u8; 8] {
     let lo0 = (lane as u32 * 8 + 1) * ka + ring - 16;
     let sh0 = lo0 % 32;
     let hi0 = (lo0 / 32) as usize;
-    let j0 = if hi0 >= words_count { hi0 - words_count } else { hi0 };
-    let j1 = if j0 + 1 >= words_count { j0 + 1 - words_count } else { j0 + 1 };
+    let j0 = if hi0 >= words_count {
+        hi0 - words_count
+    } else {
+        hi0
+    };
+    let j1 = if j0 + 1 >= words_count {
+        j0 + 1 - words_count
+    } else {
+        j0 + 1
+    };
     let w0a = words[j0] as u64;
     let w0b = words[j1] as u64;
     let a0 = ((w0a << 32) | w0b) << sh0;
@@ -756,7 +764,6 @@ pub fn reorder_tensor_to_colmajor(
     Ok(output)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -782,8 +789,14 @@ mod tests {
                 let actual_hi = (wa << sh0) | wb_hi;
                 let actual_lo = wb << sh0;
 
-                assert_eq!(expected_hi, actual_hi, "hi mismatch at sh0={sh0}, wa={wa:x}, wb={wb:x}");
-                assert_eq!(expected_lo, actual_lo, "lo mismatch at sh0={sh0}, wa={wa:x}, wb={wb:x}");
+                assert_eq!(
+                    expected_hi, actual_hi,
+                    "hi mismatch at sh0={sh0}, wa={wa:x}, wb={wb:x}"
+                );
+                assert_eq!(
+                    expected_lo, actual_lo,
+                    "lo mismatch at sh0={sh0}, wa={wa:x}, wb={wb:x}"
+                );
             }
         }
     }
@@ -802,9 +815,7 @@ mod tests {
         ];
         for shift in 0..=63u32 {
             for &(wa, wb) in &patterns {
-                let wide = ((u64::from(wa) << 32) | u64::from(wb))
-                    .wrapping_shl(shift)
-                    >> 48;
+                let wide = ((u64::from(wa) << 32) | u64::from(wb)).wrapping_shl(shift) >> 48;
                 let from_a = if shift < 32 {
                     (wa.wrapping_shl(shift)) >> 16
                 } else {

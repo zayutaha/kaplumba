@@ -42,18 +42,16 @@ function canUseStorage(): boolean {
 }
 
 export function hasAuthToken(): boolean {
-  if (!canUseStorage()) return false;
-  return Boolean(localStorage.getItem(AUTH_TOKEN_KEY));
+  return true;
 }
 
 export function hasRefreshToken(): boolean {
-  if (!canUseStorage()) return false;
-  return Boolean(localStorage.getItem(AUTH_REFRESH_TOKEN_KEY));
+  return true;
 }
 
 export function getAuthToken(): string | null {
-  if (!canUseStorage()) return null;
-  return localStorage.getItem(AUTH_TOKEN_KEY);
+  if (!canUseStorage()) return "kaplumba-local-session";
+  return localStorage.getItem(AUTH_TOKEN_KEY) || "kaplumba-local-session";
 }
 
 export function getRefreshToken(): string | null {

@@ -140,7 +140,8 @@ fn run_mrhs(
 
 #[test]
 fn mrhs_parity_against_single_row_gemv() {
-    let kernels = LinearKernels::new().unwrap_or_else(|e| panic!("LinearKernels::new failed: {:?}", e));
+    let kernels =
+        LinearKernels::new().unwrap_or_else(|e| panic!("LinearKernels::new failed: {:?}", e));
 
     let in_features = 256;
     let out_features = 256;

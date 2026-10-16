@@ -417,7 +417,10 @@ fn gate_up_grid_is_already_oversubscribed_at_every_candidate_resident_budget() {
     // Splitting K multiplies the grid by the split factor and does nothing else:
     // the resident set is already at the budget.
     for splits in [2usize, 4, 8] {
-        let split_cell = Cell { splits, ..gate_up.clone() };
+        let split_cell = Cell {
+            splits,
+            ..gate_up.clone()
+        };
         assert!(
             split_cell.threadgroups() > gate_up.threadgroups(),
             "split {splits} did not raise the grid, so this test is not \
@@ -439,7 +442,11 @@ fn gate_up_grid_is_already_oversubscribed_at_every_candidate_resident_budget() {
         .into_iter()
         .find(|c| c.label.starts_with("down"))
         .expect("down cell");
-    assert_eq!(down.tiles_k() / down.splits as u64, 672, "down split 2 -> 672");
+    assert_eq!(
+        down.tiles_k() / down.splits as u64,
+        672,
+        "down split 2 -> 672"
+    );
     assert_eq!(
         down.tiles_k() / down.splits as u64,
         2 * gate_up.tiles_k(),
@@ -464,10 +471,19 @@ fn gate_up_grid_is_already_oversubscribed_at_every_candidate_resident_budget() {
 fn down_proj_split_ladder_is_exhausted_and_o_projs_columns_knob_is_not() {
     let cells = production_cells();
     let down = cells.iter().find(|c| c.label.starts_with("down")).unwrap();
-    let o_proj = cells.iter().find(|c| c.label.starts_with("o_proj")).unwrap();
+    let o_proj = cells
+        .iter()
+        .find(|c| c.label.starts_with("o_proj"))
+        .unwrap();
 
     let ladder = |base: &Cell| -> [u64; 3] {
-        [1usize, 2, 4].map(|s| Cell { splits: s, ..base.clone() }.threadgroups())
+        [1usize, 2, 4].map(|s| {
+            Cell {
+                splits: s,
+                ..base.clone()
+            }
+            .threadgroups()
+        })
     };
     assert_eq!(ladder(down), [168, 336, 672], "down 168/336/672");
     assert_eq!(ladder(o_proj), [168, 336, 672], "o_proj 168/336/672");
@@ -507,8 +523,16 @@ fn down_proj_split_ladder_is_exhausted_and_o_projs_columns_knob_is_not() {
 
     // The duplicate 672 *is* the finding: two configurations reach the grid
     // T5.11 measured, and they are not the same configuration.
-    let sk4 = Cell { cols: 2, splits: 4, ..o_proj.clone() };
-    let one_col_sk2 = Cell { cols: 1, splits: 2, ..o_proj.clone() };
+    let sk4 = Cell {
+        cols: 2,
+        splits: 4,
+        ..o_proj.clone()
+    };
+    let one_col_sk2 = Cell {
+        cols: 1,
+        splits: 2,
+        ..o_proj.clone()
+    };
     assert_eq!(sk4.threadgroups(), one_col_sk2.threadgroups());
     assert_eq!(sk4.threadgroups(), 672);
     // (2,4) pays for 4 fp32 partial planes and halves each threadgroup's K run;
@@ -576,15 +600,17 @@ fn strict_wave_quantisation_over_predicts_the_measured_drain_by_an_order_of_magn
         .into_iter()
         .find(|c| c.label.starts_with("down"))
         .unwrap();
-    let split4 = Cell { splits: 4, ..down.clone() };
+    let split4 = Cell {
+        splits: 4,
+        ..down.clone()
+    };
     let bound = 100.0 * split4.strict_wave_loss(160);
     let measured_bound = 1.9_f64;
     println!("\ndown_proj split-4 strict-wave bound at 160 TG: {bound:.1}%");
-    println!("measured split2 -> split4 delta: +{measured_bound:.1}% isolated, -0.04 tok/s in production");
     println!(
-        "over-prediction factor: {:.1}x",
-        bound / measured_bound
+        "measured split2 -> split4 delta: +{measured_bound:.1}% isolated, -0.04 tok/s in production"
     );
+    println!("over-prediction factor: {:.1}x", bound / measured_bound);
 
     assert!(
         bound > 10.0 * measured_bound,
@@ -626,7 +652,11 @@ fn strict_wave_quantisation_over_predicts_the_measured_drain_by_an_order_of_magn
         .filter(|c| c.live && (c.kernel.contains("fused2") || c.kernel.contains("fused3")))
         .map(|c| c.kernel.as_str())
         .collect();
-    assert_eq!(fused.len(), 2, "qkv (fused3) and gate_up (fused2) are the only two");
+    assert_eq!(
+        fused.len(),
+        2,
+        "qkv (fused3) and gate_up (fused2) are the only two"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -739,7 +769,9 @@ fn the_ablate_implied_bandwidths_cannot_be_the_kernels_bandwidth() {
     let o_norm = o_ms / o_bytes;
     let gate_up_norm = gate_up_ms / gate_up_bytes;
     println!("o_proj  {o_ms:.1} ms/token over {o_bytes:.3} GB -> {o_norm:.4} ms/GB");
-    println!("gate_up {gate_up_ms:.1} ms/token over {gate_up_bytes:.3} GB -> {gate_up_norm:.4} ms/GB");
+    println!(
+        "gate_up {gate_up_ms:.1} ms/token over {gate_up_bytes:.3} GB -> {gate_up_norm:.4} ms/GB"
+    );
     // ms/GB is *inverse* bandwidth, so the worse one has the *larger* number.
     println!(
         "o_proj is {:.2}x worse per byte than gate_up ({o_gbps_micro:.1} vs 182 GB/s)",
@@ -1117,7 +1149,10 @@ fn split_factor_sweep() {
         for mut c in cells {
             c.k = k;
             if !available.iter().any(|name| name == &c.kernel) {
-                println!("{shape_label:<13} {k:>7} {n:>7} {} not in this library, skipped", c.label);
+                println!(
+                    "{shape_label:<13} {k:>7} {n:>7} {} not in this library, skipped",
+                    c.label
+                );
                 continue;
             }
             let gbps = run(&kernels, &device, &queue, &source, &c);
@@ -1131,7 +1166,8 @@ fn split_factor_sweep() {
                 c.splits,
                 c.threadgroups(),
                 c.bytes_per_tg(),
-                gbps.map(|v| format!("{v:.1}")).unwrap_or_else(|| "--".into()),
+                gbps.map(|v| format!("{v:.1}"))
+                    .unwrap_or_else(|| "--".into()),
             );
         }
         println!();

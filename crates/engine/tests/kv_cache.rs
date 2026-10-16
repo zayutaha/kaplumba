@@ -161,13 +161,9 @@ fn the_host_and_gpu_caches_agree_on_resident_bytes() {
     // (capacity, kv_heads, head_dim)
     for (capacity, kv_heads, head_dim) in [(512usize, 4usize, 512usize), (1024, 16, 256)] {
         let host = FullKvCache::new(capacity, kv_heads, head_dim).unwrap();
-        let gpu = kaplumba_engine::gpu_cache::GpuKvCache::new(
-            &device,
-            capacity,
-            kv_heads,
-            head_dim,
-        )
-        .unwrap();
+        let gpu =
+            kaplumba_engine::gpu_cache::GpuKvCache::new(&device, capacity, kv_heads, head_dim)
+                .unwrap();
         assert_eq!(
             host.stream_len(),
             gpu.stream_len(),

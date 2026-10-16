@@ -44,7 +44,8 @@ use kaplumba_engine::safetensors::{is_vision_tensor_name, load_text_selection, r
 fn model_dir() -> PathBuf {
     match std::env::var_os("KAPLUMBA_PROBE_MODEL_DIR") {
         Some(d) => PathBuf::from(d),
-        None => PathBuf::from(std::env::var_os("HOME").expect("HOME")).join(".kaplumba/models/Gxma/Gxma"),
+        None => PathBuf::from(std::env::var_os("HOME").expect("HOME"))
+            .join(".kaplumba/models/Gxma/Gxma"),
     }
 }
 
@@ -160,10 +161,7 @@ fn classify(name: &str, byte_len: u64, embed_row_bytes: u64, b: &mut Bucket) {
 /// parameter count — and therefore every bpw derived from it — wrong by 33%.
 /// `v_proj` is absent from the 10 full layers entirely (`attention_k_eq_v:
 /// true`), so it counts 50 matrices, not 60.
-fn proj_family(
-    proj: &str,
-    cfg: &kaplumba_engine::config::Gemma4Config,
-) -> (u64, u64) {
+fn proj_family(proj: &str, cfg: &kaplumba_engine::config::Gemma4Config) -> (u64, u64) {
     let h = cfg.hidden_size as u64;
     let im = cfg.intermediate_size as u64;
     let sliding = cfg.layer_types.iter().filter(|k| !k.is_full()).count() as u64;
@@ -353,7 +351,13 @@ fn main() {
         "matrix", "trellis B", "count", "each B", "implied bpw", "side%"
     );
     for proj in [
-        "q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
     ] {
         let mut count = 0u64;
         let mut bytes = 0u64;
@@ -525,14 +529,7 @@ fn main() {
     );
     println!(
         "{:>8} {:>13} {:>13} {:>8} | {:>12} {:>12} {:>12} {:>12}",
-        "GB/s",
-        "budget GB",
-        "for weights",
-        "verdict",
-        "layers bpw",
-        "@2.0",
-        "@2.5",
-        "@3.0 today"
+        "GB/s", "budget GB", "for weights", "verdict", "layers bpw", "@2.0", "@2.5", "@3.0 today"
     );
     for gbps in [203.0f64, 220.0, 250.0, 273.0, 284.8, 300.0, 320.0] {
         let budget = gbps * 1e9 * 0.050; // bytes
@@ -620,7 +617,10 @@ mod tests {
 
         // Mutants must move a bucket, or the real numbers mean nothing.
         let m1 = totals(&[("model.layers.0.mlp.down_proj.svh", 1_000)]);
-        assert_ne!(m1.down, real.down, "a down_proj side tensor is not down_proj trellis");
+        assert_ne!(
+            m1.down, real.down,
+            "a down_proj side tensor is not down_proj trellis"
+        );
         let m2 = totals(&[("lm_head.suh", 1_000)]);
         assert_eq!(m2.head, 0, "a head side tensor is not head trellis");
         assert_eq!(m2.side, 1_000);
@@ -643,10 +643,14 @@ mod tests {
     /// named buckets and prints each one instead of printing only a total.
     #[test]
     fn vision_recognition_is_prefix_anchored() {
-        assert!(is_vision_tensor_name("model.vision_tower.layers.0.linear.weight"));
+        assert!(is_vision_tensor_name(
+            "model.vision_tower.layers.0.linear.weight"
+        ));
         assert!(is_vision_tensor_name("model.embed_vision.weight"));
         // Not recognised — this is the documented sharp edge.
-        assert!(!is_vision_tensor_name("vision_tower.layers.0.linear.weight"));
+        assert!(!is_vision_tensor_name(
+            "vision_tower.layers.0.linear.weight"
+        ));
         assert!(!is_vision_tensor_name("model.vision_model.weight"));
 
         // And the consequence, stated as a fact about `classify`: an unprefixed
@@ -716,11 +720,21 @@ mod tests {
         // a different expression and is what the byte decomposition prints. If the
         // two disagree, one of them is wrong and neither may be quoted.
         let fams = [
-            "q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
+            "q_proj",
+            "k_proj",
+            "v_proj",
+            "o_proj",
+            "gate_proj",
+            "up_proj",
+            "down_proj",
         ];
         let by_family: u64 = fams.iter().map(|f| proj_family(f, &cfg).0).sum();
         assert_eq!(by_family, layers, "proj_family sum vs param_count");
-        assert_eq!(head, cfg.vocab_size as u64 * h, "head is the vocab-by-hidden matrix");
+        assert_eq!(
+            head,
+            cfg.vocab_size as u64 * h,
+            "head is the vocab-by-hidden matrix"
+        );
         // `v_proj` is the flag-sensitive family: absent from the full layers.
         assert_eq!(
             proj_family("v_proj", &cfg).1 as usize,

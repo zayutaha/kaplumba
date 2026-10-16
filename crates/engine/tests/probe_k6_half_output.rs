@@ -45,7 +45,10 @@ fn k6_writes_every_output_element() {
     let tiles_n = n / 16;
     let packed_elems = tiles_n * tiles_k * words_per_tile;
 
-    let packed = device.new_buffer((packed_elems * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let packed = device.new_buffer(
+        (packed_elems * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     let input = device.new_buffer((k * 2) as u64, MTLResourceOptions::StorageModeShared);
     let output = device.new_buffer((n * 4) as u64, MTLResourceOptions::StorageModeShared);
 
@@ -67,7 +70,10 @@ fn k6_writes_every_output_element() {
         }
     }
 
-    let shape = device.new_buffer(2 * size_of::<u32>() as u64, MTLResourceOptions::StorageModeShared);
+    let shape = device.new_buffer(
+        2 * size_of::<u32>() as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
     unsafe {
         let p = shape.contents() as *mut u32;
         *p = k as u32;
@@ -109,12 +115,16 @@ fn k6_writes_every_output_element() {
         eprintln!("  last written index:    {last_written:?}");
 
         assert_eq!(
-            written, n,
+            written,
+            n,
             "the k6 kernel left {}/{} output slots untouched (first untouched: {:?}, \
              last written: {:?}). With groups = n/16 and tiles_n = n/16 the grid covers \
              every output tile, so an unwritten slot is a kernel epilogue defect, not a \
              grid defect. Report the indices above.",
-            n - written, n, first_untouched, last_written
+            n - written,
+            n,
+            first_untouched,
+            last_written
         );
         assert!(finite, "k6 produced non-finite outputs");
         assert!(nonzero > n / 2, "k6 wrote only {nonzero} non-zero values");

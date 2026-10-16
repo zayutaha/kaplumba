@@ -203,7 +203,10 @@ impl Dispatch {
 
     /// Weight bytes one dispatch streams: one matrix is `k * n * bpw / 8`.
     fn bytes_per_dispatch(&self) -> u64 {
-        self.n.iter().map(|n| self.k as u64 * *n as u64 * self.bpw / 8).sum()
+        self.n
+            .iter()
+            .map(|n| self.k as u64 * *n as u64 * self.bpw / 8)
+            .sum()
     }
 
     /// Weight bytes this row streams per token, across all its layers.
@@ -237,11 +240,7 @@ impl Dispatch {
     fn tail_fraction(&self, resident: u64) -> f64 {
         let w = self.waves(resident);
         let c = w.ceil();
-        if c <= 0.0 {
-            0.0
-        } else {
-            (c - w) / c
-        }
+        if c <= 0.0 { 0.0 } else { (c - w) / c }
     }
 
     /// Milliseconds of modelled drain per token.
@@ -357,7 +356,13 @@ const WIRE_GBPS: f64 = 273.0;
 #[test]
 fn seven_shapes_are_exact_on_both_tile_axes() {
     for d in dispatches() {
-        assert_eq!(d.k % 16, 0, "{}: K={} not a multiple of the 16-tile", d.label, d.k);
+        assert_eq!(
+            d.k % 16,
+            0,
+            "{}: K={} not a multiple of the 16-tile",
+            d.label,
+            d.k
+        );
         for n in d.n {
             assert_eq!(
                 n % 16,
@@ -494,11 +499,17 @@ fn remainder_k_loop_runs_only_on_contig4() {
         .filter(|d| d.tiles_k() % K_UNROLL_CONTIG4 != 0)
         .map(|d| d.label)
         .collect();
-    assert_eq!(dirty, vec!["qkv (sliding)", "qkv (full)", "gate_up", "lm_head"]);
+    assert_eq!(
+        dirty,
+        vec!["qkv (sliding)", "qkv (full)", "gate_up", "lm_head"]
+    );
 
     // The remainder is exactly one SG*2 block, which the SG-strided tail loop
     // covers with no overlap and no gap.
-    for d in dispatches().iter().filter(|d| d.tiles_k() % K_UNROLL_CONTIG4 != 0) {
+    for d in dispatches()
+        .iter()
+        .filter(|d| d.tiles_k() % K_UNROLL_CONTIG4 != 0)
+    {
         assert_eq!(d.tiles_k() % K_UNROLL_CONTIG4, 16, "{}", d.label);
     }
 }
@@ -538,7 +549,12 @@ fn tail_waste_table_per_shape() {
             resident as f64 / 20.0
         )
         .unwrap();
-        writeln!(out, "{:<17} {:>7} {:>6} {:>8}", "shape", "waves", "ceil", "tail").unwrap();
+        writeln!(
+            out,
+            "{:<17} {:>7} {:>6} {:>8}",
+            "shape", "waves", "ceil", "tail"
+        )
+        .unwrap();
         for d in dispatches() {
             writeln!(
                 out,
@@ -606,9 +622,7 @@ fn aggregate_tail_cost_per_token() {
     let total_240: f64 = RESIDENT_BUDGETS
         .iter()
         .find(|r| **r == 240)
-        .map(|r| {
-            dispatches().iter().map(|d| d.tail_ms(*r)).sum::<f64>()
-        })
+        .map(|r| dispatches().iter().map(|d| d.tail_ms(*r)).sum::<f64>())
         .unwrap();
     assert!(
         total_240 > 5.0 && total_240 < 15.0,
@@ -621,8 +635,7 @@ fn aggregate_tail_cost_per_token() {
 fn the_modelled_tail_is_concentrated_in_o_proj_and_down_proj() {
     for resident in RESIDENT_BUDGETS {
         let d = dispatches();
-        let wide_tail =
-            d[2].tail_ms(resident) + d[3].tail_ms(resident) + d[5].tail_ms(resident);
+        let wide_tail = d[2].tail_ms(resident) + d[3].tail_ms(resident) + d[5].tail_ms(resident);
         let all: f64 = d.iter().map(|d| d.tail_ms(resident)).sum();
         assert!(
             wide_tail / all > 0.5,
@@ -704,7 +717,10 @@ fn modelled_tail_cannot_be_fifty_percent_because_the_wire_forbids_it() {
     // The 47.5% variant is excluded outright, for both.
     for (label, gbps) in [("o_proj", o), ("down_proj", down)] {
         let tail = d[2].tail_fraction(160);
-        assert!((tail - 0.475).abs() < 1e-9, "tail at N=160 moved to {tail:.3}");
+        assert!(
+            (tail - 0.475).abs() < 1e-9,
+            "tail at N=160 moved to {tail:.3}"
+        );
         let implied = gbps / (1.0 - tail);
         assert!(
             implied > WIRE_GBPS,
@@ -717,7 +733,10 @@ fn modelled_tail_cannot_be_fifty_percent_because_the_wire_forbids_it() {
     // The 30% variant is excluded for down_proj, and pinned near the wire for
     // o_proj rather than claimed as excluded.
     let tail_30 = d[2].tail_fraction(240);
-    assert!((tail_30 - 0.30).abs() < 1e-9, "tail at N=240 moved to {tail_30:.3}");
+    assert!(
+        (tail_30 - 0.30).abs() < 1e-9,
+        "tail at N=240 moved to {tail_30:.3}"
+    );
     assert!(
         down / (1.0 - tail_30) > WIRE_GBPS,
         "down_proj's 30% tail is now within the wire"
@@ -895,7 +914,10 @@ fn the_persistent_kernel_axis_is_already_measured_and_negative() {
     let measured = [(336u64, 15.83f64), (168, 15.716), (84, 15.595)];
     let baseline = measured[0].1;
     for (grid, tok_s) in measured {
-        assert!(tok_s <= baseline, "T5.11 baseline moved: {tok_s} at {grid} TGs");
+        assert!(
+            tok_s <= baseline,
+            "T5.11 baseline moved: {tok_s} at {grid} TGs"
+        );
     }
     // Monotone: fewer threadgroups is monotonically worse.
     assert!(measured[0].1 > measured[1].1 && measured[1].1 > measured[2].1);
@@ -975,7 +997,12 @@ fn the_unmeasured_cell_is_336_threadgroups_on_the_5376_wide_projections() {
     // so the axis rises monotonically to 336 and then turns over. Production
     // dispatches 168, the second-best measured cell, and the move to the
     // measured optimum is worth the adjacent-cell delta directly.
-    let measured = [(84u64, 15.595f64), (168, 15.716), (336, 15.830), (672, 15.781)];
+    let measured = [
+        (84u64, 15.595f64),
+        (168, 15.716),
+        (336, 15.830),
+        (672, 15.781),
+    ];
     let last_gain = measured[2].1 - measured[1].1;
     assert!(
         (last_gain - 0.114).abs() < 0.005,

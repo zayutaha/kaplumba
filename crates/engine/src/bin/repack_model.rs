@@ -140,12 +140,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let shape: Vec<usize> = val
                 .get("shape")
                 .and_then(|v| v.as_array())
-                .map(|arr| arr.iter().filter_map(|x| x.as_u64().map(|n| n as usize)).collect())
+                .map(|arr| {
+                    arr.iter()
+                        .filter_map(|x| x.as_u64().map(|n| n as usize))
+                        .collect()
+                })
                 .unwrap_or_default();
-            let offsets = val
-                .get("data_offsets")
-                .and_then(|v| v.as_array())
-                .unwrap();
+            let offsets = val.get("data_offsets").and_then(|v| v.as_array()).unwrap();
             let start = offsets[0].as_u64().unwrap();
             let end = offsets[1].as_u64().unwrap();
             tensor_entries.push(TensorEntry {
@@ -189,7 +190,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let aligned_end = aligned_start + tensor_len;
             if let Some(val) = header_obj.get_mut(&entry.name) {
                 if let Some(obj) = val.as_object_mut() {
-                    obj.insert("data_offsets".to_string(), json!([aligned_start, aligned_end]));
+                    obj.insert(
+                        "data_offsets".to_string(),
+                        json!([aligned_start, aligned_end]),
+                    );
                 }
             }
             aligned_entries.push(AlignedEntry {

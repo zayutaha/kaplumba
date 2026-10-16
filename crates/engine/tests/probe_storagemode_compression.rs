@@ -291,7 +291,9 @@ fn storage_mode_census_is_the_documented_one() {
             "StorageModePrivate appeared at {}:{} ({}) — a private buffer has \
              no host-writable contents, so the loader cannot fill it with \
              `read_at`",
-            site.file, site.line, site.text
+            site.file,
+            site.line,
+            site.text
         );
     }
 
@@ -320,7 +322,9 @@ fn storage_mode_census_is_the_documented_one() {
             "Untracked at {}:{} ({}) — every Untracked site so far is a \
              read-only weight view; adding one to KV or scratch reintroduces \
              the eed081e NaN race",
-            site.file, site.line, site.text
+            site.file,
+            site.line,
+            site.text
         );
     }
     for site in &sites {
@@ -331,7 +335,8 @@ fn storage_mode_census_is_the_documented_one() {
             assert!(
                 !site.untracked(),
                 "{}:{} is Untracked; KV/scratch/arena must stay Tracked",
-                site.file, site.line
+                site.file,
+                site.line
             );
         }
     }
@@ -399,10 +404,7 @@ fn parse_size(field: &str) -> u64 {
         Some(b'K') => (&field[..field.len() - 1], 1024_f64),
         Some(b'M') => (&field[..field.len() - 1], 1024.0 * 1024.0),
         Some(b'G') => (&field[..field.len() - 1], 1024.0 * 1024.0 * 1024.0),
-        Some(b'T') => (
-            &field[..field.len() - 1],
-            1024.0 * 1024.0 * 1024.0 * 1024.0,
-        ),
+        Some(b'T') => (&field[..field.len() - 1], 1024.0 * 1024.0 * 1024.0 * 1024.0),
         _ => (field, 1.0),
     };
     (digits.parse::<f64>().unwrap_or(0.0) * multiplier) as u64
@@ -479,7 +481,10 @@ struct HighEntropyFile {
 impl HighEntropyFile {
     fn create(name: &str, mebibytes: usize) -> HighEntropyFile {
         let mut path = std::env::temp_dir();
-        path.push(format!("kaplumba-storagemode-{name}-{}", std::process::id()));
+        path.push(format!(
+            "kaplumba-storagemode-{name}-{}",
+            std::process::id()
+        ));
         let length = mebibytes * 1024 * 1024;
         let mut bytes = vec![0_u8; length];
         let mut state: u64 = 0x243F_6A88_85A3_08D3;
@@ -537,12 +542,11 @@ fn mmap_protected_read_of_a_file_backed_region_is_never_dirty() {
     // end of this function.
     unsafe {
         // SABOTAGE: PROT_READ|PROT_WRITE makes the mapping dirty-able.
-        let sabotage_prot =
-            if std::env::var_os("KAPLUMBA_SABOTAGE_DIRTY_MMAP").is_some() {
-                libc::PROT_READ | libc::PROT_WRITE
-            } else {
-                libc::PROT_READ
-            };
+        let sabotage_prot = if std::env::var_os("KAPLUMBA_SABOTAGE_DIRTY_MMAP").is_some() {
+            libc::PROT_READ | libc::PROT_WRITE
+        } else {
+            libc::PROT_READ
+        };
         let file_backed = libc::mmap(
             std::ptr::null_mut(),
             file.length,
@@ -609,15 +613,25 @@ fn mmap_protected_read_of_a_file_backed_region_is_never_dirty() {
         for region in &file_regions {
             println!(
                 "file-backed  {:#x}-{:#x} VSIZE={} RSDNT={} DIRTY={} prot={} sm={}",
-                region.start, region.end, region.vsize, region.resident,
-                region.dirty, region.protection, region.sharing
+                region.start,
+                region.end,
+                region.vsize,
+                region.resident,
+                region.dirty,
+                region.protection,
+                region.sharing
             );
         }
         for region in &anon_regions {
             println!(
                 "anonymous    {:#x}-{:#x} VSIZE={} RSDNT={} DIRTY={} prot={} sm={}",
-                region.start, region.end, region.vsize, region.resident,
-                region.dirty, region.protection, region.sharing
+                region.start,
+                region.end,
+                region.vsize,
+                region.resident,
+                region.dirty,
+                region.protection,
+                region.sharing
             );
         }
 
@@ -722,8 +736,7 @@ fn vm_stats() -> VmStats {
             compressions: stats.compressions as u64,
             decompressions: stats.decompressions as u64,
             compressor_page_count: stats.compressor_page_count as u64,
-            total_uncompressed_pages_in_compressor: stats
-                .total_uncompressed_pages_in_compressor,
+            total_uncompressed_pages_in_compressor: stats.total_uncompressed_pages_in_compressor,
             purgeable_count: stats.purgeable_count as u64,
             swapouts: stats.swapouts as u64,
             throttled_count: stats.throttled_count as u64,
@@ -739,11 +752,7 @@ fn vm_stats() -> VmStats {
 /// `vm.page_free_count`; `hw.pagesize` states it outright).
 fn page_size() -> u64 {
     let value = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
-    if value > 0 {
-        value as u64
-    } else {
-        16 * 1024
-    }
+    if value > 0 { value as u64 } else { 16 * 1024 }
 }
 
 /// How well macOS's compressor is actually compressing, and how hard it is
@@ -769,8 +778,7 @@ fn compressor_gain_ratio_on_this_box_is_about_one() {
     let ratio = if after.compressor_page_count == 0 {
         0.0
     } else {
-        after.total_uncompressed_pages_in_compressor as f64
-            / after.compressor_page_count as f64
+        after.total_uncompressed_pages_in_compressor as f64 / after.compressor_page_count as f64
     };
     let seconds = WINDOW_MS as f64 / 1000.0;
     let attempted = after.compressions.wrapping_sub(before.compressions);
@@ -788,8 +796,14 @@ fn compressor_gain_ratio_on_this_box_is_about_one() {
         (after.total_uncompressed_pages_in_compressor * page) / (1024 * 1024)
     );
     println!("gain ratio (uncompressed/compressed) {ratio:.4}");
-    println!("compressions attempted         {attempted} pages ({:.1} MiB/s)", attempted as f64 * page as f64 / 1048576.0 / seconds);
-    println!("decompressions                 {restored} pages ({:.1} MiB/s)", restored as f64 * page as f64 / 1048576.0 / seconds);
+    println!(
+        "compressions attempted         {attempted} pages ({:.1} MiB/s)",
+        attempted as f64 * page as f64 / 1048576.0 / seconds
+    );
+    println!(
+        "decompressions                 {restored} pages ({:.1} MiB/s)",
+        restored as f64 * page as f64 / 1048576.0 / seconds
+    );
     println!("swapouts                       {swap_delta} pages");
     println!(
         "internal (anonymous) pages     {} MiB   <- the arena's class",
@@ -900,7 +914,10 @@ fn exl3_trellis_is_incompressible() {
     const WINDOW: usize = 8 << 20;
     let mut sampled: BTreeMap<&str, (f64, f64)> = BTreeMap::new();
 
-    for name in ["lm_head.trellis", "model.language_model.layers.0.mlp.down_proj.trellis"] {
+    for name in [
+        "lm_head.trellis",
+        "model.language_model.layers.0.mlp.down_proj.trellis",
+    ] {
         let Some(info) = selection.tensors.get(name) else {
             println!("{name} not in the text selection; skipping");
             continue;

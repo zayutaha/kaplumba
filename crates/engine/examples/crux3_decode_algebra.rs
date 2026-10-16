@@ -154,10 +154,26 @@ struct Shape {
 /// The five production decode GEMV shapes. `full/q` is the widest q projection
 /// (16384 = 32 heads x 512), `sliding/gate+up` is the fused pair's K side.
 const SHAPES: [Shape; 4] = [
-    Shape { label: "down   K21504 N5376", k: 21504, n: 5376 },
-    Shape { label: "q_slid K5376  N2048", k: 5376, n: 2048 },
-    Shape { label: "o_proj K5376  N5376", k: 5376, n: 5376 },
-    Shape { label: "gateup K5376  N43008", k: 5376, n: 43008 },
+    Shape {
+        label: "down   K21504 N5376",
+        k: 21504,
+        n: 5376,
+    },
+    Shape {
+        label: "q_slid K5376  N2048",
+        k: 5376,
+        n: 2048,
+    },
+    Shape {
+        label: "o_proj K5376  N5376",
+        k: 5376,
+        n: 5376,
+    },
+    Shape {
+        label: "gateup K5376  N43008",
+        k: 5376,
+        n: 43008,
+    },
 ];
 
 fn median(v: &mut Vec<f64>) -> f64 {
@@ -223,12 +239,7 @@ struct Rig {
     shape_params: Vec<u8>,
 }
 
-fn measure_shape(
-    device: &Device,
-    queue: &CommandQueue,
-    kernels: &LinearKernels,
-    shape: &Shape,
-) {
+fn measure_shape(device: &Device, queue: &CommandQueue, kernels: &LinearKernels, shape: &Shape) {
     let shape_bytes = shape.k * shape.n * 3 / 8;
     let nbuf = (MAX_WORKING_SET / shape_bytes.max(1))
         .clamp(2, 8)
@@ -364,9 +375,8 @@ fn measure_shape(
             enc.commit_stamped("crux3").expect("commit");
             let gpu_ms: f64 = enc.take_gpu_stamps().iter().map(|s| s.own_ms).sum();
             enc.commit_and_wait().ok();
-            clock_check = Some(
-                (shape_bytes as f64) * (reps as f64) / (gpu_ms.max(1e-9) * 1e-3) / 1e9,
-            );
+            clock_check =
+                Some((shape_bytes as f64) * (reps as f64) / (gpu_ms.max(1e-9) * 1e-3) / 1e9);
         }
     }
 

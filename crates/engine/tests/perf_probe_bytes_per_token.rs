@@ -138,11 +138,7 @@ struct PerTokenBytes {
 
 impl PerTokenBytes {
     fn weights(&self) -> u64 {
-        self.layer_trellis
-            + self.head_trellis
-            + self.scales
-            + self.norms
-            + self.embed_row
+        self.layer_trellis + self.head_trellis + self.scales + self.norms + self.embed_row
     }
 }
 
@@ -205,8 +201,7 @@ fn kv_bytes_per_token(config: &Gemma4Config, context: usize) -> u64 {
         .count();
     let full = config.layer_types.len() - sliding;
     let sliding_kv_dim = config.num_key_value_heads as u64 * config.head_dim as u64;
-    let global_kv_dim =
-        config.num_global_key_value_heads as u64 * config.global_head_dim as u64;
+    let global_kv_dim = config.num_global_key_value_heads as u64 * config.global_head_dim as u64;
     let window = context.min(config.sliding_window) as u64;
     // 2 (K and V) * 2 bytes (fp16) per element, per layer.
     sliding as u64 * 2 * 2 * sliding_kv_dim * window
@@ -309,9 +304,16 @@ fn one_decode_step_touches_12_058_gb_of_weights() {
         .filter(|n| n.contains(".layers.") && n.ends_with(".trellis"))
         .count();
     assert_eq!(matrices, 410, "expected 410 quantised layer matrices");
-    assert_eq!(ckpt.config.num_hidden_layers, 60, "Gemma 4 31B has 60 layers");
     assert_eq!(
-        ckpt.config.layer_types.iter().filter(|k| k.is_full()).count(),
+        ckpt.config.num_hidden_layers, 60,
+        "Gemma 4 31B has 60 layers"
+    );
+    assert_eq!(
+        ckpt.config
+            .layer_types
+            .iter()
+            .filter(|k| k.is_full())
+            .count(),
         10,
         "every 6th layer is full attention (config.rs:240 index % 6 == 5)"
     );
@@ -624,7 +626,10 @@ fn twenty_tok_s_needs_more_bandwidth_than_this_format_can_deliver() {
         ("best 3 bpw kernel measured", GBPS_3BPW),
         ("3 bpw rate sweep", GBPS_3BPW_SWEEP),
         ("pure copy probe", GBPS_COPY),
-        ("head at 6 bpw (not available to 3 bpw layers)", GBPS_HEAD_6BPW),
+        (
+            "head at 6 bpw (not available to 3 bpw layers)",
+            GBPS_HEAD_6BPW,
+        ),
     ] {
         let ms = ms_for(floor, gbps);
         println!(
@@ -684,7 +689,8 @@ fn kv_bytes_grow_with_context_and_the_window_caps_the_sliding_layers() {
     // Sliding layers stop growing past the window; only the 10 full layers do.
     let sliding_only_8192 = at_8192 - 10 * 2 * 2 * 4 * 512 * 8192;
     assert_eq!(
-        sliding_only_8192, 50 * 2 * 2 * 16 * 256 * 1024,
+        sliding_only_8192,
+        50 * 2 * 2 * 16 * 256 * 1024,
         "the 50 sliding layers are capped at the 1024 window"
     );
 
@@ -777,7 +783,10 @@ fn two_stage_head_saves_the_same_bytes_as_a_flat_3_bpw_head() {
     // So the byte saving equals a flat 3 bpw head's, and so does the time: the
     // refinement's 258 KB is 0.01 ms of noise on a 2.65 ms kernel.
     let flat_3bpw_ms = ms_for(coarse, GBPS_3BPW_SWEEP);
-    let two_stage_ms = ms_for(coarse + (head as f64 * 64.0 / vocab) as u64, GBPS_3BPW_SWEEP);
+    let two_stage_ms = ms_for(
+        coarse + (head as f64 * 64.0 / vocab) as u64,
+        GBPS_3BPW_SWEEP,
+    );
     assert!(
         (two_stage_ms - flat_3bpw_ms).abs() < 0.02,
         "the refinement costs {two_stage_ms:.3} ms vs {flat_3bpw_ms:.3} ms flat"
@@ -787,9 +796,9 @@ fn two_stage_head_saves_the_same_bytes_as_a_flat_3_bpw_head() {
     // is at least checkable: expected competitors within eps of the max.
     let sigma_frac = 0.05_f64; // eps / sigma, the coarse head's logit error
     let max_sigma = (2.0 * vocab.ln()).sqrt(); // Gaussian max of V samples
-    let expected_competitors =
-        vocab * (-0.5 * max_sigma * max_sigma).exp() / (2.0 * std::f64::consts::PI).sqrt()
-            * sigma_frac;
+    let expected_competitors = vocab * (-0.5 * max_sigma * max_sigma).exp()
+        / (2.0 * std::f64::consts::PI).sqrt()
+        * sigma_frac;
     assert!(
         (max_sigma - 5.00).abs() < 0.02,
         "max of 262144 standard normals is at {max_sigma:.2} sigma"
@@ -983,7 +992,10 @@ fn print_byte_reduction_options() {
         side as f64 / 1e9,
         bytes.weights() as f64 / 1e9
     );
-    println!("baseline    : {BASELINE_MS:.1} ms = {:.2} tok/s", tok_s(BASELINE_MS));
+    println!(
+        "baseline    : {BASELINE_MS:.1} ms = {:.2} tok/s",
+        tok_s(BASELINE_MS)
+    );
     println!("head today  : {head_now:.2} ms at {GBPS_HEAD_6BPW} GB/s (6 bpw)");
     println!("layers today: {layer_now:.2} ms at {GBPS_3BPW_SWEEP} GB/s (3 bpw)\n");
 
@@ -1032,7 +1044,11 @@ fn print_byte_reduction_options() {
     );
 
     for (label, factor, gbps) in [
-        ("layers -> 2 bpw @ measured 199.4", 2.0 / 3.0, GBPS_3BPW_SWEEP),
+        (
+            "layers -> 2 bpw @ measured 199.4",
+            2.0 / 3.0,
+            GBPS_3BPW_SWEEP,
+        ),
         ("layers -> 2 bpw @ amp law 125", 2.0 / 3.0, 125.0),
         ("layers -> 4 bpw @ measured 250.5", 4.0 / 3.0, GBPS_COPY),
     ] {

@@ -246,10 +246,7 @@ impl DrafterModel {
                 self.scratch.input.contents() as *mut u16,
                 inputs_embeds_row.len(),
             );
-            // RoPE uses the last processed token (`position`), while MLX's
-            // shared sliding mask uses the next cache offset. Keep those
-            // positions distinct at a full wrapped window.
-            *(self.scratch.query_position.contents() as *mut u32) = shared.sliding.valid_end as u32;
+            *(self.scratch.query_position.contents() as *mut u32) = position as u32;
         }
 
         let mut encoder = MetalEncoder::new(&self.queue)
@@ -354,7 +351,11 @@ impl DrafterModel {
                     head_dim: kv.head_dim,
                     key_count: kv.key_count,
                     scale: 1.0,
-                    window: if layer.full { 0 } else { layer.sliding_window },
+                    window: if layer.full {
+                        0
+                    } else {
+                        assistant_window(position, layer.sliding_window)
+                    },
                 },
             )?;
             self.encode_gemv(
@@ -569,13 +570,17 @@ impl DrafterModel {
                 queries: &q,
                 keys: &kv.keys,
                 values: &kv.values,
-                query_positions: &[(position + 1) as u32],
+                query_positions: &[position as u32],
                 key_positions: &kv.positions,
                 q_heads: layer.n_q_heads,
                 kv_heads: kv.kv_heads,
                 head_dim: kv.head_dim,
                 scale: 1.0,
-                window: if layer.full { 0 } else { layer.sliding_window },
+                window: if layer.full {
+                    0
+                } else {
+                    assistant_window(position, layer.sliding_window)
+                },
             })?;
             trace_stage(&format!("layer{i}.attn"), &attn);
             let o = self.gemv_named(
@@ -759,6 +764,18 @@ fn layer_scalar_of(weights: &DrafterWeights, i: usize) -> Result<f32, DrafterErr
         .ok_or(DrafterError::MissingTensor)?;
     let ptr = buf.contents() as *const u16;
     Ok(half::f16::from_bits(unsafe { *ptr }).to_f32())
+}
+
+/// MLX maps a full sliding cache's next-position mask onto local offset
+/// `window`, which excludes its oldest key. Express that lower edge using the
+/// absolute last-valid query position without making `valid_end` causal-live:
+/// a rejected stale key at exactly `valid_end` must remain masked.
+fn assistant_window(position: usize, window: usize) -> usize {
+    if window > 0 && position >= window {
+        window - 1
+    } else {
+        window
+    }
 }
 
 pub struct DrafterStep {

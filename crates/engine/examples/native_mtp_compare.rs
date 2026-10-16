@@ -23,6 +23,7 @@ struct Args {
     max_new_tokens: usize,
     temperature: f32,
     draft_temperature: f32,
+    draft_top_k: usize,
     draft_top_p: f32,
     seed: u64,
 }
@@ -35,6 +36,7 @@ fn args() -> Args {
     let mut max_new_tokens = 128;
     let mut temperature = 0.0;
     let mut draft_temperature = 1.0;
+    let mut draft_top_k = 64;
     let mut draft_top_p = 0.95;
     let mut seed = 42;
     let argv: Vec<String> = std::env::args().collect();
@@ -78,6 +80,10 @@ fn args() -> Args {
                 draft_top_p = argv[i + 1].parse().expect("invalid --draft-top-p");
                 i += 2;
             }
+            "--draft-top-k" => {
+                draft_top_k = argv[i + 1].parse().expect("invalid --draft-top-k");
+                i += 2;
+            }
             "--seed" => {
                 seed = argv[i + 1].parse().expect("invalid --seed");
                 i += 2;
@@ -101,6 +107,7 @@ fn args() -> Args {
         max_new_tokens,
         temperature,
         draft_temperature,
+        draft_top_k,
         draft_top_p,
         seed,
     }
@@ -152,6 +159,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         NativeMtpConfig {
             proposals: args.proposals,
             draft_temperature: args.draft_temperature,
+            draft_top_k: args.draft_top_k,
             draft_top_p: args.draft_top_p,
             max_new_tokens: args.max_new_tokens,
             context_limit: config.context_limit,
@@ -172,15 +180,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         mtp_elapsed.as_secs_f64() * 1000.0,
         result.token_ids.len() as f64 / mtp_elapsed.as_secs_f64()
     );
-    if args.temperature == 0.0 && baseline.generated_ids != result.token_ids {
-        eprintln!("plain token ids: {:?}", baseline.generated_ids);
-        eprintln!("MTP token ids:   {:?}", result.token_ids);
+    if baseline.generated_ids != result.token_ids {
+        let first_mismatch = baseline
+            .generated_ids
+            .iter()
+            .zip(&result.token_ids)
+            .position(|(plain, mtp)| plain != mtp);
+        eprintln!(
+            "first sampled token mismatch: index={first_mismatch:?}, plain_len={}, mtp_len={}",
+            baseline.generated_ids.len(),
+            result.token_ids.len()
+        );
         return Err("native MTP token stream differs from plain decode".into());
     }
-    if args.temperature == 0.0 {
-        println!("token stream exact: true");
-    } else {
-        println!("sampled tokens differ by design; speculative output remains distribution-exact");
-    }
+    println!("token stream exact: true");
     Ok(())
 }

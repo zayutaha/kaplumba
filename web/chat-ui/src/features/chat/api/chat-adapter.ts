@@ -826,7 +826,10 @@ async function updateStoredChatThreadEventually(
   }
 }
 
-function estimateTokenCount(text: string): number | undefined {
+function estimateTokenCount(text?: string | null): number | undefined {
+  if (!text) {
+    return undefined;
+  }
   const trimmed = text.trim();
   if (!trimmed) {
     return undefined;
@@ -4751,7 +4754,7 @@ export function createOpenAIStreamAdapter(
           params.checkpoint,
           runtime.activeGgufVariant,
         );
-        const selectedCheckpoint = params.checkpoint.trim();
+        const selectedCheckpoint = params.checkpoint?.trim() ?? "";
         const researchExternalSelection =
           parseExternalModelId(selectedCheckpoint);
         const researchExternalProvider = researchExternalSelection
@@ -8644,6 +8647,7 @@ export function createOpenAIStreamAdapter(
               const textEndsInsideThink =
                 parseThink && thinkTags.endsInsideThink();
               const assistantContent = liveAssistantContent();
+              console.log("ADAPTER CHUNK DELTA:", delta, "ASSISTANT CONTENT:", JSON.stringify(assistantContent));
 
               // Fallback when no server-side reasoning_summary arrives.
               const parsedReasoningGroupCount =
@@ -8687,6 +8691,7 @@ export function createOpenAIStreamAdapter(
               }
 
               if (assistantContent.length > 0) {
+                console.log("ADAPTER YIELDING STREAMED:", JSON.stringify(assistantContent));
                 yield {
                   content: assistantContent,
                   metadata: {
@@ -8956,9 +8961,9 @@ export function createOpenAIStreamAdapter(
           (hasRenderableContent(finalContent) ? null : "empty");
         if (continuation && !producedReplyText && !finalIncompleteReason) {
           toast("The model had nothing to add", {
-            description: "It ended the reply where it already stopped.",
           });
         }
+        console.log("ADAPTER YIELDING FINAL:", JSON.stringify(finalContent));
         yield {
           content: finalContent,
           metadata: {
@@ -9004,6 +9009,8 @@ export function createOpenAIStreamAdapter(
           },
         };
       } catch (err) {
+        console.error("ADAPTER CAUGHT ERROR STACK:", (err as any)?.stack || err);
+        (window as any).__last_adapter_error = (err as any)?.stack || String(err);
         settleFirstTokenErr(
           err instanceof Error ? err : new Error("Generation failed"),
         );
@@ -9256,6 +9263,8 @@ export function createOpenAIStreamAdapter(
       try {
         yield* adapter.run(args);
       } catch (error) {
+        console.error("RUN CAUGHT ERROR STACK:", (error as any)?.stack || error);
+        (window as any).__run_caught_error = (error as any)?.stack || String(error);
         if (!args.abortSignal.aborted) {
           notifyPromptQueueRunFailed(
             args.unstable_threadId ?? preStreamThreadIds[0] ?? null,

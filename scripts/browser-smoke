@@ -20,6 +20,9 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 sleep 1
+if [ -z "${CHROMEDRIVER_BIN:-}" ] && [ -x "/tmp/kaplumba-chromedriver-155/chromedriver-mac-arm64/chromedriver" ]; then
+    CHROMEDRIVER_BIN="/tmp/kaplumba-chromedriver-155/chromedriver-mac-arm64/chromedriver"
+fi
 KAPLUMBA_MOCK_SERVER_PID=$server_pid \
 CHROMEDRIVER_BIN=${CHROMEDRIVER_BIN:-chromedriver} \
 CHROME_BIN=${CHROME_BIN:-} \

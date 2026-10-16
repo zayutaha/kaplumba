@@ -69,7 +69,7 @@
 //! per layer), which is why those two numbers are asserted rather than printed.
 
 use kaplumba_kernels::attention::{
-    decode_one_wave_workgroups, decode_partial_elements, decode_splits, ATTENTION_SPLITS_MAX,
+    ATTENTION_SPLITS_MAX, decode_one_wave_workgroups, decode_partial_elements, decode_splits,
 };
 
 /// `attention.rs:25` `ATTENTION_MIN_KEYS_PER_SPLIT`. Private, so restated from
@@ -252,8 +252,6 @@ fn total_read_bytes(position: usize) -> u64 {
     SLIDING.read_bytes(position) + FULL.read_bytes(position)
 }
 
-
-
 /// The brief's baseline step time, `1000 / BASELINE_TOK_S`.
 const fn baseline_step_ms() -> f64 {
     1000.0 / BASELINE_TOK_S
@@ -310,8 +308,14 @@ fn split_counts_from_the_production_heuristic() {
 
     // q_heads == 32 on both shapes, so the thread target is shape-independent.
     let wanted = THREADS_TARGET / (LANE * Q_HEADS);
-    assert_eq!(wanted, 16, "the target is reached exactly at 16 and clipped there");
-    assert!(wanted <= ATTENTION_SPLITS_MAX, "so the cap never binds on the default rule");
+    assert_eq!(
+        wanted, 16,
+        "the target is reached exactly at 16 and clipped there"
+    );
+    assert!(
+        wanted <= ATTENTION_SPLITS_MAX,
+        "so the cap never binds on the default rule"
+    );
 
     // key_count -> splits, for both shapes.
     let quoted: &[(&Shape, &[usize])] = &[
@@ -319,7 +323,10 @@ fn split_counts_from_the_production_heuristic() {
         (&SLIDING, &[512, 1024]),
     ];
     for (shape, counts) in quoted {
-        println!("\n{}: q_heads {Q_HEADS}, kv_heads {}, head_dim {}", shape.label, shape.kv_heads, shape.head_dim);
+        println!(
+            "\n{}: q_heads {Q_HEADS}, kv_heads {}, head_dim {}",
+            shape.label, shape.kv_heads, shape.head_dim
+        );
         println!(
             "  {:>6} {:>7} {:>6} {:>6} {:>5}",
             "keys", "afford", "splits", "groups", "thr/grp"
@@ -336,14 +343,23 @@ fn split_counts_from_the_production_heuristic() {
             } else {
                 wanted
             };
-            assert_eq!(splits, expected_wanted.min(affordable).max(1), "{shape:?} @{key_count}");
+            assert_eq!(
+                splits,
+                expected_wanted.min(affordable).max(1),
+                "{shape:?} @{key_count}"
+            );
 
-            assert!(splits <= key_count.div_ceil(MIN_KEYS_PER_SPLIT),
-                "a split may not hold fewer than {MIN_KEYS_PER_SPLIT} keys");
+            assert!(
+                splits <= key_count.div_ceil(MIN_KEYS_PER_SPLIT),
+                "a split may not hold fewer than {MIN_KEYS_PER_SPLIT} keys"
+            );
             assert!((1..=ATTENTION_SPLITS_MAX).contains(&splits));
-            assert_eq!(shape.workgroups(splits) * shape.threads(), splits * Q_HEADS * LANE,
+            assert_eq!(
+                shape.workgroups(splits) * shape.threads(),
+                splits * Q_HEADS * LANE,
                 "simdgroups are packed inside the threadgroup, so the thread \
-                 count is splits * q_heads * 32 for BOTH shapes");
+                 count is splits * q_heads * 32 for BOTH shapes"
+            );
             println!(
                 "  {key_count:>6} {affordable:>7} {splits:>6} {:>6} {:>5}",
                 shape.workgroups(splits),
@@ -353,10 +369,26 @@ fn split_counts_from_the_production_heuristic() {
     }
 
     // The full-attention answer the report leads with.
-    assert_eq!(decode_splits(Q_HEADS, FULL_KV, 512), 8, "the keys-per-split floor decides");
-    assert_eq!(decode_splits(Q_HEADS, FULL_KV, 2048), 13, "Auto uses the one-wave budget at >1024 keys");
-    assert_eq!(decode_splits(Q_HEADS, FULL_KV, 8192), 13, "Auto uses the one-wave budget at >1024 keys");
-    assert_eq!(decode_splits(Q_HEADS, FULL_KV, 16_384), 13, "Auto uses the one-wave budget at >1024 keys");
+    assert_eq!(
+        decode_splits(Q_HEADS, FULL_KV, 512),
+        8,
+        "the keys-per-split floor decides"
+    );
+    assert_eq!(
+        decode_splits(Q_HEADS, FULL_KV, 2048),
+        13,
+        "Auto uses the one-wave budget at >1024 keys"
+    );
+    assert_eq!(
+        decode_splits(Q_HEADS, FULL_KV, 8192),
+        13,
+        "Auto uses the one-wave budget at >1024 keys"
+    );
+    assert_eq!(
+        decode_splits(Q_HEADS, FULL_KV, 16_384),
+        13,
+        "Auto uses the one-wave budget at >1024 keys"
+    );
     // Sliding is bounded by its window, so it saturates at 16 by 1024 keys and
     // can never be higher -- the window, not the split cap, is its ceiling.
     assert_eq!(decode_splits(Q_HEADS, SLIDING_KV, 512), 8);
@@ -392,7 +424,12 @@ fn the_workgroup_rule_from_a_fresh_process() {
 
     let exe = std::env::current_exe().expect("test binary path");
     let output = std::process::Command::new(&exe)
-        .args(["--exact", "the_workgroup_rule_from_a_fresh_process", "--nocapture", "--test-threads=1"])
+        .args([
+            "--exact",
+            "the_workgroup_rule_from_a_fresh_process",
+            "--nocapture",
+            "--test-threads=1",
+        ])
         .env(CHILD, "1")
         .env("KAPLUMBA_DECODE_SPLIT_RULE", "workgroups")
         .env_remove("KAPLUMBA_DECODE_SPLITS")
@@ -414,34 +451,68 @@ fn the_workgroup_rule_from_a_fresh_process() {
         .filter_map(|text| {
             let index = text.find(PREFIX)?;
             let mut it = text[index + PREFIX.len()..].split_whitespace();
-            Some((it.next()?, it.next()?.parse().ok()?, it.next()?.parse().ok()?))
+            Some((
+                it.next()?,
+                it.next()?.parse().ok()?,
+                it.next()?.parse().ok()?,
+            ))
         })
         .collect();
-    assert_eq!(rows.len(), 10, "expected 2 shapes x 5 key counts, got {rows:?}");
+    assert_eq!(
+        rows.len(),
+        10,
+        "expected 2 shapes x 5 key counts, got {rows:?}"
+    );
     rows.sort_by_key(|(label, key_count, _)| (*label, *key_count));
 
     println!("\n== KAPLUMBA_DECODE_SPLIT_RULE=workgroups, from production decode_splits ==");
-    println!("  {:<8} {:>6} {:>7} {:>7} {:>7} {:>10}", "shape", "keys", "splits", "groups", "budget", "verdict");
+    println!(
+        "  {:<8} {:>6} {:>7} {:>7} {:>7} {:>10}",
+        "shape", "keys", "splits", "groups", "budget", "verdict"
+    );
     for (label, key_count, splits) in &rows {
         let shape = if *label == "sliding" { SLIDING } else { FULL };
-        let budget = decode_one_wave_workgroups(shape.threads())
-            .expect("both shapes' widths are measured");
+        let budget =
+            decode_one_wave_workgroups(shape.threads()).expect("both shapes' widths are measured");
         let groups = shape.workgroups(*splits);
         println!(
             "  {label:<8} {key_count:>6} {splits:>7} {groups:>7} {budget:>7} {:>10}",
-            if groups <= budget { "1 wave" } else { "2nd wave" }
+            if groups <= budget {
+                "1 wave"
+            } else {
+                "2nd wave"
+            }
         );
-        assert!(groups <= budget, "{label} @{key_count}: past the one-wave budget");
+        assert!(
+            groups <= budget,
+            "{label} @{key_count}: past the one-wave budget"
+        );
     }
 
     // The contrast the report rests on, both read from the child.
-    let full_16k = rows.iter().find(|(l, k, _)| *l == "full" && *k == 16_384).unwrap();
-    assert_eq!(full_16k.2, 13, "the workgroup rule lands on 54/4 = 13 for full");
+    let full_16k = rows
+        .iter()
+        .find(|(l, k, _)| *l == "full" && *k == 16_384)
+        .unwrap();
+    assert_eq!(
+        full_16k.2, 13,
+        "the workgroup rule lands on 54/4 = 13 for full"
+    );
     // ...against 16 under the shipped default, asserted in the sibling test.
-    assert_eq!(full_16k.2 * FULL_KV, 52, "52 workgroups of 256 threads, one wave");
+    assert_eq!(
+        full_16k.2 * FULL_KV,
+        52,
+        "52 workgroups of 256 threads, one wave"
+    );
 
-    let sliding_16k = rows.iter().find(|(l, k, _)| *l == "sliding" && *k == 16_384).unwrap();
-    assert_eq!(sliding_16k.2, 16, "sliding is already at the cap; the rule cannot move it");
+    let sliding_16k = rows
+        .iter()
+        .find(|(l, k, _)| *l == "sliding" && *k == 16_384)
+        .unwrap();
+    assert_eq!(
+        sliding_16k.2, 16,
+        "sliding is already at the cap; the rule cannot move it"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -468,7 +539,15 @@ fn the_combine_is_one_extra_dispatch_and_a_fixed_size_round_trip() {
     println!("\n== combine cost per layer, per token ==");
     println!(
         "  {:<8} {:>6} {:>6} {:>9} {:>9} {:>8} {:>8} {:>10} {:>9}",
-        "shape", "keys", "splits", "partials_B", "combine_grp", "exp/split", "exp_tot", "exp_waste", "re_read"
+        "shape",
+        "keys",
+        "splits",
+        "partials_B",
+        "combine_grp",
+        "exp/split",
+        "exp_tot",
+        "exp_waste",
+        "re_read"
     );
 
     for (shape, key_count) in [
@@ -490,8 +569,14 @@ fn the_combine_is_one_extra_dispatch_and_a_fixed_size_round_trip() {
         // cover the worst case for every prompt length forever; that is the
         // whole reason the split count is capped.
         let scratch = decode_partial_elements(Q_HEADS, shape.head_dim) * 4;
-        assert!(bytes <= scratch, "the fixed scratch must cover {splits} splits");
-        assert_eq!(scratch, ATTENTION_SPLITS_MAX * Q_HEADS * (shape.head_dim + 2) * 4);
+        assert!(
+            bytes <= scratch,
+            "the fixed scratch must cover {splits} splits"
+        );
+        assert_eq!(
+            scratch,
+            ATTENTION_SPLITS_MAX * Q_HEADS * (shape.head_dim + 2) * 4
+        );
 
         // Combine grid, `attention.rs:784-785`.
         let combine_groups = Q_HEADS * shape.head_dim / 64;
@@ -508,15 +593,20 @@ fn the_combine_is_one_extra_dispatch_and_a_fixed_size_round_trip() {
             "  {:<8} {key_count:>6} {splits:>6} {:>9} {combine_groups:>9} {splits:>8} {exp_total:>9} {waste:>8}x {:>9}",
             shape.label, bytes, 1.0
         );
-        assert_eq!(waste, shape.head_dim, "the combine recomputes each factor head_dim times");
+        assert_eq!(
+            waste, shape.head_dim,
+            "the combine recomputes each factor head_dim times"
+        );
     }
 
     // The scratch is identical for both shapes' worst case and is independent
     // of context -- the property AGENTS.md §8 requires of every decode buffer.
     let full = decode_partial_elements(Q_HEADS, FULL_HEAD_DIM) * 4;
     assert_eq!(full, 4_210_688);
-    println!("\n  fixed partials scratch: {full} B ({} KiB), independent of context",
-        full / 1024);
+    println!(
+        "\n  fixed partials scratch: {full} B ({} KiB), independent of context",
+        full / 1024
+    );
     // The engine allocates ONE scratch sized for the largest head_dim
     // (`model.rs:3196`, `:4497` both take the `max` over layer shapes), so the
     // 256-dim layers use half of it and the 512-dim layers use all of it.
@@ -524,11 +614,22 @@ fn the_combine_is_one_extra_dispatch_and_a_fixed_size_round_trip() {
     // Not exactly 2x: the row is `head_dim + 2`, so the two are 514 and 258
     // floats. `decode_partial_elements` (`attention.rs:137-141`) is
     // `splits * q_heads * (head_dim + 2)`.
-    assert_eq!(full, ATTENTION_SPLITS_MAX * Q_HEADS * (FULL_HEAD_DIM + 2) * 4);
-    assert_eq!(sliding_scratch, ATTENTION_SPLITS_MAX * Q_HEADS * (SLIDING_HEAD_DIM + 2) * 4);
+    assert_eq!(
+        full,
+        ATTENTION_SPLITS_MAX * Q_HEADS * (FULL_HEAD_DIM + 2) * 4
+    );
+    assert_eq!(
+        sliding_scratch,
+        ATTENTION_SPLITS_MAX * Q_HEADS * (SLIDING_HEAD_DIM + 2) * 4
+    );
     let ratio = full as f64 / sliding_scratch as f64;
-    assert!((ratio - 1.99).abs() < 0.01, "the +2 makes it {ratio:.3}x, not 2x");
-    println!("  sliding needs {sliding_scratch} B, full needs {full} B ({ratio:.3}x); one {full} B buffer serves both");
+    assert!(
+        (ratio - 1.99).abs() < 0.01,
+        "the +2 makes it {ratio:.3}x, not 2x"
+    );
+    println!(
+        "  sliding needs {sliding_scratch} B, full needs {full} B ({ratio:.3}x); one {full} B buffer serves both"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -568,8 +669,13 @@ fn sliding_uses_split_kv_and_fills_the_machine_one_wave() {
 
         println!(
             "  {:<8} {key_count:>6} {splits:>7} {groups:>8} {:>9} {threads:>9} {budget:>8} {:>7}",
-            shape.label, shape.threads(),
-            if groups <= budget { "1 wave" } else { "2nd wave" }
+            shape.label,
+            shape.threads(),
+            if groups <= budget {
+                "1 wave"
+            } else {
+                "2nd wave"
+            }
         );
 
         // Both shapes run 16 * 32 * 32 = 16384 threads. That equality is the
@@ -588,7 +694,11 @@ fn sliding_uses_split_kv_and_fills_the_machine_one_wave() {
     let s_splits = decode_splits(Q_HEADS, SLIDING_KV, WINDOW);
     assert_eq!(s_splits * SLIDING_KV, 256);
     assert!(256 <= 288);
-    assert_eq!(WINDOW.div_ceil(s_splits), 64, "each sliding workgroup holds 64 keys");
+    assert_eq!(
+        WINDOW.div_ceil(s_splits),
+        64,
+        "each sliding workgroup holds 64 keys"
+    );
 
     // Full: under the default Auto rule at 16k context, `decode_splits` returns
     // the one-wave workgroup budget, `54 / 4 = 13` -> 52 workgroups of 256
@@ -601,9 +711,16 @@ fn sliding_uses_split_kv_and_fills_the_machine_one_wave() {
     assert_eq!(f_splits, 13);
     assert_eq!(f_splits * FULL_KV, 52);
     assert!(52 <= 54, "the grid must stay inside the one-wave budget");
-    assert_eq!(16_384 / f_splits, 1260, "each full workgroup holds 1260 keys");
-    println!("\n  full @16k: {} keys per workgroup over {} workgroups",
-        16_384 / f_splits, f_splits * FULL_KV);
+    assert_eq!(
+        16_384 / f_splits,
+        1260,
+        "each full workgroup holds 1260 keys"
+    );
+    println!(
+        "\n  full @16k: {} keys per workgroup over {} workgroups",
+        16_384 / f_splits,
+        f_splits * FULL_KV
+    );
 }
 
 /// **exp() count and whether the SFU can be the limiter.**
@@ -646,14 +763,16 @@ fn sfuf_does_not_become_the_limiter_at_16384() {
         // 2 exps per (key, query head), summed over the shape's layers.
         let split_exps = 2 * keys as u64 * Q_HEADS as u64 * shape.layers as u64;
         // `splits` exps per combine thread, one thread per (head, dimension).
-        let combine_exps = splits as u64 * Q_HEADS as u64 * shape.head_dim as u64 * shape.layers as u64;
+        let combine_exps =
+            splits as u64 * Q_HEADS as u64 * shape.head_dim as u64 * shape.layers as u64;
         step_exps += split_exps + combine_exps;
 
         // Pessimistic SFU rate: 4 lanes/core * 20 cores * 2.5 GHz.
         let us = (split_exps + combine_exps) as f64 / 0.2e12 * 1.0e6;
         println!(
             "  {:<8} {key_count:>6} {split_exps:>10} {combine_exps:>12} {:>12} {us:>8.1}",
-            shape.label, split_exps + combine_exps
+            shape.label,
+            split_exps + combine_exps
         );
     }
 
@@ -662,8 +781,11 @@ fn sfuf_does_not_become_the_limiter_at_16384() {
     let share = us / (attn * 1.0e3);
     println!("\n  total per step: {step_exps} exps = {us:.1} us at the pessimistic 0.2 T/s");
     println!("  attention phase at 16384: {attn:.2} ms, so exp is {share:.2}% of it");
-    println!("  at a 1 T/s SFU rate the same count is {:.1} us ({:.3}%)",
-        step_exps as f64 / 1.0e12 * 1.0e6, step_exps as f64 / 1.0e12 * 1.0e6 / (attn * 1.0e3));
+    println!(
+        "  at a 1 T/s SFU rate the same count is {:.1} us ({:.3}%)",
+        step_exps as f64 / 1.0e12 * 1.0e6,
+        step_exps as f64 / 1.0e12 * 1.0e6 / (attn * 1.0e3)
+    );
     // The conclusion is an order-of-magnitude one and survives a 5x error in the
     // assumed SFU rate: even at 0.2 T/s, exp is a low-single-digit percentage of
     // the phase, and at any plausible rate it is under a percent. It is not the
@@ -679,15 +801,20 @@ fn sfuf_does_not_become_the_limiter_at_16384() {
     // scales with keys and the combine does not.
     let s = 512usize;
     let split_exps = 2 * s as u64 * Q_HEADS as u64 * FULL.layers as u64;
-    let combine_exps =
-        decode_splits(Q_HEADS, FULL_KV, s) as u64 * Q_HEADS as u64 * FULL.head_dim as u64 * FULL.layers as u64;
+    let combine_exps = decode_splits(Q_HEADS, FULL_KV, s) as u64
+        * Q_HEADS as u64
+        * FULL.head_dim as u64
+        * FULL.layers as u64;
     println!(
         "\n  at {s} keys the combine issues {combine_exps} exps against the split kernel's \
          {split_exps} -- {}-fold more, because {combine_exps}/{split_exps} = {:.1}",
         (combine_exps as f64 / split_exps as f64).round() as u64,
         combine_exps as f64 / split_exps as f64
     );
-    assert!(combine_exps > split_exps, "at 512 keys the combine dominates the SFU work");
+    assert!(
+        combine_exps > split_exps,
+        "at 512 keys the combine dominates the SFU work"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -720,7 +847,11 @@ fn the_512_case_doubles_accumulators_and_octuples_threadgroup_memory() {
         }
         println!(
             "  {:<8} {:>5} {:>9} {acc:>9} {wbuf:>9} {qfbuf:>9} {:>9} {:>9.1}",
-            shape.label, shape.nsg(), blocks, wbuf + qfbuf, (wbuf + qfbuf) as f64 / 1024.0
+            shape.label,
+            shape.nsg(),
+            blocks,
+            wbuf + qfbuf,
+            (wbuf + qfbuf) as f64 / 1024.0
         );
 
         // `BLOCKS` must divide evenly; the kernel static_asserts it
@@ -737,7 +868,8 @@ fn the_512_case_doubles_accumulators_and_octuples_threadgroup_memory() {
     assert_eq!(FULL.acc_registers(), 16);
     println!(
         "\n  accumulators: {} -> {} VGPRs (+{}), i.e. +{}% of a kernel whose rest is O(1)",
-        SLIDING.acc_registers(), FULL.acc_registers(),
+        SLIDING.acc_registers(),
+        FULL.acc_registers(),
         FULL.acc_registers() - SLIDING.acc_registers(),
         100 * (FULL.acc_registers() - SLIDING.acc_registers()) / SLIDING.acc_registers()
     );
@@ -754,9 +886,11 @@ fn the_512_case_doubles_accumulators_and_octuples_threadgroup_memory() {
     );
     println!(
         "  threadgroup memory: {} -> {} B ({}x), of which qfbuf is {} -> {} B",
-        SLIDING.threadgroup_bytes(), FULL.threadgroup_bytes(),
+        SLIDING.threadgroup_bytes(),
+        FULL.threadgroup_bytes(),
         FULL.threadgroup_bytes() as f64 / SLIDING.threadgroup_bytes() as f64,
-        2 * SLIDING.nsg() * 32 * 4, qfbuf_full
+        2 * SLIDING.nsg() * 32 * 4,
+        qfbuf_full
     );
 
     // `qfbuf` is the staged, half->float converted Q row (`attention.metal:806-815`),
@@ -790,10 +924,19 @@ fn attention_grows_4_7x_from_512_to_16384_and_never_overtakes_the_gemvs() {
         "context", "sliding_MB", "full_MB", "total_MB", "attn_ms", "step_ms", "tok/s"
     );
 
-    assert!((gb / WIRE_GB_S - 0.71).abs() < 0.02, "derived {gb:.1} GB/s should be ~71% of wire peak");
+    assert!(
+        (gb / WIRE_GB_S - 0.71).abs() < 0.02,
+        "derived {gb:.1} GB/s should be ~71% of wire peak"
+    );
     // Reproduce the brief's own decomposition at 37 tokens.
-    assert!((ms_for(total_read_bytes(37)) - 0.172).abs() < 0.005, "0.17 of 0.842 is bytes");
-    assert!((fixed - 0.670).abs() < 0.005, "the other 0.67 ms is context-independent");
+    assert!(
+        (ms_for(total_read_bytes(37)) - 0.172).abs() < 0.005,
+        "0.17 of 0.842 is bytes"
+    );
+    assert!(
+        (fixed - 0.670).abs() < 0.005,
+        "the other 0.67 ms is context-independent"
+    );
 
     for context in [37usize, 512, 1024, 4096, 8192, 16_384, 32_768] {
         let attn = attention_ms(context);
@@ -820,9 +963,15 @@ fn attention_grows_4_7x_from_512_to_16384_and_never_overtakes_the_gemvs() {
     assert_eq!(SLIDING.read_bytes(4096), SLIDING.read_bytes(32_768));
     let per_layer = (FULL.read_bytes(16_384) / FULL.layers as u64) as f64
         / (SLIDING.read_bytes(16_384) / SLIDING.layers as u64) as f64;
-    assert!((per_layer - 8.0).abs() < 0.05, "per-layer ratio is {per_layer:.2}");
+    assert!(
+        (per_layer - 8.0).abs() < 0.05,
+        "per-layer ratio is {per_layer:.2}"
+    );
     let ratio = FULL.read_bytes(16_384) as f64 / SLIDING.read_bytes(16_384) as f64;
-    assert!((ratio - 1.6).abs() < 0.02, "total full/sliding at 16k is {ratio:.2}");
+    assert!(
+        (ratio - 1.6).abs() < 0.02,
+        "total full/sliding at 16k is {ratio:.2}"
+    );
     println!(
         "\n  at 16k the full shape reads {per_layer:.1}x the sliding one PER LAYER, \
          and {ratio:.2}x in total across all 60 layers"
@@ -833,7 +982,8 @@ fn attention_grows_4_7x_from_512_to_16384_and_never_overtakes_the_gemvs() {
     println!("\n  KV bytes: 16384 is {growth:.2}x 512");
     println!(
         "  attention: {} ms at 512, {} ms at 16384 ({:.2}x)",
-        attention_ms(512), attention_ms(16_384),
+        attention_ms(512),
+        attention_ms(16_384),
         attention_ms(16_384) / attention_ms(512)
     );
     assert!((growth - 4.73).abs() < 0.05);
@@ -856,7 +1006,11 @@ fn attention_grows_4_7x_from_512_to_16384_and_never_overtakes_the_gemvs() {
         "the crossover is ~{:.1}x beyond the cap",
         crossover / 32_768.0
     );
-    assert!((at_cap - 0.293).abs() < 0.005, "attention is {:.1}% of the GEMV stream at 32k", at_cap * 100.0);
+    assert!(
+        (at_cap - 0.293).abs() < 0.005,
+        "attention is {:.1}% of the GEMV stream at 32k",
+        at_cap * 100.0
+    );
 
     // So the long-context cost is *additive*, not a phase change: at the policy
     // cap it takes the step from ~62 ms to ~80 ms, a 22% throughput loss.
@@ -894,7 +1048,9 @@ fn the_one_change_and_the_shape_it_acts_on() {
         rows.push((nsg, tgb, groups, groups * nsg * LANE));
         println!(
             "  {nsg:>4} {tgb:>10} {:>8.1} {:>9} {groups:>9} {:>10} {:>11}",
-            tgb as f64 / 1024.0, nsg * LANE, groups * nsg * LANE,
+            tgb as f64 / 1024.0,
+            nsg * LANE,
+            groups * nsg * LANE,
             match decode_one_wave_workgroups(nsg * LANE) {
                 Some(b) => b.to_string(),
                 None => "unmeasured".to_string(),
@@ -951,19 +1107,32 @@ fn summary() {
         let splits = decode_splits(Q_HEADS, shape.kv_heads, 16_384);
         println!(
             "{:<7} {:>8} {:>8} {:>3} {:>7} {:>10} {:>6} {:>6} {:>8.1} MB",
-            shape.label, shape.kv_heads, shape.head_dim, shape.nsg(), shape.threads(),
-            splits, shape.workgroups(splits), shape.threadgroup_bytes(),
+            shape.label,
+            shape.kv_heads,
+            shape.head_dim,
+            shape.nsg(),
+            shape.threads(),
+            splits,
+            shape.workgroups(splits),
+            shape.threadgroup_bytes(),
             mb(shape.read_bytes(16_384))
         );
     }
     println!("\nmeasured: attention 0.842 ms / ~62 ms step at 37 tokens");
-    println!("modelled: attention {attn:.2} ms at 512, {attn16:.2} ms at 16384, {cap:.2} ms at the 32768 cap",
-        attn = attention_ms(512), attn16 = attention_ms(16_384), cap = attention_ms(32_768));
-    println!("modelled: attention overtakes the GEMVs at ~{cross:.0} tokens -- {ratio:.1}x beyond the cap",
+    println!(
+        "modelled: attention {attn:.2} ms at 512, {attn16:.2} ms at 16384, {cap:.2} ms at the 32768 cap",
+        attn = attention_ms(512),
+        attn16 = attention_ms(16_384),
+        cap = attention_ms(32_768)
+    );
+    println!(
+        "modelled: attention overtakes the GEMVs at ~{cross:.0} tokens -- {ratio:.1}x beyond the cap",
         cross = (WEIGHT_BYTES_PER_TOKEN as f64 - SLIDING.read_bytes(16_384) as f64)
             / (FULL.bytes_per_key() * FULL.layers as u64) as f64,
         ratio = (WEIGHT_BYTES_PER_TOKEN as f64 - SLIDING.read_bytes(16_384) as f64)
-            / (FULL.bytes_per_key() * FULL.layers as u64) as f64 / 32_768.0);
+            / (FULL.bytes_per_key() * FULL.layers as u64) as f64
+            / 32_768.0
+    );
     println!("================================================================");
     println!("\n  PRE-EXISTING BREAK (not caused by this probe, not fixed by it):");
     println!("  crates/engine/examples/attn_bench.rs:374 calls");

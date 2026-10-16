@@ -5,7 +5,7 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
 
-use kaplumba_engine::safetensors::{read_shard_header, ShardHeader};
+use kaplumba_engine::safetensors::{ShardHeader, read_shard_header};
 
 fn cast_u32(bytes: &[u8]) -> &[u32] {
     // Test data is 4-byte aligned after the safetensors header payload in
@@ -74,8 +74,7 @@ fn mlx_affine4_unpack_matches_mx_dequantize() {
         eprintln!("drafter checkpoint not present at {dir:?}; skipping");
         return;
     }
-    let shard =
-        read_shard_header(&dir.join("model.safetensors")).expect("shard header");
+    let shard = read_shard_header(&dir.join("model.safetensors")).expect("shard header");
 
     let w = tensor_bytes(&shard, "pre_projection.weight");
     let s = tensor_bytes(&shard, "pre_projection.scales");

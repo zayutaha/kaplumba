@@ -303,9 +303,8 @@ fn attended_is_sized_for_the_q_dim_both_epilogues_write() {
     // `model.rs:3229`, now `u16_elements(max_tokens, q_max)`.
     let attended_1 = h(Q_HEADS * FULL_HEAD_DIM);
     let attended_1024 = h(Q_HEADS * FULL_HEAD_DIM * 1024);
-    let model_rs =
-        std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
-            .expect("model.rs");
+    let model_rs = std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("model.rs");
     assert!(
         model_rs.contains("attended: u16_elements(max_tokens, q_max)?,"),
         "scratch.attended is no longer q_max-wide; the 22,016 B/layer/token \

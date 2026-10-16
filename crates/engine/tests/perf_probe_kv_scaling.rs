@@ -239,8 +239,7 @@ fn effective_gb_per_s() -> f64 {
 /// at the same effective bandwidth.
 fn step_ms(context: usize, capacity: usize) -> f64 {
     let gb = effective_gb_per_s();
-    let weights_ms =
-        BASELINE_STEP_MS - ms_for(kv_read_bytes(37, INITIAL_FULL_CACHE), gb);
+    let weights_ms = BASELINE_STEP_MS - ms_for(kv_read_bytes(37, INITIAL_FULL_CACHE), gb);
     weights_ms + ms_for(kv_read_bytes(context, capacity), gb)
 }
 
@@ -304,7 +303,11 @@ fn row(note: &str, context: usize) -> String {
 fn per_layer_kv_bytes_at_the_real_shapes() {
     let s = sliding();
     assert_eq!(s.stream_len(), 4096, "sliding stream_len is 16 * 256");
-    assert_eq!(s.row_bytes(), 8192, "sliding tokens are 8 KiB apart per head");
+    assert_eq!(
+        s.row_bytes(),
+        8192,
+        "sliding tokens are 8 KiB apart per head"
+    );
 
     let f = full(INITIAL_FULL_CACHE);
     assert_eq!(f.stream_len(), 2048, "full stream_len is 4 * 512");
@@ -365,7 +368,11 @@ fn the_ladder_rung_is_not_the_context_length() {
         assert!(grow_once(current) > current, "grow_once must make progress");
     }
 
-    assert_eq!(full_capacity_at(512), INITIAL_FULL_CACHE, "the ladder has not rung yet");
+    assert_eq!(
+        full_capacity_at(512),
+        INITIAL_FULL_CACHE,
+        "the ladder has not rung yet"
+    );
     assert_eq!(full_capacity_at(513), 640, "the first rung");
     assert_eq!(full_capacity_at(1024), 1250, "22 % over-allocated");
     assert_eq!(full_capacity_at(16_384), 18_212, "11.2 % over-allocated");
@@ -380,10 +387,17 @@ fn the_ladder_rung_is_not_the_context_length() {
     // 2.18 GB comes from.
     let ideal = full(16_384).resident_bytes() * FULL_LAYERS as u64
         + sliding().resident_bytes() * SLIDING_LAYERS as u64;
-    assert!((mb(ideal) - 2181.0).abs() < 2.0, "the idealised 16k footprint");
+    assert!(
+        (mb(ideal) - 2181.0).abs() < 2.0,
+        "the idealised 16k footprint"
+    );
 
     let actual = kv_footprint(16_384, full_capacity_at(16_384));
-    assert_eq!(actual - ideal, 149_822_880, "the spare rung costs 142.9 MiB");
+    assert_eq!(
+        actual - ideal,
+        149_822_880,
+        "the spare rung costs 142.9 MiB"
+    );
     assert!(
         (gb(actual) / gb(ideal) - 1.0 - 0.0686).abs() < 0.001,
         "6.9 % of the 16k footprint is never read"
@@ -434,8 +448,16 @@ fn read_and_footprint_differ_at_16k() {
 
     // At 16k they diverge by exactly the ladder slack on the full layers.
     let capacity = full_capacity_at(16_384);
-    assert_eq!(kv_read_bytes(16_384, capacity), 2_181_898_240, "2.182 GB read");
-    assert_eq!(kv_footprint(16_384, capacity), 2_331_721_120, "2.332 GB held");
+    assert_eq!(
+        kv_read_bytes(16_384, capacity),
+        2_181_898_240,
+        "2.182 GB read"
+    );
+    assert_eq!(
+        kv_footprint(16_384, capacity),
+        2_331_721_120,
+        "2.332 GB held"
+    );
     assert_eq!(
         kv_footprint(16_384, capacity) - kv_read_bytes(16_384, capacity),
         (18_212 - 16_384) * 8196 * 10
@@ -476,7 +498,10 @@ fn step_time_and_tok_s_against_context() {
     for context in [512usize, 8192, 16_384, 32_768] {
         let capacity = full_capacity_at(context);
         let s = sliding().read_bytes_at(context) * SLIDING_LAYERS as u64;
-        println!("  {context:>6}: {:>5.1} %", 100.0 * s as f64 / kv_read_bytes(context, capacity) as f64);
+        println!(
+            "  {context:>6}: {:>5.1} %",
+            100.0 * s as f64 / kv_read_bytes(context, capacity) as f64
+        );
     }
 
     // The model is anchored on the brief's own baseline at 37 tokens, so it must
@@ -503,7 +528,9 @@ fn step_time_and_tok_s_against_context() {
     // grows 32x" gets read as "decode is 32x slower". The sliding layers ramp
     // only from 512 to 1024 and are flat after that, so most of the total
     // marginal cost between 512 and 16k is the full layers but not all of it.
-    let full_only = |context: usize| full(full_capacity_at(context)).read_bytes_at(context) * FULL_LAYERS as u64;
+    let full_only = |context: usize| {
+        full(full_capacity_at(context)).read_bytes_at(context) * FULL_LAYERS as u64
+    };
     println!(
         "\ntok/s: 512 = {t512:.2} ({:+.1} %), 16k = {t16k:.2} ({:+.1} %), 32k = {t32k:.2} ({:+.1} %)",
         100.0 * (t512 / BASELINE_TOK_S - 1.0),
@@ -514,7 +541,9 @@ fn step_time_and_tok_s_against_context() {
         "marginal cost of context, TOTAL step      : {:+.2} ms/1000 tok (512->16k), \
          {:+.2} ms/1000 (16k->32k)",
         (step_ms(16_384, full_capacity_at(16_384)) - step_ms(512, INITIAL_FULL_CACHE)) / 15.872,
-        (step_ms(MAX_POLICY_CAPACITY, MAX_POLICY_CAPACITY) - step_ms(16_384, full_capacity_at(16_384))) / 16.384,
+        (step_ms(MAX_POLICY_CAPACITY, MAX_POLICY_CAPACITY)
+            - step_ms(16_384, full_capacity_at(16_384)))
+            / 16.384,
     );
     println!(
         "marginal cost of context, FULL layers only: {:+.2} ms/1000 tok (512->16k), \
@@ -541,8 +570,16 @@ fn step_time_and_tok_s_against_context() {
 #[test]
 fn sliding_read_bytes_stop_growing_at_the_window() {
     let at = |context: usize| sliding().read_bytes_at(context) * SLIDING_LAYERS as u64;
-    assert_eq!(at(1023), 1023 * (4096 * 2 * 2 + U32) * 50, "1023 keys still short of a full ring");
-    assert_eq!(at(1024), at(1025), "the ring is full; more context adds nothing");
+    assert_eq!(
+        at(1023),
+        1023 * (4096 * 2 * 2 + U32) * 50,
+        "1023 keys still short of a full ring"
+    );
+    assert_eq!(
+        at(1024),
+        at(1025),
+        "the ring is full; more context adds nothing"
+    );
     assert_eq!(at(1024), at(16_384));
     assert_eq!(at(1024), at(32_768));
     assert_eq!(at(1024), 839_065_600, "800.03 MiB, every token, forever");
@@ -557,9 +594,16 @@ fn sliding_read_bytes_stop_growing_at_the_window() {
     // The only thing still read for the dead key is its `positions` entry, so the
     // gap between the 1024-key and 1023-key figures is one key's K+V plus every
     // key's 4-byte position.
-    assert_eq!(1023 * 16_384 * SLIDING_LAYERS as u64, 838_041_600, "1023/1024 of the K+V");
+    assert_eq!(
+        1023 * 16_384 * SLIDING_LAYERS as u64,
+        838_041_600,
+        "1023/1024 of the K+V"
+    );
     assert_eq!(at(1024) - 1023 * 16_384 * SLIDING_LAYERS as u64, 1_024_000);
-    assert_eq!(16_384 * SLIDING_LAYERS as u64 + 4 * 1024 * SLIDING_LAYERS as u64, 1_024_000);
+    assert_eq!(
+        16_384 * SLIDING_LAYERS as u64 + 4 * 1024 * SLIDING_LAYERS as u64,
+        1_024_000
+    );
 }
 
 // ===========================================================================
@@ -628,9 +672,16 @@ fn sliding_layers_wrap_and_never_memmove() {
         let slot = cache
             .position_to_slot(position)
             .unwrap_or_else(|| panic!("position {position} must still be live"));
-        assert_eq!(slot, position % SLOTS, "the slot is the modulo, not a queue head");
+        assert_eq!(
+            slot,
+            position % SLOTS,
+            "the slot is the modulo, not a queue head"
+        );
         let (k, _v) = cache.key_value(position).expect("live");
-        assert_eq!(k[0], position as u16, "content must be what this position wrote");
+        assert_eq!(
+            k[0], position as u16,
+            "content must be what this position wrote"
+        );
     }
 
     // `visible_positions` is `next_position - capacity .. next_position`
@@ -639,7 +690,10 @@ fn sliding_layers_wrap_and_never_memmove() {
     // every row to make it.
     assert_eq!(cache.visible_positions(), total - SLOTS..total);
     assert!(cache.contains(total - SLOTS), "the oldest live position");
-    assert!(!cache.contains(total - SLOTS - 1), "the evicted one is gone");
+    assert!(
+        !cache.contains(total - SLOTS - 1),
+        "the evicted one is gone"
+    );
 
     // The write really is one row: the last append touched `stream` elements, not
     // `stream * SLOTS`. `stream * 2` (K + V) against a shift's `stream * SLOTS`.
@@ -712,14 +766,23 @@ fn util(fetched: u64, useful: u64) -> f64 {
 fn the_kernel_reads_v_coalesced_and_k_scattered() {
     // PV: `lane * VPT` halves = 16 B apart, one `uint4` per lane.
     let (v_lines, v_useful) = warp_instruction(16, 16);
-    assert_eq!((v_lines, v_useful), (512, 512), "512 B out of 4 lines, 100 %");
+    assert_eq!(
+        (v_lines, v_useful),
+        (512, 512),
+        "512 B out of 4 lines, 100 %"
+    );
     assert_eq!(util(v_lines, v_useful), 100.0);
 
     // QK: lanes are keys, so the stride is the whole row and nothing merges.
     for shape in [sliding(), full(INITIAL_FULL_CACHE)] {
         let (k_lines, k_useful) = warp_instruction(shape.row_bytes(), 8);
         assert_eq!(k_useful, 256, "32 lanes × 8 B");
-        assert_eq!(k_lines, WARP * CACHE_LINE, "{} K: one line per lane", shape.label);
+        assert_eq!(
+            k_lines,
+            WARP * CACHE_LINE,
+            "{} K: one line per lane",
+            shape.label
+        );
         assert!(
             util(k_lines, k_useful) < 10.0,
             "{} K utilisation {:.2} % -- scattered, as documented",
@@ -783,7 +846,12 @@ fn head_major_would_break_the_one_coalesced_read() {
 
         let (hm_lines, hm_useful) = warp_instruction(shape.head_row_bytes(), 16);
         assert_eq!(hm_useful, 512, "the same useful bytes");
-        assert_eq!(hm_lines, WARP * CACHE_LINE, "{} head-major PV: one line per lane", shape.label);
+        assert_eq!(
+            hm_lines,
+            WARP * CACHE_LINE,
+            "{} head-major PV: one line per lane",
+            shape.label
+        );
 
         // QK is scattered under both layouts, so head-major only costs.
         let (qk_now, _) = warp_instruction(shape.row_bytes(), 8);
@@ -794,10 +862,12 @@ fn head_major_would_break_the_one_coalesced_read() {
             "{} head-major: PV {} -> {} B fetched ({:.2} %), {}x worse; \
              QK {} -> {} B (unchanged)",
             shape.label,
-            today_lines, hm_lines,
+            today_lines,
+            hm_lines,
             util(hm_lines, hm_useful),
             hm_lines / today_lines,
-            qk_now, qk_hm
+            qk_now,
+            qk_hm
         );
     }
 
@@ -888,7 +958,8 @@ fn the_concrete_recommendation_and_its_budget() {
         println!(
             "{} (NSG={nsg}): wbuf + qfbuf = {used} B, spare {spare} B, \
              largest fp16 K tile that fits = {kt} keys ({} B)",
-            shape.label, kt * shape.head_row_bytes() as usize
+            shape.label,
+            kt * shape.head_row_bytes() as usize
         );
         assert!(used < 32_768);
         if shape.label == "sliding" {
@@ -899,7 +970,11 @@ fn the_concrete_recommendation_and_its_budget() {
             // 14 keys, i.e. *less* than the 32-key warp tile. This is the binding
             // constraint on (a) and the reason (b) exists.
             assert_eq!(kt, 14);
-            assert!(kt < 32, "a warp-shaped 32-key K tile is {} B and does not fit", 32 * 1024);
+            assert!(
+                kt < 32,
+                "a warp-shaped 32-key K tile is {} B and does not fit",
+                32 * 1024
+            );
         }
     }
 
@@ -915,7 +990,8 @@ fn the_concrete_recommendation_and_its_budget() {
         let staged = shape.head_dim as u64 / 64;
         println!(
             "{} QK global warp loads per key: {today} -> {staged} ({:.0}x fewer)",
-            shape.label, today as f64 / staged as f64
+            shape.label,
+            today as f64 / staged as f64
         );
         assert_eq!(staged * 16, today, "16x fewer at both shapes");
     }
@@ -924,7 +1000,10 @@ fn the_concrete_recommendation_and_its_budget() {
     // (`config.json` `full_attention.partial_rotary_factor`), which is why
     // shrinking `qfbuf` is on the table.
     assert_eq!(F32_BYTES_FULL_QF, 16_384, "qfbuf[8][512] floats");
-    assert_eq!(F16_BYTES_FULL_QF, 8_192, "fp16 qfbuf would halve it, leaving 24 KiB spare");
+    assert_eq!(
+        F16_BYTES_FULL_QF, 8_192,
+        "fp16 qfbuf would halve it, leaving 24 KiB spare"
+    );
 }
 
 const F32_BYTES_FULL_QF: usize = 8 * 512 * 4;
@@ -956,8 +1035,16 @@ const F16_BYTES_FULL_QF: usize = 8 * 512 * 2;
 fn decode_split_grids_at_long_context() {
     let thread_target = 16_384_usize / (32 * Q_HEADS);
     assert_eq!(thread_target, 16);
-    assert_eq!(decode_one_wave_workgroups(64), Some(288), "attention.rs:346");
-    assert_eq!(decode_one_wave_workgroups(256), Some(54), "attention.rs:347");
+    assert_eq!(
+        decode_one_wave_workgroups(64),
+        Some(288),
+        "attention.rs:346"
+    );
+    assert_eq!(
+        decode_one_wave_workgroups(256),
+        Some(54),
+        "attention.rs:347"
+    );
 
     for (label, shape, context) in [
         ("sliding@16k", sliding(), 16_384_usize),
@@ -973,14 +1060,25 @@ fn decode_split_grids_at_long_context() {
         println!(
             "{label:<12} keys={keys:<6} splits={splits:<3} grid={grid:<4} ({threads} thr)  \
              budget={budget:<4} {}",
-            if grid <= budget { "1 wave" } else { "PAST THE CLIFF" }
+            if grid <= budget {
+                "1 wave"
+            } else {
+                "PAST THE CLIFF"
+            }
         );
     }
 
     // The claim that matters: sliding is inside its budget, full is not.
-    assert!(16 * SLIDING_KV_HEADS <= 288, "sliding: 256 <= 288, one wave");
+    assert!(
+        16 * SLIDING_KV_HEADS <= 288,
+        "sliding: 256 <= 288, one wave"
+    );
     assert!(16 * FULL_KV_HEADS > 54, "full at 16k: 64 > 54, second wave");
-    assert_eq!(54 / FULL_KV_HEADS, 13, "the workgroups rule would pick 13 splits = 52");
+    assert_eq!(
+        54 / FULL_KV_HEADS,
+        13,
+        "the workgroups rule would pick 13 splits = 52"
+    );
 }
 
 // ===========================================================================
@@ -1029,7 +1127,11 @@ fn summary() {
             "    KV footprint {:.3} GB; sliding {} from position 1024, \
              {:.1} % of the footprint is unread ladder slack",
             gb(kv_footprint(context, capacity)),
-            if context >= SLIDING_CAPACITY { "fixed" } else { "still filling" },
+            if context >= SLIDING_CAPACITY {
+                "fixed"
+            } else {
+                "still filling"
+            },
             100.0 * (kv_footprint(context, capacity) - read) as f64
                 / kv_footprint(context, capacity) as f64
         );
@@ -1038,16 +1140,26 @@ fn summary() {
 
     println!("ANSWERS");
     println!("  per-token KV read : 461 MB at 512 | 2.182 GB at 16384 | 3.525 GB at 32768");
-    println!("  tok/s             : 15.50 at 512 | 13.63 at 16384 | 12.45 at 32768 (baseline 16.05)");
+    println!(
+        "  tok/s             : 15.50 at 512 | 13.63 at 16384 | 12.45 at 32768 (baseline 16.05)"
+    );
     println!("  read vs footprint : 2.182 GB read, 2.332 GB held at 16k -- 6.9 % of the");
     println!("                     footprint is ladder slack the kernel never touches");
     println!("  sliding memmove?  : NO. It rings (gpu_cache.rs:195-201, elements.metal:451).");
-    println!("                     A shift would add 800 MiB/token of copy, doubling sliding traffic.");
-    println!("  layout            : [capacity][stream_len] is CORRECT. Head-major would take the PV");
-    println!("                     phase from 100 % to 12.5 % line utilisation -- 8x worse, on half");
+    println!(
+        "                     A shift would add 800 MiB/token of copy, doubling sliding traffic."
+    );
+    println!(
+        "  layout            : [capacity][stream_len] is CORRECT. Head-major would take the PV"
+    );
+    println!(
+        "                     phase from 100 % to 12.5 % line utilisation -- 8x worse, on half"
+    );
     println!("                     the KV traffic, and it buys no row-buffer locality because all");
     println!("                     kv_heads workgroups are in one wave.");
-    println!("  one change        : attention.metal:836-840, stage the QK K tile through threadgroup");
+    println!(
+        "  one change        : attention.metal:836-840, stage the QK K tile through threadgroup"
+    );
     println!("                     memory with a cooperative coalesced load. Bit-exact. Worth");
     println!("                     1.8-3.8 % at 16k (1.3-2.8 ms of 73.4 ms), ~0 % at 37 tokens.");
     println!("  adjacent lever    : KAPLUMBA_DECODE_SPLIT_RULE=workgroups takes the full layers'");

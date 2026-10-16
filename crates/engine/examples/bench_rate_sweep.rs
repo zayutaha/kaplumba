@@ -67,12 +67,12 @@
 //! ```
 
 use half::f16;
-use kaplumba_engine::bench::{Shape, SHAPES};
+use kaplumba_engine::bench::summarize;
+use kaplumba_engine::bench::{SHAPES, Shape};
 use kaplumba_engine::exl3::pack_integer_states;
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{LinearEncodeRequest, LinearKernels};
-use kaplumba_engine::bench::summarize;
 use metal::{Buffer, Device, MTLResourceOptions};
 use std::time::Instant;
 
@@ -154,7 +154,12 @@ fn words_per_tile(rate: u8) -> usize {
 /// `(tn * tiles_k + tk) * W`, with a tile's `W` words copied verbatim -- and
 /// `tests/rate4_colmajor_bit_exact.rs` asserts this agrees with the production
 /// function exactly at 3 bpw, so the two arms are not different layouts.
-fn reorder_to_colmajor(packed: &[u16], in_features: usize, out_features: usize, rate: u8) -> Vec<u16> {
+fn reorder_to_colmajor(
+    packed: &[u16],
+    in_features: usize,
+    out_features: usize,
+    rate: u8,
+) -> Vec<u16> {
     let tiles_k = in_features / 16;
     let tiles_n = out_features / 16;
     let w = words_per_tile(rate) * 2;
@@ -353,7 +358,6 @@ struct Arm {
     samples: Vec<f64>,
 }
 
-
 /// `ru_maxrss`, which on Darwin counts resident pages only and misses the Metal
 /// buffer pages. AGENTS.md 10.3 rejects it as a memory figure, and
 /// `peak_resident_pages_bytes` in the engine's `--metrics` is the same number
@@ -445,7 +449,9 @@ fn run_shape(
     let mut arms: Vec<Arm> = Vec::new();
 
     for &rate in rates {
-        let seed = SEED_BASE.wrapping_add(si as u32 * 131).wrapping_add(rate as u32);
+        let seed = SEED_BASE
+            .wrapping_add(si as u32 * 131)
+            .wrapping_add(rate as u32);
         let words = build_colmajor(shape, rate, seed);
         let bytes = useful_bytes(shape, rate);
         let kernel = kernel_for(rate);
@@ -513,7 +519,10 @@ fn main() {
 
     let shape_idxs: Vec<usize> = (0..SHAPES.len())
         .filter(|i| {
-            wanted.is_empty() || wanted.iter().any(|w| SHAPES[*i].name.starts_with(w.as_str()))
+            wanted.is_empty()
+                || wanted
+                    .iter()
+                    .any(|w| SHAPES[*i].name.starts_with(w.as_str()))
         })
         .collect();
     assert!(
@@ -541,7 +550,9 @@ fn main() {
         // output and must be runnable while the GPU is busy.
         for &si in &shape_idxs {
             for &rate in &rates {
-                let seed = SEED_BASE.wrapping_add(si as u32 * 131).wrapping_add(rate as u32);
+                let seed = SEED_BASE
+                    .wrapping_add(si as u32 * 131)
+                    .wrapping_add(rate as u32);
                 let words = build_colmajor(&SHAPES[si], rate, seed);
                 println!(
                     "digest {:>12}  {:<13} @{}bpw  {:>10} B  {} words/tile  kernel {}",
@@ -588,7 +599,10 @@ fn main() {
     let verbose = !std::env::args().any(|a| a == "--quiet");
     let mut results: Vec<Result_> = Vec::new();
     for &si in &shape_idxs {
-        println!("--- {} {}x{} ---", SHAPES[si].name, SHAPES[si].in_features, SHAPES[si].out_features);
+        println!(
+            "--- {} {}x{} ---",
+            SHAPES[si].name, SHAPES[si].in_features, SHAPES[si].out_features
+        );
         results.extend(run_shape(
             &device, &queue, &kernels, si, &rates, rounds, round_ms, verbose,
         ));
@@ -629,8 +643,7 @@ fn main() {
                         "{:.3}x   amp predicts {:.3}x   residual {:.3}",
                         s.median / base.median,
                         amplification(rates[0]) / amplification(rate),
-                        (s.median / base.median)
-                            / (amplification(rates[0]) / amplification(rate)),
+                        (s.median / base.median) / (amplification(rates[0]) / amplification(rate)),
                     )
                 }
             );
@@ -656,7 +669,12 @@ fn main() {
             seconds += bytes as f64 / s.median / 1e9;
             worst_spread = worst_spread.max(s.spread);
         }
-        aggregates.push((rate, total_bytes / seconds / 1e9, amplification(rate), worst_spread));
+        aggregates.push((
+            rate,
+            total_bytes / seconds / 1e9,
+            amplification(rate),
+            worst_spread,
+        ));
     }
     for (rate, gbps, amp, worst_spread) in &aggregates {
         println!(

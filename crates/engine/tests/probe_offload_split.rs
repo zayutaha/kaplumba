@@ -139,7 +139,12 @@ fn resident_of(
     let (start, end) = selection.shards[shard_name]
         .absolute_range(name)
         .expect("range");
-    Residency::in_ranges(probe.ptr as *const u8, probe.len, &[(start, end, name.to_string())])[0].1
+    Residency::in_ranges(
+        probe.ptr as *const u8,
+        probe.len,
+        &[(start, end, name.to_string())],
+    )[0]
+    .1
 }
 
 /// Header-only ledger: every text tensor's shard, absolute file offset, size,
@@ -465,11 +470,7 @@ fn probe_offload_decode_residency() {
     model
         .forward_buffer_into_vec(&prompt, &positions, &mut logits)
         .unwrap();
-    println!(
-        "PREFILL {} tokens -> {} logits",
-        prompt.len(),
-        logits.len()
-    );
+    println!("PREFILL {} tokens -> {} logits", prompt.len(), logits.len());
 
     let embed_after_prefill = resident_of(&selection, &root, EMBED);
     println!(

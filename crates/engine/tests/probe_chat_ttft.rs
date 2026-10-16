@@ -25,11 +25,8 @@ fn test_turn_stats_ttft_fields() {
 
 #[test]
 fn test_token_1_streamed_before_decode_loop() {
-    let src = std::fs::read_to_string(format!(
-        "{}/src/chat.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("failed to read crates/engine/src/chat.rs");
+    let src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("failed to read crates/engine/src/chat.rs");
 
     let pipelined = src
         .split("if pipelined {")
@@ -70,11 +67,8 @@ fn test_token_1_streamed_before_decode_loop() {
 
 #[test]
 fn test_ttft_measured_immediately_after_prefill() {
-    let src = std::fs::read_to_string(format!(
-        "{}/src/chat.rs",
-        env!("CARGO_MANIFEST_DIR")
-    ))
-    .expect("failed to read crates/engine/src/chat.rs");
+    let src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("failed to read crates/engine/src/chat.rs");
 
     let turn_fn = src
         .split("pub fn turn<F>")

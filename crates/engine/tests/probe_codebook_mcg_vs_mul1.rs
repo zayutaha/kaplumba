@@ -72,13 +72,7 @@ fn metal_body<'a>(source: &'a str, name: &str) -> &'a str {
 fn normalise(body: &str) -> String {
     let stripped: String = body
         .lines()
-        .map(|line| {
-            line.split("//")
-                .next()
-                .unwrap_or("")
-                .trim()
-                .to_string()
-        })
+        .map(|line| line.split("//").next().unwrap_or("").trim().to_string())
         .filter(|line| !line.is_empty())
         .collect::<Vec<_>>()
         .join(" ");
@@ -151,7 +145,10 @@ fn mul1_census_and_value(state: u32) -> (OpCensus, f32) {
 
 /// Minimal `as_type<half2>` so the MCG transcription does not need a SIMD type.
 fn as_type_half2(bits: u32) -> (f16, f16) {
-    (f16::from_bits(bits as u16), f16::from_bits((bits >> 16) as u16))
+    (
+        f16::from_bits(bits as u16),
+        f16::from_bits((bits >> 16) as u16),
+    )
 }
 
 #[test]
@@ -215,7 +212,10 @@ fn transcription_matches_the_shipped_metal_source() {
     }
     // And the shared hash step is genuinely three instructions, not a comment.
     assert_eq!(mcg.matches('*').count(), 1, "one multiply in MCG");
-    assert!(mul1.matches('&').count() >= 4, "four masked byte extractions in Mul1");
+    assert!(
+        mul1.matches('&').count() >= 4,
+        "four masked byte extractions in Mul1"
+    );
 }
 
 #[test]
@@ -318,7 +318,11 @@ fn mul1_dispatch_resolves_to_the_branchy_unsuffixed_kernel() {
     // Reconstruct the kernel NAME the way `linear.rs:491-493` does, and show the
     // Mul1 name carries no `_mcg` -- i.e. it is the branchy kernel.
     let name_for = |codebook: Exl3Codebook| -> String {
-        let family = if codebook == Exl3Codebook::Mcg { "_mcg" } else { "" };
+        let family = if codebook == Exl3Codebook::Mcg {
+            "_mcg"
+        } else {
+            ""
+        };
         format!("linear_gemv_exl3_k3{family}")
     };
     assert_eq!(name_for(Exl3Codebook::Mcg), "linear_gemv_exl3_k3_mcg");
@@ -335,7 +339,10 @@ fn mul1_dispatch_resolves_to_the_branchy_unsuffixed_kernel() {
         generic.contains("decode_state(s & 0xffffu, codebook)"),
         "exl3_decode8 should still dispatch on a runtime codebook"
     );
-    let specialised = normalise(metal_body(LINEAR_METAL, "static inline void exl3_decode8_mcg("));
+    let specialised = normalise(metal_body(
+        LINEAR_METAL,
+        "static inline void exl3_decode8_mcg(",
+    ));
     assert!(
         specialised.contains("decode_state_mcg(s & 0xffffu)"),
         "exl3_decode8_mcg should have no runtime codebook"
@@ -381,10 +388,12 @@ fn mcg_multiplier_is_a_compile_time_literal_with_no_kernel_field() {
     // `LinearParams` (`linear.metal:4-13`) is what the decode kernels receive. It
     // must carry a codebook id but no multiplier, so there is nothing to load
     // per tensor and nothing to load inside the K-loop.
-    let params = normalise(&LINEAR_METAL[LINEAR_METAL
-        .find("struct LinearParams")
-        .expect("LinearParams")
-        ..LINEAR_METAL.find("};").expect("end of LinearParams") + 2]);
+    let params = normalise(
+        &LINEAR_METAL[LINEAR_METAL
+            .find("struct LinearParams")
+            .expect("LinearParams")
+            ..LINEAR_METAL.find("};").expect("end of LinearParams") + 2],
+    );
     assert!(params.contains("uint rate;"));
     assert!(params.contains("uint codebook;"));
     for forbidden in ["multiplier", "mcg", "MCG", "constant uint *"] {
@@ -442,7 +451,10 @@ fn switching_the_codebook_alone_changes_every_single_weight() {
         differing >= 65500,
         "MCG and Mul1 must be different functions; only {differing}/65536 differ"
     );
-    assert!(max_gap > 0.1, "the disagreement should not be a rounding artefact");
+    assert!(
+        max_gap > 0.1,
+        "the disagreement should not be a rounding artefact"
+    );
     // And every 3-bit state -- the only ones a 3 bpw trellis stores -- differs.
     for state in 0_u32..8 {
         assert_ne!(
@@ -477,7 +489,9 @@ fn switching_the_codebook_alone_changes_every_single_weight() {
     let (mul1_distinct, mul1_min, mul1_max, mul1_rms) = stat(&mut mul1_vals);
     println!("alphabet over all 2^16 trellis windows");
     println!("  MCG : distinct={mcg_distinct} min={mcg_min:.6} max={mcg_max:.6} rms={mcg_rms:.6}");
-    println!("  Mul1: distinct={mul1_distinct} min={mul1_min:.6} max={mul1_max:.6} rms={mul1_rms:.6}");
+    println!(
+        "  Mul1: distinct={mul1_distinct} min={mul1_min:.6} max={mul1_max:.6} rms={mul1_rms:.6}"
+    );
 
     // A hash codebook should be near-surjective onto a wide range; the affine
     // one is a short graded ladder with far fewer reachable magnitudes.

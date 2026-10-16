@@ -4,7 +4,7 @@
 import { AppPortalGate } from "@/components/app-readiness";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DialogPortalContainerContext } from "@/components/ui/dialog";
@@ -99,7 +99,12 @@ function SheetContent({
   overlayClassName?: string;
   overlayPosition?: "fixed" | "absolute";
 }) {
-  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
+  const [contentEl, setContentElState] = useState<HTMLDivElement | null>(null);
+  const setContentEl = useCallback((node: HTMLDivElement | null) => {
+    if (node) {
+      setContentElState((prev) => (prev === node ? prev : node));
+    }
+  }, []);
   return (
     <SheetPortal container={container ?? undefined}>
       <SheetOverlay

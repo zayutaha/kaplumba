@@ -70,7 +70,8 @@ const ANCHOR: &str = "\
                 for (int d8 = 0; d8 < HEAD_DIM; d8 += 8) {";
 
 /// Anchor for the positive control: the top of the flash body.
-const BODY_ANCHOR: &str = "    constexpr float NEG = -1.701411733864e+38f;\n    constexpr uint TILE = 64u;";
+const BODY_ANCHOR: &str =
+    "    constexpr float NEG = -1.701411733864e+38f;\n    constexpr uint TILE = 64u;";
 
 /// One arm: a name, the pragma to insert before the QK `d8` loop (if any), and
 /// a recipe for the rest of the edit. Every arm is the shipping source with its
@@ -142,25 +143,101 @@ struct Arm {
 
 fn arms() -> Vec<Arm> {
     let all = vec![
-        Arm { name: "0-shipped", pragma: None, kind: Kind::Baseline },
-        Arm { name: "1-unroll", pragma: Some("#pragma unroll\n"), kind: Kind::Pragma },
-        Arm { name: "2-unroll2", pragma: Some("#pragma unroll(2)\n"), kind: Kind::Pragma },
-        Arm { name: "3-unroll4", pragma: Some("#pragma unroll(4)\n"), kind: Kind::Pragma },
-        Arm { name: "4-unroll8", pragma: Some("#pragma unroll(8)\n"), kind: Kind::Pragma },
-        Arm { name: "5-unroll16", pragma: Some("#pragma unroll(16)\n"), kind: Kind::Pragma },
-        Arm { name: "6-unroll32", pragma: Some("#pragma unroll(32)\n"), kind: Kind::Pragma },
-        Arm { name: "spin", pragma: None, kind: Kind::Spin },
-        Arm { name: "empty", pragma: None, kind: Kind::Empty },
-        Arm { name: "noqk", pragma: None, kind: Kind::NoQk },
-        Arm { name: "nopv", pragma: None, kind: Kind::NoPv },
-        Arm { name: "noqk-nopv", pragma: None, kind: Kind::NoQkNoPv },
-        Arm { name: "loads-l1", pragma: None, kind: Kind::AllLoadsL1 },
-        Arm { name: "noqf", pragma: None, kind: Kind::NoQfLoad },
-        Arm { name: "noaf", pragma: None, kind: Kind::NoAfLoad },
-        Arm { name: "noloads", pragma: None, kind: Kind::NoLoads },
-        Arm { name: "scaffold", pragma: None, kind: Kind::AblationScaffold },
-        Arm { name: "chains2", pragma: Some("#pragma unroll\n"), kind: Kind::Chains(2) },
-        Arm { name: "chains4", pragma: Some("#pragma unroll\n"), kind: Kind::Chains(4) },
+        Arm {
+            name: "0-shipped",
+            pragma: None,
+            kind: Kind::Baseline,
+        },
+        Arm {
+            name: "1-unroll",
+            pragma: Some("#pragma unroll\n"),
+            kind: Kind::Pragma,
+        },
+        Arm {
+            name: "2-unroll2",
+            pragma: Some("#pragma unroll(2)\n"),
+            kind: Kind::Pragma,
+        },
+        Arm {
+            name: "3-unroll4",
+            pragma: Some("#pragma unroll(4)\n"),
+            kind: Kind::Pragma,
+        },
+        Arm {
+            name: "4-unroll8",
+            pragma: Some("#pragma unroll(8)\n"),
+            kind: Kind::Pragma,
+        },
+        Arm {
+            name: "5-unroll16",
+            pragma: Some("#pragma unroll(16)\n"),
+            kind: Kind::Pragma,
+        },
+        Arm {
+            name: "6-unroll32",
+            pragma: Some("#pragma unroll(32)\n"),
+            kind: Kind::Pragma,
+        },
+        Arm {
+            name: "spin",
+            pragma: None,
+            kind: Kind::Spin,
+        },
+        Arm {
+            name: "empty",
+            pragma: None,
+            kind: Kind::Empty,
+        },
+        Arm {
+            name: "noqk",
+            pragma: None,
+            kind: Kind::NoQk,
+        },
+        Arm {
+            name: "nopv",
+            pragma: None,
+            kind: Kind::NoPv,
+        },
+        Arm {
+            name: "noqk-nopv",
+            pragma: None,
+            kind: Kind::NoQkNoPv,
+        },
+        Arm {
+            name: "loads-l1",
+            pragma: None,
+            kind: Kind::AllLoadsL1,
+        },
+        Arm {
+            name: "noqf",
+            pragma: None,
+            kind: Kind::NoQfLoad,
+        },
+        Arm {
+            name: "noaf",
+            pragma: None,
+            kind: Kind::NoAfLoad,
+        },
+        Arm {
+            name: "noloads",
+            pragma: None,
+            kind: Kind::NoLoads,
+        },
+        Arm {
+            name: "scaffold",
+            pragma: None,
+            kind: Kind::AblationScaffold,
+        },
+        Arm {
+            name: "chains2",
+            pragma: Some("#pragma unroll\n"),
+            kind: Kind::Chains(2),
+        },
+        Arm {
+            name: "chains4",
+            pragma: Some("#pragma unroll\n"),
+            kind: Kind::Chains(4),
+        },
     ];
     let want = std::env::var("KAPLUMBA_ARMS").ok();
     match want {
@@ -290,7 +367,11 @@ impl Arm {
                 // path dispatches 256 threads per threadgroup, so `tid < 256u` is
                 // true for EVERY thread: this is an empty kernel, not a partial
                 // one. That is §10's arm, reproduced as a control here.
-                out = sub_once(&out, BODY_ANCHOR, &format!("{BODY_ANCHOR}\n    if (tid < 256u) {{ return; }}"));
+                out = sub_once(
+                    &out,
+                    BODY_ANCHOR,
+                    &format!("{BODY_ANCHOR}\n    if (tid < 256u) {{ return; }}"),
+                );
             }
             // Matched before the single-edit arms so `noqk-nopv` gets both.
             Kind::NoQkNoPv => {
@@ -541,7 +622,10 @@ struct ArmKernels {
 }
 
 fn env_usize(key: &str, default: usize) -> usize {
-    std::env::var(key).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+    std::env::var(key)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
 }
 
 fn row(device: &Device, n: usize, salt: f32) -> Buffer {
@@ -648,8 +732,9 @@ fn main() {
     let values_buf = row(&device, kv, 29.0);
     // Every query sits at or past `key_count`, so nothing is causally masked and
     // the FLOP count is the kernel's actual work.
-    let query_positions: Vec<u32> =
-        (0..queries_count as u32).map(|i| key_count as u32 + i).collect();
+    let query_positions: Vec<u32> = (0..queries_count as u32)
+        .map(|i| key_count as u32 + i)
+        .collect();
     let key_positions: Vec<u32> = (0..key_count as u32).collect();
     let query_positions_buf = u32s(&device, &query_positions);
     let key_positions_buf = u32s(&device, &key_positions);
@@ -682,8 +767,12 @@ fn main() {
         let ce = cb.new_compute_command_encoder();
         ce.set_compute_pipeline_state(pipeline);
         for (index, buf) in [
-            &queries_buf, &keys_buf, &values_buf, &query_positions_buf,
-            &key_positions_buf, out,
+            &queries_buf,
+            &keys_buf,
+            &values_buf,
+            &query_positions_buf,
+            &key_positions_buf,
+            out,
         ]
         .iter()
         .enumerate()
@@ -746,9 +835,7 @@ fn main() {
             (0..reference_len / 2)
                 .map(|i| {
                     let a = f32::from(half::f16::from_bits(unsafe { *halfs.add(i) }));
-                    let b = f32::from(half::f16::from_bits(unsafe {
-                        *reference_half.add(i)
-                    }));
+                    let b = f32::from(half::f16::from_bits(unsafe { *reference_half.add(i) }));
                     (a - b).abs() / scale
                 })
                 .fold(0.0f32, f32::max)
@@ -760,8 +847,7 @@ fn main() {
                 diff, 0,
                 "arm {}: {} bytes differ from the shipped kernel but it must be \
                  bit-identical",
-                built[index].name,
-                diff
+                built[index].name, diff
             ),
             Expectation::Differs => assert_ne!(
                 diff, 0,
@@ -832,7 +918,10 @@ fn main() {
     // as "the change did nothing" -- which is exactly the failure this spec has
     // already made twice.
     let at = |name: &str| -> Option<f64> {
-        built.iter().position(|a| a.name == name).map(|i| medians[i])
+        built
+            .iter()
+            .position(|a| a.name == name)
+            .map(|i| medians[i])
     };
     if let Some(spin) = at("spin") {
         let moved = spin.max(medians[0]) / spin.min(medians[0]);
@@ -846,7 +935,10 @@ fn main() {
                 "(THE TIMER DID NOT MOVE -- every ratio here is void)"
             }
         );
-        assert!(moved > 1.5, "the spin control did not move the timer: x{moved:.3}");
+        assert!(
+            moved > 1.5,
+            "the spin control did not move the timer: x{moved:.3}"
+        );
     }
     if let Some(empty) = at("empty") {
         let collapsed = medians[0] / empty;

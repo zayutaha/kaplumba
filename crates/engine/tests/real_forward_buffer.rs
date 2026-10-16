@@ -470,9 +470,7 @@ fn check_scratch_budget(scratch: u64, max_tokens: usize) {
     // since both are constants this is a build failure rather than a test
     // failure. (It is how the sabotage "restore 400 KiB/row" was caught:
     // E0080, evaluation panicked.)
-    const _: () = assert!(
-        SCRATCH_BUDGET_BYTES_PER_ROW > (SCRATCH_BYTES_AT_PREFILL_CHUNK / 1024)
-    );
+    const _: () = assert!(SCRATCH_BUDGET_BYTES_PER_ROW > (SCRATCH_BYTES_AT_PREFILL_CHUNK / 1024));
     assert!(max_tokens > 0);
     assert!(
         SCRATCH_BUDGET_BYTES_PER_ROW > (SCRATCH_BYTES_AT_PREFILL_CHUNK / 1024),

@@ -76,24 +76,54 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
             .collect();
         let ones = |n: usize| upload(&device, &vec![f16::from_f32(1.0).to_bits(); n]);
 
-        let raw_ref = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_live = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_sk2 = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_2col = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_4col = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_2col_sk2 = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_2col_sk4 = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_1col = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
-        let raw_1col_sk2 = device.new_buffer((out_f * 4 * 4) as u64, MTLResourceOptions::StorageModeShared);
+        let raw_ref = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_live = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_sk2 = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_2col = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_4col = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_2col_sk2 = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_2col_sk4 = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_1col = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let raw_1col_sk2 = device.new_buffer(
+            (out_f * 4 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
         let out_ref = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
         let out_live = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
         let out_sk2 = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
         let out_2col = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
         let out_4col = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let out_2col_sk2 = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let out_2col_sk4 = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let out_2col_sk2 =
+            device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let out_2col_sk4 =
+            device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
         let out_1col = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let out_1col_sk2 = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let out_1col_sk2 =
+            device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
 
         let run = |kernel: &str, raw: &Buffer, out: &Buffer| -> (Vec<u32>, Vec<u16>) {
             let mut e = MetalEncoder::new(&queue).expect("encoder");
@@ -108,10 +138,8 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
                         input: &upload(&device, &input_v),
                         input_signs: &ones(*in_f),
                         output_signs: &ones(*out_f),
-                        transformed: &device.new_buffer(
-                            (in_f * 2) as u64,
-                            MTLResourceOptions::StorageModeShared,
-                        ),
+                        transformed: &device
+                            .new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
                         raw,
                         output: out,
                         in_features: *in_f,
@@ -124,15 +152,20 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
                 .unwrap_or_else(|err| panic!("{kernel} {label}: {err}"));
             e.commit_and_wait().expect("wait");
             let p = raw.as_ref().contents() as *const f32;
-            let f = (0..*out_f).map(|i| unsafe { p.add(i).read() }.to_bits()).collect();
+            let f = (0..*out_f)
+                .map(|i| unsafe { p.add(i).read() }.to_bits())
+                .collect();
             let q = out.as_ref().contents() as *const u16;
             let h = (0..*out_f).map(|i| unsafe { q.add(i).read() }).collect();
             (f, h)
         };
 
         let (ref_f32, ref_f16) = run("linear_gemv_ishizuki_k3_colmajor", &raw_ref, &out_ref);
-        let (live_f32, live_f16) =
-            run("linear_gemv_ishizuki_k3_colmajor_contig4", &raw_live, &out_live);
+        let (live_f32, live_f16) = run(
+            "linear_gemv_ishizuki_k3_colmajor_contig4",
+            &raw_live,
+            &out_live,
+        );
         let (_sk2_f32, sk2_f16) = run(
             "linear_gemv_ishizuki_k3_colmajor_contig4_sk2",
             &raw_sk2,
@@ -149,10 +182,15 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
         // allowed to differ -- `contig4` reassociates the sum -- but the rounding
         // to fp16 must absorb it completely, or greedy decode can diverge.
         assert_eq!(
-            ref_f16, live_f16,
+            ref_f16,
+            live_f16,
             "{label}: the live kernel's fp16 output differs from the reference in \
              {} of {} elements, so greedy decode is not bit-exact",
-            ref_f16.iter().zip(&live_f16).filter(|(a, b)| a != b).count(),
+            ref_f16
+                .iter()
+                .zip(&live_f16)
+                .filter(|(a, b)| a != b)
+                .count(),
             ref_f16.len()
         );
 
@@ -168,8 +206,15 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
             &raw_2col,
             &out_2col,
         );
-        let _2col_diff = ref_f16.iter().zip(&_2col_f16).filter(|(a, b)| a != b).count();
-        println!("{label}: 2col fp16 diff count: {_2col_diff}/{}", ref_f16.len());
+        let _2col_diff = ref_f16
+            .iter()
+            .zip(&_2col_f16)
+            .filter(|(a, b)| a != b)
+            .count();
+        println!(
+            "{label}: 2col fp16 diff count: {_2col_diff}/{}",
+            ref_f16.len()
+        );
         assert_eq!(
             ref_f16, _2col_f16,
             "{label}: 2col fp16 output differs from reference in {_2col_diff} elements"
@@ -180,8 +225,15 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
             &raw_4col,
             &out_4col,
         );
-        let _4col_diff = ref_f16.iter().zip(&_4col_f16).filter(|(a, b)| a != b).count();
-        println!("{label}: 4col fp16 diff count: {_4col_diff}/{}", ref_f16.len());
+        let _4col_diff = ref_f16
+            .iter()
+            .zip(&_4col_f16)
+            .filter(|(a, b)| a != b)
+            .count();
+        println!(
+            "{label}: 4col fp16 diff count: {_4col_diff}/{}",
+            ref_f16.len()
+        );
         assert_eq!(
             ref_f16, _4col_f16,
             "{label}: 4col fp16 output differs from reference in {_4col_diff} elements"
@@ -192,8 +244,15 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
             &raw_2col_sk2,
             &out_2col_sk2,
         );
-        let _2col_sk2_diff = ref_f16.iter().zip(&_2col_sk2_f16).filter(|(a, b)| a != b).count();
-        println!("{label}: 2col_sk2 fp16 diff count: {_2col_sk2_diff}/{}", ref_f16.len());
+        let _2col_sk2_diff = ref_f16
+            .iter()
+            .zip(&_2col_sk2_f16)
+            .filter(|(a, b)| a != b)
+            .count();
+        println!(
+            "{label}: 2col_sk2 fp16 diff count: {_2col_sk2_diff}/{}",
+            ref_f16.len()
+        );
         assert_eq!(
             ref_f16, _2col_sk2_f16,
             "{label}: 2col_sk2 fp16 output differs from reference in {_2col_sk2_diff} elements"
@@ -204,8 +263,15 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
             &raw_2col_sk4,
             &out_2col_sk4,
         );
-        let _2col_sk4_diff = ref_f16.iter().zip(&_2col_sk4_f16).filter(|(a, b)| a != b).count();
-        println!("{label}: 2col_sk4 fp16 diff count: {_2col_sk4_diff}/{}", ref_f16.len());
+        let _2col_sk4_diff = ref_f16
+            .iter()
+            .zip(&_2col_sk4_f16)
+            .filter(|(a, b)| a != b)
+            .count();
+        println!(
+            "{label}: 2col_sk4 fp16 diff count: {_2col_sk4_diff}/{}",
+            ref_f16.len()
+        );
         assert_eq!(
             ref_f16, _2col_sk4_f16,
             "{label}: 2col_sk4 fp16 output differs from reference in {_2col_sk4_diff} elements"
@@ -216,8 +282,15 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
             &raw_1col,
             &out_1col,
         );
-        let _1col_diff = ref_f16.iter().zip(&_1col_f16).filter(|(a, b)| a != b).count();
-        println!("{label}: 1col fp16 diff count: {_1col_diff}/{}", ref_f16.len());
+        let _1col_diff = ref_f16
+            .iter()
+            .zip(&_1col_f16)
+            .filter(|(a, b)| a != b)
+            .count();
+        println!(
+            "{label}: 1col fp16 diff count: {_1col_diff}/{}",
+            ref_f16.len()
+        );
         assert_eq!(
             ref_f16, _1col_f16,
             "{label}: 1col fp16 output differs from reference in {_1col_diff} elements"
@@ -228,8 +301,15 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
             &raw_1col_sk2,
             &out_1col_sk2,
         );
-        let _1col_sk2_diff = ref_f16.iter().zip(&_1col_sk2_f16).filter(|(a, b)| a != b).count();
-        println!("{label}: 1col_sk2 fp16 diff count: {_1col_sk2_diff}/{}", ref_f16.len());
+        let _1col_sk2_diff = ref_f16
+            .iter()
+            .zip(&_1col_sk2_f16)
+            .filter(|(a, b)| a != b)
+            .count();
+        println!(
+            "{label}: 1col_sk2 fp16 diff count: {_1col_sk2_diff}/{}",
+            ref_f16.len()
+        );
         assert_eq!(
             ref_f16, _1col_sk2_f16,
             "{label}: 1col_sk2 fp16 output differs from reference in {_1col_sk2_diff} elements"
@@ -237,7 +317,11 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
 
         let first = ref_f32.iter().zip(&live_f32).position(|(a, b)| a != b);
         let differing = first.map_or(0, |_| {
-            ref_f32.iter().zip(&live_f32).filter(|(a, b)| a != b).count()
+            ref_f32
+                .iter()
+                .zip(&live_f32)
+                .filter(|(a, b)| a != b)
+                .count()
         });
         let max_ulp = ref_f32
             .iter()
@@ -248,7 +332,11 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
 
         // fp16 output is what the sampler actually sees, so that is the number
         // that decides whether greedy decode can change.
-        let f16_differing = ref_f16.iter().zip(&live_f16).filter(|(a, b)| a != b).count();
+        let f16_differing = ref_f16
+            .iter()
+            .zip(&live_f16)
+            .filter(|(a, b)| a != b)
+            .count();
         let f16_max_ulp = ref_f16
             .iter()
             .zip(&live_f16)

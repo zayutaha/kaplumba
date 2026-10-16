@@ -92,7 +92,10 @@ fn main() {
     // The engine's own decoders, so this is not a guess about the format.
     let mut vals: Vec<f32> = Vec::with_capacity(256);
     for s in 0..256u16 {
-        vals.push(kaplumba_engine::exl3::decode_state(s, kaplumba_engine::exl3::Codebook::Mcg));
+        vals.push(kaplumba_engine::exl3::decode_state(
+            s,
+            kaplumba_engine::exl3::Codebook::Mcg,
+        ));
     }
     let cmax = vals.iter().fold(0.0f32, |a, b| a.max(b.abs()));
     let cmean = vals.iter().sum::<f32>() / vals.len() as f32;
@@ -113,8 +116,14 @@ fn main() {
     let (d_svh, sh_svh, b_svh) = read_tensor(&dir, "lm_head.svh");
     let (d_suh, sh_suh, b_suh) = read_tensor(&dir, "lm_head.suh");
     println!("\n=== lm_head scales, read from the checkpoint ===");
-    println!("  lm_head.svh dtype={d_svh} shape={sh_svh:?} bytes={}", b_svh.len());
-    println!("  lm_head.suh dtype={d_suh} shape={sh_suh:?} bytes={}", b_suh.len());
+    println!(
+        "  lm_head.svh dtype={d_svh} shape={sh_svh:?} bytes={}",
+        b_svh.len()
+    );
+    println!(
+        "  lm_head.suh dtype={d_suh} shape={sh_suh:?} bytes={}",
+        b_suh.len()
+    );
 
     let rd = |b: &[u8], dtype: &str| -> Vec<f32> {
         (0..b.len() / 2)
@@ -136,8 +145,14 @@ fn main() {
     };
     let (svh_absmax, svh_min, svh_max, svh_rms) = stat(&svh);
     let (suh_absmax, suh_min, suh_max, suh_rms) = stat(&suh);
-    println!("  svh (per output row, {}): absmax={svh_absmax:.6} min={svh_min:.6} max={svh_max:.6} rms={svh_rms:.6}", svh.len());
-    println!("  suh (per input col,  {}): absmax={suh_absmax:.6} min={suh_min:.6} max={suh_max:.6} rms={suh_rms:.6}", suh.len());
+    println!(
+        "  svh (per output row, {}): absmax={svh_absmax:.6} min={svh_min:.6} max={svh_max:.6} rms={svh_rms:.6}",
+        svh.len()
+    );
+    println!(
+        "  suh (per input col,  {}): absmax={suh_absmax:.6} min={suh_min:.6} max={suh_max:.6} rms={suh_rms:.6}",
+        suh.len()
+    );
 
     // ---- 3. max |W| and therefore the exclusion bound ---------------------
     //
@@ -152,18 +167,28 @@ fn main() {
     let h = 5376usize; // hidden
     let wmax = svh_absmax * suh_absmax * cmax;
     println!("\n=== the exclusion bound ===");
-    println!("  max|W[t,j]| <= max|svh| * max|suh| * max|q| = {svh_absmax:.6} * {suh_absmax:.6} * {cmax:.6} = {wmax:.6}");
+    println!(
+        "  max|W[t,j]| <= max|svh| * max|suh| * max|q| = {svh_absmax:.6} * {suh_absmax:.6} * {cmax:.6} = {wmax:.6}"
+    );
 
     // We do NOT have the hidden state here, so the honest way to state the bound
     // is parametric in it and then evaluate at the only value the config pins
     // down: `final_logit_softcapping: 30.0` caps every logit at 30.
-    println!("\n  Let L = SUM_j |h_j| * |suh[j]| * max|q|  (the per-row bound factor, shared by all rows");
+    println!(
+        "\n  Let L = SUM_j |h_j| * |suh[j]| * max|q|  (the per-row bound factor, shared by all rows"
+    );
     println!("  up to the row's own svh). Then the bound on the UNREAD part is  svh[t] * L.");
-    println!("  config.json: final_logit_softcapping = 30.0  =>  |logit_t| <= 30 for EVERY token.\n");
-    println!("  For the scheme to exclude even one token it needs   svh[t] * L < 30   for that token,");
+    println!(
+        "  config.json: final_logit_softcapping = 30.0  =>  |logit_t| <= 30 for EVERY token.\n"
+    );
+    println!(
+        "  For the scheme to exclude even one token it needs   svh[t] * L < 30   for that token,"
+    );
     println!("  i.e. a token can only be excluded when its own row scale is below 30 / L.");
     println!("  L in turn is at least  max|suh| * max|q| * (something >= 1).");
-    println!("\n  Lower bound on L with no knowledge of h at all: L >= max|suh| * max|q| * min_j |h_j|*...");
+    println!(
+        "\n  Lower bound on L with no knowledge of h at all: L >= max|suh| * max|q| * min_j |h_j|*..."
+    );
 
     // Compute the threshold on SUM_j |h_j| * |suh[j]| that any scheme must beat.
     println!("\n=== threshold ===");
@@ -171,17 +196,28 @@ fn main() {
         // SUM_j |h_j| |suh[j]| * C * svh_t < 30  =>  SUM_j |h_j||suh[j]| < 30/(svh_t*C)
         30.0 / (svh_t as f64 * cmax as f64)
     };
-    println!("  required  SUM_j |h_j|*|suh[j]|  <  30 / (svh[t] * max|q|)  for token t to be excludable");
+    println!(
+        "  required  SUM_j |h_j|*|suh[j]|  <  30 / (svh[t] * max|q|)  for token t to be excludable"
+    );
     let median_svh = {
         let mut v = svh.clone();
         v.sort_by(|a, b| a.partial_cmp(b).unwrap());
         v[v.len() / 2]
     };
-    println!("  median |svh| = {median_svh:.6}  ->  threshold = {:.3}", need(median_svh));
-    println!("  max    |svh| = {svh_absmax:.6}  ->  threshold = {:.3}", need(svh_absmax));
+    println!(
+        "  median |svh| = {median_svh:.6}  ->  threshold = {:.3}",
+        need(median_svh)
+    );
+    println!(
+        "  max    |svh| = {svh_absmax:.6}  ->  threshold = {:.3}",
+        need(svh_absmax)
+    );
     let row_typical = suh_rms * h as f32; // |h_j| ~ 1 is the post-RMSNorm norm
     println!("\n  With the usual post-RMSNorm |h_j| ~ 1, SUM_j |h_j||suh[j]| is of order");
-    println!("  rms|suh| * h = {:.6} * {} = {:.3}", suh_rms, h, row_typical);
+    println!(
+        "  rms|suh| * h = {:.6} * {} = {:.3}",
+        suh_rms, h, row_typical
+    );
     println!(
         "  => the bound is about {:.1}x the post-RMSNorm estimate of that sum, i.e. {:.0}x the softcap.",
         row_typical as f64 / need(median_svh),
@@ -194,7 +230,7 @@ fn main() {
     // softcap the readable fraction must satisfy
     //   sqrt(K) * typical_logit * (max|q|/RMS(q)) < 30   ->   K < (30/typ)^2 ...
     // expressed instead as: fraction readable needed.
-// ---- 4. how much of the head may stay unread? ---------------------------
+    // ---- 4. how much of the head may stay unread? ---------------------------
     //
     // The bound is   B_t = |svh[t]| * C * SUM_{j in U} |h_j| |suh[j]|,
     // LINEAR in the L1 mass of the UNREAD columns. A necessary condition for
@@ -210,7 +246,9 @@ fn main() {
     let e_abs_h = 0.7979f64; // E|N(0,1)| for post-RMSNorm unit-variance entries
     let l1_all = e_abs_h * sum_abs_suh;
     println!("  SUM_j |suh[j]|  = {sum_abs_suh:.3}   (real checkpoint data)");
-    println!("  L1_all = SUM_j |h_j||suh[j]| ~ E|h| * SUM|suh| = {e_abs_h:.4} * {sum_abs_suh:.3} = {l1_all:.3}");
+    println!(
+        "  L1_all = SUM_j |h_j||suh[j]| ~ E|h| * SUM|suh| = {e_abs_h:.4} * {sum_abs_suh:.3} = {l1_all:.3}"
+    );
     println!(
         "  full-head bound B_t = |svh| * C * L1_all = {median_svh:.4} * {cmax:.4} * {l1_all:.3} = {:.1}",
         median_svh as f64 * cmax as f64 * l1_all
@@ -224,7 +262,10 @@ fn main() {
         "\n  necessary condition to exclude the median-scale row: unread L1 mass < {:.3}",
         need(median_svh)
     );
-    println!("  => at most {0:.2}% of the head's columns may be left unread", frac_skip * 100.0);
+    println!(
+        "  => at most {0:.2}% of the head's columns may be left unread",
+        frac_skip * 100.0
+    );
     println!(
         "  => MAXIMUM bytes any EXACT two-stage head could ever save = {:.4} GB of 1.0570 GB",
         1.056964608 * frac_skip
@@ -240,8 +281,14 @@ fn main() {
     let w16 = 14.2390f64;
     for (name, bpt) in [
         ("actual (full head read every token)", w16),
-        ("head ENTIRELY FREE -- unreachable upper bound", w16 - 1.056964608),
-        ("head saving at the rigorous maximum above", w16 - 1.056964608 * frac_skip),
+        (
+            "head ENTIRELY FREE -- unreachable upper bound",
+            w16 - 1.056964608,
+        ),
+        (
+            "head saving at the rigorous maximum above",
+            w16 - 1.056964608 * frac_skip,
+        ),
     ] {
         println!(
             "  {name:<48} {bpt:.4} GB/token -> needs {:6.1} GB/s ({:.1}% of the 273 wire peak)",

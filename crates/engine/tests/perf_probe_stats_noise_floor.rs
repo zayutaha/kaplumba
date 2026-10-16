@@ -573,8 +573,7 @@ pub fn legacy_decode_tok_s(sum_timed_s: f64, generated_tokens: usize) -> f64 {
 /// (`model.rs:1077`), so the KV ladder contributes no variance and no
 /// systematic cost (V4). 32 generated tokens leaves 31 timed intervals, of
 /// which 23 survive the discard and clear `MIN_STEPS`.
-pub const BENCH_PROMPT: &str =
-    "Count from 1 to 50: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, \
+pub const BENCH_PROMPT: &str = "Count from 1 to 50: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, \
      19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, \
      39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50.";
 
@@ -610,7 +609,9 @@ pub const BENCH_MIN_NEW_TOKENS: usize = 32;
 
 /// Pairs needed to resolve `effect_rel` at 95 % confidence / 80 % power.
 pub fn pairs_needed(sigma_d_rel: f64, effect_rel: f64) -> Option<usize> {
-    if !(sigma_d_rel.is_finite() && effect_rel.is_finite()) || sigma_d_rel <= 0.0 || effect_rel <= 0.0
+    if !(sigma_d_rel.is_finite() && effect_rel.is_finite())
+        || sigma_d_rel <= 0.0
+        || effect_rel <= 0.0
     {
         return None;
     }
@@ -673,11 +674,7 @@ impl PairedVerdict {
 /// `sigma_d_rel = 0` would otherwise make a 0.001 % wobble look like a result,
 /// and the repo's own history is that the *same binary* once differed by 0.010
 /// tok/s and once by 35 %.
-pub fn paired(
-    a_values: &[f64],
-    b_values: &[f64],
-    sigma_floor_rel: f64,
-) -> PairedVerdict {
+pub fn paired(a_values: &[f64], b_values: &[f64], sigma_floor_rel: f64) -> PairedVerdict {
     let n = a_values.len().min(b_values.len());
     let ratios: Vec<f64> = (0..n)
         .map(|i| b_values[i].ln() - a_values[i].ln())
@@ -686,8 +683,7 @@ pub fn paired(
     let sd = if n < 2 {
         0.0
     } else {
-        let variance =
-            ratios.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0);
+        let variance = ratios.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0);
         variance.sqrt()
     };
     let sigma = sd.max(sigma_floor_rel);
@@ -892,9 +888,7 @@ struct MetricsLine {
 }
 
 fn parse_metrics_line(stdout: &str) -> Option<MetricsLine> {
-    let line = stdout
-        .lines()
-        .find(|line| line.contains("decode_tok_s="))?;
+    let line = stdout.lines().find(|line| line.contains("decode_tok_s="))?;
     let field = |name: &str| -> Option<&str> {
         line.split_whitespace()
             .find_map(|token| token.strip_prefix(name))
@@ -1236,8 +1230,9 @@ fn run_trial(
     let exit_code = output.status.code().unwrap_or(-1);
     let mut outcome = classify(exit_code, &stderr, metrics.is_some());
 
-    let steps = steps_raw.as_deref().and_then(|steps| {
-        match step_stats(steps, WARMUP_STEPS) {
+    let steps = steps_raw
+        .as_deref()
+        .and_then(|steps| match step_stats(steps, WARMUP_STEPS) {
             Ok(stats) => {
                 if stats.drift_rel.abs() > MAX_DRIFT_REL {
                     outcome = Outcome::Inadmissible;
@@ -1248,8 +1243,7 @@ fn run_trial(
                 outcome = Outcome::Inadmissible;
                 None
             }
-        }
-    });
+        });
 
     // The `--min-new-tokens` gate the CLI does not have (`args.rs:93-135`).
     if let Some(line) = metrics {
@@ -1304,9 +1298,8 @@ fn process_level_interleaved_ab_with_control() {
     let instrumented = std::env::var("KAPLUMBA_PROBE_INSTRUMENT")
         .map(|value| value != "0")
         .unwrap_or(true);
-    let mut arms = parse_arms(
-        &std::env::var("KAPLUMBA_PROBE_ARMS").unwrap_or_else(|_| "A=|B=".to_string()),
-    );
+    let mut arms =
+        parse_arms(&std::env::var("KAPLUMBA_PROBE_ARMS").unwrap_or_else(|_| "A=|B=".to_string()));
     assert!(
         arms.len() >= 1,
         "KAPLUMBA_PROBE_ARMS must name at least one arm, e.g. 'A=|B=KAPLUMBA_SK2_1COL=1'"
@@ -1315,10 +1308,7 @@ fn process_level_interleaved_ab_with_control() {
     // one explicitly, theirs wins.
     let baseline = arms[0].clone();
     if !arms.iter().any(|(label, _)| label == "control") {
-        arms.push((
-            "control".to_string(),
-            baseline.1.clone(),
-        ));
+        arms.push(("control".to_string(), baseline.1.clone()));
     }
     let pairs: usize = std::env::var("KAPLUMBA_PROBE_PAIRS")
         .ok()
@@ -1381,7 +1371,10 @@ fn process_level_interleaved_ab_with_control() {
             .or_default()
             .extend(trial.legacy_tok_s);
         if let Some(rate) = trial.steady_tok_s {
-            steady_by_arm.entry(trial.arm.clone()).or_default().push(rate);
+            steady_by_arm
+                .entry(trial.arm.clone())
+                .or_default()
+                .push(rate);
         }
     }
     for (label, samples) in &steady_by_arm {
@@ -1402,7 +1395,10 @@ fn process_level_interleaved_ab_with_control() {
     // ---- the noise floor, from the control arm, in this session -----------
     let baseline_label = baseline.0.clone();
     let noise = paired(
-        &steady_by_arm.get(&baseline_label).cloned().unwrap_or_default(),
+        &steady_by_arm
+            .get(&baseline_label)
+            .cloned()
+            .unwrap_or_default(),
         &steady_by_arm.get("control").cloned().unwrap_or_default(),
         // Floor from the documented pessimistic prior until the control arm has
         // produced an estimate; `paired` takes the max of the two.
@@ -1411,11 +1407,7 @@ fn process_level_interleaved_ab_with_control() {
     eprintln!(
         "NOISE-FLOOR {baseline_label} vs control: n_pairs={} effect={:+.4} sigma_d_rel={:.5} \
          min_detectable={:.4} verdict={:?}",
-        noise.n_pairs,
-        noise.effect_rel,
-        noise.sigma_d_rel,
-        noise.min_detectable_rel,
-        noise.verdict
+        noise.n_pairs, noise.effect_rel, noise.sigma_d_rel, noise.min_detectable_rel, noise.verdict
     );
     if noise.verdict != Verdict::Inconclusive {
         eprintln!(
@@ -1432,7 +1424,10 @@ fn process_level_interleaved_ab_with_control() {
             continue;
         }
         let verdict = paired(
-            &steady_by_arm.get(&baseline_label).cloned().unwrap_or_default(),
+            &steady_by_arm
+                .get(&baseline_label)
+                .cloned()
+                .unwrap_or_default(),
             &steady_by_arm.get(label).cloned().unwrap_or_default(),
             noise.sd_log_ratio,
         );
@@ -1544,11 +1539,13 @@ fn process_level_interleaved_ab_with_control() {
         })).collect::<Vec<_>>(),
     });
 
-    let path = std::env::var("KAPLUMBA_PROBE_OUT").unwrap_or_else(|_| {
-        format!("perf_probe_{}.json", git_head().replace(['-', ' '], "_"))
-    });
-    std::fs::write(&path, serde_json::to_string_pretty(&json).expect("serialises"))
-        .unwrap_or_else(|error| panic!("cannot write {path}: {error}"));
+    let path = std::env::var("KAPLUMBA_PROBE_OUT")
+        .unwrap_or_else(|_| format!("perf_probe_{}.json", git_head().replace(['-', ' '], "_")));
+    std::fs::write(
+        &path,
+        serde_json::to_string_pretty(&json).expect("serialises"),
+    )
+    .unwrap_or_else(|error| panic!("cannot write {path}: {error}"));
     eprintln!("WROTE {path}");
 }
 
@@ -1617,13 +1614,7 @@ pub fn crate_summary(samples: &[f64]) -> (usize, f64, f64, f64, f64) {
     }
     let min = sorted[0];
     let max = *sorted.last().expect("non-empty");
-    (
-        sorted.len(),
-        median_sorted(&sorted),
-        min,
-        max,
-        min / max,
-    )
+    (sorted.len(), median_sorted(&sorted), min, max, min / max)
 }
 
 /// Paired log-ratio sigma implied by a single arm's observed spread, as a
@@ -1938,7 +1929,11 @@ fn a_clean_session_can_still_resolve_a_small_effect_and_says_so() {
         b.push(base * 1.05);
     }
     let control = paired(&a, &a.clone(), 0.0);
-    assert_eq!(control.verdict, Verdict::Inconclusive, "an identical arm is not a win");
+    assert_eq!(
+        control.verdict,
+        Verdict::Inconclusive,
+        "an identical arm is not a win"
+    );
 
     let result = paired(&a, &b, 0.003);
     assert_eq!(
@@ -1973,7 +1968,10 @@ SEGMENT-DRIFT first=16.026 tok/s last=16.043 tok/s drift=+0.1%
 ";
     let steps = parse_step_ms(stderr).expect("table parsed");
     assert_eq!(steps.len(), 3);
-    assert!((steps[1] - 62.1).abs() < 1e-9, "column 3 is ms/step, got {steps:?}");
+    assert!(
+        (steps[1] - 62.1).abs() < 1e-9,
+        "column 3 is ms/step, got {steps:?}"
+    );
 
     // A `KAPLUMBA_SEGMENTS_BUCKET` other than 1 gives multi-step rows, and the
     // parser must still work: it keys on the `first-last` field, not the range.
@@ -2032,11 +2030,20 @@ fn an_implausible_step_time_is_refused_not_dropped() {
     // which is stronger and needs no separate counter.
     let mut steps = vec![62.0_f64; 31];
     steps[7] = 0.0;
-    assert_eq!(step_stats(&steps, WARMUP_STEPS), Err(MetricReject::ImplausibleStep));
+    assert_eq!(
+        step_stats(&steps, WARMUP_STEPS),
+        Err(MetricReject::ImplausibleStep)
+    );
     steps[7] = f64::NAN;
-    assert_eq!(step_stats(&steps, WARMUP_STEPS), Err(MetricReject::ImplausibleStep));
+    assert_eq!(
+        step_stats(&steps, WARMUP_STEPS),
+        Err(MetricReject::ImplausibleStep)
+    );
     steps[7] = -1.0;
-    assert_eq!(step_stats(&steps, WARMUP_STEPS), Err(MetricReject::ImplausibleStep));
+    assert_eq!(
+        step_stats(&steps, WARMUP_STEPS),
+        Err(MetricReject::ImplausibleStep)
+    );
     assert_eq!(step_stats(&[], WARMUP_STEPS), Err(MetricReject::NoSteps));
 }
 
@@ -2083,11 +2090,19 @@ fn outcomes_are_decided_before_any_number_is_read() {
     );
     // The command-buffer signature is `encoder.rs:198-201`.
     assert_eq!(
-        classify(1, "Metal command buffer failed (unlabelled) status=Error", false),
+        classify(
+            1,
+            "Metal command buffer failed (unlabelled) status=Error",
+            false
+        ),
         Outcome::GpuFault
     );
     assert_eq!(
-        classify(1, "Metal command buffer 'chunk/layer03' failed status=Error", false),
+        classify(
+            1,
+            "Metal command buffer 'chunk/layer03' failed status=Error",
+            false
+        ),
         Outcome::GpuFault
     );
     // A successful run is a sample **even when it is slow**. Dropping slow runs
@@ -2095,7 +2110,14 @@ fn outcomes_are_decided_before_any_number_is_read() {
     // 24 % effect.
     assert_eq!(classify(0, "", true), Outcome::Ok);
     // Neither signature and no metrics line: a real error, not a sample.
-    assert_eq!(classify(1, "kaplumba: prompt plus generation exceeds context limit", false), Outcome::Error);
+    assert_eq!(
+        classify(
+            1,
+            "kaplumba: prompt plus generation exceeds context limit",
+            false
+        ),
+        Outcome::Error
+    );
     // A metrics line with a non-zero exit is still an error: the run died after
     // printing, and its last rate is not a complete generation.
     assert_eq!(classify(1, "some other failure", true), Outcome::Error);
@@ -2141,9 +2163,8 @@ fn the_swap_and_memory_parsers_do_not_repeat_the_documented_mistakes() {
 
 #[test]
 fn the_arm_spec_parses_into_labels_and_env_overlays() {
-    let arms = parse_arms(
-        "A=|B=KAPLUMBA_SK2_1COL=1;KAPLUMBA_MAX_IN_FLIGHT=1|C=KAPLUMBA_DECODE_NR0=4",
-    );
+    let arms =
+        parse_arms("A=|B=KAPLUMBA_SK2_1COL=1;KAPLUMBA_MAX_IN_FLIGHT=1|C=KAPLUMBA_DECODE_NR0=4");
     assert_eq!(arms.len(), 3, "arms are separated by '|', env pairs by ';'");
     assert_eq!(arms[0].0, "A");
     assert!(arms[0].1.is_empty(), "an empty overlay is the baseline arm");
@@ -2243,7 +2264,10 @@ fn implied_sigma_is_a_prior_not_a_substitute_for_the_control_arm() {
     );
     let a = implied_sigma(&tight);
     let b = implied_sigma(&wide);
-    assert!(a > 0.0 && b > a * 5.0, "tight {a} must be far below wide {b}");
+    assert!(
+        a > 0.0 && b > a * 5.0,
+        "tight {a} must be far below wide {b}"
+    );
     // 20x the range must give 20x the sigma: the function is linear in the
     // range by construction, so this pins it rather than merely bounding it.
     assert!(
@@ -2253,7 +2277,10 @@ fn implied_sigma_is_a_prior_not_a_substitute_for_the_control_arm() {
     );
     // And it lands in the right order of magnitude for the documented 35 %:
     // a 20 % peak-to-peak over 12 samples is ~8.6 % sigma per arm, ~12 % paired.
-    assert!((b - 0.12).abs() < 0.04, "wide sigma was {b}, expected about 0.12");
+    assert!(
+        (b - 0.12).abs() < 0.04,
+        "wide sigma was {b}, expected about 0.12"
+    );
 }
 
 // ===========================================================================
@@ -2375,8 +2402,7 @@ fn outcome_labels_are_distinct_and_snake_case() {
     ];
     let json = serde_json::to_string(&all).expect("serialises");
     assert_eq!(
-        json,
-        r#"["ok","gpu_fault","busy","inadmissible","error"]"#,
+        json, r#"["ok","gpu_fault","busy","inadmissible","error"]"#,
         "the vocabulary is part of the schema; renaming it silently breaks every \
          consumer"
     );
@@ -2387,11 +2413,7 @@ fn outcome_labels_are_distinct_and_snake_case() {
 
 #[test]
 fn paired_verdict_is_a_closed_vocabulary() {
-    let json = serde_json::to_string(&[
-        Verdict::Win,
-        Verdict::Loss,
-        Verdict::Inconclusive,
-    ])
-    .expect("serialises");
+    let json = serde_json::to_string(&[Verdict::Win, Verdict::Loss, Verdict::Inconclusive])
+        .expect("serialises");
     assert_eq!(json, r#"["win","loss","inconclusive"]"#);
 }

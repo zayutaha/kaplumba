@@ -472,7 +472,6 @@ export function ChatTab() {
             className="px-3.5"
             onClick={() => {
               useSettingsDialogStore.getState().closeDialog();
-              void navigate({ to: "/library", search: { show: "chats" } });
             }}
           >
             <HugeiconsIcon icon={LibrariesIcon} strokeWidth={1.75} className="size-4" />

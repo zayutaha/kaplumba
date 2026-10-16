@@ -129,9 +129,9 @@ pub trait CommandBufferGpuTiming {
 mod gpu_time {
     use std::ffi::CStr;
 
-    use metal::objc::__send_message;
-    use metal::objc::runtime::{sel_registerName, Sel};
     use metal::CommandBufferRef;
+    use metal::objc::__send_message;
+    use metal::objc::runtime::{Sel, sel_registerName};
 
     use super::CommandBufferGpuTiming;
 
@@ -1081,10 +1081,12 @@ kernel void mark(device uint* out [[buffer(0)]],
                     .expect("encode deferred sentinel write");
             }
             assert_eq!(encoder.deferred.len(), 21);
-            assert!(encoder
-                .deferred
-                .iter()
-                .all(|buffer| buffer.status() == MTLCommandBufferStatus::NotEnqueued));
+            assert!(
+                encoder
+                    .deferred
+                    .iter()
+                    .all(|buffer| buffer.status() == MTLCommandBufferStatus::NotEnqueued)
+            );
             encoder.abandon();
             drop(encoder);
 
@@ -1269,12 +1271,16 @@ kernel void mark(device uint* out [[buffer(0)]],
         let early = encoder
             .commit_terminal()
             .expect_err("terminal submit must require staged shared input");
-        assert!(early
-            .to_string()
-            .contains("deferred submission before shared input staging"));
-        assert!(rolled
-            .iter()
-            .all(|buffer| buffer.status() == MTLCommandBufferStatus::NotEnqueued));
+        assert!(
+            early
+                .to_string()
+                .contains("deferred submission before shared input staging")
+        );
+        assert!(
+            rolled
+                .iter()
+                .all(|buffer| buffer.status() == MTLCommandBufferStatus::NotEnqueued)
+        );
         encoder
             .mark_deferred_inputs_staged()
             .expect("mark host input ready");
@@ -1349,10 +1355,12 @@ kernel void mark(device uint* out [[buffer(0)]],
 
         assert_eq!(encoder.deferred.len(), 21);
         assert!(encoder.deferred.len() < 32);
-        assert!(encoder
-            .deferred
-            .iter()
-            .all(|buffer| { buffer.status() == MTLCommandBufferStatus::NotEnqueued }));
+        assert!(
+            encoder
+                .deferred
+                .iter()
+                .all(|buffer| { buffer.status() == MTLCommandBufferStatus::NotEnqueued })
+        );
         encoder
             .mark_deferred_inputs_staged()
             .expect("stage deferred inputs");

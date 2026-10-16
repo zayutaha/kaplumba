@@ -151,9 +151,19 @@ fn fused2_matches_two_independent_encodes() {
 
     // in_f, out_a, out_b, label. Deliberately unequal except the first.
     let cases: &[(usize, usize, usize, &str)] = &[
-        (5376, 21504, 21504, "gate/up: EQUAL shapes (the real model) - positive control"),
+        (
+            5376,
+            21504,
+            21504,
+            "gate/up: EQUAL shapes (the real model) - positive control",
+        ),
         (5376, 21504, 8192, "unequal A=21504 B=8192"),
-        (5376, 8192, 21504, "unequal A=8192 B=21504 (partition reversed)"),
+        (
+            5376,
+            8192,
+            21504,
+            "unequal A=8192 B=21504 (partition reversed)",
+        ),
         (5376, 4096, 32768, "unequal, B 4x wider than A"),
     ];
 
@@ -225,7 +235,13 @@ fn fused3_matches_three_independent_encodes() {
     let queue = device.new_command_queue().to_owned();
 
     let cases: &[(usize, usize, usize, usize, &str)] = &[
-        (5376, 8192, 4096, 4096, "sliding q/k/v (real: k and v are the same shape)"),
+        (
+            5376,
+            8192,
+            4096,
+            4096,
+            "sliding q/k/v (real: k and v are the same shape)",
+        ),
         (5376, 16384, 1024, 1024, "full q/kv (real)"),
         (5376, 2048, 8192, 4096, "3-way all different"),
         (5376, 32768, 2048, 1024, "3-way, A 8x C"),
@@ -254,11 +270,27 @@ fn fused3_matches_three_independent_encodes() {
         kernels
             .encode_gemv_fused3(
                 &mut e,
-                &ba, 0, *a, &ones(&device, *a), &sa.out,
-                &bb, 0, *b, &ones(&device, *b), &sb.out,
-                &bc, 0, *c, &ones(&device, *c), &sc.out,
-                &sa.input, &sa.input_signs, &sa.transformed,
-                &sa.raw, &sb.raw, &sc.raw,
+                &ba,
+                0,
+                *a,
+                &ones(&device, *a),
+                &sa.out,
+                &bb,
+                0,
+                *b,
+                &ones(&device, *b),
+                &sb.out,
+                &bc,
+                0,
+                *c,
+                &ones(&device, *c),
+                &sc.out,
+                &sa.input,
+                &sa.input_signs,
+                &sa.transformed,
+                &sa.raw,
+                &sb.raw,
+                &sc.raw,
                 *in_f,
                 false,
                 0,
@@ -303,11 +335,24 @@ fn the_fused_comparison_can_fail() {
         kernels
             .encode_gemv_fused2(
                 &mut e,
-                &buf, 0, out_a, &ones(&device, out_a), &sc.out,
-                &buf, 0, out_b, &ones(&device, out_b), &upload(&device, &vec![0u16; out_b]),
-                &sc.input, &sc.input_signs, &sc.transformed,
-                &sc.raw, &device.new_buffer((out_b * 16) as u64, MTLResourceOptions::StorageModeShared),
-                in_f, false, 0,
+                &buf,
+                0,
+                out_a,
+                &ones(&device, out_a),
+                &sc.out,
+                &buf,
+                0,
+                out_b,
+                &ones(&device, out_b),
+                &upload(&device, &vec![0u16; out_b]),
+                &sc.input,
+                &sc.input_signs,
+                &sc.transformed,
+                &sc.raw,
+                &device.new_buffer((out_b * 16) as u64, MTLResourceOptions::StorageModeShared),
+                in_f,
+                false,
+                0,
             )
             .expect("encode");
         e.commit_and_wait().expect("wait");
@@ -428,12 +473,23 @@ fn fused2_matches_dual_independent_encodes_with_stride_x() {
     kernels
         .encode_gemv_fused2(
             &mut ef,
-            &ba, 0, out_a, &out_signs_a, &fused_sc_a.out,
-            &bb, 0, out_b, &out_signs_b, &fused_sc_b.out,
-            &buf_input_a, &signs_a, &buf_combined_transformed,
-            &fused_sc_a.raw, &fused_sc_b.raw,
+            &ba,
+            0,
+            out_a,
+            &out_signs_a,
+            &fused_sc_a.out,
+            &bb,
+            0,
+            out_b,
+            &out_signs_b,
+            &fused_sc_b.out,
+            &buf_input_a,
+            &signs_a,
+            &buf_combined_transformed,
+            &fused_sc_a.raw,
+            &fused_sc_b.raw,
             in_f,
-            true, // pretransformed
+            true,        // pretransformed
             in_f as u32, // stride_x
         )
         .expect("encode fused2 with stride_x");
@@ -442,6 +498,12 @@ fn fused2_matches_dual_independent_encodes_with_stride_x() {
     let got_a = read_u16(&fused_sc_a.out, out_a);
     let got_b = read_u16(&fused_sc_b.out, out_b);
 
-    assert_eq!(got_a, ref_a, "dual-input fused2 output A did not match reference");
-    assert_eq!(got_b, ref_b, "dual-input fused2 output B did not match reference");
+    assert_eq!(
+        got_a, ref_a,
+        "dual-input fused2 output A did not match reference"
+    );
+    assert_eq!(
+        got_b, ref_b,
+        "dual-input fused2 output B did not match reference"
+    );
 }

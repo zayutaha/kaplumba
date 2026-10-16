@@ -67,7 +67,6 @@ fn pseudo(seed: u64, count: usize, scale: f32) -> Vec<u16> {
         .collect()
 }
 
-
 fn bad(values: &[u16]) -> (usize, f32) {
     let mut count = 0usize;
     let mut first = f32::NAN;
@@ -115,7 +114,11 @@ fn dflash_stage_probe_localises_nan() {
         let (k, v) = model
             .project_context_kv(layer, &fused, n_ctx, &positions, position)
             .expect("ctx kv");
-        eprintln!("layer {layer} ctx k bad {:?}, v bad {:?}", bad(&k).0, bad(&v).0);
+        eprintln!(
+            "layer {layer} ctx k bad {:?}, v bad {:?}",
+            bad(&k).0,
+            bad(&v).0
+        );
         ctx_keys.push(k);
         ctx_values.push(v);
     }

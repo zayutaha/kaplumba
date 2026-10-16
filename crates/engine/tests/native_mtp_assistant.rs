@@ -222,5 +222,79 @@ fn encoded_assistant_matches_early_and_wrapped_oracle() {
             host_logits_error <= 1.0,
             "{name} host logits max abs {host_logits_error}"
         );
+
+        if name == "wrapped" {
+            // Rollback can leave an invalid future row in the sliding ring.
+            // Its position equals valid_end and must not become visible when
+            // shifting the assistant's local-window lower boundary.
+            let mut stale_keys = host_shared.sliding.keys.clone();
+            stale_keys.resize(stale_keys.len() + 16 * 256, 0);
+            let mut stale_values = host_shared.sliding.values.clone();
+            stale_values.resize(
+                stale_values.len() + 16 * 256,
+                half::f16::from_f32(10.0).to_bits(),
+            );
+            let mut stale_positions = host_shared.sliding.positions.clone();
+            stale_positions.push(valid_end as u32);
+            let stale_host = DrafterSharedKv {
+                sliding: KvSlice {
+                    keys: stale_keys.clone(),
+                    values: stale_values.clone(),
+                    kv_heads: 16,
+                    head_dim: 256,
+                    len: sliding_len + 1,
+                    positions: stale_positions.clone(),
+                },
+                full: KvSlice {
+                    keys: host_shared.full.keys.clone(),
+                    values: host_shared.full.values.clone(),
+                    kv_heads: host_shared.full.kv_heads,
+                    head_dim: host_shared.full.head_dim,
+                    len: host_shared.full.len,
+                    positions: host_shared.full.positions.clone(),
+                },
+            };
+            let stale_gpu_views = SharedKvViews {
+                sliding_layer: shared.sliding_layer,
+                full_layer: shared.full_layer,
+                sliding: make_view(
+                    &device,
+                    stale_keys,
+                    stale_values,
+                    &stale_positions,
+                    16,
+                    256,
+                    valid_end,
+                ),
+                full: shared.full.clone(),
+            };
+            let (stale_gpu, stale_gpu_logits) = drafter
+                .forward_gpu(&input, &stale_gpu_views, position)
+                .expect("wrapped stale-key GPU assistant forward");
+            let stale_host_step = drafter
+                .forward(&input, &stale_host, position)
+                .expect("wrapped stale-key host assistant forward");
+            let stale_host_logits = drafter
+                .logits(&stale_host_step.hidden)
+                .expect("wrapped stale-key host logits");
+            assert_eq!(stale_gpu.hidden, gpu_step.hidden, "stale GPU key leaked");
+            assert_eq!(
+                stale_gpu.last_hidden, gpu_step.last_hidden,
+                "stale GPU key changed post-projection"
+            );
+            assert_eq!(stale_gpu_logits, gpu_logits, "stale GPU key changed logits");
+            assert_eq!(
+                stale_host_step.hidden, host_step.hidden,
+                "stale host key leaked"
+            );
+            assert_eq!(
+                stale_host_step.last_hidden, host_step.last_hidden,
+                "stale host key changed post-projection"
+            );
+            assert_eq!(
+                stale_host_logits, host_logits,
+                "stale host key changed logits"
+            );
+        }
     }
 }
