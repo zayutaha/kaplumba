@@ -834,7 +834,17 @@ controls, no model download or unrelated Studio tools). Inspected upstream at
 `/tmp/unsloth-studio`, commit
 `ec411c3f74495cabbe9236be9e1b6ad32d4960ba`; its Studio UI is AGPL-3.0-only.
 Only layout and interaction patterns are a reference. No upstream code, CSS,
-brand assets, or images are to be copied. T13 implementation remains pending.
+brand assets, or images are to be copied. T13 source correction and
+implementation are recorded below; visual browser comparison is still pending.
+
+T13 implementation: changed the existing Yew shell to use the compact sidebar,
+New Chat and Recents labels, model identity/status in the header and sidebar,
+and sans-serif welcome typography. Removed the invented workspace profile
+footer and Claude-style star. Sampling remains available from the header. Built
+Trunk release assets and the web-enabled release CLI successfully; `git
+diff --check` passed. Existing unrelated untracked prefill research files were
+left untouched. Implementation commit: `b8272c2ac08ff9812cb45425925f0f6cb68af705`.
+No browser recheck was run for this visual-only change.
 
 ```sh
 TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk \

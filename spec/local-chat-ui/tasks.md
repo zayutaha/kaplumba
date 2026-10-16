@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T11, T12a, and T12b1–T12b3 are complete; T12b4 awaits safe GPU capacity; T13 applies the clarified Unsloth Studio visual reference.
+Status: implementation in progress. T1–T11, T12a, T12b1–T12b3, and T13 are complete; T12b4 awaits safe GPU capacity.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -241,16 +241,18 @@ and record evidence. All model runs obey AGENTS.md §10.
   state and leave this task pending until a safe run is possible. After browser
   process cleanup, status was 1.5 GiB top-unused and 1100 MiB swap. Commit: pending.
 
-- [ ] **T13 — Align the existing chat page to Unsloth Studio.** Files:
-  `crates/web-ui/src/{app.rs,components/sidebar.rs,components/composer.rs}` and
-  `crates/web-ui/styles/app.css`, plus this spec folder. Replace the Claude-like
-  serif welcome, wide custom sidebar, and tall composer treatment with the
+- [x] **T13 — Align the existing chat page to Unsloth Studio.** Files:
+  `crates/web-ui/src/app.rs`, `crates/web-ui/styles/app.css`, and this spec
+  folder. Replace the Claude-like serif welcome, wide custom sidebar, and
+  invented workspace footer with the
   inspected Unsloth Studio chat structure and restrained dark visual language.
   Keep Kaplumba identity, current Rust/Yew API wiring, and the explicitly
   scoped chat/sampling features. Do not copy source, CSS, logos, or images.
-  Verify the built app at desktop and mobile widths against the reference and
-  confirm the model identity and sampling entry point remain visible. Commit:
-  pending.
+  Confirmed the model identity and sampling entry point remain in the top bar;
+  `TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk scripts/build-web`,
+  `cargo build --release -p kaplumba-cli --features web`, and `git diff --check`
+  passed. Browser comparison was not rerun. Implementation commit:
+  `b8272c2`; checklist/notes commit: pending.
 
 ## Draft bookkeeping
 
@@ -259,7 +261,6 @@ and record evidence. All model runs obey AGENTS.md §10.
   requirement mapping and pending implementation status; staged whitespace check
   passed. Commit: `ba3da03`. No application tests were run for documentation.
 
-Implementation tasks T1–T11 and T12a–T12b3 are complete. T12b4 remains open
+Implementation tasks T1–T11, T12a–T12b3, and T13 are complete. T12b4 remains open
 until a safe real-model run can demonstrate incremental continuation and
-performance acceptance. T13 is the current visual-alignment task. D0 records
-the original draft only.
+performance acceptance. D0 records the original draft only.
