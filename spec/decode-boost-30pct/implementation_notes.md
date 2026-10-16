@@ -1217,3 +1217,15 @@ Reject; no production source change, model run, or baseline rerun. Commands:
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_half2_activations_match_and_detect_bad_component_order -- --exact --nocapture`
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_half2_activations_streaming_microbenchmark -- --ignored --exact --nocapture`
 Raw timing: `evidence/t53-sk2-half2-activations/streaming.txt`.
+
+## T54 — Dual-projection Gate/Up threadgroup rejected on raw mismatch
+
+Prototyped one threadgroup per output-pair index, computing both Gate and Up
+projections with independent accumulators and a shared activation path when
+`stride_x=0`. The Metal kernel compiled, but the first short-shape raw f32
+comparison failed before fail-first mutation or timing: at K=256/N=256, Gate
+output index 2 differed by one ULP (candidate `0x42013afc`, 32.307601929;
+production `0x42013afb`, 32.307598114). The candidate's changed instruction and
+register schedule may affect compiler contraction, but that cause is not
+proven. Exact raw output is required, so the prototype was removed. No model
+run or baseline rerun. Failure record: `evidence/t54-fused2-dual-projection/parity.txt`.

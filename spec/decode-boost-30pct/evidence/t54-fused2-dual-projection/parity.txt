@@ -1,0 +1,4 @@
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_dual_projection_matches_and_detects_bad_up_binding -- --exact --nocapture
+
+Result: failed the raw f32 parity gate before fail-first mutation or timing. At K=256/N=256, Gate output index 2 differed by one ULP: candidate 0x42013afc (32.307601929), production 0x42013afb (32.307598114). The candidate compiled and ran; the mismatch appeared with the dual-projection threadgroup structure. Cause is not established. Per exact-output requirements, reject and remove the prototype. No model was loaded and no baseline was rerun.
