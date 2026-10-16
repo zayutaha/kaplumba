@@ -38,6 +38,78 @@ fn raw_output_f32(buffer: &Buffer, elements: usize) -> Vec<u32> {
         .collect()
 }
 
+fn output_half_bits(buffer: &Buffer, elements: usize) -> Vec<u16> {
+    let ptr = buffer.as_ref().contents() as *const u16;
+    (0..elements)
+        .map(|index| unsafe { ptr.add(index).read() })
+        .collect()
+}
+
+fn dispatch_fused3_route(
+    kernels: &LinearKernels,
+    queue: &metal::CommandQueue,
+    split_k: bool,
+    packed: [&Buffer; 3],
+    signs: [&Buffer; 3],
+    outputs: [&Buffer; 3],
+    input: &Buffer,
+    raw: [&Buffer; 3],
+    in_features: usize,
+    widths: [usize; 3],
+    stride_x: u32,
+) {
+    let previous_no_split = std::env::var_os("KAPLUMBA_NO_QKV_SK2");
+    let previous_force_split = std::env::var_os("KAPLUMBA_USE_SK");
+    unsafe {
+        std::env::remove_var("KAPLUMBA_USE_SK");
+        if split_k {
+            std::env::remove_var("KAPLUMBA_NO_QKV_SK2");
+        } else {
+            std::env::set_var("KAPLUMBA_NO_QKV_SK2", "1");
+        }
+    }
+    let mut encoder = MetalEncoder::new(queue).expect("QKV route encoder");
+    let result = kernels.encode_gemv_fused3(
+        &mut encoder,
+        packed[0],
+        0,
+        widths[0],
+        signs[0],
+        outputs[0],
+        packed[1],
+        0,
+        widths[1],
+        signs[1],
+        outputs[1],
+        packed[2],
+        0,
+        widths[2],
+        signs[2],
+        outputs[2],
+        input,
+        input,
+        input,
+        raw[0],
+        raw[1],
+        raw[2],
+        in_features,
+        true,
+        stride_x,
+    );
+    unsafe {
+        match previous_no_split {
+            Some(value) => std::env::set_var("KAPLUMBA_NO_QKV_SK2", value),
+            None => std::env::remove_var("KAPLUMBA_NO_QKV_SK2"),
+        }
+        match previous_force_split {
+            Some(value) => std::env::set_var("KAPLUMBA_USE_SK", value),
+            None => std::env::remove_var("KAPLUMBA_USE_SK"),
+        }
+    }
+    result.expect("encode QKV route");
+    encoder.commit_and_wait().expect("wait for QKV route");
+}
+
 fn baseline_fused3_sk2_pipeline(device: &Device) -> ComputePipelineState {
     let baseline_body = r#"kernel void linear_gemv_ishizuki_k3_fused3_sk2_baseline(
     const device ushort *packed_a [[buffer(0)]],
@@ -347,6 +419,284 @@ fn fused3_sk2_indexed_quad_words_match_baseline_split_partials() {
                 diffs, 0,
                 "K={in_features} proj={name}: {diffs}/{n_elems} split partials differed between baseline and candidate"
             );
+        }
+    }
+}
+
+#[test]
+fn fused3_split_and_nonsplit_routes_match_final_fp16_and_detect_stride_mutation() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let queue = device.new_command_queue().to_owned();
+
+    for (case, (in_features, widths)) in [
+        (256usize, [256usize, 128usize, 128usize]),
+        (5_376usize, [8_192usize, 4_096usize, 4_096usize]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let packed_data = [
+            packed_projection(in_features, widths[0], 0x7311 + case as u32),
+            packed_projection(in_features, widths[1], 0x8a27 + case as u32),
+            packed_projection(in_features, widths[2], 0xb3d9 + case as u32),
+        ];
+        let packed = [
+            upload_u16(&device, &packed_data[0]),
+            upload_u16(&device, &packed_data[1]),
+            upload_u16(&device, &packed_data[2]),
+        ];
+        let input_data: Vec<u16> = (0..=in_features)
+            .map(|i| f16::from_f32(((i * 19 + 3) as f32 * 0.017).sin()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_data);
+        let signs = widths.map(|width| {
+            let ones = vec![f16::from_f32(1.0).to_bits(); width];
+            upload_u16(&device, &ones)
+        });
+        let outputs = widths.map(|width| {
+            let buffer =
+                device.new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared);
+            let ptr = buffer.as_ref().contents() as *mut u16;
+            for i in 0..width {
+                unsafe { ptr.add(i).write(0x7e00) };
+            }
+            buffer
+        });
+        let raw = widths.map(|width| {
+            device.new_buffer(
+                (width * 2 * 4) as u64,
+                MTLResourceOptions::StorageModeShared,
+            )
+        });
+
+        dispatch_fused3_route(
+            &kernels,
+            &queue,
+            true,
+            [&packed[0], &packed[1], &packed[2]],
+            [&signs[0], &signs[1], &signs[2]],
+            [&outputs[0], &outputs[1], &outputs[2]],
+            &input,
+            [&raw[0], &raw[1], &raw[2]],
+            in_features,
+            widths,
+            0,
+        );
+        let split_bits = [
+            output_half_bits(&outputs[0], widths[0]),
+            output_half_bits(&outputs[1], widths[1]),
+            output_half_bits(&outputs[2], widths[2]),
+        ];
+
+        let outputs_nonsplit = widths.map(|width| {
+            let buffer =
+                device.new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared);
+            let ptr = buffer.as_ref().contents() as *mut u16;
+            for i in 0..width {
+                unsafe { ptr.add(i).write(0x7e00) };
+            }
+            buffer
+        });
+        dispatch_fused3_route(
+            &kernels,
+            &queue,
+            false,
+            [&packed[0], &packed[1], &packed[2]],
+            [&signs[0], &signs[1], &signs[2]],
+            [
+                &outputs_nonsplit[0],
+                &outputs_nonsplit[1],
+                &outputs_nonsplit[2],
+            ],
+            &input,
+            [&raw[0], &raw[1], &raw[2]],
+            in_features,
+            widths,
+            0,
+        );
+        let nonsplit_bits = [
+            output_half_bits(&outputs_nonsplit[0], widths[0]),
+            output_half_bits(&outputs_nonsplit[1], widths[1]),
+            output_half_bits(&outputs_nonsplit[2], widths[2]),
+        ];
+        for projection in 0..3 {
+            assert!(
+                nonsplit_bits[projection]
+                    .iter()
+                    .all(|bits| f16::from_bits(*bits).is_finite()),
+                "non-split route left QKV projection {projection} unwritten at case {case}"
+            );
+            assert_eq!(
+                nonsplit_bits[projection], split_bits[projection],
+                "finalized fp16 differs for QKV projection {projection} at K={in_features}"
+            );
+        }
+
+        if case == 0 {
+            let bad_outputs = widths.map(|width| {
+                device.new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared)
+            });
+            dispatch_fused3_route(
+                &kernels,
+                &queue,
+                false,
+                [&packed[0], &packed[1], &packed[2]],
+                [&signs[0], &signs[1], &signs[2]],
+                [&bad_outputs[0], &bad_outputs[1], &bad_outputs[2]],
+                &input,
+                [&raw[0], &raw[1], &raw[2]],
+                in_features,
+                widths,
+                1,
+            );
+            assert_ne!(
+                output_half_bits(&bad_outputs[1], widths[1]),
+                nonsplit_bits[1],
+                "fail-first stride mutation unexpectedly preserved K projection"
+            );
+            assert_ne!(
+                output_half_bits(&bad_outputs[2], widths[2]),
+                nonsplit_bits[2],
+                "fail-first stride mutation unexpectedly preserved V projection"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after finalized fp16 parity passes"]
+fn fused3_split_vs_nonsplit_qkv_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const WIDTHS: [usize; 3] = [8_192, 4_096, 4_096];
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 128;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let mut state = 0x629d_3a17u32;
+    let mut make_weights = |width: usize| {
+        let mut words = Vec::with_capacity((K / 16) * (width / 16) * 48);
+        for _ in 0..(K / 16) * (width / 16) * 48 {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let weight_sets: Vec<[Buffer; 3]> = (0..ROTATIONS)
+        .map(|_| {
+            [
+                make_weights(WIDTHS[0]),
+                make_weights(WIDTHS[1]),
+                make_weights(WIDTHS[2]),
+            ]
+        })
+        .collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let input_signs = upload_u16(&device, &vec![f16::from_f32(1.0).to_bits(); K]);
+    let signs: [Buffer; 3] =
+        WIDTHS.map(|width| upload_u16(&device, &vec![f16::from_f32(1.0).to_bits(); width]));
+    let outputs: [Buffer; 3] = WIDTHS
+        .map(|width| device.new_buffer((width * 2) as u64, MTLResourceOptions::StorageModeShared));
+    let raw: [Buffer; 3] = WIDTHS.map(|width| {
+        device.new_buffer(
+            (width * 2 * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        )
+    });
+
+    let run_batch = |split_k: bool, sample: usize, label: &str| {
+        let previous_no_split = std::env::var_os("KAPLUMBA_NO_QKV_SK2");
+        let previous_force_split = std::env::var_os("KAPLUMBA_USE_SK");
+        unsafe {
+            std::env::remove_var("KAPLUMBA_USE_SK");
+            if split_k {
+                std::env::remove_var("KAPLUMBA_NO_QKV_SK2");
+            } else {
+                std::env::set_var("KAPLUMBA_NO_QKV_SK2", "1");
+            }
+        }
+        let mut encoder = MetalEncoder::new(&queue).expect("QKV benchmark encoder");
+        encoder.set_max_dispatches(u32::MAX);
+        for i in 0..REPS {
+            let weights = &weight_sets[(i + sample * REPS) % ROTATIONS];
+            kernels
+                .encode_gemv_fused3(
+                    &mut encoder,
+                    &weights[0],
+                    0,
+                    WIDTHS[0],
+                    &signs[0],
+                    &outputs[0],
+                    &weights[1],
+                    0,
+                    WIDTHS[1],
+                    &signs[1],
+                    &outputs[1],
+                    &weights[2],
+                    0,
+                    WIDTHS[2],
+                    &signs[2],
+                    &outputs[2],
+                    &input,
+                    &input_signs,
+                    &input,
+                    &raw[0],
+                    &raw[1],
+                    &raw[2],
+                    K,
+                    true,
+                    0,
+                )
+                .expect("encode QKV benchmark route");
+        }
+        unsafe {
+            match previous_no_split {
+                Some(value) => std::env::set_var("KAPLUMBA_NO_QKV_SK2", value),
+                None => std::env::remove_var("KAPLUMBA_NO_QKV_SK2"),
+            }
+            match previous_force_split {
+                Some(value) => std::env::set_var("KAPLUMBA_USE_SK", value),
+                None => std::env::remove_var("KAPLUMBA_USE_SK"),
+            }
+        }
+        encoder
+            .commit_stamped_and_wait(label)
+            .expect("finish QKV benchmark batch");
+        let gpu_ms: f64 = encoder
+            .take_gpu_stamps()
+            .iter()
+            .map(|stamp| stamp.own_ms)
+            .sum();
+        let bytes = (K * WIDTHS.iter().sum::<usize>() * 3 * REPS) as f64 / 8.0;
+        let gbps = bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+        println!(
+            "sample={sample} variant={label} reps={REPS} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+        );
+    };
+
+    run_batch(true, 0, "split_k_warmup");
+    run_batch(false, 0, "non_split_warmup");
+    let split_first = [
+        true, false, false, true, false, true, true, false, true, false,
+    ];
+    for (sample, split_first) in split_first.into_iter().enumerate() {
+        if split_first {
+            run_batch(true, sample + 1, "split_k_a");
+            run_batch(false, sample + 1, "non_split");
+            run_batch(true, sample + 1, "split_k_b");
+        } else {
+            run_batch(false, sample + 1, "non_split_a");
+            run_batch(true, sample + 1, "split_k");
+            run_batch(false, sample + 1, "non_split_b");
         }
     }
 }

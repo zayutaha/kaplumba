@@ -899,3 +899,18 @@ so the candidate did not clear noise. No production shader/dispatch change or
 model run; reuse the native-MTP baseline without rerunning it. Raw timed output
 and the preliminary paired pass are under
 `evidence/t32-fused2-single-job-barrier/`.
+
+## T33 — Non-split fused3 Q/K/V route rejected
+
+Compared the active `fused3_sk2` plus `linear_finalize_simd3_sk2` route with the
+existing `fused3_2col` plus `linear_finalize_simd3`, using the production
+K=5,376 and Q/K/V widths 8,192/4,096/4,096. Finalized fp16 outputs matched
+exactly for all three projections on a short shape and the full production
+shape. The fail-first `stride_x=1` mutation changed finalized K and V output,
+proving the candidate comparison observes the intended input bindings.
+
+Ten rotating 128-dispatch A/B/A or B/A/B samples included finalizers. The
+non-split route measured -0.253 GB/s median paired delta with 3/10 wins.
+Reject it and retain split-K; no production dispatch change or model run. The
+native-MTP baseline was not rerun. Correctness and raw timing are recorded in
+`evidence/t33-qkv-split-route/streaming.txt`.
