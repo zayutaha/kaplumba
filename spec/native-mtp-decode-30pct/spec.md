@@ -65,12 +65,11 @@ The pilot ended at its first hard failure: the 8k greedy MTP candidate differed
 from plain decode and accepted only 7 proposals over 248 rounds. This is a
 no-go for the tested design, not a claim that the 30% objective was achieved.
 The user has now authorized a narrow follow-up: diagnose and fix exact-output
-divergence, then target at least 95% draft-token acceptance. The current
-working interpretation is accepted proposal tokens divided by all proposals
-issued, including an unverified suffix after the first rejection, reported per
-required workload/context/mode cell. Confirm or revise that interpretation
-before acceptance reporting. This threshold is a measured gate, not permission
-to alter the denominator or omit low-confidence proposals from accounting.
+divergence, then target at least 95% draft-token acceptance. The user confirmed
+that the rate is accepted proposal tokens divided by all proposal tokens issued,
+including an unverified suffix after the first rejection, reported per required
+workload/context/mode cell. This threshold is a measured gate, not permission to
+alter the denominator or omit low-confidence proposals from accounting.
 
 ## Non-goals / restrictions
 
@@ -206,9 +205,5 @@ These are future acceptance conditions, not test or benchmark results.
 
 ## Open questions
 
-The user is being asked to confirm that 95% means accepted proposals divided
-by all issued proposals, with proposals after the first rejection counted in
-the denominator, and that the bar applies per required workload/context/mode
-cell. Work proceeds on that explicit provisional interpretation; update this
-section when the user replies. Assistant acceptance, exact batched arithmetic
-and achievable full-round cost remain experimental gates, not assumed facts.
+None. Assistant acceptance, exact batched arithmetic and achievable full-round
+cost remain experimental gates, not assumed facts.
