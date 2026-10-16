@@ -129,125 +129,6 @@ pub fn last_gemm_mma_variant() -> u8 {
     GEMM_MMA_LAST_DISPATCHED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Typed selection for GEMV decode kernels (spec/decode-18tps-bandwidth).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum GemvDecodeKernelMode {
-    /// Forces the verified historical ~15.19 tok/s trace:
-    /// `linear_gemv_ishizuki_k3_fused2_2col` for gate/up,
-    /// `linear_gemv_ishizuki_k3_colmajor_1col_sk2` for down and o_proj,
-    /// and `linear_gemv_ishizuki_k3_fused3_sk2` / `_fused2_sk2` for QKV.
-    Historical15TpsBaseline,
-    /// Production default: unflagged live execution trace.
-    CurrentProduction,
-    /// 4-column coalesced GEMV kernels:
-    /// `linear_gemv_ishizuki_k3_fused2_4col` for gate/up (grid 672),
-    /// `linear_gemv_ishizuki_k3_colmajor_4col_sk2` for down projection (grid 168).
-    Coalesced4Col,
-    /// Experimental 128-bit vectorized quad-word load kernel (T5).
-    ExperimentalVec128,
-}
-
-impl Default for GemvDecodeKernelMode {
-    fn default() -> Self {
-        GemvDecodeKernelMode::CurrentProduction
-    }
-}
-
-#[derive(Debug, Default)]
-struct GemvTelemetryState {
-    active_mode: GemvDecodeKernelMode,
-    active_generation_id: Option<u64>,
-    counts: std::collections::HashMap<(u64, GemvDecodeKernelMode), u64>,
-}
-
-static GEMV_TELEMETRY: std::sync::LazyLock<std::sync::Mutex<GemvTelemetryState>> =
-    std::sync::LazyLock::new(|| {
-        std::sync::Mutex::new(GemvTelemetryState {
-            active_mode: GemvDecodeKernelMode::CurrentProduction,
-            active_generation_id: None,
-            counts: std::collections::HashMap::new(),
-        })
-    });
-
-/// Set the active GEMV decode kernel mode.
-pub fn set_gemv_decode_kernel_mode(mode: GemvDecodeKernelMode) {
-    let mut state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-    state.active_mode = mode;
-}
-
-/// Retrieve the active GEMV decode kernel mode.
-pub fn current_gemv_decode_kernel_mode() -> GemvDecodeKernelMode {
-    let state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-    if state.active_mode == GemvDecodeKernelMode::CurrentProduction {
-        if env_flag("KAPLUMBA_COALESCED_4COL") || env_flag("KAPLUMBA_4COL") {
-            return GemvDecodeKernelMode::Coalesced4Col;
-        }
-        if env_flag("KAPLUMBA_HISTORICAL_BASELINE") {
-            return GemvDecodeKernelMode::Historical15TpsBaseline;
-        }
-    }
-    state.active_mode
-}
-
-/// Reset the active GEMV decode kernel mode to `CurrentProduction`.
-pub fn clear_gemv_decode_kernel_mode() {
-    let mut state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-    state.active_mode = GemvDecodeKernelMode::CurrentProduction;
-}
-
-/// Query dispatch count for a given generation ID and kernel mode.
-pub fn gemv_dispatch_count_for_generation(gen_id: u64, mode: GemvDecodeKernelMode) -> u64 {
-    let state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-    state.counts.get(&(gen_id, mode)).copied().unwrap_or(0)
-}
-
-/// Clear all recorded GEMV telemetry counts and restore default mode.
-pub fn reset_gemv_dispatch_telemetry() {
-    let mut state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-    state.counts.clear();
-    state.active_generation_id = None;
-    state.active_mode = GemvDecodeKernelMode::CurrentProduction;
-}
-
-/// Internal helper to tag and record a GEMV dispatch under the active generation ID.
-pub fn record_gemv_dispatch(mode: GemvDecodeKernelMode) {
-    let mut state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(gen_id) = state.active_generation_id {
-        *state.counts.entry((gen_id, mode)).or_insert(0) += 1;
-    }
-}
-
-/// RAII Guard that tags all GEMV dispatches with a specific generation ID,
-/// restoring the previous active generation ID when dropped.
-#[derive(Debug)]
-pub struct GemvTelemetryGuard {
-    prev_generation_id: Option<u64>,
-}
-
-impl GemvTelemetryGuard {
-    pub fn begin(generation_id: u64) -> Self {
-        let mut state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-        let prev = state.active_generation_id;
-        state.active_generation_id = Some(generation_id);
-        Self {
-            prev_generation_id: prev,
-        }
-    }
-
-    pub fn generation_id(&self) -> Option<u64> {
-        let state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-        state.active_generation_id
-    }
-}
-
-impl Drop for GemvTelemetryGuard {
-    fn drop(&mut self) {
-        let mut state = GEMV_TELEMETRY.lock().unwrap_or_else(|e| e.into_inner());
-        state.active_generation_id = self.prev_generation_id;
-    }
-}
-
-
 /// Output tile-columns per threadgroup for the decode matvec: the NR0 axis.
 ///
 /// The kernel reads a fixed three ring words per lane whatever the rate is, so a
@@ -1680,47 +1561,15 @@ impl LinearKernels {
                 )));
             }
         }
-        let is_4col_sk2 = name.ends_with("_4col_sk2");
         let is_2col_sk4 = name.ends_with("_2col_sk4");
         let is_2col_sk2 = name.ends_with("_2col_sk2");
         let is_1col_sk2 = name.ends_with("_1col_sk2");
         let is_stream = name.ends_with("_stream");
-        let is_sk2 = name.ends_with("_sk2") && !is_4col_sk2 && !is_2col_sk2 && !is_1col_sk2;
+        let is_sk2 = name.ends_with("_sk2") && !is_2col_sk2 && !is_1col_sk2;
         let is_sk4 = name.ends_with("_sk4") && !is_2col_sk4;
-        let _is_4col = name.ends_with("_4col");
         let is_2col = name.ends_with("_2col");
         let is_1col = name.ends_with("_1col");
-        if is_4col_sk2 {
-            let quads = ((request.out_features / 16) / 4) as u64;
-            let groups = quads * 2;
-            let shape_values = [
-                to_u32(request.in_features, "input dimension")?,
-                to_u32(request.out_features, "output dimension")?,
-            ];
-            encoder.dispatch_1d_offset(
-                pipeline,
-                &[
-                    TensorRef::new(request.packed, request.packed_offset),
-                    TensorRef::new(request.transformed, 0),
-                    TensorRef::new(request.raw, 0),
-                ],
-                params_bytes(&shape_values),
-                groups * 256,
-                256,
-            )?;
-            let output_blocks = to_u32(request.out_features / 128, "output dimension")?;
-            return encoder.dispatch_1d(
-                &self.finalize_simd_sk2_pipeline,
-                &[
-                    Some(request.raw),
-                    Some(request.output_signs),
-                    Some(request.output),
-                ],
-                &output_blocks.to_le_bytes(),
-                u64::from(output_blocks) * 32,
-                32,
-            );
-        } else if is_2col_sk4 {
+        if is_2col_sk4 {
             let pairs = ((request.out_features / 16) / 2) as u64;
             let groups = pairs * 4;
             let shape_values = [
@@ -2766,87 +2615,35 @@ impl LinearKernels {
         transformed: &Buffer,
         raw: &Buffer,
     ) -> Result<(), KernelError> {
-        self.encode_gemv_raw_sk2_with_mode(
-            encoder,
-            packed,
-            packed_offset,
-            perm_mode,
-            rate,
-            in_features,
-            out_features,
-            transformed,
-            raw,
-            current_gemv_decode_kernel_mode(),
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn encode_gemv_raw_sk2_with_mode(
-        &self,
-        encoder: &mut crate::encoder::MetalEncoder,
-        packed: &Buffer,
-        packed_offset: u64,
-        perm_mode: u32,
-        rate: Exl3Rate,
-        in_features: usize,
-        out_features: usize,
-        transformed: &Buffer,
-        raw: &Buffer,
-        mode: GemvDecodeKernelMode,
-    ) -> Result<(), KernelError> {
         if perm_mode == 1 && out_features % 32 == 0 {
             if let Exl3Rate::Integer(bits) = rate {
-                let (name, groups, dispatched_mode) = if mode == GemvDecodeKernelMode::Historical15TpsBaseline {
+                let use_contig4 = env_flag("KAPLUMBA_SK2_CONTIG4");
+                // `_1col_sk2` is the default. One output column per threadgroup
+                // instead of two doubles the grid -- 672 threadgroups against
+                // 336 for `o_proj`/`down_proj` at N = 5376 -- and halves the
+                // per-threadgroup reduction. Measured on `Gxma-repacked` at
+                // 16,536-token context, `--chat --temperature 0`, same prompt,
+                // median of 23: **76.35 ms -> 75.57 ms**, with all 90 greedy
+                // token ids byte-identical. Opt out with `KAPLUMBA_NO_SK2_1COL`.
+                let use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL");
+                let (name, groups) = if use_contig4 {
+                    (
+                        format!("linear_gemv_ishizuki_k{bits}_colmajor_contig4_sk2"),
+                        ((out_features / 16) as u64) * 2,
+                    )
+                } else if use_1col {
                     (
                         format!("linear_gemv_ishizuki_k{bits}_colmajor_1col_sk2"),
                         ((out_features / 16) as u64) * 2,
-                        GemvDecodeKernelMode::Historical15TpsBaseline,
                     )
-                } else if mode == GemvDecodeKernelMode::Coalesced4Col {
-                    let candidate = format!("linear_gemv_ishizuki_k{bits}_colmajor_4col_sk2");
-                    if out_features % 64 == 0 && self.ishizuki_gemv_by_name.contains_key(&candidate) {
-                        (
-                            candidate,
-                            (((out_features / 16) / 4) as u64) * 2,
-                            GemvDecodeKernelMode::Coalesced4Col,
-                        )
-                    } else {
-                        (
-                            format!("linear_gemv_ishizuki_k{bits}_colmajor_1col_sk2"),
-                            ((out_features / 16) as u64) * 2,
-                            GemvDecodeKernelMode::CurrentProduction,
-                        )
-                    }
                 } else {
-                    let use_4col = env_flag("KAPLUMBA_SK2_4COL");
-                    let use_contig4 = env_flag("KAPLUMBA_SK2_CONTIG4");
-                    let use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL");
-                    let (name, groups) = if use_4col && out_features % 64 == 0 {
-                        (
-                            format!("linear_gemv_ishizuki_k{bits}_colmajor_4col_sk2"),
-                            (((out_features / 16) / 4) as u64) * 2,
-                        )
-                    } else if use_contig4 {
-                        (
-                            format!("linear_gemv_ishizuki_k{bits}_colmajor_contig4_sk2"),
-                            ((out_features / 16) as u64) * 2,
-                        )
-                    } else if use_1col {
-                        (
-                            format!("linear_gemv_ishizuki_k{bits}_colmajor_1col_sk2"),
-                            ((out_features / 16) as u64) * 2,
-                        )
-                    } else {
-                        (
-                            format!("linear_gemv_ishizuki_k{bits}_colmajor_2col_sk2"),
-                            (((out_features / 16) / 2) as u64) * 2,
-                        )
-                    };
-                    (name, groups, GemvDecodeKernelMode::CurrentProduction)
+                    (
+                        format!("linear_gemv_ishizuki_k{bits}_colmajor_2col_sk2"),
+                        (((out_features / 16) / 2) as u64) * 2,
+                    )
                 };
                 if let Some(pipeline) = self.ishizuki_gemv_by_name.get(&name) {
                     Self::trace_gemv(&name);
-                    record_gemv_dispatch(dispatched_mode);
                     let shape_values = [
                         to_u32(in_features, "input dimension")?,
                         to_u32(out_features, "output dimension")?,
@@ -2954,12 +2751,6 @@ impl LinearKernels {
             to_u32(out_features_b, "out_features_b")?,
             stride_x,
         ];
-        let mode = current_gemv_decode_kernel_mode();
-        let dispatched_mode = if mode == GemvDecodeKernelMode::Historical15TpsBaseline {
-            GemvDecodeKernelMode::Historical15TpsBaseline
-        } else {
-            GemvDecodeKernelMode::CurrentProduction
-        };
         // The fused QKV GEMVs split K by default. `fused2_sk2` / `fused3_sk2`
         // launch `(tiles_a + tiles_b[+ tiles_c]) * 2` threadgroups against the
         // non-SK 2col variants' half that, which on a 20-core M4 Pro is the
@@ -2971,7 +2762,7 @@ impl LinearKernels {
         // what the sampler reads, which is the same property
         // `fused_bit_exact` asserts. `KAPLUMBA_USE_SK` keeps its old meaning
         // as an independent opt-in; opt out with `KAPLUMBA_NO_QKV_SK2`.
-        if mode == GemvDecodeKernelMode::Historical15TpsBaseline || env_flag("KAPLUMBA_USE_SK") || !env_flag("KAPLUMBA_NO_QKV_SK2") {
+        if env_flag("KAPLUMBA_USE_SK") || !env_flag("KAPLUMBA_NO_QKV_SK2") {
             if let Some(pipeline) =
                 self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_sk2")
             {
@@ -2979,7 +2770,6 @@ impl LinearKernels {
                 // SK arm was invisible to `KAPLUMBA_TRACE_GEMV`, which only made
                 // `fused3_sk2` show and made the split look like it never ran.
                 Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_sk2");
-                record_gemv_dispatch(dispatched_mode);
                 let groups = (tiles_a + tiles_b) * 2;
                 encoder.dispatch_1d_offset(
                     pipeline,
@@ -3192,76 +2982,27 @@ impl LinearKernels {
                 }
             }
         }
-        let mode = current_gemv_decode_kernel_mode();
-        let (pipeline, groups, dispatched_mode) = if mode == GemvDecodeKernelMode::Historical15TpsBaseline {
-            if out_features_gate % 32 == 0
-                && out_features_up % 32 == 0
-                && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").is_some()
-            {
-                let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").unwrap();
-                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col (mlp, historical_baseline)");
-                (pipe, tiles_a / 2, GemvDecodeKernelMode::Historical15TpsBaseline)
-            } else {
-                let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
-                    .ok_or_else(|| KernelError::InvalidInput("missing linear_gemv_ishizuki_k3_fused2".to_string()))?;
-                (pipe, tiles_a + tiles_b, GemvDecodeKernelMode::Historical15TpsBaseline)
-            }
-        } else if mode == GemvDecodeKernelMode::Coalesced4Col {
-            if out_features_gate % 64 == 0
-                && out_features_up % 64 == 0
-                && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").is_some()
-            {
-                let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").unwrap();
-                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_4col (mlp, 4col)");
-                (pipe, (tiles_a + tiles_b) / 4, GemvDecodeKernelMode::Coalesced4Col)
-            } else if out_features_gate % 32 == 0
-                && out_features_up % 32 == 0
-                && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").is_some()
-            {
-                let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").unwrap();
-                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col (mlp, 4col fallback)");
-                (pipe, tiles_a / 2, GemvDecodeKernelMode::CurrentProduction)
-            } else {
-                let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
-                    .ok_or_else(|| KernelError::InvalidInput("missing linear_gemv_ishizuki_k3_fused2".to_string()))?;
-                (pipe, tiles_a + tiles_b, GemvDecodeKernelMode::CurrentProduction)
-            }
-        } else {
-            let (pipe, grps) = if env_flag("KAPLUMBA_FUSED2_4COL")
-                && out_features_gate % 64 == 0
-                && out_features_up % 64 == 0
-                && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").is_some()
-            {
-                let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").unwrap();
-                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_4col (mlp)");
-                (pipe, (tiles_a + tiles_b) / 4)
-            } else if !env_flag("KAPLUMBA_NO_FUSED2_2COL")
-                && out_features_gate % 32 == 0
-                && out_features_up % 32 == 0
-                && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").is_some()
-            {
-                let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").unwrap();
-                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col (mlp)");
-                (pipe, tiles_a / 2)
-            } else if out_features_gate == out_features_up && !env_flag("KAPLUMBA_NO_FUSED2_CO") {
-                if out_features_gate % 32 == 0 && env_flag("KAPLUMBA_FUSED2_CO4") {
-                    if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co4") {
-                        Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co4 (mlp)");
-                        (pipe, tiles_a / 2)
-                    } else if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co") {
-                        Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co (mlp)");
-                        (pipe, tiles_a)
-                    } else {
-                        (
-                            self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
-                                .ok_or_else(|| {
-                                    KernelError::InvalidInput(
-                                        "missing linear_gemv_ishizuki_k3_fused2".to_string(),
-                                    )
-                                })?,
-                            tiles_a + tiles_b,
-                        )
-                    }
+        let (pipeline, groups) = if env_flag("KAPLUMBA_FUSED2_4COL")
+            && out_features_gate % 64 == 0
+            && out_features_up % 64 == 0
+            && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").is_some()
+        {
+            let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_4col").unwrap();
+            Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_4col (mlp)");
+            (pipe, (tiles_a + tiles_b) / 4)
+        } else if !env_flag("KAPLUMBA_NO_FUSED2_2COL")
+            && out_features_gate % 32 == 0
+            && out_features_up % 32 == 0
+            && self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").is_some()
+        {
+            let pipe = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col").unwrap();
+            Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col (mlp)");
+            (pipe, tiles_a / 2)
+        } else if out_features_gate == out_features_up && !env_flag("KAPLUMBA_NO_FUSED2_CO") {
+            if out_features_gate % 32 == 0 && env_flag("KAPLUMBA_FUSED2_CO4") {
+                if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co4") {
+                    Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co4 (mlp)");
+                    (pipe, tiles_a / 2)
                 } else if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co") {
                     Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co (mlp)");
                     (pipe, tiles_a)
@@ -3276,6 +3017,9 @@ impl LinearKernels {
                         tiles_a + tiles_b,
                     )
                 }
+            } else if let Some(pipe) = self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co") {
+                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co (mlp)");
+                (pipe, tiles_a)
             } else {
                 (
                     self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
@@ -3286,10 +3030,18 @@ impl LinearKernels {
                         })?,
                     tiles_a + tiles_b,
                 )
-            };
-            (pipe, grps, GemvDecodeKernelMode::CurrentProduction)
+            }
+        } else {
+            (
+                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2")
+                    .ok_or_else(|| {
+                        KernelError::InvalidInput(
+                            "missing linear_gemv_ishizuki_k3_fused2".to_string(),
+                        )
+                    })?,
+                tiles_a + tiles_b,
+            )
         };
-        record_gemv_dispatch(dispatched_mode);
         encoder.dispatch_1d_offset(
             pipeline,
             &[
@@ -3433,12 +3185,6 @@ impl LinearKernels {
             to_u32(out_features_c, "out_features_c")?,
             stride_x,
         ];
-        let mode = current_gemv_decode_kernel_mode();
-        let dispatched_mode = if mode == GemvDecodeKernelMode::Historical15TpsBaseline {
-            GemvDecodeKernelMode::Historical15TpsBaseline
-        } else {
-            GemvDecodeKernelMode::CurrentProduction
-        };
         // The fused QKV GEMVs split K by default. `fused2_sk2` / `fused3_sk2`
         // launch `(tiles_a + tiles_b[+ tiles_c]) * 2` threadgroups against the
         // non-SK 2col variants' half that, which on a 20-core M4 Pro is the
@@ -3450,12 +3196,11 @@ impl LinearKernels {
         // what the sampler reads, which is the same property
         // `fused_bit_exact` asserts. `KAPLUMBA_USE_SK` keeps its old meaning
         // as an independent opt-in; opt out with `KAPLUMBA_NO_QKV_SK2`.
-        if mode == GemvDecodeKernelMode::Historical15TpsBaseline || env_flag("KAPLUMBA_USE_SK") || !env_flag("KAPLUMBA_NO_QKV_SK2") {
+        if env_flag("KAPLUMBA_USE_SK") || !env_flag("KAPLUMBA_NO_QKV_SK2") {
             if let Some(pipeline) =
                 self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_sk2")
             {
                 Self::trace_gemv("linear_gemv_ishizuki_k3_fused3_sk2");
-                record_gemv_dispatch(dispatched_mode);
                 let groups = (tiles_a + tiles_b + tiles_c) * 2;
                 encoder.dispatch_1d_offset(
                     pipeline,
