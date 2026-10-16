@@ -197,6 +197,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** In the active `_colmajor_1col_sk2` kernel, move the existing packed quad-word loads for the same K tiles before activation scalar reads. Preserve both sets of addresses, weight extraction, arithmetic/FMA order, split schedule, and output layout.
   - **Test:** Raw f32 parity/full NaN-prefill coverage and fail-first output mutation passed at K/N=256 and 5,376. Twenty randomized rotating 256-dispatch A/B/A samples at 672 groups (excluding cold sample 0) had +0.480 GB/s median paired gain and 10/19 wins, below 1.010 GB/s median same-kernel A/A variation (5.030 maximum). Reject without model run; no baseline rerun.
 
+- [ ] **T40 — Increase manual K-loop unroll in default one-column SK2 from four to eight tiles.**
+  - **Files:** Source-derived one-column SK2 comparator, correctness test, and isolated streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t40-1col-sk2-unroll8/`. Production shader remains unchanged unless isolated and model gates pass.
+  - **Intent:** Extend the current two-pair (four K tile) main-loop body with the next two pairs, keeping each output accumulator's tile order unchanged. Update loop condition/step only; preserve split boundaries and existing pair/scalar tails.
+  - **Test:** Raw f32 parity/full NaN-prefill coverage and fail-first mutation of a newly duplicated packed load at K/N=256 and 5,376. Run randomized rotating A/B/A with same-kernel controls at 672 groups; only proceed to model candidates if timing clears A/A noise. Reuse baseline results, never rerun the baseline.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

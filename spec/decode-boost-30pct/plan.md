@@ -202,6 +202,10 @@ Add a separately named Metal kernel identical to the default one-column `colmajo
 
 The active one-column SK2 loop currently reads two activation tiles before issuing the independent indexed packed-word loads for those same K tiles. Compare a source-derived schedule that computes the same pointers and issues both `load_indexed_quad_words` reads before activation scalar loads, preserving all packed indices, extraction calls, FMA expression order, accumulator updates, split ownership, tails, and output layout. Test raw f32 split-partial parity, complete NaN-prefill coverage, and fail-first packed-index or output mutation at K/N=256 and 5,376. If correctness passes, run randomized rotating A/B/A at 672 groups with same-kernel controls. Keep the production source unchanged unless the isolated gain clears noise; then evaluate candidate-only model samples against stored T2m results without rerunning baseline.
 
+### T40 — Increase one-column SK2 manual K-tile unroll from four to eight
+
+The active one-column SK2 main loop explicitly accumulates two pairs of K tiles (four tiles) per loop iteration. Build a source-derived candidate that accumulates four consecutive pairs (eight tiles) in the same per-output sequence, advances the main-loop step accordingly, and leaves the pair remainder and scalar tail to cover all residual tiles. Preserve the split K interval, every activation/packed index, MCG extraction, FP expression and accumulator order, reduction tree, and output buffer. Require raw f32 split-partial parity, full NaN-prefill coverage, and fail-first corruption of a newly duplicated weight load at K/N=256 and 5,376. Run randomized rotating A/B/A with same-kernel controls at the 672-group production grid. Proceed to candidate-only model measurement only if isolated gain clears noise; reuse baseline evidence.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -242,3 +246,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R4, R5, R11 | T37, T6 |
 | R4, R5, R9, R11 | T38, T6 |
 | R5, R11 | T39 |
+| R4, R5, R11 | T40, T6 |
