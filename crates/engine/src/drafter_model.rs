@@ -236,7 +236,7 @@ impl DrafterModel {
             || shared.full.kv_heads != 4
             || shared.full.head_dim != 512
             || shared.sliding.valid_end != shared.full.valid_end
-            || position >= shared.sliding.valid_end
+            || position.checked_add(1) != Some(shared.sliding.valid_end)
         {
             return Err(DrafterError::BadShape);
         }
@@ -246,7 +246,10 @@ impl DrafterModel {
                 self.scratch.input.contents() as *mut u16,
                 inputs_embeds_row.len(),
             );
-            *(self.scratch.query_position.contents() as *mut u32) = position as u32;
+            // RoPE uses the last processed token (`position`), while MLX's
+            // shared sliding mask uses the next cache offset. Keep those
+            // positions distinct at a full wrapped window.
+            *(self.scratch.query_position.contents() as *mut u32) = shared.sliding.valid_end as u32;
         }
 
         let mut encoder = MetalEncoder::new(&self.queue)
@@ -566,7 +569,7 @@ impl DrafterModel {
                 queries: &q,
                 keys: &kv.keys,
                 values: &kv.values,
-                query_positions: &[position as u32],
+                query_positions: &[(position + 1) as u32],
                 key_positions: &kv.positions,
                 q_heads: layer.n_q_heads,
                 kv_heads: kv.kv_heads,

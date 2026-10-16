@@ -38,10 +38,10 @@ Do not use `src/features/chat/thread-sidebar.tsx` as the reference sidebar: it i
 
 | Path | Current behavior | Intended change |
 |---|---|---|
-| `web/chat-ui/` (new) | None | Vite React app containing the copied/pruned active chat source, lockfile, assets, source manifest, and build scripts |
-| `crates/server/src/api.rs` | Loopback session/status/chat CRUD and WebSocket stream API | Add only the endpoints/DTO adaptation required by the copied runtime and retained actions; retain origin/session checks and bounded buffers |
+| `web/chat-ui/` (new) | None | Vite React app containing the copied/pruned active chat source, lockfile, assets, source manifest, and build scripts. Pruned of users/profiles, Data tab, unused settings tabs, Tools/Retrieval sections, and permission controls. ModelSelector wired to list and switch models from `~/.kaplumba/models`. |
+| `crates/server/src/api.rs` | Loopback session/status/chat CRUD and WebSocket stream API | Add endpoints for model discovery (`GET /api/v1/models`) and model switching (`POST /api/v1/models/load`); retain origin/session checks and bounded buffers |
 | `crates/server/src/store.rs` | Versioned JSON chat files under `~/.kaplumba/chats` | Preserve current file format; add backward-compatible fields only if source actions require them |
-| `crates/server/src/worker.rs` | Single engine owner/run worker | Keep one active engine and model; expose progress/cancel needed by copied runtime |
+| `crates/server/src/worker.rs` | Single engine owner/run worker | Keep one active engine and model; support dynamic model switching via swap message; expose progress/cancel needed by copied runtime |
 | `crates/chat-protocol/src/lib.rs` | Shared chat, run, sampling DTOs | Extend with explicit supported sampling capabilities and any versioned source interaction state |
 | `crates/server/src/assets.rs`, `crates/server/build.rs` | Embedded static assets from `dist` | Point optional packaging at `web/chat-ui/dist` and preserve safe path/MIME handling |
 | `crates/cli/Cargo.toml`, `crates/cli/src/serve.rs` | Optional embedded-assets web server | Wire Vite build to `--serve`; ordinary runtime remains one Rust process |

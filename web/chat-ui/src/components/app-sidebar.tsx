@@ -75,19 +75,41 @@ import {
   shouldUseCustomWindowTitlebar,
   shouldUseNativeMacWindowTitlebar,
 } from "@/components/tauri/window-titlebar";
-// deep imports avoid the Images index because its ImagesPage re-export would undo the code split.
-/* eslint-disable no-restricted-imports */
-import {
-  isWorkflowEnabled,
-  useImageWorkflowStore,
-} from "@/features/images/stores/image-workflow-store";
-import { WORKFLOW_TABS, type WorkflowId } from "@/features/images/workflows";
-import { useAudioWorkspaceStore } from "@/features/audio/stores/audio-workspace-store";
-import {
-  AUDIO_WORKFLOWS,
-  type AudioWorkflowId,
-} from "@/features/audio/workflows";
-/* eslint-enable no-restricted-imports */
+type WorkflowId = string;
+type AudioWorkflowId = string;
+const WORKFLOW_TABS: readonly any[] = [];
+const AUDIO_WORKFLOWS: readonly any[] = [];
+const isWorkflowEnabled = (..._args: any[]) => false;
+const useImageWorkflowStore = ((fn: any) =>
+  fn
+    ? fn({
+        workflow: "generate",
+        navExpanded: false,
+        setNavExpanded: () => {},
+        supported: false,
+        pageMode: "create",
+      })
+    : {
+        workflow: "generate",
+        navExpanded: false,
+        setNavExpanded: () => {},
+        supported: false,
+        pageMode: "create",
+      }) as any;
+const useAudioWorkspaceStore = ((fn: any) =>
+  fn
+    ? fn({
+        requestWorkflow: () => {},
+        navExpanded: false,
+        setNavExpanded: () => {},
+        workflow: "tts",
+      })
+    : {
+        requestWorkflow: () => {},
+        navExpanded: false,
+        setNavExpanded: () => {},
+        workflow: "tts",
+      }) as any;
 import { cn } from "@/lib/utils";
 import { createNavigationNonce } from "@/lib/navigation-nonce";
 import { copyToClipboardFrom } from "@/lib/copy-to-clipboard";
@@ -260,22 +282,26 @@ import {
   logout,
   useIsAccountOwner,
 } from "@/features/auth";
-import { TOUR_OPEN_EVENT, getTourId, useTourAvailable } from "@/features/tour";
-import {
-  deleteTrainingRun,
-  emitTrainingRunDeleted,
-  emitTrainingRunUpdated,
-  getTrainingRunDisplayTitle,
-  isTrainingStartPending,
-  removeTrainingUnloadGuard,
-  renameTrainingRun,
-  useDuplicateTrainingRun,
-  useTrainingCompletionWatch,
-  useTrainingHistorySidebarItems,
-  useTrainingRuntimeStore,
-} from "@/features/training";
-import type { TrainingRunSummary } from "@/features/training";
-import { useExportRuntimeStore } from "@/features/export";
+const TOUR_OPEN_EVENT = "unsloth-tour-open";
+const getTourId = (_p?: any) => null;
+const useTourAvailable = (_id?: any) => false;
+const isTrainingStartPending = () => false;
+const useTrainingCompletionWatch = () => {};
+const useDuplicateTrainingRun = () => ({ duplicate: () => {}, disabled: true });
+const useTrainingRuntimeStore = ((fn: any) => (fn ? fn({}) : {})) as any;
+const useExportRuntimeStore = ((fn: any) => (fn ? fn({}) : {})) as any;
+const useTrainingHistorySidebarItems = (_?: any) => ({
+  items: [] as any[],
+  hasMore: false,
+  loadMore: () => {},
+});
+const deleteTrainingRun = async (_id?: any) => {};
+const renameTrainingRun = async (_id?: any, _name?: any) => ({} as any);
+const emitTrainingRunDeleted = (_id?: any) => {};
+const emitTrainingRunUpdated = (_run?: any) => {};
+const getTrainingRunDisplayTitle = (_run?: any) => "";
+const removeTrainingUnloadGuard = (_id?: any) => {};
+type TrainingRunSummary = any;
 import {
   Fragment,
   useCallback,
@@ -852,83 +878,19 @@ function MediaWorkflowList<Id extends string>({
 }
 
 function ImagesNavDisclosure() {
-  const expanded = useImageWorkflowStore((s) => s.navExpanded);
-  const setExpanded = useImageWorkflowStore((s) => s.setNavExpanded);
-  return (
-    <MediaNavDisclosure
-      expanded={expanded}
-      setExpanded={setExpanded}
-      revealClassName={IMAGES_DISCLOSURE_REVEAL}
-    />
-  );
+  return null;
 }
 
-/**
-* The Images workflows, listed under their nav row. Open by default on the Images page, since
-* they are that page's switcher; elsewhere they stay folded until the row's chevron asks.
-*/
-function ImagesWorkflowList({
-  active,
-  collapsed,
-  onPick,
-}: {
-  active: boolean;
-  collapsed: boolean;
-  onPick: (id: WorkflowId) => void;
-}) {
-  const workflow = useImageWorkflowStore((s) => s.workflow);
-  const supported = useImageWorkflowStore((s) => s.supported);
-  const pageMode = useImageWorkflowStore((s) => s.pageMode);
-  const expanded = useImageWorkflowStore((s) => s.navExpanded);
-  // Nothing here is current unless the page is actually showing a workflow.
-  const current = active && pageMode === "create" ? workflow : null;
-  return (
-    <MediaWorkflowList
-      tabs={WORKFLOW_TABS}
-      current={current}
-      enabled={(id) => isWorkflowEnabled(id, supported)}
-      listed={!collapsed && (active ? pageMode !== "train" : expanded)}
-      onPick={onPick}
-    />
-  );
+function ImagesWorkflowList(_props: any) {
+  return null;
 }
 
 function AudioNavDisclosure() {
-  const expanded = useAudioWorkspaceStore((s) => s.navExpanded);
-  const setExpanded = useAudioWorkspaceStore((s) => s.setNavExpanded);
-  return (
-    <MediaNavDisclosure
-      expanded={expanded}
-      setExpanded={setExpanded}
-      revealClassName={AUDIO_DISCLOSURE_REVEAL}
-    />
-  );
+  return null;
 }
 
-const audioWorkflowAlwaysEnabled = () => true;
-
-function AudioWorkflowList({
-  active,
-  collapsed,
-  onPick,
-}: {
-  active: boolean;
-  collapsed: boolean;
-  onPick: (id: AudioWorkflowId) => void;
-}) {
-  const workflow = useAudioWorkspaceStore((s) => s.workflow);
-  const requested = useAudioWorkspaceStore((s) => s.requestedWorkflow);
-  const expanded = useAudioWorkspaceStore((s) => s.navExpanded);
-  const current = active ? (requested ?? workflow) : null;
-  return (
-    <MediaWorkflowList
-      tabs={AUDIO_WORKFLOWS}
-      current={current}
-      enabled={audioWorkflowAlwaysEnabled}
-      listed={!collapsed && (active || expanded)}
-      onPick={onPick}
-    />
-  );
+function AudioWorkflowList(_props: any) {
+  return null;
 }
 
 // Hugeicons' three dots, spread 1.5 units and centred vertically (its own sit half a unit low).
@@ -1052,33 +1014,12 @@ function MediaMoreSubmenu<Id extends string>({
   );
 }
 
-function ImagesMoreSubmenu(props: MediaMoreSubmenuProps<WorkflowId>) {
-  const workflow = useImageWorkflowStore((s) => s.workflow);
-  const supported = useImageWorkflowStore((s) => s.supported);
-  const pageMode = useImageWorkflowStore((s) => s.pageMode);
-  const current = props.active && pageMode === "create" ? workflow : null;
-  return (
-    <MediaMoreSubmenu
-      {...props}
-      tabs={WORKFLOW_TABS}
-      current={current}
-      enabled={(id) => isWorkflowEnabled(id, supported)}
-    />
-  );
+function ImagesMoreSubmenu(_props: any) {
+  return null;
 }
 
-function AudioMoreSubmenu(props: MediaMoreSubmenuProps<AudioWorkflowId>) {
-  const workflow = useAudioWorkspaceStore((s) => s.workflow);
-  const requested = useAudioWorkspaceStore((s) => s.requestedWorkflow);
-  const current = props.active ? (requested ?? workflow) : null;
-  return (
-    <MediaMoreSubmenu
-      {...props}
-      tabs={AUDIO_WORKFLOWS}
-      current={current}
-      enabled={audioWorkflowAlwaysEnabled}
-    />
-  );
+function AudioMoreSubmenu(_props: any) {
+  return null;
 }
 
 /** The collapsed rail hides the Images / Audio workflow rows, so the icon opens them as a flyout. */
@@ -1202,32 +1143,11 @@ type RailFlyoutProps<Id extends string> = {
 };
 
 function ImagesRailFlyout(props: RailFlyoutProps<WorkflowId>) {
-  const workflow = useImageWorkflowStore((s) => s.workflow);
-  const supported = useImageWorkflowStore((s) => s.supported);
-  const pageMode = useImageWorkflowStore((s) => s.pageMode);
-  const current = props.active && pageMode === "create" ? workflow : null;
-  return (
-    <MediaRailFlyout
-      {...props}
-      tabs={WORKFLOW_TABS}
-      current={current}
-      enabled={(id) => isWorkflowEnabled(id, supported)}
-    />
-  );
+  return <>{props.children}</>;
 }
 
 function AudioRailFlyout(props: RailFlyoutProps<AudioWorkflowId>) {
-  const workflow = useAudioWorkspaceStore((s) => s.workflow);
-  const requested = useAudioWorkspaceStore((s) => s.requestedWorkflow);
-  const current = props.active ? (requested ?? workflow) : null;
-  return (
-    <MediaRailFlyout
-      {...props}
-      tabs={AUDIO_WORKFLOWS}
-      current={current}
-      enabled={audioWorkflowAlwaysEnabled}
-    />
-  );
+  return <>{props.children}</>;
 }
 
 export function AppSidebar() {
@@ -1284,7 +1204,7 @@ export function AppSidebar() {
       router.subscribe("onResolved", () => rowNavigation.resolved()),
     [router, rowNavigation],
   );
-  const imagesPageMode = useImageWorkflowStore((s) => s.pageMode);
+  const imagesPageMode = "create";
 
   // `webUpdate` is non-null only when the installed (PyPI) version is behind the latest release.
   const { status: webUpdate } = useWebUpdateCheck();
@@ -1540,15 +1460,10 @@ export function AppSidebar() {
   // Training runs surface as sidebar "Recents" on Train/Recipes/Export, else chat recents.
   // Read up here because the chat lists below only exist when this is off.
   const trainingRecentsRoute = isStudioRoute || isRecipesRoute || isExportRoute;
-  const {
-    items: runItems,
-    hasMore: runsHaveMore,
-    loadMore: loadMoreRuns,
-  } = useTrainingHistorySidebarItems(
-    !chatOnly && trainingRecentsRoute,
-  );
-  const showTrainingRecents =
-    !chatOnly && trainingRecentsRoute && runItems.length > 0;
+  const runItems: any[] = [];
+  const runsHaveMore = false;
+  const loadMoreRuns = () => {};
+  const showTrainingRecents = false;
   const { displayTitle, avatarDataUrl } = useEffectiveProfile();
 
   const { projects, hasLoaded: projectsLoaded } = useChatProjects();
@@ -2599,6 +2514,8 @@ export function AppSidebar() {
   const [selectedChatIds, setSelectedChatIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  const selectedChatIdsRef = useRef(selectedChatIds);
+  selectedChatIdsRef.current = selectedChatIds;
   // Which list the anchor belongs to, since one chat can sit in two lists.
   const selectionAnchorRef = useRef<{ scope: string; id: string } | null>(null);
   const selectedChatItems = useMemo(
@@ -2612,6 +2529,8 @@ export function AppSidebar() {
   const [selectedProjectIds, setSelectedProjectIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
+  const selectedProjectIdsRef = useRef(selectedProjectIds);
+  selectedProjectIdsRef.current = selectedProjectIds;
   const projectAnchorRef = useRef<string | null>(null);
   const selectedProjectRecords = useMemo(
     () => projects.filter((project) => selectedProjectIds.has(project.id)),
@@ -2623,11 +2542,15 @@ export function AppSidebar() {
   // a range from a row the user can no longer see selected.
   const dropChatSelection = useCallback(() => {
     selectionAnchorRef.current = null;
-    setSelectedChatIds((prev) => (prev.size === 0 ? prev : new Set()));
+    if (selectedChatIdsRef.current.size > 0) {
+      setSelectedChatIds(new Set());
+    }
   }, []);
   const dropProjectSelection = useCallback(() => {
     projectAnchorRef.current = null;
-    setSelectedProjectIds((prev) => (prev.size === 0 ? prev : new Set()));
+    if (selectedProjectIdsRef.current.size > 0) {
+      setSelectedProjectIds(new Set());
+    }
   }, []);
 
   const clearSelection = useCallback(() => {
@@ -2642,21 +2565,28 @@ export function AppSidebar() {
   // what stayed.
   useEffect(() => {
     if (!chatRowsOnScreen) {
-      clearSelection();
+      if (selectedChatIdsRef.current.size > 0 || selectionAnchorRef.current !== null) {
+        dropChatSelection();
+      }
+      if (selectedProjectIdsRef.current.size > 0 || projectAnchorRef.current !== null) {
+        dropProjectSelection();
+      }
       return;
     }
     const anchor = selectionAnchorRef.current;
     if (anchor && !renderedChatIds.has(anchor.id)) {
       selectionAnchorRef.current = null;
     }
-    setSelectedChatIds((prev) => {
-      if (prev.size === 0) return prev;
-      const kept = new Set<string>();
-      for (const id of prev) {
-        if (renderedChatIds.has(id)) kept.add(id);
-      }
-      return kept.size === prev.size ? prev : kept;
-    });
+    if (selectedChatIdsRef.current.size > 0) {
+      setSelectedChatIds((prev) => {
+        if (prev.size === 0) return prev;
+        const kept = new Set<string>();
+        for (const id of prev) {
+          if (renderedChatIds.has(id)) kept.add(id);
+        }
+        return kept.size === prev.size ? prev : kept;
+      });
+    }
     // Folder rows go the same way. Left behind, a project whose section the user closed keeps the
     // selection alive with nothing on screen, and the tool card's Escape steps aside for it: the press
     // that should have declined a call clears a selection instead.
@@ -2664,15 +2594,17 @@ export function AppSidebar() {
     if (projectAnchor && !renderedProjectIds.has(projectAnchor)) {
       projectAnchorRef.current = null;
     }
-    setSelectedProjectIds((prev) => {
-      if (prev.size === 0) return prev;
-      const kept = new Set<string>();
-      for (const id of prev) {
-        if (renderedProjectIds.has(id)) kept.add(id);
-      }
-      return kept.size === prev.size ? prev : kept;
-    });
-  }, [chatRowsOnScreen, clearSelection, renderedChatIds, renderedProjectIds]);
+    if (selectedProjectIdsRef.current.size > 0) {
+      setSelectedProjectIds((prev) => {
+        if (prev.size === 0) return prev;
+        const kept = new Set<string>();
+        for (const id of prev) {
+          if (renderedProjectIds.has(id)) kept.add(id);
+        }
+        return kept.size === prev.size ? prev : kept;
+      });
+    }
+  }, [chatRowsOnScreen, dropChatSelection, dropProjectSelection, renderedChatIds, renderedProjectIds]);
 
   const [selectAllPending, setSelectAllPending] = useState(false);
   const selectAllChats = useCallback(() => {
@@ -3264,18 +3196,14 @@ export function AppSidebar() {
     rowIdByThreadId,
   ]);
 
-  const activeJobId = useTrainingRuntimeStore((s) => s.jobId);
-  const currentRunViewActive = useTrainingRuntimeStore((s) => s.currentRunViewActive);
-  const selectedHistoryRunId = useTrainingRuntimeStore((s) => s.selectedHistoryRunId);
-  const {
-    duplicate: duplicateTrainingRun,
-    disabled: duplicateTrainingRunDisabled,
-  } = useDuplicateTrainingRun();
-  const setSelectedHistoryRunId = useTrainingRuntimeStore((s) => s.setSelectedHistoryRunId);
-  // Running or starting up. Drives the Train spinner + New Chat / Return to Chat swap.
-  const trainingInProgress = useTrainingRuntimeStore(isTrainingStartPending);
-  // Export runs in the background; reflect it on the Export nav item from any tab.
-  const exportInProgress = useExportRuntimeStore((s) => s.isExporting);
+  const activeJobId = null;
+  const currentRunViewActive = false;
+  const selectedHistoryRunId = null;
+  const duplicateTrainingRun = () => {};
+  const duplicateTrainingRunDisabled = true;
+  const setSelectedHistoryRunId = (_id: any) => {};
+  const trainingInProgress = false;
+  const exportInProgress = false;
   // On any non-chat tab, offer a way back to the live chat instead of starting a new one
   // whenever a chat is running or its thread is active, or a training / export is in progress.
   const showReturnToChat =
@@ -3305,202 +3233,18 @@ export function AppSidebar() {
     : null;
 
   // One definition per row, so pinned rows and the flyout can't drift apart.
-  const navRows: Record<SidebarNavItemId, NavRowDef> = {
-    projects: {
-      icon: Folder01Icon,
-      label: t("shell.navigation.projects"),
-      active: pathname === "/projects" || pathname.startsWith("/projects/"),
-      onClick: () => {
-        navigateFromRow({ to: "/projects" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/projects" }));
-      },
-      className: "group/projects-item relative",
-      // The inline "new project" affordance only fits a real row.
-      children: (
-        <button
-          type="button"
-          aria-label="New project"
-          onClick={(e) => {
-            e.stopPropagation();
-            // NewProjectDialog owns its own name field, so opening it is just the move target plus the open flag.
-            setProjectCreateMoveTarget(null);
-            setCreatingProject(true);
-          }}
-          className="sidebar-row-action group-hover/projects-item:opacity-100 group-hover/projects-item:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto group-data-[collapsible=icon]:hidden"
-        >
-          <span className="sidebar-row-action-glyph">
-            <HugeiconsIcon
-              icon={PlusSignIcon}
-              strokeWidth={1.75}
-              className="size-4"
-            />
-          </span>
-        </button>
-      ),
-    },
-    library: {
-      icon: LibrariesIcon,
-      label: t("shell.navigation.library"),
-      active: pathname === "/library",
-      onClick: () => {
-        navigateFromRow({ to: "/library" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/library" }));
-      },
-    },
-    hub: {
-      icon: DashboardCircleIcon,
-      label: t("shell.navigation.hub"),
-      active: pathname === "/hub" || pathname.startsWith("/hub/"),
-      onClick: () => {
-        navigateFromRow({ to: "/hub" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/hub" }));
-      },
-    },
-    images: {
-      icon: Image03Icon,
-      label: t("shell.navigation.images"),
-      // No "New" pill: the row's trailing slot holds the workflow disclosure instead.
-      active: pathname === "/images" || pathname.startsWith("/images/"),
-      onClick: () => {
-        navigateFromRow({ to: "/images" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/images" }));
-      },
-    },
-    train: {
-      icon: TestTubeOutlineIcon,
-      label: t("shell.navigation.train"),
-      active: pathname === "/studio" || pathname.startsWith("/studio/"),
-      disabled: chatOnlyMeasured,
-      tooltip: trainDisabledHint,
-      spinner: trainingInProgress,
-      pending: capabilitiesUnknown,
-      pendingTooltip: t("shell.navigation.trainChecking"),
-      onClick: () => {
-        if (chatOnlyMeasured) return;
-        navigateFromRow({ to: "/studio" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/studio" }));
-      },
-    },
-    // A host with no video device at all is disabled with a hint instead of bouncing off the root guard.
-    video: {
-      icon: FlimSlateIcon,
-      label: t("shell.navigation.video"),
-      active: pathname === "/video" || pathname.startsWith("/video/"),
-      disabled: videoDisabled,
-      tooltip: videoDisabledHint,
-      pending: capabilitiesUnknown,
-      pendingTooltip: t("shell.navigation.videoChecking"),
-      onClick: () => {
-        navigateFromRow({ to: "/video" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/video" }));
-      },
-    },
-    audio: {
-      icon: AiSpeechIcon,
-      label: t("shell.navigation.audio"),
-      badge: t("shell.navigation.newBadge"),
-      active: pathname === "/audio" || pathname.startsWith("/audio/"),
-      onClick: () => {
-        navigateFromRow({ to: "/audio" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/audio" }));
-      },
-    },
-    recipes: {
-      icon: ChefHatIcon,
-      label: t("shell.navigation.recipes"),
-      active: isRecipesRoute,
-      onClick: () => {
-        navigateFromRow({ to: "/data-recipes" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/data-recipes" }));
-        preloadSilently(
-          import("@/features/data-recipes").then((module) =>
-            module.preloadRecipes(),
-          ),
-        );
-      },
-    },
-    export: {
-      icon: Download01Icon,
-      label: t("shell.navigation.export"),
-      active: pathname === "/export" || pathname.startsWith("/export/"),
-      spinner: exportInProgress,
-      onClick: () => {
-        navigateFromRow({ to: "/export" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/export" }));
-        preloadSilently(
-          import("@/features/export/export-navigation-cache").then((module) =>
-            module.preloadExportData(),
-          ),
-        );
-      },
-    },
-    // The monitor page, not the API keys dialog the profile menu opens.
-    api: {
-      icon: ApiIcon,
-      label: t("shell.navigation.api"),
-      active: pathname === "/api-monitor" || pathname.startsWith("/api-monitor/"),
-      onClick: () => {
-        navigateFromRow({ to: "/api-monitor" });
-        closeMobileIfOpen();
-      },
-      onIntent: () => {
-        preloadSilently(router.preloadRoute({ to: "/api-monitor" }));
-      },
-    },
-  };
+  const navRows: Record<SidebarNavItemId, NavRowDef> = {} as any;
   // The Projects row repeats the section, so it only earns its place while the section is absent.
   const navRowPinned = (item: SidebarNavItemPref) =>
     sidebarNavRowPinned(item, sidebarNavAuto, { projectsSectionShowing });
   // audio and images are temporarily pinned while active without saving the preference.
-  const { inline: inlineNavIds, overflow: overflowNavIds } = placeNavRows(
-    sidebarNav.map((item) => ({ id: item.id, pinned: navRowPinned(item) })),
-    navRows.audio.active ? "audio" : navRows.images.active ? "images" : null,
-  );
-  // The mobile sheet shows labels regardless of the desktop pin state.
+  const inlineNavIds: SidebarNavItemId[] = [];
+  const overflowNavIds: SidebarNavItemId[] = [];
   const sidebarRowsLabelled = isMobile || sidebarState !== "collapsed";
-  // Mirrors ImagesWorkflowList's own test: it decides which row owns the highlight.
-  const imagesWorkflowsListed =
-    sidebarRowsLabelled &&
-    !(navRows.images.active && imagesPageMode === "train");
-  const audioWorkflowsListed = sidebarRowsLabelled;
-  const pickImagesWorkflow = (workflowId: WorkflowId) => {
-    useImageWorkflowStore.getState().setWorkflow(workflowId);
-    navigate({ to: "/images" });
-    closeMobileIfOpen();
-  };
-  // Sidebar and More-flyout picks only ask; the Audio page switches once it is free to.
-  const pickAudioWorkflow = (workflowId: AudioWorkflowId) => {
-    useAudioWorkspaceStore.getState().requestWorkflow(workflowId);
-    navigate({ to: "/audio" });
-    closeMobileIfOpen();
-  };
+  const imagesWorkflowsListed = false;
+  const audioWorkflowsListed = false;
+  const pickImagesWorkflow = () => {};
+  const pickAudioWorkflow = () => {};
 
   const showSidebarBrand = true;
 
@@ -3710,14 +3454,6 @@ export function AppSidebar() {
       }
       return;
     }
-    try {
-      const updated = await renameTrainingRun(target.run.id, nextRunDisplayName);
-      emitTrainingRunUpdated(updated);
-    } catch (err) {
-      toast.error(translate("shell.toast.failedToRenameRun"), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    }
   }
 
   type DeleteTarget =
@@ -3833,21 +3569,6 @@ export function AppSidebar() {
         });
       }
       return;
-    }
-    if (target.run.status === "running") {
-      toast.error(t("shell.toast.cannotDeleteRunningRun"));
-      return;
-    }
-    try {
-      await deleteTrainingRun(target.run.id);
-      if (selectedHistoryRunId === target.run.id) {
-        setSelectedHistoryRunId(null);
-      }
-      emitTrainingRunDeleted(target.run.id);
-    } catch (err) {
-      toast.error(translate("shell.toast.failedToDeleteRun"), {
-        description: err instanceof Error ? err.message : undefined,
-      });
     }
   }
 
@@ -4277,7 +3998,7 @@ export function AppSidebar() {
         } catch {
           clearAuthTokens();
         }
-        void navigate({ to: "/login" });
+        void navigate({ to: "/" });
       })();
     },
     { enabled: !isTauri },
@@ -5976,6 +5697,7 @@ export function AppSidebar() {
         <SidebarGroupContent>
           <SidebarMenu>
             <NavItem
+              className="new-chat"
               icon={PencilEdit02Icon}
               label={
                 showReturnToChat
@@ -6416,118 +6138,7 @@ export function AppSidebar() {
           </Collapsible>
         )}
 
-        {showTrainingRecents && (
-          <Collapsible open={runsOpen} onOpenChange={setRunsOpen} asChild>
-          <SidebarGroup className="group/sb-section group-data-[collapsible=icon]:hidden px-0 py-0">
-            <SidebarGroupLabel className={cn("sidebar-sticky-label sidebar-sticky-label-following", headerInset, scrolled && "is-scrolled")} asChild>
-              <CollapsibleTrigger className="cursor-pointer flex w-full items-center gap-1 group/sb-collap">
-                {t("shell.navigation.recents")}
-                <ChevronDown className="size-3.5 opacity-0 transition-[transform,opacity] duration-200 group-hover/sb-section:opacity-100 group-hover/sb-collap:opacity-100 group-focus-visible/sb-collap:opacity-100 data-[state=open]:rotate-0 [[data-state=closed]_&]:rotate-[-90deg] [[data-state=closed]_&]:opacity-100" />
-              </CollapsibleTrigger>
-            </SidebarGroupLabel>
-            <CollapsibleContent>
-              <SidebarGroupContent className={unrailedRowPadding}>
-                <SidebarMenu>
-                  <ProgressiveRows
-                    items={runItems}
-                    pageSize={SIDEBAR_PAGE_SIZE}
-                    hasMore={runsHaveMore}
-                    onReachEnd={loadMoreRuns}
-                    renderItem={(run) => {
-                    // Explicit selection wins. Otherwise highlight the active job only while the "Current Run"
-                    // tab is the view, keeping Configure unhighlighted even though activeJobId stays pinned.
-                    const isActiveRun =
-                      selectedHistoryRunId != null
-                        ? run.id === selectedHistoryRunId
-                        : currentRunViewActive && run.id === activeJobId;
-                    return (
-                      <SidebarMenuItem
-                        key={run.id}
-                        className="group/run-item relative"
-                      >
-                        <SidebarMenuButton
-                          isActive={isActiveRun}
-                          className="sidebar-nav-btn h-auto flex-col items-start gap-0.5 py-[calc(5px*var(--ui-space-scale,1))] rounded-[14px] pl-3 pr-7 text-ui-14p5 tracking-nav font-medium"
-                          onClick={() => {
-                            setSelectedHistoryRunId(run.id);
-                            // From Recipes/Export, jump to Train so the run's history opens.
-                            if (!isStudioRoute) navigate({ to: "/studio" });
-                            closeMobileIfOpen();
-                          }}
-                        >
-                          <div className="flex w-full items-center gap-[calc(8.5px*var(--ui-space-scale,1))]">
-                            <span
-                              className={cn(
-                                "size-1.5 shrink-0 rounded-full",
-                                runStatusDotClass(run.status),
-                              )}
-                              aria-hidden
-                            />
-                            <span className="truncate">
-                              {getTrainingRunDisplayTitle(run)}
-                            </span>
-                            <span className="ml-auto mr-0.5 shrink-0 text-ui-10 text-muted-foreground">
-                              {formatRelativeShort(run.started_at)}
-                            </span>
-                          </div>
-                          <span className="w-full truncate pl-3.5 text-xs text-muted-foreground">
-                            {run.dataset_name}
-                          </span>
-                        </SidebarMenuButton>
-                        <NonModalDropdownMenu
-                          side="bottom"
-                          align="end"
-                          sideOffset={0}
-                          className="app-user-menu menu-soft-surface menu-flat-destructive ring-0 w-44 py-2 font-heading rounded-full border-0"
-                          trigger={(triggerRef) => (
-                            <button
-                              ref={triggerRef}
-                              type="button"
-                              onClick={(e) => e.stopPropagation()}
-                              aria-label={t("shell.aria.runOptions")}
-                              className="sidebar-row-action group-hover/run-item:opacity-100 group-hover/run-item:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto"
-                            >
-                              <span className="sidebar-row-action-glyph">
-                                <HugeiconsIcon icon={MoreVerticalCenteredIcon} strokeWidth={1.75} className="size-icon" />
-                              </span>
-                            </button>
-                          )}
-                        >
-                          <DropdownMenuItem
-                            disabled={duplicateTrainingRunDisabled}
-                            onSelect={() => {
-                              void duplicateTrainingRun(run.id);
-                              closeMobileIfOpen();
-                            }}
-                          >
-                            <Copy className="size-icon" />
-                            <span>{t("common.duplicate")}</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => openRenameRun(run)}>
-                            <HugeiconsIcon icon={Edit03Icon} strokeWidth={1.75} className="size-icon" />
-                            <span>{t("common.rename")}</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            variant="destructive"
-                            disabled={run.status === "running"}
-                            onSelect={() =>
-                              openDeleteDialog({ kind: "run", run })
-                            }
-                          >
-                            <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.75} className="size-icon" />
-                            <span>{t("common.delete")}</span>
-                          </DropdownMenuItem>
-                        </NonModalDropdownMenu>
-                      </SidebarMenuItem>
-                    );
-                    }}
-                  />
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </CollapsibleContent>
-          </SidebarGroup>
-          </Collapsible>
-        )}
+
       </SidebarContent>
 
       <SidebarFooter
@@ -6608,10 +6219,7 @@ export function AppSidebar() {
               </button>
             </SidebarMenuItem>
           )}
-          {/* Collapsed rail has no room for the cog on the profile row, so it
-              sits above the avatar instead. */}
           <NavItem
-            className="hidden group-data-[collapsible=icon]:block"
             icon={Settings02Icon}
             label={t("shell.navigation.settings")}
             active={false}
@@ -6620,191 +6228,6 @@ export function AppSidebar() {
               closeMobileIfOpen();
             }}
           />
-          <SidebarMenuItem>
-            <NonModalDropdownMenu
-              side="top"
-              align="center"
-              sideOffset={8}
-              className="app-user-menu sidebar-menu menu-soft-surface-up ring-0 w-[round(calc(16rem*var(--ui-space-scale,1)),1px)] rounded-[20px] border border-[rgb(0_0_0_/_calc(0.05*var(--contrast-edge-gain,1)))] px-2.5 py-2.5 font-heading dark:border-transparent"
-              trigger={(triggerRef) => (
-                <SidebarMenuButton
-                  ref={triggerRef}
-                  size="lg"
-                  aria-label={t("shell.accountMenu", { name: displayTitle })}
-                  className="sidebar-nav-btn app-user-trigger !h-[calc(44px*var(--ui-space-scale,1))] -my-[calc(3px*var(--ui-space-scale,1))] gap-[calc(9px*var(--ui-space-scale,1))] pl-2 pr-[calc(45px*var(--ui-space-scale,1))] py-[calc(3px*var(--ui-space-scale,1))] rounded-[14px] group-data-[collapsible=icon]:!size-[calc(34px*var(--ui-space-scale,1))] group-data-[collapsible=icon]:!rounded-full group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center"
-                >
-                  <div className="flex shrink-0 items-center">
-                    <UserAvatar
-                      name={displayTitle}
-                      imageUrl={avatarDataUrl}
-                      size="sm"
-                      className="!size-[calc(32px*var(--ui-space-scale,1))] group-data-[collapsible=icon]:!rounded-full"
-                    />
-                  </div>
-                  {/* min-w-0 so long names truncate instead of overflowing;
-                      pr on the button reserves room for the settings cog */}
-                  <div className="flex min-w-0 flex-1 flex-col gap-px leading-tight group-data-[collapsible=icon]:hidden">
-                    <span className="truncate font-heading text-ui-13p5 tracking-[0.025em] dark:tracking-[0.04em] font-semibold text-nav-fg">{displayTitle}</span>
-                    <span className="truncate text-ui-11p5 tracking-nav text-muted-foreground">Kaplumba</span>
-                  </div>
-                </SidebarMenuButton>
-              )}
-            >
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  onSelect={() => useSettingsDialogStore.getState().openDialog()}
-                >
-                  <HugeiconsIcon icon={Settings02Icon} strokeWidth={1.75} className="size-icon" />
-                  <span>{t("shell.navigation.settings")}</span>
-                  {settingsShortcutLabel && (
-                    <DropdownMenuShortcut>
-                      {settingsShortcutLabel}
-                    </DropdownMenuShortcut>
-                  )}
-                </DropdownMenuItem>
-                {/* Optional items follow the order and visibility set in
-                    Appearance settings; Settings above and the block after
-                    the separator are pinned. */}
-                {sidebarMenu.map((item) => {
-                  if (!item.visible) return null;
-                  if (item.id === "api") {
-                    return (
-                      <DropdownMenuItem
-                        key={item.id}
-                        onSelect={() => useSettingsDialogStore.getState().openDialog("api-keys")}
-                      >
-                        <HugeiconsIcon icon={ApiIcon} strokeWidth={1.75} className="size-[calc(18px*var(--ui-space-scale,1))]" />
-                        <span>{t("shell.navigation.api")}</span>
-                      </DropdownMenuItem>
-                    );
-                  }
-                  if (item.id === "darkMode") {
-                    return (
-                      <DropdownMenuItem
-                        key={item.id}
-                        ref={anchorRef as React.Ref<HTMLDivElement>}
-                        onSelect={(e) => { e.preventDefault(); toggleTheme(); }}
-                      >
-                        {isDark ? <HugeiconsIcon icon={Sun03Icon} strokeWidth={1.75} className="size-icon" /> : <Moon strokeWidth={1.75} className="size-icon" />}
-                        <span>
-                          {isDark
-                            ? t("shell.navigation.lightMode")
-                            : t("shell.navigation.darkMode")}
-                        </span>
-                      </DropdownMenuItem>
-                    );
-                  }
-                  if (item.id === "guidedTour") {
-                    if (!routeTourId || !tourAvailable) return null;
-                    return (
-                      <DropdownMenuItem
-                        key={item.id}
-                        onSelect={() => {
-                          window.dispatchEvent(
-                            new CustomEvent(TOUR_OPEN_EVENT, {
-                              detail: { id: routeTourId },
-                            }),
-                          );
-                        }}
-                      >
-                        <HugeiconsIcon icon={CursorInfo02Icon} strokeWidth={1.75} className="size-icon" />
-                        <span>{t("shell.navigation.guidedTour")}</span>
-                      </DropdownMenuItem>
-                    );
-                  }
-                  // Remaining ids are settings tabs shown by their tab name.
-                  const settingsTabId = item.id;
-                  const tab = SETTINGS_TAB_MENU_ITEMS[settingsTabId];
-                  return (
-                    <DropdownMenuItem
-                      key={item.id}
-                      onSelect={() => useSettingsDialogStore.getState().openDialog(settingsTabId)}
-                    >
-                      <HugeiconsIcon icon={tab.icon} strokeWidth={1.75} className="size-icon" />
-                      <span>{t(tab.labelKey)}</span>
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator className="mx-1! my-2.5! h-0! border-t border-border/70 bg-transparent! dark:border-[rgb(255_255_255_/_calc(0.15*var(--contrast-edge-gain,1)))]" />
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  <HugeiconsIcon icon={HelpCircleIcon} strokeWidth={1.75} className="size-icon" />
-                  <span>{t("common.help")}</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent
-                  {...accountSubmenuOffsets}
-                  alignEnd={true}
-                  className="unsloth-plus-menu sidebar-row-menu sidebar-menu w-56"
-                >
-                  {HELP_GROUPS.map((group, index) => (
-                    <DropdownMenuGroup key={group[0]}>
-                      {index > 0 && <DropdownMenuSeparator />}
-                      {group
-                        .filter((action) => helpActionAvailable(action, isOwner))
-                        .map((action) => (
-                        <DropdownMenuItem key={action} onSelect={() => runHelpAction(action)}>
-                          <HugeiconsIcon
-                            icon={HELP_ITEMS[action].icon}
-                            strokeWidth={1.75}
-                            className="size-icon"
-                          />
-                          <span>{t(HELP_ITEMS[action].label)}</span>
-                          {action === "help-keyboard-shortcuts" && keyboardShortcutsLabel && (
-                            <DropdownMenuShortcut>{keyboardShortcutsLabel}</DropdownMenuShortcut>
-                          )}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuGroup>
-                  ))}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onSelect={() => useSettingsDialogStore.getState().openDialog("about")}
-                  >
-                    <HugeiconsIcon icon={InformationCircleIcon} strokeWidth={1.75} className="size-icon" />
-                    <span>{t("shell.helpMenu.about")}</span>
-                  </DropdownMenuItem>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              {!isTauri && (
-                <DropdownMenuItem
-                  onSelect={async () => {
-                    if (!window.dispatchEvent(new Event(AUTH_SESSION_ENDING_EVENT, { cancelable: true }))) return;
-                    // Best-effort server revocation; ignore network errors so the local clear still runs.
-                    try {
-                      await logout();
-                    } catch {
-                      clearAuthTokens();
-                    }
-                    void navigate({ to: "/login" });
-                  }}
-                >
-                  <HugeiconsIcon icon={Logout05Icon} strokeWidth={1.75} className="size-icon" />
-                  <span>{t("shell.navigation.logOut")}</span>
-                </DropdownMenuItem>
-              )}
-              {!isTauri && (
-                <DropdownMenuItem onSelect={() => setShutdownOpen(true)}>
-                  <HugeiconsIcon icon={PowerIcon} strokeWidth={1.75} className="size-icon" />
-                  <span>{t("common.shutdown")}</span>
-                </DropdownMenuItem>
-              )}
-            </NonModalDropdownMenu>
-            {/* settings cog; sibling of the trigger (buttons cannot nest),
-                overlaid on the row's right edge, opens settings directly */}
-            <button
-              type="button"
-              aria-label={t("shell.navigation.settings")}
-              onClick={() => useSettingsDialogStore.getState().openDialog()}
-              className="absolute right-2 top-1/2 flex size-[calc(32px*var(--ui-space-scale,1))] -translate-y-1/2 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-[rgb(0_0_0_/_calc(0.1*var(--contrast-wash-gain,1)))] hover:text-foreground dark:hover:bg-[rgb(255_255_255_/_calc(0.1*var(--contrast-wash-gain,1)))] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
-            >
-              <HugeiconsIcon
-                icon={Settings02Icon}
-                strokeWidth={1.5}
-                className="!size-[calc(18px*var(--ui-space-scale,1))]"
-              />
-            </button>
-          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

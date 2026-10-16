@@ -235,31 +235,100 @@ required, but the output distribution must remain exact.
   cannot serve the 95% gate. Result: common random numbers reached 16/65 =
   24.62% at K=3 and were superseded by T21. Evidence:
   `evidence/sampled_acceptance_2026-10-16.md`.
-- [x] **T21 — Implement distribution-exact sampled acceptance.** Files:
+- [x] **T21 — Implement distribution-exact sampled acceptance (superseded).** Files:
   `crates/engine/src/sampler.rs`, `crates/engine/src/mtp.rs`, tests and notes.
   Expose the configured truncated distribution and implement p/q acceptance and
   p-q residual correction. Test normalization, support, q=p, disjoint support,
   and target-distribution reconstruction. Count accepted proposals over all
   proposals issued. The residual sign sabotage failed with a diagnosable test
   error, and the restored implementation passed. Statistical end-to-end
-  validation remains under T22. Commit: `77f1d4e`.
+  validation remains under T22. This preserves the target distribution but not
+  the exact fixed-seed stream, so T23 supersedes it under the user's exact-output
+  requirement. Commit: `77f1d4e`.
+
+- [ ] **T23 — Restore fixed-seed sampled-stream identity.** Files:
+  `crates/engine/src/mtp.rs`, comparison example, focused native MTP tests,
+  `spec.md`, `plan.md`, this ledger and evidence. Each round clones the target
+  sampler's current RNG state into the assistant sampler, applies the assistant
+  policy, and generates draft samples against the same random draws. The target
+  sampler remains authoritative; at each reached row emit its ordinary sample
+  and accept only if it equals the proposal. Discard the clone after the round
+  so unused draft suffixes do not advance target RNG. Prove byte-identical
+  sampled token IDs against plain decode at temperature 1/top-k 64/top-p .95;
+  cover rejection at each depth, all-accepted rounds, bonus token, and EOS.
+  Mutate RNG alignment and equality handling to prove the selected branch can
+  fail. Initial exact-seed 256-token run now matches plain output. Batched
+  verifier rows differed from sequential target logits and sampled tokens, so
+  this diagnostic currently verifies sequentially. Full rejection-depth/EOS/
+  mutation coverage remains open. Do not run 8k until short-context acceptance
+  reaches 95%.
 
 - [ ] **T22 — Pursue the 95% short-context threshold.** Files: proposal policy,
-  short-context evidence and notes. Keep target temperature 1.0/top-k 64 and
-  exact target distribution. Tune only assistant proposal policy; raw counts
-  include unverified tails. Do not run 8k before a >=95% short-context result.
-  Current best stable estimate is 87/168 = 51.79% at K=1, draft temperature
-  0.0; the diagnostic MTP arm is slower than plain decode. The one-step MLX
-  oracle passes. If the installed assistant cannot reach the gate, record the
-  result and request a scope change before using another drafter or target
-  logits.
+  short-context evidence and notes; depends on T23-T27. Keep target temperature
+  1.0/top-k 64 and the exact seeded stream. Sampler-only tuning is exhausted:
+  exact-stream runs reached 84/171 = 49.12% at draft temperature 1 and
+  87/168 = 51.79% at draft temperature 0; the common-uniform policy sweep
+  estimated at most 52.67%. Continue by calibrating the existing assistant
+  against target distributions; keep both base checkpoints fixed. No 8k run
+  until held-out short-context acceptance reaches 95%.
 
-T20 experiment: K=3 reached 16/65 = 24.62%, despite fixed-seed output equality.
-T21's p/q path is implemented and unit-tested, but its statistical end-to-end
-distribution check remains open. Short-context evidence
-now includes a 256-token K=1 run at target temp=1/top-k=64: 87/168 = 51.79%;
-plain 14.39 tok/s, MTP 7.61 tok/s. One-step assistant oracle passes early and
-wrapped. The 95% bar remains unmet; no 8k run has been made.
+## Target-calibrated installed assistant
+
+The active objective's >=95% exact-stream requirement supersedes the earlier
+sampler-only limit. Keep the installed QAT assistant and Gxma-repacked target
+as immutable bases; train only a low-rank correction to the assistant logits.
+The trainer is scratch-only; engine/runtime remains Rust + Metal.
+
+- [x] **T24 — Export paired calibration records.** Files: new Rust example
+  `crates/engine/examples/native_mtp_calibration_export.rs`, task evidence and
+  notes. Run the target on its own generated histories at target temperature
+  1/top-k 64/top-p .95. For each K=1 proposal record the assistant final-norm
+  hidden (1024 f16), exact sparse target distribution (max 64), and raw logits
+  over the union of target/assistant top-256 candidates. Split prompts into
+  train and held-out sets before training. Validate pairing by replaying target
+  samples and matching sample IDs; reject incomplete rows, wrong context
+  positions and broken per-prompt token chains. Store pending/sample IDs and
+  validate each sampled token against its paired target support. Do not save
+  full-vocabulary logits or corpus-next labels. KCAL2 export produced 6,268
+  rows (3,004 train, 3,264 held out); chain/support checks and four deliberate
+  corruption tests passed. `cargo check` and release build passed. Evidence:
+  `evidence/calibration_2026-10-16.md`. Commit hash pending.
+- [ ] **T25 — Train and select a low-rank logit adapter.** Files: scratch MLX
+  trainer outside the repository, standard safetensors adapter under
+  `~/.kaplumba/drafters/`, metrics in evidence. Fit `z = z_assistant + c +
+  (h*A)*B` with sparse soft-label target cross-entropy and per-token bias `c`.
+  Start rank 16, retain
+  multiple ranks only when held-out same-RNG agreement improves. Verify the
+  adapter has zero correction before training, finite gradients/loss, decreasing
+  held-in loss and held-out acceptance above the unadapted baseline. The base
+  assistant and target files must remain unchanged.
+  Current 66-prompt run: rank16 65.12%, rank64 65.81% (best), rank256
+  64.78%, rank512 64.48%, rank64 GELU 65.30%, all below the 95% gate; T25
+  remains open; rank256 reached 83.47% in-sample but only 64.90% held out,
+  showing this adapter is overfitting and does not meet the acceptance gate.
+- [ ] **T26 — Apply the calibration adapter to proposal logits.** Files:
+  `crates/engine/src/drafter_model.rs`, focused CPU tests and
+  `native_mtp_compare.rs`. Load standard safetensors A/B/C/H tensors, validate
+  rank/shapes/finiteness, add the per-token offset and low-rank correction before assistant
+  temperature/top-k/top-p sampling, and leave target sampling/RNG untouched.
+  Test zero adapter identity, adapter hand calculation, malformed files and
+  both sampled/greedy paths. Mutate the output factor binding and require the
+  selected adapter test to fail.
+- [ ] **T27 — Re-measure exact-stream acceptance on held-out short context.**
+  Files: calibration evidence, this ledger and notes. Keep target temperature
+  1/top-k 64/top-p .95, K=1 first, and exact token equality against plain decode.
+  Require >=95% accepted/issued over >=256 proposals on every held-out fixture;
+  count every issued proposal and no unverified tail as omitted. If the gate
+  passes, proceed to the requested 8k context. If it misses, use the held-out
+  errors to decide whether to expand rank/data and repeat T25-T27; do not change
+  the denominator or substitute target-generated proposals.
+
+T20 reached 16/65 = 24.62% at K=3 with common random numbers. T21's p/q path
+preserved the target distribution but did not preserve fixed-seed output and is
+superseded. T23 now has one end-to-end exact-stream pass at K=1/256 tokens;
+its broader mutation/depth coverage remains open. The best actual acceptance
+is 87/168 = 51.79% with draft temperature 0; plain 14.199 tok/s, MTP 12.656.
+The 95% bar remains unmet; no 8k run has been made.
 
 - [ ] **T17 — Localize the 8k mismatch with row-level evidence.** Files:
   focused `native_mtp_diagnostic` test/example, `evidence/`, this ledger and

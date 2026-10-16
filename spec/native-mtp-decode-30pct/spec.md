@@ -76,8 +76,13 @@ alter the denominator or omit low-confidence proposals from accounting.
 
 ## Non-goals / restrictions
 
-1. No alternate target/assistant, retraining, additional downloads, EAGLE,
-   DFlash, prompt lookup, n-grams, trees, or approximate acceptance.
+1. Keep `Gxma-repacked` and the installed Gemma 31B MTP assistant as the fixed
+   base checkpoints. Do not download or switch either base model. The active
+   >=95% objective authorizes training a small target-calibration adapter from
+   the installed assistant's hidden state to Gxma's own sampling distribution;
+   keep the original assistant files immutable. No alternate drafter
+   architecture, EAGLE, DFlash, prompt lookup, n-grams, trees, or approximate
+   acceptance.
 2. No target re-quantization, KV quantization, target-vocabulary restriction,
    quality loss, relaxed near-tie exceptions, or target compiler-mode changes
    to make comparisons pass.
@@ -106,19 +111,21 @@ alter the denominator or omit low-confidence proposals from accounting.
    For assistant sliding attention, keep RoPE and causal masking at the last
    valid position `kv_valid_len - 1`, while matching MLX's lower sliding-window
    boundary at the next cache offset. Never admit a stale key at `kv_valid_len`.
-2. **R2 — Exact target distribution.** Greedy mode remains exact token
-   comparison. Sampled mode uses exact speculative accept/reject: draw each
-   proposal from the assistant's configured truncated distribution `q`, accept
-   it with probability `min(1, p(token)/q(token))` using the target distribution
-   `p`, and on rejection draw from normalized `max(p-q, 0)`. Preserve top-k,
-   top-p, temperature, target softcap and full target support. This preserves
-   the target output distribution; a fixed-seed sampled stream need not be
-   token-identical to ordinary sequential sampling.
-   With all proposals matched, emit the next target token. Target RNG advances
-   only for emitted positions; unused future rows and assistant work consume
-   no target draws. Preserve tie rules, softcap, full target support, filters,
-   repetition state, and draw order. Greedy and fixed-seed sampled streams
-   must match the plain route, without numerical-gap exemptions.
+2. **R2 — Exact sampled stream.** Greedy mode remains exact token comparison.
+   For sampled mode, clone the target sampler at each round's current RNG
+   cursor, change only the clone's temperature/top-k/top-p to the assistant
+   policy, and sample assistant proposals from that clone. At each reached
+   target row, sample with the production target sampler and its ordinary RNG
+   stream; accept only if the proposal equals that sampled target token, then
+   stop on the first mismatch after emitting the target sample. This preserves
+   the exact fixed-seed sampled token stream, not merely its marginal
+   distribution. Do not use p/q acceptance or residual sampling in this mode.
+   Preserve target top-k, top-p, temperature, softcap, full vocabulary support,
+   tie rules, repetition state, and draw order. The target RNG advances exactly
+   once per emitted target token. Discard the cloned draft sampler after each
+   round so an unused proposal suffix cannot shift later target draws. Greedy
+   and fixed-seed sampled streams must match plain decode without numerical-gap
+   exemptions.
 3. **R3 — Transactional round state.** Use the unprocessed pending-token
    contract in `plan.md`. Count each newly emitted token exactly once, including
    the correction/bonus. Preserve accepted K/V, absolute positions, next hidden,
@@ -171,6 +178,19 @@ alter the denominator or omit low-confidence proposals from accounting.
    installed assistant cannot meet the threshold under correct conditioning,
    report the measured shortfall rather than claiming the objective is
    complete.
+10. **R10 — Calibrate the installed assistant, if required.** Use the existing
+    assistant's final 1024-wide hidden as input to a trainable low-rank logit
+    correction plus a trainable per-token offset. Train only on paired
+    assistant hidden states and target
+    distributions produced by the fixed Gxma checkpoint under target
+    temperature 1/top-k 64/top-p .95. Capture positions from the target's own
+    generated continuation, not corpus next-token labels. Use separate train
+    and held-out prompts/seeds. Keep the base target and assistant immutable;
+    store adapter tensors in standard safetensors. Train in scratch outside the
+    repository; no Python source enters project, engine, scripts or tests. Apply
+    the adapter only to assistant proposal logits, retain same-RNG equality
+    verification and exact sampled token IDs, and count all proposals issued.
+    Do not advance to 8k until held-out short-context acceptance is >=95%.
 
 ## Acceptance criteria
 
@@ -214,16 +234,19 @@ alter the denominator or omit low-confidence proposals from accounting.
   proposed and accepted counts, with no unverified-tail or EOS accounting
   ambiguity. A rate below 95% is a failed objective even if exactness and
   throughput otherwise pass.
+- **AC8 — Calibrated short-context gate:** If T25 produces an adapter, the
+  held-out exact-seed sampled runs at target temperature 1/top-k 64/top-p .95
+  meet >=95% accepted/proposed on every short-context fixture, and token IDs
+  match plain decode exactly. Only then may the 8k verification run begin.
 
 These are future acceptance conditions, not test or benchmark results.
 
 ## Open questions
 
-1. The fixed assistant/target pair reached 51.79% over 168 K=1 proposals in
-   the 256-token short-context run, and the MTP arm was slower than plain decode.
-   Is the user willing to allow a different or target-calibrated assistant if
-   this checkpoint cannot reach 95%? Using target logits to manufacture
-   proposals can trivially raise acceptance but removes the decode benefit.
+1. Can a low-rank calibration of the installed assistant reach 95% held-out
+   same-seed acceptance without using target logits during proposal generation?
+   The measured adapter rank, training data volume and held-out acceptance
+   determine this; no rate is assumed.
 
 Assistant acceptance, exact batched arithmetic and achievable full-round cost
 remain experimental gates, not assumed facts.

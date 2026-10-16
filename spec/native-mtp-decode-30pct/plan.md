@@ -15,7 +15,8 @@ existing target prefill -> final normalized hidden + first target token b
                                   |
                         frozen target shared-KV views
                                   |
-          native assistant K steps, constant position, greedy proposals
+          native assistant K steps, constant position, proposals sampled from
+                  a cloned target RNG cursor with assistant policy
                                   |
                   target verifies [b, d0, ..., d(K-1)]
                                   |
@@ -72,20 +73,53 @@ does; the next turn must resolve it under the existing chat-cache contract.
 
 ## Sampling and numerical authority
 
-The assistant is deterministic even in sampled chat. For a reached target
-conditional p and any proposed x, draw y from p; emit y and continue only if
-`y==x`. This preserves p regardless of proposal quality. By induction, a
-reached later row has exactly the emitted history. No p/q rejection ratio or
-residual sampler is needed. This is the target-draw/equality native MTP walk,
-not permission to add another drafting algorithm.
+For sampled chat, each round clones the target sampler at its current RNG
+cursor, changes only the clone's temperature/top-k/top-p to the assistant
+proposal policy, and samples assistant proposals from that clone. The target
+sampler remains untouched during drafting. At each reached target row, draw
+the target token with the ordinary production sampler. This uses the same next
+uniform that generated the corresponding assistant proposal. Emit the target
+token and continue only when it equals the proposal; on mismatch, emit the
+target token and stop. Thus fixed-seed sampled output exactly matches plain
+decode when target rows use sequential decode arithmetic. Discard the draft
+sampler after every round so draws for an unverified suffix cannot shift later
+target samples. Do not use p/q rejection ratios or residual sampling.
 
-Only reached rows consume target RNG draws. Do not draw and discard samples
-for rows after rejection; keep a target RNG cursor keyed to the emitted
-position using the existing RNG algorithm. Per-position repetition/filter
-state changes after each actual output. Unsupported advanced policy falls back
-before the round begins. Validate full-vocabulary capped FP16 sampler inputs,
-target greedy ties, retained K/V bits and continued decoding against the real
-plain production route, not solely a synchronized diagnostic forward.
+Only reached rows advance the target RNG. No assistant work advances the target
+sampler. Per-position repetition/filter state changes after each actual output.
+Unsupported advanced policy falls back before the round begins. Validate
+full-vocabulary capped FP16 sampler inputs, target greedy ties, retained K/V
+bits and continued decoding against the real plain production route, not solely
+a synchronized diagnostic forward.
+
+## Target-calibrating the installed assistant
+
+Sampler-only tuning reached 51.79% actual exact-seed acceptance and at most
+52.67% expected same-uniform agreement on the measured short fixture. Keep the
+installed assistant as the base, but train a compact residual adapter from its
+final normalized hidden `h` (1024 values) to corrections for its 262,144
+assistant logits. A per-token offset `c` captures context-independent target/
+assistant logit bias without modifying either base checkpoint:
+
+```text
+z = z_assistant + c + (h · A) · B
+A: [1024, rank]       B: [rank, 262144]       c: [262144]
+```
+
+Capture one record per target-generated prefix: the assistant's first-step
+1024-wide hidden and the target's actual temperature 1/top-k 64/top-p .95
+distribution for that next position. Store the target distribution sparsely
+over its retained token IDs (up to 64) and probabilities; no target corpus-next
+token labels. Split prompts and seeds before training. Fit the adapter with
+soft-label cross-entropy, then evaluate the *same-RNG categorical agreement*
+and full native acceptance rate on held-out prefixes. Select rank and checkpoint
+only by held-out results. The target and original assistant files remain
+read-only. The adapter artifact is ordinary safetensors under
+`~/.kaplumba/drafters/`; interim feature data and the MLX trainer stay outside
+the repository. Do not load the target while training; export first, release
+the target process, then train. At inference, apply the adapter before assistant
+sampling; still emit only target samples and stop at the first proposal
+mismatch, preserving the exact fixed-seed token stream.
 
 Existing MRHS/GEMM may alter reduction order, attention ordering, fusions and
 FP16 rounding. Greedy agreement on a few rows or a loose logit tolerance does
@@ -281,6 +315,8 @@ These are future changes. No file in this table is edited by D1.
 | `crates/engine/examples/mtp_acceptance.rs` | Short diagnostic; hardcoded rate estimate, host KV, shared sampler | Trustworthy native diagnostic with explicit positions, target-only draws, real cost/counts and long fixtures |
 | `crates/engine/src/drafter.rs` | Local affine shard loader, BF16 -> F16 auxiliaries | Validate geometry/config and keep native representation; no second conversion tool |
 | `crates/engine/src/drafter_model.rs` | Host vectors, separately synchronized operations | Encoder-facing native assistant with owned scratch and GPU KV views |
+| `crates/engine/examples/native_mtp_calibration_export.rs` | No target-distribution calibration exporter | Export assistant 1024-hidden/target top-64 probability pairs from target-generated histories |
+| `crates/engine/src/drafter_model.rs` | Assistant logits are uncalibrated for Gxma | Apply an optional low-rank residual adapter before proposal sampling; base weights stay immutable |
 | `crates/kernels/src/affine.rs` | Each `gemv_buffers` submits/waits | Buffer-validation and encoder-facing entry point; preserve diagnostic wrapper |
 | `crates/kernels/src/affine.metal` | Reference one-threadgroup-per-row affine GEMV | Only measured, necessary native-assistant tuning after encoder costs are separated |
 | `crates/engine/src/model.rs`, `gpu_cache.rs` | Target final-hidden/cache access is diagnostic; MRHS route differs from decode | Borrowed views, normalized all-row hidden, exact verify route and transactional cursor support |
@@ -324,6 +360,7 @@ their current home directories. No files in `reference/` are changed.
 |---|---|
 | R1 | T0a, T0b1, T0b2, T1a, T1b, T2 |
 | R2 | T2, T3, T7, T8, T9, T10, T15 |
+| R10 | T24, T25, T26, T27 |
 | R3 | T4, T9, T10, T13, T14, T15 |
 | R4 | T4, T5, T6, T7, T8, T9 |
 | R5 | T0a, T0b1, T0b2, T2, T3, T6, T9, T11, T16 |
@@ -331,6 +368,7 @@ their current home directories. No files in `reference/` are changed.
 | R7 | T10, T12, T13, T14, T15 |
 | R8 | every future task; final evidence T16 |
 | R9 | T17-T19 |
+| R10 | T24-T27 |
 
 Dependencies: T0a -> T0b1 -> (T0b2 and T1a) -> T1b -> T2/T3 -> G1 decision -> T4 -> T5 -> T6 ->
 conditional T7/T8 -> T9 -> G2 decision -> T10 -> T11/G3 -> T12 -> T13 ->

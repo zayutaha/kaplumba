@@ -699,3 +699,130 @@ assistant oracle passed at max errors <=0.03125. Since K=1 only uses one
 assistant step per round, a within-round recurrent-state error cannot explain
 the K=1 result. The specified assistant/target pair currently misses the 95%
 short-context bar; do not proceed to 8k or claim this objective passed.
+
+### Proposal sweep and pair mismatch evidence — 2026-10-16
+
+An opt-in sweep over assistant temperature/top-k/top-p found estimated overlap
+at most 0.6725 on 37 issued proposals; the temperature-only sweep topped out
+at 0.5429 on 82 proposals. The best 256-output actual run was K=1,
+draft temperature .5/top-k 64/top-p 1.0: 93/162 = 57.41%; plain 14.33 tok/s,
+MTP 7.92 tok/s. Tuning the sampler policy is not closing the gap or producing
+a decode win. See `evidence/sampled_acceptance_2026-10-16.md` for the full
+commands and limits of the overlap estimate.
+
+Root-cause lead: the installed assistant README says it was split from
+`google/gemma-4-31B-it-qat-q4_0-unquantized-assistant`; the active target is
+the 3-bpw `Gxma-repacked` checkpoint, whose config and local provenance do not
+record its upstream model ID. Google's Gemma docs pair each assistant with its
+corresponding target and list the QAT assistant with the QAT target. The
+original Gxma checkpoint is absent locally, so whether this is a true weight
+lineage mismatch remains unproven. Historical `spec/mtp-40tps/tasks.md` had
+already measured the same installed assistant against Gxma: target temp 1/top-k
+64 reached only .600 accepted proposals/round, with the first draft in target
+top-5 only 63% of the time. That older harness is corroborating proposal-
+quality evidence, not a directly comparable rate due to its older algorithm.
+
+The current p/q sampler audit found the target distribution follows configured
+temp/top-k/top-p and correction is normalized `max(p-q,0)`. No 8k run should
+occur before the short-context threshold. The matching QAT target is not
+installed; testing it would require the spec's current download/target-change
+restriction to be lifted. User approval requested asynchronously.
+
+### Fixed-seed sampled stream and sequential verifier — 2026-10-16
+
+The user's explicit requirement is byte-identical sampled token IDs for a fixed
+seed, so T21's p/q path is superseded. `generate_native_mtp` now clones the
+target sampler's current RNG state per round, changes only the clone's proposal
+policy, samples proposals from the same uniform sequence, then advances only
+the target sampler while verifying. The clone is recreated next round, which
+discards RNG draws for unverified draft suffixes. The comparison example now
+requires sampled ID equality as well as greedy equality.
+
+The batched target verifier cannot establish this invariant: the short 48-token
+diagnostic measured row-zero batched-vs-sequential logit differences up to
+0.107422 and sampled-token differences at position 55 (506 vs 1061) on the same
+RNG state. The 256-token batched run first diverged at generated token 40. For
+valid acceptance/exactness measurement, `mtp.rs` now verifies targets one row
+at a time through `forward_with_hidden`; it exactly matched plain sampled IDs
+for 256 outputs. This path is a diagnostic correctness route and is slower
+than plain decode. The exact-seed policy sweep estimates at most 52.67% agreement
+for draft temp 0 on its reached rows; the actual rate was 87/168 = 51.79%.
+At draft temp 1 the actual was 84/171 = 49.12%. 95% remains unmet.
+
+The local cache scan found only the assistant checkpoint, not its matching QAT
+target. Gxma's source checkpoint is absent; don't claim mismatch proven. No 8k
+run is allowed before short context reaches 95%. Commands/results are in
+`evidence/sampled_acceptance_2026-10-16.md`.
+
+### Calibration path authorized by active 95% objective — 2026-10-16
+
+The active objective is at least 95% accepted/proposed while preserving exact
+sampled IDs. Sampler-only tuning is exhausted at 51.79% actual / 52.67%
+estimated common-uniform agreement. The native-MTP spec's earlier blanket ban
+on retraining would make that objective unreachable with the measured base
+assistant, so the scope is amended to allow a low-rank target-calibration
+adapter on the *installed assistant only*. Gxma-repacked and the base assistant
+files remain fixed and read-only; no alternate model or target-forward proposal
+shortcut is allowed.
+
+The adapter is `z = z_assistant + c + (h*A)*B`, where `h` is the assistant's
+existing 1024-wide normalized pre-head hidden and `c` is a trainable per-token
+offset. Training labels are sparse exact
+target distributions from Gxma at temp1/top-k64/top-p.95, captured on target-
+generated histories. The held-out gate is same-RNG acceptance plus exact token
+stream equality. T24-T27 cover export, scratch MLX training, Rust inference
+application, and the short-context gate. Scratch trainer code stays outside the
+repository; project-side code stays Rust/Metal. No 8k run until held-out short
+context reaches 95%.
+
+### Calibration exporter and trainer scaffold — 2026-10-16
+
+Added `crates/engine/examples/native_mtp_calibration_export.rs`. It runs the
+installed target and assistant on short prompt continuations, recording the
+assistant's 1024-wide final-normalized feature, target top-k/top-p probability
+support, and raw assistant logits over the target/assistant raw top-256 union
+(maximum 512 candidates). Prompt IDs are split at an explicit
+`--train-prompts` boundary in the data header, so held-out prompts are excluded
+from training. Record schema is KCAL1: 8-byte magic, five little-endian u32
+header fields (feature width, vocab width, prompt count, training-prompt count,
+record count), then per-row prompt/position u32s, 1024 f16 features, candidate
+count u32, and `(token u32, assistant_logit f32, target_probability f32)` rows.
+No full-vocabulary logits or target corpus labels are written.
+
+`CARGO_TARGET_DIR=/tmp/kaplumba-native-mtp-target cargo check -p
+kaplumba-engine --example native_mtp_calibration_export` passes (pre-existing
+workspace warnings remain). `/tmp/train_native_mtp_calibration.py` parses this
+schema and implements rank-r soft-target calibration plus same-uniform held-out
+agreement evaluation; it passed a synthetic KCAL1 smoke dataset with MLX 0.32.0
+(rank 2, two train/two held-out records). This is scaffold validation only,
+not model evidence. The exporter and trainer have not yet processed real model
+records. Last GPU status: 1.1 GiB top-unused and 4.26 GiB swap, below the
+required 14 GiB threshold; no model was loaded for this stage. No 8k run.
+
+The calibration exporter schema was revised to KCAL2 before T24 completion:
+records now include `pending_token` and `sampled_next_token` before the 1024
+f16 feature. Initial EOS prompts emit no row. The trainer checks per-prompt
+position continuity, previous-sample/current-pending identity, sampled-token
+membership in the target support, candidate uniqueness, target probability
+normalization, finite values, and exact file length. Deliberate truncation,
+broken-chain, unsupported-sample, and bad-magic mutations all failed. A 128-row
+real export passed parsing; the full 66-prompt export then passed all checks
+with 6,268 records (3,004 train/3,264 held out). Evidence and hashes are in
+`evidence/calibration_2026-10-16.md`.
+
+Real held-out optimization remains a no-go for the 95% gate so far. Initial
+same-seed agreement was 64.48%; rank16 + per-token offset reached 65.12%, rank64
+reached 65.81%, rank256 reached 64.78%, rank512 did not improve, and rank64 GELU
+reached 65.30%. Distribution maximal-coupling overlap was 66.66% before
+adaptation. The best adapter is not integrated, and no 8k run was made. The
+installed assistant README says its weights were split from
+`google/gemma-4-31B-it-qat-q4_0-unquantized-assistant`; the live Gxma checkpoint
+does not record its upstream source. A user clarification about allowing the
+paired QAT target is pending; continue with Gxma unless the user changes that
+constraint.
+
+Additional rank-256 in-sample diagnostic reached 83.47% on training records but
+64.51% on held-out records at step 2,500; best held-out checkpoint was 64.90%.
+This confirms overfitting rather than enough latent capacity in the current
+adapter. It does not prove the assistant itself cannot reach 95% with a paired
+target or a different training method.

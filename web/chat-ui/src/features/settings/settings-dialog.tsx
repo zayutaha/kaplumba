@@ -194,19 +194,9 @@ interface TabDef {
 const TABS: TabDef[] = [
   { id: "general", labelKey: "settings.tabs.general", icon: Settings02Icon },
   {
-    id: "profile",
-    labelKey: "settings.tabs.profile",
-    icon: UserCircleIcon,
-  },
-  {
     id: "appearance",
     labelKey: "settings.tabs.appearance",
     icon: PaintBrush02Icon,
-  },
-  {
-    id: "resources",
-    labelKey: "settings.tabs.resources",
-    icon: CpuIcon,
   },
   {
     id: "chat",
@@ -214,65 +204,9 @@ const TABS: TabDef[] = [
     icon: MessageCircleIcon,
   },
   {
-    id: "sandbox",
-    labelKey: "settings.tabs.sandbox",
-    icon: ShieldCogIcon,
-  },
-  {
-    id: "api-keys",
-    labelKey: "settings.tabs.apiKeys",
-    icon: ApiIcon,
-  },
-  {
-    id: "remote-lan",
-    labelKey: "settings.tabs.remoteLan",
-    icon: HomeWifiIcon,
-  },
-  {
-    id: "connections",
-    labelKey: "settings.tabs.connections",
-    icon: CloudIcon,
-  },
-  {
-    id: "accounts",
-    labelKey: "settings.tabs.accounts",
-    icon: UserCircleIcon,
-  },
-  {
-    id: "agents",
-    labelKey: "settings.tabs.agents",
-    icon: BotIcon,
-  },
-  {
-    id: "voice",
-    labelKey: "settings.tabs.voice",
-    iconComponent: MicIcon,
-  },
-  {
-    id: "browser",
-    labelKey: "browser.settingsTitle",
-    icon: InternetIcon,
-    badgeKey: "common.new",
-  },
-  {
     id: "keyboard-shortcuts",
     labelKey: "settings.tabs.keyboardShortcuts",
     icon: EnergyRectangleIcon,
-  },
-  {
-    id: "data",
-    labelKey: "settings.tabs.data",
-    icon: DatabaseSettingIcon,
-  },
-  {
-    id: "library",
-    labelKey: "shell.navigation.library",
-    icon: LibrariesIcon,
-  },
-  {
-    id: "debugging",
-    labelKey: "settings.tabs.debugging",
-    icon: ComputerTerminal01Icon,
   },
   { id: "about", labelKey: "settings.tabs.about", icon: HelpCircleIcon },
 ];

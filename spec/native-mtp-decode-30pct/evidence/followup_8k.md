@@ -132,3 +132,38 @@ step and logits against the pinned MLX oracle using raw, position-major K/V,
 then measure proposal agreement against a stable target path. At the time of
 this update `scripts/gpuq status` reports 3.8 GiB top-unused, below the
 repository's 14 GiB model-load gate; that oracle run was not started.
+
+## Corrected wrapped mask and short-context gate — 2026-10-16
+
+The assistant oracle is now validated at early and wrapped positions on both
+host and GPU. At wrapped position 4095 (`kv_valid_len=4096`), the old path used
+4095 for RoPE and attention masking, retaining sliding key 3072. MLX's local
+window mask maps the query to offset 1024 and masks local key 0. The corrected
+engine keeps RoPE at 4095 and uses mask offset 4096. See the matching pinned
+source in `~/.local/share/uv/tools/mlx-vlm/.../gemma4_assistant/masks.py` and
+the full numerical/mutation record in `implementation_notes.md`.
+
+After that fix, the 8k greedy K=3 diagnostic produced an exact target token
+stream but only 13 accepted proposals out of 51 issued (25.49%). This differs
+from the earlier 15/47 (31.91%) because that run preceded the wrapped mask
+correction. The pipeline-vs-serial target comparison remains divergent at
+output index 32 (`600` vs `532`).
+
+Per the user's updated sequence, the acceptance gate now starts with short
+context. The starter prompt ended after four outputs due to EOS, producing only
+6 proposals and 3 accepted (50%), which is too small to assess. The fixed
+open-ended short prompt, 40 output tokens, generated an exact stream and issued
+55 proposals, 20 accepted (36.36%). It did not reach the 95% threshold, so no
+additional 8k run or broad context matrix should be started until a short
+context cell reaches 95%.
+
+Exact command for the meaningful short-context sample:
+
+```bash
+scripts/gpuq status
+scripts/gpuq try -- env CARGO_TARGET_DIR=/tmp/kaplumba-native-mtp-target \
+  KAPLUMBA_NO_PIPELINE=1 KAPLUMBA_MTP_TRACE=1 \
+  /tmp/kaplumba-native-mtp-target/release/examples/native_mtp_compare \
+  --prompt 'Write a short story about a lost robot who finds its way home. Begin:' \
+  --max-new-tokens 40 --proposals 3
+```
