@@ -1,0 +1,14 @@
+T68 candidate-only QKV streaming result
+Date: 2026-10-17
+
+Raw GPU timestamps: `streaming.txt`.
+Command: `cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_sg4_virtual8_streaming_microbenchmark -- --ignored --exact --nocapture`.
+
+The benchmark compared 128-thread four-physical-simdgroup/eight-virtual-partition QKV GEMV against the active 256-thread `fused3_sk2` kernel at 2,048 groups. Four rotating synthetic Q/K/V weight triplets and 32 dispatches per sample were used in 20 randomized A/B/A rounds. Excluding cold sample 0:
+
+- Candidate median: 199.06 GB/s (187.49–201.91 GB/s across all candidate samples; the first cold A sample was 145.60 GB/s).
+- Active median: 192.10 GB/s (187.49–195.48 GB/s).
+- Paired candidate gain: +7.24 GB/s median, 19/19 wins.
+- Median absolute same-kernel A/A bracket difference: 1.65 GB/s; maximum: 4.76 GB/s.
+
+This passes the isolated kernel gate and advances to a guarded production candidate; it is not evidence of an end-to-end decode gain. No model was loaded and no established baseline was rerun.

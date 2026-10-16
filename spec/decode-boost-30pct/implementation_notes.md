@@ -1,5 +1,13 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — T68 exact QKV SG4 candidate advances
+
+- Built a source-derived 128-thread `fused3_sk2` comparator with four physical simdgroups. Each physical SG serially computed two of the original eight virtual K partitions; partials were stored and reduced in active order, preserving raw split f32 bits.
+- Exact Q/K/V raw-partial parity and NaN-prefilled coverage passed for K=1,024, 1,056, and production K=5,376 with widths 8,192/4,096/4,096. Fail-first packed-word XOR changed Q output. Command: `cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word -- --exact --nocapture`.
+- Candidate-only streaming benchmark: four rotating synthetic Q/K/V triplets, 32 dispatches/sample, 20 randomized A/B/A rounds, 2,048 groups. Excluding cold sample 0, 128-thread candidate won 19/19; median paired gain +7.24 GB/s vs 1.65 GB/s median A/A difference (4.76 max). Candidate/active overall medians were 199.06/192.10 GB/s. Raw evidence: `evidence/t68-fused3-sg4/`.
+- Initial test comparator mistakenly stored its untouched outer accumulators; it wrote zeros and failed exact parity before timing. Corrected stores now use each virtual partition's local sums, and both parity and fail-first checks pass.
+- Advance to a guarded production route and candidate-only end-to-end validation. This isolated gain does not itself establish decode tok/s improvement. No model load or established baseline rerun.
+
 ## 2026-10-17 — T67 three-column fused2 rejected
 
 - A source-derived three-output-tile kernel, retaining the active two-column kernel's K-split and reduction, passed exact raw f32 Gate/Up parity plus NaN-prefilled coverage at K/N=384 and K=5,376/N=21,504. The fail-first first Gate packed-word index mutation changed production output. Command: `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_3col_matches_2col_and_detects_bad_packed_word -- --exact --nocapture`.

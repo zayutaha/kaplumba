@@ -1,0 +1,11 @@
+T68 candidate-only QKV parity result
+Date: 2026-10-17
+
+Command:
+cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word -- --exact --nocapture
+
+The 128-thread source-derived candidate matched active `fused3_sk2` raw split-partial f32 bits exactly for Q/K/V at K=1,024, K=1,056 (two-tile split tail), and production K=5,376 with widths 8,192/4,096/4,096. NaN-prefilled outputs were fully written and finite. A fail-first packed-word XOR changed the production-shaped Q partial.
+
+During comparator construction, an initial generated candidate stored the untouched outer accumulators (all zero) instead of its virtual-partition accumulators; the parity test caught it before timing. That source substitution was corrected, after which the parity and fail-first checks passed.
+
+No model was loaded and no established baseline was rerun.

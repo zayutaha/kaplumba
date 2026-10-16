@@ -337,10 +337,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test an intermediate output tile width between active 2col and rejected 4col while preserving K split and exact arithmetic.
   - **Result:** Exact raw f32 parity and full-write/finite coverage passed at both shapes; fail-first packed-word mutation changed production output. Twenty rotating A/B/A rounds at 896 versus 1,008 groups yielded 0/20 candidate wins and -11.02 GB/s median paired delta versus 0.43 GB/s median A/A bracket variation (2.77 max). Reject and remove the comparator; production unchanged. No model load or baseline rerun. Evidence: `evidence/t67-fused2-3col/`.
 
-- [ ] **T68 — Compare four physical simdgroups with exact eight-way QKV reduction.**
+- [x] **T68 — Advance exact four-simdgroup QKV candidate after isolated gain.** Commit: pending.
   - **Files:** Source-derived `fused3_sk2` comparator, direct raw-partial/fail-first coverage, and (only if exact) rotating streaming benchmark in `crates/engine/tests/fused_qkv_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t68-fused3-sg4/`.
   - **Intent:** Test a 128-thread threadgroup while preserving the active eight virtual K partials and reduction order exactly.
-  - **Test:** Require exact raw split-partial parity and NaN-prefilled full-write coverage at K=1,024, 1,056, and production K=5,376 across Q/K/V output widths; fail-first mutate a packed-word load. If exact, compare active and candidate on four rotating synthetic Q/K/V weight triplets with GPU timestamps. No model load or baseline rerun.
+  - **Result:** Exact raw split-partial parity/full-write coverage passed at K=1,024, 1,056, and production K=5,376 across Q/K/V; fail-first packed-word corruption changed the production Q partial. Twenty rotating A/B/A samples at 2,048 groups won 19/19 usable pairs after excluding cold sample 0, with +7.24 GB/s median gain vs 1.65 GB/s median A/A bracket difference (4.76 max). Candidate advances to guarded production evaluation; no model load or baseline rerun. Evidence: `evidence/t68-fused3-sg4/`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

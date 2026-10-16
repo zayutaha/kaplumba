@@ -9,6 +9,15 @@ const NA: usize = 256;
 const NB: usize = 64;
 const NC: usize = 64;
 
+fn replace_once(source: &mut String, from: &str, to: &str) {
+    assert_eq!(
+        source.matches(from).count(),
+        1,
+        "source anchor must occur exactly once: {from}"
+    );
+    *source = source.replacen(from, to, 1);
+}
+
 fn upload_u16(device: &Device, values: &[u16]) -> Buffer {
     device.new_buffer_with_data(
         values.as_ptr().cast(),
@@ -278,6 +287,109 @@ fn baseline_fused3_sk2_pipeline(device: &Device) -> ComputePipelineState {
         .expect("compile baseline pipeline")
 }
 
+fn fused3_sk2_sg4_virtual8_pipeline(device: &Device, corrupt_word: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused3_sk2(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_stream(";
+    let (prefix, tail) = source.split_once(start).expect("production fused3_sk2");
+    let (body, suffix) = tail.split_once(end).expect("next repacked kernel");
+    let mut candidate = format!("{start}{body}");
+    candidate = candidate.replacen(
+        "linear_gemv_ishizuki_k3_fused3_sk2",
+        if corrupt_word {
+            "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_bad_word"
+        } else {
+            "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_probe"
+        },
+        1,
+    );
+    replace_once(
+        &mut candidate,
+        "    constexpr int SG = 8;\n    constexpr uint SK = 2u;\n    threadgroup float red[SG][16];",
+        "    constexpr int SG = 4;\n    constexpr uint SK = 2u;\n    threadgroup float red[8][16];",
+    );
+    let loop_start = candidate
+        .find("    const uint step = SG * 4u;")
+        .expect("fused3 K-split loop");
+    let barrier_start = loop_start
+        + candidate[loop_start..]
+            .find("    threadgroup_barrier(mem_flags::mem_threadgroup);")
+            .expect("fused3 partial reduction barrier");
+    let loop_source = candidate[loop_start..barrier_start].to_owned();
+    let tile_loop_start = loop_source
+        .find("    uint tk = k_start + sg * 4u;")
+        .expect("fused3 tile loop start");
+    let shuffle_start = loop_source
+        .find("    acc0 += simd_shuffle_xor(acc0, 1u);")
+        .expect("fused3 simdgroup reduction");
+    let store_start = loop_source
+        .find("    if (lane % 4u == 0u) {")
+        .expect("fused3 partial store");
+    let mut tile_loops = loop_source[tile_loop_start..shuffle_start].to_owned();
+    tile_loops = tile_loops
+        .replace(
+            "uint tk = k_start + sg * 4u;",
+            "uint tk = k_start + vsg * 4u;",
+        )
+        .replace(
+            "for (tk = k_unroll_end + sg; tk < k_end; tk += SG)",
+            "for (tk = k_unroll_end + vsg; tk < k_end; tk += 8u)",
+        );
+    tile_loops = tile_loops.replace("acc0", "part0").replace("acc1", "part1");
+    let shuffles = loop_source[shuffle_start..store_start]
+        .replace("acc0", "part0")
+        .replace("acc1", "part1");
+    let store_end = loop_source.len();
+    let stores = loop_source[store_start..store_end]
+        .replace("red[sg]", "red[vsg]")
+        .replace("acc0", "part0")
+        .replace("acc1", "part1");
+    let partitioned = format!(
+        "    const uint step = 32u;\n\
+             const uint k_unroll_end = k_start + ((k_end - k_start) / step) * step;\n\
+             for (uint vsg = sg; vsg < 8u; vsg += 4u) {{\n\
+                 float part0 = 0.0f;\n\
+                 float part1 = 0.0f;\n\
+                 {tile_loops}{shuffles}{stores}\n\
+             }}\n",
+    );
+    candidate.replace_range(loop_start..barrier_start, &partitioned);
+    replace_once(
+        &mut candidate,
+        "for (int g = 0; g < SG; ++g)",
+        "for (int g = 0; g < 8; ++g)",
+    );
+    if corrupt_word {
+        replace_once(
+            &mut candidate,
+            "const uint2 w0 = load_indexed_quad_words(t0, word, target_lane, last_lane);",
+            "const uint2 w0 = load_indexed_quad_words(t0, word ^ 1u, target_lane, last_lane);",
+        );
+    }
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let name = if corrupt_word {
+        "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_bad_word"
+    } else {
+        "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8_probe"
+    };
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile four-simdgroup virtual-eight QKV candidate");
+    let function = library
+        .get_function(name, None)
+        .expect("four-simdgroup virtual-eight QKV entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile four-simdgroup virtual-eight QKV pipeline")
+}
+
 fn dispatch_fused3_sk2(
     pipeline: &ComputePipelineState,
     queue: &metal::CommandQueue,
@@ -418,6 +530,240 @@ fn fused3_sk2_indexed_quad_words_match_baseline_split_partials() {
             assert_eq!(
                 diffs, 0,
                 "K={in_features} proj={name}: {diffs}/{n_elems} split partials differed between baseline and candidate"
+            );
+        }
+    }
+}
+
+#[test]
+fn fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production kernels");
+    let active = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_sk2")
+        .expect("active split-K fused3 QKV pipeline");
+    let candidate = fused3_sk2_sg4_virtual8_pipeline(&device, false);
+    let sabotaged = fused3_sk2_sg4_virtual8_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+    for (case, (in_features, [na, nb, nc])) in [
+        (1_024usize, [256usize, 64usize, 64usize]),
+        (1_056usize, [256usize, 64usize, 64usize]),
+        (5_376usize, [8_192usize, 4_096usize, 4_096usize]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let packed_a = upload_u16(
+            &device,
+            &packed_projection(in_features, na, 0x2b17 + case as u32),
+        );
+        let packed_b = upload_u16(
+            &device,
+            &packed_projection(in_features, nb, 0x4d29 + case as u32),
+        );
+        let packed_c = upload_u16(
+            &device,
+            &packed_projection(in_features, nc, 0x8a63 + case as u32),
+        );
+        let input = upload_u16(
+            &device,
+            &(0..in_features)
+                .map(|i| f16::from_f32(((i * 31 % 2003) as f32 - 1001.0) / 1001.0).to_bits())
+                .collect::<Vec<_>>(),
+        );
+        let dimensions = [na, nb, nc];
+        let mut active_outputs = Vec::with_capacity(3);
+        let mut candidate_outputs = Vec::with_capacity(3);
+        let mut bad_outputs = Vec::with_capacity(3);
+        for width in dimensions {
+            let bytes = (width * 2 * std::mem::size_of::<f32>()) as u64;
+            for outputs in [
+                &mut active_outputs,
+                &mut candidate_outputs,
+                &mut bad_outputs,
+            ] {
+                let buffer = device.new_buffer(bytes, MTLResourceOptions::StorageModeShared);
+                let ptr = buffer.as_ref().contents() as *mut f32;
+                for i in 0..width * 2 {
+                    unsafe { ptr.add(i).write(f32::NAN) };
+                }
+                outputs.push(buffer);
+            }
+        }
+        let shape = [in_features as u32, na as u32, nb as u32, nc as u32, 0u32];
+        let params = unsafe {
+            std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+        };
+        let groups = ((na + nb + nc) / 16 * 2) as u64;
+        let dispatch = |pipeline: &ComputePipelineState, outputs: &[Buffer], threads: u64| {
+            let mut encoder = MetalEncoder::new(&queue).expect("fused3 comparator encoder");
+            encoder
+                .dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(&packed_a, 0),
+                        TensorRef::new(&packed_b, 0),
+                        TensorRef::new(&packed_c, 0),
+                        TensorRef::new(&input, 0),
+                        TensorRef::new(&outputs[0], 0),
+                        TensorRef::new(&outputs[1], 0),
+                        TensorRef::new(&outputs[2], 0),
+                    ],
+                    params,
+                    groups * threads,
+                    threads,
+                )
+                .expect("encode fused3 comparator");
+            encoder
+                .commit_and_wait()
+                .expect("wait for fused3 comparator");
+        };
+        dispatch(active, &active_outputs, 256);
+        dispatch(&candidate, &candidate_outputs, 128);
+        for (projection, width) in dimensions.into_iter().enumerate() {
+            let expected = raw_output_f32(&active_outputs[projection], width * 2);
+            let actual = raw_output_f32(&candidate_outputs[projection], width * 2);
+            assert!(
+                expected
+                    .iter()
+                    .chain(&actual)
+                    .all(|bits| f32::from_bits(*bits).is_finite()),
+                "active or candidate left split partials unwritten/non-finite at case {case}, projection {projection}"
+            );
+            let mismatch = actual
+                .iter()
+                .zip(&expected)
+                .enumerate()
+                .find(|(_, (actual, expected))| actual != expected)
+                .map(|(index, (actual, expected))| (index, *actual, *expected));
+            assert!(
+                mismatch.is_none(),
+                "SG4 virtual-eight split partial mismatch at K={in_features}, projection {projection}: {mismatch:?}"
+            );
+        }
+        if case == 2 {
+            dispatch(&sabotaged, &bad_outputs, 128);
+            assert_ne!(
+                raw_output_f32(&bad_outputs[0], na * 2),
+                raw_output_f32(&active_outputs[0], na * 2),
+                "fail-first SG4 packed-word mutation unexpectedly preserved Q partials"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "candidate-only four-simdgroup QKV split-K streaming benchmark"]
+fn fused3_sk2_sg4_virtual8_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const NA: usize = 8_192;
+    const NB: usize = 4_096;
+    const NC: usize = 4_096;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 32;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let active = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_sk2")
+        .expect("active split-K fused3 QKV pipeline");
+    let candidate = fused3_sk2_sg4_virtual8_pipeline(&device, false);
+    let mut state = 0x4a73_91c5u32;
+    let mut make_weights = |width: usize| {
+        let count = (K / 16) * (width / 16) * 48;
+        let mut words = Vec::with_capacity(count);
+        for _ in 0..count {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights(NA)).collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights(NB)).collect();
+    let packed_c: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights(NC)).collect();
+    let input = upload_u16(
+        &device,
+        &(0..K)
+            .map(|i| f16::from_f32(((i * 23 % 2003) as f32 - 1001.0) / 1001.0).to_bits())
+            .collect::<Vec<_>>(),
+    );
+    let output_a = device.new_buffer((NA * 8) as u64, MTLResourceOptions::StorageModeShared);
+    let output_b = device.new_buffer((NB * 8) as u64, MTLResourceOptions::StorageModeShared);
+    let output_c = device.new_buffer((NC * 8) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, NA as u32, NB as u32, NC as u32, 0u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = ((NA + NB + NC) / 16 * 2) as u64;
+    let dispatch =
+        |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, threads: u64, i: usize| {
+            let rotation = i % ROTATIONS;
+            encoder
+                .dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(&packed_a[rotation], 0),
+                        TensorRef::new(&packed_b[rotation], 0),
+                        TensorRef::new(&packed_c[rotation], 0),
+                        TensorRef::new(&input, 0),
+                        TensorRef::new(&output_a, 0),
+                        TensorRef::new(&output_b, 0),
+                        TensorRef::new(&output_c, 0),
+                    ],
+                    params,
+                    groups * threads,
+                    threads,
+                )
+                .expect("encode QKV split-K timing dispatch");
+        };
+    for (pipeline, threads) in [(active, 256u64), (&candidate, 128u64)] {
+        let mut warmup = MetalEncoder::new(&queue).expect("QKV timing warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, threads, i);
+        }
+        warmup.commit_and_wait().expect("wait for QKV warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("sg4_virtual8_a", &candidate, 128u64),
+                ("active", active, 256u64),
+                ("sg4_virtual8_b", &candidate, 128u64),
+            ]
+        } else {
+            [
+                ("active_a", active, 256u64),
+                ("sg4_virtual8", &candidate, 128u64),
+                ("active_b", active, 256u64),
+            ]
+        };
+        for (label, pipeline, threads) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("QKV timing encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, threads, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish QKV timing command buffer");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * (NA + NB + NC) * 3 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} threads={threads} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
             );
         }
     }

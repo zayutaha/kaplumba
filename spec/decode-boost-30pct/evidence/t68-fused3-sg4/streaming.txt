@@ -1,0 +1,324 @@
+warning: unused import: `size_of_val`
+ --> crates/kernels/src/affine.rs:8:25
+  |
+8 | use std::mem::{size_of, size_of_val};
+  |                         ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1044:13
+     |
+1044 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:805:5
+    |
+797 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+805 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+806 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:573:8
+    |
+290 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+573 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:498:5
+    |
+428 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+498 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+499 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 2 suggestions)
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:135:37
+    |
+135 |             let desc: *mut Object = msg_send![class, new];
+    |                                     ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:142:26
+    |
+142 |                 let () = msg_send![desc, setInitialCapacity: initial_capacity];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:147:17
+    |
+147 |                 msg_send![device_ptr, newResidencySetWithDescriptor:desc error:&mut error];
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:148:22
+    |
+148 |             let () = msg_send![desc, release];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:165:26
+    |
+165 |                 let () = msg_send![self.raw, addAllocation: buf_ptr];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:180:26
+    |
+180 |                 let () = msg_send![self.raw, commit];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:188:26
+    |
+188 |                 let () = msg_send![self.raw, requestResidency];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:198:26
+    |
+198 |                 let () = msg_send![self.raw, release];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:220:22
+    |
+220 |             let () = msg_send![q_ptr, addResidencySet: set.raw];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:242:26
+    |
+242 |                 let () = msg_send![q_ptr, removeResidencySet: self.set.raw];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: value assigned to `phase` is never read
+    --> crates/engine/src/model.rs:5442:21
+     |
+5442 |                     phase = std::time::Instant::now();
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+5670 |         mark!(head_ms);
+     |         -------------- in this macro invocation
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+     = note: this warning originates in the macro `mark` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unused variable: `stream_len`
+    --> crates/engine/src/model.rs:6775:13
+     |
+6775 |         let stream_len = layer.gpu_cache.stream_len();
+     |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_stream_len`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `sample_draft_tokens` is never used
+    --> crates/engine/src/dflash.rs:1096:4
+     |
+1096 | fn sample_draft_tokens(
+     |    ^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `sampler_distribution` is never used
+    --> crates/engine/src/dflash.rs:1289:4
+     |
+1289 | fn sampler_distribution(
+     |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `residual` is never used
+    --> crates/engine/src/dflash.rs:2463:8
+     |
+2192 | impl DflashModel {
+     | ---------------- method in this implementation
+...
+2463 |     fn residual(&self, left: &[u16], right: &[u16]) -> Result<Vec<u16>, DflashError> {
+     |        ^^^^^^^^
+
+warning: field `kv_heads` is never read
+  --> crates/engine/src/drafter_model.rs:38:5
+   |
+35 | struct Layer {
+   |        ----- field in this struct
+...
+38 |     kv_heads: usize,
+   |     ^^^^^^^^
+
+warning: function `integer_end` is never used
+   --> crates/engine/src/exl3.rs:305:4
+    |
+305 | fn integer_end(index: usize, bits: u8) -> usize {
+    |    ^^^^^^^^^^^
+
+warning: function `f16_scaled` is never used
+    --> crates/engine/src/model.rs:3777:4
+     |
+3777 | fn f16_scaled(bits: u16, scale: f32) -> f32 {
+     |    ^^^^^^^^^^
+
+warning: function `host_rng_step` is never used
+    --> crates/engine/src/sampler.rs:1034:4
+     |
+1034 | fn host_rng_step(state: u64) -> (f32, u64) {
+     |    ^^^^^^^^^^^^^
+
+warning: `kaplumba-engine` (lib) generated 19 warnings (run `cargo fix --lib -p kaplumba-engine` to apply 1 suggestion)
+   Compiling kaplumba-engine v0.1.0 (/Users/zayaantaha/coding/kaplumba/crates/engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.17s
+     Running tests/fused_qkv_quad_words.rs (target/debug/deps/fused_qkv_quad_words-b66d78d0617f6d28)
+
+running 1 test
+sample=0 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=7.259 aggregate_weight_GBps=145.60
+sample=0 variant=active threads=256 groups=2048 gpu_ms=5.598 aggregate_weight_GBps=188.81
+sample=0 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.306 aggregate_weight_GBps=199.19
+sample=1 variant=active_a threads=256 groups=2048 gpu_ms=5.528 aggregate_weight_GBps=191.22
+sample=1 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.281 aggregate_weight_GBps=200.14
+sample=1 variant=active_b threads=256 groups=2048 gpu_ms=5.463 aggregate_weight_GBps=193.48
+sample=2 variant=active_a threads=256 groups=2048 gpu_ms=5.547 aggregate_weight_GBps=190.54
+sample=2 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.320 aggregate_weight_GBps=198.67
+sample=2 variant=active_b threads=256 groups=2048 gpu_ms=5.484 aggregate_weight_GBps=192.74
+sample=3 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.274 aggregate_weight_GBps=200.40
+sample=3 variant=active threads=256 groups=2048 gpu_ms=5.450 aggregate_weight_GBps=193.93
+sample=3 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.251 aggregate_weight_GBps=201.28
+sample=4 variant=active_a threads=256 groups=2048 gpu_ms=5.407 aggregate_weight_GBps=195.48
+sample=4 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.360 aggregate_weight_GBps=197.21
+sample=4 variant=active_b threads=256 groups=2048 gpu_ms=5.418 aggregate_weight_GBps=195.08
+sample=5 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.313 aggregate_weight_GBps=198.93
+sample=5 variant=active threads=256 groups=2048 gpu_ms=5.445 aggregate_weight_GBps=194.13
+sample=5 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.257 aggregate_weight_GBps=201.06
+sample=6 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.274 aggregate_weight_GBps=200.42
+sample=6 variant=active threads=256 groups=2048 gpu_ms=5.503 aggregate_weight_GBps=192.05
+sample=6 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.253 aggregate_weight_GBps=201.19
+sample=7 variant=active_a threads=256 groups=2048 gpu_ms=5.450 aggregate_weight_GBps=193.93
+sample=7 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.264 aggregate_weight_GBps=200.78
+sample=7 variant=active_b threads=256 groups=2048 gpu_ms=5.474 aggregate_weight_GBps=193.10
+sample=8 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.273 aggregate_weight_GBps=200.43
+sample=8 variant=active threads=256 groups=2048 gpu_ms=5.637 aggregate_weight_GBps=187.49
+sample=8 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.402 aggregate_weight_GBps=195.67
+sample=9 variant=active_a threads=256 groups=2048 gpu_ms=5.480 aggregate_weight_GBps=192.89
+sample=9 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.284 aggregate_weight_GBps=200.03
+sample=9 variant=active_b threads=256 groups=2048 gpu_ms=5.495 aggregate_weight_GBps=192.37
+sample=10 variant=active_a threads=256 groups=2048 gpu_ms=5.471 aggregate_weight_GBps=193.18
+sample=10 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.302 aggregate_weight_GBps=199.35
+sample=10 variant=active_b threads=256 groups=2048 gpu_ms=5.533 aggregate_weight_GBps=191.03
+sample=11 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.324 aggregate_weight_GBps=198.54
+sample=11 variant=active threads=256 groups=2048 gpu_ms=5.481 aggregate_weight_GBps=192.84
+sample=11 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.302 aggregate_weight_GBps=199.33
+sample=12 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.286 aggregate_weight_GBps=199.96
+sample=12 variant=active threads=256 groups=2048 gpu_ms=5.544 aggregate_weight_GBps=190.64
+sample=12 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.354 aggregate_weight_GBps=197.42
+sample=13 variant=active_a threads=256 groups=2048 gpu_ms=5.497 aggregate_weight_GBps=192.27
+sample=13 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.277 aggregate_weight_GBps=200.30
+sample=13 variant=active_b threads=256 groups=2048 gpu_ms=5.452 aggregate_weight_GBps=193.88
+sample=14 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.291 aggregate_weight_GBps=199.77
+sample=14 variant=active threads=256 groups=2048 gpu_ms=5.461 aggregate_weight_GBps=193.56
+sample=14 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.335 aggregate_weight_GBps=198.12
+sample=15 variant=active_a threads=256 groups=2048 gpu_ms=5.519 aggregate_weight_GBps=191.52
+sample=15 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.235 aggregate_weight_GBps=201.91
+sample=15 variant=active_b threads=256 groups=2048 gpu_ms=5.449 aggregate_weight_GBps=193.97
+sample=16 variant=active_a threads=256 groups=2048 gpu_ms=5.486 aggregate_weight_GBps=192.65
+sample=16 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.277 aggregate_weight_GBps=200.31
+sample=16 variant=active_b threads=256 groups=2048 gpu_ms=5.501 aggregate_weight_GBps=192.15
+sample=17 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.364 aggregate_weight_GBps=197.07
+sample=17 variant=active threads=256 groups=2048 gpu_ms=5.518 aggregate_weight_GBps=191.55
+sample=17 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.296 aggregate_weight_GBps=199.59
+sample=18 variant=active_a threads=256 groups=2048 gpu_ms=5.496 aggregate_weight_GBps=192.32
+sample=18 variant=sg4_virtual8 threads=128 groups=2048 gpu_ms=5.284 aggregate_weight_GBps=200.05
+sample=18 variant=active_b threads=256 groups=2048 gpu_ms=5.526 aggregate_weight_GBps=191.28
+sample=19 variant=sg4_virtual8_a threads=128 groups=2048 gpu_ms=5.354 aggregate_weight_GBps=197.40
+sample=19 variant=active threads=256 groups=2048 gpu_ms=5.494 aggregate_weight_GBps=192.37
+sample=19 variant=sg4_virtual8_b threads=128 groups=2048 gpu_ms=5.304 aggregate_weight_GBps=199.28
+test fused3_sk2_sg4_virtual8_streaming_microbenchmark ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 12.98s
+
