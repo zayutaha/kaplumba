@@ -248,4 +248,6 @@ and record evidence. All model runs obey AGENTS.md §10.
   requirement mapping and pending implementation status; staged whitespace check
   passed. Commit: `ba3da03`. No application tests were run for documentation.
 
-Implementation tasks T2–T12 remain pending. D0 does not complete them.
+Implementation tasks T1–T11 and T12a–T12b3 are complete. T12b4 remains open
+until a safe real-model run can demonstrate incremental continuation and
+performance acceptance. D0 records the draft only.

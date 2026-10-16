@@ -1,7 +1,7 @@
 # Local chat UI — implementation plan
 
-Status: implementation in progress. T1–T12a are implemented; T12b packages the
-current CLI/server arrangement and records remaining acceptance evidence.
+Status: implementation in progress. T1–T11, T12a, and T12b1–T12b3 are complete;
+T12b4 is pending safe GPU capacity and real-model measurements.
 Frontend amendment: Rust/Yew, WebAssembly, Trunk; Rust server and shared types.
 
 ## Architecture and data flow
@@ -333,9 +333,9 @@ threshold is unavailable, record memory/swap and leave model acceptance pending.
   be verified at implementation time. Supported acceptance browsers: current
   Safari and Chromium on this Mac, plus 360 px emulation.
 
-## Planned validation commands
+## Validation commands
 
-These commands describe future entry points; new crates/scripts do not yet exist.
+The model-free workflow is implemented in `scripts/check-web`:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -345,6 +345,7 @@ cargo test -p kaplumba-engine --test web_chat_session
 cargo test -p kaplumba-engine --test web_sampling
 scripts/build-web
 scripts/check-web
+scripts/browser-smoke
 cargo build --release -p kaplumba-cli --features web
 scripts/gpuq status
 scripts/gpuq try -- ./target/release/kaplumba --serve --model "$MODEL_PATH"

@@ -209,7 +209,7 @@ generated tokens/second with its measurement interval documented. Show pending
 or unavailable before measurement; preserve engine phase timing separately.
 Count tokens from generation IDs, not text characters or network chunks.
 
-## Acceptance criteria (future implementation)
+## Acceptance criteria
 
 1. A local launch serves the built UI offline, loads one model once, and supports
    a coherent multi-turn chat with incremental prefill. Existing CLI modes pass
@@ -247,3 +247,25 @@ Count tokens from generation IDs, not text characters or network chunks.
 None. Technical defaults above were selected under the user's authorization to
 choose and document implementation details. Any scope change requires amending
 this specification before implementation.
+
+## Current implementation evidence
+
+- **1 — Partial.** The optional embedded web package builds and serves its UI
+  offline in router tests. Real-model startup and a second model-process check
+  still need the T12b4 GPU run.
+- **2 — Partial.** Chrome screenshots cover 1440×1000, 768×1024, and 360×800;
+  the fake-engine browser smoke covers sampling and a streamed response. Safari
+  browser evidence remains open.
+- **3 — Partial.** CRUD, revisions, persistence recovery, and navigation have
+  automated coverage. Disk-full and two-tab browser acceptance remain open.
+- **4 — Partial.** Protocol and sampler boundary tests pass; real production GPU
+  sampling acceptance remains open.
+- **5 — Partial.** Exact replay validation and cache-reuse selection are tested;
+  real-model continuation, restart, and exact-fit/overflow acceptance remain open.
+- **6 — Partial.** Worker/server cancellation tests and a browser socket-loss
+  check pass; model prefill/decode stop races remain open.
+- **7 — Pending.** No real-model A/B performance or `phys_footprint` runs were
+  made because current GPU availability is below the 14 GiB load gate.
+- **8 — Partial.** Negative controls are recorded for cache selection/reset,
+  missing assets, and browser disconnect recovery. This does not claim that
+  every acceptance assertion has been sabotage-verified.
