@@ -47,10 +47,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Determine whether another V staging optimization is needed. The active `attention_decode_flash_512_8` path already batches heads sharing a KV head in one threadgroup, so no duplicate staging candidate was justified.
   - **Evidence:** The direct full-shape test covers 17 key/split combinations through 24,576 keys and passed with maximum fp16 difference 0.000488 (existing tolerance 0.005). Shifting the V source index by one half failed at keys=64/splits=1 with difference 0.016357; after reverting, the test passed. No source change or model baseline run.
 
-- [ ] **T6a — Freeze exact 512-token short-context input.** Initial N−1 fixture work: `be5ba4d`, `c4cd843`; acceptance-context correction in progress.
+- [x] **T6a — Freeze exact 512-token short-context input.** Context semantics: `2d6aec8`; fixture/test: `7499b19`.
   - **Files:** `spec/decode-boost-30pct/evidence/fixtures/short-512.txt`; a focused CPU-only fixture assertion under `crates/engine/tests/`; `implementation_notes.md`.
   - **Intent:** Inherited native-MTP evidence has exact 16,384-token fixtures but no 512-token prompt. Freeze a prose prefix that encodes to exactly 512 tokens through the production chat wrapper. Acceptance uses 256 generated tokens to match inherited baseline measurement; the named context is KV at decode start and grows during measurement.
-  - **Test:** Verify exact 512 prompt tokens through target `encode_prompt`; fail-first change the expected count and require the observed count in the diagnostic, then restore. Record fixture hash. Do not load weights or repeat baseline measurements for fixture validation.
+  - **Test:** Target `encode_prompt` verified exactly 512 prompt tokens. Fail-first expected 513 and failed with observed 512; restored pass. Fixture hash is recorded in notes. Tokenizer-only test loaded no weights; no baseline was rerun.
 
 - [ ] **T6 — End-to-end target acceptance and continued optimization.**
   - **Files:** `spec/decode-boost-30pct/implementation_notes.md`; use T6a's 512-token prompt and inherited 16,384-token fixture; add a harness only if existing CLI metrics cannot collect required candidate evidence.
