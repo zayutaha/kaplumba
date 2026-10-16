@@ -1,7 +1,8 @@
 # Native Gemma MTP: 30% faster long-context decode
 
-Status: implementation authorized on 2026-10-16. Work follows the diagnostic
-gates in `plan.md`; product integration remains gated on the measured pilot.
+Status: **closed — no-go**, 2026-10-16. The first 8k greedy pilot failed exact
+output equality; the 30% goal was not met, and no product MTP path was
+integrated. Evidence is in `evidence/pilot_decision.md`.
 
 ## Goal
 
@@ -54,9 +55,16 @@ from the installed MLX MTP loop. Its sampled mode also shares one sampler
 between target and assistant. Neither its projected ~21 tok/s nor a low
 acceptance verdict is a sufficient implementation decision.
 
-The decision is **GO for the bounded diagnostic/pilot stages; HOLD product
-integration**. Every gate below can reject the mechanism. A negative research
+The initial decision was **GO for the bounded diagnostic/pilot stages; HOLD
+product integration**. Every gate can reject the mechanism. A negative research
 result closes the pilot, but never satisfies the throughput requirement.
+
+The pilot ended at its first hard failure: the 8k greedy MTP candidate differed
+from plain decode and accepted only 7 proposals over 248 rounds. This is a
+no-go for the tested design, not a claim that the 30% objective was achieved.
+The diagnostic candidate was removed after recording the result. Resume only
+with a new, narrowly scoped task that fixes the exact-output mismatch before
+performing another long-context speed sweep.
 
 ## Non-goals / restrictions
 

@@ -404,3 +404,41 @@ T1 was split into T1a (CPU-only config validation) and T1b (runtime numerical
 oracle). The plan allows T1a to overlap T0b2: the benchmark binary is built in
 `/tmp/kaplumba-mtp-target`, while these tests use
 `/tmp/kaplumba-mtp-t1-target`; neither shares build artifacts with the other.
+
+## Pilot implementation and no-go — 2026-10-16
+
+A bounded native assistant prototype was encoded using retained target GPU KV
+views, caller-encoder affine projections, one-command-buffer assistant drafting
+and a target block verifier. Frozen single-step assistant outputs passed the
+installed MLX-VLM fixture oracle at early and wrapped positions (max hidden /
+post-projection / head-logit errors at most 0.03125). This does not establish
+round exactness.
+
+The first 8k full-run attempt crashed in `TextModel::forward_with_hidden` while
+copying `prompt_tokens * hidden_size` elements from a one-row `last_hidden`
+scratch buffer after chunked prefill. The DiagnosticReports stack named
+`forward_with_hidden` -> `generate_native_mtp`; `memmove` faulted on an invalid
+address. The method now returns only the final hidden row, matching
+`forward_chunk_pick`'s actual buffer contract. The following full run completed
+without the crash, so the fix was exercised at 8,192 prompt tokens.
+
+The completed 8k prose / greedy / 256-token / K=3 run is in
+`evidence/pilot_decision.md`. Plain generated 256 tokens in 117,237.848 ms
+request-wide; MTP generated 256 in 170,069.038 ms request-wide, across 248
+rounds with 7 accepted proposals and 255 verified rows. These timings include
+separate 8k prefills and are not decode-rate claims. The MTP stream differed
+from plain output. This first exactness failure violates R2 and invokes G3's
+hard-stop rule; no 16k/20k or sampled cell was run, and no 30% claim is made.
+
+The experimental `mtp.rs` generation runner and comparison example were
+removed. No engine/CLI/chat/server MTP route remains. The separately scoped
+long-prefill `forward_with_hidden` safety fix remains as a code change. The
+encoded single-step assistant path passed its experimental early/wrapped
+fixture run before cleanup. After cleanup, the attempted durable test was
+redirected to the older host-controlled path; that path failed the wrapped
+hidden fixture (max absolute error 0.96875 against a 0.05 bound) and its source
+was restored. The fixture data remains for future use, but there is no durable
+passing oracle test in the final tree. The assistant mutation suite and target
+verifier divergence's exact root cause remain unresolved and are waived by this
+no-go; do not claim the native assistant is incompatible or the verifier alone
+is responsible. The final-row copy fix is committed as `e866e0b`.

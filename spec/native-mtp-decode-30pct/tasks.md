@@ -1,9 +1,10 @@
 # Task ledger
 
 The user authorized implementation on 2026-10-16 after the documentation-only
-draft. Proceed through G0-G4 in `plan.md`; a failed pilot is a valid stop, but
-does not satisfy the >=30% runtime acceptance criteria. Update this ledger
-after each independently verifiable task and commit.
+draft. The pilot closed no-go at the first 8k exactness failure. This closes the
+research decision, not the >=30% throughput objective. Unstarted tasks below
+are waived for this stopped design; do not resume them without a new scoped
+task. The plain production path remains unchanged.
 
 - [x] **D1 — Draft the confirmed MTP-only specification.** Files: `spec.md`,
   `plan.md`, `tasks.md`, `implementation_notes.md` in this folder. Record native
@@ -85,9 +86,12 @@ after each independently verifiable task and commit.
   including later continuation and ring/growth boundaries. Time full target
   body+head and rollback; derive per-cell remaining budget using corrected
   acceptance. Mutate selected rows, positions, cache retention and timing/count
-  records. Record G1 decision before any optimization task.
+  records. **Waived:** the first complete 8k MTP output already differed from
+  plain decode; G3's early hard-failure stop made verifier optimization and
+  remaining cells unnecessary for this design. Do not treat this as a passed
+  verifier or a measured speedup.
 
-## Future bounded pilot: G2
+## Waived after the G3 no-go: bounded pilot G2
 
 - [ ] **T4 — Expose frozen GPU shared-KV views.** Files:
   `crates/engine/src/model.rs`, `gpu_cache.rs`, `drafter_model.rs`, focused
@@ -150,7 +154,7 @@ after each independently verifiable task and commit.
   all logits/KV/hidden bits plus repeated accepted-pattern continuation;
   mutate routing and selected cache position. Record G2 cost/memory decision.
 
-## Future round pilot: G3
+## Stopped round pilot: G3
 
 - [ ] **T10 — Build a native MTP transaction runner.** Files: new
   `crates/engine/src/mtp.rs`, `lib.rs`, focused `native_mtp_round` tests;
@@ -160,15 +164,15 @@ after each independently verifiable task and commit.
   policy state, repeated ring rejections, errors and cancellation. Mutate
   rollback, bonus count and unused-row target draws independently. No CLI or
   product chat wiring in this task.
-- [ ] **T11 — Earn the implementation decision.** Files: future
-  `evidence/pilot.csv`, `evidence/pilot_decision.md`, notes/ledger. Run actual
-  complete-round A/B, exact outputs, counted path-use controls and memory on
-  all required long-context cells. Reconcile disjoint costs to wall time and
-  apply the >=1.30 lower-bound rule. Mutate the result reader with changed
-  counts/times/outputs; observe rejection. If any cell cannot pass within the
-  bounded design, stop and write a negative decision; do not wire product paths.
+- [x] **T11 — Earn the implementation decision (early hard-failure stop).**
+  Files: `evidence/pilot_decision.md`, this ledger/notes. A complete 8k greedy
+  K=3 run returned 256 tokens but differed from plain decode (7 accepted
+  proposals across 248 rounds). This fails exactness, so the remaining contexts,
+  modes, CI schedule and product gates were stopped. The elapsed figures include
+  separate prefills and are explicitly not decode throughput. No product code
+  was enabled. The 30% goal remains unmet.
 
-## Future product work, only after G3
+## Waived product work (G3 failed)
 
 - [ ] **T12 — Add opt-in engine configuration/generation.** Files:
   `crates/engine/src/mtp.rs`, `generate.rs`, `lib.rs`, focused engine tests.
@@ -206,7 +210,11 @@ after each independently verifiable task and commit.
   explicitly; do not relabel a retained plain default as a throughput success.
   Remove temporary harnesses/worktrees and leave no model process running.
 
-Every future task is implemented, validated, logged, and committed separately.
-Update this ledger immediately, recording its commit hash. Amend spec/plan
-before scope changes. Conditional tasks become done only with measured evidence
-or an explicit evidence-backed not-needed disposition, not by omission.
+The encoded single-step oracle and assistant prototype were exercised during
+the stopped pilot, but the final-tree host-path oracle failed its wrapped
+fixture and was withdrawn; the required mutation suite was not completed. The
+full round prototype was removed after its failed output comparison. T1b/T2/
+T4-T10 and T12-T16 remain unchecked or are waived above; none is to be
+represented as complete. The negative pilot decision is the complete outcome
+for this design. Each future task requires a new authorization and separate
+ledger entries.
