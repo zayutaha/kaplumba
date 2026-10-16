@@ -142,15 +142,20 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare SG=12/384 threads with production SG=8/256 at the same output grid.
   - **Test:** Device accepted 384 threads; exact post-accumulation fp16 parity/full coverage passed on two fixtures and fail-first lane mutation changed output. Ten rounds lost 10/10 with -3.5 GB/s median paired delta. Reject; no model/baseline run. Raw timing in `evidence/t2y-fused2-sg12/streaming.txt`.
 
-- [x] **T2z — Compare Gate/Up split-K and current 2-column dispatch (rejected).** Commits: `179a929` (evidence), pending task-status commit.
+- [x] **T2z — Compare Gate/Up split-K and current 2-column dispatch (rejected).** Commits: `179a929` (evidence), `ab97437` (task status).
   - **Files:** direct kernel+finalizer comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2z-fused2-sk2/`. Change production dispatch only if the gate passes.
   - **Intent:** Compare existing `fused2_sk2`+split finalizer against `fused2_2col`+ordinary finalizer at matching production dimensions and buffers.
   - **Test:** Exact finalized fp16 parity/full coverage passed on two fixtures; fail-first swapped-weight mutation changed outputs. Ten interleaved rounds including all finalizer phases measured ~187.7 GB/s split-K versus ~210.9 GB/s 2-column, losing 10/10 (median paired delta ~-23 GB/s). Reject without model/baseline rerun. Raw sample in `evidence/t2z-fused2-sk2/streaming.txt`.
 
-- [x] **T30 — Manually unroll four same-mapping fused2 K iterations (rejected).** Commits: `179a929` (evidence), pending task-status commit.
+- [x] **T30 — Manually unroll four same-mapping fused2 K iterations (rejected).** Commits: `179a929` (evidence), `ab97437` (task status).
   - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t30-fused2-manual-u4/`. Production kernel changes only if isolated timing clears controls.
   - **Intent:** Inline four copies of the existing two-tile-per-simdgroup loop body at `tk + n*step` while preserving exact per-thread tile and accumulator order, unlike the earlier widened spatial schedule.
   - **Test:** Raw f32 equality/full output coverage passed at K=16/256/592/1,024/5,376; fail-first second-copy load corruption changed output. Ten rounds measured -0.425 GB/s median paired delta with 1/10 wins. Reject without model/baseline rerun. Raw sample in `evidence/t30-fused2-manual-u4/streaming.txt`.
+
+- [ ] **T31 — Interleave Gate/Up pair jobs across the fused2 grid.**
+  - **Files:** `crates/kernels/src/linear_repacked.metal` (candidate only if isolated timing wins); source-derived comparator and correctness test in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t31-fused2-interleaved-jobs/`.
+  - **Intent:** Compare even/odd Gate/Up job assignment at equal grid width against the contiguous production mapping, retaining identical per-output arithmetic and K order.
+  - **Test:** Raw f32 parity and NaN-prefill full coverage at K=16/256/592/5,376, including the 1.5x production grid; mutate pair mapping and require output mismatch. If correctness passes, use isolated rotating A/B/A measurements; reuse the native-MTP baseline without rerunning it. Retain production changes only if the candidate clears noise.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

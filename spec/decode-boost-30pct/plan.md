@@ -166,6 +166,10 @@ The active `encode_gemv_fused2_mlp` has an opt-in `KAPLUMBA_USE_SK` branch that 
 
 Native-MTP's model-free `arm_decode_u4` evidence reports a +5.2%/+9.5% gain from manually unrolling four iterations while preserving each thread's tile assignment and accumulation order (`spec/native-mtp-decode-30pct/evidence/fixtures/docqa-16384.txt`). Earlier compiler `#pragma unroll(4)` and T2j's widened four-tile schedule are distinct. T30 manually duplicated the existing two-tile body at `tk`, `tk+step`, `tk+2*step`, and `tk+3*step`, then retained the original two-tile loop for a short remainder before the scalar tail. Raw f32 output/full coverage passed at K=16/256/592/1,024/5,376; fail-first second-copy packed-load corruption changed output. Ten rounds measured -0.425 GB/s median paired delta with 1/10 wins. Reject; no production change/model/baseline rerun.
 
+### T31 — Interleave Gate/Up pair jobs across the fused2 grid
+
+The active fused2 kernel assigns the first `pairs_a` group IDs to Gate and the next `pairs_b` to Up. At the retained 1.5x grid (1,008 groups for 1,344 total pair jobs), this decides which groups take a second grid-stride iteration. Compare interleaved jobs (`even tg` → Gate pair `tg/2`; `odd tg` → Up pair `tg/2`) at the same grid widths. Preserve packed weights, activations, arithmetic, per-output accumulation order, and finalizers. Require raw f32 parity, full output coverage, and a fail-first pair-index mutation before isolated candidate timing. The inherited model baseline remains reused; do not repeat it.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
