@@ -54,7 +54,7 @@ The current checkout already selects the fused norm/RoPE/QKV/cache-append path f
 
 **Touchpoints:** `crates/kernels/src/attention.metal` around the decode MMA/PV loop (the current location is near line 1160); launch/config selection in `crates/kernels/src/attention.rs`; attention correctness/performance tests under `crates/engine/tests/`.
 
-The decode mapping groups query heads that share a KV head in one threadgroup. Inspect whether V loads are duplicated at the device-load level and whether a tile can be shared through threadgroup memory. Prototype staging only if it fits the threadgroup memory and does not lower occupancy. Retain the established 13-split full-attention configuration unless an alternative is independently proven bit-exact; split count can affect floating-point grouping. Compare output vectors/cache behavior exactly and measure attention-only plus end-to-end latency. Additional barriers or shared-memory traffic may make this neutral or slower.
+The active `attention_decode_flash_512_8` path already instantiates the GQA-batched `attention_prefill_flash_body` with `PARTIALS=true`; its documented layout assigns query heads sharing one KV head to the same threadgroup and reads that KV stream as one group. The active body is in the shipped path from 512 keys onward. A direct comparison covers full-attention key counts through 24,576 and split tails. A one-half V-address sabotage fails that test, and the clean path passes. This is existing functionality, so do not add another shared-memory staging layer without evidence of duplicate device loads and a measured end-to-end benefit. Keep the established 13-split selection and leave the kernel unchanged in this audit.
 
 ### T6 — End-to-end acceptance and continued optimization
 

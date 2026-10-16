@@ -247,3 +247,18 @@ The live fused cache append already avoids the separate six-dispatch path, so
 no new cache fusion was implemented. Existing fused-vs-separate bit-exact test
 passed for the tested kernel shapes. No measured, bit-exact additional fusion
 candidate was found; source remains unchanged. No model benchmark was run.
+
+## T5 — Grouped-query V reuse audit (already in the active path)
+
+`attention_decode_flash_512_8` instantiates the transposed GQA-batched body with
+`PARTIALS=true`; the source documents that one threadgroup processes the
+query-head group for one KV head, sharing its KV stream. It is selected at 512
+keys and above for the full-attention 32q/4kv/d512 shape. The direct test
+`decode_flash_matches_scalar_split_on_the_full_shape` passed all 17 cases from
+64 through 24,576 keys (including 16k split/tail cases), maximum fp16 absolute
+difference 0.000488 under its 0.005 tolerance. Fail-first mutation shifted the
+V source by one half element; at keys=64/splits=1 the difference rose to
+0.016357 and the test failed. Reverting the index restored the 17-case pass.
+This is existing default behavior; no extra V staging, split-count change, or
+model benchmark was made. The tolerance is the preexisting flash-vs-scalar
+contract, not a new bitwise-equivalence claim.
