@@ -286,6 +286,10 @@ The earlier four-simdgroup candidate was measured at the original grid before T2
 
 Build a source-derived active `fused2_2col` comparator that gives the four independent MCG decodes in the current two-tile K step separate result arrays: (tile 0, output column 0), (tile 0, output column 1), (tile 1, output column 0), (tile 1, output column 1). Issue all four existing packed loads and decodes before the existing four accumulator expressions; preserve each expression and the complete per-accumulator order across K. Require exact raw f32 Gate/Up equality and NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first corrupt one of the four decoded values. If exact, run 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No production change or model candidate unless the isolated gain clears noise.
 
+### T61 — Test an intermediate ten-simdgroup fused2 geometry
+
+Earlier equal-grid probes covered SG=4,6,8,12,16; SG6 was noise-level and SG12/16 lost. Test the unmeasured SG=10/320-thread geometry at the retained 1,008-group grid. Source-derive only `SG=10`, dispatch exactly 320 threads per group, and retain all per-lane math, output mapping, and K loop. Require exact finalized fp16 Gate/Up equality and full finite output coverage at K/N=256 and K=5,376/N=21,504; fail-first mutate the simdgroup K start. If correct, compare 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No model run unless timing clears noise.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -347,3 +351,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T58 |
 | R2, R4, R5, R11 | T59 |
 | R2, R4, R5, R11 | T60 |
+| R2, R4, R5, R11 | T61 |
