@@ -302,7 +302,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Decode both K tiles for both output columns before applying the original ordered Gate/Up accumulator updates.
   - **Result:** Exact raw f32 Gate/Up equality and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; fail-first decoded tile/column corruption changed production-shaped Gate output. Nineteen usable randomized rotating A/B/A pairs at 1,008 groups won 11/19 with +0.265 GB/s median paired delta versus 0.420 GB/s median same-kernel bracket spread (2.190 max). Reject as below noise; no production change, model run, or baseline rerun. Evidence: `evidence/t60-fused2-decode-overlap/`.
 
-- [x] **T61 — Reject SG10 fused2 on finalized-output mismatch.** Commit: pending.
+- [x] **T61 — Reject SG10 fused2 on finalized-output mismatch.** Commit: ee6724b.
   - **Files:** Temporary source-derived SG10 comparator and finalized-fp16 equality test in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; failure evidence under `evidence/t61-fused2-sg10/`. Comparator removed after failure.
   - **Intent:** Test the unmeasured intermediate 10-simdgroup/320-thread geometry at the currently retained 1,008-group grid.
   - **Result:** SG10 finalized Gate output differed at K=5,376/N=21,504, output 442: candidate fp16 bits 19122 vs production 19123. Stop at correctness gate; fail-first and timing were not reached. Remove comparator. No model or baseline rerun. Failure: `evidence/t61-fused2-sg10/parity.txt`.
