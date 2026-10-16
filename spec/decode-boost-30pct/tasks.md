@@ -72,10 +72,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Issue the existing independent own-word loads before the dependent lane shuffles; retain the same words, dequantization, FP update order, and reduction.
   - **Test:** Raw f32 equality passed against same-source load-then-shuffle at K=16/256/592/5376. Fail-first packed-load corruption failed at K=256; restoration passed. Production output coverage passed. Five alternating GPU samples measured 212.06 GB/s median for hoisted loads vs 212.30 GB/s for load-then-shuffle, with overlapping ranges; reject and restore. No model or inherited baseline run. Samples are in `evidence/t2k-load-hoist/samples.txt`.
 
-- [ ] **T2l — Test one output pair per active fused2 threadgroup.**
+- [x] **T2l — Test one output pair per active fused2 threadgroup (rejected; source unchanged).** Commit: `1d10f23` (raw parity, fail-first binding check, complete coverage, and isolated timing complete; gain overlapped noise).
   - **Files:** `crates/kernels/src/linear.rs`; focused source-derived test/benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2l-pair-grid/`.
   - **Intent:** Compare current `groups = tiles_a / 2` with one group per shader pair, `groups = (tiles_a + tiles_b) / 2`. Preserve the production shader, bindings, packed layout, all per-output arithmetic, and reduction order.
-  - **Test:** Raw f32 parity and full output coverage at small, tail, and production shapes; fail-first wrong-output/binding mutation; five or more alternating rotating-buffer GPU-timed samples. Reject if no repeatable isolated gain. Do not run the model or repeat baseline for this task.
+  - **Test:** Raw f32 parity and full output coverage passed at (K,N)=16/64, 256/256, 592/256, and 5,376/21,504. Fail-first `stride_x=0` binding sabotage changed Up outputs. Five alternating rotating-buffer samples measured 213.06 GB/s median for one pair/group vs 212.17 GB/s current, with only 3/5 paired wins and overlapping ranges; reject and leave dispatch unchanged. The full focused target passed (2 passed, 2 ignored). No model run or inherited baseline rerun.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
