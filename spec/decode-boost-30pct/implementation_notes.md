@@ -500,3 +500,23 @@ Keep T2b's independent-column MCG interleaving in the live kernel. This is an
 isolated GEMV result, not an end-to-end target claim. The five-run model set
 already recorded above measures the combined T2b+T2c candidate at 14.812 tok/s
 short and 13.248 tok/s long; the inherited baseline was not rerun.
+
+## T2c — Two-iteration compiler unroll removed
+
+The direct raw-bit and production-output tests passed for the unroll(2)
+candidate; the deliberate `p00`→`p10` mutation failed at K=256 as recorded
+above. A five-pair rotating-buffer GPU-timed comparison then isolated the
+pragma from T2b's schedule, at K=5,376/N=21,504 with the same T2b body and
+bindings. Exact samples are in
+`evidence/t2c-unroll2-microbenchmark.txt`:
+
+| Variant | Samples | Median | Range |
+|---|---|---:|---:|
+| `#pragma unroll(2)` | 207.90, 212.03, 211.18, 212.10, 211.76 | 211.76 | 207.90–212.10 |
+| No unroll directive | 210.94, 212.35, 211.51, 211.87, 211.74 | 211.74 | 210.94–212.35 |
+
+The median difference is 0.02 GB/s (<0.01%), ranges overlap, and no unroll wins
+four of five pairs. Remove `#pragma unroll(2)`; retain T2b's interleaved
+dequant schedule. The combined T2b+T2c model samples remain historical candidate
+measurements, not evidence of an unroll gain. No baseline was rerun and no
+additional model run was justified.

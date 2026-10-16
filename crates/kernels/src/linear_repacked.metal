@@ -526,7 +526,6 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
         const uint k_unroll_end = (tiles_k / step) * step;
 
         uint tk = sg * 2u;
-        #pragma unroll(2)
         for (; tk < k_unroll_end; tk += step) {
             const device half *xr0 = x_cur + (tk + 0u) * 16u + r0;
             const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
