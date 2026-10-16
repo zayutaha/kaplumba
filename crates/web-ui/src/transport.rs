@@ -54,6 +54,44 @@ pub async fn create_chat() -> Result<ChatRecord, String> {
 }
 
 #[derive(Serialize)]
+struct RenamePatch<'a> {
+    expected_revision: u64,
+    title: &'a str,
+}
+
+pub async fn rename_chat(id: &str, revision: u64, title: &str) -> Result<ChatRecord, String> {
+    let body = RenamePatch {
+        expected_revision: revision,
+        title,
+    };
+    let builder = Request::patch(&format!("/api/v1/chats/{}", encode_path(id)))
+        .json(&body)
+        .map_err(|error| error.to_string())?;
+    let response = builder.send().await.map_err(|error| error.to_string())?;
+    decode(response).await
+}
+
+#[derive(Serialize)]
+struct RevisionPatch {
+    expected_revision: u64,
+}
+
+pub async fn delete_chat(id: &str, revision: u64) -> Result<(), String> {
+    let body = RevisionPatch {
+        expected_revision: revision,
+    };
+    let builder = Request::delete(&format!("/api/v1/chats/{}", encode_path(id)))
+        .json(&body)
+        .map_err(|error| error.to_string())?;
+    let response = builder.send().await.map_err(|error| error.to_string())?;
+    if response.ok() {
+        Ok(())
+    } else {
+        decode::<serde_json::Value>(response).await.map(|_| ())
+    }
+}
+
+#[derive(Serialize)]
 struct SettingsPatch<'a> {
     expected_revision: u64,
     settings: &'a SamplingSettings,

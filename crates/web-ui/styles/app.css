@@ -39,8 +39,15 @@ button { color: inherit; }
 .sidebar-section-heading .icon-button { width: 30px; height: 30px; }
 .chat-list { padding: 8px 7px; }
 .chat-empty { max-width: 210px; padding: 6px 8px; color: var(--subtle); font-size: 12px; line-height: 1.5; }
-.chat-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 8px; border: 0; border-radius: 8px; background: transparent; color: #bbb9b1; text-align: left; cursor: pointer; font-size: 14px; }
-.chat-item:hover, .chat-item.selected { background: #333330; color: #eceae4; }
+.chat-row { position: relative; display: flex; align-items: center; border-radius: 8px; }
+.chat-row.selected, .chat-row:hover, .chat-row:focus-within { background: #333330; }
+.chat-item { min-width: 0; flex: 1; display: flex; align-items: center; gap: 10px; padding: 9px 8px; border: 0; border-radius: 8px; background: transparent; color: #bbb9b1; text-align: left; cursor: pointer; font-size: 14px; }
+.chat-item:hover, .chat-row.selected .chat-item { color: #eceae4; }
+.chat-item:disabled { opacity: .55; cursor: default; }
+.chat-row-actions { display: flex; padding-right: 3px; opacity: 0; }
+.chat-row:hover .chat-row-actions, .chat-row:focus-within .chat-row-actions { opacity: 1; }
+.chat-row-actions .icon-button { width: 26px; height: 28px; font-size: 16px; }
+.chat-row-actions .chat-delete { font-size: 18px; }
 .chat-bullet { color: #77766f; font-size: 18px; line-height: 12px; }
 .chat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-bottom { margin-top: auto; }
@@ -170,6 +177,7 @@ h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(30px, 2.7v
   .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(84vw, 340px); max-width: 340px; z-index: 13; transform: translateX(-105%); transition: transform .22s ease; box-shadow: 0 18px 60px #0008; }
   .sidebar.drawer-open { transform: translateX(0); }
   .sidebar-collapsed .sidebar { display: flex; }
+  .chat-row-actions { opacity: 1; }
   .mobile-only { display: grid; }
   .desktop-only { display: none; }
   .topbar { height: 58px; padding: 0 12px; }

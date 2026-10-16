@@ -43,7 +43,7 @@ impl EngineExecutor<EngineRunRequest, WorkerEvent, RunSummary> for PreviewExecut
         );
         let characters: Vec<char> = output.chars().collect();
         let delay = if request.command.text.as_deref() == Some("[[slow]]") {
-            std::time::Duration::from_millis(200)
+            std::time::Duration::from_millis(500)
         } else {
             std::time::Duration::from_millis(25)
         };

@@ -1,5 +1,6 @@
 use crate::components::composer::Composer;
 use crate::components::settings::SettingsPanel;
+use crate::components::sidebar::ChatList;
 use crate::components::transcript::Transcript;
 use crate::{state, transport};
 use futures_channel::mpsc::UnboundedSender;
@@ -20,6 +21,13 @@ enum Drawer {
     Settings,
 }
 
+#[derive(Clone, PartialEq)]
+enum PendingNavigation {
+    New,
+    Select(String),
+    Delete(String),
+}
+
 #[function_component(App)]
 pub(crate) fn app() -> Html {
     let drawer = use_state(|| None::<Drawer>);
@@ -30,6 +38,7 @@ pub(crate) fn app() -> Html {
     let draft = use_state(String::new);
     let error = use_state(|| None::<String>);
     let busy = use_state(|| false);
+    let pending_navigation = use_state(|| None::<PendingNavigation>);
     let run_id = use_state(|| None::<String>);
     let commands = use_state(|| None::<UnboundedSender<gloo_net::websocket::Message>>);
     let cancel_requested = use_state(|| false);
@@ -128,12 +137,68 @@ pub(crate) fn app() -> Html {
         Callback::from(move |_| drawer.set(Some(Drawer::Settings)))
     };
 
-    let new_chat = {
+    let navigate = {
+        let busy = busy.clone();
+        let pending = pending_navigation.clone();
+        let cancel_requested = cancel_requested.clone();
+        let commands = commands.clone();
+        let run_id = run_id.clone();
         let chats = chats.clone();
         let selected = selected.clone();
         let error = error.clone();
-        let model = model.clone();
         let drawer = drawer.clone();
+        Callback::from(move |action: PendingNavigation| {
+            if *busy {
+                pending.set(Some(action));
+                cancel_requested.set(true);
+                if let (Some(sender), Some(id)) = (commands.as_ref(), run_id.as_ref()) {
+                    if let Ok(message) =
+                        transport::text_message(&StreamCommand::Cancel { run_id: id.clone() })
+                    {
+                        let _ = sender.unbounded_send(message);
+                    }
+                }
+            } else {
+                let chats = chats.clone();
+                let selected = selected.clone();
+                let error = error.clone();
+                let drawer = drawer.clone();
+                spawn_local(async move {
+                    perform_navigation(action, chats, selected, error, drawer).await;
+                });
+            }
+        })
+    };
+
+    {
+        let busy = *busy;
+        let pending = (*pending_navigation).clone();
+        let pending_state = pending_navigation.clone();
+        let chats = chats.clone();
+        let selected = selected.clone();
+        let error = error.clone();
+        let drawer = drawer.clone();
+        use_effect_with((busy, pending), move |(busy, pending)| {
+            if !*busy {
+                if let Some(action) = pending.clone() {
+                    pending_state.set(None);
+                    let chats = chats.clone();
+                    let selected = selected.clone();
+                    let error = error.clone();
+                    let drawer = drawer.clone();
+                    spawn_local(async move {
+                        perform_navigation(action, chats, selected, error, drawer).await;
+                    });
+                }
+            }
+            || ()
+        });
+    }
+
+    let new_chat = {
+        let model = model.clone();
+        let error = error.clone();
+        let navigate = navigate.clone();
         Callback::from(move |_| {
             if !model
                 .as_ref()
@@ -142,48 +207,89 @@ pub(crate) fn app() -> Html {
                 error.set(Some("The local model is not ready yet.".into()));
                 return;
             }
+            navigate.emit(PendingNavigation::New);
+        })
+    };
+
+    let select_chat = {
+        let navigate = navigate.clone();
+        Callback::from(move |id: String| {
+            navigate.emit(PendingNavigation::Select(id));
+        })
+    };
+
+    let rename_chat = {
+        let chats = chats.clone();
+        let selected = selected.clone();
+        let error = error.clone();
+        let busy = busy.clone();
+        Callback::from(move |id: String| {
+            if *busy {
+                return;
+            }
+            let Some(current) = chats.iter().find(|chat| chat.id == id).cloned() else {
+                return;
+            };
+            let Some(window) = web_sys::window() else {
+                return;
+            };
+            let Ok(Some(title)) =
+                window.prompt_with_message_and_default("Rename conversation", &current.title)
+            else {
+                return;
+            };
+            let title = title.trim().to_owned();
+            if title.is_empty() || title == current.title {
+                return;
+            }
             let chats = chats.clone();
             let selected = selected.clone();
             let error = error.clone();
-            let drawer = drawer.clone();
             spawn_local(async move {
-                match transport::create_chat().await {
-                    Ok(chat) => {
+                match transport::rename_chat(&current.id, current.revision, &title).await {
+                    Ok(updated) => {
                         let mut list = (*chats).clone();
-                        state::replace_chat(&mut list, chat.clone());
+                        state::replace_chat(&mut list, updated.clone());
                         chats.set(list);
-                        selected.set(Some(chat));
+                        if selected.as_ref().is_some_and(|chat| chat.id == updated.id) {
+                            selected.set(Some(updated));
+                        }
                         error.set(None);
-                        drawer.set(None);
                     }
-                    Err(message) => error.set(Some(message)),
+                    Err(message) => {
+                        error.set(Some(message));
+                        if let Ok(fresh) = transport::get_chat(&current.id).await {
+                            let mut list = (*chats).clone();
+                            state::replace_chat(&mut list, fresh.clone());
+                            chats.set(list);
+                            if selected.as_ref().is_some_and(|chat| chat.id == fresh.id) {
+                                selected.set(Some(fresh));
+                            }
+                        }
+                    }
                 }
             });
         })
     };
 
-    let select_chat = {
+    let delete_chat = {
         let chats = chats.clone();
-        let selected = selected.clone();
-        let error = error.clone();
-        let drawer = drawer.clone();
+        let navigate = navigate.clone();
         Callback::from(move |id: String| {
-            if let Some(chat) = chats.iter().find(|chat| chat.id == id) {
-                selected.set(Some(chat.clone()));
+            let title = chats
+                .iter()
+                .find(|chat| chat.id == id)
+                .map_or_else(|| "this conversation".to_owned(), |chat| chat.title.clone());
+            let confirmed = web_sys::window()
+                .and_then(|window| {
+                    window
+                        .confirm_with_message(&format!("Delete ‘{title}’? This cannot be undone."))
+                        .ok()
+                })
+                .unwrap_or(false);
+            if confirmed {
+                navigate.emit(PendingNavigation::Delete(id));
             }
-            let selected = selected.clone();
-            let error = error.clone();
-            let drawer = drawer.clone();
-            spawn_local(async move {
-                match transport::get_chat(&id).await {
-                    Ok(chat) => {
-                        selected.set(Some(chat));
-                        error.set(None);
-                        drawer.set(None);
-                    }
-                    Err(message) => error.set(Some(message)),
-                }
-            });
         })
     };
 
@@ -690,18 +796,14 @@ pub(crate) fn app() -> Html {
                 </div>
                 <button class="new-chat-button" onclick={new_chat.clone()}>{icon("plus")}<span>{"New"}</span><span class="shortcut">{"⌘ K"}</span></button>
                 <div class="sidebar-section-heading"><span class="sidebar-label">{"CHATS AND TASKS"}</span><button class="icon-button" aria-label="Chat list options">{icon("sliders")}</button></div>
-                <nav class="chat-list" aria-label="Recent conversations">
-                    if chats.is_empty() {
-                        <div class="chat-empty">{"Your conversations will appear here."}</div>
-                    } else {
-                        {for chats.iter().map(|chat| {
-                            let id = chat.id.clone();
-                            let select = select_chat.clone();
-                            let active = selected.as_ref().is_some_and(|current| current.id == chat.id);
-                            html! { <button class={classes!("chat-item", active.then_some("selected"))} onclick={Callback::from(move |_| select.emit(id.clone()))}><span class="chat-bullet">{"◦"}</span><span class="chat-name">{chat.title.clone()}</span></button> }
-                        })}
-                    }
-                </nav>
+                <ChatList
+                    chats={(*chats).clone()}
+                    selected_id={selected.as_ref().map(|chat| chat.id.clone())}
+                    busy={*busy}
+                    on_select={select_chat}
+                    on_rename={rename_chat.clone()}
+                    on_delete={delete_chat}
+                />
                 <div class="sidebar-bottom">
                     <div class="local-badge"><span class={classes!("status-dot", (!model_ready).then_some("loading-dot"))}></span><span>{format!("Local model · {}", model.as_ref().map_or("Loading", |status| match status.state { ModelState::Loading => "Loading", ModelState::Ready => "Ready", ModelState::Busy => "Busy", ModelState::Failed => "Unavailable" }))}</span></div>
                     <div class="profile-row"><div class="avatar">{"K"}</div><div class="profile-copy"><strong>{"Kaplumba"}</strong><span>{"Private workspace"}</span></div><button class="icon-button" aria-label="Workspace menu">{icon("more")}</button></div>
@@ -713,7 +815,7 @@ pub(crate) fn app() -> Html {
                     <div class="topbar-left">
                         <button class="icon-button mobile-only" aria-label="Open chats" onclick={open_chats}>{icon("menu")}</button>
                         if !*sidebar_open { <button class="icon-button desktop-only" aria-label="Show chats" onclick={toggle_sidebar}>{icon("panel-left")}</button> }
-                    <button class="chat-title" aria-label="Chat title menu"><span>{title}</span><span class="chevron">{"⌄"}</span></button>
+                    <button class="chat-title" aria-label="Rename conversation" onclick={Callback::from({let rename_chat = rename_chat.clone(); let id = selected.as_ref().map(|chat| chat.id.clone()); move |_| if let Some(id) = &id { rename_chat.emit(id.clone()); }})}><span>{title}</span><span class="chevron">{"⌄"}</span></button>
                     </div>
                     <div class="topbar-right">
                         <button class="sampling-button" aria-label="Open sampling settings" onclick={open_settings}>{icon("sliders")}<span>{"Sampling"}</span></button>
@@ -748,6 +850,84 @@ pub(crate) fn app() -> Html {
                 <div class="settings-footer"><span class="status-dot"></span>{"Changes apply to the next response"}</div>
             </aside>
         </main>
+    }
+}
+
+async fn perform_navigation(
+    action: PendingNavigation,
+    chats: UseStateHandle<Vec<ChatRecord>>,
+    selected: UseStateHandle<Option<ChatRecord>>,
+    error: UseStateHandle<Option<String>>,
+    drawer: UseStateHandle<Option<Drawer>>,
+) {
+    match action {
+        PendingNavigation::New => match transport::create_chat().await {
+            Ok(chat) => {
+                let mut list = (*chats).clone();
+                state::replace_chat(&mut list, chat.clone());
+                chats.set(list);
+                selected.set(Some(chat));
+                error.set(None);
+                drawer.set(None);
+            }
+            Err(message) => error.set(Some(message)),
+        },
+        PendingNavigation::Select(id) => match transport::get_chat(&id).await {
+            Ok(chat) => {
+                let mut list = (*chats).clone();
+                state::replace_chat(&mut list, chat.clone());
+                chats.set(list);
+                selected.set(Some(chat));
+                error.set(None);
+                drawer.set(None);
+            }
+            Err(message) => error.set(Some(message)),
+        },
+        PendingNavigation::Delete(id) => {
+            let current = match transport::get_chat(&id).await {
+                Ok(chat) => chat,
+                Err(message) => {
+                    error.set(Some(message));
+                    return;
+                }
+            };
+            match transport::delete_chat(&id, current.revision).await {
+                Ok(()) => {
+                    error.set(None);
+                    let was_selected = selected.as_ref().is_some_and(|chat| chat.id == id);
+                    let mut list = (*chats).clone();
+                    list.retain(|chat| chat.id != id);
+                    chats.set(list.clone());
+                    if was_selected {
+                        if let Some(next) = list.first() {
+                            match transport::get_chat(&next.id).await {
+                                Ok(chat) => selected.set(Some(chat)),
+                                Err(message) => {
+                                    selected.set(None);
+                                    error.set(Some(format!(
+                                        "Conversation deleted, but the next chat could not load: {message}"
+                                    )));
+                                }
+                            }
+                        } else {
+                            selected.set(None);
+                        }
+                    }
+                    drawer.set(None);
+                }
+                Err(message) => {
+                    error.set(Some(message));
+                    if let Ok(fresh) = transport::get_chat(&id).await {
+                        let mut list = (*chats).clone();
+                        state::replace_chat(&mut list, fresh.clone());
+                        chats.set(list);
+                        if selected.as_ref().is_some_and(|chat| chat.id == id) {
+                            selected.set(Some(fresh));
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

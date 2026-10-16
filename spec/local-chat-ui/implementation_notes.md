@@ -656,3 +656,26 @@ The first Trunk invocation from the workspace root failed because Trunk could
 not locate the crate root; rerunning from `crates/web-ui` passed. Server/example
 build emitted pre-existing engine/kernel warnings. Browser fake server remains
 model-free. No GPU model was loaded.
+
+### T11a — Saved-chat actions and safe navigation (2026-10-16)
+
+Added sidebar row actions, revision-aware title rename/delete requests, and
+confirmed deletion. New/select/delete now route through one navigation action;
+while generation is active, the requested action is retained, cancellation is
+sent (or deferred until Accepted supplies the run ID), and the action runs only
+after the app clears `busy` at terminal/disconnect handling. Delete refreshes
+the latest record/revision before mutation and selects the next saved chat after
+success. Failed rename/delete refresh the affected record while leaving the
+selected view and draft in place. The top-bar title button now opens the rename
+prompt instead of being inert. `mock_web` treats `[[slow]]` as a deliberately
+slow deterministic response for navigation tests.
+
+Chrome 155 fake-engine checks passed: rename changed the title and retained
+selection; confirmed delete removed the row and selected the next chat; while a
+slow fake response was active, selecting another chat produced a durable
+`stopped` turn before opening the requested chat; deleting the active chat also
+persisted `stopped` before removal. Server suite 28/28 passed, including CRUD
+revision conflicts, deletion semantics, edit/regenerate branch handling,
+disconnect cancellation and recovery. UI suite remains 17/17; Wasm check, Trunk
+release build and server example check passed. Engine/kernel warnings from the
+server dependency build are pre-existing.
