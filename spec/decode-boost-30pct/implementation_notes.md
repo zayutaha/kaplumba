@@ -573,3 +573,19 @@ loop (210.67–212.67). The candidate lost four of five paired samples and range
 overlap. Reject; production source remains unchanged. Samples are in
 `evidence/t2j-manual-four-tile/samples.txt`. No model process or inherited
 baseline run was used.
+
+## T2k — Load hoisting before quad shuffle rejected
+
+In the active fused2 kernel, separated the one-own-word-per-lane device loads
+from their dependent quad shuffles. A source-derived reference restored the
+original per-word load-then-shuffle call order. Raw f32 equality passed at
+K=16/256/592/5376. Fail-first changed one packed-word index; the production
+comparison failed at K=256 with a gate raw mismatch. Restoration passed all
+four K cases. Production output coverage also passed at N=21504.
+
+Five alternating rotating-buffer samples measured 212.06 GB/s median for
+hoisted loads (211.40–212.37) vs 212.30 GB/s for load-then-shuffle
+(210.61–214.05). The median difference is -0.11% and the ranges overlap.
+Reject T2k and restore the original call order. Exact samples are in
+`evidence/t2k-load-hoist/samples.txt`. No model process was loaded and the
+inherited native-MTP baseline was not repeated.

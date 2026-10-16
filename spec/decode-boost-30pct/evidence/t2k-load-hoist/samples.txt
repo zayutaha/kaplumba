@@ -1,0 +1,30 @@
+T2k load-hoist candidate vs original load-then-shuffle order on fused2_2col.
+K=5376, N=21504; five alternating GPU-timestamped samples after 8-dispatch
+warmups per arm; four rotating A/B weight-buffer pairs; 64 dispatches/sample.
+No model process was loaded and no inherited native-MTP baseline was rerun.
+
+sample  variant           GPU ms  aggregate weight GB/s
+0       hoisted_loads     26.249  211.40
+0       load_then_shuffle 26.285  211.11
+1       load_then_shuffle 26.138  212.30
+1       hoisted_loads     26.129  212.37
+2       load_then_shuffle 25.924  214.05
+2       hoisted_loads     26.213  211.69
+3       hoisted_loads     26.168  212.06
+3       load_then_shuffle 26.135  212.32
+4       hoisted_loads     26.157  212.14
+4       load_then_shuffle 26.348  210.61
+
+Hoisted-load median 212.06 GB/s, range 211.40–212.37.
+Load-then-shuffle median 212.30 GB/s, range 210.61–214.05.
+The -0.11% median delta is within the overlapping spread; reject T2k.
+
+Correctness gate:
+- Raw f32 equality passed against a dynamically compiled same-source original
+  load-then-shuffle variant at K=16/256/592/5376.
+- Fail-first changed one packed-word index; exact fused2 output comparison
+  failed at K=256 with a gate raw f32 mismatch. Restoration passed all four K.
+- `linear_metal::fused2_2col_writes_all_production_outputs` passed with the
+  candidate active for the production N=21504 output span.
+- Candidate markers and helper were removed after rejection; production source
+  remains on the original load-then-shuffle order.
