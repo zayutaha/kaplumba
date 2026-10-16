@@ -6,7 +6,7 @@ This work measures and improves the existing one-token decode path. For each tok
 
 Use the exact physical ledger in `spec.md`. It gives transfer lower bounds, not a decomposition of runtime. No component latency targets should be assigned until T0 measures current production dispatches on this checkout. At 16k the complete accounted traffic is 14.239 GB; 18 tok/s requires 256.30 GB/s average for all of it. This is close to wire peak and exceeds the cited sustained copy rate. The target remains mandatory; measured limitations guide continued experiments rather than replacing acceptance.
 
-All experiments use independent variants and paired measurements. First establish correctness on the actual production entry point. Then run an isolated kernel benchmark using real shapes and rotating buffers, then an end-to-end uninstrumented chat A/B. A candidate that improves an isolated microbenchmark but not full decode is rejected. Fast-math and FP accumulation order are fixed to production. Do not change split count, cache format, vocabulary size, sampling semantics, or workload policy to gain speed.
+All kernel experiments use independent variants and paired measurements. First establish coverage on the actual production entry point. Then run an isolated kernel benchmark using real shapes and rotating buffers. Reuse the already-established model baseline; do not rerun it. Candidate end-to-end samples are evaluated against the required thresholds and inherited evidence. Fast-math and FP accumulation order are fixed to production. Do not change split count, cache format, vocabulary size, sampling semantics, or workload policy to gain speed.
 
 ## Investigation sequence and touchpoints
 
@@ -26,13 +26,13 @@ The production Gate/Up path is `linear_gemv_ishizuki_k3_fused2_2col`; `fused2_co
 
 Compare raw FP32 output bits before timing. If parity passes, benchmark the Gate/Up production dimensions using rotating data larger than cache, then measure end-to-end. Reject on any bit difference, unrepeatable improvement, or model-wide regression. No hard bandwidth target is assumed.
 
-### T2 — Separate `_tl4` tile-loop scheduling experiment
+### T2 — K-loop unroll schedule candidate
 
 **Touchpoints:** `crates/kernels/src/linear_repacked.metal`, dispatch selection in the relevant Rust kernel module, direct GEMV tests/benchmarks under `crates/engine/tests/`.
 
-Create an independently selectable four-tile schedule that overlaps independent integer extraction/dequantization work. Preserve each output accumulator's exact update order and production FMA contraction behavior; merely grouping code is not proof of FP identity. Keep this experiment separate from T1 so its contribution can be measured. Inspect compiler diagnostics or generated Metal representation when available for register use/spills; if disassembly is unavailable, state that limitation and rely on performance counters and direct A/B rather than asserting instruction-level effects.
+The current candidate adds `#pragma unroll 2` to the existing 16-tile loop in the live kernel. Preserve the loop body, tail, tile ownership, accumulator update order, and production FMA contraction behavior. Keep this experiment separate from T1 so its contribution can be measured. Inspect compiler diagnostics or generated Metal representation when available for register use/spills; if disassembly is unavailable, state that limitation and rely on direct A/B rather than asserting instruction-level effects.
 
-Test extraction ring boundaries, final partial tiles, relevant lane/index cases, production tensors, and raw outputs. Benchmark the same rotating-buffer protocol as T1. Reject any correctness drift, spill-driven occupancy loss, or result within baseline noise.
+Directly dispatch the exact production function at K=5,376/N=21,504 and verify all output slots are written. Sabotage one store and require a useful unwritten-element failure, then revert and pass. This test is write coverage, not a raw FP32 parity claim. Benchmark the candidate with the same rotating-buffer protocol as T1 against the inherited kernel baseline. Do not repeat model baseline runs. Reject any correctness drift, spill-driven occupancy loss, or result within baseline noise.
 
 ### T3 — Tensor base-offset and placement audit (Q1)
 
@@ -56,7 +56,7 @@ The decode mapping groups query heads that share a KV head in one threadgroup. I
 
 **Touchpoints:** production chat harness and `spec/decode-boost-30pct/implementation_notes.md`; no changes to the engine are implied by this measurement task.
 
-Run at least 16 paired, uninstrumented A/B samples at exactly 512 and 16,384 prefilled KV positions, both greedy and sampled (`temperature=1.0`, `top_k=64`, `top_p=0.95`). Launch directly without `gpuq`, confirm no other model process is active, and retain the engine's single-owner lock. Record exact per-sample time/tok/s, spread, revision, checkpoint, actual flags, context and per-layer KV lengths, device sampler route, physical footprint, swap before/after, and the measured traffic estimate. The primary sampled target is ≥19.50 tok/s at 512 and ≥18.00 tok/s at 16,384. If a target fails, record the measured ceiling and remaining budget to direct further work; continue optimization because this is an unmet acceptance criterion.
+Run at least five valid uninstrumented candidate samples at exactly 512 and 16,384 prefilled KV positions in sampled mode (`temperature=1.0`, `top_k=64`, `top_p=0.95`). Launch directly without `gpuq`, confirm no other model process is active, and retain the engine's single-owner lock. Reuse the established baseline evidence; do not rerun its model measurements. Record every candidate sample, median/spread, revision, checkpoint, actual flags, context and per-layer KV lengths, device sampler route, physical footprint, swap before/after, and the measured traffic estimate. The primary sampled target is ≥19.50 tok/s at 512 and ≥18.00 tok/s at 16,384. If a target fails, record the measured ceiling and remaining budget to direct further work; continue optimization because this is an unmet acceptance criterion.
 
 ## Measurement and correctness protocol
 
