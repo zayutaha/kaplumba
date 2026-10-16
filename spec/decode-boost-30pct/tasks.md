@@ -329,7 +329,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
 
 - [ ] **T66 — Prototype fused2+GELU with active split-K reduction order.**
   - **Files:** Source-derived kernel comparator, exact transformed-fp16 parity/fail-first test, and (only if exact) candidate-only sequence timing in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t66-fused2-co-gelu-splitk/`.
-  - **Intent:** Preserve the active fused2 pair mapping and ordered eight-simdgroup K reduction while fusing the existing GELU/sign/down-input finalization into the same dispatch.
+  - **Intent:** Retain the existing 128-output transform grouping while serially accumulating the same eight K partitions and ordered partial reduction as active fused2; fuse its existing GELU/sign/down-input finalization into the same dispatch.
   - **Test:** Exact transformed fp16 parity and NaN-prefilled full-write checks at K/N=256 and K=5,376/N=21,504; fail-first mutate one packed word and prove the comparison catches it. If parity passes, measure candidate versus the complete active two-dispatch sequence on rotating kernel-only buffers. No model load or baseline rerun.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
