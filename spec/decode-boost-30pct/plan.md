@@ -114,6 +114,10 @@ The T2l endpoint comparison was bit-exact but inconclusive. Sweep the production
 
 The experiment compared conditional and unconditional post-write barriers in active `fused2_2col` on the T2m grid. Raw-bit equality and output coverage passed at four shapes. An inverted guard passed on the tested device and shapes; a lane-swap output mutation also passed due to repeated neighboring fixture values; `sum + 1.0` did fail, showing output comparison observes the tested path but not proving race detection. Two controlled ten-round timing sweeps yielded 7/20 conditional-barrier wins and negative median paired gains (-0.565 and -0.155 GB/s). Restore the unconditional barrier and remove the experimental comparator. Keep the measured evidence; do not run the model for a rejected kernel change.
 
+### T2o — Specialize the live Gate/Up kernel's fixed K-tile count
+
+The repacked checkpoint fixes Gate/Up at K=5,376, or 336 K tiles, while the active fused2 kernel loads K from the shape buffer and computes the two-tile main-loop bound and one-tile tail dynamically. Build a same-source comparison kernel with only `tiles_k` fixed to 336. Require raw output equality against the active production kernel at the actual 5,376×21,504 shape and a fail-first mutation (for example, specialize to 320 and require incomplete/different output). Compare with rotating production-shaped weight buffers and paired A/A controls. The candidate changes no arithmetic, output ownership, checkpoint layout, or math flags. Do not add production pipeline specialization unless isolated timing clears control noise; only then add end-to-end candidate runs, never baseline reruns.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -146,7 +150,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
