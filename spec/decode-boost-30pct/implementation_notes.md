@@ -251,6 +251,18 @@ candidate schedule and detects a production arithmetic error. Existing
 10/10 `linear_metal` suite. No model benchmark was run; the candidate has no
 performance claim yet.
 
+### T2c — Recheck outer-loop compiler unrolling
+
+Added `#pragma unroll(2)` to the live fused2 loop and extended the same direct
+test with a dynamically compiled comparison entry point produced from the
+identical source after deleting only that pragma. The production dispatch
+matched both the independent pre-change schedule and the same-source no-unroll
+variant bit-for-bit at K=16/256/592. Fail-first corruption of the candidate's
+first `acc0_0` weight multiply failed raw parity at K=256; reverting it
+restored the pass. This closes the prior invalid-fixture gap for correctness,
+but does not establish a speedup. No model benchmark was run and no performance
+claim is made; the T2c performance gate remains open.
+
 ## T3 — Historical tensor-placement hypothesis (closed as moot)
 
 Reused `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` rather than

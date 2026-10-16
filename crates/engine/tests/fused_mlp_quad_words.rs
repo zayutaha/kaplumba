@@ -168,6 +168,41 @@ fn baseline_fused2_pipeline(device: &Device) -> ComputePipelineState {
         .expect("compile baseline fused2 pipeline")
 }
 
+fn no_unroll_fused2_pipeline(device: &Device) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+    let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+    let (body, suffix) = tail.split_once(end).expect("production 4col kernel");
+    let mut no_unroll = format!("{start}{body}");
+    assert_eq!(no_unroll.matches("#pragma unroll(2)").count(), 1);
+    no_unroll = no_unroll.replacen("#pragma unroll(2)\n", "", 1);
+    no_unroll = no_unroll.replacen(
+        "linear_gemv_ishizuki_k3_fused2_2col",
+        "linear_gemv_ishizuki_k3_fused2_2col_no_unroll",
+        1,
+    );
+
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        no_unroll,
+        end,
+        suffix
+    );
+    let options = CompileOptions::new();
+    let library = device
+        .new_library_with_source(&combined, &options)
+        .expect("compile no-unroll comparison library");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_2col_no_unroll", None)
+        .expect("no-unroll fused2 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile no-unroll fused2 pipeline")
+}
+
 fn reference_fused_projection(
     pipeline: &ComputePipelineState,
     device: &Device,
@@ -214,6 +249,7 @@ fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
     };
     let kernels = LinearKernels::new().expect("compile Metal kernels");
     let baseline = baseline_fused2_pipeline(&device);
+    let no_unroll = no_unroll_fused2_pipeline(&device);
     let queue = device.new_command_queue().to_owned();
     let signs = upload_u16(&device, &vec![f16::from_f32(1.0).to_bits(); N.max(592)]);
 
@@ -282,6 +318,26 @@ fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
             raw_output(&raw_up, N),
             raw_output(&ref_up, N),
             "up raw f32 mismatch at K={in_features}"
+        );
+
+        let (no_unroll_gate, no_unroll_up) = reference_fused_projection(
+            &no_unroll,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &both_inputs,
+            in_features,
+        );
+        assert_eq!(
+            raw_output(&raw_gate, N),
+            raw_output(&no_unroll_gate, N),
+            "gate raw f32 mismatch against same-source no-unroll at K={in_features}"
+        );
+        assert_eq!(
+            raw_output(&raw_up, N),
+            raw_output(&no_unroll_up, N),
+            "up raw f32 mismatch against same-source no-unroll at K={in_features}"
         );
     }
 }
