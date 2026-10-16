@@ -1076,3 +1076,16 @@ rounds at 672 groups; excluding cold sample 0, unroll2 won 1/19 pairs and lost
 A/A spread (7.530 maximum). Reject; no production or model change. Command:
 `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_unroll2_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Raw samples are in `evidence/t43-unroll2-streaming.txt`.
+
+## T44 — Six-tile one-column SK2 unroll rejected
+
+Created a source-derived variant by adding the `tk + 2 * step` K pair to the
+existing four-tile body and advancing the main loop by three SG steps. Raw f32
+split partials matched at K/N=256 and 5,376, NaN-prefilled coverage passed, and
+a fail-first `sum + 1.0f` output mutation failed at production shape. Twenty
+randomized rotating 256-dispatch A/B/A rounds at 672 groups yielded 19 usable
+pairs after excluding the cold sample. Unroll6 won 1/19; median paired delta
+was -0.603 GB/s versus 1.310 GB/s median A/A spread (2.970 maximum). Reject
+without production change or model run. Command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_unroll6_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Raw samples are in `evidence/t44-1col-sk2-unroll6/streaming.txt`.
