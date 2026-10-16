@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T11, T12a, and T12b1 are complete; T12b2–T12b3 remain.
+Status: implementation in progress. T1–T11, T12a, T12b1, and T12b2 are complete; T12b3 remains.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -221,11 +221,11 @@ and record evidence. All model runs obey AGENTS.md §10.
   CLI and server builds without embedded-assets must remain independent of Trunk
   and `dist/`. Test release web build, plain CLI build, unknown asset, MIME, and
   missing-assets failure with an observed negative control. Commit: `ba02bed`.
-- [ ] **T12b2 — Reproducible build and launch docs.** Files:
+- [x] **T12b2 — Reproducible build and launch docs.** Files:
   `scripts/{build-web,check-web}`, `crates/web-ui/README.md`.
   Add repeatable Trunk build and model-free checks, document prerequisites and
   `kaplumba --serve` launch. Verify a clean release package contains the built
-  UI and serves offline. Commit: pending.
+  UI and serves offline. Build/check workflow passed. Commit: `fa52cf4`.
 - [ ] **T12b3 — Browser and final acceptance evidence.** Files:
   Rust WebDriver harness, `spec/local-chat-ui/implementation_notes.md`,
   evidence/checklists. Exercise the fake-engine app at desktop/tablet/mobile,
