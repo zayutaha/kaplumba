@@ -158,7 +158,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   punctuation/newline. A browser check found the syntax highlighter dropped the
   final plain-text segment; deleting the tail flush made the new source-preserve
   test fail (`left` ended after the string, `right` included `); }\n`); restored
-  and reran. Initial commit: `eff0777`; follow-up correction: pending.
+  and reran. Initial commit: `eff0777`; follow-up correction: `f1a22d9`.
 - [x] **T10a — Browser chat and live transport foundation.** Files:
   `crates/web-ui/src/{transport.rs,state.rs,components/{composer,settings,transcript}.rs,app.rs}`,
   `crates/server/examples/mock_web.rs`.
@@ -168,7 +168,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   check, Trunk release build, example check, and browser fake-engine flow passed.
   Browser verified Unicode send, streamed Markdown/code, durable completion and
   stop, settings persistence/reset/in-generation edit, invalid seed, clipboard
-  denial state, and 360 px drawer behavior. Commit: pending.
+  denial state, and 360 px drawer behavior. Commit: `09fedf0`.
 - [ ] **T10b — Transport and sampling boundary hardening.** Files:
   `crates/web-ui/src/{transport.rs,state.rs,components/settings.rs,components/transcript.rs,app.rs}`.
   Harden sequence rejection, duplicate-send guard, decimal seed handling, model
