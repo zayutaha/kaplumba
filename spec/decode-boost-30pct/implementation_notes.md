@@ -1288,3 +1288,20 @@ baseline rerun. Raw evidence: `evidence/t57-mcg-decode-overlap/parity.txt` and
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_mcg_integer_overlap_matches_and_detects_bad_decode -- --exact --nocapture`
 
 `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_mcg_integer_overlap_streaming_microbenchmark -- --ignored --exact --nocapture`
+
+## T58 — Fused2 K-pointer recurrence rejected
+
+Built a source-derived active `fused2_2col` comparator that initialized both
+activation and packed-weight pointers at `sg * 2`, advanced those pointers by
+fixed per-loop strides, and retained the original two-tile K loop and unchanged
+scalar tail. Raw Gate/Up f32 equality and NaN-prefilled output coverage passed
+at K/N=256 and K=5,376/N=21,504. Fail-first changing the initial Gate packed
+pointer by one K tile altered production-shaped output and was detected by the
+assertion. Focused test: `fused2_pointer_recurrence_matches_and_detects_bad_pointer`.
+
+Twenty randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups left
+19 usable pairs after excluding the cold first round. Pointer recurrence won
+0/19, with a -19.005 GB/s median paired aggregate weight-throughput delta vs
+0.970 GB/s median same-kernel bracket spread (2.870 GB/s maximum). Reject; no
+production change, model run, or baseline rerun. Raw evidence:
+`evidence/t58-fused2-pointer-recurrence/parity.txt` and `streaming.txt`.
