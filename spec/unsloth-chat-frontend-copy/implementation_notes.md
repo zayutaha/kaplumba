@@ -2,7 +2,7 @@
 
 ## Current status
 
-Spec/plan were committed as `d05a091`. T1 source audit and pinned UI capture are recorded in `evidence/`; the direct frontend implementation is next. No application files have changed yet.
+Spec/plan were committed as `d05a091`. T1 source audit/capture: `d8b8481`. T2 Vite scaffold: `199c6e4`. The frontend currently shows a scaffold placeholder; chat UI and Rust transport have not yet been implemented.
 
 ## User decisions
 
@@ -26,7 +26,8 @@ Spec/plan were committed as `d05a091`. T1 source audit and pinned UI capture are
 - Running baseline screenshot: `evidence/upstream-chat-new-dark-1440x900.png`; browser JSON and SHA-256 manifest accompany it. It captures the actual pinned Vite UI at 1440×900 with a dark class, but backend was unavailable so model status was 502. It is not yet a ready-model or multi-turn baseline.
 - An old official docs image at `/tmp/unsloth-reference-chat.png` is a cropped light-theme composer and is not used as a golden reference.
 - No memory values in `spec.md` have been measured; they are proposed acceptance budgets.
-- No Kaplumba application source has been changed and no Kaplumba tests have been run for this new spec.
+- No existing Rust or Yew application source has been changed. No Kaplumba tests have been run for this new spec.
+- T2 package lock contains 635 packages (342 MB installed in the local build environment), mostly because the copied full source stylesheet imports shadcn, streamdown, animation, font and CSS plugins. Initial scaffold build succeeds, but generated CSS is 280.08 kB minified / 39.14 kB gzip and includes unused Studio styles/fonts. T4 must prune stylesheet imports, feature CSS and dependency set after retained chat components are established.
 
 ## Environment and exact commands
 
