@@ -21,8 +21,8 @@ after each independently verifiable task and commit.
   dirty-tree status, binary identity if already built, target/assistant/tokenizer
   paths, sizes and hashes, runtime/config details, and current OS memory/swap.
   Validate the manifest against deliberately changed expected values. Do not
-  load a model for this task. Hash-mutation check passed; evidence and notes
-  committed as the T0a step (ledger hash follow-up pending).
+  load a model for this task. Hash-mutation check passed. Commit:
+  `5179de6` (ledger follow-up).
 - [ ] **T0b — Freeze fixtures and plain decode baseline.** Files: new
   `evidence/fixtures.json`, `evidence/baseline.csv`, frozen prompt fixtures,
   this ledger/notes. Build the 18 context/workload/mode cells from nondegenerate
