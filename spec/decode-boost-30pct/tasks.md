@@ -47,10 +47,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Determine whether another V staging optimization is needed. The active `attention_decode_flash_512_8` path already batches heads sharing a KV head in one threadgroup, so no duplicate staging candidate was justified.
   - **Evidence:** The direct full-shape test covers 17 key/split combinations through 24,576 keys and passed with maximum fp16 difference 0.000488 (existing tolerance 0.005). Shifting the V source index by one half failed at keys=64/splits=1 with difference 0.016357; after reverting, the test passed. No source change or model baseline run.
 
-- [ ] **T6a — Freeze an exact 512-token short-context fixture.**
+- [x] **T6a — Freeze an exact 512-token short-context fixture.** Commit: `19e14b6`.
   - **Files:** `spec/decode-boost-30pct/evidence/fixtures/short-512.txt`; a focused CPU-only fixture assertion under `crates/engine/tests/`; `implementation_notes.md`.
   - **Intent:** Inherited native-MTP evidence has exact 16,384-token fixtures but no 512-token fixture. Derive a prefix from the frozen prose fixture and validate exactly 512 IDs through the checkpoint's production `encode_prompt` wrapper. Record file hash/bytes and do not load model weights or repeat baseline measurements.
-  - **Test:** Run the tokenizer-only assertion on the target tokenizer, and fail-first change the expected count so it fails with the observed token count. Restore and pass. Ensure the fixture is checked in and its hash is recorded.
+  - **Test:** The tokenizer-only assertion passed at exactly 512 IDs. Fail-first expected 513 and failed with observed 512; restore passed. Fixture hash `67c885abf95db6745770c7587068ab6d7af74382942037357edbfe92f9df635c` recorded in notes.
 
 - [ ] **T6 — End-to-end target acceptance and continued optimization.**
   - **Files:** `spec/decode-boost-30pct/implementation_notes.md`; use the T6a short fixture and inherited 16,384-token fixture; add a harness only if the existing CLI metrics cannot collect required candidate evidence.
