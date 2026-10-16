@@ -1063,3 +1063,16 @@ buffers and both finalized outputs had complete finite coverage. Exact finalized
 fp16 equality failed at the named assertion, so fail-first mutation, timing, and
 model loading were not reached. Removed the temporary comparator/test; no
 production route changed. Result and command: `evidence/t42-1col-vs-sk2/parity.txt`.
+
+## T43 — Two-tile one-column SK2 unroll rejected
+
+Created a source-derived variant that removes the second K pair from the
+four-tile main-loop body and advances by one 16-tile SG step. Raw f32 split
+partials matched the default at K/N=256 and 5,376, NaN-prefilled output coverage
+passed, and a fail-first `sum + 1.0f` output mutation failed at production
+shape. The isolated benchmark used 20 randomized rotating 256-dispatch A/B/A
+rounds at 672 groups; excluding cold sample 0, unroll2 won 1/19 pairs and lost
+18/19. Median paired bandwidth delta was -4.578 GB/s versus +0.715 GB/s median
+A/A spread (7.530 maximum). Reject; no production or model change. Command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_unroll2_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Raw samples are in `evidence/t43-unroll2-streaming.txt`.
