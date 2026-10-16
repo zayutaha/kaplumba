@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T11, T12a, T12b1, and T12b2 are complete; T12b3–T12b4 remain.
+Status: implementation in progress. T1–T11, T12a, and T12b1–T12b3 are complete; T12b4 awaits safe GPU capacity.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -226,18 +226,20 @@ and record evidence. All model runs obey AGENTS.md §10.
   Add repeatable Trunk build and model-free checks, document prerequisites and
   `kaplumba --serve` launch. Verify a clean release package contains the built
   UI and serves offline. Build/check workflow passed. Commit: `fa52cf4`.
-- [ ] **T12b3 — Browser evidence.** Files:
+- [x] **T12b3 — Browser evidence.** Files:
   `crates/server/examples/webdriver_smoke.rs`, `scripts/browser-smoke`,
   `spec/local-chat-ui/implementation_notes.md`, evidence/checklists. Exercise
   the fake-engine app at desktop/tablet/mobile,
-  capture screenshots and test socket loss. Record deliberate negative controls.
-  Commit: pending.
+  capture screenshots and test socket loss. Negative control removed the
+  disconnect busy-state reset and failed on the visible Stop control; restored
+  and passed. Commit: `75f6fd1`.
 - [ ] **T12b4 — Real-model and performance acceptance.** Files:
   acceptance checklist and `spec/local-chat-ui/implementation_notes.md`. Check
   `gpuq status` first and proceed only with at least 14 GiB unused. Verify
   incremental second-turn KV continuation and record interleaved TTFT/tg/s/pp/s/
   phys_footprint numbers. If memory remains below the gate, record the measured
-  state and leave this task pending until a safe run is possible. Commit: pending.
+  state and leave this task pending until a safe run is possible. Last status:
+  0.8 GiB top-unused, 1100 MiB swap. Commit: pending.
 
 ## Draft bookkeeping
 
