@@ -819,3 +819,13 @@ mutation changed outputs. Ten alternating 64-dispatch rounds gave 6/10 wins
 and +0.052 GB/s median paired gain, below +0.839 GB/s median absolute A/A
 variation. Reject; retain production SG=8, with no model decode. Raw timing is
 `evidence/t2x-fused2-sg6/streaming.txt`.
+
+## T2y — Twelve-simdgroup fused2 variant rejected
+
+The device accepted 384-thread groups. Compared SG=12/384 with production
+SG=8/256 at the same 1,008-group grid. Two rotating production fixtures had
+exact fp16 outputs after K accumulation, full finite coverage, and the
+fail-first lane-offset mutation changed output. Ten alternating 64-dispatch
+rounds lost 10/10; median paired delta was approximately -3.5 GB/s. Reject;
+retain SG=8 and do not load the model. Raw timing is
+`evidence/t2y-fused2-sg12/streaming.txt`.

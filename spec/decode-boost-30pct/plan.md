@@ -154,9 +154,9 @@ Compare `SG=16`/512 threads per group with current `SG=8`/256 threads at the sam
 
 Compare `SG=6`/192 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. Two rotating production fixtures had exact fp16 outputs/full coverage and fail-first lane-offset corruption changed output. Ten rounds had 6/10 wins and +0.052 GB/s median paired gain against +0.839 GB/s median absolute A/A variation. Reject and retain SG=8; no model/baseline run.
 
-### T2y — Twelve-simdgroup `fused2_2col` occupancy candidate
+### T2y — Twelve-simdgroup `fused2_2col` occupancy candidate (rejected)
 
-Compare `SG=12`/384 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. Preserve per-output arithmetic while changing K-tile assignment; require exact fp16 output equality/full coverage and fail-first lane-offset corruption. Confirm the pipeline accepts the group size. Use ten rotating production-shape A/B/A rounds and same-kernel controls. Reject on correctness, launch, or performance failure; no model/baseline run unless isolated timing clears controls.
+Compare `SG=12`/384 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. The device accepted the group size; two rotating fixtures had exact fp16 output/full coverage and fail-first lane-offset corruption changed outputs. Ten rounds measured -3.5 GB/s median paired delta and lost 10/10. Reject and retain SG=8; no model/baseline run.
 
 ## Measurement and correctness protocol
 
