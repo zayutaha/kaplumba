@@ -964,3 +964,20 @@ repeating the inherited native-MTP baseline. Logs are in
 Exposed T35's mapping temporarily as `linear_gemv_ishizuki_k3_colmajor_2col_sk2_interleaved`, selected only with `KAPLUMBA_NO_SK2_1COL=1` and `KAPLUMBA_SK2_INTERLEAVED=1`. The existing one-column default and contig4 precedence were retained. The exact candidate pipeline matched production split partials at K/N=256 and 5,376; NaN-prefill coverage passed, and fail-first output-store `sum + 1.0f` was detected. The pure route-selection test covered default, interleaved opt-in, one-column precedence, and contig4 precedence.
 
 Built release at source revision `9b53a36` plus the uncommitted T36 candidate route. Ran five candidate-only samples per exact context with Gxma-repacked, temperature 1.0, top-k 64, top-p .95, seed 42, device sampler and 256 generated tokens. Short rates were 14.716/14.703/14.693/14.691/14.690 tok/s, median 14.693 (range 14.690–14.716), versus stored T2m candidate median 14.863. Long rates were 13.147/13.178/13.151/13.170/13.163, median 13.163 (range 13.147–13.178), versus stored T2m median 13.277. All samples generated 256 tokens with no process swap growth. Reject and remove the production clone/switch; keep T35's isolated comparator and results. The established baseline was not rerun. Full raw output and memory/swap snapshots are in `evidence/candidate/t36-interleaved-{short-512,long-16384}/`.
+
+## T37 — Default one-column SK2 mapping clears isolated timing gate
+
+The default `colmajor_1col_sk2` maps `tg` to output tile first and split
+second (`tn = tg % tiles_n; sk = tg / tiles_n`). Compared a source-derived
+candidate that maps split first (`tn = tg / SK; sk = tg % SK`) at the same
+672-group production grid. At K/N=256 and 5,376, candidate split partials
+matched raw FP32 bits, NaN-prefilled output coverage was complete, and a
+fail-first output-store `sum + 1.0f` mutation changed output. The focused test
+is `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output -- --exact --nocapture`.
+
+The 20-round, 256-dispatch rotating-buffer stream had one cold first sample;
+the remaining 19 A/B/A pairs all favored the candidate. Median paired gain was
++3.885 GB/s, with 0.880 GB/s median and 7.660 GB/s maximum same-kernel A/A
+variation. This clears the isolated gate and proceeds to the guarded
+production candidate/full-model check. Raw timings are in
+`evidence/t37-1col-sk2-mapping/streaming.txt`.
