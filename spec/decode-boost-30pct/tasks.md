@@ -17,10 +17,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Production Gate/Up dimensions select `linear_gemv_ishizuki_k3_fused2_2col`; `fused2_co` is shadowed. Source inspection shows all four independent packed-weight `uint2` loads for the two K tiles and two columns are issued before the first extraction. No additional load-hoist edit is available without changing the pipeline schedule; proceed to the distinct tile-unroll experiment.
   - **Test:** Audited the live Metal body and prior load-scheduling measurements in `spec/decode-20tps-memory-side/implementation_notes.md` (T4.1, F3). No kernel changed, so no direct parity test or benchmark was run.
 
-- [ ] **T2 — K-loop unroll schedule candidate.**
+- [ ] **T2 — Compiler-unroll candidate gate (rejected).**
   - **Files:** `crates/kernels/src/linear_repacked.metal`; relevant `crates/kernels/src/` dispatch selection; `crates/engine/tests/linear_metal.rs` or a narrowly named new direct test; `implementation_notes.md`.
   - **Intent:** Test a two-iteration compiler unroll on the original 16-tile K loop in the live `linear_gemv_ishizuki_k3_fused2_2col` kernel. Keep the loop body, tile ownership, tail, `fastMathEnabled`, FMA contraction, MCG extraction semantics, and output reduction ordering unchanged. This is isolated from T1.
-  - **Test:** Directly dispatch the exact production kernel at K=5,376/N=21,504 and verify all production output slots are written. Sabotage one output store and confirm the test fails with the unwritten-element count; revert and pass cleanly. Do not claim raw FP32 parity from this write-coverage test. Benchmark the candidate kernel against the inherited kernel baseline with interleaved rotating-buffer samples before deciding whether to keep it. Only run a candidate model measurement if the isolated result warrants it; never repeat the established baseline model run. Reject correctness changes, spill/occupancy regressions, and gains within noise.
+  - **Test:** The direct production-shape comparison against the same source without the pragma found 128/21,504 Gate raw FP32 outputs differed (first index 0). The candidate was discarded before performance measurement. A targeted output-store sabotage made the production-path write test fail with exactly one unwritten element; after reverting the sabotage, the clean path passed. No model baseline was rerun.
+
+- [ ] **T2b — Continue live GEMV scheduling search.**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`; `crates/engine/tests/linear_metal.rs`; `implementation_notes.md`.
+  - **Intent:** Explore a different schedule that preserves each FP accumulator's bitwise result while increasing independent integer work. No loop pragma candidate that changes raw output bits may be retained.
+  - **Test:** Direct production dispatch, raw bit comparison against the unmodified kernel, and fail-first output-store mutation before any performance samples. Keep the candidate only if isolated rotating-buffer measurements exceed the inherited noise floor. Never rerun the established model baseline.
 
 - [ ] **T3 — Gate/Up tensor offset and order audit (Q1).**
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

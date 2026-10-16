@@ -6,7 +6,7 @@ use kaplumba_engine::exl3::{
     BitRate, Codebook, SignVector, apply_hadamard_matrix, decode_state, pack_fractional_states,
     pack_integer_states, reconstruct_matrix, unpack_trellis, unpermute_tile,
 };
-use kaplumba_kernels::encoder::MetalEncoder;
+use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
     LinearBufferRequest, LinearF32EncodeRequest, LinearKernels, LinearRequest,
@@ -304,6 +304,77 @@ fn metal_buffer_backed_linear_matches_slice_path() {
         let actual = f16::from_bits(prefill[index]).to_f32();
         assert!((actual - expected_single[index]).abs() < 1e-1);
     }
+}
+
+#[test]
+fn fused2_2col_writes_all_production_outputs() {
+    const K: usize = 5_376;
+    const N: usize = 21_504;
+    const UNWRITTEN: u32 = 0xdead_beef;
+    let kernels = LinearKernels::new().expect("Metal linear kernels should compile");
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let buffer = |values: *const c_void, bytes: usize| {
+        device.new_buffer_with_data(values, bytes as u64, MTLResourceOptions::StorageModeShared)
+    };
+
+    let packed_a = matrix_packed_integer_shape(3, 0x1020_3040, K / 16, N / 16);
+    let packed_b = matrix_packed_integer_shape(3, 0x5060_7080, K / 16, N / 16);
+    let mut state = 0x9e37_79b9u32;
+    let mut next = || {
+        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        state
+    };
+    let input: Vec<u16> = (0..K)
+        .map(|_| f16::from_f32(((next() % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let packed_a_buffer = buffer(packed_a.as_ptr().cast(), size_of_val(&packed_a));
+    let packed_b_buffer = buffer(packed_b.as_ptr().cast(), size_of_val(&packed_b));
+    let input_buffer = buffer(input.as_ptr().cast(), size_of_val(&input));
+    let output = vec![UNWRITTEN; N];
+    let raw_gate = buffer(output.as_ptr().cast(), size_of_val(&output));
+    let raw_up = buffer(output.as_ptr().cast(), size_of_val(&output));
+
+    let mut fused = MetalEncoder::new(&queue).expect("fused encoder");
+    let pipeline = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("production fused2_2col pipeline");
+    let shape = [K as u32, N as u32, N as u32, 0u32];
+    let params: Vec<u8> = shape.iter().flat_map(|value| value.to_le_bytes()).collect();
+    let groups = (N / 32) as u64;
+    fused
+        .dispatch_1d_offset(
+            pipeline,
+            &[
+                TensorRef::new(&packed_a_buffer, 0),
+                TensorRef::new(&packed_b_buffer, 0),
+                TensorRef::new(&input_buffer, 0),
+                TensorRef::new(&raw_gate, 0),
+                TensorRef::new(&raw_up, 0),
+            ],
+            &params,
+            groups * 256,
+            256,
+        )
+        .expect("dispatch exact live fused2_2col pipeline");
+    fused.commit_and_wait().expect("fused GEMV completion");
+
+    let read_raw = |buffer: &metal::Buffer| {
+        let mut values = vec![0u32; N];
+        unsafe {
+            std::ptr::copy_nonoverlapping(buffer.contents() as *const u32, values.as_mut_ptr(), N);
+        }
+        values
+    };
+    let unwritten = read_raw(&raw_gate)
+        .into_iter()
+        .chain(read_raw(&raw_up))
+        .filter(|&value| value == UNWRITTEN)
+        .count();
+    assert_eq!(
+        unwritten, 0,
+        "live fused2_2col left output elements unwritten"
+    );
 }
 
 #[test]

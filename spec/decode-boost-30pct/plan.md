@@ -26,13 +26,17 @@ The production Gate/Up path is `linear_gemv_ishizuki_k3_fused2_2col`; `fused2_co
 
 Compare raw FP32 output bits before timing. If parity passes, benchmark the Gate/Up production dimensions using rotating data larger than cache, then measure end-to-end. Reject on any bit difference, unrepeatable improvement, or model-wide regression. No hard bandwidth target is assumed.
 
-### T2 — K-loop unroll schedule candidate
+### T2 — Compiler-unroll candidate gate
 
 **Touchpoints:** `crates/kernels/src/linear_repacked.metal`, dispatch selection in the relevant Rust kernel module, direct GEMV tests/benchmarks under `crates/engine/tests/`.
 
-The current candidate adds `#pragma unroll 2` to the existing 16-tile loop in the live kernel. Preserve the loop body, tail, tile ownership, accumulator update order, and production FMA contraction behavior. Keep this experiment separate from T1 so its contribution can be measured. Inspect compiler diagnostics or generated Metal representation when available for register use/spills; if disassembly is unavailable, state that limitation and rely on direct A/B rather than asserting instruction-level effects.
+The first candidate adds `#pragma unroll 2` to the existing 16-tile loop in the live kernel. It leaves the source body and accumulation order unchanged, but must still pass a raw-output comparison because compiler scheduling can change FP results. If it differs from the same production shader without the pragma, discard it before any performance run. This experiment stays separate from T1.
 
-Directly dispatch the exact production function at K=5,376/N=21,504 and verify all output slots are written. Sabotage one store and require a useful unwritten-element failure, then revert and pass. This test is write coverage, not a raw FP32 parity claim. Benchmark the candidate with the same rotating-buffer protocol as T1 against the inherited kernel baseline. Do not repeat model baseline runs. Reject any correctness drift, spill-driven occupancy loss, or result within baseline noise.
+Directly dispatch the exact production function at K=5,376/N=21,504 and verify all output slots are written. Sabotage one store and require a useful unwritten-element failure, then revert and pass. Compare raw outputs with a no-pragma copy of the same source. Do not run a performance benchmark for a candidate that fails this correctness gate. Do not repeat model baseline runs.
+
+### T2b — Continue live GEMV scheduling search
+
+Use the T2 failure as a constraint: do not rely on loop pragmas that alter compiler FP results. Inspect generated Metal compiler diagnostics if available and prototype a schedule that keeps each accumulator's operation order fixed. Gate every candidate with direct raw-output equality and the same fail-first output coverage before running rotating-buffer performance samples. If no correct performance win appears, continue through T3–T5; the end-to-end target remains open.
 
 ### T3 — Tensor base-offset and placement audit (Q1)
 
