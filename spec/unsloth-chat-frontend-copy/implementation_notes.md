@@ -2,7 +2,7 @@
 
 ## Current status
 
-Spec/plan were committed as `d05a091`. T1 source audit/capture: `d8b8481`. T2 Vite scaffold: `199c6e4`. The frontend currently shows a scaffold placeholder; chat UI and Rust transport have not yet been implemented.
+Spec/plan were committed as `d05a091`. T1 source audit/capture: `d8b8481`. T2 Vite scaffold: `199c6e4`. T3 imports the full pinned upstream source tree and builds; the tree is not yet pruned or wired to Rust. T4 is the current task.
 
 ## User decisions
 
@@ -25,6 +25,9 @@ Spec/plan were committed as `d05a091`. T1 source audit/capture: `d8b8481`. T2 Vi
 - Upstream `npm ci --ignore-scripts` succeeded; `npm run build` succeeded. Vite reports a 2,549.97 kB minified / 781.29 kB gzip chat chunk and 46 MB complete `dist/` tree. Full build output is intentionally outside this repository at `/tmp/unsloth-studio/studio/frontend/dist`.
 - Running baseline screenshot: `evidence/upstream-chat-new-dark-1440x900.png`; browser JSON and SHA-256 manifest accompany it. It captures the actual pinned Vite UI at 1440×900 with a dark class, but backend was unavailable so model status was 502. It is not yet a ready-model or multi-turn baseline.
 - An old official docs image at `/tmp/unsloth-reference-chat.png` is a cropped light-theme composer and is not used as a golden reference.
+- The working `web/chat-ui` source tree is copied from the pinned checkout. `npm run build` currently succeeds after restoring the full router. It transforms 9,934 modules and emits a 2,549.96 kB minified / 781.29 kB gzip `chat` chunk, plus unrelated chunks including training, hub, settings, image, audio, video, and PDF. This is evidence that pruning is required, not evidence of an acceptable stripped result.
+- `src/features/chat/chat-page.tsx` is itself an integrated Studio page (currently 9,000+ lines with projects, downloads, providers, research, browser tools, attachments, temporary chat, and settings coupling). Reusing it unchanged would keep substantial excluded behavior. The actual `src/components/assistant-ui/thread.tsx` is also a large source component file (9,290 lines) with many optional Studio integrations. T4 must identify a smaller seam or selectively retain its basic thread/composer pieces while preserving upstream styling/layout.
+- Vite currently proxies `/api` and `/v1` to port 8888, which is not Kaplumba's existing server configuration. The actual local API adapter remains a later task; no successful model request has been made from this UI.
 - No memory values in `spec.md` have been measured; they are proposed acceptance budgets.
 - No existing Rust or Yew application source has been changed. No Kaplumba tests have been run for this new spec.
 - T2 package lock contains 635 packages (342 MB installed in the local build environment), mostly because the copied full source stylesheet imports shadcn, streamdown, animation, font and CSS plugins. Initial scaffold build succeeds, but generated CSS is 280.08 kB minified / 39.14 kB gzip and includes unused Studio styles/fonts. T4 must prune stylesheet imports, feature CSS and dependency set after retained chat components are established.
