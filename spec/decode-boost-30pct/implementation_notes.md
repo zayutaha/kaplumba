@@ -263,6 +263,22 @@ restored the pass. This closes the prior invalid-fixture gap for correctness,
 but does not establish a speedup. No model benchmark was run and no performance
 claim is made; the T2c performance gate remains open.
 
+### T6a — Exact 512-token short-context fixture
+
+The existing frozen fixtures covered 8,192+ tokens only. Derived a 1,930-byte
+prefix of `spec/native-mtp-decode-30pct/evidence/fixtures/prose-8192.txt` and
+verified it with `GemmaTokenizer::encode_prompt` from
+`~/.kaplumba/models/Gxma-repacked`; it encodes to exactly 512 tokens including
+the production chat wrapper. Frozen as
+`evidence/fixtures/short-512.txt`, SHA-256
+`67c885abf95db6745770c7587068ab6d7af74382942037357edbfe92f9df635c`.
+
+`cargo test -p kaplumba-engine --test decode_boost_fixtures` passed. Fail-first
+changed the expected count from 512 to 513; the test failed diagnostically
+with observed `left: 512`, `right: 513`. Reverted and reran clean: 1/1 passed.
+This loads only the tokenizer, not model weights, and does not measure or rerun
+the baseline. Temporary Rust fixture-generation example was removed.
+
 ## T3 — Historical tensor-placement hypothesis (closed as moot)
 
 Reused `spec/decode-20tps-memory-side/findings/F3-live-kernels.md` rather than

@@ -1,0 +1,44 @@
+Use the following material as context. Answer the request at the end.
+
+# Handoff prompt — interactive chat CLI for `kaplumba`
+
+Paste everything below the line into a fresh agent session with working
+directory `/Users/zayaantaha/coding/kaplumba`.
+
+---
+
+## Your task
+
+Add an interactive multi-turn chat mode to `kaplumba`, invoked as
+`kaplumba --chat`. It reads a message from stdin, generates a streamed response,
+and repeats until the user exits — the interaction shape of `llama-cli`.
+
+**Conversation context must carry across turns.** Turn _n_ must see turns
+1.._n_-1. This is the entire point of the feature and the thing most likely to be
+got wrong, so read §3 and §4 of the plan before writing code.
+
+This is a pure **caller-side** feature. Do not modify a single line under
+`crates/kernels/`, and do not change any numeric path in
+`crates/engine/src/model.rs`. The engine already supports everything you need.
+
+### Read these first, in this order
+
+1. `AGENTS.md` — the repo's operating rules. §9 is the checklist you must follow,
+   §8 the standing constraints, §10 the GPU discipline. This repo enforces its own
+   process and you will be judged on following it.
+2. `spec/chat-cli/spec.md` — requirements R1–R10, acceptance criteria AC1–AC8.
+3. `spec/chat-cli/plan.md` — the technical design. Verified file:line references,
+   the exact token sequences, the traps, the test plan.
+
+Both documents are written against the current tree and their line references
+were checked. If a reference has drifted, re-derive it and say so rather than
+trusting it.
+
+### Process you must follow (AGENTS.md §9)
+
+This is a non-trivial task — it spans multiple files and adds a user-facing
+subsystem — so the full workflow applies:
+
+1. Read `AGENTS.md` and the two spec documents above.
+2. Create `spec/chat-cli/tasks.md` with small, independently verifiable steps,
+   each naming the files touched and how it will be 
