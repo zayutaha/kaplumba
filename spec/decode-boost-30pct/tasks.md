@@ -122,10 +122,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace four scalar activation loads with two aligned `half2` loads per K tile, preserving component values and all subsequent exact arithmetic/accumulation.
   - **Test:** Active fused2 production-shape raw f32 parity and full coverage passed; fail-first lane swap changed output. Ten randomized rounds measured +0.305 GB/s median paired gain (6/10 wins), below +0.323 GB/s median absolute A/A variation (max 2.104). Rejected without model runs; no baseline rerun. Raw sample in `evidence/t2u-half2-activations/streaming.txt`.
 
-- [x] **T2v — Compare four simdgroups per fused2 Gate/Up threadgroup (rejected).** Commits: `f3f0f5e` (evidence), pending task-status commit.
+- [x] **T2v — Compare four simdgroups per fused2 Gate/Up threadgroup (rejected).** Commits: `f3f0f5e` (evidence), `41ace68` (task status).
   - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2v-fused2-sg4/`. Production dispatch only if outputs and isolated timing gates pass.
   - **Intent:** Compare SG=4/128 threads with current SG=8/256 threads at the same 1,008-group grid, preserving per-output math while measuring the changed K accumulation grouping.
   - **Test:** Exact post-accumulation fp16 output equality/full coverage passed on two rotating fixtures; fail-first lane-offset mutation changed results. Ten randomized rounds had +0.440 GB/s median paired gain and 8/10 wins, below +0.962 GB/s median absolute A/A variation. Reject without model/baseline run. Raw timing in `evidence/t2v-fused2-sg4/streaming.txt`.
+
+- [ ] **T2w — Compare sixteen simdgroups per fused2 Gate/Up threadgroup.**
+  - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2w-fused2-sg16/`.
+  - **Intent:** Compare SG=16/512 threads with SG=8/256 at the same output grid to test higher per-group K concurrency and occupancy.
+  - **Test:** Confirm 512-thread dispatch support, exact post-accumulation fp16 parity/full coverage and fail-first mutation, then rotating A/B/A throughput with A/A controls. No model or baseline run unless the isolated gain clears noise.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

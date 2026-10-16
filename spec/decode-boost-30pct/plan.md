@@ -146,6 +146,10 @@ The active `fused2_2col` loop loads activation values at offsets `[0,1]` and `[8
 
 The active fused2 kernel uses `SG=8`, 256 threads per group, and eight simdgroups cooperating on each output pair. T2v compared `SG=4`/128 threads at the same 1,008-group grid. Exact fp16 outputs after K accumulation matched on two rotating fixtures and a lane-offset sabotage changed outputs. Ten-round throughput was 8/10 wins with +0.440 GB/s median paired gain against +0.962 GB/s median absolute A/A variation. Reject and leave dispatch unchanged; no model or baseline run.
 
+### T2w — Sixteen-simdgroup `fused2_2col` occupancy candidate
+
+Compare `SG=16`/512 threads per group with current `SG=8`/256 threads at the same 1,008-group grid. Confirm the device accepts 512-thread groups. Preserve per-output arithmetic, weights, output grid, and reduction; compare post-accumulation fp16 output because K assignment changes. Require full coverage and fail-first lane-offset corruption. Time only after parity passes, using rotating production-shaped buffers and A/A controls. Reject on unsupported launch, fp16 output mismatch, or lack of repeatable bandwidth gain. No model/baseline run unless isolated timing clears controls.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
