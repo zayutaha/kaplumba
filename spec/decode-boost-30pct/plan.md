@@ -274,6 +274,10 @@ Compare the opt-in `linear_gemv_ishizuki_k3_fused2_4col` with the active `fused2
 
 Build a source-derived fused2 kernel with an alternate `extract_v_mcg_32` schedule: compute both independent `uint4` MCG transforms (`c0` and `c1`) before unpacking/converting either set to `half2` and summing. Preserve all bit extraction, multiply/mask operations, half2 adds, float conversion, weight/activation addresses, and accumulator expressions. Require exact raw f32 Gate/Up equality and NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first perturb one decoded output. If exact, run 20 randomized rotating A/B/A rounds at the retained 1,008-group grid with same-kernel brackets. No production change or model candidate absent isolated gain beyond noise.
 
+### T58 — Advance fused2 K pointers by recurrence
+
+Build a source-derived active `fused2_2col` comparator that keeps its current two-tile loop, threadgroup ownership, weights, activation reads, decode helper, FP expressions, and reduction order but advances `xr0`, `xr1`, `t0_0`, `t1_0`, `t0_1`, and `t1_1` using fixed pointer increments between loop iterations. Initialize pointers at the exact current `sg * 2` tile, preserving the existing K-loop bound and scalar tail. Require exact raw f32 Gate/Up equality and NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first perturb a production packed-tile pointer and prove the diagnostic catches it. If correct, compare 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No production change or model candidate unless the isolated gain exceeds bracket noise.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -332,3 +336,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T55 |
 | R2, R4, R5, R11 | T56 |
 | R2, R4, R5, R11 | T57 |
+| R2, R4, R5, R11 | T58 |
