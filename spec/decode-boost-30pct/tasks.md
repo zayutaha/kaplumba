@@ -2,7 +2,7 @@
 
 The user authorized implementation on 2026-10-16. Complete one task at a time, run the stated checks, update this file immediately with completion and commit hash, update `implementation_notes.md`, and commit that task before starting another. Target acceptance is ≥19.50 tok/s at 512 prefilled KV positions and ≥18.00 tok/s at 16,384, using sampled `decode_tok_s` at temperature 1.0/top-k 64/top-p 0.95. Continue optimizing if a measured ceiling is below either target.
 
-- [ ] **T-spec — Reconcile the spec with confirmed implementation scope.**
+- [x] **T-spec — Reconcile the spec with confirmed implementation scope.** Commit: `c115964`.
   - **Files:** `spec/decode-boost-30pct/spec.md`, `plan.md`, `tasks.md`, and `implementation_notes.md`.
   - **Intent:** Record user authorization, exact sampled performance targets, measurement context, and the ban on speculative decoding, n-gram lookup, and other shortcuts. Preserve the existing safe optimization scope.
   - **Check:** Cross-check target thresholds, context semantics, sampler settings, no-shortcut restrictions, task sequence, and requirement-to-task mapping across all three spec documents.

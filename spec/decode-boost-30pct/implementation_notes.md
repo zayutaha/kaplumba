@@ -156,4 +156,5 @@ Implementation was previously on hold. That status is superseded by the user's e
 - Scope review found the existing `spec.md` already contains the 18.00 tok/s long-context threshold and detailed traffic ledger. It incorrectly said implementation was unauthorized and treated a ceiling report as the terminal outcome. Those statements are amended. The user's stated live-GEMV objective (~206 toward ~235 GB/s) is recorded as an optimization waypoint, not as a replacement for end-to-end acceptance.
 - Environment check: the checkpoint directory exists at `~/.kaplumba/models/Gxma-repacked`; `~/.kaplumba/models/Gxma/Gxma` does not exist. No model was loaded during this check.
 - Existing worktree has unrelated untracked `scratch/`, evidence files under other specs, and `web/chat-ui/vite-plugin-local-mock.ts`; preserve them.
-- Next: complete T-spec review/commit, then T0 baseline and production path proof before changing kernels.
+- T-spec review completed and committed as `c115964` (`docs(decode-boost-30pct): T-spec align targets`). `git diff --cached --check` passed; cross-document target/restriction/task references were reviewed.
+- Next: T0 baseline and production path proof before changing kernels.
