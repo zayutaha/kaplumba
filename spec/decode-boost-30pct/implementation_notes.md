@@ -1,5 +1,12 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — T66 exact split-K co-GELU candidate rejected on timing
+
+- Probed the existing one-dispatch co-GELU kernel with each output simdgroup serially accumulating the same eight K partitions as active `fused2_2col`. A first version summed local partials directly and differed at 32/21,504 fp16 outputs (first index 16,134, one ULP). Recording partials to threadgroup memory and summing in active order restored exact final fp16 parity.
+- The final candidate passed exact transformed-fp16 parity and NaN-prefilled full-write checks at K/N=256 and K=5,376/N=21,504. A fail-first packed-word XOR changed production-shaped output. Command: `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_co_gelu_splitk_matches_active_sequence_and_detects_bad_word -- --exact --nocapture`.
+- Candidate-only A/B/A kernel-sequence timing used four rotating synthetic Gate/Up packed pairs and 32 repeated sequences per sample, 20 rounds total. Candidate median was 15.0066 ms/32; active fused2+finalizer median was 13.0777 ms/32; candidate penalty 14.7%. Raw timings: `evidence/t66-fused2-co-gelu-splitk/streaming.txt`; summary: `result.txt`.
+- Reject fusion despite exact parity. Comparator and ignored benchmark removed from `fused_mlp_quad_words.rs`; no production shader/routing changed. No model load and no established baseline rerun.
+
 ## 2026-10-17 — T65 fused2+GELU parity rejection
 
 - Candidate-only kernel probe; no model checkpoint was loaded and no established baseline was rerun.

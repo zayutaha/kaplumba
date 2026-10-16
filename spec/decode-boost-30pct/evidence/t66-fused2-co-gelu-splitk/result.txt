@@ -1,0 +1,13 @@
+T66 candidate-only sequence timing result
+Date: 2026-10-17
+
+Raw samples: `streaming.txt`.
+Command: `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_co_gelu_splitk_sequence_streaming_microbenchmark -- --ignored --exact --nocapture`.
+
+The comparison used four rotating synthetic packed Gate/Up weight pairs, 32 repeated full sequences per sample, 20 randomized A/B/A rounds, and summed Metal GPU timestamps. Candidate is one split-K co-GELU dispatch; active is fused2 GEMV plus the production finalizer dispatch.
+
+- Candidate: median 15.0066 ms/32 sequences; range 14.9605–15.4135 ms.
+- Active sequence: median 13.0777 ms/32 sequences; range 13.0015–13.2566 ms.
+- Candidate median penalty: 1.9289 ms per 32 sequences (14.7%). A/A brackets are far smaller than the gap.
+
+Reject the candidate as slower despite exact output parity. No production source or routing changed, no model was loaded, and no established baseline was rerun.

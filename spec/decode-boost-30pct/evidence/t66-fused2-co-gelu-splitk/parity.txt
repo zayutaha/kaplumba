@@ -1,0 +1,9 @@
+T66 candidate-only parity result
+Date: 2026-10-17
+
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_co_gelu_splitk_matches_active_sequence_and_detects_bad_word -- --exact --nocapture
+
+An initial local-partial sum matched except for 32/21,504 production outputs (first index 16,134, one fp16 ULP). Storing every K partial in threadgroup memory and summing the stored f32 values in the active order fixed the mismatch. The final source-derived candidate matched the active `fused2_2col` + finalizer transformed fp16 output exactly at K/N=256 and K=5,376/N=21,504, with NaN-prefilled coverage. The fail-first one-packed-word mutation changed the production output and was caught. The comparator/test code was removed after measurement.
+
+No model was loaded and no established baseline was rerun.
