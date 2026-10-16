@@ -1053,3 +1053,13 @@ claim can be made for this route; its different split/reduction partition is
 not bitwise interchangeable with the default. Temporary comparator code was
 removed. Failure summary and exact command are in
 `evidence/t41-sk2-vs-sk4/parity.txt`.
+
+## T42 — Unsplit one-column GEMV rejected on finalized output mismatch
+
+Compared the existing unsplit one-column kernel (336 groups) and SK2 split
+kernel (672 groups plus its production finalizer) at K/N=5,376 using identical
+packed weights, activation, signs, and regular production finalizers. Both raw
+buffers and both finalized outputs had complete finite coverage. Exact finalized
+fp16 equality failed at the named assertion, so fail-first mutation, timing, and
+model loading were not reached. Removed the temporary comparator/test; no
+production route changed. Result and command: `evidence/t42-1col-vs-sk2/parity.txt`.

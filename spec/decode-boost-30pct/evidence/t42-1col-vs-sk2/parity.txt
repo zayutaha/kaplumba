@@ -1,0 +1,14 @@
+T42 output-equivalence gate
+===========================
+
+Command:
+cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_unsplit_matches_sk2_after_finalize_and_detects_mutation -- --exact --nocapture
+
+Result: FAILED at K=5,376, N=5,376. Both raw output buffers and both finalized
+outputs were finite/fully initialized. Exact finalized fp16 equality failed at
+`assert_eq!(unsplit_bits, sk2_bits)` with diagnostic
+"unsplit and SK2 finalized fp16 outputs differ".
+
+The fail-first mutation, isolated timing, and model candidate gates were not
+reached. No model process was started. Temporary comparison helpers/test were
+removed; production files were unchanged.
