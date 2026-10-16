@@ -132,7 +132,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare SG=16/512 threads with SG=8/256 at the same output grid to test higher per-group K concurrency and occupancy.
   - **Test:** Device accepted 512-thread groups. Exact post-accumulation fp16 output/full coverage passed on two fixtures; fail-first lane-offset mutation changed outputs. Ten rounds lost 10/10, median paired delta -9.5 GB/s. Rejected; no model/baseline run. Raw sample in `evidence/t2w-fused2-sg16/streaming.txt`.
 
-- [x] **T2x — Compare six simdgroups per fused2 Gate/Up threadgroup (rejected).** Commit: pending evidence commit.
+- [x] **T2x — Compare six simdgroups per fused2 Gate/Up threadgroup (rejected).** Commits: `122c9f4` (evidence), pending task-status commit.
   - **Files:** source-derived comparator in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2x-fused2-sg6/`.
   - **Intent:** Compare SG=6/192 threads with current SG=8/256 at the same output grid.
   - **Test:** Exact post-accumulation fp16 parity/full coverage passed on two fixtures; fail-first lane-offset mutation changed results. Ten rounds had +0.052 GB/s median paired gain (6/10 wins), below +0.839 GB/s median absolute A/A variation. Reject without model/baseline run. Raw sample in `evidence/t2x-fused2-sg6/streaming.txt`.
