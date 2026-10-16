@@ -931,6 +931,56 @@ fn sk2_1col_direct_neighbor_pipeline(
         .expect("compile one-column SK2 direct-neighbor pipeline")
 }
 
+fn sk2_1col_scalar_mcg_pipeline(device: &Device, corrupt_state: bool) -> ComputePipelineState {
+    let mut source = include_str!("../../kernels/src/linear_repacked.metal").to_owned();
+    let function_start = source
+        .find("static inline void extract_v_mcg_32(")
+        .expect("vector MCG helper");
+    let function_end = source[function_start..]
+        .find("\n}\n")
+        .map(|relative| function_start + relative + 3)
+        .expect("vector MCG helper end");
+    let helper = if corrupt_state {
+        "static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {\n    const ulong A = ((((ulong)wa << 32) | ulong(wb)) << sh0) ^ (1ul << 63);\n    extract_v_mcg_fast(A, v);\n}"
+    } else {
+        "static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {\n    const ulong A = (((ulong(wa) << 32) | ulong(wb)) << sh0);\n    extract_v_mcg_fast(A, v);\n}"
+    };
+    source.replace_range(function_start..function_end, helper);
+    let start = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(";
+    let (prefix, tail) = source
+        .as_str()
+        .split_once(start)
+        .expect("production one-column SK2 kernel");
+    let (body, suffix) = tail
+        .split_once(end)
+        .expect("one-column SK2 interleaved boundary");
+    let mut candidate = format!("{start}{body}");
+    let name = if corrupt_state {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_scalar_mcg_bad_state"
+    } else {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_scalar_mcg"
+    };
+    candidate = candidate.replacen("linear_gemv_ishizuki_k3_colmajor_1col_sk2", name, 1);
+    let combined = format!(
+        "{}\nstatic inline void extract_v_mcg_fast(ulong, thread float v[8]);\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile one-column scalar MCG candidate");
+    let function = library
+        .get_function(name, None)
+        .expect("one-column scalar MCG entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile one-column scalar MCG pipeline")
+}
+
 fn dispatch_colmajor_sk2(
     pipeline: &ComputePipelineState,
     device: &Device,
@@ -3246,6 +3296,85 @@ fn colmajor_1col_sk2_unroll6_matches_and_detects_bad_output() {
 }
 
 #[test]
+fn colmajor_1col_sk2_scalar_mcg_matches_and_detects_bad_state() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("default one-column SK2 pipeline");
+    let candidate = sk2_1col_scalar_mcg_pipeline(&device, false);
+    let sabotaged = sk2_1col_scalar_mcg_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 5_376)]
+        .into_iter()
+        .enumerate()
+    {
+        let packed_words =
+            packed_projection_xorshift(in_features, out_features, 0x5a31 + case as u32);
+        let packed = upload_u16(&device, &packed_words);
+        let input_words: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 29 + 11) as f32 * 0.014).cos()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_words);
+        let expected = dispatch_colmajor_1col_sk2(
+            production,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let actual = dispatch_colmajor_1col_sk2(
+            &candidate,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let expected_bits = raw_output(&expected, out_features * 2);
+        let actual_bits = raw_output(&actual, out_features * 2);
+        assert!(
+            expected_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "production one-column SK2 left a partial unwritten at case {case}"
+        );
+        assert!(
+            actual_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "scalar-MCG candidate left a partial unwritten at case {case}"
+        );
+        assert_eq!(
+            actual_bits, expected_bits,
+            "scalar-MCG raw split partial differs at K={in_features}, N={out_features}"
+        );
+        if case == 1 {
+            let bad = dispatch_colmajor_1col_sk2(
+                &sabotaged,
+                &device,
+                &queue,
+                &packed,
+                &input,
+                in_features,
+                out_features,
+            );
+            assert_ne!(
+                raw_output(&bad, out_features * 2),
+                expected_bits,
+                "fail-first MCG-state mutation unexpectedly preserved output"
+            );
+        }
+    }
+}
+
+#[test]
 fn colmajor_1col_sk2_direct_neighbor_matches_and_detects_bad_index() {
     let Some(device) = Device::system_default() else {
         eprintln!("no Metal device; skipping");
@@ -3974,6 +4103,108 @@ fn colmajor_1col_sk2_direct_neighbor_streaming_microbenchmark() {
             encoder
                 .commit_stamped_and_wait(label)
                 .expect("finish direct-neighbor benchmark");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after scalar-MCG parity passes"]
+fn colmajor_1col_sk2_scalar_mcg_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 5_376;
+    const ROTATIONS: usize = 8;
+    const REPS: usize = 256;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("default one-column SK2 pipeline");
+    let candidate = sk2_1col_scalar_mcg_pipeline(&device, false);
+    let packed_words = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0x5f21_9a87u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_words);
+        for _ in 0..packed_words {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let weights: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let raw = device.new_buffer((OUT * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = (OUT / 16) as u64 * 2;
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&weights[i % ROTATIONS], 0),
+                    TensorRef::new(&input, 0),
+                    TensorRef::new(&raw, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode scalar-MCG SK2 dispatch");
+    };
+    for pipeline in [production, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("scalar-MCG warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup
+            .commit_and_wait()
+            .expect("wait for scalar-MCG warmup");
+    }
+    let candidate_first = [
+        true, false, true, false, false, true, false, true, false, true, false, true, true, false,
+        false, true, true, false, true, false,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("scalar_a", &candidate),
+                ("production", production),
+                ("scalar_b", &candidate),
+            ]
+        } else {
+            [
+                ("production_a", production),
+                ("scalar", &candidate),
+                ("production_b", production),
+            ]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("scalar-MCG benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish scalar-MCG benchmark");
             let gpu_ms: f64 = encoder
                 .take_gpu_stamps()
                 .iter()

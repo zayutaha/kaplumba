@@ -1154,3 +1154,19 @@ pairs; direct loads lost 19/19 with -10.655 GB/s median paired delta versus
 helper; no model run. Command:
 `cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_direct_neighbor_streaming_microbenchmark -- --ignored --exact --nocapture`.
 Samples: `evidence/t49-sk2-direct-neighbor/streaming.txt`.
+
+## T50 — Scalar MCG decoder rejected
+
+Built a source-derived one-column SK2 kernel that replaced only the vectorized
+`extract_v_mcg_32` helper with `extract_v_mcg_fast`, which assembles the same
+64-bit bit window and applies `decode_state_mcg` per value. Raw f32 split
+partials matched and full NaN-prefilled coverage passed at K/N=256 and 5,376.
+The first sabotage toggled the low bit of the 64-bit window; that bit is unused
+by the extracted MCG states, so it correctly did not change output. Changing
+the sabotage to toggle bit 63 produced the expected raw mismatch. Twenty
+randomized rotating 256-dispatch A/B/A rounds at 672 groups yielded 19 usable
+pairs; scalar decode lost 19/19 with -9.070 GB/s median paired delta versus
+0.935 GB/s median A/A spread (3.430 maximum). Keep vectorized production helper;
+no model run. Command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_scalar_mcg_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Samples: `evidence/t50-sk2-scalar-mcg/streaming.txt`.

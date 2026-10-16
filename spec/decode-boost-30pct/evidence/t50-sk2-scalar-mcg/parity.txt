@@ -1,0 +1,12 @@
+T50 raw-partial and fail-first gates
+===================================
+
+Command:
+cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_scalar_mcg_matches_and_detects_bad_state -- --exact --nocapture
+
+Result: PASS at K/N=256 and 5,376. The scalar MCG helper produced bitwise-
+identical raw fp32 split partials to the production vectorized helper, with all
+NaN-prefilled slots overwritten. Toggling bit 63 in the extracted 64-bit window
+caused a raw mismatch at K/N=5,376. An earlier low-bit mutation did not affect
+output because that bit is outside all extracted 3-bit states; it was replaced
+with the diagnosable top-bit mutation before the successful run.
