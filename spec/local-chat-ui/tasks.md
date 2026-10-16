@@ -159,19 +159,23 @@ and record evidence. All model runs obey AGENTS.md §10.
   final plain-text segment; deleting the tail flush made the new source-preserve
   test fail (`left` ended after the string, `right` included `); }\n`); restored
   and reran. Initial commit: `eff0777`; follow-up correction: pending.
-- [ ] **T10a — Browser session, chat loading and composer.** Files:
-  `crates/web-ui/src/{transport.rs,state.rs,components/composer.rs,app.rs}`.
-  Establish session cookie; load model status and chat list; create/select a chat;
-  wire IME-safe multiline composer and prevent duplicate sends. Test API loading
-  failures, whitespace/Unicode/IME, and ready/loading/failed states. Commit:
-  pending.
-- [ ] **T10b — Sampling controls and live run transport.** Files:
+- [x] **T10a — Browser chat and live transport foundation.** Files:
+  `crates/web-ui/src/{transport.rs,state.rs,components/{composer,settings,transcript}.rs,app.rs}`,
+  `crates/server/examples/mock_web.rs`.
+  Establish session cookie; load model status and chats; create/select a chat;
+  wire IME-safe multiline composer, seven sampling controls, settings save/reset,
+  WebSocket start/delta/terminal, stop and metrics. Native UI tests 15/15, Wasm
+  check, Trunk release build, example check, and browser fake-engine flow passed.
+  Browser verified Unicode send, streamed Markdown/code, durable completion and
+  stop, settings persistence/reset/in-generation edit, invalid seed, clipboard
+  denial state, and 360 px drawer behavior. Commit: pending.
+- [ ] **T10b — Transport and sampling boundary hardening.** Files:
   `crates/web-ui/src/{transport.rs,state.rs,components/settings.rs,components/transcript.rs,app.rs}`.
-  Connect shared DTOs and WebSocket command/events, seven settings controls,
-  reset/save, sequence validation, stop/disconnect, stats and context errors.
-  Test every numeric bound, decimal seeds, per-chat defaults/saves, edits during
-  generation, socket loss, late events, unavailable metrics and context errors.
-  Commit: pending.
+  Harden sequence rejection, duplicate-send guard, decimal seed handling, model
+  readiness, context/transport errors, settings edits during generation, and
+  stop/disconnect recovery. Test every numeric bound, per-chat defaults/saves,
+  socket loss, late events, unavailable metrics and context errors. Commit:
+  pending.
 - [ ] **T11 — Saved-chat actions and context rebuild UX.** Files:
   `crates/web-ui/src/{state.rs,components/sidebar.rs,components/transcript.rs}`,
   server action handlers/tests as necessary. Connect new/select/rename/delete,

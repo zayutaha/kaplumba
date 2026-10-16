@@ -14,4 +14,11 @@ wasm-bindgen-futures = "0.4"
 gloo-events = "0.2"
 yew = { version = "0.23.0", features = ["csr"] }
 pulldown-cmark = "0.13.4"
-web-sys = { version = "0.3", features = ["Clipboard", "Document", "DomRectList", "Element", "HtmlElement", "KeyboardEvent", "Navigator", "Node", "NodeList", "Window"] }
+gloo-net = { version = "0.7.0", features = ["http", "websocket"] }
+gloo-timers = { version = "0.3.0", features = ["futures"] }
+futures-util = "0.3"
+futures-channel = "0.3"
+js-sys = "0.3"
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+web-sys = { version = "0.3", features = ["Clipboard", "Document", "DomRectList", "Element", "HtmlElement", "HtmlTextAreaElement", "KeyboardEvent", "Location", "Navigator", "Node", "NodeList", "Window"] }

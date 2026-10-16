@@ -1,6 +1,17 @@
+use crate::components::composer::Composer;
+use crate::components::settings::SettingsPanel;
+use crate::components::transcript::Transcript;
+use crate::{state, transport};
+use futures_channel::mpsc::UnboundedSender;
+use futures_util::{SinkExt, StreamExt};
 use gloo_events::EventListener;
+use kaplumba_chat_protocol::{
+    ChatRecord, ModelState, ModelStatus, Role, RunAction, RunRequest, SamplingSettings,
+    StreamCommand, StreamEvent, TurnStatus,
+};
 use wasm_bindgen::JsCast;
-use web_sys::{HtmlElement, KeyboardEvent};
+use wasm_bindgen_futures::spawn_local;
+use web_sys::{HtmlElement, HtmlTextAreaElement, InputEvent, KeyboardEvent};
 use yew::prelude::*;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -13,6 +24,93 @@ enum Drawer {
 pub(crate) fn app() -> Html {
     let drawer = use_state(|| None::<Drawer>);
     let sidebar_open = use_state(|| true);
+    let model = use_state(|| None::<ModelStatus>);
+    let chats = use_state(Vec::<ChatRecord>::new);
+    let selected = use_state(|| None::<ChatRecord>);
+    let draft = use_state(String::new);
+    let error = use_state(|| None::<String>);
+    let busy = use_state(|| false);
+    let run_id = use_state(|| None::<String>);
+    let commands = use_state(|| None::<UnboundedSender<gloo_net::websocket::Message>>);
+    let cancel_requested = use_state(|| false);
+    let streaming_text = use_state(|| None::<String>);
+    let ttft_ms = use_state(|| None::<f64>);
+    let decode_tps = use_state(|| None::<f64>);
+    let saving_settings = use_state(|| false);
+    let settings_error = use_state(|| None::<String>);
+    let settings_draft = use_state(SamplingSettings::default);
+    let system_prompt_draft = use_state(String::new);
+
+    {
+        let settings_draft = settings_draft.clone();
+        let system_prompt_draft = system_prompt_draft.clone();
+        let incoming = selected
+            .as_ref()
+            .map(|chat| (chat.settings.clone(), chat.system_prompt.clone()));
+        use_effect_with(incoming, move |incoming| {
+            if let Some((settings, prompt)) = incoming {
+                settings_draft.set(settings.clone());
+                system_prompt_draft.set(prompt.clone());
+            } else {
+                settings_draft.set(SamplingSettings::default());
+                system_prompt_draft.set(String::new());
+            }
+            || ()
+        });
+    }
+
+    {
+        let model = model.clone();
+        let chats = chats.clone();
+        let selected = selected.clone();
+        let error = error.clone();
+        use_effect_with((), move |_| {
+            spawn_local(async move {
+                if let Err(message) = transport::establish_session().await {
+                    error.set(Some(message));
+                    return;
+                }
+                let (status, history) =
+                    futures_util::join!(transport::status(), transport::list_chats());
+                match status {
+                    Ok(mut status) => {
+                        model.set(Some(status.clone()));
+                        while status.state == ModelState::Loading {
+                            gloo_timers::future::TimeoutFuture::new(1000).await;
+                            match transport::status().await {
+                                Ok(next) => {
+                                    status = next;
+                                    model.set(Some(status.clone()));
+                                }
+                                Err(message) => {
+                                    error.set(Some(message));
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    Err(message) => {
+                        error.set(Some(message));
+                        return;
+                    }
+                }
+                match history {
+                    Ok(history) => {
+                        if let Some(first) = history.first() {
+                            match transport::get_chat(&first.id).await {
+                                Ok(chat) => selected.set(Some(chat)),
+                                Err(message) => error.set(Some(message)),
+                            }
+                        }
+                        chats.set(history);
+                    }
+                    Err(message) => error.set(Some(message)),
+                }
+            });
+            || ()
+        });
+    }
+
     let close_drawer = {
         let drawer = drawer.clone();
         Callback::from(move |_| drawer.set(None))
@@ -29,6 +127,487 @@ pub(crate) fn app() -> Html {
         let drawer = drawer.clone();
         Callback::from(move |_| drawer.set(Some(Drawer::Settings)))
     };
+
+    let new_chat = {
+        let chats = chats.clone();
+        let selected = selected.clone();
+        let error = error.clone();
+        let model = model.clone();
+        let drawer = drawer.clone();
+        Callback::from(move |_| {
+            if !model
+                .as_ref()
+                .is_some_and(|status| status.state == ModelState::Ready)
+            {
+                error.set(Some("The local model is not ready yet.".into()));
+                return;
+            }
+            let chats = chats.clone();
+            let selected = selected.clone();
+            let error = error.clone();
+            let drawer = drawer.clone();
+            spawn_local(async move {
+                match transport::create_chat().await {
+                    Ok(chat) => {
+                        let mut list = (*chats).clone();
+                        state::replace_chat(&mut list, chat.clone());
+                        chats.set(list);
+                        selected.set(Some(chat));
+                        error.set(None);
+                        drawer.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
+                }
+            });
+        })
+    };
+
+    let select_chat = {
+        let chats = chats.clone();
+        let selected = selected.clone();
+        let error = error.clone();
+        let drawer = drawer.clone();
+        Callback::from(move |id: String| {
+            if let Some(chat) = chats.iter().find(|chat| chat.id == id) {
+                selected.set(Some(chat.clone()));
+            }
+            let selected = selected.clone();
+            let error = error.clone();
+            let drawer = drawer.clone();
+            spawn_local(async move {
+                match transport::get_chat(&id).await {
+                    Ok(chat) => {
+                        selected.set(Some(chat));
+                        error.set(None);
+                        drawer.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
+                }
+            });
+        })
+    };
+
+    let on_input = {
+        let draft = draft.clone();
+        Callback::from(move |event: InputEvent| {
+            let textarea: HtmlTextAreaElement = event.target_unchecked_into();
+            draft.set(textarea.value());
+        })
+    };
+    let on_send = {
+        let draft = draft.clone();
+        let error = error.clone();
+        let model = model.clone();
+        let busy = busy.clone();
+        let selected = selected.clone();
+        let chats = chats.clone();
+        let settings_draft = settings_draft.clone();
+        let system_prompt_draft = system_prompt_draft.clone();
+        let stream_text = streaming_text.clone();
+        let ttft_ms = ttft_ms.clone();
+        let decode_tps = decode_tps.clone();
+        let run_id_state = run_id.clone();
+        let command_state = commands.clone();
+        let cancel_requested = cancel_requested.clone();
+        Callback::from(move |_| {
+            if !state::can_send((*model).as_ref(), *busy, &draft) {
+                return;
+            }
+            let text = (*draft).clone();
+            busy.set(true);
+            stream_text.set(Some(String::new()));
+            ttft_ms.set(None);
+            decode_tps.set(None);
+            run_id_state.set(None);
+            cancel_requested.set(false);
+            error.set(None);
+            let selected = selected.clone();
+            let chats = chats.clone();
+            let settings_draft = (*settings_draft).clone();
+            let system_prompt_draft = (*system_prompt_draft).clone();
+            let draft = draft.clone();
+            let busy = busy.clone();
+            let error = error.clone();
+            let stream_text = stream_text.clone();
+            let ttft_ms = ttft_ms.clone();
+            let decode_tps = decode_tps.clone();
+            let run_id_state = run_id_state.clone();
+            let command_state = command_state.clone();
+            let cancel_requested = cancel_requested.clone();
+            spawn_local(async move {
+                let mut chat = if let Some(current) = (*selected).clone() {
+                    match transport::get_chat(&current.id).await {
+                        Ok(chat) => chat,
+                        Err(message) => {
+                            error.set(Some(message));
+                            busy.set(false);
+                            return;
+                        }
+                    }
+                } else {
+                    match transport::create_chat().await {
+                        Ok(chat) => chat,
+                        Err(message) => {
+                            error.set(Some(message));
+                            busy.set(false);
+                            return;
+                        }
+                    }
+                };
+                if chat.settings != settings_draft || chat.system_prompt != system_prompt_draft {
+                    let prompt = (chat.system_prompt != system_prompt_draft)
+                        .then_some(system_prompt_draft.as_str());
+                    match transport::save_settings(&chat.id, chat.revision, &settings_draft, prompt)
+                        .await
+                    {
+                        Ok(updated) => chat = updated,
+                        Err(message) => {
+                            error.set(Some(message));
+                            busy.set(false);
+                            return;
+                        }
+                    }
+                }
+                let mut list = (*chats).clone();
+                state::replace_chat(&mut list, chat.clone());
+                chats.set(list);
+                selected.set(Some(chat.clone()));
+                let request = RunRequest {
+                    request_id: format!(
+                        "{:016x}-{:016x}",
+                        js_sys::Date::now() as u64,
+                        (js_sys::Math::random() * u64::MAX as f64) as u64
+                    ),
+                    chat_id: chat.id.clone(),
+                    expected_revision: chat.revision,
+                    action: RunAction::Send,
+                    target_message_id: None,
+                    text: Some(text),
+                };
+                let socket = match transport::open_stream() {
+                    Ok(socket) => socket,
+                    Err(message) => {
+                        error.set(Some(message));
+                        busy.set(false);
+                        return;
+                    }
+                };
+                let (mut writer, mut reader) = socket.split();
+                let (sender, mut outgoing) = futures_channel::mpsc::unbounded();
+                let start = match transport::text_message(&StreamCommand::Start { request }) {
+                    Ok(message) => message,
+                    Err(message) => {
+                        error.set(Some(message));
+                        busy.set(false);
+                        return;
+                    }
+                };
+                if sender.unbounded_send(start).is_err() {
+                    error.set(Some("Could not start the local stream.".into()));
+                    busy.set(false);
+                    return;
+                }
+                command_state.set(Some(sender.clone()));
+                spawn_local(async move {
+                    while let Some(message) = outgoing.next().await {
+                        if writer.send(message).await.is_err() {
+                            break;
+                        }
+                    }
+                });
+
+                let mut expected_sequence = 0u64;
+                let mut accepted_run: Option<String> = None;
+                let mut terminal_seen = false;
+                let mut bad_sequence = false;
+                while let Some(frame) = reader.next().await {
+                    match frame {
+                        Ok(frame) => match transport::parse_stream_event(frame) {
+                            Ok(Some(StreamEvent::Accepted { run_id, .. })) => {
+                                accepted_run = Some(run_id.clone());
+                                run_id_state.set(Some(run_id.clone()));
+                                if *cancel_requested {
+                                    if let Ok(message) =
+                                        transport::text_message(&StreamCommand::Cancel { run_id })
+                                    {
+                                        let _ = sender.unbounded_send(message);
+                                    }
+                                }
+                                if let Ok(updated) = transport::get_chat(&chat.id).await {
+                                    selected.set(Some(updated.clone()));
+                                    let mut list = (*chats).clone();
+                                    state::replace_chat(&mut list, updated);
+                                    chats.set(list);
+                                }
+                                draft.set(String::new());
+                            }
+                            Ok(Some(StreamEvent::Delta {
+                                run_id,
+                                sequence_start,
+                                sequence_end,
+                                text,
+                            })) => {
+                                if accepted_run.as_deref() != Some(run_id.as_str()) {
+                                    continue;
+                                }
+                                if let Some(next) = state::next_sequence(
+                                    expected_sequence,
+                                    sequence_start,
+                                    sequence_end,
+                                ) {
+                                    expected_sequence = next;
+                                    if !bad_sequence {
+                                        let mut current =
+                                            (*stream_text).clone().unwrap_or_default();
+                                        current.push_str(&text);
+                                        stream_text.set(Some(current));
+                                    }
+                                } else {
+                                    bad_sequence = true;
+                                    error.set(Some("The local stream skipped a response segment; stopping to avoid showing incomplete text.".into()));
+                                    if let Ok(message) =
+                                        transport::text_message(&StreamCommand::Cancel { run_id })
+                                    {
+                                        let _ = sender.unbounded_send(message);
+                                    }
+                                }
+                            }
+                            Ok(Some(StreamEvent::Stats {
+                                run_id,
+                                ttft_ms: ttft,
+                                decode_tokens_per_second: speed,
+                            })) => {
+                                if accepted_run.as_deref() == Some(run_id.as_str()) {
+                                    ttft_ms.set(ttft);
+                                    decode_tps.set(speed);
+                                }
+                            }
+                            Ok(Some(StreamEvent::Terminal {
+                                run_id,
+                                status,
+                                error: run_error,
+                                ..
+                            })) => {
+                                if accepted_run
+                                    .as_deref()
+                                    .is_some_and(|accepted| accepted != run_id)
+                                {
+                                    continue;
+                                }
+                                terminal_seen = true;
+                                if let Some(message) = run_error {
+                                    error.set(Some(message));
+                                } else if matches!(
+                                    status,
+                                    TurnStatus::Stopped | TurnStatus::Interrupted
+                                ) {
+                                    error.set(Some("Response stopped. The saved conversation is ready to continue.".into()));
+                                } else if status == TurnStatus::Failed {
+                                    error.set(Some(
+                                        "The response failed. The partial conversation was saved."
+                                            .into(),
+                                    ));
+                                }
+                                match transport::get_chat(&chat.id).await {
+                                    Ok(updated) => {
+                                        selected.set(Some(updated.clone()));
+                                        let mut list = (*chats).clone();
+                                        state::replace_chat(&mut list, updated);
+                                        chats.set(list);
+                                    }
+                                    Err(message) => error.set(Some(format!(
+                                        "Response ended, but chat refresh failed: {message}"
+                                    ))),
+                                }
+                                break;
+                            }
+                            Ok(Some(StreamEvent::Heartbeat { nonce })) => {
+                                if let Ok(message) =
+                                    transport::text_message(&StreamCommand::Heartbeat { nonce })
+                                {
+                                    let _ = sender.unbounded_send(message);
+                                }
+                            }
+                            Ok(Some(StreamEvent::TokenCheckpoint { .. })) => {
+                                error.set(Some(
+                                    "The server sent an invalid internal checkpoint event.".into(),
+                                ));
+                            }
+                            Ok(None) => {}
+                            Err(message) => {
+                                error.set(Some(message));
+                                break;
+                            }
+                        },
+                        Err(message) => {
+                            error.set(Some(format!("Local stream disconnected: {message}")));
+                            break;
+                        }
+                    }
+                }
+                command_state.set(None);
+                run_id_state.set(None);
+                busy.set(false);
+                if !terminal_seen {
+                    stream_text.set(None);
+                    match transport::get_chat(&chat.id).await {
+                        Ok(updated) => {
+                            selected.set(Some(updated.clone()));
+                            let mut list = (*chats).clone();
+                            state::replace_chat(&mut list, updated);
+                            chats.set(list);
+                            if error.is_none() {
+                                error.set(Some(
+                                    "Stream closed. The saved partial response was reloaded."
+                                        .into(),
+                                ));
+                            }
+                        }
+                        Err(message) => error.set(Some(format!(
+                            "Stream closed and chat refresh failed: {message}"
+                        ))),
+                    }
+                } else {
+                    stream_text.set(None);
+                }
+            });
+        })
+    };
+
+    let on_stop = {
+        let commands = commands.clone();
+        let run_id = run_id.clone();
+        let cancel_requested = cancel_requested.clone();
+        Callback::from(move |_| {
+            cancel_requested.set(true);
+            if let (Some(sender), Some(run_id)) = (commands.as_ref(), run_id.as_ref()) {
+                if let Ok(message) = transport::text_message(&StreamCommand::Cancel {
+                    run_id: run_id.clone(),
+                }) {
+                    let _ = sender.unbounded_send(message);
+                }
+            }
+        })
+    };
+
+    let on_settings_change = {
+        let settings_draft = settings_draft.clone();
+        Callback::from(move |settings| settings_draft.set(settings))
+    };
+    let on_system_prompt_change = {
+        let system_prompt_draft = system_prompt_draft.clone();
+        Callback::from(move |prompt| system_prompt_draft.set(prompt))
+    };
+    let on_settings_save = {
+        let selected = selected.clone();
+        let chats = chats.clone();
+        let saving = saving_settings.clone();
+        let error = settings_error.clone();
+        let settings_draft = settings_draft.clone();
+        let system_prompt_draft = system_prompt_draft.clone();
+        Callback::from(move |(settings, prompt): (SamplingSettings, String)| {
+            saving.set(true);
+            let selected = selected.clone();
+            let chats = chats.clone();
+            let saving = saving.clone();
+            let error = error.clone();
+            let settings_draft = settings_draft.clone();
+            let system_prompt_draft = system_prompt_draft.clone();
+            spawn_local(async move {
+                let chat = match (*selected).clone() {
+                    Some(chat) => chat,
+                    None => match transport::create_chat().await {
+                        Ok(chat) => chat,
+                        Err(message) => {
+                            error.set(Some(message));
+                            saving.set(false);
+                            return;
+                        }
+                    },
+                };
+                let system_prompt = (chat.system_prompt != prompt).then_some(prompt.as_str());
+                match transport::save_settings(&chat.id, chat.revision, &settings, system_prompt)
+                    .await
+                {
+                    Ok(updated) => {
+                        selected.set(Some(updated.clone()));
+                        let mut list = (*chats).clone();
+                        state::replace_chat(&mut list, updated);
+                        chats.set(list);
+                        settings_draft.set(settings);
+                        system_prompt_draft.set(prompt);
+                        error.set(None);
+                    }
+                    Err(message) => error.set(Some(message)),
+                }
+                saving.set(false);
+            });
+        })
+    };
+    let title = selected
+        .as_ref()
+        .map(|chat| chat.title.as_str())
+        .unwrap_or("New chat")
+        .to_owned();
+    let messages: Vec<(String, String)> = selected
+        .as_ref()
+        .map(|chat| {
+            chat.messages
+                .iter()
+                .map(|message| {
+                    (
+                        match message.role {
+                            Role::User => "user",
+                            Role::Assistant => "assistant",
+                        }
+                        .to_owned(),
+                        message.content.clone(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let is_empty = messages.is_empty();
+    let model_ready = model
+        .as_ref()
+        .is_some_and(|status| status.state == ModelState::Ready);
+
+    {
+        let command_handle = commands.clone();
+        let run = (*run_id).clone();
+        use_effect_with(run, move |active_run| {
+            let id = active_run.clone();
+            let listener = if let Some(id) = id.as_ref() {
+                web_sys::window().map(|window| {
+                    let sender = command_handle.clone();
+                    let id = id.clone();
+                    EventListener::new(&window, "pagehide", move |_| {
+                        if let Some(sender) = sender.as_ref() {
+                            if let Ok(message) = transport::text_message(&StreamCommand::Cancel {
+                                run_id: id.clone(),
+                            }) {
+                                let _ = sender.unbounded_send(message);
+                            }
+                        }
+                    })
+                })
+            } else {
+                None
+            };
+            move || {
+                if let Some(id) = id {
+                    if let Some(sender) = command_handle.as_ref() {
+                        if let Ok(message) =
+                            transport::text_message(&StreamCommand::Cancel { run_id: id })
+                        {
+                            let _ = sender.unbounded_send(message);
+                        }
+                    }
+                }
+                drop(listener);
+            }
+        });
+    }
 
     {
         let drawer = drawer.clone();
@@ -60,7 +639,7 @@ pub(crate) fn app() -> Html {
                         return;
                     };
                     let Ok(nodes) = document.query_selector_all(
-                        ".drawer-open button, .drawer-open textarea, .drawer-open a[href]",
+                        ".drawer-open button, .drawer-open textarea, .drawer-open input, .drawer-open a[href]",
                     ) else {
                         return;
                     };
@@ -107,15 +686,24 @@ pub(crate) fn app() -> Html {
                 <div class="sidebar-top">
                     <a class="brand" href="#" aria-label="Kaplumba home"><span class="brand-mark">{"k"}</span><span>{"kaplumba"}</span></a>
                     <button class="icon-button mobile-only" aria-label="Close chats" onclick={close_drawer.clone()}>{icon("close")}</button>
-                    <button class="icon-button desktop-only" aria-label="Collapse sidebar" onclick={toggle_sidebar}>{icon("panel-left")}</button>
+                    <button class="icon-button desktop-only" aria-label="Collapse sidebar" onclick={toggle_sidebar.clone()}>{icon("panel-left")}</button>
                 </div>
-                <button class="new-chat-button">{icon("plus")}<span>{"New"}</span><span class="shortcut">{"⌘ K"}</span></button>
+                <button class="new-chat-button" onclick={new_chat.clone()}>{icon("plus")}<span>{"New"}</span><span class="shortcut">{"⌘ K"}</span></button>
                 <div class="sidebar-section-heading"><span class="sidebar-label">{"CHATS AND TASKS"}</span><button class="icon-button" aria-label="Chat list options">{icon("sliders")}</button></div>
                 <nav class="chat-list" aria-label="Recent conversations">
-                    <div class="chat-empty">{"Your conversations will appear here."}</div>
+                    if chats.is_empty() {
+                        <div class="chat-empty">{"Your conversations will appear here."}</div>
+                    } else {
+                        {for chats.iter().map(|chat| {
+                            let id = chat.id.clone();
+                            let select = select_chat.clone();
+                            let active = selected.as_ref().is_some_and(|current| current.id == chat.id);
+                            html! { <button class={classes!("chat-item", active.then_some("selected"))} onclick={Callback::from(move |_| select.emit(id.clone()))}><span class="chat-bullet">{"◦"}</span><span class="chat-name">{chat.title.clone()}</span></button> }
+                        })}
+                    }
                 </nav>
                 <div class="sidebar-bottom">
-                    <div class="local-badge"><span class="status-dot"></span><span>{"Local model · Loading"}</span></div>
+                    <div class="local-badge"><span class={classes!("status-dot", (!model_ready).then_some("loading-dot"))}></span><span>{format!("Local model · {}", model.as_ref().map_or("Loading", |status| match status.state { ModelState::Loading => "Loading", ModelState::Ready => "Ready", ModelState::Busy => "Busy", ModelState::Failed => "Unavailable" }))}</span></div>
                     <div class="profile-row"><div class="avatar">{"K"}</div><div class="profile-copy"><strong>{"Kaplumba"}</strong><span>{"Private workspace"}</span></div><button class="icon-button" aria-label="Workspace menu">{icon("more")}</button></div>
                 </div>
             </aside>
@@ -124,30 +712,39 @@ pub(crate) fn app() -> Html {
                 <header class="topbar">
                     <div class="topbar-left">
                         <button class="icon-button mobile-only" aria-label="Open chats" onclick={open_chats}>{icon("menu")}</button>
-                        <button class="chat-title" aria-label="Chat title menu"><span>{"New chat"}</span><span class="chevron">{"⌄"}</span></button>
+                        if !*sidebar_open { <button class="icon-button desktop-only" aria-label="Show chats" onclick={toggle_sidebar}>{icon("panel-left")}</button> }
+                    <button class="chat-title" aria-label="Chat title menu"><span>{title}</span><span class="chevron">{"⌄"}</span></button>
                     </div>
                     <div class="topbar-right">
                         <button class="sampling-button" aria-label="Open sampling settings" onclick={open_settings}>{icon("sliders")}<span>{"Sampling"}</span></button>
                     </div>
                 </header>
-                <section class="conversation empty-conversation" aria-label="Conversation">
-                    <div class="empty-state">
-                        <div class="welcome-mark">{"✳"}</div>
-                        <h1>{"What would you like to work on?"}</h1>
-                    </div>
-                    <div class="composer-wrap centered-composer">
-                        <div class="composer">
-                            <textarea aria-label="Message" placeholder="Message Kaplumba…" rows="1" />
-                            <div class="composer-toolbar"><div class="composer-hint">{"Enter to send · Shift + Enter for a new line"}</div><div class="composer-actions"><button class="icon-button attach-button" aria-label="Attach file (unavailable)">{icon("plus")}</button><button class="send-button" aria-label="Send message">{icon("arrow-up")}</button></div></div>
-                        </div>
-                        <div class="privacy-note">{"Local model · Your chats stay on this device"}</div>
-                    </div>
+                <section class={classes!("conversation", if is_empty { "empty-conversation" } else { "active-conversation" })} aria-label="Conversation">
+                    if is_empty {
+                        <div class="empty-state"><div class="welcome-mark">{"✳"}</div><h1>{"What would you like to work on?"}</h1></div>
+                    }
+                    if !is_empty { <Transcript messages={messages.clone()} streaming_text={(*streaming_text).clone()} /> }
+                    <Composer value={(*draft).clone()} on_input={on_input} on_send={on_send} on_stop={on_stop} disabled={!model_ready} can_send={state::can_send((*model).as_ref(), *busy, &draft)} busy={*busy} />
+                    if let Some(message) = &*error { <div class="app-error" role="status">{message.clone()}</div> }
                 </section>
             </section>
 
             <aside class={classes!("settings-panel", matches!(*drawer, Some(Drawer::Settings)).then_some("drawer-open"))} role={matches!(*drawer, Some(Drawer::Settings)).then_some("dialog")} aria-modal={matches!(*drawer, Some(Drawer::Settings)).then_some("true")} aria-label="Sampling settings">
                 <div class="settings-header"><div><span class="settings-kicker">{"CONTROLS"}</span><h2>{"Sampling"}</h2></div><button class="icon-button" aria-label="Close settings" onclick={close_drawer}>{icon("close")}</button></div>
-                <div class="settings-placeholder"><div class="settings-orbit">{icon("sliders")}</div><strong>{"Make it yours"}</strong><p>{"Temperature, top-p, top-k, min-p, repetition penalty, output length, and seed."}</p></div>
+                <SettingsPanel
+                    settings={selected.as_ref().map_or_else(SamplingSettings::default, |chat| chat.settings.clone())}
+                    system_prompt={selected.as_ref().map_or_else(String::new, |chat| chat.system_prompt.clone())}
+                    system_prompt_locked={selected.as_ref().is_some_and(|chat| chat.system_prompt_locked)}
+                    top_k_limit={model.as_ref().map_or(64, |status| status.top_k_limit)}
+                    context_limit={model.as_ref().map_or(32768, |status| status.context_limit)}
+                    saving={*saving_settings}
+                    error={(*settings_error).clone()}
+                    ttft_ms={*ttft_ms}
+                    decode_tokens_per_second={*decode_tps}
+                    on_change={on_settings_change}
+                    on_system_change={on_system_prompt_change}
+                    on_save={on_settings_save}
+                />
                 <div class="settings-footer"><span class="status-dot"></span>{"Changes apply to the next response"}</div>
             </aside>
         </main>

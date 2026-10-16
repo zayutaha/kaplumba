@@ -90,6 +90,7 @@ been installed or build compatibility demonstrated by this draft.
 | `crates/engine/src/{sampler.rs,model.rs}` | Existing host/device selection → advanced sampler policy, content-membership state, bounded parameters/buffers; preserve neutral fast path |
 | `crates/kernels/src/elements.metal`, kernel dispatch bindings as needed | Existing top-k/draw → penalty-aware candidate ranking and min-p filtering; unrelated math unchanged |
 | `crates/{chat-protocol,server,web-ui,engine}/tests/**` | Future protocol/store/session/GPU/browser validation, including deliberate negative controls |
+| `crates/server/examples/mock_web.rs` | Optional loopback fake-engine browser smoke harness; uses temporary chat storage and serves the built `dist/` assets without loading the model |
 | `scripts/build-web`, `scripts/check-web` | Future shell/Rust build and verification entry points; no Python/Node |
 | `spec/local-chat-ui/implementation_notes.md` | Commands, actual evidence, decisions, and commit handover |
 
@@ -241,6 +242,16 @@ race, failure and protocol tests; only T7d loads the real model.
 | R6 | T3, T4, T7, T10, T11, T12 |
 | R7 | T3, T7, T10, T11, T12 |
 | R8 | T1, T2, T7, T10, T11, T12 |
+
+### T10 frontend integration slices
+
+T10 is split into two commits. T10a establishes the browser session, loads
+status/chats, creates and selects chats, and wires the initial composer,
+sampling form, settings persistence, WebSocket run/delta/terminal flow, stop and
+metrics. T10b hardens validation and asynchronous boundaries: sequence gaps,
+IME/duplicate sends, settings edits during generation, context errors, socket
+loss and partial recovery. This keeps the usable first pass independently
+reviewable before committing boundary fixes and their negative controls.
 
 - Cancellation and borrowed session ownership are the highest correctness risk;
   establish engine outcomes/replay first, before connecting browser actions.

@@ -570,3 +570,51 @@ now asserts exact equality. Negative control removed that flush; the test failed
 with the left side ending after the quote while the expected source included
 `); }\n`. Restored and the focused test passed. Full suite: 15 passed. Wasm
 check and Trunk release build passed after the fix.
+
+### T10a — Browser chat and live transport foundation (2026-10-16)
+
+Connected the Yew app to the existing local session/status/chat API and WebSocket
+protocol. The app establishes the HttpOnly same-origin session, polls loading
+status, lists/selects/creates saved chats, controls a multiline IME-aware
+composer, persists settings, starts a run, applies ordered deltas, saves terminal
+state, sends stop/pagehide cancellation, and displays TTFT/decode metrics. Seven
+sampling controls use shared protocol validation; seed remains decimal text and
+system prompt disables after the first message. The new
+`crates/server/examples/mock_web.rs` is a loopback fake-engine harness for
+browser checks. It reads `dist/`, uses a temporary ChatStore, emits deterministic
+Unicode-safe stream chunks and metrics, and never loads a real model.
+
+Browser smoke run used Chrome for Testing 155.0.8059.39 and matching
+ChromeDriver 155.0.8059.39 at `http://127.0.0.1:3300` (fake engine). Verified:
+
+- Session/bootstrap and existing chat list loaded; New created a saved chat.
+- Unicode composer send completed through authenticated WebSocket; database
+  held user and full assistant text, and the title followed the first message.
+- Stop during a delayed fake stream returned terminal `stopped` and left the
+  partial assistant content durable.
+- Top-p changed to 0.91 and persisted; seed `1e3` disabled Save with the u64
+  decimal error; Reset persisted defaults. Changing top-p to 0.75 during a run
+  persisted 0.75 while the response completed.
+- Clipboard write permission denied produced visible `Clipboard unavailable`.
+- 360x780 viewport had no page overflow; settings/chat drawers were modal,
+  settings focused Close, chat drawer Tab wrapped, Escape closed it.
+- Full fenced Rust code rendered including its final `); }` and newline after
+  the T9 highlighter tail fix.
+
+Commands/results:
+
+```sh
+cargo fmt --manifest-path crates/web-ui/Cargo.toml -- --check # passed
+cargo fmt --manifest-path crates/server/Cargo.toml -- --check # passed
+cargo test -p kaplumba-web-ui # 15 passed
+cargo check -p kaplumba-web-ui --target wasm32-unknown-unknown # passed
+cargo check -p kaplumba-server --example mock_web # passed
+cd crates/web-ui && env -u NO_COLOR /tmp/kaplumba-toolchain/bin/trunk build --release # passed
+cargo run -p kaplumba-server --example mock_web # browser harness, no model
+```
+
+The installed Chrome auto-updated from 153 to 155 during testing and killed
+ChromeDriver 153 sessions. The pinned Chrome-for-Testing / driver 155 pair under
+`/tmp/kaplumba-webdriver` stayed stable. The fake harness directory is created
+under `tempfile::tempdir()` and removed on process exit. `gpuq status` at the
+time showed 2.7 GiB unused and 1164 MiB swap; no real model was loaded.
