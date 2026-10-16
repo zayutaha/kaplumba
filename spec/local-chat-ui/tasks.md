@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T11 are complete; T12a is next.
+Status: implementation in progress. T1–T11 and T12a are complete; T12b remains.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -204,7 +204,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   Browser verified branch replacement/regeneration, confirmation, context
   rejection preserving draft/history and stopped-turn recovery. UI tests 19/19,
   Wasm check and Trunk release build pass; server tests 28/28. Commit: `f76b2a5`.
-- [ ] **T12a — Resident KV continuity.** Files:
+- [x] **T12a — Resident KV continuity.** Files:
   `crates/engine/src/chat.rs`, `crates/server/src/worker.rs`, engine/server tests,
   `spec/local-chat-ui/{plan.md,tasks.md,implementation_notes.md}`. Keep one
   executor-owned transcript/cache identity across requests. Reuse the existing
@@ -212,7 +212,8 @@ and record evidence. All model runs obey AGENTS.md §10.
   cache; reset and replay exact stored IDs on chat switch, edit, regenerate,
   invalid cache, or interrupted turn. Test reuse versus rebuild through a
   deterministic seam and prove normal second turns do not call cache reset or
-  prefix replay. GPU acceptance remains T12b and obeys `gpuq`. Commit: pending.
+  prefix replay. Deterministic reset/reuse seams passed with negative controls;
+  real GPU continuation remains part of T12b and obeys `gpuq`. Commit: `bf9a52a`.
 - [ ] **T12b — Packaging and acceptance evidence.** Files:
   `crates/cli/build.rs`, `crates/server/src/assets.rs`, `scripts/{build-web,check-web}`,
   Rust WebDriver harness, this spec's notes/evidence/checklists.
