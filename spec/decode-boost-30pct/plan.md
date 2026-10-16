@@ -226,6 +226,10 @@ Build a source-derived candidate that adds one `tk + 2 * step` pair to the exist
 
 The live full-attention decode flash path dispatches `splits * kv_heads` independent threadgroups, currently enumerated split-major (`split = tgid / kv_heads`, `key_head = tgid % kv_heads`). Compare a source-derived head-major mapping (`key_head = tgid / splits`, `split = tgid % splits`) at the exact 16,384-key full-attention shape with 16 splits and four KV heads. Preserve every per-thread key traversal, online-softmax update, partial slot address, and combine input. Require bitwise-identical raw fp32 `(m,s,O)` partials, output coverage, and a fail-first partial-store mutation before a randomized rotating A/B/A timing against same-kernel controls. If the isolated result clears noise, switch only the production full-attention decode mapping and verify model candidates against stored baselines; do not repeat baseline measurements.
 
+### T46 — Evaluate the existing one-column contig4 SK2 GEMV kernel
+
+Compare the production default `_colmajor_1col_sk2` route with the existing `_colmajor_contig4_sk2` kernel at K/N=256 and 5,376 using identical packed weights and activations. Both routes emit two split partials to the same `SK2` finalizer and use the exact 672-group production grid at N=5,376. Require raw f32 split-partial equality, NaN-prefilled coverage, and fail-first corruption of the contig4 output store before randomized rotating A/B/A with same-kernel controls. If the alternate dequant/load schedule clears noise, run candidate-only end-to-end samples using the existing `KAPLUMBA_SK2_CONTIG4` selector against stored measurements; do not rerun the baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -272,3 +276,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T43 |
 | R2, R4, R5, R11 | T44 |
 | R2, R4, R5, R11 | T45 |
+| R2, R4, R5, R11 | T46 |
