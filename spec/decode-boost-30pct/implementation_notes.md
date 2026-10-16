@@ -881,3 +881,21 @@ effect is small and inconsistent, so no production dispatch change is
 retained. This was a candidate kernel comparison only; the native-MTP model
 baseline was not rerun and no model was loaded. Raw values:
 `evidence/t31-fused2-interleaved-jobs/streaming.txt`.
+
+## T32 — One-job fused2 post-store barrier rejected
+
+At the 1,344-group geometry each threadgroup processes one pair job and never
+reuses `red`. A source-derived comparator removed only the barrier after the
+output stores; it retained the pre-store reduction barrier, output mapping,
+all weight/activation reads, and all math. At K=16/256/592/5,376 and grids with
+exactly one group per pair job, the candidate matched production raw f32 bits
+and fully overwrote NaN-prefilled outputs. Fail-first adding `1.0f` to the
+candidate's output store changed both Gate and Up vectors.
+
+At K=5,376/N=21,504 and 1,344 groups, ten rotating 32-dispatch A/B/A or B/A/B
+samples measured +0.47 GB/s median paired delta with 5/10 wins. Same-kernel
+control differences had 0.54 GB/s median absolute variation (3.20 maximum),
+so the candidate did not clear noise. No production shader/dispatch change or
+model run; reuse the native-MTP baseline without rerunning it. Raw timed output
+and the preliminary paired pass are under
+`evidence/t32-fused2-single-job-barrier/`.
