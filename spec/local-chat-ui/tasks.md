@@ -238,8 +238,8 @@ and record evidence. All model runs obey AGENTS.md §10.
   `gpuq status` first and proceed only with at least 14 GiB unused. Verify
   incremental second-turn KV continuation and record interleaved TTFT/tg/s/pp/s/
   phys_footprint numbers. If memory remains below the gate, record the measured
-  state and leave this task pending until a safe run is possible. Last status:
-  0.8 GiB top-unused, 1100 MiB swap. Commit: pending.
+  state and leave this task pending until a safe run is possible. After browser
+  process cleanup, status was 1.5 GiB top-unused and 1100 MiB swap. Commit: pending.
 
 ## Draft bookkeeping
 

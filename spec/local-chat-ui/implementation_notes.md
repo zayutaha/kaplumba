@@ -817,10 +817,11 @@ still contained the Stop control after the forced socket close. Restored the lin
 and reran; browser smoke passed. No WebDriver, mock server, or model process
 remained listening after the passing run.
 
-Final `gpuq status` reported 0.8 GiB top-unused and 1100 MiB swap, below the
-14 GiB model-load gate. No model load, real second-turn KV continuation, or
-performance measurement was attempted. Those acceptance criteria remain open
-under T12b4.
+`gpuq status` reported 0.8 GiB top-unused and 1100 MiB swap before cleanup, then
+1.5 GiB top-unused and 1100 MiB swap after the headless browser processes were
+stopped. Both readings are below the 14 GiB model-load gate. No model load, real
+second-turn KV continuation, or performance measurement was attempted. Those
+acceptance criteria remain open under T12b4.
 
 ```sh
 TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk \
