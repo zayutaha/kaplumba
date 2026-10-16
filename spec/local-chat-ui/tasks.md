@@ -185,7 +185,9 @@ and record evidence. All model runs obey AGENTS.md §10.
   socket, so disconnect recovery still needs deterministic browser verification
   in T12. Implementation commit: `8005113`.
 - [ ] **T11a — Saved-chat actions and safe navigation.** Files:
-  `crates/web-ui/src/{transport.rs,state.rs,components/sidebar.rs,app.rs}`.
+  `crates/web-ui/src/{transport.rs,state.rs,components/sidebar.rs,app.rs}`,
+  `crates/server/examples/mock_web.rs` (slower deterministic stream for the
+  cancel-before-navigation browser check).
   Connect new/select/rename/delete and stale-revision refresh. Cancel and await
   active generation before switching, creating or deleting; confirm deletion;
   preserve current view on mutation failures. Test rename/delete confirmation,

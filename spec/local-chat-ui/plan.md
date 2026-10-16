@@ -258,7 +258,9 @@ reviewable before committing boundary fixes and their negative controls.
 T11 is split before implementation because navigation/mutations and transcript
 branching have different state and failure paths. T11a wires the existing
 revision-checked REST CRUD endpoints into the sidebar and makes navigation wait
-for cancellation/terminal persistence. T11b adds per-message edit/regenerate
+for cancellation/terminal persistence. The model-free `mock_web` stream exposes
+a deliberately slower `[[slow]]` input so browser checks can trigger navigation
+while generation is active. T11b adds per-message edit/regenerate
 controls on top of the existing `RunAction` protocol, with a confirmation step
 before dropping later turns. Both slices refresh from the server after success
 or admission conflict and keep the visible branch/draft when an operation fails.
