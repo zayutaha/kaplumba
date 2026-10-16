@@ -692,3 +692,21 @@ GB/s (5/10), 1,176 +0.130 (5/10), 1,260 +0.135 (6/10), and 1,344 -0.155
 control noise. Restored the committed 1,008-group production dispatch and
 removed the test sweep. Raw records are in
 `evidence/t2p-pair-grid-refine/streaming.txt`. No model run.
+
+## T2q — Actual Gate/Up binding order measured; no change
+
+Loaded only the first four layers' Gate/Up trellis tensors from the specified
+repacked checkpoint through `TextWeights`' production zero-copy mmap path. All
+eight views came from `model-00001-of-00002.safetensors`, each 43,352,064 bytes,
+and each source file offset was 4-byte aligned. The loader pinned 346,816,512
+source bytes (346,947,584 unique page bytes). The active production
+`fused2_2col` kernel at 1,008 groups returned bit-identical semantic outputs
+when Gate/Up input bindings and output destinations were both swapped. A
+fail-first binding/output mutation changed both outputs on all four layers.
+Ten alternating 64-dispatch samples rotating those actual tensors measured
+Up-first as faster in 7/10 rounds, but its median paired gain was only +0.488
+GB/s versus 2.780 GB/s maximum A/A variation. No host binding change is
+justified; the checkpoint-backed test code was removed. This was an isolated
+kernel measurement, not a full model decode or baseline rerun. Raw pointer,
+file-offset, pinning, parity, and timing data are in
+`evidence/t2q-real-gate-up-order/run.txt`.

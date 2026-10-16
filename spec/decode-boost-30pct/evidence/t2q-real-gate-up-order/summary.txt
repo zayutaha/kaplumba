@@ -1,0 +1,6 @@
+T2q active fused2_2col binding order with real Gxma-repacked weights.
+Only Gate/Up trellis tensors for layers 0–3 were loaded from model-00001-of-00002.safetensors through TextWeights' production zero-copy path. Each tensor is 43,352,064 bytes; all source offsets were word aligned. The loader pinned 346,816,512 source bytes (346,947,584 unique page bytes).
+
+Correctness: for all four layers, Gate-first and Up-first binding orders produced identical semantic raw FP32 outputs when output destinations were swapped along with inputs. The fail-first unswapped-output mutation changed both results on all four layers.
+
+Timing: ten alternating 64-dispatch samples, cycling four real weight pairs, 1,008 groups, two A/A controls per round. Up-first won 7/10; median paired gain +0.488 GB/s, below the maximum absolute A/A spread 2.780 GB/s. No host binding change. No full model decode and no baseline rerun. Full logs contain source file ranges, mapped addresses, pinning counts, correctness, and samples.
