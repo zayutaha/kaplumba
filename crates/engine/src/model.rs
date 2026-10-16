@@ -6644,8 +6644,8 @@ impl TextModel {
             .collect())
     }
 
-    /// Forward a single token through the GPU buffer path, returning
-    /// `(final-norm hidden, capped logits)`.
+    /// Forward tokens through the GPU buffer path, returning the final
+    /// `(final-norm hidden row, capped logits row)`.
     ///
     /// The MTP drafter's input is `[target_embed(token), target_hidden]` — the
     /// 5376-wide hidden **after** the final norm and **before** the lm_head.
@@ -6685,12 +6685,13 @@ impl TextModel {
         }
         encoder.commit_and_wait()?;
 
-        let tokens = token_ids.len();
-        let hidden_len = tokens * self.hidden_size;
-        let mut hidden_out = vec![0u16; hidden_len];
+        // `forward_buffer_into` chunks long prompts and `forward_chunk_pick`
+        // retains only the final row in `last_hidden`. Copying `tokens * hidden`
+        // here reads beyond that fixed-size row buffer for a long prefill.
+        let mut hidden_out = vec![0u16; self.hidden_size];
         unsafe {
             let src = self.scratch.last_hidden.contents() as *const u16;
-            std::ptr::copy_nonoverlapping(src, hidden_out.as_mut_ptr(), hidden_len);
+            std::ptr::copy_nonoverlapping(src, hidden_out.as_mut_ptr(), self.hidden_size);
         }
         let mut logits = vec![0u16; self.vocab_size];
         unsafe {
