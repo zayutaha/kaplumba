@@ -158,4 +158,30 @@ Implementation was previously on hold. That status is superseded by the user's e
 - Environment check: the checkpoint directory exists at `~/.kaplumba/models/Gxma-repacked`; `~/.kaplumba/models/Gxma/Gxma` does not exist. No model was loaded during this check.
 - Existing worktree has unrelated untracked `scratch/`, evidence files under other specs, and `web/chat-ui/vite-plugin-local-mock.ts`; preserve them.
 - T-spec review completed and committed as `c115964` (`docs(decode-boost-30pct): T-spec align targets`). `git diff --cached --check` passed; cross-document target/restriction/task references were reviewed.
-- Next: T0 baseline and production path proof before changing kernels.
+- T0 baseline reuse and production-path source audit are recorded below; next is the live GEMV candidate.
+
+## T0 — Reuse native-MTP baseline and pin the live path
+
+Per the user's correction, do not rerun baseline benchmarks. Reuse
+`spec/native-mtp-decode-30pct/evidence/baseline.csv` and
+`spec/native-mtp-decode-30pct/implementation_notes.md` T0b2. That source used
+commit `34738976` and reports median sampled `decode_tok_s` 12.990 at 16,384
+prompt/KV positions, across Rust/prose/docqa fixtures. Its nearest short
+sampled comparison is 14.199–14.39 tok/s from later 256-token native-MTP plain
+arms; those runs were not documented as exactly 512 prefilled KV positions,
+so they are directional only. The historical baseline is marked
+resource-contaminated in its source because swap was already elevated. No
+claim is made that it satisfies this spec's exact-context acceptance protocol.
+
+Static path audit: `chat.rs` selects device sampling when the sampler is
+non-greedy and top-k fits device capacity (`device_params` around line 866),
+and routes that case through the pipelined decode loop around line 881. The
+chat device-sampler gate test explicitly pins the shipped temperature 1,
+top-k 64, top-p .95 setup. Existing dispatch-selection evidence in
+`crates/engine/tests/perf_probe_dispatchsel_columns.rs` maps default Gate/Up
+shape 5376→21504 to `linear_gemv_ishizuki_k3_fused2_2col`; the
+`fused2_co` kernel is not the production path. `model.rs` routes Gate/Up
+through fused2 MLP dispatch and `linear.rs` resolves the named pipeline.
+Accordingly, T1 now targets the live two-column kernel. No model was loaded
+and no baseline or candidate benchmark was run for this audit. The temporary
+duplicate context benchmark example was removed.
