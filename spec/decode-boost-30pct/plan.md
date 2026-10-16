@@ -170,6 +170,10 @@ Native-MTP's model-free `arm_decode_u4` evidence reports a +5.2%/+9.5% gain from
 
 The active fused2 kernel assigns the first `pairs_a` group IDs to Gate and the next `pairs_b` to Up. At the retained 1.5x grid (1,008 groups for 1,344 total pair jobs), this decides which groups take a second grid-stride iteration. Compare interleaved jobs (`even tg` → Gate pair `tg/2`; `odd tg` → Up pair `tg/2`) at the same grid widths. Preserve packed weights, activations, arithmetic, per-output accumulation order, and finalizers. Require raw f32 parity, full output coverage, and a fail-first pair-index mutation before isolated candidate timing. The inherited model baseline remains reused; do not repeat it.
 
+### T32 — Remove fused2 scratch-reuse barrier for one-job groups
+
+At the one-pair-per-group grid, `ntg == total_pairs`, so every threadgroup executes the grid-stride loop once. The second `threadgroup_barrier` protects reuse of `red` on a subsequent loop iteration and is redundant in this geometry. Build a source-derived candidate that removes only this post-store barrier and dispatch it at exactly `total_pairs` groups. Keep the pre-store reduction barrier, the current 1,008-group production path, all weight/activation accesses, arithmetic, output order, and the complete projection unchanged. Require raw f32 parity, full NaN-prefill coverage and a fail-first output mutation before isolated A/B/A timing against the unchanged kernel at the same one-pair grid. Also compare end-to-end only if the isolated gain clears A/A noise; reuse, never rerun, the inherited baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
