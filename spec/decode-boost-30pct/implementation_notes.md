@@ -734,3 +734,23 @@ or native-MTP baseline was rerun. Raw records are in
 `evidence/t2r-qkv-load-schedule/streaming.txt`. The isolated test prototype is
 removed after recording evidence; next bounded experiment is T2s, which
 alternates activation and packed-weight loads per tile.
+
+## T2s — QKV activation/weight load interleave rejected
+
+Built a second source-derived `fused3_sk2` schedule alternating each tile's
+four scalar activation reads and packed-word quad load before the existing
+dequantization and accumulation blocks. Split-K ownership, every FP expression
+and update order, tail, and reduction remained unchanged. The direct
+production-shape test passed raw FP32 equality/full output coverage over four
+rotating packed fixtures; fail-first `w2`→`t3` corruption changed output. Test:
+`cargo test --offline -p kaplumba-engine --test
+fused3_qkv_interleaved_loads
+fused3_sk2_interleaved_activation_weight_loads_match_and_detect_bad_word --
+--exact --nocapture`.
+
+The initial ten-round sample favored the candidate 10/10 (+0.89 GB/s median)
+but had up to 4.22 GB/s A/A variation. The extended 20-round run was mixed:
+12/20 wins, median paired delta -0.005 GB/s, median absolute A/A difference
+1.711 GB/s, maximum 3.009 GB/s. Reject; no production change, model decode,
+or native-MTP baseline rerun. Both raw logs are in
+`evidence/t2s-qkv-interleaved-loads/`. Test prototype removed after recording.

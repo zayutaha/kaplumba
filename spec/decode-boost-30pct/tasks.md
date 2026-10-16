@@ -107,10 +107,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test a new load schedule on the active QKV kernel: issue the four independent K-tile word/shuffle loads before dequantization, while preserving all accumulator update order and split-K behavior.
   - **Test:** Raw FP32 parity and finite/full output coverage passed at K=5,376/N=8,192/4,096/4,096 for four rotating packed fixtures. Fail-first `w2`→`t3` mutation changed output and was detected. Ten randomized/interleaved streaming rounds had median paired gain +0.293 GB/s and six wins, below the 0.577 GB/s median absolute A/A variation (maximum 2.996). Rejected without model decode; no baseline rerun. Raw output in `evidence/t2r-qkv-load-schedule/streaming.txt`.
 
-- [ ] **T2s — Interleave QKV activation and packed-weight loads in `fused3_sk2`.**
+- [x] **T2s — Interleave QKV activation and packed-weight loads in `fused3_sk2` (rejected).** Commit: pending evidence commit.
   - **Files:** source-derived comparator under `crates/engine/tests/`; `implementation_notes.md`; evidence under `evidence/t2s-qkv-interleaved-loads/`. Production `linear_repacked.metal` changes only if the isolated gain clears A/A noise.
   - **Intent:** Test alternating independent activation scalar and packed-word loads per K tile before existing dequantization and accumulation. Preserve each value, FP expression/update order, split ownership, tail, and reduction.
-  - **Test:** Direct raw-bit parity, complete output coverage, targeted fail-first corruption, and randomized rotating-buffer streaming A/B with A/A controls at production Q/K/V shapes. Reject without model runs if gain does not clear control noise; do not rerun baseline.
+  - **Test:** Direct raw-bit parity, complete output coverage, and targeted fail-first corruption passed at production Q/K/V shapes. Ten exploratory rounds won 10/10 but had 4.22 GB/s maximum A/A difference; an extended 20-round comparison won 12/20 with median paired delta -0.005 GB/s, median absolute A/A difference 1.711 GB/s and maximum 3.009. Rejected without model runs; no baseline rerun. Raw logs under `evidence/t2s-qkv-interleaved-loads/`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
