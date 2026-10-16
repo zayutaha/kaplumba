@@ -1438,3 +1438,28 @@ start in a fresh test process with `KAPLUMBA_QKV_SG4_SK2=1`; changing it after
 an active dispatch does not change the selected kernel. No model was loaded and
 no established baseline was rerun. T69b candidate-only end-to-end samples remain
 pending.
+
+## T69b — Candidate-only SG4 decode evaluation
+
+Built the release CLI after source commit `7de90f1` using
+`cargo build --release -p kaplumba-cli`. Ran five sequential samples at each
+context with `KAPLUMBA_QKV_SG4_SK2=1`, `Gxma-repacked`, seed 42, temperature
+1.0/top-k 64/top-p .95, and 256 generated tokens. The short fixture SHA-256 is
+`67c885abf95db6745770c7587068ab6d7af74382942037357edbfe92f9df635c`; the
+long prose fixture SHA-256 is
+`25e765b3cc72f886a0e3317c78f6da9e84d5e3723244837b10e9a5b3973c16e7`.
+
+Short samples: 14.950/14.944/14.902/14.918/14.912 tok/s; median 14.918,
+range 14.902–14.950. The stored T2m candidate median is 14.863, so delta is
++0.055 tok/s; target 19.50 remains unmet. Long samples:
+13.326/13.324/13.338/13.346/13.338 tok/s; median 13.338, range
+13.324–13.346. Stored T2m candidate median is 13.277, delta +0.061 tok/s;
+target 18.00 remains unmet. Every run reported exact prompt token count,
+256 generated tokens, and zero process swaps. Global swap usage stayed at
+1,247.12 MB used / 800.88 MB free. Raw CLI, `/usr/bin/time -l`, PhysMem, and
+swap snapshots are under `evidence/t69-qkv-sg4-candidate/{short,long}/`.
+
+Keep the SG4 route as opt-in: both medians improved over the stored T2m
+candidate and T68's isolated streaming gain exceeded its A/A bracket noise.
+These changes are small, do not meet acceptance, and do not establish a ceiling.
+The inherited native-MTP baseline was not rerun. Continue optimizing.

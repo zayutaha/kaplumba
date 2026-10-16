@@ -347,10 +347,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Make the T68 exact 128-thread QKV kernel selectable behind `KAPLUMBA_QKV_SG4_SK2=1`; keep default routing unchanged.
   - **Result:** Selected trace was `linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8`; raw split partials match active fused3_sk2; final fp16 route checks and fail-first packed-word/stride mutations passed. Default routing remains on the 256-thread kernel. No model load or baseline rerun. See `implementation_notes.md` T69a.
 
-- [ ] **T69b — Measure candidate-only decode at both acceptance contexts.**
+- [ ] **T69b — Measure candidate-only decode at both acceptance contexts.** Commit pending.
   - **Files:** `implementation_notes.md`; evidence under `evidence/t69-qkv-sg4-candidate/`.
   - **Intent:** Determine whether T69a improves measured end-to-end decode and whether either target is met.
-  - **Test:** Take five valid candidate-only model runs per context at exact 512/16,384 prefill, temperature 1.0/top-k64/top-p=.95, 256 new tokens. Compare against stored measurements without rerunning baseline. Continue optimization if targets remain unmet.
+  - **Result:** Five direct sequential runs per context with exact prompt counts and 256 generated tokens: median 14.918 tok/s at 512 (range 14.902–14.950), median 13.338 tok/s at 16,384 (range 13.324–13.346); zero process swaps. Deltas over stored T2m candidate medians are +0.055 and +0.061 tok/s; targets remain unmet. Keep route opt-in and continue optimization. No established baseline rerun. Raw evidence: `evidence/t69-qkv-sg4-candidate/`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

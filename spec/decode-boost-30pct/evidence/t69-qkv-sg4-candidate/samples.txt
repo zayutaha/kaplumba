@@ -1,0 +1,25 @@
+T69b candidate-only end-to-end decode; no established baseline rerun.
+Checkpoint: ~/.kaplumba/models/Gxma-repacked
+Source revision: 7de90f1 (T69a production route)
+Build: cargo build --release -p kaplumba-cli; shipped production Metal options.
+Route: KAPLUMBA_QKV_SG4_SK2=1, with default split-K QKV enabled.
+Sampling: temperature=1.0, top_k=64, top_p=0.95, seed=42, on-device top-k/draw path.
+Generation: max_new_tokens=256; all runs generated 256 and stopped_on_eos=false.
+Command (short): /usr/bin/time -l env KAPLUMBA_QKV_SG4_SK2=1 ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1.0 --top-k 64 --top-p 0.95 --seed 42 --metrics
+Command (long): /usr/bin/time -l env KAPLUMBA_QKV_SG4_SK2=1 ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --prompt-file spec/native-mtp-decode-30pct/evidence/fixtures/prose-16384.txt --max-new-tokens 256 --temperature 1.0 --top-k 64 --top-p 0.95 --seed 42 --metrics
+No speculative decoding or n-gram path was enabled. Processes ran sequentially and loaded the model directly; no gpuq wrapper. The established native-MTP baseline was not run.
+
+Exact 512 prefill prompt SHA-256: `67c885abf95db6745770c7587068ab6d7af74382942037357edbfe92f9df635c`.
+Exact 16,384 prefill prompt SHA-256: `25e765b3cc72f886a0e3317c78f6da9e84d5e3723244837b10e9a5b3973c16e7`.
+
+KV 512 decode_tok_s samples: 14.950, 14.944, 14.902, 14.918, 14.912.
+Median 14.918 tok/s; range 14.902-14.950; target 19.50.
+Stored T2m candidate median: 14.863; delta +0.055 tok/s.
+
+KV 16,384 decode_tok_s samples: 13.326, 13.324, 13.338, 13.346, 13.338.
+Median 13.338 tok/s; range 13.324-13.346; target 18.00.
+Stored T2m candidate median: 13.277; delta +0.061 tok/s.
+
+All ten CLI records reported the exact requested prompt_tokens, generated_tokens=256, and zero per-process swaps. `/usr/bin/time -l` resident-page maxima were 13.36-13.40 GB short and 14.48-14.85 GB long. The `peak memory footprint` values from time are preserved in the run files; see AGENTS.md note that this number does not capture Metal pages. Global vm.swapusage remained at 1,247.12 MB used / 800.88 MB free across the run window. Before/after PhysMem and swap snapshots accompany each run.
+
+The medians remain far below both speed targets. Keep SG4 opt-in because both end-to-end medians improved over the stored T2m candidate by 0.055/0.061 tok/s and the isolated exact streaming test showed a gain. Continue optimization; this result is not an empirical ceiling.
