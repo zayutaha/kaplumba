@@ -211,11 +211,13 @@ task. The plain production path remains unchanged.
   Remove temporary harnesses/worktrees and leave no model process running.
 
 The encoded single-step oracle and assistant prototype were exercised during
-the stopped pilot, but the final-tree host-path oracle failed its wrapped
-fixture and was withdrawn; the required mutation suite was not completed. The
-full round prototype was removed after its failed output comparison. T1b/T2/
-T4-T10 and T12-T16 remain unchecked or are waived above; none is to be
-represented as complete.
+the stopped pilot. The later host-path oracle failure used transposed fixture
+K/V and is invalid; with raw layout, host hidden output is within 0.015625 of
+the frozen oracle, but the corrected encoded and recurrent oracle have not
+been rerun. The required mutation suite was not completed. The full round
+prototype was removed after its failed output comparison. T1b/T2/T4-T10 and
+T12-T16 remain unchecked or are waived above; none is to be represented as
+complete.
 
 ## Reopened correctness and 95% acceptance follow-up
 
@@ -224,15 +226,17 @@ represented as complete.
   notes. Reconstruct only the opt-in diagnostic path needed to log pending
   token/position, K proposals, each target row decision, cache cursor, accepted
   prefix, rollback and first mismatch. Compare sequential and batched target
-  rows/cache from the same frozen 8k fixture; compare every recurrent assistant
-  step to the pinned reference. Count all proposed tokens. Run the existing
-  target-verifier regression first. Do not benchmark throughput. Sabotage row
-  selection and proposal ordering to prove the diagnostic catches each fault.
+  rows/cache from the same frozen 8k fixture, including the production-pipeline
+  versus serial discrepancy at output index 32; compare every recurrent
+  assistant step to the pinned reference. Count all proposed tokens. Run the
+  existing target-verifier regression first. Do not benchmark throughput.
+  Sabotage row selection and proposal ordering to prove the diagnostic catches
+  each fault.
   The diagnostic scaffold and 8k row-zero replay are in `2b25c7d` and
   `evidence/followup_8k.md`; recurrent-oracle comparison, full cache-state
   comparison, and row/order mutation coverage remain incomplete, so T17 stays
   open.
-- [x] **T18 — Fix the first demonstrated divergence.** Files: only the failing
+- [ ] **T18 — Fix the first demonstrated divergence.** Files: only the failing
   engine/kernel module(s), focused regression tests and this evidence. Amend
   this spec and plan before widening scope. Require exact greedy token/state
   agreement with sequential target decode through rejection, rollback and later
@@ -243,10 +247,15 @@ represented as complete.
   scalar constants use the shader's three separate slots. At 8k, 33-token
   greedy output matched serial non-pipelined target decode across accepted and
   rejected rounds. The scalar-binding mutation failed with zero outputs and
-  the restored affine suite passed 2/2. Default pipelined decode still
-  diverges at output index 32, so this is a diagnostic-path fix, not production
-  readiness. Commit: `2b25c7d`.
-- [x] **T19 — Measure the 95% acceptance objective.** Files: diagnostic runner,
+  the restored affine suite passed 2/2. These are diagnostic scaffold repairs,
+  not an isolated fix for the original divergence: the recovered position
+  defect lacks a controlled before/after result, and default pipelined decode
+  still diverges at output index 32. The previous assistant-oracle failure was
+  a transposed-KV fixture bug; raw-layout host comparison is within 0.015625,
+  while the corrected encoded oracle remains unrun. T18 stays open until the
+  first end-to-end fault is isolated and the correct target path is exact.
+  Diagnostic scaffold commit: `2b25c7d`.
+- [ ] **T19 — Measure the 95% acceptance objective.** Files: diagnostic runner,
   frozen evidence and notes. With the corrected path, run the predeclared
   workload/context/mode matrix and report raw proposals, accepted proposals,
   unverified suffixes, per-depth survival, rounds, and ratio. Pass only at
@@ -254,9 +263,12 @@ represented as complete.
   correct conditioning, record the failure and stop rather than manipulating
   K, denominator or fixture selection. Revisit 30% throughput only if R2 and
   R9 pass. The first required cell (8k prose, greedy, K=3) measured 15/47 =
-  31.91% with exact output against serial non-pipelined target decode. This
-  fails the 95% gate; per R9 the remaining matrix and throughput work stop.
-  No speedup is claimed. Evidence: `evidence/followup_8k.md`.
+  31.91% on the serial-target diagnostic, with
+  exact output against serial non-pipelined target decode. This is a real
+  diagnostic result but not a final R9 verdict until the corrected assistant
+  recurrence oracle passes and the production-vs-serial target discrepancy is
+  resolved. Do not proceed to the broader matrix or throughput work yet. No
+  speedup is claimed. Evidence: `evidence/followup_8k.md`.
 
 The user authorized T17-T19 on 2026-10-16. Product tasks T12-T16 remain waived
 until the reopened gates pass; no product MTP path is enabled.

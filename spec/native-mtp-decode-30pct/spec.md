@@ -1,10 +1,13 @@
 # Native Gemma MTP: 30% faster long-context decode
 
 Status: **reopened for correctness and acceptance follow-up**, 2026-10-16.
-The first 8k greedy pilot failed exact output equality; the 30% goal was not
-met, and no product MTP path was integrated. The follow-up must localize and
-fix the first mismatch before any speed sweep. Evidence is in
-`evidence/pilot_decision.md`.
+The original 8k greedy pilot differed from plain decode. A later diagnostic
+matched serial non-pipelined decode, but the corrected assistant recurrence
+has not passed the frozen oracle and default pipelined decode still differs at
+token 32. The observed 31.91% proposal acceptance is provisional, not a final
+R9 verdict. The 30% gain remains unmeasured and no product MTP path is
+integrated. Resolve these correctness questions before any speed sweep. See
+`evidence/pilot_decision.md` and `evidence/followup_8k.md`.
 
 ## Goal
 
@@ -205,5 +208,13 @@ These are future acceptance conditions, not test or benchmark results.
 
 ## Open questions
 
-None. Assistant acceptance, exact batched arithmetic and achievable full-round
-cost remain experimental gates, not assumed facts.
+1. Does the 95% accepted/proposed requirement apply to sampled mode as well as
+   greedy mode? The current exact sampled path proposes the assistant argmax,
+   then independently samples from the target and accepts only on token
+   equality. Its per-position match probability is the target probability of
+   that argmax (and can be far below 95%). Reaching 95% sampled acceptance may
+   require a different proposal/sampling contract; that must not be silently
+   changed because exact target distribution is a hard restriction.
+
+Assistant acceptance, exact batched arithmetic and achievable full-round cost
+remain experimental gates, not assumed facts.

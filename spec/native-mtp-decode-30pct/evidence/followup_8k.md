@@ -4,6 +4,46 @@ Date: 2026-10-16. Diagnostic code commit: `2b25c7d`.
 
 ## Finding
 
+### Corrected oracle-fixture interpretation
+
+The large host assistant/oracle errors reported in an earlier follow-up were
+caused by the diagnostic harness transposing the frozen K/V arrays. The
+fixtures already use the engine's `[position][kv_head][head_dim]` layout. With
+the raw layout, the host hidden-state comparison reports max absolute error
+`0.015625`, within the existing `0.05` diagnostic bound. Therefore the earlier
+wrapped-position error `0.96875` is invalid evidence against the assistant.
+The encoded GPU path has not yet been rerun with this corrected fixture
+interpretation, so a passing assistant oracle is not established.
+
+The newly recovered 1,024-entry position buffer versus an 8,192-entry cache
+view is a definite out-of-bounds metadata defect in that prototype. Passing
+the live cache position buffer fixes that defect in the diagnostic scaffold,
+but no controlled before/after run isolates it as the cause of the original
+stream divergence. The packed affine-constant binding was a separate bug in
+the reconstructed encoded diagnostic and is not evidence about the original
+prototype.
+
+### Acceptance probes that cannot be used as evidence
+
+An older acceptance probe is documented in `crates/engine/src/model.rs` as
+reading target embeddings through an incorrect host mirror. The embedding
+table can be offloaded or BF16; direct indexing produced invalid
+`-inf`/`NaN` assistant inputs and a reported zero acceptance.
+`TextModel::embedding` now reads using the actual buffer offset/type and
+applies `sqrt(hidden_size)` scaling. Treat the old zero as a probe failure,
+not assistant quality evidence. The earlier acceptance example also
+renumbered retained KV positions and used the wrong pending-token/hidden
+pairing, so its nonzero rates are not trustworthy either.
+
+There is a separate metric/contract concern for sampled decoding. The current
+round runner greedily proposes but independently draws target tokens; it only
+accepts when those IDs match. For a target distribution `p`, the first
+proposal's match probability is `p(argmax(p))`, which is not generally close
+to 1.0. This path preserves the target draws, but a 95% sampled acceptance
+requirement may be incompatible with deterministic argmax proposals. User
+confirmation is pending on whether R9's 95% bar includes sampled mode. Do not
+alter the sampling contract or reinterpret the metric while that is open.
+
 The removed assistant prototype allocated 1,024 sliding key-position entries,
 but the 8,192-token target cache view exposed `key_count = 8,192`. The online
 attention kernel indexes the position buffer through `key_count`; the old
@@ -30,9 +70,12 @@ and 33 requested output tokens:
 - `KAPLUMBA_NO_PIPELINE=1`: plain decode and corrected diagnostic MTP returned
   identical 33-token streams over 17 rounds. It issued 47 proposals, accepted
   15, and left the remainder rejected or unverified: **15/47 = 31.91%**.
-- This fails the user's confirmed 95% threshold by 63.09 percentage points.
-  The first measured required cell is a hard no-go for this assistant/config;
-  no K, denominator, or fixture changes were used.
+- This diagnostic rate is 63.09 percentage points below the confirmed 95%
+  threshold. It is **not yet a valid final R9 verdict**: the corrected encoded
+  assistant-vs-oracle run has not passed, and the target comparison was made
+  against serial decode while the production pipeline differs at token 32.
+  Do not call the installed assistant intrinsically incapable based on this
+  measurement.
 - With default pipelined plain decode, the stream differs at output index 32:
   pipelined plain selected token `600`, while the serial target/MTP route
   selected `532`. A one-row batched-vs-sequential comparison within the MTP
@@ -81,4 +124,8 @@ The check `dflash_verify_head::batched_m3_matches_sequential_at_dflash_prompt_to
 also passed earlier, but it does not cover the 8k assistant path or default
 pipeline discrepancy. T17's full recurrent assistant oracle comparison and
 raw cache-state mutation suite remain incomplete. The diagnostic is not
-product-integrated.
+product-integrated. The decisive next experiment is to compare every assistant
+step and logits against the pinned MLX oracle using raw, position-major K/V,
+then measure proposal agreement against a stable target path. At the time of
+this update `scripts/gpuq status` reports 3.8 GiB top-unused, below the
+repository's 14 GiB model-load gate; that oracle run was not started.

@@ -525,13 +525,51 @@ release example build succeeded.
 
 At the frozen 8k prose fixture, greedy K=3, 33 tokens, and
 `KAPLUMBA_NO_PIPELINE=1`, exact output matched serial target decode across 17
-rounds (15 accepted, 47 proposed = 31.91%). This fails the confirmed 95% gate.
+rounds (15 accepted, 47 proposed = 31.91%). This is below the confirmed 95%
+gate, but is provisional pending validation of the assistant recurrence.
 The same prefix under default pipelined `generate_gpu` first differs at output
 index 32 (pipeline: 600; serial/MTP: 532). Replaying the accepted prefix
 sequentially produces 532, and batched row zero equals a sequential step on the
 same cache through the run. The default pipeline discrepancy is a separate
-unresolved issue and is outside ordinary-decode tuning scope. Do not integrate
-or benchmark MTP; T19's first required cell is a stop failure. T17 remains open
-because assistant recurrence vs pinned oracle, exact cache-state comparison and
-row/order mutations were not completed. Detailed commands/results:
+unresolved issue. T17 remains open because assistant recurrence vs pinned
+oracle, exact cache-state comparison and row/order mutations were not
+completed. Detailed commands/results:
 `evidence/followup_8k.md`.
+
+### Evidence correction — KV fixture layout, 2026-10-16
+
+This evidence correction supersedes the earlier interpretation. The earlier
+assistant-vs-oracle harness transposed the frozen K/V
+fixture arrays. The files are already in engine order
+`[position][kv_head][head_dim]`. With raw layout, host assistant hidden output
+differs from the frozen oracle by max absolute `0.015625` (within the existing
+`0.05` bound); the earlier `0.96875` wrapped error was a harness artifact, not
+evidence that the assistant recurrence is wrong. A temporary GPU comparison
+test was drafted against the corrected layout but was not run: the current
+`gpuq status` reports 3.8 GiB top-unused, below the 14 GiB load gate. The test
+file was removed without running it. Thus the encoded assistant oracle,
+recurrent multi-step oracle, and acceptance after correct conditioning remain
+unverified.
+
+The 8k result remains a valid observation about the diagnostic run:
+15/47=31.91% under the user's denominator, and exact token output versus
+serial non-pipelined target decode. It is not yet a valid final claim that the
+installed assistant fails R9, because its recurrence has not passed the
+correctly laid out oracle and the default production pipeline diverges from
+serial decode at token 32 (600 vs 532). The recovered 1,024-slot position
+buffer was definitely too short for an 8,192-entry view, but no controlled
+before/after isolates it as the original cause. The affine scalar-binding bug
+was introduced in the diagnostic reconstruction, not proven present in the
+removed original prototype.
+
+Next discriminating steps, in order: (1) when the GPU load gate permits, run
+the corrected early/wrapped encoded oracle using raw K/V and verify hidden,
+post-projection and logits; (2) compare several recurrent assistant steps,
+including the exact target-hidden/token pairing and absolute positions, against
+the pinned MLX reference; (3) compare the same prefix's pipelined production
+target rows/cache with serial target decode at and around token 32; (4) only
+after those pass, remeasure accepted/proposed counts at K=3 and then inspect
+per-depth survival for K=1..5. If the assistant oracle passes but acceptance
+remains low, the likely remaining problem is proposal quality/conditioning,
+not target verification. Do not broaden to throughput until target exactness
+and assistant recurrence are established.
