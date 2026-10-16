@@ -40,7 +40,7 @@ Prototype scheduling the two independent output columns' MCG extraction work tog
 
 ### T2c — Recheck compiler unroll with the repaired raw-output oracle
 
-The earlier pragma experiment was not judged because its comparator fixture was invalid; it did not establish a parity failure. Use the now-independent source-derived comparator to test `#pragma unroll(2)` on the live fused2 K loop. Isolate this from T2b by constructing the no-pragma candidate reference from the same production source and schedule, differing only by the pragma. Compare raw FP32 output bits over K=16/256/592, include output-write coverage, and perform a targeted fail-first mutation. Keep or reject the pragma only after a candidate-only performance measurement against inherited evidence; do not rerun model baseline measurements.
+The earlier pragma experiment was not judged because its comparator fixture was invalid; it did not establish a parity failure. Use the now-independent source-derived comparator to test `#pragma unroll(2)` on the live fused2 K loop. Isolate this from T2b by constructing the no-pragma candidate reference from the same production source and schedule, differing only by the pragma. Compare raw FP32 output bits over K=16/256/592, include output-write coverage, and perform a targeted fail-first mutation. Then use the production K=5,376/N=21,504 shape, four rotating weight-buffer pairs, GPU-only timestamps, and five alternating samples to compare unroll(2) against the same-source no-pragma variant. Keep unroll(2) only if the median gain exceeds paired spread. Run model candidate samples only if isolated timing improves; reuse inherited baseline evidence and do not rerun its model measurements.
 
 ### T2d — Increase the live K-loop unroll factor
 
