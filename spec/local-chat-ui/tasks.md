@@ -132,7 +132,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   model readiness in `/api/v1/status` and propagates the engine's GPU-busy
   result to the CLI's exit-75 path. Real model conversation remains part of
   acceptance; current `gpuq status` reports only 1.8 GiB top-unused and 1220
-  MiB swap, so no model was loaded. Commit: pending.
+  MiB swap, so no model was loaded. Commit: `19172b0`.
 - [ ] **T8 — Yew build and original dark shell.** Files:
   `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/main.rs,src/app.rs,styles/**}`,
   workspace configuration. Add Yew CSR, no engine dependencies in Wasm, desktop
