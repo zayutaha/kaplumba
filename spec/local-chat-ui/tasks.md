@@ -1,6 +1,6 @@
 # Local chat UI — ordered tasks
 
-Status: implementation in progress. T1–T10 are complete; T11 is next.
+Status: implementation in progress. T1–T10b are complete; T11 is next.
 Do not treat the specification commit as implementation acceptance.
 
 Execute one task at a time. Each task includes production changes and its tests;
@@ -169,7 +169,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   Browser verified Unicode send, streamed Markdown/code, durable completion and
   stop, settings persistence/reset/in-generation edit, invalid seed, clipboard
   denial state, and 360 px drawer behavior. Commit: `09fedf0`.
-- [ ] **T10b — Transport and sampling boundary hardening.** Files:
+- [x] **T10b — Transport and sampling boundary hardening.** Files:
   `crates/web-ui/src/{transport.rs,state.rs,components/settings.rs,components/transcript.rs,app.rs}`.
   Harden sequence rejection, duplicate-send guard, decimal seed handling, model
   readiness, context/transport errors, settings edits during generation, and
@@ -180,7 +180,10 @@ and record evidence. All model runs obey AGENTS.md §10.
   preserves the draft. Negative controls: IME submit predicate failed on normal
   Enter after inversion; sequence test failed on an overlapping range; message
   boundary test failed at exactly 64 KiB; sampling test failed when shared
-  validation was bypassed. Restored each control. Commit: pending.
+  validation was bypassed. Restored each control. Browser context error preserves
+  the draft; Chrome network emulation did not reliably terminate the in-flight
+  socket, so disconnect recovery still needs deterministic browser verification
+  in T12. Implementation commit: `8005113`.
 - [ ] **T11 — Saved-chat actions and context rebuild UX.** Files:
   `crates/web-ui/src/{state.rs,components/sidebar.rs,components/transcript.rs}`,
   server action handlers/tests as necessary. Connect new/select/rename/delete,
