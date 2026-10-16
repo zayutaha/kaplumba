@@ -232,10 +232,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Compare current one-column SK2 and existing contig4 SK2 using identical tensors, two-split outputs, and finalizer.
   - **Result:** Both production and contig4 outputs were finite/fully written, but raw f32 split partials differed at K/N=256. The gate stopped before fail-first mutation, timing, and model loading. Temporary comparator removed; no production route change. Evidence: `evidence/t46-contig4-sk2/parity.txt`.
 
-- [ ] **T47 — Compare the active one-column SK2 kernel at 672 vs 336 groups.**
+- [x] **T47 — Reject 336-group SK2 grid cap on slowdown.** Commit: pending.
   - **Files:** `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t47-sk2-grid-cap/`. Production source and routing remain unchanged unless isolated timing clears noise.
   - **Intent:** Exercise the same grid-stride kernel with 336 groups so each group handles both split jobs for its output tile, against the current 672-group one-job grid.
-  - **Test:** Require raw f32 partial equality and full NaN-prefilled coverage at K/N=256 and 5,376; fail-first mutate the exact output store; run randomized rotating A/B/A at 672 groups with same-kernel controls. Candidate model runs are gated on isolated benefit; baseline data are reused.
+  - **Result:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first output-store mutation was detected. Nineteen usable rotating pairs lost 16/19, with −2.232 GB/s median gain versus 0.675 GB/s median A/A variation (2.060 maximum). Reject without production change or model run. Samples: `evidence/t47-sk2-grid-cap/streaming.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

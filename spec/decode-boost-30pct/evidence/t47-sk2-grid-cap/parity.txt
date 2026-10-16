@@ -1,0 +1,10 @@
+T47 raw-partial and fail-first gates
+===================================
+
+Command:
+cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_grid336_matches_and_detects_bad_output -- --exact --nocapture
+
+Result: PASS at K/N=256 and 5,376. The 336-group grid produced bitwise-identical
+raw fp32 split partials to the 672-group grid, with all NaN-prefilled output
+slots overwritten. A source-derived `sum + 1.0f` output mutation was detected
+at K/N=5,376.

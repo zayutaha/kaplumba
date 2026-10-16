@@ -1114,3 +1114,16 @@ written, but exact fp32 split-partial equality failed at K/N=256. Per the gate,
 the fail-first mutation, performance comparison, and model route were not
 attempted. Removed the temporary comparator; no production source changed.
 Failure: `evidence/t46-contig4-sk2/parity.txt`.
+
+## T47 — Half-sized one-column SK2 grid rejected
+
+Dispatched the exact production one-column SK2 pipeline with 336 threadgroups
+instead of 672. The kernel grid-stride loop consequently processed both split
+jobs for each output tile in one group. Raw f32 partials matched exactly and
+NaN-prefilled coverage passed at K/N=256 and 5,376. A fail-first `sum + 1.0f`
+output-store mutation changed production-shaped output. Twenty randomized
+rotating 256-dispatch A/B/A rounds at K/N=5,376 had 19 usable pairs; 336 groups
+lost 16/19 with -2.232 GB/s median paired delta versus 0.675 GB/s median A/A
+spread (2.060 maximum). Keep the 672-group default; no model run. Command:
+`cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_grid336_streaming_microbenchmark -- --ignored --exact --nocapture`.
+Samples: `evidence/t47-sk2-grid-cap/streaming.txt`.
