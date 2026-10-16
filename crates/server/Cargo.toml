@@ -22,6 +22,7 @@ tokio = { version = "1.53.3", features = ["macros", "rt-multi-thread", "net", "s
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
+base64 = "0.22"
 tempfile = "3"
 tower = { version = "0.5.3", features = ["util"] }
 tokio-tungstenite = "0.29.0"

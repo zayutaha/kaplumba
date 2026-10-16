@@ -52,4 +52,15 @@ Open `http://127.0.0.1:3000`. Chat history is stored under
 means another model process owns the GPU.
 
 For a browser preview without loading a model, build the UI and use the fake
-server harness described in `spec/local-chat-ui/implementation_notes.md`.
+server with the Rust WebDriver smoke runner:
+
+```sh
+CHROMEDRIVER_BIN=/path/to/chromedriver \
+CHROME_BIN="/path/to/Google Chrome for Testing" \
+scripts/browser-smoke
+```
+
+The runner starts and stops the fake server, saves desktop/tablet/mobile and
+interaction screenshots under `spec/local-chat-ui/evidence/browser/`, and
+forces a socket disconnect during a slow preview response. It never loads a
+model.

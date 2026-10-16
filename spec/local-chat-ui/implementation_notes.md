@@ -787,3 +787,44 @@ this machine; setting the documented override passed. No model was loaded.
 ```sh
 TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk scripts/check-web
 ```
+
+### T12b3 — Browser evidence (2026-10-16)
+
+Added `webdriver_smoke.rs`, a Rust WebDriver client that starts/stops the
+provided ChromeDriver, uses Chromium CDP for exact 1440×1000, 768×1024, and
+360×800 viewports, exercises sampling controls and a complete preview response,
+and saves PNG evidence. `scripts/browser-smoke` builds Trunk assets, runs the
+fake `mock_web` server, launches the harness, and cleans up the server. The
+socket-loss case starts the fake server's `[[socket-loss]]` two-second response,
+then sends SIGTERM only to the PID passed by the orchestration script; Chromium
+shows the stream-close/fetch error and leaves the stop control. `check-web` now
+also compiles both browser examples.
+
+Browser smoke passed in Chrome for Testing 155.0.8059.39 with matching
+ChromeDriver 155. The screenshots are:
+
+- `evidence/browser/desktop.png` — 1440×1000
+- `evidence/browser/tablet.png` — 768×1024
+- `evidence/browser/mobile.png` — 360×800
+- `evidence/browser/sampling.png` — sampling drawer
+- `evidence/browser/conversation.png` — completed preview response
+- `evidence/browser/socket-loss.png` — visible connection error after forced loss
+
+Negative control: removed `busy.set(false)` from the actual WebSocket disconnect
+handler in `crates/web-ui/src/app.rs`, rebuilt, and reran `scripts/browser-smoke`.
+It failed as expected with `timed out waiting for browser condition`; the body
+still contained the Stop control after the forced socket close. Restored the line
+and reran; browser smoke passed. No WebDriver, mock server, or model process
+remained listening after the passing run.
+
+Final `gpuq status` reported 0.8 GiB top-unused and 1100 MiB swap, below the
+14 GiB model-load gate. No model load, real second-turn KV continuation, or
+performance measurement was attempted. Those acceptance criteria remain open
+under T12b4.
+
+```sh
+TRUNK_BIN=/tmp/kaplumba-toolchain/bin/trunk \
+CHROMEDRIVER_BIN=/tmp/kaplumba-webdriver/chromedriver-mac-arm64/chromedriver \
+CHROME_BIN='/tmp/kaplumba-webdriver/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' \
+scripts/browser-smoke
+```

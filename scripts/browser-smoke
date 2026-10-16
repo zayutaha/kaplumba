@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+port=${KAPLUMBA_PREVIEW_PORT:-3300}
+url="http://127.0.0.1:$port"
+
+"$repo_root/scripts/build-web"
+cd "$repo_root"
+cargo build -p kaplumba-server --example mock_web --example webdriver_smoke
+
+server_log=$(mktemp -t kaplumba-mock-web)
+"$repo_root/target/debug/examples/mock_web" "$port" >"$server_log" 2>&1 &
+server_pid=$!
+cleanup() {
+    kill "$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
+    rm -f "$server_log"
+}
+trap cleanup EXIT INT TERM
+
+sleep 1
+KAPLUMBA_MOCK_SERVER_PID=$server_pid \
+CHROMEDRIVER_BIN=${CHROMEDRIVER_BIN:-chromedriver} \
+CHROME_BIN=${CHROME_BIN:-} \
+    "$repo_root/target/debug/examples/webdriver_smoke" "$url"
