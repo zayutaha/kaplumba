@@ -294,6 +294,10 @@ Earlier equal-grid probes covered SG=4,6,8,12,16; SG6 was noise-level and SG12/1
 
 Test SG=7/224 threads at the retained 1,008-group grid. Source-derive only the simdgroup count and use exactly 224 threads/group. Preserve all lane math, output mapping, and K-loop semantics. Require exact finalized fp16 Gate/Up equality and full finite output coverage at K/N=256 and K=5,376/N=21,504; fail-first mutate the simdgroup K start. If correct, compare 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No model run unless timing clears noise.
 
+### T63 — Skip redundant boundary-word loads in fused2 quad decode
+
+The active helper maps four lanes to overlapping adjacent word pairs, so each quad's lane 3 loads the same boundary word that the next quad's lane 0 already loads. Build a source-derived fused2 comparator whose loader skips the lane-3 global load; lanes 0-2 load unchanged words, lane 2 obtains its right word from the next quad's lane 0, and lane 3 reconstructs the duplicate lane-2 pair from simdgroup shuffles. Explicitly handle the lane-30/31 wrap to lane 0. Preserve the returned `uint2` bit patterns and all decode/accumulator code. Require exact raw f32 Gate/Up parity, NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504, and fail-first corrupt a source lane index. If correct, run 20 randomized rotating A/B/A rounds of 64 dispatches at 1,008 groups with same-kernel brackets. No model run unless isolated timing clears noise.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -357,3 +361,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T60 |
 | R2, R4, R5, R11 | T61 |
 | R2, R4, R5, R11 | T62 |
+| R2, R4, R5, R11 | T63 |

@@ -312,6 +312,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test a nearby, unmeasured seven-simdgroup/224-thread geometry at 1,008 groups.
   - **Result:** SG7 finalized Gate output differed at K=5,376/N=21,504, output 32: candidate fp16 bits 49023 vs production 49024. Stop at correctness gate; fail-first and timing were not reached. Remove comparator. No model or baseline rerun. Failure: `evidence/t62-fused2-sg7/parity.txt`.
 
+- [ ] **T63 — Test compact fused2 boundary-word loads.**
+  - **Files:** Source-derived compact loader and fused2 kernel, raw-output/fail-first test, and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t63-fused2-compact-quad-load/`. Production helper remains unchanged unless all gates pass.
+  - **Intent:** Avoid the redundant lane-3 boundary-word load per quad by obtaining the same pair through simdgroup shuffles, with explicit simdgroup wrap handling.
+  - **Test:** Require exact raw f32 Gate/Up parity and full NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first alter the cross-quad source lane; then 20 randomized rotating 64-dispatch A/B/A rounds at 1,008 groups with same-kernel brackets. No model/baseline rerun unless isolated gain clears noise.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
