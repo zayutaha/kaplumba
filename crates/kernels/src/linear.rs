@@ -3008,7 +3008,15 @@ impl LinearKernels {
                 .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
                 .unwrap();
             Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col (mlp)");
-            (pipe, tiles_a / 2)
+            // T2m: leave one third of the output pairs as distinct grid-stride
+            // jobs. The 1.5x grid reduces repeated shared-memory reductions on
+            // the active equal-width Gate/Up shape while preserving shader math.
+            let groups = if tiles_a == tiles_b {
+                ((tiles_a / 2) * 3).div_ceil(2)
+            } else {
+                tiles_a / 2
+            };
+            (pipe, groups)
         } else if out_features_gate == out_features_up && !env_flag("KAPLUMBA_NO_FUSED2_CO") {
             if out_features_gate % 32 == 0 && env_flag("KAPLUMBA_FUSED2_CO4") {
                 if let Some(pipe) =

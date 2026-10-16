@@ -349,35 +349,37 @@ fn fused2_one_pair_per_threadgroup_matches_current_grid() {
         let inputs = upload_u16(&device, &inputs);
         let pair_count = (out_features / 16) as u64;
         let old_groups = pair_count / 2;
-        let one_pair_groups = pair_count;
-        let (old_gate, old_up) = fused2_grid_projection(
-            &pipeline,
-            &device,
-            &queue,
-            &gate,
-            &up,
-            &inputs,
-            in_features,
-            out_features,
+        let grids = [
             old_groups,
-            in_features,
-        );
-        let (new_gate, new_up) = fused2_grid_projection(
-            &pipeline,
-            &device,
-            &queue,
-            &gate,
-            &up,
-            &inputs,
-            in_features,
-            out_features,
-            one_pair_groups,
-            in_features,
-        );
+            (old_groups * 5).div_ceil(4),
+            (old_groups * 3).div_ceil(2),
+            pair_count,
+        ];
+        let mut outputs = Vec::new();
+        for groups in grids.into_iter().collect::<std::collections::BTreeSet<_>>() {
+            outputs.push((
+                groups,
+                fused2_grid_projection(
+                    &pipeline,
+                    &device,
+                    &queue,
+                    &gate,
+                    &up,
+                    &inputs,
+                    in_features,
+                    out_features,
+                    groups,
+                    in_features,
+                ),
+            ));
+        }
+        let (old_gate, old_up) = &outputs
+            .iter()
+            .find(|(groups, _)| *groups == old_groups)
+            .expect("current grid result")
+            .1;
         let old_gate_bits = raw_output(&old_gate, out_features);
         let old_up_bits = raw_output(&old_up, out_features);
-        let new_gate_bits = raw_output(&new_gate, out_features);
-        let new_up_bits = raw_output(&new_up, out_features);
         assert!(
             old_gate_bits
                 .iter()
@@ -390,14 +392,18 @@ fn fused2_one_pair_per_threadgroup_matches_current_grid() {
                 .all(|bits| f32::from_bits(*bits).is_finite()),
             "old grid left unwritten up output at case {case}"
         );
-        assert_eq!(
-            new_gate_bits, old_gate_bits,
-            "gate bits differ at K={in_features}, N={out_features}"
-        );
-        assert_eq!(
-            new_up_bits, old_up_bits,
-            "up bits differ at K={in_features}, N={out_features}"
-        );
+        for (groups, (candidate_gate, candidate_up)) in &outputs {
+            let candidate_gate_bits = raw_output(candidate_gate, out_features);
+            let candidate_up_bits = raw_output(candidate_up, out_features);
+            assert_eq!(
+                candidate_gate_bits, old_gate_bits,
+                "gate bits differ at K={in_features}, N={out_features}, groups={groups}"
+            );
+            assert_eq!(
+                candidate_up_bits, old_up_bits,
+                "up bits differ at K={in_features}, N={out_features}, groups={groups}"
+            );
+        }
 
         if case == 1 {
             // Fail-first binding sabotage: route Up to Gate's activation row.
@@ -410,12 +416,12 @@ fn fused2_one_pair_per_threadgroup_matches_current_grid() {
                 &inputs,
                 in_features,
                 out_features,
-                one_pair_groups,
+                pair_count,
                 0,
             );
             assert_ne!(
                 raw_output(&bad_up, out_features),
-                new_up_bits,
+                old_up_bits,
                 "binding sabotage unexpectedly passed"
             );
         }
@@ -718,6 +724,135 @@ fn fused2_one_pair_grid_streaming_microbenchmark() {
             let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
             println!(
                 "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after raw parity passes"]
+fn fused2_partial_pair_grid_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 21_504;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let pipeline = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("production fused2_2col pipeline");
+    let packed_elems = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0x5d71_a9c3u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..2 * K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let inputs = upload_u16(&device, &input_words);
+    let raw_a = device.new_buffer((OUT * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_b = device.new_buffer((OUT * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32, OUT as u32, K as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let dispatch = |encoder: &mut MetalEncoder, groups: u64, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&packed_a[i % ROTATIONS], 0),
+                    TensorRef::new(&packed_b[i % ROTATIONS], 0),
+                    TensorRef::new(&inputs, 0),
+                    TensorRef::new(&raw_a, 0),
+                    TensorRef::new(&raw_b, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode partial-grid benchmark dispatch");
+    };
+    let current = (OUT / 32) as u64;
+    let grids = [
+        current,
+        (current * 5).div_ceil(4),
+        (current * 3).div_ceil(2),
+        current * 2,
+    ];
+    for groups in grids {
+        let mut warmup = MetalEncoder::new(&queue).expect("warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, groups, i);
+        }
+        warmup
+            .commit_and_wait()
+            .expect("wait for partial-grid warmup");
+    }
+    let orders = [
+        [0usize, 1, 2, 3],
+        [3, 2, 1, 0],
+        [1, 3, 0, 2],
+        [2, 0, 3, 1],
+        [0, 2, 3, 1],
+        [1, 0, 3, 2],
+        [2, 3, 1, 0],
+        [3, 0, 2, 1],
+        [0, 3, 2, 1],
+        [2, 1, 0, 3],
+    ];
+    for (sample, order) in orders.into_iter().enumerate() {
+        for index in order {
+            let groups = grids[index];
+            let mut encoder = MetalEncoder::new(&queue).expect("benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, groups, i + sample * REPS);
+            }
+            let label = format!("groups_{groups}");
+            encoder
+                .commit_stamped_and_wait(&label)
+                .expect("finish partial-grid benchmark dispatches");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant=groups_{groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+        for control in 0..2 {
+            let mut encoder = MetalEncoder::new(&queue).expect("A/A control encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, grids[0], i + sample * REPS + control * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait("current_grid_aa_control")
+                .expect("finish A/A control dispatches");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} control=current_grid_aa_{control} groups={} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}",
+                grids[0]
             );
         }
     }

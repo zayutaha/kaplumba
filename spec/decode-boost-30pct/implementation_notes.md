@@ -609,3 +609,39 @@ ranges overlap. Reject as an unproven gain; production `linear.rs` dispatch is
 unchanged. Exact samples are in `evidence/t2l-pair-grid/samples.txt`. The full
 focused test target passed (2 passed, 2 ignored). No model was loaded and the
 inherited native-MTP baseline was not repeated.
+
+## T2m — Partial pair-grid sweep retained as a small production improvement
+
+Expanded the same live fused2 kernel's group-count comparison to current 672,
+1.25x (840), 1.5x (1,008), and 2x (1,344) on K=5,376/N=21,504. Raw FP32
+parity and full output coverage passed across minimum, regular, tail, and
+production shapes for every grid count. Fail-first Up activation binding
+sabotage still changed the output. A controlled ten-round 64-dispatch streaming
+sweep with two same-grid controls per round measured 1,008 groups at 213.835
+GB/s median versus 211.43 GB/s for 672; paired wins were 10/10, median paired
+gain 2.245 GB/s. The maximum absolute A/A pair difference was 2.14 GB/s.
+Combined with two earlier five-round sweeps, 1,008 won 14/15 prior pairs.
+The all-sample ranges overlap, but the controlled paired result exceeds A/A
+variation by the amended T2m criterion. Use the 1.5x count only for the
+measured equal-width Gate/Up case; leave unequal-width dispatches and all Metal
+math untouched. Raw controlled values are in
+`evidence/t2m-pair-grid-sweep/controlled-samples.txt`.
+
+Applied `groups = ceil(1.5 * (tiles_a / 2))` for equal Gate/Up widths in
+`crates/kernels/src/linear.rs`. The direct focused target passed (2 passed, 3
+ignored), as did `fused2_2col_writes_all_production_outputs`; all focused
+microbenchmarks remain opt-in. Built release with
+`cargo build --offline --release -p kaplumba-cli`.
+
+Ran five direct sequential candidate model processes with the repacked
+checkpoint, `temperature=1.0`, `top_k=64`, `top_p=0.95`, seed 42, device
+sampling, and 256 generated tokens. No inherited baseline was rerun. At 512
+prefill tokens, `decode_tok_s` was 14.867/14.868/14.857/14.863/14.861; median
+14.863 tok/s (range 14.857–14.868), still below 19.50. At exactly 16,384,
+results were 13.284/13.272/13.286/13.277/13.276; median 13.277 (range
+13.272–13.286), still below 18.00. All ten logs report exact prompt counts,
+256 generated tokens, all 12,046,221,312 eligible weight bytes locked, and zero
+process swaps. Raw logs and memory details are in
+`evidence/candidate/t2m-{short,long}/run-{1..5}.txt`; summaries are in the
+adjacent `samples.txt`. The small measured gain does not close T6; continue
+looking for larger legal improvements.

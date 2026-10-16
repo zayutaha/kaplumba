@@ -1,0 +1,21 @@
+T2m A/A-controlled 10-round production fused2_2col group-grid sweep
+Device: M4 Pro Metal, production pipeline/source, fast-math build
+K=5,376; N_gate=N_up=21,504; 64 dispatches/sample; four rotating packed buffers per projection
+Grid counts: current 672, 1.25x 840, 1.5x 1,008, one pair/group 1,344
+Weight byte formula per sample: K * N * 3 bits * 2 projections * 64 dispatches / 8
+
+sample=0 groups_672=210.89 groups_840=214.12 groups_1008=213.83 groups_1344=213.65 AA=(211.84,212.43)
+sample=1 groups_672=211.32 groups_840=212.42 groups_1008=214.20 groups_1344=212.96 AA=(211.92,212.23)
+sample=2 groups_672=211.54 groups_840=213.80 groups_1008=213.87 groups_1344=213.82 AA=(211.46,211.72)
+sample=3 groups_672=212.24 groups_840=211.80 groups_1008=214.74 groups_1344=214.11 AA=(212.84,211.98)
+sample=4 groups_672=211.02 groups_840=214.65 groups_1008=212.62 groups_1344=212.83 AA=(210.66,210.92)
+sample=5 groups_672=213.08 groups_840=212.62 groups_1008=213.37 groups_1344=213.35 AA=(211.83,213.97)
+sample=6 groups_672=211.15 groups_840=214.27 groups_1008=213.31 groups_1344=213.98 AA=(212.22,210.13)
+sample=7 groups_672=210.98 groups_840=212.98 groups_1008=214.17 groups_1344=215.27 AA=(211.26,211.96)
+sample=8 groups_672=212.05 groups_840=214.25 groups_1008=213.32 groups_1344=212.11 AA=(211.20,211.56)
+sample=9 groups_672=212.14 groups_840=212.63 groups_1008=213.84 groups_1344=214.32 AA=(211.02,211.76)
+All values are aggregate decimal GB/s.
+
+For the selected 1.5x grid (1,008 groups), paired gains over the current 672-grid samples were 2.94, 2.88, 2.33, 2.50, 1.60, 0.29, 2.16, 3.19, 1.27, and 1.70 GB/s: 10/10 wins, median +2.245 GB/s. Candidate median was 213.835 GB/s vs current 211.43 GB/s (+1.14%). Same-grid A/A absolute differences were 0.59, 0.31, 0.26, 0.86, 0.26, 2.14, 2.09, 0.70, 0.36, and 0.74 GB/s; the median paired candidate gain exceeds the maximum A/A difference.
+
+Combined with two earlier five-round interleaved sweeps, 1,008 groups won 14/15 paired rounds; the controlled ten-round set won 10/10. The all-sample min/max ranges overlap due run variation, so the paired A/A-controlled criterion is recorded explicitly. No model was loaded for this microbenchmark.

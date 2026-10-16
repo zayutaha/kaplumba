@@ -1,0 +1,8 @@
+T2m candidate end-to-end, exact 512-token prefill, Gxma-repacked, temperature=1.0, top_k=64, top_p=0.95, seed=42, max_new_tokens=256, device sampler, direct sequential runs
+run-1 decode_tok_s=14.867
+run-2 decode_tok_s=14.868
+run-3 decode_tok_s=14.857
+run-4 decode_tok_s=14.863
+run-5 decode_tok_s=14.861
+median=14.863 range=14.857-14.868; target=19.50
+All runs generated 256 tokens, reported prompt_tokens=512, and reported 0 process swaps. Raw output, timing, mlock, RSS and memory-footprint data are in run-{1..5}.txt. No inherited baseline was rerun.
