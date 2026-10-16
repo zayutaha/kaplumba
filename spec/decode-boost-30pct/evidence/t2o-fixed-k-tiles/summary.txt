@@ -1,0 +1,7 @@
+T2o fixed K-tile count, active fused2_2col at 1,008 groups
+K=5,376; N_gate=N_up=21,504; 64 dispatches/sample; 4 rotating weight buffers/projection.
+Correctness comparator changes only tiles_k=K/16 to tiles_k=336. Raw FP32 outputs match production and both outputs are fully written. Fail-first tiles_k=320 changes both Gate and Up outputs.
+
+Authoritative timing is streaming-corrected.txt: ten paired rounds, order alternated, same-kernel A/A controls each round. Production median 213.612 GB/s; fixed-K median 209.579 GB/s; median paired delta -3.942 GB/s; fixed-K lost 10/10. Maximum absolute A/A difference was 1.504 GB/s. Rejected; no production code change or model run.
+
+initial-labeling-error.txt is retained only to record a test-harness output-labeling mistake. Odd rounds had the A/B aggregate labels swapped; do not use that file for analysis.

@@ -114,9 +114,9 @@ The T2l endpoint comparison was bit-exact but inconclusive. Sweep the production
 
 The experiment compared conditional and unconditional post-write barriers in active `fused2_2col` on the T2m grid. Raw-bit equality and output coverage passed at four shapes. An inverted guard passed on the tested device and shapes; a lane-swap output mutation also passed due to repeated neighboring fixture values; `sum + 1.0` did fail, showing output comparison observes the tested path but not proving race detection. Two controlled ten-round timing sweeps yielded 7/20 conditional-barrier wins and negative median paired gains (-0.565 and -0.155 GB/s). Restore the unconditional barrier and remove the experimental comparator. Keep the measured evidence; do not run the model for a rejected kernel change.
 
-### T2o — Specialize the live Gate/Up kernel's fixed K-tile count
+### T2o — Fixed K-tile specialization rejected
 
-The repacked checkpoint fixes Gate/Up at K=5,376, or 336 K tiles, while the active fused2 kernel loads K from the shape buffer and computes the two-tile main-loop bound and one-tile tail dynamically. Build a same-source comparison kernel with only `tiles_k` fixed to 336. Require raw output equality against the active production kernel at the actual 5,376×21,504 shape and a fail-first mutation (for example, specialize to 320 and require incomplete/different output). Compare with rotating production-shaped weight buffers and paired A/A controls. The candidate changes no arithmetic, output ownership, checkpoint layout, or math flags. Do not add production pipeline specialization unless isolated timing clears control noise; only then add end-to-end candidate runs, never baseline reruns.
+The repacked checkpoint fixes Gate/Up at K=5,376, or 336 K tiles, while the active fused2 kernel loads K from the shape buffer. A same-source comparator with only `tiles_k` fixed to 336 matched active production raw FP32 outputs and full output coverage; a fail-first 320-tile specialization changed both Gate and Up. Ten controlled rounds measured 213.612 GB/s median for production and 209.579 GB/s for fixed-K (median paired delta -3.942 GB/s; fixed-K lost 10/10). Maximum absolute same-kernel A/A difference was 1.504 GB/s. Reject the specialization; no production dispatch change or model run.
 
 ## Measurement and correctness protocol
 

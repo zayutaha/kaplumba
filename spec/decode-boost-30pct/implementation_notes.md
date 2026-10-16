@@ -662,3 +662,19 @@ restored both shader and test to the T2m source. Full focused test command
 after restore, `cargo test --offline -p kaplumba-engine --test
 fused_mlp_quad_words`, passed (2 passed, 3 ignored). Raw timings and summary:
 `evidence/t2n-final-barrier/`. No model process was loaded.
+
+## T2o — Fixed K-tile specialization rejected
+
+Compared the active production `fused2_2col` with a same-source clone changing
+only `tiles_k = K / 16` to the known Gate/Up value 336. At K=5,376/N=21,504,
+the candidate matched production raw FP32 output bits and fully wrote both
+outputs. Fail-first specialization to 320 tiles changed both Gate and Up.
+Ten paired production-shape streaming rounds with four rotating weight pairs
+and same-kernel A/A controls measured 213.612 GB/s production median versus
+209.579 GB/s fixed-K median; paired fixed-K delta median was -3.942 GB/s and it
+lost all 10 rounds. Maximum absolute A/A difference was 1.504 GB/s. Reject and
+remove the test prototype; no engine dispatch or Metal source changed, and no
+model run was made. Correctly labeled raw timing output is
+`evidence/t2o-fixed-k-tiles/streaming-corrected.txt`. The first exploratory
+output had A/B labels swapped on odd rounds and is not evidence; it is retained
+as `initial-labeling-error.txt` to preserve the audit trail.

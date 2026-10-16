@@ -87,10 +87,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Skip only the post-write barrier when `tg + ntg >= total_pairs`, so a threadgroup that has no next grid-stride iteration does not synchronize before exit. Preserve the pre-reduction barrier, all writes, and exact arithmetic.
   - **Test/evidence:** Guarded and unconditional outputs matched at K/N=16/64, 256/256, 592/256, and 5,376/21,504. An inverted-guard mutation passed; a lane swap also passed because adjacent fixture values repeated, while `sum + 1.0` correctly failed. Two interleaved ten-round streaming sweeps gave 7/20 guarded wins and negative median paired gains (-0.565 and -0.155 GB/s per sweep). Rejected; source and tests restored to T2m. No model run.
 
-- [ ] **T2o — Specialize the live fused2 K-tile count.**
+- [x] **T2o — Reject fixed fused2 K-tile specialization.** Commit: pending.
   - **Files:** focused source-derived comparator/benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t2o-fixed-k-tiles/`. Production files only if the candidate clears the isolated gate.
   - **Intent:** Test whether fixing the known Gate/Up `tiles_k=336` removes enough loop-bound/tail overhead to improve the active K=5,376/N=21,504 kernel. Preserve all arithmetic, packed loads, output ownership, and compiler math settings.
-  - **Test:** Compare raw FP32 outputs and complete coverage against the production kernel. A fail-first `tiles_k=320` specialization must produce a diagnosable mismatch/coverage failure. Run interleaved rotating-buffer timing with A/A controls. If the gain does not clear control noise, reject without model runs or production dispatch changes; never rerun the inherited baseline.
+  - **Test/evidence:** The fixed `tiles_k=336` kernel matched production raw FP32 outputs and complete coverage at K=5,376/N=21,504; fail-first `tiles_k=320` changed both Gate and Up outputs. Ten controlled rounds measured 213.612 GB/s median for production and 209.579 GB/s for fixed-K (median paired delta -3.942 GB/s, 10/10 losses); maximum absolute production A/A difference was 1.504 GB/s. Rejected and removed the test prototype. No production change or model run.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
