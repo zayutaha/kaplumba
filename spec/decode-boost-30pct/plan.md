@@ -30,13 +30,13 @@ Compare raw FP32 output bits before timing. If parity passes, benchmark the Gate
 
 **Touchpoints:** `crates/kernels/src/linear_repacked.metal`, dispatch selection in the relevant Rust kernel module, direct GEMV tests/benchmarks under `crates/engine/tests/`.
 
-The first candidate adds `#pragma unroll 2` to the existing 16-tile loop in the live kernel. It leaves the source body and accumulation order unchanged, but must still pass a raw-output comparison because compiler scheduling can change FP results. If it differs from the same production shader without the pragma, discard it before any performance run. This experiment stays separate from T1.
+The first candidate adds `#pragma unroll 2` to the existing 16-tile loop in the live kernel. It leaves the source body and accumulation order unchanged, but must still pass a raw-output comparison because compiler scheduling can change FP results. The first comparison used a row-major fixture with a column-major kernel and is invalid; rerun it with `reorder_tensor_to_colmajor` applied before deciding whether the candidate passes. This experiment stays separate from T1.
 
 Directly dispatch the exact production function at K=5,376/N=21,504 and verify all output slots are written. Sabotage one store and require a useful unwritten-element failure, then revert and pass. Compare raw outputs with a no-pragma copy of the same source. Do not run a performance benchmark for a candidate that fails this correctness gate. Do not repeat model baseline runs.
 
 ### T2b — Continue live GEMV scheduling search
 
-Use the T2 failure as a constraint: do not rely on loop pragmas that alter compiler FP results. Inspect generated Metal compiler diagnostics if available and prototype a schedule that keeps each accumulator's operation order fixed. Gate every candidate with direct raw-output equality and the same fail-first output coverage before running rotating-buffer performance samples. If no correct performance win appears, continue through T3–T5; the end-to-end target remains open.
+First correct T2's synthetic tensor layout and rerun the pragma candidate comparison. If that corrected candidate still changes raw bits, discard it and search for a different schedule. Gate every candidate with direct raw-output equality and the same fail-first output coverage before running rotating-buffer performance samples. If no correct performance win appears, continue through the remaining decode hot paths; the end-to-end target remains open.
 
 ### T3 — Tensor base-offset and placement audit (Q1)
 

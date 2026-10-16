@@ -17,15 +17,15 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Production Gate/Up dimensions select `linear_gemv_ishizuki_k3_fused2_2col`; `fused2_co` is shadowed. Source inspection shows all four independent packed-weight `uint2` loads for the two K tiles and two columns are issued before the first extraction. No additional load-hoist edit is available without changing the pipeline schedule; proceed to the distinct tile-unroll experiment.
   - **Test:** Audited the live Metal body and prior load-scheduling measurements in `spec/decode-20tps-memory-side/implementation_notes.md` (T4.1, F3). No kernel changed, so no direct parity test or benchmark was run.
 
-- [x] **T2 — Compiler-unroll candidate gate (rejected).** Commit: `f58bfb8`.
+- [ ] **T2 — Compiler-unroll candidate gate (reopened; fixture correction).** Prior result commit: `f58bfb8`.
   - **Files:** `crates/kernels/src/linear_repacked.metal`; relevant `crates/kernels/src/` dispatch selection; `crates/engine/tests/linear_metal.rs` or a narrowly named new direct test; `implementation_notes.md`.
   - **Intent:** Test a two-iteration compiler unroll on the original 16-tile K loop in the live `linear_gemv_ishizuki_k3_fused2_2col` kernel. Keep the loop body, tile ownership, tail, `fastMathEnabled`, FMA contraction, MCG extraction semantics, and output reduction ordering unchanged. This is isolated from T1.
-  - **Test:** The direct production-shape comparison against the same source without the pragma found 128/21,504 Gate raw FP32 outputs differed (first index 0). The candidate was discarded before performance measurement. A targeted output-store sabotage made the production-path write test fail with exactly one unwritten element; after reverting the sabotage, the clean path passed. No model baseline was rerun.
+  - **Test:** The prior 128/21,504 raw-bit mismatch is invalid evidence: its synthetic packed tensors were row-major while the production kernel expects column-major. Reorder the fixtures, rerun raw comparison against the same source without the pragma, and only then accept or reject the candidate. The output-store sabotage already demonstrated the direct production write test fails with one unwritten element. No model baseline was rerun.
 
 - [ ] **T2b — Continue live GEMV scheduling search.**
   - **Files:** `crates/kernels/src/linear_repacked.metal`; `crates/engine/tests/linear_metal.rs`; `implementation_notes.md`.
-  - **Intent:** Explore a different schedule that preserves each FP accumulator's bitwise result while increasing independent integer work. No loop pragma candidate that changes raw output bits may be retained.
-  - **Test:** Direct production dispatch, raw bit comparison against the unmodified kernel, and fail-first output-store mutation before any performance samples. Keep the candidate only if isolated rotating-buffer measurements exceed the inherited noise floor. Never rerun the established model baseline.
+  - **Intent:** Correct the invalid T2 fixture first. If the pragma candidate still fails raw parity on valid column-major tensors, then explore a different schedule that preserves each FP accumulator's bitwise result while increasing independent integer work.
+  - **Test:** Direct production dispatch with valid reordered packed tensors, raw bit comparison against the no-pragma production source, and fail-first output-store mutation before any performance samples. Keep a correct candidate only if isolated rotating-buffer measurements exceed the inherited noise floor. Never rerun the established model baseline.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
