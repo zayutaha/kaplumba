@@ -60,11 +60,15 @@ The current checkout already selects the fused norm/RoPE/QKV/cache-append path f
 
 The active `attention_decode_flash_512_8` path already instantiates the GQA-batched `attention_prefill_flash_body` with `PARTIALS=true`; its documented layout assigns query heads sharing one KV head to the same threadgroup and reads that KV stream as one group. The active body is in the shipped path from 512 keys onward. A direct comparison covers full-attention key counts through 24,576 and split tails. A one-half V-address sabotage fails that test, and the clean path passes. This is existing functionality, so do not add another shared-memory staging layer without evidence of duplicate device loads and a measured end-to-end benefit. Keep the established 13-split selection and leave the kernel unchanged in this audit.
 
+### T6a — Freeze exact 512-token short-context input
+
+The inherited native-MTP fixtures start at 8,192 tokens and provide no exact 512-token prompt. Create a short prompt by taking a prefix from the frozen prose source, verify it with the checkpoint tokenizer's `encode_prompt`, record its byte count and SHA-256, and add a CPU-only fixture check that asserts exactly 512 IDs. This prepares the acceptance input without loading model weights or measuring the baseline. Do not hand-count whitespace or treat a raw text length as a token count.
+
 ### T6 — End-to-end acceptance and continued optimization
 
 **Touchpoints:** production chat harness and `spec/decode-boost-30pct/implementation_notes.md`; no changes to the engine are implied by this measurement task.
 
-Run at least five valid uninstrumented candidate samples at exactly 512 and 16,384 prefilled KV positions in sampled mode (`temperature=1.0`, `top_k=64`, `top_p=0.95`). Launch directly without `gpuq`, confirm no other model process is active, and retain the engine's single-owner lock. Reuse the established baseline evidence; do not rerun its model measurements. Record every candidate sample, median/spread, revision, checkpoint, actual flags, context and per-layer KV lengths, device sampler route, physical footprint, swap before/after, and the measured traffic estimate. The primary sampled target is ≥19.50 tok/s at 512 and ≥18.00 tok/s at 16,384. If a target fails, record the measured ceiling and remaining budget to direct further work; continue optimization because this is an unmet acceptance criterion.
+Use the T6a exact 512-token fixture and the inherited 16,384-token fixture. Run at least five valid uninstrumented candidate samples at each exact prefilled KV length in sampled mode (`temperature=1.0`, `top_k=64`, `top_p=0.95`). Launch directly without `gpuq`, confirm no other model process is active, and retain the engine's single-owner lock. Reuse the established baseline evidence; do not rerun its model measurements. Record every candidate sample, median/spread, revision, checkpoint, actual flags, context and per-layer KV lengths, device sampler route, physical footprint, swap before/after, and the measured traffic estimate. The primary sampled target is ≥19.50 tok/s at 512 and ≥18.00 tok/s at 16,384. If a target fails, record the measured ceiling and remaining budget to direct further work; continue optimization because this is an unmet acceptance criterion.
 
 ## Measurement and correctness protocol
 
@@ -97,8 +101,8 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | Requirement | Tasks |
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
-| R1, R3, R9, R10 | T0, T6 |
+| R1, R3, R9, R10 | T0, T6a, T6 |
 | R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T3, T4, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
