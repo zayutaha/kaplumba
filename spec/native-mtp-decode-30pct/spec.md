@@ -1,0 +1,184 @@
+# Native Gemma MTP: 30% faster long-context decode
+
+Status: specification only. The user confirmed this scope on 2026-10-16.
+Only D1 in `tasks.md` is being completed now; all runtime work is future work.
+
+## Goal
+
+Increase user-visible decode throughput by at least 30% at each of 8,192,
+16,384, and 20,480 context tokens on the 24 GiB, 20-GPU-core M4 Pro, using the
+existing Gxma-repacked EXL3 target and the installed Gemma 31B MTP assistant.
+Preserve the target's greedy decisions and sampled behavior. Establish whether
+the complete native MTP round earns that gain before investing in product
+integration. Decode tok/s is the primary metric; TTFT, prefill throughput,
+streaming latency, and memory are regression gates.
+
+## Confirmed scope
+
+- Target: `~/.kaplumba/models/Gxma-repacked`; existing weights and precision.
+- Assistant:
+  `~/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit`.
+- Native Gemma single-position MTP with target verification only. The user's
+  "no speculative decode" instruction excludes EAGLE, DFlash, generic draft
+  models, and other proposal schemes; it allows this specifically requested
+  native MTP assistant. Do not reinterpret it as permission for alternatives.
+- Both greedy and ordinary sampled chat, including the defaults
+  `(temperature=1, top_k=64, top_p=.95)`.
+- Documentation only in this delivery. No source edits, model downloads,
+  checkpoint conversion, new harnesses, or runtime experiments are authorized
+  by completing D1. Future tasks require an instruction to implement.
+
+## Why this is worth a bounded pilot
+
+Header inspection found **264,131,080 bytes of tensors** in a 264,141,359-byte
+assistant shard. It has four 1024-wide layers, a 5376-wide target interface,
+and no KV cache of its own. Its own tied head is 1024 -> 262144, not the
+target's 5376-wide head. Existing Rust loader, affine-4bit kernel, and a
+standalone assistant forward provide starting points. This supports a small
+pilot without training or downloading another model.
+
+The existing implementation is diagnostic: `DrafterModel::forward` moves
+intermediates through host vectors, `AffineKernels::gemv_buffers` commits and
+waits for each operation, and the acceptance example copies target KV to the
+host. The optimization hypothesis is to use borrowed GPU KV views, owned
+reusable scratch, encoder-facing assistant operations, and a small target
+verification block that shares weight work while retaining target arithmetic.
+
+**The 30% gain is not established.** The old MTP ledger's 0.883 greedy and
+0.600 sampled accepted drafts/round are historical observations, not evidence
+at 8k-20k. The example derives its "implied tok/s" from a hardcoded 89.5 ms
+target pass, excludes real draft/verify costs, stops at 900 context tokens,
+discards absolute KV positions, and uses different first-step conditioning
+from the installed MLX MTP loop. Its sampled mode also shares one sampler
+between target and assistant. Neither its projected ~21 tok/s nor a low
+acceptance verdict is a sufficient implementation decision.
+
+The decision is **GO for the bounded diagnostic/pilot stages; HOLD product
+integration**. Every gate below can reject the mechanism. A negative research
+result closes the pilot, but never satisfies the throughput requirement.
+
+## Non-goals / restrictions
+
+1. No alternate target/assistant, retraining, additional downloads, EAGLE,
+   DFlash, prompt lookup, n-grams, trees, or approximate acceptance.
+2. No target re-quantization, KV quantization, target-vocabulary restriction,
+   quality loss, relaxed near-tie exceptions, or target compiler-mode changes
+   to make comparisons pass.
+3. No Python product, engine, scripts, or test code. Installed MLX/Transformers
+   files are read-only references; independent fixtures must not introduce
+   Python into the repository.
+4. No multi-user batching, scheduler, concurrent target instances, or unrelated
+   ordinary-decode tuning. The plain path remains the comparison and fallback.
+5. No new persistent model/cache formats, copied long-context assistant KV,
+   per-round full-KV host transfer, context-sized activation scratch, materialized
+   attention score matrices, or retained allocation pool.
+6. No production enablement on a kernel benchmark, acceptance rate, perfect-
+   proposal ceiling, or published speedup alone.
+7. This spec replaces neither the historical `mtp-40tps` ledger nor its
+   original 40 tok/s objective. Its new decision threshold is relative +30%
+   on the confirmed long-context workloads.
+
+## Requirements
+
+1. **R1 — Pin native semantics.** Record source, target, assistant, tokenizer,
+   configuration and fixture hashes before measuring. Validate checkpoint
+   geometry, affine group size 64/rate 4, and unsupported settings. Reconcile
+   the first-token embedding/hidden pairing, final norm, constant query
+   position, shared-cache selection, RoPE, and masks against the pinned
+   installed MLX MTP implementation. Do not reuse old acceptance as a gate.
+2. **R2 — Exact target authority.** Use deterministic greedy assistant
+   proposals in both modes. At each reached verified row, draw exactly the
+   token the plain target sampler would draw. Continue only while that token
+   equals the proposal; at the first mismatch emit the target token and stop.
+   With all proposals matched, emit the next target token. Target RNG advances
+   only for emitted positions; unused future rows and assistant work consume
+   no target draws. Preserve tie rules, softcap, full target support, filters,
+   repetition state, and draw order. Greedy and fixed-seed sampled streams
+   must match the plain route, without numerical-gap exemptions.
+3. **R3 — Transactional round state.** Use the unprocessed pending-token
+   contract in `plan.md`. Count each newly emitted token exactly once, including
+   the correction/bonus. Preserve accepted K/V, absolute positions, next hidden,
+   RNG and sampler policy after every round. Rejected writes, cancellation,
+   errors, reset and interrupted output must not leak into later turns.
+4. **R4 — Bound the hot path.** Borrow the target's last shared K/V per layer
+   type on GPU; preserve physical slot/absolute-position metadata and lifetime
+   across cache growth. Assistant has no own KV. Preallocate assistant scratch
+   and encode operations in the caller's command stream; no per-operation
+   commit/wait or host-vector intermediates in production drafting. Explore
+   only K=1..5 proposals (B=K+1 target rows), starting with native default K=3.
+   Use online-softmax attention and bounded owned scratch.
+5. **R5 — Measure viability before integration.** Apply G0-G3 in `plan.md`:
+   reliable native acceptance, actual target verification cost, assistant
+   cost, exactness and memory. Use
+   `speedup = (total_new_tokens / total_round_seconds) / baseline_tok_s`.
+   Full cost includes drafting/head, embedding, target body/head, sampling,
+   synchronization, rollback/state update, emission and any correction forward.
+   Never treat a one-row target time as a B-row verify measurement. No product
+   wiring until the pilot clears the 30% bar at every required cell.
+6. **R6 — Resource budget.** Peak working memory <=20 GiB at every context,
+   with no swap growth attributable to the run. Incremental owned assistant
+   scratch <=64 MiB; no duplicated target KV for the assistant. Report a
+   deduplicated allocation/mapping inventory together with maximum RSS,
+   charged OS footprint, locked bytes and swap. Neither RSS nor charged
+   footprint alone certifies mapped-weight residency. Ambiguous accounting
+   does not pass the gate.
+7. **R7 — Real chat integration and fallback.** After viability passes, use a
+   shared native-MTP round implementation from engine generation and
+   `ChatSession`, including the resident server worker. Keep plain decode
+   when MTP is disabled or a sampler policy is unsupported. An explicitly
+   configured missing/incompatible assistant is a clear error. Do not switch
+   checkpoints or silently label a plain run as MTP. MTP stays opt-in pending
+   acceptance; short budgets may use a reported plain fallback.
+8. **R8 — Honest measurement.** Use `scripts/gpuq status` before every
+   model-loading run and `scripts/gpuq try --`; exit 75 means busy. One target
+   process, isolated build targets per worktree, no background model activity.
+   Interleave A/B measurements, publish individual samples and median/spread,
+   and separate diagnostic profiling from uninstrumented throughput. Preserve
+   all negative results. Mutation failures must demonstrate the actual tested
+   branch before any test-coverage claim.
+
+## Acceptance criteria
+
+- **AC1 — Correctness:** G2's target-row/state exactness and G3's native rounds
+  pass; full greedy and fixed-seed sampled output IDs match plain decode on
+  prose/dialogue, Rust coding, and document-Q&A fixtures at all three contexts.
+  Exercise multiple seeds, ties, rejection at every depth, all-accepted rounds,
+  EOS at every output slot, ring wrap, capacity growth, errors and later-turn
+  continuation. An approximate batched target distribution is a failure.
+- **AC2 — Decode:** For each of the 3 contexts x 3 workload families x 2
+  modes, at least five interleaved A/B pairs, with 256 generated tokens per
+  arm and identical initial context, sampler and seed. Median paired
+  throughput ratio >=1.30 in every cell, with its paired 95% bootstrap lower
+  bound >=1.30. Publish all samples; extend a predeclared repeat schedule if
+  uncertainty straddles the threshold. A pooled win cannot hide a failing
+  length or workload. EOS-shortened runs remain in the record but cannot
+  satisfy a 256-token throughput cell; use a predeclared reserve fixture.
+- **AC3 — Timing boundary:** Exclude prefill's first generated token from both
+  decode count and denominator. Time all subsequent tokens until final delivery
+  and retirement/abandonment of pending round work. No extra "free" anchor,
+  omitted correction forward, output callback, synchronization or rollback.
+  Also report complete turn time and tokens per round, not just kernel time.
+- **AC4 — Resources:** R6 passes at 1k/2k/8k prefill and 8k/16k/20k generation,
+  including cache-growth peaks and a multi-turn session. Global swap movement
+  requires an uncontaminated rerun before acceptance; do not infer success
+  from zero process swapouts alone.
+- **AC5 — Regressions:** Warm TTFT and prefill throughput regress by no more
+  than 5% at the measured contexts. Report cold load and first-use costs
+  separately. At each long-context benchmark cell, p95 user-visible inter-token
+  gap <=2x plain p95, counting every gap between tokens (including bursts).
+  Measure short 1-32-token turns as a control; where fallback is selected its
+  median turn time must stay within 5% of plain. No UI delivery buffering to
+  hide gaps.
+- **AC6 — Evidence:** Record fixture/token hashes, exact commands, binaries,
+  changed-path counters from separate diagnostic runs, mutation failure
+  messages and restored results. Run affected existing regression suites.
+  Distinguish completed D1 documentation from unchecked implementation tasks
+  and unmet runtime acceptance criteria.
+
+These are future acceptance conditions, not test or benchmark results.
+
+## Open questions
+
+None about scope. Assistant acceptance, exact batched arithmetic and achievable
+full-round cost are explicit experimental gates, not assumed facts. A required
+scope change must amend this specification before implementation.

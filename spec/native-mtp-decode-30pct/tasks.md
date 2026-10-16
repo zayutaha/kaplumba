@@ -1,0 +1,176 @@
+# Task ledger
+
+Only **D1 (documentation)** is authorized by the user's 2026-10-16 instruction.
+All unchecked tasks describe future implementation, not work started here.
+G0-G4 are decision gates in `plan.md`; stopping a failed pilot is valid, but
+does not satisfy the >=30% runtime acceptance criteria.
+
+- [x] **D1 — Draft the confirmed MTP-only specification.** Files: `spec.md`,
+  `plan.md`, `tasks.md`, `implementation_notes.md` in this folder. Record native
+  assistant identity/semantics, corrected historical evidence, +30% per-cell
+  acceptance, complete cost model, bounded pilot and future tasks. Validate
+  document consistency, source pointers, byte/time arithmetic, links, whitespace
+  and docs-only scope. Structure/source/arithmetic validation passed; all
+  future tasks remain unchecked. No runtime or test-coverage claim. Commit:
+  recorded immediately after commit creation in the ledger follow-up.
+
+## Future diagnostic stages: G0/G1
+
+- [ ] **T0 — Freeze provenance and a credible plain baseline.** Files: future
+  `evidence/provenance.json`, `evidence/fixtures.json`, `evidence/baseline.csv`,
+  this ledger/notes; use existing measurement entry points first. Pin actual
+  source tree/binary/model/config/tokenizer hashes and all 18 context/workload/
+  mode cells. Record pipelined baseline, native model inventory and OS memory;
+  do not benchmark untracked concurrent changes as a named commit. Validate
+  source and fixture manifests against intentionally changed hashes, and verify
+  emitted-token/timing boundaries independently. Commit evidence separately.
+- [ ] **T1 — Make the native assistant oracle durable.** Files:
+  `crates/engine/tests/drafter_forward.rs`, new bounded native-MTP fixture data,
+  `crates/engine/src/drafter.rs` only for demonstrated config validation gaps.
+  Pin the installed native reference contract and test 10752 ->1024 ->5376
+  hidden flow, own 1024-wide head, target embedding scale, fixed position and
+  shared masks at early and wrapped contexts. Required fixtures fail if absent;
+  never count an early-return skip as validation. Use predeclared assistant
+  numerical tolerances without weakening target exactness. Mutate hidden-row
+  selection, embedding scale and query position independently; record failures.
+- [ ] **T2 — Repair native acceptance measurement.** Files:
+  `crates/engine/examples/mtp_acceptance.rs`, focused new
+  `crates/engine/tests/native_mtp_acceptance.rs`, notes/evidence. Match the
+  unprocessed-token contract; retain actual KV positions; remove the 900-token
+  truncation and hardcoded projected throughput; use greedy proposals with
+  target-only RNG draws. Measure K=1..5 survival and actual emitted counts at
+  8k/16k/20k on frozen fixtures. Test first/last rows, rejection depth, bonus,
+  real-context limit and zero rounds; mutate pairing, absolute positions, bonus
+  counting and target draw cursor. Record G0 outcome and no-go cases.
+- [ ] **T3 — Measure existing verifier exactness and cost.** Files: new
+  `crates/engine/tests/native_mtp_verify.rs`, `evidence/verify.csv`, notes/ledger.
+  Replay known target continuations through B=2..6; compare every capped target
+  logit and retained cache/hidden state with sequential production decode,
+  including later continuation and ring/growth boundaries. Time full target
+  body+head and rollback; derive per-cell remaining budget using corrected
+  acceptance. Mutate selected rows, positions, cache retention and timing/count
+  records. Record G1 decision before any optimization task.
+
+## Future bounded pilot: G2
+
+- [ ] **T4 — Expose frozen GPU shared-KV views.** Files:
+  `crates/engine/src/model.rs`, `gpu_cache.rs`, `drafter_model.rs`, focused
+  `native_mtp_views` tests. Retain buffers and explicit absolute-position,
+  physical-slot, valid-prefix and layer-type metadata without copying cache
+  contents. Validate early/wrapped/grown caches, stale-view rejection and
+  buffer lifetime while work retires. Mutate slot/valid-end selection and observe
+  numerical/state failure. Record owned-byte accounting.
+- [ ] **T5 — Add encoder-facing affine projection.** Files:
+  `crates/kernels/src/affine.rs`, `crates/kernels/tests/affine_gemv.rs`.
+  Encode caller-owned buffers into the caller's encoder; retain synchronized
+  diagnostic wrapper. Validate shapes, group size, nonzero offsets where
+  supported, undersized buffers and output equality; mutate the encoded
+  weight/scale binding and prove the selected new path fails. No kernel tuning
+  without cost evidence.
+- [ ] **T6 — Encode the complete native assistant.** Files:
+  `crates/engine/src/drafter_model.rs`, conditional assistant-only changes in
+  `crates/kernels/src/affine.metal`/`attention.{rs,metal}`, focused
+  `native_mtp_draft` tests and evidence. Own reusable scratch; encode target
+  embedding input, four shared-KV layers, own head/argmax and recurrent hidden
+  without per-operation waits/host vectors. Compare all stages/proposals to T1,
+  including head and long-context attention. Mutate head input and shared-cache
+  bindings. Report full K-step cost and <=64 MiB owned scratch. If tuning is
+  needed, amend this task into separately verifiable edits before proceeding.
+- [ ] **T7a — Conditional exact small-block FFN projections.** Files:
+  `crates/kernels/src/linear_repacked.metal`, `linear.rs`, focused native-MTP
+  kernel tests. Only if T3 proves a gap, implement B=2..6 gate/up/down work
+  sharing with each row's production FP/split-K order. Test actual loaded
+  weights, independent gate/up signs, offsets, tails and split partials;
+  mutate extraction in the reached candidate. At most two measured variants
+  per family. Record exactness and weighted full-model cost contribution.
+- [ ] **T7b — Conditional exact small-block attention projections.** Files:
+  `crates/kernels/src/linear_repacked.metal`, `linear.rs`, focused tests.
+  Apply only a T3-proven necessary change to QKV/QK/O, keeping independent
+  transforms and per-row arithmetic. Validate all actual sliding/full shapes,
+  offsets, signs and split reductions; mutate the selected candidate and
+  record numerical failure. Same two-variant limit; commit separately.
+- [ ] **T7c — Conditional exact all-row 6-bpw target head.** Files:
+  `crates/kernels/src/linear.metal`, `linear.rs`, focused tests. Preserve full
+  vocabulary, actual row-major packed offset, softcap and target FP16 store
+  semantics. Test B=2..6 against production head on loaded hidden rows,
+  including close/tied ranks and sampled inputs. Mutate actual head binding;
+  require diagnosable failure. No approximate vocabulary shortcut.
+- [ ] **T8a — Conditional per-row target transforms.** Files:
+  `crates/kernels/src/elements.{rs,metal}`, focused tests. Fix only proved
+  norm/RoPE/residual/final-hidden differences between existing batch and decode
+  semantics. Test raw stored bits at every row and both attention layer types;
+  mutate row stride/final-norm selection and record failures.
+- [ ] **T8b — Conditional exact target attention.** Files:
+  `crates/kernels/src/attention.{rs,metal}`, focused tests. Match per-row
+  production reduction/masking while using bounded online-softmax scratch.
+  Test future-key exclusion, 1024 window edges, full attention, cache growth
+  and rejected-tail masking. Mutate actual mask/reduction input and record
+  failures; measure whole-block cost, not just one attention shape.
+- [ ] **T9 — Integrate an isolated exact verifier.** Files:
+  `crates/engine/src/model.rs`, `gpu_cache.rs`, `native_mtp_verify` tests.
+  Route B=2..6 through proved components, return normalized hidden rows, retain
+  needed ring history and expose state without altering default M=1 dispatch.
+  Skip T7/T8 items only with explicit passing existing-path evidence. Verify
+  all logits/KV/hidden bits plus repeated accepted-pattern continuation;
+  mutate routing and selected cache position. Record G2 cost/memory decision.
+
+## Future round pilot: G3
+
+- [ ] **T10 — Build a native MTP transaction runner.** Files: new
+  `crates/engine/src/mtp.rs`, `lib.rs`, focused `native_mtp_round` tests;
+  `model.rs`/`gpu_cache.rs` only for proved rollback gaps. Use the pending-token
+  contract and reached target-draw walk; no draft RNG or extra anchor forward.
+  Test all acceptance depths, short remaining budgets, EOS, ties, target RNG/
+  policy state, repeated ring rejections, errors and cancellation. Mutate
+  rollback, bonus count and unused-row target draws independently. No CLI or
+  product chat wiring in this task.
+- [ ] **T11 — Earn the implementation decision.** Files: future
+  `evidence/pilot.csv`, `evidence/pilot_decision.md`, notes/ledger. Run actual
+  complete-round A/B, exact outputs, counted path-use controls and memory on
+  all required long-context cells. Reconcile disjoint costs to wall time and
+  apply the >=1.30 lower-bound rule. Mutate the result reader with changed
+  counts/times/outputs; observe rejection. If any cell cannot pass within the
+  bounded design, stop and write a negative decision; do not wire product paths.
+
+## Future product work, only after G3
+
+- [ ] **T12 — Add opt-in engine configuration/generation.** Files:
+  `crates/engine/src/mtp.rs`, `generate.rs`, `lib.rs`, focused engine tests.
+  Validate assistant path/K; use the shared runner for one-shot generation and
+  plain fallback. Test disabled, unsupported policy, missing/corrupt model,
+  invalid K, short budget and output failure. Mutate routing to plain decode;
+  selected-path test must fail. No implicit downloads.
+- [ ] **T13 — Integrate cached ChatSession turns.** Files:
+  `crates/engine/src/chat.rs`, `crates/engine/tests/multi_turn_chat.rs`, focused
+  native-MTP chat tests. Preserve pending-token state, prompt suffix reuse,
+  system-prompt changes, reset/branch history, sampler updates and early EOS.
+  Validate multi-turn output against fresh canonical replay after rejection,
+  reset and output error. Mutate retained prefix/cursor; record failure.
+- [ ] **T14a — Wire CLI opt-in flags.** Files:
+  `crates/cli/src/args.rs`, `main.rs`, `chat.rs`, `serve.rs`, CLI tests. Pass the
+  same optional assistant path/K to engine and serving initialization. Test
+  errors, disabled behavior, explicit file paths and one-shot/chat parity.
+  Mutation must prove the requested MTP route was reached.
+- [ ] **T14b — Wire the resident server worker.** Files:
+  `crates/server/src/worker.rs`, affected server configuration/worker tests.
+  Carry validated optional engine config without loading a second target or
+  adding a UI flow. Amend touchpoints before editing if worker configuration
+  requires another module. Test retained chat, cancellation, failure and
+  unchanged disabled behavior; mutate worker-to-session config propagation.
+- [ ] **T15 — Complete quality and lifecycle regression checks.** Files:
+  focused `native_mtp_*` tests, existing affected suites, notes/ledger. Run
+  AC1 across long/short contexts and multiple seeds; validate full-target
+  sampler rows, every acceptance depth, state after rejection/growth/error,
+  repeated turns, EOS and unsupported-policy fallback. All coverage claims
+  require named selected-branch sabotage failures and restored passing runs.
+- [ ] **T16 — Demonstrate acceptance or report the unmet bar.** Files:
+  `evidence/`, future `results.md`, this ledger/notes. Run AC2-AC5 with the
+  predeclared interleaved schedule, CIs, memory inventory and complete user-
+  visible timing. Publish every sample and negative result. Reconcile AC1-AC6
+  explicitly; do not relabel a retained plain default as a throughput success.
+  Remove temporary harnesses/worktrees and leave no model process running.
+
+Every future task is implemented, validated, logged, and committed separately.
+Update this ledger immediately, recording its commit hash. Amend spec/plan
+before scope changes. Conditional tasks become done only with measured evidence
+or an explicit evidence-backed not-needed disposition, not by omission.

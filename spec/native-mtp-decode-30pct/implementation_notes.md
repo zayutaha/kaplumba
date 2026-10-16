@@ -1,0 +1,249 @@
+# Implementation notes
+
+## D1 — Specification research, 2026-10-16
+
+User confirmed: native Gemma 31B MTP with the installed `~/.omlx` assistant;
+current Gxma-repacked target; >=30% at 8k/16k/20k, greedy and sampled; exact
+target behavior; documentation only. EAGLE/DFlash and other drafting schemes
+are excluded. Earlier EAGLE research in the conversation is abandoned for
+this task and supplies no performance premise here.
+
+Decision: worth a **bounded native-MTP pilot**, not yet worth unconditional
+product implementation. Reasons: small local checkpoint, shared target KV,
+existing loader/kernel/standalone-forward footholds, and observable unnecessary
+host copies and per-operation waits. Neither corrected assistant acceptance
+nor an exact, fast complete native round has been measured at the target
+contexts. G0-G3 must answer those questions before product wiring.
+
+Authoring source anchor: HEAD `98a197bd7d9d977502cbb05b8e695887a9f27230`.
+The shared working tree was already dirty, including engine, examples, tests,
+chat/server and unrelated prefill-spec work. Source line numbers changed
+during read-only inspection as other edits appeared; functions and file hashes
+must be re-pinned before future benchmarking. HEAD alone does not identify
+those uncommitted contents. This task edits only this new spec directory.
+
+No model loaded, no shader edited, no harness added, no runtime tests or
+benchmarks run by D1. No new test-coverage claim is made. The prior read-only
+`scripts/gpuq status` observation reported 1.1 GiB top-unused and 1132 MiB
+existing swap; that is an environment observation, not a claim about model
+load success or steady-state performance. No new load was needed for a spec.
+
+## Verified local checkpoint facts
+
+Assistant directory:
+`/Users/zayaantaha/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit`.
+The config and Safetensors header were read directly with Ruby/JSON; no
+Python and no GPU were used.
+
+| Item | Observed value |
+|---|---|
+| shard file size | 264,141,359 bytes |
+| tensor payload | 264,131,080 bytes, 94 tensors |
+| model class | `Gemma4AssistantForCausalLM` / `gemma4_assistant` |
+| quantization | affine 4 bit, group size 64 |
+| target interface | backbone hidden 5376; pre-projection input 10752 |
+| assistant hidden / FFN | 1024 / 8192 |
+| layer types | sliding, sliding, sliding, full; all four share target KV |
+| sliding Q / KV | 32 query heads, 16 KV heads, head dim 256, window 1024 |
+| full Q / KV | 32 query heads, 4 KV heads, head dim 512 |
+| assistant positions | configured maximum 131072; not a 4k-limited candidate |
+| assistant own cache | none in installed native reference |
+| own tied head | logical [262144,1024], packed U32 [262144,128] |
+| own head payload | 134,217,728 packed + 8,388,608 scales + 8,388,608 biases = 150,994,944 bytes |
+| all remaining payload | 113,136,136 bytes |
+| post-projection | logical 1024 ->5376, packed [5376,128] |
+| ordered embeddings | false; do not introduce centroid/vocabulary shortcuts |
+
+The head is tied to the assistant's own 1024-wide embedding, not the target's
+5376-wide embedding. Target embeddings feed the assistant's input concat.
+Confusing these two uses would create the wrong head and cost model.
+264 MB of weights does not imply a 1 ms complete step: the actual affine
+kernel, long-context attention, head, synchronization and reductions matter.
+
+SHA-256, rechecked during D1:
+
+```text
+assistant config.json
+b4023f8991570a8e92fc164f72b0952b4d8afb1fa597c16a06690b69637a026e
+assistant model.safetensors
+2c0252eb9b57efe6dd9005c83863e16a3e58b9a21ce25e3880e2cc324f64aead
+installed mlx_vlm/speculative/mtp.py
+d5493d8c90925c78573a8c98801c4151dcd8b1c4fd109245f0211c112ac98826
+installed mlx_vlm/speculative/drafters/gemma4_assistant/gemma4_assistant.py
+5cef7c031e3b4fd325211a156188426d36a1f5e8b7ebea81d49fcd9264e94a85
+```
+
+## Read-only references and native semantics
+
+Installed reference root (exists at authoring):
+`/Users/zayaantaha/.local/share/uv/tools/mlx-vlm/lib/python3.13/site-packages/`.
+All following installed paths are relative to that root. They are reference
+source, not permission to introduce Python project code.
+
+- `mlx_vlm/speculative/drafters/gemma4_assistant/gemma4_assistant.py:67`:
+  `bind` selects the assistant's own tied head and the target's scaled input
+  embeddings. `:104` returns no assistant cache. `:169` runs the four shared-
+  KV layers, own final norm and 1024 ->5376 post-projection. `:217`/`:224`
+  define `draft_block`, fixed positions and autoregressive input pairing;
+  the recurrence uses the post-projection hidden and own-head token.
+- `mlx_vlm/speculative/mtp.py:584`: slice final prefill hidden, normalize with
+  `_mtp_draft_hidden`, set shared target KV and `kv_valid_len-1` position, then
+  use `first_bonus` as pending b. `:620` verifies `[b,drafts]`. `:664` selects
+  normalized target hidden row `accepted`; `:670` rolls back and `:679` refreshes
+  shared KV/position. `:714` defines `_mtp_draft_position`.
+- `mlx_vlm/speculative/mtp.py:182`: deferred native target-draw/equality walk.
+  It only reaches later target rows after earlier proposals match. `:737`
+  requests greedy draft proposals when the sampler supports positioned target
+  draws. This supports deterministic assistant proposals for sampled target
+  generation; no assistant draws need consume target RNG.
+- `mlx_vlm/speculative/common.py:46`: installed target/draft RNG separation.
+  The proposed deterministic assistant uses no draft RNG; the target's own
+  output-position cursor must still remain consistent with ordinary decode.
+- `mlx_vlm/speculative/drafters/gemma4_assistant/masks.py:68`/`:99`: full and
+  sliding masks use valid lengths and key offsets. Our ring layout differs;
+  preserve absolute positions, not a renumbered host slice.
+- `mlx_vlm/models/gemma4/language.py:666`: target logits/softcap and
+  `speculative_draft_hidden` normalize the target hidden. Do not double norm
+  the engine's already-final-normalized `scratch.last_hidden`.
+- `transformers/generation/candidate_generator.py:1232`/`:1362`: independent
+  single-position native MTP structure. Its current `input_ids`/position
+  boundary is expressed differently from installed MLX (`position_ids` uses
+  the sequence's last ID). T1 must reconcile rather than assume identical
+  offsets. This source inspection alone does not prove our current probe
+  numerically wrong on every fixture.
+
+These references establish algorithm/contract provenance, not a local speedup.
+Do not modify installed reference files or `reference/`.
+
+## Current engine findings and historical evidence limitations
+
+Pointers refer to the working tree during D1; locate functions after unrelated
+formatting changes rather than treating line numbers as stable revisions.
+
+- `crates/engine/src/drafter.rs:29`, `DrafterWeights::load`: already loads the
+  local affine shard and converts BF16 auxiliary tensors to F16. A new EXL3
+  conversion task would duplicate the wrong work. It lacks the proposed full
+  native config gate; future validation must pin supported shapes/settings.
+- `crates/engine/src/drafter_model.rs:103`, `DrafterModel::forward`, and
+  `:253`, `gemv_named`: host-vector intermediates, allocation and copies. Own
+  head at `:245`, `logits`, takes the normalized 1024-wide assistant hidden.
+- `crates/kernels/src/affine.rs:105`, `gemv_buffers`, ends encoding, commits
+  and waits (`:141-142`). Composing this diagnostic path into a native MTP
+  round retains many unnecessary barriers. No D1 timing attributes how much
+  wall time these barriers actually cost.
+- `crates/engine/examples/mtp_acceptance.rs`, `build_kv_slice` (`:127`) drops
+  returned absolute target positions and sets `positions=(0..len)` (`:150`).
+  Its own comments/state choose an extra target forward of pending `b`
+  (`:247`), followed by `[embed(b),hidden(b)]` and that newer shared KV
+  (`:281-283`). Installed MLX instead drafts before processing b, using
+  `[embed(b),hidden(previous processed token)]` and the frozen prior KV.
+  This is a substantive contract difference; repair and independently check
+  it before interpreting low acceptance as intrinsic checkpoint quality.
+- Same example stops at `context.len()>=900` (`:388` after formatting), so it
+  cannot establish an 8k/16k/20k gate. It uses one sampler for target and draft.
+  `target_pass_ms=89.5` (`:409`) feeds `achieved_tps` (`:420`): the reported
+  implied rate is arithmetic, not measured batched native-MTP throughput.
+- `crates/engine/tests/drafter_forward.rs`: oracle files live in an ephemeral
+  `/private/var/folders/.../opencode/drafter_golden` directory, and missing
+  checkpoint/golden files return early. A historical passing test count does
+  not prove that a current required native oracle was exercised. D1 did not
+  rerun this test or certify its sensitivity.
+- `crates/engine/src/model.rs`, `forward_verify`/`forward_with_hidden`/
+  `layer_kv_to_host`: useful existing diagnostic entry points. Current
+  `forward_verify` returns all-row logits; target hidden/cache access needs a
+  well-defined production interface. Native generation is not wired into
+  `generate.rs`/`ChatSession` by the standalone assistant modules.
+- `spec/mtp-40tps/tasks.md`, T4: old mean accepted 0.883 greedy and 0.600
+  sampled at K=5. Its corrected +1 token accounting fixed one error, but
+  converting `accepted+1` with an assumed one-row target cost still excludes
+  measured K-step assistant and B-row verifier costs. Preserve these as
+  historical observations, not a >=30% gate or a 40 tok/s proof.
+- `spec/dflash-round-30tps/implementation_notes.md:1166`/`:1174`: batched
+  target rows and repeated accepted-pattern replay eventually diverged at
+  output 77, with a small logit gap. This is a verifier numerical warning,
+  not a native assistant performance result. DFlash runtime stays excluded;
+  reuse only the lesson that row-local greedy tests do not certify later
+  cached state or exact sampled target behavior.
+- `spec/decode-17tps-16k/implementation_notes.md:5`/`:39`: historical plain
+  13.76 tok/s near 8k and 13.05 near 16k. Used only for illustrative budget
+  arithmetic; neither is a new production baseline for this spec.
+
+## Cost checks performed for drafting
+
+These are arithmetic checks on cited historical inputs, not benchmarks:
+
+```text
++30% throughput -> allowed seconds/token = baseline /1.30
+required token-latency reduction = 1 -1/1.30 = 23.076923%
+historical 13.05 tok/s -> 76.62835249 ms/token
+relative +30% -> 16.965 tok/s
+L=1.600 -> maximum full round 94.31181845 ms
+L=1.883 -> maximum full round 110.99322134 ms
+L=2.000 -> maximum full round 117.88977306 ms
+L=3.000 -> maximum full round 176.83465959 ms
+```
+
+Production ratio uses `sum(new emitted tokens)/sum(full round seconds)`,
+compared with paired plain runs. A prior pending token is already counted;
+one unprocessed-anchor B-row round has at most B new outputs. At acceptance
+A, retain A+1 target input rows and retract `K-A`. Do not accidentally use
+the processed-anchor `(B+1)/verify_time` ceiling without charging its extra
+target forward.
+
+## Commands and reproducibility
+
+Executed read-only during D1: `git status --short`, `git rev-parse HEAD`,
+targeted `rg`/`sed`/`cat`, local header read with Ruby `File#read`/`JSON.parse`,
+and these content hashes:
+
+```bash
+shasum -a 256 "$HOME/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit/config.json" \
+  "$HOME/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit/model.safetensors" \
+  "$HOME/.local/share/uv/tools/mlx-vlm/lib/python3.13/site-packages/mlx_vlm/speculative/mtp.py" \
+  "$HOME/.local/share/uv/tools/mlx-vlm/lib/python3.13/site-packages/mlx_vlm/speculative/drafters/gemma4_assistant/gemma4_assistant.py"
+```
+
+Future build/check examples, **not executed by D1**:
+
+```bash
+cargo build --release -p kaplumba-cli
+cargo test -p kaplumba-cli --bin kaplumba
+scripts/gpuq status
+scripts/gpuq try -- env KAPLUMBA_DRAFTER_DIR="$HOME/.omlx/models/mlx-community/gemma-4-31B-it-qat-assistant-4bit" \
+  cargo test --release -p kaplumba-engine --test drafter_forward -- --nocapture
+scripts/gpuq status
+scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file /absolute/path/to/frozen-prompt.txt \
+  --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics
+```
+
+Check package targets/arguments before use. The existing `drafter_forward`
+command is diagnostic only until T1 removes required-fixture false greens.
+Future MTP CLI flags and `native_mtp_*` test binaries in this plan do not yet
+exist; implementation must record exact working commands in this log, not
+retroactively present proposed commands as executed. A worktree must set its
+own `CARGO_TARGET_DIR`. Never launch another target to investigate an active
+run; inspect GPU ownership first and treat exit 75 as scheduling.
+
+## Handover / outstanding work
+
+Only D1 is in scope now. All runtime gates and AC1-AC6 remain unmeasured/unmet.
+First future action is T0 provenance and workload freeze, then independent
+native conditioning before updating the acceptance verdict. Do not begin by
+downloading a new drafter, porting EAGLE, enabling existing DFlash, trusting
+the old "implied" rate, or adding another full KV cache.
+
+D1 review completed: required headings and R1-R8/AC1-AC6 definitions present;
+all plan task references resolve (including the T7/T8/T14 task groups); code
+fences balance and no trailing whitespace was found. An independent local
+header read rechecked shard bytes, 94 tensors, total/head/remainder payload.
+Round budgets rechecked as 94.312/110.993/117.890/176.835 ms. There are 18
+acceptance cells and at least 180 timing arms in the final schedule; this
+cost is deferred until the cheaper gates pass. Source/package review caught
+and corrected a proposed `--lib` CLI test command: this crate has a binary
+target, so the documented command is `--bin kaplumba`.
+
+Validation used one-off Ruby document/header/arithmetic checks, without adding
+project scripts. No model runtime or mutation-tested coverage is claimed by
+these document checks. D1 documentation is complete; its resulting commit
+hash will be recorded immediately after creation in a ledger-only follow-up.
