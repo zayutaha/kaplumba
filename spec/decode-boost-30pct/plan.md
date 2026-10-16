@@ -46,6 +46,10 @@ The earlier pragma experiment was not judged because its comparator fixture was 
 
 The current combined T2b+T2c candidate measures below both end-to-end targets. Test `#pragma unroll(4)` on the same live fused2 K loop as a distinct compiler scheduling candidate. Keep the loop body, tile ownership, tail, data loads, MCG extraction, per-accumulator update order, reduction, and compiler math flags unchanged. Extend the direct same-source oracle so the only comparator difference is removing the unroll directive; test K=16/256/592 and run a targeted fail-first accumulator mutation. If exact parity passes, compare the four-iteration candidate against the already recorded two-iteration candidate measurements; do not rerun the inherited baseline. Keep the factor only if its isolated kernel result and uninstrumented end-to-end samples improve beyond observed spread. A regression closes this candidate and leaves T6 open.
 
+### T2e — Test an eight-iteration K-loop unroll
+
+Unroll(4) did not improve streaming throughput over unroll(2), but its short loop exposure does not rule out a larger compiler scheduling window. Test `#pragma unroll(8)` on the same loop, holding T2b's arithmetic schedule fixed. Run raw-bit comparisons at K=16/256/592, the fail-first accumulator mutation, and production-shape output coverage before timing. Compare unroll(8) directly with the previously recorded unroll(2) candidate using the same rotating-buffer GPU timer and alternating order. Skip full model samples if the isolated median does not improve beyond the measured spread; otherwise run at least five exact-context sampled candidate runs at each context. Reject any output mismatch, occupancy/register issue, timing regression, or end-to-end regression. No baseline model rerun.
+
 ### T3 — Tensor base-offset and placement audit (Q1)
 
 **Touchpoints:** `crates/engine/tests/` (a focused alignment/placement probe), read-only inspection of `crates/engine/src/weights.rs`, and implementation notes. Modify weight loading only if a controlled result supports it.
@@ -98,7 +102,7 @@ Use `short-512.txt` and the inherited 16,384-token prompt fixture with `--max-ne
 
 ## Sequencing and dependencies
 
-T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b, T2c, and T2d are separate schedule experiments, each gated on direct parity before performance work. T2c and T2d comparators must match their candidate in every source detail except the pragma or unroll factor. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
+T-spec records the user's confirmed implementation scope. T0 pins path and reuses the baseline before any candidate. T1 first verifies that the candidate kernel is live; T2b, T2c, T2d, and T2e are separate schedule experiments, each gated on direct parity before performance work. T2c, T2d, and T2e comparators must match their candidate in every source detail except the pragma or unroll factor. T3 can run after T0 and informs any future placement proposal. T4 audits existing fusion before proposing a new fusion. T5 can proceed after baseline attention correctness and dispatch mapping are recorded. T6 combines only candidates that individually passed, then measures the actual targets. The user authorized implementation after confirming this scope; proceed task by task and continue until both targets pass.
 
 ## Requirement-to-task mapping
 
@@ -106,7 +110,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |
