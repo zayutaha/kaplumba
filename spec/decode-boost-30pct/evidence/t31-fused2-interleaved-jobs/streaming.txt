@@ -1,0 +1,33 @@
+Command:
+cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words fused2_interleaved_gate_up_jobs_streaming_microbenchmark -- --ignored --exact --nocapture
+
+Fixture: K=5,376, N_gate=N_up=21,504, 1,008 groups, 32 dispatches per sample,
+four rotating packed Gate/Up buffers, temperature/model not involved. This is
+an isolated kernel comparison; the inherited model baseline was not rerun.
+
+sample=0 variant=interleaved groups=1008 gpu_ms=13.048 aggregate_weight_GBps=212.64
+sample=0 variant=contiguous groups=1008 gpu_ms=13.032 aggregate_weight_GBps=212.90
+sample=1 variant=contiguous groups=1008 gpu_ms=12.961 aggregate_weight_GBps=214.07
+sample=1 variant=interleaved groups=1008 gpu_ms=12.978 aggregate_weight_GBps=213.79
+sample=2 variant=contiguous groups=1008 gpu_ms=12.934 aggregate_weight_GBps=214.51
+sample=2 variant=interleaved groups=1008 gpu_ms=13.093 aggregate_weight_GBps=211.91
+sample=3 variant=interleaved groups=1008 gpu_ms=13.101 aggregate_weight_GBps=211.77
+sample=3 variant=contiguous groups=1008 gpu_ms=13.046 aggregate_weight_GBps=212.68
+sample=4 variant=contiguous groups=1008 gpu_ms=13.046 aggregate_weight_GBps=212.67
+sample=4 variant=interleaved groups=1008 gpu_ms=12.928 aggregate_weight_GBps=214.62
+sample=5 variant=interleaved groups=1008 gpu_ms=12.953 aggregate_weight_GBps=214.20
+sample=5 variant=contiguous groups=1008 gpu_ms=13.042 aggregate_weight_GBps=212.74
+sample=6 variant=interleaved groups=1008 gpu_ms=12.932 aggregate_weight_GBps=214.54
+sample=6 variant=contiguous groups=1008 gpu_ms=12.985 aggregate_weight_GBps=213.67
+sample=7 variant=contiguous groups=1008 gpu_ms=13.148 aggregate_weight_GBps=211.03
+sample=7 variant=interleaved groups=1008 gpu_ms=13.024 aggregate_weight_GBps=213.03
+sample=8 variant=interleaved groups=1008 gpu_ms=13.073 aggregate_weight_GBps=212.24
+sample=8 variant=contiguous groups=1008 gpu_ms=12.917 aggregate_weight_GBps=214.80
+sample=9 variant=contiguous groups=1008 gpu_ms=13.022 aggregate_weight_GBps=213.07
+sample=9 variant=interleaved groups=1008 gpu_ms=12.978 aggregate_weight_GBps=213.79
+
+Paired candidate-minus-contiguous deltas (GB/s):
+-0.26, -0.28, -2.60, -0.91, +1.95, +1.46, +0.87, +2.00, -2.56, +0.72
+Median paired delta: +0.23 GB/s; wins: 5/10.
+Decision: no production change. The median effect is too small and inconsistent
+to justify dispatch remapping; the model baseline was not repeated.

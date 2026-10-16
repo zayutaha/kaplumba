@@ -863,3 +863,21 @@ Ten randomized/interleaved 64-dispatch rounds measured -0.425 GB/s median
 paired gain, only 1/10 wins. Reject; no production source change, model
 decode, or baseline rerun. Raw timing:
 `evidence/t30-fused2-manual-u4/streaming.txt`.
+
+## T31 — Gate/Up grid job interleaving rejected
+
+Compared the live contiguous Gate-then-Up job mapping with a source-derived
+even/odd mapping (`tg` even selects Gate pair `tg/2`; odd selects Up pair
+`tg/2`). Both used the same group count and retained packed loads, activation
+stride, arithmetic, per-output accumulation sequence, and final stores. The
+direct production-path test passed raw f32 equality and NaN-prefill full
+coverage for K=16/256/592/5,376 at each shape's 1.5x grid. At production
+K=5,376/N=21,504 the grid was 1,008 groups. Fail-first mutation adding one to
+the interleaved pair index changed both Gate and Up outputs.
+
+Ten alternating isolated samples with 32 dispatches each and four rotating
+Gate/Up buffers gave a +0.23 GB/s median paired delta, with 5/10 wins. The
+effect is small and inconsistent, so no production dispatch change is
+retained. This was a candidate kernel comparison only; the native-MTP model
+baseline was not rerun and no model was loaded. Raw values:
+`evidence/t31-fused2-interleaved-jobs/streaming.txt`.

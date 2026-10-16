@@ -7,6 +7,15 @@ use metal::{Buffer, CompileOptions, ComputePipelineState, Device, MTLResourceOpt
 const BITS: u8 = 3;
 const N: usize = 256;
 
+fn replace_once(source: &mut String, from: &str, to: &str) {
+    assert_eq!(
+        source.matches(from).count(),
+        1,
+        "source anchor must occur exactly once: {from}"
+    );
+    *source = source.replacen(from, to, 1);
+}
+
 fn upload_u16(device: &Device, values: &[u16]) -> Buffer {
     device.new_buffer_with_data(
         values.as_ptr().cast(),
@@ -211,6 +220,43 @@ fn no_unroll_fused2_pipeline(device: &Device) -> ComputePipelineState {
     device
         .new_compute_pipeline_state_with_function(&function)
         .expect("compile no-unroll fused2 pipeline")
+}
+
+fn interleaved_fused2_pipeline(device: &Device) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+    let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+    let (body, suffix) = tail.split_once(end).expect("production 4col kernel");
+    let mut candidate = format!("{start}{body}");
+    replace_once(
+        &mut candidate,
+        "        const bool is_b = (tg >= pairs_a);\n        const uint pair_idx = is_b ? (tg - pairs_a) : tg;",
+        "        const bool is_b = ((tg & 1u) != 0u);\n        const uint pair_idx = tg / 2u;",
+    );
+    candidate = candidate.replacen(
+        "linear_gemv_ishizuki_k3_fused2_2col",
+        "linear_gemv_ishizuki_k3_fused2_2col_interleaved",
+        1,
+    );
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let options = CompileOptions::new();
+    let library = device
+        .new_library_with_source(&combined, &options)
+        .expect("compile interleaved fused2 library");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_2col_interleaved", None)
+        .expect("interleaved fused2 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile interleaved fused2 pipeline")
 }
 
 fn reference_fused_projection(
@@ -423,6 +469,259 @@ fn fused2_one_pair_per_threadgroup_matches_current_grid() {
                 raw_output(&bad_up, out_features),
                 old_up_bits,
                 "binding sabotage unexpectedly passed"
+            );
+        }
+    }
+}
+
+#[test]
+fn fused2_interleaved_gate_up_jobs_match_contiguous_mapping() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let production = LinearKernels::new().expect("compile production Metal kernels");
+    let contiguous = production
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("active fused2_2col pipeline");
+    let interleaved = interleaved_fused2_pipeline(&device);
+    let queue = device.new_command_queue().to_owned();
+
+    for (case, (in_features, out_features)) in
+        [(16usize, 64usize), (256, 256), (592, 256), (5_376, 21_504)]
+            .into_iter()
+            .enumerate()
+    {
+        let gate_words = packed_projection(in_features, out_features, 0x5239 + case as u32);
+        let up_words = packed_projection(in_features, out_features, 0x8ca1 + case as u32);
+        let gate = upload_u16(&device, &gate_words);
+        let up = upload_u16(&device, &up_words);
+        let mut inputs = Vec::with_capacity(in_features * 2);
+        inputs.extend(
+            (0..in_features).map(|i| f16::from_f32(((i * 13 + 7) as f32 * 0.019).sin()).to_bits()),
+        );
+        inputs.extend(
+            (0..in_features).map(|i| f16::from_f32(((i * 5 + 11) as f32 * 0.023).cos()).to_bits()),
+        );
+        let inputs = upload_u16(&device, &inputs);
+        // 1.5x the one-group-per-pair Gate grid, matching the retained decode dispatch.
+        let pair_count = (out_features / 16) as u64;
+        let groups = (pair_count * 3).div_ceil(4);
+        let (base_gate, base_up) = fused2_grid_projection(
+            &contiguous,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            groups,
+            in_features,
+        );
+        let (candidate_gate, candidate_up) = fused2_grid_projection(
+            &interleaved,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &inputs,
+            in_features,
+            out_features,
+            groups,
+            in_features,
+        );
+        let base_gate_bits = raw_output(&base_gate, out_features);
+        let base_up_bits = raw_output(&base_up, out_features);
+        let candidate_gate_bits = raw_output(&candidate_gate, out_features);
+        let candidate_up_bits = raw_output(&candidate_up, out_features);
+        assert!(
+            base_gate_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "contiguous grid left unwritten gate output at case {case}"
+        );
+        assert!(
+            base_up_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "contiguous grid left unwritten up output at case {case}"
+        );
+        assert!(
+            candidate_gate_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "interleaved grid left unwritten gate output at case {case}"
+        );
+        assert!(
+            candidate_up_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "interleaved grid left unwritten up output at case {case}"
+        );
+        assert_eq!(
+            candidate_gate_bits, base_gate_bits,
+            "gate bits differ at K={in_features}, N={out_features}, groups={groups}"
+        );
+        assert_eq!(
+            candidate_up_bits, base_up_bits,
+            "up bits differ at K={in_features}, N={out_features}, groups={groups}"
+        );
+
+        if case == 1 {
+            // Fail-first sabotage: shift every interleaved pair by one output pair.
+            let source = include_str!("../../kernels/src/linear_repacked.metal");
+            let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+            let end = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+            let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+            let (body, suffix) = tail.split_once(end).expect("production 4col kernel");
+            let mut sabotaged = format!("{start}{body}");
+            replace_once(
+                &mut sabotaged,
+                "        const bool is_b = (tg >= pairs_a);\n        const uint pair_idx = is_b ? (tg - pairs_a) : tg;",
+                "        const bool is_b = ((tg & 1u) != 0u);\n        const uint pair_idx = tg / 2u + 1u;",
+            );
+            sabotaged = sabotaged.replacen(
+                "linear_gemv_ishizuki_k3_fused2_2col",
+                "linear_gemv_ishizuki_k3_fused2_2col_bad_interleaved",
+                1,
+            );
+            let combined = format!(
+                "{}\n{}{}{}{}",
+                include_str!("../../kernels/src/linear.metal"),
+                prefix,
+                sabotaged,
+                end,
+                suffix
+            );
+            let library = device
+                .new_library_with_source(&combined, &CompileOptions::new())
+                .expect("compile sabotaged interleaved kernel");
+            let function = library
+                .get_function("linear_gemv_ishizuki_k3_fused2_2col_bad_interleaved", None)
+                .expect("sabotaged interleaved entry point");
+            let bad = device
+                .new_compute_pipeline_state_with_function(&function)
+                .expect("compile sabotaged interleaved pipeline");
+            let (bad_gate, bad_up) = fused2_grid_projection(
+                &bad,
+                &device,
+                &queue,
+                &gate,
+                &up,
+                &inputs,
+                in_features,
+                out_features,
+                groups,
+                in_features,
+            );
+            assert_ne!(
+                raw_output(&bad_gate, out_features),
+                base_gate_bits,
+                "fail-first pair-index mutation unexpectedly preserved Gate output"
+            );
+            assert_ne!(
+                raw_output(&bad_up, out_features),
+                base_up_bits,
+                "fail-first pair-index mutation unexpectedly preserved Up output"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after raw parity passes"]
+fn fused2_interleaved_gate_up_jobs_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const OUT: usize = 21_504;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 32;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let contiguous = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("production fused2_2col pipeline");
+    let interleaved = interleaved_fused2_pipeline(&device);
+    let packed_elems = (K / 16) * (OUT / 16) * 48;
+    let mut state = 0x67d4_12abu32;
+    let mut weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| weights()).collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS).map(|_| weights()).collect();
+    let input_words: Vec<u16> = (0..2 * K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let inputs = upload_u16(&device, &input_words);
+    let raw_a = device.new_buffer((OUT * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_b = device.new_buffer((OUT * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, OUT as u32, OUT as u32, K as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = ((OUT / 32) as u64 * 3).div_ceil(2);
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&packed_a[i % ROTATIONS], 0),
+                    TensorRef::new(&packed_b[i % ROTATIONS], 0),
+                    TensorRef::new(&inputs, 0),
+                    TensorRef::new(&raw_a, 0),
+                    TensorRef::new(&raw_b, 0),
+                ],
+                params,
+                groups * 256,
+                256,
+            )
+            .expect("encode interleaved job benchmark dispatch");
+    };
+    for pipeline in [contiguous, &interleaved] {
+        let mut warmup = MetalEncoder::new(&queue).expect("warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup.commit_and_wait().expect("wait for warmup");
+    }
+
+    // Rotating order prevents the candidate from consistently inheriting the
+    // cooler/warmer half of a paired measurement.
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [("interleaved", &interleaved), ("contiguous", contiguous)]
+        } else {
+            [("contiguous", contiguous), ("interleaved", &interleaved)]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish interleaved job benchmark dispatches");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * OUT * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
             );
         }
     }
