@@ -277,6 +277,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Move only the four K-tile × two-output-column indexed packed-word loads ahead of the activation reads in the active fused2 loop. Preserve every address, MCG decode, accumulator order, and output.
   - **Result:** Exact raw f32 Gate/Up parity and NaN-prefilled coverage passed at K/N=256 and K=5,376/N=21,504; fail-first packed tile pointer corruption changed Gate output. Twenty randomized rotating A/B/A rounds at 1,008 groups yielded 19 usable pairs; weight-first won 10/19 with -0.008 GB/s median paired delta versus 0.755 GB/s median same-kernel spread (2.290 maximum). Reject; no model run or baseline rerun. Samples: `evidence/t55-fused2-weight-load-first/streaming.txt`.
 
+- [ ] **T56 — Measure the opt-in four-column fused2 MLP kernel.**
+  - **Files:** Direct `fused2_4col` vs `fused2_2col` correctness/fail-first tests and rotating streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; reuse the existing route selector coverage in `crates/engine/tests/probe_mlpdispatch_tree.rs`; `implementation_notes.md`; evidence under `evidence/t56-fused2-4col/`. Production dispatch stays opt-in unless the isolated and model gates pass.
+  - **Intent:** Compare the existing four-consecutive-output-tile kernel at 672 groups against the retained two-column kernel at 1,008 groups on the exact Gate/Up dimensions. Preserve checkpoint weights, output, math flags, and complete projection work.
+  - **Test:** Exact raw f32 Gate/Up parity, full NaN-prefilled coverage, and fail-first output-column address corruption at K/N=256 and K=5,376/N=21,504; then 20 rotating 64-dispatch A/B/A rounds with same-kernel brackets at production shape. Reuse baseline; run no model candidate unless isolated gain clears noise.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

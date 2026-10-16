@@ -266,6 +266,10 @@ Build a source-derived `fused2_2col` candidate where each threadgroup owns one m
 
 In a source-derived production `fused2_2col` candidate, move only the eight independent indexed packed-word reads (four K tiles × two output columns) ahead of the activation scalar reads for the same loop iteration. Keep every pointer/index, each activation value, both vector MCG extractions, all per-accumulator update order, split/tail/control flow, and outputs unchanged. Require exact raw f32 Gate/Up outputs and full NaN-prefilled coverage at K=256/N=256 and K=5,376/N=21,504; fail-first mutate a packed tile address. If correct, compare total Gate+Up weight traffic at the retained 1,008-group grid with randomized rotating A/B/A and same-kernel bracket controls. No production change or model run absent isolated gain beyond noise; reuse established baseline.
 
+### T56 — Measure the existing four-column fused2 MLP kernel
+
+Compare the opt-in `linear_gemv_ishizuki_k3_fused2_4col` with the active `fused2_2col` Gate/Up route. The 4-column kernel assigns four consecutive output tiles to one group and halves the production grid to 672 groups. Keep the kernel sources unchanged; validate route selection through the existing `KAPLUMBA_FUSED2_4COL` selector and compare direct pipelines at identical tensors and compiler flags. Require exact raw f32 Gate/Up outputs and full NaN-prefilled coverage at K/N=256 and K=5,376/N=21,504; fail-first corrupt an output-column pointer. If correct, compare total Gate+Up traffic with 20 randomized rotating A/B/A rounds and same-kernel bracket controls. Only evaluate the guarded model candidate if the isolated result clears noise; never rerun the inherited baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -322,3 +326,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T53 |
 | R2, R4, R5, R11 | T54 |
 | R2, R4, R5, R11 | T55 |
+| R2, R4, R5, R11 | T56 |
