@@ -185,3 +185,18 @@ through fused2 MLP dispatch and `linear.rs` resolves the named pipeline.
 Accordingly, T1 now targets the live two-column kernel. No model was loaded
 and no baseline or candidate benchmark was run for this audit. The temporary
 duplicate context benchmark example was removed.
+
+## T1 — Live GEMV load-scheduling audit
+
+The default Gate/Up path is the 2-column `fused2_2col` kernel, and its main
+unrolled K loop computes the four addresses and issues all four independent
+`uint2` packed-weight loads (two K tiles × two output columns) before the first
+`extract_v_mcg_32` or accumulator update. Therefore the proposed simple
+load-hoist is already present on the actual production path; no live source
+change was made. The apparent `fused2_co` opportunity in older notes was for a
+shadowed kernel. The prior live 4-column experiment also hoisted its loads and
+lost end-to-end (`spec/decode-20tps-memory-side/implementation_notes.md`, T4.1;
+`findings/F4-fused2-4col-negative.md`). Prior measurements summarized in F3
+bound extra load-in-flight changes to small gains. T1 is closed as inapplicable;
+continue with an isolated tile-loop unroll candidate. No model benchmark was
+run for T1.
