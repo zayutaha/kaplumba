@@ -234,6 +234,10 @@ Compare the production default `_colmajor_1col_sk2` route with the existing `_co
 
 The kernel grid-strides over `total_groups = tiles_n * SK`, so a 336-group grid at N=5,376 makes each threadgroup process two jobs (the two K splits for one output tile) in sequence, while the current 672-group grid processes one job per group. Compare the exact same production pipeline at 672 and 336 groups with identical buffers. Require bitwise raw partial equality and complete NaN-prefilled coverage at K/N=256 and 5,376, and demonstrate a fail-first output-store mutation on the exact kernel. Measure randomized rotating A/B/A with 672-group same-kernel controls. Add no production selector or route change unless the half-grid timing clears same-kernel noise; only then consider candidate-only model validation against stored results.
 
+### T48 — Test a 512-group SK2 launch grid
+
+Repeat T47 with a 512-group grid (rather than 672) on the identical production kernel and tensors. The grid-stride loop distributes 672 split/output jobs over 512 groups, leaving 160 groups with a second iteration. Preserve the pipeline, arithmetic, bindings, and output layout. Require raw partial parity, full NaN-prefill coverage, and fail-first output mutation, then randomized rotating A/B/A with same-kernel controls. Keep only if benefit clears noise; model validation is candidate-only and reuses stored baselines.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -282,3 +286,4 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T45 |
 | R2, R4, R5, R11 | T46 |
 | R2, R4, R5, R11 | T47 |
+| R2, R4, R5, R11 | T48 |
