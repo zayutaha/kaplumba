@@ -9,8 +9,8 @@ name = "kaplumba"
 path = "src/main.rs"
 
 [features]
-default = ["web"]
-web = ["dep:kaplumba-server", "dep:tokio"]
+default = []
+web = ["dep:kaplumba-server", "dep:tokio", "kaplumba-server/embedded-assets"]
 
 [dependencies]
 kaplumba-engine = { path = "../engine" }

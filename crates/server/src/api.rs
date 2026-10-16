@@ -92,7 +92,7 @@ impl ApiState {
 }
 
 pub fn router(state: ApiState) -> Router {
-    Router::new()
+    let router = Router::new()
         .route("/api/v1/session", get(session))
         .route("/api/v1/status", get(status))
         .route("/api/v1/stream", get(stream))
@@ -101,8 +101,10 @@ pub fn router(state: ApiState) -> Router {
             "/api/v1/chats/{id}",
             get(get_chat).patch(patch_chat).delete(delete_chat),
         )
-        .layer(axum::extract::DefaultBodyLimit::max(MAX_REQUEST_BYTES))
-        .with_state(state)
+        .layer(axum::extract::DefaultBodyLimit::max(MAX_REQUEST_BYTES));
+    #[cfg(feature = "embedded-assets")]
+    let router = router.fallback(get(crate::assets::serve));
+    router.with_state(state)
 }
 
 #[derive(Debug)]

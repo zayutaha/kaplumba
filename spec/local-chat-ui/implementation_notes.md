@@ -735,3 +735,35 @@ cargo test -p kaplumba-engine --lib
 cargo test -p kaplumba-server
 cargo check -p kaplumba-server --lib
 ```
+
+### T12b1 — Embed and serve web assets (2026-10-16)
+
+Added `kaplumba-server/embedded-assets`; its build script generates a sorted
+path/MIME/byte table from `dist/` and fails with a `scripts/build-web` hint when
+`index.html` is missing. The CLI `web` feature enables embedded assets, and CLI
+default features are now empty so ordinary builds do not require Trunk, Wasm, or
+`dist/`. The API router's feature-gated fallback serves `/` and exact embedded
+paths with MIME and `nosniff` headers; unknown paths return 404. No filesystem
+path is derived from the request URI.
+
+Validation: embedded-map and handler tests passed (3/3), including router-level
+root serving and unknown asset. `cargo test -p kaplumba-server --lib` passed
+29/29 without the asset feature. Both `cargo check -p kaplumba-cli
+--no-default-features` and `cargo check -p kaplumba-cli --features web` passed;
+`cargo build --release -p kaplumba-cli --features web` passed after
+`trunk build --release`. Missing-assets negative control moved `dist/` away,
+cleaned server artifacts, and reran the feature build; it failed with the
+expected actionable message naming `scripts/build-web`. Restored `dist/` and
+rebuilt. The Trunk build was model-free. Existing engine/kernel compiler
+warnings remain unchanged.
+
+Commands:
+
+```sh
+cd crates/web-ui && env -u NO_COLOR /tmp/kaplumba-toolchain/bin/trunk build --release
+cargo test -p kaplumba-server --features embedded-assets assets::tests
+cargo test -p kaplumba-server --lib
+cargo check -p kaplumba-cli --no-default-features
+cargo check -p kaplumba-cli --features web
+cargo build --release -p kaplumba-cli --features web
+```

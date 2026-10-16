@@ -1,6 +1,8 @@
 //! Local chat server and durable transcript storage.
 
 pub mod api;
+#[cfg(feature = "embedded-assets")]
+pub mod assets;
 pub mod store;
 pub mod worker;
 

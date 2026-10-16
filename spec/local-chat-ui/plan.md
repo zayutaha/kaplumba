@@ -86,7 +86,7 @@ been installed or build compatibility demonstrated by this draft.
 | `crates/chat-protocol/{Cargo.toml,src/lib.rs}` | New target-neutral DTOs, validation, versions, settings, run events/errors |
 | `crates/web-ui/{Cargo.toml,index.html,Trunk.toml,src/**,styles/**}` | New Yew app, transport/reducer, sidebar/transcript/composer/settings, original dark CSS |
 | `crates/server/{Cargo.toml,src/lib.rs,src/api.rs,src/worker.rs,src/store.rs,src/assets.rs}` | New localhost service, single engine owner, atomic store, asset handling |
-| `crates/cli/{Cargo.toml,build.rs,src/args.rs,src/main.rs,src/serve.rs}` | Parse `--serve`/`--port`; branch before stdin drain/model load; build-time feature-gated asset packaging and launch |
+| `crates/cli/{Cargo.toml,src/args.rs,src/main.rs,src/serve.rs}` | Parse `--serve`/`--port`; branch before stdin drain/model load; opt-in web feature and launch |
 | `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}` | Optional embedded-asset feature, generated asset map, same-origin static fallback |
 | `crates/engine/src/{chat.rs,tokenizer.rs}` | Existing first/next render and blocking turn → system role, exact-token restore, per-turn settings, explicit cancel/finalization, chunked replay |
 | `crates/engine/src/{sampler.rs,model.rs}` | Existing host/device selection → advanced sampler policy, content-membership state, bounded parameters/buffers; preserve neutral fast path |
@@ -298,7 +298,7 @@ verified.
 
 The current repository has a CLI `web` feature and a separate mock server, but
 no static asset route or build-time embedding. Add an `embedded-assets` server
-feature required by the CLI web feature. Its build script reads the completed
+feature required by the CLI web feature. The server build script reads the completed
 Trunk `dist/` tree only when that feature is enabled and generates a path-to-byte
 asset table; a missing or empty distribution fails with an actionable message.
 The server router serves `/` and generated asset paths with MIME types, while

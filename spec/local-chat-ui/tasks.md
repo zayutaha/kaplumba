@@ -215,7 +215,7 @@ and record evidence. All model runs obey AGENTS.md §10.
   prefix replay. Deterministic reset/reuse seams passed with negative controls;
   real GPU continuation remains part of T12b and obeys `gpuq`. Commit: `bf9a52a`.
 - [ ] **T12b1 — Embed and serve web assets.** Files:
-  `crates/cli/{Cargo.toml,build.rs}`, `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}`.
+  `crates/cli/Cargo.toml`, `crates/server/{Cargo.toml,build.rs,src/assets.rs,src/api.rs}`.
   Add feature-gated generated asset mapping, same-origin SPA/static routes and
   MIME handling; missing/empty `dist/` gives an actionable build failure. Plain
   CLI and server builds without embedded-assets must remain independent of Trunk

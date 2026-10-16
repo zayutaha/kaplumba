@@ -3,6 +3,11 @@ name = "kaplumba-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+build = "build.rs"
+
+[features]
+default = []
+embedded-assets = []
 
 [dependencies]
 axum = { version = "0.8.9", features = ["json", "ws"] }
