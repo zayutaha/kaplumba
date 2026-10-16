@@ -176,7 +176,7 @@ Obtain current paired measurements. 13.05 -> 16.965 tok/s is only arithmetic.
 
 | Gate | Work allowed before the decision | Pass / stop rule |
 |---|---|---|
-| G0: trustworthy setup | T0a-T0b, T1-T2: provenance, frozen plain baseline, exact reference contract and repaired acceptance diagnostic | Fail on missing model/reference, wrong conditioning/positions, degenerate fixtures or silent skips; do not optimize an invalid probe. |
+| G0: trustworthy setup | T0a-T0b2, T1-T2: provenance, exact frozen prompts, plain baseline, exact reference contract and repaired acceptance diagnostic | Fail on missing model/reference, wrong conditioning/positions, degenerate fixtures or silent skips; do not optimize an invalid probe. |
 | G1: useful budget | T2-T3: per-depth survival at K=1..5; current exactness/cost of B=2..6 target verification; include full heads and rollback | Record actual costs and a per-cell candidate budget. Reject the unchanged route if over budget; permit a bounded encoding pilot only when measured decomposition identifies the specific removable cost. Perfect proposals bound the current verifier, not all future kernels. |
 | G2: bounded implementation pilot | T4-T9: GPU views, encoded assistant, and only needed exact small-block kernels | Require exact target state and measured local costs inside G1 budgets at all contexts. At most two verifier variants per family; record negatives. Stop before the transactional runner if no measured combination remains plausible. |
 | G3: real native rounds | T10-T11: transactional test runner with frozen workloads | Actual complete-round >=1.30 ratio at every required context/mode/workload, exact outputs, valid resource accounting; uncertainty must clear the lower-bound rule. No product integration on an extrapolation. |
@@ -247,6 +247,7 @@ These are future changes. No file in this table is edited by D1.
 | `crates/kernels/src/linear.rs`, `linear_repacked.metal`, `linear.metal` | Different M=1 and MRHS accumulation programs | Conditional B=2..6 row-preserving projection/head verification candidates |
 | `crates/kernels/src/elements.rs`, `elements.metal`, `attention.rs`, `attention.metal` | Decode/prefill shape-specific kernels | Only needed exact per-row verify transforms/attention and bounded scratch plumbing |
 | new `crates/engine/src/mtp.rs`, `lib.rs`, `generate.rs` | No shared native-MTP product runner | Config, round transaction and opt-in generation after G3 |
+| `crates/engine/examples/mtp_fixture_tokens.rs` | No standalone target-tokenizer fixture freezer | Build exact-length prompt files without loading the model; record tokenizer hash and encoded length |
 | `crates/engine/src/chat.rs` | Pipelined plain chat, pending-token/cached-prefix lifecycle | Shared MTP runner and coherent fallback/history/reset/cancellation |
 | `crates/cli/src/args.rs`, `main.rs`, `chat.rs`, `serve.rs`; `crates/server/src/worker.rs` | Existing plain CLI/resident model worker | Opt-in config into the same engine runner; no duplicate model or new web settings |
 | focused new `native_mtp_*` engine/kernel tests | Existing golden test can skip on missing scratch files | Durable independent fixtures, mandatory selected-path and mutation checks |
@@ -281,16 +282,16 @@ their current home directories. No files in `reference/` are changed.
 
 | Requirement | Tasks |
 |---|---|
-| R1 | T0a, T0b, T1, T2 |
+| R1 | T0a, T0b1, T0b2, T1, T2 |
 | R2 | T2, T3, T7, T8, T9, T10, T15 |
 | R3 | T4, T9, T10, T13, T14, T15 |
 | R4 | T4, T5, T6, T7, T8, T9 |
-| R5 | T0a, T0b, T2, T3, T6, T9, T11, T16 |
-| R6 | T0a, T0b, T4, T6, T9, T11, T16 |
+| R5 | T0a, T0b1, T0b2, T2, T3, T6, T9, T11, T16 |
+| R6 | T0a, T0b1, T0b2, T4, T6, T9, T11, T16 |
 | R7 | T10, T12, T13, T14, T15 |
 | R8 | every future task; final evidence T16 |
 
-Dependencies: T0a -> T0b -> T1 -> T2/T3 -> G1 decision -> T4 -> T5 -> T6 ->
+Dependencies: T0a -> T0b1 -> T0b2 -> T1 -> T2/T3 -> G1 decision -> T4 -> T5 -> T6 ->
 conditional T7/T8 -> T9 -> G2 decision -> T10 -> T11/G3 -> T12 -> T13 ->
 T14 -> T15 -> T16/G4. T7/T8 are omitted only with recorded proof that the
 existing target route already meets both exactness and cost requirements.

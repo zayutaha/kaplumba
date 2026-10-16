@@ -23,15 +23,24 @@ after each independently verifiable task and commit.
   Validate the manifest against deliberately changed expected values. Do not
   load a model for this task. Hash-mutation check passed. Commit:
   `5179de6` (ledger follow-up).
-- [ ] **T0b — Freeze fixtures and plain decode baseline.** Files: new
-  `evidence/fixtures.json`, `evidence/baseline.csv`, frozen prompt fixtures,
-  this ledger/notes. Build the 18 context/workload/mode cells from nondegenerate
-  prose/dialogue, Rust, and document-Q&A inputs using the real chat template.
-  Run interleaved plain decode through the existing pipelined route, record
-  source/binary/model identity, timing, output count and OS memory/swap, and
-  validate token/timing boundaries and the fixture manifest's sensitivity to
-  changed hashes. Never benchmark untracked concurrent changes as a named
-  commit. Requires T0a and a safe GPU window; commit evidence separately.
+- [ ] **T0b1 — Freeze exact tokenizer-backed prompt fixtures.** Files: new
+  `crates/engine/examples/mtp_fixture_tokens.rs`,
+  `evidence/fixtures.json`, nine frozen prompt fixtures, this ledger/notes.
+  Use distinct repository prose, Rust source, and technical documents; render
+  through the target tokenizer/chat template and freeze exact 8,192/16,384/
+  20,480-token inputs. Reject unsupported media markers, missing/empty sources,
+  wrong counts and changed hashes. Keep the helper deterministic and CPU-only.
+  Validate it against the target tokenizer and a deliberately changed hash.
+  Commit separately.
+- [ ] **T0b2 — Measure the plain long-context baseline.** Files:
+  `evidence/baseline.csv`, this ledger/notes. For each frozen fixture, run
+  greedy and default sampled generation through the existing production
+  `generate_gpu` path with 256 requested output tokens and fixed seed. Record
+  actual output count/EOS, binary hash, prompt hash, timings and before/after
+  OS memory/swap; preserve all failures and contaminated runs. Check timing and
+  token-count boundaries independently. Requires T0b1 and a free GPU; serialize
+  runs through `scripts/gpuq try --`. This is the contemporaneous plain
+  baseline, not final interleaved acceptance. Commit separately.
 - [ ] **T1 — Make the native assistant oracle durable.** Files:
   `crates/engine/tests/drafter_forward.rs`, new bounded native-MTP fixture data,
   `crates/engine/src/drafter.rs` only for demonstrated config validation gaps.
