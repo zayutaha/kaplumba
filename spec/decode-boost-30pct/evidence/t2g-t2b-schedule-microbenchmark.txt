@@ -1,0 +1,23 @@
+Command:
+  cargo test --release -p kaplumba-engine --test fused_mlp_quad_words \
+    fused2_t2b_schedule_vs_original_streaming_microbenchmark -- --ignored --exact --nocapture
+
+Production shape: K=5376, N=21504; T2c unroll(2) fixed on both arms.
+Two packed 3-bpw matrices per dispatch. Four rotating A/B buffer pairs,
+approximately 347 MB (> 48 MB L2). GPU-only timestamp; 64 dispatches/sample;
+A/B order alternated.
+
+Output (decimal GB/s, bytes = K * N * 3/8 * 2 matrices * 64 reps):
+sample=0 variant=t2b_interleaved gpu_ms=26.396 aggregate_weight_GBps=210.22
+sample=0 variant=original_schedule gpu_ms=27.565 aggregate_weight_GBps=201.31
+sample=1 variant=original_schedule gpu_ms=27.647 aggregate_weight_GBps=200.71
+sample=1 variant=t2b_interleaved gpu_ms=26.332 aggregate_weight_GBps=210.73
+sample=2 variant=original_schedule gpu_ms=27.527 aggregate_weight_GBps=201.59
+sample=2 variant=t2b_interleaved gpu_ms=26.273 aggregate_weight_GBps=211.21
+sample=3 variant=t2b_interleaved gpu_ms=26.159 aggregate_weight_GBps=212.13
+sample=3 variant=original_schedule gpu_ms=27.630 aggregate_weight_GBps=200.83
+sample=4 variant=t2b_interleaved gpu_ms=26.115 aggregate_weight_GBps=212.49
+sample=4 variant=original_schedule gpu_ms=27.744 aggregate_weight_GBps=200.01
+
+Median: T2b interleaved=211.21 GB/s; original schedule=200.83 GB/s.
+Ranges do not overlap: 210.22–212.49 vs 200.01–201.59 GB/s.

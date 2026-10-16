@@ -479,3 +479,24 @@ samples; the ranges overlap. Reject it without model runs and restore
 `#pragma unroll(2)`. No inherited baseline was rerun. The supported unroll
 factors 4, 8, and 16 did not show a gain, so further loop-unroll increases are
 not the next lever; continue with another legal scheduling/traffic candidate.
+
+## T2g — T2b interleaved dequant schedule retained
+
+The T2b source-derived test first passed raw FP32 equality at K=16/256/592 for
+the production interleaved schedule and the reconstructed original schedule.
+The isolated comparison used the same production K=5,376/N=21,504 dispatch,
+T2c's unroll(2) on both arms, four rotating A/B weight-buffer pairs (~347 MB),
+64 dispatches per GPU-timed sample, and five alternating samples. It compared
+only the dequant/accumulator schedule. Exact readings are in
+`evidence/t2g-t2b-schedule-microbenchmark.txt`:
+
+| Variant | Samples | Median | Range |
+|---|---|---:|---:|
+| T2b interleaved columns | 210.22, 210.73, 211.21, 212.13, 212.49 | 211.21 | 210.22–212.49 |
+| Original schedule | 201.31, 200.71, 201.59, 200.83, 200.01 | 200.83 | 200.01–201.59 |
+
+The candidate improves the median by 5.2%; the observed ranges do not overlap.
+Keep T2b's independent-column MCG interleaving in the live kernel. This is an
+isolated GEMV result, not an end-to-end target claim. The five-run model set
+already recorded above measures the combined T2b+T2c candidate at 14.812 tok/s
+short and 13.248 tok/s long; the inherited baseline was not rerun.
