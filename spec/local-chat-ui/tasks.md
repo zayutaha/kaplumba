@@ -227,8 +227,9 @@ and record evidence. All model runs obey AGENTS.md §10.
   `kaplumba --serve` launch. Verify a clean release package contains the built
   UI and serves offline. Build/check workflow passed. Commit: `fa52cf4`.
 - [ ] **T12b3 — Browser and final acceptance evidence.** Files:
-  Rust WebDriver harness, `spec/local-chat-ui/implementation_notes.md`,
-  evidence/checklists. Exercise the fake-engine app at desktop/tablet/mobile,
+  `crates/server/examples/webdriver_smoke.rs`, `scripts/browser-smoke`,
+  `spec/local-chat-ui/implementation_notes.md`, evidence/checklists. Exercise
+  the fake-engine app at desktop/tablet/mobile,
   capture screenshots and test socket loss. Record deliberate negative controls.
   Attempt real-model continuation and interleaved TTFT/tg/s/pp/s/phys_footprint
   only after `gpuq status` shows at least 14 GiB unused; record unavailable
