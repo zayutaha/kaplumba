@@ -217,7 +217,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace the two-pair/four-tile main-loop body with one pair/two tiles per iteration, preserving split boundaries, every per-output update order, load addresses, extraction, tails, reductions, and output layout.
   - **Result:** Raw f32 parity and complete NaN-prefill coverage passed at K/N=256 and 5,376; fail-first output-store mutation was detected at production shape. Nineteen usable randomized rotating pairs lost 18/19, with −4.578 GB/s median paired delta versus 0.715 GB/s median A/A noise (7.530 maximum). Reject without production change or model run. Samples: `evidence/t43-unroll2-streaming.txt`.
 
-- [x] **T44 — Reject six-tile one-column SK2 unroll on noisy slowdown.** Commit: pending.
+- [x] **T44 — Reject six-tile one-column SK2 unroll on noisy slowdown.** Commit: `7b9a127`.
   - **Files:** Source-derived SK2 comparator, raw-partial parity/fail-first test, and isolated rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t44-1col-sk2-unroll6/`. Production shader changes only if isolated timing clears noise.
   - **Intent:** Add a third K pair to the existing four-tile body, with the main loop advancing three SG steps. Preserve per-accumulator sequence, data addresses, extraction, tails, reduction, and output layout.
   - **Result:** Raw f32 parity, full NaN-prefill coverage, and fail-first output-store mutation passed at K/N=256 and 5,376. Nineteen usable rotating pairs won 1/19 with −0.603 GB/s median delta versus 1.310 GB/s median A/A spread (2.970 maximum). Reject; production route unchanged and no model run. Samples: `evidence/t44-1col-sk2-unroll6/streaming.txt`.
