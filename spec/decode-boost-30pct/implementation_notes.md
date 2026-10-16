@@ -914,3 +914,25 @@ non-split route measured -0.253 GB/s median paired delta with 3/10 wins.
 Reject it and retain split-K; no production dispatch change or model run. The
 native-MTP baseline was not rerun. Correctness and raw timing are recorded in
 `evidence/t33-qkv-split-route/streaming.txt`.
+
+## T34 — Packed-load hoist in active o_proj/down_proj SK2 rejected
+
+The active `linear_gemv_ishizuki_k3_colmajor_2col_sk2` issues four independent
+packed-word loads after activation scalar loads. The comparator moved those
+four exact loads before the activation reads, preserving split ownership,
+indices, MCG extraction, and every accumulator expression. At K=256/N=256 and
+K=5,376/N=5,376, raw FP32 split partials matched bit-for-bit and NaN-prefilled
+output buffers were fully overwritten. A fail-first XOR mutation of `j0`
+changed the outputs.
+
+The first fail-first attempt changed only one packed word but did not affect
+the low-bit-periodic fixture. Replacing the fixture generator with xorshift
+high bits exposed the bad-index mutation. This test-fixture issue is why the
+final recorded pass uses `packed_projection_xorshift`.
+
+The controlled 20-round rotating A/B/A/B/A timing included one cold-start
+outlier; excluding sample 0, the hoisted route's median paired delta was
+-0.005 GB/s with 9/19 wins. Same-kernel A/A control variation had 0.795 GB/s
+median and 3.800 maximum. Reject; no production shader change or model run.
+The native-MTP baseline was not rerun. Raw records are in
+`evidence/t34-sk2-load-hoist/`.
