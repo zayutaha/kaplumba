@@ -126,6 +126,10 @@ Tested 1,092, 1,176, and 1,260 groups between the retained 1,008 setting and the
 
 Loaded only the first four layers' Gate/Up trellis tensors from `~/.kaplumba/models/Gxma-repacked` through the production `TextWeights` mmap/zero-copy path. All eight tensors came from `model-00001-of-00002.safetensors`; all file ranges were 4-byte aligned and 43,352,064 bytes each. Production `fused2_2col` at 1,008 groups produced raw-bit-identical semantic outputs with Gate-first and Up-first bindings when output destinations were swapped too. Deliberately leaving outputs unswapped changed both results on every layer. Ten alternating 64-dispatch samples over four real layer pairs gave Up-first 7/10 wins, but median paired gain was only +0.488 GB/s against 2.780 GB/s maximum A/A variation. Reject the binding-order change and remove the probe. This was a checkpoint-backed isolated kernel measurement, not a model decode or baseline rerun.
 
+### T2r — Load-schedule candidate for live QKV `fused3_sk2`
+
+The active QKV kernel processes four K tiles per loop but currently loads one tile's packed words, dequantizes, and accumulates before loading the next tile. Build a same-source comparison that issues the four independent `load_indexed_quad_words` calls first, then performs the existing four extraction/FMA blocks in the same order. Leave split ownership, all FP expressions, per-accumulator order, tail, and reduction unchanged. Compare against the active `fused3_sk2` at K=5,376 with production Q/K/V widths 8,192/4,096/4,096. Require raw FP32 parity, full split output coverage, and fail-first packed-word corruption. Use rotating production-shaped weight buffers, randomized ten-round streaming A/B, and A/A controls. Only route it into the model if the isolated gain clears control noise; then take candidate-only exact-context samples.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -158,7 +162,7 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 |---|---|
 | User-confirmed scope, restrictions, and acceptance values | T-spec |
 | R1, R3, R9, R10 | T0, T6a, T6 |
-| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T2q, T5, T6 |
-| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T2q, T3, T4, T5, T6a, T6 |
+| R2, R5, R8, R11 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T2q, T2r, T5, T6 |
+| R4, R12 | T0, T1, T2, T2b, T2c, T2d, T2e, T2f, T2g, T2h, T2i, T2j, T2k, T2l, T2m, T2n, T2o, T2p, T2q, T2r, T3, T4, T5, T6a, T6 |
 | R6 | T0, T3 |
 | R7 | T0, T4 |

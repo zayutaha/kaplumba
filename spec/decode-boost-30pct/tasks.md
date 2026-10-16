@@ -102,6 +102,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test whether actual tensor addresses/order affect the live `fused2_2col` throughput. The prior tensor-placement result used a dead kernel and cannot answer this for the current dispatch.
   - **Test/evidence:** Loaded four real Gate/Up tensor pairs using the production zero-copy mapping; raw outputs were bit-identical when bindings and output destinations were both swapped. Fail-first unswapped-output mutation changed both outputs for all four layers. Ten alternating samples gave Up-first 7/10 wins and +0.488 GB/s median paired gain, below the 2.780 GB/s maximum A/A variation. No host binding change; probe removed. This is a checkpoint-backed kernel measurement, not a model decode or baseline rerun. Raw addresses and samples are in `evidence/t2q-real-gate-up-order/run.txt`.
 
+- [ ] **T2r — Interleave four independent QKV packed-word loads in `fused3_sk2`.**
+  - **Files:** focused source-derived comparator in `crates/engine/tests/`; `implementation_notes.md`; evidence under `evidence/t2r-qkv-load-schedule/`. Production `linear_repacked.metal`/dispatch edits only if the isolated gate passes.
+  - **Intent:** Test a new load schedule on the active QKV kernel: issue the four independent K-tile word/shuffle loads before dequantization, while preserving all accumulator update order and split-K behavior.
+  - **Test:** Raw FP32 parity and full split output coverage at K=5,376/N=8,192/4,096/4,096. Fail-first mutate one packed-word input and require a diagnostic mismatch. Measure randomized interleaved streaming A/B with rotating production-shaped buffers and A/A controls. If no repeatable gain beyond noise, reject without end-to-end model runs; do not rerun baseline.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
