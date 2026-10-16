@@ -247,7 +247,7 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Replace the active path's quad shuffle neighbor fetch with a direct adjacent packed-word load, preserving the indexed two-word result and all dequantization and arithmetic.
   - **Result:** Raw f32 parity/full NaN-prefilled coverage passed at K/N=256 and 5,376; fail-first neighbor-index corruption was detected. Nineteen usable rotating pairs lost 19/19 with −10.655 GB/s median delta versus 0.980 GB/s median A/A variation (4.250 maximum). Reject without production change or model run. Samples: `evidence/t49-sk2-direct-neighbor/streaming.txt`.
 
-- [x] **T50 — Reject scalar MCG decode on isolated slowdown.** Commit: pending.
+- [x] **T50 — Reject scalar MCG decode on isolated slowdown.** Commit: `6c9b050`.
   - **Files:** Source-derived SK2 comparator, raw-partial parity/fail-first test, and isolated rotating benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; evidence under `evidence/t50-sk2-scalar-mcg/`. Production shader remains unchanged unless performance passes.
   - **Intent:** Replace only vectorized `extract_v_mcg_32` with the existing `extract_v_mcg_fast` bit-window decoder.
   - **Result:** Raw f32 parity/full NaN-prefill coverage passed at K/N=256 and 5,376; fail-first toggling bit 63 of the extracted window was detected. Nineteen usable rotating pairs lost 19/19 with −9.070 GB/s median delta versus 0.935 GB/s median A/A variation (3.430 maximum). Reject without production change or model run. Samples: `evidence/t50-sk2-scalar-mcg/streaming.txt`.
