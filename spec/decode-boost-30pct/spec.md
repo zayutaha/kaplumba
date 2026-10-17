@@ -236,3 +236,23 @@ Hadamard/sign transforms. It preserves the intermediate FP16 rounding and
 per-transform butterfly order of the current path. The candidate is retained
 only if exact parity and an uncontaminated sustained benchmark show improvement;
 this local optimization does not replace the 18 tok/s acceptance gate.
+
+### Candidate amendment — T117 O-projection finalization and dual Gate/Up transform fusion
+
+For `Gxma-repacked` with differing Gate and Up input signs, single-token decode
+currently executes O-projection GEMV into `scratch.raw`, dispatches
+`linear_finalize_simd_sk2` (or `linear_finalize_simd`) to reduce partials and
+write `scratch.proj` to DRAM, and then dispatches `post_attn_pre_ffn_dual_transform`
+to read `scratch.proj` from DRAM, compute post-attention RMSNorm, add residual,
+compute pre-FFN RMSNorm, and perform dual Hadamard/sign transforms. This incurs
+an unnecessary DRAM roundtrip (10.75 KB per layer, 645 KB per token) and two
+separate GPU dispatches per layer (120 dispatches per token across attention
+finalization and dual transform).
+
+T117 fuses O-projection finalization with `post_attn_pre_ffn_dual_transform` into
+a single kernel dispatch (`linear_finalize_o_proj_and_dual_transform_sk2` and
+non-split `linear_finalize_o_proj_and_dual_transform`). It reduces `raw` directly
+into threadgroup `shared_buf[5376]`, preserving 256-thread float accumulation order
+for post-attention and pre-FFN RMSNorms, writes `hidden_b` and `transformed` (dual
+Gate and Up segments), and completely bypasses the intermediate `scratch.proj`
+DRAM write and read.

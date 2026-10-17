@@ -1056,7 +1056,37 @@ compare using rotating-buffer GPU-timestamped A/B/A with A/A controls. Keep the
 candidate independent of T116a. T43/T44 reject other SK2 unroll widths, so do
 not change its K step.
 
+### T117 — Fuse O-projection finalization with post-attention dual Gate/Up transform
 
+**Context & Motivation:**
+For `Gxma-repacked`, Gate and Up have differing input signs (`!gate_up_share_input_signs`).
+Currently, O-projection executes GEMV into `scratch.raw`, followed by
+`linear_finalize_simd_sk2` (or `linear_finalize_simd`) writing `scratch.proj` to DRAM.
+Then `post_attn_pre_ffn_dual_transform` reads `scratch.proj` from DRAM, computes
+post-attention RMSNorm, adds residual `input`, computes pre-FFN RMSNorm, and computes
+dual Gate and Up Hadamard/sign transforms into `scratch.transformed`.
+This costs 60 unnecessary intermediate DRAM roundtrips (10.75 KB each = 645 KB/token)
+and 60 extra kernel dispatches per token.
 
-
-
+**Technical Design:**
+1. Metal Shaders (`crates/kernels/src/linear.metal`):
+   - `linear_finalize_o_proj_and_dual_transform_sk2`: 1 threadgroup of 1024 threads (32 simdgroups).
+     - Step 1: 32 simdgroups reduce `raw[base] + raw[base + n]`, apply `transform_simd` and `o_out_signs`, storing into `shared_buf[5376]`.
+     - Step 2: Threads `lid < 256u` accumulate sum-of-squares with step 256u (preserving exact 256-thread RMSNorm addition order); tree reduction down to `partial[0]`; compute `inv1`.
+     - Step 3: Threads `lid < 256u` compute `normed1`, add `residual[i]`, store `hidden_b[i] = hb`, store `shared_buf[i] = hb`, and accumulate `hb * hb` with step 256u; tree reduction down to `partial[0]`; compute `inv2`.
+     - Step 4: 32 simdgroups compute Gate and Up Hadamard/sign transforms from `shared_buf`, writing `transformed[base]` and `transformed[width + base]`.
+   - `linear_finalize_o_proj_and_dual_transform`: identical to `_sk2` except Step 1 reads un-split `raw[base]`.
+2. Rust Encoders (`crates/kernels/src/linear.rs`):
+   - Add pipeline compilation for both kernels.
+   - Add `encode_finalize_o_proj_and_dual_transform_sk2` and `encode_finalize_o_proj_and_dual_transform`.
+3. Model Integration (`crates/engine/src/model.rs`):
+   - In single-token decode for `!gate_up_share_input_signs` when `gate_proj.permutation_mode == 1 && up_proj.permutation_mode == 1`:
+     - Dispatch `encode_input_transform` for `o_proj`.
+     - Dispatch `encode_gemv_raw_sk2` (or `encode_gemv_raw` if `KAPLUMBA_O_NOSK`) into `scratch.raw`.
+     - Dispatch `encode_finalize_o_proj_and_dual_transform_sk2` (or `encode_finalize_o_proj_and_dual_transform`).
+     - Opt-out flag: `KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM` restores the sequential path.
+4. Correctness & Verification:
+   - Direct integration test comparing sequential vs fused output across boundary (`width=128`) and production (`width=5376`) shapes, asserting 100% bit-exact equality on `hidden_b` and `transformed` (Gate, Up, and canaries).
+   - Mandatory fail-first sabotage (e.g. mutate `inv1` or output values), confirm test failure with diagnosable message, restore and confirm clean pass.
+5. Benchmark & Promotion:
+   - Alternating A/B 64-token hardware benchmarks via `scripts/gpuq try --`.

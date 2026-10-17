@@ -2604,3 +2604,31 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
 - Repeated 20 randomized A/B/A GPU timestamp brackets at 672 groups and 64 dispatches per variant; excluded cold sample 0. Median paired throughput delta was −0.105 GB/s, median absolute A/A difference 1.17 GB/s, with 7/19 candidate wins. This agrees with the original two-trial null result. Raw output: `evidence/t116-down-activation-prefetch/streaming.txt`.
 - No model benchmark was run: candidate failed the isolated timing gate, and `scripts/gpuq status` reported only 1.0 GiB top-unused with 1,828 MiB swap. T116b implementation is in `c937f1fd`; rerun evidence/task status was committed in `8a48665e`.
 
+## 2026-10-17: T117 — Fuse O-projection finalization with dual Gate/Up transform
+
+- Identified architectural bottleneck: for `Gxma-repacked` during single-token decode, Gate and Up have differing input signs (`!gate_up_share_input_signs`). O-projection executed GEMV into `scratch.raw`, dispatched `linear_finalize_simd_sk2` (or `linear_finalize_simd`) to reduce partials and write `scratch.proj` to device memory, and then dispatched `post_attn_pre_ffn_dual_transform` to read `scratch.proj` from device memory, compute post-attention RMSNorm, add residual `input`, write `hidden_b`, compute pre-FFN RMSNorm, and compute dual Gate and Up Hadamard/sign transforms into `scratch.transformed`.
+- Implemented `linear_finalize_o_proj_and_dual_transform_sk2` and non-split `linear_finalize_o_proj_and_dual_transform` in `crates/kernels/src/linear.metal` and host encoders in `crates/kernels/src/linear.rs`:
+  - 1,024-thread group (32 simdgroups).
+  - Step 1 reduces `raw` (sk2 sum or non-split) into threadgroup `shared_buf[5376]`, multiplies `o_out_signs`, and runs `transform_simd`.
+  - Steps 2 and 3 retain exact 256-thread float accumulation order for both RMSNorms (lanes 256–1023 contribute zero to `partial`, reduction tree starts at stride 512, preserving exact order of the sequential path).
+  - Step 4 computes Gate and Up Hadamard/sign transforms in parallel across all 32 simdgroups, writing `transformed` at offsets 0 and `params.width`.
+  - Completely eliminates intermediate `scratch.proj` DRAM write and read (10.75 KB per layer, 645 KB per token) and eliminates 60 kernel dispatches per token!
+- Model integration: in `crates/engine/src/model.rs`, when `decode && !gate_up_share_input_signs && o_proj.permutation_mode == 1 && gate_proj.permutation_mode == 1 && up_proj.permutation_mode == 1`:
+  - Enters the fused path, selecting `encode_gemv_raw_sk2` + `encode_finalize_o_proj_and_dual_transform_sk2` by default (or non-SK if `KAPLUMBA_O_NOSK=1`).
+  - Preserves `KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM=1` as opt-out fallback to sequential baseline.
+- Correctness test: added `crates/engine/tests/fused_o_proj_dual_transform.rs`. Verified 100% bit-exact parity against the sequential GPU pipeline for both SK2 and non-SK at width=128 (boundary) and width=5,376 (production Gemma 4 31B).
+- Fail-first sabotage verification: mutated `inv1` with `+1.0f` in `linear_finalize_o_proj_and_dual_transform_sk2`. The test panicked cleanly: `assertion 'left == right' failed: SK2 residual output differs at width=128` (exit 101). Reverted sabotage and clean test passed (15.12s).
+- Existing test suites: `fused_bit_exact` passed 4/4; `post_attn_dual_transform` passed; release build `cargo build --release --bin kaplumba` passed.
+- Hardware model benchmark via `scripts/gpuq try --`, 64 generated tokens, greedy decode (`--temperature 0`), prompt "Tell me a detailed story about an adventurous astronomer.":
+  - Run 1 (Baseline): 15.968 tok/s
+  - Run 2 (Candidate): 16.164 tok/s
+  - Run 3 (Baseline): 15.933 tok/s
+  - Run 4 (Candidate): 16.131 tok/s
+  - Run 5 (Baseline): 15.901 tok/s
+  - Run 6 (Candidate): 16.137 tok/s
+  - Baseline median: **15.933 tok/s** (15.901–15.968).
+  - Candidate median: **16.137 tok/s** (16.131–16.164), peak **16.164 tok/s**.
+  - Net sustained gain: **+0.204 tok/s (+1.28%)** with disjoint ranges (lowest candidate 16.131 > highest baseline 15.968).
+  - All 6 generated texts were 100% bit-exact across all 64 tokens.
+  - Zero swap growth (system swap remained fixed at 1763.75 MB throughout all runs).
+- Promoted to default; `KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM` opt-out retained. Evidence recorded in `evidence/t117-fused-o-dual-transform/summary.md`.

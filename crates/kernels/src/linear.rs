@@ -534,6 +534,8 @@ pub struct LinearKernels {
     pub finalize_o_proj_and_pre_ffn_transform_pipeline: ComputePipelineState,
     pub finalize_o_proj_and_pre_ffn_transform_sk2_pipeline: ComputePipelineState,
     pub finalize_o_proj_and_pre_ffn_transform_sk4_pipeline: ComputePipelineState,
+    pub finalize_o_proj_and_dual_transform_pipeline: ComputePipelineState,
+    pub finalize_o_proj_and_dual_transform_sk2_pipeline: ComputePipelineState,
     pub input_norm_and_qkv_transform_pipeline: ComputePipelineState,
     pub input_norm_and_qkv_multi_transform_pipeline: ComputePipelineState,
     /// T3: layer L's finalize+post_ffn_norm+residual fused with layer L+1's
@@ -832,6 +834,16 @@ impl LinearKernels {
             &library,
             "linear_finalize_o_proj_and_pre_ffn_transform_sk4",
         )?;
+        let finalize_o_proj_and_dual_transform_pipeline = pipeline_audit::build(
+            &device,
+            &library,
+            "linear_finalize_o_proj_and_dual_transform",
+        )?;
+        let finalize_o_proj_and_dual_transform_sk2_pipeline = pipeline_audit::build(
+            &device,
+            &library,
+            "linear_finalize_o_proj_and_dual_transform_sk2",
+        )?;
         let input_norm_and_qkv_transform_pipeline =
             pipeline_audit::build(&device, &library, "input_norm_and_qkv_transform")?;
         let input_norm_and_qkv_multi_transform_pipeline =
@@ -924,6 +936,8 @@ impl LinearKernels {
             finalize_o_proj_and_pre_ffn_transform_pipeline,
             finalize_o_proj_and_pre_ffn_transform_sk2_pipeline,
             finalize_o_proj_and_pre_ffn_transform_sk4_pipeline,
+            finalize_o_proj_and_dual_transform_pipeline,
+            finalize_o_proj_and_dual_transform_sk2_pipeline,
             input_norm_and_qkv_transform_pipeline,
             input_norm_and_qkv_multi_transform_pipeline,
             cross_layer_pipeline,
@@ -3928,6 +3942,94 @@ impl LinearKernels {
                 Some(hidden_b),
                 Some(pre_ffn_norm),
                 Some(gate_input_signs),
+                Some(transformed),
+            ],
+            params_bytes(&params),
+            1,
+            1024,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_finalize_o_proj_and_dual_transform(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        raw: &Buffer,
+        o_out_signs: &Buffer,
+        post_attn_norm: &Buffer,
+        residual: &Buffer,
+        hidden_b: &Buffer,
+        pre_ffn_norm: &Buffer,
+        gate_input_signs: &Buffer,
+        up_input_signs: &Buffer,
+        transformed: &Buffer,
+        width: usize,
+        eps: f32,
+    ) -> Result<(), KernelError> {
+        let blocks = to_u32(width / 128, "post_attn blocks")?;
+        let params = PostAttnPreFfnParams {
+            width: to_u32(width, "post_attn width")?,
+            blocks,
+            eps,
+        };
+        if crate::ablated("finalize_o_proj") {
+            return Ok(());
+        }
+        encoder.dispatch_groups(
+            &self.finalize_o_proj_and_dual_transform_pipeline,
+            &[
+                Some(raw),
+                Some(o_out_signs),
+                Some(post_attn_norm),
+                Some(residual),
+                Some(hidden_b),
+                Some(pre_ffn_norm),
+                Some(gate_input_signs),
+                Some(up_input_signs),
+                Some(transformed),
+            ],
+            params_bytes(&params),
+            1,
+            1024,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_finalize_o_proj_and_dual_transform_sk2(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        raw: &Buffer,
+        o_out_signs: &Buffer,
+        post_attn_norm: &Buffer,
+        residual: &Buffer,
+        hidden_b: &Buffer,
+        pre_ffn_norm: &Buffer,
+        gate_input_signs: &Buffer,
+        up_input_signs: &Buffer,
+        transformed: &Buffer,
+        width: usize,
+        eps: f32,
+    ) -> Result<(), KernelError> {
+        let blocks = to_u32(width / 128, "post_attn blocks")?;
+        let params = PostAttnPreFfnParams {
+            width: to_u32(width, "post_attn width")?,
+            blocks,
+            eps,
+        };
+        if crate::ablated("finalize_o_proj") {
+            return Ok(());
+        }
+        encoder.dispatch_groups(
+            &self.finalize_o_proj_and_dual_transform_sk2_pipeline,
+            &[
+                Some(raw),
+                Some(o_out_signs),
+                Some(post_attn_norm),
+                Some(residual),
+                Some(hidden_b),
+                Some(pre_ffn_norm),
+                Some(gate_input_signs),
+                Some(up_input_signs),
                 Some(transformed),
             ],
             params_bytes(&params),

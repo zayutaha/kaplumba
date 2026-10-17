@@ -1142,6 +1142,204 @@ kernel void linear_finalize_o_proj_and_pre_ffn_transform_sk4(
     }
 }
 
+// T117: Fuses O-projection non-split finalization with dual Gate/Up transform into one
+// 1,024-thread dispatch. Step 1 unpacks raw into shared_buf; steps 2 and 3 retain
+// exact 256-thread float accumulation order for both RMSNorms; step 4 computes both
+// Gate and Up Hadamard transforms in parallel across all 32 simdgroups.
+kernel void linear_finalize_o_proj_and_dual_transform(
+    const device float *raw [[buffer(0)]],
+    const device half *o_out_signs [[buffer(1)]],
+    const device half *post_attn_norm [[buffer(2)]],
+    const device half *residual [[buffer(3)]],
+    device half *hidden_b [[buffer(4)]],
+    const device half *pre_ffn_norm [[buffer(5)]],
+    const device half *gate_input_signs [[buffer(6)]],
+    const device half *up_input_signs [[buffer(7)]],
+    device half *transformed [[buffer(8)]],
+    constant PostAttnPreFfnParams &params [[buffer(9)]],
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]]) {
+
+    threadgroup float partial[1024];
+    threadgroup half shared_buf[5376];
+
+    // Step 1: Finalize o_proj into shared_buf (5376 halfs) without split-K
+    for (uint b = sg; b < params.blocks; b += 32u) {
+        const uint base = b * 128u + lane;
+        float v0 = raw[base];
+        float v1 = raw[base + 32u];
+        float v2 = raw[base + 64u];
+        float v3 = raw[base + 96u];
+        transform_simd(v0, v1, v2, v3, lane);
+        shared_buf[base] = half(v0 * float(o_out_signs[base]));
+        shared_buf[base + 32u] = half(v1 * float(o_out_signs[base + 32u]));
+        shared_buf[base + 64u] = half(v2 * float(o_out_signs[base + 64u]));
+        shared_buf[base + 96u] = half(v3 * float(o_out_signs[base + 96u]));
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    // Step 2: RMS norm 1 (post_attn_norm) — threads 0-255 preserve exact 256-thread order
+    float sum1 = 0.0f;
+    if (lid < 256u) {
+        for (uint i = lid; i < params.width; i += 256u) {
+            const float val = float(shared_buf[i]);
+            sum1 += val * val;
+        }
+    }
+    partial[lid] = sum1;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) partial[lid] += partial[lid + stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv1 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    // Step 3: Add residual and store hidden_b — threads 0-255 preserve exact 256-thread order
+    float sum2 = 0.0f;
+    if (lid < 256u) {
+        for (uint i = lid; i < params.width; i += 256u) {
+            const float normed1 = float(shared_buf[i]) * inv1 * float(post_attn_norm[i]);
+            const half hb = half(float(residual[i]) + normed1);
+            hidden_b[i] = hb;
+            shared_buf[i] = hb;
+            sum2 += float(hb) * float(hb);
+        }
+    }
+    partial[lid] = sum2;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) partial[lid] += partial[lid + stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv2 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    // Step 4: Pre-FFN norm + dual Gate & Up input transforms into transformed
+    for (uint b = sg; b < params.blocks; b += 32u) {
+        const uint base = b * 128u + lane;
+        float g0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(gate_input_signs[base]);
+        float g1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(gate_input_signs[base + 32u]);
+        float g2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(gate_input_signs[base + 64u]);
+        float g3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(gate_input_signs[base + 96u]);
+        transform_simd(g0, g1, g2, g3, lane);
+        transformed[base] = half(g0);
+        transformed[base + 32u] = half(g1);
+        transformed[base + 64u] = half(g2);
+        transformed[base + 96u] = half(g3);
+
+        const uint up_base = params.width + base;
+        float u0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(up_input_signs[base]);
+        float u1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(up_input_signs[base + 32u]);
+        float u2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(up_input_signs[base + 64u]);
+        float u3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(up_input_signs[base + 96u]);
+        transform_simd(u0, u1, u2, u3, lane);
+        transformed[up_base] = half(u0);
+        transformed[up_base + 32u] = half(u1);
+        transformed[up_base + 64u] = half(u2);
+        transformed[up_base + 96u] = half(u3);
+    }
+}
+
+// T117: Fuses O-projection split-K2 finalization with dual Gate/Up transform into one
+// 1,024-thread dispatch. Step 1 reduces split-K2 partials into shared_buf; steps 2 and 3
+// retain exact 256-thread float accumulation order for both RMSNorms; step 4 computes
+// both Gate and Up Hadamard transforms in parallel across all 32 simdgroups.
+kernel void linear_finalize_o_proj_and_dual_transform_sk2(
+    const device float *raw [[buffer(0)]],
+    const device half *o_out_signs [[buffer(1)]],
+    const device half *post_attn_norm [[buffer(2)]],
+    const device half *residual [[buffer(3)]],
+    device half *hidden_b [[buffer(4)]],
+    const device half *pre_ffn_norm [[buffer(5)]],
+    const device half *gate_input_signs [[buffer(6)]],
+    const device half *up_input_signs [[buffer(7)]],
+    device half *transformed [[buffer(8)]],
+    constant PostAttnPreFfnParams &params [[buffer(9)]],
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]]) {
+
+    threadgroup float partial[1024];
+    threadgroup half shared_buf[5376];
+    const uint n = params.width;
+
+    // Step 1: Finalize o_proj into shared_buf (5376 halfs) with sk2 reduction
+    for (uint b = sg; b < params.blocks; b += 32u) {
+        const uint base = b * 128u + lane;
+        float v0 = raw[base] + raw[base + n];
+        float v1 = raw[base + 32u] + raw[base + 32u + n];
+        float v2 = raw[base + 64u] + raw[base + 64u + n];
+        float v3 = raw[base + 96u] + raw[base + 96u + n];
+        transform_simd(v0, v1, v2, v3, lane);
+        shared_buf[base] = half(v0 * float(o_out_signs[base]));
+        shared_buf[base + 32u] = half(v1 * float(o_out_signs[base + 32u]));
+        shared_buf[base + 64u] = half(v2 * float(o_out_signs[base + 64u]));
+        shared_buf[base + 96u] = half(v3 * float(o_out_signs[base + 96u]));
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    // Step 2: RMS norm 1 (post_attn_norm) — threads 0-255 preserve exact 256-thread order
+    float sum1 = 0.0f;
+    if (lid < 256u) {
+        for (uint i = lid; i < params.width; i += 256u) {
+            const float val = float(shared_buf[i]);
+            sum1 += val * val;
+        }
+    }
+    partial[lid] = sum1;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) partial[lid] += partial[lid + stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv1 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    // Step 3: Add residual and store hidden_b — threads 0-255 preserve exact 256-thread order
+    float sum2 = 0.0f;
+    if (lid < 256u) {
+        for (uint i = lid; i < params.width; i += 256u) {
+            const float normed1 = float(shared_buf[i]) * inv1 * float(post_attn_norm[i]);
+            const half hb = half(float(residual[i]) + normed1);
+            hidden_b[i] = hb;
+            shared_buf[i] = hb;
+            sum2 += float(hb) * float(hb);
+        }
+    }
+    partial[lid] = sum2;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) partial[lid] += partial[lid + stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv2 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    // Step 4: Pre-FFN norm + dual Gate & Up input transforms into transformed
+    for (uint b = sg; b < params.blocks; b += 32u) {
+        const uint base = b * 128u + lane;
+        float g0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(gate_input_signs[base]);
+        float g1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(gate_input_signs[base + 32u]);
+        float g2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(gate_input_signs[base + 64u]);
+        float g3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(gate_input_signs[base + 96u]);
+        transform_simd(g0, g1, g2, g3, lane);
+        transformed[base] = half(g0);
+        transformed[base + 32u] = half(g1);
+        transformed[base + 64u] = half(g2);
+        transformed[base + 96u] = half(g3);
+
+        const uint up_base = params.width + base;
+        float u0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(up_input_signs[base]);
+        float u1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(up_input_signs[base + 32u]);
+        float u2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(up_input_signs[base + 64u]);
+        float u3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(up_input_signs[base + 96u]);
+        transform_simd(u0, u1, u2, u3, lane);
+        transformed[up_base] = half(u0);
+        transformed[up_base + 32u] = half(u1);
+        transformed[up_base + 64u] = half(u2);
+        transformed[up_base + 96u] = half(u3);
+    }
+}
+
+
 // ===========================================================================
 // T3: cross-layer norm/residual chain fusion.
 //

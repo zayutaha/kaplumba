@@ -2312,6 +2312,142 @@ impl DecoderLayer {
             }
             profile.stamp(encoder, &format!("{}post_attn_pre_ffn_transform", prefix()))?;
             timer.lap("post_attn_pre_ffn_transform");
+        } else if decode
+            && self.weights.o_proj.permutation_mode == 1
+            && self.weights.gate_proj.permutation_mode == 1
+            && self.weights.up_proj.permutation_mode == 1
+            && !gate_up_share_input_signs
+            && !env_flag("KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM")
+            && !env_flag("KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM")
+        {
+            let packed_o = self.weights.o_proj.metal_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidWeights("o_proj has no GPU-resident weights".to_string())
+            })?;
+            let o_input_signs = self
+                .weights
+                .o_proj
+                .input_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("o_proj input signs are not resident".to_string())
+                })?;
+            let o_out_signs = self
+                .weights
+                .o_proj
+                .output_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("o_proj output signs are not resident".to_string())
+                })?;
+            let gate_signs = self
+                .weights
+                .gate_proj
+                .input_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("gate_proj input signs are not resident".to_string())
+                })?;
+            let up_signs = self
+                .weights
+                .up_proj
+                .input_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("up_proj input signs are not resident".to_string())
+                })?;
+
+            self.linear
+                .encode_input_transform(
+                    encoder,
+                    &scratch.attended,
+                    o_input_signs,
+                    &scratch.transformed,
+                    self.weights.o_proj.in_features,
+                )
+                .map_err(ModelError::Kernel)?;
+
+            let o_gemv_ablated = kaplumba_kernels::ablated("o_proj_gemv");
+
+            let use_sk2 = !env_flag("KAPLUMBA_NO_SK2")
+                && !env_flag("KAPLUMBA_O_NOSK")
+                && self.weights.o_proj.out_features % 32 == 0
+                && matches!(self.weights.o_proj.rate, Exl3Rate::Integer(3));
+
+            if o_gemv_ablated {
+                // KAPLUMBA_ABLATE=o_proj_gemv: timing-only.
+            } else if use_sk2 {
+                self.linear
+                    .encode_gemv_raw_sk2(
+                        encoder,
+                        packed_o,
+                        self.weights.o_proj.metal_offset,
+                        self.weights.o_proj.permutation_mode,
+                        self.weights.o_proj.rate,
+                        self.weights.o_proj.in_features,
+                        self.weights.o_proj.out_features,
+                        &scratch.transformed,
+                        &scratch.raw,
+                    )
+                    .map_err(ModelError::Kernel)?;
+                profile.stamp(encoder, &format!("{}o_proj", prefix()))?;
+                timer.lap("o_proj");
+
+                self.linear
+                    .encode_finalize_o_proj_and_dual_transform_sk2(
+                        encoder,
+                        &scratch.raw,
+                        o_out_signs,
+                        &self.gpu_weights.post_attention_norm,
+                        input,
+                        &scratch.hidden_b,
+                        &self.gpu_weights.pre_ffn_norm,
+                        gate_signs,
+                        up_signs,
+                        &scratch.transformed,
+                        self.config.hidden_size,
+                        eps,
+                    )
+                    .map_err(ModelError::Kernel)?;
+            } else {
+                self.linear
+                    .encode_gemv_raw(
+                        encoder,
+                        packed_o,
+                        self.weights.o_proj.metal_offset,
+                        self.weights.o_proj.permutation_mode,
+                        self.weights.o_proj.rate,
+                        self.weights.o_proj.codebook,
+                        self.weights.o_proj.in_features,
+                        self.weights.o_proj.out_features,
+                        &scratch.transformed,
+                        &scratch.raw,
+                    )
+                    .map_err(ModelError::Kernel)?;
+                profile.stamp(encoder, &format!("{}o_proj", prefix()))?;
+                timer.lap("o_proj");
+
+                self.linear
+                    .encode_finalize_o_proj_and_dual_transform(
+                        encoder,
+                        &scratch.raw,
+                        o_out_signs,
+                        &self.gpu_weights.post_attention_norm,
+                        input,
+                        &scratch.hidden_b,
+                        &self.gpu_weights.pre_ffn_norm,
+                        gate_signs,
+                        up_signs,
+                        &scratch.transformed,
+                        self.config.hidden_size,
+                        eps,
+                    )
+                    .map_err(ModelError::Kernel)?;
+            }
+            profile.stamp(
+                encoder,
+                &format!("{}post_attn_pre_ffn_dual_transform", prefix()),
+            )?;
+            timer.lap("post_attn_pre_ffn_dual_transform");
         } else {
             self.encode_linear(
                 encoder,
