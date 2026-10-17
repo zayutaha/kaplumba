@@ -1,0 +1,15 @@
+T73: eight-tile manual unroll in split-K QKV GEMV
+
+Correctness command:
+`cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_unroll8_matches_partials_and_detects_bad_word -- --exact --nocapture --test-threads=1`
+- Bit-identical post-split FP16 outputs passed for Q/K/V at K=1,024, 1,056, and 5,376, with NaN-prefilled full-write coverage.
+- Raw FP32 partials differed in every output, with maximum absolute deltas: 1.535e-6 (K=1,024), 1.431e-6 (K=1,056), and 9.537e-6 (K=5,376).
+- Fail-first substitution of the corrupted packed-word candidate failed the finalized Q equality assertion at K=5,376; restoring the route passed.
+- Logs: parity-pass.log, fail-first.log.
+
+Timing command:
+`cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_unroll8_streaming_microbenchmark -- --ignored --exact --nocapture --test-threads=1`
+- Twenty randomized rotating A/B/A rounds, 32 dispatches per variant per sample, 2,048 groups; cold sample 0 excluded.
+- Candidate won 0/19 usable pairs. Median candidate-minus-active latency +0.136 ms (~2.5% slower); median same-kernel A/A variation 0.031 ms (0.159 ms maximum).
+- Reject; comparator removed. No production code change, model run, or established baseline rerun.
+- Full output: streaming.txt.

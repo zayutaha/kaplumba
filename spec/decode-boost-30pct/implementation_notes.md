@@ -1549,3 +1549,20 @@ Q/K/V outputs and fail-first corruption before rotating streaming timing; raw
 FP32 split-partial deltas are diagnostic because compiler rescheduling under
 the wider body may alter them (the T2t precedent). Reuse the stored baseline;
 never rerun it.
+
+## T73 result — Eight-tile QKV unroll rejected on isolated slowdown
+
+The source-derived eight-tile `fused3_sk2` candidate kept eight-way K split
+ownership, tile order, and the existing tail. It differed from active raw FP32
+partials in every output: maximum absolute deltas were 1.535e-6 at K=1,024,
+1.431e-6 at K=1,056, and 9.537e-6 at K=5,376. The existing split finalizer
+produced bit-identical FP16 Q/K/V outputs at all three shapes, with NaN-prefill
+coverage. A fail-first packed-word mutation failed finalized Q equality at
+K=5,376; clean restoration passed. Evidence: `evidence/t73-qkv-unroll8/`.
+
+Twenty randomized rotating A/B/A rounds used 32 dispatches per variant and
+2,048 groups; exclude cold sample 0. The eight-tile candidate lost 0/19 usable
+pairs, with +0.136 ms median paired latency (~2.5% slower) versus 0.031 ms
+median same-kernel bracket variation (0.159 ms maximum). Reject and remove the
+comparator. No production code changed, no model was loaded, and the established
+native-MTP baseline was not rerun.
