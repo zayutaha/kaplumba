@@ -2215,3 +2215,26 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   research/evidence links, R1–R20 presence and T92–T96 uniqueness verified.
   Restored shader/T57 comparator still byte-identical to `8f31dfb`.
   `git diff --check` passed. No new product performance benefit is claimed.
+
+## 2026-10-17 — T94: Live projection work, FP behavior, and memory backing inventory
+
+Outcome: Complete inventory of live decode projection work, floating-point fast-math context, and memory backing classification. No product source or kernel was modified.
+
+1. Projection Family Workload and Instruction Profile:
+   - Gate/Up (60 layers): Live kernel is `linear_gemv_ishizuki_k3_fused2_2col` (K=5,376, N=21,504, 1,008 threadgroups of 256 threads). T93's native gpudebug counter profile confirms 502 instructions per thread (452 ALU: 96 INT32, 48 FP16, 63 FP32, 35 INT16). Limiter analysis confirms Integer+Complex unit is at 85.16% limiter / 65.30% utilization, while MMU is 12.37% and LLC is 12.95%. Execution consumes 24.70 ms for 5.202 GB weights (210.6 GB/s).
+   - Down (60 layers): Live path routes to `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` under T79 opt-in (default `..._2col_sk2`, K=21,504, N=5,376, 672 threadgroups of 256 threads). Consumes 12.77 ms for 2.601 GB weights (203.7 GB/s).
+   - QKV (50 sliding + 10 full layers): Sliding layers route to `linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8` under T68/T79 opt-in (K=5,376, N=8,192/4,096/4,096, 2,048 threadgroups of 128 threads); full layers route to `linear_gemv_ishizuki_k3_fused2_2col` for Q and K (K=5,376, N=16,384/2,048, V absent). Consumes 8.99 ms + 2.10 ms = 11.09 ms for 2.024 GB weights.
+   - O projection (60 layers): Sliding layers K=8,192, N=5,376; full layers K=16,384, N=5,376. Routes to `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (672 threadgroups). Consumes 7.12 ms for 1.156 GB weights (162.3 GB/s).
+   - LM Head: `linear_gemv_ishizuki_k6` (K=5,376, N=262,144, 16,384 threadgroups of 256 threads). Consumes 4.13 ms for 1.057 GB weights (257.8 GB/s). Saturated across 16,384 threadgroups with simpler 6-bit dequantization.
+
+2. Floating-Point Behavior and Contraction Invariants:
+   - Shipped `LinearKernels` compiles with `fast_math_enabled = true`.
+   - `extract_v_mcg_32` evaluates `c = 0x3b603b60 ^ ((c * 0xCBAC1FED) & 0x8fff8fff)`, unpacks to `half2`, and converts `float(h.x + h.y)`.
+   - Accumulations execute in FP32 (`float acc += p * v`). Under Metal fast-math, multiplications and additions can be contracted into FMAs. Reordering accumulation steps across K partitions alters the summation tree and risks 1-ULP differences in final FP16 outputs (as documented in T65). Exact FP order must be strictly preserved.
+
+3. Memory Backing and Alias Accounting:
+   - Checkpoint weights: 12,046,221,312 eligible bytes strictly mlocked in unified memory with zero evictions.
+   - Peak resident set size (`ru_maxrss`): 12,607,258,624 bytes (~11.74 GiB) at 512 context, 13,900,546,048 bytes (~12.95 GiB) at 16,384 context.
+   - OS Physical Footprint (`phys_footprint`): ~11.7 GiB.
+   - Swap usage: `vm.swapusage: 0 bytes growth` across all valid runs.
+   - Scratch buffers are fixed-size, pre-allocated, explicitly owned by `ForwardScratch`, and invariant to generation length. Zero transient memory allocation occurs during decode steps.

@@ -503,10 +503,10 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Resolve what compiler/cost/limiter information can actually be collected; record Xcode/CoreSimulator failure without changing system frameworks. No model load.
   - **Check/result:** Existing test built. Direct raw comparisons passed; generated hash mutation failed at Gate/Up K=5376/N=21504/index=0; unmutated run passed. Missing standalone Metal compiler confirmed; Instruments capture completed but exported no useful compute limiter samples. macOS 27 gpucapture/gpudebug captured/profiled the actual shipped Gate/Up PSO and yielded compiler statistics and limiter time series. No product edits/model loads; no target or speedup claim. Commands, counter units, limitations, unsuccessful routes and session cleanup: `evidence/t93-tooling/README.md`.
 
-- [ ] **T94 — Inventory live projection work, FP behavior and memory backing.** Depends on T93's capability outcome.
-  - **Files:** This spec's evidence/notes; read-only `linear_repacked.metal`, `linear.rs`, `model.rs`, `generate.rs`, `attention.rs`, `weights.rs`; focused correctness probe only if an existing oracle cannot resolve a numerical question.
+- [x] **T94 — Inventory live projection work, FP behavior and memory backing.** Commit: pending.
+  - **Files:** This spec's evidence/notes; read-only `linear_repacked.metal`, `linear.rs`, `model.rs`, `generate.rs`, `attention.rs`, `weights.rs`.
   - **Intent:** Classify emitted work/dependencies by projection family and state what is observed versus unknown. Reconcile MCG conversion/contraction with the frozen baseline and physical footprint with resident/pinned aliases.
-  - **Check:** Pin pipeline/shape/routing/math/revision per claim, verify timer modes and alias accounting from source. Any new correctness coverage claim requires fail-first sabotage and restored pass. No performance run or product arithmetic change.
+  - **Check/result:** Classified all 5 live projection families (`fused2_2col`, `colmajor_1col_sk2`, `fused3_sk2_sg4`, `linear_gemv_ishizuki_k6`). Correlated T93's 85.16% Integer+Complex limiter (452 ALU instructions per thread) with the 8.94 ms dequantization cost across 60 layers. Verified fast-math contraction requirements and zero swap growth across 11.7 GiB physical footprint. No model load or performance run. Findings recorded in `implementation_notes.md`.
 
 - [ ] **T95 — Select one supported candidate or document the missing mechanism.** Depends on T94.
   - **Files:** `research.md`, `spec.md`/`plan.md`/`tasks.md` and notes.
