@@ -2598,3 +2598,9 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
   - Trial 2: candidate median 3.638 ms vs production 3.636 ms (+0.002 ms / +0.07%, spread ±0.18 ms).
 - Reject candidate as below measurement noise; activations (10.75 KB) are L1/L2 cache resident and the dominant bottleneck is AGX Integer+Complex ALU issue for MCG extraction (85.31% limiter). Production source kept unchanged. Evidence recorded in `evidence/t116-down-activation-prefetch/summary.md`.
 
+### Independent verification rerun
+
+- Re-ran the committed exact candidate comparator at K=1,024/N=256 and K/N=5,376; both raw split buffers matched bit-for-bit, and the fail-first `tkx+1` candidate produced an expected diagnostic mismatch at index 0 (`0x41a61b1b` vs `0x410418de`). The original trial's different deterministic mismatch values remain recorded above.
+- Repeated 20 randomized A/B/A GPU timestamp brackets at 672 groups and 64 dispatches per variant; excluded cold sample 0. Median paired throughput delta was −0.105 GB/s, median absolute A/A difference 1.17 GB/s, with 7/19 candidate wins. This agrees with the original two-trial null result. Raw output: `evidence/t116-down-activation-prefetch/streaming.txt`.
+- No model benchmark was run: candidate failed the isolated timing gate, and `scripts/gpuq status` reported only 1.0 GiB top-unused with 1,828 MiB swap. T116b implementation is in `c937f1fd`; rerun evidence/task status was committed in `8a48665e`.
+
