@@ -178,3 +178,8 @@ one-column Gate/Up projections with the existing exact finalizer. Both routes
 are gated by independent transformed-fp16 parity, fail-first sabotage, and
 isolated timing; an opt-in route that loses must not become the production
 default.
+
+T107 evaluates a paired one-column Gate/Up GEMV dispatch, which keeps the low
+per-projection accumulator count while avoiding the two serial projection
+launches measured in T106. It remains opt-in unless exact parity and model
+throughput improve.

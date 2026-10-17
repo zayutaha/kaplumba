@@ -777,6 +777,19 @@ non-default if it loses. This evaluates the user-authorized low-accumulator
 alternative before attempting a more complex paired kernel. Map R4/R5/R13 to
 T106; preserve exact arithmetic and fixed-size scratch.
 
+### T107 — Pair one-column Gate/Up outputs
+
+Add a separate experimental MSL kernel and opt-in encoder branch. Each
+threadgroup computes one output tile from Gate and the corresponding tile from
+Up, using two independent one-column accumulators (two values per projection)
+and the current exact scalar accumulation sequence. This keeps the current
+single fused dispatch count while reducing the number of output columns held
+per projection in each group. Write raw f32 Gate and Up results to existing
+scratch buffers, then call the unchanged finalizer. Honor `stride_x` for the Up
+activation pointer when input-sign vectors differ. The experiment must remain
+non-default unless transformed-fp16 parity, sabotage, and interleaved end-to-end
+measurements pass. Map R4/R5/R13 to T107; no KV or quality changes.
+
 ### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
 
 In `linear_gemv_ishizuki_k3_fused3_2col` (QKV projection single-pass):

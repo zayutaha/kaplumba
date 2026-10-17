@@ -2499,7 +2499,7 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
 - Ran 64-token default/Split-K2 interleaving via `scripts/gpuq try --`; all model loads locked 12,046,221,312 eligible bytes. System swap remained at 1782 MiB throughout. Default: 15.463, 15.618, 15.591, 15.569 tok/s (median 15.580, range 15.463–15.618). `KAPLUMBA_USE_SK=1`: 14.801, 14.797, 14.795 tok/s (median 14.797, range 14.795–14.801). Split-K2 is slower; do not retain it as default.
 - Current K3 loop's `tk` plus `tk+16`, outer stride 32 (`SG*4`), processes four K tiles per simdgroup per paired iteration. For 336 K tiles it runs 10 paired iterations plus one trip in the remainder and then the tail. The requested four-tile schedule is already present.
 - Per 21,504-feature layer, raw Gate+Up arrays are 172,032 bytes. Across 60 layers that is 10,321,920 bytes written and the same amount read (20.6 MB logical transfers, cache effects excluded), <0.1 ms at peak bus bandwidth. Removing this alone cannot close the 8 ms/token gap. Prior T65 production-shaped direct co-GELU failed fp16 parity by one ULP; T66's exact ordered split-K version was 14.7% slower. No fusion retained.
-- T105 evidence: `evidence/t105-gateup-finalizer/summary.md`. T106 may evaluate either paired in-kernel finalization or the authorized lower-register one-column route, gated by exact parity, fail-first sabotage, and isolated A/B timing.
+- T105 evidence: `evidence/t105-gateup-finalizer/summary.md`. T106 evaluated and rejected the serial low-register one-column route; T107 pairs one Gate and one Up output per group to avoid its extra launches.
 
 ## 2026-10-17: T106 — Evaluate one-column Gate/Up occupancy
 
@@ -2510,3 +2510,8 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
 - `cargo test -p kaplumba-engine --test fused_bit_exact`: 4/4 passed. `cargo test -p kaplumba-engine --test live_kernel_bit_exact -- --nocapture`: passed; fp16 differences were 0 across down_proj (5376), gate_proj (21504), and o_proj (5376). `cargo build --release --bin kaplumba` passed.
 - Interleaved A/B/A/B/A/B 64-token runs used the requested prompt and `scripts/gpuq try --`. Baseline A: 15.622, 15.601, 15.599 tok/s (median 15.601, range 0.023). Candidate B: 15.149, 15.143, 15.142 tok/s (median 15.143, range 0.007). Swap remained 1782 MiB; each model load locked 12,046,221,312 bytes. Candidate lost 0.458 tok/s at medians, consistent with the two extra projection dispatches outweighing lower accumulator pressure. Keep the experiment opt-in and do not change production routing.
 - Exact commands and raw readings are in `evidence/t106-gateup-1col/summary.md`.
+
+## 2026-10-17: T107 — Pair one-column Gate/Up outputs
+
+- Follow-up `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1` diagnostic run (16 generated tokens) reported a steady one-row profile of 64.687 ms total GPU own time, including 60.623 ms summed across layers. Largest stages: `gate_up_gelu` 24.753 ms / 60 layers (0.4126 ms each), `down_proj` 12.712 ms, `qkv_proj` 8.360 ms, `o_proj` 7.019 ms, and one `head/gemv` at 4.030 ms. Instrumentation changes timing; use this only to prioritize the next experiment.
+- T107 tests whether one Gate output tile and the corresponding Up tile can share one threadgroup and one dispatch, retaining two accumulators per projection and the existing finalizer. The task was opened after T106 established that separate Gate and Up launches erase the single-column kernel's occupancy benefit.
