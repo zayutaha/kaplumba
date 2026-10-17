@@ -2465,9 +2465,14 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
+            const uint tkx = tk + step;
+            const device uint *u0_0 = col0 + (tkx + 0u) * stride;
+            const device uint *u1_0 = col0 + (tkx + 1u) * stride;
 
             const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
             const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);
+            const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);
+            const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             acc0 += p00 * v0_0.lo.x + p01 * v0_0.lo.y + p02 * v0_0.lo.z + p03 * v0_0.lo.w;
@@ -2479,7 +2484,6 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
 
             // Second trip of the pair — tiles tk+step, tk+step+1 (same order).
             {
-                const uint tkx = tk + step;
                 const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);
                 const half2 xr0b_01 = xr0b[0];
                 const half2 xr0b_89 = xr0b[4];
@@ -2489,12 +2493,6 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
                 const half2 xr1b_01 = xr1b[0];
                 const half2 xr1b_89 = xr1b[4];
                 const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);
-
-                const device uint *u0_0 = col0 + (tkx + 0u) * stride;
-                const device uint *u1_0 = col0 + (tkx + 1u) * stride;
-
-                const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);
-                const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);
 
                 const mcg_v8 vx0_0 = extract_v_mcg_32(x0_0.x, x0_0.y, sh0, rsh0);
                 acc0 += q00 * vx0_0.lo.x + q01 * vx0_0.lo.y + q02 * vx0_0.lo.z + q03 * vx0_0.lo.w;
@@ -2632,9 +2630,14 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
+            const uint tkx = tk + step;
+            const device uint *u0_0 = col0 + (tkx + 0u) * stride;
+            const device uint *u1_0 = col0 + (tkx + 1u) * stride;
 
             const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
             const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);
+            const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);
+            const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             acc0 += p00 * v0_0.lo.x + p01 * v0_0.lo.y + p02 * v0_0.lo.z + p03 * v0_0.lo.w;
@@ -2646,7 +2649,6 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
 
             // Second trip of the pair — tiles tk+step, tk+step+1 (same order).
             {
-                const uint tkx = tk + step;
                 const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);
                 const half2 xr0b_01 = xr0b[0];
                 const half2 xr0b_89 = xr0b[4];
@@ -2656,12 +2658,6 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
                 const half2 xr1b_01 = xr1b[0];
                 const half2 xr1b_89 = xr1b[4];
                 const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);
-
-                const device uint *u0_0 = col0 + (tkx + 0u) * stride;
-                const device uint *u1_0 = col0 + (tkx + 1u) * stride;
-
-                const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);
-                const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);
 
                 const mcg_v8 vx0_0 = extract_v_mcg_32(x0_0.x, x0_0.y, sh0, rsh0);
                 acc0 += q00 * vx0_0.lo.x + q01 * vx0_0.lo.y + q02 * vx0_0.lo.z + q03 * vx0_0.lo.w;

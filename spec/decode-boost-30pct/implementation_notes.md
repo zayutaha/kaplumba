@@ -2398,4 +2398,32 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - Elapsed cycles dropped from 7,723,961,509 to 7,260,229,902 (-463.7M cycles).
    - OS Swaps: 0. Swap memory usage: 1042.19 MB before and after (0 bytes swap growth).
 
+## 2026-10-17: T101 — Hoist 4-load memory issue in 1col_sk2_interleaved
+
+1. Mechanism & Scheduling:
+   - In `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` and `colmajor_1col_sk2`, the inner unroll processes pairs of tiles (`tk`, `tk+step`).
+   - Previously, the second trip's weight quad-word loads (`x0_0`, `x1_0`) were executed sequentially after the first trip's dequantization and float accumulators completed.
+   - Hoisted `x0_0` and `x1_0` to the top of the unroll step directly alongside `w0_0` and `w1_0`. All 4 quad-word loads are submitted to the memory subsystem concurrently, enabling the GPU memory controller to overlap DRAM request queues and hiding memory latency behind the first trip's MCG dequantization ALU instructions.
+   - Accumulation order is strictly preserved: `acc0 += p00 * v0_0 + ...`, `acc0 += p10 * v1_0 + ...`, `acc0 += q00 * vx0_0 + ...`, `acc0 += q10 * vx1_0 + ...`.
+
+2. Fail-First Sabotage Verification (AGENTS.md §3.4):
+   - Deliberately mutated `vx0_0.lo.x` in `colmajor_1col_sk2_interleaved` with `+ 1.0f`.
+   - Executed `cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_interleaved -- --nocapture`.
+   - Result: Test failed with diagnosable panic in `colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output` (exit 101, 16.12s).
+   - Reverted sabotage and re-ran: passed cleanly (10.32s).
+
+3. Exactness & Parity Verification:
+   - Ran `cargo test -p kaplumba-engine --test live_kernel_bit_exact -- --nocapture`:
+     `down_proj  21504x5376: 1col_sk2 fp16 diff count: 0/5376`
+     `gate_proj  5376x21504: 1col_sk2 fp16 diff count: 0/21504`
+     `o_proj     4096x5376: 1col_sk2 fp16 diff count: 0/5376`
+     0 diffs across all shapes (23.83s).
+   - Ran `cargo test -p kaplumba-engine --test mcg_throughput bitfield_projection_outputs_match_frozen_shift_mask_helpers`: passed (11.36s).
+
+4. Production Decode Measurement (scripts/gpuq try --):
+   - Command: `KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1 scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics`.
+   - Measured: `ttft_ms=4943.848` (improved from 4955.293 ms), `cycles=7222253485` (-38M cycles), `load_ms=2253.677`, `prefill_tok_s=103.589`, `decode_tok_s=14.997`, `peak_resident_pages_bytes=13016956928`.
+   - OS Swaps: 0. Swap memory usage: 1042.19 MB before and after (0 bytes swap growth).
+
+
 
