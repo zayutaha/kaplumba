@@ -188,6 +188,17 @@ T108 evaluates one combined launch with one output tile per group across the
 concatenated Gate and Up grids. It keeps the one-column accumulator footprint
 while making all 2,688 output groups available to the GPU at once.
 
+### Candidate amendment — T114 multi-sign QKV input preparation
+
+The current differing-sign decode route performs input RMSNorm followed by
+separate Q/K transforms, plus V where present. T114 tests one 1,024-threadgroup
+dispatch that writes the normed input and the distinct Q/K/V transformed
+segments. Preserve the existing 256-thread RMSNorm reduction order by assigning
+the norm accumulation to the first 256 threads and retaining the 256-way tree;
+the wider group is for the independent output transforms. V is optional and
+must remain unwritten when the layer has no V input-sign buffer. Exact output
+parity and a real-model A/B improvement are required before default routing.
+
 ### Candidate amendment — T112 dual-sign post-attention/FFN fusion
 
 The current decode profiler attributes approximately 3.65 ms/token across

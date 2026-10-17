@@ -938,10 +938,9 @@ projection; and round each output to `half`. Write the residual result to
 and Up's transform at offset `2 * hidden_size` bytes. Do not change the existing
 shared-sign or prefill paths. In `model.rs`, select this fused path only for
 single-token decode with Gate and Up permutation mode 1 and differing signs;
-fall back unchanged for all other cases. Keep the path opt-in behind
-`KAPLUMBA_POST_ATTN_DUAL_TRANSFORM=1` until the model benchmark shows a stable
-gain; do not promote it to the default based on the auxiliary timing breakdown
-alone.
+fall back unchanged for all other cases. T113's interleaved model runs showed a
+repeatable sustained gain; the route is now default-on, with
+`KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM` as the baseline comparison override.
 
 **Exactness gate:** Add an integration test that compares all three output
 buffers bit-for-bit against the existing sequential `ElementsKernels` and
@@ -956,6 +955,44 @@ T113 performs the release model benchmark after the memory gate permits a valid
 load, compares candidate and baseline in alternating order, and either retains
 the opt-in or reverts its selection. This task targets an auxiliary cost; it
 cannot alone satisfy the end-to-end 18 tok/s requirement.
+
+#### T113 result
+
+The six supplied A/B/A/B/A/B 64-token runs measured baseline 15.580, 15.484,
+15.703 tok/s (median 15.580) and candidate 15.638, 15.801, 15.801 tok/s
+(median 15.801), a +1.42% improvement. All token text matched bit-for-bit and
+the model locked 12,046,221,312 bytes with no swap inflation. T112 is now the
+default differing-sign route. T113 remains a local gain and does not meet the
+18 tok/s target.
+
+### T114 — Fuse input RMSNorm with distinct Q/K/V transforms
+
+**Review decision:** approved for implementation based on the supplied dispatch
+census and the current source path. The target currently runs RMSNorm plus two
+sign transforms, and a third where V exists. User profiling attributes about
+1.31 ms/token to this norm/transform boundary. One kernel can remove those
+launches while writing all outputs needed by the existing QKV projections.
+
+**Exactness design:** Add `input_norm_and_qkv_multi_transform`. Launch one
+threadgroup of 1,024 threads. Preserve the current 256-thread norm's arithmetic:
+only lanes 0–255 accumulate `input[i] * input[i]` at stride 256; lanes 256–1023
+write zero partials. Reduce the 1,024-element array from stride 512 so the
+resulting tree is bit-identical to the current 256-thread tree (the extra first
+level only adds zeros). Retain the same `rsqrt` expression and `half(input *
+inverse * weight)` rounding. All 32 simdgroups then map 128-element blocks with
+`b = sg; b += 32`, write `normed`, and independently execute the existing
+sign-multiply/Hadamard/fp16 output sequence for Q, K, and optional V. Outputs
+occupy half-element offsets 0, `width`, and `2*width`. When V is absent, use a
+valid placeholder binding but do not read V signs or write its segment.
+
+**Routing and validation:** Route only the non-shared-sign decode path; preserve
+the shared-sign fused path, cross-layer precompute, and prefill path. Compare
+normed/Q/K/V raw half bits with existing sequential GPU kernels at width 128 and
+5,376, with and without V, distinct sign vectors, output canaries, and a
+fail-first K/V corruption. Then run `live_kernel_bit_exact` and
+`fused_bit_exact`. Benchmark the model with the mandated `gpuq try` command and
+promote only on interleaved sustained gain without swap growth. This candidate
+does not alter the overall 18 tok/s acceptance gate.
 
 
 
