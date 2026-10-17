@@ -483,7 +483,7 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Change contiguous state extraction to `extract_bits` while retaining cross-word extraction, MCG mapping, raw FP32 values, accumulators, layout, and defaults (R16).
   - **Check:** Compare the exact shipped candidate entry points with the pre-change helper at production and tail shapes; compare half bits with CPU; a wrong production field offset must fail, then restore and pass. Build release. No repeated baseline or timing sweep.
 
-- [x] **T90 — Implement exact packed-word alignment via insert_bits.** Code/correctness complete; commit reference follows; throughput gain unmeasured.
+- [x] **T90 — Implement exact packed-word alignment via insert_bits.** Commit: `1ece51d` (code/correctness complete; throughput gain unmeasured).
   - **Files:** `crates/kernels/src/linear_repacked.metal`, T57 source-literal comparator in `crates/engine/tests/fused_mlp_quad_words.rs`, existing independent bitfield correctness test, notes/evidence.
   - **Intent:** Replace two shifts plus OR with equivalent right shift plus bit-field insertion in active vector/scalar helpers; preserve low word, state extraction, FP context/order and layouts (R17).
   - **Check:** Frozen pre-T89 raw output oracle at all current production/boundary shapes; corrupt insertion offset and observe production-family failures; restore and pass half-bit, raw projection, and T57 correctness checks. Build release; no repeated baseline or parameter sweep.
