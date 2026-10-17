@@ -54,12 +54,14 @@ static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, threa
     const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
     uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
-    half2 h0 = as_type<half2>(c0.x), h1 = as_type<half2>(c0.y), h2 = as_type<half2>(c0.z), h3 = as_type<half2>(c0.w);
-    v[0] = float(h0.x + h0.y); v[1] = float(h1.x + h1.y); v[2] = float(h2.x + h2.y); v[3] = float(h3.x + h3.y);
+    const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
+    const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+    v[0] = float(s01.x); v[1] = float(s01.y); v[2] = float(s23.x); v[3] = float(s23.y);
     uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
-    half2 h4 = as_type<half2>(c1.x), h5 = as_type<half2>(c1.y), h6 = as_type<half2>(c1.z), h7 = as_type<half2>(c1.w);
-    v[4] = float(h4.x + h4.y); v[5] = float(h5.x + h5.y); v[6] = float(h6.x + h6.y); v[7] = float(h7.x + h7.y);
+    const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
+    const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
+    v[4] = float(s45.x); v[5] = float(s45.y); v[6] = float(s67.x); v[7] = float(s67.y);
 }
 
 // A four-lane group needs four adjacent words from the 24-word 3-bit ring.

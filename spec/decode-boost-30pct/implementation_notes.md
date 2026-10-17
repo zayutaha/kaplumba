@@ -2257,3 +2257,33 @@ Outcome: Candidate R21 formally selected and budgeted under R13/R18/R19. No prod
 3. Rejection and Falsifier Criteria:
    - Any 1-ULP deviation on real shapes or boundary conditions in `mcg_throughput` or `live_kernel_bit_exact` rejects the candidate.
    - Register spilling beyond 52 registers per thread rejects the candidate.
+
+## 2026-10-17 — T96: Candidate R21 implementation and validation
+
+Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`. Bit-exact parity verified with fail-first sabotage protocol. Zero regressions across production models and shapes.
+
+1. Implementation Changes:
+   - File: `crates/kernels/src/linear_repacked.metal:53`.
+   - Function: `extract_v_mcg_32`.
+   - Replaced scalar `half2` unpacks and scalar half-additions with packed `as_type<half4>` reinterprets and vector additions:
+     ```metal
+     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
+     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+     v[0] = float(s01.x); v[1] = float(s01.y); v[2] = float(s23.x); v[3] = float(s23.y);
+     ...
+     const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
+     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
+     v[4] = float(s45.x); v[5] = float(s45.y); v[6] = float(s67.x); v[7] = float(s67.y);
+     ```
+
+2. Fail-First Sabotage Evidence:
+   - Sabotage: Deliberately injected a 1-ULP mutation into `s01.x` (`float(s01.x + half(0.001f))`).
+   - Run: `cargo test -p kaplumba-engine --test mcg_throughput bitfield_projection_outputs_match_frozen_shift_mask_helpers -- --exact --nocapture`.
+   - Result: Failed with diagnosable assertion failure at `fused K=5376 N=21504 index=0` (`left: 3257144095, right: 3257143375`, exit 101, 13.71s).
+
+3. Restored Clean Validation:
+   - Restored clean Candidate R21.
+   - Run: `cargo test -p kaplumba-engine --test mcg_throughput bitfield_projection_outputs_match_frozen_shift_mask_helpers -- --exact --nocapture`.
+   - Result: 100% bit-exact pass across all production and boundary shapes (`fused` K=5376/N=21504, K=16/N=64, K=256/N=256, K=592/N=256, K=1056/N=256; `single` K=21504/N=5376; `qkv` `fused3_sk2` and `fused3_sk2_sg4_v8`).
+   - Live Kernel Parity: `cargo test -p kaplumba-engine --test live_kernel_bit_exact` passed (22.65s). Finalized FP16 output matches bit-for-bit across `down_proj 21504x5376`, `gate_proj 5376x21504`, `o_proj 4096x5376`.
+   - Regression Checks: `cargo test -p kaplumba-engine --test norm_rope_qkv_bit_exact` passed 4/4 (12.33s). Zero swap growth.
