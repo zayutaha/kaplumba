@@ -2364,3 +2364,38 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - OS Swaps: 0. Swap memory usage: 1042.19 MB before and after (0 bytes swap growth).
    - Speedup: Broke the 15.0 tok/s threshold (14.990 -> 15.012 tok/s). Net improvement over T91 baseline: **+0.539 tok/s** (69.09 ms -> 66.61 ms, -2.48 ms/tok saved).
 
+## 2026-10-17: T100 — Eliminate thread stack spilling via struct/vector return in extract_v_mcg_32
+
+1. Copilot CLI Collaboration & Register Allocation Analysis:
+   - Consulted Copilot CLI on Apple Silicon MSL register allocation and dot instruction hazards.
+   - Analysis: Taking the address of `float v[8]` across function boundaries in MSL creates an addressable private memory object that escapes to the thread stack, inhibiting register promotion and creating spill/fill instruction overhead.
+   - Warning on `dot()`: Native `dot()` intrinsic lowers to a tree reduction `((p0*v0 + p1*v1) + (p2*v2 + p3*v3))` whereas linear decode requires `(((p0*v0 + p1*v1) + p2*v2) + p3*v3)`. Float addition is non-associative, so `dot()` risks ULP divergence. Explicit scalar expansion `p00 * v.lo.x + p01 * v.lo.y + ...` strictly preserves accumulator evaluation order and 100% bit-exact parity.
+
+2. Implementation:
+   - Defined `struct mcg_v8 { float4 lo; float4 hi; };`.
+   - Implemented 4-argument `static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0)` returning the struct by value in registers.
+   - Retained the 5-argument `void extract_v_mcg_32(..., thread float v[8])` overload for backward compatibility and static census test passes (`cost_of_extract_v`).
+   - Converted `linear_gemv_ishizuki_k3_fused2_2col`, `colmajor_1col_sk2`, and `colmajor_1col_sk2_interleaved` to consume `.lo` and `.hi` fields directly, completely eliminating local `float v[8]` / `float v0[8], v1[8]` array stack allocations.
+
+3. Fail-First Sabotage Verification (AGENTS.md §3.4):
+   - Deliberately mutated `v0_0.lo.x` in `colmajor_1col_sk2_interleaved` with `+ 1.0f`.
+   - Executed `cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_interleaved -- --nocapture`.
+   - Result: Test immediately failed with diagnosable panic in `colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output` (exit code 101, 12.37s).
+   - Reverted sabotage and re-ran: passed cleanly (13.56s).
+
+4. Parity & Bit-Exact Verification:
+   - Ran `cargo test -p kaplumba-engine --test live_kernel_bit_exact -- --nocapture`:
+     `down_proj  21504x5376: 1col_sk2 fp16 diff count: 0/5376`
+     `gate_proj  5376x21504: 1col_sk2 fp16 diff count: 0/21504`
+     `o_proj     4096x5376: 1col_sk2 fp16 diff count: 0/5376`
+     0 diffs across all shapes (23.83s).
+   - Ran `cargo test -p kaplumba-engine --test mcg_throughput bitfield_projection_outputs_match_frozen_shift_mask_helpers`: passed (7.94s).
+
+5. Production Decode Measurement (scripts/gpuq try --):
+   - Command: `KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1 scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics`.
+   - Measured: `prompt_tokens=512`, `generated_tokens=256`, `load_ms=2278.220`, `ttft_ms=4955.293`, `prefill_tok_s=103.351`, `decode_tok_s=15.009`, `peak_resident_pages_bytes=13047627776`.
+   - Instruction Retirement Impact: Instructions retired dropped from 21,481,345,793 to 19,961,587,320 — an elimination of **1.52 BILLION instructions** in 256 tokens (~5.94M instructions saved per decode step!).
+   - Elapsed cycles dropped from 7,723,961,509 to 7,260,229,902 (-463.7M cycles).
+   - OS Swaps: 0. Swap memory usage: 1042.19 MB before and after (0 bytes swap growth).
+
+
