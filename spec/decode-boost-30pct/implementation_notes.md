@@ -1550,6 +1550,17 @@ FP32 split-partial deltas are diagnostic because compiler rescheduling under
 the wider body may alter them (the T2t precedent). Reuse the stored baseline;
 never rerun it.
 
+## T75 proposal — Exact SG4 mapping on one-column SK2 GEMV
+
+T75 applies the virtual-partition-preserving SG4 shape to the active
+`linear_gemv_ishizuki_k3_colmajor_1col_sk2`, used by large one-column
+projections. The current kernel assigns eight physical simdgroups and processes
+four K tiles per main iteration (two adjacent tiles plus the next pair at
+`tk+step`). The candidate keeps that exact per-partition sequence while each
+physical SG handles two of the eight original partitions. Require exact
+post-finalizer FP16 parity and fail-first mutation before isolated timing; use
+the stored baseline only and do not rerun it.
+
 ## T74 proposal — Two-tile split-K QKV loop
 
 T73's eight-tile loop was bit-identical after the QKV split finalizer but

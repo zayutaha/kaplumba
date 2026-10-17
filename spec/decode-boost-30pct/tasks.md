@@ -377,6 +377,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Reduce the active four-tile main-loop body to two K tiles and leave remaining work to the current split tail.
   - **Test:** Bit-identical post-split FP16 outputs and NaN-prefilled full writes passed at K=1,024/1,056/5,376 across Q/K/V; raw FP32 partials differed by at most 8.106e-6 at K=5,376. Fail-first packed-word candidate failed finalized Q equality at K=1,024; clean rerun passed. Twenty randomized A/B/A rounds produced 19 usable pairs; candidate won 2/19, with +0.0775 ms median paired latency (slower) against 0.038 ms median same-kernel bracket variation (0.166 ms max). Reject and remove comparator; no production change, model run, or established baseline rerun. Evidence: `evidence/t74-qkv-unroll2/`.
 
+- [ ] **T75 — Evaluate exact SG4 virtual-eight mapping in one-column SK2 GEMV.**
+  - **Files:** source-derived candidate, finalized FP16/fail-first checks, and isolated streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; production shader/dispatch only if timing clears noise.
+  - **Intent:** Have four physical simdgroups serially compute pairs of the active one-column SK2 kernel's eight ordered virtual K partitions.
+  - **Test:** Require bit-identical finalized FP16 outputs and NaN-prefilled coverage at K/N=256, 592, and production K/N=21,504/5,376; prove a packed-word mutation fails. Time rotating buffers at 672 groups with A/A controls only after correctness; candidate model run only if timing clears noise. No baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
