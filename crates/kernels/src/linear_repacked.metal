@@ -529,10 +529,15 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
 
         uint tk = sg * 2u;
         for (; tk < k_unroll_end; tk += step) {
-            const device half *xr0 = x_cur + (tk + 0u) * 16u + r0;
-            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-            const device half *xr1 = x_cur + (tk + 1u) * 16u + r0;
-            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
+            const device half2 *xr0 = (const device half2 *)(x_cur + (tk + 0u) * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+            const device half2 *xr1 = (const device half2 *)(x_cur + (tk + 1u) * 16u + r0);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
@@ -566,8 +571,11 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
         }
 
         for (tk = k_unroll_end + sg; tk < tiles_k; tk += SG) {
-            const device half *xr0 = x_cur + tk * 16u + r0;
-            const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
+            const device half2 *xr0 = (const device half2 *)(x_cur + tk * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p0 = float(xr0_01.x), p1 = float(xr0_01.y), p2 = float(xr0_89.x), p3 = float(xr0_89.y);
+
 
             const device uint *t0_0 = col0 + tk * stride;
             const uint2 a0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
@@ -2428,10 +2436,15 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
 
         uint tk = k_start + sg * 2u;
         for (; tk + step < k_unroll_end; tk += 2u * step) {
-            const device half *xr0 = x + (tk + 0u) * 16u + r0;
-            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-            const device half *xr1 = x + (tk + 1u) * 16u + r0;
-            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
+            const device half2 *xr0 = (const device half2 *)(x + (tk + 0u) * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+            const device half2 *xr1 = (const device half2 *)(x + (tk + 1u) * 16u + r0);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
@@ -2452,10 +2465,15 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
             // Second trip of the pair — tiles tk+step, tk+step+1 (same order).
             {
                 const uint tkx = tk + step;
-                const device half *xr0b = x + (tkx + 0u) * 16u + r0;
-                const float q00 = float(xr0b[0]), q01 = float(xr0b[1]), q02 = float(xr0b[8]), q03 = float(xr0b[9]);
-                const device half *xr1b = x + (tkx + 1u) * 16u + r0;
-                const float q10 = float(xr1b[0]), q11 = float(xr1b[1]), q12 = float(xr1b[8]), q13 = float(xr1b[9]);
+                const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);
+                const half2 xr0b_01 = xr0b[0];
+                const half2 xr0b_89 = xr0b[4];
+                const float q00 = float(xr0b_01.x), q01 = float(xr0b_01.y), q02 = float(xr0b_89.x), q03 = float(xr0b_89.y);
+
+                const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);
+                const half2 xr1b_01 = xr1b[0];
+                const half2 xr1b_89 = xr1b[4];
+                const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);
 
                 const device uint *u0_0 = col0 + (tkx + 0u) * stride;
                 const device uint *u1_0 = col0 + (tkx + 1u) * stride;
@@ -2474,10 +2492,15 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
         }
 
         for (; tk < k_unroll_end; tk += step) {
-            const device half *xr0 = x + (tk + 0u) * 16u + r0;
-            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-            const device half *xr1 = x + (tk + 1u) * 16u + r0;
-            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
+            const device half2 *xr0 = (const device half2 *)(x + (tk + 0u) * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+            const device half2 *xr1 = (const device half2 *)(x + (tk + 1u) * 16u + r0);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
@@ -2497,8 +2520,11 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
         }
 
         for (tk = k_unroll_end + sg; tk < k_end; tk += SG) {
-            const device half *xr0 = x + tk * 16u + r0;
-            const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
+            const device half2 *xr0 = (const device half2 *)(x + tk * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p0 = float(xr0_01.x), p1 = float(xr0_01.y), p2 = float(xr0_89.x), p3 = float(xr0_89.y);
+
             const device uint *t0_0 = col0 + tk * stride;
             const uint2 a0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
             float v[8];
@@ -2582,10 +2608,15 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
 
         uint tk = k_start + sg * 2u;
         for (; tk + step < k_unroll_end; tk += 2u * step) {
-            const device half *xr0 = x + (tk + 0u) * 16u + r0;
-            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-            const device half *xr1 = x + (tk + 1u) * 16u + r0;
-            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
+            const device half2 *xr0 = (const device half2 *)(x + (tk + 0u) * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+            const device half2 *xr1 = (const device half2 *)(x + (tk + 1u) * 16u + r0);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
@@ -2606,10 +2637,15 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
             // Second trip of the pair — tiles tk+step, tk+step+1 (same order).
             {
                 const uint tkx = tk + step;
-                const device half *xr0b = x + (tkx + 0u) * 16u + r0;
-                const float q00 = float(xr0b[0]), q01 = float(xr0b[1]), q02 = float(xr0b[8]), q03 = float(xr0b[9]);
-                const device half *xr1b = x + (tkx + 1u) * 16u + r0;
-                const float q10 = float(xr1b[0]), q11 = float(xr1b[1]), q12 = float(xr1b[8]), q13 = float(xr1b[9]);
+                const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);
+                const half2 xr0b_01 = xr0b[0];
+                const half2 xr0b_89 = xr0b[4];
+                const float q00 = float(xr0b_01.x), q01 = float(xr0b_01.y), q02 = float(xr0b_89.x), q03 = float(xr0b_89.y);
+
+                const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);
+                const half2 xr1b_01 = xr1b[0];
+                const half2 xr1b_89 = xr1b[4];
+                const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);
 
                 const device uint *u0_0 = col0 + (tkx + 0u) * stride;
                 const device uint *u1_0 = col0 + (tkx + 1u) * stride;
@@ -2628,10 +2664,15 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
         }
 
         for (; tk < k_unroll_end; tk += step) {
-            const device half *xr0 = x + (tk + 0u) * 16u + r0;
-            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-            const device half *xr1 = x + (tk + 1u) * 16u + r0;
-            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
+            const device half2 *xr0 = (const device half2 *)(x + (tk + 0u) * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+            const device half2 *xr1 = (const device half2 *)(x + (tk + 1u) * 16u + r0);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
@@ -2651,8 +2692,11 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
         }
 
         for (tk = k_unroll_end + sg; tk < k_end; tk += SG) {
-            const device half *xr0 = x + tk * 16u + r0;
-            const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
+            const device half2 *xr0 = (const device half2 *)(x + tk * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p0 = float(xr0_01.x), p1 = float(xr0_01.y), p2 = float(xr0_89.x), p3 = float(xr0_89.y);
+
             const device uint *t0_0 = col0 + tk * stride;
             const uint2 a0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
             float v[8];

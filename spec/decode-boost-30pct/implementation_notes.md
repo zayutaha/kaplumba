@@ -2329,3 +2329,38 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - OS Process Swaps: 0. System swap usage: 1050.19 MB before and after (0 bytes swap growth).
    - Delta vs T96: +0.236 tok/s (14.754 -> 14.990 tok/s; 67.78 -> 66.71 ms/tok, -1.07 ms/tok).
    - Cumulative Candidate Speedup: From T91 baseline 14.473 tok/s (69.09 ms/tok) -> 14.990 tok/s (66.71 ms/tok), a net gain of **+0.517 tok/s (-2.38 ms/tok)** with zero quality loss and zero swap growth.
+
+## 2026-10-17: T99 — Vectorize 32-bit half2 input activation loads in GEMV inner loops
+
+1. Mechanism & Memory Alignment Proof:
+   - In `linear_gemv_ishizuki_k3_fused2_2col`, `colmajor_1col_sk2`, and `colmajor_1col_sk2_interleaved`, activation loads previously issued 8 individual 16-bit scalar loads per unroll step:
+     `xr0[0], xr0[1], xr0[8], xr0[9]` and `xr1[0], xr1[1], xr1[8], xr1[9]`.
+   - `r0 = (lane % 4u) * 2u` is strictly an even integer $\in \{0, 2, 4, 6\}$.
+   - The byte offset for `x + tk * 16u + r0` is `(tk * 16u + r0) * 2`, which is guaranteed to be a multiple of 4 bytes.
+   - Similarly, offset `+ 8` elements is `+ 16` bytes, maintaining exact 4-byte alignment.
+   - Replaced scalar loads with 4 32-bit `half2` vector loads:
+     `const device half2 *xr0 = (const device half2 *)(x + tk * 16u + r0);`
+     `const half2 xr0_01 = xr0[0]; const half2 xr0_89 = xr0[4];`
+     `const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);`
+   - Halves memory load instruction issue overhead without altering arithmetic order or precision.
+
+2. Fail-First Sabotage Verification (AGENTS.md §3.4):
+   - Deliberately mutated `p00` by `+ 1.0f` in `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved`.
+   - Executed `cargo test -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_interleaved -- --nocapture`.
+   - Result: Test immediately failed with diagnosable panic in `colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output` (exit code 101, 9.49s).
+   - Reverted sabotage and re-ran: passed cleanly (15.96s).
+
+3. Exactness & Parity Verification:
+   - Ran `cargo test -p kaplumba-engine --test live_kernel_bit_exact -- --nocapture`:
+     `down_proj  21504x5376: 1col_sk2 fp16 diff count: 0/5376`
+     `gate_proj  5376x21504: 1col_sk2 fp16 diff count: 0/21504`
+     `o_proj     4096x5376: 1col_sk2 fp16 diff count: 0/5376`
+     0 diffs across all shapes (22.77s).
+   - Ran `cargo test -p kaplumba-engine --test mcg_throughput bitfield_projection_outputs_match_frozen_shift_mask_helpers`: passed (14.37s).
+
+4. Production Decode Measurement (scripts/gpuq try --):
+   - Command: `KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1 scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics`.
+   - Measured: `prompt_tokens=512`, `generated_tokens=256`, `load_ms=3616.530`, `ttft_ms=4968.928`, `prefill_tok_s=103.063`, `decode_tok_s=15.012`, `peak_resident_pages_bytes=13172654080`.
+   - OS Swaps: 0. Swap memory usage: 1042.19 MB before and after (0 bytes swap growth).
+   - Speedup: Broke the 15.0 tok/s threshold (14.990 -> 15.012 tok/s). Net improvement over T91 baseline: **+0.539 tok/s** (69.09 ms -> 66.61 ms, -2.48 ms/tok saved).
+
