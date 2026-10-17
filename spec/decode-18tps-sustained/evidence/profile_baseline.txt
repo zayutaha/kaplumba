@@ -1,0 +1,28 @@
+=== POST-T119 GROUND-TRUTH GPU PROFILE ===
+Hardware: Apple M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM)
+Model: Gemma 4 31B EXL3 (~12.04 GB weights, ~/.kaplumba/models/Gxma-repacked)
+Context: 1 token decode step (short context baseline)
+
+Per-Kernel Execution Time (GPU own_ms):
+  kernel                                count    total_ms     mean_ms    % GPU Time
+  ---------------------------------------------------------------------------------
+  gate_up_gelu                             60      24.885      0.4147         40.3%
+  down_proj                                60      12.690      0.2115         20.6%
+  qkv_proj                                 50       8.502      0.1700         13.8%
+  o_proj                                   60       6.097      0.1016          9.9%
+  head/gemv                                 1       4.019      4.0187          6.5%
+  qk_proj                                  10       1.882      0.1882          3.0%
+  post_attn_pre_ffn_dual_transform         60       1.278      0.0213          2.1%
+  post_ffn_out                             60       1.040      0.0173          1.7%
+  attention                                60       0.966      0.0161          1.6%
+  kv_norm_rope_cache                       60       0.320      0.0053          0.5%
+  norm_transform (T119 fused)              60       0.026      0.0004          0.0%
+  head final norm, argmax, embed            4       0.031      0.0078          0.0%
+  ---------------------------------------------------------------------------------
+  Total GPU own_ms: 61.739 ms (GEMVs: 58.075 ms, Non-GEMVs: 3.664 ms)
+
+Summary:
+- GEMVs account for 94.1% of GPU time.
+- `gate_up_gelu` is the single largest bottleneck at 24.885 ms (40.3%).
+- Attention decode at short context is 0.966 ms, but in multi-turn chat at 500+ context it grows to ~2.8 ms due to split-partials + combine dispatches.
+- To reach >= 18.0 tok/s (<= 55.55 ms/tok), we need to reduce GPU execution by 4.5 - 6.0 ms across Gate/Up GEMV, Attention decode, and QKV/O GEMVs.
