@@ -1,39 +1,35 @@
-# T116b — Down/O second-trip activation prefetch evaluation
+# T116b — Down/O second-trip activation prefetch
 
-## Candidate
-Tested in `crates/engine/tests/fused_mlp_quad_words.rs` against production `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved`.
-The candidate hoists the second K-pair's aligned `half2` activation loads (`xr0b`, `xr1b`) before the first pair's MCG decode and accumulator updates in the unrolled loop, leaving SK2 split boundaries, shuffle reduction trees, and write semantics identical.
+The source-derived candidate moved only the second K-pair's four aligned
+activation half2 reads ahead of first-pair MCG decoding. The kernel's MCG
+operations, accumulator expression order, split mapping, tail, reduction, and
+barriers were unchanged.
 
-## Parity and sabotage verification
-```sh
-cargo test --release -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_second_trip_activation_prefetch
-```
+## Exactness and fail-first
 
-1. **Exact raw-f32 output parity:**
-   `colmajor_1col_sk2_second_trip_activation_prefetch_matches_raw_outputs` passed at:
-   - Boundary shape: K=256, N=256 (0 differences across split partials).
-   - Production Down/O shape: K=5376, N=5376 (0 differences across 10,752 split partials).
-   - All outputs verified finite from NaN-prefilled memory.
+`colmajor_1col_sk2_second_activation_prefetch_matches_raw_outputs` compared
+every raw FP32 split partial against the shipped interleaved one-column SK2
+kernel at K=1,024/N=256 and K/N=5,376. Both variants wrote all NaN-prefilled
+outputs and matched bit-for-bit.
 
-2. **Fail-first sabotage verification:**
-   `colmajor_1col_sk2_second_trip_activation_prefetch_sabotage_fails` tested with `corrupt_second_activation = true` (sabotaging the second-pair activation pointer to `tkx + 1u`).
-   At K=1024, N=256 (where the unrolled 2-trip SK2 loop executes), the test panicked cleanly:
-   `onecol SK2 prefetch raw FP32 mismatch at K=1024, N=256, index=0: candidate=0x4049e478, production=0x408037e4`.
-   Sabotage confirmed functional and reverted.
+The sabotaged candidate used the second pair's first activation index for the
+second activation tile. The test failed diagnostically at K=1,024/N=256,
+index 0: candidate `0x41a61b1b` (20.763235), production `0x410418de`
+(8.256071). Reverting that mutation restored the clean exact-parity pass.
 
-## Microbenchmark measurements
-Ran `colmajor_1col_sk2_second_trip_activation_prefetch_streaming_microbenchmark` on Apple M4 Pro (20 GPU cores) at Down/O shape (K=5,376, N=5,376, 672 threadgroups, 4 rotations, 64 reps per sample) with randomized A/B/A order across 20 samples (28 candidate passes, 29 production passes, cold sample 0 excluded).
+## Isolated timing
 
-### Trial 1
-- Candidate: median 3.649 ms, mean 3.717 ms, stdev 0.126 ms (190.10 GB/s)
-- Production: median 3.657 ms, mean 3.714 ms, stdev 0.144 ms (189.69 GB/s)
-- Delta: -0.008 ms (-0.21%), within measurement spread (±0.13 ms).
+The GPU-timestamp benchmark used 20 randomized A/B/A brackets, 672 groups,
+64 dispatches per measured variant, four rotating packed-weight buffers, and
+same-kernel A/A controls. The first bracket was cold and excluded, leaving 19
+usable pairs.
 
-### Trial 2
-- Candidate: median 3.638 ms, mean 3.737 ms, stdev 0.187 ms (190.68 GB/s)
-- Production: median 3.636 ms, mean 3.729 ms, stdev 0.173 ms (190.78 GB/s)
-- Delta: +0.002 ms (+0.07%), within measurement spread (±0.18 ms).
+- Median paired candidate delta: **−0.105 GB/s** (candidate slower).
+- Median absolute A/A control difference: **1.17 GB/s**.
+- Candidate had a positive paired delta in 7/19 usable brackets.
+- Measured rates commonly ranged around 183–190 GB/s; both candidates moved
+  together with timing variation.
 
-## Conclusion
-The candidate shows no repeatable difference outside same-kernel A/A noise (delta is between -0.21% and +0.07%, well below sample stdev of ~4%). Moving activation loads ahead of MCG decode does not reduce execution time because the kernel's dominant bottleneck on M4 Pro is AGX Integer+Complex ALU throughput for MCG state extraction, not activation memory latency (activations are only 10.75 KB and fit entirely in cache).
-Per plan criteria ("Retain only if the candidate's median win exceeds measured spread"), T116b is closed as a null result. Production `linear_repacked.metal` is kept unchanged.
+The candidate does not clear the A/A noise floor. Reject it; production Metal
+was not changed and no model benchmark was justified. Full samples are in
+[`streaming.txt`](streaming.txt).
