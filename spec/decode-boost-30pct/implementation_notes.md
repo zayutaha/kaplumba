@@ -1537,3 +1537,13 @@ paired candidate-minus-production latency was +0.0405 ms (slower), against
 0.073 ms median same-kernel bracket variation (0.157 ms maximum). Reject and
 remove comparator. No production code changed, no model was loaded, and the
 stored native-MTP baseline was not rerun.
+
+## T73 proposal — Eight-tile split-K QKV loop
+
+The active QKV `fused3_sk2` path processes four K tiles per iteration. T73
+tests a manual eight-tile body with the same eight-simdgroup ownership and
+ordered FP32 accumulator updates, targeting lower loop overhead and more
+independent packed-weight work in flight. This is separate from the rejected
+fused2 four-tile widening experiment. Require raw split-partial parity,
+fail-first corruption, and rotating streaming timing before considering any
+production or model change. Reuse the stored baseline; never rerun it.
