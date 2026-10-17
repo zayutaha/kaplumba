@@ -223,9 +223,10 @@ fn command_failed(buffer: &CommandBuffer) -> KernelError {
 pub const MAX_DISPATCHES_PER_BUFFER: u32 = 50;
 
 /// Deferred sparse embedding decode holds rolled buffers until the host stages
-/// the selected embedding row. A 31B decode step is about 2,100 dispatches;
-/// 100 dispatches per buffer keeps it near 21 buffers, below the deferred cap.
-pub const DEFERRED_SPARSE_DISPATCHES_PER_BUFFER: u32 = 100;
+/// the selected embedding row. 500 dispatches per buffer ensures a full 31B decode step
+/// (~360 dispatches) executes in a single command buffer, avoiding driver allocation
+/// stalls from queuing multiple deferred command buffers per step.
+pub const DEFERRED_SPARSE_DISPATCHES_PER_BUFFER: u32 = 500;
 
 /// Command buffers allowed in flight. MLX's `MAX_ACTIVE_TASKS = 10`
 /// (`mlx/transforms.cpp`); past it the host blocks on a condvar. We measured

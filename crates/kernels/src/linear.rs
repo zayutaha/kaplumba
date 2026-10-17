@@ -316,6 +316,16 @@ pub struct CrossLayerParams {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct CrossLayerMultiParams {
+    pub width: u32,
+    pub blocks: u32,
+    pub eps: f32,
+    pub scale: f32,
+    pub has_v: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 struct LinearParams {
     in_features: u32,
     out_features: u32,
@@ -542,6 +552,7 @@ pub struct LinearKernels {
     /// input_layernorm+q_input_transform. One dispatch, one reduction tree per
     /// norm, both reproduced exactly from the kernels they replace.
     cross_layer_pipeline: ComputePipelineState,
+    pub cross_layer_multi_pipeline: ComputePipelineState,
     input_rows_pipeline: ComputePipelineState,
     gemv_tiled_pipeline: ComputePipelineState,
     /// Tensor-core prefill GEMM (`linear_gemm_mma`): dequantize the EXL3 weights
@@ -853,6 +864,11 @@ impl LinearKernels {
             &library,
             "finalize_post_ffn_and_next_input_norm_transform",
         )?;
+        let cross_layer_multi_pipeline = pipeline_audit::build(
+            &device,
+            &library,
+            "finalize_post_ffn_and_next_input_norm_qkv_multi_transform",
+        )?;
         let input_rows_pipeline = pipeline_audit::build(&device, &library, "linear_input_rows")?;
         let gemv_tiled_pipeline = pipeline_audit::build(&device, &library, "linear_gemv_tiled")?;
         let gemm_mma_pipeline = pipeline_audit::build(&device, &library, "linear_gemm_mma")?;
@@ -941,6 +957,7 @@ impl LinearKernels {
             input_norm_and_qkv_transform_pipeline,
             input_norm_and_qkv_multi_transform_pipeline,
             cross_layer_pipeline,
+            cross_layer_multi_pipeline,
             input_rows_pipeline,
             gemv_tiled_pipeline,
             gemm_mma_pipeline,
@@ -4164,6 +4181,66 @@ impl LinearKernels {
                 Some(output),
                 Some(next_input_norm),
                 Some(next_q_signs),
+                Some(normed),
+                Some(transformed),
+            ],
+            params_bytes(&params),
+            1,
+            1024,
+        )
+    }
+
+    /// T119: Fuses Layer L's finalize + post_ffn_norm + residual add with
+    /// Layer L+1's input RMSNorm and distinct Q/K/optional-V sign transforms in a single
+    /// 1,024-thread dispatch.
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_cross_layer_finalize_and_qkv_multi_norm(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        raw: &Buffer,
+        output_signs: &Buffer,
+        post_ffn_norm: &Buffer,
+        residual: &Buffer,
+        output: &Buffer,
+        next_input_norm: &Buffer,
+        next_q_signs: &Buffer,
+        next_k_signs: &Buffer,
+        next_v_signs: Option<&Buffer>,
+        normed: &Buffer,
+        transformed: &Buffer,
+        width: usize,
+        eps: f32,
+        scale: f32,
+    ) -> Result<(), KernelError> {
+        if crate::ablated("finalize_post_ffn") {
+            return Ok(());
+        }
+        if width == 0 || width > 5376 || width % 128 != 0 || !eps.is_finite() || eps <= 0.0 {
+            return Err(KernelError::InvalidInput(
+                "cross-layer multi-QKV width must be a multiple of 128 in 128..=5376 and eps positive"
+                    .to_string(),
+            ));
+        }
+        let params = CrossLayerMultiParams {
+            width: to_u32(width, "cross-layer width")?,
+            blocks: to_u32(width / 128, "cross-layer blocks")?,
+            eps,
+            scale,
+            has_v: u32::from(next_v_signs.is_some()),
+        };
+        let v_signs = next_v_signs.unwrap_or(next_q_signs);
+        encoder.dispatch_groups(
+            &self.cross_layer_multi_pipeline,
+            &[
+                Some(raw),
+                Some(output_signs),
+                Some(post_ffn_norm),
+                Some(residual),
+                Some(output),
+                Some(next_input_norm),
+                Some(next_q_signs),
+                Some(next_k_signs),
+                Some(v_signs),
                 Some(normed),
                 Some(transformed),
             ],

@@ -2658,3 +2658,33 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
   - Per-token delta profiling (`KAPLUMBA_TOKEN_TIMING=1`) showed steady-state decode runs at 61.1–61.6 ms per step (**16.21–16.36 tok/s**).
   - However, total GPU `own_ms` alone across 60 layers is 62.54 ms per step (an intrinsic GPU execution ceiling of 15.99 tok/s). Over long turns, small host scheduling latencies lower the turn average to ~15.7 tok/s.
   - Concluded kernel fusion (T119: fusing Down-proj finalization with next layer QKV multi-transform) is necessary to lower GPU execution time below 61 ms to sustain $\ge 16.0+$ tok/s turn-averaged.
+
+## 2026-10-17: T119 — Fuse Down-projection finalization with next layer QKV multi-transform
+
+- Identified root cause of prior cross-layer corruption:
+  Auditing why `KAPLUMBA_USE_CROSS_LAYER` previously corrupted generated tokens revealed that the legacy `finalize_post_ffn_and_next_input_norm_transform` in `crates/kernels/src/linear.metal` only computed and stored the Q transform into `scratch.transformed[0..width]`, leaving K (`width..2*width`) and V (`2*width..3*width`) completely uninitialized. When Layer L+1 skipped its input norm, its K and V projections consumed garbage, causing immediate divergence.
+- Kernel implementation:
+  - Added `struct CrossLayerMultiParams` and `finalize_post_ffn_and_next_input_norm_qkv_multi_transform` in `crates/kernels/src/linear.metal` (1,024 threads, 32 simdgroups).
+  - Phase 1: Layer L split-K2 reduction + output signs + Hadamard transform into threadgroup `shared_buf[5376]`.
+  - Phase 2: Layer L post-FFN RMSNorm reduction (1024 partials, tree from 512 bit-exact to 256-thread original).
+  - Phase 3: Layer L residual addition + layer scale, writing `output` to device memory (for residual stream/LM head) and preserving `res` in `shared_buf[5376]` without extra threadgroup allocations.
+  - Phase 4: Layer L+1 input RMSNorm reduction directly on `shared_buf[5376]`.
+  - Phase 5: Layer L+1 input norm + distinct Hadamard/sign transforms for Q, K, and optional V, writing `normed` and `transformed[0..3*width]`.
+  - For 59 of 60 layers, this eliminates 59 separate `norm_transform` dispatches (saving ~0.82 ms GPU time) and eliminates 59 DRAM round-trips for normalized activations (634 KB DRAM reads saved per token).
+- Model routing:
+  - In `crates/engine/src/model.rs`, updated `cross_layer_fusion_applies` to check permutation mode 1 and presence of both Q and K resident signs, and promoted to default enabled without requiring `KAPLUMBA_USE_CROSS_LAYER`. Retained `KAPLUMBA_NO_CROSS_LAYER` as opt-out.
+  - In `crates/kernels/src/encoder.rs`, updated `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER` from 100 to 500 so an entire decode forward step (~360 dispatches) executes in a single command buffer, eliminating OS driver allocation stalls.
+- Direct GPU bit-exact test & fail-first sabotage verification:
+  - Added `crates/engine/tests/cross_layer_multi_transform_bit_exact.rs` testing width=128 (boundary) and width=5376 (production Gemma 4 31B), with and without V signs.
+  - Verified 100% bit-exact parity across all outputs (`output`, `normed`, `transformed` Q, K, V) and intact canaries against sequential GPU pipeline.
+  - Sabotage verification: Mutating `inv2` with `+1.0f` caused test panic `assertion failed: left == right: Layer L+1 normed output differs at width=128, with_v=true` (exit 101). Reverting restored clean pass (37.01s).
+  - Regression suites passed cleanly: `fused_bit_exact` (4/4), `fused_o_proj_dual_transform` (1/1), `multi_turn_chat` (8/8).
+- Hardware measurements (M4 Pro, Gemma 4 31B EXL3 `Gxma-repacked`):
+  - Greedy 16-token decode: **16.585 tok/s** (`load_ms=3138, ttft_ms=459, decode_tok_s=16.585`).
+  - Greedy 64-token decode: **16.028 tok/s**; generated text 100% bit-exact against baseline across all 64 tokens.
+  - Multi-turn interactive chat (`temperature: 1.0, top_k: 64, top_p: 0.95`):
+    - Turn 1: **16.02 tok/s** (ttft: 323 ms, 14 prefill + 9 gen, 23 ctx).
+    - Turn 2: **15.79 tok/s** (ttft: 406 ms, 18 prefill + 206 gen, 247 ctx).
+    - Turn 3: **15.58 tok/s** (ttft: 461 ms, 23 prefill + 253 gen, 523 ctx).
+    - Session average: **15.68 tok/s** (468 generated tokens in 29.8 s decode).
+  - Per-step delta profiling confirmed raw GPU execution step time dropped from 62.5 ms to **58.9–60.1 ms** (**16.4–16.9 tok/s** raw GPU execution rate).

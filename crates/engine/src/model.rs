@@ -1394,7 +1394,6 @@ impl DecoderLayer {
         next_layer: Option<&DecoderLayer>,
     ) -> bool {
         tokens == 1
-            && env_flag("KAPLUMBA_USE_CROSS_LAYER")
             && !env_flag("KAPLUMBA_NO_CROSS_LAYER")
             && self.weights.down_proj.permutation_mode == 1
             && self.weights.down_proj.out_features % 32 == 0
@@ -1405,8 +1404,10 @@ impl DecoderLayer {
             && !kaplumba_kernels::ablated("finalize_post_ffn")
             && next_layer.is_some_and(|next| {
                 next.weights.q_proj.permutation_mode == 1
+                    && next.weights.k_proj.permutation_mode == 1
                     && next.config.hidden_size == self.config.hidden_size
                     && next.weights.q_proj.input_signs_buffer.is_some()
+                    && next.weights.k_proj.input_signs_buffer.is_some()
             })
     }
 
@@ -2836,18 +2837,33 @@ impl DecoderLayer {
                     && !env_flag("KAPLUMBA_SKIP_HIDDEN_NORMS");
                 if fuse {
                     let next = next_layer.expect("checked above");
-                    let next_q_signs =
-                        next.weights
-                            .q_proj
-                            .input_signs_buffer
-                            .as_ref()
-                            .ok_or_else(|| {
-                                ModelError::InvalidWeights(
-                                    "q_proj input signs are not resident".to_string(),
-                                )
-                            })?;
+                    let next_q_signs = next
+                        .weights
+                        .q_proj
+                        .input_signs_buffer
+                        .as_ref()
+                        .ok_or_else(|| {
+                            ModelError::InvalidWeights(
+                                "q_proj input signs are not resident".to_string(),
+                            )
+                        })?;
+                    let next_k_signs = next
+                        .weights
+                        .k_proj
+                        .input_signs_buffer
+                        .as_ref()
+                        .ok_or_else(|| {
+                            ModelError::InvalidWeights(
+                                "k_proj input signs are not resident".to_string(),
+                            )
+                        })?;
+                    let next_v_signs = next
+                        .weights
+                        .v_proj
+                        .as_ref()
+                        .and_then(|v| v.input_signs_buffer.as_ref());
                     self.linear
-                        .encode_cross_layer_finalize_and_norm(
+                        .encode_cross_layer_finalize_and_qkv_multi_norm(
                             encoder,
                             &scratch.raw,
                             down_out_signs,
@@ -2856,6 +2872,8 @@ impl DecoderLayer {
                             output,
                             &next.gpu_weights.input_norm,
                             next_q_signs,
+                            next_k_signs,
+                            next_v_signs,
                             &scratch.normed,
                             &scratch.transformed,
                             self.config.hidden_size,
