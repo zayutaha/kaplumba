@@ -1,0 +1,42 @@
+Name                                 Summary  Actions
+───────────────────────────────────  ───────  ───────────
+integer_and_conditional_limiter      62.50%   info, fetch
+integer_and_conditional_utilization  48.04%   info, fetch
+(2 items)
+Name   Integer and Conditional Limiter
+Value  62.50% Percentage of Peak Integer and Conditional Performance
+Scope  timeline
+Description
+Measures the time during which Integer and Conditional work is executed as a percentage of peak Integer and Conditional performance. A value of 100% indicates Integer and Conditional execution pipeline has reached full capacity and cannot process more Integer and Conditional instructions in parallel
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/integer-limiter.json (5.39 KiB)
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  31.35%   info, fetch
+total_occupancy   31.35%   info, fetch
+(4 items)
+Name   Total Occupancy
+Value  31.35% % Shader Core Resources
+Scope  timeline
+Description
+Sum of vertex, fragment and compute occupancy
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/occupancy.json (5.47 KiB)
+Name  Label                         Begin   End       Duration  Actions
+────  ────────────────────────────  ──────  ────────  ────────  ────────
+ce0   "MTLComputeCommandEncoder 1"  0.00µs  603.12µs  603.12µs  go, info
+(1 items)
+Name  Label                         Begin   End       Duration  Actions
+────  ────────────────────────────  ──────  ────────  ────────  ────────
+ce0   "MTLComputeCommandEncoder 1"  0.00µs  603.12µs  603.12µs  go, info
+(1 items)
+Name                                Summary  Actions
+──────────────────────────────────  ───────  ───────────
+instruction_throughput_limiter      87.78%   info, fetch
+instruction_throughput_utilization  28.64%   info, fetch
+(2 items)
+Name                                Summary  Actions
+──────────────────────────────────  ───────  ───────────
+instruction_throughput_limiter      87.78%   info, fetch
+instruction_throughput_utilization  28.64%   info, fetch
+(2 items)

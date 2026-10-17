@@ -1,0 +1,128 @@
+Name                     Label                    Summary     Actions
+───────────────────────  ───────────────────────  ──────────  ────────
+active_cores             Active Cores             2 counters  go, info
+occupancy                Occupancy                4 counters  go, info
+occupancy_manager        Occupancy Manager        2 counters  go, info
+instruction_throughput   Instruction Throughput   2 counters  go, info
+shader_launch_limiter    Shader Launch Limiter    3 counters  go, info
+bandwidth                Bandwidth                3 counters  go, info
+alu                      ALU                      1 counter   go, info
+f32                      F32                      2 counters  go, info
+f16                      F16                      2 counters  go, info
+integer_and_conditional  Integer and Conditional  2 counters  go, info
+control_flow             Control Flow             2 counters  go, info
+address_generation       Address Generation       2 counters  go, info
+integer_and_complex      Integer and Complex      2 counters  go, info
+texture_read             Texture Read             2 counters  go, info
+texture_filtering        Texture Filtering        1 counter   go, info
+texture_read_cache       Texture Read Cache       2 counters  go, info
+texture_compression      Texture Compression      1 counter   go, info
+texture_write            Texture Write            2 counters  go, info
+mmu                      MMU                      2 counters  go, info
+last_level_cache         Last Level Cache         2 counters  go, info
+(showing 20 of 30 — use list N-M or list --all for more)
+Name                           Label                          Summary     Actions
+─────────────────────────────  ─────────────────────────────  ──────────  ────────
+active_cores                   Active Cores                   2 counters  go, info
+occupancy                      Occupancy                      4 counters  go, info
+occupancy_manager              Occupancy Manager              2 counters  go, info
+instruction_throughput         Instruction Throughput         2 counters  go, info
+shader_launch_limiter          Shader Launch Limiter          3 counters  go, info
+bandwidth                      Bandwidth                      3 counters  go, info
+alu                            ALU                            1 counter   go, info
+f32                            F32                            2 counters  go, info
+f16                            F16                            2 counters  go, info
+integer_and_conditional        Integer and Conditional        2 counters  go, info
+control_flow                   Control Flow                   2 counters  go, info
+address_generation             Address Generation             2 counters  go, info
+integer_and_complex            Integer and Complex            2 counters  go, info
+texture_read                   Texture Read                   2 counters  go, info
+texture_filtering              Texture Filtering              1 counter   go, info
+texture_read_cache             Texture Read Cache             2 counters  go, info
+texture_compression            Texture Compression            1 counter   go, info
+texture_write                  Texture Write                  2 counters  go, info
+mmu                            MMU                            2 counters  go, info
+last_level_cache               Last Level Cache               2 counters  go, info
+l1_cache                       L1 Cache                       2 counters  go, info
+l1_residency                   L1 Residency                   7 counters  go, info
+l1_read_bandwidth              L1 Read Bandwidth              8 counters  go, info
+l1_write_bandwidth             L1 Write Bandwidth             8 counters  go, info
+l1_cache_reads                 L1 Cache Reads                 7 counters  go, info
+l1_cache_writes                L1 Cache Writes                7 counters  go, info
+l2_bandwidth                   L2 Bandwidth                   1 counter   go, info
+other_l1c_utilization          Other L1C Utilization          2 counters  go, info
+simd_groups_inflight_per_core  SIMD Groups Inflight per Core  4 counters  go, info
+gpu_peak_bandwidth             GPU Peak Bandwidth             3 counters  go, info
+(30 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+vertex_shader_launch_limiter             info, fetch
+fragment_shader_launch_limiter           info, fetch
+compute_shader_launch_limiter   82.41%   info, fetch
+(3 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+vertex_shader_launch_limiter             info, fetch
+fragment_shader_launch_limiter           info, fetch
+compute_shader_launch_limiter   82.41%   info, fetch
+(3 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f32_limiter      20.38%   info, fetch
+f32_utilization  14.51%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f32_limiter      20.38%   info, fetch
+f32_utilization  14.51%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f16_limiter      16.43%   info, fetch
+f16_utilization  14.32%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f16_limiter      16.43%   info, fetch
+f16_utilization  14.32%   info, fetch
+(2 items)
+Name                             Summary  Actions
+───────────────────────────────  ───────  ───────────
+integer_and_complex_limiter      85.16%   info, fetch
+integer_and_complex_utilization  65.30%   info, fetch
+(2 items)
+Name                             Summary  Actions
+───────────────────────────────  ───────  ───────────
+integer_and_complex_limiter      85.16%   info, fetch
+integer_and_complex_utilization  65.30%   info, fetch
+(2 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+address_generation_limiter      7.86%    info, fetch
+address_generation_utilization  7.42%    info, fetch
+(2 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+address_generation_limiter      7.86%    info, fetch
+address_generation_utilization  7.42%    info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+mmu_limiter      12.37%   info, fetch
+mmu_utilization  12.19%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+mmu_limiter      12.37%   info, fetch
+mmu_utilization  12.19%   info, fetch
+(2 items)
+Name                          Summary  Actions
+────────────────────────────  ───────  ───────────
+last_level_cache_limiter      12.95%   info, fetch
+last_level_cache_utilization  12.76%   info, fetch
+(2 items)
+Name                          Summary  Actions
+────────────────────────────  ───────  ───────────
+last_level_cache_limiter      12.95%   info, fetch
+last_level_cache_utilization  12.76%   info, fetch
+(2 items)

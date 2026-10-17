@@ -1,0 +1,36 @@
+Name                 Summary  Actions
+───────────────────  ───────  ───────────
+gpu_bandwidth        138.14   info, fetch
+gpu_read_bandwidth   134.62   info, fetch
+gpu_write_bandwidth  3.52     info, fetch
+(3 items)
+Name   GPU Read Bandwidth
+Value  134.62 GiB / Second
+Scope  timeline
+Description
+Measures how much memory, in gigabytes per second, are read by the GPU from a memory external to the GPU (potentially device memory)
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/read-bandwidth.json (2.22 KiB)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+occupancy_manager_target  35.02%   info, fetch
+l1_eviction_rate          0.01     info, fetch
+(2 items)
+Name   Occupancy Manager Target
+Value  35.02% % Shader Core Resources
+Scope  timeline
+Description
+The occupancy level which the occupancy throttler is attempting to achieve.
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/occupancy-target.json (5.32 KiB)
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/l1-eviction.json (3.07 KiB)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+l1_total_residency        96.36%   info, fetch
+l1_buffer_residency       87.10%   info, fetch
+l1_imageblock_residency            info, fetch
+l1_rt_scratch_residency            info, fetch
+l1_register_residency     8.65%    info, fetch
+l1_threadgroup_residency  0.55%    info, fetch
+l1_other_residency        0.06%    info, fetch
+(7 items)
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/l1-buffer-residency.json (5.50 KiB)
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/l1-register-residency.json (5.44 KiB)

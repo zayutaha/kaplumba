@@ -1,0 +1,18 @@
+
+running 1 test
+test source_derived_projections_match_production_raw_bits ... Metal fast_math_enabled=true
+
+thread 'source_derived_projections_match_production_raw_bits' (18399977) panicked at crates/engine/tests/mcg_throughput.rs:307:17:
+assertion `left == right` failed: production raw FP32 mismatch linear_gemv_ishizuki_k3_fused2_2col K=5376 N=21504 index=0
+  left: 3242732503
+ right: 3257143375
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    source_derived_projections_match_production_raw_bits
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 4.39s
+

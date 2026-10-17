@@ -493,15 +493,15 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Apply AC4 after T89/T90 fail the target check; preserve evidence, restore the previously validated source, and rebuild release without another benchmark.
   - **Check:** Exactly one sampled run, 512 prompt/256 generated tokens; verify restored shader/test-file bytes against `8f31dfb`, build release, diff check. No attribution of causality from a single result; no claim that 18 tok/s is met.
 
-- [x] **T92 — Research the failed approach and amend the active strategy.** Commit: recorded after commit.
+- [x] **T92 — Research the failed approach and amend the active strategy.** Commit: `829ade2`.
   - **Files:** `research.md`, `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
   - **Intent:** Research primary Apple, ExLlamaV3 and MLX/OMLX sources; reconcile current code/evidence and the latency budget. Enforce R13/R18–R20 before new shader work. Preserve targets and restrictions.
   - **Check:** Verify primary links, pinned upstream references, durable local paths, raw T77/T79/T86/T91 numbers, reciprocal/latency arithmetic, active task ordering, requirement mapping and `git diff --check`. Documentation only; no test coverage or new benchmark claim.
 
-- [ ] **T93 — Establish available native shader diagnostics.**
+- [x] **T93 — Establish available native shader diagnostics.** Commit: recorded after commit.
   - **Files:** Tooling capability evidence/notes in this spec; add a minimal synthetic probe only if required by the supported tool.
   - **Intent:** Resolve what compiler/cost/limiter information can actually be collected; record Xcode/CoreSimulator failure without changing system frameworks. No model load.
-  - **Check:** Obtain diagnostics for a named synthetic compute pipeline or record the precise unsupported step. Distinguish native instructions from intermediate IR and public timestamp API from GPU debugger capabilities. No inferred GPU cycles.
+  - **Check/result:** Existing test built. Direct raw comparisons passed; generated hash mutation failed at Gate/Up K=5376/N=21504/index=0; unmutated run passed. Missing standalone Metal compiler confirmed; Instruments capture completed but exported no useful compute limiter samples. macOS 27 gpucapture/gpudebug captured/profiled the actual shipped Gate/Up PSO and yielded compiler statistics and limiter time series. No product edits/model loads; no target or speedup claim. Commands, counter units, limitations, unsuccessful routes and session cleanup: `evidence/t93-tooling/README.md`.
 
 - [ ] **T94 — Inventory live projection work, FP behavior and memory backing.** Depends on T93's capability outcome.
   - **Files:** This spec's evidence/notes; read-only `linear_repacked.metal`, `linear.rs`, `model.rs`, `generate.rs`, `attention.rs`, `weights.rs`; focused correctness probe only if an existing oracle cannot resolve a numerical question.

@@ -1,0 +1,9 @@
+Name   Function                        Pipeline  Cost     Invocations  Actions
+─────  ──────────────────────────────  ────────  ───────  ──────────  ───────
+comp0  linear_gemv_ishizuki_k3_fus...  @cps27    100.00%  1              info
+(1 items)
+Name   Function                        Pipeline  Cost     Invocations  Actions
+─────  ──────────────────────────────  ────────  ───────  ──────────  ───────
+comp0  linear_gemv_ishizuki_k3_fus...  @cps27    100.00%  1              info
+(1 items)
+error: 'shaders' has no info. Available actions: go

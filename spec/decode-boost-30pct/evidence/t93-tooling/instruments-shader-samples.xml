@@ -1,0 +1,3 @@
+<?xml version="1.0"?>
+<trace-query-result>
+<node xpath='//trace-toc[1]/run[1]/data[1]/table[57]'><schema name="gpu-shader-profiler-sample" documentation="GPU Shader Profiler Sample"><col><mnemonic>timestamp</mnemonic><name>Timestamp</name><engineering-type>event-time</engineering-type></col><col><mnemonic>pcs</mnemonic><name>PCs</name><engineering-type>uint64-array</engineering-type></col><col><mnemonic>num-pcs</mnemonic><name>Num PCs</name><engineering-type>uint32</engineering-type></col></schema></node></trace-query-result>

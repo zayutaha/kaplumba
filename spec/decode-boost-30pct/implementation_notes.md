@@ -1,6 +1,6 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
-**Current handover (T92):** [research.md](research.md) supersedes historical bottleneck conclusions and further source-operator proposals. T91 restored pre-T89/T90 production shader (`78d357d`). Targets unmet; latest user instruction authorizes focused feasibility tests before implementation. Future sequence: T93 diagnostics, T94 live work/numerical/accounting inventory, T95 supported candidate, T96 implementation.
+**Current handover (T92):** [research.md](research.md) supersedes historical bottleneck conclusions and further source-operator proposals. T91 restored pre-T89/T90 production shader (`78d357d`). Targets unmet; latest user instruction authorizes focused feasibility tests before implementation. T93 diagnostics completed through macOS 27 capture/replay. Future sequence: T94 live work/numerical/accounting inventory, T95 supported candidate, T96 implementation.
 
 ## 2026-10-17 — Acceptance target revision and T85/T86 protocol
 
@@ -2155,3 +2155,63 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   `git diff --check`. No new test coverage assertion, so no sabotage claim.
 
 - Subsequent user steering: "Actually test and ensure that your spec is going to work and that its' worthimplementing". Focused feasibility tests now authorized. Begin with T93 tooling and T94 applicability, rather than resuming T85 or claiming the roadmap guarantees 18 tok/s.
+
+## 2026-10-17 — T93 tested: capture/replay diagnostics work without Metal Toolchain
+
+- Latest user requested actual tests of whether the research plan works and is
+  worth implementing. No product/test source edits and no model loads. Detailed
+  commands, provenance, failures, profiler units and boundaries are in
+  `evidence/t93-tooling/README.md`; all committed counters are exported from
+  the actual run, not illustrative data.
+- Rebuilt existing `mcg_throughput` test. Direct seven-shape raw comparison
+  passed (5.36 s); generated comparison-kernel hash mutation via existing
+  KAPLUMBA_MCG_SABOTAGE failed at actual Gate/Up K=5376/N=21504/index=0
+  (exit101, 4.39 s); clean unmutated run passed again. Mutation changes the
+  generated kernel, not production source; do not claim every production
+  arithmetic branch was newly sabotaged. Logs preserve the diagnosable failure.
+- `xcrun metal --version` fails: missing component. `xctrace` works despite
+  Xcode's component-download problem. First 15-second trace hit its limit and
+  killed the target, xctrace exit54; discard as kernel/limiter evidence. A
+  second trace with Metal GPU Counters completed existing T86 controls in
+  12.64 s and target exit0; exports have zero limiter/profile/shader-sample
+  rows, with only RT Unit Active counter metadata. Successful trace creation
+  is not successful bottleneck diagnosis; no new timestamp rates adopted.
+- Primary Apple documentation and installed man pages identified macOS27
+  `/usr/bin/gpucapture` and `/usr/bin/gpudebug`. Launch existing test with
+  MTL_CAPTURE_ENABLED=1 and MTLCAPTURE_WAIT_FOR_SIGNAL=1, use explicit paused
+  PID and device boundary count1. `gpucapture list` transiently claimed none,
+  while explicit boundaries worked. Capture took3.7 s, five resources/83 MiB
+  GPU data; bundle195 MiB after profile embedding. Existing test completed.
+- Verified `mcg_throughput.rs:296–301` encodes the actual LinearKernels PSO
+  first: the capture is the shipped `linear_gemv_ishizuki_k3_fused2_2col`,
+  K5376/N21504,1008×256 geometry, default production CompileOptions, synthetic
+  input/weights. It is not the source-derived comparison kernel or full model.
+- gpudebug session9 replay profile `--gpu-state default --exec serial --embed`
+  completed in8.0 s. Compiler statistics:502 instructions,452 ALU,35 INT16,
+  96 INT32,48 FP16,63 FP32,52 temp/32 uniform registers,0 spilled bytes.
+  Profiled encoder603.12µs is a one-dispatch replay, not new model latency.
+- Counter averages: Integer+Complex limiter/util85.16/65.30%; Integer+
+  Conditional62.50/48.04%; instruction throughput87.78/28.64%; occupancy31.35%,
+  manager target35.02%; F32 limiter20.38%, F16 limiter16.43%; compute launch
+  limiter82.41%; MMU12.37/12.19%, LLC12.95/12.76%; L1 buffer/register
+  residency87.10/8.65%. Read bandwidth134.62 **GiB/s**, per tool, not decimal
+  GB/s. JSON exports retain time-series and full-precision averages.
+- Supported inference: inspect actual Integer+Complex work/dependencies before
+  bitfield spelling or more geometry edits. Do not merge different integer
+  pipelines into a single92%-issue story, sum limiters, equate managed low
+  occupancy with a fix, infer compiler-zero-spills means no dynamic cache
+  stalls, or extrapolate one replay to all streaming projections. No removable
+  work, supported product candidate or 18 tok/s assurance is established.
+- T93 capability gate is complete; T94/T95 are still needed. The diagnostic
+  method is tested/useful; a product rewrite is not yet implementation-ready.
+  Earlier tooling-missing notes are historical: useful diagnostics are now
+  available without repairing Xcode or guessing machine instructions.
+- Session9 explicitly terminated; no active gpudebug sessions or GPU holder.
+  No temporary harness/worktree was created. Raw traces remain in /tmp for
+  inspection; committed small exports/commands survive scratch cleanup.
+- Validation before T93 commit: every exported native counter JSON has finite
+  numeric values, nonempty time series and monotonic timestamps (155 samples
+  for each main limiter/occupancy series; 61 for read bandwidth). Relative
+  research/evidence links, R1–R20 presence and T92–T96 uniqueness verified.
+  Restored shader/T57 comparator still byte-identical to `8f31dfb`.
+  `git diff --check` passed. No new product performance benefit is claimed.

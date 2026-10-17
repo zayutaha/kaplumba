@@ -1,0 +1,192 @@
+
+running 1 test
+
+test throughput_controls ... Metal fast_math_enabled=true
+device=Apple M4 Pro fast_math=CompileOptions::new-default cycles=unavailable emitted_integer_ops=unavailable
+counter_set=timestamp
+shape=linear_gemv_ishizuki_k3_fused2_2col K=5376 N=21504 rotations=4 packed_bytes=86704128 reps=16
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=0 slot=0 arm=full ms=0.417029 ns_per_code=0.001803671 codes_per_s=554424759313.222 packed_GBps=207.909
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=0 slot=1 arm=load ms=0.348148 ns_per_code=0.001505761 codes_per_s=664116185679.978 packed_GBps=249.044
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=0 slot=2 arm=full ms=0.418740 ns_per_code=0.001811071 codes_per_s=552159427116.830 packed_GBps=207.060
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=1 slot=0 arm=full ms=0.407404 ns_per_code=0.001762043 codes_per_s=567523165845.579 packed_GBps=212.821
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=1 slot=1 arm=load ms=0.352258 ns_per_code=0.001523534 codes_per_s=656368703569.964 packed_GBps=246.138
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=1 slot=2 arm=full ms=0.419737 ns_per_code=0.001815385 codes_per_s=550847354581.318 packed_GBps=206.568
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=2 slot=0 arm=full ms=0.418003 ns_per_code=0.001807884 codes_per_s=553132941200.989 packed_GBps=207.425
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=2 slot=1 arm=load ms=0.334849 ns_per_code=0.001448240 codes_per_s=690493427720.796 packed_GBps=258.935
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=2 slot=2 arm=full ms=0.403635 ns_per_code=0.001745745 codes_per_s=572821411349.671 packed_GBps=214.808
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=3 slot=0 arm=load ms=0.334479 ns_per_code=0.001446640 codes_per_s=691256823010.439 packed_GBps=259.221
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=3 slot=1 arm=full ms=0.419255 ns_per_code=0.001813301 codes_per_s=551480348220.597 packed_GBps=206.805
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=3 slot=2 arm=load ms=0.352018 ns_per_code=0.001522498 codes_per_s=656815440045.963 packed_GBps=246.306
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=4 slot=0 arm=full ms=0.413156 ns_per_code=0.001786923 codes_per_s=559621224305.374 packed_GBps=209.858
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=4 slot=1 arm=load ms=0.359763 ns_per_code=0.001555994 codes_per_s=642675858803.968 packed_GBps=241.003
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=4 slot=2 arm=full ms=0.430922 ns_per_code=0.001863760 codes_per_s=536549716957.431 packed_GBps=201.206
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=5 slot=0 arm=full ms=0.437125 ns_per_code=0.001890589 codes_per_s=528935673356.623 packed_GBps=198.351
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=5 slot=1 arm=load ms=0.362362 ns_per_code=0.001567235 codes_per_s=638066401980.485 packed_GBps=239.275
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=5 slot=2 arm=full ms=0.419393 ns_per_code=0.001813898 codes_per_s=551298852615.124 packed_GBps=206.737
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=6 slot=0 arm=load ms=0.349469 ns_per_code=0.001511471 codes_per_s=661607108805.452 packed_GBps=248.103
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=6 slot=1 arm=full ms=0.427331 ns_per_code=0.001848228 codes_per_s=541058700015.334 packed_GBps=202.897
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=6 slot=2 arm=load ms=0.389969 ns_per_code=0.001686636 codes_per_s=592896244921.161 packed_GBps=222.336
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=7 slot=0 arm=full ms=0.442187 ns_per_code=0.001912485 codes_per_s=522880020142.997 packed_GBps=196.080
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=7 slot=1 arm=load ms=0.359625 ns_per_code=0.001555397 codes_per_s=642922506296.953 packed_GBps=241.096
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=7 slot=2 arm=full ms=0.404664 ns_per_code=0.001750194 codes_per_s=571365303570.056 packed_GBps=214.262
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=8 slot=0 arm=load ms=0.341602 ns_per_code=0.001477445 codes_per_s=676844120854.514 packed_GBps=253.817
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=8 slot=1 arm=full ms=0.427242 ns_per_code=0.001847845 codes_per_s=541170828333.259 packed_GBps=202.939
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=8 slot=2 arm=load ms=0.357172 ns_per_code=0.001544787 codes_per_s=647338235527.001 packed_GBps=242.752
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=9 slot=0 arm=full ms=0.419271 ns_per_code=0.001813369 codes_per_s=551459800786.389 packed_GBps=206.797
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=9 slot=1 arm=load ms=0.352047 ns_per_code=0.001522622 codes_per_s=656761996109.911 packed_GBps=246.286
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=9 slot=2 arm=full ms=0.404266 ns_per_code=0.001748470 codes_per_s=571928443748.667 packed_GBps=214.473
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=10 slot=0 arm=full ms=0.415542 ns_per_code=0.001797240 codes_per_s=556408720712.107 packed_GBps=208.653
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=10 slot=1 arm=load ms=0.341898 ns_per_code=0.001478729 codes_per_s=676256410745.505 packed_GBps=253.596
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=10 slot=2 arm=full ms=0.403964 ns_per_code=0.001747164 codes_per_s=572356130811.015 packed_GBps=214.634
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=11 slot=0 arm=full ms=0.418586 ns_per_code=0.001810407 codes_per_s=552362103076.984 packed_GBps=207.136
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=11 slot=1 arm=load ms=0.382617 ns_per_code=0.001654840 codes_per_s=604288084299.159 packed_GBps=226.608
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=11 slot=2 arm=full ms=0.410461 ns_per_code=0.001775266 codes_per_s=563296006052.014 packed_GBps=211.236
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=12 slot=0 arm=load ms=0.348229 ns_per_code=0.001506110 codes_per_s=663962215884.827 packed_GBps=248.986
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=12 slot=1 arm=full ms=0.419922 ns_per_code=0.001816185 codes_per_s=550604819432.774 packed_GBps=206.477
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=12 slot=2 arm=load ms=0.352234 ns_per_code=0.001523433 codes_per_s=656412388518.011 packed_GBps=246.155
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=13 slot=0 arm=full ms=0.418516 ns_per_code=0.001810103 codes_per_s=552454895888.607 packed_GBps=207.171
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=13 slot=1 arm=load ms=0.334193 ns_per_code=0.001445401 codes_per_s=691849351270.133 packed_GBps=259.444
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=13 slot=2 arm=full ms=0.402424 ns_per_code=0.001740507 codes_per_s=574545091292.368 packed_GBps=215.454
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=14 slot=0 arm=load ms=0.356724 ns_per_code=0.001542850 codes_per_s=648151056333.572 packed_GBps=243.057
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=14 slot=1 arm=full ms=0.436617 ns_per_code=0.001888393 codes_per_s=529550855969.978 packed_GBps=198.582
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=14 slot=2 arm=load ms=0.343609 ns_per_code=0.001486129 codes_per_s=672889112894.312 packed_GBps=252.333
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=15 slot=0 arm=load ms=0.335094 ns_per_code=0.001449298 codes_per_s=689989024210.223 packed_GBps=258.746
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=15 slot=1 arm=full ms=0.403031 ns_per_code=0.001743132 codes_per_s=573680102730.835 packed_GBps=215.130
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=15 slot=2 arm=load ms=0.348052 ns_per_code=0.001505344 codes_per_s=664300027187.235 packed_GBps=249.113
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=16 slot=0 arm=load ms=0.336943 ns_per_code=0.001457295 codes_per_s=686202738171.438 packed_GBps=257.326
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=16 slot=1 arm=full ms=0.407669 ns_per_code=0.001763191 codes_per_s=567153387118.550 packed_GBps=212.683
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=16 slot=2 arm=load ms=0.368531 ns_per_code=0.001593917 codes_per_s=627385072239.615 packed_GBps=235.269
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=17 slot=0 arm=full ms=0.434562 ns_per_code=0.001879506 codes_per_s=532054673020.807 packed_GBps=199.521
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=17 slot=1 arm=load ms=0.349055 ns_per_code=0.001509680 codes_per_s=662391929003.079 packed_GBps=248.397
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=17 slot=2 arm=full ms=0.433984 ns_per_code=0.001877006 codes_per_s=532763441662.712 packed_GBps=199.786
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=18 slot=0 arm=load ms=0.335122 ns_per_code=0.001449422 codes_per_s=689930045630.650 packed_GBps=258.724
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=18 slot=1 arm=full ms=0.403258 ns_per_code=0.001744112 codes_per_s=573357797111.224 packed_GBps=215.009
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=18 slot=2 arm=load ms=0.336000 ns_per_code=0.001453218 codes_per_s=688127990561.485 packed_GBps=258.048
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=19 slot=0 arm=load ms=0.335737 ns_per_code=0.001452080 codes_per_s=688667089538.670 packed_GBps=258.250
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=19 slot=1 arm=full ms=0.424258 ns_per_code=0.001834938 codes_per_s=544977606082.129 packed_GBps=204.367
+STREAM kernel=linear_gemv_ishizuki_k3_fused2_2col round=19 slot=2 arm=load ms=0.356273 ns_per_code=0.001540902 codes_per_s=648970665651.011 packed_GBps=243.364
+shape=linear_gemv_ishizuki_k3_colmajor_1col_sk2 K=21504 N=5376 rotations=4 packed_bytes=43352064 reps=16
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=0 slot=0 arm=full ms=0.209120 ns_per_code=0.001808909 codes_per_s=552819531587.597 packed_GBps=207.307
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=0 slot=1 arm=load ms=0.173690 ns_per_code=0.001502438 codes_per_s=665584865973.711 packed_GBps=249.594
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=0 slot=2 arm=full ms=0.210331 ns_per_code=0.001819383 codes_per_s=549636782302.084 packed_GBps=206.114
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=1 slot=0 arm=full ms=0.207698 ns_per_code=0.001796609 codes_per_s=556604067534.565 packed_GBps=208.727
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=1 slot=1 arm=load ms=0.191977 ns_per_code=0.001660618 codes_per_s=602185505347.880 packed_GBps=225.820
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=1 slot=2 arm=full ms=0.209414 ns_per_code=0.001811454 codes_per_s=552042689886.199 packed_GBps=207.016
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=2 slot=0 arm=full ms=0.224560 ns_per_code=0.001942467 codes_per_s=514809217613.642 packed_GBps=193.053
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=2 slot=1 arm=load ms=0.185799 ns_per_code=0.001607185 codes_per_s=622205747794.048 packed_GBps=233.327
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=2 slot=2 arm=full ms=0.208042 ns_per_code=0.001799583 codes_per_s=555684376263.988 packed_GBps=208.382
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=3 slot=0 arm=load ms=0.169078 ns_per_code=0.001462544 codes_per_s=683740145487.331 packed_GBps=256.403
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=3 slot=1 arm=full ms=0.209336 ns_per_code=0.001810778 codes_per_s=552248725565.707 packed_GBps=207.093
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=3 slot=2 arm=load ms=0.170487 ns_per_code=0.001474731 codes_per_s=678089931275.705 packed_GBps=254.284
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=4 slot=0 arm=full ms=0.208867 ns_per_code=0.001806724 codes_per_s=553488099462.502 packed_GBps=207.558
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=4 slot=1 arm=load ms=0.170083 ns_per_code=0.001471239 codes_per_s=679699200373.164 packed_GBps=254.887
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=4 slot=2 arm=full ms=0.223547 ns_per_code=0.001933704 codes_per_s=517142108625.172 packed_GBps=193.928
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=5 slot=0 arm=full ms=0.209786 ns_per_code=0.001814675 codes_per_s=551062742826.064 packed_GBps=206.649
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=5 slot=1 arm=load ms=0.169867 ns_per_code=0.001469369 codes_per_s=680564051967.272 packed_GBps=255.212
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=5 slot=2 arm=full ms=0.207784 ns_per_code=0.001797353 codes_per_s=556373864303.458 packed_GBps=208.640
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=6 slot=0 arm=load ms=0.175591 ns_per_code=0.001518882 codes_per_s=658378873290.317 packed_GBps=246.892
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=6 slot=1 arm=full ms=0.237922 ns_per_code=0.002058050 codes_per_s=485896918037.927 packed_GBps=182.211
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=6 slot=2 arm=load ms=0.173078 ns_per_code=0.001497144 codes_per_s=667938283898.062 packed_GBps=250.477
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=7 slot=0 arm=full ms=0.231747 ns_per_code=0.002004640 codes_per_s=498842740355.939 packed_GBps=187.066
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=7 slot=1 arm=load ms=0.172672 ns_per_code=0.001493630 codes_per_s=669509744981.578 packed_GBps=251.066
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=7 slot=2 arm=full ms=0.208143 ns_per_code=0.001800461 codes_per_s=555413225795.149 packed_GBps=208.280
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=8 slot=0 arm=load ms=0.181742 ns_per_code=0.001572089 codes_per_s=636096141625.532 packed_GBps=238.536
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=8 slot=1 arm=full ms=0.208695 ns_per_code=0.001805237 codes_per_s=553943928942.216 packed_GBps=207.729
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=8 slot=2 arm=load ms=0.186250 ns_per_code=0.001611082 codes_per_s=620700694658.162 packed_GBps=232.763
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=9 slot=0 arm=full ms=0.209719 ns_per_code=0.001814090 codes_per_s=551240678763.722 packed_GBps=206.715
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=9 slot=1 arm=load ms=0.173888 ns_per_code=0.001504150 codes_per_s=664827320311.238 packed_GBps=249.310
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=9 slot=2 arm=full ms=0.211563 ns_per_code=0.001830038 codes_per_s=546436643476.452 packed_GBps=204.914
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=10 slot=0 arm=full ms=0.208742 ns_per_code=0.001805642 codes_per_s=553819544387.864 packed_GBps=207.682
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=10 slot=1 arm=load ms=0.178484 ns_per_code=0.001543909 codes_per_s=647706598133.364 packed_GBps=242.890
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=10 slot=2 arm=full ms=0.209031 ns_per_code=0.001808143 codes_per_s=553053694017.548 packed_GBps=207.395
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=11 slot=0 arm=full ms=0.219401 ns_per_code=0.001897842 codes_per_s=526914116991.045 packed_GBps=197.593
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=11 slot=1 arm=load ms=0.172909 ns_per_code=0.001495680 codes_per_s=668592157271.264 packed_GBps=250.722
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=11 slot=2 arm=full ms=0.225242 ns_per_code=0.001948369 codes_per_s=513249792385.357 packed_GBps=192.469
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=12 slot=0 arm=load ms=0.201766 ns_per_code=0.001745294 codes_per_s=572969282775.700 packed_GBps=214.863
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=12 slot=1 arm=full ms=0.213070 ns_per_code=0.001843081 codes_per_s=542569735406.219 packed_GBps=203.464
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=12 slot=2 arm=load ms=0.173661 ns_per_code=0.001502190 codes_per_s=665694654150.154 packed_GBps=249.635
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=13 slot=0 arm=full ms=0.209055 ns_per_code=0.001808345 codes_per_s=552991675257.932 packed_GBps=207.372
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=13 slot=1 arm=load ms=0.170549 ns_per_code=0.001475271 codes_per_s=677841463725.116 packed_GBps=254.191
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=13 slot=2 arm=full ms=0.209703 ns_per_code=0.001813955 codes_per_s=551281742509.436 packed_GBps=206.731
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=14 slot=0 arm=load ms=0.171352 ns_per_code=0.001482209 codes_per_s=674668497296.566 packed_GBps=253.001
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=14 slot=1 arm=full ms=0.221437 ns_per_code=0.001915458 codes_per_s=522068326211.937 packed_GBps=195.776
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=14 slot=2 arm=load ms=0.171352 ns_per_code=0.001482209 codes_per_s=674668497296.566 packed_GBps=253.001
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=15 slot=0 arm=load ms=0.171346 ns_per_code=0.001482164 codes_per_s=674689009803.414 packed_GBps=253.008
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=15 slot=1 arm=full ms=0.209591 ns_per_code=0.001812986 codes_per_s=551576272452.905 packed_GBps=206.841
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=15 slot=2 arm=load ms=0.173164 ns_per_code=0.001497888 codes_per_s=667606777312.315 packed_GBps=250.353
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=16 slot=0 arm=load ms=0.206427 ns_per_code=0.001785616 codes_per_s=560030686320.140 packed_GBps=210.012
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=16 slot=1 arm=full ms=0.208484 ns_per_code=0.001803412 codes_per_s=554504409608.387 packed_GBps=207.939
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=16 slot=2 arm=load ms=0.179263 ns_per_code=0.001550644 codes_per_s=644893230399.155 packed_GBps=241.835
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=17 slot=0 arm=full ms=0.232008 ns_per_code=0.002006892 codes_per_s=498282805925.074 packed_GBps=186.856
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=17 slot=1 arm=load ms=0.172859 ns_per_code=0.001495252 codes_per_s=668783524428.428 packed_GBps=250.794
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=17 slot=2 arm=full ms=0.230521 ns_per_code=0.001994030 codes_per_s=501496991161.982 packed_GBps=188.061
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=18 slot=0 arm=load ms=0.172599 ns_per_code=0.001493000 codes_per_s=669792571378.188 packed_GBps=251.172
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=18 slot=1 arm=full ms=0.208977 ns_per_code=0.001807670 codes_per_s=553198420047.515 packed_GBps=207.449
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=18 slot=2 arm=load ms=0.171440 ns_per_code=0.001482975 codes_per_s=674320061270.243 packed_GBps=252.870
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=19 slot=0 arm=load ms=0.172216 ns_per_code=0.001489688 codes_per_s=671281445354.849 packed_GBps=251.731
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=19 slot=1 arm=full ms=0.223799 ns_per_code=0.001935889 codes_per_s=516558417374.842 packed_GBps=193.709
+STREAM kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 round=19 slot=2 arm=load ms=0.171461 ns_per_code=0.001483155 codes_per_s=674238137035.886 packed_GBps=252.839
+REGISTER round=0 slot=0 arm=decode ms=0.040667 ns_per_code=0.002423922 codes_per_s=412554499764.848
+REGISTER round=0 slot=1 arm=control ms=0.013875 ns_per_code=0.000827019 codes_per_s=1209162049870.420
+REGISTER round=0 slot=2 arm=decode ms=0.040667 ns_per_code=0.002423922 codes_per_s=412554499764.848
+REGISTER round=1 slot=0 arm=decode ms=0.040333 ns_per_code=0.002404056 codes_per_s=415963667125.177
+REGISTER round=1 slot=1 arm=control ms=0.014000 ns_per_code=0.000834464 codes_per_s=1198373411352.629
+REGISTER round=1 slot=2 arm=decode ms=0.040458 ns_per_code=0.002411502 codes_per_s=414679392738.138
+REGISTER round=2 slot=0 arm=control ms=0.013917 ns_per_code=0.000829496 codes_per_s=1205551040846.021
+REGISTER round=2 slot=1 arm=decode ms=0.040167 ns_per_code=0.002394120 codes_per_s=417690072648.548
+REGISTER round=2 slot=2 arm=control ms=0.013750 ns_per_code=0.000819567 codes_per_s=1220157038030.479
+REGISTER round=3 slot=0 arm=control ms=0.013833 ns_per_code=0.000824535 codes_per_s=1212804962431.884
+REGISTER round=3 slot=1 arm=decode ms=0.040333 ns_per_code=0.002404056 codes_per_s=415963667125.177
+REGISTER round=3 slot=2 arm=control ms=0.013750 ns_per_code=0.000819560 codes_per_s=1220167368626.596
+REGISTER round=4 slot=0 arm=decode ms=0.040292 ns_per_code=0.002401572 codes_per_s=416393929194.072
+REGISTER round=4 slot=1 arm=control ms=0.013667 ns_per_code=0.000814598 codes_per_s=1227598794472.178
+REGISTER round=4 slot=2 arm=decode ms=0.040417 ns_per_code=0.002409024 codes_per_s=415105805038.513
+REGISTER round=5 slot=0 arm=decode ms=0.040500 ns_per_code=0.002413986 codes_per_s=414252664838.099
+REGISTER round=5 slot=1 arm=control ms=0.013667 ns_per_code=0.000814598 codes_per_s=1227598794472.178
+REGISTER round=5 slot=2 arm=decode ms=0.040417 ns_per_code=0.002409017 codes_per_s=415107000702.398
+REGISTER round=6 slot=0 arm=decode ms=0.040375 ns_per_code=0.002406540 codes_per_s=415534293322.615
+REGISTER round=6 slot=1 arm=control ms=0.013708 ns_per_code=0.000817083 codes_per_s=1223866603901.828
+REGISTER round=6 slot=2 arm=decode ms=0.040333 ns_per_code=0.002404049 codes_per_s=415964867736.119
+REGISTER round=7 slot=0 arm=control ms=0.013708 ns_per_code=0.000817076 codes_per_s=1223876997408.608
+REGISTER round=7 slot=1 arm=decode ms=0.040208 ns_per_code=0.002396604 codes_per_s=417257129179.314
+REGISTER round=7 slot=2 arm=control ms=0.013750 ns_per_code=0.000819567 codes_per_s=1220157038030.479
+REGISTER round=8 slot=0 arm=decode ms=0.040250 ns_per_code=0.002399088 codes_per_s=416825082288.553
+REGISTER round=8 slot=1 arm=control ms=0.013708 ns_per_code=0.000817083 codes_per_s=1223866603901.828
+REGISTER round=8 slot=2 arm=decode ms=0.040625 ns_per_code=0.002421438 codes_per_s=412977734437.899
+REGISTER round=9 slot=0 arm=decode ms=0.040833 ns_per_code=0.002433859 codes_per_s=410870200583.471
+REGISTER round=9 slot=1 arm=control ms=0.014000 ns_per_code=0.000834464 codes_per_s=1198373411352.629
+REGISTER round=9 slot=2 arm=decode ms=0.040875 ns_per_code=0.002436343 codes_per_s=410451272452.411
+REGISTER round=10 slot=0 arm=decode ms=0.040625 ns_per_code=0.002421438 codes_per_s=412977734437.899
+REGISTER round=10 slot=1 arm=control ms=0.013875 ns_per_code=0.000827012 codes_per_s=1209172195124.016
+REGISTER round=10 slot=2 arm=decode ms=0.040250 ns_per_code=0.002399088 codes_per_s=416825082288.553
+REGISTER round=11 slot=0 arm=control ms=0.013667 ns_per_code=0.000814598 codes_per_s=1227598794472.178
+REGISTER round=11 slot=1 arm=decode ms=0.040458 ns_per_code=0.002411508 codes_per_s=414678199536.323
+REGISTER round=11 slot=2 arm=control ms=0.013708 ns_per_code=0.000817083 codes_per_s=1223866603901.828
+REGISTER round=12 slot=0 arm=control ms=0.013833 ns_per_code=0.000824528 codes_per_s=1212815168908.210
+REGISTER round=12 slot=1 arm=decode ms=0.040292 ns_per_code=0.002401572 codes_per_s=416393929194.072
+REGISTER round=12 slot=2 arm=control ms=0.013875 ns_per_code=0.000827019 codes_per_s=1209162049870.420
+REGISTER round=13 slot=0 arm=control ms=0.013958 ns_per_code=0.000831987 codes_per_s=1201941486179.179
+REGISTER round=13 slot=1 arm=decode ms=0.040625 ns_per_code=0.002421438 codes_per_s=412977734437.899
+REGISTER round=13 slot=2 arm=control ms=0.013875 ns_per_code=0.000827012 codes_per_s=1209172195124.016
+REGISTER round=14 slot=0 arm=control ms=0.014125 ns_per_code=0.000841917 codes_per_s=1187765802179.587
+REGISTER round=14 slot=1 arm=decode ms=0.040167 ns_per_code=0.002394120 codes_per_s=417690072648.548
+REGISTER round=14 slot=2 arm=control ms=0.013917 ns_per_code=0.000829496 codes_per_s=1205551040846.021
+REGISTER round=15 slot=0 arm=control ms=0.013625 ns_per_code=0.000812114 codes_per_s=1231353817357.233
+REGISTER round=15 slot=1 arm=decode ms=0.040333 ns_per_code=0.002404056 codes_per_s=415963667125.177
+REGISTER round=15 slot=2 arm=control ms=0.013875 ns_per_code=0.000827012 codes_per_s=1209172195124.016
+REGISTER round=16 slot=0 arm=control ms=0.013875 ns_per_code=0.000827012 codes_per_s=1209172195124.016
+REGISTER round=16 slot=1 arm=decode ms=0.040333 ns_per_code=0.002404056 codes_per_s=415963667125.177
+REGISTER round=16 slot=2 arm=control ms=0.013750 ns_per_code=0.000819567 codes_per_s=1220157038030.479
+REGISTER round=17 slot=0 arm=decode ms=0.150750 ns_per_code=0.008985396 codes_per_s=111291703406.709
+REGISTER round=17 slot=1 arm=control ms=0.013708 ns_per_code=0.000817083 codes_per_s=1223866603901.828
+REGISTER round=17 slot=2 arm=decode ms=0.040583 ns_per_code=0.002418954 codes_per_s=413401838385.395
+REGISTER round=18 slot=0 arm=control ms=0.013917 ns_per_code=0.000829496 codes_per_s=1205551040846.021
+REGISTER round=18 slot=1 arm=decode ms=0.040500 ns_per_code=0.002413993 codes_per_s=414251474090.757
+REGISTER round=18 slot=2 arm=control ms=0.013875 ns_per_code=0.000827012 codes_per_s=1209172195124.016
+REGISTER round=19 slot=0 arm=control ms=0.014125 ns_per_code=0.000841917 codes_per_s=1187765802179.587
+REGISTER round=19 slot=1 arm=decode ms=0.040375 ns_per_code=0.002406540 codes_per_s=415534293322.615
+REGISTER round=19 slot=2 arm=control ms=0.013917 ns_per_code=0.000829503 codes_per_s=1205540956265.943
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.64s
+

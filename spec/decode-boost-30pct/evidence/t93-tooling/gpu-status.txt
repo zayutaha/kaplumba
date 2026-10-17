@@ -1,0 +1,4 @@
+gpu: none (stale lock, pid 75418 is gone)
+queue: 0 waiting
+memory: 1.7 GiB top-unused, 8.0 GiB system active pages, 1379 MiB swap
+warning: top reports 1.7 GiB unused; this does not show per-process locks or predict paging during a model load

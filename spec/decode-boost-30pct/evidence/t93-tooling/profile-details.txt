@@ -1,0 +1,72 @@
+Stage        compute
+Cost         100.00%
+Invocations  1
+SIMD groups  8084
+
+-- Compiler --
+Instructions                502
+ALU                         452
+Branch                      8
+Wait                        0
+FP16                        48
+FP32                        63
+INT16                       35
+INT32                       96
+Texture reads               0
+Texture writes              0
+Device loads                13
+Device stores               1
+Device atomics              0
+Threadgroup loads           8
+Threadgroup stores          4
+Threadgroup atomics         0
+Threadgroup memory (bytes)  0
+Temp registers              52
+Uniform registers           32
+Spilled bytes               0
+Name                     Label                    Summary     Actions
+───────────────────────  ───────────────────────  ──────────  ────────
+active_cores             Active Cores             2 counters  go, info
+occupancy                Occupancy                4 counters  go, info
+occupancy_manager        Occupancy Manager        2 counters  go, info
+instruction_throughput   Instruction Throughput   2 counters  go, info
+shader_launch_limiter    Shader Launch Limiter    3 counters  go, info
+bandwidth                Bandwidth                3 counters  go, info
+alu                      ALU                      1 counter   go, info
+f32                      F32                      2 counters  go, info
+f16                      F16                      2 counters  go, info
+integer_and_conditional  Integer and Conditional  2 counters  go, info
+control_flow             Control Flow             2 counters  go, info
+address_generation       Address Generation       2 counters  go, info
+integer_and_complex      Integer and Complex      2 counters  go, info
+texture_read             Texture Read             2 counters  go, info
+texture_filtering        Texture Filtering        1 counter   go, info
+texture_read_cache       Texture Read Cache       2 counters  go, info
+texture_compression      Texture Compression      1 counter   go, info
+texture_write            Texture Write            2 counters  go, info
+mmu                      MMU                      2 counters  go, info
+last_level_cache         Last Level Cache         2 counters  go, info
+(showing 20 of 30 — use list N-M or list --all for more)
+Name                     Label                    Summary     Actions
+───────────────────────  ───────────────────────  ──────────  ────────
+active_cores             Active Cores             2 counters  go, info
+occupancy                Occupancy                4 counters  go, info
+occupancy_manager        Occupancy Manager        2 counters  go, info
+instruction_throughput   Instruction Throughput   2 counters  go, info
+shader_launch_limiter    Shader Launch Limiter    3 counters  go, info
+bandwidth                Bandwidth                3 counters  go, info
+alu                      ALU                      1 counter   go, info
+f32                      F32                      2 counters  go, info
+f16                      F16                      2 counters  go, info
+integer_and_conditional  Integer and Conditional  2 counters  go, info
+control_flow             Control Flow             2 counters  go, info
+address_generation       Address Generation       2 counters  go, info
+integer_and_complex      Integer and Complex      2 counters  go, info
+texture_read             Texture Read             2 counters  go, info
+texture_filtering        Texture Filtering        1 counter   go, info
+texture_read_cache       Texture Read Cache       2 counters  go, info
+texture_compression      Texture Compression      1 counter   go, info
+texture_write            Texture Write            2 counters  go, info
+mmu                      MMU                      2 counters  go, info
+last_level_cache         Last Level Cache         2 counters  go, info
+(showing 20 of 30 — use list N-M or list --all for more)

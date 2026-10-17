@@ -1,0 +1,14 @@
+
+running 1 test
+test source_derived_projections_match_production_raw_bits ... Metal fast_math_enabled=true
+RAW_PASS kernel=linear_gemv_ishizuki_k3_fused2_2col K=5376 N=21504
+RAW_PASS kernel=linear_gemv_ishizuki_k3_fused2_2col K=16 N=64
+RAW_PASS kernel=linear_gemv_ishizuki_k3_fused2_2col K=256 N=256
+RAW_PASS kernel=linear_gemv_ishizuki_k3_fused2_2col K=592 N=256
+RAW_PASS kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 K=21504 N=5376
+RAW_PASS kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 K=256 N=256
+RAW_PASS kernel=linear_gemv_ishizuki_k3_colmajor_1col_sk2 K=592 N=256
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 5.36s
+

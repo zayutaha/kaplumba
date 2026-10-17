@@ -1,0 +1,49 @@
+Name                             Summary  Actions
+───────────────────────────────  ───────  ───────────
+integer_and_complex_limiter      85.16%   info, fetch
+integer_and_complex_utilization  65.30%   info, fetch
+(2 items)
+Name   Integer and Complex Limiter
+Value  85.16% Percentage of Peak Integer and Complex Performance
+Scope  timeline
+Description
+Measures the time during which Integer and Complex work is attemped to execute as a percentage of peak Integer and Complex performance. A value of 100% indicates Integer and Complex execution pipeline has reached full capacity and cannot process more Integer and Complex instructions in parallel
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/integer-complex-limiter.json (5.32 KiB)
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/integer-complex-utilization.json (5.38 KiB)
+Name                                Summary  Actions
+──────────────────────────────────  ───────  ───────────
+instruction_throughput_limiter      87.78%   info, fetch
+instruction_throughput_utilization  28.64%   info, fetch
+(2 items)
+Name   Instruction Throughput Limiter
+Value  87.78% Percentage of Peak Performance
+Scope  timeline
+Description
+Measures the time during which shader instructions are attempted to be processed as a percentage of peak shader execution pipeline performance. If the instruction throughput limiter is low, you can push more ALU and non-ALU instructions from the sub-blocks that are not fully limited. As an example if the instruction throughput limiter is less than 100%, but 100% F16 limited but less than 100% limited by F32, Integer and Complex or Integer and Conditional, then there is an opportunity to push ALU instructions from these ALU sub-blocks to execute in parallel
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/instruction-limiter.json (5.45 KiB)
+Fetched /Users/zayaantaha/coding/kaplumba/spec/decode-boost-30pct/evidence/t93-tooling/instruction-utilization.json (5.52 KiB)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+l1_total_residency        96.36%   info, fetch
+l1_buffer_residency       87.10%   info, fetch
+l1_imageblock_residency            info, fetch
+l1_rt_scratch_residency            info, fetch
+l1_register_residency     8.65%    info, fetch
+l1_threadgroup_residency  0.55%    info, fetch
+l1_other_residency        0.06%    info, fetch
+(7 items)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+l1_total_residency        96.36%   info, fetch
+l1_buffer_residency       87.10%   info, fetch
+l1_imageblock_residency            info, fetch
+l1_rt_scratch_residency            info, fetch
+l1_register_residency     8.65%    info, fetch
+l1_threadgroup_residency  0.55%    info, fetch
+l1_other_residency        0.06%    info, fetch
+(7 items)
+label:  (none)
+name:   cps27
+
+-- -- Entry Point -- --
+compute:  linear_gemv_ishizuki_k3_fused2_2col (lib1 "MTLLibrary 2")

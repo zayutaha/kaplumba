@@ -1,0 +1,64 @@
+Name                                 Summary  Actions
+───────────────────────────────────  ───────  ───────────
+integer_and_conditional_limiter      62.50%   info, fetch
+integer_and_conditional_utilization  48.04%   info, fetch
+(2 items)
+Name      Integer and Conditional
+Counters  2
+Name                                 Summary  Actions
+───────────────────────────────────  ───────  ───────────
+integer_and_conditional_limiter      62.50%   info, fetch
+integer_and_conditional_utilization  48.04%   info, fetch
+(2 items)
+Name                 Summary  Actions
+───────────────────  ───────  ───────────
+gpu_bandwidth        138.14   info, fetch
+gpu_read_bandwidth   134.62   info, fetch
+gpu_write_bandwidth  3.52     info, fetch
+(3 items)
+Name      Bandwidth
+Counters  3
+Name                 Summary  Actions
+───────────────────  ───────  ───────────
+gpu_bandwidth        138.14   info, fetch
+gpu_read_bandwidth   134.62   info, fetch
+gpu_write_bandwidth  3.52     info, fetch
+(3 items)
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  31.35%   info, fetch
+total_occupancy   31.35%   info, fetch
+(4 items)
+Name      Occupancy
+Counters  4
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  31.35%   info, fetch
+total_occupancy   31.35%   info, fetch
+(4 items)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+occupancy_manager_target  35.02%   info, fetch
+l1_eviction_rate          0.01     info, fetch
+(2 items)
+Name      Occupancy Manager
+Counters  2
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+occupancy_manager_target  35.02%   info, fetch
+l1_eviction_rate          0.01     info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+alu_utilization  54.76%   info, fetch
+(1 items)
+Name      ALU
+Counters  1
+Name             Summary  Actions
+───────────────  ───────  ───────────
+alu_utilization  54.76%   info, fetch
+(1 items)

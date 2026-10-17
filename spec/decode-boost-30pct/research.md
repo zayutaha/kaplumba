@@ -182,13 +182,14 @@ weight-residency change is authorized by this research.
 
 1. **T92 (this research):** reconcile evidence applicability and external sources,
    preserve the targets, and withdraw unsupported native-instruction claims.
-2. **T93:** establish a usable compiler/profiler route. The attempted Metal
+2. **T93 (complete):** establish a usable compiler/profiler route. The attempted Metal
    Toolchain download failed before downloading because Xcode's simulator
    plugin cannot load CoreSimulator. Check installed tooling and a minimal
    synthetic compute capture first, without a model. Do not reinstall Xcode,
    change system frameworks, or infer instruction counts from LLVM IR alone.
-   Record what native-code/cost/limiter views can actually be obtained. A
-   tooling failure is an explicit missing prerequisite, not a reason to guess.
+   Native compiler statistics and limiter time series are now available via
+   macOS 27 capture/replay; see the completed validation below. Standalone
+   disassembly remains unavailable. A failed route is not a reason to guess.
 3. **T94:** make a live projection work inventory from current source and
    available compiler diagnostics: words loaded/exchanged, integer operations,
    dependencies, FP conversions/updates, partial stores and registers/spills.
@@ -215,3 +216,38 @@ weight-residency change is authorized by this research.
 If the available evidence supports no candidate, record the missing cause and
 keep performance acceptance open. Do not promise 18 tok/s from a copy roofline,
 lower the targets, relax quality, or substitute another speculative source edit.
+
+## Focused validation after the research amendment — T93 complete
+
+The user requested actual testing before implementation. [T93 evidence and
+exact commands](evidence/t93-tooling/README.md) now establish a usable diagnostic
+route. The Metal compiler component is absent. Instruments completed an
+existing control workload but exported no compute limiter/shader sample rows;
+that route did not satisfy the diagnostic gate.
+
+Further primary-source research and installed man pages identified macOS 27's
+`gpucapture` and `gpudebug`. Using an existing production-path test, without
+editing product code, captured the actual shipped Gate/Up PSO at K=5376/N=21504,
+1008 groups × 256 threads. GPU replay profiling succeeded. The compiler reports
+502 instructions, 52 temp registers, 32 uniform registers and zero spilled
+bytes. Timeline averages: Integer and Complex limiter/utilization 85.16/65.30%,
+Integer and Conditional 62.50/48.04%, instruction-throughput 87.78/28.64%,
+occupancy 31.35%, occupancy-manager target 35.02%. Compiler statistics are not
+dynamic operations/code, and limiters are not additive. This is a single
+synthetic-data dispatch under replay, not whole-model streaming evidence.
+
+The direct raw comparator passed, its generated-kernel multiplier corruption
+failed at the production Gate/Up shape/index 0, and the unmutated comparator
+passed again. This validates that comparison, not exhaustive arithmetic
+coverage. The capture process also passed its comparisons and exited; the
+replay session was explicitly terminated. No model was loaded.
+
+**Decision:** the diagnostic stage is tested and useful; spending further time
+repairing Xcode before investigating is unnecessary. Focus T94 on Integer and
+Complex work/dependencies and managed occupancy, then contrast other live
+projection families with the same capture mechanism. Do not assume every
+integer operator competes for the same resource or that more occupancy helps.
+No removable work or target-closing candidate is established yet, so a product
+rewrite is **not implementation-ready** and 18 tok/s is **not ensured**. The
+next candidate must earn its T95 gate using actual diagnostics and a bounded
+validation experiment, rather than another source-only performance promise.

@@ -9,11 +9,15 @@ feasibility tests before implementation.
 
 1. T92 reconciles primary external sources, live dispatch/timer source, stored
    control evidence, memory transcription and the latency budget.
-2. T93 checks installed compiler/profiler capability on a minimal synthetic
-   compute workload. Establish available native instruction/cost/limiter views;
-   record the Xcode/CoreSimulator download failure. Do not repair system
-   frameworks or substitute guessed instruction counts. No model load.
+2. T93 is complete: an existing production-shaped kernel test produced a
+   one-dispatch capture via macOS 27 gpucapture; gpudebug replay yielded
+   compiler statistics and limiter counters. Standalone metal compiler remains
+   unavailable; no Xcode repair is needed for this route. See
+   `evidence/t93-tooling/README.md`. No model was loaded.
 3. T94 inventories exact Gate/Up, down, QKV/QK/O and head work and FP context,
+   starting with the observed Integer and Complex pressure and managed
+   occupancy, using the tested gpucapture/gpudebug route. Limiters are not
+   interchangeable or additive. Continue
    using source and available diagnostics. Preserve the frozen raw-FP32 oracle.
    Distinguish math semantics, compiler lowering and runtime limiter evidence.
    Reconcile mapped/pinned weight aliases with charged footprint and resident

@@ -72,7 +72,7 @@ The established baseline is reused from `spec/native-mtp-decode-30pct/evidence/b
 
 ## Open questions
 
-No unresolved user decisions. Technical unknowns remain explicit: the current live limiter (T93/T94), native lowering and MCG conversion/contraction behavior (T94), and pinned mapped-page accounting (R20/T94). None weakens the targets; the latest user instruction authorizes focused feasibility tests. No demonstrated candidate yet closes the gap.
+No unresolved user decisions. Technical unknowns remain explicit: cross-family live limiters and actual removable work (T94; T93 now provides one-dispatch diagnostics), native lowering and MCG conversion/contraction behavior (T94), and pinned mapped-page accounting (R20/T94). None weakens the targets; the latest user instruction authorizes focused feasibility tests. No demonstrated candidate yet closes the gap.
 
 ## 2026-10-17 implementation steering
 
@@ -136,3 +136,19 @@ checks it. T6 remains open. The latest user instruction authorizes focused testi
 feasibility and whether the work is worth implementing; begin with T93/T94,
 without resuming the T85 campaign or guessing another shader edit. No spec,
 quality, checkpoint, vocabulary or decode-policy restriction is relaxed.
+
+### Tested feasibility — T93
+
+[Focused validation](evidence/t93-tooling/README.md) demonstrated capture/replay
+compiler statistics and hardware limiter counters for the actual shipped
+Gate/Up dispatch, using macOS 27 `gpucapture`/`gpudebug` and existing tests.
+Standalone Metal compiler remains unavailable, but is not required for this
+working diagnostic route. Direct comparison passed, generated-kernel hash
+corruption failed diagnostically, then the unmutated comparison passed.
+
+This validates the diagnostic stage, not a throughput optimization. One
+synthetic-data replay does not prove production streaming behavior or the
+11.352 ms saving. T94 must distinguish Integer and Complex pressure from other
+integer execution resources and managed occupancy; T95/T96 remain gated.
+There is no implementation-ready target-closing candidate or assurance of
+18 tok/s. Both R4 targets and AC4–AC6 remain unproven.
