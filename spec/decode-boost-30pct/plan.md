@@ -735,3 +735,21 @@ with a direct struct return `mcg_v8 { float4 lo; float4 hi; }`.
 Preserves exact scalar multiplication and addition order while eliminating addressable thread stack variables
 that cause compiler spill risk under register pressure.
 
+### T101 — Hoisted 4-load memory issue in 1col_sk2_interleaved (Down Projection)
+
+In `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (down_proj, ~19.8% of decode step time), the loop unrolls two trips of the pair (`tk` and `tk + step`).
+Previously, trip 2's weight quad-word loads (`x0_0`, `x1_0`) were issued only after trip 1's dequantization and accumulation finished.
+Hoist the load of `x0_0` and `x1_0` to the top of the unroll step alongside `w0_0` and `w1_0`.
+This issues all 4 quad-word loads (16 bytes per thread) to the memory hierarchy concurrently, hiding trip 2's DRAM access latency behind trip 1's MCG bitfield extraction and arithmetic.
+Preserves exact accumulation order: `acc0 += p00 * v0_0 + ...`, then `acc0 += p10 * v1_0 + ...`, then `acc0 += q00 * vx0_0 + ...`, then `acc0 += q10 * vx1_0 + ...`.
+Guarantees 100% bit-exact parity.
+
+### T102 — Software-pipelined double-buffered K-tile loop in fused2_2col (Gate/Up Projection)
+
+In `linear_gemv_ishizuki_k3_fused2_2col` (gate_up, ~38.3% of decode step time), pipelining the K loop hides DRAM load latency behind the dequantization of the current tile.
+Before entering the unrolled loop over `tk`, prefetch the first iteration's weights into registers (`curr_w0_0`, `curr_w1_0`, `curr_w0_1`, `curr_w1_1`).
+Inside each iteration, issue the loads for `next_w0_0`, `next_w1_0`, `next_w0_1`, `next_w1_1` (for `tk + step`), then compute dequantization and accumulation for the current weights.
+Register pressure analysis: requires only 4 additional `uint2` values (32 bytes per thread), fitting comfortably within M4's register budget without stack spills.
+Accumulation order is strictly preserved.
+
+
