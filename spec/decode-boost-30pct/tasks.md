@@ -477,3 +477,8 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Files:** `crates/kernels/src/linear.rs`, this checklist, implementation notes.
   - **Intent:** Borrow static pipeline names at integer rates 1–8 and retain formatted unsupported-rate fallbacks, all precedence, bindings, geometry and defaults (R15).
   - **Check:** CPU route tests across rates/boolean combinations and unsupported boundaries; assert borrowed supported names; deliberate selector sabotage must fail, restore and pass. Run relevant direct-kernel correctness checks only. No benchmarks.
+
+- [x] **T89 — Implement explicit 16-bit trellis-state extraction.** Code/correctness complete; commit reference follows; throughput gain unmeasured.
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, focused direct correctness test in `crates/engine/tests/`, implementation notes and evidence.
+  - **Intent:** Change contiguous state extraction to `extract_bits` while retaining cross-word extraction, MCG mapping, raw FP32 values, accumulators, layout, and defaults (R16).
+  - **Check:** Compare the exact shipped candidate entry points with the pre-change helper at production and tail shapes; compare half bits with CPU; a wrong production field offset must fail, then restore and pass. Build release. No repeated baseline or timing sweep.

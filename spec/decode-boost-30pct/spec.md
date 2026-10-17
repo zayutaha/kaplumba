@@ -89,3 +89,14 @@ pending until the user authorizes measurements again.
   supported integer rates 1–8. Preserve variant precedence, exact selected
   names, fallback behavior for unsupported rates, dispatch geometry, buffers,
   and all shader arithmetic. Verify correctness without new timing runs.
+
+### Kernel implementation toward the 18 tok/s target
+
+- **R16 — Contiguous state extraction:** Implement unsigned `extract_bits`
+  for the six contiguous 16-bit trellis-state windows in the live MCG helpers.
+  Preserve cross-word windows, hash mask/multiplier, half-add context, all
+  accumulators, reduction order, weights, and compilation options. Require
+  exact raw FP32 equality with the committed pre-change shader and fail-first
+  validation before retaining the source change. This is an instruction-lowering
+  implementation, not another unroll/grid experiment. No throughput gain is
+  assumed; the 18.00/15.50 targets remain pending and are not redefined.

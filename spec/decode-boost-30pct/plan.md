@@ -524,3 +524,31 @@ Order: commit T87 with its correctness evidence before implementing T88.
 Map R14 to T87, R15 to T88, and R1/R2/R3/R10/R11 to both. Existing throughput
 measurements justify removing recurring dispatch bookkeeping; no numeric
 speedup is inferred and no new timing is authorized.
+
+### T89 — Explicit contiguous bit-field extraction in live MCG helpers
+
+Existing T86 shows a full-versus-load-only gap on the live kernels; use that
+result instead of repeating diagnostics. Prior `extract_bits` rejection in
+`spec/engine-performance` addressed the non-contiguous `0x8fff8fff` hash mask.
+It does not address the contiguous 16-bit input-state windows. Apple MSL
+specification (2026-06-04), §6.4/Table 6.2, p.203 documents unsigned zero-extension
+and requires offset+width <= operand width. The six offsets are 16/13/10/7/4/1,
+all legal for uint width 32. Cross-word windows are unchanged.
+
+Replace `(A_hi >> offset) & 0xffffu` with `extract_bits(A_hi, offset, 16u)` in
+vector, scalar, and fast helpers. Keep hash/FMA/half-add contexts untouched;
+this exposes bit-field extraction to the backend without changing arithmetic
+or layout. Compiler emission/benefit is unproven because the CLI Metal toolchain
+is unavailable; do not call source expressions validated hardware cycles.
+
+Compare production entry points with a frozen pre-change helper reconstructed
+independently of the candidate helper; use all current T86 production and tail
+shapes and canonical half bits. Inject wrong field offset into the changed
+production source to prove the test reaches it, restore and pass. Reuse direct
+correctness tests; do not run profiling, baseline, or scheduling sweeps.
+Map R2/R5/R11/R13/R16 to T89. Acceptance throughput remains outstanding under
+the user's stop-measuring instruction.
+
+T89 also updates the T57 overlap comparator's literal source anchors in
+`fused_mlp_quad_words.rs` to the new extraction spelling, retaining its
+scheduling-only comparison. The separate frozen pre-T89 oracle is unchanged.

@@ -1,4 +1,4 @@
-//! T86 diagnostic only. No model, checkpoint, or production route changes.
+//! T86 diagnostics and T89 kernel correctness. No model or checkpoint loading.
 //! Explicitly ignored timing test: correctness must run first.
 use half::f16;
 use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};
@@ -531,6 +531,144 @@ fn throughput_controls() {
                 ms * 1e6 / codes,
                 codes / (ms * 1e-3)
             );
+        }
+    }
+}
+
+/// Independent of the changed extraction helper: frozen pre-T89 code compiles
+/// alongside the unchanged full kernel bodies, then compares with shipped PSOs.
+#[test]
+fn bitfield_projection_outputs_match_frozen_shift_mask_helpers() {
+    acquire_gpu();
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let start = SOURCE.find("static inline void extract_v_mcg_32(").unwrap();
+    let end = SOURCE[start..].find("\nkernel void ").unwrap() + start;
+    let baseline_source = format!(
+        "{}\n{}\n{}\n{}",
+        include_str!("../../kernels/src/linear.metal"),
+        &SOURCE[..start],
+        include_str!("fixtures/mcg_shift_mask.metal"),
+        &SOURCE[end..]
+    );
+    let options = CompileOptions::new();
+    let baseline = device
+        .new_library_with_source(&baseline_source, &options)
+        .expect("compile independent shift-mask helper oracle");
+    let shipped = LinearKernels::new().expect("compile changed production source");
+    let only = std::env::var("KAPLUMBA_BFE_TEST_FAMILY").ok();
+    assert!(
+        matches!(
+            only.as_deref(),
+            None | Some("fused") | Some("single") | Some("qkv")
+        ),
+        "unknown bitfield test family"
+    );
+    for (fused, name, family) in [(true, FUSED, "fused"), (false, SINGLE, "single")] {
+        if only.as_deref().is_some_and(|which| which != family) {
+            continue;
+        }
+        let expected = pipeline(&device, &baseline, name);
+        let actual = shipped
+            .ishizuki_gemv_pipeline_by_name(name)
+            .expect("exact changed production entry point");
+        let shapes = if fused {
+            vec![(5376, 21504), (16, 64), (256, 256), (592, 256), (1056, 256)]
+        } else {
+            vec![(21504, 5376), (256, 256), (592, 256), (1056, 256)]
+        };
+        for (k, n) in shapes {
+            let case = Projection::new(&device, fused, k, n, 1);
+            let mut enc = MetalEncoder::new(&queue).unwrap();
+            case.encode(&mut enc, &expected, 0);
+            enc.commit_and_wait().unwrap();
+            let want = case.outputs();
+            assert!(want.iter().all(|v| f32::from_bits(*v).is_finite()));
+            case.reset();
+            let mut enc = MetalEncoder::new(&queue).unwrap();
+            case.encode(&mut enc, actual, 0);
+            enc.commit_and_wait().unwrap();
+            for (i, (got, want)) in case.outputs().into_iter().zip(want).enumerate() {
+                assert_eq!(
+                    got, want,
+                    "bitfield production raw mismatch {family} K={k} N={n} index={i}"
+                );
+            }
+            println!("BITFIELD_RAW_PASS {family} K={k} N={n}");
+        }
+    }
+    if only.as_deref().is_some_and(|which| which != "qkv") {
+        return;
+    }
+    for (k, widths) in [
+        (5376usize, [8192usize, 4096, 4096]),
+        (1024, [256, 64, 64]),
+        (1056, [256, 64, 64]),
+    ] {
+        let packed =
+            widths.map(|n| upload(&device, &random_words(k * n * 3 / 32, 0x9723 + n as u32)));
+        let input = upload(
+            &device,
+            &(0..k)
+                .map(|i| f16::from_f32(((i * 19 % 211) as f32 - 105.0) / 128.0))
+                .collect::<Vec<_>>(),
+        );
+        let out = widths.map(|n| upload(&device, &vec![f32::NAN; n * 2]));
+        for (name, threads) in [
+            ("linear_gemv_ishizuki_k3_fused3_sk2", 256u64),
+            ("linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8", 128),
+        ] {
+            let expected = pipeline(&device, &baseline, name);
+            let actual = shipped
+                .ishizuki_gemv_pipeline_by_name(name)
+                .expect("changed scalar decode production entry point");
+            let run = |p: &ComputePipelineState| {
+                for (b, n) in out.iter().zip(widths) {
+                    unsafe {
+                        std::slice::from_raw_parts_mut(b.contents().cast::<f32>(), n * 2)
+                            .fill(f32::NAN)
+                    }
+                }
+                let shape = [
+                    k as u32,
+                    widths[0] as u32,
+                    widths[1] as u32,
+                    widths[2] as u32,
+                    0,
+                ];
+                let params = unsafe {
+                    std::slice::from_raw_parts(
+                        shape.as_ptr().cast::<u8>(),
+                        std::mem::size_of_val(&shape),
+                    )
+                };
+                let buffers = [
+                    &packed[0], &packed[1], &packed[2], &input, &out[0], &out[1], &out[2],
+                ];
+                let refs: Vec<_> = buffers.into_iter().map(|b| TensorRef::new(b, 0)).collect();
+                let groups = (widths.iter().sum::<usize>() / 16 * 2) as u64;
+                let mut enc = MetalEncoder::new(&queue).unwrap();
+                enc.dispatch_1d_offset(p, &refs, params, groups * threads, threads)
+                    .unwrap();
+                enc.commit_and_wait().unwrap();
+                out.iter()
+                    .zip(widths)
+                    .map(|(b, n)| raw(b, n * 2))
+                    .flatten()
+                    .collect::<Vec<_>>()
+            };
+            let want = run(&expected);
+            assert!(
+                want.iter().all(|v| f32::from_bits(*v).is_finite()),
+                "unwritten shift-mask QKV output"
+            );
+            for (i, (got, want)) in run(actual).into_iter().zip(want).enumerate() {
+                assert_eq!(
+                    got, want,
+                    "bitfield production raw mismatch qkv {name} K={k} index={i}"
+                );
+            }
+            println!("BITFIELD_RAW_PASS qkv {name} K={k}");
         }
     }
 }

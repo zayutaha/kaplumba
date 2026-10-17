@@ -1996,3 +1996,45 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   now includes both T87 and T88. No additional benchmark/profile/model run was
   performed after the user's stop instruction. Acceptance targets remain
   unverified for these source changes; T6 and T85 are not marked complete.
+
+## 2026-10-17 — T89 implemented: contiguous input-state bit fields
+
+- Changes the live vector/scalar state helpers and legacy fast helper in
+  `linear_repacked.metal`: use unsigned `extract_bits(A_hi,offset,16u)` for
+  offsets 16/13/10/7/4/1. Cross-word windows, MCG multiplier/mask/XOR, half-add
+  context, FP expressions/order, weights, grids, sampler, and route defaults
+  are untouched. This addresses the contiguous input windows; the historical
+  `extract_bits` rejection in `spec/engine-performance/implementation_notes.md:827`
+  concerned the non-contiguous hash mask and does not apply to this field.
+- Primary reference: Apple Metal Shading Language Specification 2026-06-04,
+  §6.4/Table 6.2, p.203, downloaded from
+  https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf .
+  Unsigned fields zero-extend and require offset+width <= 32; all six are legal.
+  Read OMLX `omlx/custom_kernels/bonsai/csrc/quantized.h` and the existing
+  reference analysis before editing. No reference checkout was modified.
+- Added frozen pre-T89 helper oracle
+  `crates/engine/tests/fixtures/mcg_shift_mask.metal` from revision `8f31dfb`.
+  New test compiles that helper with the full current kernel bodies and compares
+  against actual named shipped pipeline states, independently of the candidate
+  helper. Exact raw FP32 equality and NaN-prefilled writes pass for Gate/Up
+  K/N=5,376/21,504; 16/64; 256/256; 592/256; 1,056/256; one-column SK2
+  21,504/5,376; 256/256; 592/256; 1,056/256; and SG8/SG4 QKV at K=5,376,
+  1,024, 1,056 with production and tail widths. CPU half-bit/register checks
+  also pass. The ignored timing test remains ignored.
+- Fail-first mutates the first vector field offset 16->15 and the scalar
+  offset expression 16-3*i -> 15-3*i in the actual production .metal file.
+  Independent targeted processes fail at production Gate/Up K=5,376/N=21,504,
+  one-column SK2 K=21,504/N=5,376, and QKV K=5,376, each at output index 0.
+  Restore source: five correctness tests pass; no benchmark was invoked.
+- Updated only T57's source-literal anchors in `fused_mlp_quad_words.rs` so its
+  schedule comparator still describes the production helper. Its correctness
+  and bad-decode detection test passes. The frozen old oracle remains unchanged.
+- Commands: `scripts/gpuq try -- cargo test --offline -p kaplumba-engine --test mcg_throughput -- --nocapture --test-threads=1`;
+  `scripts/gpuq try -- cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words fused2_mcg_integer_overlap_matches_and_detects_bad_decode -- --exact --nocapture --test-threads=1`;
+  `cargo build --offline --release -p kaplumba-cli`. Queue checked before each
+  GPU correctness run; no model was loaded. Evidence: `evidence/t89-bitfield/`.
+- An attempt to obtain the CLI Metal compiler failed immediately: Xcode's
+  IDESimulatorFoundation plugin cannot load the missing CoreSimulator framework;
+  the Metal Toolchain download does not start. Runtime Metal compilation works.
+  Emitted instruction counts/benefit remain unverified. This source change is
+  not a claim that 18 tok/s has been attained; no timing sweep or baseline rerun.
