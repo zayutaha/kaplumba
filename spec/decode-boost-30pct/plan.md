@@ -1005,6 +1005,41 @@ generated tokens remain identical. The supplied T115 samples met this gate:
 candidate median 15.890 tok/s versus baseline 15.798 (+0.092 tok/s), identical
 text, and no swap growth.
 
+### T116 — Evaluate Gate/Up second-trip activation prefetch
+
+**Review decision:** Approved for a model-free, source-derived experiment only.
+The historical unroll results close the wider-unroll branch; T116 tests an
+independent activation-read scheduling change with the existing tile ownership.
+Production integration requires both exact parity and a timing win beyond A/A
+spread. The current limiter evidence targets MCG/integer issue, so accumulator
+reduction changes are excluded from this task.
+
+**Evidence and discriminator:** The current production family is
+`linear_gemv_ishizuki_k3_fused2_2col`, 25.2 ms/token in the supplied profile.
+T93/T97 measured the Integer+Complex unit as the dominant limiter on this
+kernel. T2j's manual four-tile expansion lost 4/5 isolated pairs; T81's
+four-tile candidate failed production raw FP32 parity. Do not repeat wider
+unrolling. Instead move only the second trip's four aligned activation `half2`
+loads (`tk+SG*2` and `tk+SG*2+1`) before first-trip decode/accumulation. This
+can overlap activation reads with the current trip's integer-heavy MCG decode,
+without creating additional decoded vectors or changing the FP update order.
+
+**Sequence:** In `crates/engine/tests/fused_mlp_quad_words.rs`, construct a
+same-source candidate pipeline and comparator. First test full raw-f32 equality
+and NaN-prefilled output coverage for K=256 and K=5,376, shared and distinct
+input-sign stride cases. Sabotage a second-trip activation address and require
+a diagnostic failure, then restore and pass. Only then run randomized
+rotating-buffer GPU timestamp A/B/A pairs against the shipped pipeline with
+same-kernel A/A controls. Promote the source schedule only if the median gain
+clears measured control noise. A model benchmark is a later gate and may run
+only when `gpuq status` permits it. T116 does not alter the one-column Down/O
+kernel or its reduction tree.
+
+**Requirement mapping:** R5/R13/R19 → T116 source-derived exact candidate,
+fail-first, and limiter-targeted discriminator; R2/R11 → exact direct test and
+sabotage; R4/R9 → isolated timing first, then a separately authorized model
+measurement through `gpuq try --` if the isolated gate passes.
+
 
 
 

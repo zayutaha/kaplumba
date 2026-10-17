@@ -202,6 +202,27 @@ The candidate was initially selected with `KAPLUMBA_QKV_MULTI_TRANSFORM=1`.
 T115 measured a repeatable positive gain and promoted it to the default route;
 `KAPLUMBA_NO_QKV_MULTI_TRANSFORM` selects the sequential baseline for comparison.
 
+### Candidate amendment — T116 Gate/Up second-trip activation prefetch
+
+The current decode profile attributes about 25.2 ms/token to
+`linear_gemv_ishizuki_k3_fused2_2col` (Gate/Up), the largest GEMV family. The
+live loop already processes four K tiles per simdgroup iteration across two
+`SG*2` trips. Wider manual unrolling is excluded: T2j measured a small loss,
+and T81's four-tile candidate failed production raw-f32 parity. T116 instead
+tests whether issuing the second trip's aligned activation `half2` reads before
+first-trip MCG decode/accumulation exposes useful memory latency overlap. The
+packed addresses, MCG operations, four accumulator update sequences, output
+mapping, tails, barriers, and math flags must remain unchanged.
+
+The candidate must first match raw FP32 outputs bit-for-bit against the shipped
+kernel at boundary and production Gate/Up shapes, write every output from
+NaN-prefilled buffers, and fail a targeted fail-first mutation. A rotating,
+alternating GPU-timestamped benchmark against the exact same-source baseline
+must show improvement beyond same-kernel A/A noise before any production edit.
+No end-to-end speed gain is inferred from source scheduling alone; the model
+candidate remains subject to the `gpuq try` and memory gates. Down/O's
+one-column kernel and its two-accumulator reduction are not changed in T116.
+
 ### Candidate amendment — T112 dual-sign post-attention/FFN fusion
 
 The current decode profiler attributes approximately 3.65 ms/token across
