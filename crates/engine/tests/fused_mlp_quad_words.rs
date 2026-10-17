@@ -454,31 +454,31 @@ fn colmajor_1col_sk2_second_activation_prefetch_pipeline(
         "                const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);\n",
         "                const half2 xr0b_01 = xr0b[0];\n",
         "                const half2 xr0b_89 = xr0b[4];\n",
-        "                const float q00 = float(xr0b_01.x), q01 = float(xr0b_01.y), q02 = float(xr0b_89.x), q03 = float(xr0b_89.y);\n",
+        "                const float4 q0 = float4(float(xr0b_01.x), float(xr0b_01.y), float(xr0b_89.x), float(xr0b_89.y));\n",
         "\n",
         "                const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);\n",
         "                const half2 xr1b_01 = xr1b[0];\n",
         "                const half2 xr1b_89 = xr1b[4];\n",
-        "                const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);\n",
+        "                const float4 q1 = float4(float(xr1b_01.x), float(xr1b_01.y), float(xr1b_89.x), float(xr1b_89.y));\n",
     );
     let early_loads = concat!(
         "            const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);\n",
         "            const half2 xr0b_01 = xr0b[0];\n",
         "            const half2 xr0b_89 = xr0b[4];\n",
-        "            const float q00 = float(xr0b_01.x), q01 = float(xr0b_01.y), q02 = float(xr0b_89.x), q03 = float(xr0b_89.y);\n",
+        "            const float4 q0 = float4(float(xr0b_01.x), float(xr0b_01.y), float(xr0b_89.x), float(xr0b_89.y));\n",
         "\n",
         "            const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);\n",
         "            const half2 xr1b_01 = xr1b[0];\n",
         "            const half2 xr1b_89 = xr1b[4];\n",
-        "            const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);\n",
+        "            const float4 q1 = float4(float(xr1b_01.x), float(xr1b_01.y), float(xr1b_89.x), float(xr1b_89.y));\n",
         "\n",
         "            // Second-pair activations are issued before first-pair MCG decode.\n",
     );
     replace_once(&mut candidate, delayed_loads, "");
     replace_once(
         &mut candidate,
-        "                acc1 += q10 * vx1_0.hi.x + q11 * vx1_0.hi.y + q12 * vx1_0.hi.z + q13 * vx1_0.hi.w;\n            }\n",
-        "                acc1 += q10 * vx1_0.hi.x + q11 * vx1_0.hi.y + q12 * vx1_0.hi.z + q13 * vx1_0.hi.w;\n",
+        "                acc1 += dot(q1, vx1_0.hi);\n            }\n",
+        "                acc1 += dot(q1, vx1_0.hi);\n",
     );
     replace_once(
         &mut candidate,
