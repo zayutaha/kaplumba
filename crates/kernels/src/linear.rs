@@ -2758,14 +2758,23 @@ impl LinearKernels {
                 // achieves 200+ GB/s streaming bandwidth on M4 Pro with quad-word
                 // vectorization and float4 dot products. Opt into 1col with `KAPLUMBA_SK2_1COL`.
                 let use_1col = env_flag("KAPLUMBA_SK2_1COL");
-                let interleaved_1col = !env_flag("KAPLUMBA_NO_SK2_1COL_INTERLEAVED");
-                let name = sk2_kernel_name(bits, use_contig4, use_1col, interleaved_1col);
-                let groups = if use_contig4 || use_1col {
-                    ((out_features / 16) as u64) * 2
+                let (name, groups) = if use_contig4 {
+                    (
+                        format!("linear_gemv_ishizuki_k{bits}_colmajor_contig4_sk2"),
+                        ((out_features / 16) as u64) * 2,
+                    )
+                } else if use_1col {
+                    (
+                        format!("linear_gemv_ishizuki_k{bits}_colmajor_1col_sk2"),
+                        ((out_features / 16) as u64) * 2,
+                    )
                 } else {
-                    (((out_features / 16) / 2) as u64) * 2
+                    (
+                        format!("linear_gemv_ishizuki_k{bits}_colmajor_2col_sk2"),
+                        (((out_features / 16) / 2) as u64) * 2,
+                    )
                 };
-                if let Some(pipeline) = self.ishizuki_gemv_by_name.get(name.as_ref()) {
+                if let Some(pipeline) = self.ishizuki_gemv_by_name.get(&name) {
                     Self::trace_gemv(&name);
                     let shape_values = [
                         to_u32(in_features, "input dimension")?,

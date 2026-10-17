@@ -1553,30 +1553,30 @@ fn colmajor_default_env_selects_two_col_everywhere() {
     let m = mlp_tree(LINEAR_RS).select(&facts["gate_up"]);
     assert_eq!(m.kernel, "linear_gemv_ishizuki_k3_fused2_2col");
     assert_eq!(
-        m.groups, 672,
-        "gate+up: 672 threadgroups (pairs_a = tiles_a / 2)"
+        m.groups, 1344,
+        "gate+up: 1344 threadgroups ((tiles_a + tiles_b) / 2)"
     );
-    assert_eq!(m.threads(), 672 * 256);
+    assert_eq!(m.threads(), 1344 * 256);
 
     let f2 = fused2_tree(LINEAR_RS).select(&facts["qk_full"]);
-    assert_eq!(f2.kernel, "linear_gemv_ishizuki_k3_fused2_sk2");
+    assert_eq!(f2.kernel, "linear_gemv_ishizuki_k3_fused2_2col");
     assert_eq!(
         f2.groups,
-        ((Q_OUT_FULL / 16 + KV_OUT_FULL / 16) * 2) as u64,
-        "q+k split-K doubles the grid against the 2col arm's half"
+        ((Q_OUT_FULL / 16 + KV_OUT_FULL / 16) / 2) as u64,
+        "q+k: 2col pairs"
     );
     assert_eq!(
-        f2.groups, 2304,
-        "q+k: 1152 tiles x 2, against the 2col arm's 576"
+        f2.groups, 576,
+        "q+k: (Q_OUT_FULL / 16 + KV_OUT_FULL / 16) / 2 = 576 threadgroups"
     );
 
     let f3 = fused3_tree(LINEAR_RS).select(&facts["qkv_sliding"]);
-    assert_eq!(f3.kernel, "linear_gemv_ishizuki_k3_fused3_sk2");
+    assert_eq!(f3.kernel, "linear_gemv_ishizuki_k3_fused3_2col");
     assert_eq!(
         f3.groups,
-        ((Q_OUT_SLIDING / 16 + KV_OUT_SLIDING / 16 + KV_OUT_SLIDING / 16) * 2) as u64
+        ((Q_OUT_SLIDING / 16 + KV_OUT_SLIDING / 16 + KV_OUT_SLIDING / 16) / 2) as u64
     );
-    assert_eq!(f3.groups, 2048);
+    assert_eq!(f3.groups, 512);
 }
 
 #[test]
@@ -1585,11 +1585,11 @@ fn the_five_decode_kernels_are_exactly_three_layer_kernels_and_a_head() {
     // The sk2 arms' kernel name is built with `format!`, so it is resolved by
     // the transcribed helper and pinned by the test below rather than parsed.
     let sk2_pick = sk2_name(3, &Facts::colmajor(3));
-    assert_eq!(sk2_pick, "linear_gemv_ishizuki_k3_colmajor_1col_sk2");
-    let sk2_groups = (HIDDEN / 16) as u64 * 2;
+    assert_eq!(sk2_pick, "linear_gemv_ishizuki_k3_colmajor_2col_sk2");
+    let sk2_groups = (((HIDDEN / 16) / 2) as u64) * 2;
     assert_eq!(
-        sk2_groups, 672,
-        "_1col_sk2 doubles the 336-group _2col_sk2 grid"
+        sk2_groups, 336,
+        "_2col_sk2 has 336 groups for K=5376 down_proj"
     );
 
     let gate_up_pick = mlp_tree(LINEAR_RS).select(&facts["gate_up"]).kernel;
@@ -1601,10 +1601,9 @@ fn the_five_decode_kernels_are_exactly_three_layer_kernels_and_a_head() {
     assert_eq!(
         names,
         vec![
-            "linear_gemv_ishizuki_k3_colmajor_1col_sk2",
+            "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
             "linear_gemv_ishizuki_k3_fused2_2col",
-            "linear_gemv_ishizuki_k3_fused2_sk2",
-            "linear_gemv_ishizuki_k3_fused3_sk2",
+            "linear_gemv_ishizuki_k3_fused3_2col",
         ],
         "a fusion landed or an arm was reordered: the layer decode kernels changed"
     );
@@ -1698,6 +1697,10 @@ fn the_two_fused2_entry_points_disagree_about_co_and_2col_order() {
     assert_eq!(
         mlp_tree(LINEAR_RS).arm_kernels(),
         vec![
+            // 1col experimental arms
+            "linear_gemv_ishizuki_k3_fused_mlp_1col_grid",
+            "linear_gemv_ishizuki_k3_fused_mlp_1col",
+            "linear_gemv_ishizuki_k3_colmajor_contig4",
             // env_flag(KAPLUMBA_USE_SK) early return
             "linear_gemv_ishizuki_k3_fused2_sk2",
             // the chain, in source order
@@ -1718,24 +1721,22 @@ fn the_two_fused2_entry_points_disagree_about_co_and_2col_order() {
         fused2_tree(LINEAR_RS).arm_kernels(),
         vec![
             "linear_gemv_ishizuki_k3_fused2_sk2",
+            "linear_gemv_ishizuki_k3_fused2_2col",
             "linear_gemv_ishizuki_k3_fused2_co4",
             "linear_gemv_ishizuki_k3_fused2_co",
             "linear_gemv_ishizuki_k3_fused2",
             "linear_gemv_ishizuki_k3_fused2_co",
             "linear_gemv_ishizuki_k3_fused2",
-            "linear_gemv_ishizuki_k3_fused2_2col",
-            "linear_gemv_ishizuki_k3_fused2",
             "linear_gemv_ishizuki_k3_fused2",
         ],
-        "the q+k chain puts `_co` BEFORE `_2col`, the opposite of the MLP chain. \
-         Harmless today only because q != k; if they ever matched, the same shape \
-         would select different kernels on the two paths."
+        "the q+k chain arm order changed; re-derive the shadowing analysis"
     );
     // `fused3` has no `_co` arm at all, and its terminal `else` is reachable only
     // when some N is not a multiple of 32 -- which never happens here.
     assert_eq!(
         fused3_tree(LINEAR_RS).arm_kernels(),
         vec![
+            "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8",
             "linear_gemv_ishizuki_k3_fused3_sk2",
             "linear_gemv_ishizuki_k3_fused3_2col",
             "linear_gemv_ishizuki_k3_fused3",
@@ -2329,11 +2330,15 @@ fn a_mutated_kernel_name_makes_the_pipeline_lookup_fail_closed() {
         mlp_tree(LINEAR_RS).select(&facts).kernel,
         "linear_gemv_ishizuki_k3_fused2_2col"
     );
-    let mutated = LINEAR_RS.replacen(
-        "\"linear_gemv_ishizuki_k3_fused2_2col\").is_some()",
-        "\"linear_gemv_ishizuki_k3_fused2_2col_RENAMED\").is_some()",
-        1,
-    );
+    let mutated = LINEAR_RS
+        .replace(
+            "\"linear_gemv_ishizuki_k3_fused2_2col (mlp)\"",
+            "\"linear_gemv_ishizuki_k3_fused2_2col_RENAMED (mlp)\"",
+        )
+        .replace(
+            "\"linear_gemv_ishizuki_k3_fused2_2col\"",
+            "\"linear_gemv_ishizuki_k3_fused2_2col_RENAMED\"",
+        );
     assert_ne!(mutated, LINEAR_RS);
     assert_eq!(
         mlp_tree(&mutated).select(&facts).kernel,
