@@ -1542,9 +1542,11 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col(
     const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
     const uint sh0 = lo0 % 32u;
     const uint rsh0 = 32u - sh0;
-    const uint hi0 = lo0 / 32u;
-    const uint j0 = hi0 >= WORDS ? hi0 - WORDS : hi0;
-    const uint j1 = j0 + 1u >= WORDS ? j0 + 1u - WORDS : j0 + 1u;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
 
     for (uint tg = tgid; tg < total_pairs; tg += ntg) {
         const device ushort *packed;
@@ -1589,10 +1591,15 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col(
 
         uint tk = sg * 2u;
         for (; tk < k_unroll_end; tk += step) {
-            const device half *xr0 = x_cur + (tk + 0u) * 16u + r0;
-            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-            const device half *xr1 = x_cur + (tk + 1u) * 16u + r0;
-            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
+            const device half2 *xr0 = (const device half2 *)(x_cur + (tk + 0u) * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+            const device half2 *xr1 = (const device half2 *)(x_cur + (tk + 1u) * 16u + r0);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
 
             const device uint *t0_0 = col0 + (tk + 0u) * stride;
             const device uint *t1_0 = col0 + (tk + 1u) * stride;
@@ -1600,47 +1607,43 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col(
             const device uint *t0_1 = col1 + (tk + 0u) * stride;
             const device uint *t1_1 = col1 + (tk + 1u) * stride;
 
-            float v[8];
+            const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
+            const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);
+            const uint2 w0_1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);
+            const uint2 w1_1 = load_indexed_quad_words(t1_1, word, target_lane, last_lane);
 
-            const uint w0_0_0 = t0_0[j0], w0_0_1 = t0_0[j1];
-            const uint w1_0_0 = t1_0[j0], w1_0_1 = t1_0[j1];
-            const uint w0_1_0 = t0_1[j0], w0_1_1 = t0_1[j1];
-            const uint w1_1_0 = t1_1[j0], w1_1_1 = t1_1[j1];
+            const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
+            const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
+            acc0_0 += p00 * v0_0.lo.x + p01 * v0_0.lo.y + p02 * v0_0.lo.z + p03 * v0_0.lo.w;
+            acc0_1 += p00 * v0_0.hi.x + p01 * v0_0.hi.y + p02 * v0_0.hi.z + p03 * v0_0.hi.w;
+            acc1_0 += p00 * v0_1.lo.x + p01 * v0_1.lo.y + p02 * v0_1.lo.z + p03 * v0_1.lo.w;
+            acc1_1 += p00 * v0_1.hi.x + p01 * v0_1.hi.y + p02 * v0_1.hi.z + p03 * v0_1.hi.w;
 
-            extract_v_mcg_32(w0_0_0, w0_0_1, sh0, rsh0, v);
-            acc0_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
-            acc0_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
-
-            extract_v_mcg_32(w1_0_0, w1_0_1, sh0, rsh0, v);
-            acc0_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
-            acc0_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
-
-            extract_v_mcg_32(w0_1_0, w0_1_1, sh0, rsh0, v);
-            acc1_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
-            acc1_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
-
-            extract_v_mcg_32(w1_1_0, w1_1_1, sh0, rsh0, v);
-            acc1_0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
-            acc1_1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
+            const mcg_v8 v1_0 = extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0);
+            const mcg_v8 v1_1 = extract_v_mcg_32(w1_1.x, w1_1.y, sh0, rsh0);
+            acc0_0 += p10 * v1_0.lo.x + p11 * v1_0.lo.y + p12 * v1_0.lo.z + p13 * v1_0.lo.w;
+            acc0_1 += p10 * v1_0.hi.x + p11 * v1_0.hi.y + p12 * v1_0.hi.z + p13 * v1_0.hi.w;
+            acc1_0 += p10 * v1_1.lo.x + p11 * v1_1.lo.y + p12 * v1_1.lo.z + p13 * v1_1.lo.w;
+            acc1_1 += p10 * v1_1.hi.x + p11 * v1_1.hi.y + p12 * v1_1.hi.z + p13 * v1_1.hi.w;
         }
 
         for (tk = k_unroll_end + sg; tk < tiles_k; tk += SG) {
-            const device half *xr0 = x_cur + tk * 16u + r0;
-            const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
+            const device half2 *xr0 = (const device half2 *)(x_cur + tk * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float p0 = float(xr0_01.x), p1 = float(xr0_01.y), p2 = float(xr0_89.x), p3 = float(xr0_89.y);
 
             const device uint *t0_0 = col0 + tk * stride;
-            const uint a0_0 = t0_0[j0], a1_0 = t0_0[j1];
-            float v_0[8];
-            extract_v_mcg_32(a0_0, a1_0, sh0, rsh0, v_0);
-            acc0_0 += p0 * v_0[0] + p1 * v_0[1] + p2 * v_0[2] + p3 * v_0[3];
-            acc0_1 += p0 * v_0[4] + p1 * v_0[5] + p2 * v_0[6] + p3 * v_0[7];
+            const uint2 a0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
+            const mcg_v8 v_0 = extract_v_mcg_32(a0.x, a0.y, sh0, rsh0);
+            acc0_0 += p0 * v_0.lo.x + p1 * v_0.lo.y + p2 * v_0.lo.z + p3 * v_0.lo.w;
+            acc0_1 += p0 * v_0.hi.x + p1 * v_0.hi.y + p2 * v_0.hi.z + p3 * v_0.hi.w;
 
             const device uint *t0_1 = col1 + tk * stride;
-            const uint a0_1 = t0_1[j0], a1_1 = t0_1[j1];
-            float v_1[8];
-            extract_v_mcg_32(a0_1, a1_1, sh0, rsh0, v_1);
-            acc1_0 += p0 * v_1[0] + p1 * v_1[1] + p2 * v_1[2] + p3 * v_1[3];
-            acc1_1 += p0 * v_1[4] + p1 * v_1[5] + p2 * v_1[6] + p3 * v_1[7];
+            const uint2 a1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);
+            const mcg_v8 v_1 = extract_v_mcg_32(a1.x, a1.y, sh0, rsh0);
+            acc1_0 += p0 * v_1.lo.x + p1 * v_1.lo.y + p2 * v_1.lo.z + p3 * v_1.lo.w;
+            acc1_1 += p0 * v_1.hi.x + p1 * v_1.hi.y + p2 * v_1.hi.z + p3 * v_1.hi.w;
         }
 
         acc0_0 += simd_shuffle_xor(acc0_0, 1u);
@@ -1670,7 +1673,9 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col(
             const uint out_tn = (col_idx == 0u) ? tn0 : tn1;
             y[out_tn * 16u + out_lane] = sum;
         }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tg + ntg < total_pairs) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
     }
 }
 

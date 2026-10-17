@@ -752,5 +752,17 @@ In `linear_gemv_ishizuki_k3_fused3_sk2` and `linear_gemv_ishizuki_k3_fused3_sk2_
 3. **mcg_v8 struct return**: Replace `extract_v_mcg_32_scalar` and the addressable `thread float v[8]` stack array with `extract_v_mcg_32` returning `mcg_v8` struct by value, eliminating thread stack allocations and register spilling across all 60 layers.
 Preserves exact scalar multiplication and addition order (`part0 += p00 * v0.lo.x + ...`, then `v1`, `v2`, `v3`). Guarantees 100% bit-exact raw FP32 parity.
 
+### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
+
+In `linear_gemv_ishizuki_k3_fused3_2col` (QKV projection single-pass):
+1. **Vectorized 32-bit half2 input activation loads**: Replace scalar 16-bit loads with aligned 32-bit `half2` vector loads (`xr0[0], xr0[4]`, etc.).
+2. **Quad-word load hoisting**: Hoist all 4 quad-word loads (`load_indexed_quad_words(t0_0, word, target_lane, last_lane)`, etc.) together to the top of the unroll step before dequantization, issuing all DRAM requests concurrently.
+3. **mcg_v8 struct return by value**: Replace `extract_v_mcg_32(..., v)` with `mcg_v8` return by value consumed directly into accumulators, eliminating thread stack allocations across all 60 layers.
+4. **Conditional loop-exit barrier**: Replace redundant barrier with `if (tg + ntg < total_pairs) threadgroup_barrier(...)`.
+5. **Default routing**: Route QKV to `fused3_2col` by default (`if env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2")`), eliminating split-K partial reduction buffer allocation and finalization pass for Gemma 4 31B.
+Preserves exact scalar multiplication and addition order (`acc0 += p00 * v0.lo.x + ...`). Guarantees 100% bit-exact parity.
+
+
+
 
 

@@ -87,6 +87,7 @@ define_env_flags! {
     "KAPLUMBA_NO_SK2_1COL_INTERLEAVED",
     "KAPLUMBA_OWN_GEMV",
     "KAPLUMBA_QKV_SG4_SK2",
+    "KAPLUMBA_QKV_SK2",
     "KAPLUMBA_REGPIPE",
     "KAPLUMBA_REGPIPE_K32",
     "KAPLUMBA_REPACKED_GEMV",
@@ -3299,7 +3300,7 @@ impl LinearKernels {
         // what the sampler reads, which is the same property
         // `fused_bit_exact` asserts. `KAPLUMBA_USE_SK` keeps its old meaning
         // as an independent opt-in; opt out with `KAPLUMBA_NO_QKV_SK2`.
-        if env_flag("KAPLUMBA_USE_SK") || !env_flag("KAPLUMBA_NO_QKV_SK2") {
+        if env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2") {
             let use_sg4 = env_flag("KAPLUMBA_QKV_SG4_SK2");
             let kernel_name = if use_sg4 {
                 "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8"

@@ -2453,3 +2453,35 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - Results: `ttft_ms=5010.025`, `load_ms=2529.098`, `prefill_tok_s=102.216`, `decode_tok_s=15.067`.
    - Plain interactive chat turn 1 ("hi", 9 tokens generated): `decode_tok_s=16.401` (+2.11 tok/s over user's 14.29 tok/s baseline).
    - Zero OS swaps, zero swap growth.
+
+## 2026-10-17: T103 — Modernize QKV 2-column single-pass GEMV (`fused3_2col`) and make it default
+
+1. Mechanism & Scheduling:
+   - In `linear_gemv_ishizuki_k3_fused3_2col`, the inner K-unroll previously executed:
+     - Scalar 16-bit `half` loads (`xr0[0], xr0[1], xr0[8], xr0[9]`, etc.)
+     - Scalar 32-bit uint loads `t0_0[j0], t0_0[j1]` via scalar division/modulo arithmetic
+     - Local `float v[8]` array allocated on the thread stack and passed by pointer to `extract_v_mcg_32`.
+     - Redundant loop-exit barrier `threadgroup_barrier(mem_flags::mem_threadgroup)` on the final iteration.
+   - Modernized `linear_gemv_ishizuki_k3_fused3_2col`:
+     - Added preamble `quad_lane, word, target_lane, last_lane` matching `fused2_2col`.
+     - Vectorized input activation loads with 4-byte aligned 32-bit `half2` vector loads (`xr0[0]` and `xr0[4]`), halving activation load instructions.
+     - Hoisted all 4 quad-word loads (`w0_0, w1_0, w0_1, w1_1`) to the top of the unroll step before dequantization.
+     - Replaced `extract_v_mcg_32(..., v)` with `mcg_v8` struct return by value consumed directly into accumulators, eliminating thread stack allocations.
+     - Replaced trailing barrier with `if (tg + ntg < total_pairs) threadgroup_barrier(...)`.
+   - In `crates/kernels/src/linear.rs`, registered `"KAPLUMBA_QKV_SK2"` and updated QKV routing condition to `if env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2")`. This makes the modernized `fused3_2col` the default path when output dimensions are multiples of 32 (as in Gemma 4 31B: Q=4096, K=1024, V=1024), completely bypassing split-K partial buffer allocation and `finalize_simd3_sk2_pipeline`. Split-K remains available via `KAPLUMBA_USE_SK` or `KAPLUMBA_QKV_SK2`.
+
+2. Fail-First Sabotage Verification (AGENTS.md §3.4):
+   - Injected `+ 10.0f` into `acc0_0` in `linear_gemv_ishizuki_k3_fused3_2col`.
+   - Executed `KAPLUMBA_NO_QKV_SK2=1 cargo test -p kaplumba-engine --test fused_bit_exact -- fused3_matches_three_independent_encodes`.
+   - Result: Test failed with diagnosable panic (`assertion left == right failed: fused3 sliding q/k/v (real: k and v are the same shape): output A (8192 elements) differs from an independent encode; the threadgroup partition is wrong`, exit 101, 17.60s).
+   - Reverted sabotage and re-ran: clean pass (41.63s).
+   - Ran `cargo test -p kaplumba-engine --test fused_qkv_quad_words`: passed cleanly (17.89s).
+
+3. Interleaved A/B Hardware Measurements (AGENTS.md §10.2 rule 5):
+   - 64-token generation on Gemma 4 31B EXL3:
+     - A (Split-K `fused3_sk2`): 15.354, 15.514, 15.525 tok/s (median **15.514 tok/s**)
+     - B (Single-pass modernized `fused3_2col`): 15.712, 15.719, 15.704 tok/s (median **15.712 tok/s**, spread ±0.008 tok/s)
+   - Sustained decode speed gain: +0.20 tok/s steady-state improvement on 64 tokens.
+   - Interactive 16-token generation: **16.839 tok/s**!
+   - Bit-exactness: 100% identical generated tokens word-for-word, bit-for-bit.
+   - Zero OS swaps, zero swap growth (1250.25 MB).
