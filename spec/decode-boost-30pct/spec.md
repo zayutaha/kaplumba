@@ -69,3 +69,12 @@ The established baseline is reused from `spec/native-mtp-decode-30pct/evidence/b
 ## Open questions
 
 None requiring user decisions. T0/T1/T3 own the harness, coverage-domain, tensor-placement, and empirical-ceiling investigations; these are implementation tasks and do not weaken the two required throughput targets.
+
+## 2026-10-17 implementation steering
+
+The user explicitly directed: "Stop measuring and implement." Suspend T85 and
+further throughput/profiling runs. Continue source implementation with correctness
+checks only; do not claim the unmeasured changes satisfy R4 or weaken quality,
+KV, vocabulary, or single-forward requirements. Existing performance evidence
+remains the basis for prioritization. Full-spec performance acceptance stays
+pending until the user authorizes measurements again.

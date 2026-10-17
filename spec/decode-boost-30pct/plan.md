@@ -388,7 +388,7 @@ In the active PV `kt` loop, each output-tile iteration loads one 8×8 V fragment
 
 ### T85 — Candidate-only sampled decode acceptance check for T84
 
-Build the release binary containing T84 and run the combined known candidate (`KAPLUMBA_QKV_SG4_SK2=1`, `KAPLUMBA_SK2_1COL_INTERLEAVED=1`) plus `KAPLUMBA_DECODE_PV_PIPELINE=1`. Force-load only `~/.kaplumba/models/Gxma-repacked`, one process at a time. Before every run, check `scripts/gpuq status` and use `scripts/gpuq try --`; if it exits 75 or status reports less than 14 GiB available, do non-GPU work and retry only when safe. Use the stored exact 512-token fixture and exact 16,384-token prose fixture, device top-k=64, temperature 1, top-p .95, seed 42, and 256 generated tokens. Collect five uninstrumented candidate samples per context and compare only against the already-recorded candidate/baseline values; do not rerun baseline. Record per-run `decode_tok_s`, prompt count, physical footprint, process/global swap before and after, and median/range. Require zero swap growth for acceptance. Compare short median against T79's stored 14.946 tok/s (14.932–14.970); compare long median against T79's stored 13.345 tok/s (13.332–13.365). Retain T84 only if long-context gain clears the stored candidate spread and short median does not fall below the stored T79 median. Separately report whether the updated ≥18.00 tok/s short and ≥15.50 tok/s long targets pass.
+Build the release binary containing T84 and run the combined known candidate (`KAPLUMBA_QKV_SG4_SK2=1`, `KAPLUMBA_SK2_1COL_INTERLEAVED=1`) plus `KAPLUMBA_DECODE_PV_PIPELINE=1`. Force-load only `~/.kaplumba/models/Gxma-repacked`, one process at a time. Before every run, check `scripts/gpuq status` and use `scripts/gpuq try --`; if it exits 75, do non-GPU work and retry later. On 2026-10-17 the user explicitly authorized force-loading despite less than 14 GiB available; proceed with status/swap/footprint capture and keep the single-owner lock. Zero-swap-growth acceptance remains required. Use the stored exact 512-token fixture and exact 16,384-token prose fixture, device top-k=64, temperature 1, top-p .95, seed 42, and 256 generated tokens. Collect five uninstrumented candidate samples per context and compare only against the already-recorded candidate/baseline values; do not rerun baseline. Record per-run `decode_tok_s`, prompt count, physical footprint, process/global swap before and after, and median/range. Require zero swap growth for acceptance. Compare short median against T79's stored 14.946 tok/s (14.932–14.970); compare long median against T79's stored 13.345 tok/s (13.332–13.365). Retain T84 only if long-context gain clears the stored candidate spread and short median does not fall below the stored T79 median. Separately report whether the updated ≥18.00 tok/s short and ≥15.50 tok/s long targets pass.
 
 ### T86 — MCG instruction and throughput micro-probe
 
@@ -494,3 +494,10 @@ available counter sets and command-line compiler availability. If emitted
 instructions and GPU cycles are unavailable, report them as unavailable; a
 source-operator count or `/usr/bin/time` CPU cycle count is not GPU instruction
 or cycle evidence. This diagnostic never enables a different model kernel.
+
+### User stop of benchmark work
+
+On 2026-10-17 the user stopped further measurements and directed implementation.
+T85 is suspended. Terminate the owned benchmark coordinator and active model;
+retain partial evidence without calling it acceptance. Subsequent implementation
+uses CPU and direct-kernel correctness checks, with no timing/profiling runs.

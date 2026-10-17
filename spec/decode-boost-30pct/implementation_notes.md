@@ -1912,3 +1912,34 @@ T86 implementation/evidence commit: `a26b04d`. Final clean suite: four passed,
 one explicitly ignored timing test; explicit timing invocation passed separately.
 Formatting and `git diff --check` passed. No temporary benchmark process or
 worktree remains. T85 still requires at least 14 GiB top-unused before loading.
+
+## 2026-10-17 — T85 force-load authorization
+
+User instruction: `Force load it`. This explicitly waives the T85 14 GiB
+pre-load threshold; retain engine GPU locking, one model process, and all
+resource measurements. Current queue is empty; top-unused 0.7 GiB and global
+swap about 1,499 MiB. Zero swap growth is still required for acceptance.
+Rebuilt release CLI successfully with `cargo build --offline --release -p kaplumba-cli`.
+Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
+
+## 2026-10-17 — T85 suspended; user directs implementation
+
+- User: "Stop measuring and implement." Terminated owned Ruby coordinator PID
+  59465 and its active time/model children 60431/60435. `scripts/gpuq status`
+  confirms no live holder; no additional long runs were launched.
+- Retain partial `evidence/candidate/t85-force-load/`: short sampled runs
+  14.936/14.918/14.883/14.865/14.929 tok/s, median 14.918, range
+  14.865–14.936. All generated exactly 256 tokens after 512 prompt tokens.
+  All report zero process swaps; snapshots show 1,499.31 MiB global swap
+  throughout these short runs. Long run 1 was terminated during prefill and
+  has no decode result. The set cannot establish long-context acceptance.
+- Reused release binary hash/model config and fixture hashes are saved in
+  `hashes.txt`; build completed in 0.09 s. No baseline was rerun. The short
+  median does not pass T85's stored T79 14.946 tok/s gate; neither overall
+  target is demonstrated. No production route is promoted from this evidence.
+- `/usr/bin/time -l` again reports footprint values lower than max RSS and the
+  locked-weight range (e.g. short 1: 1,494,838,408 footprint vs 13,175,586,816
+  max RSS and 12,046,221,312 locked weight bytes). Preserve literal fields,
+  do not treat them as validated whole-model memory acceptance.
+- No further throughput/profiling runs. Proceed with implementation and
+  correctness tests only, per user direction; T6 remains incomplete.

@@ -1,0 +1,5 @@
+gpu: none (stale lock, pid 59203 is gone)
+queue: 0 waiting
+memory: 0.7 GiB top-unused, 6.6 GiB system active pages, 1499 MiB swap
+warning: top reports 0.7 GiB unused; this does not show per-process locks or predict paging during a model load
+total = 3072.00M  used = 1499.31M  free = 1572.69M  (encrypted)

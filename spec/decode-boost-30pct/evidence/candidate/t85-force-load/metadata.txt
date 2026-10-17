@@ -1,0 +1,5 @@
+source_revision=44c5424dee9faa340502cc4b811204c4ff237627
+model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked
+flags={"KAPLUMBA_QKV_SG4_SK2"=>"1", "KAPLUMBA_SK2_1COL_INTERLEAVED"=>"1", "KAPLUMBA_DECODE_PV_PIPELINE"=>"1"}
+temperature=1 top_k=64 top_p=0.95 seed=42 max_new_tokens=256
+user_authorized_force_load=true
