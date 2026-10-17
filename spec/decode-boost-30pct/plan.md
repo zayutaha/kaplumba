@@ -354,6 +354,14 @@ Derive a 128-thread candidate from active `linear_gemv_ishizuki_k3_colmajor_1col
 
 Derive a 64-thread candidate from active `linear_gemv_ishizuki_k3_colmajor_1col_sk2`; each physical simdgroup serially computes four original virtual partitions (`vsg=sg,sg+2,sg+4,sg+6`). Preserve each virtual partition's paired four-tile loop, accumulator sequence, split/tail coverage, eight red slots and ordered reduction, output layout, and finalizer. Require exact raw partials and finalized FP16 output plus NaN-prefilled writes at K/N=256, 592, and production K/N=21,504/5,376; prove a packed-word mutation fails. If correct, time 672-group rotating-buffer streaming against active production with A/A controls. Model run only after a repeatable isolated gain clears noise; never rerun the baseline.
 
+### T77 — Profile the current candidate decode step (completed)
+
+Use the current shipped candidate and the frozen 512-token fixture with `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`, temperature 1/top-k 64/top-p .95, and two generated tokens. This is one diagnostic run to attribute the current step, not a baseline throughput measurement. Record per-kernel GPU time, inter-boundary gaps, context, footprint and swap. Reuse the stored baseline; do not rerun it.
+
+### T78 — Tune LM-head GEMV group cap without changing layer GEMV grids
+
+The profile identifies `head/gemv` as a single 4.0 ms dispatch on a 262,144-wide vocabulary. The existing `KAPLUMBA_GEMV_MAX_GROUPS` knob limits threadgroups for all `encode_ishizuki_gemv` calls. Sweep candidate caps 4,096 and 2,048: all non-head decode projections have at most 1,344 16-output tiles, so both caps leave their production grids unchanged while reducing the LM-head grid from 16,384. First use exact greedy and sampled token checks on a short candidate run, then compare candidate-only five-run medians at both contexts with stored T2m measurements. Record memory and swap. Keep a cap only if the improvement clears the stored run spread and does not regress either context; never rerun the baseline. The cap changes scheduling only; complete vocabulary evaluation, logits, sampler ordering and RNG must remain identical.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.

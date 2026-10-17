@@ -1649,3 +1649,24 @@ the route. An earlier run mistakenly launched production with 64 threads and
 was discarded. No model was loaded and no baseline rerun. Full evidence is in
 `evidence/t76-onecol-sg2-v8-summary.txt` and
 `evidence/t76-onecol-sg2-v8-streaming.txt`.
+
+## T77 result — Current-step profile identifies gate/up and down GEMV
+
+Ran one direct diagnostic decode with the current release binary, the repacked
+checkpoint, exact 512-token fixture, `max_new_tokens=2`, temperature 1/top-k
+64/top-p .95, and `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`.
+This is not a baseline rerun or a valid tok/s sample: the CLI generated only
+two tokens and profiling forces synchronization. The two profiled decode
+forwards took 64.476 and 67.431 ms GPU-own time, with 0.514/1.908 ms
+inter-boundary gaps. `gate_up_gelu` took 24.696/24.784 ms, `down_proj`
+12.774/12.861 ms, QKV 8.993/8.903 ms, O projection 7.121/7.124 ms, and LM
+head 4.131/4.003 ms. Thus Gate/Up is still the largest per-step family; the LM
+head is a smaller but isolated 4 ms target. The 512-token prefill profile is
+separate and not used for decode attribution. Full profile: `evidence/t77-current-step-profile.txt`.
+
+Physical footprint from `/usr/bin/time -l` was 11,718,599,992 bytes; swap was
+2,048.00 MiB before and after, with zero process swaps. One model process only.
+Next, T78 tests the existing GEMV group-cap knob at 4,096 and 2,048. Other
+transformer projections have at most 1,344 16-output tiles, so either cap
+leaves their launch grids unchanged while reducing the head from 16,384 groups.
+Compare only candidate runs against stored T2m results; do not rerun baseline.
