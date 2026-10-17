@@ -874,6 +874,16 @@ measure swap and retain only on repeatable A/B/A throughput gain. Exactness,
 rollback, buffer ordering, and the 18 tok/s mission gate are specified by T111
 in `tasks.md`.
 
+#### T111 result
+
+The eager-submit prototype preserved real-model token text and per-turn cache
+positions against the barrier path, but regressed measured decode. Interleaved
+64-token A/B/A/B/A/B samples were candidate 15.426, 14.791, 13.794 tok/s and
+baseline 15.654, 15.616, 15.654 tok/s. The candidate median (14.791) was 5.5%
+below baseline (15.654). Runtime and test changes were reverted; the release
+binary was rebuilt from the restored source. T111 is closed as a negative
+result. The original host row-gather/deferred-submit path remains active.
+
 ### T110 — Chain the next sparse embedding lookup on the GPU
 
 The current steady-state sparse path encodes the next forward into deferred
