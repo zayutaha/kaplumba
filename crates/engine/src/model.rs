@@ -2199,7 +2199,7 @@ impl DecoderLayer {
             // ratio can give on its own.
             let o_gemv_ablated = kaplumba_kernels::ablated("o_proj_gemv");
 
-            let use_sk4 = env_flag("KAPLUMBA_O_SK4")
+            let use_sk4 = !env_flag("KAPLUMBA_NO_O_SK4")
                 && self.weights.o_proj.permutation_mode == 1
                 && self.weights.o_proj.out_features % 32 == 0
                 && matches!(self.weights.o_proj.rate, Exl3Rate::Integer(3));

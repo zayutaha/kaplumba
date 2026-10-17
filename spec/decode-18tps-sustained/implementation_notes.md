@@ -65,3 +65,31 @@
   - Without sufficient active threadgroups, the memory execution pipeline cannot hide DRAM/L2 cache latency during the sequential 1,024-key inner loop.
   - In contrast, `encode_online_attention_split` at 1024 keys launches 16 splits × 16 KV heads = 256 workgroups of 64 threads = **16,384 active threads**, completely saturating GPU compute and memory pipelines. It completes in **3.615 ms** total across all 50 layers (~0.07 ms/layer).
 - **Conclusion:** Capping single pass at 64 keys (`ATTENTION_SINGLE_PASS_MAX_KEYS = 64`) is the physically optimal schedule on M4 Pro. At 1024 keys, split-combine is already taking only 3.6 ms total. Attention is not the primary bottleneck for the 18 tok/s gap.
+
+## 2026-10-17: T4 GEMV Inner Loops & Dispatch Routing Optimization
+
+### 1. O-Projection Split-K 4x Promotion (WIN)
+- **Problem:** At $K=8192, N=5376$ (50 sliding window layers), `linear_gemv_ishizuki_k3_colmajor_2col_sk2` launched only 168 threadgroups per split (336 threadgroups total). Across 20 cores, this left GPU execution pipelines starving, achieving only **113.5 GB/s** (6.96 ms across 60 layers).
+- **Solution:** Promoted `use_sk4` by default (`!env_flag("KAPLUMBA_NO_O_SK4")`).
+- **Results:**
+  - Microbenchmark (`gemv_bandwidth.rs`): Bandwidth jumped from 113.5 GB/s to **181.1 GB/s (+59.6% speedup)**.
+  - End-to-end decode: `o_proj` dropped from 6.96 ms to **6.06 ms**, saving **~0.90 ms** per token on GPU clock and **~3.7 ms** on step span latency.
+  - Bit-exact parity: Verified 100% bit-exact across all elements in `live_kernel_bit_exact.rs`.
+
+### 2. QKV Projection Routing: Fused3 2-Col vs Split-K (EVALUATED & CONFIRMED)
+- **Investigation:** Evaluated `linear_gemv_ishizuki_k3_fused3_sk2` (split-K) vs `linear_gemv_ishizuki_k3_fused3_2col` (non-split-K).
+- **Results:**
+  - `fused3_sk2` achieved 9.207 ms, while `fused3_2col` achieved **8.584 ms** (saving **0.623 ms/tok**).
+  - Reason: `fused3_sk2` writes intermediate partial floats to DRAM and requires a second kernel dispatch (`finalize_simd3_sk2`), costing 60 extra dispatches and 1.54 MB DRAM round-trip per token. `fused3_2col` computes 32 outputs per threadgroup and directly streams raw outputs, reducing overhead.
+  - Maintained `fused3_2col` as default.
+
+### 3. Gate/Up Projection: co-GELU Fusion Evaluation (EVALUATED & REJECTED)
+- **Hypothesis:** Fusing Gate + Up + GeLU + Hadamard transform into a single dispatch (`linear_gemv_ishizuki_k3_fused2_co_gelu`) would eliminate 60 `finalize_gated_gelu` dispatches and 172 KiB/layer DRAM traffic.
+- **Empirical Measurement:**
+  - Baseline `fused2_2col` + `finalize_gated_gelu`: **24.989 ms** (208.1 GB/s).
+  - Candidate `fused2_co_gelu`: **27.686 ms** (187.8 GB/s) — **+2.70 ms SLOWER (-10.8%)**.
+- **Root Cause:**
+  - `fused2_2col` splits the K-loop across 8 SIMD groups in each threadgroup (`step = SG * 2 = 16`), launching 1,344 threadgroups (67 threadgroups per core).
+  - `fused2_co_gelu` has each threadgroup iterate through all 336 K-tiles sequentially (`step = 2u`) with only 168 threadgroups total. Without SIMD K-splitting, register pressure and L1 contention choke the inner loop.
+- **Decision:** Kept `fused2_co_gelu` opt-in under `KAPLUMBA_FUSED_MLP`. Production retains `fused2_2col`.
+

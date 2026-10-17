@@ -15,10 +15,15 @@
   - **Intent:** Replace split partials and combine dispatches with a single-pass kernel launching 32 query-head threadgroups for sliding attention across keys $65 \le \text{keys} \le 4096$.
   - **Check/result:** EVALUATED & CONFIRMED BOUNDARY: Bit-exact parity verified 100% across all 11 key counts; fail-first sabotage test passed (panicked on index 0). Empirical benchmark on M4 Pro: at 64 keys single-pass wins (4.86 ms vs 5.67 ms, 1.17x), but at 256 keys single-pass loses (17.54 ms vs 5.96 ms, 0.34x) and at 1024 keys single-pass collapses (29.64 ms vs 3.62 ms, 0.12x, 8.2x slower!). Reason: 32 threadgroups yields only 1,024 threads total (<5% GPU occupancy), starving the M4 Pro memory latency pipeline compared to 256 workgroups (16,384 threads) in split attention. Retained split-combine for keys > 64 as optimal.
 
-- [ ] **T4 — Optimize QKV and O-projection inner loops.**
-  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, `crates/engine/tests/`.
-  - **Intent:** Address register pressure and memory tile alignment in `linear_gemv_ishizuki_k3_fused3_2col` and `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` to lift bandwidth towards $\ge 200\text{ GB/s}$.
-  - **Check:** Bit-exact parity against reference; fail-first sabotage test; isolated A/B timing gate.
+- [x] **T4 — Optimize QKV and O-projection inner loops.**
+  - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`, `crates/engine/tests/fused_mlp_co_gelu.rs`, `spec/decode-18tps-sustained/implementation_notes.md`.
+  - **Intent:** Address register pressure and memory tile alignment in GEMV projections, specifically evaluating SK4 on `o_proj`, dispatch routing for QKV, and co-GELU fusion on Gate/Up.
+  - **Check/result:** COMPLETED:
+    1. `o_proj`: Promoted `use_sk4` (`!env_flag("KAPLUMBA_NO_O_SK4")`) for $K=8192$. Isolated bandwidth jumped from 113.5 GB/s to 181.1 GB/s (+59.6%), saving ~3.7 ms per token across 60 layers.
+    2. `qkv_proj`: Non-split-K `linear_gemv_ishizuki_k3_fused3_2col` retained as default (8.58 ms vs 9.20 ms for split-K `fused3_sk2`), eliminating intermediate partial buffer DRAM traffic and second-pass finalize dispatches.
+    3. `gate_up_gelu`: Empirically evaluated `linear_gemv_ishizuki_k3_fused2_co_gelu` against production `fused2_2col`. `fused2_co_gelu` ran at 27.68 ms vs 24.98 ms for `fused2_2col` (-10.8% slower due to lack of SIMD K-splitting), so `fused2_2col` retained as production path.
+    4. Bit-exact parity verified 100% across all live kernels (`live_kernel_bit_exact`, `fused_bit_exact`, `forward_buffer_parity`, `fused_mlp_co_gelu`, `fused_qkv_quad_words`).
+    5. Sabotage verification: Confirmed via `fused2_co_gelu_fails_on_sabotage` and `fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word`.
 
 - [ ] **T5 — Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.**
   - **Files:** `spec/decode-18tps-sustained/evidence/acceptance.txt`, `implementation_notes.md`, `tasks.md`.

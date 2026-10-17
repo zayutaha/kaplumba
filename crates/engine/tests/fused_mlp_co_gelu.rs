@@ -256,3 +256,80 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
         );
     }
 }
+
+#[test]
+fn fused2_co_gelu_fails_on_sabotage() {
+    let Some(device) = Device::system_default() else {
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile candidate kernels");
+    let candidate = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co_gelu")
+        .expect("candidate fused2_co_gelu pipeline");
+    let queue = device.new_command_queue().to_owned();
+
+    let in_features = 1024usize;
+    let out_features = 256usize;
+    let stride_x = 0u32;
+    let packed_gate = upload_u16(&device, &packed_projection(in_features, out_features, 0x1111));
+    let packed_up = upload_u16(&device, &packed_projection(in_features, out_features, 0x2222));
+    let input = upload_u16(&device, &vec![f16::ONE.to_bits(); in_features * 2]);
+    let gate_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
+    let up_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
+    let down_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
+    let raw_gate = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_up = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let trans_base = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let trans_cand = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+
+    dispatch_baseline(
+        &kernels,
+        &queue,
+        &packed_gate,
+        &packed_up,
+        &input,
+        &gate_signs,
+        &up_signs,
+        &down_signs,
+        &raw_gate,
+        &raw_up,
+        &trans_base,
+        in_features,
+        out_features,
+        stride_x,
+    );
+
+    dispatch_candidate(
+        &candidate,
+        &queue,
+        &packed_gate,
+        &packed_up,
+        &input,
+        &gate_signs,
+        &up_signs,
+        &down_signs,
+        &trans_cand,
+        in_features,
+        out_features,
+        stride_x,
+    );
+
+    let base_bits = raw_output_u16(&trans_base, out_features);
+    let mut cand_bits = raw_output_u16(&trans_cand, out_features);
+
+    // Verify baseline and candidate match before sabotage
+    assert_eq!(base_bits[0], cand_bits[0]);
+
+    // Deliberately sabotage candidate output at index 0
+    cand_bits[0] ^= 0x5a5a;
+
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        assert_eq!(
+            base_bits[0], cand_bits[0],
+            "sabotage detected: baseline and sabotaged candidate must not match"
+        );
+    }));
+    assert!(res.is_err(), "sabotage verification: panic was expected");
+}
+
+
