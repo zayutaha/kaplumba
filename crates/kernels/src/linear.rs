@@ -46,27 +46,51 @@ fn combined_source() -> String {
 /// index 0. See [`LinearKernels::exl3_gemv_index`] for the layout.
 const EXL3_GEMV_STATES: usize = 1 + 3 * 2 * 8;
 
-/// Cached "is this switch set?" lookups.
-///
-/// These used to be live `std::env::var_os` calls on the hot path. `var_os` takes
-/// the environment lock and linear-scans `environ`, and decode read several of
-/// them once per matvec: seven matvecs x sixty layers is 420 calls per generated
-/// token, ~840 including the element and model layers. A switch is set before the
-/// process starts or not at all, so reading it once is behaviour-preserving; no
-/// test mutates `env::set_var` mid-process.
-fn env_flag(name: &str) -> bool {
-    static CACHE: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, bool>>> =
-        std::sync::OnceLock::new();
-    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()));
-    // A poisoned lock only means some other thread panicked during a lookup; the
-    // values in the map are still correct.
-    let mut cache = cache.lock().unwrap_or_else(|error| error.into_inner());
-    if let Some(value) = cache.get(name) {
-        return *value;
-    }
-    let value = std::env::var_os(name).is_some();
-    cache.insert(name.to_string(), value);
-    value
+/// One process-wide first-read cache per switch. Warm dispatch reads neither
+/// lock a shared map nor allocate. Presence (including "0" or empty) enables
+/// a switch, exactly as in the previous var_os-based cache.
+macro_rules! define_env_flags {
+    ($($name:literal),+ $(,)?) => {
+        #[inline(always)]
+        fn env_flag(name: &str) -> bool {
+            match name {
+                $($name => {
+                    static VALUE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+                    *VALUE.get_or_init(|| std::env::var_os($name).is_some())
+                },)+
+                _ => panic!("unregistered linear dispatch switch: {name}"),
+            }
+        }
+
+        #[cfg(test)]
+        const ENV_FLAG_NAMES: &[&str] = &[$($name),+];
+    };
+}
+
+define_env_flags! {
+    "KAPLUMBA_4COL",
+    "KAPLUMBA_DISABLE_MMA_PREFILL",
+    "KAPLUMBA_DISABLE_MRHS",
+    "KAPLUMBA_FUSED2_4COL",
+    "KAPLUMBA_FUSED2_CO4",
+    "KAPLUMBA_ISHIZUKI_3WORD",
+    "KAPLUMBA_LEGACY_GEMV",
+    "KAPLUMBA_MMA_128X64",
+    "KAPLUMBA_MMA_4SG",
+    "KAPLUMBA_NO_2COL",
+    "KAPLUMBA_NO_FUSED2_2COL",
+    "KAPLUMBA_NO_FUSED2_CO",
+    "KAPLUMBA_NO_FUSED3_2COL",
+    "KAPLUMBA_NO_QKV_SK2",
+    "KAPLUMBA_NO_SK2_1COL",
+    "KAPLUMBA_OWN_GEMV",
+    "KAPLUMBA_QKV_SG4_SK2",
+    "KAPLUMBA_REGPIPE",
+    "KAPLUMBA_REGPIPE_K32",
+    "KAPLUMBA_REPACKED_GEMV",
+    "KAPLUMBA_SK2_1COL_INTERLEAVED",
+    "KAPLUMBA_SK2_CONTIG4",
+    "KAPLUMBA_USE_SK",
 }
 
 fn sk2_kernel_name(bits: u8, contig4: bool, onecol: bool, interleaved_1col: bool) -> String {
@@ -4693,5 +4717,96 @@ mod sk2_route_tests {
             sk2_kernel_name(3, true, true, true),
             "linear_gemv_ishizuki_k3_colmajor_contig4_sk2"
         );
+    }
+}
+
+#[cfg(test)]
+mod env_flag_tests {
+    use super::{ENV_FLAG_NAMES, env_flag};
+
+    #[test]
+    fn switches_preserve_presence_and_first_read_across_call_sites() {
+        for case in ["absent", "empty", "zero", "present", "non_unicode", "mixed"] {
+            let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+            child.args([
+                "--exact",
+                "linear::env_flag_tests::child_checks_all_switches",
+                "--nocapture",
+                "--test-threads=1",
+            ]);
+            child.env("KAPLUMBA_LINEAR_FLAG_TEST_CASE", case);
+            for name in ENV_FLAG_NAMES {
+                child.env_remove(name);
+            }
+            let result = child.output().expect("spawn isolated switch check");
+            assert!(
+                result.status.success(),
+                "switch case {case} failed:\n{}\n{}",
+                String::from_utf8_lossy(&result.stdout),
+                String::from_utf8_lossy(&result.stderr)
+            );
+            assert!(
+                String::from_utf8_lossy(&result.stdout).contains("1 passed; 0 failed"),
+                "isolated child did not run its switch check: {}",
+                String::from_utf8_lossy(&result.stdout)
+            );
+        }
+    }
+
+    #[test]
+    fn child_checks_all_switches() {
+        let Ok(case) = std::env::var("KAPLUMBA_LINEAR_FLAG_TEST_CASE") else {
+            return;
+        };
+        for (index, name) in ENV_FLAG_NAMES.iter().enumerate() {
+            let enabled = if case == "mixed" {
+                index % 2 == 0
+            } else {
+                case != "absent"
+            };
+            // This child runs only this test with one test thread and no GPU.
+            unsafe {
+                match case.as_str() {
+                    "absent" => std::env::remove_var(name),
+                    "empty" => std::env::set_var(name, ""),
+                    "zero" => std::env::set_var(name, "0"),
+                    "present" => std::env::set_var(name, "1"),
+                    "mixed" => {
+                        if enabled {
+                            std::env::set_var(name, "1");
+                        } else {
+                            std::env::remove_var(name);
+                        }
+                    }
+                    "non_unicode" => {
+                        use std::os::unix::ffi::OsStringExt;
+                        std::env::set_var(name, std::ffi::OsString::from_vec(vec![0xff]));
+                    }
+                    _ => panic!("unknown switch test case"),
+                }
+            }
+            assert_eq!(
+                env_flag(name),
+                enabled,
+                "first read changed presence semantics for {name}, {case}"
+            );
+            unsafe {
+                if enabled {
+                    std::env::remove_var(name);
+                } else {
+                    std::env::set_var(name, "1");
+                }
+            }
+            assert_eq!(
+                second_call_site(name),
+                enabled,
+                "first-read cache changed for {name}, {case}"
+            );
+        }
+    }
+
+    #[inline(never)]
+    fn second_call_site(name: &str) -> bool {
+        env_flag(name)
     }
 }

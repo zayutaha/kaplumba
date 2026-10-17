@@ -501,3 +501,26 @@ On 2026-10-17 the user stopped further measurements and directed implementation.
 T85 is suspended. Terminate the owned benchmark coordinator and active model;
 retain partial evidence without calling it acceptance. Subsequent implementation
 uses CPU and direct-kernel correctness checks, with no timing/profiling runs.
+
+### T87/T88 — Remove host dispatch bookkeeping
+
+T87 replaces `linear.rs::env_flag`'s shared `Mutex<HashMap<String,bool>>`
+with one `OnceLock<bool>` per known switch in a central declaration. Keep a
+single cache per name across every call site; separate call-site caches would
+change first-read semantics. Inline literal-name selection so warm reads use
+the corresponding cached boolean. Tests run isolated child processes to verify
+all names with absent/empty/zero/present/non-Unicode values and subsequent
+environment changes; no model or GPU is needed.
+
+T88 changes `sk2_kernel_name` to borrow precomputed names for rates 1–8, with
+an owned fallback for other byte values to preserve the existing missing-name
+error path. Keep contig4 > interleaved one-column > one-column > two-column
+precedence. Test every boolean combination and supported rate against the old
+name-format contract, plus unsupported boundary rates, and assert supported
+results borrow storage. No new shader, route default, output format, launch
+geometry, or sampler behavior is introduced.
+
+Order: commit T87 with its correctness evidence before implementing T88.
+Map R14 to T87, R15 to T88, and R1/R2/R3/R10/R11 to both. Existing throughput
+measurements justify removing recurring dispatch bookkeeping; no numeric
+speedup is inferred and no new timing is authorized.

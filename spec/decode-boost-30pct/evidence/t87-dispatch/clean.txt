@@ -1,0 +1,63 @@
+   Compiling kaplumba-kernels v0.1.0 (/Users/zayaantaha/coding/kaplumba/crates/kernels)
+warning: unused import: `size_of_val`
+ --> crates/kernels/src/affine.rs:8:25
+  |
+8 | use std::mem::{size_of, size_of_val};
+  |                         ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1062:13
+     |
+1062 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:819:5
+    |
+811 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+819 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+820 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:573:8
+    |
+290 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+573 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:522:5
+    |
+452 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+522 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+523 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib test) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.67s
+     Running unittests src/lib.rs (target/debug/deps/kaplumba_kernels-7c550f20efaee536)
+
+running 3 tests
+test linear::env_flag_tests::child_checks_all_switches ... ok
+test linear::sk2_route_tests::interleaved_one_column_route_is_opt_in_with_existing_precedence ... ok
+test linear::env_flag_tests::switches_preserve_presence_and_first_read_across_call_sites ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 0.04s
+

@@ -1943,3 +1943,27 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   do not treat them as validated whole-model memory acceptance.
 - No further throughput/profiling runs. Proceed with implementation and
   correctness tests only, per user direction; T6 remains incomplete.
+
+## 2026-10-17 — T87 implemented: linear switch reads without a shared lock
+
+- `crates/kernels/src/linear.rs::env_flag` no longer uses
+  `OnceLock<Mutex<HashMap<String,bool>>>`. The central `define_env_flags!`
+  declaration generates one shared `OnceLock<bool>` per supported switch.
+  Literal-name calls are inlineable; warmed cells require neither map access,
+  heap allocation nor shared mutex acquisition. Preserve per-name first-read
+  timing and var_os presence semantics, including empty/"0"/non-Unicode values.
+  No route default, shader, launch geometry, or numerical operation changed.
+- Isolated subprocess tests exercise all 23 switches with absent, empty, zero,
+  present, non-Unicode, and mixed on/off configurations, then flip each
+  environment value and read through a distinct call site. This catches
+  call-site-local caches and accidental sharing across names. Child execution
+  count is asserted so an incorrect exact filter cannot produce a false pass.
+- Fail-first: invert the generated cached result. The isolated absent case
+  fails `first read changed presence semantics for KAPLUMBA_4COL, absent`
+  (observed true vs expected false). Restore the implementation; the selected
+  linear unit tests pass, including existing SK2 route precedence. Logs:
+  `evidence/t87-dispatch/{fail-first,clean}.txt`.
+- `cargo check --offline --workspace` passed; existing warnings remain. Exact
+  unit command: `cargo test --offline -p kaplumba-kernels --lib linear:: -- --nocapture`.
+  No model, timing probe, or benchmark was run for T87. No measured speedup is
+  claimed. T88 follows as a separate source change and commit.

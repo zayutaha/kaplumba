@@ -78,3 +78,14 @@ checks only; do not claim the unmeasured changes satisfy R4 or weaken quality,
 KV, vocabulary, or single-forward requirements. Existing performance evidence
 remains the basis for prioritization. Full-spec performance acceptance stays
 pending until the user authorizes measurements again.
+
+### Dispatch implementation requirements
+
+- **R14 — Switch lookup:** Remove shared mutex/hash-map work from linear
+  dispatch switch reads. Preserve presence-based semantics (including empty,
+  `0`, and non-Unicode values) and one cached result per switch, shared by all
+  call sites and fixed at that switch's first lookup.
+- **R15 — Kernel-name lookup:** Avoid allocating SK2 kernel-name strings for
+  supported integer rates 1–8. Preserve variant precedence, exact selected
+  names, fallback behavior for unsupported rates, dispatch geometry, buffers,
+  and all shader arithmetic. Verify correctness without new timing runs.

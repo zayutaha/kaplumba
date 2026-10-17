@@ -467,3 +467,13 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Files:** `spec/decode-boost-30pct/implementation_notes.md`; use T6a's 512-token prompt and inherited 16,384-token fixture; add a harness only if existing CLI metrics cannot collect required candidate evidence.
   - **Intent:** Combine only independently correct, repeatably beneficial candidates. Meet ≥18.00 tok/s after 512-key prefill and ≥15.50 tok/s after 16,384-key prefill, with greedy and sampled correctness and resource requirements intact.
   - **Test:** Five valid uninstrumented candidate samples/context at `bdabcb0` and five after the T2m launch-grid change at `91e3e2f`, each with 256 generated tokens in sampled mode. At `bdabcb0`, short/long medians were 14.812 (14.808–14.821) and 13.248 (13.231–13.249). At `91e3e2f`, short/long medians were 14.863 (14.857–14.868) and 13.277 (13.272–13.286). Both targets remain unmet. Logs and timing/memory fields are in `evidence/candidate/t2c-{short,long}-256/` and `evidence/candidate/t2m-{short,long}/`. Runs launched directly and sequentially, with the repacked model fully loaded and zero process swaps. Do not mark T6 complete; continue optimization. No baseline rerun.
+
+- [x] **T87 — Remove shared switch-cache locking from linear dispatch.** Implementation complete; commit reference follows.
+  - **Files:** `crates/kernels/src/linear.rs`, this checklist, implementation notes.
+  - **Intent:** Replace mutex/hash-map cached switches with per-name once cells, preserving all first-read and presence semantics across call sites (R14).
+  - **Check:** Isolated CPU child-process tests for every switch with absent/empty/`0`/present/non-Unicode values and changed-after-read values; deliberate cached-result sabotage must fail, restoration must pass. Compile dependent code. No benchmarks.
+
+- [ ] **T88 — Remove SK2 dispatch name allocations.**
+  - **Files:** `crates/kernels/src/linear.rs`, this checklist, implementation notes.
+  - **Intent:** Borrow static pipeline names at integer rates 1–8 and retain formatted unsupported-rate fallbacks, all precedence, bindings, geometry and defaults (R15).
+  - **Check:** CPU route tests across rates/boolean combinations and unsupported boundaries; assert borrowed supported names; deliberate selector sabotage must fail, restore and pass. Run relevant direct-kernel correctness checks only. No benchmarks.
