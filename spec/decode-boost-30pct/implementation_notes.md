@@ -2562,3 +2562,9 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
 - Fail-first: injected `+10.0f` into the first Up transform value. The test failed with the named `Gate/Up transform differs at width=128` assertion and differing raw FP16 output, exit 101. Mutation was reverted; the test passed again.
 - Regression results: `cargo test -p kaplumba-engine --test live_kernel_bit_exact` passed 1/1; `cargo test -p kaplumba-engine --test fused_bit_exact` passed 4/4; direct fusion test passed after final code changes; `cargo build --release --bin kaplumba` passed. Existing compiler warnings are unrelated.
 - No end-to-end benchmark was run: immediately before candidate validation `scripts/gpuq status` reported 1.1 GiB unused and 3,635 MiB swap, below the 14 GiB model-load requirement. This candidate stays opt-in pending T113 A/B/A/B/A/B measurement. It has no demonstrated tok/s gain yet and does not close the 18 tok/s objective.
+
+## 2026-10-17: T113 — Promote exact dual-sign transform fusion
+
+- Recorded six interleaved 64-token model runs supplied from the M4 Pro. Baseline: 15.580, 15.484, 15.703 tok/s (median 15.580). T112 candidate: 15.638, 15.801, 15.801 tok/s (median 15.801), +0.221 tok/s (+1.42%). Prompt/settings match the stated T113 command. All 64 generated token texts matched exactly in every run; model mlock covered 12,046,221,312 bytes and no swap inflation was reported.
+- Changed T112 selection to default-on for differing Gate/Up signs, with `KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM` as an opt-out. User-supplied run values are retained in `evidence/t113-dual-transform/summary.md`; raw metrics output was not attached.
+- This is a confirmed positive improvement, not target completion: peak measured sustained decode in this set is 15.801 tok/s, below 18.0. Next optimize the distinct Q/K/V input norm/sign transforms under T114.

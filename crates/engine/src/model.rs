@@ -2279,7 +2279,7 @@ impl DecoderLayer {
             profile.stamp(encoder, &format!("{}o_proj", prefix()))?;
             timer.lap("o_proj");
             if decode
-                && env_flag("KAPLUMBA_POST_ATTN_DUAL_TRANSFORM")
+                && !env_flag("KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM")
                 && !gate_up_share_input_signs
                 && self.weights.gate_proj.permutation_mode == 1
                 && self.weights.up_proj.permutation_mode == 1
