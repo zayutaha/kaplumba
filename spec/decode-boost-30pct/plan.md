@@ -760,9 +760,13 @@ Route the single-pass QKV kernel by default after replacing scalar activation lo
 
 In `crates/kernels/src/linear.rs`, use one threadgroup per paired output tile for fused2 Gate/Up. In `linear_repacked.metal`, issue the four first-trip and four second-trip packed quad-word loads before dequantization, then accumulate the two trips in the original serial order. Preserve the one-trip remainder and K tail. Keep the uniform exit barrier safe for multi-group grid-stride dispatch. Validate with `fused_bit_exact`, fail-first accumulator sabotage, and a clean zero-swap sustained decode sample before making any speed claim.
 
-### T105 — Profile Gate/Up and Down; assess FFN intermediate fusion
+### T105 — Profile Gate/Up and Down; assess Split-K2 and FFN intermediate fusion
 
-Collect per-kernel attribution for `fused2_2col` and `1col_sk2_interleaved`. The current FFN pipeline writes and rereads about 10.3 MB of raw-float intermediates per decode step. Evaluate a fused activation/down-input path only if it preserves raw activation bits, fixed scratch ownership, and hot-path constraints. Map R4/R7/R13 to T105. Acceptance requires fail-first tests, restored exactness tests, zero swap growth, and interleaved 64-token samples; no target is redefined.
+Collect GPU attribution and interleaved 64-token samples. Check the active K loop's tile coverage, try the existing Split-K2 Gate/Up route, and compare the finalizer's share to the decode step. Close this evaluation without product edits if the exact fusion candidates remain slower and Split-K2 loses. T105 results are in `evidence/t105-gateup-finalizer/summary.md`; Split-K2 is rejected (14.797 vs 15.580 tok/s), the requested 32-tile outer increment is already present, and the prior exact co-GELU option is slower. The raw intermediates account for about 20.6 MB logical read+write across all 60 layers, with an ideal bus time below 0.1 ms. This is too small to close the target gap alone.
+
+### T106 — Prototype paired Gate/Up K3 GEMV with in-kernel finalization
+
+Test a new kernel where each group computes matching Gate and Up output pairs, keeps the active eight-way K reduction, and applies the exact finalizer operation order before writing transformed fp16. This differs from T66's serial-per-output co-GELU design. Compare transformed fp16 bits and full writes against independent active projections plus finalizer; corrupt a packed word and require the test to fail. Benchmark candidate-only A/B/A kernel sequences before considering a production route. Map R4/R7/R13 to T106; keep scratch fixed-size and do not change quality or decode policy.
 
 ### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
 

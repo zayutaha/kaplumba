@@ -170,3 +170,8 @@ sustained decode, and continue with profiling/FFN intermediate fusion feasibilit
 (T105) until the 18.00 tok/s mission target is met. All standing restrictions
 remain active. A benchmark with swap growth is observation only and cannot
 support a throughput claim.
+
+T105's authorized evaluation may close without retaining a kernel when exact
+fusion or Split-K2 has no measured benefit. T106 is authorized as the next
+candidate: paired Gate/Up K3 projection with in-kernel finalization, gated by
+independent transformed-fp16 parity, fail-first sabotage, and isolated timing.
