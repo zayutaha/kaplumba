@@ -386,6 +386,10 @@ In the active 512-dimension full-attention decode path, each 16-wide `d8` step l
 
 In the active PV `kt` loop, each output-tile iteration loads one 8×8 V fragment and applies it to every valid query accumulator. Build a decode-only source-derived candidate that steps `j` by two, loads `bf[j]` and `bf[j+1]` (including the same straddle-tail behavior) before MMAs, then issues the two MMAs in ascending `j` for each `acc[b][j]`. Keep every online-softmax weight, V address, split/tile/key order, raw partial layout, and combine operation unchanged. Require exact finite raw `(m,s,O)` partials at 16,384 and 16,385 keys, plus a fail-first mutation of the second V-fragment address. If exact, use rotating key/value buffers for randomized streaming A/B/A with same-kernel controls. A repeatable paired median can justify an **opt-in, default-off** production route when isolated timing has large outliers; an end-to-end candidate check is still required before considering a default change. Reuse the established baseline and never rerun it.
 
+### T85 — Candidate-only sampled decode acceptance check for T84
+
+Build the release binary containing T84 and run the combined known candidate (`KAPLUMBA_QKV_SG4_SK2=1`, `KAPLUMBA_SK2_1COL_INTERLEAVED=1`) plus `KAPLUMBA_DECODE_PV_PIPELINE=1`. Force-load only `~/.kaplumba/models/Gxma-repacked`, one process at a time. Use the stored exact 512-token fixture and exact 16,384-token prose fixture, device top-k=64, temperature 1, top-p .95, seed 42, and 256 generated tokens. Collect five uninstrumented candidate samples per context and compare only against the already-recorded candidate/baseline values; do not rerun baseline. Record per-run `decode_tok_s`, prompt count, footprint, process/global swap, and median/range. These are candidate diagnostics until the acceptance memory/swap rule is satisfied. If target is missed, keep the route opt-in and choose another legal optimization.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.

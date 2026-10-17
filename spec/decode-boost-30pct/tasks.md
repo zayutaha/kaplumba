@@ -427,6 +427,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test whether loading the next adjacent 8×8 V fragment before current PV MMAs hides memory latency while keeping each accumulator's key and output order exact.
   - **Test:** Production decode body now has a paired-load variant selected only by `KAPLUMBA_DECODE_PV_PIPELINE=1`; default routing stays unchanged, and an unavailable candidate falls back to the current decode-flash pipeline. Direct Metal raw finite `(m,s,O)` parity passed at 16,384 and 16,385 keys; the corrupted second V address was detected. Route parser test passed. Previously collected randomized candidate timing repeated +8.35/+8.38 GB/s median paired gains (16/20 and 15/20 wins), with large same-kernel A/A outliers (p95 25.35/67.76 GB/s); retain as opt-in pending candidate end-to-end validation. No baseline rerun.
 
+- [ ] **T85 — Candidate-only sampled decode acceptance check for T84.**
+  - **Files:** release binary and candidate evidence under `evidence/candidate/t85-pv-pipeline/`; `implementation_notes.md`; `tasks.md`.
+  - **Intent:** Validate interaction between T84 and the previously retained QKV SG4 / split-major SK2 candidate. Reuse all stored baselines; run only the new candidate, five times each at exactly 512 and 16,384 prefilled KV positions, with 256 sampled tokens, top-k 64, temperature 1, top-p .95, seed 42.
+  - **Test:** Confirm exact prompt and generated counts, `decode_tok_s`, force-loaded checkpoint, candidate dispatch flags, no overlapping model processes, and per-run footprint/swap evidence. Do not repeat baseline measurements. If neither target is met, preserve opt-in and continue optimization.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
