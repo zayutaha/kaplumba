@@ -1049,7 +1049,8 @@ activation vectors. Prototype a source-derived candidate that moves only those
 second-pair activation half2 reads before first-pair decode. Preserve SK2 tile
 ownership, exact accumulator update order, split boundary, tail, simdgroup
 shuffles, shared reduction, output layout, and barriers. Compare raw FP32 split
-partials against production at K/N=256 and 5,376, with NaN-prefill coverage and
+partials against production at K=1,024/N=256 (the first shape exercising two
+trips) and K/N=5,376, with NaN-prefill coverage and
 fail-first second-pair activation-address corruption. Only on exact parity,
 compare using rotating-buffer GPU-timestamped A/B/A with A/A controls. Keep the
 candidate independent of T116a. T43/T44 reject other SK2 unroll widths, so do

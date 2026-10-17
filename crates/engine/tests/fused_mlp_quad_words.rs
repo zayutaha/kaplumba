@@ -434,6 +434,276 @@ fn fused2_second_activation_prefetch_pipeline(
         .expect("compile fused2 activation-prefetch pipeline")
 }
 
+fn colmajor_1col_sk2_second_activation_prefetch_pipeline(
+    device: &Device,
+    corrupt_second_activation: bool,
+) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(";
+    let (prefix, tail) = source
+        .split_once(start)
+        .expect("production onecol SK2 kernel");
+    let (body, suffix) = tail
+        .split_once(end)
+        .expect("production two-column SK2 boundary");
+    let mut candidate = format!("{start}{body}");
+    let delayed_loads = concat!(
+        "            // Second trip of the pair — tiles tk+step, tk+step+1 (same order).\n",
+        "            {\n",
+        "                const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);\n",
+        "                const half2 xr0b_01 = xr0b[0];\n",
+        "                const half2 xr0b_89 = xr0b[4];\n",
+        "                const float q00 = float(xr0b_01.x), q01 = float(xr0b_01.y), q02 = float(xr0b_89.x), q03 = float(xr0b_89.y);\n",
+        "\n",
+        "                const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);\n",
+        "                const half2 xr1b_01 = xr1b[0];\n",
+        "                const half2 xr1b_89 = xr1b[4];\n",
+        "                const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);\n",
+    );
+    let early_loads = concat!(
+        "            const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);\n",
+        "            const half2 xr0b_01 = xr0b[0];\n",
+        "            const half2 xr0b_89 = xr0b[4];\n",
+        "            const float q00 = float(xr0b_01.x), q01 = float(xr0b_01.y), q02 = float(xr0b_89.x), q03 = float(xr0b_89.y);\n",
+        "\n",
+        "            const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);\n",
+        "            const half2 xr1b_01 = xr1b[0];\n",
+        "            const half2 xr1b_89 = xr1b[4];\n",
+        "            const float q10 = float(xr1b_01.x), q11 = float(xr1b_01.y), q12 = float(xr1b_89.x), q13 = float(xr1b_89.y);\n",
+        "\n",
+        "            // Second-pair activations are issued before first-pair MCG decode.\n",
+    );
+    replace_once(&mut candidate, delayed_loads, "");
+    replace_once(
+        &mut candidate,
+        "                acc1 += q10 * vx1_0.hi.x + q11 * vx1_0.hi.y + q12 * vx1_0.hi.z + q13 * vx1_0.hi.w;\n            }\n",
+        "                acc1 += q10 * vx1_0.hi.x + q11 * vx1_0.hi.y + q12 * vx1_0.hi.z + q13 * vx1_0.hi.w;\n",
+    );
+    replace_once(
+        &mut candidate,
+        "            const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);\n\n            const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);\n",
+        &format!(
+            "            const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);\n\n{early_loads}            const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);\n"
+        ),
+    );
+    if corrupt_second_activation {
+        replace_once(
+            &mut candidate,
+            "const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);",
+            "const device half2 *xr0b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);",
+        );
+    }
+    let kernel_name = if corrupt_second_activation {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved_prefetch_corrupt"
+    } else {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved_prefetch"
+    };
+    candidate = candidate.replacen(
+        start
+            .trim_start_matches("kernel void ")
+            .trim_end_matches('('),
+        kernel_name,
+        1,
+    );
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile onecol SK2 second-activation-prefetch candidate");
+    let function = library
+        .get_function(kernel_name, None)
+        .expect("onecol SK2 activation-prefetch entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile onecol SK2 activation-prefetch pipeline")
+}
+
+fn assert_colmajor_second_activation_prefetch_bits(
+    device: &Device,
+    production: &ComputePipelineState,
+    candidate: &ComputePipelineState,
+    k: usize,
+    n: usize,
+) {
+    let queue = device.new_command_queue().to_owned();
+    let packed = upload_u16(device, &packed_projection_xorshift(k, n, 0xd31b));
+    let input_words: Vec<u16> = (0..k)
+        .map(|i| f16::from_f32(((i * 23 + 17) as f32 * 0.011).sin()).to_bits())
+        .collect();
+    let input = upload_u16(device, &input_words);
+    let expected = dispatch_colmajor_1col_sk2(production, device, &queue, &packed, &input, k, n);
+    let actual = dispatch_colmajor_1col_sk2(candidate, device, &queue, &packed, &input, k, n);
+    let expected_bits = raw_output(&expected, n * 2);
+    let actual_bits = raw_output(&actual, n * 2);
+    assert!(
+        expected_bits
+            .iter()
+            .all(|bits| f32::from_bits(*bits).is_finite()),
+        "production left NaN-prefilled split output at K={k}, N={n}"
+    );
+    assert!(
+        actual_bits
+            .iter()
+            .all(|bits| f32::from_bits(*bits).is_finite()),
+        "candidate left NaN-prefilled split output at K={k}, N={n}"
+    );
+    if let Some(index) = actual_bits
+        .iter()
+        .zip(&expected_bits)
+        .position(|(actual, expected)| actual != expected)
+    {
+        panic!(
+            "onecol SK2 prefetched raw split partials differ at K={k}, N={n}, index={index}: candidate=0x{:08x} ({:?}), production=0x{:08x} ({:?})",
+            actual_bits[index],
+            f32::from_bits(actual_bits[index]),
+            expected_bits[index],
+            f32::from_bits(expected_bits[index]),
+        );
+    }
+}
+
+#[test]
+fn colmajor_1col_sk2_second_activation_prefetch_matches_raw_outputs() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
+        .expect("active interleaved one-column SK2 kernel");
+    let candidate = colmajor_1col_sk2_second_activation_prefetch_pipeline(&device, false);
+    for (k, n) in [(1_024usize, 256usize), (5_376, 5_376)] {
+        assert_colmajor_second_activation_prefetch_bits(&device, production, &candidate, k, n);
+    }
+}
+
+#[test]
+#[should_panic(expected = "onecol SK2 prefetched raw split partials differ")]
+fn colmajor_1col_sk2_second_activation_prefetch_sabotage_fails() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
+        .expect("active interleaved one-column SK2 kernel");
+    let sabotaged = colmajor_1col_sk2_second_activation_prefetch_pipeline(&device, true);
+    assert_colmajor_second_activation_prefetch_bits(&device, production, &sabotaged, 1_024, 256);
+}
+
+#[test]
+#[ignore = "isolated GPU scheduling benchmark"]
+fn colmajor_1col_sk2_second_activation_prefetch_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const N: usize = 5_376;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
+        .expect("active interleaved one-column SK2 kernel");
+    let candidate = colmajor_1col_sk2_second_activation_prefetch_pipeline(&device, false);
+    let packed_elems = (K / 16) * (N / 16) * 48;
+    let mut state = 0x3d71_842bu32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let output = device.new_buffer((N * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, N as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = ((N / 16) * 2) as u64;
+    let dispatch =
+        |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, iteration: usize| {
+            let rotation = iteration % ROTATIONS;
+            encoder
+                .dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(&packed_a[rotation], 0),
+                        TensorRef::new(&input, 0),
+                        TensorRef::new(&output, 0),
+                    ],
+                    params,
+                    groups * 256,
+                    256,
+                )
+                .expect("encode one-column prefetch benchmark dispatch");
+        };
+    for pipeline in [production, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("one-column prefetch warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup
+            .commit_and_wait()
+            .expect("wait for one-column warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("candidate_a", &candidate),
+                ("production", production),
+                ("candidate_b", &candidate),
+            ]
+        } else {
+            [
+                ("production_a", production),
+                ("candidate", &candidate),
+                ("production_b", production),
+            ]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("one-column prefetch encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish one-column prefetch sample");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let streamed_bytes = (K * N * 3 * REPS) as f64 / 8.0;
+            let gbps = streamed_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
 fn fused2_4col_bad_column_pipeline(device: &Device) -> ComputePipelineState {
     let source = include_str!("../../kernels/src/linear_repacked.metal");
     let start = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
@@ -3362,6 +3632,235 @@ fn fused2_second_trip_activation_prefetch_streaming_microbenchmark() {
                 .map(|stamp| stamp.own_ms)
                 .sum();
             let streamed_bytes = (K * N * 3 * 2 * REPS) as f64 / 8.0;
+            let gbps = streamed_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
+            println!(
+                "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
+            );
+        }
+    }
+}
+
+#[test]
+fn colmajor_1col_sk2_second_trip_activation_prefetch_matches_raw_outputs() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
+        .expect("active colmajor_1col_sk2_interleaved pipeline");
+    let candidate = colmajor_1col_sk2_second_activation_prefetch_pipeline(&device, false);
+    let queue = device.new_command_queue().to_owned();
+
+    for (case, (in_features, out_features)) in [(256usize, 256usize), (5_376, 5_376)]
+        .into_iter()
+        .enumerate()
+    {
+        let packed_words =
+            packed_projection_xorshift(in_features, out_features, 0x8a31 + case as u32);
+        let packed = upload_u16(&device, &packed_words);
+        let input_words: Vec<u16> = (0..in_features)
+            .map(|i| f16::from_f32(((i * 23 + 7) as f32 * 0.019).sin()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_words);
+        let expected = dispatch_colmajor_1col_sk2(
+            production,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let actual = dispatch_colmajor_1col_sk2(
+            &candidate,
+            &device,
+            &queue,
+            &packed,
+            &input,
+            in_features,
+            out_features,
+        );
+        let expected_bits = raw_output(&expected, out_features * 2);
+        let actual_bits = raw_output(&actual, out_features * 2);
+        assert!(
+            expected_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "production left NaN-prefilled output unwritten for case {case}"
+        );
+        assert!(
+            actual_bits
+                .iter()
+                .all(|bits| f32::from_bits(*bits).is_finite()),
+            "candidate left NaN-prefilled output unwritten for case {case}"
+        );
+        if let Some((index, (actual, expected))) = actual_bits
+            .iter()
+            .zip(&expected_bits)
+            .enumerate()
+            .find(|(_, (actual, expected))| actual != expected)
+        {
+            panic!(
+                "onecol SK2 prefetch raw FP32 mismatch at K={in_features}, N={out_features}, index={index}: candidate=0x{actual:08x}, production=0x{expected:08x}"
+            );
+        }
+    }
+}
+
+#[test]
+#[should_panic(expected = "onecol SK2 prefetch raw FP32 mismatch")]
+fn colmajor_1col_sk2_second_trip_activation_prefetch_sabotage_fails() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
+        .expect("active colmajor_1col_sk2_interleaved pipeline");
+    let candidate = colmajor_1col_sk2_second_activation_prefetch_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+
+    // With SK=2, SG=8: tiles_k = K / 16. k_per_split = tiles_k / 2.
+    // Unrolled loop runs when tk + step < k_unroll_end, where step = SG * 2 = 16.
+    // So k_per_split must be > 16, i.e. tiles_k > 32, i.e. K > 512.
+    // Use K = 1024, N = 256 to ensure the unrolled loop executes!
+    let in_features = 1024usize;
+    let out_features = 256usize;
+    let packed_words = packed_projection_xorshift(in_features, out_features, 0x8a31);
+    let packed = upload_u16(&device, &packed_words);
+    let input_words: Vec<u16> = (0..in_features)
+        .map(|i| f16::from_f32(((i * 23 + 7) as f32 * 0.019).sin()).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let expected = dispatch_colmajor_1col_sk2(
+        production,
+        &device,
+        &queue,
+        &packed,
+        &input,
+        in_features,
+        out_features,
+    );
+    let actual = dispatch_colmajor_1col_sk2(
+        &candidate,
+        &device,
+        &queue,
+        &packed,
+        &input,
+        in_features,
+        out_features,
+    );
+    let expected_bits = raw_output(&expected, out_features * 2);
+    let actual_bits = raw_output(&actual, out_features * 2);
+    if let Some((index, (actual, expected))) = actual_bits
+        .iter()
+        .zip(&expected_bits)
+        .enumerate()
+        .find(|(_, (actual, expected))| actual != expected)
+    {
+        panic!(
+            "onecol SK2 prefetch raw FP32 mismatch at K={in_features}, N={out_features}, index={index}: candidate=0x{actual:08x}, production=0x{expected:08x}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "isolated onecol SK2 second-trip activation-prefetch streaming benchmark"]
+fn colmajor_1col_sk2_second_trip_activation_prefetch_streaming_microbenchmark() {
+    const K: usize = 5_376;
+    const N: usize = 5_376;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
+        .expect("active colmajor_1col_sk2_interleaved pipeline");
+    let candidate = colmajor_1col_sk2_second_activation_prefetch_pipeline(&device, false);
+    let packed_elems = (K / 16) * (N / 16) * 48;
+    let mut state = 0x8a31_9e42u32;
+    let mut weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let packed: Vec<Buffer> = (0..ROTATIONS).map(|_| weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let raw = device.new_buffer((N * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, N as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = (N / 16) as u64 * 2;
+    let dispatch =
+        |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, iteration: usize| {
+            let rotation = iteration % ROTATIONS;
+            encoder
+                .dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(&packed[rotation], 0),
+                        TensorRef::new(&input, 0),
+                        TensorRef::new(&raw, 0),
+                    ],
+                    params,
+                    groups * 256,
+                    256,
+                )
+                .expect("encode onecol SK2 prefetch benchmark dispatch");
+        };
+    for pipeline in [production, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("onecol SK2 prefetch warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup.commit_and_wait().expect("wait for warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("candidate_a", &candidate),
+                ("production", production),
+                ("candidate_b", &candidate),
+            ]
+        } else {
+            [
+                ("production_a", production),
+                ("candidate", &candidate),
+                ("production_b", production),
+            ]
+        };
+        for (label, pipeline) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("onecol SK2 benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish benchmark");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let streamed_bytes = (K * N * 3 * REPS) as f64 / 8.0;
             let gbps = streamed_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9;
             println!(
                 "sample={sample} variant={label} groups={groups} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={gbps:.2}"
