@@ -6,6 +6,13 @@
 - Exact raw FP32 outputs and NaN-prefilled full writes passed K/N=1,024/256, 1,056/256, and 592/256. Production K/N=5,376/21,504 failed exact Gate raw-bit equality. The test stopped before the fail-first address mutation. Reject; no kernel timing, model run, production change, or baseline rerun. Evidence: `evidence/candidate/t81-fused2-unroll4/summary.txt`.
 - The production-shape mismatch could be Metal compiler scheduling/FMA contraction or a remaining source transformation bug; current evidence does not distinguish them. Preserve the raw mismatch as the reason for rejection, not as a broad claim about all unroll factors.
 
+## 2026-10-17 — T82 long-context combined-candidate profile
+
+- One direct diagnostic run with T79 opt-ins, the inherited exact 16,384-token prose fixture, temperature 1/top-k 64/top-p .95/seed42, and two generated tokens. This was not a baseline rerun and its `decode_tok_s` is invalid for target acceptance.
+- At the 16k decode step, GPU own time was 79.705 ms with 330.336 ms inter-boundary gap (419.147 ms profiled wall span; instrumentation/backlog makes this wall number nonrepresentative). Per-kernel GPU totals: Gate/Up 25.293 ms, attention 14.688 ms, down 12.830 ms, QKV 8.845 ms, O projection 7.169 ms, QK projection 2.107 ms, LM head 4.078 ms, sample 0.361 ms. The 14.688 ms attention phase is substantially higher than the short-context T77 0.565 ms and is the newly quantified long-context term; GEMV remains larger overall.
+- CLI: `prompt_tokens=16384 generated_tokens=2`, `decode_tok_s=50105.221` (invalid with only two tokens). Process swaps were 0; system swap changed 1,931.31 MiB → 1,915.31 MiB. `/usr/bin/time -l` printed max RSS 13,900,546,048 bytes but “peak memory footprint” only 4,124,650,176 bytes, inconsistent with the documented relationship between these fields and the model's 12 GB locked tensors. Retain raw evidence and do not treat that footprint field as a trustworthy acceptance measurement. Full output: `evidence/t82-long-step-profile.txt`; swaps: `evidence/t82-swap-{before,after}.txt`.
+- Next target: investigate active 16k attention's data-load/coalescing schedule while preserving the current split count, online-softmax operation order, and exact outputs. No KV quantization, skipped KV reads, or baseline rerun.
+
 ## 2026-10-17 — T80 896-group fused2 Gate/Up grid rejected
 
 - Added 896 groups to the live `fused2_2col` exact-grid comparator. Raw FP32 outputs and NaN-prefilled coverage matched the 672/840/1,008/1,344 grids at K/N=16/64, 256/256, 592/256, and production 5,376/21,504. The production-shape 896-route Up-binding sabotage failed with `up bits differ ... groups=896`; after restoring the correct binding, the test passed.
