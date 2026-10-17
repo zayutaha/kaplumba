@@ -840,6 +840,49 @@ fail at O, restore and require a clean pass; throughput impact → interleaved
 64-token A/B measurements through `scripts/gpuq try --`. Do not claim the 18
 tok/s acceptance target unless sustained measurement reaches it.
 
+#### T110 result
+
+The prototype was implemented and validated, but not retained. The interleaved
+baseline/candidate/baseline 64-token runs measured 15.652/15.655/15.668 tok/s.
+The candidate's two-run median was 15.6615 tok/s, only 0.0095 tok/s above the
+single interleaved baseline sample and indistinguishable from run-to-run noise.
+It does not satisfy the plan's measured-throughput retention criterion. The
+GPU-side chain and accompanying runtime/test changes were reverted; the exact
+GPU token→embedding experiment and negative performance result are recorded in
+`implementation_notes.md`. Existing host row staging remains the production
+path.
+
+### T110 — Chain the next sparse embedding lookup on the GPU
+
+The current steady-state sparse path encodes the next forward into deferred
+buffers, waits for the current forward, reads the sampled token, copies that
+token's raw embedding row from the mapped table on the CPU, then submits the
+next forward. The next forward's layer 0 and remaining kernels are already
+encoded before the wait; the post-wait work is token/EOS handling, the mapped
+row copy, and commit. The proposed 1.5–2.5 ms cost is unmeasured.
+
+Use the existing `encode_embedding_scaled` path, without a new approximation or
+copy kernel. After the current forward's head writes `token_ids_decode[next_slot]`,
+append the exact embedding lookup to the same producer encoder and write its
+scaled FP16 result directly to `scratch.hidden_a`. The next deferred forward
+skips its embedding dispatch and reads that buffer as layer 0 input. Queue order
+ensures the producer's head, embedding lookup, and next forward execute in that
+order. Keep the next forward unsubmitted until host EOS/error handling allows
+it; this preserves discard of abandoned KV/sampler work. Continue to use CPU
+row gathering for prefill, synchronous/profiled paths, and known-token initial
+steps. Do not add the embedding mapping to the residency set or copy the full
+table. Preserve odd byte offsets and BF16 widening exactly.
+
+Requirement mapping: exact chained token→embedding→forward dependency and
+BF16/FP16 parity → focused GPU integration test against the synchronous row
+path plus fail-first corruption; EOS discard and submit ordering → chat and CLI
+pipeline tests; full projection regression → `live_kernel_bit_exact` and
+`fused_bit_exact`; performance value → interleaved 64-token model runs using
+`scripts/gpuq try --`. If mapped-table reads increase swap or fail to improve
+measured decode throughput, revert the runtime change and retain the negative
+result. T110 tests this steady-state mechanism; the full 18 tok/s mission gate
+remains unchanged.
+
 
 
 
