@@ -852,6 +852,28 @@ GPU token→embedding experiment and negative performance result are recorded in
 `implementation_notes.md`. Existing host row staging remains the production
 path.
 
+### T111 — Pre-submit the device-token sparse decode step
+
+T110's producer-tail embedding lookup did not improve latency because the next
+encoder was still withheld until after the previous token's host EOS check. For
+T111, the deferred step will instead start with the existing exact
+`encode_embedding_scaled` dispatch, reading its input token ID from the
+previous command buffer's device-written ping-pong slot and the original sparse
+embedding table. Encode layer 0 and the remaining forward after that lookup,
+then commit the command buffer before waiting for the previous step. The single
+Metal queue guarantees the producer's token write precedes the embedding read
+and the embedding write to `hidden_a` precedes layer 0.
+
+This permits one speculative forward to execute when the previous sampled token
+is EOS or an output callback fails. On either path, wait for the submitted
+forward and retract its one KV cursor position before returning. The extra
+forward's token/logits are ignored and do not enter generated output. Host
+callbacks still run in token order. Preserve synchronous known-token, prefill,
+and profiled paths. Direct mapped-table reads may affect memory pressure, so
+measure swap and retain only on repeatable A/B/A throughput gain. Exactness,
+rollback, buffer ordering, and the 18 tok/s mission gate are specified by T111
+in `tasks.md`.
+
 ### T110 — Chain the next sparse embedding lookup on the GPU
 
 The current steady-state sparse path encodes the next forward into deferred
