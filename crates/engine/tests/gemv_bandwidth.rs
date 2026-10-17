@@ -37,14 +37,10 @@ use std::ffi::c_void;
 use std::mem::size_of;
 use std::time::Instant;
 
-use kaplumba_kernels::encoder::{CommandBufferGpuTiming, MetalEncoder};
+use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::LinearKernels;
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
-
-/// Words per 16x16 trellis tile at 3 bpw: 256 codes * 3 bits = 768 bits = 24
-/// `u32` = 48 `u16`. Mirrors `RING/WORDS` in `linear_repacked.metal`.
-const U16_PER_TILE_3BPW: usize = 48;
 
 /// Aim for this much GPU time per data point: long enough that clock ramp and
 /// dispatch startup are a rounding error.
@@ -254,3 +250,96 @@ fn gemv_bandwidth_sweep() {
         );
     }
 }
+
+#[test]
+#[ignore = "microbenchmark; run explicitly"]
+fn gemv_gate_up_bandwidth() {
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("linear kernels compile");
+
+    let k = 5376usize;
+    let n = 21504usize;
+    let shape_bytes = 2 * (k * n * 3 / 8); // 86.7 MB per layer!
+
+    let packed_a = random_buffer(&device, (shape_bytes / 2 / 4) * 2, 0x1111);
+    let packed_b = random_buffer(&device, (shape_bytes / 2 / 4) * 2, 0x2222);
+    let transformed = random_buffer(&device, k * 2, 0x3333);
+    let raw_a = random_buffer(&device, n * 2 * 4, 0x4444);
+    let raw_b = random_buffer(&device, n * 2 * 4, 0x5555);
+
+    let pipe_2col = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("fused2_2col");
+    let pipe_2col_sk2 = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
+        .expect("fused2_2col_sk2");
+
+    let shape = [k as u32, n as u32, n as u32, 0u32];
+    let shape_bytes_slice = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+
+    let reps = 60;
+
+    // Benchmark fused2_2col (1,344 threadgroups)
+    {
+        let mut enc = MetalEncoder::new(&queue).expect("encoder");
+        enc.set_max_dispatches(u32::MAX);
+        let groups = (n / 16) as u64; // (1344 + 1344) / 2 = 1344
+        for _ in 0..reps {
+            enc.dispatch_1d_offset(
+                pipe_2col,
+                &[
+                    kaplumba_kernels::encoder::TensorRef::new(&packed_a, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&packed_b, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&transformed, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&raw_a, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&raw_b, 0),
+                ],
+                shape_bytes_slice,
+                groups * 256,
+                256,
+            )
+            .unwrap();
+        }
+        enc.commit_stamped("gate_up_fused2_2col").expect("commit");
+        let ms: f64 = enc.take_gpu_stamps().iter().map(|s| s.own_ms).sum();
+        let gbps = (shape_bytes as f64 * reps as f64) / (ms * 1e-3) / 1e9;
+        let per_token_ms = ms / reps as f64 * 60.0; // across 60 layers
+        println!(
+            "Baseline fused2_2col (1344 TG): gpu={ms:.2} ms ({gbps:.1} GB/s) -> 60-layer per-step = {per_token_ms:.2} ms"
+        );
+    }
+
+    // Benchmark fused2_2col_sk2 (2,688 threadgroups)
+    {
+        let mut enc = MetalEncoder::new(&queue).expect("encoder");
+        enc.set_max_dispatches(u32::MAX);
+        let groups = ((n / 16) * 2) as u64; // 1344 * 2 = 2688
+        for _ in 0..reps {
+            enc.dispatch_1d_offset(
+                pipe_2col_sk2,
+                &[
+                    kaplumba_kernels::encoder::TensorRef::new(&packed_a, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&packed_b, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&transformed, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&raw_a, 0),
+                    kaplumba_kernels::encoder::TensorRef::new(&raw_b, 0),
+                ],
+                shape_bytes_slice,
+                groups * 256,
+                256,
+            )
+            .unwrap();
+        }
+        enc.commit_stamped("gate_up_fused2_2col_sk2").expect("commit");
+        let ms: f64 = enc.take_gpu_stamps().iter().map(|s| s.own_ms).sum();
+        let gbps = (shape_bytes as f64 * reps as f64) / (ms * 1e-3) / 1e9;
+        let per_token_ms = ms / reps as f64 * 60.0; // across 60 layers
+        println!(
+            "Candidate fused2_2col_sk2 (2688 TG): gpu={ms:.2} ms ({gbps:.1} GB/s) -> 60-layer per-step = {per_token_ms:.2} ms"
+        );
+    }
+}
+

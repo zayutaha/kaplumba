@@ -74,6 +74,7 @@ define_env_flags! {
     "KAPLUMBA_DISABLE_MRHS",
     "KAPLUMBA_FUSED2_4COL",
     "KAPLUMBA_FUSED2_CO4",
+    "KAPLUMBA_FUSED2_SK2",
     "KAPLUMBA_ISHIZUKI_3WORD",
     "KAPLUMBA_LEGACY_GEMV",
     "KAPLUMBA_MMA_128X64",
@@ -83,6 +84,7 @@ define_env_flags! {
     "KAPLUMBA_MLP_1COL_SINGLE_DISPATCH",
     "KAPLUMBA_NO_2COL",
     "KAPLUMBA_NO_FUSED2_2COL",
+    "KAPLUMBA_NO_FUSED2_2COL_SK2",
     "KAPLUMBA_NO_FUSED2_CO",
     "KAPLUMBA_NO_FUSED3_2COL",
     "KAPLUMBA_NO_QKV_SK2",
@@ -525,7 +527,7 @@ pub struct LinearKernels {
     device: Device,
     queue: CommandQueue,
     _library: Library,
-    input_pipeline: ComputePipelineState,
+    pub input_pipeline: ComputePipelineState,
     gemv_pipeline: ComputePipelineState,
     finalize_pipeline: ComputePipelineState,
     pub finalize_simd_pipeline: ComputePipelineState,
@@ -534,9 +536,9 @@ pub struct LinearKernels {
     finalize_simd3_pipeline: ComputePipelineState,
     finalize_simd3_sk2_pipeline: ComputePipelineState,
     finalize_gated_gelu_pipeline: ComputePipelineState,
-    finalize_gated_gelu_sk2_pipeline: ComputePipelineState,
+    pub finalize_gated_gelu_sk2_pipeline: ComputePipelineState,
     finalize_gated_gelu_and_down_input_pipeline: ComputePipelineState,
-    finalize_gated_gelu_and_down_input_sk2_pipeline: ComputePipelineState,
+    pub finalize_gated_gelu_and_down_input_sk2_pipeline: ComputePipelineState,
     pub finalize_and_post_ffn_norm_scale_pipeline: ComputePipelineState,
     pub finalize_and_post_ffn_norm_scale_sk2_pipeline: ComputePipelineState,
     pub finalize_and_post_ffn_norm_scale_sk4_pipeline: ComputePipelineState,
@@ -2894,6 +2896,47 @@ impl LinearKernels {
         // what the sampler reads, which is the same property
         // `fused_bit_exact` asserts. `KAPLUMBA_USE_SK` keeps its old meaning
         // as an independent opt-in; opt out with `KAPLUMBA_NO_QKV_SK2`.
+        if (env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2") || env_flag("KAPLUMBA_FUSED2_SK2"))
+            && !env_flag("KAPLUMBA_NO_FUSED2_2COL_SK2")
+            && out_features_a % 32 == 0
+            && out_features_b % 32 == 0
+        {
+            if let Some(pipeline) =
+                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
+            {
+                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col_sk2");
+                let groups = tiles_a + tiles_b;
+                encoder.dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(packed_a, offset_a),
+                        TensorRef::new(packed_b, offset_b),
+                        TensorRef::new(transformed, 0),
+                        TensorRef::new(raw_a, 0),
+                        TensorRef::new(raw_b, 0),
+                    ],
+                    params_bytes(&shape),
+                    groups * 256,
+                    256,
+                )?;
+                let blocks_a = to_u32(out_features_a / 128, "output dimension a")?;
+                encoder.dispatch_1d(
+                    &self.finalize_simd_sk2_pipeline,
+                    &[Some(raw_a), Some(output_signs_a), Some(output_a)],
+                    &blocks_a.to_le_bytes(),
+                    u64::from(blocks_a) * 32,
+                    32,
+                )?;
+                let blocks_b = to_u32(out_features_b / 128, "output dimension b")?;
+                return encoder.dispatch_1d(
+                    &self.finalize_simd_sk2_pipeline,
+                    &[Some(raw_b), Some(output_signs_b), Some(output_b)],
+                    &blocks_b.to_le_bytes(),
+                    u64::from(blocks_b) * 32,
+                    32,
+                );
+            }
+        }
         if env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2") {
             if let Some(pipeline) =
                 self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_sk2")
@@ -3248,6 +3291,62 @@ impl LinearKernels {
                 u64::from(blocks) * 32,
                 32,
             );
+        }
+        if (env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_FUSED2_SK2"))
+            && !env_flag("KAPLUMBA_NO_FUSED2_2COL_SK2")
+            && out_features_gate % 32 == 0
+            && out_features_up % 32 == 0
+        {
+            if let Some(pipeline) =
+                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
+            {
+                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col_sk2 (mlp)");
+                let groups = tiles_a + tiles_b;
+                encoder.dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(packed_gate, offset_gate),
+                        TensorRef::new(packed_up, offset_up),
+                        TensorRef::new(transformed, 0),
+                        TensorRef::new(raw_gate, 0),
+                        TensorRef::new(raw_up, 0),
+                    ],
+                    params_bytes(&shape),
+                    groups * 256,
+                    256,
+                )?;
+                let blocks = to_u32(out_features_gate / 128, "features dimension")?;
+                if let Some(down_signs) = down_input_signs {
+                    return encoder.dispatch_1d(
+                        &self.finalize_gated_gelu_and_down_input_sk2_pipeline,
+                        &[
+                            Some(raw_gate),
+                            Some(gate_out_signs),
+                            Some(raw_up),
+                            Some(up_out_signs),
+                            Some(down_signs),
+                            Some(activated_or_transformed),
+                        ],
+                        &blocks.to_le_bytes(),
+                        u64::from(blocks) * 32,
+                        32,
+                    );
+                } else {
+                    return encoder.dispatch_1d(
+                        &self.finalize_gated_gelu_sk2_pipeline,
+                        &[
+                            Some(raw_gate),
+                            Some(gate_out_signs),
+                            Some(raw_up),
+                            Some(up_out_signs),
+                            Some(activated_or_transformed),
+                        ],
+                        &blocks.to_le_bytes(),
+                        u64::from(blocks) * 32,
+                        32,
+                    );
+                }
+            }
         }
         if env_flag("KAPLUMBA_USE_SK") {
             if let Some(pipeline) =

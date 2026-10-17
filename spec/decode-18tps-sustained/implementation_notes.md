@@ -93,3 +93,23 @@
   - `fused2_co_gelu` has each threadgroup iterate through all 336 K-tiles sequentially (`step = 2u`) with only 168 threadgroups total. Without SIMD K-splitting, register pressure and L1 contention choke the inner loop.
 - **Decision:** Kept `fused2_co_gelu` opt-in under `KAPLUMBA_FUSED_MLP`. Production retains `fused2_2col`.
 
+### 4. Gate/Up Projection Split-K=2 (`fused2_2col_sk2`) (EVALUATED & CONFIRMED ARCHITECTURAL BOUNDARY)
+- **Hypothesis:** Doubling threadgroups on Gate/Up from 1,344 to 2,688 (134.4 TG/core) via Split-K=2 with 2-column register sharing (`linear_gemv_ishizuki_k3_fused2_2col_sk2`) would increase memory-level parallelism (MLP) and boost Gate/Up bandwidth from ~205 GB/s closer to wire ceiling (~240 GB/s).
+- **Implementation & Verification:**
+  - Implemented `linear_gemv_ishizuki_k3_fused2_2col_sk2` with dual accumulators (`acc_a`, `acc_b`) and 8 concurrent quad-word device loads.
+  - Fail-first sabotage verified (`the_fused2_2col_sk2_can_fail` panicked cleanly on sabotage).
+  - Parity verified 100% bit-exact against reference across all shapes in `fused_bit_exact.rs`.
+- **Isolated Microbenchmark (`gemv_bandwidth.rs`):**
+  - Baseline `fused2_2col` (1,344 TG): **42.14 ms** (123.5 GB/s).
+  - Candidate `fused2_2col_sk2` (2,688 TG): **28.24 ms** (184.2 GB/s) — **+49.1% bandwidth speedup, 13.9 ms reduction in isolated GEMV**.
+- **End-to-End Real Model Evaluation:**
+  - Baseline `fused2_2col` decode: **15.731 tok/s** (`gate_up_gelu`: 25.59 ms).
+  - Candidate `fused2_2col_sk2` decode (`KAPLUMBA_FUSED2_SK2=1`): **15.527 tok/s** (`gate_up_gelu`: 26.33 ms).
+- **Architectural Analysis & Root Cause:**
+  - In isolation, splitting K=2 speeds up raw streaming by saturating GPU queues.
+  - However, in end-to-end execution, Split-K requires writing partial sums to DRAM (`raw_gate` and `raw_up`, 344 KiB total per layer) and then reading them back in `finalize_gated_gelu_and_down_input_sk2` (another 344 KiB read per layer). This adds 60 extra dispatches and 41.3 MB of DRAM round-trip per token step.
+  - The DRAM bandwidth and command-encoder round-trip penalty offsets the isolated kernel gain.
+- **Decision:**
+  - Preserved `fused2_2col_sk2` behind `KAPLUMBA_FUSED2_SK2=1` and `KAPLUMBA_USE_SK=1` flag.
+  - Non-split `fused2_2col` remains the default production route.
+

@@ -1701,7 +1701,8 @@ fn the_two_fused2_entry_points_disagree_about_co_and_2col_order() {
             "linear_gemv_ishizuki_k3_fused_mlp_1col_grid",
             "linear_gemv_ishizuki_k3_fused_mlp_1col",
             "linear_gemv_ishizuki_k3_colmajor_contig4",
-            // env_flag(KAPLUMBA_USE_SK) early return
+            // Split-K arms
+            "linear_gemv_ishizuki_k3_fused2_2col_sk2",
             "linear_gemv_ishizuki_k3_fused2_sk2",
             // the chain, in source order
             "linear_gemv_ishizuki_k3_fused2_4col",
@@ -1720,6 +1721,7 @@ fn the_two_fused2_entry_points_disagree_about_co_and_2col_order() {
     assert_eq!(
         fused2_tree(LINEAR_RS).arm_kernels(),
         vec![
+            "linear_gemv_ishizuki_k3_fused2_2col_sk2",
             "linear_gemv_ishizuki_k3_fused2_sk2",
             "linear_gemv_ishizuki_k3_fused2_2col",
             "linear_gemv_ishizuki_k3_fused2_co4",

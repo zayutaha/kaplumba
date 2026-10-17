@@ -22,8 +22,9 @@
     1. `o_proj`: Promoted `use_sk4` (`!env_flag("KAPLUMBA_NO_O_SK4")`) for $K=8192$. Isolated bandwidth jumped from 113.5 GB/s to 181.1 GB/s (+59.6%), saving ~3.7 ms per token across 60 layers.
     2. `qkv_proj`: Non-split-K `linear_gemv_ishizuki_k3_fused3_2col` retained as default (8.58 ms vs 9.20 ms for split-K `fused3_sk2`), eliminating intermediate partial buffer DRAM traffic and second-pass finalize dispatches.
     3. `gate_up_gelu`: Empirically evaluated `linear_gemv_ishizuki_k3_fused2_co_gelu` against production `fused2_2col`. `fused2_co_gelu` ran at 27.68 ms vs 24.98 ms for `fused2_2col` (-10.8% slower due to lack of SIMD K-splitting), so `fused2_2col` retained as production path.
-    4. Bit-exact parity verified 100% across all live kernels (`live_kernel_bit_exact`, `fused_bit_exact`, `forward_buffer_parity`, `fused_mlp_co_gelu`, `fused_qkv_quad_words`).
-    5. Sabotage verification: Confirmed via `fused2_co_gelu_fails_on_sabotage` and `fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word`.
+    4. `gate_up_sk2`: Implemented `linear_gemv_ishizuki_k3_fused2_2col_sk2`. Isolated microbenchmark showed +49.1% bandwidth boost (123.5 -> 184.2 GB/s), but end-to-end model decode ran slightly slower (15.53 tok/s vs 15.73 tok/s) due to Split-K DRAM round-trip (41.3 MB/tok). Retained non-split `fused2_2col` as default, kept SK2 behind `KAPLUMBA_FUSED2_SK2`.
+    5. Bit-exact parity verified 100% across all live kernels (`live_kernel_bit_exact`, `fused_bit_exact`, `forward_buffer_parity`, `fused_mlp_co_gelu`, `fused_qkv_quad_words`).
+    6. Sabotage verification: Confirmed via `the_fused2_2col_sk2_can_fail`, `fused2_co_gelu_fails_on_sabotage`, and `fused3_sk2_sg4_virtual8_matches_partials_and_detects_bad_word`.
 
 - [ ] **T5 — Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.**
   - **Files:** `spec/decode-18tps-sustained/evidence/acceptance.txt`, `implementation_notes.md`, `tasks.md`.
