@@ -412,10 +412,10 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Fold two active fused2 main-loop iterations while preserving the exact per-output tile order and all math.
   - **Test:** Dynamic candidate compiled. Exact raw FP32 outputs and NaN-prefilled full writes passed at K/N=1,024/256, 1,056/256, and 592/256, then failed at production 5,376/21,504 (`unroll4 Gate raw bits differ`). Fail-first/timing stages were correctly skipped after parity failure. Reject and remove the candidate comparator; no production change, model run, or baseline rerun. The origin of the mismatch (compiler scheduling/FMA vs source transform) remains undetermined. Evidence: `evidence/candidate/t81-fused2-unroll4/summary.txt`.
 
-- [ ] **T82 — Profile the combined T79 candidate at 16,384 context.**
+- [x] **T82 — Profile the combined T79 candidate at 16,384 context.** Commit: `30a85d2`.
   - **Files:** `evidence/t82-long-step-profile.txt`; `implementation_notes.md`; `tasks.md`.
   - **Intent:** Attribute the long-context GPU step and select the next optimization using the best measured candidate; do not rerun the inherited baseline or count profiled tok/s as acceptance evidence.
-  - **Test:** One direct sequential diagnostic run using `~/.kaplumba/models/Gxma-repacked`, inherited exact `prose-16384.txt`, both T79 opt-ins, `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`, temperature 1/top-k 64/top-p .95/seed 42, and two generated tokens. Record GPU phase times, inter-boundary gap, footprint, and swap before/after. No second model may be loaded concurrently.
+  - **Test:** One direct sequential diagnostic run with that setup completed, with no second model process. The 16k decode step reported 79.705 ms GPU own time and 330.336 ms inter-boundary gap (instrumented wall span is not an acceptance metric); Gate/Up 25.293 ms, attention 14.688 ms, down 12.830 ms, QKV 8.845 ms, O projection 7.169 ms, LM head 4.078 ms. The two-token CLI `decode_tok_s` is invalid. Process swaps 0; system swap 1,931.31 MiB → 1,915.31 MiB. `/usr/bin/time -l` footprint field conflicts with max RSS, so not used as an acceptance number. Evidence: `evidence/t82-long-step-profile.txt`.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
