@@ -571,3 +571,16 @@ with the production spelling; never rewrite the frozen oracle. Map R17 to
 T90 and retain R1/R2/R3/R5/R10/R11/R13 restrictions. No shader scheduling/grid
 sweep or baseline run. Fewer source operations are a hypothesis, not a verified
 emitted instruction count or an achieved throughput target.
+
+### T91 — Record the single verification and restore the validated shader
+
+Run only the authorized 512-token-context / 256-output-token candidate check,
+with T79 QKV SG4 and one-column interleaved opt-ins, temperature 1/top-k 64/
+top-p .95/seed 42. Reuse stored evidence; do not rerun a baseline. Preserve
+binary/source hashes, CLI output, queue/swap snapshots and literal time fields.
+The observed 14.473 tok/s misses R4 and does not establish AC4 benefit.
+Restore `linear_repacked.metal` and the T57 literal comparator from `8f31dfb`,
+verify byte identity with the committed known implementation, and rebuild the
+release CLI. Retain the frozen helper correctness oracle and evidence of the
+rejected implementation. This rollback claims neither causal regression nor
+a new measured rate for the restored binary. No second performance run.

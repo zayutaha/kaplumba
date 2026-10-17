@@ -2070,3 +2070,29 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   changed-binary verification is desired, to resolve the earlier explicit
   stop-measuring instruction. No answer yet; performance acceptance remains
   pending rather than silently resuming benchmarks.
+
+## 2026-10-17 — T91 single check and production restoration
+
+- User authorized one final run with "run it". Tested revision
+  `00b6b2e2e2e26d01906175ff99bfda3b590128a0`, binary SHA-256
+  `b71c1c0e3da781dbefa5a4170b9e7958146b683da6c27674e8dedb53dcaa42e9`.
+- Command: `KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1 scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics`.
+  T84 PV flag was not enabled. Queue checked first; prior force-load waiver
+  applies. Exactly 512 prompt and 256 generated tokens; 14.473 decode tok/s,
+  load 3458.640 ms, TTFT 4987.860 ms, prefill 102.671 tok/s.
+- This single result misses 18 tok/s, establishes no AC4 benefit, and cannot
+  attribute regression to either T89 or T90. No long run or second short run.
+  Process swaps 0; system swap 1491.31 MiB before and after. Literal reported
+  maximum resident set 13,140,459,520 bytes and peak footprint 1,498,491,992
+  bytes are preserved without silently changing digits. Locked file pages
+  reported 12,046,221,312 bytes. Memory-accounting interpretation is deferred
+  to the research amendment; neither a fabricated footprint nor a throughput
+  acceptance claim is justified.
+- Restored `crates/kernels/src/linear_repacked.metal` and
+  `crates/engine/tests/fused_mlp_quad_words.rs` byte-for-byte from `8f31dfb`.
+  `git diff 8f31dfb --exit-code --` those two paths passed.
+  `cargo build --offline --release -p kaplumba-cli` passed in 5.54 s with
+  existing warnings. No new tests or coverage claims: this restores committed
+  source, while frozen helper regression tests and prior fail-first evidence
+  remain available. T87/T88 dispatch changes remain. No restored-binary
+  throughput result exists. Evidence: `evidence/t91-final-short/`.

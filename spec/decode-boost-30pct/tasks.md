@@ -478,12 +478,17 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Borrow static pipeline names at integer rates 1–8 and retain formatted unsupported-rate fallbacks, all precedence, bindings, geometry and defaults (R15).
   - **Check:** CPU route tests across rates/boolean combinations and unsupported boundaries; assert borrowed supported names; deliberate selector sabotage must fail, restore and pass. Run relevant direct-kernel correctness checks only. No benchmarks.
 
-- [x] **T89 — Implement explicit 16-bit trellis-state extraction.** Commit: `00b17e7` (code/correctness complete; throughput gain unmeasured).
+- [x] **T89 — Implement explicit 16-bit trellis-state extraction.** Commit: `00b17e7` (correctness validated; production change withdrawn by T91: benefit unproven).
   - **Files:** `crates/kernels/src/linear_repacked.metal`, focused direct correctness test in `crates/engine/tests/`, implementation notes and evidence.
   - **Intent:** Change contiguous state extraction to `extract_bits` while retaining cross-word extraction, MCG mapping, raw FP32 values, accumulators, layout, and defaults (R16).
   - **Check:** Compare the exact shipped candidate entry points with the pre-change helper at production and tail shapes; compare half bits with CPU; a wrong production field offset must fail, then restore and pass. Build release. No repeated baseline or timing sweep.
 
-- [x] **T90 — Implement exact packed-word alignment via insert_bits.** Commit: `1ece51d` (code/correctness complete; throughput gain unmeasured).
+- [x] **T90 — Implement exact packed-word alignment via insert_bits.** Commit: `1ece51d` (correctness validated; production change withdrawn by T91: benefit unproven).
   - **Files:** `crates/kernels/src/linear_repacked.metal`, T57 source-literal comparator in `crates/engine/tests/fused_mlp_quad_words.rs`, existing independent bitfield correctness test, notes/evidence.
   - **Intent:** Replace two shifts plus OR with equivalent right shift plus bit-field insertion in active vector/scalar helpers; preserve low word, state extraction, FP context/order and layouts (R17).
   - **Check:** Frozen pre-T89 raw output oracle at all current production/boundary shapes; corrupt insertion offset and observe production-family failures; restore and pass half-bit, raw projection, and T57 correctness checks. Build release; no repeated baseline or parameter sweep.
+
+- [x] **T91 — Record the authorized single target check and restore validated production shader.** Commit: recorded below after commit.
+  - **Files:** `linear_repacked.metal`, T57 comparator in `fused_mlp_quad_words.rs`, spec notes and `evidence/t91-final-short/`.
+  - **Intent:** Apply AC4 after T89/T90 fail the target check; preserve evidence, restore the previously validated source, and rebuild release without another benchmark.
+  - **Check:** Exactly one sampled run, 512 prompt/256 generated tokens; verify restored shader/test-file bytes against `8f31dfb`, build release, diff check. No attribution of causality from a single result; no claim that 18 tok/s is met.

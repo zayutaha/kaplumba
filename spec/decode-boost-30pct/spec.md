@@ -107,3 +107,12 @@ pending until the user authorizes measurements again.
   the low aligned word and all extraction/hash/FP operations unchanged. Gate
   retention on the same independent frozen-shader/raw-output and fail-first
   checks as R16; do not infer performance from the source expression count.
+
+### Single-check outcome and production fallback
+
+The user authorized one final short-context verification. The combined T89/T90
+binary measured 14.473 tok/s, below the 18.00 target. One sample cannot assign
+causality to either change, but neither has demonstrated the benefit required
+by AC4. Restore the previously validated production shader; retain the exact
+correctness oracles and failed-check evidence. Do not run additional benchmarks
+under the one-check authorization. R4 and full-spec completion remain unmet.
