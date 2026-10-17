@@ -644,3 +644,50 @@ verify byte identity with the committed known implementation, and rebuild the
 release CLI. Retain the frozen helper correctness oracle and evidence of the
 rejected implementation. This rollback claims neither causal regression nor
 a new measured rate for the restored binary. No second performance run.
+
+### T92 — Research and hardware reality reconciliation
+
+Research primary Apple Silicon GPU architecture, ExLlamaV3, and MLX/OMLX references.
+Reconcile the 11.352 ms short-context / 10.418 ms long-context targets with physical
+hardware rooflines (273 GB/s unified memory wire bandwidth, zero swap growth).
+Eliminate profiler artifacts (boundary flush gaps) and unearned fusion claims.
+
+### T93 — Diagnostic tooling and hardware limiter profile
+
+Establish diagnostic profiling via macOS 27 `gpucapture`/`gpudebug`. Profile the live
+Gate/Up kernel (`linear_gemv_ishizuki_k3_fused2_2col`): 502 instructions per thread,
+452 ALU (35 INT16, 96 INT32, 48 FP16, 63 FP32), 52 temporary / 32 uniform registers,
+0 spilled bytes. Limiter analysis establishes the kernel is heavily bounded by the
+Integer+Complex unit (85.16% limiter / 65.30% utilization), whereas MMU is 12.37%
+and LLC is 12.95%.
+
+### T94 — Live projection work, FP behavior, and memory backing inventory
+
+Inventory all five live projection families:
+1. Gate/Up (60 layers): `fused2_2col` (K=5,376, N=21,504, 24.70 ms, 210.6 GB/s).
+2. Down (60 layers): `colmajor_1col_sk2_interleaved` (K=21,504, N=5,376, 12.77 ms, 203.7 GB/s).
+3. QKV (60 layers): sliding `fused3_sk2_sg4_v8`, full `fused2_2col` (11.09 ms, 2.024 GB).
+4. O proj (60 layers): `colmajor_1col_sk2_interleaved` (7.12 ms, 162.3 GB/s).
+5. LM Head: `linear_gemv_ishizuki_k6` (4.13 ms, 257.8 GB/s).
+Confirm exact FP32 fast-math contraction requirements and zero swap growth across 11.7 GiB physical footprint.
+
+### T95 — Candidate selection (Candidate R21)
+
+Select Candidate R21: Vectorized `half4` unpack and packed `half2` addition in `extract_v_mcg_32`.
+- Limiter targeted: 85.16% Integer+Complex ALU limiter and 48 scalar FP16 instructions per thread.
+- Removable work: Replace 8 scalar `half2` unpacks and 8 scalar half additions with 4 vector-pair
+  reinterprets via `as_type<half4>` and 4 packed `half2` vector additions (`h.xz + h.yw`).
+- Numerical invariant: Strict bit-exact equality of raw FP32 projection bits with frozen baseline
+  `fixtures/mcg_shift_mask.metal`.
+- Rejection condition: Any 1-ULP deviation or increase in register spill rejects the candidate immediately.
+Map R21 to T95 and T96; map R1/R2/R3/R5/R10/R11/R13/R18/R19/R20 to T95–T96.
+
+### T96 — Candidate implementation and validation
+
+Implement Candidate R21 in `crates/kernels/src/linear_repacked.metal`.
+Verification protocol:
+1. Sabotage test first: deliberately corrupt the candidate unpack (e.g. mutate `s01.x` by 1 ULP), run
+   `cargo test -p kaplumba-engine --test mcg_throughput bitfield_projection_outputs_match_frozen_shift_mask_helpers`,
+   confirm diagnosable test failure on production shapes.
+2. Revert sabotage: run `mcg_throughput` and `live_kernel_bit_exact`, confirm 100% bit-exact pass.
+3. Update `tasks.md` with status and commit hash.

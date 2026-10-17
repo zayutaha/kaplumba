@@ -1,0 +1,26 @@
+PhysMem: 22G used (3081M wired, 934M compressor), 1501M unused.
+total = 3072.00M  used = 1351.69M  free = 1720.31M  (encrypted)
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 780 ms
+which component
+prompt_tokens=16383 generated_tokens=2 stopped_on_eos=false load_ms=779.691 ttft_ms=214960.241 prefill_tok_s=76.217 decode_tok_s=34.132 peak_resident_pages_bytes=14493204480
+      216.37 real         0.63 user         1.78 sys
+         14493204480  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1240536  page reclaims
+                2912  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 856  voluntary context switches
+               18968  involuntary context switches
+         25971852144  instructions retired
+          9905120760  cycles elapsed
+          4095801168  peak memory footprint
+total = 3072.00M  used = 1351.69M  free = 1720.31M  (encrypted)

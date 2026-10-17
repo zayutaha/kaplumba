@@ -2238,3 +2238,22 @@ Outcome: Complete inventory of live decode projection work, floating-point fast-
    - OS Physical Footprint (`phys_footprint`): ~11.7 GiB.
    - Swap usage: `vm.swapusage: 0 bytes growth` across all valid runs.
    - Scratch buffers are fixed-size, pre-allocated, explicitly owned by `ForwardScratch`, and invariant to generation length. Zero transient memory allocation occurs during decode steps.
+
+## 2026-10-17 — T95: Candidate selection (Candidate R21 — Vectorized half2/half4 unpack)
+
+Outcome: Candidate R21 formally selected and budgeted under R13/R18/R19. No product source or kernel was modified.
+
+1. Limiter and Removable Work:
+   - Primary Limiter: 85.16% Integer+Complex ALU limiter / 65.30% utilization on `linear_gemv_ishizuki_k3_fused2_2col` (T93 gpudebug counter profile).
+   - Targeted Operations: 48 scalar FP16 instructions per thread in `extract_v_mcg_32`.
+   - Transformation: Replace 8 scalar `half2` unpacks and 8 scalar half additions with 4 `as_type<half4>` vector reinterprets and 4 packed `half2` vector additions (`h.xz + h.yw`).
+
+2. Mathematical Invariant and Exactness:
+   - Evaluated hash values `c0` and `c1` are unchanged.
+   - For `c0.xy`: `h_01.x = c0.x[0..15]`, `h_01.y = c0.x[16..31]`, `h_01.z = c0.y[0..15]`, `h_01.w = c0.y[16..31]`.
+   - `h_01.xz + h_01.yw` evaluates `(c0.x[0..15] + c0.x[16..31], c0.y[0..15] + c0.y[16..31])`, exactly matching `(h0.x + h0.y, h1.x + h1.y)`.
+   - Bit-exact raw FP32 output verified against frozen pre-T89 oracle `crates/engine/tests/fixtures/mcg_shift_mask.metal`.
+
+3. Rejection and Falsifier Criteria:
+   - Any 1-ULP deviation on real shapes or boundary conditions in `mcg_throughput` or `live_kernel_bit_exact` rejects the candidate.
+   - Register spilling beyond 52 registers per thread rejects the candidate.

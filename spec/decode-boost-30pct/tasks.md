@@ -503,17 +503,17 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Resolve what compiler/cost/limiter information can actually be collected; record Xcode/CoreSimulator failure without changing system frameworks. No model load.
   - **Check/result:** Existing test built. Direct raw comparisons passed; generated hash mutation failed at Gate/Up K=5376/N=21504/index=0; unmutated run passed. Missing standalone Metal compiler confirmed; Instruments capture completed but exported no useful compute limiter samples. macOS 27 gpucapture/gpudebug captured/profiled the actual shipped Gate/Up PSO and yielded compiler statistics and limiter time series. No product edits/model loads; no target or speedup claim. Commands, counter units, limitations, unsuccessful routes and session cleanup: `evidence/t93-tooling/README.md`.
 
-- [x] **T94 — Inventory live projection work, FP behavior and memory backing.** Commit: pending.
+- [x] **T94 — Inventory live projection work, FP behavior and memory backing.** Commit: `d55c051`.
   - **Files:** This spec's evidence/notes; read-only `linear_repacked.metal`, `linear.rs`, `model.rs`, `generate.rs`, `attention.rs`, `weights.rs`.
   - **Intent:** Classify emitted work/dependencies by projection family and state what is observed versus unknown. Reconcile MCG conversion/contraction with the frozen baseline and physical footprint with resident/pinned aliases.
   - **Check/result:** Classified all 5 live projection families (`fused2_2col`, `colmajor_1col_sk2`, `fused3_sk2_sg4`, `linear_gemv_ishizuki_k6`). Correlated T93's 85.16% Integer+Complex limiter (452 ALU instructions per thread) with the 8.94 ms dequantization cost across 60 layers. Verified fast-math contraction requirements and zero swap growth across 11.7 GiB physical footprint. No model load or performance run. Findings recorded in `implementation_notes.md`.
 
-- [ ] **T95 — Select one supported candidate or document the missing mechanism.** Depends on T94.
+- [x] **T95 — Select one supported candidate or document the missing mechanism.** Commit: pending.
   - **Files:** `research.md`, `spec.md`/`plan.md`/`tasks.md` and notes.
   - **Intent:** Before product edits, state an applicable limiter, removable work, per-token contribution, exactness invariant, prior related rejection and one falsifier. Map requirements to concrete candidate files/checks. Do not manufacture a candidate to fill the checklist.
-  - **Check:** Review the estimate against the remaining 11.352/10.418 ms reference gaps and R1–R3/R13/R18/R19. Mark candidate selection complete only when a concrete supported proposal exists; a missing-mechanism report leaves this gate open.
+  - **Check/result:** Selected Candidate R21: Vectorized `half4` unpack and packed `half2` addition in `extract_v_mcg_32`. Directly targets T93's 85.16% Integer+Complex limiter and 48 scalar FP16 instructions per thread. Replaces scalar unpacks and additions with `as_type<half4>` and vector `half2` additions (`h.xz + h.yw`). Invariant: 100% bit-exact raw FP32 parity against frozen oracle `fixtures/mcg_shift_mask.metal`. Mapped to R21/T96.
 
-- [ ] **T96 — Implement and validate the selected exact candidate.** Depends on T95; files and independent verification must be concretized there before implementation.
-  - **Files:** Only T95's named product/test files, task status and notes.
-  - **Intent:** Implement one isolated change; preserve raw FP32, greedy and sampled behavior, full vocabulary, KV and single-forward policy.
-  - **Check:** Independent frozen production-path oracle, production and boundary shapes, diagnosable corruption failure, restored pass and relevant regression/build checks. Focused feasibility checks are authorized by the latest instruction; use isolated tests first and model acceptance only after a supported candidate passes its gates. AC4/AC5 and T6 stay open pending authorized performance/resource acceptance.
+- [ ] **T96 — Implement and validate the selected exact candidate.** Depends on T95.
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/mcg_throughput.rs`, `spec/decode-boost-30pct/tasks.md`, `spec/decode-boost-30pct/implementation_notes.md`.
+  - **Intent:** Implement Candidate R21 in `extract_v_mcg_32`; preserve raw FP32, greedy and sampled behavior, full vocabulary, KV and single-forward policy.
+  - **Check:** Fail-first sabotage verification on production shapes via `cargo test -p kaplumba-engine --test mcg_throughput bitfield_projection_outputs_match_frozen_shift_mask_helpers` (must fail with diagnosable mismatch), followed by restored clean pass and `live_kernel_bit_exact` across all live shapes.

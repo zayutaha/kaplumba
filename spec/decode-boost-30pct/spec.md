@@ -59,6 +59,7 @@ The established baseline is reused from `spec/native-mtp-decode-30pct/evidence/b
 - **R18 — Evidence applicability:** Maintain the source/revision/shape/routing/math/mode provenance of each claim in `research.md`. Label historical, calibration, intrusive-profile, isolated-control and uninstrumented end-to-end evidence separately. A profiler that disables the normal pipeline cannot establish acceptance throughput. T79 remains stored reference evidence with recorded system swap growth, not resource acceptance.
 - **R19 — Saving budget:** Every proposed candidate names its mechanism, affected family, supported latency contribution, numerical invariant, prior related rejection, discriminator and rejection condition before implementation. Relate it to the remaining 11.352 ms short / 10.418 ms long reference gap. Small contributions are permitted when described honestly; no gain follows from fewer source expressions alone.
 - **R20 — Memory accounting:** Preserve literal physical-footprint measurements and zero-swap acceptance. Supplement footprint with resident-page and pinned/backing/alias information and system memory/swap; never fabricate digits or sum aliased buffers. Clean file-backed residency can differ from charged footprint, so reconcile this before claiming the full physical working set fits. Do not change standing memory policy, mapped-weight ownership or pinning from this research alone.
+- **R21 — Vectorized half2/half4 dequantization unpack in `extract_v_mcg_32`:** Target the 85.16% Integer+Complex ALU limiter and 48 scalar FP16 operations identified in T93/T94 by vectorizing the 16-bit half unpack and addition operations. Cast evaluated 32-bit hash vector pairs `c0.xy`, `c0.zw`, `c1.xy`, `c1.zw` to `half4` via `as_type<half4>`, executing the constituent half-additions through packed `half2` vector additions (`h.xz + h.yw`). Preserve exact IEEE 754 half bit representations, identical scalar addition terms, MCG hash constant, fast-math flags, raw FP32 projection bits, and zero register spill. Require fail-first sabotage verification before retaining changes.
 
 ## Acceptance criteria
 
@@ -148,7 +149,15 @@ corruption failed diagnostically, then the unmutated comparison passed.
 
 This validates the diagnostic stage, not a throughput optimization. One
 synthetic-data replay does not prove production streaming behavior or the
-11.352 ms saving. T94 must distinguish Integer and Complex pressure from other
-integer execution resources and managed occupancy; T95/T96 remain gated.
-There is no implementation-ready target-closing candidate or assurance of
-18 tok/s. Both R4 targets and AC4–AC6 remain unproven.
+11.352 ms saving. T94 distinguished Integer+Complex pressure (85.16% limiter)
+from memory units (MMU 12.37%), completed the projection inventory, and verified
+zero swap growth across 11.7 GiB physical footprint.
+
+### Candidate selection — T95
+
+T95 evaluated the T94 inventory against R13/R18/R19 and selected Candidate R21:
+vectorized `half4` unpack and packed `half2` addition in `extract_v_mcg_32`.
+The candidate targets the 48 scalar FP16 additions per thread identified in T93's
+compiler profile, without altering the MCG hash constant, fast-math contraction
+semantics, or K-partition summation order. T96 implements and validates R21 with
+fail-first sabotage testing before measuring throughput impact.
