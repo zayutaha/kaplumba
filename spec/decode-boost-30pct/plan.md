@@ -366,6 +366,10 @@ The profile identifies `head/gemv` as a single 4.0 ms dispatch on a 262,144-wide
 
 T69 showed small positive end-to-end deltas for QKV SG4; T38 showed small, noise-level deltas for the split-major one-column SK2 route. Their interaction has not been measured. Run the current candidate with both existing opt-ins (`KAPLUMBA_QKV_SG4_SK2=1`, `KAPLUMBA_SK2_1COL_INTERLEAVED=1`) at the exact 512 and 16,384 prefill contexts. Reuse the stored T2m values; do not rerun any baseline. Collect five direct, uninstrumented 256-token sampled runs per context, seed 42, temperature 1/top-k 64/top-p .95, and record actual prompt count, metrics, physical footprint and swaps. Keep both routes opt-in unless the combined median clears the stored candidate spread at both contexts. Existing standalone fail-first/parity checks cover each route; verify trace output confirms both routes are selected in the candidate binary. If this combination fails to reach targets, continue with a new kernel candidate.
 
+### T80 — Screen a 896-group live Gate/Up fused2 grid
+
+T2m tested 672, 840, 1,008, and 1,344 groups; T2p refined only above the retained 1,008 setting. Screen the unmeasured 896-group grid on unchanged active `fused2_2col`. Its grid-stride mapping assigns 896 of 1,008 Gate/Up pair jobs one job per group and 112 groups a second job, versus 336 groups doing a second job at 672 or 840 groups doing a second job at 1,008. Extend exact raw-output/NaN-prefill coverage to 896 at short, tail, and production shapes, and demonstrate a fail-first output/binding mutation still fails. Then compare randomized rotating-buffer streaming timing against 1,008 groups with same-kernel A/A controls. Reject without model runs if gain does not clear A/A noise; if it does, validate exact sampled identity and candidate-only end-to-end medians at both contexts against stored T2m data. Do not rerun the established baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
