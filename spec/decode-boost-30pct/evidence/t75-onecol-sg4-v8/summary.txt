@@ -1,0 +1,14 @@
+T75: exact SG4 virtual-eight mapping in one-column SK2 GEMV
+
+Correctness command:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words onecol_sk2_sg4_virtual8_matches_final_fp16_and_detects_bad_word -- --exact --nocapture --test-threads=1`
+- Exact raw FP32 split partials (0 differing values) and bit-identical finalized FP16 output passed at K/N=256, 592/256, and 21,504/5,376.
+- NaN-prefilled output coverage passed. Fail-first packed-word candidate substitution failed finalized equality at production K=21,504; clean route passed.
+- Logs: parity-pass.log, fail-first.log.
+
+Timing command:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words onecol_sk2_sg4_virtual8_streaming_microbenchmark -- --ignored --exact --nocapture --test-threads=1`
+- Twenty randomized rotating A/B/A rounds, 64 dispatches per variant per sample, 672 groups; cold sample 0 excluded.
+- SG4 won 0/19 usable pairs. Median candidate-minus-active latency +0.2815 ms (~2.1% slower); median same-kernel A/A variation 0.072 ms (0.212 ms maximum).
+- Reject and remove comparator. No production change, model run, or established baseline rerun.
+- Full timing output: streaming.txt.

@@ -1602,3 +1602,18 @@ pairs, with +0.136 ms median paired latency (~2.5% slower) versus 0.031 ms
 median same-kernel bracket variation (0.159 ms maximum). Reject and remove the
 comparator. No production code changed, no model was loaded, and the established
 native-MTP baseline was not rerun.
+
+## T75 result — One-column SG4 virtual-eight mapping rejected
+
+The four-physical-simdgroup candidate retained the active eight virtual K
+partitions, including each partition's paired four-tile loop and tail. It
+matched raw FP32 split partials exactly and produced bit-identical finalized
+FP16 outputs at K/N=256, 592/256, and 21,504/5,376; NaN-prefilled coverage
+passed. A fail-first packed-word mutation failed finalized equality at
+K=21,504, then clean routing passed. Evidence: `evidence/t75-onecol-sg4-v8/`.
+
+Twenty randomized rotating A/B/A rounds used 64 dispatches per variant at 672
+groups. Excluding cold sample 0, SG4 won 0/19 usable pairs. Median paired
+latency was +0.2815 ms (~2.1% slower), versus 0.072 ms median same-kernel A/A
+variation (0.212 ms max). Reject/remove comparator; no production or model
+change and no baseline rerun.
