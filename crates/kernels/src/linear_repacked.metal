@@ -66,8 +66,8 @@ static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0) {
     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
     return mcg_v8 {
-        float4(float(s01.x), float(s01.y), float(s23.x), float(s23.y)),
-        float4(float(s45.x), float(s45.y), float(s67.x), float(s67.y))
+        float4(float2(s01), float2(s23)),
+        float4(float2(s45), float2(s67))
     };
 }
 
