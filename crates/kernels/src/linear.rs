@@ -78,6 +78,7 @@ define_env_flags! {
     "KAPLUMBA_LEGACY_GEMV",
     "KAPLUMBA_MMA_128X64",
     "KAPLUMBA_MMA_4SG",
+    "KAPLUMBA_MLP_1COL_CONTIG4",
     "KAPLUMBA_NO_2COL",
     "KAPLUMBA_NO_FUSED2_2COL",
     "KAPLUMBA_NO_FUSED2_CO",
@@ -3001,6 +3002,78 @@ impl LinearKernels {
             to_u32(out_features_up, "out_features_up")?,
             stride_x,
         ];
+        // T106 experiment: use the low-accumulator one-column kernel for each
+        // projection, then retain the production exact finalizer. This is
+        // opt-in so the benchmark can compare occupancy without changing the
+        // default decode route.
+        if env_flag("KAPLUMBA_MLP_1COL_CONTIG4")
+            && out_features_gate % 16 == 0
+            && out_features_up % 16 == 0
+        {
+            let pipeline = self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_contig4")
+                .ok_or_else(|| {
+                    KernelError::InvalidInput(
+                        "missing linear_gemv_ishizuki_k3_colmajor_contig4".to_string(),
+                    )
+                })?;
+            Self::trace_gemv("linear_gemv_ishizuki_k3_colmajor_contig4 (gate)");
+            let gate_shape = [shape[0], shape[1], 0u32, 0u32];
+            encoder.dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(packed_gate, offset_gate),
+                    TensorRef::new(transformed, 0),
+                    TensorRef::new(raw_gate, 0),
+                ],
+                params_bytes(&gate_shape),
+                tiles_a * 256,
+                256,
+            )?;
+            Self::trace_gemv("linear_gemv_ishizuki_k3_colmajor_contig4 (up)");
+            let up_shape = [shape[0], shape[2], 0u32, 0u32];
+            encoder.dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(packed_up, offset_up),
+                    TensorRef::new(transformed, u64::from(stride_x) * 2),
+                    TensorRef::new(raw_up, 0),
+                ],
+                params_bytes(&up_shape),
+                tiles_b * 256,
+                256,
+            )?;
+            let blocks = to_u32(out_features_gate / 128, "features dimension")?;
+            if let Some(down_signs) = down_input_signs {
+                return encoder.dispatch_1d(
+                    &self.finalize_gated_gelu_and_down_input_pipeline,
+                    &[
+                        Some(raw_gate),
+                        Some(gate_out_signs),
+                        Some(raw_up),
+                        Some(up_out_signs),
+                        Some(down_signs),
+                        Some(activated_or_transformed),
+                    ],
+                    &blocks.to_le_bytes(),
+                    u64::from(blocks) * 32,
+                    32,
+                );
+            }
+            return encoder.dispatch_1d(
+                &self.finalize_gated_gelu_pipeline,
+                &[
+                    Some(raw_gate),
+                    Some(gate_out_signs),
+                    Some(raw_up),
+                    Some(up_out_signs),
+                    Some(activated_or_transformed),
+                ],
+                &blocks.to_le_bytes(),
+                u64::from(blocks) * 32,
+                32,
+            );
+        }
         if env_flag("KAPLUMBA_USE_SK") {
             if let Some(pipeline) =
                 self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_sk2")

@@ -217,6 +217,9 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
             in_features,
             out_features,
         );
+
+        // Run this test with KAPLUMBA_MLP_1COL_CONTIG4=1 to exercise the T106
+        // route against this independent co-GELU output.
         dispatch_candidate(
             &candidate,
             &queue,

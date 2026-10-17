@@ -172,6 +172,9 @@ remain active. A benchmark with swap growth is observation only and cannot
 support a throughput claim.
 
 T105's authorized evaluation may close without retaining a kernel when exact
-fusion or Split-K2 has no measured benefit. T106 is authorized as the next
-candidate: paired Gate/Up K3 projection with in-kernel finalization, gated by
-independent transformed-fp16 parity, fail-first sabotage, and isolated timing.
+fusion or Split-K2 has no measured benefit. T106 may prototype either paired
+Gate/Up K3 projection with in-kernel finalization or independent low-accumulator
+one-column Gate/Up projections with the existing exact finalizer. Both routes
+are gated by independent transformed-fp16 parity, fail-first sabotage, and
+isolated timing; an opt-in route that loses must not become the production
+default.

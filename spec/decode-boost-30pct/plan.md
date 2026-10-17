@@ -764,9 +764,18 @@ In `crates/kernels/src/linear.rs`, use one threadgroup per paired output tile fo
 
 Collect GPU attribution and interleaved 64-token samples. Check the active K loop's tile coverage, try the existing Split-K2 Gate/Up route, and compare the finalizer's share to the decode step. Close this evaluation without product edits if the exact fusion candidates remain slower and Split-K2 loses. T105 results are in `evidence/t105-gateup-finalizer/summary.md`; Split-K2 is rejected (14.797 vs 15.580 tok/s), the requested 32-tile outer increment is already present, and the prior exact co-GELU option is slower. The raw intermediates account for about 20.6 MB logical read+write across all 60 layers, with an ideal bus time below 0.1 ms. This is too small to close the target gap alone.
 
-### T106 — Prototype paired Gate/Up K3 GEMV with in-kernel finalization
+### T106 — Test low-register Gate/Up dispatch
 
-Test a new kernel where each group computes matching Gate and Up output pairs, keeps the active eight-way K reduction, and applies the exact finalizer operation order before writing transformed fp16. This differs from T66's serial-per-output co-GELU design. Compare transformed fp16 bits and full writes against independent active projections plus finalizer; corrupt a packed word and require the test to fail. Benchmark candidate-only A/B/A kernel sequences before considering a production route. Map R4/R7/R13 to T106; keep scratch fixed-size and do not change quality or decode policy.
+Prototype the existing `linear_gemv_ishizuki_k3_colmajor_contig4` independently
+for Gate and Up, with one output tile per threadgroup and the existing exact
+Gate/Up finalizer. Select it only through an opt-in environment switch so the
+baseline remains directly measurable. Compare full transformed-fp16 output
+against the independent co-GELU implementation at boundary and production
+shapes, corrupt the candidate kernel output and require a diagnostic failure,
+then run interleaved 64-token A/B/A/B/A/B hardware measurements. Keep the route
+non-default if it loses. This evaluates the user-authorized low-accumulator
+alternative before attempting a more complex paired kernel. Map R4/R5/R13 to
+T106; preserve exact arithmetic and fixed-size scratch.
 
 ### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
 
