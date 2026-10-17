@@ -938,7 +938,10 @@ projection; and round each output to `half`. Write the residual result to
 and Up's transform at offset `2 * hidden_size` bytes. Do not change the existing
 shared-sign or prefill paths. In `model.rs`, select this fused path only for
 single-token decode with Gate and Up permutation mode 1 and differing signs;
-fall back unchanged for all other cases.
+fall back unchanged for all other cases. Keep the path opt-in behind
+`KAPLUMBA_POST_ATTN_DUAL_TRANSFORM=1` until the model benchmark shows a stable
+gain; do not promote it to the default based on the auxiliary timing breakdown
+alone.
 
 **Exactness gate:** Add an integration test that compares all three output
 buffers bit-for-bit against the existing sequential `ElementsKernels` and
@@ -948,13 +951,11 @@ the transformed regions. Sabotage the Up output arithmetic and prove this test
 fails diagnostically before restoring it and getting a clean pass. Then run
 `live_kernel_bit_exact` and `fused_bit_exact`.
 
-**Performance gate:** Build release and benchmark only through
-`scripts/gpuq try --` after `scripts/gpuq status` permits a model load. Use the
-specified 64-token greedy prompt, check memory/swap before and after, and compare
-with a same-build baseline in alternating order if source routing permits. Keep
-the candidate only for a repeatable sustained gain; otherwise revert its runtime
-selection and record the negative result. This task targets an auxiliary cost;
-it cannot alone satisfy the end-to-end 18 tok/s requirement.
+**Sequence:** T112 implements and proves exactness with the candidate opt-in.
+T113 performs the release model benchmark after the memory gate permits a valid
+load, compares candidate and baseline in alternating order, and either retains
+the opt-in or reverts its selection. This task targets an auxiliary cost; it
+cannot alone satisfy the end-to-end 18 tok/s requirement.
 
 
 

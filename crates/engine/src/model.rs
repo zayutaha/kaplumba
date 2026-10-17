@@ -2278,7 +2278,56 @@ impl DecoderLayer {
             )?;
             profile.stamp(encoder, &format!("{}o_proj", prefix()))?;
             timer.lap("o_proj");
-            if decode && gate_up_share_input_signs && self.weights.gate_proj.permutation_mode == 1 {
+            if decode
+                && env_flag("KAPLUMBA_POST_ATTN_DUAL_TRANSFORM")
+                && !gate_up_share_input_signs
+                && self.weights.gate_proj.permutation_mode == 1
+                && self.weights.up_proj.permutation_mode == 1
+            {
+                let gate_signs = self
+                    .weights
+                    .gate_proj
+                    .input_signs_buffer
+                    .as_ref()
+                    .ok_or_else(|| {
+                        ModelError::InvalidWeights(
+                            "gate_proj input signs are not resident".to_string(),
+                        )
+                    })?;
+                let up_signs = self
+                    .weights
+                    .up_proj
+                    .input_signs_buffer
+                    .as_ref()
+                    .ok_or_else(|| {
+                        ModelError::InvalidWeights(
+                            "up_proj input signs are not resident".to_string(),
+                        )
+                    })?;
+                self.linear
+                    .encode_post_attn_pre_ffn_dual_transform(
+                        encoder,
+                        &scratch.proj,
+                        &self.gpu_weights.post_attention_norm,
+                        input,
+                        &scratch.hidden_b,
+                        &self.gpu_weights.pre_ffn_norm,
+                        gate_signs,
+                        up_signs,
+                        &scratch.transformed,
+                        self.config.hidden_size,
+                        eps,
+                    )
+                    .map_err(ModelError::Kernel)?;
+                profile.stamp(
+                    encoder,
+                    &format!("{}post_attn_pre_ffn_dual_transform", prefix()),
+                )?;
+                timer.lap("post_attn_pre_ffn_dual_transform");
+            } else if decode
+                && gate_up_share_input_signs
+                && self.weights.gate_proj.permutation_mode == 1
+            {
                 let gate_input_signs = self
                     .weights
                     .gate_proj

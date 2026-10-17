@@ -521,6 +521,7 @@ pub struct LinearKernels {
     pub finalize_and_post_ffn_norm_scale_sk2_pipeline: ComputePipelineState,
     pub finalize_and_post_ffn_norm_scale_sk4_pipeline: ComputePipelineState,
     pub post_attn_pre_ffn_transform_pipeline: ComputePipelineState,
+    pub post_attn_pre_ffn_dual_transform_pipeline: ComputePipelineState,
     pub finalize_o_proj_and_pre_ffn_transform_pipeline: ComputePipelineState,
     pub finalize_o_proj_and_pre_ffn_transform_sk2_pipeline: ComputePipelineState,
     pub finalize_o_proj_and_pre_ffn_transform_sk4_pipeline: ComputePipelineState,
@@ -804,6 +805,8 @@ impl LinearKernels {
         )?;
         let post_attn_pre_ffn_transform_pipeline =
             pipeline_audit::build(&device, &library, "post_attn_pre_ffn_transform")?;
+        let post_attn_pre_ffn_dual_transform_pipeline =
+            pipeline_audit::build(&device, &library, "post_attn_pre_ffn_dual_transform")?;
         let finalize_o_proj_and_pre_ffn_transform_pipeline = pipeline_audit::build(
             &device,
             &library,
@@ -905,6 +908,7 @@ impl LinearKernels {
             finalize_and_post_ffn_norm_scale_sk2_pipeline,
             finalize_and_post_ffn_norm_scale_sk4_pipeline,
             post_attn_pre_ffn_transform_pipeline,
+            post_attn_pre_ffn_dual_transform_pipeline,
             finalize_o_proj_and_pre_ffn_transform_pipeline,
             finalize_o_proj_and_pre_ffn_transform_sk2_pipeline,
             finalize_o_proj_and_pre_ffn_transform_sk4_pipeline,
@@ -3740,6 +3744,51 @@ impl LinearKernels {
                 Some(hidden_b),
                 Some(pre_ffn_norm),
                 Some(gate_input_signs),
+                Some(transformed),
+            ],
+            params_bytes(&params),
+            1,
+            256,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_post_attn_pre_ffn_dual_transform(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        proj: &Buffer,
+        post_attn_norm: &Buffer,
+        residual: &Buffer,
+        hidden_b: &Buffer,
+        pre_ffn_norm: &Buffer,
+        gate_input_signs: &Buffer,
+        up_input_signs: &Buffer,
+        transformed: &Buffer,
+        width: usize,
+        eps: f32,
+    ) -> Result<(), KernelError> {
+        if width == 0 || width > 5376 || width % 128 != 0 {
+            return Err(KernelError::InvalidInput(
+                "post-attention dual transform width must be a multiple of 128 in 128..=5376"
+                    .to_string(),
+            ));
+        }
+        let blocks = to_u32(width / 128, "post_attn dual blocks")?;
+        let params = PostAttnPreFfnParams {
+            width: to_u32(width, "post_attn dual width")?,
+            blocks,
+            eps,
+        };
+        encoder.dispatch_groups(
+            &self.post_attn_pre_ffn_dual_transform_pipeline,
+            &[
+                Some(proj),
+                Some(post_attn_norm),
+                Some(residual),
+                Some(hidden_b),
+                Some(pre_ffn_norm),
+                Some(gate_input_signs),
+                Some(up_input_signs),
                 Some(transformed),
             ],
             params_bytes(&params),

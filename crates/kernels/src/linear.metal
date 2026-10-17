@@ -821,6 +821,80 @@ kernel void post_attn_pre_ffn_transform(
     }
 }
 
+// Differing Gate/Up input signs need independent Hadamard transforms. Keep
+// this paired path's half-rounding points identical to the sequential path:
+// residual output, pre-FFN normalized input, and each final transformed output.
+kernel void post_attn_pre_ffn_dual_transform(
+    const device half *proj [[buffer(0)]],
+    const device half *post_attn_norm [[buffer(1)]],
+    const device half *residual [[buffer(2)]],
+    device half *hidden_b [[buffer(3)]],
+    const device half *pre_ffn_norm [[buffer(4)]],
+    const device half *gate_input_signs [[buffer(5)]],
+    const device half *up_input_signs [[buffer(6)]],
+    device half *transformed [[buffer(7)]],
+    constant PostAttnPreFfnParams &params [[buffer(8)]],
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]]) {
+
+    threadgroup float partial[256];
+    threadgroup half hidden_shared[5376];
+
+    float sum1 = 0.0f;
+    for (uint i = lid; i < params.width; i += 256u) {
+        const float val = float(proj[i]);
+        sum1 += val * val;
+    }
+    partial[lid] = sum1;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) partial[lid] += partial[lid + stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv1 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    float sum2 = 0.0f;
+    for (uint i = lid; i < params.width; i += 256u) {
+        const float normed1 = float(proj[i]) * inv1 * float(post_attn_norm[i]);
+        const half hb = half(float(residual[i]) + normed1);
+        hidden_b[i] = hb;
+        hidden_shared[i] = hb;
+        sum2 += float(hb) * float(hb);
+    }
+    partial[lid] = sum2;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) partial[lid] += partial[lid + stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv2 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    for (uint b = sg; b < params.blocks; b += 8u) {
+        const uint base = b * 128u + lane;
+        float g0 = float(half(float(hidden_shared[base]) * inv2 * float(pre_ffn_norm[base]))) * float(gate_input_signs[base]);
+        float g1 = float(half(float(hidden_shared[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(gate_input_signs[base + 32u]);
+        float g2 = float(half(float(hidden_shared[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(gate_input_signs[base + 64u]);
+        float g3 = float(half(float(hidden_shared[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(gate_input_signs[base + 96u]);
+        transform_simd(g0, g1, g2, g3, lane);
+        transformed[base] = half(g0);
+        transformed[base + 32u] = half(g1);
+        transformed[base + 64u] = half(g2);
+        transformed[base + 96u] = half(g3);
+
+        const uint up_base = params.width + base;
+        float u0 = float(half(float(hidden_shared[base]) * inv2 * float(pre_ffn_norm[base]))) * float(up_input_signs[base]);
+        float u1 = float(half(float(hidden_shared[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(up_input_signs[base + 32u]);
+        float u2 = float(half(float(hidden_shared[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(up_input_signs[base + 64u]);
+        float u3 = float(half(float(hidden_shared[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(up_input_signs[base + 96u]);
+        transform_simd(u0, u1, u2, u3, lane);
+        transformed[up_base] = half(u0);
+        transformed[up_base + 32u] = half(u1);
+        transformed[up_base + 64u] = half(u2);
+        transformed[up_base + 96u] = half(u3);
+    }
+}
+
 kernel void linear_finalize_o_proj_and_pre_ffn_transform(
     const device float *raw [[buffer(0)]],
     const device half *o_out_signs [[buffer(1)]],
