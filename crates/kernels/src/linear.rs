@@ -80,6 +80,7 @@ define_env_flags! {
     "KAPLUMBA_MMA_4SG",
     "KAPLUMBA_MLP_1COL_CONTIG4",
     "KAPLUMBA_MLP_PAIRED_1COL",
+    "KAPLUMBA_MLP_1COL_SINGLE_DISPATCH",
     "KAPLUMBA_NO_2COL",
     "KAPLUMBA_NO_FUSED2_2COL",
     "KAPLUMBA_NO_FUSED2_CO",
@@ -3003,6 +3004,62 @@ impl LinearKernels {
             to_u32(out_features_up, "out_features_up")?,
             stride_x,
         ];
+        if env_flag("KAPLUMBA_MLP_1COL_SINGLE_DISPATCH")
+            && out_features_gate == out_features_up
+            && out_features_gate % 16 == 0
+        {
+            let pipeline = self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused_mlp_1col_grid")
+                .ok_or_else(|| {
+                    KernelError::InvalidInput(
+                        "missing linear_gemv_ishizuki_k3_fused_mlp_1col_grid".to_string(),
+                    )
+                })?;
+            Self::trace_gemv("linear_gemv_ishizuki_k3_fused_mlp_1col_grid");
+            encoder.dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(packed_gate, offset_gate),
+                    TensorRef::new(packed_up, offset_up),
+                    TensorRef::new(transformed, 0),
+                    TensorRef::new(raw_gate, 0),
+                    TensorRef::new(raw_up, 0),
+                ],
+                params_bytes(&shape),
+                (tiles_a + tiles_b) * 256,
+                256,
+            )?;
+            let blocks = to_u32(out_features_gate / 128, "features dimension")?;
+            if let Some(down_signs) = down_input_signs {
+                return encoder.dispatch_1d(
+                    &self.finalize_gated_gelu_and_down_input_pipeline,
+                    &[
+                        Some(raw_gate),
+                        Some(gate_out_signs),
+                        Some(raw_up),
+                        Some(up_out_signs),
+                        Some(down_signs),
+                        Some(activated_or_transformed),
+                    ],
+                    &blocks.to_le_bytes(),
+                    u64::from(blocks) * 32,
+                    32,
+                );
+            }
+            return encoder.dispatch_1d(
+                &self.finalize_gated_gelu_pipeline,
+                &[
+                    Some(raw_gate),
+                    Some(gate_out_signs),
+                    Some(raw_up),
+                    Some(up_out_signs),
+                    Some(activated_or_transformed),
+                ],
+                &blocks.to_le_bytes(),
+                u64::from(blocks) * 32,
+                32,
+            );
+        }
         if env_flag("KAPLUMBA_MLP_PAIRED_1COL")
             && out_features_gate == out_features_up
             && out_features_gate % 16 == 0

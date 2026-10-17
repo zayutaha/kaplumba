@@ -143,6 +143,7 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
         .into_iter()
         .enumerate()
     {
+        let stride_x = if case == 0 { 0 } else { in_features as u32 };
         let packed_data_g = packed_projection(in_features, out_features, 0xAA00 + case as u32);
         let packed_data_u = packed_projection(in_features, out_features, 0xBB00 + case as u32);
         let packed_gate = upload_u16(&device, &packed_data_g);
@@ -218,12 +219,13 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
             &trans_baseline,
             in_features,
             out_features,
-            in_features as u32,
+            stride_x,
         );
 
-        // Run with KAPLUMBA_MLP_1COL_CONTIG4=1 or
-        // KAPLUMBA_MLP_PAIRED_1COL=1 to exercise those routes against this
-        // independent co-GELU output.
+        // Run with KAPLUMBA_MLP_1COL_CONTIG4=1,
+        // KAPLUMBA_MLP_PAIRED_1COL=1, or
+        // KAPLUMBA_MLP_1COL_SINGLE_DISPATCH=1 to exercise the routes against
+        // this independent co-GELU output.
         dispatch_candidate(
             &candidate,
             &queue,
@@ -236,7 +238,7 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
             &trans_candidate,
             in_features,
             out_features,
-            in_features as u32,
+            stride_x,
         );
 
         let base_bits = raw_output_u16(&trans_baseline, out_features);

@@ -807,6 +807,11 @@ existing raw buffers and exact finalizer, with Up activation offset from
 `stride_x`. Validate output bits and full writes, sabotage the selected output,
 and keep the route opt-in unless A/B/A/B/A/B model runs show a gain.
 
+T108 outcome: exactness and fail-first passed, but the combined one-column grid
+was slower than `fused2_2col` (15.386 vs 15.571 tok/s median). Keep it opt-in;
+the route is recorded in `evidence/t108-single-dispatch/summary.md` and must not
+become default.
+
 ### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
 
 In `linear_gemv_ishizuki_k3_fused3_2col` (QKV projection single-pass):

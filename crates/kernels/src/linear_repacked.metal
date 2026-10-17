@@ -2352,6 +2352,90 @@ kernel void linear_gemv_ishizuki_k3_fused_mlp_1col(
     }
 }
 
+kernel void linear_gemv_ishizuki_k3_fused_mlp_1col_grid(
+    const device ushort *packed_a [[buffer(0)]],
+    const device ushort *packed_b [[buffer(1)]],
+    const device half *x [[buffer(2)]],
+    device float *y_a [[buffer(3)]],
+    device float *y_b [[buffer(4)]],
+    constant const uint *shape [[buffer(5)]], // [K, N_a, N_b, stride_x]
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint ntg [[threadgroups_per_grid]]) {
+    constexpr uint KA = 3u;
+    constexpr uint RING = 256u * KA;
+    constexpr uint WORDS = RING / 32u;
+    constexpr uint SG = 8u;
+    const uint K = shape[0];
+    const uint N_a = shape[1];
+    const uint N_b = shape[2];
+    const uint tiles_a = N_a / 16u;
+    const uint tiles_b = N_b / 16u;
+    const uint tiles_k = K / 16u;
+    const uint stride_x = shape[3];
+    const uint total_tiles = tiles_a + tiles_b;
+    const uint r0 = (lane % 4u) * 2u;
+    const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
+    const uint sh0 = lo0 % 32u;
+    const uint rsh0 = 32u - sh0;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
+    threadgroup float red[SG][16];
+
+    for (uint group = tgid; group < total_tiles; group += ntg) {
+        const bool is_b = group >= tiles_a;
+        const uint tn = is_b ? group - tiles_a : group;
+        const device ushort *packed = is_b ? packed_b : packed_a;
+        device float *y = is_b ? y_b : y_a;
+        const device half *x_cur = (is_b && stride_x != 0u) ? x + stride_x : x;
+        float acc0 = 0.0f, acc1 = 0.0f;
+        const device uint *column = (const device uint *)packed + tn * (tiles_k * WORDS);
+        const uint stride = WORDS;
+        const uint step = SG * 4u;
+        const uint k_unroll_end = (tiles_k / step) * step;
+
+        uint tk = sg * 4u;
+        for (; tk < k_unroll_end; tk += step) {
+            for (uint i = 0u; i < 4u; ++i) {
+                accumulate_k3_contig4_tile(
+                    column + (tk + i) * stride,
+                    x_cur + (tk + i) * 16u,
+                    r0, word, target_lane, last_lane, sh0, rsh0, acc0, acc1);
+            }
+        }
+        for (tk = k_unroll_end + sg; tk < tiles_k; tk += SG) {
+            accumulate_k3_contig4_tile(
+                column + tk * stride, x_cur + tk * 16u,
+                r0, word, target_lane, last_lane, sh0, rsh0, acc0, acc1);
+        }
+
+        acc0 += simd_shuffle_xor(acc0, 1u);
+        acc0 += simd_shuffle_xor(acc0, 2u);
+        acc1 += simd_shuffle_xor(acc1, 1u);
+        acc1 += simd_shuffle_xor(acc1, 2u);
+        if (lane % 4u == 0u) {
+            red[sg][lane / 4u] = acc0;
+            red[sg][lane / 4u + 8u] = acc1;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (lid < 16u) {
+            float sum = 0.0f;
+            for (uint g = 0u; g < SG; ++g) {
+                sum += red[g][lid];
+            }
+            y[tn * 16u + lid] = sum;
+        }
+        if (group + ntg < total_tiles) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
+    }
+}
+
 kernel void linear_gemv_ishizuki_k3_colmajor_contig4(
     const device ushort *packed [[buffer(0)]],
     const device half *x [[buffer(1)]],
