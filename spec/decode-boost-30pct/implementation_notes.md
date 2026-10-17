@@ -2294,3 +2294,38 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - OS Process Swaps: 0. System Swap usage: 1066.19 MB before and after (0 bytes swap growth).
    - Delta vs T91 single check: +0.281 tok/s (14.473 -> 14.754 tok/s; 69.09 -> 67.78 ms/tok, -1.31 ms/tok).
    - Analysis: Shows positive delta over T91, but remains below the 18.00 tok/s target. Single sample is subject to system variance and does not constitute full multi-round AC4 acceptance.
+## T98 — Uniform conditional loop-exit barrier elimination
+
+1. Context & Motivation:
+   - Audit of `crates/kernels/src/linear_repacked.metal` revealed trailing `threadgroup_barrier(mem_flags::mem_threadgroup)` calls at the end of the outer loop body across:
+     - `linear_gemv_ishizuki_k3_fused2_2col` (line 614)
+     - `linear_gemv_ishizuki_k3_colmajor_1col_sk2` (line 2524)
+     - `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (line 2678)
+     - `linear_gemv_ishizuki_k3_colmajor_2col_sk2` (line 2822)
+     - `linear_gemv_ishizuki_k3_colmajor_2col_sk4` (line 3038)
+   - In production dispacked grids, `ntg >= total_groups` (e.g. 1008 >= 672 in `fused2_2col`, 672 == 672 in `1col_sk2`). The outer loop never executes a second iteration.
+   - Forcing all 256 threads to execute a threadgroup barrier right before returning from the kernel introduces unnecessary barrier latency and stalls simdgroup retirement.
+
+2. Sol / Codex Collaboration Verdict:
+   - Sol reviewed the proposal and noted that unconditional removal across arbitrary grid sizes could create race conditions if `ntg < total_groups`.
+   - Sol formulated the safe uniform conditional barrier:
+     `if (tg + ntg < total_groups) { threadgroup_barrier(mem_flags::mem_threadgroup); }` (and `pair_idx + ntg < total_pairs` for `fused2_2col`).
+   - Because `tg`, `ntg`, and `total_groups` are uniform across all threads in the threadgroup, all threads evaluate the exact same condition simultaneously, guaranteeing convergent barrier entry when another iteration exists and eliminating the barrier completely on the final iteration.
+
+3. Fail-First Sabotage Verification:
+   - Deliberately mutated output store in `linear_gemv_ishizuki_k3_colmajor_1col_sk2`: `y[sk * N + tn * 16u + lid] = sum + 1.0f;`.
+   - Ran `cargo test -p kaplumba-engine --test live_kernel_bit_exact -- --nocapture`.
+   - Observed diagnosable panic: `thread 'live_kernel_contig4_is_bit_exact_against_colmajor' panicked at crates/engine/tests/live_kernel_bit_exact.rs:313:9: assertion left == right failed: down_proj 21504x5376: 1col_sk2 fp16 output differs from reference in 42 elements (exit 101, 15.32s)`.
+
+4. Clean Restoration & Exactness Parity:
+   - Reverted sabotage to clean `sum` and applied the uniform conditional barrier across all 5 GEMV kernels.
+   - Ran `cargo test -p kaplumba-engine --test live_kernel_bit_exact -- --nocapture`: passed (23.54s). 100% bit-exact across `down_proj`, `gate_proj`, and `o_proj`.
+   - Ran `cargo test -p kaplumba-engine --test mcg_throughput -- --nocapture`: passed.
+   - Ran `cargo test -p kaplumba-engine --test norm_rope_qkv_bit_exact -- --nocapture`: passed 4/4 (12.15s).
+
+5. Single-Check Candidate Measurement:
+   - Command: `KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1 scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics`.
+   - Measured: `prompt_tokens=512`, `generated_tokens=256`, `load_ms=4817.486`, `ttft_ms=4997.288`, `prefill_tok_s=102.481`, `decode_tok_s=14.990`, `peak_resident_pages_bytes=13046693888`.
+   - OS Process Swaps: 0. System swap usage: 1050.19 MB before and after (0 bytes swap growth).
+   - Delta vs T96: +0.236 tok/s (14.754 -> 14.990 tok/s; 67.78 -> 66.71 ms/tok, -1.07 ms/tok).
+   - Cumulative Candidate Speedup: From T91 baseline 14.473 tok/s (69.09 ms/tok) -> 14.990 tok/s (66.71 ms/tok), a net gain of **+0.517 tok/s (-2.38 ms/tok)** with zero quality loss and zero swap growth.

@@ -523,7 +523,8 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Profile the live Gate/Up PSO (`linear_gemv_ishizuki_k3_fused2_2col`) with Candidate R21 using macOS 27 `gpucapture`/`gpudebug`. Measure instruction counts (ALU/FP16/INT32) and Integer+Complex limiter against T93 baseline.
   - **Check:** Compare with T93's 502 total / 452 ALU instructions and 48 FP16 operations. Record exact register usage, spilled bytes, and limiter percentages without loading model weights.
 
-- [ ] **T98 — Eliminate redundant loop-exit barrier in 1col_sk2_interleaved.** Depends on T96.
+- [x] **T98 — Eliminate redundant loop-exit barrier via uniform conditional barrier.** Depends on T96.
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/live_kernel_bit_exact.rs`, `spec/decode-boost-30pct/tasks.md`, `spec/decode-boost-30pct/implementation_notes.md`.
-  - **Intent:** Remove the redundant trailing `threadgroup_barrier(mem_flags::mem_threadgroup)` at line 2677 of `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (`o_proj` and `down_proj`). The loop never executes a second iteration because `ntg == total_groups`, so forcing 256 threads to synchronize before kernel exit is pure latency waste.
-  - **Check:** Fail-first sabotage verification (corrupt reduction), followed by restored clean pass on `live_kernel_bit_exact` and `mcg_throughput`.
+  - **Intent:** Replace unconditional trailing `threadgroup_barrier` calls at loop exits in `fused2_2col`, `1col_sk2`, `1col_sk2_interleaved`, `2col_sk2`, and `2col_sk4` with uniform conditional barriers (`if (tg + ntg < total_groups)` / `if (pair_idx + ntg < total_pairs)`). In single-trip production dispatches, this eliminates the final threadgroup synchronization before kernel return while strictly guaranteeing safety for multi-trip grids.
+  - **Check/result:** Fail-first sabotage verified: mutating `1col_sk2` output by +1.0f failed `live_kernel_bit_exact` (`down_proj 21504x5376: 1col_sk2 fp16 output differs in 42 elements`, exit 101). Restored clean pass: `live_kernel_bit_exact` passed 100% bit-exact (23.54s); `mcg_throughput` passed; `norm_rope_qkv_bit_exact` passed 4/4. Candidate single-check measured `decode_tok_s=14.990` vs 14.754 pre-barrier (+0.236 tok/s, saving 1.07 ms/tok, 67.78 -> 66.71 ms/tok, 0 swaps, 0 swap growth).
+

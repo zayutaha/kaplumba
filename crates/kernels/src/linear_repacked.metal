@@ -611,7 +611,9 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
             const uint out_tn = (col_idx == 0u) ? tn0 : tn1;
             y[out_tn * 16u + out_lane] = sum;
         }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (pair_idx + ntg < total_pairs) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
     }
 }
 
@@ -2522,7 +2524,9 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(
             }
             y[sk * N + tn * 16u + lid] = sum;
         }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tg + ntg < total_groups) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
     }
 }
 
@@ -2674,7 +2678,9 @@ kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(
             }
             y[sk * N + tn * 16u + lid] = sum;
         }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tg + ntg < total_groups) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
     }
 }
 
@@ -2816,7 +2822,9 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(
             const uint out_tn = (col_idx == 0u) ? tn0 : tn1;
             y[sk * N + out_tn * 16u + out_lane] = sum;
         }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tg + ntg < total_groups) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
     }
 }
 
@@ -3030,7 +3038,9 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk4(
             const uint out_tn = (col_idx == 0u) ? tn0 : tn1;
             y[sk * N + out_tn * 16u + out_lane] = sum;
         }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (tg + ntg < total_groups) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
     }
 }
 
