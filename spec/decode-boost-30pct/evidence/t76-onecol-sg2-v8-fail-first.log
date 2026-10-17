@@ -1,0 +1,9 @@
+Command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words onecol_sk2_sg2_virtual8_matches_and_detects_bad_word -- --exact --nocapture --test-threads=1
+
+Mutation: route the main candidate through the deliberately corrupted first packed-word load (`word ^ 1`).
+Observed failure:
+assertion `left == right` failed: SG2 virtual-eight raw split partials differ at K=21504, N=5376
+Test result: FAILED (0 passed; 1 failed).
+
+The mutation was reverted. The restored clean route passed in `t76-onecol-sg2-v8-parity-pass.log`.

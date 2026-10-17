@@ -1358,6 +1358,320 @@ fn onecol_sk2_bad_output_pipeline(device: &Device) -> ComputePipelineState {
         .expect("compile one-column SK2 bad output pipeline")
 }
 
+fn onecol_sk2_sg2_virtual8_pipeline(device: &Device, corrupt_word: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2(";
+    let end = "kernel void linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved(";
+    let (prefix, tail) = source
+        .split_once(start)
+        .expect("production one-column SK2 kernel");
+    let (body, suffix) = tail
+        .split_once(end)
+        .expect("one-column SK2 candidate boundary");
+    let mut candidate = format!("{start}{body}");
+    replace_once(
+        &mut candidate,
+        "constexpr int SG = 8;",
+        "constexpr int SG = 2;",
+    );
+    replace_once(
+        &mut candidate,
+        "threadgroup float red[SG][16];",
+        "threadgroup float red[8][16];",
+    );
+    replace_once(
+        &mut candidate,
+        "const uint step = SG * 2u;",
+        "const uint step = 16u;",
+    );
+    let compute_start = candidate
+        .find("        float acc0 = 0.0f;")
+        .expect("accumulator start");
+    let compute_end = candidate[compute_start..]
+        .find("        threadgroup_barrier(mem_flags::mem_threadgroup);")
+        .map(|i| compute_start + i)
+        .expect("barrier after partial store");
+    let mut compute = candidate[compute_start..compute_end].to_string();
+    replace_once(
+        &mut compute,
+        "uint tk = k_start + sg * 2u;",
+        "uint tk = k_start + vsg * 2u;",
+    );
+    replace_once(
+        &mut compute,
+        "k_unroll_end + sg; tk < k_end; tk += SG",
+        "k_unroll_end + vsg; tk < k_end; tk += 8u",
+    );
+    replace_once(&mut compute, "red[sg][lane / 4u]", "red[vsg][lane / 4u]");
+    replace_once(
+        &mut compute,
+        "red[sg][lane / 4u + 8u]",
+        "red[vsg][lane / 4u + 8u]",
+    );
+    if corrupt_word {
+        let needle = "load_indexed_quad_words(t0_0, word, target_lane, last_lane)";
+        let offset = compute.find(needle).expect("first packed word load");
+        compute.replace_range(
+            offset..offset + needle.len(),
+            "load_indexed_quad_words(t0_0, word ^ 1u, target_lane, last_lane)",
+        );
+    }
+    candidate.replace_range(
+        compute_start..compute_end,
+        &format!(
+            "        for (uint vsg = sg; vsg < 8u; vsg += 2u) {{\n{}\n        }}\n",
+            compute
+        ),
+    );
+    replace_once(
+        &mut candidate,
+        "for (int g = 0; g < SG; ++g)",
+        "for (int g = 0; g < 8; ++g)",
+    );
+    let name = if corrupt_word {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_sg2_virtual8_bad_word"
+    } else {
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2_sg2_virtual8"
+    };
+    candidate = candidate.replacen("linear_gemv_ishizuki_k3_colmajor_1col_sk2", name, 1);
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let library = device
+        .new_library_with_source(&combined, &CompileOptions::new())
+        .expect("compile one-column SK2 SG2 virtual-eight variant");
+    let function = library
+        .get_function(name, None)
+        .expect("one-column SK2 SG2 virtual-eight entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile one-column SK2 SG2 virtual-eight pipeline")
+}
+
+#[test]
+fn onecol_sk2_sg2_virtual8_matches_and_detects_bad_word() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile production Metal kernels");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("active one-column SK2 kernel");
+    let candidate = onecol_sk2_sg2_virtual8_pipeline(&device, false);
+    let sabotaged = onecol_sk2_sg2_virtual8_pipeline(&device, true);
+    let queue = device.new_command_queue().to_owned();
+    for (case, (k, n)) in [(256usize, 256usize), (592, 256), (21_504, 5_376)]
+        .into_iter()
+        .enumerate()
+    {
+        let packed = upload_u16(
+            &device,
+            &packed_projection_xorshift(k, n, 0x91d3 + case as u32),
+        );
+        let input_words: Vec<u16> = (0..k)
+            .map(|i| f16::from_f32(((i * 29 + 11) as f32 * 0.014).cos()).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input_words);
+        let expected =
+            dispatch_colmajor_1col_sk2(&production, &device, &queue, &packed, &input, k, n);
+        let run_candidate = |pipeline: &ComputePipelineState| {
+            let output =
+                device.new_buffer((n * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+            let ptr = output.as_ref().contents() as *mut f32;
+            for i in 0..n * 2 {
+                unsafe { ptr.add(i).write(f32::NAN) };
+            }
+            let shape = [k as u32, n as u32];
+            let params = unsafe {
+                std::slice::from_raw_parts(
+                    shape.as_ptr().cast::<u8>(),
+                    std::mem::size_of_val(&shape),
+                )
+            };
+            let groups = (n / 16 * 2) as u64;
+            let mut encoder = MetalEncoder::new(&queue).expect("SG2 virtual-eight encoder");
+            encoder
+                .dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(&packed, 0),
+                        TensorRef::new(&input, 0),
+                        TensorRef::new(&output, 0),
+                    ],
+                    params,
+                    groups * 64,
+                    64,
+                )
+                .expect("encode SG2 virtual-eight projection");
+            encoder
+                .commit_and_wait()
+                .expect("wait for SG2 virtual-eight projection");
+            output
+        };
+        let actual = run_candidate(&candidate);
+        let expected_bits = raw_output(&expected, n * 2);
+        let actual_bits = raw_output(&actual, n * 2);
+        assert!(
+            expected_bits.iter().all(|x| f32::from_bits(*x).is_finite()),
+            "production left NaN partial at K={k}"
+        );
+        assert!(
+            actual_bits.iter().all(|x| f32::from_bits(*x).is_finite()),
+            "SG2 route left NaN partial at K={k}"
+        );
+        assert_eq!(
+            actual_bits, expected_bits,
+            "SG2 virtual-eight raw split partials differ at K={k}, N={n}"
+        );
+        let signs = upload_u16(&device, &vec![f16::ONE.to_bits(); n]);
+        let finalize = |raw: &Buffer| {
+            let output = device.new_buffer((n * 2) as u64, MTLResourceOptions::StorageModeShared);
+            let blocks = (n / 128) as u32;
+            let params =
+                unsafe { std::slice::from_raw_parts((&blocks as *const u32).cast::<u8>(), 4) };
+            let mut encoder = MetalEncoder::new(&queue).expect("SK2 finalizer encoder");
+            encoder
+                .dispatch_1d_offset(
+                    &kernels.finalize_simd_sk2_pipeline,
+                    &[
+                        TensorRef::new(raw, 0),
+                        TensorRef::new(&signs, 0),
+                        TensorRef::new(&output, 0),
+                    ],
+                    params,
+                    (blocks * 32) as u64,
+                    32,
+                )
+                .expect("encode SK2 finalizer");
+            encoder.commit_and_wait().expect("wait for SK2 finalizer");
+            let ptr = output.as_ref().contents() as *const u16;
+            (0..n)
+                .map(|i| unsafe { ptr.add(i).read() })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            finalize(&actual),
+            finalize(&expected),
+            "SG2 finalized FP16 output differs at K={k}, N={n}"
+        );
+        if case == 2 {
+            let bad = run_candidate(&sabotaged);
+            assert_ne!(
+                raw_output(&bad, n * 2),
+                expected_bits,
+                "fail-first packed-word mutation preserved raw partials"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "microbenchmark; run explicitly after parity passes"]
+fn onecol_sk2_sg2_virtual8_streaming_microbenchmark() {
+    const K: usize = 21_504;
+    const N: usize = 5_376;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let production = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2")
+        .expect("active SK2 kernel");
+    let candidate = onecol_sk2_sg2_virtual8_pipeline(&device, false);
+    let packed_elems = (K / 16) * (N / 16) * 48;
+    let mut state = 0x29b7_4e31u32;
+    let mut make_weights = || {
+        let mut words = Vec::with_capacity(packed_elems);
+        for _ in 0..packed_elems {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            words.push(state as u16);
+        }
+        upload_u16(&device, &words)
+    };
+    let weights: Vec<Buffer> = (0..ROTATIONS).map(|_| make_weights()).collect();
+    let input_words: Vec<u16> = (0..K)
+        .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+        .collect();
+    let input = upload_u16(&device, &input_words);
+    let output = device.new_buffer((N * 2 * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, N as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let groups = (N / 16 * 2) as u64;
+    let dispatch =
+        |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, threads: u64, i: usize| {
+            encoder
+                .dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(&weights[i % ROTATIONS], 0),
+                        TensorRef::new(&input, 0),
+                        TensorRef::new(&output, 0),
+                    ],
+                    params,
+                    groups * threads,
+                    threads,
+                )
+                .expect("encode SG2 streaming dispatch");
+        };
+    for (pipeline, threads) in [(production, 256), (&candidate, 64)] {
+        let mut encoder = MetalEncoder::new(&queue).expect("SG2 warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut encoder, pipeline, threads, i);
+        }
+        encoder.commit_and_wait().expect("wait for SG2 warmup");
+    }
+    let candidate_first = [
+        true, false, false, true, false, true, true, false, true, false, false, true, true, false,
+        true, false, false, true, false, true,
+    ];
+    for (sample, candidate_first) in candidate_first.into_iter().enumerate() {
+        let order = if candidate_first {
+            [
+                ("sg2_a", &candidate, 64),
+                ("production", production, 256),
+                ("sg2_b", &candidate, 64),
+            ]
+        } else {
+            [
+                ("production_a", production, 256),
+                ("sg2", &candidate, 64),
+                ("production_b", production, 256),
+            ]
+        };
+        for (label, pipeline, threads) in order {
+            let mut encoder = MetalEncoder::new(&queue).expect("SG2 streaming encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, threads, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("finish SG2 streaming batch");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            let weight_bytes = (K * N * 3 * REPS) as f64 / 8.0;
+            println!(
+                "sample={sample} variant={label} groups={groups} threads={threads} gpu_ms={gpu_ms:.3} aggregate_weight_GBps={:.2}",
+                weight_bytes / (gpu_ms.max(1e-9) * 1e-3) / 1e9
+            );
+        }
+    }
+}
+
 fn sk2_1col_direct_neighbor_pipeline(
     device: &Device,
     corrupt_neighbor: bool,

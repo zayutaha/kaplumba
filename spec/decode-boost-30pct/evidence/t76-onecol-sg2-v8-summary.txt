@@ -1,0 +1,15 @@
+T76: SG2 virtual-eight one-column SK2 GEMV candidate
+
+Correctness command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words onecol_sk2_sg2_virtual8_matches_and_detects_bad_word -- --exact --nocapture --test-threads=1
+
+The candidate passed exact raw FP32 split-partial comparisons and exact finalized FP16 comparisons at K/N=256, 592/256, and 21,504/5,376, including NaN-prefilled output coverage. The test's corrupted packed-word route is detected at production shape. A separate fail-first run routed the primary comparator through the corrupt route and failed with a raw split-partial mismatch at K=21,504; the restored route passed.
+
+Isolated timing command:
+cargo test -p kaplumba-engine --test fused_mlp_quad_words onecol_sk2_sg2_virtual8_streaming_microbenchmark -- --ignored --exact --nocapture --test-threads=1
+
+20 randomized A/B/A rounds, four rotating packed-weight buffers, 64 dispatches per sample, 672 groups. Production used 256 threads/group; candidate used 64. There were 20 usable paired comparisons: candidate won 0/20. Median latency: production 13.455 ms, candidate 14.215 ms; median paired candidate-minus-production delta +0.752 ms. Same-kernel A/A brackets (10 candidate-first controls) varied by 0.121 ms median, 0.157 ms maximum. Reject candidate; no production source change and no model load.
+
+An initial timing attempt incorrectly launched production at 64 threads and is invalid; it is not included in the medians. The corrected run used production's required 256-thread group and candidate's 64-thread group. Detailed corrected samples are in `t76-onecol-sg2-v8-streaming.txt`.
+
+No stored baseline was rerun.

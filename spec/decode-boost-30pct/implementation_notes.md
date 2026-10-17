@@ -1626,3 +1626,26 @@ eight partitions. Keep each virtual partition's four-tile/two-pair iteration,
 split boundary, scalar tail, and ordered partial slot unchanged. Require exact
 raw and final output checks, then isolated timing with controls; no candidate
 decode unless that gate clears noise. The stored baseline is not rerun.
+
+## T76 result — SG2 virtual-eight mapping rejected
+
+Implemented a source-derived test-only candidate in
+`crates/engine/tests/fused_mlp_quad_words.rs`; production shader and dispatch
+remain unchanged. Two physical simdgroups each visit four of the original eight
+logical partitions. Candidate group size is 64; production remains 256.
+
+Exact raw FP32 partials and finalized FP16 outputs passed at K/N=256, 592/256,
+and 21,504/5,376, with NaN-prefill coverage. Fail-first routing through a
+`word ^ 1` packed-load mutation failed at K=21,504 with a raw partial mismatch;
+restoring the candidate passed. Logs: `evidence/t76-onecol-sg2-v8-fail-first.log`
+and `evidence/t76-onecol-sg2-v8-parity-pass.log`.
+
+The corrected 20-round A/B/A isolated run used four rotating weight buffers,
+64 dispatches per sample, 672 groups, 256 production threads/group, and 64
+candidate threads/group. SG2 won 0/20 pairs. Median production/candidate
+latencies were 13.455/14.215 ms; median paired delta was +0.752 ms, against
+0.121 ms median and 0.157 ms maximum production A/A bracket variation. Reject
+the route. An earlier run mistakenly launched production with 64 threads and
+was discarded. No model was loaded and no baseline rerun. Full evidence is in
+`evidence/t76-onecol-sg2-v8-summary.txt` and
+`evidence/t76-onecol-sg2-v8-streaming.txt`.
