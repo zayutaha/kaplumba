@@ -1173,43 +1173,75 @@ fn sk2_loads_before_activations_pipeline(
         .expect("production colmajor SK4 kernel");
     let mut candidate = format!("{start}{body}");
     let old_schedule = concat!(
-        "            const device half *xr0 = x + (tk + 0u) * 16u + r0;\n",
-        "            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);\n",
-        "            const device half *xr1 = x + (tk + 1u) * 16u + r0;\n",
-        "            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);\n\n",
+        "            const device half2 *xr0 = (const device half2 *)(x + (tk + 0u) * 16u + r0);\n",
+        "            const half2 xr0_01 = xr0[0], xr0_89 = xr0[4];\n",
+        "            const float4 p0 = float4(float(xr0_01.x), float(xr0_01.y), float(xr0_89.x), float(xr0_89.y));\n",
+        "            const device half2 *xr1 = (const device half2 *)(x + (tk + 1u) * 16u + r0);\n",
+        "            const half2 xr1_01 = xr1[0], xr1_89 = xr1[4];\n",
+        "            const float4 p1 = float4(float(xr1_01.x), float(xr1_01.y), float(xr1_89.x), float(xr1_89.y));\n\n",
+        "            const uint tkx = tk + step;\n",
+        "            const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);\n",
+        "            const half2 xr0b_01 = xr0b[0], xr0b_89 = xr0b[4];\n",
+        "            const float4 q0 = float4(float(xr0b_01.x), float(xr0b_01.y), float(xr0b_89.x), float(xr0b_89.y));\n",
+        "            const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);\n",
+        "            const half2 xr1b_01 = xr1b[0], xr1b_89 = xr1b[4];\n",
+        "            const float4 q1 = float4(float(xr1b_01.x), float(xr1b_01.y), float(xr1b_89.x), float(xr1b_89.y));\n\n",
         "            const device uint *t0_0 = col0 + (tk + 0u) * stride;\n",
-        "            const device uint *t1_0 = col0 + (tk + 1u) * stride;\n\n",
+        "            const device uint *t1_0 = col0 + (tk + 1u) * stride;\n",
         "            const device uint *t0_1 = col1 + (tk + 0u) * stride;\n",
         "            const device uint *t1_1 = col1 + (tk + 1u) * stride;\n\n",
-        "            float v[8];\n\n",
-        "            const uint w0_0_0 = t0_0[j0], w0_0_1 = t0_0[j1];\n",
-        "            const uint w1_0_0 = t1_0[j0], w1_0_1 = t1_0[j1];\n",
-        "            const uint w0_1_0 = t0_1[j0], w0_1_1 = t0_1[j1];\n",
-        "            const uint w1_1_0 = t1_1[j0], w1_1_1 = t1_1[j1];"
+        "            const device uint *u0_0 = col0 + (tkx + 0u) * stride;\n",
+        "            const device uint *u1_0 = col0 + (tkx + 1u) * stride;\n",
+        "            const device uint *u0_1 = col1 + (tkx + 0u) * stride;\n",
+        "            const device uint *u1_1 = col1 + (tkx + 1u) * stride;\n\n",
+        "            const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);\n",
+        "            const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);\n",
+        "            const uint2 w0_1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);\n",
+        "            const uint2 w1_1 = load_indexed_quad_words(t1_1, word, target_lane, last_lane);\n\n",
+        "            const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);\n",
+        "            const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);\n",
+        "            const uint2 x0_1 = load_indexed_quad_words(u0_1, word, target_lane, last_lane);\n",
+        "            const uint2 x1_1 = load_indexed_quad_words(u1_1, word, target_lane, last_lane);"
     );
     let new_schedule = concat!(
         "            const device uint *t0_0 = col0 + (tk + 0u) * stride;\n",
-        "            const device uint *t1_0 = col0 + (tk + 1u) * stride;\n\n",
+        "            const device uint *t1_0 = col0 + (tk + 1u) * stride;\n",
         "            const device uint *t0_1 = col1 + (tk + 0u) * stride;\n",
         "            const device uint *t1_1 = col1 + (tk + 1u) * stride;\n\n",
-        "            const uint w0_0_0 = t0_0[j0], w0_0_1 = t0_0[j1];\n",
-        "            const uint w1_0_0 = t1_0[j0], w1_0_1 = t1_0[j1];\n",
-        "            const uint w0_1_0 = t0_1[j0], w0_1_1 = t0_1[j1];\n",
-        "            const uint w1_1_0 = t1_1[j0], w1_1_1 = t1_1[j1];\n\n",
-        "            const device half *xr0 = x + (tk + 0u) * 16u + r0;\n",
-        "            const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);\n",
-        "            const device half *xr1 = x + (tk + 1u) * 16u + r0;\n",
-        "            const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);\n\n",
-        "            float v[8];"
+        "            const uint tkx = tk + step;\n",
+        "            const device uint *u0_0 = col0 + (tkx + 0u) * stride;\n",
+        "            const device uint *u1_0 = col0 + (tkx + 1u) * stride;\n",
+        "            const device uint *u0_1 = col1 + (tkx + 0u) * stride;\n",
+        "            const device uint *u1_1 = col1 + (tkx + 1u) * stride;\n\n",
+        "            const uint2 w0_0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);\n",
+        "            const uint2 w1_0 = load_indexed_quad_words(t1_0, word, target_lane, last_lane);\n",
+        "            const uint2 w0_1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);\n",
+        "            const uint2 w1_1 = load_indexed_quad_words(t1_1, word, target_lane, last_lane);\n\n",
+        "            const uint2 x0_0 = load_indexed_quad_words(u0_0, word, target_lane, last_lane);\n",
+        "            const uint2 x1_0 = load_indexed_quad_words(u1_0, word, target_lane, last_lane);\n",
+        "            const uint2 x0_1 = load_indexed_quad_words(u0_1, word, target_lane, last_lane);\n",
+        "            const uint2 x1_1 = load_indexed_quad_words(u1_1, word, target_lane, last_lane);\n\n",
+        "            const device half2 *xr0 = (const device half2 *)(x + (tk + 0u) * 16u + r0);\n",
+        "            const half2 xr0_01 = xr0[0], xr0_89 = xr0[4];\n",
+        "            const float4 p0 = float4(float(xr0_01.x), float(xr0_01.y), float(xr0_89.x), float(xr0_89.y));\n",
+        "            const device half2 *xr1 = (const device half2 *)(x + (tk + 1u) * 16u + r0);\n",
+        "            const half2 xr1_01 = xr1[0], xr1_89 = xr1[4];\n",
+        "            const float4 p1 = float4(float(xr1_01.x), float(xr1_01.y), float(xr1_89.x), float(xr1_89.y));\n\n",
+        "            const device half2 *xr0b = (const device half2 *)(x + (tkx + 0u) * 16u + r0);\n",
+        "            const half2 xr0b_01 = xr0b[0], xr0b_89 = xr0b[4];\n",
+        "            const float4 q0 = float4(float(xr0b_01.x), float(xr0b_01.y), float(xr0b_89.x), float(xr0b_89.y));\n",
+        "            const device half2 *xr1b = (const device half2 *)(x + (tkx + 1u) * 16u + r0);\n",
+        "            const half2 xr1b_01 = xr1b[0], xr1b_89 = xr1b[4];\n",
+        "            const float4 q1 = float4(float(xr1b_01.x), float(xr1b_01.y), float(xr1b_89.x), float(xr1b_89.y));"
     );
     replace_once(&mut candidate, old_schedule, new_schedule);
     if corrupt_word {
         replace_once(
             &mut candidate,
-            "const uint j0 = hi0 >= WORDS ? hi0 - WORDS : hi0;",
-            "const uint j0 = (hi0 >= WORDS ? hi0 - WORDS : hi0) ^ 1u;",
+            "word = word >= WORDS ? word - WORDS : word;",
+            "word = (word >= WORDS ? word - WORDS : word) ^ 1u;",
         );
-        assert!(candidate.contains("const uint j0 = (hi0 >= WORDS ? hi0 - WORDS : hi0) ^ 1u;"));
+        assert!(candidate.contains("word = (word >= WORDS ? word - WORDS : word) ^ 1u;"));
     }
     candidate = candidate.replacen(
         "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
