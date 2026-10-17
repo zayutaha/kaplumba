@@ -417,6 +417,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Attribute the long-context GPU step and select the next optimization using the best measured candidate; do not rerun the inherited baseline or count profiled tok/s as acceptance evidence.
   - **Test:** One direct sequential diagnostic run with that setup completed, with no second model process. The 16k decode step reported 79.705 ms GPU own time and 330.336 ms inter-boundary gap (instrumented wall span is not an acceptance metric); Gate/Up 25.293 ms, attention 14.688 ms, down 12.830 ms, QKV 8.845 ms, O projection 7.169 ms, LM head 4.078 ms. The two-token CLI `decode_tok_s` is invalid. Process swaps 0; system swap 1,931.31 MiB → 1,915.31 MiB. `/usr/bin/time -l` footprint field conflicts with max RSS, so not used as an acceptance number. Evidence: `evidence/t82-long-step-profile.txt`.
 
+- [ ] **T83 — Pipeline QK K-fragment loads in full-attention decode.**
+  - **Files:** decode-only source-derived candidate, raw partial/fail-first coverage, and rotating timing in `crates/engine/tests/attention_decode_schedule.rs`; `implementation_notes.md`; evidence under `evidence/candidate/t83-qk-load-pipeline/`. Modify production source/routing only if isolated gain clears noise.
+  - **Intent:** Test whether loading the next 16-wide K fragment before current QK MMAs hides global-load latency at 16k, keeping split count and arithmetic order unchanged.
+  - **Test:** Exact raw `(m,s,O)` partials, full output coverage, and a fail-first K-address mutation at full and split-tail shapes. If correct, randomized rotating-buffer timing against active decode flash with A/A controls. No model run absent isolated gain; never rerun baseline. Continue after rejection.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

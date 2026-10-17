@@ -378,6 +378,10 @@ The active `fused2_2col` kernel processes two adjacent K tiles per loop iteratio
 
 Use the combined T79 candidate (`KAPLUMBA_QKV_SG4_SK2=1`, `KAPLUMBA_SK2_1COL_INTERLEAVED=1`) with the inherited exact 16,384-token `prose-16384.txt` fixture, load only `~/.kaplumba/models/Gxma-repacked`, and set `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`. Generate two sampled tokens (temperature 1, top-k 64, top-p .95, seed 42) to capture the post-prefill decode step; this is a diagnostic profile, not an acceptance throughput sample and not a baseline rerun. Record per-kernel GPU times, inter-boundary gap, memory footprint, and swap before/after. Use the profile to select the next long-context optimization. The model process must be singular and sequential.
 
+### T83 — Pipeline two QK K-fragment loads in full-attention decode
+
+In the active 512-dimension full-attention decode path, each 16-wide `d8` step loads two 8×8 K fragments and applies two MMAs to each `dots[b]`. Build a decode-only source-derived candidate that advances `d8` by 32, loads the current pair and next pair (`d8`, `d8+8`, `d8+16`, `d8+24`) before issuing their MMAs, and applies MMAs in the original per-`dots` order. Keep the split count, key tile, query/key addresses, online-softmax, PV loop, partial layout, and combine route unchanged. Require bitwise raw `(m,s,O)` partial equality, complete output coverage, and fail-first corruption of a candidate-only K-fragment address at 16k and a split-tail boundary. If exact, run rotating-buffer timing with active decode flash as control and same-kernel A/A samples. No model run unless the isolated gain clears noise; then only candidate validation at long context, reusing stored baselines.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
