@@ -1,0 +1,14 @@
+T72: exact SG4 virtual-eight Gate/Up candidate
+
+Correctness command:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg4_virtual8_matches_raw_and_detects_bad_word -- --exact --nocapture --test-threads=1`
+- Exact raw FP32 Gate/Up equality and NaN-prefilled full writes passed at K/width 256/256, 592/256, and 5,376/21,504.
+- Fail-first route substitution failed diagnostically at K=256: `SG4 Gate raw FP32 mismatch`.
+- Restored route passed all three shapes. Logs: parity-pass.log, fail-first.log.
+
+Timing command:
+`cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_sg4_virtual8_streaming_microbenchmark -- --ignored --exact --nocapture --test-threads=1`
+- Twenty randomized rotating A/B/A rounds, 32 dispatches per variant per sample, 1,008 groups; cold sample 0 excluded.
+- Candidate SG4 won 7/19 pairs. Median candidate-minus-production latency was +0.0405 ms (slower); median same-kernel A/A bracket variation was 0.073 ms, maximum 0.157 ms.
+- Reject; comparator removed. No production route, model run, or established baseline rerun.
+- Full output: streaming.txt.

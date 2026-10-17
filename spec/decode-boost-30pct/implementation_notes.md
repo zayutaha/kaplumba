@@ -1521,3 +1521,19 @@ exact, following the validated QKV mapping from T68/T69. First gate: exact raw
 FP32 parity and fail-first mutation, then rotating isolated timing. Do not load
 the model unless the gain clears A/A variation. The inherited baseline remains
 the only baseline; do not rerun it.
+
+## T72 result — Exact SG4 virtual-eight Gate/Up candidate rejected
+
+The source-derived 128-thread candidate retained each of the eight active
+virtual K partitions, its two-tile accumulator sequence, and reduction slot.
+Raw FP32 Gate/Up parity and NaN-prefilled full writes passed at K/width
+256/256, 592/256, and 5,376/21,504. Fail-first candidate substitution failed
+at K=256 with `SG4 Gate raw FP32 mismatch`; restoring the candidate route
+passed the full test. Logs are in `evidence/t72-gateup-sg4-v8/`.
+
+Twenty randomized rotating A/B/A rounds used 32 dispatches per variant and
+1,008 groups; exclude cold sample 0. SG4 won 7/19 usable pairs. Its median
+paired candidate-minus-production latency was +0.0405 ms (slower), against
+0.073 ms median same-kernel bracket variation (0.157 ms maximum). Reject and
+remove comparator. No production code changed, no model was loaded, and the
+stored native-MTP baseline was not rerun.
