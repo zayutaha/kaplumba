@@ -1907,3 +1907,8 @@ Final timing was run directly after building, to isolate the test process's
 ` scripts/gpuq try -- /usr/bin/time -l ./target/debug/deps/mcg_throughput-fc5cef4f92af39d1 throughput_controls --exact --ignored --nocapture `.
 The Cargo executable hash can change on other builds. Existing repository
 compiler warnings predate this probe; no production files were changed.
+
+T86 implementation/evidence commit: `a26b04d`. Final clean suite: four passed,
+one explicitly ignored timing test; explicit timing invocation passed separately.
+Formatting and `git diff --check` passed. No temporary benchmark process or
+worktree remains. T85 still requires at least 14 GiB top-unused before loading.
