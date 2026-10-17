@@ -1,5 +1,14 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — Acceptance target revision and T85/T86 protocol
+
+- User confirmed revised median targets: ≥18.00 tok/s at exactly 512 prefill tokens and ≥15.50 tok/s at exactly 16,384. Updated `spec.md`, `plan.md`, and `tasks.md`; T79's 66.90 ms short candidate step implies an approximately 11.35 ms reduction to the 18 tok/s threshold.
+- Corrected the long-context roofline description: 14.239 GB / 250.5 GB/s is a traffic-only 56.84 ms step, about 17.59 tok/s before compute and other overhead. Therefore 15.50 tok/s is a practical target, not the physical copy/bus roofline. The short traffic ledger at 18 tok/s requires approximately 225.35 GB/s and leaves about 4.46 ms beyond a 245 GB/s traffic floor.
+- T85 remains pending. Its exact candidate flags and five samples/context are specified in the checklist; use `scripts/gpuq status` and `scripts/gpuq try --` for every model run. At review time, `gpuq status` reported 9.3 GiB unused (<14 GiB model-load threshold), queue empty, and no live GPU owner, so no model run was started. Existing files under `evidence/candidate/t85-pv-pipeline/` are partial and are not acceptance evidence until their completeness and provenance are audited.
+- Added T86 as a diagnostic-only micro-probe for live MCG kernels: compare register-resident decode, address-matched loads, and full load+decode; inspect generated operations; report ns/code and ops/code. Do not claim cycles/code unless validated cycle counters and contemporaneous GPU frequency are available. No production shader change is authorized by T86 itself.
+- Made T85's no-regression gate explicit against T79's stored five-run medians/ranges: long must improve beyond the stored candidate spread, and short median must remain ≥14.946 tok/s. Also report the revised 18.00/15.50 tok/s acceptance outcome separately.
+- `git diff --check` passed. A commit was attempted per repository procedure, but `git add` failed because the environment denies writes to `.git/index` (`Operation not permitted`); T-spec2 remains unchecked until the documentation changes can be committed.
+
 ## 2026-10-17 — T83 QK load pipeline rejected on repeat timing noise
 
 - Built a decode-only source-derived kernel that unrolled the 512-dimension QK loop by 2, loading K fragments for `d8`, `d8+8`, `d8+16`, and `d8+24` before performing MMAs in the active order. Split count remained 16.
