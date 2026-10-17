@@ -183,3 +183,7 @@ T107 evaluates a paired one-column Gate/Up GEMV dispatch, which keeps the low
 per-projection accumulator count while avoiding the two serial projection
 launches measured in T106. It remains opt-in unless exact parity and model
 throughput improve.
+
+T108 evaluates one combined launch with one output tile per group across the
+concatenated Gate and Up grids. It keeps the one-column accumulator footprint
+while making all 2,688 output groups available to the GPU at once.

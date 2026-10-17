@@ -795,6 +795,18 @@ candidate samples were all below baseline (14.897 vs 15.569 tok/s median).
 Leave the candidate opt-in and do not promote it. Results are recorded in
 `evidence/t107-profile/summary.md` and `evidence/t107-paired-gateup/summary.md`.
 
+### T108 — Launch one-column Gate/Up tiles together
+
+Add a second experimental route that dispatches one column tile per
+threadgroup, selecting Gate or Up from the group index. For equal production
+widths, groups `[0, N/16)` cover Gate and `[N/16, 2N/16)` cover Up; the kernel
+uses a single two-output-accumulator reduction and one selected packed-weight
+stream per group. This avoids T106's separate launches and T107's two-stream
+per-group resource pressure while exposing 2,688 groups in one launch. Use the
+existing raw buffers and exact finalizer, with Up activation offset from
+`stride_x`. Validate output bits and full writes, sabotage the selected output,
+and keep the route opt-in unless A/B/A/B/A/B model runs show a gain.
+
 ### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
 
 In `linear_gemv_ishizuki_k3_fused3_2col` (QKV projection single-pass):
