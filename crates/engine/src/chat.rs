@@ -1086,6 +1086,27 @@ impl<'a> ChatSession<'a> {
                         }
                         break;
                     }
+
+                    // T118: Commit the speculative step immediately now that the
+                    // token which caused it is confirmed not to be EOS. Submitting
+                    // it right here keeps the GPU 100% utilized while the host
+                    // performs detokenization, text buffering, and streaming
+                    // I/O (which flushes stdout to the terminal).
+                    if let Some(mut enc) = pending.take() {
+                        if let Err(error) =
+                            self.model.stage_pipelined_embedding_row(&mut enc, step % 2)
+                        {
+                            let _ = self.model.discard_pipelined_embedding_row(step % 2);
+                            self.model.retract_gpu_caches(1);
+                            return Err(ModelError::from(error).into());
+                        }
+                        if let Err(error) = enc.commit_terminal() {
+                            self.model.retract_gpu_caches(1);
+                            return Err(ModelError::from(error).into());
+                        }
+                        prev = Some(enc);
+                    }
+
                     let output_result = (|| -> Result<(), ChatError> {
                         generated.push(token);
                         if membership_enabled
@@ -1115,12 +1136,8 @@ impl<'a> ChatSession<'a> {
                         Ok(())
                     })();
                     if let Err(error) = output_result {
-                        if let Some(enc) = pending.as_mut() {
-                            if self.model.pipelined_embedding_row_pending() {
-                                let _ = self.model.discard_pipelined_embedding_row(step % 2);
-                            } else if enc.commit_terminal().is_ok() {
-                                enc.wait();
-                            }
+                        if let Some(enc) = prev.take() {
+                            enc.wait();
                             self.model.retract_gpu_caches(1);
                         }
                         if let ChatError::Output(message) = error {
@@ -1142,17 +1159,9 @@ impl<'a> ChatSession<'a> {
                     }
                 }
 
-                // Commit the speculative step only now that the token which
-                // caused it is known to be real.
-                //
-                // Building it *before* the wait above is what hides the host
-                // encode behind the previous step's GPU work, and that is the
-                // whole of the pipelined loop's win. Committing it here as well
-                // costs nothing on top: the GPU has only just finished `prev`,
-                // and `read_host_token` is a pointer dereference, so the queue is
-                // idle for well under a millisecond. What it buys is that a step
-                // whose token turns out to be EOS is never submitted at all.
-                if let Some(mut enc) = pending {
+                // If step == 0, `pending` was encoded before the loop and was not
+                // committed above because `step > 0` was false. Commit it now.
+                if let Some(mut enc) = pending.take() {
                     if let Err(error) = self.model.stage_pipelined_embedding_row(&mut enc, step % 2)
                     {
                         let _ = self.model.discard_pipelined_embedding_row(step % 2);

@@ -1090,3 +1090,42 @@ and 60 extra kernel dispatches per token.
    - Mandatory fail-first sabotage (e.g. mutate `inv1` or output values), confirm test failure with diagnosable message, restore and confirm clean pass.
 5. Benchmark & Promotion:
    - Alternating A/B 64-token hardware benchmarks via `scripts/gpuq try --`.
+
+### T118 — Overlap host text streaming and detokenization with GPU forward execution
+
+**Context & Motivation:**
+In the pipelined decode loops of `crates/engine/src/chat.rs` and `crates/engine/src/generate.rs`, the host previously waited for step N's GPU execution to complete via `wait()`, read the predicted token, and executed `output_result`:
+- `detokenizer.push(token)`
+- `reply.push_str(&chunk)`
+- `on_text(&chunk)` (in the CLI, this is `print!("{chunk}"); io::stdout().flush()`).
+Only *after* `output_result` returned did the loop stage the deferred sparse embedding row and call `enc.commit_terminal()`.
+Because terminal I/O and `stdout().flush()` require synchronous OS write syscalls and terminal updates taking 1.0–2.5 ms per token, the GPU sat 100% idle between step N finishing and step N+1 being submitted. This caused interactive chat to run at ~15.5 tok/s despite the underlying GPU forward path running at 16.14+ tok/s.
+
+**Technical Design:**
+1. Chat Loop (`crates/engine/src/chat.rs`):
+   - At iteration `step > 0`:
+     - Wait for `previous.wait()`.
+     - Read `token = self.model.read_host_token(step - 1)`.
+     - Check EOS: if `self.eos_ids.contains(&token)`, discard deferred row, retract caches, and break.
+     - **Immediately stage and submit step N+1:**
+       `self.model.stage_pipelined_embedding_row(&mut enc, step % 2)?;`
+       `enc.commit_terminal()?;`
+       `prev = Some(enc);`
+     - **Execute host text processing in parallel with GPU execution:**
+       Run `output_result` (`generated.push`, `detokenizer.push`, `on_text(&chunk)`).
+       If an error occurs (e.g. Broken Pipe), wait on `prev.take()`, retract cache, reset GPU caches, and exit cleanly.
+   - At `step == 0`:
+     - `pending` was encoded with `Some(token)` from prefill; stage and commit it to GPU so `prev = Some(enc)`.
+2. Generator Loop (`crates/engine/src/generate.rs`):
+   - Mirror the same structure: after `in_flight_enc.wait()` and the EOS check, stage the deferred row and commit `next_enc.commit_terminal()`.
+   - Update `in_flight_enc = next_enc`.
+   - Run `output_result` (`detokenizer.push`, `on_text(&chunk)`) while `next_enc` executes on the GPU.
+3. Verification & Correctness:
+   - Structural assertion in `crates/engine/tests/multi_turn_chat.rs`:
+     Verify that `stage_pipelined_embedding_row` and `commit_terminal` precede `output_result` / `on_text`.
+   - Fail-first sabotage verification on the ordering assertion.
+   - Run `tests/multi_turn_chat.rs` suite and verify 100% bit-exact parity across turns.
+4. Benchmarking:
+   - Multi-turn interactive chat benchmark with the exact user prompt sequence (`hi`, `you tell me?`, `Idk? Write a long para first?`).
+   - Demonstrate sustained throughput exceeding 16.0+ tok/s.
+

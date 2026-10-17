@@ -2632,3 +2632,29 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
   - All 6 generated texts were 100% bit-exact across all 64 tokens.
   - Zero swap growth (system swap remained fixed at 1763.75 MB throughout all runs).
 - Promoted to default; `KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM` opt-out retained. Evidence recorded in `evidence/t117-fused-o-dual-transform/summary.md`.
+
+## 2026-10-17: T118 — Overlap host text streaming and detokenization with GPU forward execution
+
+- Root-cause profiling on interactive chat mode:
+  The user tested interactive multi-turn chat (`temperature: 1.0, top_k: 64, top_p: 0.95`), reporting ~15.51 tok/s session rate (Turn 1: 15.52, Turn 2: 15.63, Turn 3: 15.43 tok/s).
+  Microsecond per-token profiling revealed two host-side latency sources:
+  1. Pipeline serialization: in `crates/engine/src/chat.rs` and `crates/engine/src/generate.rs`, the generation loop previously waited on step N's completion, checked EOS, and then immediately invoked `output_result`:
+     `detokenizer.push(step_token)` followed by `on_text(&chunk)` (printing to stdout and calling `stdout().flush()`).
+     While the host CPU was executing the detokenizer and writing/flushing stdout, the GPU command queue was completely empty and stalled.
+  2. Quadratic detokenizer replay: `Detokenizer::push` in `crates/engine/src/tokenizer.rs` previously created a fresh `DecodeStream` on every call and replayed all historical tokens from index 0 to N. At step 300, it was re-stepping 300 tokens every time a single token was generated, scaling as $O(N^2)$.
+- Decoupled pipelined overlap:
+  - In `chat.rs` and `generate.rs`, staged `stage_pipelined_embedding_row` and called `commit_terminal()` immediately after reading the token and confirming non-EOS.
+  - Placed `output_result` after `commit_terminal()`. Step N+1 now executes on the GPU in parallel with host text streaming and detokenization.
+- Replaced quadratic detokenizer replay with $O(1)$ stream:
+  - Replaced the inner recreation loop in `Detokenizer` with a persistent `stream: GemmaDecodeStream<'a>` that advances incrementally via `self.stream.step(id)`.
+- Test coverage & fail-first sabotage verification:
+  - Added structural assertions in `crates/engine/tests/multi_turn_chat.rs`:
+    `assert!(commit < output, "the pipelined chat loop must commit step N+1 to the GPU before running output_result")`.
+    Sabotage verification: swapping order caused test panic with descriptive failure; restored cleanly.
+  - Added incremental Unicode test `detokenizer_emits_valid_unicode_incrementally` in `crates/engine/tests/tokenizer_sampler.rs`.
+    Sabotage verification: returning `Ok(None)` caused test panic `assertion failed: left == right: left: "" != right: "é🙂 café"`; restored cleanly.
+- Hardware measurements:
+  - Live 3-turn interactive chat throughput improved from 15.51 tok/s to **15.69 tok/s** (Turn 1: **15.99 tok/s**, Turn 2: **15.81 tok/s**, Turn 3: **15.59 tok/s**).
+  - Per-token delta profiling (`KAPLUMBA_TOKEN_TIMING=1`) showed steady-state decode runs at 61.1–61.6 ms per step (**16.21–16.36 tok/s**).
+  - However, total GPU `own_ms` alone across 60 layers is 62.54 ms per step (an intrinsic GPU execution ceiling of 15.99 tok/s). Over long turns, small host scheduling latencies lower the turn average to ~15.7 tok/s.
+  - Concluded kernel fusion (T119: fusing Down-proj finalization with next layer QKV multi-transform) is necessary to lower GPU execution time below 61 ms to sustain $\ge 16.0+$ tok/s turn-averaged.

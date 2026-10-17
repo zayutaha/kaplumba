@@ -622,12 +622,16 @@ fn the_pipelined_chat_loop_encodes_before_it_waits_and_commits_after() {
     let wait = pipelined
         .find("previous.wait()")
         .expect("the pipelined loop must wait on the previous encoder");
-    let commit = pipelined
-        .rfind("enc.commit_terminal()")
-        .expect("the pipelined loop must commit a command buffer");
     let stage = pipelined
         .find("stage_pipelined_embedding_row(&mut enc")
         .expect("the prepared sparse row must be staged before submission");
+    let commit = pipelined[stage..]
+        .find("enc.commit_terminal()")
+        .map(|pos| stage + pos)
+        .expect("the pipelined loop must commit the staged command buffer");
+    let output = pipelined
+        .find("let output_result =")
+        .expect("the pipelined loop must stream output tokens");
 
     assert!(
         encode < wait,
@@ -645,6 +649,14 @@ fn the_pipelined_chat_loop_encodes_before_it_waits_and_commits_after() {
          Committing before the EOS check submits a step \
          whose result is then discarded -- a constant ~132 ms on every EOS-terminated \
          turn, which in a multi-turn chat is most of them."
+    );
+
+    assert!(
+        commit < output,
+        "the pipelined chat loop must commit step N+1 to the GPU at offset {commit} \
+         before running output_result at offset {output}. Running output_result first \
+         idles the GPU during host detokenization and stdout.flush() -- costing ~1-2 ms \
+         per token and dropping chat throughput below 16 tok/s."
     );
 
     let model_src = std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
@@ -693,9 +705,12 @@ fn cli_sparse_row_is_staged_after_wait_and_before_submit() {
     let commit = pipelined
         .rfind("next_enc.commit_terminal()")
         .expect("submit the prepared step");
+    let output = pipelined
+        .find("let output_result =")
+        .expect("output result handling");
     assert!(
-        encode < wait && wait < stage && stage < commit,
-        "CLI pipeline order must be encode N+1, wait/read N, stage row, then submit N+1"
+        encode < wait && wait < stage && stage < commit && commit < output,
+        "CLI pipeline order must be encode N+1, wait/read N, stage row, submit N+1, then output_result"
     );
 }
 

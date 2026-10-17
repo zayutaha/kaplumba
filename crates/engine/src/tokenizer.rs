@@ -239,8 +239,18 @@ impl GemmaTokenizer {
     }
 }
 
+pub type GemmaDecodeStream<'tok> = tokenizers::tokenizer::DecodeStream<
+    'tok,
+    tokenizers::models::ModelWrapper,
+    tokenizers::normalizers::NormalizerWrapper,
+    tokenizers::pre_tokenizers::PreTokenizerWrapper,
+    tokenizers::processors::PostProcessorWrapper,
+    tokenizers::decoders::DecoderWrapper,
+>;
+
 pub struct Detokenizer<'a> {
     tokenizer: &'a GemmaTokenizer,
+    stream: GemmaDecodeStream<'a>,
     ids: Vec<u32>,
     emitted: String,
 }
@@ -249,6 +259,7 @@ impl<'a> Detokenizer<'a> {
     pub fn new(tokenizer: &'a GemmaTokenizer) -> Self {
         Self {
             tokenizer,
+            stream: tokenizer.inner.decode_stream(true),
             ids: Vec::new(),
             emitted: String::new(),
         }
@@ -259,34 +270,14 @@ impl<'a> Detokenizer<'a> {
             return Err(TokenizerError::MediaToken);
         }
         self.ids.push(id);
-        let mut stream = self.tokenizer.inner.decode_stream(true);
-        let mut decoded = String::new();
-        for token in &self.ids {
-            if let Some(chunk) = stream
-                .step(*token)
-                .map_err(|error| TokenizerError::Operation(error.to_string()))?
-            {
-                decoded.push_str(&chunk);
-            }
+        let chunk = self
+            .stream
+            .step(id)
+            .map_err(|error| TokenizerError::Operation(error.to_string()))?;
+        if let Some(ref text) = chunk {
+            self.emitted.push_str(text);
         }
-        let common = self
-            .emitted
-            .chars()
-            .zip(decoded.chars())
-            .take_while(|(left, right)| left == right)
-            .count();
-        if common == self.emitted.chars().count() && decoded.len() >= self.emitted.len() {
-            let suffix = decoded[self.emitted.len()..].to_string();
-            self.emitted = decoded;
-            if suffix.is_empty() {
-                Ok(None)
-            } else {
-                Ok(Some(suffix))
-            }
-        } else {
-            self.emitted = decoded;
-            Ok(Some(String::new()))
-        }
+        Ok(chunk)
     }
 
     pub fn finish(&mut self) -> Result<Option<String>, TokenizerError> {

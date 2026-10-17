@@ -1092,24 +1092,6 @@ where
 
                         let step_token = model.read_host_token(in_flight_step);
                         let is_eos = config.eos_ids.contains(&step_token);
-                        let output_result = (|| -> Result<(), GenerationError> {
-                            generated_ids.push(step_token);
-                            if let Some(chunk) = detokenizer.push(step_token)? {
-                                text.push_str(&chunk);
-                                on_text(&chunk)?;
-                            }
-                            Ok(())
-                        })();
-                        if let Err(error) = output_result {
-                            if row_pending {
-                                let _ = model.discard_pipelined_embedding_row(slot);
-                            } else {
-                                next_enc.wait();
-                            }
-                            model.retract_gpu_caches(1);
-                            return Err(error);
-                        }
-
                         if is_eos {
                             stopped_on_eos = true;
                             if row_pending {
@@ -1135,6 +1117,20 @@ where
                         in_flight_enc = next_enc;
                         in_flight_step = step_idx;
                         in_flight_pos = pos;
+
+                        let output_result = (|| -> Result<(), GenerationError> {
+                            generated_ids.push(step_token);
+                            if let Some(chunk) = detokenizer.push(step_token)? {
+                                text.push_str(&chunk);
+                                on_text(&chunk)?;
+                            }
+                            Ok(())
+                        })();
+                        if let Err(error) = output_result {
+                            in_flight_enc.wait();
+                            model.retract_gpu_caches(1);
+                            return Err(error);
+                        }
                     }
 
                     if !stopped_on_eos {

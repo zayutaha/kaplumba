@@ -256,3 +256,12 @@ into threadgroup `shared_buf[5376]`, preserving 256-thread float accumulation or
 for post-attention and pre-FFN RMSNorms, writes `hidden_b` and `transformed` (dual
 Gate and Up segments), and completely bypasses the intermediate `scratch.proj`
 DRAM write and read.
+
+### Candidate amendment — T118 Overlap host text streaming and detokenization with GPU forward execution
+
+In both interactive chat (`crates/engine/src/chat.rs`) and streaming generation (`crates/engine/src/generate.rs`), the pipelined decode loop previously encoded step N+1, waited for step N's GPU execution to complete via `wait()`, read the predicted token, and then immediately invoked host text processing (`detokenizer.push`, string accumulation, and `on_text(&chunk)` which calls `io::stdout().flush()`). Only after host text streaming completed did the loop stage the sparse embedding row and submit step N+1's command buffer to the Metal command queue (`commit_terminal()`).
+
+Because terminal rendering and `stdout().flush()` make synchronous kernel write syscalls and PTY updates taking 1.0–2.5 ms per token, the GPU sat 100% idle between step N finishing and step N+1 submitting. This introduced an artificial serial latency gap, pulling interactive chat throughput down to 15.4–15.6 tok/s even when the underlying GPU forward path achieved 16.14+ tok/s.
+
+T118 decouples host text streaming from GPU submission: as soon as step N completes and passes the EOS check, step N+1 stages its deferred sparse embedding row and commits its command buffer to Metal immediately (`commit_terminal()`). Host UTF-8 detokenization, text buffering, and streaming callback / stdout flushing then execute concurrently on the CPU while the GPU is executing step N+1. Token identity, greedy and sampled distributions, RNG state, and KV-cache cursor updates are completely unchanged.
+
