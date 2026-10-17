@@ -220,8 +220,9 @@ NaN-prefilled buffers, and fail a targeted fail-first mutation. A rotating,
 alternating GPU-timestamped benchmark against the exact same-source baseline
 must show improvement beyond same-kernel A/A noise before any production edit.
 No end-to-end speed gain is inferred from source scheduling alone; the model
-candidate remains subject to the `gpuq try` and memory gates. Down/O's
-one-column kernel and its two-accumulator reduction are not changed in T116.
+candidate remains subject to the `gpuq try` and memory gates. Evaluate Down/O's
+one-column kernel as an independent T116b candidate with its own raw parity and
+A/A timing gate; do not combine it with the Gate/Up schedule candidate.
 
 ### Candidate amendment — T112 dual-sign post-attention/FFN fusion
 

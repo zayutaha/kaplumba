@@ -1005,10 +1005,10 @@ generated tokens remain identical. The supplied T115 samples met this gate:
 candidate median 15.890 tok/s versus baseline 15.798 (+0.092 tok/s), identical
 text, and no swap growth.
 
-### T116 — Evaluate Gate/Up second-trip activation prefetch
+### T116a — Evaluate Gate/Up second-trip activation prefetch
 
 **Review decision:** Approved for a model-free, source-derived experiment only.
-The historical unroll results close the wider-unroll branch; T116 tests an
+The historical unroll results close the wider-unroll branch; T116a tests an
 independent activation-read scheduling change with the existing tile ownership.
 Production integration requires both exact parity and a timing win beyond A/A
 spread. The current limiter evidence targets MCG/integer issue, so accumulator
@@ -1032,13 +1032,28 @@ a diagnostic failure, then restore and pass. Only then run randomized
 rotating-buffer GPU timestamp A/B/A pairs against the shipped pipeline with
 same-kernel A/A controls. Promote the source schedule only if the median gain
 clears measured control noise. A model benchmark is a later gate and may run
-only when `gpuq status` permits it. T116 does not alter the one-column Down/O
-kernel or its reduction tree.
+only when `gpuq status` permits it. This candidate does not alter the one-column
+Down/O kernel or its reduction tree.
 
-**Requirement mapping:** R5/R13/R19 → T116 source-derived exact candidate,
+**Requirement mapping:** R5/R13/R19 → T116a source-derived exact candidate,
 fail-first, and limiter-targeted discriminator; R2/R11 → exact direct test and
 sabotage; R4/R9 → isolated timing first, then a separately authorized model
 measurement through `gpuq try --` if the isolated gate passes.
+
+### T116b — Evaluate Down/O second-trip activation prefetch
+
+The active Down/O path is `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved`.
+Its loop issues both packed-word pairs near the top, processes the first pair
+through MCG decode and two accumulators, and then reads the second pair's
+activation vectors. Prototype a source-derived candidate that moves only those
+second-pair activation half2 reads before first-pair decode. Preserve SK2 tile
+ownership, exact accumulator update order, split boundary, tail, simdgroup
+shuffles, shared reduction, output layout, and barriers. Compare raw FP32 split
+partials against production at K/N=256 and 5,376, with NaN-prefill coverage and
+fail-first second-pair activation-address corruption. Only on exact parity,
+compare using rotating-buffer GPU-timestamped A/B/A with A/A controls. Keep the
+candidate independent of T116a. T43/T44 reject other SK2 unroll widths, so do
+not change its K step.
 
 
 
