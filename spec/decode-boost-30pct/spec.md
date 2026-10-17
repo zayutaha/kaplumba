@@ -187,3 +187,16 @@ throughput improve.
 T108 evaluates one combined launch with one output tile per group across the
 concatenated Gate and Up grids. It keeps the one-column accumulator footprint
 while making all 2,688 output groups available to the GPU at once.
+
+### Candidate amendment — T112 dual-sign post-attention/FFN fusion
+
+The current decode profiler attributes approximately 3.65 ms/token across
+60 layers to `post_attn_norm_res`, `pre_ffn_norm_transform`, and
+`norm_transform` work. For the measured `Gxma-repacked` checkpoint, Gate and Up
+input sign vectors differ, so the existing shared-sign fused path is not
+selected. T112 evaluates one exact Metal dispatch that performs post-attention
+RMSNorm plus residual add, pre-FFN RMSNorm, and both Gate and Up input
+Hadamard/sign transforms. It preserves the intermediate FP16 rounding and
+per-transform butterfly order of the current path. The candidate is retained
+only if exact parity and an uncontaminated sustained benchmark show improvement;
+this local optimization does not replace the 18 tok/s acceptance gate.

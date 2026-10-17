@@ -915,6 +915,47 @@ measured decode throughput, revert the runtime change and retain the negative
 result. T110 tests this steady-state mechanism; the full 18 tok/s mission gate
 remains unchanged.
 
+### T112 — Fuse post-attention residual/norm with dual Gate/Up sign transforms
+
+**Review decision:** approved for implementation as the next auxiliary-kernel
+candidate. The supplied per-kernel profile identifies 3.65 ms/token across
+post-attention residual normalization, pre-FFN normalization, and norm/sign
+transform work. Source confirms that this checkpoint takes the separate path
+because Gate and Up input sign vectors differ. Existing composite kernels cover
+shared-sign cases only. GEMV schedule work has already been extensively
+measured; the head is near the bus ceiling. This candidate directly removes
+intermediate dispatches on the live differing-sign decode path while preserving
+all model arithmetic.
+
+**Design:** Add a dedicated `post_attn_pre_ffn_dual_transform` Metal kernel and
+pipeline. Keep the current reductions and arithmetic sequence: accumulate
+post-attention projection squares; apply the post-attention norm scale; add the
+residual and round to `half`; accumulate the rounded residual result's squares;
+apply the pre-FFN norm scale and round to `half`; independently multiply that
+half value by Gate and Up input signs; run the existing SIMD butterfly for each
+projection; and round each output to `half`. Write the residual result to
+`scratch.hidden_b`, Gate's transform at offset zero of `scratch.transformed`,
+and Up's transform at offset `2 * hidden_size` bytes. Do not change the existing
+shared-sign or prefill paths. In `model.rs`, select this fused path only for
+single-token decode with Gate and Up permutation mode 1 and differing signs;
+fall back unchanged for all other cases.
+
+**Exactness gate:** Add an integration test that compares all three output
+buffers bit-for-bit against the existing sequential `ElementsKernels` and
+`LinearKernels` path. Cover a one-block boundary and production width 5,376,
+distinct Gate/Up signs, full output initialization/coverage, and canaries around
+the transformed regions. Sabotage the Up output arithmetic and prove this test
+fails diagnostically before restoring it and getting a clean pass. Then run
+`live_kernel_bit_exact` and `fused_bit_exact`.
+
+**Performance gate:** Build release and benchmark only through
+`scripts/gpuq try --` after `scripts/gpuq status` permits a model load. Use the
+specified 64-token greedy prompt, check memory/swap before and after, and compare
+with a same-build baseline in alternating order if source routing permits. Keep
+the candidate only for a repeatable sustained gain; otherwise revert its runtime
+selection and record the negative result. This task targets an auxiliary cost;
+it cannot alone satisfy the end-to-end 18 tok/s requirement.
+
 
 
 
