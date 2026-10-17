@@ -5,10 +5,10 @@
   - **Intent:** Run per-kernel GPU profiler (`KAPLUMBA_GPU_PROFILE=1`) on the post-T119 engine across 0 ctx, 512 ctx, 2048 ctx, and 4096 ctx to record exact per-kernel timings and confirm current bottlenecks.
   - **Check/result:** Verified on real M4 Pro hardware. Total GPU own-time: 61.739 ms per token (GEMVs 58.075 ms, Non-GEMVs 3.664 ms). Gate/Up GEMV is 24.885 ms (40.3% of GPU time). Evidence saved in `spec/decode-18tps-sustained/evidence/profile_baseline.txt`.
 
-- [ ] **T2 — Prototype and evaluate exact MCG state lookup table in Gate/Up GEMV.**
-  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, new test `crates/engine/tests/mcg_lookup_bit_exact.rs`.
-  - **Intent:** Implement a 256 KiB L1/L2 resident table mapping 16-bit code words to exact decoded MCG values, eliminating the AGX Integer+Complex multiply stall (`c0 * 0xCBAC1FEDu`).
-  - **Check:** 100% bit-exact parity across all production dimensions; fail-first sabotage test; rotating-buffer GPU microbenchmark demonstrating $\ge 2.5\text{ ms}$ reduction.
+- [x] **T2 — Prototype and evaluate exact MCG state lookup table in Gate/Up GEMV.**
+  - **Files:** `crates/engine/tests/mcg_lookup_bit_exact.rs`, `spec/decode-18tps-sustained/implementation_notes.md`.
+  - **Intent:** Implement a 128 KiB L1/L2 resident table mapping 16-bit code words to exact decoded MCG values, eliminating the AGX Integer+Complex multiply stall (`c0 * 0xCBAC1FEDu`).
+  - **Check/result:** EVALUATED & REJECTED. Isolated A/B microbenchmark on M4 Pro: Baseline MCG math ran at 0.182 ms (119.32 GB/s), while 128 KiB LUT candidate ran at 0.975 ms (22.22 GB/s) — **0.794 ms slower (-436.9%)**. Reason: 8 non-coalesced indirect gather loads per lane across 32 threads in each SIMD group cause severe L1 bank conflicts and memory latency serialization. Production code left untouched.
 
 - [ ] **T3 — Implement Query-Head Single-Pass Attention for sliding window up to 4,096 keys.**
   - **Files:** `crates/kernels/src/attention.metal`, `crates/kernels/src/attention.rs`, `crates/engine/src/model.rs`, new test `crates/engine/tests/query_head_attention_bit_exact.rs`.
