@@ -38,3 +38,30 @@
 2. In `extract_v_mcg_lut`, each thread needs 8 16-bit values from arbitrary 16-bit indices (`s0` through `s7`). Across 32 lanes in a SIMD group, this requires 256 non-coalesced, non-uniform memory reads per loop unroll.
 3. Apple Silicon GPU L1 cache cannot service 32 divergent 16-bit loads simultaneously; the load-store units serialize the gather requests, stalling the entire SIMD pipeline.
 4. **Decision:** REJECTED per AGENTS.md §7 & rule #5. Production GEMV kernels will retain the register-based arithmetic MCG decoder.
+
+## 2026-10-17: T3 Query-Head Single-Pass vs Split-Combine Empirical Evaluation
+
+### 1. Hypothesis & Design
+- Hypothesis: Replacing the split partials and combine dispatches with a single-pass kernel launching 32 query-head threadgroups (1 threadgroup per query head, 32 threads using `simd_shuffle` register crossbars and zero loop barriers) could eliminate DRAM round-trips for partials across the 50 sliding layers.
+- Implementation: Built `crates/engine/tests/query_head_attention_bit_exact.rs` implementing `attention_decode_single_query_head_256_2`.
+
+### 2. Parity & Sabotage Results
+- Tested across 11 key counts: 1, 16, 31, 32, 33, 64, 127, 128, 256, 512, 1024.
+- Bit-exact parity: **100% bit-exact across all 11 key counts** against baseline `encode_decode_single_pass`.
+- Sabotage verification: Sabotaged candidate (`acc_lo += 999.0f * ...`) failed cleanly with panic `Mismatch at key_count 64, index 0`.
+
+### 3. Empirical GPU Benchmark Results (M4 Pro Hardware, Projected 50 Sliding Layers)
+| key_count | Split + Combine | Old Single-Pass | Query-Head Candidate | Speedup (Cand vs Split) |
+|---|---|---|---|---|
+| **64** | 5.669 ms | 5.319 ms | **4.862 ms** | **1.17x (WIN)** |
+| **256** | **5.956 ms** | 19.406 ms | 17.540 ms | 0.34x (slower) |
+| **512** | **6.671 ms** | 38.344 ms | 34.735 ms | 0.19x (slower) |
+| **1024** | **3.615 ms** | 30.215 ms | 29.644 ms | 0.12x (8.2x slower) |
+
+### 4. GPU Architecture Analysis & Occupancy Invariant
+- Why single-pass collapses at > 64 keys:
+  - Query-head single pass launches 32 threadgroups of 32 threads = 1,024 threads total.
+  - Across the 20 cores of M4 Pro (which can host >20,000 active threads), 1,024 threads represents **< 5% GPU hardware occupancy**.
+  - Without sufficient active threadgroups, the memory execution pipeline cannot hide DRAM/L2 cache latency during the sequential 1,024-key inner loop.
+  - In contrast, `encode_online_attention_split` at 1024 keys launches 16 splits × 16 KV heads = 256 workgroups of 64 threads = **16,384 active threads**, completely saturating GPU compute and memory pipelines. It completes in **3.615 ms** total across all 50 layers (~0.07 ms/layer).
+- **Conclusion:** Capping single pass at 64 keys (`ATTENTION_SINGLE_PASS_MAX_KEYS = 64`) is the physically optimal schedule on M4 Pro. At 1024 keys, split-combine is already taking only 3.6 ms total. Attention is not the primary bottleneck for the 18 tok/s gap.
