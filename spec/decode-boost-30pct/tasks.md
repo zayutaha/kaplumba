@@ -7,7 +7,7 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Record user authorization, exact sampled performance targets, measurement context, and the ban on speculative decoding, n-gram lookup, and other shortcuts. Preserve the existing safe optimization scope.
   - **Check:** Cross-check target thresholds, context semantics, sampler settings, no-shortcut restrictions, task sequence, and requirement-to-task mapping across all three spec documents.
 
-- [ ] **T-spec2 — Revise acceptance targets and add the MCG diagnostic gate.** Content complete; commit blocked by read-only `.git` in this environment.
+- [x] **T-spec2 — Revise acceptance targets and add the MCG diagnostic gate.** Commit: `e494785`.
   - **Files:** `spec/decode-boost-30pct/spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
   - **Intent:** Record the user-confirmed ≥18.00 tok/s short and ≥15.50 tok/s long targets, correct the copy-only roofline description, align T85 with mandatory GPU queue/memory procedures, and define T86 without claiming unvalidated GPU cycles.
   - **Check:** Cross-checked byte/latency arithmetic and all current acceptance references; `git diff --check` passed. T85 remains pending because `scripts/gpuq status` reports only 9.3 GiB unused, below the 14 GiB model-load threshold.

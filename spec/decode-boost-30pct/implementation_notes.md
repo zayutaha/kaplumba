@@ -1773,3 +1773,10 @@ outliers. Keep the production route default-off and do not repeat baseline or
 candidate timing now. End-to-end candidate validation is still required to
 claim any decode tok/s improvement. The benchmark helper was removed from the
 test file so the current production correctness test does not invite a rerun.
+
+## 2026-10-17 — Resume: T-spec2 committed, T85 memory deferral
+
+- HEAD `e494785` already contains the acceptance-target/T86 amendments; reconciled T-spec2 status with that commit. Git writes are available in this session.
+- `scripts/gpuq status`: no live model owner, queue 0, 2.7 GiB top-unused, 1,595 MiB system swap. No model launched: below the mandatory 14 GiB load threshold.
+- Existing untracked T85 short files contain five CLI samples but no per-run queue/memory/swap provenance. Long file ends after loading, without metrics. Preserve them untouched; they cannot establish acceptance.
+- Plan sequencing clarified to allow independent, small-buffer T86 diagnostics while T85 is memory-deferred. No production shader changes or baseline model reruns.
