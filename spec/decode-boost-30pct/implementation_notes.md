@@ -1559,6 +1559,22 @@ split and reduction behavior, require exact finalized FP16 outputs, and time
 only after fail-first correctness passes. The established baseline remains
 untouched.
 
+## T74 result — Two-tile QKV unroll rejected on isolated slowdown
+
+The two-tile `fused3_sk2` comparator preserved the current eight-way K split
+and tail. It passed bit-identical post-split FP16 Q/K/V output and NaN-prefilled
+full writes at K=1,024/1,056/5,376. Raw FP32 partials differed, with maximum
+absolute deltas 1.073e-6, 9.537e-7, and 8.106e-6 respectively. Fail-first
+packed-word mutation failed the finalized Q assertion at K=1,024; restoration
+passed. Full evidence: `evidence/t74-qkv-unroll2/`.
+
+Twenty randomized rotating A/B/A rounds used 32 dispatches and 2,048 groups;
+excluding cold sample 0, the two-tile candidate won 2/19 usable pairs. Median
+candidate-minus-active latency was +0.0775 ms (slower), versus 0.038 ms median
+same-kernel bracket variation (0.166 ms maximum). Reject/remove the comparator.
+No production code or model was changed, and the stored native-MTP baseline was
+not rerun.
+
 ## T73 result — Eight-tile QKV unroll rejected on isolated slowdown
 
 The source-derived eight-tile `fused3_sk2` candidate kept eight-way K split

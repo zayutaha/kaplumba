@@ -1,0 +1,15 @@
+T74: two-tile manual unroll in split-K QKV GEMV
+
+Correctness command:
+`cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_unroll2_matches_final_fp16_and_detects_bad_word -- --exact --nocapture --test-threads=1`
+- Bit-identical post-split FP16 Q/K/V outputs and NaN-prefilled full writes passed at K=1,024, 1,056, and 5,376.
+- Raw FP32 partials differed, with maximum absolute deltas 1.073e-6 at K=1,024, 9.537e-7 at K=1,056, and 8.106e-6 at K=5,376.
+- Fail-first substitution failed finalized Q equality at K=1,024; restoring the correct route passed.
+- Logs: parity-pass.log, fail-first.log.
+
+Timing command:
+`cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_unroll2_streaming_microbenchmark -- --ignored --exact --nocapture --test-threads=1`
+- Twenty randomized rotating A/B/A rounds, 32 dispatches per variant per sample, 2,048 groups; cold sample 0 excluded.
+- Candidate won 2/19 usable pairs. Median candidate-minus-active latency +0.0775 ms (slower); median same-kernel A/A variation 0.038 ms (0.166 ms maximum).
+- Reject and remove comparator. No production code change, model run, or established baseline rerun.
+- Full output: streaming.txt.
