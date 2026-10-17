@@ -84,6 +84,7 @@ define_env_flags! {
     "KAPLUMBA_NO_FUSED3_2COL",
     "KAPLUMBA_NO_QKV_SK2",
     "KAPLUMBA_NO_SK2_1COL",
+    "KAPLUMBA_NO_SK2_1COL_INTERLEAVED",
     "KAPLUMBA_OWN_GEMV",
     "KAPLUMBA_QKV_SG4_SK2",
     "KAPLUMBA_REGPIPE",
@@ -2701,7 +2702,7 @@ impl LinearKernels {
                 // median of 23: **76.35 ms -> 75.57 ms**, with all 90 greedy
                 // token ids byte-identical. Opt out with `KAPLUMBA_NO_SK2_1COL`.
                 let use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL");
-                let interleaved_1col = env_flag("KAPLUMBA_SK2_1COL_INTERLEAVED");
+                let interleaved_1col = !env_flag("KAPLUMBA_NO_SK2_1COL_INTERLEAVED");
                 let name = sk2_kernel_name(bits, use_contig4, use_1col, interleaved_1col);
                 let groups = if use_contig4 || use_1col {
                     ((out_features / 16) as u64) * 2

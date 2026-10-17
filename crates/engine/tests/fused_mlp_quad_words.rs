@@ -147,7 +147,8 @@ fn baseline_fused2_pipeline(device: &Device) -> ComputePipelineState {
         + baseline[schedule_content_start..]
             .find(schedule_end)
             .expect("candidate schedule end");
-    let original_schedule = r#"            extract_v_mcg_32(w0_0_0, w0_0_1, sh0, rsh0, v);
+    let original_schedule = r#"            float v[8];
+            extract_v_mcg_32(w0_0_0, w0_0_1, sh0, rsh0, v);
             acc0_0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
             acc0_1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
 
@@ -166,11 +167,6 @@ fn baseline_fused2_pipeline(device: &Device) -> ComputePipelineState {
     baseline.replace_range(
         schedule_content_start..schedule_content_end,
         original_schedule,
-    );
-    replace_once(
-        &mut baseline,
-        "            float v0[8];\n            float v1[8];",
-        "            float v[8];",
     );
 
     let combined = format!(

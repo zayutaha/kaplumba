@@ -43,16 +43,21 @@ fn block<'a>(source: &'a str, anchor: &str) -> &'a str {
 // distinct, finite values. Keeps the production loads, shuffles, activation
 // reads, accumulators, reduction, launch grid, and stores. This is NOT a valid
 // model and its compiler scheduling is allowed to differ from production.
-const LOAD_BODY: &str = r#"static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {
+const LOAD_BODY: &str = r#"static inline mcg_v8 load_control(uint wa, uint wb, uint sh0, uint rsh0) {
+    const float a=float(wa & 1023u), b=float(wb & 1023u);
+    return mcg_v8 { float4(a, b, a, b), float4(a, b, a, b) };
+}
+static inline void load_control(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {
     const float a=float(wa & 1023u), b=float(wb & 1023u);
     for (uint i=0; i<8; ++i) v[i]=(i & 1u) ? b : a;
 }"#;
 
 fn source() -> String {
-    let helper = block(SOURCE, "static inline void extract_v_mcg_32(");
-    let loader = block(SOURCE, "static inline uint2 load_indexed_quad_words(");
+    let preamble_start = SOURCE.find("struct mcg_v8").expect("mcg_v8");
+    let preamble_end = SOURCE.find("static inline uint extract_state_mcg_32").expect("extract_state");
+    let preamble = &SOURCE[preamble_start..preamble_end];
     let mut result =
-        format!("#include <metal_stdlib>\nusing namespace metal;\n{helper}\n{loader}\n");
+        format!("#include <metal_stdlib>\nusing namespace metal;\n{preamble}\nstatic inline mcg_v8 load_control(uint,uint,uint,uint);\nstatic inline void load_control(uint,uint,uint,uint,thread float[8]);\n");
     for name in [FUSED, SINGLE] {
         let full = block(SOURCE, &format!("kernel void {name}("));
         result.push_str(full);
@@ -64,9 +69,7 @@ fn source() -> String {
         );
         result.push('\n');
     }
-    result.push_str(&LOAD_BODY.replace("extract_v_mcg_32", "load_control"));
-    // Forward declarations are needed before the transformed entry points.
-    result = result.replacen("using namespace metal;", "using namespace metal;\nstatic inline void load_control(uint,uint,uint,uint,thread float[8]);", 1);
+    result.push_str(LOAD_BODY);
     result.push_str(REGISTER);
     result
 }
