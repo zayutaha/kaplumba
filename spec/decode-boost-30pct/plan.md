@@ -350,6 +350,10 @@ Derive a source-based `fused3_sk2` candidate that computes only K tiles 0 and 1 
 
 Derive a 128-thread candidate from active `linear_gemv_ishizuki_k3_colmajor_1col_sk2`; each physical simdgroup serially computes two original virtual partitions (`vsg=sg`, `sg+4`). Preserve each virtual partition's four-tile/two-pair schedule, accumulator order, SK2 boundary/tail, eight red slots and ordered reduction, output layout, and finalizer. Require bit-identical finalized FP16 output and NaN-prefilled full writes at K/N=256, 592, and production K/N=21,504/5,376, plus fail-first packed-word mutation. If correct, compare 672-group rotating-buffer timing against active production with A/A controls; model candidate only if the gain clears noise. Never rerun the baseline.
 
+### T76 — Test exact SG2 virtual-eight mapping in one-column SK2 GEMV
+
+Derive a 64-thread candidate from active `linear_gemv_ishizuki_k3_colmajor_1col_sk2`; each physical simdgroup serially computes four original virtual partitions (`vsg=sg,sg+2,sg+4,sg+6`). Preserve each virtual partition's paired four-tile loop, accumulator sequence, split/tail coverage, eight red slots and ordered reduction, output layout, and finalizer. Require exact raw partials and finalized FP16 output plus NaN-prefilled writes at K/N=256, 592, and production K/N=21,504/5,376; prove a packed-word mutation fails. If correct, time 672-group rotating-buffer streaming against active production with A/A controls. Model run only after a repeatable isolated gain clears noise; never rerun the baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -418,6 +422,6 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T65 |
 | R2, R4, R5, R11 | T66 |
 | R2, R4, R5, R11 | T67 |
-| R2, R4, R5, R11 | T68, T70, T71, T72, T73, T74, T75 |
+| R2, R4, R5, R11 | T68, T70, T71, T72, T73, T74, T75, T76 |
 | R1, R2, R3, R4, R5, R9, R10, R11 | T69a, T69b, T71 (if advanced) |
 | R1, R2, R3, R4, R5, R9, R10, R11 | T72 (only if advanced to an opt-in route) |

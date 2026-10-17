@@ -382,6 +382,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Have four physical simdgroups serially compute pairs of the active one-column SK2 kernel's eight ordered virtual K partitions.
   - **Test:** Exact raw FP32 split partials, finalized FP16 outputs, and NaN-prefilled coverage passed at K/N=256, 592/256, and 21,504/5,376. Fail-first packed-word route failed finalized equality at K=21,504; restored clean route passed. Twenty randomized A/B/A rounds yielded 19 usable pairs; SG4 won 0/19 with +0.2815 ms median paired latency (~2.1% slower), against 0.072 ms median same-kernel bracket variation (0.212 ms max). Reject and remove comparator; no production change, model run, or baseline rerun. Evidence: `evidence/t75-onecol-sg4-v8/`.
 
+- [ ] **T76 — Evaluate exact SG2 virtual-eight mapping in one-column SK2 GEMV.**
+  - **Files:** source-derived candidate, raw/finalized output and fail-first coverage, and isolated streaming benchmark in `crates/engine/tests/fused_mlp_quad_words.rs`; `implementation_notes.md`; production shader/dispatch only if timing clears noise.
+  - **Intent:** Have two physical simdgroups serially compute four of the active one-column SK2 kernel's eight ordered virtual K partitions.
+  - **Test:** Require exact raw partials, finalized FP16 output, and NaN-prefilled coverage at K/N=256, 592/256, and 21,504/5,376; prove packed-word mutation fails. Compare rotating buffers at 672 groups with A/A controls only after correctness; candidate model run only if timing clears noise. No baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

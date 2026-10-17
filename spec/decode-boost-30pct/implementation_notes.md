@@ -1617,3 +1617,12 @@ groups. Excluding cold sample 0, SG4 won 0/19 usable pairs. Median paired
 latency was +0.2815 ms (~2.1% slower), versus 0.072 ms median same-kernel A/A
 variation (0.212 ms max). Reject/remove comparator; no production or model
 change and no baseline rerun.
+
+## T76 proposal — SG2 virtual-eight mapping on one-column SK2 GEMV
+
+T75's exact SG4 mapping on the live one-column SK2 projection was slower. T76
+checks two physical simdgroups, each serially visiting four of the original
+eight partitions. Keep each virtual partition's four-tile/two-pair iteration,
+split boundary, scalar tail, and ordered partial slot unchanged. Require exact
+raw and final output checks, then isolated timing with controls; no candidate
+decode unless that gate clears noise. The stored baseline is not rerun.
