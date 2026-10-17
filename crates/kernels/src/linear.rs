@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::ffi::c_void;
 use std::mem::{size_of, size_of_val};
 
@@ -93,17 +94,63 @@ define_env_flags! {
     "KAPLUMBA_USE_SK",
 }
 
-fn sk2_kernel_name(bits: u8, contig4: bool, onecol: bool, interleaved_1col: bool) -> String {
-    let variant = if contig4 {
-        "colmajor_contig4_sk2"
+fn sk2_kernel_name(
+    bits: u8,
+    contig4: bool,
+    onecol: bool,
+    interleaved_1col: bool,
+) -> Cow<'static, str> {
+    macro_rules! names {
+        ($bits:literal) => {
+            [
+                concat!(
+                    "linear_gemv_ishizuki_k",
+                    stringify!($bits),
+                    "_colmajor_contig4_sk2"
+                ),
+                concat!(
+                    "linear_gemv_ishizuki_k",
+                    stringify!($bits),
+                    "_colmajor_1col_sk2_interleaved"
+                ),
+                concat!(
+                    "linear_gemv_ishizuki_k",
+                    stringify!($bits),
+                    "_colmajor_1col_sk2"
+                ),
+                concat!(
+                    "linear_gemv_ishizuki_k",
+                    stringify!($bits),
+                    "_colmajor_2col_sk2"
+                ),
+            ]
+        };
+    }
+    const NAMES: [[&str; 4]; 8] = [
+        names!(1),
+        names!(2),
+        names!(3),
+        names!(4),
+        names!(5),
+        names!(6),
+        names!(7),
+        names!(8),
+    ];
+    let (variant, suffix) = if contig4 {
+        (0, "colmajor_contig4_sk2")
     } else if onecol && interleaved_1col {
-        "colmajor_1col_sk2_interleaved"
+        (1, "colmajor_1col_sk2_interleaved")
     } else if onecol {
-        "colmajor_1col_sk2"
+        (2, "colmajor_1col_sk2")
     } else {
-        "colmajor_2col_sk2"
+        (3, "colmajor_2col_sk2")
     };
-    format!("linear_gemv_ishizuki_k{bits}_{variant}")
+    if (1..=8).contains(&bits) {
+        Cow::Borrowed(NAMES[usize::from(bits - 1)][variant])
+    } else {
+        // Preserve the old missing-pipeline path for unsupported rates.
+        Cow::Owned(format!("linear_gemv_ishizuki_k{bits}_{suffix}"))
+    }
 }
 
 /// GEMM-MMA prefill variant ids, see [`force_gemm_mma_variant`].
@@ -2661,7 +2708,7 @@ impl LinearKernels {
                 } else {
                     (((out_features / 16) / 2) as u64) * 2
                 };
-                if let Some(pipeline) = self.ishizuki_gemv_by_name.get(&name) {
+                if let Some(pipeline) = self.ishizuki_gemv_by_name.get(name.as_ref()) {
                     Self::trace_gemv(&name);
                     let shape_values = [
                         to_u32(in_features, "input dimension")?,
@@ -4698,6 +4745,34 @@ fn read_f32_buffer(buffer: &Buffer) -> Result<Vec<f32>, KernelError> {
 #[cfg(test)]
 mod sk2_route_tests {
     use super::sk2_kernel_name;
+    #[test]
+    fn names_preserve_all_rate_and_variant_combinations_without_supported_allocations() {
+        let cases = [
+            (false, false, false, "colmajor_2col_sk2"),
+            (false, false, true, "colmajor_2col_sk2"),
+            (false, true, false, "colmajor_1col_sk2"),
+            (false, true, true, "colmajor_1col_sk2_interleaved"),
+            (true, false, false, "colmajor_contig4_sk2"),
+            (true, false, true, "colmajor_contig4_sk2"),
+            (true, true, false, "colmajor_contig4_sk2"),
+            (true, true, true, "colmajor_contig4_sk2"),
+        ];
+        for bits in 0..=u8::MAX {
+            for (contig4, onecol, interleaved, suffix) in cases {
+                let actual = sk2_kernel_name(bits, contig4, onecol, interleaved);
+                assert_eq!(
+                    actual,
+                    format!("linear_gemv_ishizuki_k{bits}_{suffix}"),
+                    "SK2 name changed bits={bits} contig4={contig4} onecol={onecol} interleaved={interleaved}"
+                );
+                assert_eq!(
+                    matches!(actual, std::borrow::Cow::Borrowed(_)),
+                    (1..=8).contains(&bits),
+                    "SK2 name storage changed bits={bits}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn interleaved_one_column_route_is_opt_in_with_existing_precedence() {

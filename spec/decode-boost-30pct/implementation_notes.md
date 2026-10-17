@@ -1967,3 +1967,32 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   unit command: `cargo test --offline -p kaplumba-kernels --lib linear:: -- --nocapture`.
   No model, timing probe, or benchmark was run for T87. No measured speedup is
   claimed. T88 follows as a separate source change and commit.
+
+## 2026-10-17 — T88 implemented: borrowed SK2 pipeline names
+
+- `linear.rs::sk2_kernel_name` returns `Cow<'static,str>`. Rates 1–8 select
+  precomputed names built with `concat!`; normal SK2 dispatch no longer formats
+  and allocates a pipeline name. Unsupported byte rates retain owned formatted
+  names and the existing missing-pipeline error behavior. Lookup borrows `str`
+  directly from the result. Contig4/interleaved/one-column/two-column precedence,
+  selected pipelines, bindings, group counts, threads, and shader math remain
+  the same.
+- CPU tests compare every u8 rate (0–255) × eight flag combinations with the
+  existing name contract, assert borrowed names for supported rates and owned
+  fallbacks elsewhere, and retain the existing explicit k3 precedence checks.
+  This verifies the storage/selection contract, not a numeric throughput claim.
+- Fail-first: change the one-column variant's static table index from 2 to 3.
+  Both selector tests fail: the existing k3 check selects `_2col_sk2` instead
+  of `_1col_sk2`; the exhaustive contract check reports the same mismatch at
+  bits=1/contig4=false/onecol=true/interleaved=false. Restore index 2; all
+  selected linear unit tests pass. Evidence: `evidence/t88-dispatch/`.
+- Relevant direct Metal correctness test passed:
+  `scripts/gpuq try -- cargo test --offline -p kaplumba-engine --test fused_mlp_quad_words colmajor_1col_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output -- --exact --nocapture --test-threads=1`.
+  This existing check compares raw split partials and detects an output-index
+  corruption; it performs no throughput timing and loads no model.
+- `cargo test --offline -p kaplumba-kernels --lib linear:: -- --nocapture`,
+  `cargo check --offline --workspace`, formatting, and diff checks passed.
+  `cargo build --offline --release -p kaplumba-cli` passed; the release binary
+  now includes both T87 and T88. No additional benchmark/profile/model run was
+  performed after the user's stop instruction. Acceptance targets remain
+  unverified for these source changes; T6 and T85 are not marked complete.

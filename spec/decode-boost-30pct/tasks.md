@@ -473,7 +473,7 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Replace mutex/hash-map cached switches with per-name once cells, preserving all first-read and presence semantics across call sites (R14).
   - **Check:** Isolated CPU child-process tests for every switch with absent/empty/`0`/present/non-Unicode values and changed-after-read values; deliberate cached-result sabotage must fail, restoration must pass. Compile dependent code. No benchmarks.
 
-- [ ] **T88 — Remove SK2 dispatch name allocations.**
+- [x] **T88 — Remove SK2 dispatch name allocations.** Implementation complete; commit reference follows.
   - **Files:** `crates/kernels/src/linear.rs`, this checklist, implementation notes.
   - **Intent:** Borrow static pipeline names at integer rates 1–8 and retain formatted unsupported-rate fallbacks, all precedence, bindings, geometry and defaults (R15).
   - **Check:** CPU route tests across rates/boolean combinations and unsupported boundaries; assert borrowed supported names; deliberate selector sabotage must fail, restore and pass. Run relevant direct-kernel correctness checks only. No benchmarks.
