@@ -1670,3 +1670,21 @@ Next, T78 tests the existing GEMV group-cap knob at 4,096 and 2,048. Other
 transformer projections have at most 1,344 16-output tiles, so either cap
 leaves their launch grids unchanged while reducing the head from 16,384 groups.
 Compare only candidate runs against stored T2m results; do not rerun baseline.
+
+## T78 result — LM-head grid caps rejected
+
+On the current release candidate, cap 4,096 and cap 2,048 produced the same
+32-token fixed-seed sampled IDs and 32-token greedy IDs as the uncapped route
+on the exact 512-token fixture. This validates token identity for the sampled
+sequence but does not claim equality of every probability value. Evidence and
+commands are in `evidence/candidate/t78-head-grid/identity/`.
+
+Five candidate-only 256-token short-context runs per cap used the repacked
+checkpoint, temperature 1/top-k 64/top-p .95, seed 42, direct loading, and zero
+process swaps. Cap 4,096 measured 14.802/14.814/14.835/14.832/14.813 tok/s;
+median 14.814, range 14.802–14.835. Cap 2,048 measured
+14.748/14.773/14.749/14.771/14.767; median 14.767, range 14.748–14.773.
+Stored T2m candidate evidence is 14.863 (14.857–14.868), so both caps regress
+past the stored range. Reject without production changes or 16k candidate runs;
+the short-context gate is already failed. The established native-MTP baseline
+was not rerun. Full raw samples and summary: `evidence/candidate/t78-head-grid/`.

@@ -1,0 +1,20 @@
+T78 — LM-head GEMV launch caps rejected
+
+Goal: reduce the LM-head's 16,384 threadgroups while leaving all transformer projection grids unchanged. `KAPLUMBA_GEMV_MAX_GROUPS` is read by the release binary at startup. The largest non-head decode projection has 1,344 16-output tiles, so caps 4,096 and 2,048 leave those grids unchanged; the vocabulary projection drops to the selected cap.
+
+Correctness identity checks:
+- Reference, no cap: exact short fixture, 32 generated IDs at temperature 1/top-k 64/top-p .95/seed 42, and 32 greedy IDs at temperature 0.
+- Cap 4,096: both 32-token sequences matched reference exactly.
+- Cap 2,048: both 32-token sequences matched reference exactly.
+- Logs under `identity/` include commands, IDs, physical-footprint and process-swap output.
+- One uncapped seed-42 16k reference ID sample was collected using the inherited `prose-16384.txt` fixture. It generated 32 tokens, had zero process swaps, and did not report a tok/s acceptance metric. No capped 16k run was needed after the short-context regression gate.
+
+Candidate-only short-context runs:
+Command shape (cap varied; one model process at a time):
+`KAPLUMBA_GEMV_MAX_GROUPS=<4096|2048> /usr/bin/time -l ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics`
+
+Cap 4,096 decode_tok_s: 14.802, 14.814, 14.835, 14.832, 14.813. Median 14.814, range 14.802–14.835.
+Cap 2,048 decode_tok_s: 14.748, 14.773, 14.749, 14.771, 14.767. Median 14.767, range 14.748–14.773.
+Stored T2m candidate: median 14.863, range 14.857–14.868. Both caps regress beyond the stored range; cap 4,096 is -0.049 tok/s and cap 2,048 is -0.096 tok/s against its median. Stop before 16k because a short-context regression already rejects each cap. The established native-MTP baseline was not rerun.
+
+All ten candidate runs reported 256 generated tokens and zero process swaps. Individual `/usr/bin/time -l` logs retain prompt count, decode_tok_s, peak resident pages, peak physical footprint, and swaps. The cap is not retained as a production setting.

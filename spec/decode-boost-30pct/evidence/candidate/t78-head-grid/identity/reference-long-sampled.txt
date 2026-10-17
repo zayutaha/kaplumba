@@ -1,0 +1,23 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 800 ms
+The provided technical plan specifically protects **R1 (Low Latency / TTFT)** and ensures the feature meets **AC1 and AC2** without introducing new
+token_ids: 818 3847 8330 2731 10916 36501 5213 236794 236770 568 26834 14777 1895 965 40774 7627 62902 532 22606 506 4926 20239 5213 2714 236770 532 11659 236778 1018 2180 25635 861
+      218.25 real         0.69 user         1.88 sys
+         14477901824  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1249238  page reclaims
+                   2  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 856  voluntary context switches
+               20076  involuntary context switches
+         26824772226  instructions retired
+         10220191801  cycles elapsed
+          4121835200  peak memory footprint

@@ -1,0 +1,8 @@
+Reference and capped 32-token short-context checks used the same release binary, exact 512-token fixture, temperature/top-k/top-p/seed settings, and one model process at a time.
+
+Command (uncapped reference):
+`/usr/bin/time -l ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 32 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --show-ids`
+
+Greedy reference used the same command with `--temperature 0` and without sampling flags. Cap candidates prefixed the command with `KAPLUMBA_GEMV_MAX_GROUPS=4096` or `=2048`.
+
+`diff` of each candidate `token_ids:` line against its uncapped reference was empty for both modes and both caps. This is an end-to-end token identity check, not a claim about complete probability-vector equality. Each process reported zero swaps.
