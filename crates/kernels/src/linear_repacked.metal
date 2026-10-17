@@ -1768,47 +1768,58 @@ kernel void linear_gemv_ishizuki_k3_fused3_sk2(
         const device uint *t2 = column + (tk + 2u) * stride;
         const device uint *t3 = column + (tk + 3u) * stride;
 
-        const device half *xr0 = x_cur + (tk + 0u) * 16u + r0;
-        const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-        const device half *xr1 = x_cur + (tk + 1u) * 16u + r0;
-        const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
-        const device half *xr2 = x_cur + (tk + 2u) * 16u + r0;
-        const float p20 = float(xr2[0]), p21 = float(xr2[1]), p22 = float(xr2[8]), p23 = float(xr2[9]);
-        const device half *xr3 = x_cur + (tk + 3u) * 16u + r0;
-        const float p30 = float(xr3[0]), p31 = float(xr3[1]), p32 = float(xr3[8]), p33 = float(xr3[9]);
-
-        float v[8];
-
         const uint2 w0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w0.x, w0.y, sh0, rsh0, v);
-        acc0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
-        acc1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
-
         const uint2 w1 = load_indexed_quad_words(t1, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w1.x, w1.y, sh0, rsh0, v);
-        acc0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
-        acc1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
-
         const uint2 w2 = load_indexed_quad_words(t2, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w2.x, w2.y, sh0, rsh0, v);
-        acc0 += p20 * v[0] + p21 * v[1] + p22 * v[2] + p23 * v[3];
-        acc1 += p20 * v[4] + p21 * v[5] + p22 * v[6] + p23 * v[7];
-
         const uint2 w3 = load_indexed_quad_words(t3, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w3.x, w3.y, sh0, rsh0, v);
-        acc0 += p30 * v[0] + p31 * v[1] + p32 * v[2] + p33 * v[3];
-        acc1 += p30 * v[4] + p31 * v[5] + p32 * v[6] + p33 * v[7];
+
+        const device half2 *xr0 = (const device half2 *)(x_cur + (tk + 0u) * 16u + r0);
+        const half2 xr0_01 = xr0[0];
+        const half2 xr0_89 = xr0[4];
+        const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+        const device half2 *xr1 = (const device half2 *)(x_cur + (tk + 1u) * 16u + r0);
+        const half2 xr1_01 = xr1[0];
+        const half2 xr1_89 = xr1[4];
+        const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
+
+        const device half2 *xr2 = (const device half2 *)(x_cur + (tk + 2u) * 16u + r0);
+        const half2 xr2_01 = xr2[0];
+        const half2 xr2_89 = xr2[4];
+        const float p20 = float(xr2_01.x), p21 = float(xr2_01.y), p22 = float(xr2_89.x), p23 = float(xr2_89.y);
+
+        const device half2 *xr3 = (const device half2 *)(x_cur + (tk + 3u) * 16u + r0);
+        const half2 xr3_01 = xr3[0];
+        const half2 xr3_89 = xr3[4];
+        const float p30 = float(xr3_01.x), p31 = float(xr3_01.y), p32 = float(xr3_89.x), p33 = float(xr3_89.y);
+
+        const mcg_v8 v0 = extract_v_mcg_32(w0.x, w0.y, sh0, rsh0);
+        acc0 += p00 * v0.lo.x + p01 * v0.lo.y + p02 * v0.lo.z + p03 * v0.lo.w;
+        acc1 += p00 * v0.hi.x + p01 * v0.hi.y + p02 * v0.hi.z + p03 * v0.hi.w;
+
+        const mcg_v8 v1 = extract_v_mcg_32(w1.x, w1.y, sh0, rsh0);
+        acc0 += p10 * v1.lo.x + p11 * v1.lo.y + p12 * v1.lo.z + p13 * v1.lo.w;
+        acc1 += p10 * v1.hi.x + p11 * v1.hi.y + p12 * v1.hi.z + p13 * v1.hi.w;
+
+        const mcg_v8 v2 = extract_v_mcg_32(w2.x, w2.y, sh0, rsh0);
+        acc0 += p20 * v2.lo.x + p21 * v2.lo.y + p22 * v2.lo.z + p23 * v2.lo.w;
+        acc1 += p20 * v2.hi.x + p21 * v2.hi.y + p22 * v2.hi.z + p23 * v2.hi.w;
+
+        const mcg_v8 v3 = extract_v_mcg_32(w3.x, w3.y, sh0, rsh0);
+        acc0 += p30 * v3.lo.x + p31 * v3.lo.y + p32 * v3.lo.z + p33 * v3.lo.w;
+        acc1 += p30 * v3.hi.x + p31 * v3.hi.y + p32 * v3.hi.z + p33 * v3.hi.w;
     }
 
     for (tk = k_unroll_end + sg; tk < k_end; tk += SG) {
         const device uint *t0 = column + tk * stride;
-        const device half *xr0 = x_cur + tk * 16u + r0;
-        const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
-        float v[8];
+        const device half2 *xr0 = (const device half2 *)(x_cur + tk * 16u + r0);
+        const half2 xr0_01 = xr0[0];
+        const half2 xr0_89 = xr0[4];
+        const float p0 = float(xr0_01.x), p1 = float(xr0_01.y), p2 = float(xr0_89.x), p3 = float(xr0_89.y);
         const uint2 a0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(a0.x, a0.y, sh0, rsh0, v);
-        acc0 += p0 * v[0] + p1 * v[1] + p2 * v[2] + p3 * v[3];
-        acc1 += p0 * v[4] + p1 * v[5] + p2 * v[6] + p3 * v[7];
+        const mcg_v8 v0 = extract_v_mcg_32(a0.x, a0.y, sh0, rsh0);
+        acc0 += p0 * v0.lo.x + p1 * v0.lo.y + p2 * v0.lo.z + p3 * v0.lo.w;
+        acc1 += p0 * v0.hi.x + p1 * v0.hi.y + p2 * v0.hi.z + p3 * v0.hi.w;
     }
 
     acc0 += simd_shuffle_xor(acc0, 1u);
@@ -4547,47 +4558,58 @@ float part1 = 0.0f;
         const device uint *t2 = column + (tk + 2u) * stride;
         const device uint *t3 = column + (tk + 3u) * stride;
 
-        const device half *xr0 = x_cur + (tk + 0u) * 16u + r0;
-        const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
-        const device half *xr1 = x_cur + (tk + 1u) * 16u + r0;
-        const float p10 = float(xr1[0]), p11 = float(xr1[1]), p12 = float(xr1[8]), p13 = float(xr1[9]);
-        const device half *xr2 = x_cur + (tk + 2u) * 16u + r0;
-        const float p20 = float(xr2[0]), p21 = float(xr2[1]), p22 = float(xr2[8]), p23 = float(xr2[9]);
-        const device half *xr3 = x_cur + (tk + 3u) * 16u + r0;
-        const float p30 = float(xr3[0]), p31 = float(xr3[1]), p32 = float(xr3[8]), p33 = float(xr3[9]);
-
-        float v[8];
-
         const uint2 w0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w0.x, w0.y, sh0, rsh0, v);
-        part0 += p00 * v[0] + p01 * v[1] + p02 * v[2] + p03 * v[3];
-        part1 += p00 * v[4] + p01 * v[5] + p02 * v[6] + p03 * v[7];
-
         const uint2 w1 = load_indexed_quad_words(t1, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w1.x, w1.y, sh0, rsh0, v);
-        part0 += p10 * v[0] + p11 * v[1] + p12 * v[2] + p13 * v[3];
-        part1 += p10 * v[4] + p11 * v[5] + p12 * v[6] + p13 * v[7];
-
         const uint2 w2 = load_indexed_quad_words(t2, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w2.x, w2.y, sh0, rsh0, v);
-        part0 += p20 * v[0] + p21 * v[1] + p22 * v[2] + p23 * v[3];
-        part1 += p20 * v[4] + p21 * v[5] + p22 * v[6] + p23 * v[7];
-
         const uint2 w3 = load_indexed_quad_words(t3, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(w3.x, w3.y, sh0, rsh0, v);
-        part0 += p30 * v[0] + p31 * v[1] + p32 * v[2] + p33 * v[3];
-        part1 += p30 * v[4] + p31 * v[5] + p32 * v[6] + p33 * v[7];
+
+        const device half2 *xr0 = (const device half2 *)(x_cur + (tk + 0u) * 16u + r0);
+        const half2 xr0_01 = xr0[0];
+        const half2 xr0_89 = xr0[4];
+        const float p00 = float(xr0_01.x), p01 = float(xr0_01.y), p02 = float(xr0_89.x), p03 = float(xr0_89.y);
+
+        const device half2 *xr1 = (const device half2 *)(x_cur + (tk + 1u) * 16u + r0);
+        const half2 xr1_01 = xr1[0];
+        const half2 xr1_89 = xr1[4];
+        const float p10 = float(xr1_01.x), p11 = float(xr1_01.y), p12 = float(xr1_89.x), p13 = float(xr1_89.y);
+
+        const device half2 *xr2 = (const device half2 *)(x_cur + (tk + 2u) * 16u + r0);
+        const half2 xr2_01 = xr2[0];
+        const half2 xr2_89 = xr2[4];
+        const float p20 = float(xr2_01.x), p21 = float(xr2_01.y), p22 = float(xr2_89.x), p23 = float(xr2_89.y);
+
+        const device half2 *xr3 = (const device half2 *)(x_cur + (tk + 3u) * 16u + r0);
+        const half2 xr3_01 = xr3[0];
+        const half2 xr3_89 = xr3[4];
+        const float p30 = float(xr3_01.x), p31 = float(xr3_01.y), p32 = float(xr3_89.x), p33 = float(xr3_89.y);
+
+        const mcg_v8 v0 = extract_v_mcg_32(w0.x, w0.y, sh0, rsh0);
+        part0 += p00 * v0.lo.x + p01 * v0.lo.y + p02 * v0.lo.z + p03 * v0.lo.w;
+        part1 += p00 * v0.hi.x + p01 * v0.hi.y + p02 * v0.hi.z + p03 * v0.hi.w;
+
+        const mcg_v8 v1 = extract_v_mcg_32(w1.x, w1.y, sh0, rsh0);
+        part0 += p10 * v1.lo.x + p11 * v1.lo.y + p12 * v1.lo.z + p13 * v1.lo.w;
+        part1 += p10 * v1.hi.x + p11 * v1.hi.y + p12 * v1.hi.z + p13 * v1.hi.w;
+
+        const mcg_v8 v2 = extract_v_mcg_32(w2.x, w2.y, sh0, rsh0);
+        part0 += p20 * v2.lo.x + p21 * v2.lo.y + p22 * v2.lo.z + p23 * v2.lo.w;
+        part1 += p20 * v2.hi.x + p21 * v2.hi.y + p22 * v2.hi.z + p23 * v2.hi.w;
+
+        const mcg_v8 v3 = extract_v_mcg_32(w3.x, w3.y, sh0, rsh0);
+        part0 += p30 * v3.lo.x + p31 * v3.lo.y + p32 * v3.lo.z + p33 * v3.lo.w;
+        part1 += p30 * v3.hi.x + p31 * v3.hi.y + p32 * v3.hi.z + p33 * v3.hi.w;
     }
 
     for (tk = k_unroll_end + vsg; tk < k_end; tk += 8u) {
         const device uint *t0 = column + tk * stride;
-        const device half *xr0 = x_cur + tk * 16u + r0;
-        const float p0 = float(xr0[0]), p1 = float(xr0[1]), p2 = float(xr0[8]), p3 = float(xr0[9]);
-        float v[8];
+        const device half2 *xr0 = (const device half2 *)(x_cur + tk * 16u + r0);
+        const half2 xr0_01 = xr0[0];
+        const half2 xr0_89 = xr0[4];
+        const float p0 = float(xr0_01.x), p1 = float(xr0_01.y), p2 = float(xr0_89.x), p3 = float(xr0_89.y);
         const uint2 a0 = load_indexed_quad_words(t0, word, target_lane, last_lane);
-        extract_v_mcg_32_scalar(a0.x, a0.y, sh0, rsh0, v);
-        part0 += p0 * v[0] + p1 * v[1] + p2 * v[2] + p3 * v[3];
-        part1 += p0 * v[4] + p1 * v[5] + p2 * v[6] + p3 * v[7];
+        const mcg_v8 v0 = extract_v_mcg_32(a0.x, a0.y, sh0, rsh0);
+        part0 += p0 * v0.lo.x + p1 * v0.lo.y + p2 * v0.lo.z + p3 * v0.lo.w;
+        part1 += p0 * v0.hi.x + p1 * v0.hi.y + p2 * v0.hi.z + p3 * v0.hi.w;
     }
 
     part0 += simd_shuffle_xor(part0, 1u);

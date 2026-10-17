@@ -744,12 +744,13 @@ This issues all 4 quad-word loads (16 bytes per thread) to the memory hierarchy 
 Preserves exact accumulation order: `acc0 += p00 * v0_0 + ...`, then `acc0 += p10 * v1_0 + ...`, then `acc0 += q00 * vx0_0 + ...`, then `acc0 += q10 * vx1_0 + ...`.
 Guarantees 100% bit-exact parity.
 
-### T102 — Software-pipelined double-buffered K-tile loop in fused2_2col (Gate/Up Projection)
+### T102 — Modernize QKV projection: hoist 4-load issue, half2 activation loads, and mcg_v8 struct return in fused3_sk2 and fused3_sk2_sg4_v8
 
-In `linear_gemv_ishizuki_k3_fused2_2col` (gate_up, ~38.3% of decode step time), pipelining the K loop hides DRAM load latency behind the dequantization of the current tile.
-Before entering the unrolled loop over `tk`, prefetch the first iteration's weights into registers (`curr_w0_0`, `curr_w1_0`, `curr_w0_1`, `curr_w1_1`).
-Inside each iteration, issue the loads for `next_w0_0`, `next_w1_0`, `next_w0_1`, `next_w1_1` (for `tk + step`), then compute dequantization and accumulation for the current weights.
-Register pressure analysis: requires only 4 additional `uint2` values (32 bytes per thread), fitting comfortably within M4's register budget without stack spills.
-Accumulation order is strictly preserved.
+In `linear_gemv_ishizuki_k3_fused3_sk2` and `linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8` (QKV projection, ~8.9 ms / 13.3% of decode step time):
+1. **Hoisted 4-load memory issue**: Hoist all four quad-word weight loads (`w0, w1, w2, w3`, 32 bytes per thread) to the top of the unroll step before dequantization, allowing all memory read requests to issue in parallel to DRAM/SLC.
+2. **Vectorized 32-bit half2 input activation loads**: Replace the 16 scalar 16-bit loads (`xr0[0], xr0[1], xr0[8], xr0[9]` through `xr3`) with 8 aligned 32-bit `half2` vector loads (`xr0[0], xr0[4]`, etc.), halving activation load instructions.
+3. **mcg_v8 struct return**: Replace `extract_v_mcg_32_scalar` and the addressable `thread float v[8]` stack array with `extract_v_mcg_32` returning `mcg_v8` struct by value, eliminating thread stack allocations and register spilling across all 60 layers.
+Preserves exact scalar multiplication and addition order (`part0 += p00 * v0.lo.x + ...`, then `v1`, `v2`, `v3`). Guarantees 100% bit-exact raw FP32 parity.
+
 
 

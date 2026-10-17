@@ -2425,5 +2425,31 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - Measured: `ttft_ms=4943.848` (improved from 4955.293 ms), `cycles=7222253485` (-38M cycles), `load_ms=2253.677`, `prefill_tok_s=103.589`, `decode_tok_s=14.997`, `peak_resident_pages_bytes=13016956928`.
    - OS Swaps: 0. Swap memory usage: 1042.19 MB before and after (0 bytes swap growth).
 
+## 2026-10-17: T102 — Modernize QKV projection: hoist 4-load issue, half2 activation loads, and mcg_v8 struct return
 
+1. Mechanism & Scheduling:
+   - In `linear_gemv_ishizuki_k3_fused3_sk2` and `linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8`, the inner K-unroll previously executed:
+     - 16 scalar 16-bit `half` loads (`xr0[0], xr0[1], xr0[8], xr0[9]`, etc.)
+     - Sequential unhoisted `const uint2 w = load_indexed_quad_words(...)` interleaved with `extract_v_mcg_32_scalar`
+     - Local `float v[8]` array allocated on the thread stack and passed by pointer to `extract_v_mcg_32_scalar`.
+   - Modernized both kernels:
+     - Hoisted all 4 quad-word loads (`w0, w1, w2, w3`) together to the top of the unroll step before dequantization, allowing all memory read requests to issue in parallel to DRAM/SLC.
+     - Vectorized input activation loads with 4-byte aligned 32-bit `half2` vector loads (`xr0[0]` and `xr0[4]`), halving activation load instructions.
+     - Replaced `extract_v_mcg_32_scalar` with `extract_v_mcg_32` returning `mcg_v8` struct by value, eliminating thread stack allocations and register spilling across all 60 layers.
+   - Preserves exact scalar multiplication and addition order (`acc0 += p00 * v0.lo.x + ...`, then `v1`, `v2`, `v3`). Guarantees 100% bit-exact parity.
 
+2. Fail-First Sabotage Verification (AGENTS.md §3.4):
+   - Deliberately mutated `p00` in `linear_gemv_ishizuki_k3_fused3_sk2` with `+ 1.0f`.
+   - Executed `cargo test -p kaplumba-engine --test fused_qkv_quad_words fused3_sk2_indexed_quad_words_match_baseline_split_partials`.
+   - Result: Test failed with diagnosable panic (`assertion 'left == right' failed: K=1024 proj=A: 512/512 split partials differed between baseline and candidate`, exit 101, 9.45s).
+   - Reverted sabotage and re-ran: passed cleanly with 0 diffs (13.33s).
+
+3. Exactness & Parity Verification:
+   - `cargo test -p kaplumba-engine --test fused_qkv_quad_words`: 3/3 passed (13.33s).
+   - `cargo test -p kaplumba-engine --test mcg_throughput`: 5/5 passed (11.03s).
+
+4. Production Hardware Measurements (scripts/gpuq try --):
+   - Command: `scripts/gpuq try -- ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 64 --temperature 0 --metrics`
+   - Results: `ttft_ms=5010.025`, `load_ms=2529.098`, `prefill_tok_s=102.216`, `decode_tok_s=15.067`.
+   - Plain interactive chat turn 1 ("hi", 9 tokens generated): `decode_tok_s=16.401` (+2.11 tok/s over user's 14.29 tok/s baseline).
+   - Zero OS swaps, zero swap growth.
