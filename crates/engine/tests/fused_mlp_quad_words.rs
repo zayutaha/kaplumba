@@ -2937,6 +2937,7 @@ fn fused2_one_pair_per_threadgroup_matches_current_grid() {
             old_groups,
             (old_groups * 5).div_ceil(4),
             (old_groups * 3).div_ceil(2),
+            896,
             pair_count,
         ];
         let mut outputs = Vec::new();
@@ -2989,7 +2990,7 @@ fn fused2_one_pair_per_threadgroup_matches_current_grid() {
             );
         }
 
-        if case == 1 {
+        if case == 3 {
             // Fail-first binding sabotage: route Up to Gate's activation row.
             let (_, bad_up) = fused2_grid_projection(
                 &pipeline,
@@ -3000,7 +3001,7 @@ fn fused2_one_pair_per_threadgroup_matches_current_grid() {
                 &inputs,
                 in_features,
                 out_features,
-                pair_count,
+                896,
                 0,
             );
             assert_ne!(
@@ -5402,12 +5403,10 @@ fn fused2_partial_pair_grid_streaming_microbenchmark() {
             .expect("encode partial-grid benchmark dispatch");
     };
     let current = (OUT / 32) as u64;
-    let grids = [
-        current,
-        (current * 5).div_ceil(4),
-        (current * 3).div_ceil(2),
-        current * 2,
-    ];
+    // Compare the unmeasured 896-group point directly with the retained
+    // 1,008-group grid. Keep the 672-group production grid as an additional
+    // reference and use it for same-kernel A/A controls.
+    let grids = [current, 896, 1_008];
     for groups in grids {
         let mut warmup = MetalEncoder::new(&queue).expect("warmup encoder");
         for i in 0..8 {
@@ -5418,16 +5417,16 @@ fn fused2_partial_pair_grid_streaming_microbenchmark() {
             .expect("wait for partial-grid warmup");
     }
     let orders = [
-        [0usize, 1, 2, 3],
-        [3, 2, 1, 0],
-        [1, 3, 0, 2],
-        [2, 0, 3, 1],
-        [0, 2, 3, 1],
-        [1, 0, 3, 2],
-        [2, 3, 1, 0],
-        [3, 0, 2, 1],
-        [0, 3, 2, 1],
-        [2, 1, 0, 3],
+        [1usize, 0, 2],
+        [2, 1, 0],
+        [0, 2, 1],
+        [1, 2, 0],
+        [0, 1, 2],
+        [2, 0, 1],
+        [1, 0, 2],
+        [2, 1, 0],
+        [0, 2, 1],
+        [1, 2, 0],
     ];
     for (sample, order) in orders.into_iter().enumerate() {
         for index in order {

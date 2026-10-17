@@ -1,5 +1,12 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — T80 896-group fused2 Gate/Up grid rejected
+
+- Added 896 groups to the live `fused2_2col` exact-grid comparator. Raw FP32 outputs and NaN-prefilled coverage matched the 672/840/1,008/1,344 grids at K/N=16/64, 256/256, 592/256, and production 5,376/21,504. The production-shape 896-route Up-binding sabotage failed with `up bits differ ... groups=896`; after restoring the correct binding, the test passed.
+- Coverage audit: a temporary `sum + 1.0` mutation in shared fused2 output stores did **not** fail the cross-grid test because every comparison uses the same kernel. Reverted the mutation. The 896-grid test establishes grid-stride equivalence and full writes, not independent fused2 arithmetic correctness; separate arithmetic tests remain responsible for that. The targeted 896-route binding sabotage did fail at the production shape, then the clean test passed.
+- Randomized rotating-buffer timing (4 buffers, 64 dispatches/sample, 10 rounds, two same-kernel A/A controls each round): 896 groups won 7/10 vs 1,008, median paired delta +0.295 GB/s; median absolute A/A variation 1.175 GB/s, max 2.57 GB/s. Reject, retain 1,008. No model run or baseline rerun. Evidence: `evidence/candidate/t80-gateup-grid/summary.txt` and adjacent logs.
+- Commands: `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_one_pair_per_threadgroup_matches_current_grid -- --exact --nocapture`; `cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_partial_pair_grid_streaming_microbenchmark -- --ignored --exact --nocapture`.
+
 ## 2026-10-17 — T68 exact QKV SG4 candidate advances
 
 - Built a source-derived 128-thread `fused3_sk2` comparator with four physical simdgroups. Each physical SG serially computed two of the original eight virtual K partitions; partials were stored and reduced in active order, preserving raw split f32 bits.
