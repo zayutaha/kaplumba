@@ -374,6 +374,10 @@ T2m tested 672, 840, 1,008, and 1,344 groups; T2p refined only above the retaine
 
 The active `fused2_2col` kernel processes two adjacent K tiles per loop iteration and advances each simdgroup by 16 K tiles. Build an isolated source-derived comparator that folds two iterations together (four consecutive logical tiles in the same order: `tk+0`, `tk+1`, `tk+16`, `tk+17`), advances by 32, and leaves the existing remainder/tail path to cover non-multiple loop ranges. Preserve every activation and packed-word address, MCG extraction, accumulator FMA expression/order, split slot, threadgroup reduction, output store, math flag, and finalizer boundary. Require exact raw FP32 outputs and NaN-prefilled full coverage at K/N=256/256, 592/256, and production 5,376/21,504; exercise a tail-shaped K as well. A targeted tile/address corruption must fail the production-shape assertion. Only if exact, compare rotating-buffer streaming throughput against active fused2 with A/A controls. No model run unless the isolated gain clears noise; any subsequent decode is candidate-only and compared to stored evidence, never a baseline rerun.
 
+### T82 — Attribute the current best candidate at 16k context
+
+Use the combined T79 candidate (`KAPLUMBA_QKV_SG4_SK2=1`, `KAPLUMBA_SK2_1COL_INTERLEAVED=1`) with the inherited exact 16,384-token `prose-16384.txt` fixture, load only `~/.kaplumba/models/Gxma-repacked`, and set `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`. Generate two sampled tokens (temperature 1, top-k 64, top-p .95, seed 42) to capture the post-prefill decode step; this is a diagnostic profile, not an acceptance throughput sample and not a baseline rerun. Record per-kernel GPU times, inter-boundary gap, memory footprint, and swap before/after. Use the profile to select the next long-context optimization. The model process must be singular and sequential.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
