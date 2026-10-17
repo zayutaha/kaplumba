@@ -558,7 +558,7 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Dispatch one group per output pair; hoist eight packed quad-word loads and process `tk` plus `tk + SG*2` per loop; retain scalar remainder, exact accumulation order, and safe uniform loop-exit barrier.
   - **Check/result:** `cargo test -p kaplumba-engine --test fused_bit_exact` passed 4/4. Fail-first `+10.0f` in the fused2 accumulator failed both fused2 comparisons with an output mismatch; revert and clean pass 4/4. `cargo build --release --bin kaplumba` passed. One 64-token `gpuq try` sample reported 14.741 tok/s, but swap grew 559 MiB (1074→1633 MiB), so the sample is invalid for performance comparison. No speedup or target attainment claimed; repeat after memory pressure clears.
 
-- [x] **T105 — Profile Gate/Up and Down; evaluate Split-K2 and FFN intermediate fusion.** Depends on T104. Commit: pending.
+- [x] **T105 — Profile Gate/Up and Down; evaluate Split-K2 and FFN intermediate fusion.** Depends on T104. Commit: `9c0ca60`.
   - **Files:** T105 profile/A-B evidence, `implementation_notes.md`, this checklist.
   - **Intent:** Identify the remaining projection cost, check whether the requested four-tile unroll is present, test Split-K2, and evaluate direct transformed-half output.
   - **Result:** Profile totals and the 64-token alternating A/B data are in `evidence/t105-gateup-finalizer/summary.md`. Split-K2 median was 14.797 tok/s versus 15.580 default and is rejected. Current loop already advances 32 K tiles per paired iteration (four per simdgroup). Finalizer is a small share; prior exact co-GELU path was 14.7% slower. No speculative production change retained.
