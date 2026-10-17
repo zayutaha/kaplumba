@@ -1,0 +1,14 @@
+T83 — Pipeline QK K-fragment loads in full-attention decode
+
+Candidate-only decode kernel advanced `d8` by 32, loaded the current and next 16-wide K fragment pairs before issuing MMA, then applied four MMAs to each `dots[b]` in the original order. The split count stayed at 16.
+
+Correctness: raw `(m,s,O)` FP32 partials were bit-identical and finite at 16,384 keys and 16,385 keys (the latter exercises a 1-key split tail). Candidate-only corruption changed the next K fragment address from `d8+16` to `d8+8`. Routing that corrupted candidate into the parity comparison failed at `QK load pipeline changed raw (m,s,O) partials at key_count=16384`; restoring the valid candidate passed both shapes. Logs: `t83-parity.log`, `t83-fail-first.log`, `t83-parity-clean.log`.
+
+Timing: two randomized 20-round rotating-buffer A/B/A series, four 67 MB KV-buffer pairs, 64 workgroups (16 splits × 4 KV heads), GPU timestamps. Candidate versus active median paired changes were +6.195 GB/s (18/20 wins) in sweep 1 and +3.98 GB/s (15/20 wins) in repeat. Same-kernel bracket noise was large: median absolute A/A differences 1.695 and 7.00 GB/s; 95th percentile 19.33 and 25.47 GB/s; maxima 54.88 and 72.72 GB/s. The second sweep's median candidate gain did not clear its A/A median spread, and both spreads show unstable timings. Reject without model validation. No production source/routing changes or baseline rerun.
+
+Commands:
+
+```sh
+cargo test -p kaplumba-engine --test attention_decode_schedule qk_load_pipeline_matches_partials_and_detects_bad_fragment -- --exact --nocapture
+cargo test -p kaplumba-engine --test attention_decode_schedule qk_load_pipeline_streaming_microbenchmark -- --ignored --exact --nocapture
+```

@@ -1,5 +1,11 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — T83 QK load pipeline rejected on repeat timing noise
+
+- Built a decode-only source-derived kernel that unrolled the 512-dimension QK loop by 2, loading K fragments for `d8`, `d8+8`, `d8+16`, and `d8+24` before performing MMAs in the active order. Split count remained 16.
+- Raw FP32 `(m,s,O)` partials and finite coverage matched at 16,384 and 16,385 keys. A fail-first candidate address substitution `d8+16`→`d8+8` failed the full-shape partial comparison; restoring it passed both cases.
+- Two randomized rotating-buffer A/B/A 20-round sweeps: candidate median paired gains +6.195 GB/s (18/20 wins), then +3.98 GB/s (15/20 wins). Same-kernel median absolute bracket variation was 1.695 then 7.00 GB/s; p95 19.33 then 25.47; maximum 54.88 then 72.72. The repeated gain did not clear the second sweep's noise, so reject without a model run. No production changes or baseline rerun. Raw results: `evidence/candidate/t83-qk-load-pipeline/summary.txt` and adjacent logs.
+
 ## 2026-10-17 — T81 fused2 four-tile unroll rejected on production raw-bit mismatch
 
 - Built a dynamic source-derived `fused2_2col` candidate that folded two active loop iterations into one, preserved order `tk+0`, `tk+1`, `tk+16`, `tk+17`, then ran the active two-tile remainder loop and scalar tail. Metal compilation succeeded.
