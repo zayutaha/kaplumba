@@ -1,5 +1,61 @@
 # Technical plan: pure autoregressive decode performance
 
+## Current roadmap — research amendment T92 (2026-10-17)
+
+This section and [research.md](research.md) govern future work. The original
+T0–T91 sections below are an implementation history, not permission to repeat
+closed experiments. Both targets remain unmet. The latest user instruction authorizes focused
+feasibility tests before implementation.
+
+1. T92 reconciles primary external sources, live dispatch/timer source, stored
+   control evidence, memory transcription and the latency budget.
+2. T93 checks installed compiler/profiler capability on a minimal synthetic
+   compute workload. Establish available native instruction/cost/limiter views;
+   record the Xcode/CoreSimulator download failure. Do not repair system
+   frameworks or substitute guessed instruction counts. No model load.
+3. T94 inventories exact Gate/Up, down, QKV/QK/O and head work and FP context,
+   using source and available diagnostics. Preserve the frozen raw-FP32 oracle.
+   Distinguish math semantics, compiler lowering and runtime limiter evidence.
+   Reconcile mapped/pinned weight aliases with charged footprint and resident
+   pages without changing weight loading or creating a guessed task_info FFI.
+4. T95 writes one candidate decision with requirement mapping, affected
+   milliseconds, mechanism, prior rejection, exactness argument, discriminator
+   and stop condition. Small contributions do not close the 11.352/10.418 ms
+   reference gaps by themselves. Missing evidence leaves this gate open.
+5. T96 implements that candidate only after T95 succeeds, verifies independent
+   raw parity and a diagnosable fail-first mutation, then restores and passes.
+   Focused feasibility checks are authorized by the latest instruction. Use
+   isolated controls first and candidate-only model acceptance only when a
+   concrete candidate passes its gates; preserve established model baselines.
+
+Touchpoints: T92 changes this spec folder only. T93 may add a focused tooling
+capability record/probe, but changes no product kernel. T94 begins read-only in
+`linear_repacked.metal`, `linear.rs`, `model.rs`, `generate.rs`, `attention.rs`
+and `weights.rs`. T95 amends design/tasks before T96 changes any product file.
+No new interfaces, checkpoint formats, on-disk weight layouts or public flags
+are introduced by T92. No reference checkout is modified.
+
+| Requirement | Task / evidence |
+|---|---|
+| R1–R3, R11; AC2/AC3 | T94 numerical audit, T95 legality gate, T96 frozen-path fail-first checks |
+| R4, R9, R12; AC4/AC5 | T92 budget, T95 contribution estimate, T6 acceptance still pending |
+| R5/R13/R18/R19 | T92 applicability inventory, T93 diagnostics, T94 work inventory, T95 selection |
+| R6–R8 | Closed T3/T4/T5 audits; preserve production routing and per-case split choice |
+| R10/R20; AC6/AC7 | T92 accounting correction, T94 backing/alias reconciliation, future T6 resource evidence |
+| R14/R15 | Completed T87/T88; benefit unmeasured |
+| R16/R17 | Withdrawn production changes after T91; do not reapply |
+
+Risks/fallbacks: native diagnostics may remain unavailable; record the actual
+blocker instead of implementing from source counts. A tempting upstream fast
+path may change FP ordering; reject it under AC3. Intrusive captures may change
+scheduling; retain them as diagnostics and use uninstrumented acceptance only.
+A low charged footprint may omit clean mapped residency; report both without
+counting aliases twice. Evidence may support no target-closing candidate; leave
+the target incomplete and report the missing mechanism. None is permission to
+lower the target, change precision, or repeat a benchmark campaign.
+
+---
+
 ## Design and data flow
 
 This work measures and improves the existing one-token decode path. For each token, the engine reads packed model weights, computes projections and attention over the current unquantized KV cache, applies residual/norm/transform operations, projects the full vocabulary, then samples or selects the next token. The production chat loop already pipelines device sampling for `top_k=64`; this is baseline behavior to verify, not a proposed optimization. The mixed step remains constrained by weight traffic, growing KV traffic, integer dequantization work, serial reductions, launch/host gaps, and attention arithmetic.

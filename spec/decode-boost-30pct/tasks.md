@@ -1,6 +1,6 @@
 # Ordered research and optimization checklist
 
-The user authorized implementation on 2026-10-16 and confirmed the revised targets on 2026-10-17. Complete one task at a time, run the stated checks, update this file immediately with completion and commit hash, update `implementation_notes.md`, and commit that task before starting another. Target acceptance is ≥18.00 tok/s after 512-key prefill and ≥15.50 tok/s after 16,384-key prefill, using `decode_tok_s` at temperature 1.0/top-k 64/top-p 0.95. The 15.50 tok/s long-context goal is a practical target; the 14.239 GB traffic ledger at 250.5 GB/s implies a traffic-only rate of ~17.59 tok/s before compute/overhead. Candidate acceptance uses 256 generated tokens to match the inherited baseline; the context grows during the measured decode interval. Continue optimizing if a target is unmet.
+The user authorized implementation on 2026-10-16 and confirmed the revised targets on 2026-10-17. Complete one task at a time, run the stated checks, update this file immediately with completion and commit hash, update `implementation_notes.md`, and commit that task before starting another. Target acceptance is ≥18.00 tok/s after 512-key prefill and ≥15.50 tok/s after 16,384-key prefill, using `decode_tok_s` at temperature 1.0/top-k 64/top-p 0.95. The 15.50 tok/s long-context goal is a practical target; the 14.239 GB traffic ledger at 250.5 GB/s implies a traffic-only rate of ~17.59 tok/s before compute/overhead. Candidate acceptance uses 256 generated tokens to match the inherited baseline; the context grows during the measured decode interval. Both targets remain unmet. Future work follows T93–T96 and the current research amendment; the latest instruction authorizes focused feasibility tests before implementation.
 
 - [x] **T-spec — Reconcile the spec with confirmed implementation scope.** Commits: `c115964`, `2b68aa7`.
   - **Files:** `spec/decode-boost-30pct/spec.md`, `plan.md`, `tasks.md`, and `implementation_notes.md`.
@@ -395,7 +395,7 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
 - [x] **T77 — Attribute current candidate decode time by GPU phase.** Commit: `123a768`.
   - **Files:** `evidence/t77-current-step-profile.txt`; `implementation_notes.md`; `tasks.md`.
   - **Intent:** Collect one instrumented 512-context candidate forward to identify the largest remaining live kernel family. Do not rerun the established baseline or report profiling tok/s as an acceptance result.
-  - **Test:** Direct current-release run with the repacked checkpoint, exact 512-token fixture, `max_new_tokens=2`, temperature 1/top-k 64/top-p .95, and `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`. Profiled decode GPU time was 64.476 and 67.431 ms across two observed forwards; `gate_up_gelu` consumed 24.696/24.784 ms, `down_proj` 12.774/12.861 ms, QKV 8.993/8.903 ms, O projection 7.121/7.124 ms, and LM head 4.131/4.003 ms. Inter-boundary gaps were 0.514/1.908 ms. The CLI emitted two tokens; its `decode_tok_s` is not a valid target sample. Peak physical footprint was 11,718,599,992 bytes; swap growth was zero. No baseline rerun.
+  - **Test:** Direct current-release run with the repacked checkpoint, exact 512-token fixture, `max_new_tokens=2`, temperature 1/top-k 64/top-p .95, and `KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`. Profiled decode GPU time was 64.476 and 67.431 ms across two observed forwards; `gate_up_gelu` consumed 24.696/24.784 ms, `down_proj` 12.774/12.861 ms, QKV 8.993/8.903 ms, O projection 7.121/7.124 ms, and LM head 4.131/4.003 ms. Inter-boundary gaps were 0.514/1.908 ms. The CLI emitted two tokens; its `decode_tok_s` is not a valid target sample. Peak physical footprint was 1,171,859,992 bytes (T92 transcription correction; clean mapped residency is separate); swap growth was zero. No baseline rerun.
 
 - [x] **T78 — Reject lower LM-head GEMV group caps on short-context regression.** Commit: `826f1f3`.
   - **Files:** candidate run evidence under `evidence/candidate/t78-head-grid/`; `implementation_notes.md`; `tasks.md`. Change production source only if an opt-in candidate wins and passes identity checks.
@@ -463,10 +463,10 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Inherited native-MTP evidence has exact 16,384-token fixtures but no 512-token prompt. Freeze a prose prefix that encodes to exactly 512 tokens through the production chat wrapper. Acceptance uses 256 generated tokens to match inherited baseline measurement; the named context is KV at decode start and grows during measurement.
   - **Test:** Target `encode_prompt` verified exactly 512 prompt tokens. Fail-first expected 513 and failed with observed 512; restored pass. Fixture hash is recorded in notes. Tokenizer-only test loaded no weights; no baseline was rerun.
 
-- [ ] **T6 — End-to-end target acceptance and continued optimization (candidate runs at two revisions/context recorded; targets unmet; continue).**
+- [ ] **T6 — End-to-end target acceptance and continued optimization (candidate runs recorded; targets unmet; next work follows T93–T96).**
   - **Files:** `spec/decode-boost-30pct/implementation_notes.md`; use T6a's 512-token prompt and inherited 16,384-token fixture; add a harness only if existing CLI metrics cannot collect required candidate evidence.
   - **Intent:** Combine only independently correct, repeatably beneficial candidates. Meet ≥18.00 tok/s after 512-key prefill and ≥15.50 tok/s after 16,384-key prefill, with greedy and sampled correctness and resource requirements intact.
-  - **Test:** Five valid uninstrumented candidate samples/context at `bdabcb0` and five after the T2m launch-grid change at `91e3e2f`, each with 256 generated tokens in sampled mode. At `bdabcb0`, short/long medians were 14.812 (14.808–14.821) and 13.248 (13.231–13.249). At `91e3e2f`, short/long medians were 14.863 (14.857–14.868) and 13.277 (13.272–13.286). Both targets remain unmet. Logs and timing/memory fields are in `evidence/candidate/t2c-{short,long}-256/` and `evidence/candidate/t2m-{short,long}/`. Runs launched directly and sequentially, with the repacked model fully loaded and zero process swaps. Do not mark T6 complete; continue optimization. No baseline rerun.
+  - **Test:** Five valid uninstrumented candidate samples/context at `bdabcb0` and five after the T2m launch-grid change at `91e3e2f`, each with 256 generated tokens in sampled mode. At `bdabcb0`, short/long medians were 14.812 (14.808–14.821) and 13.248 (13.231–13.249). At `91e3e2f`, short/long medians were 14.863 (14.857–14.868) and 13.277 (13.272–13.286). Both targets remain unmet. Logs and timing/memory fields are in `evidence/candidate/t2c-{short,long}-256/` and `evidence/candidate/t2m-{short,long}/`. Runs launched directly and sequentially, with the repacked model fully loaded and zero process swaps. Do not mark T6 complete; follow T93–T96 using focused feasibility tests under the latest user instruction. No baseline rerun.
 
 - [x] **T87 — Remove shared switch-cache locking from linear dispatch.** Commit: `1e8083a`.
   - **Files:** `crates/kernels/src/linear.rs`, this checklist, implementation notes.
@@ -488,7 +488,32 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Intent:** Replace two shifts plus OR with equivalent right shift plus bit-field insertion in active vector/scalar helpers; preserve low word, state extraction, FP context/order and layouts (R17).
   - **Check:** Frozen pre-T89 raw output oracle at all current production/boundary shapes; corrupt insertion offset and observe production-family failures; restore and pass half-bit, raw projection, and T57 correctness checks. Build release; no repeated baseline or parameter sweep.
 
-- [x] **T91 — Record the authorized single target check and restore validated production shader.** Commit: recorded below after commit.
+- [x] **T91 — Record the authorized single target check and restore validated production shader.** Commit: `78d357d`.
   - **Files:** `linear_repacked.metal`, T57 comparator in `fused_mlp_quad_words.rs`, spec notes and `evidence/t91-final-short/`.
   - **Intent:** Apply AC4 after T89/T90 fail the target check; preserve evidence, restore the previously validated source, and rebuild release without another benchmark.
   - **Check:** Exactly one sampled run, 512 prompt/256 generated tokens; verify restored shader/test-file bytes against `8f31dfb`, build release, diff check. No attribution of causality from a single result; no claim that 18 tok/s is met.
+
+- [x] **T92 — Research the failed approach and amend the active strategy.** Commit: recorded after commit.
+  - **Files:** `research.md`, `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
+  - **Intent:** Research primary Apple, ExLlamaV3 and MLX/OMLX sources; reconcile current code/evidence and the latency budget. Enforce R13/R18–R20 before new shader work. Preserve targets and restrictions.
+  - **Check:** Verify primary links, pinned upstream references, durable local paths, raw T77/T79/T86/T91 numbers, reciprocal/latency arithmetic, active task ordering, requirement mapping and `git diff --check`. Documentation only; no test coverage or new benchmark claim.
+
+- [ ] **T93 — Establish available native shader diagnostics.**
+  - **Files:** Tooling capability evidence/notes in this spec; add a minimal synthetic probe only if required by the supported tool.
+  - **Intent:** Resolve what compiler/cost/limiter information can actually be collected; record Xcode/CoreSimulator failure without changing system frameworks. No model load.
+  - **Check:** Obtain diagnostics for a named synthetic compute pipeline or record the precise unsupported step. Distinguish native instructions from intermediate IR and public timestamp API from GPU debugger capabilities. No inferred GPU cycles.
+
+- [ ] **T94 — Inventory live projection work, FP behavior and memory backing.** Depends on T93's capability outcome.
+  - **Files:** This spec's evidence/notes; read-only `linear_repacked.metal`, `linear.rs`, `model.rs`, `generate.rs`, `attention.rs`, `weights.rs`; focused correctness probe only if an existing oracle cannot resolve a numerical question.
+  - **Intent:** Classify emitted work/dependencies by projection family and state what is observed versus unknown. Reconcile MCG conversion/contraction with the frozen baseline and physical footprint with resident/pinned aliases.
+  - **Check:** Pin pipeline/shape/routing/math/revision per claim, verify timer modes and alias accounting from source. Any new correctness coverage claim requires fail-first sabotage and restored pass. No performance run or product arithmetic change.
+
+- [ ] **T95 — Select one supported candidate or document the missing mechanism.** Depends on T94.
+  - **Files:** `research.md`, `spec.md`/`plan.md`/`tasks.md` and notes.
+  - **Intent:** Before product edits, state an applicable limiter, removable work, per-token contribution, exactness invariant, prior related rejection and one falsifier. Map requirements to concrete candidate files/checks. Do not manufacture a candidate to fill the checklist.
+  - **Check:** Review the estimate against the remaining 11.352/10.418 ms reference gaps and R1–R3/R13/R18/R19. Mark candidate selection complete only when a concrete supported proposal exists; a missing-mechanism report leaves this gate open.
+
+- [ ] **T96 — Implement and validate the selected exact candidate.** Depends on T95; files and independent verification must be concretized there before implementation.
+  - **Files:** Only T95's named product/test files, task status and notes.
+  - **Intent:** Implement one isolated change; preserve raw FP32, greedy and sampled behavior, full vocabulary, KV and single-forward policy.
+  - **Check:** Independent frozen production-path oracle, production and boundary shapes, diagnosable corruption failure, restored pass and relevant regression/build checks. Focused feasibility checks are authorized by the latest instruction; use isolated tests first and model acceptance only after a supported candidate passes its gates. AC4/AC5 and T6 stay open pending authorized performance/resource acceptance.

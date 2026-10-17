@@ -1,11 +1,11 @@
 # Pure autoregressive decode performance specification
 
-**Status:** Active implementation, authorized by the user on 2026-10-16.
+**Status:** Active research amendment (2026-10-17); both throughput targets remain unmet. The current direction is [research.md](research.md), implemented through T92–T96.
 **Target:** Gemma 4 31B `Gxma-repacked`, EXL3 approximately 3.0 bpw with a 6-bit language-model head, on Apple M4 Pro (20 GPU cores, 273 GB/s stated peak unified-memory bandwidth, 24 GiB RAM).
 
 ## Goal
 
-Deliver pure single-token autoregressive decode at a median of at least 18.00 tokens/s after prefill at exactly 512 KV positions and at least 15.50 tokens/s after prefill at exactly 16,384 KV positions, measured using the existing `decode_tok_s` metric over a stable multi-token generation. `decode_tok_s` excludes the first sampled token and averages subsequent forwards; KV length grows during a run, so the named context is the exact prefill length at decode start. Use the inherited baseline's 256-token generation length for comparable samples. The primary acceptance run uses temperature 1.0, top-k 64, and top-p 0.95, exercising the existing on-device sampler. Preserve the checkpoint, complete vocabulary projection, exact greedy output, and the existing sampled distribution and RNG behavior. At 16,384 positions, full-attention layers read 16,384 keys and sliding layers read their 1,024-key window at prefill completion. These are required end-to-end targets. The 15.50 tok/s long-context target is a practical engineering target, not the physical bus roofline: the 14.239 GB traffic ledger at the previously measured 250.5 GB/s copy rate gives a traffic-only bound of about 17.59 tok/s before attention arithmetic, dispatch, and other work. Continue optimization until both targets are met; an empirical-ceiling report is evidence for choosing the next experiment, not an alternate completion criterion.
+Deliver pure single-token autoregressive decode at a median of at least 18.00 tokens/s after prefill at exactly 512 KV positions and at least 15.50 tokens/s after prefill at exactly 16,384 KV positions, measured using the existing `decode_tok_s` metric over a stable multi-token generation. `decode_tok_s` excludes the first sampled token and averages subsequent forwards; KV length grows during a run, so the named context is the exact prefill length at decode start. Use the inherited baseline's 256-token generation length for comparable samples. The primary acceptance run uses temperature 1.0, top-k 64, and top-p 0.95, exercising the existing on-device sampler. Preserve the checkpoint, complete vocabulary projection, exact greedy output, and the existing sampled distribution and RNG behavior. At 16,384 positions, full-attention layers read 16,384 keys and sliding layers read their 1,024-key window at prefill completion. These are required end-to-end targets. The 15.50 tok/s long-context target is a practical engineering target, not the physical bus roofline: the 14.239 GB traffic ledger at the previously measured 250.5 GB/s copy rate gives a traffic-only bound of about 17.59 tok/s before attention arithmetic, dispatch, and other work. Continue optimization through the evidence gates below until both targets are met; an empirical-ceiling report is not an alternate completion criterion. The latest user instruction authorizes focused tests of feasibility and implementation value; unsupported shader edits and repeated blind sweeps remain excluded.
 
 ## Non-goals and restrictions
 
@@ -34,9 +34,9 @@ All decimal GB values below use 1 GB = 1,000,000,000 bytes. Traffic values are m
 | KV at 512 keys (50 sliding + 10 full layers) | 461,373,440 | 0.461373440 GB |
 | Complete weight + KV traffic at 512 keys | 12,519,375,076 | 12.519375076 GB |
 
-At 18.00 tok/s, the 512-key step budget is 55.556 ms. Moving the accounted 12.5194 GB in that interval requires 225.35 GB/s average effective bandwidth; at a 245 GB/s stream rate it takes 51.10 ms and leaves 4.46 ms for all non-traffic work. At 273 GB/s it takes 45.86 ms and leaves 9.70 ms. Relative to T79's 66.90 ms candidate step, the short target requires saving about 11.35 ms/token.
+At 18.00 tok/s, the 512-key step budget is 55.556 ms. Moving the accounted 12.5194 GB in that interval requires 225.35 GB/s average effective bandwidth; at a 245 GB/s stream rate it takes 51.10 ms and leaves a 4.46 ms difference from that traffic floor. At 273 GB/s it takes 45.86 ms and leaves a 9.70 ms difference. Memory and arithmetic can overlap; these differences are not separate additive arithmetic budgets. Relative to T79's 66.90 ms candidate step, the short target requires saving about 11.35 ms/token.
 
-At 15.50 tok/s, the 16,384-key step budget is 64.516 ms. Moving the accounted 14.2390 GB requires 220.69 GB/s average effective bandwidth; at 245 GB/s the traffic floor is 58.12 ms, leaving 6.40 ms for all non-traffic work. At 250.5 GB/s the traffic floor is 56.84 ms, leaving 7.68 ms; at the stated 273 GB/s wire peak it is 52.16 ms, leaving 12.36 ms. The copy-only bound at 250.5 GB/s is about 17.59 tok/s, not 15.50 tok/s. A copy benchmark or burst peak does not establish that a mixed GEMV+attention decode step can sustain the same rate.
+At 15.50 tok/s, the 16,384-key step budget is 64.516 ms. Moving the accounted 14.2390 GB requires 220.69 GB/s average effective bandwidth; at 245 GB/s the traffic floor is 58.12 ms, leaving a 6.40 ms difference from that traffic floor. At 250.5 GB/s the traffic floor is 56.84 ms, leaving a 7.68 ms difference; at the stated 273 GB/s wire peak it is 52.16 ms, leaving a 12.36 ms difference. These are conditional lower-bound comparisons, not a model that sums arithmetic and memory time. The copy-only bound at 250.5 GB/s is about 17.59 tok/s, not 15.50 tok/s. A copy benchmark or burst peak does not establish that a mixed GEMV+attention decode step can sustain the same rate.
 
 The established baseline is reused from `spec/native-mtp-decode-30pct/evidence/baseline.csv`: sampled decode was 12.990 tok/s at 16,384 prompt tokens; the closest short sampled runs were 14.199–14.39 tok/s, but did not use an exact 512-key measured context. Do not repeat baseline benchmarks. Previously reported 245 GB/s streaming, 250.5 GB/s copy, and 253.6 GB/s burst observations are context only, not acceptance evidence.
 
@@ -46,15 +46,19 @@ The established baseline is reused from `spec/native-mtp-decode-30pct/evidence/b
 - **R2 — Quality identity:** Preserve exact greedy token IDs and, for sampled mode, exact production logits/probabilities, candidate ordering, RNG transition, and fixed-seed token IDs at `temperature=1.0`, `top_k=64`, `top_p=0.95`.
 - **R3 — Model scope:** Use the specified checkpoint and project all 262,144 vocabulary entries. Preserve unquantized KV cache representation.
 - **R4 — Performance target:** In uninstrumented runs, achieve a median of at least 18.00 tok/s (at most 55.56 ms/token) after prefill at exactly 512 KV positions and at least 15.50 tok/s (at most 64.52 ms/token) after prefill at exactly 16,384 positions. Use `decode_tok_s`; prefill is outside its timed interval. The metric excludes the first sampled token and times subsequent forwards. Use a 256-token generation, matching inherited baseline fixtures, and report that KV length grows after the prefill. Report actual per-layer KV lengths, median step latency, and tok/s for greedy and sampled modes; sampled mode at temperature 1.0, top-k 64, top-p 0.95 is primary acceptance.
-- **R5 — GEMV throughput and candidate isolation:** Prioritize the live GEMV path, whose reported retirement rate is about 206 GB/s, and investigate load scheduling and tile-loop unrolling as separate experiments toward about 235 GB/s. These are diagnostic optimization waypoints, not substitutes for R4. First identify the live Gate/Up kernel selected for this checkpoint. `fused2_co` is reported by current path-selection probes as shadowed by the two-column kernel for the default MLP path; do not count a change to it as a live optimization unless T0 demonstrates otherwise. Keep the floating-point accumulation sequence and contraction behavior identical to production; reject any raw output bit mismatch.
-- **R6 — Placement diagnosis:** Test whether the observed same-shape Gate/Up throughput spread follows tensor identity, base offset, or run order. Do not change model weight placement unless controlled measurements show a repeatable model-wide gain.
+- **R5 — Live projection focus:** Prioritize the live Gate/Up, down and other projection families using the current evidence inventory. Record the exact dispatched pipeline, shape, flags and source revision. Do not reopen rejected load/unroll/grid sweeps or optimize a shadowed entry point. A new candidate must satisfy R13/R18/R19. Preserve production FP accumulation sequence and contraction behavior; reject any raw output bit mismatch.
+- **R6 — Placement evidence:** T3 closed the old placement hypothesis as inapplicable to the live path. Do not change weight placement or repeat that investigation without new applicable evidence establishing a specific defect and repeatable model-wide benefit.
 - **R7 — Existing launch fusion audit:** Verify which norm/RoPE/QKV/cache-append path is selected in production. Since fused cache append is already the default path on this checkout, do not count it as a new optimization or remove the fallback absent evidence.
-- **R8 — Attention candidate isolation:** Test grouped-query V reuse only if it preserves the 13-split selection, exact per-head/per-key accumulation order, and bitwise output. Reject if barriers, shared-memory use, occupancy, or timing erase the benefit.
+- **R8 — Attention candidate isolation:** Test grouped-query V reuse only if it preserves the production split selector and its exact selected count for each case, exact per-head/per-key accumulation order, and bitwise output. Reject if barriers, shared-memory use, occupancy, or timing erase the benefit.
 - **R9 — Reproducibility:** Record source revision, checkpoint identity, build/compiler settings (including Metal fast-math), runtime flags, exact key count, output mode, physical footprint, swap before/after, and complete paired A/B samples. Check `scripts/gpuq status` before each model run and launch through `scripts/gpuq try --`; verify no other model process is active and preserve the engine's single-owner lock discipline.
 - **R10 — Memory and scope:** Keep measured physical footprint within 24 GiB and swap growth at zero; keep the work single-user and within Rust + raw Metal.
 - **R11 — Fail-first evidence:** For every test used to claim shader-path correctness, deliberately corrupt the path under test, observe a diagnosable failure, revert the corruption, and observe a clean pass. Record the mutation and failure mode. A CPU-reference test that calls a different entry point does not satisfy this requirement.
-- **R12 — Honest continued optimization:** Report measured ceilings and remaining latency/traffic without weakening correctness restrictions or presenting theoretical roofline arithmetic as an achieved result. A measured ceiling does not satisfy either target and does not end the work; use it to choose the next safe optimization until both R4 targets pass.
-- **R13 — MCG bottleneck evidence:** Before proposing another live MCG shader change, measure the exact production decode kernels against load-only and register-resident controls, inspect the compiler output or supported performance counters, and distinguish measured time/weight from inferred cycles/weight. Do not claim hardware cycles unless a validated cycle counter and contemporaneous frequency are available. Any instruction-reduction candidate must preserve the exact MCG half-bit mapping, production fast-math settings, FP update order, and raw outputs.
+- **R12 — Honest continued optimization:** Preserve both R4 targets. Report remaining latency and traffic without presenting a theoretical floor as achieved performance or a missed target as completion. Continue through T93–T96; when no evidence-backed candidate exists, document the missing prerequisite rather than inventing another shader edit. Use focused feasibility tests requested by the user; do not restart blind benchmark campaigns.
+- **R13 — Machine-level bottleneck gate:** Before proposing another live MCG shader edit, reconcile T86 controls with the exact current path and obtain applicable emitted-code/cost diagnostics or hardware limiter evidence identifying the removable work or stall. Timestamp-only controls and source operator counts do not complete this gate. Preserve production MCG mapping, math flags, FP updates and raw outputs. Distinguish static instructions from measured time and inferred cycles; claim cycles only with validated GPU counters and contemporaneous frequency. If tooling is unavailable, record the prerequisite as unmet; do not bypass it.
+
+- **R18 — Evidence applicability:** Maintain the source/revision/shape/routing/math/mode provenance of each claim in `research.md`. Label historical, calibration, intrusive-profile, isolated-control and uninstrumented end-to-end evidence separately. A profiler that disables the normal pipeline cannot establish acceptance throughput. T79 remains stored reference evidence with recorded system swap growth, not resource acceptance.
+- **R19 — Saving budget:** Every proposed candidate names its mechanism, affected family, supported latency contribution, numerical invariant, prior related rejection, discriminator and rejection condition before implementation. Relate it to the remaining 11.352 ms short / 10.418 ms long reference gap. Small contributions are permitted when described honestly; no gain follows from fewer source expressions alone.
+- **R20 — Memory accounting:** Preserve literal physical-footprint measurements and zero-swap acceptance. Supplement footprint with resident-page and pinned/backing/alias information and system memory/swap; never fabricate digits or sum aliased buffers. Clean file-backed residency can differ from charged footprint, so reconcile this before claiming the full physical working set fits. Do not change standing memory policy, mapped-weight ownership or pinning from this research alone.
 
 ## Acceptance criteria
 
@@ -68,7 +72,7 @@ The established baseline is reused from `spec/native-mtp-decode-30pct/evidence/b
 
 ## Open questions
 
-None requiring user decisions. T0/T1/T3 own the harness, coverage-domain, tensor-placement, and empirical-ceiling investigations; these are implementation tasks and do not weaken the two required throughput targets.
+No unresolved user decisions. Technical unknowns remain explicit: the current live limiter (T93/T94), native lowering and MCG conversion/contraction behavior (T94), and pinned mapped-page accounting (R20/T94). None weakens the targets; the latest user instruction authorizes focused feasibility tests. No demonstrated candidate yet closes the gap.
 
 ## 2026-10-17 implementation steering
 
@@ -90,15 +94,15 @@ pending until the user authorizes measurements again.
   names, fallback behavior for unsupported rates, dispatch geometry, buffers,
   and all shader arithmetic. Verify correctness without new timing runs.
 
-### Kernel implementation toward the 18 tok/s target
+### Historical T89/T90 implementation requirements — withdrawn by T91
 
 - **R16 — Contiguous state extraction:** Implement unsigned `extract_bits`
   for the six contiguous 16-bit trellis-state windows in the live MCG helpers.
   Preserve cross-word windows, hash mask/multiplier, half-add context, all
   accumulators, reduction order, weights, and compilation options. Require
   exact raw FP32 equality with the committed pre-change shader and fail-first
-  validation before retaining the source change. This is an instruction-lowering
-  implementation, not another unroll/grid experiment. No throughput gain is
+  validation before retaining the source change. This was an instruction-lowering
+  hypothesis; emitted instruction reduction was never established. No throughput gain is
   assumed; the 18.00/15.50 targets remain pending and are not redefined.
 
 - **R17 — Exact packed-word alignment:** Express the high aligned word as
@@ -116,3 +120,19 @@ causality to either change, but neither has demonstrated the benefit required
 by AC4. Restore the previously validated production shader; retain the exact
 correctness oracles and failed-check evidence. Do not run additional benchmarks
 under the one-check authorization. R4 and full-spec completion remain unmet.
+
+## Research amendment — current implementation direction
+
+The user's latest instruction is to research and amend the spec. [Research
+findings and primary sources](research.md) govern new work, superseding earlier
+unroll/geometry and source-operator proposals. T89/T90 are historical rejected
+implementations, not pending requirements to reapply. T87/T88 retain their
+correctness-supported dispatch cleanup; no throughput benefit is claimed.
+
+T92 records the research; T93 establishes usable compiler/profiler diagnostics;
+T94 inventories the live work and numerical/accounting invariants; T95 selects
+one budgeted candidate only if the evidence gate passes; T96 implements and
+checks it. T6 remains open. The latest user instruction authorizes focused testing of
+feasibility and whether the work is worth implementing; begin with T93/T94,
+without resuming the T85 campaign or guessing another shader edit. No spec,
+quality, checkpoint, vocabulary or decode-policy restriction is relaxed.

@@ -1,5 +1,7 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+**Current handover (T92):** [research.md](research.md) supersedes historical bottleneck conclusions and further source-operator proposals. T91 restored pre-T89/T90 production shader (`78d357d`). Targets unmet; latest user instruction authorizes focused feasibility tests before implementation. Future sequence: T93 diagnostics, T94 live work/numerical/accounting inventory, T95 supported candidate, T96 implementation.
+
 ## 2026-10-17 — Acceptance target revision and T85/T86 protocol
 
 - User confirmed revised median targets: ≥18.00 tok/s at exactly 512 prefill tokens and ≥15.50 tok/s at exactly 16,384. Updated `spec.md`, `plan.md`, and `tasks.md`; T79's 66.90 ms short candidate step implies an approximately 11.35 ms reduction to the 18 tok/s threshold.
@@ -1699,7 +1701,7 @@ head 4.131/4.003 ms. Thus Gate/Up is still the largest per-step family; the LM
 head is a smaller but isolated 4 ms target. The 512-token prefill profile is
 separate and not used for decode attribution. Full profile: `evidence/t77-current-step-profile.txt`.
 
-Physical footprint from `/usr/bin/time -l` was 11,718,599,992 bytes; swap was
+Physical footprint from `/usr/bin/time -l` was 1,171,859,992 bytes (T92 corrected a tenfold transcription error); swap was
 2,048.00 MiB before and after, with zero process swaps. One model process only.
 Next, T78 tests the existing GEMV group-cap knob at 4,096 and 2,048. Other
 transformer projections have at most 1,344 16-output tiles, so either cap
@@ -2096,3 +2098,60 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   source, while frozen helper regression tests and prior fail-first evidence
   remain available. T87/T88 dispatch changes remain. No restored-binary
   throughput result exists. Evidence: `evidence/t91-final-short/`.
+
+## 2026-10-17 — T92 normal external research and strategy amendment
+
+- User requested research and spec amendment. No model, kernel benchmark,
+  profiler, or new correctness test was run during this research. Consulted
+  primary Apple profiling/shader/memory talks, MSL and MPP documents, upstream
+  ExLlamaV3 and MLX source, and durable OMLX reference; URLs, pin and source
+  locations are in `research.md`. No reference code was changed or ported.
+- Main failure: source operator reductions were implemented despite the T86
+  machine-evidence gate remaining incomplete. Correctness was established,
+  emitted instruction reduction and end-to-end benefit were not. T89/T90
+  are withdrawn, T87/T88 remain with no throughput claim. T91 commit `78d357d`.
+- Budget from stored medians: 1000/14.946 = 66.907533788 ms, target 55.555555556,
+  delta 11.351978233; long 1000/13.345 = 74.934432372, target 64.516129032,
+  delta 10.418303339. T79 system swap growth disqualifies resource acceptance;
+  these are reference observations, not accepted throughput on a clean system.
+- `generate.rs:1019` disables the pipelined branch for KAPLUMBA_DECODE_PROFILE;
+  legacy GPU_PROFILE+GPU_PROFILE_DECODE instead forces synchronous sparse
+  embedding/stamp drains in model.rs:4557–4571,4653. The initial pipelined
+  timer starts after forward encoding at generate.rs:1059, so profiling can
+  retire that work before the clock. These are distinct instrumentation paths;
+  `:1263–1279` uses generated-minus-one / accumulated decode duration. T77
+  sampled forward is the block beginning at raw line 171, with attention
+  3.155 ms and sampler 0.365 ms. Earlier 0.565/0.569 attention rows are separate
+  calibration/short-profile blocks, not its sampled forward. T82 comparison
+  of long 14.688 ms against short 0.565 ms is superseded; compare like modes.
+  Include QK (10 layers) as well as QKV (50 layers) when summing projections.
+- T77 raw footprint is 1,171,859,992, not 11,718,599,992 bytes. Corrected task
+  and historical note transcription. Apple documents clean mapped residency
+  versus charged footprint; weights.rs explicitly describes read-only pinned
+  file pages and no-copy Shared Metal views. Low footprint relative to locked
+  bytes alone does not establish corruption. Earlier T82 interpretation is
+  superseded, not its literal raw fields. Require supplemental alias/backing
+  accounting, retain AGENTS footprint method and zero swap requirement; do
+  not replace the budget metric or sum footprint/RSS/locked maxima.
+- Apple family 9 diagnostics distinguish utilization, limiters and occupancy.
+  Public timestamp-only counter enumeration does not rule out Xcode debugger
+  diagnostics. M4 belongs to family 9; M5 MPP accelerator examples do not
+  establish a transferable M4 kernel. Upstream ExLlamaV3 FP16 MMA accumulation
+  cannot be assumed to preserve our ordered raw FP32 outputs. MLX affine QMV
+  is not our MCG decoder; no cross-project performance number was imported.
+- Primary ExLlamaV3 source pin `058b8630fd081f3ff46fce6246955b157c3a2e3b`:
+  `exllamav3/exllamav3_ext/quant/exl3_gemv_kernel.cuh:3–22,339–418`;
+  `quant/codebook.cuh:5–15,55–63`. Read-only downloads SHA-256:
+  gemv `3de98e1405b29eb7a3d25a47d2c4688e9575cdf31a3e42b1c26f996e37c4eecf`,
+  codebook `de6606f17b5d29d6d998dd2987cc3c8474028c738edfca54c2d2d541d9a9f989`.
+  Durable OMLX HEAD `3f2d07e8dff257119329e0a2e9821df81182f05d`,
+  `omlx/custom_kernels/bonsai/csrc/quantized.h:878–980,1149` read in place.
+- T93–T96 are new ordered gates, not an automatic benchmark campaign. T93
+  has an existing tooling obstacle: Metal Toolchain absent; attempted download
+  failed before transfer due to IDESimulatorFoundation/CoreSimulator loading.
+  No system repair performed. No supported target-closing candidate yet.
+- Validation: source/raw-evidence inspection, primary URL checks, arithmetic
+  recalculated with JavaScript, local-link and task-ID consistency review,
+  `git diff --check`. No new test coverage assertion, so no sabotage claim.
+
+- Subsequent user steering: "Actually test and ensure that your spec is going to work and that its' worthimplementing". Focused feasibility tests now authorized. Begin with T93 tooling and T94 applicability, rather than resuming T85 or claiming the roadmap guarantees 18 tok/s.
