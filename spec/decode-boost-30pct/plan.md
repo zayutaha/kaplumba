@@ -707,3 +707,31 @@ Because `ntg == total_groups`, the outer loop iterates exactly once; the store t
 `y` by `lid < 16u` completes independently, and forcing all 256 threads to synchronize
 before kernel return is unnecessary latency. Verify with fail-first sabotage testing
 and live production shape parity.
+
+### T99 — Vectorize 32-bit half2 input activation loads in GEMV inner loops
+
+In `crates/kernels/src/linear_repacked.metal`, replace the scalar 16-bit input loads:
+`xr0[0], xr0[1], xr0[8], xr0[9]` and `xr1[0], xr1[1], xr1[8], xr1[9]` in `fused2_2col` (Gate/Up),
+`1col_sk2` / `1col_sk2_interleaved` (Down/O), and `2col_sk2` / `2col_sk4` with 32-bit aligned `half2` vector loads:
+```metal
+const device half2 *xr0 = (const device half2 *)(x_cur + (tk + 0u) * 16u + r0);
+const half2 xr0_01 = xr0[0];
+const half2 xr0_89 = xr0[4];
+const float p00 = float(xr0_01.x);
+const float p01 = float(xr0_01.y);
+const float p02 = float(xr0_89.x);
+const float p03 = float(xr0_89.y);
+```
+Alignment proof: `r0 = (lane % 4u) * 2u` is strictly even (0, 2, 4, 6), and `tk` is a 16-element tile index,
+so `(tk * 16u + r0) * sizeof(half)` is guaranteed to be a multiple of 4 bytes. `r0 + 8` is also even (8, 10, 12, 14),
+so `xr0[4]` is guaranteed to be 4-byte aligned. Converts 8 scalar 16-bit memory operations into 4 32-bit operations
+per loop trip. Preserves identical 16-bit values, identical scalar conversions, identical accumulation order,
+and 100% bit-exact raw FP32/FP16 values.
+
+### T100 — Eliminate thread stack spilling via struct/vector return in extract_v_mcg_32
+
+In `crates/kernels/src/linear_repacked.metal`, replace the pass-by-pointer signature `extract_v_mcg_32(..., thread float v[8])`
+with a direct struct return `mcg_v8 { float4 lo; float4 hi; }`.
+Preserves exact scalar multiplication and addition order while eliminating addressable thread stack variables
+that cause compiler spill risk under register pressure.
+
