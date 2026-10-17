@@ -368,9 +368,9 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Test:** Exact FP32 outputs and NaN-prefilled full coverage passed at K/width 256/256, 592/256, and 5,376/21,504. Fail-first candidate substitution failed at K=256 (`SG4 Gate raw FP32 mismatch`); restored clean route passed. Twenty randomized rotating A/B/A rounds produced 19 usable pairs; SG4 won 7/19, with +0.0405 ms median paired latency (slower), 0.073 ms median same-kernel bracket variation (0.157 ms max). Reject and remove comparator; no production change, model run, or established baseline rerun. Evidence: `evidence/t72-gateup-sg4-v8/`.
 
 - [ ] **T73 — Evaluate eight-tile manual unroll in split-K QKV GEMV.**
-  - **Files:** source-derived candidate, raw-partial/fail-first coverage, and isolated streaming timing in `crates/engine/tests/fused_qkv_quad_words.rs`; `implementation_notes.md`; production shader only if timing clears noise.
+  - **Files:** source-derived candidate, post-split FP16/fail-first coverage, and isolated streaming timing in `crates/engine/tests/fused_qkv_quad_words.rs`; `implementation_notes.md`; production shader only if timing clears noise.
   - **Intent:** Extend active `fused3_sk2` from four to eight consecutive K tiles per loop iteration while preserving update order and split ownership.
-  - **Test:** Require exact raw FP32 split partials and NaN-prefilled full coverage at K=1,024/1,056/5,376 across Q/K/V; prove a packed-word mutation fails. Only then time rotating buffers with A/A controls; model only if the gain clears noise. No baseline rerun.
+  - **Test:** Require bit-identical post-split FP16 outputs and NaN-prefilled full writes at K=1,024/1,056/5,376 across Q/K/V; record raw FP32 partials diagnostically because the compiler may reschedule under the wider body (T2t precedent). Prove a packed-word mutation fails. Only then time rotating buffers with A/A controls; model only if the gain clears noise. No baseline rerun.
 
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.

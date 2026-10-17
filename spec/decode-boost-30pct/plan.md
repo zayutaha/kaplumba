@@ -340,7 +340,7 @@ Derive a 128-thread `fused2_2col` candidate where each physical simdgroup serial
 
 ### T73 — Test eight-tile manual unroll in split-K QKV GEMV
 
-Derive a source-based `fused3_sk2` candidate that extends each active four-tile iteration with the next four K tiles. Preserve all eight ordered `acc0`/`acc1` update expressions, existing packed-word extraction, activation values, eight-simdgroup split ownership, main-loop/tail boundary coverage, reduction order, split finalizer, and math flags. Compare exact raw FP32 split partials and NaN-prefilled full writes at K=1,024, 1,056, and 5,376 over Q/K/V widths; prove a targeted packed-word mutation fails. If correct, compare rotating-buffer streaming against the active route with A/A controls. No model run unless a repeatable isolated gain clears the A/A variation; never rerun the baseline.
+Derive a source-based `fused3_sk2` candidate that extends each active four-tile iteration with the next four K tiles. Preserve all eight ordered `acc0`/`acc1` update expressions, existing packed-word extraction, activation values, eight-simdgroup split ownership, main-loop/tail boundary coverage, reduction order, split finalizer, and math flags. Require bit-identical post-split FP16 Q/K/V outputs and NaN-prefilled full writes at K=1,024, 1,056, and 5,376; record raw FP32 partial deltas as diagnostics because compiler register scheduling can alter them, as established in T2t. Prove a targeted packed-word mutation fails. If correct, compare rotating-buffer streaming against the active route with A/A controls. No model run unless a repeatable isolated gain clears the A/A variation; never rerun the baseline.
 
 ## Measurement and correctness protocol
 

@@ -1544,6 +1544,8 @@ The active QKV `fused3_sk2` path processes four K tiles per iteration. T73
 tests a manual eight-tile body with the same eight-simdgroup ownership and
 ordered FP32 accumulator updates, targeting lower loop overhead and more
 independent packed-weight work in flight. This is separate from the rejected
-fused2 four-tile widening experiment. Require raw split-partial parity,
-fail-first corruption, and rotating streaming timing before considering any
-production or model change. Reuse the stored baseline; never rerun it.
+fused2 four-tile widening experiment. Require bit-identical post-split FP16
+Q/K/V outputs and fail-first corruption before rotating streaming timing; raw
+FP32 split-partial deltas are diagnostic because compiler rescheduling under
+the wider body may alter them (the T2t precedent). Reuse the stored baseline;
+never rerun it.
