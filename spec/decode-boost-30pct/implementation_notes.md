@@ -1736,3 +1736,31 @@ matched the uncapped reference exactly for a 32-token greedy and seed-42 sampled
 short-context check. Per-run metrics, footprint and trace logs are under
 `evidence/candidate/t79-combined-sg4/`. The established native-MTP baseline was
 not rerun.
+
+## T84 result — Paired PV V loads, opt-in production route
+
+The active `attention_prefill_flash_body` now accepts a compile-time
+`PV_PIPELINED` flag. The new full-attention decode entry point
+`attention_decode_flash_512_8_pv_pipeline` loads adjacent V fragments before
+either MMA, then applies the MMAs in ascending output-tile order. The regular
+decode flash instantiation remains unchanged. Host routing selects the new
+pipeline only with `KAPLUMBA_DECODE_PV_PIPELINE=1`; unset/unknown values leave
+the default route unchanged. If the candidate entry point fails to compile,
+the host falls back to the established flash pipeline.
+
+The focused Metal test compiles the production candidate entry point and
+compares finite raw `(m,s,O)` partials bit-for-bit at 16,384 and 16,385 keys.
+It passed. A generated candidate with the second V-fragment address changed
+from `nt1` to `nt0` was detected by the same raw partial comparison. The route
+parser unit test passed for accepted truthy spellings, disabled/unknown values,
+and missing input. Logs are under
+`evidence/candidate/t84-pv-load-pipeline/`.
+
+Before the user asked to avoid repeating benchmarks, two isolated 20-round
+rotating-buffer kernel sweeps had already completed on the test-only candidate.
+Median paired gains repeated at +8.35 and +8.38 GB/s (16/20 and 15/20 wins),
+but same-kernel A/A p95 deviations were 25.35 and 67.76 GB/s, with large
+outliers. Keep the production route default-off and do not repeat baseline or
+candidate timing now. End-to-end candidate validation is still required to
+claim any decode tok/s improvement. The benchmark helper was removed from the
+test file so the current production correctness test does not invite a rerun.

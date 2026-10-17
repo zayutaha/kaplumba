@@ -163,6 +163,20 @@ pub fn decode_flash_enabled(key_count: usize) -> bool {
     key_count >= decode_flash_min_keys()
 }
 
+/// Enable the T84 paired V-fragment schedule on the decode flash kernel.
+/// Off by default; use only for candidate evaluation until end-to-end targets
+/// establish that it improves decode on the active hardware.
+pub fn decode_pv_pipeline_enabled() -> bool {
+    static CACHE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *CACHE.get_or_init(|| {
+        parse_decode_pv_pipeline(std::env::var("KAPLUMBA_DECODE_PV_PIPELINE").ok().as_deref())
+    })
+}
+
+fn parse_decode_pv_pipeline(raw: Option<&str>) -> bool {
+    raw.is_some_and(|raw| matches!(raw.trim(), "1" | "on" | "true" | "yes"))
+}
+
 /// Parse a `KAPLUMBA_DECODE_SINGLE_PASS` value into a key limit. `0` means off.
 ///
 /// Exposed so the parsing rules are testable without the process-wide cache in
@@ -850,6 +864,10 @@ pub struct AttentionKernels {
     ///
     /// `None` (compile failure) degrades to the scalar split kernel.
     decode_flash_pipeline: Option<ComputePipelineState>,
+    /// T84: paired adjacent V-fragment loads for full-attention decode. This is
+    /// an opt-in candidate and falls back to the regular flash pipeline if its
+    /// Metal entry point fails to compile.
+    decode_pv_pipeline: Option<ComputePipelineState>,
 }
 
 /// `q_heads / kv_heads` values the transposed kernel is instantiated for, and
@@ -1122,6 +1140,12 @@ impl AttentionKernels {
         // missing kernel is a fallback, not a library-wide failure.
         let decode_flash_pipeline =
             crate::pipeline_audit::build(&device, &library, "attention_decode_flash_512_8").ok();
+        let decode_pv_pipeline = crate::pipeline_audit::build(
+            &device,
+            &library,
+            "attention_decode_flash_512_8_pv_pipeline",
+        )
+        .ok();
         let queue = device.new_command_queue();
         Ok(Self {
             device,
@@ -1146,6 +1170,7 @@ impl AttentionKernels {
             attention_flash_pass_pipeline,
             attention_flash_pass_bq1_pipeline,
             decode_flash_pipeline,
+            decode_pv_pipeline,
         })
     }
 
@@ -1432,7 +1457,14 @@ impl AttentionKernels {
         // scalar kernel's, so only the pipeline changes here.
         let use_flash_decode = flash;
         let split_pipeline: &ComputePipelineState = if use_flash_decode {
-            self.decode_flash_pipeline.as_ref().expect("checked above")
+            if decode_pv_pipeline_enabled() {
+                self.decode_pv_pipeline
+                    .as_ref()
+                    .or(self.decode_flash_pipeline.as_ref())
+                    .expect("flash pipeline was checked above")
+            } else {
+                self.decode_flash_pipeline.as_ref().expect("checked above")
+            }
         } else {
             &self.decode_split_pipelines[index]
         };
@@ -2377,6 +2409,17 @@ mod tests {
     const SLIDING_KV: usize = 16;
     const FULL_Q: usize = 32;
     const FULL_KV: usize = 4;
+
+    #[test]
+    fn decode_pv_pipeline_is_opt_in_and_rejects_unknown_values() {
+        for value in ["1", "on", "true", "yes", " true "] {
+            assert!(parse_decode_pv_pipeline(Some(value)), "{value:?}");
+        }
+        for value in ["", "0", "off", "false", "no", "auto", "typo"] {
+            assert!(!parse_decode_pv_pipeline(Some(value)), "{value:?}");
+        }
+        assert!(!parse_decode_pv_pipeline(None));
+    }
 
     /// The split count the **one-wave workgroup** rule picks, bypassing the
     /// environment so a test cannot be perturbed by a `KAPLUMBA_DECODE_SPLITS` or

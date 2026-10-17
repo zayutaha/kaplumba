@@ -1457,7 +1457,7 @@ static void attention_gqa_mma_body(
 // q head (see the load-layout note above `linear.metal:10208`) and its columns
 // are this simdgroup's `NPER * 8` dims (`nt = sg * NPER + j`, T4f), so the eight
 // simdgroups together cover each `(query, head)` row exactly once.
-template <int HEAD_DIM, int NSG, int BQ, bool PARTIALS, bool PASSES>
+template <int HEAD_DIM, int NSG, int BQ, bool PARTIALS, bool PASSES, bool PV_PIPELINED>
 static void attention_prefill_flash_body(
     const device half *queries,
     const device half *keys,
@@ -1775,22 +1775,49 @@ static void attention_prefill_flash_body(
                 simdgroup_load(af[b], wq + (b * uint(NSG)) * TILE + kt * 8u, TILE);
             }
             const bool staged = (kt == partial_kt);
+            if (PV_PIPELINED) {
 #pragma unroll
-            for (uint j = 0; j < NPER; ++j) {
-                const uint nt = sg * uint(NPER) + j; // KAPLUMBA_NT_BLOCK
-                simdgroup_half8x8 bf;
-                if (staged) {
-                    simdgroup_load(bf, tail + nt * 8u, HEAD_DIM);
-                } else {
-                    simdgroup_load(bf, values + (base + kt * 8u) * kv_stride
-                                       + head_base + nt * 8u, kv_stride);
-                }
-#pragma unroll
-                for (uint b = 0; b < uint(BQ); ++b) {
-                    if (q0 + b >= params.queries) {
-                        continue;
+                for (uint j = 0; j < NPER; j += 2u) {
+                    const uint nt0 = sg * uint(NPER) + j;
+                    const uint nt1 = nt0 + 1u;
+                    simdgroup_half8x8 bf0, bf1;
+                    if (staged) {
+                        simdgroup_load(bf0, tail + nt0 * 8u, HEAD_DIM);
+                        simdgroup_load(bf1, tail + nt1 * 8u, HEAD_DIM);
+                    } else {
+                        simdgroup_load(bf0, values + (base + kt * 8u) * kv_stride
+                                           + head_base + nt0 * 8u, kv_stride);
+                        simdgroup_load(bf1, values + (base + kt * 8u) * kv_stride
+                                           + head_base + nt1 * 8u, kv_stride);
                     }
-                    simdgroup_multiply_accumulate(acc[b][j], af[b], bf, acc[b][j]);
+#pragma unroll
+                    for (uint b = 0; b < uint(BQ); ++b) {
+                        if (q0 + b >= params.queries) {
+                            continue;
+                        }
+                        simdgroup_multiply_accumulate(acc[b][j], af[b], bf0, acc[b][j]);
+                        simdgroup_multiply_accumulate(acc[b][j + 1u], af[b], bf1,
+                                                      acc[b][j + 1u]);
+                    }
+                }
+            } else {
+#pragma unroll
+                for (uint j = 0; j < NPER; ++j) {
+                    const uint nt = sg * uint(NPER) + j; // KAPLUMBA_NT_BLOCK
+                    simdgroup_half8x8 bf;
+                    if (staged) {
+                        simdgroup_load(bf, tail + nt * 8u, HEAD_DIM);
+                    } else {
+                        simdgroup_load(bf, values + (base + kt * 8u) * kv_stride
+                                           + head_base + nt * 8u, kv_stride);
+                    }
+#pragma unroll
+                    for (uint b = 0; b < uint(BQ); ++b) {
+                        if (q0 + b >= params.queries) {
+                            continue;
+                        }
+                        simdgroup_multiply_accumulate(acc[b][j], af[b], bf, acc[b][j]);
+                    }
                 }
             }
         }
@@ -1895,7 +1922,7 @@ static void attention_prefill_flash_body(
         threadgroup half tail[8 * (HEAD_DIM)];                                 \
         threadgroup float msb[(BQ) * 8];                                       \
         threadgroup float ssum[(BQ) * 8];                                      \
-        attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, false>(          \
+        attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, false, false>(   \
             queries, keys, values, query_positions, key_positions, output,     \
             (device float *)output, (device float *)output, params, tid, tgid, \
             qstage, sth, wq, tail, msb, ssum);                                 \
@@ -1929,7 +1956,7 @@ static void attention_prefill_flash_body(
         threadgroup half tail[8 * (HEAD_DIM)];                                 \
         threadgroup float msb[(BQ) * 8];                                       \
         threadgroup float ssum[(BQ) * 8];                                      \
-        attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, true>(           \
+        attention_prefill_flash_body<HEAD_DIM, NSG, BQ, false, true, false>(    \
             queries, keys, values, query_positions, key_positions, output,     \
             (device float *)output, state, params, tid, tgid, qstage, sth, wq,  \
             tail, msb, ssum);                                                  \
@@ -1941,7 +1968,7 @@ static void attention_prefill_flash_body(
 //
 // Threadgroup use is the BQ = 1 prefill figure: 8 KB qstage + 2 KB sth + 1 KB
 // wq + 8 KB tail = 19.5 KB, under the 32 KB cliff.
-#define KAPLUMBA_FA_DECODE_FLASH(NAME, HEAD_DIM, NSG)                         \
+#define KAPLUMBA_FA_DECODE_FLASH(NAME, HEAD_DIM, NSG, PV_PIPELINED)           \
     kernel void NAME(                                                          \
         const device half *queries [[buffer(0)]],                              \
         const device half *keys [[buffer(1)]],                                 \
@@ -1958,7 +1985,7 @@ static void attention_prefill_flash_body(
         threadgroup half tail[8 * (HEAD_DIM)];                                 \
         threadgroup float msb[8];                                              \
         threadgroup float ssum[8];                                             \
-        attention_prefill_flash_body<HEAD_DIM, NSG, 1, true, false>(                \
+        attention_prefill_flash_body<HEAD_DIM, NSG, 1, true, false, PV_PIPELINED>( \
             queries, keys, values, query_positions, key_positions,             \
             (device half *)partials, partials, (device float *)partials, params,\
             tid, tgid, qstage, sth, wq, tail, msb, ssum);                       \
@@ -1985,7 +2012,10 @@ KAPLUMBA_FA_FLASH_PASS(online_attention_flash_pass_bq1_512_8, 512, 8, 1)
 // partials layout; the split count is a RUNTIME value (`params.splits`), not a
 // template parameter -- oMLX measured ~115 ms of JIT per step and -22% decode at
 // 8k from templating it (`omlx/patches/mimo_v2/sdpa_flash.py`, v0.7.0).
-KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8, 512, 8)
+KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8, 512, 8, false)
+// T84 candidate: issue both adjacent PV V-fragment loads before either MMA.
+// Each acc[b][j] keeps its original one-update-per-kt order.
+KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8_pv_pipeline, 512, 8, true)
 
 // Prefill MMA kernel: same buffers as KAPLUMBA_FA_GQA, plus the Q-half staging
 // slot and the guarded tail tile. Threadgroup use at the worst instantiated

@@ -1,0 +1,20 @@
+T84: adjacent PV V-fragment load candidate
+
+Production dispatch
+- Metal entry point: attention_decode_flash_512_8_pv_pipeline
+- Opt-in host route: KAPLUMBA_DECODE_PV_PIPELINE=1
+- Default route remains unchanged; missing candidate pipeline falls back to current decode flash.
+
+Correctness
+- cargo test -p kaplumba-engine --test attention_decode_schedule pv_load_pipeline_matches_partials_and_detects_bad_fragment -- --exact --nocapture
+- Raw finite (m,s,O) partial equality passed at 16,384 and 16,385 keys.
+- Deliberately corrupted second V fragment address was detected.
+- cargo test -p kaplumba-kernels decode_pv_pipeline_is_opt_in_and_rejects_unknown_values
+- Route parser accepted only the documented truthy values; missing, disabled, and unknown values remain off.
+
+Previously collected isolated candidate timing (not repeated for this implementation)
+- Two randomized rotating-buffer A/B/A sweeps: median paired gain +8.35 and +8.38 GB/s; 16/20 and 15/20 wins.
+- Same-kernel A/A p95 absolute variation: 25.35 and 67.76 GB/s. Outlier spread remains large.
+- Candidate stays default-off. No inherited baseline rerun and no end-to-end candidate throughput run in this task step.
+
+Logs: production-parity.log, route-parser.log, and the earlier t84-streaming*.log evidence copied beside this summary.
