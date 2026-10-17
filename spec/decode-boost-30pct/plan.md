@@ -466,3 +466,31 @@ T-spec records the user's confirmed implementation scope and updated performance
 | R2, R4, R5, R11 | T68, T70, T71, T72, T73, T74, T75, T76 |
 | R1, R2, R3, R4, R5, R9, R10, R11 | T69a, T69b, T71 (if advanced) |
 | R1, R2, R3, R4, R5, R9, R10, R11 | T72 (only if advanced to an opt-in route) |
+
+### T86 implementation details and diagnostic limits
+
+`crates/engine/tests/mcg_throughput.rs` extracts the complete current
+`fused2_2col` and `colmajor_1col_sk2` bodies and their exact shared helpers.
+The full arms retain shipped `CompileOptions::new()` (observed fast math on),
+1,008/672 groups, and 256 threads/group. Independently compare their raw FP32
+outputs with the named shipped pipelines, including full production shapes;
+compare decoded half bits against the CPU MCG mapping. Source-derived corrupted
+multipliers must fail both projection families and the helper/register oracles.
+
+The address-matched load controls replace extraction/decode with two finite
+masked-word conversions. Both packed words remain consumed. Keep the full
+source load/shuffle/address/activation/reduction structure; compiler scheduling
+and accumulation simplification may change. A full-minus-control gap includes
+these changes and cannot be called the isolated cost of MCG integer instructions.
+A separate register loop evolves two runtime words and consumes all eight
+canonical decoded half values through separate integer checksums, avoiding
+cancellation/dead-code elimination. Its loop, recurrence, rounding, checksum,
+launch and store overhead are included in aggregate ns/code.
+
+Use four rotating buffers at production shapes and 20 randomized A/B/A rounds,
+with 16 dispatches per streaming arm, and same-kernel bracket variation. The
+register probe uses 16,384 threads × 128 iterations × eight codes. Record the
+available counter sets and command-line compiler availability. If emitted
+instructions and GPU cycles are unavailable, report them as unavailable; a
+source-operator count or `/usr/bin/time` CPU cycle count is not GPU instruction
+or cycle evidence. This diagnostic never enables a different model kernel.

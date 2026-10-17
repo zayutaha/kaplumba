@@ -1780,3 +1780,130 @@ test file so the current production correctness test does not invite a rerun.
 - `scripts/gpuq status`: no live model owner, queue 0, 2.7 GiB top-unused, 1,595 MiB system swap. No model launched: below the mandatory 14 GiB load threshold.
 - Existing untracked T85 short files contain five CLI samples but no per-run queue/memory/swap provenance. Long file ends after loading, without metrics. Preserve them untouched; they cannot establish acceptance.
 - Plan sequencing clarified to allow independent, small-buffer T86 diagnostics while T85 is memory-deferred. No production shader changes or baseline model reruns.
+
+## 2026-10-17 — T86: live MCG diagnostic controls
+
+Source base: `e494785`, with status reconciliation `2c54ad5`. Added only
+`crates/engine/tests/mcg_throughput.rs`, diagnostic evidence, and spec notes.
+No production shader, dispatcher, sampler, checkpoint, or vocabulary changed;
+no model loaded and no baseline rerun. Metric investigated: decode tg/s through
+live GEMV cost, not prefill throughput. Read reference
+`reference/omlx/omlx/custom_kernels/bonsai/csrc/quantized.h:889-908`: its
+pack/group geometry is for a different quantizer; no reference code was ported.
+
+Probe construction and correctness:
+
+- Extracts the current complete `linear_gemv_ishizuki_k3_fused2_2col` and
+  `linear_gemv_ishizuki_k3_colmajor_1col_sk2` bodies plus their shared helpers
+  directly from shipped source. Uses the same `CompileOptions::new()` as
+  `LinearKernels::new`; observed `fast_math_enabled=true`. Full arms match
+  shipped raw FP32 outputs exactly at Gate/Up K/N=16/64, 256/256, 592/256,
+  5,376/21,504, and SK2 256/256, 592/256, 21,504/5,376. Output buffers are
+  NaN-prefilled before each independent dispatch to detect missing stores.
+- Half-bit oracle checks 65,536 paired words × eight decoded values across
+  all lane shifts against CPU MCG. This is not a claim of exhaustive packed
+  input coverage. Register recurrence/checksum oracle checks counts 0/1/7/128
+  on 64 threads. Each of the eight checksums is stored separately, avoiding
+  XOR cancellation of repeated control outputs.
+- Fail-first: change the first vector MCG multiplier from `0xCBAC1FEDu` to
+  `0xCBAC1FECu` in the generated diagnostic library, never in production.
+  `half-fail-first.txt` fails `MCG half bits mismatch`; separate full-kernel
+  runs fail raw FP32 at Gate/Up K=5,376/N=21,504/index=0 and SK2
+  K=21,504/N=5,376/index=0. Register oracle fails count=1/id=0/code=0.
+  Unset `KAPLUMBA_MCG_SABOTAGE` to restore the exact helper; clean suite passes.
+- Load controls keep both packed-word loads/shuffles and the production
+  address/activation/reduction source, replacing extraction/decode with two
+  finite masked-word conversions. Inverting each packed stream separately
+  changes its output; restoring the bytes restores its exact output. Control
+  outputs are finite and completely written. These controls are intentionally
+  invalid model arithmetic and cannot be selected by production dispatch.
+- Initial register oracle compared FP32 bit checksums with the CPU's explicitly
+  half-rounded MCG sum and failed at count=1/id=1 under production fast math.
+  This exposed an oracle/context difference, not a production parity failure;
+  its exact compiler cause is unproven. Use canonical half-bit checksums for
+  the helper micro-probe, while retaining raw FP32 equality for full production
+  projections. The earlier failure is retained in
+  `register-oracle-rounding-failure.txt`.
+
+Timing protocol and results (`evidence/t86-mcg/timing.txt`, all raw samples):
+
+- Apple M4 Pro; Rust `1.95.0-nightly (c04308580 2026-02-18)`; macOS 27.0
+  build 26A5425a; debug Rust host with runtime-compiled production Metal math
+  options. Engine GPU lock acquired inside the test; `gpuq try` wraps the test,
+  avoiding concurrent model or diagnostic kernels.
+- Four rotating weight sets: Gate/Up 86,704,128 bytes/set (346.8 MB total),
+  SK2 43,352,064 bytes/set (173.4 MB total). Synthetic xorshift packed data;
+  no checkpoint is loaded. Exact production K/N above; 1,008/672 groups,
+  256 threads/group. One warmup batch/arm, then 20 seeded randomized A/B/A
+  rounds, 16 dispatches/streaming sample. GPU command-buffer timestamps;
+  report aggregate ns/code and logical packed GB/s, not hardware cycles or
+  measured DRAM transactions. Register arm uses 16,384 threads × 128
+  iterations × eight codes; recurrence, rounding, checksum, launch, stores,
+  and initial reads remain included in its time.
+
+| Arm | Median ms/dispatch (range) | Median ns/code | Codes/s |
+|---|---:|---:|---:|
+| Gate/Up full | 0.404169 (0.401430–0.421721) | 0.001748054 | 572.1 billion |
+| Gate/Up load control | 0.333750 (0.332182–0.363979) | 0.001443487 | 692.8 billion |
+| One-column SK2 full | 0.209872 (0.207997–0.223534) | 0.001815419 | 550.8 billion |
+| One-column SK2 load control | 0.170359 (0.169250–0.179471) | 0.001473627 | 678.6 billion |
+| Register decode + harness overhead | 0.040417 (0.040125–0.049250) | 0.002409024 | 415.1 billion |
+| Register control + harness overhead | 0.013875 (0.013625–0.014500) | 0.000827012 | 1,209.2 billion |
+
+Paired full-minus-control medians: +0.0709585 ms Gate/Up,
++0.03941875 ms SK2, +0.02658325 ms register. Same-kernel A/A median absolute
+bracket differences: 0.0013675/0.0008215/0.000083 ms; maxima
+0.017744/0.013638/0.000333 ms. Full is slower in every one of the 20 pairs
+for each family. Formula: each paired difference compares the middle sample
+against the average of the two bracket samples, with sign normalized to
+full-minus-control. `summary.txt` records medians/ranges and paired statistics.
+
+This establishes a measurable gap on the **live** path, unlike the historical
+variable-64-bit-shift no-decode probes. It does not attribute the whole gap to
+MCG alone: controls also remove extraction and can change compiler scheduling,
+accumulator simplification, and register occupancy. Do not sum these gaps into
+an end-to-end saving, infer hardware cycles, or propose a shader rewrite from
+source counts alone. No specific safely removable emitted instruction has been
+identified. The initial nibble-extraction control was itself arithmetic-heavy
+and slower than full; retain its rejected measurements in
+`timing-initial-nibble-control.txt` and `summary-initial-nibble-control.txt`.
+It is not the load-only result used in this conclusion.
+
+Compiler/counter limits: device exposes only `counter_set=timestamp`.
+`xcrun metal -S -emit-llvm -ffast-math /tmp/kaplumba-t86.metal ...` fails because
+the Metal Toolchain component is missing; `metal-objdump` is unavailable.
+Thus emitted integer ops/code, register/spill diagnostics, GPU cycles/code,
+and contemporaneous GPU frequency are **unavailable**. Source expresses three
+scalar integer operators/code for MCG (multiply, AND, XOR), plus extraction;
+that is not a validated emitted-instruction count. `/usr/bin/time -l`'s
+instructions/cycles lines are CPU counters and must not be read as GPU data.
+Generated Metal SHA-256:
+`aa4e397e7c543ba7b20ba717a89d5d842f09560da9c7224424fd44e7bdb8d481`.
+Production `linear_repacked.metal` SHA-256:
+`9a1a34abf6fe3b66d99c2440f400886deb42f7f0c3ea5d1804339a6156cff392`.
+
+Resource evidence: final timing process footprint 894,551,312 bytes (~0.833
+GiB), process swaps 0. Global swap 1,587.31 MiB before and after. No acceptance
+model run: `gpuq` still reports only 2.6–2.8 GiB unused, below the 14 GiB
+threshold. T85 and T6 remain pending and both throughput targets remain unmet.
+
+Reproduce (repository root; run sequentially, checking `scripts/gpuq status`
+before each invocation):
+
+```sh
+scripts/gpuq status
+scripts/gpuq try -- cargo test --offline -p kaplumba-engine --test mcg_throughput -- --nocapture --test-threads=1
+# Expected failure, then unset both variables for the clean rerun:
+KAPLUMBA_MCG_SABOTAGE=1 KAPLUMBA_MCG_RAW_KERNEL=linear_gemv_ishizuki_k3_fused2_2col scripts/gpuq try -- cargo test --offline -p kaplumba-engine --test mcg_throughput source_derived_projections_match_production_raw_bits -- --exact --nocapture
+# Repeat the targeted failure with KAPLUMBA_MCG_RAW_KERNEL=linear_gemv_ishizuki_k3_colmajor_1col_sk2.
+# Half and register negative tests use KAPLUMBA_MCG_SABOTAGE=1 with their named tests.
+# Optional generated-source export: KAPLUMBA_MCG_SOURCE_OUT=/tmp/kaplumba-t86.metal.
+scripts/gpuq status
+scripts/gpuq try -- cargo test --offline -p kaplumba-engine --test mcg_throughput throughput_controls -- --exact --ignored --nocapture
+```
+
+Final timing was run directly after building, to isolate the test process's
+`/usr/bin/time` footprint:
+` scripts/gpuq try -- /usr/bin/time -l ./target/debug/deps/mcg_throughput-fc5cef4f92af39d1 throughput_controls --exact --ignored --nocapture `.
+The Cargo executable hash can change on other builds. Existing repository
+compiler warnings predate this probe; no production files were changed.
