@@ -2369,13 +2369,53 @@ impl DecoderLayer {
 
             let o_gemv_ablated = kaplumba_kernels::ablated("o_proj_gemv");
 
-            let use_sk2 = !env_flag("KAPLUMBA_NO_SK2")
+            let use_sk4 = !env_flag("KAPLUMBA_NO_O_SK4")
+                && self.weights.o_proj.permutation_mode == 1
+                && self.weights.o_proj.out_features % 32 == 0
+                && matches!(self.weights.o_proj.rate, Exl3Rate::Integer(3));
+
+            let use_sk2 = !use_sk4
+                && !env_flag("KAPLUMBA_NO_SK2")
                 && !env_flag("KAPLUMBA_O_NOSK")
+                && self.weights.o_proj.permutation_mode == 1
                 && self.weights.o_proj.out_features % 32 == 0
                 && matches!(self.weights.o_proj.rate, Exl3Rate::Integer(3));
 
             if o_gemv_ablated {
                 // KAPLUMBA_ABLATE=o_proj_gemv: timing-only.
+            } else if use_sk4 {
+                self.linear
+                    .encode_gemv_raw_sk4(
+                        encoder,
+                        packed_o,
+                        self.weights.o_proj.metal_offset,
+                        self.weights.o_proj.permutation_mode,
+                        self.weights.o_proj.rate,
+                        self.weights.o_proj.in_features,
+                        self.weights.o_proj.out_features,
+                        &scratch.transformed,
+                        &scratch.raw,
+                    )
+                    .map_err(ModelError::Kernel)?;
+                profile.stamp(encoder, &format!("{}o_proj", prefix()))?;
+                timer.lap("o_proj");
+
+                self.linear
+                    .encode_finalize_o_proj_and_dual_transform_sk4(
+                        encoder,
+                        &scratch.raw,
+                        o_out_signs,
+                        &self.gpu_weights.post_attention_norm,
+                        input,
+                        &scratch.hidden_b,
+                        &self.gpu_weights.pre_ffn_norm,
+                        gate_signs,
+                        up_signs,
+                        &scratch.transformed,
+                        self.config.hidden_size,
+                        eps,
+                    )
+                    .map_err(ModelError::Kernel)?;
             } else if use_sk2 {
                 self.linear
                     .encode_gemv_raw_sk2(
