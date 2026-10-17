@@ -2485,3 +2485,10 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - Interactive 16-token generation: **16.839 tok/s**!
    - Bit-exactness: 100% identical generated tokens word-for-word, bit-for-bit.
    - Zero OS swaps, zero swap growth (1250.25 MB).
+
+## 2026-10-17: T104 — Rebalance fused Gate/Up dispatch and unroll K3 two-column GEMV
+
+- Working-tree implementation: `linear.rs` dispatches `(tiles_a + tiles_b) / 2` groups for fused Gate/Up. `linear_repacked.metal` uses a two-trip loop (`tk` and `tk + SG*2`), issues eight packed quad-word loads before MCG decode, preserves a one-trip remainder and K tail, and skips the final barrier only when `tg + ntg` reaches `total_pairs`. The fused3 kernel uses the matching two-trip schedule.
+- Validation: clean `cargo test -p kaplumba-engine --test fused_bit_exact` passed 4/4 (46.25s). Fail-first mutation injected `+10.0f` in the fused2 accumulator; both fused2 comparison tests failed with the diagnostic `dual-input fused2 output A did not match reference` / `fused2 output differs`. Restored source; clean test passed 4/4. `cargo build --release --bin kaplumba` passed.
+- One 64-token run via `scripts/gpuq try --` reported `decode_tok_s=14.741`, `load_ms=3688.146`, `ttft_ms=463.261`; it is not valid performance evidence: `gpuq status` reported swap rising from 1074 MiB before to 1633 MiB after (+559 MiB), with 0.1 GiB top-unused after completion. Do not compare this value to the 15.712 tok/s clean T103 median. Repeat only after memory pressure clears and swap stays flat.
+- No source was added by this turn: T104's kernel edits were already present in the incoming working tree. T104 remains open for a clean zero-swap sustained measurement. T105 covers per-kernel attribution and FFN intermediate elimination feasibility; do not fuse the 10.3 MB intermediate until raw activation parity is independently tested.

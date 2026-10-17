@@ -161,3 +161,12 @@ The candidate targets the 48 scalar FP16 additions per thread identified in T93'
 compiler profile, without altering the MCG hash constant, fast-math contraction
 semantics, or K-partition summation order. T96 implements and validates R21 with
 fail-first sabotage testing before measuring throughput impact.
+
+### User authorization update — 2026-10-17
+
+The user has now explicitly authorized implementation beyond T96: rebalance and
+two-trip unroll the live Gate/Up K3 fused2 kernel (T104), benchmark 64-token
+sustained decode, and continue with profiling/FFN intermediate fusion feasibility
+(T105) until the 18.00 tok/s mission target is met. All standing restrictions
+remain active. A benchmark with swap growth is observation only and cannot
+support a throughput claim.

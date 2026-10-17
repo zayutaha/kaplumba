@@ -752,6 +752,18 @@ In `linear_gemv_ishizuki_k3_fused3_sk2` and `linear_gemv_ishizuki_k3_fused3_sk2_
 3. **mcg_v8 struct return**: Replace `extract_v_mcg_32_scalar` and the addressable `thread float v[8]` stack array with `extract_v_mcg_32` returning `mcg_v8` struct by value, eliminating thread stack allocations and register spilling across all 60 layers.
 Preserves exact scalar multiplication and addition order (`part0 += p00 * v0.lo.x + ...`, then `v1`, `v2`, `v3`). Guarantees 100% bit-exact raw FP32 parity.
 
+### T103 — Modernize QKV 2-column single-pass GEMV (`fused3_2col`)
+
+Route the single-pass QKV kernel by default after replacing scalar activation loads with aligned `half2` loads, hoisting the four packed quad-word loads, returning `mcg_v8` by value, and using a conditional loop-exit barrier. Preserve scalar accumulation order. Validate with the fused3 oracle and fail-first sabotage before benchmarking.
+
+### T104 — Rebalance fused Gate/Up dispatch and unroll K3 two-column GEMV by two trips
+
+In `crates/kernels/src/linear.rs`, use one threadgroup per paired output tile for fused2 Gate/Up. In `linear_repacked.metal`, issue the four first-trip and four second-trip packed quad-word loads before dequantization, then accumulate the two trips in the original serial order. Preserve the one-trip remainder and K tail. Keep the uniform exit barrier safe for multi-group grid-stride dispatch. Validate with `fused_bit_exact`, fail-first accumulator sabotage, and a clean zero-swap sustained decode sample before making any speed claim.
+
+### T105 — Profile Gate/Up and Down; assess FFN intermediate fusion
+
+Collect per-kernel attribution for `fused2_2col` and `1col_sk2_interleaved`. The current FFN pipeline writes and rereads about 10.3 MB of raw-float intermediates per decode step. Evaluate a fused activation/down-input path only if it preserves raw activation bits, fixed scratch ownership, and hot-path constraints. Map R4/R7/R13 to T105. Acceptance requires fail-first tests, restored exactness tests, zero swap growth, and interleaved 64-token samples; no target is redefined.
+
 ### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
 
 In `linear_gemv_ishizuki_k3_fused3_2col` (QKV projection single-pass):
