@@ -58,12 +58,12 @@ struct mcg_v8 {
 static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0) {
     const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
     uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
-    c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
-    const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
-    const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
     uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+    c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
+    const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
     const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
+    const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
     return mcg_v8 {
         float4(float(s01.x), float(s01.y), float(s23.x), float(s23.y)),

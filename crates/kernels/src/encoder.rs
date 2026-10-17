@@ -1354,7 +1354,10 @@ kernel void mark(device uint* out [[buffer(0)]],
             burn(&mut encoder, &pipeline, &out, CHEAP_ITERS);
         }
 
-        assert_eq!(encoder.deferred.len(), 21);
+        assert_eq!(
+            encoder.deferred.len(),
+            (2100 / DEFERRED_SPARSE_DISPATCHES_PER_BUFFER) as usize
+        );
         assert!(encoder.deferred.len() < 32);
         assert!(
             encoder
