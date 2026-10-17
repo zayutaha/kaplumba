@@ -2230,6 +2230,128 @@ kernel void gemv_reduce_sk4(
     }
 }
 
+static inline void accumulate_k3_contig4_tile(
+    const device uint *tile,
+    const device half *x,
+    uint r0,
+    uint word,
+    uint target_lane,
+    bool last_lane,
+    uint sh0,
+    uint rsh0,
+    thread float &acc0,
+    thread float &acc1) {
+    const device half2 *xr = (const device half2 *)(x + r0);
+    const half2 xr_01 = xr[0];
+    const half2 xr_89 = xr[4];
+    const float p0 = float(xr_01.x), p1 = float(xr_01.y);
+    const float p2 = float(xr_89.x), p3 = float(xr_89.y);
+    const uint2 packed_words = load_indexed_quad_words(tile, word, target_lane, last_lane);
+    const mcg_v8 v = extract_v_mcg_32(packed_words.x, packed_words.y, sh0, rsh0);
+    acc0 += p0 * v.lo.x + p1 * v.lo.y + p2 * v.lo.z + p3 * v.lo.w;
+    acc1 += p0 * v.hi.x + p1 * v.hi.y + p2 * v.hi.z + p3 * v.hi.w;
+}
+
+kernel void linear_gemv_ishizuki_k3_fused_mlp_1col(
+    const device ushort *packed_a [[buffer(0)]],
+    const device ushort *packed_b [[buffer(1)]],
+    const device half *x [[buffer(2)]],
+    device float *y_a [[buffer(3)]],
+    device float *y_b [[buffer(4)]],
+    constant const uint *shape [[buffer(5)]], // [K, N_a, N_b, stride_x]
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint ntg [[threadgroups_per_grid]]) {
+    constexpr uint KA = 3u;
+    constexpr uint RING = 256u * KA;
+    constexpr uint WORDS = RING / 32u;
+    constexpr uint SG = 8u;
+    const uint K = shape[0];
+    const uint N_a = shape[1];
+    const uint N_b = shape[2];
+    const uint tiles_a = N_a / 16u;
+    const uint tiles_b = N_b / 16u;
+    const uint tiles_k = K / 16u;
+    const uint stride_x = shape[3];
+    const uint r0 = (lane % 4u) * 2u;
+    const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
+    const uint sh0 = lo0 % 32u;
+    const uint rsh0 = 32u - sh0;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
+    threadgroup float red_a[SG][16];
+    threadgroup float red_b[SG][16];
+
+    // The caller uses this kernel only for equal-width Gate/Up projections.
+    for (uint tn = tgid; tn < tiles_a && tn < tiles_b; tn += ntg) {
+        float acc_a0 = 0.0f, acc_a1 = 0.0f;
+        float acc_b0 = 0.0f, acc_b1 = 0.0f;
+        const device uint *col_a = (const device uint *)packed_a + tn * (tiles_k * WORDS);
+        const device uint *col_b = (const device uint *)packed_b + tn * (tiles_k * WORDS);
+        const device half *x_a = x;
+        const device half *x_b = x + stride_x;
+        const uint stride = WORDS;
+        const uint step = SG * 4u;
+        const uint k_unroll_end = (tiles_k / step) * step;
+
+        uint tk = sg * 4u;
+        for (; tk < k_unroll_end; tk += step) {
+            for (uint i = 0u; i < 4u; ++i) {
+                accumulate_k3_contig4_tile(
+                    col_a + (tk + i) * stride,
+                    x_a + (tk + i) * 16u,
+                    r0, word, target_lane, last_lane, sh0, rsh0, acc_a0, acc_a1);
+                accumulate_k3_contig4_tile(
+                    col_b + (tk + i) * stride,
+                    x_b + (tk + i) * 16u,
+                    r0, word, target_lane, last_lane, sh0, rsh0, acc_b0, acc_b1);
+            }
+        }
+
+        for (tk = k_unroll_end + sg; tk < tiles_k; tk += SG) {
+            accumulate_k3_contig4_tile(
+                col_a + tk * stride, x_a + tk * 16u,
+                r0, word, target_lane, last_lane, sh0, rsh0, acc_a0, acc_a1);
+            accumulate_k3_contig4_tile(
+                col_b + tk * stride, x_b + tk * 16u,
+                r0, word, target_lane, last_lane, sh0, rsh0, acc_b0, acc_b1);
+        }
+
+        acc_a0 += simd_shuffle_xor(acc_a0, 1u);
+        acc_a0 += simd_shuffle_xor(acc_a0, 2u);
+        acc_a1 += simd_shuffle_xor(acc_a1, 1u);
+        acc_a1 += simd_shuffle_xor(acc_a1, 2u);
+        acc_b0 += simd_shuffle_xor(acc_b0, 1u);
+        acc_b0 += simd_shuffle_xor(acc_b0, 2u);
+        acc_b1 += simd_shuffle_xor(acc_b1, 1u);
+        acc_b1 += simd_shuffle_xor(acc_b1, 2u);
+        if (lane % 4u == 0u) {
+            red_a[sg][lane / 4u] = acc_a0;
+            red_a[sg][lane / 4u + 8u] = acc_a1;
+            red_b[sg][lane / 4u] = acc_b0;
+            red_b[sg][lane / 4u + 8u] = acc_b1;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (lid < 16u) {
+            float sum_a = 0.0f, sum_b = 0.0f;
+            for (uint g = 0u; g < SG; ++g) {
+                sum_a += red_a[g][lid];
+                sum_b += red_b[g][lid];
+            }
+            y_a[tn * 16u + lid] = sum_a;
+            y_b[tn * 16u + lid] = sum_b;
+        }
+        if (tn + ntg < tiles_a && tn + ntg < tiles_b) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
+    }
+}
+
 kernel void linear_gemv_ishizuki_k3_colmajor_contig4(
     const device ushort *packed [[buffer(0)]],
     const device half *x [[buffer(1)]],

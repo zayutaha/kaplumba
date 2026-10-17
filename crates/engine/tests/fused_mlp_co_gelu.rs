@@ -49,6 +49,7 @@ fn dispatch_baseline(
     transformed: &Buffer,
     in_features: usize,
     out_features: usize,
+    stride_x: u32,
 ) {
     let mut encoder = MetalEncoder::new(queue).expect("encoder");
     kernels
@@ -71,7 +72,7 @@ fn dispatch_baseline(
             raw_up,
             in_features,
             true, // pretransformed
-            0,    // stride_x
+            stride_x,
         )
         .expect("encode baseline fused2_mlp");
     encoder.commit_and_wait().expect("wait");
@@ -89,13 +90,14 @@ fn dispatch_candidate(
     transformed: &Buffer,
     in_features: usize,
     out_features: usize,
+    stride_x: u32,
 ) {
     let mut encoder = MetalEncoder::new(queue).expect("encoder");
     let shape = [
         in_features as u32,
         out_features as u32,
         out_features as u32,
-        0u32, // stride_x = 0
+        stride_x,
     ];
     let params = unsafe {
         std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
@@ -146,7 +148,7 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
         let packed_gate = upload_u16(&device, &packed_data_g);
         let packed_up = upload_u16(&device, &packed_data_u);
 
-        let input_data: Vec<u16> = (0..in_features)
+        let input_data: Vec<u16> = (0..in_features * 2)
             .map(|i| f16::from_f32(((i * 19 + 5) as f32 * 0.017).sin()).to_bits())
             .collect();
         let input = upload_u16(&device, &input_data);
@@ -216,10 +218,12 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
             &trans_baseline,
             in_features,
             out_features,
+            in_features as u32,
         );
 
-        // Run this test with KAPLUMBA_MLP_1COL_CONTIG4=1 to exercise the T106
-        // route against this independent co-GELU output.
+        // Run with KAPLUMBA_MLP_1COL_CONTIG4=1 or
+        // KAPLUMBA_MLP_PAIRED_1COL=1 to exercise those routes against this
+        // independent co-GELU output.
         dispatch_candidate(
             &candidate,
             &queue,
@@ -232,6 +236,7 @@ fn fused2_co_gelu_matches_baseline_multi_dispatch() {
             &trans_candidate,
             in_features,
             out_features,
+            in_features as u32,
         );
 
         let base_bits = raw_output_u16(&trans_baseline, out_features);

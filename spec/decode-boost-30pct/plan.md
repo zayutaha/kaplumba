@@ -790,6 +790,11 @@ activation pointer when input-sign vectors differ. The experiment must remain
 non-default unless transformed-fp16 parity, sabotage, and interleaved end-to-end
 measurements pass. Map R4/R5/R13 to T107; no KV or quality changes.
 
+T107 outcome: exact parity and sabotage passed, but three interleaved 64-token
+candidate samples were all below baseline (14.897 vs 15.569 tok/s median).
+Leave the candidate opt-in and do not promote it. Results are recorded in
+`evidence/t107-profile/summary.md` and `evidence/t107-paired-gateup/summary.md`.
+
 ### T103 — Modernize QKV 2-column single-pass GEMV (fused3_2col) and route as default over split-K
 
 In `linear_gemv_ishizuki_k3_fused3_2col` (QKV projection single-pass):
