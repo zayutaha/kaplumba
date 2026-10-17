@@ -517,3 +517,13 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/mcg_throughput.rs`, `crates/engine/tests/live_kernel_bit_exact.rs`, `spec/decode-boost-30pct/tasks.md`, `spec/decode-boost-30pct/implementation_notes.md`.
   - **Intent:** Implement Candidate R21 in `extract_v_mcg_32`; preserve raw FP32, greedy and sampled behavior, full vocabulary, KV and single-forward policy.
   - **Check/result:** Implemented vectorized `as_type<half4>` unpack and packed `half2` addition in `extract_v_mcg_32`. Fail-first sabotage verified: injecting 1-ULP mutation into `s01.x` failed `mcg_throughput` with diagnosable mismatch at `fused K=5376 N=21504 index=0` (`left: 3257144095, right: 3257143375`, exit 101). Restored clean pass: 100% bit-exact parity across all production and boundary shapes (`fused`, `single`, `qkv`). Full production finalized outputs bit-exact in `live_kernel_bit_exact` across `down_proj`, `gate_proj`, `o_proj`. Regression test `norm_rope_qkv_bit_exact` passed 4/4. Zero swap growth.
+
+- [ ] **T97 — Capture and compare R21 compiler statistics and limiter time series.** Depends on T96.
+  - **Files:** `spec/decode-boost-30pct/evidence/t97-r21-profile/`, implementation notes.
+  - **Intent:** Profile the live Gate/Up PSO (`linear_gemv_ishizuki_k3_fused2_2col`) with Candidate R21 using macOS 27 `gpucapture`/`gpudebug`. Measure instruction counts (ALU/FP16/INT32) and Integer+Complex limiter against T93 baseline.
+  - **Check:** Compare with T93's 502 total / 452 ALU instructions and 48 FP16 operations. Record exact register usage, spilled bytes, and limiter percentages without loading model weights.
+
+- [ ] **T98 — Eliminate redundant loop-exit barrier in 1col_sk2_interleaved.** Depends on T96.
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/live_kernel_bit_exact.rs`, `spec/decode-boost-30pct/tasks.md`, `spec/decode-boost-30pct/implementation_notes.md`.
+  - **Intent:** Remove the redundant trailing `threadgroup_barrier(mem_flags::mem_threadgroup)` at line 2677 of `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (`o_proj` and `down_proj`). The loop never executes a second iteration because `ntg == total_groups`, so forcing 256 threads to synchronize before kernel exit is pure latency waste.
+  - **Check:** Fail-first sabotage verification (corrupt reduction), followed by restored clean pass on `live_kernel_bit_exact` and `mcg_throughput`.

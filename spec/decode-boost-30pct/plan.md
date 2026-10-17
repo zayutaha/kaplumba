@@ -691,3 +691,19 @@ Verification protocol:
    confirm diagnosable test failure on production shapes.
 2. Revert sabotage: run `mcg_throughput` and `live_kernel_bit_exact`, confirm 100% bit-exact pass.
 3. Update `tasks.md` with status and commit hash.
+
+### T97 — Recapture and compare R21 compiler/counter profile
+
+Profile the live R21 Gate/Up PSO using macOS 27 `gpucapture`/`gpudebug` under the exact
+T93 diagnostic route. Quantify the instruction count delta (ALU, FP16, INT32) and
+Integer+Complex limiter against the pre-R21 baseline (502 instructions, 48 FP16,
+85.16% limiter). Verify register footprint remains <= 52 registers with 0 spills.
+
+### T98 — Eliminate redundant loop-exit barrier in 1col_sk2_interleaved
+
+In `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (used by `o_proj` and `down_proj`),
+remove the trailing `threadgroup_barrier(mem_flags::mem_threadgroup)` at line 2677.
+Because `ntg == total_groups`, the outer loop iterates exactly once; the store to
+`y` by `lid < 16u` completes independently, and forcing all 256 threads to synchronize
+before kernel return is unnecessary latency. Verify with fail-first sabotage testing
+and live production shape parity.
