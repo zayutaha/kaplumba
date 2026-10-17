@@ -822,6 +822,24 @@ In `linear_gemv_ishizuki_k3_fused3_2col` (QKV projection single-pass):
 5. **Default routing**: Route QKV to `fused3_2col` by default (`if env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2")`), eliminating split-K partial reduction buffer allocation and finalization pass for Gemma 4 31B.
 Preserves exact scalar multiplication and addition order (`acc0 += p00 * v0.lo.x + ...`). Guarantees 100% bit-exact parity.
 
+### T109 — Modernize live O-projection `colmajor_2col`
+
+The O-projection host route in `crates/kernels/src/linear.rs` selects
+`linear_gemv_ishizuki_k3_colmajor_2col` for the production K=4096/N=5376
+shape. Modernize only that Metal kernel: use the established indexed quad-word
+helper and by-value `mcg_v8`, aligned `half2` activation loads, and a paired
+two-trip K schedule that hoists the eight packed-word loads before dequantizing.
+Preserve the order of every update to the four accumulators, the K remainder,
+the shared reduction, and a mandatory pre-reduction barrier. The trailing
+grid-stride barrier is conditional on `tn + ntg < pairs_n`.
+
+Requirement mapping: bit-exact O projection and no quality loss → direct O
+case in `live_kernel_bit_exact`; fused-route regression → `fused_bit_exact`;
+path observability → inject +10 into O-only `acc0_0`, require the live test to
+fail at O, restore and require a clean pass; throughput impact → interleaved
+64-token A/B measurements through `scripts/gpuq try --`. Do not claim the 18
+tok/s acceptance target unless sustained measurement reaches it.
+
 
 
 
