@@ -1550,6 +1550,15 @@ FP32 split-partial deltas are diagnostic because compiler rescheduling under
 the wider body may alter them (the T2t precedent). Reuse the stored baseline;
 never rerun it.
 
+## T74 proposal — Two-tile split-K QKV loop
+
+T73's eight-tile loop was bit-identical after the QKV split finalizer but
+slower. T74 tests the other loop-width direction: two tiles per main iteration,
+with the existing split-tail loop covering remaining K tiles. Preserve all
+split and reduction behavior, require exact finalized FP16 outputs, and time
+only after fail-first correctness passes. The established baseline remains
+untouched.
+
 ## T73 result — Eight-tile QKV unroll rejected on isolated slowdown
 
 The source-derived eight-tile `fused3_sk2` candidate kept eight-way K split

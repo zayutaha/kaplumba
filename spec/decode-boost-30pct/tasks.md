@@ -372,6 +372,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Extend active `fused3_sk2` from four to eight consecutive K tiles per loop iteration while preserving update order and split ownership.
   - **Test:** Bit-identical post-split FP16 outputs and NaN-prefilled full writes passed at K=1,024/1,056/5,376 across Q/K/V. Raw FP32 partials differed for all outputs (maximum absolute delta 9.537e-6 at K=5,376). Fail-first packed-word candidate failed finalized Q equality at K=5,376; restored candidate passed. Twenty randomized A/B/A rounds yielded 19 usable pairs; candidate lost 0/19 with +0.136 ms median paired latency (~2.5% slower), against 0.031 ms median same-kernel bracket variation (0.159 ms max). Reject and remove comparator; no production change, model run, or established baseline rerun. Evidence: `evidence/t73-qkv-unroll8/`.
 
+- [ ] **T74 — Evaluate two-tile manual unroll in split-K QKV GEMV.**
+  - **Files:** source-derived candidate and post-split FP16/fail-first coverage plus isolated streaming timing in `crates/engine/tests/fused_qkv_quad_words.rs`; `implementation_notes.md`; production shader only if timing clears noise.
+  - **Intent:** Reduce the active four-tile main-loop body to two K tiles and leave remaining work to the current split tail.
+  - **Test:** Require bit-identical post-split FP16 outputs and NaN-prefilled full writes at K=1,024/1,056/5,376 across Q/K/V; record any raw FP32 differences and prove packed-word mutation fails. Compare rotating buffers with A/A controls only after correctness; model only if the gain clears noise. No baseline rerun.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.

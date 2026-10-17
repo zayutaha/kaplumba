@@ -342,6 +342,10 @@ Derive a 128-thread `fused2_2col` candidate where each physical simdgroup serial
 
 Derive a source-based `fused3_sk2` candidate that extends each active four-tile iteration with the next four K tiles. Preserve all eight ordered `acc0`/`acc1` update expressions, existing packed-word extraction, activation values, eight-simdgroup split ownership, main-loop/tail boundary coverage, reduction order, split finalizer, and math flags. Require bit-identical post-split FP16 Q/K/V outputs and NaN-prefilled full writes at K=1,024, 1,056, and 5,376; record raw FP32 partial deltas as diagnostics because compiler register scheduling can alter them, as established in T2t. Prove a targeted packed-word mutation fails. If correct, compare rotating-buffer streaming against the active route with A/A controls. No model run unless a repeatable isolated gain clears the A/A variation; never rerun the baseline.
 
+### T74 — Test two-tile manual unroll in split-K QKV GEMV
+
+Derive a source-based `fused3_sk2` candidate that computes only K tiles 0 and 1 in the main loop, then uses the existing split tail for remaining tiles. Set the main step/start to `SG*2` and retain activation/weight extraction and accumulator update order. Keep eight-simdgroup split ownership, exact tail coverage, partial reduction, finalizer, and math flags. Require bit-identical post-split FP16 outputs and NaN-prefilled full writes at K=1,024/1,056/5,376 across Q/K/V; report raw FP32 deltas diagnostically if present and prove a targeted packed-word mutation fails. Time rotating buffers against active four-tile production with A/A controls only after correctness. Model run only if a repeatable isolated gain clears noise; do not rerun the baseline.
+
 ## Measurement and correctness protocol
 
 - Use the production Metal compiler options, including the shipped fast-math setting. Do not compare kernels built with different math flags.
@@ -410,6 +414,6 @@ T-spec records the user's confirmed implementation scope. T0 pins path and reuse
 | R2, R4, R5, R11 | T65 |
 | R2, R4, R5, R11 | T66 |
 | R2, R4, R5, R11 | T67 |
-| R2, R4, R5, R11 | T68, T70, T71, T72, T73 |
+| R2, R4, R5, R11 | T68, T70, T71, T72, T73, T74 |
 | R1, R2, R3, R4, R5, R9, R10, R11 | T69a, T69b, T71 (if advanced) |
 | R1, R2, R3, R4, R5, R9, R10, R11 | T72 (only if advanced to an opt-in route) |
