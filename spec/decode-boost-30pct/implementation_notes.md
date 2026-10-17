@@ -2287,3 +2287,10 @@ Outcome: Implemented Candidate R21 in `crates/kernels/src/linear_repacked.metal`
    - Result: 100% bit-exact pass across all production and boundary shapes (`fused` K=5376/N=21504, K=16/N=64, K=256/N=256, K=592/N=256, K=1056/N=256; `single` K=21504/N=5376; `qkv` `fused3_sk2` and `fused3_sk2_sg4_v8`).
    - Live Kernel Parity: `cargo test -p kaplumba-engine --test live_kernel_bit_exact` passed (22.65s). Finalized FP16 output matches bit-for-bit across `down_proj 21504x5376`, `gate_proj 5376x21504`, `o_proj 4096x5376`.
    - Regression Checks: `cargo test -p kaplumba-engine --test norm_rope_qkv_bit_exact` passed 4/4 (12.33s). Zero swap growth.
+
+4. Single-Check Candidate Measurement:
+   - Command: `KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1 scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt-file spec/decode-boost-30pct/evidence/fixtures/short-512.txt --max-new-tokens 256 --temperature 1 --top-k 64 --top-p 0.95 --seed 42 --metrics`.
+   - Result: `prompt_tokens=512`, `generated_tokens=256`, `load_ms=6647.014`, `ttft_ms=5133.711`, `prefill_tok_s=99.757`, `decode_tok_s=14.754`, `peak_resident_pages_bytes=13028491264`.
+   - OS Process Swaps: 0. System Swap usage: 1066.19 MB before and after (0 bytes swap growth).
+   - Delta vs T91 single check: +0.281 tok/s (14.473 -> 14.754 tok/s; 69.09 -> 67.78 ms/tok, -1.31 ms/tok).
+   - Analysis: Shows positive delta over T91, but remains below the 18.00 tok/s target. Single sample is subject to system variance and does not constitute full multi-round AC4 acceptance.
