@@ -575,7 +575,7 @@ The user authorized implementation on 2026-10-16 and confirmed the revised targe
 
 - [x] **T108 — Single-dispatch one-column Gate/Up grid.** Depends on T107. Implementation commit: `5a5860f`.
 
-- [x] **T109 — Modernize live O-projection `colmajor_2col` GEMV.** Implementation commit recorded in the following task-status commit.
+- [x] **T109 — Modernize live O-projection `colmajor_2col` GEMV.** Implementation commit: `a17671a`; task-status commit follows.
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `spec/decode-boost-30pct/tasks.md`, `spec/decode-boost-30pct/implementation_notes.md`.
   - **Intent:** Preserve O-projection raw-f32 accumulation order while vectorizing aligned activation loads, using quad-word loads and `mcg_v8`, pairing two K trips with eight hoisted packed-word loads, and guarding only non-final grid-stride barriers.
   - **Check:** `live_kernel_bit_exact` (including O projection) passed with 0/5,376 FP16 differences; `fused_bit_exact` passed 4/4; release build passed. Fail-first O-only `acc0_0 +10` caused `live_kernel_bit_exact` to fail at `o_proj 4096x5376` with 168/5,376 FP16 differences; restored source and the clean live test passed. Three candidate 64-token runs were 15.546, 15.121, 15.626 tok/s (median 15.546); two interleaved pre-change runs were 15.375 and 15.547 (median 15.461). Wide overlap; no repeatable throughput gain established. The requested acceptance target remains unmet.
