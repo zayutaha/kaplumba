@@ -985,14 +985,24 @@ sign-multiply/Hadamard/fp16 output sequence for Q, K, and optional V. Outputs
 occupy half-element offsets 0, `width`, and `2*width`. When V is absent, use a
 valid placeholder binding but do not read V signs or write its segment.
 
-**Routing and validation:** Route only the non-shared-sign decode path; preserve
-the shared-sign fused path, cross-layer precompute, and prefill path. Compare
+**Routing and validation:** Make the candidate opt-in with
+`KAPLUMBA_QKV_MULTI_TRANSFORM=1` on the non-shared-sign decode path until its
+real-model performance gate passes; preserve the shared-sign fused path,
+cross-layer precompute, and prefill path. Compare
 normed/Q/K/V raw half bits with existing sequential GPU kernels at width 128 and
 5,376, with and without V, distinct sign vectors, output canaries, and a
 fail-first K/V corruption. Then run `live_kernel_bit_exact` and
 `fused_bit_exact`. Benchmark the model with the mandated `gpuq try` command and
 promote only on interleaved sustained gain without swap growth. This candidate
 does not alter the overall 18 tok/s acceptance gate.
+
+### T115 — Benchmark the multi-sign QKV candidate
+
+After `scripts/gpuq status` reports enough unused memory for a model load, build
+release and run alternating default/candidate 64-token samples through
+`scripts/gpuq try --`. The candidate is promoted only if its median sustained
+rate improves without swap growth and all 64 generated tokens remain identical.
+Until then T114 remains an opt-in implementation with no production speed claim.
 
 
 

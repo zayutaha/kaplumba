@@ -292,6 +292,15 @@ pub struct PostAttnPreFfnParams {
     pub eps: f32,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct InputNormQkvMultiParams {
+    pub width: u32,
+    pub blocks: u32,
+    pub eps: f32,
+    pub has_v: u32,
+}
+
 /// T3: the cross-layer fusion's parameters. Byte-identical in layout to
 /// [`FinalizeNormScaleParams`], and that is deliberate — the layer-L half of the
 /// fused kernel is the `_sk2` finalize, so reusing the struct makes it harder to
@@ -526,6 +535,7 @@ pub struct LinearKernels {
     pub finalize_o_proj_and_pre_ffn_transform_sk2_pipeline: ComputePipelineState,
     pub finalize_o_proj_and_pre_ffn_transform_sk4_pipeline: ComputePipelineState,
     pub input_norm_and_qkv_transform_pipeline: ComputePipelineState,
+    pub input_norm_and_qkv_multi_transform_pipeline: ComputePipelineState,
     /// T3: layer L's finalize+post_ffn_norm+residual fused with layer L+1's
     /// input_layernorm+q_input_transform. One dispatch, one reduction tree per
     /// norm, both reproduced exactly from the kernels they replace.
@@ -824,6 +834,8 @@ impl LinearKernels {
         )?;
         let input_norm_and_qkv_transform_pipeline =
             pipeline_audit::build(&device, &library, "input_norm_and_qkv_transform")?;
+        let input_norm_and_qkv_multi_transform_pipeline =
+            pipeline_audit::build(&device, &library, "input_norm_and_qkv_multi_transform")?;
         let cross_layer_pipeline = pipeline_audit::build(
             &device,
             &library,
@@ -913,6 +925,7 @@ impl LinearKernels {
             finalize_o_proj_and_pre_ffn_transform_sk2_pipeline,
             finalize_o_proj_and_pre_ffn_transform_sk4_pipeline,
             input_norm_and_qkv_transform_pipeline,
+            input_norm_and_qkv_multi_transform_pipeline,
             cross_layer_pipeline,
             input_rows_pipeline,
             gemv_tiled_pipeline,
@@ -3956,6 +3969,50 @@ impl LinearKernels {
             params_bytes(&params),
             1,
             256,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_input_norm_and_qkv_multi_transform(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        input: &Buffer,
+        input_norm: &Buffer,
+        q_input_signs: &Buffer,
+        k_input_signs: &Buffer,
+        v_input_signs: Option<&Buffer>,
+        normed: &Buffer,
+        transformed: &Buffer,
+        width: usize,
+        eps: f32,
+    ) -> Result<(), KernelError> {
+        if width == 0 || width > 5376 || width % 128 != 0 || !eps.is_finite() || eps <= 0.0 {
+            return Err(KernelError::InvalidInput(
+                "multi-QKV norm width must be a multiple of 128 in 128..=5376 and eps positive"
+                    .to_string(),
+            ));
+        }
+        let params = InputNormQkvMultiParams {
+            width: to_u32(width, "multi-QKV width")?,
+            blocks: to_u32(width / 128, "multi-QKV blocks")?,
+            eps,
+            has_v: u32::from(v_input_signs.is_some()),
+        };
+        let v_signs = v_input_signs.unwrap_or(q_input_signs);
+        encoder.dispatch_groups(
+            &self.input_norm_and_qkv_multi_transform_pipeline,
+            &[
+                Some(input),
+                Some(input_norm),
+                Some(q_input_signs),
+                Some(k_input_signs),
+                Some(v_signs),
+                Some(normed),
+                Some(transformed),
+            ],
+            params_bytes(&params),
+            1,
+            1024,
         )
     }
 

@@ -1535,6 +1535,52 @@ impl DecoderLayer {
         if input_norm_precomputed {
             // Nothing to do: `scratch.normed` and `scratch.transformed` were
             // written by the previous layer's fused finalize.
+        } else if decode
+            && !qkv_share_input_signs
+            && env_flag("KAPLUMBA_QKV_MULTI_TRANSFORM")
+        {
+            let q_signs = self
+                .weights
+                .q_proj
+                .input_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("q_proj input signs are not resident".to_string())
+                })?;
+            let k_signs = self
+                .weights
+                .k_proj
+                .input_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("k_proj input signs are not resident".to_string())
+                })?;
+            let v_signs = self
+                .weights
+                .v_proj
+                .as_ref()
+                .map(|v_proj| {
+                    v_proj.input_signs_buffer.as_ref().ok_or_else(|| {
+                        ModelError::InvalidWeights(
+                            "v_proj input signs are not resident".to_string(),
+                        )
+                    })
+                })
+                .transpose()?;
+            self.linear
+                .encode_input_norm_and_qkv_multi_transform(
+                    encoder,
+                    input,
+                    &self.gpu_weights.input_norm,
+                    q_signs,
+                    k_signs,
+                    v_signs,
+                    &scratch.normed,
+                    &scratch.transformed,
+                    hidden,
+                    eps,
+                )
+                .map_err(ModelError::Kernel)?;
         } else if decode && qkv_share_input_signs && self.weights.q_proj.permutation_mode == 1 {
             let q_input_signs =
                 self.weights

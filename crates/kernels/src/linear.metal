@@ -752,6 +752,13 @@ struct PostAttnPreFfnParams {
     float eps;
 };
 
+struct InputNormQkvMultiParams {
+    uint width;
+    uint blocks;
+    float eps;
+    uint has_v;
+};
+
 /// T3: the two norms fused across a layer boundary differ in more than their
 /// weight pointers -- `scale` is here for layer L's `layer_scalar`, which the
 /// `input_norm_and_qkv_transform` half of the fusion does not have.
@@ -1344,6 +1351,89 @@ kernel void input_norm_and_qkv_transform(
         transformed[base + 32u] = half(v1);
         transformed[base + 64u] = half(v2);
         transformed[base + 96u] = half(v3);
+    }
+}
+
+// T114: input RMSNorm and independent Q/K/(optional V) sign transforms in one
+// 1,024-thread dispatch. The first 256 threads retain the existing norm
+// accumulation ownership and reduction order; the remaining partials are zero.
+kernel void input_norm_and_qkv_multi_transform(
+    const device half *input [[buffer(0)]],
+    const device half *input_norm [[buffer(1)]],
+    const device half *q_input_signs [[buffer(2)]],
+    const device half *k_input_signs [[buffer(3)]],
+    const device half *v_input_signs [[buffer(4)]],
+    device half *normed [[buffer(5)]],
+    device half *transformed [[buffer(6)]],
+    constant InputNormQkvMultiParams &params [[buffer(7)]],
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]]) {
+
+    threadgroup float partial[1024];
+    threadgroup half input_shared[5376];
+
+    float sum = 0.0f;
+    if (lid < 256u) {
+        for (uint i = lid; i < params.width; i += 256u) {
+            const half value = input[i];
+            input_shared[i] = value;
+            const float fvalue = float(value);
+            sum += fvalue * fvalue;
+        }
+    }
+    partial[lid] = sum;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) partial[lid] += partial[lid + stride];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    for (uint b = sg; b < params.blocks; b += 32u) {
+        const uint base = b * 128u + lane;
+        const half n0 = half(float(input_shared[base]) * inv * float(input_norm[base]));
+        const half n1 = half(float(input_shared[base + 32u]) * inv * float(input_norm[base + 32u]));
+        const half n2 = half(float(input_shared[base + 64u]) * inv * float(input_norm[base + 64u]));
+        const half n3 = half(float(input_shared[base + 96u]) * inv * float(input_norm[base + 96u]));
+        normed[base] = n0;
+        normed[base + 32u] = n1;
+        normed[base + 64u] = n2;
+        normed[base + 96u] = n3;
+
+        float q0 = float(n0) * float(q_input_signs[base]);
+        float q1 = float(n1) * float(q_input_signs[base + 32u]);
+        float q2 = float(n2) * float(q_input_signs[base + 64u]);
+        float q3 = float(n3) * float(q_input_signs[base + 96u]);
+        transform_simd(q0, q1, q2, q3, lane);
+        transformed[base] = half(q0);
+        transformed[base + 32u] = half(q1);
+        transformed[base + 64u] = half(q2);
+        transformed[base + 96u] = half(q3);
+
+        const uint k_base = params.width + base;
+        float k0 = float(n0) * float(k_input_signs[base]);
+        float k1 = float(n1) * float(k_input_signs[base + 32u]);
+        float k2 = float(n2) * float(k_input_signs[base + 64u]);
+        float k3 = float(n3) * float(k_input_signs[base + 96u]);
+        transform_simd(k0, k1, k2, k3, lane);
+        transformed[k_base] = half(k0);
+        transformed[k_base + 32u] = half(k1);
+        transformed[k_base + 64u] = half(k2);
+        transformed[k_base + 96u] = half(k3);
+
+        if (params.has_v != 0u) {
+            const uint v_base = params.width * 2u + base;
+            float v0 = float(n0) * float(v_input_signs[base]);
+            float v1 = float(n1) * float(v_input_signs[base + 32u]);
+            float v2 = float(n2) * float(v_input_signs[base + 64u]);
+            float v3 = float(n3) * float(v_input_signs[base + 96u]);
+            transform_simd(v0, v1, v2, v3, lane);
+            transformed[v_base] = half(v0);
+            transformed[v_base + 32u] = half(v1);
+            transformed[v_base + 64u] = half(v2);
+            transformed[v_base + 96u] = half(v3);
+        }
     }
 }
 
