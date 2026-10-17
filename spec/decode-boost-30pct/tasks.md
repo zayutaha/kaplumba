@@ -422,6 +422,11 @@ The user authorized implementation on 2026-10-16. Complete one task at a time, r
   - **Intent:** Test whether loading the next 16-wide K fragment before current QK MMAs hides global-load latency at 16k, keeping split count and arithmetic order unchanged.
   - **Test:** Candidate compiled and exact finite raw partials matched at 16,384 and 16,385 keys. Fail-first address substitution `d8+16`→`d8+8` failed the 16k raw-partial assertion; restored candidate passed. Two 20-round rotating-buffer sweeps yielded median paired gains +6.195 GB/s (18/20 wins), then +3.98 GB/s (15/20). Median A/A absolute variation was 1.695 then 7.00 GB/s; p95 19.33 then 25.47, with maxima 54.88/72.72. Repeat did not clear noise; reject without model run or baseline rerun. Production source unchanged. Evidence: `evidence/candidate/t83-qk-load-pipeline/summary.txt`.
 
+- [ ] **T84 — Pipeline two PV V-fragment loads in full-attention decode.**
+  - **Files:** decode-only source-derived candidate, raw partial/fail-first coverage, and rotating timing in `crates/engine/tests/attention_decode_schedule.rs`; `implementation_notes.md`; evidence under `evidence/candidate/t84-pv-load-pipeline/`. Production source/routing changes only if isolated gain clears noise.
+  - **Intent:** Test whether loading the next adjacent 8×8 V fragment before current PV MMAs hides memory latency while keeping each accumulator's key and output order exact.
+  - **Test:** Bitwise finite `(m,s,O)` partials at 16,384 and 16,385 keys; fail-first second-fragment V-address mutation. If exact, randomized rotating-buffer timing against active decode flash with A/A controls. No model run absent isolated gain and no baseline rerun. Continue after rejection.
+
 - [x] **T3 — Gate/Up tensor offset and order audit (Q1; moot as posed).** Commit: `f4c5d03`.
   - **Files:** New focused probe under `crates/engine/tests/` only if no existing probe supports the controlled test; read-only audit of `crates/engine/src/weights.rs`; `implementation_notes.md`.
   - **Intent:** Determine whether the reported same-shape Gate/Up spread applies to the live path. Do not alter persistent weight layout or model loading based on a dead-kernel measurement.
