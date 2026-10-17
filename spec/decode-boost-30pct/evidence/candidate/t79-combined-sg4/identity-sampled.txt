@@ -1,0 +1,23 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 809 ms
+I have received the context and the handoff prompt. I understand that my task is to implement an interactive multi-turn chat mode for `kaplumba`
+token_ids: 236777 735 4461 506 4403 532 506 1526 2865 11172 236761 564 3050 600 1041 4209 563 531 4144 614 21931 5074 236772 887 11184 5354 573 2165 19832 236752 49315 236929
+        8.34 real         0.39 user         0.75 sys
+         12603588608  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              784074  page reclaims
+                   7  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 863  voluntary context switches
+               11809  involuntary context switches
+         14533768548  instructions retired
+          4539736435  cycles elapsed
+          1162291736  peak memory footprint

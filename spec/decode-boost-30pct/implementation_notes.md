@@ -1688,3 +1688,25 @@ Stored T2m candidate evidence is 14.863 (14.857–14.868), so both caps regress
 past the stored range. Reject without production changes or 16k candidate runs;
 the short-context gate is already failed. The established native-MTP baseline
 was not rerun. Full raw samples and summary: `evidence/candidate/t78-head-grid/`.
+
+## T79 result — Combined QKV SG4 and interleaved SK2 candidate
+
+Measured both validated opt-ins in one process:
+`KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1`. Trace confirmed the
+SG4 QKV and split-major one-column SK2 kernel names. Five direct 256-token
+sampled runs per exact context used seed 42, temperature 1/top-k 64/top-p .95.
+Short median was 14.946 tok/s (14.932–14.970), versus stored T2m 14.863
+(14.857–14.868). Long median was 13.345 tok/s (13.332–13.365), versus stored
+T2m 13.277 (13.272–13.286). Gains are +0.083/+0.068 tok/s; targets remain
+unmet. Relative to the QKV-only T69 candidate, the combined short gain is only
+0.028 tok/s over its 14.918 median, so the interleaved one-column route adds
+little here. Keep both opt-ins available; no default route change.
+
+All ten processes reported zero process swaps, but global `vm.swapusage` rose
+from 1,239.12 MiB before the model series to 2,123.31 MiB during it, ending at
+2,019.31 MiB. Mark these as candidate diagnostics, not zero-global-swap
+acceptance evidence. Only one model process ran at once. Both routes together
+matched the uncapped reference exactly for a 32-token greedy and seed-42 sampled
+short-context check. Per-run metrics, footprint and trace logs are under
+`evidence/candidate/t79-combined-sg4/`. The established native-MTP baseline was
+not rerun.

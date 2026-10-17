@@ -1,0 +1,18 @@
+T79 — Combined QKV SG4 + split-major one-column SK2 candidate
+
+Candidate environment:
+KAPLUMBA_QKV_SG4_SK2=1 KAPLUMBA_SK2_1COL_INTERLEAVED=1
+
+The first short run also enabled `KAPLUMBA_TRACE_GEMV=1`. It confirmed selection of `linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8` and `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved`. Other trace entries were unchanged routes. No production defaults were modified.
+
+Short context, Gxma-repacked, exact `short-512.txt`, temperature 1/top-k 64/top-p .95, seed 42, 256 generated tokens:
+14.946, 14.932, 14.938, 14.970, 14.964 tok/s.
+Median 14.946, range 14.932–14.970. Stored T2m candidate median/range: 14.863 (14.857–14.868), delta +0.083 tok/s. T69 SG4-alone candidate median was 14.918, so the additional split-major route contributes little in this combined run.
+
+Long context, inherited exact 16,384-token `prose-16384.txt`, same generation/sampling settings and length:
+13.365, 13.339, 13.356, 13.345, 13.332 tok/s.
+Median 13.345, range 13.332–13.365. Stored T2m candidate median/range: 13.277 (13.272–13.286), delta +0.068 tok/s. Both targets remain unmet: 19.50 short / 18.00 long.
+
+All ten 256-token candidate runs had exact prompt counts and reported zero process swaps. `/usr/bin/time -l` values are preserved per run. The global `sysctl -n vm.swapusage` reading was 1,239.12 MiB before the T79 series, reached 2,123.31 MiB during it, and ended at 2,019.31 MiB; therefore this set is not zero-system-swap-growth acceptance evidence. Only one model process ran at a time. Keep the validated route opt-ins available, but do not promote defaults or claim AC6. The established native-MTP baseline was not rerun.
+
+A final 32-token identity check with both routes enabled matched the uncapped current-route reference for greedy and seed-42 sampled IDs on the 512 fixture. Detailed trace and identity logs are in this directory.

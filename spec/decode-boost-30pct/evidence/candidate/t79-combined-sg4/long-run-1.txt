@@ -1,0 +1,40 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+GEMV-DISPATCH linear_gemv_ishizuki_k<unknown>
+GEMV-DISPATCH linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8
+GEMV-DISPATCH linear_gemv_ishizuki_k3_colmajor_2col
+GEMV-DISPATCH linear_gemv_ishizuki_k3_fused2_2col (mlp)
+GEMV-DISPATCH linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved
+GEMV-DISPATCH linear_gemv_ishizuki_k3_fused2_sk2
+loaded in 799 ms
+The provided technical plan specifically protects **R1 (Low Latency / TTFT)** and ensures the feature meets **AC1 and AC2** without introducing new regression.
+
+The plan protects these requirements through three specific technical mechanisms:
+
+### 1. Protection against the Metal Compilation Stall (R1)
+The most significant protection is the **Pipelined Warmup in `model.rs`**. 
+In Metal, the first execution of a kernel dispatch often triggers a just-in-time (JIT) compilation stall, which adds ~1.76s of latency to the first token produced. 
+
+Because the chat mode uses `forward_step_pipelined` for decode steps—a path distinct from the prefill path—the model would traditionally hang after the prefill is complete but before the first token is rendered. By executing a dummy pipelined step during `warmup_decode`, the plan ensures that all GPU pipeline states and kernels are resident in instruction memory **before** the session starts, protecting the sub-300ms TTFT goal.
+
+### 2. Protection against "Buffer-Hoarding" Latency (R2)
+The plan protects the immediate streaming requirement by moving the first token's delivery
+prompt_tokens=16384 generated_tokens=256 stopped_on_eos=false load_ms=799.063 ttft_ms=214182.526 prefill_tok_s=76.499 decode_tok_s=13.365 peak_resident_pages_bytes=14726496256
+      234.68 real         0.89 user         1.92 sys
+         14726496256  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1245638  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 856  voluntary context switches
+               31325  involuntary context switches
+         29832030150  instructions retired
+         10916545370  cycles elapsed
+          4245747632  peak memory footprint
