@@ -198,8 +198,9 @@ the norm accumulation to the first 256 threads and retaining the 256-way tree;
 the wider group is for the independent output transforms. V is optional and
 must remain unwritten when the layer has no V input-sign buffer. Exact output
 parity and a real-model A/B improvement are required before default routing.
-Until that performance gate is measured, select the candidate explicitly with
-`KAPLUMBA_QKV_MULTI_TRANSFORM=1`; the default route remains the existing sequence.
+The candidate was initially selected with `KAPLUMBA_QKV_MULTI_TRANSFORM=1`.
+T115 measured a repeatable positive gain and promoted it to the default route;
+`KAPLUMBA_NO_QKV_MULTI_TRANSFORM` selects the sequential baseline for comparison.
 
 ### Candidate amendment — T112 dual-sign post-attention/FFN fusion
 

@@ -985,9 +985,10 @@ sign-multiply/Hadamard/fp16 output sequence for Q, K, and optional V. Outputs
 occupy half-element offsets 0, `width`, and `2*width`. When V is absent, use a
 valid placeholder binding but do not read V signs or write its segment.
 
-**Routing and validation:** Make the candidate opt-in with
-`KAPLUMBA_QKV_MULTI_TRANSFORM=1` on the non-shared-sign decode path until its
-real-model performance gate passes; preserve the shared-sign fused path,
+**Routing and validation:** The candidate was initially opt-in with
+`KAPLUMBA_QKV_MULTI_TRANSFORM=1` on the non-shared-sign decode path. T115
+passed the benchmark gate and promoted it to default; the baseline is available
+with `KAPLUMBA_NO_QKV_MULTI_TRANSFORM`. Preserve the shared-sign fused path,
 cross-layer precompute, and prefill path. Compare
 normed/Q/K/V raw half bits with existing sequential GPU kernels at width 128 and
 5,376, with and without V, distinct sign vectors, output canaries, and a
@@ -998,11 +999,11 @@ does not alter the overall 18 tok/s acceptance gate.
 
 ### T115 — Benchmark the multi-sign QKV candidate
 
-After `scripts/gpuq status` reports enough unused memory for a model load, build
-release and run alternating default/candidate 64-token samples through
-`scripts/gpuq try --`. The candidate is promoted only if its median sustained
-rate improves without swap growth and all 64 generated tokens remain identical.
-Until then T114 remains an opt-in implementation with no production speed claim.
+Run alternating default/candidate 64-token samples through `scripts/gpuq try --`.
+Promote only if median sustained rate improves without swap growth and all 64
+generated tokens remain identical. The supplied T115 samples met this gate:
+candidate median 15.890 tok/s versus baseline 15.798 (+0.092 tok/s), identical
+text, and no swap growth.
 
 
 

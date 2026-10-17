@@ -1537,7 +1537,7 @@ impl DecoderLayer {
             // written by the previous layer's fused finalize.
         } else if decode
             && !qkv_share_input_signs
-            && env_flag("KAPLUMBA_QKV_MULTI_TRANSFORM")
+            && !env_flag("KAPLUMBA_NO_QKV_MULTI_TRANSFORM")
         {
             let q_signs = self
                 .weights
