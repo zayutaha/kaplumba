@@ -535,3 +535,17 @@ fn switching_the_codebook_alone_changes_every_single_weight() {
         assert_eq!(mul1_levels.len(), mask as usize + 1);
     }
 }
+
+#[test]
+fn split_product_mcg_matches_full_imul_for_all_65536_states() {
+    let multiplier: u32 = 0xCBAC1FED;
+    let l: u32 = 0x1FED;
+    let h: u32 = 0xCBAC;
+    for s in 0..=65535u32 {
+        let full = s.wrapping_mul(multiplier);
+        let p = s * l;
+        let q = (s * h) & 0xFFFF;
+        let split = p.wrapping_add(q << 16);
+        assert_eq!(full, split, "mismatch at s={s}");
+    }
+}
