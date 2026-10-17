@@ -1,5 +1,11 @@
 # Implementation Notes: Pure Autoregressive Decode $\ge +30\%$ Research Log
 
+## 2026-10-17 — T81 fused2 four-tile unroll rejected on production raw-bit mismatch
+
+- Built a dynamic source-derived `fused2_2col` candidate that folded two active loop iterations into one, preserved order `tk+0`, `tk+1`, `tk+16`, `tk+17`, then ran the active two-tile remainder loop and scalar tail. Metal compilation succeeded.
+- Exact raw FP32 outputs and NaN-prefilled full writes passed K/N=1,024/256, 1,056/256, and 592/256. Production K/N=5,376/21,504 failed exact Gate raw-bit equality. The test stopped before the fail-first address mutation. Reject; no kernel timing, model run, production change, or baseline rerun. Evidence: `evidence/candidate/t81-fused2-unroll4/summary.txt`.
+- The production-shape mismatch could be Metal compiler scheduling/FMA contraction or a remaining source transformation bug; current evidence does not distinguish them. Preserve the raw mismatch as the reason for rejection, not as a broad claim about all unroll factors.
+
 ## 2026-10-17 — T80 896-group fused2 Gate/Up grid rejected
 
 - Added 896 groups to the live `fused2_2col` exact-grid comparator. Raw FP32 outputs and NaN-prefilled coverage matched the 672/840/1,008/1,344 grids at K/N=16/64, 256/256, 592/256, and production 5,376/21,504. The production-shape 896-route Up-binding sabotage failed with `up bits differ ... groups=896`; after restoring the correct binding, the test passed.

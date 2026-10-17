@@ -1,0 +1,6 @@
+running 1 test
+thread 'fused2_unroll4_matches_active_and_detects_bad_tile' (18165932) panicked at crates/engine/tests/fused_mlp_quad_words.rs:3177:9:
+assertion `left == right` failed: unroll4 Gate raw bits differ at K=5376, N=21504
+test fused2_unroll4_matches_active_and_detects_bad_tile ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 25.22s
+error: test failed, to rerun pass `-p kaplumba-engine --test fused_mlp_quad_words`

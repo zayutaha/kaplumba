@@ -1,0 +1,13 @@
+T81 — Four-tile unroll of live fused2 Gate/Up
+
+Candidate grouped two active 2-tile loop iterations, preserving logical sequence `tk+0`, `tk+1`, `tk+16`, `tk+17`, then reused the original 2-tile remainder loop and scalar tail. Dynamic source-derived shader compiled successfully.
+
+The raw FP32/NaN-prefilled comparator passed K/N=1,024/256, 1,056/256, and 592/256. At the production K/N=5,376/21,504 shape, exact Gate raw-bit comparison failed. The failure is repeatable and precedes the fail-first tile-address mutation. Reject the candidate under the exact-output contract; do not stream-time or model-test it. No production kernel/routing changes and no baseline rerun. Diagnostic: adjacent `t81-parity.log` (`unroll4 Gate raw bits differ at K=5376, N=21504`).
+
+The experiment does not establish whether the difference comes from Metal compiler scheduling/FMA contraction or a latent transformation issue. This remains a useful unresolved distinction for future unroll candidates; do not claim the unroll itself is proven unsafe beyond this exact comparator.
+
+Command:
+
+```sh
+cargo test -p kaplumba-engine --test fused_mlp_quad_words fused2_unroll4_matches_active_and_detects_bad_tile -- --exact --nocapture
+```
