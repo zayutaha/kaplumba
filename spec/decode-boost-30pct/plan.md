@@ -552,3 +552,22 @@ the user's stop-measuring instruction.
 T89 also updates the T57 overlap comparator's literal source anchors in
 `fused_mlp_quad_words.rs` to the new extraction spelling, retaining its
 scheduling-only comparison. The separate frozen pre-T89 oracle is unchanged.
+
+### T90 — Packed-word alignment through bit-field insert
+
+The vector/scalar helpers repeatedly form `(wa<<sh0)|(wb>>rsh0)`. With
+`rsh0=32-sh0`, the shifted `wb` occupies exactly bits [0,sh0-1], and inserting
+`wa` into [sh0,31] gives the identical uint. Apple MSL §6.4/Table 6.2 p.203
+specifies that insertion takes the low `bits` bits of the insert operand;
+offset+width=32 is legal. Production 3-bit lane shifts are 3/11/19/27 (and
+complements 29/21/13/5); no full-width shift occurs.
+
+Change only these two high-word alignment expressions, retain low-word and
+cross-word operations. Reuse the frozen pre-T89 helper to compare actual
+shipped Gate/Up, one-column SK2, and SG8/SG4 QKV raw FP32 outputs; corrupt the
+insertion offset by one bit in production source and require diagnosable
+failure, then restore. Keep T57's source-literal scheduling comparator aligned
+with the production spelling; never rewrite the frozen oracle. Map R17 to
+T90 and retain R1/R2/R3/R5/R10/R11/R13 restrictions. No shader scheduling/grid
+sweep or baseline run. Fewer source operations are a hypothesis, not a verified
+emitted instruction count or an achieved throughput target.

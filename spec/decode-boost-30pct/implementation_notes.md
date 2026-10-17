@@ -2038,3 +2038,35 @@ Use a fresh `t85-force-load` evidence directory; preserve earlier partial logs.
   the Metal Toolchain download does not start. Runtime Metal compilation works.
   Emitted instruction counts/benefit remain unverified. This source change is
   not a claim that 18 tok/s has been attained; no timing sweep or baseline rerun.
+
+## 2026-10-17 — T90 implemented: exact bit-field word alignment
+
+- Vector/scalar helpers form the high word with
+  `insert_bits(wb >> rsh0,wa,sh0,rsh0)`. With rsh0=32-sh0, base contributes
+  exactly low sh0 bits and insertion supplies high rsh0 bits from wa; this is
+  the same uint as `(wa<<sh0)|(wb>>rsh0)`. Production sh0 values are
+  3/11/19/27, complements 29/21/13/5. MSL Table 6.2 permits offset+width=32.
+  The low word, cross-word windows, hash, half/float contexts, accumulators,
+  reduction order, defaults, checkpoint and vocabulary remain unchanged.
+- Kept the independent frozen pre-T89 helper untouched, so raw comparison
+  validates both T89 and T90 against the pre-change arithmetic, through actual
+  shipped Gate/Up, one-column SK2, and SG8/SG4 QKV pipeline states. All 15
+  production/boundary kernel-shape combinations passed exact raw FP32 checks.
+  NaN-prefilled outputs, CPU half bits, and register checks also pass.
+- Fail-first: mutate the insertion offset sh0 -> sh0-1 in actual production
+  helpers (still legal bit widths, avoiding unrelated compiler/undefined-input
+  failure). Targeted runs fail raw equality at Gate/Up K=5,376/N=21,504,
+  SK2 K=21,504/N=5,376, and QKV K=5,376, all at index 0. Restore exact source:
+  the full correctness file passes five tests, with timing explicitly ignored.
+  T57's source-literal schedule comparator is updated and its correctness/
+  corruption check passes. Logs: `evidence/t90-alignment/`.
+- Commands match T89: selected `mcg_throughput` correctness tests and
+  `fused2_mcg_integer_overlap_matches_and_detects_bad_decode`, all through
+  `scripts/gpuq try` after queue status checks; no model loaded. Rebuilt release
+  CLI with `cargo build --offline --release -p kaplumba-cli`; formatting/diff
+  checks passed. No baseline or throughput sweep was run. No measured speedup
+  or 18 tok/s result is claimed from source operation counts.
+- User renewed the 18 tok/s request. Asked asynchronously whether one final
+  changed-binary verification is desired, to resolve the earlier explicit
+  stop-measuring instruction. No answer yet; performance acceptance remains
+  pending rather than silently resuming benchmarks.

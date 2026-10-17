@@ -1,4 +1,4 @@
-//! T86 diagnostics and T89 kernel correctness. No model or checkpoint loading.
+//! T86 diagnostics and T89/T90 kernel correctness. No model or checkpoint loading.
 //! Explicitly ignored timing test: correctness must run first.
 use half::f16;
 use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};

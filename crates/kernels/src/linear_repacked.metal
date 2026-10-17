@@ -51,7 +51,7 @@
 //   linear_gemv_ishizuki_k3_colmajor_pair  no Rust caller.
 
 static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {
-    const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
+    const uint A_hi = insert_bits(wb >> rsh0, wa, sh0, rsh0), A_lo = wb << sh0;
     uint4 c0 = uint4(extract_bits(A_hi, 16u, 16u), extract_bits(A_hi, 13u, 16u), extract_bits(A_hi, 10u, 16u), extract_bits(A_hi, 7u, 16u));
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     half2 h0 = as_type<half2>(c0.x), h1 = as_type<half2>(c0.y), h2 = as_type<half2>(c0.z), h3 = as_type<half2>(c0.w);
@@ -79,7 +79,7 @@ static inline uint2 load_indexed_quad_words(
 // decode_state_mcg at each state. Keep its half2 add and float conversion at
 // the same scalar call site while replacing only the 64-bit state window.
 static inline uint extract_state_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, uint i) {
-    const uint A_hi = (wa << sh0) | (wb >> rsh0);
+    const uint A_hi = insert_bits(wb >> rsh0, wa, sh0, rsh0);
     const uint A_lo = wb << sh0;
     if (i < 6u) return extract_bits(A_hi, 16u - 3u * i, 16u);
     if (i == 6u) return ((A_hi << 2u) | (A_lo >> 30u)) & 0xffffu;

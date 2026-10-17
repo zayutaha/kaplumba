@@ -100,3 +100,10 @@ pending until the user authorizes measurements again.
   validation before retaining the source change. This is an instruction-lowering
   implementation, not another unroll/grid experiment. No throughput gain is
   assumed; the 18.00/15.50 targets remain pending and are not redefined.
+
+- **R17 — Exact packed-word alignment:** Express the high aligned word as
+  `insert_bits(wb >> rsh0, wa, sh0, rsh0)` where `rsh0=32-sh0`, preserving
+  the old `(wa<<sh0)|(wb>>rsh0)` bits for all production lane shifts. Keep
+  the low aligned word and all extraction/hash/FP operations unchanged. Gate
+  retention on the same independent frozen-shader/raw-output and fail-first
+  checks as R16; do not infer performance from the source expression count.
