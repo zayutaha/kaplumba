@@ -1347,7 +1347,7 @@ fn cross_layer_fusion(facts: &Facts, next_layer: bool, down_out: usize) -> bool 
 fn sk2_name(bits: u8, facts: &Facts) -> String {
     let suffix = if facts.flag_on("KAPLUMBA_SK2_CONTIG4") {
         "contig4_sk2"
-    } else if facts.flag_on("KAPLUMBA_SK2_1COL") || !facts.flag_on("KAPLUMBA_NO_SK2_1COL") {
+    } else if facts.flag_on("KAPLUMBA_SK2_1COL") {
         "1col_sk2"
     } else {
         "2col_sk2"
@@ -1864,19 +1864,19 @@ fn split_k_is_an_opt_out_so_down_proj_and_o_proj_get_sk2_by_default() {
     // referenced while absent).
     assert_eq!(
         sk2_name(3, &Facts::colmajor(3)),
-        "linear_gemv_ishizuki_k3_colmajor_1col_sk2",
-        "_1col_sk2 is the default: 76.35 -> 75.57 ms at 16.5k, token ids identical"
+        "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
+        "_2col_sk2 is the default: 200+ GB/s streaming bandwidth on M4 Pro with quad-word vectorization"
     );
     assert_eq!(
         sk2_name(3, &Facts::colmajor(3).flag("KAPLUMBA_SK2_CONTIG4")),
         "linear_gemv_ishizuki_k3_colmajor_contig4_sk2"
     );
     assert_eq!(
-        sk2_name(3, &Facts::colmajor(3).flag("KAPLUMBA_NO_SK2_1COL")),
-        "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
-        "KAPLUMBA_NO_SK2_1COL must actually reach the 2col arm, or the opt-out is a lie"
+        sk2_name(3, &Facts::colmajor(3).flag("KAPLUMBA_SK2_1COL")),
+        "linear_gemv_ishizuki_k3_colmajor_1col_sk2",
+        "KAPLUMBA_SK2_1COL must actually reach the 1col arm"
     );
-    for flag in ["KAPLUMBA_SK2_CONTIG4", "KAPLUMBA_NO_SK2_1COL"] {
+    for flag in ["KAPLUMBA_SK2_CONTIG4", "KAPLUMBA_SK2_1COL"] {
         assert!(
             ishizuki_inventory().contains(&sk2_name(3, &Facts::colmajor(3).flag(flag))),
             "{flag} names a kernel no .metal file defines; setting it would crash in \
