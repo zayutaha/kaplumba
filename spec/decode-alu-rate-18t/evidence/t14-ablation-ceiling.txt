@@ -49,10 +49,18 @@ is a strict UPPER bound on any fold: a fold still has to do the work.
   | 3 | 15.594 | 15.847 |
   | median | **15.602** | **15.837** |
 
+  Second window, 3 more pairs, same protocol (box cooler by ~0.03 tok/s):
+  15.581/15.572/15.562 vs 15.815/15.806/15.827 -> +0.243 tok/s.
+
+  Over both windows (6 pairs): A median **15.592** (15.562-15.623), B median
+  **15.829** (15.806-15.847), delta **+0.238 tok/s in every one of the 6 pairs**
+  = 64.16 -> 63.18 ms/step = **0.98 ms/step**.
+
   ⇒ **+0.235 tok/s = 0.95 ms/step** for BOTH ops together, all their work
   removed. T14's estimate was 3.0-3.7 ms: 3.2-3.9x too optimistic. Best possible
   outcome of a perfect fold: 15.60 -> ~15.84. The 16.0 gate and the 16.4-16.8
-  goal are not reachable on this axis.
+  goal are not reachable on this axis. Reproduced in a second window (3 more
+  pairs, +0.243); 6 pairs total, +0.238 tok/s, win visible in every pair.
 
   Dispatch arithmetic of the ablated arm (COUNT_BUFFERS, 64 tokens):
   baseline 706.9/step -> 645.9/step with both roles ablated (only -61, because

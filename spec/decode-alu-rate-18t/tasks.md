@@ -310,7 +310,9 @@ barrier twice) so both folds are **skipped, not approximated**, per the task's r
 (c) the axis' ceiling, measured by ablating both roles entirely — **work included** —
 is **+0.235 tok/s = 0.95 ms/step**, not 3.0-3.7 ms: 256-token interleaved A/B,
 baseline median 15.602 (15.594/15.602/15.623) vs ablated median 15.837
-(15.831/15.837/15.847). Best possible perfect-fold outcome 15.60 → ~15.84: the
+(15.831/15.837/15.847); a second window of 3 pairs repeated it (+0.243), so
+**6 pairs total: 15.592 → 15.829, +0.238 tok/s = 0.98 ms/step, the win visible in
+every pair**. Best possible perfect-fold outcome 15.59 → ~15.83: the
 16.0 gate and the 16.4-16.8 goal are unreachable on this axis. Controls in the
 same window: `KAPLUMBA_ABLATE=o_proj_gemv` **+1.839** (T5.12: +1.85),
 `=input_transform` **+0.035** (T5.10: +0.031), `=post_attn_pre_ffn` **0.000**

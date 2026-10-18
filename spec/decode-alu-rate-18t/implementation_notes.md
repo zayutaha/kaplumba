@@ -295,7 +295,9 @@ that is 2.2 tok/s slower than shipping.
 entirely — kernel *and* dispatch, i.e. their work too, so it is a strict upper
 bound on any fold. Interleaved A B A B A B, 256 tokens, same window: baseline
 median **15.602** (15.594/15.602/15.623) vs ablated median **15.837**
-(15.831/15.837/15.847) ⇒ **+0.235 tok/s**. A perfect fold therefore tops out at
+(15.831/15.837/15.847) ⇒ **+0.235 tok/s**; a second window of 3 more pairs gave
++0.243, so **6 pairs total: 15.592 → 15.829, +0.238 tok/s, 0.98 ms/step, win in
+every pair**. A perfect fold therefore tops out at
 ~15.84 against a ≥ 16.0 gate. T14's 3.0-3.7 ms was 3.2-3.9x optimistic. The
 ablated arm's dispatch count is 645.9/step (-61: the 120 removed minus ~59
 next-layer norm dispatches that come back because
