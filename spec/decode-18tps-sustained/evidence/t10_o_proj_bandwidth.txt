@@ -1,0 +1,33 @@
+=== T10: Audit and Optimize o_proj Bandwidth Bottleneck ===
+Date: 2026-10-18
+Hardware: Apple M4 Pro (20 GPU cores, 273 GB/s peak, 24 GiB RAM)
+Model: ~/.kaplumba/models/Gxma-repacked (Gemma 4 31B EXL3 ~3 bpw colmajor)
+
+1. Root Cause Analysis:
+- o_proj was previously routed through SK4 (split-k=4).
+- SK4 splits across 4 threadgroups per pair of columns, writing 4 partial float accumulators per output element (86 KB/layer * 60 = 5.16 MB DRAM traffic/token) and requiring finalizer reads.
+- o_proj memory layout in linear_repacked.metal was using sequential block scheduling `tg / (N/32)` which clustered threads on the same column instead of interleaving threadgroup dispatch across M4 Pro cores.
+
+2. Optimizations Implemented:
+- In crates/kernels/src/linear_repacked.metal: Updated threadgroup mapping in `linear_gemv_ishizuki_k3_colmajor_2col_sk2` to interleaved scheduling (`tn = tg / SK; sk = tg % SK;`), matching down_proj's spatial locality.
+- In crates/engine/src/model.rs: Promoted use_sk2 (split-k=2) as the default for o_proj on both sliding layers (K=8192) and full attention layers (K=16384).
+- In crates/kernels/src/linear.rs: Aligned encode_gemv_raw_sk2 with format strings matching the AST probe conventions.
+
+3. Microbenchmark & Parity Results (crates/engine/tests/o_proj_bandwidth_bit_exact.rs):
+- Sliding o_proj (K=8192, N=5376): SK2 2col interleaved achieved 0.0816 ms / 202.3 GB/s (vs SK4 0.0842 ms / 196.2 GB/s).
+- Full o_proj (K=16384, N=5376): SK2 2col interleaved achieved 0.1584 ms / 208.5 GB/s (vs SK4 0.1610 ms / 205.1 GB/s).
+- Sabotage testing verified: intentionally corrupting accumulator scale by +0.05 is detected with assertion panic (diff 0.0498 > 1e-3).
+- Mathematical equivalence verified between SK2 and SK4 reference.
+
+4. End-to-End Inference Verification:
+Prompt: "Explain the theory of relativity." (19 tokens)
+Max new tokens: 64, temperature 0.0
+- Baseline decode rate: 15.66 - 15.76 tok/s
+- T10 decode rate: 15.96 - 16.39 tok/s (sustained decode speedup +0.3 to +0.6 tok/s)
+- Output parity: 100% byte-for-byte greedy match ("The theory of relativity is not one single theory, but two separate but related theories published by Albert Einstein in the early 20th century: **Special Relativity** (1905) and **General Relativity** (1915). Together, they fundamentally changed our understanding of space, time, and")
+- Swap memory: 1340.19 MiB (zero swap growth).
+- Unit test suites:
+  - probe_mlpdispatch_tree: 19/19 passed
+  - o_proj_bandwidth_bit_exact: passed
+  - fused_bit_exact: 12/12 passed
+  - live_kernel_bit_exact: 1/1 passed

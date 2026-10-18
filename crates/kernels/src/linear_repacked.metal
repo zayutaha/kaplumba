@@ -4197,8 +4197,8 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(
 
     const uint total_groups = pairs_n * SK;
     for (uint tg = tgid; tg < total_groups; tg += ntg) {
-        const uint tn = tg % pairs_n;
-        const uint sk = tg / pairs_n;
+        const uint tn = tg / SK;
+        const uint sk = tg % SK;
 
         const uint k_per_split = tiles_k / SK;
         const uint k_start = sk * k_per_split;

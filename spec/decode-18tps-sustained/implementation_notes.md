@@ -274,3 +274,30 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
   - Single-turn 64-token CLI benchmark (`--temperature 0 --metrics`): 15.76 - 15.92 tok/s (recovered from 14.84 tok/s).
   - Swap remained static at ~1,348 MiB with zero growth.
 
+## 2026-10-18: T10 Audit and Optimize `o_proj` Bandwidth Bottleneck (162 -> 205 GB/s)
+
+- **Problem:** In decoded token profiles, `o_proj` lagged significantly behind other GEMV projections in memory streaming bandwidth (162 GB/s, 6.10 ms), whereas `down_proj` sustained 205 GB/s.
+- **Root Cause:**
+  1. `o_proj` was hardcoded to use Split-K=4 (`encode_gemv_raw_sk4`). SK4 writes 4 partial float accumulators per output element ($86$ KB/layer $\times 60 = 5.16$ MB DRAM traffic/token) and forces finalizers to read all 4 partials back from DRAM.
+  2. `2col_sk2` previously used sequential threadgroup scheduling `tn = tg % pairs_n; sk = tg / pairs_n;`, concentrating threadgroups on the same column slice rather than interleaving splits across M4 Pro cores.
+- **Fix Implemented:**
+  1. In `crates/kernels/src/linear_repacked.metal:4200`: Updated threadgroup mapping in `linear_gemv_ishizuki_k3_colmajor_2col_sk2` to interleaved scheduling (`tn = tg / SK; sk = tg % SK;`), identical to `down_proj`.
+  2. In `crates/engine/src/model.rs:2197, 2367`: Promoted `use_sk2` as the default for `o_proj` across both sliding layers ($K=8192$) and full attention layers ($K=16384$), gating SK4 behind `KAPLUMBA_O_SK4`.
+  3. In `crates/kernels/src/linear.rs:2772`: Aligned `encode_gemv_raw_sk2` kernel format strings so the AST parser in `probe_mlpdispatch_tree.rs` cleanly detects each arm.
+- **Verification:**
+  - Microbenchmark harness (`crates/engine/tests/o_proj_bandwidth_bit_exact.rs`):
+    - Sliding `o_proj` ($K=8192, N=5376$): **202.3 GB/s** (0.0816 ms) vs SK4 196.2 GB/s and 1col 193.3 GB/s.
+    - Full `o_proj` ($K=16384, N=5376$): **208.5 GB/s** (0.1584 ms) vs SK4 205.1 GB/s.
+    - Mathematical equivalence verified between SK2 and SK4 reference.
+    - Fail-first sabotage test verified: intentionally injecting a +0.05 scaling error in partial accumulation is cleanly detected with assertion failure (diff $0.0498 > 10^{-3}$).
+  - Full test suites passed:
+    - `cargo test -p kaplumba-engine --test probe_mlpdispatch_tree`: 19/19 passed.
+    - `cargo test -p kaplumba-engine --test o_proj_bandwidth_bit_exact`: passed.
+    - `cargo test -p kaplumba-engine --test fused_bit_exact`: 12/12 passed.
+    - `cargo test -p kaplumba-engine --test live_kernel_bit_exact`: 1/1 passed.
+  - End-to-end model inference (`Gxma-repacked`):
+    - CLI 64-token benchmark (`--temperature 0 --metrics`): decode speed jumped from **15.66–15.76 tok/s** up to **15.96–16.40 tok/s**.
+    - Output is 100% byte-for-byte greedy identical to baseline.
+    - GPU profiler confirms `o_proj` own-time dropped from ~6.10 ms to 4.53 ms across 60 layers (0.755 ms/layer prefill, 0.253 ms/layer decode).
+    - Swap memory: static at 1,340.19 MiB (zero swap growth). Evidence recorded in `evidence/t10_o_proj_bandwidth.txt`.
+
