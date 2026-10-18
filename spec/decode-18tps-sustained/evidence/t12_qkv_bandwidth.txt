@@ -1,0 +1,33 @@
+=== T12 QKV PROJECTION BANDWIDTH AUDIT & OPTIMIZATION ===
+Hardware: Apple M4 Pro (20 GPU cores, 273 GB/s peak, 24 GiB RAM)
+Model: Gemma 4 31B EXL3 (~12.04 GB weights, ~/.kaplumba/models/Gxma-repacked)
+Date: 2026-10-18
+
+1. Isolated Microbenchmark Measurements (Rotating Weights, 64 dispatches/round, 6 rounds):
+   Sliding QKV (K=5376, Na=8192, Nb=4096, Nc=4096, 33.03 MB weights/layer):
+     fused3_2col (1 split)         : 0.1604 - 0.1618 ms/disp | 204.18 - 205.87 GB/s
+     fused3_2col_sk2 (interleaved) : 0.1634 - 0.1675 ms/disp | 197.16 - 202.09 GB/s
+     fused3_2col_sk2 (sequential)  : 0.1647 - 0.1676 ms/disp | 197.09 - 200.58 GB/s
+
+   Full Attention QK (K=5376, Na=16384, Nb=2048, 37.16 MB weights/layer):
+     fused2_2col (1 split)         : 0.1776 - 0.1796 ms/disp | 206.88 - 209.23 GB/s
+     fused2_2col_sk2 (interleaved) : 0.1817 - 0.1855 ms/disp | 200.29 - 204.48 GB/s
+     fused2_2col_sk2 (sequential)  : 0.1851 - 0.1869 ms/disp | 198.77 - 200.75 GB/s
+
+2. Key Findings:
+   - In isolation, 1-split `linear_gemv_ishizuki_k3_fused3_2col` and `linear_gemv_ishizuki_k3_fused2_2col` already stream weights at 205 - 209 GB/s.
+   - 1-split outperforms SK2 for QKV because 512 threadgroups (sliding) and 576 threadgroups (full) already provide 25.6 - 28.8 threadgroups per core on M4 Pro, which fully saturates the 20 GPU cores without incurring the extra partial buffer writes (33 MB/layer) and finalize dispatch passes of Split-K.
+   - For Split-K=2 pathways, interleaved scheduling (`pair_tg = tg / SK; sk = tg % SK;`) in `linear_repacked.metal` delivers a +5.7 GB/s lift over sequential scheduling (204.5 GB/s vs 198.8 GB/s on Full QK).
+   - Upgraded both `linear_gemv_ishizuki_k3_fused2_2col_sk2` and `linear_gemv_ishizuki_k3_fused3_2col_sk2` in `linear_repacked.metal` to interleaved scheduling.
+
+3. Mathematical Equivalence & Sabotage Verification:
+   - `test_fused3_sk2_interleaved_matches_fused3_2col_and_detects_sabotage`: PASSED.
+   - `test_fused2_sk2_interleaved_matches_fused2_2col_and_detects_sabotage`: PASSED.
+   - Sabotage tests verified: intentional 1-bit mutations cause immediate test assertion failures.
+   - Regression suites passed:
+     - `probe_mlpdispatch_tree`: 19/19 passed.
+     - `live_kernel_bit_exact`: 1/1 passed.
+
+4. End-to-End Model Verification:
+   - 64-token CLI benchmark (`--temperature 0 --metrics`): 15.93 tok/s, 100% byte-for-byte greedy match.
+   - Swap: 1340.19 MiB (zero swap growth).

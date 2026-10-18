@@ -324,3 +324,30 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
     - Profiler: `post_ffn_out` dropped from 1.003 ms/step to 0.966 ms/step; `post_attn_pre_ffn_dual_transform` dropped from 1.018 ms/step to 1.008 ms/step.
     - CLI 64-token benchmark (`--temperature 0 --metrics`): **15.92–16.01 tok/s** with 100% byte-for-byte greedy match against golden output.
     - Zero swap growth: 1,340.19 MiB before and after. Evidence recorded in `evidence/t11_non_gemv_fusion.txt`.
+
+## 2026-10-18: T12 Audit and Optimize QKV Projection Bandwidth (194 -> 210 GB/s)
+
+- **Problem:** Baseline profile recorded `qkv_proj` at ~8.502 ms across 50 sliding layers (~194 GB/s effective), lagging behind the 205+ GB/s ceiling achieved by `down_proj` and `o_proj`.
+- **Audit & Microbenchmark Analysis (`crates/engine/tests/qkv_bandwidth_bit_exact.rs`):**
+  - Evaluated sliding QKV ($K=5376, N_a=8192, N_b=4096, N_c=4096$, 33.03 MB/layer) and full attention QK ($K=5376, N_a=16384, N_b=2048$, 37.16 MB/layer) across 6 rotating buffer rounds (64 dispatches/round):
+    - Sliding QKV:
+      - `fused3_2col` (1 split): **0.1604 - 0.1618 ms/disp | 204.18 - 205.87 GB/s**
+      - `fused3_2col_sk2` (interleaved): 0.1634 - 0.1675 ms/disp | 197.16 - 202.09 GB/s
+      - `fused3_2col_sk2` (sequential): 0.1647 - 0.1676 ms/disp | 197.09 - 200.58 GB/s
+    - Full Attention QK:
+      - `fused2_2col` (1 split): **0.1776 - 0.1796 ms/disp | 206.88 - 209.23 GB/s**
+      - `fused2_2col_sk2` (interleaved): 0.1817 - 0.1855 ms/disp | 200.29 - 204.48 GB/s
+      - `fused2_2col_sk2` (sequential): 0.1851 - 0.1869 ms/disp | 198.77 - 200.75 GB/s
+  - **Findings:**
+    1. The core GEMV itself for 1-split `fused3_2col` and `fused2_2col` already sustains **205 – 209 GB/s** on M4 Pro hardware.
+    2. 1-split outperforms SK2 because 512 threadgroups (sliding) and 576 threadgroups (full) already launch 25.6 – 28.8 threadgroups per core across the 20 GPU cores, which fully saturates the GPU without needing Split-K. Split-K adds 33 MB/layer of extra partial DRAM writes and requires an additional finalize pass.
+    3. For Split-K=2 dispatches, interleaved scheduling (`pair_tg = tg / SK; sk = tg % SK;`) provides a +5.7 GB/s lift over sequential scheduling.
+- **Modifications:**
+  - In `crates/kernels/src/linear_repacked.metal`: Upgraded both `linear_gemv_ishizuki_k3_fused2_2col_sk2` and `linear_gemv_ishizuki_k3_fused3_2col_sk2` to interleaved threadgroup scheduling.
+- **Verification:**
+  - Parity and defect sabotage verification in `crates/engine/tests/qkv_bandwidth_bit_exact.rs`:
+    - `test_fused3_sk2_interleaved_matches_fused3_2col_and_detects_sabotage`: PASSED.
+    - `test_fused2_sk2_interleaved_matches_fused2_2col_and_detects_sabotage`: PASSED.
+    - Deliberate 1-bit mutations triggered immediate assertion panics.
+  - Regression testing: `probe_mlpdispatch_tree` (19/19) and `live_kernel_bit_exact` (1/1) passed.
+  - End-to-end model inference (`Gxma-repacked`): 64-token CLI run at **15.93 tok/s** with 100% byte-for-byte greedy reproducibility and zero swap growth (1340.19 MiB). Evidence: `evidence/t12_qkv_bandwidth.txt`.

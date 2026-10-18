@@ -816,8 +816,8 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col_sk2(
 
     const uint total_groups = total_pairs * SK;
     for (uint tg = tgid; tg < total_groups; tg += ntg) {
-        const uint pair_tg = tg % total_pairs;
-        const uint sk = tg / total_pairs;
+        const uint pair_tg = tg / SK;
+        const uint sk = tg % SK;
 
         const bool is_b = (pair_tg >= pairs_a);
         const uint pair_idx = is_b ? (pair_tg - pairs_a) : pair_tg;
@@ -2236,8 +2236,8 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col_sk2(
 
     const uint total_groups = total_pairs * SK;
     for (uint tg = tgid; tg < total_groups; tg += ntg) {
-        const uint pair_tg = tg % total_pairs;
-        const uint sk = tg / total_pairs;
+        const uint pair_tg = tg / SK;
+        const uint sk = tg % SK;
 
         const device ushort *packed;
         device float *y;
