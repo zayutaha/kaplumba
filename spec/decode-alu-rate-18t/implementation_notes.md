@@ -214,3 +214,29 @@ applying it: the cross-boundary fields can only be cheapened if the lane's `sh0`
 is compile-time constant, but `sh0 = (24·lane + 755) mod 32` hits all four values
 {19, 11, 3, 27} inside every warp, and each lane's tiles are pinned by the
 bit-exact reduction order ⇒ no bit-exact branchless form beats the funnel spelling.
+
+### Dispatch census (T14 lead): 481 dispatches per decode step
+
+`KAPLUMBA_DECODE_PROFILE=kernel` needs **> 8 generated tokens** before it records
+anything: with `--max-new-tokens 6` it printed `dp_warmup_skipped=6
+dp_steps_recorded=0` and an empty table, which looks exactly like a broken
+instrument. With 40 tokens: `dp_warmup_skipped=8 dp_steps_recorded=32`, span
+71.087 ms/step median (profile distortion vs the 63.08 ms step-mode span), and
+**counts that are totals over those 32 steps** (1920 = 60 layers × 32).
+
+Per decode step: gate_up_gelu 60, down_proj 60, qkv_proj 50, o_proj 60,
+attention 60, qk_proj 10, kv_norm_rope_cache 60, post_ffn_out 60,
+post_attn_pre_ffn_dual_transform 60, head/gemv 1 = **481 dispatches, 8.0/layer**
+(`evidence/dp-kernel-dispatch-count.txt`). own_ms/step as reported: gate_up 25.254,
+down 12.831, qkv 8.516, o_proj 6.180, head 4.169, attention 1.964, qk_proj 1.909,
+post_ffn_out 1.024, post_attn_pre_ffn_dual 1.021, kv_norm_rope_cache 0.314.
+
+The two `post_*` elementwise kernels are 1.02 ms/step each — 34 µs per layer for a
+handful of [1×5376] vectors (≤ 0.1 µs of traffic): **850x their bandwidth bound**,
+i.e. launch/drain overhead, not work. `KAPLUMBA_TRACE_GEMV=1` prints only one line
+per *distinct* kernel (4 lines for a whole run), so it cannot be used to count
+dispatches.
+
+Same session, box state: `decode_tok_s` **13.475** (baseline 15.674), span 71.09
+vs 63.08 ms/step, down-arms 0.447-0.477 vs 0.216 ms — roughly **1.5-2x slow**,
+which is why T6-A's A/B is void and T14's must be interleaved.

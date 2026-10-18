@@ -298,3 +298,30 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   kernel-variant split cannot separate the classes. The cross-boundary half of
   round 2 is **not implementable bit-exactly** without a branchless select that
   costs what it saves.
+
+## T14 — [ ] Fuse the small per-layer dispatches (new axis, from T13 round 3)
+
+* **Files:** `crates/engine/src/model.rs` (encode path), `crates/kernels/src/linear_repacked.metal`
+  (epilogues of `fused2_2col` / `fused3_2col` / `colmajor_2col_sk2` / attention).
+* **Intent:** R6-ish, but on the *launch* axis the spec never covered. Measured with
+  `KAPLUMBA_DECODE_PROFILE=kernel` on 32 recorded decode steps
+  (`evidence/dp-kernel-dispatch-count.txt`): the step issues **481 dispatches**
+  (8.0 per layer) — 60 gate_up, 60 down, 50 qkv, 60 o_proj, 60 attention,
+  10 qk_proj, 60 `kv_norm_rope_cache`, 60 `post_ffn_out`,
+  60 `post_attn_pre_ffn_dual_transform`, 1 head. Two of them are elementwise
+  (`post_ffn_out` 1.02 ms/step, `post_attn_pre_ffn_dual_transform` 1.02 ms/step)
+  = 34 µs per layer for ≤ 0.1 µs of bandwidth work, i.e. **850x their own bound**.
+* **Test, in order:** (1) read the two encodes and the kernels' epilogues; fold each
+  elementwise op into the epilogue of the dispatch that produces its input —
+  bit-exact by construction only if the arithmetic order is untouched (argued per
+  op, not assumed); (2) `decode_matvec_golden` + `live_kernel_bit_exact` +
+  `fused_bit_exact` at 0 diff; (3) sabotage the fold (swap two operands) → oracle
+  must fail; (4) interleaved chat A/B ≥ 256 tokens, ≥ 5 pairs, medians + spread.
+* **Gate:** ≥ 2 % on the chat A/B, **and the A/B must be run on a healthy box**
+  (see T6-A: the box lost ~2x during this session — `decode_tok_s` 15.674 → 13.475,
+  span 63.08 → 71.09 ms/step — so interleave and compare medians only).
+* **Ceiling:** the two fused-away kernels (2.04 ms) + the pure launch cost of the
+  remaining dispatches (481 × ~3.4 µs ≈ 1.6 ms) bound this axis at ~5-6 % of the
+  step (~16.5 tok/s), and only if the bubbles are launch-bound rather than
+  dependency-bound. If the A/B is flat, the 34 µs is dependency/pipeline drain and
+  the axis is closed — record it either way.
