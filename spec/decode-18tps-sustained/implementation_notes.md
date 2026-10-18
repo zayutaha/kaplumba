@@ -193,3 +193,12 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 ### 5. Step 5 (T9): Full End-to-End Acceptance Verification
 - **Target:** Validate sustained throughput $\ge 18.0\text{ tok/s}$ across 256 generated tokens at temperature 1.0, top_k 64, top_p 0.95, and verify 100% bit-exact greedy reproducibility at temperature 0.0 with zero swap growth.
 
+## 2026-10-18: T6a Split-K4 Cross-Layer Finalizer
+
+- `scripts/gpuq status` reported 2.4 GiB unused before implementation and 0.8 GiB after local testing, below the repository's 14 GiB model-load threshold. No model run or end-to-end benchmark was attempted. T6 was split into T6a (local implementation/parity) and T6b (model A/B and default routing); T6a was done before T5 to make progress without a model load.
+- Added `finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4` to `crates/kernels/src/linear.metal`. Its four partials are added left-to-right in the same expression order as the existing `linear_finalize_and_post_ffn_norm_scale_sk4` at line 694. The remaining norm, residual, and QKV transform stages match the SK2 cross-layer kernel.
+- Added `LinearKernels::encode_cross_layer_finalize_and_qkv_multi_norm_split_k` and routed the existing opt-in `KAPLUMBA_SK4` Down path through it when cross-layer fusion applies. Other SK4 calls continue through the standalone SK4 finalizer. The API validates split count and raw buffer length before dispatch.
+- Command: `cargo test --release -q -p kaplumba-engine --test cross_layer_multi_transform_bit_exact`: 3 passed. It compares SK2 and SK4 fused output bit-for-bit with their separate finalizer plus next-layer transform at widths 128 and 5376, with and without V, and checks output canaries and invalid inputs.
+- Sabotage check: temporarily replaced SK4's `raw[base + 3u * n]` for the first output value with `raw[base + 2u * n]`, then ran the boundary test. It failed with `Layer L output (residual stream) differs at width=128, with_v=true`; restored the source and reran all three tests successfully. The failed command's output is in `/tmp/kaplumba-t6-sabotage.log`.
+- Reference reviewed before the kernel change: `reference/omlx/omlx/custom_kernels/bonsai/csrc/quantized.h:887-945` shows the decode GEMV workgroup and reduction arrangement. T6's numerical reduction order was taken from this repository's standalone SK4 finalizer because the reference uses a different weight format and does not define the cross-layer transform.
+

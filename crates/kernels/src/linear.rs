@@ -561,6 +561,7 @@ pub struct LinearKernels {
     /// norm, both reproduced exactly from the kernels they replace.
     cross_layer_pipeline: ComputePipelineState,
     pub cross_layer_multi_pipeline: ComputePipelineState,
+    pub cross_layer_multi_sk4_pipeline: ComputePipelineState,
     input_rows_pipeline: ComputePipelineState,
     gemv_tiled_pipeline: ComputePipelineState,
     /// Tensor-core prefill GEMM (`linear_gemm_mma`): dequantize the EXL3 weights
@@ -884,6 +885,11 @@ impl LinearKernels {
             &library,
             "finalize_post_ffn_and_next_input_norm_qkv_multi_transform",
         )?;
+        let cross_layer_multi_sk4_pipeline = pipeline_audit::build(
+            &device,
+            &library,
+            "finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4",
+        )?;
         let input_rows_pipeline = pipeline_audit::build(&device, &library, "linear_input_rows")?;
         let gemv_tiled_pipeline = pipeline_audit::build(&device, &library, "linear_gemv_tiled")?;
         let gemm_mma_pipeline = pipeline_audit::build(&device, &library, "linear_gemm_mma")?;
@@ -975,6 +981,7 @@ impl LinearKernels {
             input_norm_and_qkv_multi_transform_pipeline,
             cross_layer_pipeline,
             cross_layer_multi_pipeline,
+            cross_layer_multi_sk4_pipeline,
             input_rows_pipeline,
             gemv_tiled_pipeline,
             gemm_mma_pipeline,
@@ -4645,6 +4652,47 @@ impl LinearKernels {
         eps: f32,
         scale: f32,
     ) -> Result<(), KernelError> {
+        self.encode_cross_layer_finalize_and_qkv_multi_norm_split_k(
+            encoder,
+            raw,
+            output_signs,
+            post_ffn_norm,
+            residual,
+            output,
+            next_input_norm,
+            next_q_signs,
+            next_k_signs,
+            next_v_signs,
+            normed,
+            transformed,
+            width,
+            eps,
+            scale,
+            2,
+        )
+    }
+
+    /// Cross-layer finalizer for either two or four Down-projection partials.
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_cross_layer_finalize_and_qkv_multi_norm_split_k(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        raw: &Buffer,
+        output_signs: &Buffer,
+        post_ffn_norm: &Buffer,
+        residual: &Buffer,
+        output: &Buffer,
+        next_input_norm: &Buffer,
+        next_q_signs: &Buffer,
+        next_k_signs: &Buffer,
+        next_v_signs: Option<&Buffer>,
+        normed: &Buffer,
+        transformed: &Buffer,
+        width: usize,
+        eps: f32,
+        scale: f32,
+        split_k: usize,
+    ) -> Result<(), KernelError> {
         if crate::ablated("finalize_post_ffn") {
             return Ok(());
         }
@@ -4652,6 +4700,16 @@ impl LinearKernels {
             return Err(KernelError::InvalidInput(
                 "cross-layer multi-QKV width must be a multiple of 128 in 128..=5376 and eps positive"
                     .to_string(),
+            ));
+        }
+        if split_k != 2 && split_k != 4 {
+            return Err(KernelError::InvalidInput(
+                "cross-layer split_k must be 2 or 4".to_string(),
+            ));
+        }
+        if raw.length() < (width * split_k * std::mem::size_of::<f32>()) as u64 {
+            return Err(KernelError::InvalidInput(
+                "cross-layer raw buffer is shorter than width * split_k".to_string(),
             ));
         }
         let params = CrossLayerMultiParams {
@@ -4662,8 +4720,13 @@ impl LinearKernels {
             has_v: u32::from(next_v_signs.is_some()),
         };
         let v_signs = next_v_signs.unwrap_or(next_q_signs);
+        let pipeline = if split_k == 4 {
+            &self.cross_layer_multi_sk4_pipeline
+        } else {
+            &self.cross_layer_multi_pipeline
+        };
         encoder.dispatch_groups(
-            &self.cross_layer_multi_pipeline,
+            pipeline,
             &[
                 Some(raw),
                 Some(output_signs),

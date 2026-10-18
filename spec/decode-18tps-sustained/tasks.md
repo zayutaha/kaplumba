@@ -36,17 +36,22 @@
   - **Intent:** Test pairing 1 column of Gate and 1 column of Up in each threadgroup to share activation vector loads in registers.
   - **Check/result:** EVALUATED & REJECTED. Measured 14.716 tok/s vs 15.121 tok/s for baseline `fused2_2col_sk2`. Discovered crucial memory contention invariant: streaming from two disjoint weight buffers separated by hundreds of megabytes in the same threadgroup causes memory controller channel thrashing and cache line eviction. Preserved baseline contiguous-buffer streaming.
 
-- [ ] **T5 — Gate/Up ALU integer issue interleaving and live register pressure optimization.**
+- [ ] **T5 — Gate/Up ALU integer issue interleaving and live register pressure optimization.** Scheduled after T6 while model-load memory is below the 14 GiB threshold.
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/fused_mlp_quad_words.rs`, `implementation_notes.md`.
   - **Intent:** In `linear_gemv_ishizuki_k3_fused2_2col` (taking 26.90 ms, 40.7% of GPU time), interleave independent integer shift, mask, and multiply ALU operations across the 4 unpacked tiles (`qw0` and `qx0`). Eliminate redundant pointer math in the inner K loop. Restrict live registers strictly below 32 registers/thread to guarantee 16 active threadgroups per M4 Pro GPU core.
   - **Target:** Save ~3.5 – 4.5 ms on Gate/Up GEMV (bring down to $\le 22.8\text{ ms}$).
   - **Test:** Parity against independent oracle across production shapes; fail-first defect sabotage test; GPU profiler verification via `scripts/gpuq try --`.
 
-- [ ] **T6 — Down-projection Split-K=4 with cross-layer multi-transform fusion.**
+- [x] **T6a — Implement Split-K=4 cross-layer multi-transform fusion.** Commit recorded in the following status update.
   - **Files:** `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`, `crates/engine/tests/cross_layer_multi_transform_bit_exact.rs`.
-  - **Intent:** Enable Split-K=4 on `down_proj` ($K=21504, N=5376$) which reached 155.5 GB/s vs 136.4 GB/s for SK2 in `gemv_bandwidth.rs`. Implement `finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4` to eliminate the scratch buffer hazard and prevent falling back to separate non-fused norm dispatches.
+  - **Intent:** Implement `finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4` and route the existing opt-in `KAPLUMBA_SK4` Down path through cross-layer fusion.
+  - **Check/result:** Metal parity passed against the independent sequential SK4 finalizer and next-layer norm at widths 128 and 5376, with and without V. Invalid split and short raw buffers rejected. Deliberately dropping the fourth partial made the parity test fail at width 128 with a residual output mismatch; restored code passed all 3 focused tests.
+
+- [ ] **T6b — Measure and select the production Down-projection split count.**
+  - **Files:** `crates/engine/src/model.rs`, `spec/decode-18tps-sustained/evidence/`, `implementation_notes.md`.
+  - **Intent:** Interleave SK2 and SK4 model runs with the fused finalizers, then enable SK4 by default only if it improves sustained decode. SK4's isolated 155.5 GB/s vs SK2's 136.4 GB/s does not establish an end-to-end win.
   - **Target:** Save ~2.0 – 2.5 ms on Down projection (bring down from 13.73 ms to $\le 11.5\text{ ms}$).
-  - **Test:** Bit-exact parity in `cross_layer_multi_transform_bit_exact.rs`; fail-first defect test on SK4 finalizer; GPU profiler verification via `scripts/gpuq try --`.
+  - **Test:** Per-kernel GPU profiler and 256-token end-to-end A/B using `scripts/gpuq try --`; verify parity remains exact.
 
 - [ ] **T7 — QKV and O-projection inner loop wave balancing.**
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`.

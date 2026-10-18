@@ -1746,6 +1746,143 @@ kernel void finalize_post_ffn_and_next_input_norm_qkv_multi_transform(
     }
 }
 
+// T6: Same cross-layer pipeline with four partials, summed in the same order
+// as linear_finalize_and_post_ffn_norm_scale_sk4.
+kernel void finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4(
+    const device float *raw             [[buffer(0)]],
+    const device half *output_signs     [[buffer(1)]],
+    const device half *post_ffn_norm    [[buffer(2)]],
+    const device half *residual         [[buffer(3)]],
+    device half *output                 [[buffer(4)]],
+    const device half *next_input_norm  [[buffer(5)]],
+    const device half *next_q_signs     [[buffer(6)]],
+    const device half *next_k_signs     [[buffer(7)]],
+    const device half *next_v_signs     [[buffer(8)]],
+    device half *normed                 [[buffer(9)]],
+    device half *transformed            [[buffer(10)]],
+    constant CrossLayerMultiParams &params [[buffer(11)]],
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]]) {
+
+    threadgroup half shared_buf[5376];
+    threadgroup float partial[1024];
+    const uint n = params.width;
+
+    // ---- Phase 1: Layer L split-K4 reduce + output signs ------------------
+    for (uint b = sg; b < params.blocks; b += 32u) {
+        const uint base = b * 128u + lane;
+        float v0 = raw[base] + raw[base + n] + raw[base + 2u * n] + raw[base + 3u * n];
+        float v1 = raw[base + 32u] + raw[base + 32u + n] + raw[base + 32u + 2u * n] + raw[base + 32u + 3u * n];
+        float v2 = raw[base + 64u] + raw[base + 64u + n] + raw[base + 64u + 2u * n] + raw[base + 64u + 3u * n];
+        float v3 = raw[base + 96u] + raw[base + 96u + n] + raw[base + 96u + 2u * n] + raw[base + 96u + 3u * n];
+        transform_simd(v0, v1, v2, v3, lane);
+        shared_buf[base] = half(v0 * float(output_signs[base]));
+        shared_buf[base + 32u] = half(v1 * float(output_signs[base + 32u]));
+        shared_buf[base + 64u] = half(v2 * float(output_signs[base + 64u]));
+        shared_buf[base + 96u] = half(v3 * float(output_signs[base + 96u]));
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    // ---- Phase 2: Layer L post_ffn RMSNorm, 1024-thread tree from 512 -----
+    float sum = 0.0f;
+    if (lid < 256u) {
+        for (uint i = lid; i < params.width; i += 256u) {
+            const float val = float(shared_buf[i]);
+            sum += val * val;
+        }
+    }
+    partial[lid] = sum;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) {
+            partial[lid] += partial[lid + stride];
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv1 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    // ---- Phase 3: Layer L residual add + scale, store output and keep in shared_buf
+    const float scale = params.scale;
+    for (uint i = lid; i < params.width; i += 1024u) {
+        const float normed_val = float(shared_buf[i]) * inv1 * float(post_ffn_norm[i]);
+        const float res = float(residual[i]) + normed_val;
+        const half res_half = half(res * scale);
+        output[i] = res_half;
+        shared_buf[i] = res_half;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    // ---- Phase 4: Layer L+1 input RMSNorm, 1024-thread tree from 512 ------
+    float sum2 = 0.0f;
+    if (lid < 256u) {
+        for (uint i = lid; i < params.width; i += 256u) {
+            const float val = float(shared_buf[i]);
+            sum2 += val * val;
+        }
+    }
+    partial[lid] = sum2;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+        if (lid < stride) {
+            partial[lid] += partial[lid + stride];
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    const float inv2 = rsqrt(partial[0] / float(params.width) + params.eps);
+
+    // ---- Phase 5: Layer L+1 input norm + multi-QKV transforms -------------
+    for (uint b = sg; b < params.blocks; b += 32u) {
+        const uint base = b * 128u + lane;
+        const half n0 = half(float(shared_buf[base]) * inv2 * float(next_input_norm[base]));
+        const half n1 = half(float(shared_buf[base + 32u]) * inv2 * float(next_input_norm[base + 32u]));
+        const half n2 = half(float(shared_buf[base + 64u]) * inv2 * float(next_input_norm[base + 64u]));
+        const half n3 = half(float(shared_buf[base + 96u]) * inv2 * float(next_input_norm[base + 96u]));
+        normed[base] = n0;
+        normed[base + 32u] = n1;
+        normed[base + 64u] = n2;
+        normed[base + 96u] = n3;
+
+        // Q transform
+        float q0 = float(n0) * float(next_q_signs[base]);
+        float q1 = float(n1) * float(next_q_signs[base + 32u]);
+        float q2 = float(n2) * float(next_q_signs[base + 64u]);
+        float q3 = float(n3) * float(next_q_signs[base + 96u]);
+        transform_simd(q0, q1, q2, q3, lane);
+        transformed[base] = half(q0);
+        transformed[base + 32u] = half(q1);
+        transformed[base + 64u] = half(q2);
+        transformed[base + 96u] = half(q3);
+
+        // K transform
+        const uint k_base = params.width + base;
+        float k0 = float(n0) * float(next_k_signs[base]);
+        float k1 = float(n1) * float(next_k_signs[base + 32u]);
+        float k2 = float(n2) * float(next_k_signs[base + 64u]);
+        float k3 = float(n3) * float(next_k_signs[base + 96u]);
+        transform_simd(k0, k1, k2, k3, lane);
+        transformed[k_base] = half(k0);
+        transformed[k_base + 32u] = half(k1);
+        transformed[k_base + 64u] = half(k2);
+        transformed[k_base + 96u] = half(k3);
+
+        // Optional V transform
+        if (params.has_v != 0u) {
+            const uint v_base = params.width * 2u + base;
+            float v0 = float(n0) * float(next_v_signs[base]);
+            float v1 = float(n1) * float(next_v_signs[base + 32u]);
+            float v2 = float(n2) * float(next_v_signs[base + 64u]);
+            float v3 = float(n3) * float(next_v_signs[base + 96u]);
+            transform_simd(v0, v1, v2, v3, lane);
+            transformed[v_base] = half(v0);
+            transformed[v_base + 32u] = half(v1);
+            transformed[v_base + 64u] = half(v2);
+            transformed[v_base + 96u] = half(v3);
+        }
+    }
+}
+
+
 kernel void input_norm_and_qkv_transform(
     const device half *input [[buffer(0)]],
     const device half *input_norm [[buffer(1)]],

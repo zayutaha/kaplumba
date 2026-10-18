@@ -2820,9 +2820,9 @@ impl DecoderLayer {
 
             if kaplumba_kernels::ablated("down_gemv") {
                 // KAPLUMBA_ABLATE=down_gemv: timing-only.
-            } else if use_sk4 {
-                self.linear
-                    .encode_gemv_raw_sk4(
+            } else if use_sk4 || use_sk2 {
+                if use_sk4 {
+                    self.linear.encode_gemv_raw_sk4(
                         encoder,
                         packed_down,
                         self.weights.down_proj.metal_offset,
@@ -2833,26 +2833,8 @@ impl DecoderLayer {
                         down_input,
                         &scratch.raw,
                     )
-                    .map_err(ModelError::Kernel)?;
-                profile.stamp(encoder, &format!("{}down_proj", prefix()))?;
-                timer.lap("down_proj");
-
-                self.linear
-                    .encode_finalize_and_post_ffn_norm_scale_sk4(
-                        encoder,
-                        &scratch.raw,
-                        down_out_signs,
-                        &self.gpu_weights.post_ffn_norm,
-                        &scratch.hidden_b,
-                        output,
-                        self.config.hidden_size,
-                        eps,
-                        self.weights.layer_scalar,
-                    )
-                    .map_err(ModelError::Kernel)?;
-            } else if use_sk2 {
-                self.linear
-                    .encode_gemv_raw_sk2(
+                } else {
+                    self.linear.encode_gemv_raw_sk2(
                         encoder,
                         packed_down,
                         self.weights.down_proj.metal_offset,
@@ -2863,7 +2845,8 @@ impl DecoderLayer {
                         down_input,
                         &scratch.raw,
                     )
-                    .map_err(ModelError::Kernel)?;
+                }
+                .map_err(ModelError::Kernel)?;
                 profile.stamp(encoder, &format!("{}down_proj", prefix()))?;
                 timer.lap("down_proj");
 
@@ -2902,7 +2885,7 @@ impl DecoderLayer {
                         .as_ref()
                         .and_then(|v| v.input_signs_buffer.as_ref());
                     self.linear
-                        .encode_cross_layer_finalize_and_qkv_multi_norm(
+                        .encode_cross_layer_finalize_and_qkv_multi_norm_split_k(
                             encoder,
                             &scratch.raw,
                             down_out_signs,
@@ -2915,6 +2898,21 @@ impl DecoderLayer {
                             next_v_signs,
                             &scratch.normed,
                             &scratch.transformed,
+                            self.config.hidden_size,
+                            eps,
+                            self.weights.layer_scalar,
+                            if use_sk4 { 4 } else { 2 },
+                        )
+                        .map_err(ModelError::Kernel)?;
+                } else if use_sk4 {
+                    self.linear
+                        .encode_finalize_and_post_ffn_norm_scale_sk4(
+                            encoder,
+                            &scratch.raw,
+                            down_out_signs,
+                            &self.gpu_weights.post_ffn_norm,
+                            &scratch.hidden_b,
+                            output,
                             self.config.hidden_size,
                             eps,
                             self.weights.layer_scalar,
