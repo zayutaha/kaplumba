@@ -34,16 +34,23 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   `extract`/`decode` arms build a **64-bit window** that the shipping kernel does
   not, so their −10 %/−3 % are not production numbers. See T3.
 
-## T2 — [ ] Re-measure the ALU-free bound at the production shape (R8)
+## T2 — [~] Re-measure the ALU-free bound at the production shape (R8)
 
-* **Files:** the instrument above (add an ablation arm if absent), no product code.
+* **Files:** a Rust model-free Metal probe example and its evidence; no shipping
+  kernel or generator changes.
 * **Intent:** `spec/decode14-prefill100/FINDINGS.md` §0.2's **230.8 GB/s** bound
   predates T6 and T14k/T14l and it is the number that decides whether 18.0 tok/s
   is reachable at all (§1 of `spec.md`).
-* **Test:** same dequant-removed ablation at 21504×5376 @ 3 bpw colmajor, with the
-  shipping ring indexing, **interleaved** with the real arm, ≥5 pairs, medians and
-  spread. Record: real GB/s, ablation GB/s, the ratio, and the implied
-  short-context tok/s.
+* **T2-A — [ ] Implement a source-extracted production-shaped probe.** Compile
+  the checked-in `linear_gemv_ishizuki_k3_colmajor_2col_sk2` body verbatim and a
+  renamed sibling with only MCG dequant arithmetic removed. Pin the markers and
+  exact replacement counts; retain packed extraction, dot/accumulator shape,
+  production ring/quad load map, split-K, and grid. Model-free build test plus a
+  fail-first source/replacement guard. No full model load.
+* **T2-B — [ ] Measure the matched arms.** At 21504×5376, 3 bpw colmajor, shipping
+  ring/index schedule and grid, interleave ≥5 pairs using identical buffers and
+  offsets. Record both medians, spreads, ratio, and implied short-context tok/s.
+  Check liveness and reject any result above the measured physical ceiling.
 * **Failure means:** if ablation ≤ real, the arm is confounded (this is exactly
   the `_nod` anomaly) → say so, do not quote a bound.
 * **Progress screen (not completion):** Added a matched 8-tile-ILP decode arm to

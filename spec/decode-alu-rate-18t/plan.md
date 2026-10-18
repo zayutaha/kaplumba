@@ -186,17 +186,26 @@ No on-disk format changes. No new checkpoint. No Python in product code.
 1. **T1's identity+ratio reproduction** is a gate, not a formality: if
    `alu_boost` does not reproduce `0 differ / 2560` and a ratio above the noise
    floor, R3-i is dead and is recorded as dead.
-2. **R1's add-ops arm** (T2) is the thesis falsifier: extra independent integer
+2. **T2's production-shaped mirror arm** is the bound re-measurement. Compile
+   the checked-in `linear_gemv_ishizuki_k3_colmajor_2col_sk2` source verbatim,
+   then make a renamed sibling whose only change is a dequant-free accumulation
+   helper. Use `K=21504`, `N=5376`, 3 bpw, grid 336 × 256, and the same packed
+   bytes, input, ring/quad indexing, split-K mapping, and output layout in both
+   arms. Interleave ≥5 pairs and report medians/spread. Do not reuse the old
+   row-major `_nod` kernel: it does not have the shipping down-projection shape
+   or index schedule. The source-extracted instrument belongs in a Rust example;
+   it must not modify the shipping MSL or use Python tooling.
+3. **R1's add-ops arm** (T2) is the thesis falsifier: extra independent integer
    work, values and output bit-identical. Prediction at the ALU wall: throughput
    falls roughly with the added ops. If it does not, the thesis is wrong and the
    plan stops before porting anything.
-3. **The mirror arm** (T2) removes decode work while preserving the load schedule
-   and register pressure — the confound that made the old `_nod` result
-   unreadable must be avoided, and the old anomaly explained.
-4. Every oracle extension proven by sabotage → observed failure → revert
+4. The dequant-free helper must be fail-first: perturb one retained extracted
+   field in the probe and confirm its source/replacement guard fails before
+   restoring it. Its output is intentionally not a numeric oracle for production.
+5. Every oracle extension proven by sabotage → observed failure → revert
    (AGENTS.md §3.4), recorded with the exact failure text in
    `implementation_notes.md`.
-5. A comparison between two *variants* is never a correctness proof here — the
+6. A comparison between two *variants* is never a correctness proof here — the
    digest in `decode_matvec_golden.rs` is the reference (`spec/decode-bandwidth-240gb`
    requirement 7: a change applied to every kernel moves them all together).
 
