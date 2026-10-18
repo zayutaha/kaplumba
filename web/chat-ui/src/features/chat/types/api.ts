@@ -78,12 +78,9 @@ export interface LoadModelRequest {
   cache_type_kv?: string | null;
   mlx_kv_quant?: string | null;
   mlx_int8_prefill?: boolean;
-  /** Speculative decoding mode for GGUF models: "auto" (platform-aware DSpark/DFlash when the model
-   *  ships that sidecar, else MTP on MTP GGUFs, ngram-mod for sub-3B), "mtp", "dspark",
-   *  "dflash", "ngram", "mtp+ngram", "off". The legacy spellings are still accepted. */
+  /** Speculative decoding mode: "dspark", "ngram", "eagle3", or "off". */
   speculative_type?: string | null;
-  /** Override --spec-draft-n-max for drafter speculative decoding. Applied only when speculative_type
-   *  resolves to "mtp", "mtp+ngram", "dspark" or "dflash". */
+  /** Override --spec-draft-n-max for a drafter mode that supports a configurable depth. */
   spec_draft_n_max?: number | null;
   /** MLX only: a companion drafter, a local directory or an already-cached repo id. */
   spec_draft_model?: string | null;
@@ -506,22 +503,16 @@ export interface InferenceStatusResponse {
   n_layers?: number | null;
   /** Model's MoE expert-layer count (the n_cpu_moe ceiling); 0 if not MoE. */
   n_moe_layers?: number;
-  /** Why a speculative drafter was disabled despite being requested. "binary_no_mtp"/
-   *  "binary_outdated": updating llama.cpp would re-enable it. "runtime_error": the build could
-   *  not run it. "drafter_not_found": its sidecar was unavailable. "drafter_no_vram": an
-   *  Auto-mode fit downgrade. "mla_mtp_disabled" and "mtp_partial_offload": Auto-mode policy
-   *  downgrades where MTP costs more than it wins. Null otherwise. */
-  /** Which drafter the resolution was about: "mtp", "dspark" or "dflash". Auto resolves the kind
-   *  itself, so speculative_type still reads "auto" and a fallback leaves the engaged type at
-   *  "default": neither names the file to fix. */
+  /** Why a speculative drafter was disabled despite being requested. "binary_outdated":
+   *  the installed binary cannot run the selected mode. "runtime_error": the
+   *  mode could not start. "drafter_not_found": its sidecar was unavailable. Null otherwise. */
+  /** Which retained drafter the resolution was about. */
   spec_drafter_kind?: string | null;
   spec_fallback_reason?: string | null;
   /** Only for a binary stand-down: whether a different llama-server is installed now. */
   spec_fallback_binary_changed?: boolean | null;
   /** The capability probe has started answering since a launch it degraded. */
   spec_probe_retry_pending?: boolean | null;
-  /** A DFlash sidecar fetch failed retryably, which records no fallback reason. */
-  spec_dflash_retry_pending?: boolean | null;
   /** The DSpark drafter is absent for good, not transiently unfetchable. */
   spec_dspark_sidecar_absent?: boolean | null;
   /** The architecture gate normalized a tensor-parallel request to layer mode. */

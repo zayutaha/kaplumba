@@ -3695,8 +3695,7 @@ export const es = {
       drafterTrainTooltip: "Entrena una pequeña cabeza de borrador tras el ajuste fino para que la inferencia sea más rápida en llama.cpp y vLLM; las salidas no cambian.",
       drafterChecking: "Comprobando este modelo...",
       drafterUnavailable: "No disponible para este modelo: {reason}",
-      drafterRetrainMtp: "Reentrena la cabeza MTP de este modelo",
-      drafterEagle3: "Entrena un drafter EAGLE-3 (este modelo no tiene cabeza MTP)",
+      drafterEagle3: "Entrena un drafter EAGLE-3",
       drafterDataSource: "Datos de entrenamiento",
       drafterDataSourceDataset: "Respuestas del dataset",
       drafterDataSourceRegenerate: "Respuestas del propio modelo (más lento, mejor)",
@@ -4099,7 +4098,7 @@ export const es = {
     readout:
       "Pesos {model} + contexto {context} = {total} de {budget} de VRAM utilizable",
     readoutWithSpec:
-      "Pesos {model} + KV {kv} + borrador MTP {spec} = {total} de {budget} de VRAM utilizable",
+      "Pesos {model} + KV {kv} + borrador {spec} = {total} de {budget} de VRAM utilizable",
     kvRate: "KV reservado, ~{rate}/token",
     oomLikely: "Con la configuración actual es probable un error de memoria",
     tooLarge: "Más grande que la VRAM, se descargará a la CPU. Una cuantización más pequeña es más rápida",

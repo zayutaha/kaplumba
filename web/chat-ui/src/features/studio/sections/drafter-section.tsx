@@ -69,9 +69,7 @@ export function DrafterSection(): ReactElement | null {
       ? t("studio.params.drafterUnavailable", {
           reason: capability.reason ?? "",
         })
-      : capability.has_native_mtp
-        ? t("studio.params.drafterRetrainMtp")
-        : t("studio.params.drafterEagle3");
+      : t("studio.params.drafterEagle3");
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>

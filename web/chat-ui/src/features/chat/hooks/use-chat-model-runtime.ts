@@ -2648,8 +2648,8 @@ export function useChatModelRuntime() {
             if (abortCtrl.signal.aborted) throw new Error("Cancelled");
 
             // On a model switch, fall back to the persisted standing preference rather than null so a
-            // per-session forced MTP mode cannot follow the user onto a model without an MTP head.
-            // spec_draft_n_max is MTP-only and always resets, and the loaded shadow is seeded to prevent a
+            // per-session forced draft mode cannot follow the user onto a model without that mode.
+            // spec_draft_n_max is mode-specific and resets, and the loaded shadow is seeded to prevent a
             // transient dirty Apply. keepSpeculative skips this for a staged Load.
             if (resetsPerModelSettings) {
               const persistedSpeculativeType = readPersistedSpeculativeType();
@@ -2775,6 +2775,11 @@ export function useChatModelRuntime() {
             );
             const effectiveChatTemplateOverride =
               loadChatTemplateOverride?.trim() ? loadChatTemplateOverride : null;
+            const requestSpeculativeType = resolveSpeculativeType(
+              loadSpeculativeType,
+              loadSpeculativeType ?? "auto",
+              targetIsMlx,
+            );
             // Invalidate factories started before the final loading boundary.
             if (!keepsOthers && !touchesOnlySelected) {
               requestLocalPromptQueueStop();
@@ -2809,9 +2814,12 @@ export function useChatModelRuntime() {
               cache_type_kv: loadKvCacheDtype,
               mlx_kv_quant: loadMlxKvQuant ?? null,
               mlx_int8_prefill: loadMlxInt8Prefill,
-              speculative_type: loadSpeculativeType,
-              spec_draft_n_max: loadSpecDraftNMax,
-              ...(targetIsMlx ? { spec_draft_model: loadSpecDraftModel } : {}),
+              speculative_type: requestSpeculativeType,
+              spec_draft_n_max:
+                requestSpeculativeType === "off" ? null : loadSpecDraftNMax,
+              ...(targetIsMlx && requestSpeculativeType !== "off"
+                ? { spec_draft_model: loadSpecDraftModel }
+                : {}),
               n_parallel: loadNParallel,
               reasoning_budget:
                 isGguf && !targetIsDiffusion ? loadReasoningBudget : -1,

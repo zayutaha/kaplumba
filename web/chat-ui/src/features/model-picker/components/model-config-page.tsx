@@ -259,21 +259,14 @@ const SPECULATIVE_TYPE_LABELS: Record<
   (typeof SPECULATIVE_TYPES)[number],
   string
 > = {
-  auto: "Auto",
-  mtp: "MTP",
   dspark: "DSpark",
-  dflash: "DFlash",
   ngram: "Ngram",
-  "mtp+ngram": "MTP+Ngram",
   off: "Off",
 };
 const MLX_SPECULATIVE_TYPE_LABELS: Record<
   (typeof MLX_SPECULATIVE_TYPES)[number],
   string
 > = {
-  auto: "Auto",
-  mtp: "MTP",
-  dflash: "DFlash",
   dspark: "DSpark",
   eagle3: "EAGLE-3",
   ngram: "Ngram",
@@ -1332,9 +1325,8 @@ function MlxSpeculativeRows({
         <div className="flex min-w-0 items-center gap-1.5">
           <span className={LABEL_CLASS_WRAP}>Speculative Decoding</span>
           <InfoHint>
-            Faster generation. Auto uses the first cached drafter (an MTP head
-            or assistant, then DFlash2, DFlash, DSpark, EAGLE-3), tunes the
-            draft length to this machine and drafts only while that is faster.
+            Faster generation. Select a supported cached drafter and tune the
+            draft length for this machine.
             Choose a kind to force it. Every drafter also copies repeated text;
             Ngram copies without one. Drafters are read from the local Hugging
             Face cache, never downloaded.
@@ -1376,7 +1368,7 @@ function MlxSpeculativeRows({
           <div className="flex min-w-0 items-center gap-1.5">
             <span className={LABEL_CLASS}>Draft Tokens</span>
             <InfoHint>
-              Tokens per draft: up to the drafter's depth (3 for MTP heads),
+              Tokens per draft: up to the drafter's depth,
               every step drafts exactly this many, even when plain decoding would
               be faster (a copy of repeated text replaces a draft when it should
               yield more). Above that depth, or for Ngram, it is a
@@ -1737,10 +1729,9 @@ function GgufAdvancedSettings({
         <div className="flex min-w-0 items-center gap-1.5">
           <span className={LABEL_CLASS_WRAP}>Speculative Decoding</span>
           <InfoHint>
-            Faster generation. Auto picks the best strategy for the model and
-            platform, or choose one to force it. DSpark and DFlash download a
-            drafter sidecar (about 11 GB and 1.5 GB) and trade VRAM for speed;
-            MTP and ngram do not change output.
+            Faster generation. Choose a supported strategy for the model and
+            platform. DSpark downloads a drafter
+            sidecar and trades VRAM for speed; ngram does not change output.
           </InfoHint>
         </div>
         <Select
@@ -3044,7 +3035,7 @@ export function ModelConfigPage({
     config.speculativeType != null &&
     DRAFT_N_MAX_SPEC_TYPES.has(config.speculativeType);
   // Narrower than the row above: the dtype needs a second context, and only the sidecar modes
-  // always load one. MTP may read baked-in heads out of the target GGUF.
+  // always load one. A selected mode may use weights embedded in the target GGUF.
   const showSpecDraftCacheDtype =
     config.speculativeType != null &&
     SEPARATE_DRAFT_MODEL_SPEC_TYPES.has(config.speculativeType);

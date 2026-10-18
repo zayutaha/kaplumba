@@ -3644,8 +3644,7 @@ export const ar = {
       drafterTrainTooltip: "يدرّب رأس مسودة صغيرًا بعد الضبط الدقيق لتسريع الاستدلال في llama.cpp وvLLM؛ المخرجات لا تتغير.",
       drafterChecking: "جارٍ فحص النموذج...",
       drafterUnavailable: "غير متاح لهذا النموذج: {reason}",
-      drafterRetrainMtp: "يعيد تدريب رأس MTP لهذا النموذج",
-      drafterEagle3: "يدرّب مسودّة EAGLE-3 (لا يملك هذا النموذج رأس MTP)",
+      drafterEagle3: "يدرّب مسودّة EAGLE-3",
       drafterDataSource: "بيانات التدريب",
       drafterDataSourceDataset: "إجابات مجموعة البيانات",
       drafterDataSourceRegenerate: "إجابات النموذج نفسه (أبطأ، أفضل)",
@@ -4026,7 +4025,7 @@ export const ar = {
     readout:
       "الأوزان {model} + السياق {context} = {total} من {budget} من VRAM القابلة للاستخدام",
     readoutWithSpec:
-      "الأوزان {model} + KV {kv} + مسودة MTP {spec} = {total} من {budget} من VRAM القابلة للاستخدام",
+      "الأوزان {model} + KV {kv} + مسودة {spec} = {total} من {budget} من VRAM القابلة للاستخدام",
     kvRate: "KV محجوزة مسبقًا، ~{rate}/توكن",
     oomLikely: "مع الإعدادات الحالية يُرجَّح نفاد الذاكرة",
     tooLarge: "أكبر من ذاكرة الرسوميات، وسيُفرَّغ جزء منه إلى المعالج. التكميم الأصغر أسرع",

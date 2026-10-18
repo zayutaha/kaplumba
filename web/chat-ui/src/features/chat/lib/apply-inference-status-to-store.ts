@@ -498,7 +498,10 @@ export function applyActiveModelStatusToStore(
     activeModelIsLocal: status.is_local_model ?? false,
     specFallbackReason: status.spec_fallback_reason ?? null,
     mmprojFallbackReason: status.mmproj_fallback_reason ?? null,
-    specDrafterKind: status.spec_drafter_kind ?? null,
+    specDrafterKind:
+      status.spec_drafter_kind === "mtp" || status.spec_drafter_kind === "dflash"
+        ? null
+        : (status.spec_drafter_kind ?? null),
     // Controls follow the server while clean; loaded baselines always describe
     // the settled resident, including same-model reloads from another client.
     ...(seedLoadParams &&

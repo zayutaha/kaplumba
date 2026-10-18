@@ -3,7 +3,7 @@
 
 /**
  * Splits a downloaded model's VRAM footprint into weights and what the current settings add on
- * top: KV cache at the context it will load with, plus an MTP draft reserve when speculative
+ * top: KV cache at the context it will load with, plus a separate draft reserve when speculative
  * decoding is on. They are kept apart because the fixes differ: oversized weights need a smaller
  * quant, while a total that only overflows once context is added needs a shorter context or a
  * quantized KV cache. Budget matches `gguf-fit.ts` and the backend's `_select_gpus`, so the bar
@@ -23,7 +23,7 @@ export interface ModelMemoryInput {
   weightsBytes?: number | null;
   /** KV cache at the effective context length. */
   kvBytes?: number | null;
-  /** MTP draft reserve; null for ngram (which is free) or a model without one. */
+  /** Separate draft-model reserve; null when no separate model is used. */
   specBytes?: number | null;
   /**
      * llama.cpp's compute buffers, from the load planner's own `compute_bytes`.
@@ -101,7 +101,7 @@ export interface ModelMemorySegments {
   modelGb: number;
   /** KV cache alone, at the effective context length. */
   kvGb: number;
-  /** MTP draft reserve. Zero for ngram or a model with no drafter. */
+  /** Separate draft-model reserve. Zero when no separate model is used. */
   specGb: number;
   totalGb: number;
   /** Widths as percentages of the track, already clamped to sum <= 100. */

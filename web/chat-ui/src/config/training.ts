@@ -170,7 +170,7 @@ export const DEFAULT_HYPERPARAMS = {
   evalSteps: 0.0,
   earlyStoppingPatience: 0,
   drafterEnabled: false,
-  drafterStrategy: "auto" as const,
+  drafterStrategy: "eagle3" as const,
   drafterDataSource: "dataset" as const,
   drafterMaxExamples: 2000,
   drafterEpochs: 1,

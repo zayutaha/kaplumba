@@ -3605,8 +3605,7 @@ export const ja = {
       drafterTrainTooltip: "ファインチューニング後に小さなドラフトヘッドをトレーニングし、llama.cpp と vLLM での推論を高速化します。出力は変わりません。",
       drafterChecking: "モデルを確認中...",
       drafterUnavailable: "このモデルでは利用できません: {reason}",
-      drafterRetrainMtp: "このモデルの MTP ヘッドを再トレーニングします",
-      drafterEagle3: "EAGLE-3 ドラフターをトレーニングします (このモデルには MTP ヘッドがありません)",
+      drafterEagle3: "EAGLE-3 ドラフターをトレーニングします",
       drafterDataSource: "トレーニングデータ",
       drafterDataSourceDataset: "データセットの回答",
       drafterDataSourceRegenerate: "モデル自身の回答 (遅いがより良い)",
@@ -3973,7 +3972,7 @@ export const ja = {
     readout:
       "重み {model} + コンテキスト {context} = 使用可能な VRAM {budget} 中 {total}",
     readoutWithSpec:
-      "重み {model} + KV {kv} + MTP 下書き {spec} = 使用可能な VRAM {budget} 中 {total}",
+      "重み {model} + KV {kv} + 下書き {spec} = 使用可能な VRAM {budget} 中 {total}",
     kvRate: "KV は事前確保、約 {rate}/トークン",
     oomLikely: "現在の設定ではメモリ不足になる可能性があります",
     tooLarge: "VRAM を超えるため CPU にオフロードされます。より小さい量子化の方が高速です",

@@ -132,8 +132,7 @@ export interface GgufVariantSizes {
 /** Byte basis for a fit verdict on a listed variant.
  *
  * `size_bytes` is the main weights; `download_size_bytes` also covers the companion
- * GGUFs fetched beside them — a vision model's mmproj, and the MTP or DFlash drafter
- * `auto` speculation may promote to.
+ * GGUFs fetched beside them — a vision model's mmproj and a draft-model companion.
  *
  * Leans high on purpose. One aggregate cannot say which of those stay resident, while
  * the load planner charges a projector at a multiple of its file size, skips it with

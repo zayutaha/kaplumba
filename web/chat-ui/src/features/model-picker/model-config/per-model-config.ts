@@ -18,6 +18,7 @@ import {
   DRAFT_N_MAX_SPEC_TYPES,
   DRAFTER_MODEL_SPEC_TYPES,
   MLX_ONLY_SPEC_TYPES,
+  normalizeRemovedSpeculativeMode,
   SEPARATE_DRAFT_MODEL_SPEC_TYPES,
 } from "@/lib/speculative-modes";
 
@@ -565,7 +566,7 @@ function normalizeGpuFields(partial: RawConfig): {
 }
 
 function canonicalizeSpeculativeType(value: string): string | null {
-  const s = value.trim().toLowerCase();
+  const s = normalizeRemovedSpeculativeMode(value);
   if (!s) {
     return null;
   }
@@ -578,19 +579,13 @@ function canonicalizeSpeculativeType(value: string): string | null {
   if (s === "off" || s === "none" || s === "disable" || s === "disabled") {
     return "off";
   }
-  if (s === "mtp" || s === "draft-mtp") {
-    return "mtp";
-  }
   if (s === "dspark" || s === "draft-dspark") {
     return "dspark";
-  }
-  if (s === "dflash" || s === "draft-dflash") {
-    return "dflash";
   }
   if (s === "ngram" || s === "ngram-mod" || s === "ngram-simple") {
     return "ngram";
   }
-  if (s === "mtp+ngram" || (MLX_ONLY_SPEC_TYPES as readonly string[]).includes(s)) {
+  if ((MLX_ONLY_SPEC_TYPES as readonly string[]).includes(s)) {
     return s;
   }
   return null;

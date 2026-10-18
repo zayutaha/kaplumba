@@ -64,8 +64,7 @@ export interface TrainingMethodProvenance {
 /** Column-to-role mapping, e.g. { "problem": "user", "solution": "assistant", "context": "system" } */
 export type DatasetManualMapping = Record<string, string>;
 
-/** "auto" retrains a native MTP head when the model has one, else trains an EAGLE-3 drafter. */
-export type DrafterStrategy = "auto" | "mtp" | "eagle3";
+export type DrafterStrategy = "eagle3";
 /** "dataset" trains on the dataset's answers; "regenerate" on the fine-tuned model's own answers. */
 export type DrafterDataSource = "dataset" | "regenerate";
 
@@ -131,7 +130,7 @@ export interface TrainingConfigState {
   evalSteps: number;
   /** Evaluations without a lower eval loss before the run stops; 0 = off. */
   earlyStoppingPatience: number;
-  /** Train a speculative-decoding drafter (MTP head or EAGLE-3) after fine-tuning. */
+  /** Train an EAGLE-3 speculative-decoding drafter after fine-tuning. */
   drafterEnabled: boolean;
   drafterStrategy: DrafterStrategy;
   drafterDataSource: DrafterDataSource;

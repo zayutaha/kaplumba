@@ -3564,8 +3564,7 @@ export const zhCN = {
       drafterTrainTooltip: "微调后训练一个小型草稿头，使 llama.cpp 和 vLLM 中的推理更快；输出保持不变。",
       drafterChecking: "正在检查模型...",
       drafterUnavailable: "此模型不可用：{reason}",
-      drafterRetrainMtp: "重新训练此模型的 MTP 头",
-      drafterEagle3: "训练 EAGLE-3 草稿模型（此模型没有 MTP 头）",
+      drafterEagle3: "训练 EAGLE-3 草稿模型",
       drafterDataSource: "训练数据",
       drafterDataSourceDataset: "数据集答案",
       drafterDataSourceRegenerate: "模型自身的回答（更慢，效果更好）",
@@ -3929,7 +3928,7 @@ export const zhCN = {
     readout:
       "权重 {model} + 上下文 {context} = {total}，可用显存 {budget}",
     readoutWithSpec:
-      "权重 {model} + KV {kv} + MTP 草稿 {spec} = {total}，可用显存 {budget}",
+      "权重 {model} + KV {kv} + 草稿 {spec} = {total}，可用显存 {budget}",
     kvRate: "KV 预先分配，约 {rate}/token",
     oomLikely: "按当前设置可能显存不足",
     tooLarge: "超出显存，将卸载到 CPU 运行。更小的量化版本速度更快",

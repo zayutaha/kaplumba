@@ -26,7 +26,7 @@ function exportDrafterFrom(
   const drafter = details?.drafter;
   if (typeof drafter !== "object" || drafter === null) return null;
   const strategy = (drafter as Record<string, unknown>).strategy;
-  return strategy === "mtp" || strategy === "eagle3"
+  return strategy === "eagle3"
     ? (drafter as ExportDrafterInfo)
     : null;
 }
@@ -218,7 +218,7 @@ interface ExportRuntimeState {
     outputPath: string | null;
     outputPaths: { label: string; path: string }[];
     destination: ExportDestination;
-    /** Set when the export carried a trained drafter (MTP head or EAGLE-3). */
+    /** Set when the export carried a trained drafter. */
     drafter?: ExportDrafterInfo | null;
   } | null;
   error: string | null;

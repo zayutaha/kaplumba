@@ -2,8 +2,6 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 const MLX_DRAFTER_LABELS: Record<string, string> = {
-  mtp: "MTP",
-  dflash: "DFlash",
   dspark: "DSpark",
   eagle3: "EAGLE-3",
 };

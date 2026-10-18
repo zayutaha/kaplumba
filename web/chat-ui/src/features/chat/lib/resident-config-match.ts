@@ -150,7 +150,7 @@ type SettingCheck = {
 
 /** Fallback reasons the backend retries on an IDENTICAL next load, from the arms of
  *  `LlamaCppBackend._runtime_matches_intent` that return False to force a repair. The rest are
- *  excluded on purpose: "drafter_no_vram" and "mla_mtp_disabled" are Auto-mode policy, and
+ *  excluded on purpose: "drafter_no_vram" is an Auto-mode policy, and
  *  "runtime_error" only reopens when the draft count changes, which the comparison sees.
  *
  *  "drafter_unloadable" is here because the sheet's remedy is to replace the sidecar in place,
@@ -162,26 +162,22 @@ type SettingCheck = {
 const RETRYABLE_SPEC_FALLBACKS = new Set([
   "drafter_not_found",
   "drafter_unloadable",
-  "binary_no_mtp",
   "binary_outdated",
 ]);
 
 /** The two of those the user is told to fix by updating llama.cpp. */
-const BINARY_SPEC_FALLBACKS = new Set(["binary_no_mtp", "binary_outdated"]);
+const BINARY_SPEC_FALLBACKS = new Set(["binary_outdated"]);
 
 /** The modes the backend's retry arms are guarded on; anything else asked for no drafter. */
 const SPECULATIVE_MODES = new Set([
   "auto",
-  "mtp",
-  "mtp+ngram",
   "dspark",
-  "dflash",
 ]);
 
 /** Whether the resident load's speculative decoding is degraded in a way the next identical `/load`
  *  would repair. This is the one place where sending a request the runtime already satisfies
  *  is not a no-op. The decision stays coarser than the backend's: the status echoes the
- *  fallback reason but not `_dflash_retry_needed`, so a load that would dedupe can still be
+ *  fallback reason, so a load that would dedupe can still be
  *  sent, costing one round trip through `already_loaded`. */
 export function residentSpeculativeNeedsRepair(
   status: Pick<
@@ -189,7 +185,6 @@ export function residentSpeculativeNeedsRepair(
     | "spec_fallback_reason"
     | "spec_fallback_binary_changed"
     | "spec_probe_retry_pending"
-    | "spec_dflash_retry_pending"
     | "spec_dspark_sidecar_absent"
     | "spec_drafter_kind"
     | "is_mlx"
@@ -205,14 +200,8 @@ export function residentSpeculativeNeedsRepair(
   }
   const mode = resolvedSpeculativeType ?? "auto";
   // Two arms that record no fallback reason, so the reason check below cannot see them. The probe
-  // arm is not gated on a mode; the DFlash one is, as the backend gates it.
+  // arm is not gated on a mode.
   if (status.spec_probe_retry_pending === true) {
-    return true;
-  }
-  if (
-    status.spec_dflash_retry_pending === true &&
-    (mode === "auto" || mode === "dflash")
-  ) {
     return true;
   }
   // ngram-mod is not in SPECULATIVE_MODES because it runs no drafter, so none of the
@@ -228,15 +217,11 @@ export function residentSpeculativeNeedsRepair(
     return false;
   }
   // The drafter_not_found arm reloads so the next Apply retries the fetch, but excludes the two
-  // kinds whose absence is not transient: DFlash asks through its retry flag, and an absent
-  // DSpark sidecar is the permanent state of every repo but one.
+  // kinds whose absence is not transient: an absent DSpark sidecar is the permanent state of every repo but one.
   if (status.spec_fallback_reason === "drafter_not_found") {
     // The arm is guarded on `intent.gguf_path is None`, so a standalone file never reaches it and an
     // identical load dedupes rather than retrying the fetch.
     if (sendsGgufPath) {
-      return false;
-    }
-    if (status.spec_drafter_kind === "dflash") {
       return false;
     }
     if (
@@ -293,7 +278,7 @@ const SETTING_CHECKS: SettingCheck[] = [
   },
   {
     // Always pinned: an unset mode resolves to the standing preference and the load sends it. Reading
-    // it as silence let a pick asking for "off" adopt a resident MTP runtime.
+    // it as silence let a pick asking for "off" adopt a resident draft runtime.
     mlxComparable: true,
     pinned: () => true,
     agrees: (c, s, standing) => {
@@ -321,7 +306,7 @@ const SETTING_CHECKS: SettingCheck[] = [
     // as the status carries a count only when a depth-consuming load recorded an override.
     pinned: () => true,
     agrees: (c, s) =>
-      // The MTP-free recovery clears the runtime value while _runtime_matches_intent
+      // The recovery path clears the runtime value while _runtime_matches_intent
       // still compares against _last_load_intent's count, so null here is "unknown",
       // not "the default". Let /load answer, as RETRYABLE_SPEC_FALLBACKS assumes.
       s.spec_fallback_reason !== "runtime_error" &&

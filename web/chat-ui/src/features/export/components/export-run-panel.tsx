@@ -658,7 +658,7 @@ function ExportDrafterNote({ drafter }: { drafter: ExportDrafterInfo }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <span>
-        Includes trained drafter ({drafter.strategy === "mtp" ? "MTP" : "EAGLE-3"})
+        Includes trained drafter (EAGLE-3)
       </span>
       {drafter.vllm_command ? (
         <code

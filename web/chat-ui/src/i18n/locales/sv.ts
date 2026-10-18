@@ -3874,8 +3874,7 @@ export const sv = {
       drafterTrainTooltip: "Tränar ett litet utkasthuvud efter finjusteringen så att inferensen går snabbare i llama.cpp och vLLM; utdata ändras inte.",
       drafterChecking: "Kontrollerar modellen...",
       drafterUnavailable: "Inte tillgängligt för den här modellen: {reason}",
-      drafterRetrainMtp: "Tränar om modellens MTP-huvud",
-      drafterEagle3: "Tränar en EAGLE-3-drafter (modellen saknar MTP-huvud)",
+      drafterEagle3: "Tränar en EAGLE-3-drafter",
       drafterDataSource: "Träningsdata",
       drafterDataSourceDataset: "Svar från datasetet",
       drafterDataSourceRegenerate: "Modellens egna svar (långsammare, bättre)",
@@ -4264,7 +4263,7 @@ export const sv = {
     readout:
       "Vikter {model} + kontext {context} = {total} av {budget} användbart VRAM",
     readoutWithSpec:
-      "Vikter {model} + KV {kv} + MTP-utkast {spec} = {total} av {budget} användbart VRAM",
+      "Vikter {model} + KV {kv} + utkast {spec} = {total} av {budget} användbart VRAM",
     kvRate: "KV reserverat, ~{rate}/token",
     oomLikely: "Med nuvarande inställningar är OOM sannolikt",
     tooLarge:

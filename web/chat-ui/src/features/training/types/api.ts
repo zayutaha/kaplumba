@@ -91,7 +91,7 @@ export interface TrainingStartRequest {
 
 export interface DrafterTrainingRequest {
   enabled: boolean;
-  strategy: "auto" | "mtp" | "eagle3";
+  strategy: "eagle3";
   data_source: "dataset" | "regenerate";
   max_examples: number;
   epochs: number;
@@ -102,8 +102,7 @@ export interface DrafterTrainingRequest {
 /** GET /api/train/drafter-capability: which drafter this model can train, and where it runs. */
 export interface DrafterCapability {
   model_name: string;
-  has_native_mtp: boolean;
-  strategy: "mtp" | "eagle3" | null;
+  strategy: "eagle3" | null;
   supported: boolean;
   reason: string | null;
   vllm: boolean;

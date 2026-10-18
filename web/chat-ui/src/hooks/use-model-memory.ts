@@ -314,7 +314,7 @@ function effectiveSpeculativeType(
 ): string | undefined {
   // The live runtime value before the persisted one. Forced modes are deliberately session-only and
   // are never returned by readPersistedSpeculativeType, so a model loaded with one but not
-  // remembered was priced as auto, which drops MTP on an MLA target while the forced load engages it.
+  // remembered was priced as auto while the forced load requested a different draft mode.
   return (
     config?.speculativeType ??
     useChatRuntimeStore.getState().speculativeType ??

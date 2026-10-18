@@ -3752,8 +3752,7 @@ export const he = {
       drafterTrainTooltip: "מאמן ראש טיוטה קטן אחרי הכוונון כדי שההסקה ב-llama.cpp וב-vLLM תהיה מהירה יותר; הפלט לא משתנה.",
       drafterChecking: "בודק את המודל...",
       drafterUnavailable: "לא זמין למודל הזה: {reason}",
-      drafterRetrainMtp: "מאמן מחדש את ראש ה-MTP של המודל",
-      drafterEagle3: "מאמן מנסח EAGLE-3 (למודל אין ראש MTP)",
+      drafterEagle3: "מאמן מנסח EAGLE-3",
       drafterDataSource: "נתוני אימון",
       drafterDataSourceDataset: "תשובות ממערך הנתונים",
       drafterDataSourceRegenerate: "התשובות של המודל עצמו (איטי יותר, טוב יותר)",
@@ -4131,7 +4130,7 @@ export const he = {
     readout:
       "משקולות {model} + הקשר {context} = {total} מתוך {budget} VRAM שמיש",
     readoutWithSpec:
-      "משקולות {model} + KV {kv} + טיוטת MTP {spec} = {total} מתוך {budget} VRAM שמיש",
+      "משקולות {model} + KV {kv} + טיוטת {spec} = {total} מתוך {budget} VRAM שמיש",
     kvRate: "KV משוריין, כ-~{rate}/טוקן",
     oomLikely: "בהגדרות הנוכחיות סביר שתתרחש חריגת זיכרון (OOM)",
     tooLarge:

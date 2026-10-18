@@ -24,7 +24,10 @@ import {
   type GpuIndexKind,
 } from "@/hooks/use-gpu-info";
 import { toast } from "@/lib/toast";
-import { DRAFT_N_MAX_SPEC_TYPES } from "@/lib/speculative-modes";
+import {
+  DRAFT_N_MAX_SPEC_TYPES,
+  normalizeSpeculativeType as canonicalizeSpeculativeType,
+} from "@/lib/speculative-modes";
 import { create } from "zustand";
 import { getChatSettings } from "../api/chat-settings-api";
 import {
@@ -184,9 +187,9 @@ export const CHAT_RAG_AUTOINJECT_MIN_SCORE_KEY =
 export const CHAT_RAG_OCR_KEY = "unsloth_chat_rag_ocr_scanned";
 export const CHAT_RAG_CAPTION_KEY = "unsloth_chat_rag_caption_figures";
 // Only the model-agnostic intents (auto/ngram/off) persist: a saved drafter mode no-ops on a model
-// with no MTP head or DSpark sidecar, so the model-specific modes and spec_draft_n_max stay
+// with no supported sidecar, so the model-specific modes and spec_draft_n_max stay
 // session-only. Unknown maps to auto.
-const PERSISTED_SPEC_MODES = new Set(["auto", "ngram", "off"]);
+const PERSISTED_SPEC_MODES = new Set(["ngram", "off"]);
 
 export type RagSource = { type: "thread" } | { type: "kb"; kbId: string };
 
@@ -2026,38 +2029,7 @@ function saveString(key: string, value: string): void {
 export function normalizeSpeculativeType(
   v: string | null | undefined,
 ): string | null {
-  if (v == null) return null;
-  const s = String(v).trim().toLowerCase();
-  if (!s) return null;
-  if (s === "auto" || s === "default") return "auto";
-  // The same four spellings _LEGACY_SPEC_MODE_MAP reads as "off". A stored override reaches here raw
-  // (model-overrides.ts binds speculative_type unnormalized), so falling through to Auto would compare
-  // Auto against a status the backend already canonicalised to "off" and re-send /load on every pick.
-  if (s === "off" || s === "none" || s === "disable" || s === "disabled") {
-    return "off";
-  }
-  if (s === "mtp" || s === "draft-mtp") return "mtp";
-  if (s === "dspark" || s === "draft-dspark") return "dspark";
-  if (s === "dflash" || s === "draft-dflash") return "dflash";
-  if (s === "ngram" || s === "ngram-mod" || s === "ngram-simple") {
-    return "ngram";
-  }
-  if (s === "mtp+ngram") return "mtp+ngram";
-  if (s === "eagle3") return s;
-  // Comma-chained legacy values (e.g. from older backend echoes).
-  const parts = s
-    .split(",")
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const hasMtp = parts.some((p) => p === "mtp" || p === "draft-mtp");
-  const hasNgram = parts.some(
-    (p) => p === "ngram" || p === "ngram-mod" || p === "ngram-simple",
-  );
-  if (hasMtp && hasNgram) return "mtp+ngram";
-  if (hasMtp) return "mtp";
-  if (hasNgram) return "ngram";
-  // Unknown -> safe fallback to Auto so the dropdown stays controlled.
-  return "auto";
+  return canonicalizeSpeculativeType(v);
 }
 
 export function resolveLoadedSpeculativeSettings(response: {
@@ -2089,11 +2061,11 @@ export function resolveLoadedSpeculativeSettings(response: {
 
 // The user's standing preference, sanitized to the universal set.
 export function readPersistedSpeculativeType(): string {
-  const raw = loadString(CHAT_SPECULATIVE_TYPE_KEY, "auto");
-  return PERSISTED_SPEC_MODES.has(raw) ? raw : "auto";
+  const raw = loadString(CHAT_SPECULATIVE_TYPE_KEY, "off");
+  return PERSISTED_SPEC_MODES.has(raw) ? raw : "off";
 }
 
-// MTP / null / unknown values stay unwritten and so session-only. Called from the load path,
+// Unsupported / null / unknown values stay unwritten and so session-only. Called from the load path,
 // so only an applied preference persists.
 export function saveSpeculativeType(value: string | null): void {
   if (value && PERSISTED_SPEC_MODES.has(value)) {
@@ -2551,7 +2523,7 @@ type ChatRuntimeStore = {
   specFallbackReason: string | null;
   /** Projector recovery outcome for the active GGUF, or null. */
   mmprojFallbackReason: MmprojFallbackReason | null;
-  /** Which drafter the speculative resolution was about ("mtp", "dspark", "dflash").
+  /** Which supported drafter the speculative resolution was about.
    *  specFallbackReason alone cannot name the file to fix, since Auto resolves it server-side. */
   specDrafterKind: string | null;
   /** User --spec-draft-n-max override (null = platform default). */

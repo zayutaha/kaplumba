@@ -3670,8 +3670,7 @@ export const ru = {
       drafterTrainTooltip: "После дообучения обучает небольшую черновую голову, чтобы инференс в llama.cpp и vLLM работал быстрее; ответы не меняются.",
       drafterChecking: "Проверка модели...",
       drafterUnavailable: "Недоступно для этой модели: {reason}",
-      drafterRetrainMtp: "Переобучает MTP-голову этой модели",
-      drafterEagle3: "Обучает драфтер EAGLE-3 (у этой модели нет MTP-головы)",
+      drafterEagle3: "Обучает драфтер EAGLE-3",
       drafterDataSource: "Данные для обучения",
       drafterDataSourceDataset: "Ответы из датасета",
       drafterDataSourceRegenerate: "Собственные ответы модели (медленнее, лучше)",
@@ -4056,7 +4055,7 @@ export const ru = {
     readout:
       "Веса {model} + контекст {context} = {total} из {budget} доступной VRAM",
     readoutWithSpec:
-      "Веса {model} + KV {kv} + черновик MTP {spec} = {total} из {budget} доступной VRAM",
+      "Веса {model} + KV {kv} + черновик {spec} = {total} из {budget} доступной VRAM",
     kvRate: "KV зарезервирован, ~{rate}/токен",
     oomLikely: "При текущих настройках вероятна нехватка памяти",
     tooLarge: "Больше объёма VRAM, часть уйдёт на CPU. Меньшая квантизация работает быстрее",

@@ -1935,7 +1935,7 @@ export interface KvCacheEstimate {
   kv_bytes: number | null;
   weights_bytes: number | null;
   native_context: number | null;
-  /** Extra MTP draft reserve; null for ngram or a model with no MTP head. */
+  /** Extra separate-draft reserve; null when no separate model is used. */
   spec_bytes: number | null;
   /** Context the estimate was computed at, which is the native length when the request omitted one. */
   n_ctx: number | null;
@@ -1943,7 +1943,7 @@ export interface KvCacheEstimate {
    *  vision is disabled. */
   projector_bytes: number | null;
   /** True when the configured speculative mode attaches a drafter the route did not price (dspark/
-   *  dflash, and Auto where it promotes to one). The total is then a floor, not an answer. */
+   *  the selected drafter. The total is then a floor, not an answer. */
   spec_unpriced: boolean;
   /** The share of kv_bytes llama.cpp keeps in HOST heap rather than on the card: the SWA checkpoint
    *  snapshots. Included in kv_bytes, so a VRAM figure has to subtract it. */
@@ -1971,7 +1971,7 @@ export interface KvCacheEstimateOptions {
   cacheTypeKv?: string | null;
   /** --parallel slots; scales per-slot KV stream padding. */
   nParallel?: number | null;
-  /** Speculative mode, so an MTP draft reserve is priced into the estimate. */
+  /** Speculative mode, so a separate draft reserve is priced into the estimate. */
   speculativeType?: string | null;
   /** --spec-draft-n-max; a Hybrid Mamba target keeps one rollback state per drafted token, which
    *  dominates its reserve. */

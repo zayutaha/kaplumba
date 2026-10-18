@@ -91,7 +91,7 @@ export interface ExportOperationResponse {
 
 /** The trained speculative-decoding drafter an export carried (backend `details.drafter`). */
 export interface ExportDrafterInfo {
-  strategy: "mtp" | "eagle3";
+  strategy: "eagle3";
   files?: string[];
   vllm_command?: string | null;
   llama_cpp_args?: string[] | string | null;

@@ -9,15 +9,11 @@
  * feature-boundary lint rule bans deep imports, and the barrel pulls the
  * picker's components back into an eval-time cycle with chat).
  *
- * Mirrors the backend's _CANONICAL_SPEC_MODES (core/inference/llama_cpp.py).
+ * The explicit mode vocabulary this frontend currently supports.
  */
 export const SPECULATIVE_TYPES = [
-  "auto",
-  "mtp",
   "dspark",
-  "dflash",
   "ngram",
-  "mtp+ngram",
   "off",
 ] as const;
 
@@ -25,14 +21,43 @@ export const SPECULATIVE_TYPES = [
 export const MLX_ONLY_SPEC_TYPES = ["eagle3"] as const;
 
 export const MLX_SPECULATIVE_TYPES = [
-  "auto",
-  "mtp",
-  "dflash",
   "dspark",
   "eagle3",
   "ngram",
   "off",
 ] as const;
+
+/** Map persisted/backend aliases for removed modes to a mode that cannot enable drafting. */
+export function normalizeRemovedSpeculativeMode(value: string): string {
+  const mode = value.trim().toLowerCase();
+  return ["auto", "default", "mtp", "draft-mtp", "mtp+ngram", "dflash", "draft-dflash"].includes(mode)
+    ? "off"
+    : mode;
+}
+
+/** Canonicalize a persisted or backend mode; removed and unknown values become Off. */
+export function normalizeSpeculativeType(
+  value: string | null | undefined,
+): string | null {
+  if (value == null) return null;
+  const mode = normalizeRemovedSpeculativeMode(String(value));
+  if (!mode) return null;
+  if (["off", "none", "disable", "disabled"].includes(mode)) return "off";
+  if (mode === "dspark" || mode === "draft-dspark") return "dspark";
+  if (["ngram", "ngram-mod", "ngram-simple"].includes(mode)) return "ngram";
+  if (mode === "eagle3") return mode;
+  const parts = mode
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.some((part) => normalizeRemovedSpeculativeMode(part) === "off")) {
+    return "off";
+  }
+  if (parts.some((part) => ["ngram", "ngram-mod", "ngram-simple"].includes(part))) {
+    return "ngram";
+  }
+  return "off";
+}
 
 export interface MlxDrafter {
   repo: string;
@@ -41,15 +66,19 @@ export interface MlxDrafter {
   named: boolean;
 }
 
-/** Drafters the Drafter picker offers in `mode`, as `[repo, label]`: every cached kind under Auto,
- *  else that kind, plus a saved choice that is not cached (or is a local folder) so it stays visible. */
+/** Drafters the picker offers for a supported mode, plus an uncached saved choice. */
 export function mlxDrafterChoices(
   drafters: readonly MlxDrafter[],
   mode: string,
   selected: string | null,
 ): [string, string][] {
   const choices = drafters
-    .filter((drafter) => mode === "auto" || drafter.kind === mode)
+    .filter(
+      (drafter) =>
+        (mode === "auto" || drafter.kind === mode) &&
+        drafter.kind !== "mtp" &&
+        drafter.kind !== "dflash",
+    )
     .map((drafter): [string, string] => [
       drafter.repo,
       drafter.named ? drafter.repo : `${drafter.repo} (same architecture)`,
@@ -59,51 +88,47 @@ export function mlxDrafterChoices(
     : choices;
 }
 
-/** The mode an MLX load runs: every drafter kind also copies repeated text, so llama.cpp's `mtp+ngram` is `mtp`. */
+/** Removed legacy modes must never be passed through to an MLX load. */
 export function mlxSpeculativeMode(mode: string): string {
-  return mode === "mtp+ngram" ? "mtp" : mode;
+  return normalizeRemovedSpeculativeMode(mode);
 }
 
 /**
- * The modes that consume spec_draft_n_max, i.e. the ones that launch a drafter
- * with a configurable depth. Named for the setting rather than for MTP: DSpark
- * and DFlash are in here too. Mirrors DRAFT_N_MAX_SPEC_TYPES in
+ * The retained modes that consume spec_draft_n_max, i.e. the ones that launch a drafter
+ * with a configurable depth. Mirrors DRAFT_N_MAX_SPEC_TYPES in
  * studio/backend/utils/openai_auto_switch_settings.py.
  */
 export const DRAFT_N_MAX_SPEC_TYPES: ReadonlySet<string> = new Set([
-  "mtp",
-  "mtp+ngram",
   "dspark",
-  "dflash",
   ...MLX_ONLY_SPEC_TYPES,
 ]);
 
 export const DRAFTER_MODEL_SPEC_TYPES: ReadonlySet<string> = new Set([
   ...DRAFT_N_MAX_SPEC_TYPES,
-  "auto",
 ]);
 
-/** The mode a load sends: the model's own choice, else the standing preference, which GGUF loads write.
- *  On MLX its ngram reads as auto: n-gram copying alone would move a text model onto the vision runtime. */
+/** Resolve a model override or standing preference to a mode safe for this frontend. */
 export function resolveSpeculativeType(
   chosen: string | null,
   standing: string,
   isMlx: boolean,
 ): string {
-  return chosen ?? (isMlx && standing === "ngram" ? "auto" : standing);
+  const resolved = normalizeRemovedSpeculativeMode(
+    chosen ?? (isMlx && standing === "ngram" ? "auto" : standing),
+  );
+  // Neither backend's Auto mode is constrained to the retained drafter set.
+  const allowed = isMlx ? MLX_SPECULATIVE_TYPES : SPECULATIVE_TYPES;
+  return (allowed as readonly string[]).includes(resolved)
+    ? mlxSpeculativeMode(resolved)
+    : "off";
 }
 
 /**
  * The modes that always launch a SEPARATE draft model, and so a second context
  * with its own KV cache for the draft cache dtype to apply to.
  *
- * MTP is left out: whether it loads a drafter file (Gemma) or reads baked-in
- * heads out of the target GGUF (Qwen) is a property of the model, known only once
- * the loader has read its metadata. The backend emits the draft cache flags
- * wherever it emits --model-draft, so a stored setting still reaches an MTP load
- * that does attach one.
+ * These modes require a separate draft model and its own KV cache.
  */
 export const SEPARATE_DRAFT_MODEL_SPEC_TYPES: ReadonlySet<string> = new Set([
   "dspark",
-  "dflash",
 ]);

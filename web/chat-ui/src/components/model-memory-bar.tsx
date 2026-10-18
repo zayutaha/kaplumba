@@ -2,7 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 /**
- * VRAM bar for a downloaded model row: weights, then KV cache, then the MTP
+ * VRAM bar for a downloaded model row: weights, then KV cache, then the draft
  * draft reserve.
  *
  * Deliberately shaped like the live monitor's meter -- same height, same track
@@ -61,7 +61,7 @@ export function ModelMemoryBarFor({
 const MIN_SEGMENT_PX = 3;
 
 /**
- * The MTP reserve is a darker shade of the accent rather than its own colour:
+ * The draft reserve is a darker shade of the accent rather than its own colour:
  * it's a second set of weights, so it belongs visually with the weights segment
  * while staying distinguishable from it.
  */

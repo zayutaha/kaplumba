@@ -3708,8 +3708,7 @@ export const fr = {
       drafterTrainTooltip: "Entraîne une petite tête de brouillon après le fine-tuning pour accélérer l'inférence dans llama.cpp et vLLM ; les sorties sont inchangées.",
       drafterChecking: "Vérification du modèle...",
       drafterUnavailable: "Indisponible pour ce modèle : {reason}",
-      drafterRetrainMtp: "Réentraîne la tête MTP de ce modèle",
-      drafterEagle3: "Entraîne un drafter EAGLE-3 (ce modèle n'a pas de tête MTP)",
+      drafterEagle3: "Entraîne un drafter EAGLE-3",
       drafterDataSource: "Données d'entraînement",
       drafterDataSourceDataset: "Réponses du dataset",
       drafterDataSourceRegenerate: "Réponses du modèle lui-même (plus lent, meilleur)",
@@ -4111,7 +4110,7 @@ export const fr = {
     readout:
       "Poids {model} + contexte {context} = {total} sur {budget} de VRAM utilisable",
     readoutWithSpec:
-      "Poids {model} + KV {kv} + brouillon MTP {spec} = {total} sur {budget} de VRAM utilisable",
+      "Poids {model} + KV {kv} + brouillon {spec} = {total} sur {budget} de VRAM utilisable",
     kvRate: "KV réservé, ~{rate}/token",
     oomLikely: "Avec les réglages actuels, un dépassement de mémoire est probable",
     tooLarge: "Plus volumineux que la VRAM, sera déchargé sur le CPU. Une quantification plus petite est plus rapide",

@@ -3654,8 +3654,7 @@ export const hi = {
       drafterTrainTooltip: "फाइन-ट्यूनिंग के बाद एक छोटा ड्राफ्ट हेड ट्रेन करता है ताकि llama.cpp और vLLM में इनफ़रेंस तेज़ चले; आउटपुट नहीं बदलते।",
       drafterChecking: "मॉडल जाँचा जा रहा है...",
       drafterUnavailable: "इस मॉडल के लिए उपलब्ध नहीं: {reason}",
-      drafterRetrainMtp: "इस मॉडल का MTP हेड दोबारा ट्रेन करता है",
-      drafterEagle3: "EAGLE-3 ड्राफ्टर ट्रेन करता है (इस मॉडल में MTP हेड नहीं है)",
+      drafterEagle3: "EAGLE-3 ड्राफ्टर ट्रेन करता है",
       drafterDataSource: "ट्रेनिंग डेटा",
       drafterDataSourceDataset: "डेटासेट के उत्तर",
       drafterDataSourceRegenerate: "मॉडल के अपने उत्तर (धीमा, बेहतर)",
@@ -4037,7 +4036,7 @@ export const hi = {
     readout:
       "वेट्स {model} + कॉन्टेक्स्ट {context} = {budget} उपयोग-योग्य VRAM में से {total}",
     readoutWithSpec:
-      "वेट्स {model} + KV {kv} + MTP ड्राफ़्ट {spec} = {budget} उपयोग-योग्य VRAM में से {total}",
+      "वेट्स {model} + KV {kv} + ड्राफ़्ट {spec} = {budget} उपयोग-योग्य VRAM में से {total}",
     kvRate: "KV आरक्षित, ~{rate}/टोकन",
     oomLikely: "मौजूदा सेटिंग्स के साथ मेमोरी कम पड़ सकती है",
     tooLarge: "VRAM से बड़ा है, CPU पर ऑफ़लोड होगा। छोटा क्वांटाइज़ेशन तेज़ चलता है",

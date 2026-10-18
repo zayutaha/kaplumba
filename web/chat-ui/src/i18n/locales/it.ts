@@ -3705,8 +3705,7 @@ export const it = {
       drafterTrainTooltip: "Addestra una piccola testa di bozza dopo il fine-tuning così l'inferenza è più veloce in llama.cpp e vLLM; gli output non cambiano.",
       drafterChecking: "Verifica del modello...",
       drafterUnavailable: "Non disponibile per questo modello: {reason}",
-      drafterRetrainMtp: "Riaddestra la testa MTP di questo modello",
-      drafterEagle3: "Addestra un drafter EAGLE-3 (questo modello non ha una testa MTP)",
+      drafterEagle3: "Addestra un drafter EAGLE-3",
       drafterDataSource: "Dati di addestramento",
       drafterDataSourceDataset: "Risposte del dataset",
       drafterDataSourceRegenerate: "Risposte del modello stesso (più lento, migliore)",
@@ -4101,7 +4100,7 @@ export const it = {
     readout:
       "Pesi {model} + contesto {context} = {total} di {budget} di VRAM utilizzabile",
     readoutWithSpec:
-      "Pesi {model} + KV {kv} + draft MTP {spec} = {total} di {budget} di VRAM utilizzabile",
+      "Pesi {model} + KV {kv} + draft {spec} = {total} di {budget} di VRAM utilizzabile",
     kvRate: "KV riservato, ~{rate}/token",
     oomLikely: "Con le impostazioni attuali è probabile un errore di memoria",
     tooLarge: "Più grande della VRAM, verrà scaricato sulla CPU. Una quantizzazione più piccola è più veloce",

@@ -3632,8 +3632,7 @@ export const ko = {
       drafterTrainTooltip: "파인튜닝 후 작은 드래프트 헤드를 학습해 llama.cpp와 vLLM에서 추론을 더 빠르게 합니다. 출력은 바뀌지 않습니다.",
       drafterChecking: "모델 확인 중...",
       drafterUnavailable: "이 모델에서는 사용할 수 없음: {reason}",
-      drafterRetrainMtp: "이 모델의 MTP 헤드를 다시 학습합니다",
-      drafterEagle3: "EAGLE-3 드래프터를 학습합니다 (이 모델에는 MTP 헤드가 없음)",
+      drafterEagle3: "EAGLE-3 드래프터를 학습합니다",
       drafterDataSource: "학습 데이터",
       drafterDataSourceDataset: "데이터셋 답변",
       drafterDataSourceRegenerate: "모델 자체 답변 (느리지만 더 좋음)",
@@ -4015,7 +4014,7 @@ export const ko = {
     readout:
       "가중치 {model} + 컨텍스트 {context} = 사용 가능한 VRAM {budget} 중 {total}",
     readoutWithSpec:
-      "가중치 {model} + KV {kv} + MTP 초안 {spec} = 사용 가능한 VRAM {budget} 중 {total}",
+      "가중치 {model} + KV {kv} + 초안 {spec} = 사용 가능한 VRAM {budget} 중 {total}",
     kvRate: "KV 사전 예약, 약 {rate}/토큰",
     oomLikely: "현재 설정에서는 메모리 부족이 발생할 수 있습니다",
     tooLarge: "VRAM보다 커서 CPU로 오프로드됩니다. 더 작은 양자화가 더 빠릅니다",

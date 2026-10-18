@@ -3683,8 +3683,7 @@ export const en = {
       drafterTrainTooltip: "Trains a small draft head after fine-tuning so inference runs faster in llama.cpp and vLLM; outputs are unchanged.",
       drafterChecking: "Checking this model...",
       drafterUnavailable: "Not available for this model: {reason}",
-      drafterRetrainMtp: "Retrains this model's MTP head",
-      drafterEagle3: "Trains an EAGLE-3 drafter (this model has no MTP head)",
+      drafterEagle3: "Trains an EAGLE-3 drafter",
       drafterDataSource: "Training data",
       drafterDataSourceDataset: "Dataset answers",
       drafterDataSourceRegenerate: "Model's own answers (slower, better)",
@@ -4065,7 +4064,7 @@ export const en = {
     readout:
       "Weights {model} + context {context} = {total} of {budget} usable VRAM",
     readoutWithSpec:
-      "Weights {model} + KV {kv} + MTP draft {spec} = {total} of {budget} usable VRAM",
+      "Weights {model} + KV {kv} + draft {spec} = {total} of {budget} usable VRAM",
     // Measured against llama.cpp: the cache is allocated at context creation, sized to n_ctx.
     kvRate: "KV reserved, ~{rate}/token",
     oomLikely: "With current settings OOM likely",

@@ -22,7 +22,7 @@ export type DrafterState = Pick<
 
 export const DRAFTER_DEFAULTS: DrafterState = {
   drafterEnabled: DEFAULT_HYPERPARAMS.drafterEnabled,
-  drafterStrategy: DEFAULT_HYPERPARAMS.drafterStrategy,
+  drafterStrategy: "eagle3",
   drafterDataSource: DEFAULT_HYPERPARAMS.drafterDataSource,
   drafterMaxExamples: DEFAULT_HYPERPARAMS.drafterMaxExamples,
   drafterEpochs: DEFAULT_HYPERPARAMS.drafterEpochs,
@@ -40,7 +40,7 @@ function clamp(value: number, [lo, hi]: readonly [number, number]): number {
 }
 
 export function isDrafterStrategy(value: unknown): value is DrafterStrategy {
-  return value === "auto" || value === "mtp" || value === "eagle3";
+  return value === "eagle3";
 }
 
 export function isDrafterDataSource(

@@ -18,11 +18,9 @@ export function pendingDrafterPresentation(
   }
   const basename = filename.replaceAll("\\", "/").split("/").at(-1) ?? filename;
   const lower = basename.toLowerCase();
-  const label = lower.startsWith("mtp-")
-    ? "MTP companion"
-    : lower.startsWith("dspark-") || lower.startsWith("dflash-")
-      ? "Draft companion"
-      : "Model companion";
+  const label = lower.startsWith("dspark-")
+    ? "Draft companion"
+    : "Model companion";
   return { label, filename: basename, expectedBytes };
 }
 

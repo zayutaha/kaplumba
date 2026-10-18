@@ -3699,8 +3699,7 @@ export const de = {
       drafterTrainTooltip: "Trainiert nach dem Fine-Tuning einen kleinen Draft-Kopf, damit die Inferenz in llama.cpp und vLLM schneller läuft; die Ausgaben bleiben gleich.",
       drafterChecking: "Modell wird geprüft...",
       drafterUnavailable: "Für dieses Modell nicht verfügbar: {reason}",
-      drafterRetrainMtp: "Trainiert den MTP-Kopf dieses Modells neu",
-      drafterEagle3: "Trainiert einen EAGLE-3-Drafter (dieses Modell hat keinen MTP-Kopf)",
+      drafterEagle3: "Trainiert einen EAGLE-3-Drafter",
       drafterDataSource: "Trainingsdaten",
       drafterDataSourceDataset: "Antworten aus dem Datensatz",
       drafterDataSourceRegenerate: "Eigene Antworten des Modells (langsamer, besser)",
@@ -4100,7 +4099,7 @@ export const de = {
     readout:
       "Gewichte {model} + Kontext {context} = {total} von {budget} nutzbarem VRAM",
     readoutWithSpec:
-      "Gewichte {model} + KV {kv} + MTP-Entwurf {spec} = {total} von {budget} nutzbarem VRAM",
+      "Gewichte {model} + KV {kv} + Entwurf {spec} = {total} von {budget} nutzbarem VRAM",
     kvRate: "KV reserviert, ca. {rate}/Token",
     oomLikely: "Mit den aktuellen Einstellungen ist ein Speicherüberlauf wahrscheinlich",
     tooLarge: "Größer als der VRAM, wird auf die CPU ausgelagert. Eine kleinere Quantisierung läuft schneller",

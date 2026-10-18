@@ -74,7 +74,7 @@ export function idleProbeVerdict(
   if (cacheMeasured === false) return "active";
   // Then the EXPLICIT verdict, ahead of the byte count. The two can disagree: on the
   // unknown-hash path the byte reading falls back to a retained manifest and counts a shared
-  // mmproj or MTP companion that outlived the main shard, while the by-name scan correctly
+  // mmproj or draft companion that outlived the main shard, while the by-name scan correctly
   // reports the quant itself gone. Believing the bytes there re-adopts the phantom and blocks
   // a fresh download of the deleted variant.
   if (targetPresent === false) return "gone";

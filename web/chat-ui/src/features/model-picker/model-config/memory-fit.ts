@@ -603,7 +603,7 @@ export function resolveKvNote(estimate: {
 /** Where the draft cache actually sits, read from its own GPU share rather than kvOnGpu.
  *  kvOnGpu is the TARGET cache's placement and the two are set by different flags:
  *  `--no-kv-offload` moves the target, `--spec-draft-ngl 0` moves the drafter. Off the target
- *  flag this line was wrong in both directions. Under MTP the term is split across both
+ *  flag this line was wrong in both directions. Under a separate drafter the term is split across both
  *  placements, a third case no boolean could express. */
 export function resolveDraftCacheNote(
   drafterRuntimeGpuBytes: number,

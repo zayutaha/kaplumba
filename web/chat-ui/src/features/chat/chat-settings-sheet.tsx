@@ -50,7 +50,6 @@ import {
   snapToStep,
 } from "@/features/model-picker";
 import { RetrievalSettingsSection } from "@/features/rag";
-import { useLlamaUpdateCheck } from "@/hooks/use-llama-update-check";
 import { useScrollFades } from "@/hooks/use-scroll-fades";
 import { useSliderDraft } from "@/hooks/use-slider-draft";
 import { useUiSpaceScale } from "@/hooks/use-ui-space-scale";
@@ -80,7 +79,6 @@ import {
 } from "react";
 import { OpenAICodeExecSection } from "./components/openai-code-exec-section";
 import { PermissionModeDropdown } from "./permission-mode-select";
-import { resyncInferenceStatusAfterServerModelChange } from "./hooks/use-chat-model-runtime";
 import {
   type ExternalProviderConfig,
   getExternalProviderApiKey,
@@ -439,52 +437,29 @@ function specFallbackMessage({
   reason,
   drafter,
   isLocalGguf,
-  updateAvailable,
 }: {
   reason: string;
-  drafter: "MTP" | "DSpark" | "DFlash" | "ngram-mod";
+  drafter: "DSpark" | "ngram-mod";
   isLocalGguf: boolean;
-  updateAvailable: boolean;
 }): string {
   switch (reason) {
-    case "mla_mtp_disabled":
-      return "MTP is disabled by default for this model architecture because it currently runs slower than standard decoding. Choose MTP in the model picker to force it.";
-    case "mtp_partial_offload":
-      // Not the default copy: this build does support MTP, so telling the user to update llama.cpp
-      // would name the wrong cause. Says what the placement IS rather than that the model could
-      // not fit, since a Manual layer count is a placement the user picked and more layers is the
-      // useful remedy. Describes the placement MTP WOULD need, not the one that runs: the partial
-      // verdict is priced with MTP's rollback reserve still in it.
-      return "With MTP on, part of this model would have to run on the CPU, where MTP's extra state costs more than the drafting wins back, so Auto turned it off for this load. Give the GPU room for every layer to get it back, or choose MTP in Settings to force it.";
     case "drafter_no_vram":
       // Not "without speculative decoding": the backend puts zero-VRAM ngram-mod in the drafter's
       // place where the build has it, so only the drafter is off.
       return `This model fits in VRAM but its ${drafter} drafter does not, so Auto kept your context length and turned ${drafter} off for this load. Choose ${drafter} in Settings to force it, at a smaller context.`;
     case "runtime_error":
       return `${drafter} could not start for this model on the installed llama.cpp build, so it is running without speculative decoding.`;
-    case "drafter_unloadable":
-      // The file IS beside the model; it just cannot be opened as a draft. So no "place
-      // the sidecar" and no "check your network": both name a remedy that changes
-      // nothing, and the backend stands the refetch down for exactly this case.
-      return "This model's MTP drafter file cannot be loaded as a draft model, so it is running without MTP. The sidecar beside the model is a head-only file that llama.cpp cannot open on its own. Replace it with a self-contained mtp-*.gguf, then reload the model.";
     case "drafter_not_found":
       if (drafter === "DSpark") {
         return isLocalGguf
           ? "No matching DSpark sidecar was found. Place its dspark-*.gguf beside the model or in its dspark folder, then reload the model."
           : "The DSpark sidecar could not be downloaded, so this model is running without speculative decoding. Check network or Hugging Face access, then reload it.";
       }
-      if (drafter === "DFlash") {
-        return isLocalGguf
-          ? "No matching DFlash sidecar was found. Place its dflash-*.gguf beside the model, then reload the model."
-          : "The DFlash sidecar could not be downloaded, so this model is running without speculative decoding. Check network or Hugging Face access, then reload it.";
-      }
       return isLocalGguf
-        ? "This local model supports MTP, but no matching drafter file was found. Place its mtp-*.gguf beside the model or in its MTP folder, then reload the model."
-        : "This model supports MTP, but its drafter file could not be downloaded, so MTP is off and it falls back to n-gram speculative decoding where the llama.cpp build supports it. Check your network connection or Hugging Face access, then reload the model to retry the drafter.";
+        ? "No matching DSpark sidecar was found. Place its dspark-*.gguf beside the model or in its dspark folder, then reload the model."
+        : "The DSpark sidecar could not be downloaded, so this model is running without speculative decoding. Check network or Hugging Face access, then reload it.";
     default:
-      return `${drafter} is not available in the installed llama.cpp build, so this model is running without it.${
-        updateAvailable ? " Update llama.cpp to enable it." : ""
-      }`;
+      return `${drafter} is not available in the installed llama.cpp build, so this model is running without it.`;
   }
 }
 
@@ -608,50 +583,17 @@ export function ChatSettingsPanel({
   // The loaded model's own kind, not the pending control: the notice explains a
   // fallback that already happened, so a staged edit (or a preset applied without
   // a reload) must not re-label it and point at the wrong file.
-  const speculativeDrafterLabel: "MTP" | "DSpark" | "DFlash" | "ngram-mod" =
-    // The LOADED mode, per the comment above. Before the drafter kind, not after:
-    // ngram-mod opens none, so spec_drafter_kind still holds the MTP resolution's.
+  const speculativeDrafterLabel: "DSpark" | "ngram-mod" =
     loadedSpeculativeType === "ngram"
       ? "ngram-mod"
-      : (specDrafterKind ?? speculativeType) === "dspark"
-        ? "DSpark"
-        : (specDrafterKind ?? speculativeType) === "dflash"
-          ? "DFlash"
-          : "MTP";
-  const mtpUpdatable =
-    specFallbackReason === "binary_no_mtp" ||
-    specFallbackReason === "binary_outdated";
-  const {
-    status: llamaUpdateStatus,
-    applying: llamaUpdating,
-    apply: applyLlamaUpdate,
-  } = useLlamaUpdateCheck({
-    enabled: mtpUpdatable,
-    onReloadRequired: resyncInferenceStatusAfterServerModelChange,
-  });
-  const handleMtpUpdate = useCallback(async () => {
-    const result = await applyLlamaUpdate();
-    if (result.ok) {
-      const reloadHint = result.reloadRequired
-        ? ` Reload your model to enable ${speculativeDrafterLabel}.`
-        : "";
-      toast.success(
-        `llama.cpp updated to ${result.tag ?? "the latest build"}.${reloadHint}`,
-      );
-    } else {
-      toast.error(`Update failed: ${result.error ?? "unknown error"}`);
-    }
-  }, [applyLlamaUpdate, speculativeDrafterLabel]);
+      : "DSpark";
   const loadedEffectiveContext = customContextLength ?? loadedContextLength;
   const showSpecFallback =
     !isExternalModel &&
     isGguf &&
     specFallbackReason != null &&
     (speculativeType === "auto" ||
-      speculativeType === "mtp" ||
-      speculativeType === "mtp+ngram" ||
       speculativeType === "dspark" ||
-      speculativeType === "dflash" ||
       // ngram-mod runs no drafter, so only the binary stand-down reaches it. Without
       // this the panel shows ngram selected, no speculation running, and no reason.
       speculativeType === "ngram");
@@ -1191,20 +1133,8 @@ export function ChatSettingsPanel({
                       reason: specFallbackReason,
                       drafter: speculativeDrafterLabel,
                       isLocalGguf,
-                      updateAvailable: Boolean(llamaUpdateStatus?.llama.update_available),
                     })}
                   </p>
-                  {mtpUpdatable && llamaUpdateStatus?.llama.update_available && (
-                    <Button
-                      size="sm"
-                      className="corner-squircle mt-2 h-7 text-ui-12"
-                      onClick={handleMtpUpdate}
-                      disabled={llamaUpdating}
-                      data-test-id="mtp-update-button"
-                    >
-                      {llamaUpdating ? "Updating..." : "Update llama.cpp"}
-                    </Button>
-                  )}
                 </div>
               )}
               {mlxSpecFallback && (

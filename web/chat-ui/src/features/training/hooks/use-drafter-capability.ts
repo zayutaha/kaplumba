@@ -67,7 +67,6 @@ export function useDrafterCapability(active: boolean): void {
         lastProbe = { key, failed: true, done: true };
         setDrafterCapability({
           model_name: selectedModel,
-          has_native_mtp: false,
           strategy: null,
           supported: false,
           reason: error instanceof Error ? error.message : String(error),

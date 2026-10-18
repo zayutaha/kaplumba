@@ -370,7 +370,7 @@ export function getTrainingMetrics(
     : requestTrainingMetrics.run(scope, expectedJobId);
 }
 
-/** Which drafter `modelName` can train after fine-tuning (MTP retrain or EAGLE-3) and where it runs. */
+/** Whether `modelName` can train an EAGLE-3 drafter after fine-tuning and where it runs. */
 export async function getDrafterCapability(
   modelName: string,
   signal?: AbortSignal,

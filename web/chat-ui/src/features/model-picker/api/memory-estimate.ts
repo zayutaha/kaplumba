@@ -27,9 +27,7 @@ export interface MemoryEstimate {
   computeBytes: number;
   /** A separate drafter's own cache and rollback state, on top of its file. */
   drafterRuntimeBytes: number;
-  /** The share of the above that lands on the GPU. A figure rather than a flag: under MTP the
-   *  target-side verification state follows the TARGET cache and the draft cache follows the
-   *  drafter, so the two halves can be placed differently. */
+  /** The share of the above that lands on the GPU; the draft cache may be placed separately from target weights. */
   drafterRuntimeGpuBytes: number;
   /** The vision encoder's buffers, about 0.4x the projector file on top of it. */
   projectorRuntimeBytes: number;
