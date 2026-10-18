@@ -83,10 +83,12 @@ define_env_flags! {
     "KAPLUMBA_MLP_PAIRED_1COL",
     "KAPLUMBA_MLP_1COL_SINGLE_DISPATCH",
     "KAPLUMBA_NO_2COL",
+    "KAPLUMBA_NO_CO_GELU_SK2",
     "KAPLUMBA_NO_FUSED2_2COL",
     "KAPLUMBA_NO_FUSED2_2COL_SK2",
     "KAPLUMBA_NO_FUSED2_CO",
     "KAPLUMBA_NO_FUSED3_2COL",
+    "KAPLUMBA_NO_FUSED3_2COL_SK2",
     "KAPLUMBA_NO_QKV_SK2",
     "KAPLUMBA_NO_SK2_1COL",
     "KAPLUMBA_NO_SK2_1COL_INTERLEAVED",
@@ -533,8 +535,8 @@ pub struct LinearKernels {
     pub finalize_simd_pipeline: ComputePipelineState,
     pub finalize_simd_sk2_pipeline: ComputePipelineState,
     pub finalize_simd_sk4_pipeline: ComputePipelineState,
-    finalize_simd3_pipeline: ComputePipelineState,
-    finalize_simd3_sk2_pipeline: ComputePipelineState,
+    pub finalize_simd3_pipeline: ComputePipelineState,
+    pub finalize_simd3_sk2_pipeline: ComputePipelineState,
     finalize_gated_gelu_pipeline: ComputePipelineState,
     pub finalize_gated_gelu_sk2_pipeline: ComputePipelineState,
     finalize_gated_gelu_and_down_input_pipeline: ComputePipelineState,
@@ -3541,14 +3543,27 @@ impl LinearKernels {
         in_features: usize,
         stride_x: u32,
     ) -> Result<(), KernelError> {
+        let use_sk2 = !env_flag("KAPLUMBA_NO_CO_GELU_SK2") && (in_features / 16) % 2 == 0;
+        let (name, threads_per_tg) = if use_sk2 {
+            if self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co_gelu_sk2")
+                .is_some()
+            {
+                ("linear_gemv_ishizuki_k3_fused2_co_gelu_sk2", 512u64)
+            } else {
+                ("linear_gemv_ishizuki_k3_fused2_co_gelu", 256u64)
+            }
+        } else {
+            ("linear_gemv_ishizuki_k3_fused2_co_gelu", 256u64)
+        };
         let pipeline = self
-            .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_co_gelu")
+            .ishizuki_gemv_pipeline_by_name(name)
             .ok_or_else(|| {
                 KernelError::InvalidInput(
-                    "missing linear_gemv_ishizuki_k3_fused2_co_gelu".to_string(),
+                    format!("missing {name}"),
                 )
             })?;
-        Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_co_gelu");
+        Self::trace_gemv(name);
         let shape = [
             to_u32(in_features, "in_features")?,
             to_u32(out_features_gate, "out_features_gate")?,
@@ -3568,8 +3583,8 @@ impl LinearKernels {
                 TensorRef::new(transformed_out, 0),
             ],
             params_bytes(&shape),
-            groups * 256,
-            256,
+            groups * threads_per_tg,
+            threads_per_tg,
         )
     }
 
@@ -3655,6 +3670,55 @@ impl LinearKernels {
                     params_bytes(&shape),
                     groups * 128,
                     128,
+                )?;
+                let blocks_a = to_u32(out_features_a / 128, "output dimension a")?;
+                let blocks_b = to_u32(out_features_b / 128, "output dimension b")?;
+                let blocks_c = to_u32(out_features_c / 128, "output dimension c")?;
+                let blocks_abc = [blocks_a, blocks_b, blocks_c];
+                let total_blocks = (blocks_a + blocks_b + blocks_c) as u64;
+                return encoder.dispatch_1d(
+                    &self.finalize_simd3_sk2_pipeline,
+                    &[
+                        Some(raw_a),
+                        Some(output_signs_a),
+                        Some(output_a),
+                        Some(raw_b),
+                        Some(output_signs_b),
+                        Some(output_b),
+                        Some(raw_c),
+                        Some(output_signs_c),
+                        Some(output_c),
+                    ],
+                    params_bytes(&blocks_abc),
+                    total_blocks * 32,
+                    32,
+                );
+            }
+        } else if (env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2"))
+            && !env_flag("KAPLUMBA_NO_FUSED3_2COL_SK2")
+            && out_features_a % 32 == 0
+            && out_features_b % 32 == 0
+            && out_features_c % 32 == 0
+        {
+            if let Some(pipeline) =
+                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_2col_sk2")
+            {
+                Self::trace_gemv("linear_gemv_ishizuki_k3_fused3_2col_sk2");
+                let groups = tiles_a + tiles_b + tiles_c;
+                encoder.dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(packed_a, offset_a),
+                        TensorRef::new(packed_b, offset_b),
+                        TensorRef::new(packed_c, offset_c),
+                        TensorRef::new(transformed, 0),
+                        TensorRef::new(raw_a, 0),
+                        TensorRef::new(raw_b, 0),
+                        TensorRef::new(raw_c, 0),
+                    ],
+                    params_bytes(&shape),
+                    groups * 256,
+                    256,
                 )?;
                 let blocks_a = to_u32(out_features_a / 128, "output dimension a")?;
                 let blocks_b = to_u32(out_features_b / 128, "output dimension b")?;

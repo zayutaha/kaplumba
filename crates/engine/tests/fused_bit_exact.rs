@@ -712,3 +712,442 @@ fn the_fused2_2col_sk2_can_fail() {
     assert_ne!(clean, sabotaged, "FAIL-FIRST BROKEN: perturbation not detected");
 }
 
+#[test]
+fn fused_mlp_1col_grid_matches_two_independent_encodes() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let Ok(kernels) = LinearKernels::new() else {
+        eprintln!("LinearKernels unavailable; skipping");
+        return;
+    };
+    let queue = device.new_command_queue().to_owned();
+
+    let pipe = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused_mlp_1col_grid")
+        .expect("linear_gemv_ishizuki_k3_fused_mlp_1col_grid pipeline");
+
+    let cases: &[(usize, usize, usize, &str)] = &[
+        (
+            5376,
+            21504,
+            21504,
+            "gate/up: EQUAL shapes (the real model) - positive control",
+        ),
+        (5376, 21504, 8192, "unequal A=21504 B=8192"),
+        (
+            5376,
+            8192,
+            21504,
+            "unequal A=8192 B=21504 (partition reversed)",
+        ),
+        (5376, 4096, 8192, "smaller shapes A=4096 B=8192"),
+    ];
+
+    for (idx, (in_f, out_a, out_b, label)) in cases.iter().enumerate() {
+        let pa = build(*in_f, *out_a, 31 + idx as u32 * 7);
+        let pb = build(*in_f, *out_b, 97 + idx as u32 * 13);
+
+        let ref_a = encode_alone(&kernels, &queue, &device, &pa, *in_f, *out_a);
+        let ref_b = encode_alone(&kernels, &queue, &device, &pb, *in_f, *out_b);
+        nonempty(&ref_a, &format!("fused_mlp_1col_grid {label} A"));
+        nonempty(&ref_b, &format!("fused_mlp_1col_grid {label} B"));
+
+        let ba = upload(&device, &pa);
+        let bb = upload(&device, &pb);
+        let sc_a = scratch(&device, *in_f, *out_a);
+        let sc_b = scratch(&device, *in_f, *out_b);
+
+        let mut e = MetalEncoder::new(&queue).expect("encoder");
+        let input_blocks = (*in_f / 128) as u32;
+        e.dispatch_1d(
+            &kernels.input_pipeline,
+            &[Some(&sc_a.input), Some(&sc_a.input_signs), Some(&sc_a.transformed)],
+            &input_blocks.to_le_bytes(),
+            u64::from(input_blocks) * 32,
+            32,
+        )
+        .expect("input transform");
+
+        let tiles_a = (*out_a / 16) as u64;
+        let tiles_b = (*out_b / 16) as u64;
+        let shape = [
+            *in_f as u32,
+            *out_a as u32,
+            *out_b as u32,
+            0u32, // stride_x
+        ];
+        let shape_bytes = unsafe {
+            std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+        };
+        let groups = tiles_a + tiles_b;
+        e.dispatch_1d_offset(
+            pipe,
+            &[
+                kaplumba_kernels::encoder::TensorRef::new(&ba, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&bb, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc_a.transformed, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc_a.raw, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc_b.raw, 0),
+            ],
+            shape_bytes,
+            groups * 256,
+            256,
+        )
+        .expect("dispatch fused_mlp_1col_grid");
+
+        let blocks_a = (*out_a / 128) as u32;
+        let ones_a = ones(&device, *out_a);
+        e.dispatch_1d(
+            &kernels.finalize_simd_pipeline,
+            &[Some(&sc_a.raw), Some(&ones_a), Some(&sc_a.out)],
+            &blocks_a.to_le_bytes(),
+            u64::from(blocks_a) * 32,
+            32,
+        )
+        .expect("finalize a");
+
+        let blocks_b = (*out_b / 128) as u32;
+        let ones_b = ones(&device, *out_b);
+        e.dispatch_1d(
+            &kernels.finalize_simd_pipeline,
+            &[Some(&sc_b.raw), Some(&ones_b), Some(&sc_b.out)],
+            &blocks_b.to_le_bytes(),
+            u64::from(blocks_b) * 32,
+            32,
+        )
+        .expect("finalize b");
+
+        e.commit_and_wait().expect("wait");
+
+        let got_a = read_u16(&sc_a.out, *out_a);
+        let got_b = read_u16(&sc_b.out, *out_b);
+        assert_eq!(
+            ref_a, got_a,
+            "fused_mlp_1col_grid {label}: output A differs from an independent encode"
+        );
+        assert_eq!(
+            ref_b, got_b,
+            "fused_mlp_1col_grid {label}: output B differs from an independent encode"
+        );
+        println!("  fused_mlp_1col_grid {label}: A and B both match independent encodes");
+    }
+}
+
+#[test]
+fn the_fused_mlp_1col_grid_can_fail() {
+    let Some(device) = Device::system_default() else {
+        return;
+    };
+    let Ok(kernels) = LinearKernels::new() else {
+        return;
+    };
+    let queue = device.new_command_queue().to_owned();
+    let pipe = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused_mlp_1col_grid")
+        .expect("linear_gemv_ishizuki_k3_fused_mlp_1col_grid pipeline");
+
+    let in_f = 5376usize;
+    let (out_a, out_b) = (21504usize, 8192usize);
+    let good_a = build(in_f, out_a, 5);
+    let good_b = build(in_f, out_b, 7);
+
+    let run = |pa: &[u16], pb: &[u16]| -> Vec<u16> {
+        let ba = upload(&device, pa);
+        let bb = upload(&device, pb);
+        let sc_a = scratch(&device, in_f, out_a);
+        let sc_b = scratch(&device, in_f, out_b);
+
+        let mut e = MetalEncoder::new(&queue).expect("encoder");
+        let input_blocks = (in_f / 128) as u32;
+        e.dispatch_1d(
+            &kernels.input_pipeline,
+            &[Some(&sc_a.input), Some(&sc_a.input_signs), Some(&sc_a.transformed)],
+            &input_blocks.to_le_bytes(),
+            u64::from(input_blocks) * 32,
+            32,
+        )
+        .expect("input transform");
+
+        let tiles_a = (out_a / 16) as u64;
+        let tiles_b = (out_b / 16) as u64;
+        let shape = [in_f as u32, out_a as u32, out_b as u32, 0u32];
+        let shape_bytes = unsafe {
+            std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+        };
+        let groups = tiles_a + tiles_b;
+        e.dispatch_1d_offset(
+            pipe,
+            &[
+                kaplumba_kernels::encoder::TensorRef::new(&ba, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&bb, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc_a.transformed, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc_a.raw, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc_b.raw, 0),
+            ],
+            shape_bytes,
+            groups * 256,
+            256,
+        )
+        .expect("dispatch");
+
+        let blocks_a = (out_a / 128) as u32;
+        let ones_a = ones(&device, out_a);
+        e.dispatch_1d(
+            &kernels.finalize_simd_pipeline,
+            &[Some(&sc_a.raw), Some(&ones_a), Some(&sc_a.out)],
+            &blocks_a.to_le_bytes(),
+            u64::from(blocks_a) * 32,
+            32,
+        )
+        .expect("finalize");
+
+        e.commit_and_wait().expect("wait");
+        read_u16(&sc_a.out, out_a)
+    };
+
+    let clean = run(&good_a, &good_b);
+    let mut dirty_a = good_a.clone();
+    dirty_a[3] ^= 0x0001;
+    let sabotaged = run(&dirty_a, &good_b);
+
+    assert!(clean.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: clean is zero");
+    assert_ne!(clean, sabotaged, "FAIL-FIRST BROKEN: perturbation not detected");
+}
+
+#[test]
+fn fused3_2col_sk2_matches_three_independent_encodes() {
+    let Some(device) = Device::system_default() else {
+        return;
+    };
+    let Ok(kernels) = LinearKernels::new() else {
+        return;
+    };
+    let queue = device.new_command_queue().to_owned();
+
+    let pipe = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_2col_sk2")
+        .expect("linear_gemv_ishizuki_k3_fused3_2col_sk2 pipeline");
+
+    let cases: &[(usize, usize, usize, usize, &str)] = &[
+        (
+            5376,
+            8192,
+            4096,
+            4096,
+            "sliding q/k/v (real: k and v are the same shape)",
+        ),
+        (5376, 16384, 1024, 1024, "full q/kv (real)"),
+        (5376, 2048, 8192, 4096, "3-way all different"),
+        (5376, 32768, 2048, 1024, "3-way, A 8x C"),
+        (5376, 1024, 2048, 32768, "3-way, C 8x A"),
+    ];
+
+    for (idx, (in_f, a, b, c, label)) in cases.iter().enumerate() {
+        let pa = build(*in_f, *a, 41 + idx as u32 * 11);
+        let pb = build(*in_f, *b, 53 + idx as u32 * 17);
+        let pc = build(*in_f, *c, 67 + idx as u32 * 19);
+
+        let ref_a = encode_alone(&kernels, &queue, &device, &pa, *in_f, *a);
+        let ref_b = encode_alone(&kernels, &queue, &device, &pb, *in_f, *b);
+        let ref_c = encode_alone(&kernels, &queue, &device, &pc, *in_f, *c);
+
+        let ba = upload(&device, &pa);
+        let bb = upload(&device, &pb);
+        let bc = upload(&device, &pc);
+        let sa = scratch(&device, *in_f, *a * 2);
+        let sb = scratch(&device, *in_f, *b * 2);
+        let sc = scratch(&device, *in_f, *c * 2);
+
+        let mut e = MetalEncoder::new(&queue).expect("encoder");
+        let input_blocks = (*in_f / 128) as u32;
+        e.dispatch_1d(
+            &kernels.input_pipeline,
+            &[Some(&sa.input), Some(&sa.input_signs), Some(&sa.transformed)],
+            &input_blocks.to_le_bytes(),
+            u64::from(input_blocks) * 32,
+            32,
+        )
+        .expect("input transform");
+
+        let tiles_a = (*a / 16) as u64;
+        let tiles_b = (*b / 16) as u64;
+        let tiles_c = (*c / 16) as u64;
+        let shape = [*in_f as u32, *a as u32, *b as u32, *c as u32, 0u32];
+        let shape_bytes = unsafe {
+            std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+        };
+        let groups = tiles_a + tiles_b + tiles_c;
+        e.dispatch_1d_offset(
+            pipe,
+            &[
+                kaplumba_kernels::encoder::TensorRef::new(&ba, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&bb, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&bc, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sa.transformed, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sa.raw, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sb.raw, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc.raw, 0),
+            ],
+            shape_bytes,
+            groups * 256,
+            256,
+        )
+        .expect("dispatch");
+
+        let blocks_a = (*a / 128) as u32;
+        let blocks_b = (*b / 128) as u32;
+        let blocks_c = (*c / 128) as u32;
+        let blocks_abc = [blocks_a, blocks_b, blocks_c];
+        let total_blocks = (blocks_a + blocks_b + blocks_c) as u64;
+        let ones_a = ones(&device, *a);
+        let ones_b = ones(&device, *b);
+        let ones_c = ones(&device, *c);
+
+        let blocks_bytes = unsafe {
+            std::slice::from_raw_parts(blocks_abc.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_abc))
+        };
+        e.dispatch_1d(
+            &kernels.finalize_simd3_sk2_pipeline,
+            &[
+                Some(&sa.raw),
+                Some(&ones_a),
+                Some(&sa.out),
+                Some(&sb.raw),
+                Some(&ones_b),
+                Some(&sb.out),
+                Some(&sc.raw),
+                Some(&ones_c),
+                Some(&sc.out),
+            ],
+            blocks_bytes,
+            total_blocks * 32,
+            32,
+        )
+        .expect("finalize");
+
+        e.commit_and_wait().expect("wait");
+
+        for (which, r, g, n) in [
+            ("A", ref_a, read_u16(&sa.out, *a), *a),
+            ("B", ref_b, read_u16(&sb.out, *b), *b),
+            ("C", ref_c, read_u16(&sc.out, *c), *c),
+        ] {
+            assert_eq!(
+                r, g,
+                "fused3_2col_sk2 {label}: output {which} ({n} elements) differs from an \
+                 independent encode"
+            );
+        }
+        println!("  fused3_2col_sk2 {label}: A, B and C all match independent encodes");
+    }
+}
+
+#[test]
+fn the_fused3_2col_sk2_can_fail() {
+    let Some(device) = Device::system_default() else {
+        return;
+    };
+    let Ok(kernels) = LinearKernels::new() else {
+        return;
+    };
+    let queue = device.new_command_queue().to_owned();
+    let pipe = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused3_2col_sk2")
+        .expect("linear_gemv_ishizuki_k3_fused3_2col_sk2 pipeline");
+
+    let in_f = 5376usize;
+    let (out_a, out_b, out_c) = (4096usize, 2048usize, 2048usize);
+    let good_a = build(in_f, out_a, 11);
+    let good_b = build(in_f, out_b, 13);
+    let good_c = build(in_f, out_c, 17);
+
+    let run = |pa: &[u16], pb: &[u16], pc: &[u16]| -> Vec<u16> {
+        let ba = upload(&device, pa);
+        let bb = upload(&device, pb);
+        let bc = upload(&device, pc);
+        let sa = scratch(&device, in_f, out_a * 2);
+        let sb = scratch(&device, in_f, out_b * 2);
+        let sc = scratch(&device, in_f, out_c * 2);
+
+        let mut e = MetalEncoder::new(&queue).expect("encoder");
+        let input_blocks = (in_f / 128) as u32;
+        e.dispatch_1d(
+            &kernels.input_pipeline,
+            &[Some(&sa.input), Some(&sa.input_signs), Some(&sa.transformed)],
+            &input_blocks.to_le_bytes(),
+            u64::from(input_blocks) * 32,
+            32,
+        )
+        .expect("input transform");
+
+        let tiles_a = (out_a / 16) as u64;
+        let tiles_b = (out_b / 16) as u64;
+        let tiles_c = (out_c / 16) as u64;
+        let shape = [in_f as u32, out_a as u32, out_b as u32, out_c as u32, 0u32];
+        let shape_bytes = unsafe {
+            std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+        };
+        let groups = tiles_a + tiles_b + tiles_c;
+        e.dispatch_1d_offset(
+            pipe,
+            &[
+                kaplumba_kernels::encoder::TensorRef::new(&ba, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&bb, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&bc, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sa.transformed, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sa.raw, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sb.raw, 0),
+                kaplumba_kernels::encoder::TensorRef::new(&sc.raw, 0),
+            ],
+            shape_bytes,
+            groups * 256,
+            256,
+        )
+        .expect("dispatch");
+
+        let blocks_a = (out_a / 128) as u32;
+        let blocks_b = (out_b / 128) as u32;
+        let blocks_c = (out_c / 128) as u32;
+        let blocks_abc = [blocks_a, blocks_b, blocks_c];
+        let total_blocks = (blocks_a + blocks_b + blocks_c) as u64;
+        let ones_a = ones(&device, out_a);
+        let ones_b = ones(&device, out_b);
+        let ones_c = ones(&device, out_c);
+
+        let blocks_bytes = unsafe {
+            std::slice::from_raw_parts(blocks_abc.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_abc))
+        };
+        e.dispatch_1d(
+            &kernels.finalize_simd3_sk2_pipeline,
+            &[
+                Some(&sa.raw),
+                Some(&ones_a),
+                Some(&sa.out),
+                Some(&sb.raw),
+                Some(&ones_b),
+                Some(&sb.out),
+                Some(&sc.raw),
+                Some(&ones_c),
+                Some(&sc.out),
+            ],
+            blocks_bytes,
+            total_blocks * 32,
+            32,
+        )
+        .expect("finalize");
+
+        e.commit_and_wait().expect("wait");
+        read_u16(&sa.out, out_a)
+    };
+
+    let clean = run(&good_a, &good_b, &good_c);
+    let mut dirty_a = good_a.clone();
+    dirty_a[3] ^= 0x0001;
+    let sabotaged = run(&dirty_a, &good_b, &good_c);
+
+    assert!(clean.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: clean is zero");
+    assert_ne!(clean, sabotaged, "FAIL-FIRST BROKEN: perturbation not detected");
+}
+

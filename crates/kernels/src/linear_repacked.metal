@@ -55,10 +55,20 @@ struct mcg_v8 {
     float4 hi;
 };
 
-static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0) {
-    const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
-    uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
-    uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint /*rsh0*/) {
+    const ulong A = ((ulong(wa) << 32) | wb) << sh0;
+    uint4 c0 = uint4(
+        uint(A >> 48),
+        uint(A >> 45) & 0xffffu,
+        uint(A >> 42) & 0xffffu,
+        uint(A >> 39) & 0xffffu
+    );
+    uint4 c1 = uint4(
+        uint(A >> 36) & 0xffffu,
+        uint(A >> 33) & 0xffffu,
+        uint(A >> 30) & 0xffffu,
+        uint(A >> 27) & 0xffffu
+    );
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
@@ -71,14 +81,24 @@ static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0) {
     };
 }
 
-static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {
-    const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
-    uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint /*rsh0*/, thread float v[8]) {
+    const ulong A = ((ulong(wa) << 32) | wb) << sh0;
+    uint4 c0 = uint4(
+        uint(A >> 48),
+        uint(A >> 45) & 0xffffu,
+        uint(A >> 42) & 0xffffu,
+        uint(A >> 39) & 0xffffu
+    );
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
     v[0] = float(s01.x); v[1] = float(s01.y); v[2] = float(s23.x); v[3] = float(s23.y);
-    uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+    uint4 c1 = uint4(
+        uint(A >> 36) & 0xffffu,
+        uint(A >> 33) & 0xffffu,
+        uint(A >> 30) & 0xffffu,
+        uint(A >> 27) & 0xffffu
+    );
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
@@ -92,6 +112,28 @@ static inline uint2 make_indexed_quad_words(
     bool last_lane) {
     const uint neighbor = quad_shuffle(own, ushort(target_lane));
     return last_lane ? uint2(neighbor, own) : uint2(own, neighbor);
+}
+
+struct quad_words4 {
+    uint2 w0;
+    uint2 w1;
+    uint2 w2;
+    uint2 w3;
+};
+
+static inline quad_words4 make_indexed_quad_words4(
+    uint4 own,
+    uint target_lane,
+    bool last_lane) {
+    const uint4 neighbor = quad_shuffle(own, ushort(target_lane));
+    const uint4 wa = last_lane ? neighbor : own;
+    const uint4 wb = last_lane ? own : neighbor;
+    return quad_words4 {
+        uint2(wa.x, wb.x),
+        uint2(wa.y, wb.y),
+        uint2(wa.z, wb.z),
+        uint2(wa.w, wb.w)
+    };
 }
 
 // A four-lane group needs four adjacent words from the 24-word 3-bit ring.
@@ -603,14 +645,18 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
             const uint raw_x0_1 = u0_1[word];
             const uint raw_x1_1 = u1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
-            const uint2 x0_0 = make_indexed_quad_words(raw_x0_0, target_lane, last_lane);
-            const uint2 x1_0 = make_indexed_quad_words(raw_x1_0, target_lane, last_lane);
-            const uint2 x0_1 = make_indexed_quad_words(raw_x0_1, target_lane, last_lane);
-            const uint2 x1_1 = make_indexed_quad_words(raw_x1_1, target_lane, last_lane);
+            const quad_words4 qw0 = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const quad_words4 qx0 = make_indexed_quad_words4(
+                uint4(raw_x0_0, raw_x1_0, raw_x0_1, raw_x1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw0.w0;
+            const uint2 w1_0 = qw0.w1;
+            const uint2 w0_1 = qw0.w2;
+            const uint2 w1_1 = qw0.w3;
+            const uint2 x0_0 = qx0.w0;
+            const uint2 x1_0 = qx0.w1;
+            const uint2 x0_1 = qx0.w2;
+            const uint2 x1_1 = qx0.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -666,10 +712,12 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col(
             const uint raw_w0_1 = t0_1[word];
             const uint raw_w1_1 = t1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
+            const quad_words4 qw_tail = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw_tail.w0;
+            const uint2 w1_0 = qw_tail.w1;
+            const uint2 w0_1 = qw_tail.w2;
+            const uint2 w1_1 = qw_tail.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -865,14 +913,18 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col_sk2(
             const uint raw_x0_1 = u0_1[word];
             const uint raw_x1_1 = u1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
-            const uint2 x0_0 = make_indexed_quad_words(raw_x0_0, target_lane, last_lane);
-            const uint2 x1_0 = make_indexed_quad_words(raw_x1_0, target_lane, last_lane);
-            const uint2 x0_1 = make_indexed_quad_words(raw_x0_1, target_lane, last_lane);
-            const uint2 x1_1 = make_indexed_quad_words(raw_x1_1, target_lane, last_lane);
+            const quad_words4 qw0 = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const quad_words4 qx0 = make_indexed_quad_words4(
+                uint4(raw_x0_0, raw_x1_0, raw_x0_1, raw_x1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw0.w0;
+            const uint2 w1_0 = qw0.w1;
+            const uint2 w0_1 = qw0.w2;
+            const uint2 w1_1 = qw0.w3;
+            const uint2 x0_0 = qx0.w0;
+            const uint2 x1_0 = qx0.w1;
+            const uint2 x0_1 = qx0.w2;
+            const uint2 x1_1 = qx0.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -928,10 +980,12 @@ kernel void linear_gemv_ishizuki_k3_fused2_2col_sk2(
             const uint raw_w0_1 = t0_1[word];
             const uint raw_w1_1 = t1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
+            const quad_words4 qw_tail = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw_tail.w0;
+            const uint2 w1_0 = qw_tail.w1;
+            const uint2 w0_1 = qw_tail.w2;
+            const uint2 w1_1 = qw_tail.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -2004,14 +2058,18 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col(
             const uint raw_x0_1 = u0_1[word];
             const uint raw_x1_1 = u1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
-            const uint2 x0_0 = make_indexed_quad_words(raw_x0_0, target_lane, last_lane);
-            const uint2 x1_0 = make_indexed_quad_words(raw_x1_0, target_lane, last_lane);
-            const uint2 x0_1 = make_indexed_quad_words(raw_x0_1, target_lane, last_lane);
-            const uint2 x1_1 = make_indexed_quad_words(raw_x1_1, target_lane, last_lane);
+            const quad_words4 qw0 = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const quad_words4 qx0 = make_indexed_quad_words4(
+                uint4(raw_x0_0, raw_x1_0, raw_x0_1, raw_x1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw0.w0;
+            const uint2 w1_0 = qw0.w1;
+            const uint2 w0_1 = qw0.w2;
+            const uint2 w1_1 = qw0.w3;
+            const uint2 x0_0 = qx0.w0;
+            const uint2 x1_0 = qx0.w1;
+            const uint2 x0_1 = qx0.w2;
+            const uint2 x1_1 = qx0.w3;
 
             // First trip of the pair (tk + 0u, tk + 1u)
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
@@ -2069,10 +2127,12 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col(
             const uint raw_w0_1 = t0_1[word];
             const uint raw_w1_1 = t1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
+            const quad_words4 qw_tail = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw_tail.w0;
+            const uint2 w1_0 = qw_tail.w1;
+            const uint2 w0_1 = qw_tail.w2;
+            const uint2 w1_1 = qw_tail.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -2145,6 +2205,299 @@ kernel void linear_gemv_ishizuki_k3_fused3_2col(
             y[out_tn * 16u + out_lane] = sum;
         }
         if (tg + ntg < total_pairs) {
+            threadgroup_barrier(mem_flags::mem_threadgroup);
+        }
+    }
+}
+
+kernel void linear_gemv_ishizuki_k3_fused3_2col_sk2(
+    const device ushort *packed_a [[buffer(0)]],
+    const device ushort *packed_b [[buffer(1)]],
+    const device ushort *packed_c [[buffer(2)]],
+    const device half *x [[buffer(3)]],
+    device float *y_a [[buffer(4)]],
+    device float *y_b [[buffer(5)]],
+    device float *y_c [[buffer(6)]],
+    constant const uint *shape [[buffer(7)]], // [K, N_a, N_b, N_c, stride_x]
+    uint lid [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg [[simdgroup_index_in_threadgroup]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint ntg [[threadgroups_per_grid]]) {
+    constexpr uint KA = 3u;
+    constexpr int CB = 1;
+    constexpr uint RING = 256u * KA;
+    constexpr uint WORDS = RING / 32u;
+    const uint K = shape[0];
+    const uint N_a = shape[1];
+    const uint N_b = shape[2];
+    const uint N_c = shape[3];
+    const uint tiles_a = N_a / 16u;
+    const uint tiles_b = N_b / 16u;
+    const uint tiles_c = N_c / 16u;
+    const uint tiles_k = K / 16u;
+    const uint pairs_a = tiles_a / 2u;
+    const uint pairs_b = tiles_b / 2u;
+    const uint pairs_c = tiles_c / 2u;
+    const uint total_pairs = pairs_a + pairs_b + pairs_c;
+    constexpr int SG = 8;
+    constexpr uint SK = 2u;
+    threadgroup float red[2][SG][16];
+    const uint r0 = (lane % 4u) * 2u;
+
+    const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
+    const uint sh0 = lo0 % 32u;
+    const uint rsh0 = 32u - sh0;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
+
+    const uint total_groups = total_pairs * SK;
+    for (uint tg = tgid; tg < total_groups; tg += ntg) {
+        const uint pair_tg = tg % total_pairs;
+        const uint sk = tg / total_pairs;
+
+        const device ushort *packed;
+        device float *y;
+        uint tn0, tn1;
+        uint N_curr;
+
+        if (pair_tg < pairs_a) {
+            packed = packed_a;
+            y = y_a;
+            tn0 = pair_tg * 2u;
+            N_curr = N_a;
+        } else if (pair_tg < pairs_a + pairs_b) {
+            packed = packed_b;
+            y = y_b;
+            tn0 = (pair_tg - pairs_a) * 2u;
+            N_curr = N_b;
+        } else {
+            packed = packed_c;
+            y = y_c;
+            tn0 = (pair_tg - (pairs_a + pairs_b)) * 2u;
+            N_curr = N_c;
+        }
+        tn1 = tn0 + 1u;
+
+        const uint stride_x = shape[4];
+        const device half *x_cur = (stride_x == 0u) ? x : (
+            (pair_tg < pairs_a) ? x : (
+                (pair_tg < pairs_a + pairs_b) ? (x + stride_x) : (x + 2u * stride_x)
+            )
+        );
+
+        const uint k_per_split = tiles_k / SK;
+        const uint k_start = sk * k_per_split;
+        const uint k_end = (sk == SK - 1u) ? tiles_k : (k_start + k_per_split);
+
+        float acc0_0_a = 0.0f, acc0_0_b = 0.0f;
+        float acc0_1_a = 0.0f, acc0_1_b = 0.0f;
+        float acc1_0_a = 0.0f, acc1_0_b = 0.0f;
+        float acc1_1_a = 0.0f, acc1_1_b = 0.0f;
+
+        const device uint *col0 = (const device uint *)packed + tn0 * (tiles_k * WORDS);
+        const device uint *col1 = (const device uint *)packed + tn1 * (tiles_k * WORDS);
+        const uint stride = WORDS;
+
+        const uint step = SG * 2u;
+        const uint k_unroll_end = k_start + ((k_end - k_start) / step) * step;
+
+        uint tk = k_start + sg * 2u;
+        const uint step_stride = step * stride;
+        const uint step_x = step * 16u;
+        const device uint *ptr_col0 = col0 + tk * stride;
+        const device uint *ptr_col1 = col1 + tk * stride;
+        const device half *ptr_x = x_cur + tk * 16u + r0;
+
+        for (; tk + step < k_unroll_end; tk += 2u * step) {
+            const device half2 *xr0 = (const device half2 *)ptr_x;
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float4 p0 = float4(float(xr0_01.x), float(xr0_01.y), float(xr0_89.x), float(xr0_89.y));
+
+            const device half2 *xr1 = (const device half2 *)(ptr_x + 16u);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float4 p1 = float4(float(xr1_01.x), float(xr1_01.y), float(xr1_89.x), float(xr1_89.y));
+
+            const device half *ptr_xb = ptr_x + step_x;
+            const device half2 *xr0b = (const device half2 *)ptr_xb;
+            const half2 xr0b_01 = xr0b[0];
+            const half2 xr0b_89 = xr0b[4];
+            const float4 q0 = float4(float(xr0b_01.x), float(xr0b_01.y), float(xr0b_89.x), float(xr0b_89.y));
+
+            const device half2 *xr1b = (const device half2 *)(ptr_xb + 16u);
+            const half2 xr1b_01 = xr1b[0];
+            const half2 xr1b_89 = xr1b[4];
+            const float4 q1 = float4(float(xr1b_01.x), float(xr1b_01.y), float(xr1b_89.x), float(xr1b_89.y));
+
+            const device uint *t0_0 = ptr_col0;
+            const device uint *t1_0 = ptr_col0 + stride;
+            const device uint *t0_1 = ptr_col1;
+            const device uint *t1_1 = ptr_col1 + stride;
+
+            const device uint *u0_0 = ptr_col0 + step_stride;
+            const device uint *u1_0 = ptr_col0 + step_stride + stride;
+            const device uint *u0_1 = ptr_col1 + step_stride;
+            const device uint *u1_1 = ptr_col1 + step_stride + stride;
+
+            const uint raw_w0_0 = t0_0[word];
+            const uint raw_w1_0 = t1_0[word];
+            const uint raw_w0_1 = t0_1[word];
+            const uint raw_w1_1 = t1_1[word];
+            const uint raw_x0_0 = u0_0[word];
+            const uint raw_x1_0 = u1_0[word];
+            const uint raw_x0_1 = u0_1[word];
+            const uint raw_x1_1 = u1_1[word];
+
+            const quad_words4 qw0 = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const quad_words4 qx0 = make_indexed_quad_words4(
+                uint4(raw_x0_0, raw_x1_0, raw_x0_1, raw_x1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw0.w0;
+            const uint2 w1_0 = qw0.w1;
+            const uint2 w0_1 = qw0.w2;
+            const uint2 w1_1 = qw0.w3;
+            const uint2 x0_0 = qx0.w0;
+            const uint2 x1_0 = qx0.w1;
+            const uint2 x0_1 = qx0.w2;
+            const uint2 x1_1 = qx0.w3;
+
+            const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
+            const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
+            acc0_0_a += dot(p0, v0_0.lo);
+            acc0_1_a += dot(p0, v0_0.hi);
+            acc1_0_a += dot(p0, v0_1.lo);
+            acc1_1_a += dot(p0, v0_1.hi);
+
+            const mcg_v8 v1_0 = extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0);
+            const mcg_v8 v1_1 = extract_v_mcg_32(w1_1.x, w1_1.y, sh0, rsh0);
+            acc0_0_a += dot(p1, v1_0.lo);
+            acc0_1_a += dot(p1, v1_0.hi);
+            acc1_0_a += dot(p1, v1_1.lo);
+            acc1_1_a += dot(p1, v1_1.hi);
+
+            const mcg_v8 vx0_0 = extract_v_mcg_32(x0_0.x, x0_0.y, sh0, rsh0);
+            const mcg_v8 vx0_1 = extract_v_mcg_32(x0_1.x, x0_1.y, sh0, rsh0);
+            acc0_0_b += dot(q0, vx0_0.lo);
+            acc0_1_b += dot(q0, vx0_0.hi);
+            acc1_0_b += dot(q0, vx0_1.lo);
+            acc1_1_b += dot(q0, vx0_1.hi);
+
+            const mcg_v8 vx1_0 = extract_v_mcg_32(x1_0.x, x1_0.y, sh0, rsh0);
+            const mcg_v8 vx1_1 = extract_v_mcg_32(x1_1.x, x1_1.y, sh0, rsh0);
+            acc0_0_b += dot(q1, vx1_0.lo);
+            acc0_1_b += dot(q1, vx1_0.hi);
+            acc1_0_b += dot(q1, vx1_1.lo);
+            acc1_1_b += dot(q1, vx1_1.hi);
+
+            ptr_col0 += 2u * step_stride;
+            ptr_col1 += 2u * step_stride;
+            ptr_x += 2u * step_x;
+        }
+
+        for (; tk < k_unroll_end; tk += step) {
+            const device half2 *xr0 = (const device half2 *)ptr_x;
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float4 p0 = float4(float(xr0_01.x), float(xr0_01.y), float(xr0_89.x), float(xr0_89.y));
+
+            const device half2 *xr1 = (const device half2 *)(ptr_x + 16u);
+            const half2 xr1_01 = xr1[0];
+            const half2 xr1_89 = xr1[4];
+            const float4 p1 = float4(float(xr1_01.x), float(xr1_01.y), float(xr1_89.x), float(xr1_89.y));
+
+            const device uint *t0_0 = ptr_col0;
+            const device uint *t1_0 = ptr_col0 + stride;
+            const device uint *t0_1 = ptr_col1;
+            const device uint *t1_1 = ptr_col1 + stride;
+
+            const uint raw_w0_0 = t0_0[word];
+            const uint raw_w1_0 = t1_0[word];
+            const uint raw_w0_1 = t0_1[word];
+            const uint raw_w1_1 = t1_1[word];
+
+            const quad_words4 qw_tail = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw_tail.w0;
+            const uint2 w1_0 = qw_tail.w1;
+            const uint2 w0_1 = qw_tail.w2;
+            const uint2 w1_1 = qw_tail.w3;
+
+            const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
+            const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
+            acc0_0_a += dot(p0, v0_0.lo);
+            acc0_1_a += dot(p0, v0_0.hi);
+            acc1_0_a += dot(p0, v0_1.lo);
+            acc1_1_a += dot(p0, v0_1.hi);
+
+            const mcg_v8 v1_0 = extract_v_mcg_32(w1_0.x, w1_0.y, sh0, rsh0);
+            const mcg_v8 v1_1 = extract_v_mcg_32(w1_1.x, w1_1.y, sh0, rsh0);
+            acc0_0_a += dot(p1, v1_0.lo);
+            acc0_1_a += dot(p1, v1_0.hi);
+            acc1_0_a += dot(p1, v1_1.lo);
+            acc1_1_a += dot(p1, v1_1.hi);
+
+            ptr_col0 += step_stride;
+            ptr_col1 += step_stride;
+            ptr_x += step_x;
+        }
+
+        float acc0_0 = acc0_0_a + acc0_0_b;
+        float acc0_1 = acc0_1_a + acc0_1_b;
+        float acc1_0 = acc1_0_a + acc1_0_b;
+        float acc1_1 = acc1_1_a + acc1_1_b;
+
+        for (tk = k_unroll_end + sg; tk < k_end; tk += SG) {
+            const device half2 *xr0 = (const device half2 *)(x_cur + tk * 16u + r0);
+            const half2 xr0_01 = xr0[0];
+            const half2 xr0_89 = xr0[4];
+            const float4 p = float4(float(xr0_01.x), float(xr0_01.y), float(xr0_89.x), float(xr0_89.y));
+
+            const device uint *t0_0 = col0 + tk * stride;
+            const uint2 a0 = load_indexed_quad_words(t0_0, word, target_lane, last_lane);
+            const mcg_v8 v_0 = extract_v_mcg_32(a0.x, a0.y, sh0, rsh0);
+            acc0_0 += dot(p, v_0.lo);
+            acc0_1 += dot(p, v_0.hi);
+
+            const device uint *t0_1 = col1 + tk * stride;
+            const uint2 a1 = load_indexed_quad_words(t0_1, word, target_lane, last_lane);
+            const mcg_v8 v_1 = extract_v_mcg_32(a1.x, a1.y, sh0, rsh0);
+            acc1_0 += dot(p, v_1.lo);
+            acc1_1 += dot(p, v_1.hi);
+        }
+
+        acc0_0 += simd_shuffle_xor(acc0_0, 1u);
+        acc0_0 += simd_shuffle_xor(acc0_0, 2u);
+        acc0_1 += simd_shuffle_xor(acc0_1, 1u);
+        acc0_1 += simd_shuffle_xor(acc0_1, 2u);
+
+        acc1_0 += simd_shuffle_xor(acc1_0, 1u);
+        acc1_0 += simd_shuffle_xor(acc1_0, 2u);
+        acc1_1 += simd_shuffle_xor(acc1_1, 1u);
+        acc1_1 += simd_shuffle_xor(acc1_1, 2u);
+
+        if (lane % 4u == 0u) {
+            red[0][sg][lane / 4u] = acc0_0;
+            red[0][sg][lane / 4u + 8u] = acc0_1;
+            red[1][sg][lane / 4u] = acc1_0;
+            red[1][sg][lane / 4u + 8u] = acc1_1;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (lid < 32u) {
+            const uint col_idx = lid / 16u;
+            const uint out_lane = lid % 16u;
+            float sum = 0.0f;
+            for (int g = 0; g < SG; ++g) {
+                sum += red[col_idx][g][out_lane];
+            }
+            const uint out_tn = (col_idx == 0u) ? tn0 : tn1;
+            y[(sk * N_curr) + out_tn * 16u + out_lane] = sum;
+        }
+        if (tg + ntg < total_groups) {
             threadgroup_barrier(mem_flags::mem_threadgroup);
         }
     }
@@ -2953,14 +3306,18 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col(
             const uint raw_x0_1 = u0_1[word];
             const uint raw_x1_1 = u1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
-            const uint2 x0_0 = make_indexed_quad_words(raw_x0_0, target_lane, last_lane);
-            const uint2 x1_0 = make_indexed_quad_words(raw_x1_0, target_lane, last_lane);
-            const uint2 x0_1 = make_indexed_quad_words(raw_x0_1, target_lane, last_lane);
-            const uint2 x1_1 = make_indexed_quad_words(raw_x1_1, target_lane, last_lane);
+            const quad_words4 qw0 = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const quad_words4 qx0 = make_indexed_quad_words4(
+                uint4(raw_x0_0, raw_x1_0, raw_x0_1, raw_x1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw0.w0;
+            const uint2 w1_0 = qw0.w1;
+            const uint2 w0_1 = qw0.w2;
+            const uint2 w1_1 = qw0.w3;
+            const uint2 x0_0 = qx0.w0;
+            const uint2 x1_0 = qx0.w1;
+            const uint2 x0_1 = qx0.w2;
+            const uint2 x1_1 = qx0.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -3013,10 +3370,12 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col(
             const uint raw_w0_1 = t0_1[word];
             const uint raw_w1_1 = t1_1[word];
 
-            const uint2 w0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w2 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w3 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
+            const quad_words4 qw_tail = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const uint2 w0 = qw_tail.w0;
+            const uint2 w1 = qw_tail.w1;
+            const uint2 w2 = qw_tail.w2;
+            const uint2 w3 = qw_tail.w3;
 
             const mcg_v8 v0 = extract_v_mcg_32(w0.x, w0.y, sh0, rsh0);
             const mcg_v8 v1 = extract_v_mcg_32(w1.x, w1.y, sh0, rsh0);
@@ -3612,14 +3971,18 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(
             const uint raw_x0_1 = u0_1[word];
             const uint raw_x1_1 = u1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
-            const uint2 x0_0 = make_indexed_quad_words(raw_x0_0, target_lane, last_lane);
-            const uint2 x1_0 = make_indexed_quad_words(raw_x1_0, target_lane, last_lane);
-            const uint2 x0_1 = make_indexed_quad_words(raw_x0_1, target_lane, last_lane);
-            const uint2 x1_1 = make_indexed_quad_words(raw_x1_1, target_lane, last_lane);
+            const quad_words4 qw0 = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const quad_words4 qx0 = make_indexed_quad_words4(
+                uint4(raw_x0_0, raw_x1_0, raw_x0_1, raw_x1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw0.w0;
+            const uint2 w1_0 = qw0.w1;
+            const uint2 w0_1 = qw0.w2;
+            const uint2 w1_1 = qw0.w3;
+            const uint2 x0_0 = qx0.w0;
+            const uint2 x1_0 = qx0.w1;
+            const uint2 x0_1 = qx0.w2;
+            const uint2 x1_1 = qx0.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -3672,10 +4035,12 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk2(
             const uint raw_w0_1 = t0_1[word];
             const uint raw_w1_1 = t1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
+            const quad_words4 qw_tail = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw_tail.w0;
+            const uint2 w1_0 = qw_tail.w1;
+            const uint2 w0_1 = qw_tail.w2;
+            const uint2 w1_1 = qw_tail.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -3852,14 +4217,18 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk4(
             const uint raw_x0_1 = u0_1[word];
             const uint raw_x1_1 = u1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
-            const uint2 x0_0 = make_indexed_quad_words(raw_x0_0, target_lane, last_lane);
-            const uint2 x1_0 = make_indexed_quad_words(raw_x1_0, target_lane, last_lane);
-            const uint2 x0_1 = make_indexed_quad_words(raw_x0_1, target_lane, last_lane);
-            const uint2 x1_1 = make_indexed_quad_words(raw_x1_1, target_lane, last_lane);
+            const quad_words4 qw0 = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const quad_words4 qx0 = make_indexed_quad_words4(
+                uint4(raw_x0_0, raw_x1_0, raw_x0_1, raw_x1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw0.w0;
+            const uint2 w1_0 = qw0.w1;
+            const uint2 w0_1 = qw0.w2;
+            const uint2 w1_1 = qw0.w3;
+            const uint2 x0_0 = qx0.w0;
+            const uint2 x1_0 = qx0.w1;
+            const uint2 x0_1 = qx0.w2;
+            const uint2 x1_1 = qx0.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -3912,10 +4281,12 @@ kernel void linear_gemv_ishizuki_k3_colmajor_2col_sk4(
             const uint raw_w0_1 = t0_1[word];
             const uint raw_w1_1 = t1_1[word];
 
-            const uint2 w0_0 = make_indexed_quad_words(raw_w0_0, target_lane, last_lane);
-            const uint2 w1_0 = make_indexed_quad_words(raw_w1_0, target_lane, last_lane);
-            const uint2 w0_1 = make_indexed_quad_words(raw_w0_1, target_lane, last_lane);
-            const uint2 w1_1 = make_indexed_quad_words(raw_w1_1, target_lane, last_lane);
+            const quad_words4 qw_tail = make_indexed_quad_words4(
+                uint4(raw_w0_0, raw_w1_0, raw_w0_1, raw_w1_1), target_lane, last_lane);
+            const uint2 w0_0 = qw_tail.w0;
+            const uint2 w1_0 = qw_tail.w1;
+            const uint2 w0_1 = qw_tail.w2;
+            const uint2 w1_1 = qw_tail.w3;
 
             const mcg_v8 v0_0 = extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0);
             const mcg_v8 v0_1 = extract_v_mcg_32(w0_1.x, w0_1.y, sh0, rsh0);
@@ -5226,69 +5597,112 @@ kernel void linear_gemv_ishizuki_k3_fused2_co_gelu(
             const device uint *col_u = (const device uint *)packed_up + tn * (tiles_k * WORDS);
             const uint stride = WORDS;
 
-            const uint step = 2u;
+            const uint step = 4u;
             const uint k_unroll_end = (tiles_k / step) * step;
 
             uint tk = 0u;
             for (; tk < k_unroll_end; tk += step) {
-                const device half *xr0_g = x_g + (tk + 0u) * 16u + r0;
-                const float p00_g = float(xr0_g[0]), p01_g = float(xr0_g[1]), p02_g = float(xr0_g[8]), p03_g = float(xr0_g[9]);
-                const device half *xr1_g = x_g + (tk + 1u) * 16u + r0;
-                const float p10_g = float(xr1_g[0]), p11_g = float(xr1_g[1]), p12_g = float(xr1_g[8]), p13_g = float(xr1_g[9]);
+                const device half2 *xr0_g = (const device half2 *)(x_g + (tk + 0u) * 16u + r0);
+                const half2 xr0_g_01 = xr0_g[0], xr0_g_89 = xr0_g[4];
+                const float4 p0_g = float4(float(xr0_g_01.x), float(xr0_g_01.y), float(xr0_g_89.x), float(xr0_g_89.y));
 
-                const device half *xr0_u = x_u + (tk + 0u) * 16u + r0;
-                const float p00_u = float(xr0_u[0]), p01_u = float(xr0_u[1]), p02_u = float(xr0_u[8]), p03_u = float(xr0_u[9]);
-                const device half *xr1_u = x_u + (tk + 1u) * 16u + r0;
-                const float p10_u = float(xr1_u[0]), p11_u = float(xr1_u[1]), p12_u = float(xr1_u[8]), p13_u = float(xr1_u[9]);
+                const device half2 *xr1_g = (const device half2 *)(x_g + (tk + 1u) * 16u + r0);
+                const half2 xr1_g_01 = xr1_g[0], xr1_g_89 = xr1_g[4];
+                const float4 p1_g = float4(float(xr1_g_01.x), float(xr1_g_01.y), float(xr1_g_89.x), float(xr1_g_89.y));
+
+                const device half2 *xr2_g = (const device half2 *)(x_g + (tk + 2u) * 16u + r0);
+                const half2 xr2_g_01 = xr2_g[0], xr2_g_89 = xr2_g[4];
+                const float4 p2_g = float4(float(xr2_g_01.x), float(xr2_g_01.y), float(xr2_g_89.x), float(xr2_g_89.y));
+
+                const device half2 *xr3_g = (const device half2 *)(x_g + (tk + 3u) * 16u + r0);
+                const half2 xr3_g_01 = xr3_g[0], xr3_g_89 = xr3_g[4];
+                const float4 p3_g = float4(float(xr3_g_01.x), float(xr3_g_01.y), float(xr3_g_89.x), float(xr3_g_89.y));
+
+                const float4 p0_u = (stride_x == 0u) ? p0_g : [&]{
+                    const device half2 *xr0_u = (const device half2 *)(x_u + (tk + 0u) * 16u + r0);
+                    return float4(float(xr0_u[0].x), float(xr0_u[0].y), float(xr0_u[4].x), float(xr0_u[4].y));
+                }();
+                const float4 p1_u = (stride_x == 0u) ? p1_g : [&]{
+                    const device half2 *xr1_u = (const device half2 *)(x_u + (tk + 1u) * 16u + r0);
+                    return float4(float(xr1_u[0].x), float(xr1_u[0].y), float(xr1_u[4].x), float(xr1_u[4].y));
+                }();
+                const float4 p2_u = (stride_x == 0u) ? p2_g : [&]{
+                    const device half2 *xr2_u = (const device half2 *)(x_u + (tk + 2u) * 16u + r0);
+                    return float4(float(xr2_u[0].x), float(xr2_u[0].y), float(xr2_u[4].x), float(xr2_u[4].y));
+                }();
+                const float4 p3_u = (stride_x == 0u) ? p3_g : [&]{
+                    const device half2 *xr3_u = (const device half2 *)(x_u + (tk + 3u) * 16u + r0);
+                    return float4(float(xr3_u[0].x), float(xr3_u[0].y), float(xr3_u[4].x), float(xr3_u[4].y));
+                }();
 
                 const device uint *t0_g = col_g + (tk + 0u) * stride;
                 const device uint *t1_g = col_g + (tk + 1u) * stride;
+                const device uint *t2_g = col_g + (tk + 2u) * stride;
+                const device uint *t3_g = col_g + (tk + 3u) * stride;
+
                 const device uint *t0_u = col_u + (tk + 0u) * stride;
                 const device uint *t1_u = col_u + (tk + 1u) * stride;
+                const device uint *t2_u = col_u + (tk + 2u) * stride;
+                const device uint *t3_u = col_u + (tk + 3u) * stride;
 
-                const uint2 w0_g = load_indexed_quad_words(t0_g, word, target_lane, last_lane);
-                const uint2 w1_g = load_indexed_quad_words(t1_g, word, target_lane, last_lane);
-                const uint2 w0_u = load_indexed_quad_words(t0_u, word, target_lane, last_lane);
-                const uint2 w1_u = load_indexed_quad_words(t1_u, word, target_lane, last_lane);
+                const quad_words4 qw0 = make_indexed_quad_words4(
+                    uint4(t0_g[word], t1_g[word], t0_u[word], t1_u[word]), target_lane, last_lane);
+                const quad_words4 qw1 = make_indexed_quad_words4(
+                    uint4(t2_g[word], t3_g[word], t2_u[word], t3_u[word]), target_lane, last_lane);
 
-                float v[8];
+                const mcg_v8 vg0 = extract_v_mcg_32(qw0.w0.x, qw0.w0.y, sh0, rsh0);
+                acc0_g += dot(p0_g, vg0.lo);
+                acc1_g += dot(p0_g, vg0.hi);
 
-                extract_v_mcg_32(w0_g.x, w0_g.y, sh0, rsh0, v);
-                acc0_g += p00_g * v[0] + p01_g * v[1] + p02_g * v[2] + p03_g * v[3];
-                acc1_g += p00_g * v[4] + p01_g * v[5] + p02_g * v[6] + p03_g * v[7];
+                const mcg_v8 vg1 = extract_v_mcg_32(qw0.w1.x, qw0.w1.y, sh0, rsh0);
+                acc0_g += dot(p1_g, vg1.lo);
+                acc1_g += dot(p1_g, vg1.hi);
 
-                extract_v_mcg_32(w1_g.x, w1_g.y, sh0, rsh0, v);
-                acc0_g += p10_g * v[0] + p11_g * v[1] + p12_g * v[2] + p13_g * v[3];
-                acc1_g += p10_g * v[4] + p11_g * v[5] + p12_g * v[6] + p13_g * v[7];
+                const mcg_v8 vu0 = extract_v_mcg_32(qw0.w2.x, qw0.w2.y, sh0, rsh0);
+                acc0_u += dot(p0_u, vu0.lo);
+                acc1_u += dot(p0_u, vu0.hi);
 
-                extract_v_mcg_32(w0_u.x, w0_u.y, sh0, rsh0, v);
-                acc0_u += p00_u * v[0] + p01_u * v[1] + p02_u * v[2] + p03_u * v[3];
-                acc1_u += p00_u * v[4] + p01_u * v[5] + p02_u * v[6] + p03_u * v[7];
+                const mcg_v8 vu1 = extract_v_mcg_32(qw0.w3.x, qw0.w3.y, sh0, rsh0);
+                acc0_u += dot(p1_u, vu1.lo);
+                acc1_u += dot(p1_u, vu1.hi);
 
-                extract_v_mcg_32(w1_u.x, w1_u.y, sh0, rsh0, v);
-                acc0_u += p10_u * v[0] + p11_u * v[1] + p12_u * v[2] + p13_u * v[3];
-                acc1_u += p10_u * v[4] + p11_u * v[5] + p12_u * v[6] + p13_u * v[7];
+                const mcg_v8 vg2 = extract_v_mcg_32(qw1.w0.x, qw1.w0.y, sh0, rsh0);
+                acc0_g += dot(p2_g, vg2.lo);
+                acc1_g += dot(p2_g, vg2.hi);
+
+                const mcg_v8 vg3 = extract_v_mcg_32(qw1.w1.x, qw1.w1.y, sh0, rsh0);
+                acc0_g += dot(p3_g, vg3.lo);
+                acc1_g += dot(p3_g, vg3.hi);
+
+                const mcg_v8 vu2 = extract_v_mcg_32(qw1.w2.x, qw1.w2.y, sh0, rsh0);
+                acc0_u += dot(p2_u, vu2.lo);
+                acc1_u += dot(p2_u, vu2.hi);
+
+                const mcg_v8 vu3 = extract_v_mcg_32(qw1.w3.x, qw1.w3.y, sh0, rsh0);
+                acc0_u += dot(p3_u, vu3.lo);
+                acc1_u += dot(p3_u, vu3.hi);
             }
 
             for (; tk < tiles_k; ++tk) {
-                const device half *xr0_g = x_g + tk * 16u + r0;
-                const float p0_g = float(xr0_g[0]), p1_g = float(xr0_g[1]), p2_g = float(xr0_g[8]), p3_g = float(xr0_g[9]);
-                const device half *xr0_u = x_u + tk * 16u + r0;
-                const float p0_u = float(xr0_u[0]), p1_u = float(xr0_u[1]), p2_u = float(xr0_u[8]), p3_u = float(xr0_u[9]);
+                const device half2 *xr0_g = (const device half2 *)(x_g + tk * 16u + r0);
+                const half2 xr0_g_01 = xr0_g[0], xr0_g_89 = xr0_g[4];
+                const float4 p0_g = float4(float(xr0_g_01.x), float(xr0_g_01.y), float(xr0_g_89.x), float(xr0_g_89.y));
+
+                const float4 p0_u = (stride_x == 0u) ? p0_g : [&]{
+                    const device half2 *xr0_u = (const device half2 *)(x_u + tk * 16u + r0);
+                    return float4(float(xr0_u[0].x), float(xr0_u[0].y), float(xr0_u[4].x), float(xr0_u[4].y));
+                }();
 
                 const device uint *t0_g = col_g + tk * stride;
-                const uint2 a0_g = load_indexed_quad_words(t0_g, word, target_lane, last_lane);
-                float v_g[8];
-                extract_v_mcg_32(a0_g.x, a0_g.y, sh0, rsh0, v_g);
-                acc0_g += p0_g * v_g[0] + p1_g * v_g[1] + p2_g * v_g[2] + p3_g * v_g[3];
-                acc1_g += p0_g * v_g[4] + p1_g * v_g[5] + p2_g * v_g[6] + p3_g * v_g[7];
-
                 const device uint *t0_u = col_u + tk * stride;
+                const uint2 a0_g = load_indexed_quad_words(t0_g, word, target_lane, last_lane);
                 const uint2 a0_u = load_indexed_quad_words(t0_u, word, target_lane, last_lane);
-                float v_u[8];
-                extract_v_mcg_32(a0_u.x, a0_u.y, sh0, rsh0, v_u);
-                acc0_u += p0_u * v_u[0] + p1_u * v_u[1] + p2_u * v_u[2] + p3_u * v_u[3];
-                acc1_u += p0_u * v_u[4] + p1_u * v_u[5] + p2_u * v_u[6] + p3_u * v_u[7];
+                const mcg_v8 vg = extract_v_mcg_32(a0_g.x, a0_g.y, sh0, rsh0);
+                const mcg_v8 vu = extract_v_mcg_32(a0_u.x, a0_u.y, sh0, rsh0);
+                acc0_g += dot(p0_g, vg.lo);
+                acc1_g += dot(p0_g, vg.hi);
+                acc0_u += dot(p0_u, vu.lo);
+                acc1_u += dot(p0_u, vu.hi);
             }
 
             acc0_g += simd_shuffle_xor(acc0_g, 1u);
@@ -5327,6 +5741,230 @@ kernel void linear_gemv_ishizuki_k3_fused2_co_gelu(
                 float u1 = red_u[lid + 32u];
                 float u2 = red_u[lid + 64u];
                 float u3 = red_u[lid + 96u];
+                transform_simd(u0, u1, u2, u3, lid);
+                u0 *= float(up_signs[base]);
+                u1 *= float(up_signs[base + 32u]);
+                u2 *= float(up_signs[base + 64u]);
+                u3 *= float(up_signs[base + 96u]);
+
+                float v0 = float(half(gelu_tanh_value(g0) * u0)) * float(down_input_signs[base]);
+                float v1 = float(half(gelu_tanh_value(g1) * u1)) * float(down_input_signs[base + 32u]);
+                float v2 = float(half(gelu_tanh_value(g2) * u2)) * float(down_input_signs[base + 64u]);
+                float v3 = float(half(gelu_tanh_value(g3) * u3)) * float(down_input_signs[base + 96u]);
+
+                transform_simd(v0, v1, v2, v3, lid);
+
+                transformed[base] = half(v0);
+                transformed[base + 32u] = half(v1);
+                transformed[base + 64u] = half(v2);
+                transformed[base + 96u] = half(v3);
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+}
+
+kernel void linear_gemv_ishizuki_k3_fused2_co_gelu_sk2(
+    const device ushort *packed_gate [[buffer(0)]],
+    const device ushort *packed_up   [[buffer(1)]],
+    const device half   *x           [[buffer(2)]],
+    const device half   *gate_signs  [[buffer(3)]],
+    const device half   *up_signs    [[buffer(4)]],
+    const device half   *down_input_signs [[buffer(5)]],
+    device half         *transformed [[buffer(6)]],
+    constant const uint *shape       [[buffer(7)]], // [K, N_gate, N_up, stride_x]
+    uint lid  [[thread_position_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]],
+    uint sg   [[simdgroup_index_in_threadgroup]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint ntg  [[threadgroups_per_grid]]) {
+    constexpr uint KA = 3u;
+    constexpr int CB = 1;
+    constexpr uint RING = 256u * KA;
+    constexpr uint WORDS = RING / 32u;
+    const uint K = shape[0];
+    const uint N_gate = shape[1];
+    const uint stride_x = shape[3];
+    const uint tiles_n = N_gate / 16u;
+    const uint tiles_k = K / 16u;
+    const uint tiles_k_half = tiles_k / 2u;
+
+    threadgroup float red_g[2][128];
+    threadgroup float red_u[2][128];
+    const uint r0 = (lane % 4u) * 2u;
+
+    const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;
+    const uint sh0 = lo0 % 32u;
+    const uint rsh0 = 32u - sh0;
+    const uint quad_lane = lane & 3u;
+    uint word = 3u * (lane >> 2u) + quad_lane + 23u;
+    word = word >= WORDS ? word - WORDS : word;
+    const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;
+    const bool last_lane = quad_lane == 3u;
+
+    const device half *x_g = x;
+    const device half *x_u = (stride_x != 0u) ? (x + stride_x) : x;
+
+    const uint k_half = sg / 8u;
+    const uint col_in_block = sg % 8u;
+
+    const uint total_blocks = N_gate / 128u;
+    for (uint tb = tgid; tb < total_blocks; tb += ntg) {
+        const uint tn = tb * 8u + col_in_block;
+        float acc0_g = 0.0f, acc1_g = 0.0f;
+        float acc0_u = 0.0f, acc1_u = 0.0f;
+
+        if (tn < tiles_n) {
+            const device uint *col_g = (const device uint *)packed_gate + tn * (tiles_k * WORDS);
+            const device uint *col_u = (const device uint *)packed_up + tn * (tiles_k * WORDS);
+            const uint stride = WORDS;
+
+            const uint step = 4u;
+            const uint tk_start = k_half * tiles_k_half;
+            const uint tk_end = tk_start + tiles_k_half;
+            const uint k_unroll_end = tk_start + (tiles_k_half / step) * step;
+
+            uint tk = tk_start;
+            for (; tk < k_unroll_end; tk += step) {
+                const device half2 *xr0_g = (const device half2 *)(x_g + (tk + 0u) * 16u + r0);
+                const half2 xr0_g_01 = xr0_g[0], xr0_g_89 = xr0_g[4];
+                const float4 p0_g = float4(float(xr0_g_01.x), float(xr0_g_01.y), float(xr0_g_89.x), float(xr0_g_89.y));
+
+                const device half2 *xr1_g = (const device half2 *)(x_g + (tk + 1u) * 16u + r0);
+                const half2 xr1_g_01 = xr1_g[0], xr1_g_89 = xr1_g[4];
+                const float4 p1_g = float4(float(xr1_g_01.x), float(xr1_g_01.y), float(xr1_g_89.x), float(xr1_g_89.y));
+
+                const device half2 *xr2_g = (const device half2 *)(x_g + (tk + 2u) * 16u + r0);
+                const half2 xr2_g_01 = xr2_g[0], xr2_g_89 = xr2_g[4];
+                const float4 p2_g = float4(float(xr2_g_01.x), float(xr2_g_01.y), float(xr2_g_89.x), float(xr2_g_89.y));
+
+                const device half2 *xr3_g = (const device half2 *)(x_g + (tk + 3u) * 16u + r0);
+                const half2 xr3_g_01 = xr3_g[0], xr3_g_89 = xr3_g[4];
+                const float4 p3_g = float4(float(xr3_g_01.x), float(xr3_g_01.y), float(xr3_g_89.x), float(xr3_g_89.y));
+
+                const float4 p0_u = (stride_x == 0u) ? p0_g : [&]{
+                    const device half2 *xr0_u = (const device half2 *)(x_u + (tk + 0u) * 16u + r0);
+                    return float4(float(xr0_u[0].x), float(xr0_u[0].y), float(xr0_u[4].x), float(xr0_u[4].y));
+                }();
+                const float4 p1_u = (stride_x == 0u) ? p1_g : [&]{
+                    const device half2 *xr1_u = (const device half2 *)(x_u + (tk + 1u) * 16u + r0);
+                    return float4(float(xr1_u[0].x), float(xr1_u[0].y), float(xr1_u[4].x), float(xr1_u[4].y));
+                }();
+                const float4 p2_u = (stride_x == 0u) ? p2_g : [&]{
+                    const device half2 *xr2_u = (const device half2 *)(x_u + (tk + 2u) * 16u + r0);
+                    return float4(float(xr2_u[0].x), float(xr2_u[0].y), float(xr2_u[4].x), float(xr2_u[4].y));
+                }();
+                const float4 p3_u = (stride_x == 0u) ? p3_g : [&]{
+                    const device half2 *xr3_u = (const device half2 *)(x_u + (tk + 3u) * 16u + r0);
+                    return float4(float(xr3_u[0].x), float(xr3_u[0].y), float(xr3_u[4].x), float(xr3_u[4].y));
+                }();
+
+                const device uint *t0_g = col_g + (tk + 0u) * stride;
+                const device uint *t1_g = col_g + (tk + 1u) * stride;
+                const device uint *t2_g = col_g + (tk + 2u) * stride;
+                const device uint *t3_g = col_g + (tk + 3u) * stride;
+
+                const device uint *t0_u = col_u + (tk + 0u) * stride;
+                const device uint *t1_u = col_u + (tk + 1u) * stride;
+                const device uint *t2_u = col_u + (tk + 2u) * stride;
+                const device uint *t3_u = col_u + (tk + 3u) * stride;
+
+                const quad_words4 qw0 = make_indexed_quad_words4(
+                    uint4(t0_g[word], t1_g[word], t0_u[word], t1_u[word]), target_lane, last_lane);
+                const quad_words4 qw1 = make_indexed_quad_words4(
+                    uint4(t2_g[word], t3_g[word], t2_u[word], t3_u[word]), target_lane, last_lane);
+
+                const mcg_v8 vg0 = extract_v_mcg_32(qw0.w0.x, qw0.w0.y, sh0, rsh0);
+                acc0_g += dot(p0_g, vg0.lo);
+                acc1_g += dot(p0_g, vg0.hi);
+
+                const mcg_v8 vg1 = extract_v_mcg_32(qw0.w1.x, qw0.w1.y, sh0, rsh0);
+                acc0_g += dot(p1_g, vg1.lo);
+                acc1_g += dot(p1_g, vg1.hi);
+
+                const mcg_v8 vu0 = extract_v_mcg_32(qw0.w2.x, qw0.w2.y, sh0, rsh0);
+                acc0_u += dot(p0_u, vu0.lo);
+                acc1_u += dot(p0_u, vu0.hi);
+
+                const mcg_v8 vu1 = extract_v_mcg_32(qw0.w3.x, qw0.w3.y, sh0, rsh0);
+                acc0_u += dot(p1_u, vu1.lo);
+                acc1_u += dot(p1_u, vu1.hi);
+
+                const mcg_v8 vg2 = extract_v_mcg_32(qw1.w0.x, qw1.w0.y, sh0, rsh0);
+                acc0_g += dot(p2_g, vg2.lo);
+                acc1_g += dot(p2_g, vg2.hi);
+
+                const mcg_v8 vg3 = extract_v_mcg_32(qw1.w1.x, qw1.w1.y, sh0, rsh0);
+                acc0_g += dot(p3_g, vg3.lo);
+                acc1_g += dot(p3_g, vg3.hi);
+
+                const mcg_v8 vu2 = extract_v_mcg_32(qw1.w2.x, qw1.w2.y, sh0, rsh0);
+                acc0_u += dot(p2_u, vu2.lo);
+                acc1_u += dot(p2_u, vu2.hi);
+
+                const mcg_v8 vu3 = extract_v_mcg_32(qw1.w3.x, qw1.w3.y, sh0, rsh0);
+                acc0_u += dot(p3_u, vu3.lo);
+                acc1_u += dot(p3_u, vu3.hi);
+            }
+
+            for (; tk < tk_end; ++tk) {
+                const device half2 *xr0_g = (const device half2 *)(x_g + tk * 16u + r0);
+                const half2 xr0_g_01 = xr0_g[0], xr0_g_89 = xr0_g[4];
+                const float4 p0_g = float4(float(xr0_g_01.x), float(xr0_g_01.y), float(xr0_g_89.x), float(xr0_g_89.y));
+
+                const float4 p0_u = (stride_x == 0u) ? p0_g : [&]{
+                    const device half2 *xr0_u = (const device half2 *)(x_u + tk * 16u + r0);
+                    return float4(float(xr0_u[0].x), float(xr0_u[0].y), float(xr0_u[4].x), float(xr0_u[4].y));
+                }();
+
+                const device uint *t0_g = col_g + tk * stride;
+                const device uint *t0_u = col_u + tk * stride;
+                const uint2 a0_g = load_indexed_quad_words(t0_g, word, target_lane, last_lane);
+                const uint2 a0_u = load_indexed_quad_words(t0_u, word, target_lane, last_lane);
+                const mcg_v8 vg = extract_v_mcg_32(a0_g.x, a0_g.y, sh0, rsh0);
+                const mcg_v8 vu = extract_v_mcg_32(a0_u.x, a0_u.y, sh0, rsh0);
+                acc0_g += dot(p0_g, vg.lo);
+                acc1_g += dot(p0_g, vg.hi);
+                acc0_u += dot(p0_u, vu.lo);
+                acc1_u += dot(p0_u, vu.hi);
+            }
+
+            acc0_g += simd_shuffle_xor(acc0_g, 1u);
+            acc0_g += simd_shuffle_xor(acc0_g, 2u);
+            acc1_g += simd_shuffle_xor(acc1_g, 1u);
+            acc1_g += simd_shuffle_xor(acc1_g, 2u);
+
+            acc0_u += simd_shuffle_xor(acc0_u, 1u);
+            acc0_u += simd_shuffle_xor(acc0_u, 2u);
+            acc1_u += simd_shuffle_xor(acc1_u, 1u);
+            acc1_u += simd_shuffle_xor(acc1_u, 2u);
+
+            if (lane % 4u == 0u) {
+                red_g[k_half][col_in_block * 16u + (lane / 4u)] = acc0_g;
+                red_g[k_half][col_in_block * 16u + (lane / 4u) + 8u] = acc1_g;
+                red_u[k_half][col_in_block * 16u + (lane / 4u)] = acc0_u;
+                red_u[k_half][col_in_block * 16u + (lane / 4u) + 8u] = acc1_u;
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+
+        if (lid < 32u) {
+            const uint base = tb * 128u + lid;
+            if (base < N_gate) {
+                float g0 = red_g[0][lid] + red_g[1][lid];
+                float g1 = red_g[0][lid + 32u] + red_g[1][lid + 32u];
+                float g2 = red_g[0][lid + 64u] + red_g[1][lid + 64u];
+                float g3 = red_g[0][lid + 96u] + red_g[1][lid + 96u];
+                transform_simd(g0, g1, g2, g3, lid);
+                g0 *= float(gate_signs[base]);
+                g1 *= float(gate_signs[base + 32u]);
+                g2 *= float(gate_signs[base + 64u]);
+                g3 *= float(gate_signs[base + 96u]);
+
+                float u0 = red_u[0][lid] + red_u[1][lid];
+                float u1 = red_u[0][lid + 32u] + red_u[1][lid + 32u];
+                float u2 = red_u[0][lid + 64u] + red_u[1][lid + 64u];
+                float u3 = red_u[0][lid + 96u] + red_u[1][lid + 96u];
                 transform_simd(u0, u1, u2, u3, lid);
                 u0 *= float(up_signs[base]);
                 u1 *= float(up_signs[base + 32u]);
