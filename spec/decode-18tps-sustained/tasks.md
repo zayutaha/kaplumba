@@ -101,3 +101,8 @@
   - **Intent:** Demonstrate sustained throughput $\ge 18.0\text{ tok/s}$ ($\le 55.55\text{ ms/tok}$) across 256 generated tokens at short, 2k, and 4k contexts with `temperature: 1.0, top_k: 64, top_p: 0.95`. Verify 100% bit-exact greedy reproducibility at `temperature: 0.0`. Verify zero swap growth.
   - **Check:** All acceptance criteria satisfied.
 
+- [ ] **T14 — Re-profile and resume exact decode optimization after drafter removal.**
+  - **Files:** `spec/decode-18tps-sustained/evidence/`, this checklist, `implementation_notes.md`, and only the measured production-path code/test files selected by the profile.
+  - **Intent:** Rebuild and profile the current post-MTP/DFlash-removal release on the real `Gxma-repacked` model at short and 2k context. Reconcile current throughput and per-step/per-kernel timing against T13 and existing T9 evidence; identify the largest remaining reducible cost, then implement one evidence-backed exactness-preserving optimization with a fail-first test. Do not restore MTP or DFlash.
+  - **Test/acceptance:** Use `scripts/gpuq status` before every real model run and `scripts/gpuq try --`; capture sampled and greedy output, decode rate, physical footprint, and swap before/after. Run focused production-path tests and parity sabotage before model A/B. Keep the current route unless randomized interleaved A/B shows a repeatable end-to-end gain. Continue iterating until T9's 18 tok/s acceptance is met or the remaining constraint is demonstrated with measured evidence.
+

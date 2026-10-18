@@ -42,6 +42,8 @@ Sum of targets: 56.70 ms/tok (~17.63 tok/s), at the physical 3-bpw memory stream
   - Bit-exact greedy verification and zero swap verification.
 - **Task 9 — Full Spec Acceptance Verification at $\ge 18.0\text{ tok/s}$**:
   - Preserved for end-of-spec completion.
+- **Task 14 — Re-profile and resume exact decode optimization after drafter removal**:
+  - Build the current release binary, profile a real model decode at short and 2k context, reconcile the measurements with T13 and the newly supplied T9 evidence, then implement only a production-path change with an explicit exactness test and fail-first check. Do not restore MTP or DFlash code. Keep iterating on evidence-backed candidates toward T9's existing 18 tok/s acceptance gate.
 
 ## 4. Risks & Fallbacks
 - **Risk**: `o_proj` bandwidth lag is caused by hardware memory controller sub-channel partition camping on $K=8192, N=5376$ rather than kernel launch configuration.
@@ -58,3 +60,4 @@ Sum of targets: 56.70 ms/tok (~17.63 tok/s), at the physical 3-bpw memory stream
 - Requirement 6 (`o_proj` bandwidth lift): T10.
 - Requirement 7 (Non-GEMV pipeline fusions): T11.
 - Requirement 8 (`qkv_proj` bandwidth lift): T12.
+- Requirement 1's remaining decode headroom after T13: T14 and subsequent numbered tasks.
