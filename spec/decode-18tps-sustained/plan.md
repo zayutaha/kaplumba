@@ -39,7 +39,7 @@ Original task estimates no longer sum to the target after T6b's negative result.
 - **Task 6c**: Update the existing independent split-count dispatch probe for SK4 eligibility and sabotage the guard to verify that the probe can fail.
 - **Task 5a**: Repair the source-derived Gate/Up parity harness after vectorized quad-word loading changed its source anchors.
 - **Task 5b**: Gate/Up `fused2_2col` ALU interleaving evaluated and rejected: measured gain was within noise, so the original −3.5 to −4.5 ms estimate is unavailable.
-- **Task 7**: QKV and O-projection inner loop wave balancing (−2.2 ms).
+- **Task 7**: Audited QKV's already-present four-tile two-trip loop and tested O-projection SK4 threadgroup ordering. Exact candidate showed only a small, noisy isolated gain; production routing remains unchanged.
 - **Task 8**: Full Attention QK-projection tile extraction (−0.5 ms).
 - **Task 9**: Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.
 
