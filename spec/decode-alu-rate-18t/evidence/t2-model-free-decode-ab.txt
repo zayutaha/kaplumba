@@ -1,0 +1,40 @@
+T2 supplemental screen — same-window decode vs extraction-only arm
+
+This does **not** complete T2: `alu_boost` is a model-free 256 MiB stream with a
+synthetic grid, not the 21,504×5,376 production dispatch or real checkpoint
+weights. It isolates the decode cost at matched 8-tile load ILP using the same
+two-word window and tile order. The extraction-only arm still does field
+extraction and integer accumulation; it is not an absolute zero-ALU bound.
+
+Command: `scripts/gpuq try -- ./target/release/examples/alu_boost`
+Build: `cargo build --release -p kaplumba-engine --example alu_boost`
+Each arm ran 9 interleaved rounds; paired ratio is decode time / extraction-only
+time within the same round. All 81,920 lane-word correctness pairs in the
+instrument passed with 0 differences.
+
+Run A (5.8 GiB top-unused, 1854 MiB swap):
+
+```text
+decode/no-decode paired ratios: 1.147 1.056 0.936 1.015 1.125 1.076 0.989 1.102 1.174
+median ratio: 1.076x
+decode median: 1.378 ms / 194.9 GB/s
+extract-only median: 1.276 ms / 210.3 GB/s
+coalesced control drift: 12.4%
+```
+
+Run B (5.9 GiB top-unused, 1854 MiB swap):
+
+```text
+decode/no-decode paired ratios: 0.908 1.079 1.048 1.068 0.993 1.123 1.052 1.200 1.032
+median ratio: 1.052x
+decode median: 1.362 ms / 197.1 GB/s
+extract-only median: 1.270 ms / 211.4 GB/s
+coalesced control drift: 16.1%
+```
+
+Combined paired median over 18 rounds: **1.062x** decode/extraction-only, with
+paired ratios spanning 0.908-1.200. This supports a decode cost in this
+model-free schedule but is too noisy and too different in grid/shape to quote as
+the production ALU-free bound. T2 remains open pending a valid same-shape
+production probe; the existing `perf_probe_head_vs_layers` run is separately
+documented as invalid in `implementation_notes.md` Session block 7.

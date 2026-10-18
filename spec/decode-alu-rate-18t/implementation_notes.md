@@ -595,3 +595,24 @@ passed. After the run the queue was empty, top-unused 6.1 GiB, and swap remained
 T2 remains open. Before using this harness, repair the production-entry output
 shape/guard and remove only the already-refuted ratio assertions, then establish
 an interleaved stable baseline; do not cite this run's 97.6 GB/s.
+
+## Session block 8 (2026-10-18): T2 model-free matched-ILP decode screen
+
+Extended `crates/engine/examples/alu_boost.rs` with `arm_x32_decode8x`, which
+uses the same two-word window, 8-tile loop, loads, tile order, and threadgroup
+configuration as `arm_x32_8x`; the only difference is MCG decode versus field
+extraction and integer accumulation. Added same-round ratio reporting because
+the global control drifts substantially between rounds.
+
+Two usable `scripts/gpuq try -- ./target/release/examples/alu_boost` runs, each
+with 9 paired rounds, measured decode/extraction-only medians of 1.076x and
+1.052x; combined median across 18 paired ratios **1.062x**, paired range
+0.908-1.200. Decode arm was 1.378 ms / 194.9 GB/s then 1.362 ms / 197.1 GB/s;
+extraction-only arm was 1.276 ms / 210.3 GB/s then 1.270 ms / 211.4 GB/s. The
+coalesced control drifted 12.4% and 16.1%, respectively. This corroborates a
+modest decode cost at matched ILP but is still a 256 MiB synthetic stream with a
+non-production grid; it does **not** establish R8's production-shape bound.
+
+Evidence: `evidence/t2-model-free-decode-ab.txt`. The T2 production measurement
+remains open and requires a valid 21504×5376 benchmark with real checkpoint
+weights and a dequant-removed arm under the same schedule.

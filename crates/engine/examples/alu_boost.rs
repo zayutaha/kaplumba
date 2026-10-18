@@ -764,6 +764,12 @@ fn msl() -> String {
     s.push_str(&arm_ring("arm_x32_bfe", 2, Body::ExtractBfe32, 1));
     s.push_str(&arm_ring("arm_x32_decode", 2, Body::DecodeX32, 1));
     s.push_str(&arm_ring("arm_x32_decode_u2", 2, Body::DecodeX32U2, 1));
+    s.push_str(&arm_ring_ilp(
+        "arm_x32_decode8x",
+        2,
+        Body::DecodeX32,
+        8,
+    ));
     s.push_str(&arm_ring("arm_x32_decode_dot", 2, Body::DecodeX32Dot, 1));
     s.push_str(&arm_ring(
         "arm_x32_decode_dot_scalar",
@@ -1193,6 +1199,11 @@ fn main() {
             false,
         ),
         (
+            "arm_x32_decode8x",
+            "shipping decode with 8 tiles in flight (matched to x32_8x)",
+            false,
+        ),
+        (
             "arm_x32_decode_dot",
             "shipping float2-to-float4 construction around dot",
             false,
@@ -1290,6 +1301,21 @@ fn main() {
             per_arm[k].push(t.elapsed().as_secs_f64());
         }
     }
+    let decode8 = arms
+        .iter()
+        .position(|(name, _, _)| *name == "arm_x32_decode8x")
+        .expect("decode8 arm");
+    let nodecode8 = arms
+        .iter()
+        .position(|(name, _, _)| *name == "arm_x32_8x")
+        .expect("nodecode8 arm");
+    let paired_decode_over_nodecode: Vec<f64> = per_arm[decode8]
+        .iter()
+        .zip(&per_arm[nodecode8])
+        .map(|(decode, nodecode)| decode / nodecode)
+        .collect();
+    let mut sorted_paired_ratios = paired_decode_over_nodecode.clone();
+    sorted_paired_ratios.sort_by(|a, b| a.partial_cmp(b).unwrap());
     for (k, (name, note, _)) in arms.iter().enumerate() {
         let times = &mut per_arm[k];
         times.sort_by(|a, b| a.partial_cmp(b).unwrap());
@@ -1329,6 +1355,14 @@ fn main() {
             100.0 * (hi / lo - 1.0)
         );
     }
+    println!(
+        "  [paired T2 screen] decode8x / no-decode8x per-round ratios: {:?}; median {:.3}x",
+        paired_decode_over_nodecode
+            .iter()
+            .map(|ratio| format!("{ratio:.3}"))
+            .collect::<Vec<_>>(),
+        sorted_paired_ratios[ROUNDS / 2]
+    );
     let G = |n: &str| -> f64 { gbs[arms.iter().position(|(a, _, _)| *a == n).unwrap()] };
     println!();
     println!("  DRAM ceiling (seq)                  {:.1} GB/s", G("arm_seq"));

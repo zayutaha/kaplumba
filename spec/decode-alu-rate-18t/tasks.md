@@ -46,6 +46,14 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   short-context tok/s.
 * **Failure means:** if ablation ≤ real, the arm is confounded (this is exactly
   the `_nod` anomaly) → say so, do not quote a bound.
+* **Progress screen (not completion):** Added a matched 8-tile-ILP decode arm to
+  `alu_boost` and compared it to the same 256 MiB two-word window with field
+  extraction but no MCG decode. Across two runs × 9 paired rounds, the combined
+  median decode/extraction-only ratio was 1.062x (range 0.908-1.200); per-run
+  medians were 1.076x and 1.052x. The synthetic grid/data do not meet the
+  required production-shape gate. Evidence: `evidence/t2-model-free-decode-ab.txt`.
+  T2 remains open; the attempted real-weight probe failed its live-output guard
+  and is documented in `implementation_notes.md` Session block 7.
 
 ## T3 — [x] Per-code instruction inventory for the shipped kernels
 
