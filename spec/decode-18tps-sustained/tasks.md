@@ -129,6 +129,10 @@
     - **Files:** `crates/kernels/src/pipeline_audit.rs` (reverted), `implementation_notes.md`.
     - **Intent:** Build production pipelines through `ComputePipelineDescriptor` with `threadGroupSizeIsMultipleOfThreadExecutionWidth=true`, matching the observed 32/64/128/256 threadgroup sizes.
     - **Check/result:** `fused_bit_exact` passed 12/12. The force-loaded 256-token greedy run measured **15.491 tok/s**, only +0.011 over the 15.480 baseline and below observed spread. The descriptor path was reverted rather than promoted.
+  - [x] **T14j — Audit the dormant 3-bpw bit-plane repacker as a possible MCG fast path.** Rejected as quality-changing before implementation.
+    - **Files:** `crates/engine/src/exl3.rs`, `crates/engine/tests/repacked_golden.rs`, `spec/decode-3bpw-amplification/implementation_notes.md`, `implementation_notes.md`.
+    - **Intent:** Determine whether the unused fixed-size bit-plane representation can eliminate MCG state reconstruction while retaining the actual checkpoint values.
+    - **Check/result:** It stores only the low three bits of each overlapping 16-bit MCG state. The active `decode_state_mcg` multiplies all 16 bits before masking, so the omitted high bits change dequantized binary16 values rather than merely changing rounding. It has zero callers and is explicitly barred by the no-quality-loss restriction; no source route, test mutation, model load, or benchmark was appropriate.
 
 - [x] **T15 — Phase 1: MLP Activation Direct Staging & Fallback Toggle.**
   - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`, `crates/kernels/src/linear.metal`, `implementation_notes.md`.

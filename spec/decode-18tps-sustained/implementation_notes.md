@@ -442,4 +442,10 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - `cargo test --release -p kaplumba-engine --test fused_bit_exact -- --nocapture` passed 12/12 before measuring.
 - Force-loaded fixed greedy run: all 12,046,221,312 eligible bytes locked; 256 tokens measured **15.491 tok/s** against 15.480 tok/s current baseline. That +0.011 tok/s is far below run-to-run variation, so the descriptor/import/source changes were reverted. System swap remained 2016 MiB.
 
+## 2026-10-18: T14j Rejected — Dormant Bit-Plane Repacker
+
+- Audited `crates/engine/src/exl3.rs:687-733` and `crates/engine/tests/repacked_golden.rs`. The zero-caller bit-plane repacker writes only `state & 0x7` for each of eight lane states. Its name is misleading: it is not a lossless rearrangement of the 3-bpw trellis.
+- The live decoder `crates/kernels/src/linear.metal:129-136` computes `state * 0xCBAC1FED` before masking and reinterpreting the two half words. Thus the omitted 13 state bits affect the result. `spec/decode-3bpw-amplification/implementation_notes.md:255-263` already records the same finding and bars the route under no-quality-loss; this review independently confirmed it from the implementation.
+- No kernel was modified, no benchmark was run, and no model was loaded. A bit-plane route cannot be an exact decode optimization for the existing checkpoint.
+
 
