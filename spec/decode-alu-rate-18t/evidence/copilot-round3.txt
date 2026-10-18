@@ -1,0 +1,58 @@
+✗ Read linear.rs
+  │ crates/engine/src/linear.rs
+  └ Path does not exist
+
+● Read decode_profile.rs
+  │ crates/engine/src/decode_profile.rs
+  └ L1:260 (260 lines read)
+
+● Read attention.metal
+  │ crates/kernels/src/attention.metal
+  └ L1:260 (260 lines read)
+
+● Read model.rs
+  │ crates/engine/src/model.rs
+  └ L1:280 (280 lines read)
+
+● Read attention.metal
+  │ crates/kernels/src/attention.metal
+  └ L260:620 (361 lines read)
+
+/ Search (grep)
+  │ "attention|rope|norm|dispatch|commit|wait_until|encode_" (crates/engine/src/model.rs)
+  └ 163 lines found
+
+/ Search (glob)
+  │ "crates/kernels/src/*linear*"
+  └ 3 files found
+
+/ Search (grep)
+  │ "dispatch|attention|rope|norm|encode|commit" ( crates/kernels/src/attention.metal)
+  └ 129 lines found
+
+● Read model.rs
+  │ crates/engine/src/model.rs
+  └ L1220:1605 (386 lines read)
+
+1. **Dispatch count / launch latency — highest leverage.** Decode emits roughly one auxiliary-kernel dispatch per layer, with ~3.3–3.5 µs launch cost; fuse only value-independent adjacent stages (norm + transform, cache append + RoPE/QKV, residual + norm). **Bit-exact:** preserve each kernel’s operation order and dependency boundaries; only eliminate launches. **Falsifier:** no-model 1-dispatch-vs-N-dispatch microbenchmark using identical tiny buffers; measured savings below the predicted launch total.
+
+2. **Small-grid occupancy in attention.** Decode attention launches grids around `(queries × q_heads)` or split-K groups; one token gives too few threadgroups, especially for 8 KV heads. Use a cooperative 256-thread shape or batch independent heads/splits without changing each output’s scalar accumulation order. **Bit-exact:** each output retains its original key order and fp32 recurrence. **Falsifier:** attention-only synthetic benchmark, same buffers and digest, sweeping threadgroup width/grid; flat time rules it out.
+
+3. **Redundant KV reads across grouped query heads.** GQA rereads the same K/V head independently for each query head. A threadgroup can stage each KV element once and let grouped Q heads consume it. **Bit-exact:** retain separate per-query-head score and value accumulation sequences; sharing loads changes no arithmetic. **Falsifier:** synthetic attention with `q_heads/kv_heads` swept from 1 to 8; no scaling improvement rules out useful reuse.
+
+4. **Redundant K/V conversion or cache materialisation.** Inspect the encode path for repeated cache reads, half conversion, or position/mask work per split; cache append and attention should consume the same already-converted representation. **Bit-exact:** reuse immutable converted values, not transformed arithmetic. **Falsifier:** no-model buffer-counter/Metal profile comparing conversion/load kernel invocations against one attention call per layer.
+
+5. **RoPE/norm recomputation.** `model.rs` performs Q norm, K norm, V norm, then RoPE(Q) and RoPE(K); current structure does not obviously recompute them, so this is below dispatch overhead. Fuse only when the fused kernel preserves exact reduction order and rounding. **Falsifier:** kernel invocation count plus per-kernel own time with tiny synthetic tensors; zero duplicate invocations/time means reject.
+
+6. **Per-layer synchronization.** Not the primary mechanism: `forward_buffer` explicitly encodes without commit/readback; synchronization occurs at command-buffer rolling/terminal boundaries, not once per layer. **Falsifier:** compare GPU span while varying `MAX_DISPATCHES_PER_BUFFER`; no span change at fixed dispatch count rejects sync as the dominant slice.
+
+7. **Attention arithmetic/DRAM.** Not credible: ~30 MB required versus ~0.12 ms DRAM bound, while observed non-matvec time is 4.48 ms. **Falsifier:** synthetic attention bandwidth sweep reaching the same cache traffic but remaining near 0.12 ms.
+
+8. **205 → 230.8/253 GB/s without load/layout/on-disk changes:** no honest mechanism remains. The 230.8 GB/s ALU-free ablation is already the production-shape upper bound; closing the remainder requires changing traffic, layout, or scheduling/occupancy enough to alter effective loading.
+
+
+
+Changes    +0 -0
+AI Credits 1.16 (38s)
+Tokens     ↑ 140.1k (104.5k cached, 35.5k written) • ↓ 1.6k (471 reasoning)
+Resume     copilot --resume=f8c6e3c6-484e-465b-a735-c7723ee012a5
