@@ -43,8 +43,8 @@ fn pipeline(device: &Device, head_major: bool, corrupt_partial: bool) -> Compute
     if head_major {
         replace_once(
             &mut source,
-            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8, 512, 8)",
-            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8_head_major, 512, 8)",
+            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8, 512, 8, false)",
+            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8_head_major, 512, 8, false)",
         );
         replace_once(
             &mut source,
@@ -60,8 +60,8 @@ fn pipeline(device: &Device, head_major: bool, corrupt_partial: bool) -> Compute
     if corrupt_partial {
         replace_once(
             &mut source,
-            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8_head_major, 512, 8)",
-            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8_head_major_bad_partial, 512, 8)",
+            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8_head_major, 512, 8, false)",
+            "KAPLUMBA_FA_DECODE_FLASH(attention_decode_flash_512_8_head_major_bad_partial, 512, 8, false)",
         );
         replace_once(
             &mut source,
@@ -252,7 +252,7 @@ fn head_major_decode_mapping_matches_partials_and_detects_store_mutation() {
     let a = device.new_buffer(partial_bytes, MTLResourceOptions::StorageModeShared);
     let b = device.new_buffer(partial_bytes, MTLResourceOptions::StorageModeShared);
     let bad = device.new_buffer(partial_bytes, MTLResourceOptions::StorageModeShared);
-    let mut run = |pipeline: &ComputePipelineState, output: &Buffer| {
+    let run = |pipeline: &ComputePipelineState, output: &Buffer| {
         dispatch(pipeline, &queue, &inputs, output)
             .commit_and_wait()
             .expect("wait for attention schedule");
