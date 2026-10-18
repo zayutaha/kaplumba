@@ -392,7 +392,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   restructuring. This task is closed, not deferred. Its measurement (ring 194.5 vs
   coalesced 214.1 GB/s) stays in the notes as a *bound*, not as a plan.
 
-## T11 — [x] Report current evidence, ceiling uncertainty, and required direction (commit pending)
+## T11 — [x] Report current evidence, ceiling uncertainty, and required direction (commit `cab19eab`)
 
 * **Files:** records only; a message to the user.
 * **Intent/result:** T6's pure-decode screens are closed with no exact ≥2% win;
