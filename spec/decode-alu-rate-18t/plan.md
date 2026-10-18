@@ -129,6 +129,13 @@ either **bit-exact by construction** or rejected:
   half pairs) may remove converts — but note the recorded negative: accumulating
   *in* half was `0.936x` and is not bit-exact; the bar here is that the values
   reaching the fp32 accumulator are the same fp16 values in the same order.
+* **T6-B — vector-width lowering of the MCG multiply.** Compare the shipping
+  `uint4` multiply/mask/XOR with two independent `uint2` expressions on the same
+  lane values. This is an experiment in compiler lowering only: identical
+  uint32 component operations, identical half conversion/add and fp32 order.
+  Measure on the model-free shipping-window arm first, with lane-word equality
+  and ≥9 interleaved rounds. Keep no production edit unless this arm wins by
+  ≥2% and the full live oracles remain bit-exact.
 * **R3-iv — fold overlapping mask/shift pairs.** Fields are extracted at shifts
   `16,13,10,7` and `4,1,-2,-5`; adjacent fields overlap, so a pair can in
   principle share a shift. Output-invariant if done exactly.

@@ -511,3 +511,30 @@ of it once 8 loads are in flight; (ii) production is already at 199.7-205 GB/s;
 (iv) a warp shuffle is dearer than a quad shuffle (q32_s2 −15.5%).
 The remaining headroom in this probe is 8-11 GB/s and it is *latency/ILP-shaped*,
 i.e. it belongs to T10, which the user closed.
+
+## Session block 4 (2026-10-18): T6-B — uint vector width does not improve decode
+
+Copilot round 4 suggested rewriting the MCG uint4 multiply/mask/XOR as two
+independent uint2 operations, preserving per-component uint32 arithmetic and all
+subsequent half and float operations. Added a matched model-free arm to
+`crates/engine/examples/alu_boost.rs`; no production file changed.
+
+The release example built successfully. `scripts/gpuq status` immediately before
+the run: no holder, queue 0, 3.5 GiB top-unused, 1854 MiB swap. The 256 MiB model-
+free probe ran 9 interleaved rounds per arm. `arm_x32_decode` vs
+`arm_x32_decode_u2` matched all 81,920 output lane words (0 differ). Throughput
+was 164.4 vs 163.6 GB/s, medians 1.633 vs 1.640 ms; ranges overlapped at
+1.552-1.779 vs 1.548-1.704 ms. No ≥2% benefit; candidate rejected and not
+ported. Swap remained 1854 MiB after the run.
+
+Evidence: `evidence/t6b-u2-lowering.txt`. Exact commands:
+
+```sh
+cargo build --release -p kaplumba-engine --example alu_boost
+scripts/gpuq status
+scripts/gpuq try -- ./target/release/examples/alu_boost
+```
+
+The Copilot suggestion is a useful hypothesis generator, not a performance
+result; the emitted component-width form did not move the probe. T6-B does not
+advance end-to-end throughput toward 18 tok/s.

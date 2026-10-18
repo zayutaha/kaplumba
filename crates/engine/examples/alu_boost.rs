@@ -146,6 +146,10 @@ enum Body {
     /// f32. The difference against `ExtractShift32` is what the decode step
     /// itself costs when the window is built the way production builds it.
     DecodeX32,
+    /// Same as DecodeX32, but force the magic multiply/mask/XOR through two
+    /// uint2 expressions rather than one uint4 expression. This isolates
+    /// compiler lowering without changing any component value or float order.
+    DecodeX32U2,
 }
 
 /// The per-tile MSL body of a `Body` kind, shared by `arm_ring` and the T15
@@ -217,6 +221,26 @@ fn body_msl(k: Body) -> &'static str {
             acc += float(s01.x + s01.y) + float(s23.x + s23.y);
             uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
             c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
+            const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
+            acc += float(s45.x + s45.y) + float(s67.x + s67.y);"#
+        }
+        Body::DecodeX32U2 => {
+            r#"            const uint A_hi = (w0 << sh) | (w1 >> (32u - sh));
+            const uint A_lo = w1 << sh;
+            uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+            uint2 c00 = c0.xy, c01 = c0.zw;
+            c00 = 0x3b603b60u ^ ((c00 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            c01 = 0x3b603b60u ^ ((c01 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            c0 = uint4(c00, c01);
+            const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
+            const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+            acc += float(s01.x + s01.y) + float(s23.x + s23.y);
+            uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+            uint2 c10 = c1.xy, c11 = c1.zw;
+            c10 = 0x3b603b60u ^ ((c10 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            c11 = 0x3b603b60u ^ ((c11 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            c1 = uint4(c10, c11);
             const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
             const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
             acc += float(s45.x + s45.y) + float(s67.x + s67.y);"#
@@ -705,6 +729,7 @@ fn msl() -> String {
     s.push_str(&arm_ring("arm_x32_shift", 2, Body::ExtractShift32, 1));
     s.push_str(&arm_ring("arm_x32_bfe", 2, Body::ExtractBfe32, 1));
     s.push_str(&arm_ring("arm_x32_decode", 2, Body::DecodeX32, 1));
+    s.push_str(&arm_ring("arm_x32_decode_u2", 2, Body::DecodeX32U2, 1));
     // ------------------------------------------------------------- T15 ---
     // Which bytes does each lane ASK FOR? Every T15 arm carries the shipping
     // 32-bit window ALU (`QUAD_BODY` = `Body::ExtractShift32`), the shipping
@@ -989,9 +1014,10 @@ fn main() {
     // it claims and the rate it reports is not a shippable change.
     // Every T15 candidate is checked against the arm it claims to reproduce.
     {
-        let pairs: [(&str, &str); 10] = [
+        let pairs: [(&str, &str); 11] = [
             ("arm_decode", "arm_decode_u4"),
             ("arm_x32_shift", "arm_x32_bfe"),
+            ("arm_x32_decode", "arm_x32_decode_u2"),
             ("arm_ring1", "arm_ring1_8x"),
             ("arm_seq96_1x", "arm_seq96_8x"),
             ("arm_x32_shift", "arm_x32_8x"),
@@ -1117,6 +1143,11 @@ fn main() {
         (
             "arm_x32_decode",
             "shipping window + REAL decode per field (the production op mix)",
+            false,
+        ),
+        (
+            "arm_x32_decode_u2",
+            "same decode with two uint2 multiply/mask/XOR expressions",
             false,
         ),
         // ---- T15: which bytes does each lane ask for? ----

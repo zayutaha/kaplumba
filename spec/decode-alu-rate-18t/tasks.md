@@ -164,6 +164,29 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
     **untested**; run the interleaved pair in a healthy window before claiming
     anything.
 
+### T6-B — [x] Measure component-width lowering for the MCG integer multiply
+
+* **Files:** `crates/engine/examples/alu_boost.rs`; production kernel only if the
+  model-free arm clears the gate; implementation notes.
+* **Intent:** Copilot round 4 proposed forcing the exact uint32 multiply/mask/XOR
+  into two independent `uint2` operations, testing whether Metal lowers the
+  shipping `uint4` expression less efficiently. The six 32-bit products,
+  masks, XORs, binary16 adds/conversions, and fp32 accumulation order must be
+  identical. This changes lowering shape only; no packed-data or load changes.
+* **Test:** Add matched `uint4` and `uint2×2` shipping-window arms. First compare
+  every output lane word bit-for-bit over the probe's full input; then run ≥9
+  interleaved rounds. Require a repeatable ≥2% improvement and no timing above
+  the instrument's physical ceiling. Only then port the spelling and run the
+  complete current oracle set with a sabotage check.
+* **Failure means:** If equality fails, reject immediately. If timing is neutral
+  or slower, record the measured lowering and close this candidate without a
+  production edit.
+* **Result:** The model-free 256 MiB probe matched all 81,920 lane words. Nine
+  interleaved rounds measured `uint4` at 164.4 GB/s (1.633 ms, 1.552-1.779)
+  and `uint2×2` at 163.6 GB/s (1.640 ms, 1.548-1.704), a 0.5% median regression
+  with overlapping ranges. Candidate rejected; production kernel unchanged.
+  Evidence: `evidence/t6b-u2-lowering.txt`. Release example build succeeded.
+
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 
 * **Files:** records only.

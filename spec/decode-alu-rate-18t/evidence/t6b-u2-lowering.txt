@@ -1,0 +1,21 @@
+T6-B — uint4 vs two uint2 MCG multiply lowering
+
+Command: `scripts/gpuq try -- ./target/release/examples/alu_boost`
+Build: `cargo build --release -p kaplumba-engine --example alu_boost`
+GPU queue before run: no holder, 0 waiting; 3.5 GiB top-unused; swap 1854 MiB.
+Probe: model-free, 256 MiB packed input, 9 interleaved rounds per arm.
+
+Correctness: `arm_x32_decode` vs `arm_x32_decode_u2`, all 81,920 output lane
+words: 0 differ. All 13 existing comparison pairs also reported 0 differences.
+
+Timing, median of 9 rounds (GB/s; range is min-max ms):
+
+| arm | ms | GB/s | range |
+|---|---:|---:|---:|
+| uint4 (`arm_x32_decode`) | 1.633 | 164.4 | 1.552-1.779 |
+| two uint2 (`arm_x32_decode_u2`) | 1.640 | 163.6 | 1.548-1.704 |
+
+The candidate is 0.5% slower by the median, and the ranges overlap. No candidate
+clears the 2% gate; no production kernel was changed. This is a compiler-lowering
+probe, not an end-to-end model result. GPU queue after run: no holder; 3.4 GiB
+top-unused; swap unchanged at 1854 MiB.
