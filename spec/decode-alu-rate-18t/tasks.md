@@ -301,7 +301,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 
 ## T14 — [!] Fuse the small per-layer dispatches — FALSIFIED AS WRITTEN (2026-10-18)
 
-**Result, commit `ac5bc3a2`:** (a) the premise's 481 is a *stamp* count, not a
+**Result, commit `cf51f602`:** (a) the premise's 481 is a *stamp* count, not a
 dispatch count — a decode step issues **707 dispatches** (`KAPLUMBA_COUNT_BUFFERS=1`);
 (b) NO bit-exact fold of either op into its producer exists (structurally: the
 producer grid is split-K2 — two threadgroups per 16 outputs — and both ops carry a
