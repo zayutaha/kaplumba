@@ -1,0 +1,51 @@
+  [check] decode lane0 tile0   kernel -9.797851562  rust -9.797851562  |d| 0.000e0
+  [check] decode transcription verified against independent Rust reference
+  [check] arm_decode vs arm_decode_u4 over 2560 words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_x32_bfe over 2560 words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+
+part 1 — 256.0 MiB unique bytes (2796202 tiles of 96 B), medians of 7
+  arm                 ms      GB/s   ns/tile   what it does
+  arm_seq          1.239     216.7     0.443   coalesced 1 word/lane, 8-way ILP — the DRAM ceiling   [spread 1.202-1.375]
+  arm_ring1        1.410     190.4     0.504   ring pattern, 1 load/lane/tile, window only   [spread 1.347-1.709]
+  arm_ring3        1.505     178.3     0.538   ring pattern, 3 loads/lane/tile, window only   [spread 1.383-1.654]
+  arm_extract      1.726     155.5     0.617   ring pattern + all 8 extractions, NO decode   [spread 1.581-2.477]
+  arm_decode       1.703     157.6     0.609   ring pattern + REAL decode (the shipping shape)   [spread 1.664-2.737]
+  arm_decode2      1.634     164.3     0.584   real decode, 2 tiles/lane/iteration   [spread 1.594-2.619]
+  arm_decode4      1.635     164.2     0.585   real decode, 4 tiles/lane/iteration   [spread 1.595-2.315]
+  arm_decode8      1.620     165.7     0.579   real decode, 8 tiles/lane/iteration (repartitions)   [spread 1.590-2.287]
+  arm_decode_u4     1.652     162.5     0.591   real decode, 4-deep unroll, SAME mapping (bit-exact)   [spread 1.591-2.333]
+  arm_decode_h2     1.892     141.9     0.677   decode, half2 accumulator (NOT bit-exact: a ceiling)   [spread 1.777-2.495]
+  arm_x32_shift     1.416     189.6     0.506   2-word shipping window, 8x (>>k)&0xffff, NO decode   [spread 1.392-1.908]
+  arm_x32_bfe      1.408     190.7     0.503   same values via extract_bits() -- is shift+and already folded?   [spread 1.365-1.751]
+  [control] arm_seq across 9 interleaved rounds: 1.202-1.375 ms = 14.4% drift
+
+  DRAM ceiling (seq)                  216.7 GB/s
+  ring pattern alone (ring3)          178.3 GB/s  = 82% of seq   [pattern costs 18%]
+  + all 8 extractions (extract)       155.5 GB/s  = 87% of ring3  [extraction costs 13%]
+  + the 8 decodes (decode)            157.6 GB/s  = 101% of extract [decode costs -1%]
+  decode end-to-end vs coalesced      73% of seq  (216.7 -> 157.6 GB/s)
+  SAME mapping, 4-deep unroll (BIT-EXACT) 162.5 GB/s = 1.031x decode
+  half2 accumulator (NOT bit-exact)       141.9 GB/s = 0.900x decode  [dead]
+  loop ILP (tiles per lane per iteration), NOT the same mapping:
+    tpi=1    157.6 GB/s   = 1.000x  vs tpi=1
+    tpi=2    164.3 GB/s   = 1.042x  vs tpi=1
+    tpi=4    164.2 GB/s   = 1.042x  vs tpi=1
+    tpi=8    165.7 GB/s   = 1.051x  vs tpi=1
+
+part 2 — ALU issue ceiling vs chain count (ILP sweep), medians of 5
+  p2_int4    7.007 ms   87.7 G warp-instr/s   [6.854-7.260]
+  p2_int8    13.752 ms   89.4 G warp-instr/s   [13.583-14.324]
+  p2_int16   27.295 ms   90.0 G warp-instr/s   [27.009-27.585]
+  p2_int32   53.893 ms   91.2 G warp-instr/s   [53.548-54.370]
+  p2_fp4     3.775 ms   108.5 G warp-instr/s   [3.742-4.098]
+  p2_fp8     7.328 ms   111.8 G warp-instr/s   [7.120-7.699]
+  p2_fp16    14.043 ms   116.7 G warp-instr/s   [13.852-14.625]
+  p2_fp32    27.940 ms   117.3 G warp-instr/s   [27.709-28.027]
+  p2_mix16   229.159 ms   14.3 G warp-instr/s   [226.928-232.930]
+  p2_mix32   903.114 ms   7.3 G warp-instr/s   [900.080-909.506]
+
+  int plateau 16 chains 90.0 G warp-instr/s   fp plateau 16 chains 116.7 G
+  int linearity: 4->8 1.02x  8->16 1.01x  16->32 1.01x  (all ~1.00x if issue-bound; the broken generator gave 0.25x)
+  VERDICT: integer arms linear -- the int ceiling below is usable.
+  mixed(16+16) 14.3 G vs max(int16, fp16) 116.7 G -> 0.12x  (>1 => the int and fp pipes overlap)
+  if one shared port, mixed(16+16) would be ~int16+fp16 = 206.7 G; measured 14.3 G

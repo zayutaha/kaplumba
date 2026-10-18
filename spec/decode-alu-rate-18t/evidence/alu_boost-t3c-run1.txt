@@ -1,0 +1,52 @@
+  [check] decode lane0 tile0   kernel -9.797851562  rust -9.797851562  |d| 0.000e0
+  [check] decode transcription verified against independent Rust reference
+  [check] arm_decode vs arm_decode_u4 over 2560 words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_x32_bfe over 2560 words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+
+part 1 — 256.0 MiB unique bytes (2796202 tiles of 96 B), medians of 7
+  arm                 ms      GB/s   ns/tile   what it does
+  arm_seq          1.290     208.1     0.461   coalesced 1 word/lane, 8-way ILP — the DRAM ceiling   [spread 1.215-1.570]
+  arm_ring1        1.395     192.4     0.499   ring pattern, 1 load/lane/tile, window only   [spread 1.335-1.661]
+  arm_ring3        1.525     176.0     0.546   ring pattern, 3 loads/lane/tile, window only   [spread 1.415-1.819]
+  arm_extract      1.688     159.0     0.604   ring pattern + all 8 extractions, NO decode   [spread 1.642-2.468]
+  arm_decode       1.809     148.4     0.647   ring pattern + REAL decode (the shipping shape)   [spread 1.663-2.499]
+  arm_decode2      1.652     162.5     0.591   real decode, 2 tiles/lane/iteration   [spread 1.588-2.694]
+  arm_decode4      1.608     166.9     0.575   real decode, 4 tiles/lane/iteration   [spread 1.565-2.328]
+  arm_decode8      1.615     166.2     0.578   real decode, 8 tiles/lane/iteration (repartitions)   [spread 1.567-2.240]
+  arm_decode_u4     1.646     163.0     0.589   real decode, 4-deep unroll, SAME mapping (bit-exact)   [spread 1.582-2.087]
+  arm_decode_h2     1.878     142.9     0.672   decode, half2 accumulator (NOT bit-exact: a ceiling)   [spread 1.780-2.354]
+  arm_x32_shift     1.428     188.0     0.511   2-word shipping window, 8x (>>k)&0xffff, NO decode   [spread 1.367-1.889]
+  arm_x32_bfe      1.414     189.9     0.506   same values via extract_bits() -- is shift+and already folded?   [spread 1.374-1.736]
+  arm_x32_decode     1.607     167.0     0.575   shipping window + REAL decode per field (the production op mix)   [spread 1.521-1.956]
+  [control] arm_seq across 9 interleaved rounds: 1.215-1.570 ms = 29.2% drift
+
+  DRAM ceiling (seq)                  208.1 GB/s
+  ring pattern alone (ring3)          176.0 GB/s  = 85% of seq   [pattern costs 15%]
+  + all 8 extractions (extract)       159.0 GB/s  = 90% of ring3  [extraction costs 10%]
+  + the 8 decodes (decode)            148.4 GB/s  = 93% of extract [decode costs 7%]
+  decode end-to-end vs coalesced      71% of seq  (208.1 -> 148.4 GB/s)
+  SAME mapping, 4-deep unroll (BIT-EXACT) 163.0 GB/s = 1.098x decode
+  half2 accumulator (NOT bit-exact)       142.9 GB/s = 0.963x decode  [dead]
+  loop ILP (tiles per lane per iteration), NOT the same mapping:
+    tpi=1    148.4 GB/s   = 1.000x  vs tpi=1
+    tpi=2    162.5 GB/s   = 1.095x  vs tpi=1
+    tpi=4    166.9 GB/s   = 1.125x  vs tpi=1
+    tpi=8    166.2 GB/s   = 1.120x  vs tpi=1
+
+part 2 — ALU issue ceiling vs chain count (ILP sweep), medians of 5
+  p2_int4    6.977 ms   88.1 G warp-instr/s   [6.879-7.203]
+  p2_int8    13.694 ms   89.7 G warp-instr/s   [13.494-13.797]
+  p2_int16   27.077 ms   90.8 G warp-instr/s   [26.751-27.572]
+  p2_int32   53.946 ms   91.1 G warp-instr/s   [53.602-54.832]
+  p2_fp4     3.837 ms   106.7 G warp-instr/s   [3.812-3.868]
+  p2_fp8     7.297 ms   112.3 G warp-instr/s   [7.110-7.894]
+  p2_fp16    14.176 ms   115.6 G warp-instr/s   [13.943-14.325]
+  p2_fp32    27.701 ms   118.3 G warp-instr/s   [27.551-28.181]
+  p2_mix16   228.280 ms   14.4 G warp-instr/s   [226.139-232.637]
+  p2_mix32   902.349 ms   7.3 G warp-instr/s   [901.185-910.328]
+
+  int plateau 16 chains 90.8 G warp-instr/s   fp plateau 16 chains 115.6 G
+  int linearity: 4->8 1.02x  8->16 1.01x  16->32 1.00x  (all ~1.00x if issue-bound; the broken generator gave 0.25x)
+  VERDICT: integer arms linear -- the int ceiling below is usable.
+  mixed(16+16) 14.4 G vs max(int16, fp16) 115.6 G -> 0.12x  (>1 => the int and fp pipes overlap)
+  if one shared port, mixed(16+16) would be ~int16+fp16 = 206.3 G; measured 14.4 G

@@ -123,6 +123,22 @@ enum Body {
     /// converting once. NOT bit-exact -- this is the ceiling probe for removing
     /// the per-code unpack/convert/add (4 ops) and keeping only one HADD2.
     DecodeHalf2Acc,
+    /// The SHIPPING window form: 32-bit `A_hi`/`A_lo` from TWO words, 8 fields
+    /// as `(x >> k) & 0xffff`, summed as integers, no decode. This is the arm
+    /// that prices `extract_v_mcg_32` as written -- the earlier `ExtractOnly`
+    /// arm uses a 64-bit window and is NOT the production shape.
+    ExtractShift32,
+    /// Byte-identical values to `ExtractShift32`, with the six plain fields
+    /// written as `extract_bits(...)` so the compiler can pick a single
+    /// bit-field-extract instruction per field. If the two arms measure the
+    /// same, the compiler was already folding shift+and and there is nothing
+    /// to port.
+    ExtractBfe32,
+    /// `ExtractShift32` plus the real per-field decode (`decode_state_mcg`:
+    /// mul, mask+xor, one HADD2) in the SHIPPING 32-bit window form, summed in
+    /// f32. The difference against `ExtractShift32` is what the decode step
+    /// itself costs when the window is built the way production builds it.
+    DecodeX32,
 }
 
 /// `loads`: 3 = j0,j1,j2 ; 1 = j0 only.
@@ -166,6 +182,36 @@ fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> Str
             }
             acc += float(hacc.x + hacc.y);"#
         }
+        Body::ExtractShift32 => {
+            r#"            const uint A_hi = (w0 << sh) | (w1 >> (32u - sh));
+            const uint A_lo = w1 << sh;
+            const uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+            const uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+            codes += int(c0.x + c0.y + c0.z + c0.w + c1.x + c1.y + c1.z + c1.w);
+            acc += float(codes);"#
+        }
+        Body::ExtractBfe32 => {
+            r#"            const uint A_hi = (w0 << sh) | (w1 >> (32u - sh));
+            const uint A_lo = w1 << sh;
+            const uint4 c0 = uint4(extract_bits(A_hi, 16u, 16u), extract_bits(A_hi, 13u, 16u), extract_bits(A_hi, 10u, 16u), extract_bits(A_hi, 7u, 16u));
+            const uint4 c1 = uint4(extract_bits(A_hi, 4u, 16u), extract_bits(A_hi, 1u, 16u), ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+            codes += int(c0.x + c0.y + c0.z + c0.w + c1.x + c1.y + c1.z + c1.w);
+            acc += float(codes);"#
+        }
+        Body::DecodeX32 => {
+            r#"            const uint A_hi = (w0 << sh) | (w1 >> (32u - sh));
+            const uint A_lo = w1 << sh;
+            uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+            c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
+            const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+            acc += float(s01.x + s01.y) + float(s23.x + s23.y);
+            uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+            c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
+            const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
+            acc += float(s45.x + s45.y) + float(s67.x + s67.y);"#
+        }
     };
     let needs_hacc = body_kind == Body::DecodeHalf2Acc;
     let hacc_decl = if needs_hacc {
@@ -173,7 +219,10 @@ fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> Str
     } else {
         ""
     };
-    let codes_decl = if body_kind == Body::ExtractOnly {
+    let codes_decl = if matches!(
+        body_kind,
+        Body::ExtractOnly | Body::ExtractShift32 | Body::ExtractBfe32
+    ) {
         "    int codes = 0;\n"
     } else {
         ""
@@ -188,6 +237,9 @@ fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> Str
             "packed[base + j1]",
             "packed[base + j2]",
         )
+    } else if loads == 2 {
+        // The shipping 32-bit window needs exactly two words: `j0` and `j1`.
+        ("packed[base + j0]", "packed[base + j1]", "packed[base + j0]")
     } else {
         (
             "packed[base + j0]",
@@ -377,6 +429,9 @@ fn msl() -> String {
     s.push_str(&arm_ring("arm_decode8", 3, Body::Decode, 8));
     s.push_str(&arm_decode_u4());
     s.push_str(&arm_ring("arm_decode_h2", 3, Body::DecodeHalf2Acc, 1));
+    s.push_str(&arm_ring("arm_x32_shift", 2, Body::ExtractShift32, 1));
+    s.push_str(&arm_ring("arm_x32_bfe", 2, Body::ExtractBfe32, 1));
+    s.push_str(&arm_ring("arm_x32_decode", 2, Body::DecodeX32, 1));
     for (name, ni, nf) in [
         ("p2_int4", 4, 0),
         ("p2_int8", 8, 0),
@@ -547,8 +602,12 @@ fn main() {
     // must agree exactly; if they do not, the unroll is NOT bit-exact and the
     // speedup it reports is not shippable under the no-quality-loss constraint.
     {
+        for pair in [
+            ["arm_decode", "arm_decode_u4"],
+            ["arm_x32_shift", "arm_x32_bfe"],
+        ] {
         let mut outs: Vec<Vec<u32>> = Vec::new();
-        for name in ["arm_decode", "arm_decode_u4"] {
+        for name in pair {
             let f = lib.get_function(name, None).expect(name);
             let st2 = device.new_compute_pipeline_state_with_function(&f).unwrap();
             let cbbuf = device.new_buffer(2560 * 4, MTLResourceOptions::StorageModeShared);
@@ -578,16 +637,19 @@ fn main() {
             .filter(|(a, b)| a != b)
             .count();
         println!(
-            "  [check] arm_decode vs arm_decode_u4 over {} words: {differing} differ{}  -> {}",
+            "  [check] {} vs {} over {} words: {differing} differ{}  -> {}",
+            pair[0],
+            pair[1],
             2560,
             "",
             if differing == 0 {
-                "BIT-EXACT (the unroll is shippable under no-quality-loss)"
+                "BIT-EXACT (shippable under no-quality-loss)"
             } else {
                 "NOT bit-exact"
             }
         );
-        assert_eq!(differing, 0, "the 4-deep unroll is not bit-exact");
+        assert_eq!(differing, 0, "{} vs {} is not bit-exact", pair[0], pair[1]);
+        }
     }
 
     // ------------------------------------------------------------ part 1 ---
@@ -626,8 +688,20 @@ fn main() {
             "arm_decode_h2",
             "decode, half2 accumulator (NOT bit-exact: a ceiling)",
         ),
+        (
+            "arm_x32_shift",
+            "2-word shipping window, 8x (>>k)&0xffff, NO decode",
+        ),
+        (
+            "arm_x32_bfe",
+            "same values via extract_bits() -- is shift+and already folded?",
+        ),
+        (
+            "arm_x32_decode",
+            "shipping window + REAL decode per field (the production op mix)",
+        ),
     ];
-    let mut gbs = [0.0f64; 10];
+    let mut gbs = [0.0f64; 13];
     let mut per_arm: Vec<Vec<f64>> = vec![Vec::new(); arms.len()];
     let mut states: Vec<metal::ComputePipelineState> = Vec::new();
     for (name, _) in &arms {
