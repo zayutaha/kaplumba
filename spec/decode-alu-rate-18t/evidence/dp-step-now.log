@@ -1,0 +1,15 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 1564 ms
+The theory of relativity is not one single theory, but two separate but related theories published by Albert Einstein in the early 20th century: **Special Relativity** (1905) and **General Relativity** (1915).
+
+Together, they fundamentally changed our understanding of space, time, and
+=== DECODE PROFILE (KAPLUMBA_DECODE_PROFILE) ===
+dp_mode=Step dp_warmup_skipped=8 dp_steps_recorded=56 dp_bad_steps=0
+dp_span_ms_per_step_median=63.079 dp_span_ms_per_step_p10=62.481 dp_span_ms_per_step_p90=63.623 dp_span_ms_per_step_min=62.065 dp_span_ms_per_step_max=73.474
+dp_span_ms_per_token=63.079 dp_own_ms_per_token=6.896 dp_wall_ms_per_token=63.234
+dp_span_minus_wall_ms=-0.154 dp_span_over_wall=0.9976
+dp_warmup_span_ms_median=62.102 dp_total_span_ms=3564.507 dp_total_own_ms=264.838 dp_total_wall_ms=3575.714
+dp_prefill_tokens=19 dp_prefill_wall_ms=403.709 dp_prefill_tok_s=47.064
+
+prompt_tokens=19 generated_tokens=64 stopped_on_eos=false load_ms=1563.749 ttft_ms=404.128 prefill_tok_s=47.064 decode_tok_s=15.674 peak_resident_pages_bytes=12611715072

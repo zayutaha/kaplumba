@@ -1,0 +1,48 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 6636 ms
+The theory of relativity is not one single theory, but two separate but related theories published by Albert Einstein in the early 20th century: **Special Relativity** (1905) and **General Relativity** (1915).
+
+Together, they fundamentally changed our understanding of space, time, and
+=== DECODE PROFILE (KAPLUMBA_DECODE_PROFILE) ===
+dp_mode=Kernel dp_warmup_skipped=8 dp_steps_recorded=56 dp_bad_steps=0
+dp_span_ms_per_step_median=71.342 dp_span_ms_per_step_p10=70.172 dp_span_ms_per_step_p90=74.628 dp_span_ms_per_step_min=69.731 dp_span_ms_per_step_max=111.757
+dp_span_ms_per_token=71.342 dp_own_ms_per_token=unavailable dp_wall_ms_per_token=unavailable
+dp_warmup_span_ms_median=unavailable dp_total_span_ms=4059.914 dp_total_own_ms=0.000 dp_total_wall_ms=0.000
+dp_prefill_tokens=19 dp_prefill_wall_ms=405.639 dp_prefill_tok_s=46.840
+dpk_own_ms_per_token=63.206 dpk_span_ms_per_token=72.498
+  kernel                         count       own_ms  own_ms/step  share%
+  gate_up_gelu                    3360     1408.253      25.1474  39.79%
+  dpk=gate_up_gelu count=3360 own_ms=1408.2526
+  down_proj                       3360      717.356      12.8099  20.27%
+  dpk=down_proj count=3360 own_ms=717.3562
+  qkv_proj                        2800      477.847       8.5330  13.50%
+  dpk=qkv_proj count=2800 own_ms=477.8474
+  o_proj                          3360      346.571       6.1888   9.79%
+  dpk=o_proj count=3360 own_ms=346.5712
+  head/gemv                         56      231.097       4.1267   6.53%
+  dpk=head/gemv count=56 own_ms=231.0968
+  attention                       3360      114.816       2.0503   3.24%
+  dpk=attention count=3360 own_ms=114.8157
+  qk_proj                          560      107.492       1.9195   3.04%
+  dpk=qk_proj count=560 own_ms=107.4920
+  post_ffn_out                    3360       57.713       1.0306   1.63%
+  dpk=post_ffn_out count=3360 own_ms=57.7128
+  post_attn_pre_ffn_dual_transform    3360       57.078       1.0192   1.61%
+  dpk=post_attn_pre_ffn_dual_transform count=3360 own_ms=57.0777
+  kv_norm_rope_cache              3360       17.933       0.3202   0.51%
+  dpk=kv_norm_rope_cache count=3360 own_ms=17.9334
+  norm_transform                  3360        1.037       0.0185   0.03%
+  dpk=norm_transform count=3360 own_ms=1.0372
+  head/final_norm                   56        0.932       0.0166   0.03%
+  dpk=head/final_norm count=56 own_ms=0.9321
+  head/softcap                      56        0.545       0.0097   0.02%
+  dpk=head/softcap count=56 own_ms=0.5453
+  head/argmax                       56        0.515       0.0092   0.01%
+  dpk=head/argmax count=56 own_ms=0.5147
+  chunk/embedding                   56        0.204       0.0036   0.01%
+  dpk=chunk/embedding count=56 own_ms=0.2038
+  chunk/copy_last_row               56        0.150       0.0027   0.00%
+  dpk=chunk/copy_last_row count=56 own_ms=0.1505
+
+prompt_tokens=19 generated_tokens=64 stopped_on_eos=false load_ms=6635.771 ttft_ms=405.755 prefill_tok_s=46.840 decode_tok_s=13.294 peak_resident_pages_bytes=12561088512
