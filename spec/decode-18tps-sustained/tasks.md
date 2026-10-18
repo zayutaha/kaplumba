@@ -42,7 +42,7 @@
   - **Target:** Save ~3.5 – 4.5 ms on Gate/Up GEMV (bring down to $\le 22.8\text{ ms}$).
   - **Test:** Parity against independent oracle across production shapes; fail-first defect sabotage test; GPU profiler verification via `scripts/gpuq try --`.
 
-- [x] **T6a — Implement Split-K=4 cross-layer multi-transform fusion.** Commit recorded in the following status update.
+- [x] **T6a — Implement Split-K=4 cross-layer multi-transform fusion.** Commit: `bd1654f2`.
   - **Files:** `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`, `crates/engine/tests/cross_layer_multi_transform_bit_exact.rs`.
   - **Intent:** Implement `finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4` and route the existing opt-in `KAPLUMBA_SK4` Down path through cross-layer fusion.
   - **Check/result:** Metal parity passed against the independent sequential SK4 finalizer and next-layer norm at widths 128 and 5376, with and without V. Invalid split and short raw buffers rejected. Deliberately dropping the fourth partial made the parity test fail at width 128 with a residual output mismatch; restored code passed all 3 focused tests.
