@@ -1,0 +1,24 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 2510 ms
+kaplumba chat (model loaded in 2510 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+> Albert Einstein’s theory of relativity is divided into two parts: special relativity and general relativity. Special relativity focuses on the idea that the laws of physics are the same for all observers moving at a constant speed and that the speed of light is a universal constant. This leads to the mind-bending conclusion that time and space are not absolute; instead, time can slow down and lengths can shrink depending on how fast you are moving relative to something else.
+
+General relativity expands this by explaining gravity not as a mystical force pulling objects together, but as a geometric property of space and time itself. Einstein proposed that space and time are woven together into a four-dimensional fabric called spacetime. Massive objects—like stars and planets—warp this fabric, creating curves that dictate how other objects move. In simple terms, gravity is the result of objects following these curves in spacetime.
+
+Together, these theories fundamentally changed our understanding of the universe, proving that mass and energy are interchangeable through the famous equation $E=
+[ttft: 501 ms, 15.14 tok/s last turn, 15.14 tok/s session, turn 1: 23 prefill + 200 generated, 222 ctx]
+> The **equivalence principle** is the foundational insight that led Einstein to develop general relativity. Simply put, it states that the effects of gravity are indistinguishable from the effects of acceleration.
+
+### What it says
+Einstein observed that if you were standing in a closed elevator, you would have no way of knowing whether you were being pulled down by gravity (standing on Earth) or being pushed upward by a rocket accelerating through deep space. Both scenarios would feel exactly the same: your feet would press against the floor with the same force. Because a local observer cannot distinguish between a gravitational field and uniform acceleration, Einstein concluded they are effectively the same thing.
+
+### Why it matters
+The equivalence principle mattered because it allowed Einstein to move beyond Newton’s idea of gravity as a "pulling force" and toward the idea of gravity as "geometry." This had several groundbreaking implications:
+
+1.  **The Bending of Light:** If acceleration can bend a path, and acceleration is equivalent to gravity,
+[ttft: 589 ms, 15.10 tok/s last turn, 15.12 tok/s session, turn 2: 27 prefill + 200 generated, 448 ctx]
+> Relativity posits that space and time are intertwined and warped by mass and acceleration, with the equivalence principle proving that gravity and acceleration are fundamentally indistinguishable.
+[ttft: 652 ms, 15.02 tok/s last turn, 15.11 tok/s session, turn 3: 22 prefill + 30 generated, 500 ctx]
+> 3 turns, 72 prefill + 430 generated tokens in 28.5 s decode
+decode: 15.11 tok/s (session average)

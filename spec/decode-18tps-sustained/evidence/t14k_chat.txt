@@ -1,0 +1,17 @@
+T14k --chat verification (2026-10-18), binary: target/release/kaplumba (da5d8af1) vs pre-T14k (82267030)
+Host: M4 Pro, 24 GiB; machine under memory pressure (swap 2566-3038 MiB, top-unused 0.1-0.6 GiB)
+Command: gpuq try -- <bin> --model ~/.kaplumba/models/Gxma-repacked --chat --temperature 1.0 --top-k 64 --top-p 0.95 --seed 42 --max-new-tokens 200 < 3-turn script
+3 turns: 23+27+22 prefill tokens, 200+200+30 generated tokens (430 total), 500 ctx
+
+Pair 1 (T14k first, pre second):
+  T14k: 14.92 / 15.02 / 14.80 per-turn, session 14.96 tok/s
+  pre : 13.26 / 13.18 / 14.68 per-turn, session 13.31 tok/s
+  delta +1.65 tok/s
+
+Pair 2 (pre first, T14k second):
+  pre : 14.05 / 14.84 / 14.78 per-turn, session 14.46 tok/s
+  T14k: 15.14 / 15.10 / 15.02 per-turn, session 15.11 tok/s
+  delta +0.65 tok/s
+
+Both orders favor the T14k build. Medians: pre 13.89, T14k 15.04 (+1.15 tok/s).
+Swap: static within pairs (2566->2566; 2886->3038; 3038->3014->2966 MiB across pair boundaries).
