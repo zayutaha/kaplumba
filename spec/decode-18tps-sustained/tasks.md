@@ -61,7 +61,7 @@
   - **Intent:** Make the independent dispatch-tree mirror expect fused SK4 when selected, including cases where SK2 is opted out, and preserve the no-SK fallback checks.
   - **Check/result:** Updated the mirror for SK4, SK2 opt-outs, and no-cross-layer fallback. Focused probe passed; temporarily restoring the old SK4 exclusion in model source made it fail with a clear guard mismatch. Updated two stale arm-order expectations for T4c and the fused3 2col SK2 variant; full probe suite passed 19/19.
 
-- [x] **T7 — Audit QKV unroll and evaluate O-projection SK4 wave ordering.** Commit recorded in the following status update.
+- [x] **T7 — Audit QKV unroll and evaluate O-projection SK4 wave ordering.** Commit: `2d40c02e`.
   - **Files:** `crates/engine/tests/o_sk4_wave_mapping.rs`, `crates/kernels/src/linear_repacked.metal` only if a candidate wins, `implementation_notes.md`.
   - **Intent:** The live `linear_gemv_ishizuki_k3_fused3_2col` already has the planned four-tile two-trip K loop (T104). Evaluate whether interleaving SK4 split quarters among adjacent O-projection threadgroups improves the current 672-group grid at $K=8192,N=5376$.
   - **Check/result:** QKV already has the planned four-tile two-trip K loop; `fused_qkv_quad_words` passed. Source-derived SK4 O interleaving matched raw partials at K/N=256/256 and 8192/5376; bad output store detected. Ten interleaved 64-dispatch samples gave ~0.17 ms median gain per 64 dispatches, with reversals and a cold outlier. This projects to ~0.16 ms/token across 60 O layers, far below the original ~1.03 ms O target. Retained production mapping. Evidence: `evidence/t7_o_sk4_wave_mapping.txt`.
