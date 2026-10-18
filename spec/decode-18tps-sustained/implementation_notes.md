@@ -381,3 +381,18 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - Follow-up Gate/Up routing screen (short prompt, seed 42, 256 sampled tokens, A/B/B/A): disabling `fused2_2col` (A) measured 15.279 and 15.340 tok/s; production route (B) measured 15.585 and 15.628 tok/s. All runs locked the full 12,046,221,312 eligible weight bytes, process swap was zero, and system swap stayed at 2074.5 MiB. This is not accepted as an optimization result: the routes produced different greedy text, so the fallback is not a valid exact-output comparator. Logs: `/tmp/kaplumba-t14-gateup-256-*.log`, `/tmp/kaplumba-t14-gateup-greedy-{A,B}.log`.
 - Profiled the production route at 2,047 prompt tokens with 56 warmed decode samples. Median profiled span was 76.869 ms/token and instrumented `decode_tok_s` was 12.700 (not suitable as uninstrumented throughput). GPU own time was 67.537 ms/token: Gate/Up 25.067 ms, Down 12.790 ms, QKV 8.458 ms, attention 6.582 ms, O 6.174 ms, head 4.173 ms, QK 1.906 ms. The attention cost grows by ~4.5 ms from the short-context profile; Gate/Up remains the largest reducible kernel family. Profile log: `/tmp/kaplumba-t14-profile-2047.log`.
 - Rechecked the exact PV-pipeline candidate at short context. Default and `KAPLUMBA_DECODE_PV_PIPELINE=1` produced identical greedy text for 64 tokens (15.847 vs 15.915 tok/s; not a throughput comparison). A/B/A/B at seed 42 for 256 sampled tokens measured default 15.666/15.642 and PV-pipelined 15.666/15.668 tok/s. Median delta is +0.013 tok/s with overlapping ranges, so reject promotion. System swap declined from 2074.5 to 2042.5 MiB across the run series; each process reported zero swaps and locked all eligible weights. Logs: `/tmp/kaplumba-t14-pv-greedy-{A,B}.log`, `/tmp/kaplumba-t14-pv-256-*.log`.
+
+## 2026-10-18: T16 3-bpw GEMV Inner-Loop Software-Pipelined Load Staging
+
+- **Implementation:**
+  - In `crates/kernels/src/linear_repacked.metal`, implemented software-pipelined weight prefetching across loop iterations:
+    1. `linear_gemv_ishizuki_k3_fused2_2col`: Prefetches the next 2-step iteration's 8 weight quad-words (`next_raw_w0_0..next_raw_x1_1`) while computing the current iteration's MCG dequantization and FP32 FMA dot products.
+    2. `linear_gemv_ishizuki_k3_colmajor_2col_sk2`: Prefetches the next 2-step iteration's weight quad-words for `down_proj` and `o_proj`.
+    3. `linear_gemv_ishizuki_k3_fused3_2col`: Prefetches the next 2-step iteration's weight quad-words for `qkv_proj`.
+  - Maintained exact IEEE-754 floating point accumulation order.
+- **Verification & Bit-Exact Parity:**
+  - `cargo test --release -p kaplumba-engine --test fused_bit_exact`: All 12/12 tests passed.
+  - `cargo test --release -p kaplumba-engine --test live_kernel_bit_exact`: Passed 100% bit-exact against model weights.
+  - `cargo test --release -p kaplumba-engine --test o_proj_bandwidth_bit_exact`: Passed.
+  - Sabotage test verified per AGENTS.md §3.4: Injecting deliberate `+ 1.0f` error into `acc0_0_a` caused `fused2_matches_two_independent_encodes` to fail immediately; reverting the error restored clean passing test.
+
