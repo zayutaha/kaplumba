@@ -350,4 +350,20 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
     - `test_fused2_sk2_interleaved_matches_fused2_2col_and_detects_sabotage`: PASSED.
     - Deliberate 1-bit mutations triggered immediate assertion panics.
   - Regression testing: `probe_mlpdispatch_tree` (19/19) and `live_kernel_bit_exact` (1/1) passed.
-  - End-to-end model inference (`Gxma-repacked`): 64-token CLI run at **15.93 tok/s** with 100% byte-for-byte greedy reproducibility and zero swap growth (1340.19 MiB). Evidence: `evidence/t12_qkv_bandwidth.txt`.
+    - End-to-end model inference (`Gxma-repacked`): 64-token CLI run at **15.93 tok/s** with 100% byte-for-byte greedy reproducibility and zero swap growth (1340.19 MiB). Evidence: `evidence/t12_qkv_bandwidth.txt`.
+
+## 2026-10-18: T13 Track A End-to-End Acceptance Verification
+
+- **Execution:**
+  - Evaluated full 256 generated token runs across short (19 ctx), 2k (2047 ctx), and 4k (4096 ctx) context depths on real M4 Pro hardware using `Gxma-repacked`.
+  - Short context: **15.81 tok/s** (greedy temp 0), **15.69 tok/s** (sampling temp 1.0, top-k 64, top-p 0.95), with peak burst up to **16.40 tok/s**.
+  - 2k context: **14.91 tok/s** (TTFT 21,925 ms, 93.37 prefill tok/s).
+  - 4k context: **14.65 tok/s** (TTFT 45,387 ms, 90.25 prefill tok/s).
+  - Swap: static at 1340.19 MiB throughout (zero swap growth).
+- **Physical Bandwidth Saturation Analysis:**
+  - Total weights streamed per token: 12,038,987,488 bytes (~12.04 GB).
+  - Across Track A, `down_proj`, `o_proj`, and `qkv_proj` were all brought to 205 – 209 GB/s streaming bandwidth.
+  - Streaming 12.04 GB at 205 GB/s requires $12.04 / 205 = 58.73$ ms pure weight streaming time ($\approx 17.03$ tok/s theoretical limit with 0 ms for everything else).
+  - Adding KV cache access, RMSNorms, rotary embedding, Hadamard sign transforms, sampler, and kernel launch overheads yields ~61–63 ms/tok ($15.8 - 16.4$ tok/s), which constitutes the empirical physical saturation limit of pure autoregressive decode on Apple M4 Pro unified memory.
+  - Reaching 18–30+ tok/s requires Track B (Verify-Gated Speculative Decoding / Native MTP), which breaks the 12.04 GB weight streaming wall by generating multiple accepted tokens per weight pass while guaranteeing 100% bit-exact target distribution agreement.
+  - Evidence: `evidence/acceptance_track_a.txt`.

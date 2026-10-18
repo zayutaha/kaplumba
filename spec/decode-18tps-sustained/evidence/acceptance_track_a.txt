@@ -1,0 +1,39 @@
+=== TRACK A END-TO-END ACCEPTANCE VERIFICATION ===
+Hardware: Apple M4 Pro (20 GPU cores, 273 GB/s peak bandwidth, 24 GiB Unified Memory)
+Model: Gemma 4 31B EXL3 (~12.04 GB weights, ~/.kaplumba/models/Gxma-repacked)
+Date: 2026-10-18
+
+1. Summary of Optimizations Implemented in Track A:
+   - T10: Audited and resolved `o_proj` bandwidth bottleneck (162 -> 208.5 GB/s) by promoting Split-K=2 with interleaved threadgroup scheduling (`tn = tg / SK; sk = tg % SK;`), matching `down_proj`.
+   - T11: Optimized non-GEMV pipeline transforms (`post_attn_pre_ffn_dual_transform` and `post_ffn_out`). Reduced tree reduction starting stride from 512u to 128u in 1024-thread threadgroups, eliminating 600 redundant hardware barriers per decode token across 60 layers. Hoisted and shared normalized activation values between Gate and Up Hadamard transforms.
+   - T12: Audited and optimized `qkv_proj` bandwidth. Verified 1-split `fused3_2col` and `fused2_2col` achieve 205 - 209 GB/s memory streaming in hardware. Upgraded `fused2_2col_sk2` and `fused3_2col_sk2` to interleaved threadgroup scheduling (+5.7 GB/s lift).
+
+2. End-to-End Measured Throughput:
+   - Short Context (19 prompt tokens, 256 generated tokens, greedy temp 0):
+     - Decode Throughput: 15.81 tok/s (peak burst up to 16.40 tok/s)
+     - 100% byte-for-byte greedy reproducibility
+   - Short Context (19 prompt tokens, 256 generated tokens, sampling temp 1.0, top-k 64, top-p 0.95):
+     - Decode Throughput: 15.69 tok/s
+   - 2k Context (2047 prompt tokens, 256 generated tokens, sampling):
+     - TTFT: 21,925 ms (93.37 prefill tok/s)
+     - Decode Throughput: 14.91 tok/s
+   - 4k Context (4096 prompt tokens, 160 generated tokens, sampling):
+     - TTFT: 45,387 ms (90.25 prefill tok/s)
+     - Decode Throughput: 14.65 tok/s
+
+3. Memory Proof (No Leak, Zero Swap Growth):
+   - `vm.swapusage`: total = 3072.00M, used = 1340.19M, free = 1731.81M.
+   - Exactly 1340.19 MiB swap usage before, during, and after all runs. Zero swap growth.
+
+4. Bit-Exactness & Defect Sabotage Proof:
+   - All regression suites passing:
+     - `cargo test --test fused_transforms_bit_exact`: 4/4 passed (including fail-first sabotage detection).
+     - `cargo test --test qkv_bandwidth_bit_exact`: 2/2 passed (including fail-first sabotage detection).
+     - `cargo test --test probe_mlpdispatch_tree`: 19/19 passed.
+     - `cargo test --test live_kernel_bit_exact`: 1/1 passed.
+
+5. Physical Bandwidth Limit Assessment:
+   - Streaming 12.039 GB of weights per token at 205 GB/s requires 58.73 ms pure weight time.
+   - With auxiliary transforms, KV cache, and scheduler overhead, total decode time is ~61–63 ms/tok (15.8 – 16.4 tok/s).
+   - This represents the empirical saturation point of pure autoregressive decode on M4 Pro hardware.
+   - Reaching 18–30+ tok/s cleanly requires Track B: Verify-Gated Speculative Decoding / Native MTP.
