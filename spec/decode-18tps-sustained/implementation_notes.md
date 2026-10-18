@@ -448,4 +448,11 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - The live decoder `crates/kernels/src/linear.metal:129-136` computes `state * 0xCBAC1FED` before masking and reinterpreting the two half words. Thus the omitted 13 state bits affect the result. `spec/decode-3bpw-amplification/implementation_notes.md:255-263` already records the same finding and bars the route under no-quality-loss; this review independently confirmed it from the implementation.
 - No kernel was modified, no benchmark was run, and no model was loaded. A bit-plane route cannot be an exact decode optimization for the existing checkpoint.
 
+## 2026-10-18: T14k MCG Decode-to-Dot Live-Range Collapse (Commit `da5d8af1`)
+
+- Added `accumulate_mcg_32(wa, wb, sh0, rsh0, x, acc_lo, acc_hi)` next to `extract_v_mcg_32` in `crates/kernels/src/linear_repacked.metal` and replaced all 20 `extract_v_mcg_32` + two `dot` pairs in `linear_gemv_ishizuki_k3_fused2_2col` with calls to it (double-unrolled loop, single-unrolled loop, scalar tail). State extraction, binary16 decode, and every accumulator's operation order are unchanged; only the named `mcg_v8` temporaries disappear.
+- Parity: `cargo test --release -p kaplumba-engine --test fused_bit_exact` passed 13/13 (12 existing + new `the_accumulate_mcg_32_collapse_can_fail`, which rewrites the helper with a +999 `acc_hi` bias and observes the mismatch in 21504/21504 outputs); `live_kernel_bit_exact` passed against the real checkpoint. Sabotage detection was comprehensive, not marginal.
+- End-to-end (fixed prompt, 64 greedy tokens, force-loaded): 15.840 / 15.868 / 15.838 / 15.863 tok/s (median 15.852) versus the prior ~15.480 tok/s reading. Four consecutive samples inside a 0.030 tok/s band. Zero swap growth (3072.00 MiB before and after).
+- This is the candidate the next step extends to the other production GEMV kernels (Down/O `colmajor_2col_sk2`, QKV `fused3_2col`). Its raw material was a compiler report of 53 temporary registers in the fused2 loop; whether the effect survives an interleaved A/B against the pre-T14k binary is verified before that port is trusted.
+
 
