@@ -1,0 +1,46 @@
+T14 PV-load candidate evaluation
+Date: 2026-10-18
+Hardware: Apple M4 Pro
+Model: ~/.kaplumba/models/Gxma-repacked
+Source: post T1–T4 MTP/DFlash removal; release binary rebuilt from current source
+Workload: prompt_tokens=2047, max_new_tokens=256, temperature=1, top_k=64,
+          top_p=0.95, seed=42
+Route: B sets KAPLUMBA_DECODE_PV_PIPELINE=1; A uses default route.
+All six runs used scripts/gpuq try -- /usr/bin/time -l. Every run loaded the
+same checkpoint and locked 12,046,221,312 eligible weight bytes. Every process
+reported 0 process swaps.
+
+Interleaved A/B/A/B/A/B results (decode_tok_s):
+  A1 14.628
+  B1 14.681
+  A2 14.568
+  B2 14.775
+  A3 14.776
+  B3 14.845
+
+Summary:
+  A median 14.628, range 14.568–14.776
+  B median 14.775, range 14.681–14.845
+  Median delta +0.147 tok/s (+1.0%); ranges overlap, so this does not clear
+  the repeatability gate.
+
+System swap:
+  Before A1: 2022.12 MiB
+  Before B2: 2006.12 MiB
+  After B2: 2106.50 MiB (+100.38 MiB during that candidate run)
+  After A3 and B3: 2082.50 MiB
+  Therefore the series does not satisfy zero system swap growth.
+
+Decision: retain the existing candidate as opt-in; do not promote it. No
+production code was changed. The experiment does not approach the 18 tok/s
+short-context target. Individual full logs were captured under /tmp during
+execution; this summary preserves the results needed for follow-up.
+
+Commands:
+  A: scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba \
+       --model ~/.kaplumba/models/Gxma-repacked \
+       --prompt-file spec/decode-18tps-sustained/evidence/prompt-2047.txt \
+       --max-new-tokens 256 --temperature 1.0 --top-k 64 --top-p 0.95 \
+       --seed 42 --metrics
+  B: scripts/gpuq try -- /usr/bin/time -l env KAPLUMBA_DECODE_PV_PIPELINE=1 \
+       ./target/release/kaplumba [same arguments as A]

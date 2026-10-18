@@ -367,3 +367,14 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
   - Adding KV cache access, RMSNorms, rotary embedding, Hadamard sign transforms, sampler, and kernel launch overheads yields ~61–63 ms/tok ($15.8 - 16.4$ tok/s), which constitutes the empirical physical saturation limit of pure autoregressive decode on Apple M4 Pro unified memory.
   - Reaching 18–30+ tok/s requires Track B (Verify-Gated Speculative Decoding / Native MTP), which breaks the 12.04 GB weight streaming wall by generating multiple accepted tokens per weight pass while guaranteeing 100% bit-exact target distribution agreement.
   - Evidence: `evidence/acceptance_track_a.txt`.
+
+## 2026-10-18: T14 Post-removal decode profiling and attention candidate
+
+- Rebuilt current source: `cargo build --release --bin kaplumba` passed. A first `KAPLUMBA_GPU_PROFILE=1` run measured prefill chunks, not decode; discarded it as decode evidence. Correct profiler is `KAPLUMBA_DECODE_PROFILE=kernel` (defaults to 8 warmup steps).
+- Real short-context run after T4 removal, 64 sampled tokens: `decode_tok_s=15.509`; `/usr/bin/time -l` reported 0 process swaps. System swap was 2022.12 MiB before and after. All 12,046,221,312 eligible model weight bytes were locked.
+- Correct warmed short-context profile (`KAPLUMBA_DECODE_PROFILE=kernel`, 56 samples): median step span 72.068 ms; attributed GPU own time 63.671 ms/token. Major kernels: Gate/Up 25.272 ms, Down 12.802 ms, QKV 8.529 ms, O 6.171 ms, head 4.223 ms, attention 2.075 ms. Profiling overhead makes these rates unsuitable as uninstrumented throughput results.
+- Tested existing exact PV-load candidate `KAPLUMBA_DECODE_PV_PIPELINE=1` against the same 2,047-token prompt, sampled 256 tokens, seed 42, with A/B/A/B/A/B interleaving:
+  - Baseline A: 14.628, 14.568, 14.776 tok/s (median 14.628).
+  - Candidate B: 14.681, 14.775, 14.845 tok/s (median 14.775; +0.147 tok/s, +1.0%). Ranges overlap; this is not a repeatable gain beyond the observed spread.
+  - Every process reported 0 process swaps, but global swap rose by ~100 MiB during B2 (2006.12 to 2106.50 MiB); full series ended at 2082.50 MiB from 2022.12 MiB. Candidate therefore fails the zero-system-swap acceptance gate and remains opt-in/unpromoted. Raw logs are in `/tmp/kaplumba-t14-{a1,b1,a2,b2,a3,b3}.log`; current source was not changed.
+- T13 explicitly states the 18 tok/s target exceeds the measured pure autoregressive path and depends on verify-gated speculation. This task's user instruction removes native MTP/DFlash, so no claim of 18 tok/s is currently supported. Continue with exact production-path candidates and preserve this limitation in acceptance reporting.
