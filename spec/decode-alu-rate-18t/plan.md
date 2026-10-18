@@ -163,7 +163,10 @@ either **bit-exact by construction** or rejected:
   instruction scheduling: no value, memory schedule, accumulator order, or
   format changes. Copilot round 7 says the compiler may already schedule this
   and extra live ranges may spill; require lane-word identity, sabotage proof,
-  and ≥2% matched-shape gain before any production edit.
+  and ≥2% matched-shape gain before any production edit. T6-G passed identity
+  and sabotage gates but its paired median was 1.046x baseline time (4.6%
+  slower); reject without a product edit. See
+  `evidence/t6g-predecode-c1.txt`.
 
 Anything requiring a state→weight **table** is out of scope pending Q1; anything
 requiring an on-disk **reformat** is out of scope pending Q2.

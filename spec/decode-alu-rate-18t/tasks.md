@@ -151,7 +151,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   interleaved end-to-end A/B.
 * **Port gate:** as T4.
 
-## T6 — [~] Op-level reductions screened: pure-decode scheduling candidate open
+## T6 — [x] Op-level reductions screened: no exact decode win found
 
 * **Files:** `linear_repacked.metal:59,79` (shared by all consumers).
 * **Intent:** R3-ii…R3-v. Candidates in predicted-value order (to be re-ordered by
@@ -252,8 +252,9 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   algebra. T6-E's final-float identity gate reported 81,821 differing words.
   T6-F confirmed raw states, post-MCG words, and binary16 sums match; the full
   kernel's fp32 output still differs, so the candidate fails the absolute
-  bit-exact gate. No candidate has cleared the 2% gate. T6-G is the remaining
-  pure-decode scheduling screen; R3's ≥15% issue-reduction target remains unmet.
+  bit-exact gate. T6-G passed bit identity but had a 1.046x paired median time
+  ratio (slower). No candidate cleared the 2% gate. R3's ≥15% issue-reduction
+  target remains unmet.
 
 ### T6-E — [x] Reject shared cross-boundary state funnel (commit `57e99054`)
 
@@ -293,7 +294,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   cause was not isolated. No timing was run. Diagnostic code was removed.
   Evidence: `evidence/t6e-cross-funnel.txt`.
 
-### T6-G — [ ] Predecode independent c1 integer work
+### T6-G — [x] Predecode independent c1 integer work (commit pending)
 
 * **Files:** `crates/engine/examples/alu_boost.rs`, evidence, implementation notes;
   production `linear_repacked.metal` only if every gate clears.
@@ -309,6 +310,15 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   remove the candidate. No product edit before identity + sabotage + timing.
 * **Failure means:** any output-word mismatch rejects; exact but neutral/slower
   results close this scheduling axis without a product edit.
+* **Result:** baseline and candidate matched all 81,920 output lane words.
+  Sabotage (`A_hi >> 4` → `>> 5` in candidate c1) made the same gate fail with
+  81,920 differences and a named assertion; restored and rechecked successfully.
+  Nine interleaved timing rounds measured baseline median 1.571 ms
+  (1.528–1.659), candidate 1.682 ms (1.545–1.724); paired candidate/baseline
+  time ratios were `1.046, 1.096, 1.084, 0.988, 1.017, 0.977, 1.019, 1.099,
+  1.072`, median **1.046x**. The sequence control drifted 10.1%; no repeatable
+  win cleared the 2% gate. Candidate removed; no product kernel changed.
+  Evidence: `evidence/t6g-predecode-c1.txt`.
 
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 

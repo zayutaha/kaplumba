@@ -1,0 +1,40 @@
+T6-G: predecode c1 integer work before c0 half arithmetic
+Date: 2026-10-18
+
+Candidate: compute the original c1 field vector and uint4 MCG decode immediately
+after the original c0 uint4 MCG decode, then perform the unchanged c0 half2
+operations and fp32 update, followed by unchanged c1 half2 operations and its
+fp32 update. No values, memory/index operations, format, or float-update order
+were changed. The temporary candidate arm was removed after measurement.
+
+Build/test:
+  cargo test --release -p kaplumba-engine --example alu_boost
+  cargo build --release -p kaplumba-engine --example alu_boost
+
+Identity gate:
+  scripts/gpuq status
+  scripts/gpuq try -- ./target/release/examples/alu_boost --t6g-only
+  arm_x32_decode vs arm_x32_decode_predecode_c1 over 81920 lane-words:
+  0 differ
+
+Fail-first sabotage (AGENTS.md §3.4): changed candidate c1 extraction shift
+`A_hi >> 4` to `A_hi >> 5`, rebuilt, and reran `--t6g-only` through `gpuq try`.
+Observed failure: 81920 differ and assertion
+`arm_x32_decode vs arm_x32_decode_predecode_c1 is not bit-exact`. Restored the
+shift, rebuilt, and reran; 0 differences.
+
+Nine interleaved rounds:
+  scripts/gpuq status
+  scripts/gpuq try -- ./target/release/examples/alu_boost
+
+Arm medians/spreads:
+  baseline arm_x32_decode:              1.571 ms (1.528-1.659)
+  candidate arm_x32_decode_predecode_c1: 1.682 ms (1.545-1.724)
+  sequential control arm_seq:            1.207-1.329 ms (10.1% drift)
+
+Paired candidate/baseline time ratios:
+  1.046, 1.096, 1.084, 0.988, 1.017, 0.977, 1.019, 1.099, 1.072
+  median 1.046x (candidate 4.6% slower); broad spread and control drift mean
+  no repeatable ≥2% win was established. Candidate rejected; no production
+  change. No full model was loaded. `gpuq status` showed 4.7-4.8 GiB
+  top-unused, no holder, 1846 MiB swap.

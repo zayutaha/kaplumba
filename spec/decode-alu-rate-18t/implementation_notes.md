@@ -684,3 +684,21 @@ absolute bit-exactness. No timing was run. Removed all temporary candidate and
 diagnostic code; release example test/build pass after cleanup. At the GPU runs,
 `gpuq status` showed 4.7-4.9 GiB top-unused, no holder, 1846 MiB swap; no model
 was loaded.
+
+## Session block 12 (2026-10-18): T6-G c1 predecode scheduling rejected
+
+Following Copilot round 7, added a temporary `alu_boost` arm that computes c1's
+original uint4 extraction + MCG decode before c0's half2 operations, while
+leaving c0/c1 half arithmetic and the fp32 update sequence unchanged. Release
+build/test passed. On the 256 MiB model-free buffer, 81,920 output lane words
+matched `arm_x32_decode`. Sabotage changed candidate c1's first shift from 4 to
+5; the equality gate failed with 81,920 differing words and the assertion
+`arm_x32_decode vs arm_x32_decode_predecode_c1 is not bit-exact`. Restored the
+shift and reran the exactness gate successfully.
+
+Nine interleaved full-shape rounds measured baseline 1.571 ms median
+(1.528-1.659), candidate 1.682 ms (1.545-1.724). Paired candidate/baseline time
+ratios: `1.046, 1.096, 1.084, 0.988, 1.017, 0.977, 1.019, 1.099, 1.072`,
+median **1.046x** (4.6% slower); the sequential control drifted 10.1%. No
+repeatable improvement, no production edit. Removed the temporary arm. Raw
+results and commands: `evidence/t6g-predecode-c1.txt`.
