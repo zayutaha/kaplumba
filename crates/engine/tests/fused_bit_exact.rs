@@ -35,7 +35,7 @@ use kaplumba_engine::exl3::pack_integer_states;
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{LinearEncodeRequest, LinearKernels};
-use metal::{Buffer, Device, MTLResourceOptions};
+use metal::{Buffer, CompileOptions, Device, MTLResourceOptions};
 
 const BITS: u8 = 3;
 
@@ -1358,5 +1358,151 @@ fn the_finalize_simd2_sk2_dual_v_can_fail() {
     assert!(got_b.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: output is zero");
     assert_eq!(got_b, got_v, "Sabotaged V must match sabotaged B");
 }
+/// T14k — Fail-first sabotage for the `accumulate_mcg_32` live-range collapse.
+///
+/// The production `fused2_matches_two_independent_encodes` oracle already
+/// verified the collapsed kernel is bit-exact.  This companion test builds a
+/// source-level sabotage of `accumulate_mcg_32` (injecting +999 into `acc_hi`
+/// on the first call site), runs the corrupted kernel, and asserts the output
+/// differs from the production oracle.  Without this check, "bit-exact" is a
+/// claim we cannot prove — see AGENTS.md §3.4.
+#[test]
+fn the_accumulate_mcg_32_collapse_can_fail() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let Ok(kernels) = LinearKernels::new() else {
+        eprintln!("LinearKernels unavailable; skipping");
+        return;
+    };
+    let queue = device.new_command_queue().to_owned();
 
+    let in_f = 5376usize;
+    let out_a = 21504usize;
+    let out_b = 21504usize;
+    let pa = build(in_f, out_a, 77);
+    let pb = build(in_f, out_b, 89);
 
+    // --- Production oracle (correct output via encode_gemv_fused2) ---
+    let buf_a = upload(&device, &pa);
+    let buf_b = upload(&device, &pb);
+    let sc_a = scratch(&device, in_f, out_a);
+    let sc_b = scratch(&device, in_f, out_b);
+    {
+        let mut e = MetalEncoder::new(&queue).expect("encoder");
+        kernels
+            .encode_gemv_fused2(
+                &mut e,
+                &buf_a,
+                0,
+                out_a,
+                &ones(&device, out_a),
+                &sc_a.out,
+                &buf_b,
+                0,
+                out_b,
+                &ones(&device, out_b),
+                &sc_b.out,
+                &sc_a.input,
+                &sc_a.input_signs,
+                &sc_a.transformed,
+                &sc_a.raw,
+                &sc_b.raw,
+                in_f,
+                false,
+                0,
+            )
+            .expect("encode_gemv_fused2 (oracle)");
+        e.commit_and_wait().expect("wait oracle");
+    }
+    let ref_a = read_u16(&sc_a.out, out_a);
+    nonempty(&ref_a, "T14k oracle A");
+
+    // --- Sabotaged kernel: corrupt accumulate_mcg_32 by adding 999 to acc_hi ---
+    // Locate the helper in the source and inject the defect before the acc_hi line.
+    let repacked_src = include_str!("../../kernels/src/linear_repacked.metal");
+    let linear_src = include_str!("../../kernels/src/linear.metal");
+
+    // The exact line we corrupt: "    acc_hi += dot(x, float4(float2(s45), float2(s67)));"
+    // inside accumulate_mcg_32.  We replace it with the same plus +999 bias.
+    let corrupt_target = "    acc_hi += dot(x, float4(float2(s45), float2(s67)));";
+    assert_eq!(
+        repacked_src.matches(corrupt_target).count(),
+        1,
+        "T14k sabotage anchor must occur exactly once in linear_repacked.metal"
+    );
+    let sabotaged_repacked = repacked_src.replacen(
+        corrupt_target,
+        "    acc_hi += dot(x, float4(float2(s45), float2(s67))) + 999.0f;",
+        1,
+    );
+
+    // Compile the sabotaged library and extract the fused2 kernel entry point.
+    let combined = format!("{}\n{}", linear_src, sabotaged_repacked);
+    let options = CompileOptions::new();
+    let library = device
+        .new_library_with_source(&combined, &options)
+        .expect("T14k: sabotaged library compile failed");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_2col", None)
+        .expect("T14k: fused2_2col entry point not found in sabotaged library");
+    let pipeline = device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("T14k: sabotaged pipeline state");
+
+    // Dispatch the sabotaged kernel manually (matching the production grid geometry).
+    let sa2 = scratch(&device, in_f, out_a);
+    let sa2_b = scratch(&device, in_f, out_b);
+    {
+        use metal::MTLSize;
+        let n_a = out_a as u32;
+        let n_b = out_b as u32;
+        let k = in_f as u32;
+        // shape = [K, N_a, N_b, stride_x=0]
+        let shape: [u32; 4] = [k, n_a, n_b, 0];
+        let shape_buf = device.new_buffer_with_data(
+            shape.as_ptr().cast(),
+            (shape.len() * 4) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let tiles_a = (n_a / 16) as u64;
+        let tiles_b = (n_b / 16) as u64;
+        let total_pairs = tiles_a / 2 + tiles_b / 2;
+        // threadgroup: 8 SIMDgroups × 32 threads = 256 threads
+        let tg_size = MTLSize { width: 256, height: 1, depth: 1 };
+        let grid = MTLSize { width: total_pairs, height: 1, depth: 1 };
+
+        let cmd = queue.new_command_buffer();
+        let enc = cmd.new_compute_command_encoder();
+        enc.set_compute_pipeline_state(&pipeline);
+        enc.set_buffer(0, Some(&buf_a), 0);
+        enc.set_buffer(1, Some(&buf_b), 0);
+        enc.set_buffer(2, Some(&sa2.input), 0);
+        enc.set_buffer(3, Some(&sa2.out), 0);
+        enc.set_buffer(4, Some(&sa2_b.out), 0);
+        enc.set_buffer(5, Some(&shape_buf), 0);
+        enc.dispatch_thread_groups(grid, tg_size);
+        enc.end_encoding();
+        cmd.commit();
+        cmd.wait_until_completed();
+    }
+    let sab_a = read_u16(&sa2.out, out_a);
+
+    // The sabotaged output MUST differ from the correct oracle.
+    assert!(
+        ref_a.iter().any(|&x| x != 0),
+        "T14k FAIL-FIRST BROKEN: oracle output A is all zeros"
+    );
+    assert_ne!(
+        ref_a, sab_a,
+        "T14k FAIL-FIRST BROKEN: sabotaged accumulate_mcg_32 (+999 in acc_hi) \
+         produced the same output as the oracle. The test cannot detect a wrong \
+         decode and 'bit-exact' is meaningless."
+    );
+    let changed = ref_a.iter().zip(&sab_a).filter(|(a, b)| a != b).count();
+    println!(
+        "  T14k fail-first ok: +999 acc_hi bias moved {changed} of {} outputs",
+        ref_a.len()
+    );
+}
