@@ -155,6 +155,15 @@ either **bit-exact by construction** or rejected:
   (ILP, not bandwidth). T16-reverted territory: the guard test
   `perf_probe_kloop_loads_in_flight.rs` asserts today's no-cross-iteration
   behaviour, so this arm exists to *measure* the trade, not to assume it.
+* **R3-vi — predecode c1 integer work before c0 half arithmetic (T6-G).**
+  Start the independent c1 field extraction and exact uint4 MCG multiply/mask/XOR
+  once c0 integer products are ready, while completing c0's unchanged binary16
+  adds and `acc_lo` update. Keep c1 bitcasts/half2 adds and the `acc_hi` update
+  after `acc_lo`, in the same order as the shipping helper. This is only
+  instruction scheduling: no value, memory schedule, accumulator order, or
+  format changes. Copilot round 7 says the compiler may already schedule this
+  and extra live ranges may spill; require lane-word identity, sabotage proof,
+  and ≥2% matched-shape gain before any production edit.
 
 Anything requiring a state→weight **table** is out of scope pending Q1; anything
 requiring an on-disk **reformat** is out of scope pending Q2.

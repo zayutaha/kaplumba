@@ -1,0 +1,35 @@
+Copilot round 7: pure-decode instruction scheduling
+Date: 2026-10-18
+
+Question: identify a new bit-exact pure-decode scheduling candidate under the
+fixed no-pattern, no-table, no-reformat, no-quality-change constraints, with all
+binary16 values and fp32 accumulator ordering unchanged.
+
+Recommendation: start c1 field extraction and its uint4 MCG
+multiply/mask/XOR once c0 integer products are ready, before completing c0
+half arithmetic. Keep c0's binary16 adds and `acc_lo` update unchanged and
+before c1's bitcasts/half2 adds and `acc_hi` update. Do not share cross-boundary
+fields; T6-E's raw-state equality plus final-float mismatch makes that candidate
+unshippable.
+
+Candidate sketch:
+  c0_fields = existing c0 extraction
+  c0_mul = existing c0 uint4 MCG decode
+  c1_fields = existing c1 extraction (including original two funnels)
+  c1_mul = existing c1 uint4 MCG decode
+  c0_half_adds = unchanged existing c0 operations
+  acc_lo += unchanged existing c0 dot
+  c1_half_adds = unchanged existing c1 operations
+  acc_hi += unchanged existing c1 dot
+
+Risks: the compiler may already schedule independent instructions this way;
+then there is no speedup. Longer live ranges can increase register pressure,
+reduce occupancy, or spill. Compiler reordering/contraction must not alter the
+required output bits.
+
+Falsifier: compare 81,920 final lane words to the current shipping arm; sabotage
+the candidate shift to prove the equality check fails; then use at least nine
+interleaved rounds on the 256 MiB model-free arm. Any word mismatch rejects;
+otherwise require at least 2% improvement with spread reported. Copilot judged
+this the only credible narrow candidate but assigned low probability of passing
+the timing gate.

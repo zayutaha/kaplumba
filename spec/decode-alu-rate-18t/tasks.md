@@ -151,13 +151,14 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   interleaved end-to-end A/B.
 * **Port gate:** as T4.
 
-## T6 — [x] Op-level reductions screened: no exact decode win found
+## T6 — [~] Op-level reductions screened: pure-decode scheduling candidate open
 
 * **Files:** `linear_repacked.metal:59,79` (shared by all consumers).
 * **Intent:** R3-ii…R3-v. Candidates in predicted-value order (to be re-ordered by
   T3's inventory): loop-invariant hoisting of the per-lane `sh0`/`rsh0` terms;
   fewer ops between the magic multiply and the dot; folded mask/shift pairs;
-  explicit bit-field extraction if the compiler is not already emitting it.
+  explicit bit-field extraction if the compiler is not already emitting it;
+  T6-G tests the final pure-decode instruction-scheduling candidate.
 * **RE-SCOPED (T3, 2026-10-18):** the extraction candidates are measured dead
   (1.9 % off a load-only arm; `extract_bits` neutral). The only budget left is
   inside the **decode** sequence (`v*M`, `lop3`, `as_type<half2>`, `h.x+h.y`,
@@ -246,13 +247,13 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   shift/subtract needs more full-rate operations and leaves the high-field
   multiply/carry; split-constant and `mulhi` forms retain multiplier work; rolling
   products were already rejected. No source change or benchmark was warranted.
-* **T6 disposition:** `extract_bits` is bit-exact but neutral; T6-B and
+* **T6 disposition so far:** `extract_bits` is bit-exact but neutral; T6-B and
   T6-C are exact but slower within noise; T6-D found no viable constant-multiply
   algebra. T6-E's final-float identity gate reported 81,821 differing words.
   T6-F confirmed raw states, post-MCG words, and binary16 sums match; the full
   kernel's fp32 output still differs, so the candidate fails the absolute
-  bit-exact gate. No candidate cleared the 2% gate. R3's ≥15% issue reduction
-  is not met.
+  bit-exact gate. No candidate has cleared the 2% gate. T6-G is the remaining
+  pure-decode scheduling screen; R3's ≥15% issue-reduction target remains unmet.
 
 ### T6-E — [x] Reject shared cross-boundary state funnel (commit `57e99054`)
 
@@ -291,6 +292,23 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   the half2 sums in the long fp32 accumulation path; its exact compiler-level
   cause was not isolated. No timing was run. Diagnostic code was removed.
   Evidence: `evidence/t6e-cross-funnel.txt`.
+
+### T6-G — [ ] Predecode independent c1 integer work
+
+* **Files:** `crates/engine/examples/alu_boost.rs`, evidence, implementation notes;
+  production `linear_repacked.metal` only if every gate clears.
+* **Intent:** test Copilot round 7's pure-decode scheduling candidate. Compute
+  c1 field extraction and its original four-value uint MCG decode after c0's
+  integer decode, but before c0's unchanged half2 additions and `acc_lo`
+  update. Leave c1 bitcasts/adds and `acc_hi` after `acc_lo`; do not share
+  fields, alter any value, move memory, or change accumulation order.
+* **Test:** first compare all 81,920 final lane words to the shipping arm; break
+  the candidate field shift and verify the gate fails with a diagnosable message
+  (AGENTS.md §3.4). Then run ≥9 interleaved rounds on the 256 MiB model-free
+  probe. Require ≥2% repeatable improvement with spread reported; otherwise
+  remove the candidate. No product edit before identity + sabotage + timing.
+* **Failure means:** any output-word mismatch rejects; exact but neutral/slower
+  results close this scheduling axis without a product edit.
 
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 
