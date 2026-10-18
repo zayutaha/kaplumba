@@ -109,6 +109,10 @@
   - [x] **T14b — Profile 2k decode and screen Gate/Up route performance.** Production route profiled at 76.869 ms/token; Gate/Up remained the largest kernel family at 25.067 ms/token and attention rose to 6.582 ms/token. The current route was faster than disabling `fused2_2col` in a short 256-token screen, but greedy text differed, so this is not an exactness-valid A/B and no route change was made. Full data: `evidence/t14_gateup_routing_screen.txt`.
   - [x] **T14c — Recheck exact PV-pipeline candidate at short context.** Greedy text matched; sampled 256-token A/B/A/B showed only +0.013 tok/s median, within spread. Candidate stays opt-in. Evidence: `evidence/t14_pv_pipeline_short.txt`.
   - [x] **T14d — Recheck the direct MLP transform route after the staging revert.** Commit: `c3c415ff`. On the real model and a 44-token prompt, default generated 256 greedy tokens at 15.407 tok/s; `KAPLUMBA_FUSED_MLP=1` generated the same text at 14.849 tok/s. Both runs locked all 12,046,221,312 eligible weight bytes and system swap remained 2015.94 MiB. The direct route remains opt-in.
+  - [x] **T14e — Screen a narrower-operand MCG affine transform.** Candidate rejected; documentation commit follows this task update.
+    - **Files:** `crates/kernels/src/linear_repacked.metal` (reverted), `implementation_notes.md`.
+    - **Intent:** Replace each 16-bit MCG state's 32-bit affine multiply with reconstructed low/high partial products, attempting to move Gate/Up work from the Integer+Complex limiter while retaining every decoded binary16 bit.
+    - **Check/result:** The candidate passed `fused_bit_exact` 12/12 and its pre-existing defect checks, but a force-loaded 256-token greedy run regressed to **10.383 tok/s**. It was immediately reverted. `CompileOptions::new()` already reports `fast_math_enabled=true`; compiler flag enablement is not remaining headroom.
 
 - [x] **T15 — Phase 1: MLP Activation Direct Staging & Fallback Toggle.**
   - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`, `crates/kernels/src/linear.metal`, `implementation_notes.md`.

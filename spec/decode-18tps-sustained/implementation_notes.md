@@ -418,4 +418,11 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
     - Exceeding 16 tok/s on this model without quality loss strictly requires verify-gated speculative decoding (generating multiple accepted tokens per weight streaming pass).
   - Full evidence recorded in `spec/decode-18tps-sustained/evidence/acceptance_18tps.txt`.
 
+## 2026-10-18: T14e Rejected — Narrower-Operand MCG Affine Transform
+
+- Candidate implementation in `crates/kernels/src/linear_repacked.metal` decomposed `state * 0xCBAC1FEDu` into low/high partial products for each 16-bit MCG state, reconstructing exactly the two binary16 bit patterns consumed by `extract_v_mcg_32`. The intent was to reduce the Gate/Up Integer+Complex bottleneck without changing state extraction, half adds, or accumulator order.
+- The transient candidate compiled and `cargo test --release -p kaplumba-engine --test fused_bit_exact -- --nocapture` passed all 12 independent fused projection cases, including the existing deliberate-defect tests. This establishes arithmetic parity for the tested projection paths only.
+- The force-loaded 44-token-prompt, 256-token greedy model run locked all 12,046,221,312 eligible weight bytes and measured **10.383 tok/s**, versus the current 15.480 tok/s short greedy baseline. The additional partial multiplications are a decisive regression; source was restored before continuing. System swap remained at the prior 2016 MiB level.
+- `cargo test --release -p kaplumba-engine --test mcg_throughput decoded_half_bits_match_cpu -- --exact --nocapture` also reports `Metal fast_math_enabled=true` for the same default `CompileOptions` used by `LinearKernels::new`; explicitly enabling fast math is not a remaining compiler lever.
+
 
