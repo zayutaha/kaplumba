@@ -117,6 +117,14 @@
     - **Files:** `crates/kernels/src/linear_repacked.metal` (reverted), `implementation_notes.md`.
     - **Intent:** Decompose the 16-bit MCG state into two 8-bit components and replace multiplication with two cache-resident 256-entry constant-table reads, avoiding the previously rejected 65,536-entry lookup's cache footprint.
     - **Check/result:** Arithmetic parity passed `fused_bit_exact` 12/12, but a force-loaded 256-token greedy run fell to **5.509 tok/s**. Divergent constant reads are far more expensive than the vector integer multiply even with only 2 KiB of table data. The production arithmetic decoder was restored.
+  - [x] **T14g — Recheck the O-projection SK4 route on the current release.** Candidate rejected; documentation commit follows this task update.
+    - **Files:** `implementation_notes.md`.
+    - **Intent:** Re-evaluate the existing exact `KAPLUMBA_O_SK4=1` route under the post-removal binary before considering further O-projection code changes.
+    - **Check/result:** With all model weights locked, the fixed short greedy run measured **15.421 tok/s**, below the 15.480 tok/s default reading. The route remains opt-in.
+  - [x] **T14h — Screen Metal 3.1 code generation for the linear library.** Candidate rejected; documentation commit follows this task update.
+    - **Files:** `crates/kernels/src/linear.rs` (reverted), `implementation_notes.md`.
+    - **Intent:** Explicitly select `MTLLanguageVersion::V3_1` on macOS 27 for potential newer compiler optimization while preserving source arithmetic.
+    - **Check/result:** The linear library fails to compile under Metal 3.1 because its generated source contains unsupported lambda expressions. `fused_bit_exact` failed with named shader errors before dispatch, so the source reverted and no model run occurred.
 
 - [x] **T15 — Phase 1: MLP Activation Direct Staging & Fallback Toggle.**
   - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`, `crates/kernels/src/linear.metal`, `implementation_notes.md`.
