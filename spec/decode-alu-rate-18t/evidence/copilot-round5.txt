@@ -1,0 +1,17 @@
+Copilot round 5 — exact MCG constant-multiply reduction
+
+Prompt constraint: preserve every output bit and fp32 sum order; no table,
+weight/load/layout change, speculation, or quality change. Search only for an
+arithmetic/compiler rewrite of `x * 0xCBAC1FEDu`, mask `0x8fff8fff`, and XOR.
+
+Result: no credible reduction under those constraints. The low 12 output bits
+can use `0xFED == -19 (mod 4096)`, but this needs shifts/subtracts and does not
+produce the retained high field. The high field still needs multiply/carry
+work; splitting the constant uses multiple multiplications or equivalent
+carry arithmetic. `mulhi` moves rather than removes multiplier-pipe work.
+Overlapping-window product recurrences reduce to the already rejected rolling
+product. The existing single multiply, mask, and XOR remains the best-supported
+form. Copilot recommends requiring an exhaustive 16-bit oracle and generated
+instruction count before considering another arithmetic candidate.
+
+No files or production code were changed by Copilot. No benchmark claim is made.

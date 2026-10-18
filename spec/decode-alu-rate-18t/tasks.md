@@ -120,7 +120,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   interleaved end-to-end A/B.
 * **Port gate:** as T4.
 
-## T6 — [~] Op-level reductions, re-scoped by T3: the DECODE step only
+## T6 — [x] Op-level reductions screened: no exact decode win found
 
 * **Files:** `linear_repacked.metal:59,79` (shared by all consumers).
 * **Intent:** R3-ii…R3-v. Candidates in predicted-value order (to be re-ordered by
@@ -156,13 +156,15 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
     (`evidence/extract-bits-sabotage-{live,fused}.txt`). Caught in the act: the
     first sabotage used `sed '0,/re/'`, a **GNU address form BSD `sed` silently
     ignores** — it exited 0, changed nothing, and the pass was vacuous.
-  * **A/B: void, not neutral.** Identical command and binary read
+  * **A/B initially void; later recovered and neutral.** Identical command and binary read
     `0.2158/0.2169 ms` (199.8 GB/s) before and **0.447-0.477 ms** (93.7-96.9 GB/s)
     after, for *both* pre- and post-change binaries, with the 6 bpw control arm
     down in proportion (100.8 → 71.1 GB/s); no stray process, no thermal warning,
-    6.4 GiB unused. The change is **unmeasured for speed** and R6's ≥ 2 % gate is
-    **untested**; run the interleaved pair in a healthy window before claiming
-    anything.
+    6.4 GiB unused. A later recovered-window comparison measured the rebuilt
+    binary at 15.592-15.673 tok/s against the pre-change 15.674 baseline; neutral
+    within noise, consistent with `x32_shift` 190.9 vs `x32_bfe` 190.8 GB/s.
+    The spelling remains bit-exact but is not a speed win (implementation notes
+    §Session block 2).
 
 ### T6-B — [x] Measure component-width lowering for the MCG integer multiply
 
@@ -203,6 +205,19 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   (1.644 ms, 1.577-1.673), 0.4% slower with overlapping ranges. The sequence's
   coalesced control drifted 9.3%; result is a negative screen, no production
   change or model A/B. Evidence: `evidence/t6c-dot-construction.txt`.
+
+### T6-D — [x] Screen exact constant-multiply algebra with Copilot
+
+* **Files:** `evidence/copilot-round5.txt`, implementation notes, this checklist.
+* **Intent/result:** Copilot found no credible table-free identity that removes
+  the `0xCBAC1FED` multiply while producing both retained output fields. Low-field
+  shift/subtract needs more full-rate operations and leaves the high-field
+  multiply/carry; split-constant and `mulhi` forms retain multiplier work; rolling
+  products were already rejected. No source change or benchmark was warranted.
+* **T6 disposition:** `extract_bits` is bit-exact but neutral; T6-B and T6-C are
+  exact but slower within noise; T6-D found no viable algebraic arm. No candidate
+  clears the 2% gate. R3's ≥15% reduction is **not met**; proceed with T2 and
+  end-to-end measurement rather than claiming success on this axis.
 
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 

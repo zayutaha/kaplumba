@@ -551,3 +551,20 @@ output lane words matched. Nested form measured 163.9 GB/s (1.638 ms,
 overlapping ranges. The coalesced control varied 9.3% during the run, so this is
 a negative screen only; no production edit and no model load. Evidence:
 `evidence/t6c-dot-construction.txt`.
+
+## Session block 6 (2026-10-18): T6-D — no multiplier-free exact identity
+
+Copilot round 5 inspected exact arithmetic forms for
+`x * 0xCBAC1FEDu`, `& 0x8fff8fff`, and the XOR. Its only simple reduction is the
+low 12-bit identity `0xFED == -19 (mod 4096)`, which replaces one multiplier
+with shifts/subtracts and does not produce the retained high field. Splitting
+the constant leaves multiply/carry work for the high field; `mulhi` moves rather
+than removes the multiply; overlapping-window recurrence is the rejected rolling
+product. No candidate plausibly reduces multiplier-pipe issue, so no arm or
+production edit was justified. Summary: `evidence/copilot-round5.txt`.
+
+T6 overall is now closed as an evaluated axis, **not as a satisfied performance
+requirement**: `extract_bits` is exact and neutral in a recovered-window chat
+A/B; uint2 lowering and scalar dot packing are each exact and slightly slower
+inside overlapping ranges; no exact constant-multiply reduction survived review.
+R3's ≥15% issue reduction was not achieved. The acceptance tasks remain open.
