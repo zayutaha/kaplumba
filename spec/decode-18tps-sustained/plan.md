@@ -37,14 +37,14 @@ Original task estimates no longer sum to the target after T6b's negative result.
 - **Task 6a**: Down-projection Split-K=4 cross-layer multi-transform kernel and opt-in routing. Implement this first while available memory is below the 14 GiB model-load threshold; its local Metal tests do not load the model.
 - **Task 6b**: Interleaved model A/B and production split-count selection. Completed: SK4 did not improve Down-proj; SK2 retained.
 - **Task 5a**: Repair the source-derived Gate/Up parity harness after vectorized quad-word loading changed its source anchors.
-- **Task 5b**: Gate/Up `fused2_2col` ALU integer issue interleaving & register pressure optimization (original target −3.5 to −4.5 ms).
+- **Task 5b**: Gate/Up `fused2_2col` ALU interleaving evaluated and rejected: measured gain was within noise, so the original −3.5 to −4.5 ms estimate is unavailable.
 - **Task 7**: QKV and O-projection inner loop wave balancing (−2.2 ms).
 - **Task 8**: Full Attention QK-projection tile extraction (−0.5 ms).
 - **Task 9**: Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.
 
 ## 4. Risks & Fallbacks
 - **Risk**: Overlapping 4 tiles in `fused2_2col` increases register pressure past 32 registers, reducing threadgroup occupancy from 16 to 8 per core.
-  - *Fallback*: Enforce strict local scoping and evaluate 2-tile vs 4-tile schedules; use compiler diagnostics to verify register footprint.
+  - *Outcome*: Current-vectorized Gate/Up and Up/Gate decode interleaving gave a noise-level microbenchmark result. Production kernel retained.
 - **Risk**: Split-K=4 on Down-proj increases intermediate partial buffer traffic that offsets compute gains.
   - *Outcome*: GPU-stamped A/B and 256-token sampled model runs found no warm steady-state gain. Retain SK2 by default.
 

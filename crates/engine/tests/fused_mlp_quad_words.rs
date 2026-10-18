@@ -288,6 +288,68 @@ fn scalar_quad_fused2_pipeline(device: &Device, corrupt_word: bool) -> ComputePi
         .expect("compile scalar-quad fused2 pipeline")
 }
 
+fn interleaved_mcg_fused2_pipeline(device: &Device, corrupt_decode: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_2col_sk2(";
+    let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+    let (body, suffix) = tail.split_once(end).expect("production SK2 kernel");
+    let mut candidate = format!("{start}{body}");
+    let anchors = [
+        "            const mcg_v8 v0_0 = extract_v_mcg_32(",
+        "            const mcg_v8 v1_0 = extract_v_mcg_32(",
+        "            const mcg_v8 vx0_0 = extract_v_mcg_32(",
+        "            const mcg_v8 vx1_0 = extract_v_mcg_32(",
+        "            ptr_col0 += 2u * step_stride;",
+    ];
+    let positions: Vec<usize> = anchors
+        .iter()
+        .map(|anchor| candidate.find(anchor).expect("MCG block"))
+        .collect();
+    assert!(positions.windows(2).all(|pair| pair[0] < pair[1]));
+    let blocks: Vec<String> = positions
+        .windows(2)
+        .map(|pair| candidate[pair[0]..pair[1]].to_string())
+        .collect();
+    let reordered = [0, 2, 1, 3]
+        .into_iter()
+        .map(|index| blocks[index].as_str())
+        .collect::<String>();
+    candidate.replace_range(positions[0]..positions[4], &reordered);
+    if corrupt_decode {
+        let from = "extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0)";
+        assert_eq!(candidate.matches(from).count(), 2);
+        candidate = candidate.replacen(
+            from,
+            "extract_v_mcg_32(w0_0.x ^ 0xffffffffu, w0_0.y, sh0, rsh0)",
+            1,
+        );
+    }
+    candidate = candidate.replacen(
+        "linear_gemv_ishizuki_k3_fused2_2col",
+        "linear_gemv_ishizuki_k3_fused2_2col_mcg_interleaved",
+        1,
+    );
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let options = CompileOptions::new();
+    let library = device
+        .new_library_with_source(&combined, &options)
+        .expect("compile interleaved MCG library");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_2col_mcg_interleaved", None)
+        .expect("interleaved MCG entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile interleaved MCG pipeline")
+}
+
 fn interleaved_fused2_pipeline(device: &Device) -> ComputePipelineState {
     let source = include_str!("../../kernels/src/linear_repacked.metal");
     let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
@@ -6110,6 +6172,138 @@ fn fused_mlp_vector_quad_words_match_scalar_loader_and_detect_bad_word() {
             raw_output(&no_unroll_up, N),
             "up raw f32 mismatch against same-source no-unroll at K={in_features}"
         );
+    }
+}
+
+#[test]
+fn fused2_interleaved_mcg_matches_live_raw_output_and_detects_bad_decode() {
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let live = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("live fused2 pipeline");
+    let candidate = interleaved_mcg_fused2_pipeline(&device, false);
+    let sabotaged = interleaved_mcg_fused2_pipeline(&device, true);
+
+    for (k, n) in [(16, 256), (256, 256), (592, 256), (5376, 21504)] {
+        let gate = upload_u16(&device, &packed_projection_xorshift(k, n, 0x1234_9876));
+        let up = upload_u16(&device, &packed_projection_xorshift(k, n, 0x8bad_f00d));
+        let input: Vec<u16> = (0..2 * k)
+            .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+            .collect();
+        let input = upload_u16(&device, &input);
+        let groups = if n == 21504 { 1008 } else { n / 16 };
+        let (ref_gate, ref_up) = fused2_grid_projection(
+            live, &device, &queue, &gate, &up, &input, k, n, groups as u64, k,
+        );
+        let (got_gate, got_up) = fused2_grid_projection(
+            &candidate, &device, &queue, &gate, &up, &input, k, n, groups as u64, k,
+        );
+        assert_eq!(raw_output(&got_gate, n), raw_output(&ref_gate, n), "Gate K={k} N={n}");
+        assert_eq!(raw_output(&got_up, n), raw_output(&ref_up, n), "Up K={k} N={n}");
+        if k == 5376 {
+            let (bad_gate, _) = fused2_grid_projection(
+                &sabotaged, &device, &queue, &gate, &up, &input, k, n, groups as u64, k,
+            );
+            assert_ne!(
+                raw_output(&bad_gate, n),
+                raw_output(&ref_gate, n),
+                "corrupted first Gate decode escaped production-shape comparison"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "production-shape rotating-buffer Gate/Up scheduling benchmark"]
+fn fused2_interleaved_mcg_streaming_microbenchmark() {
+    const K: usize = 5376;
+    const N: usize = 21504;
+    const ROTATIONS: usize = 4;
+    const REPS: usize = 64;
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::new().expect("production kernels compile");
+    let live = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col")
+        .expect("live fused2 pipeline");
+    let candidate = interleaved_mcg_fused2_pipeline(&device, false);
+    let random_packed = |seed: u32| {
+        let mut state = seed;
+        let words: Vec<u16> = (0..K * N * 3 / 16)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                state as u16
+            })
+            .collect();
+        upload_u16(&device, &words)
+    };
+    let packed_a: Vec<Buffer> = (0..ROTATIONS)
+        .map(|i| random_packed(0x1049_9a17 + i as u32))
+        .collect();
+    let packed_b: Vec<Buffer> = (0..ROTATIONS)
+        .map(|i| random_packed(0x2098_b42e + i as u32))
+        .collect();
+    let input = upload_u16(
+        &device,
+        &(0..2 * K)
+            .map(|i| f16::from_f32(((i * 17 % 2001) as f32 - 1000.0) / 1000.0).to_bits())
+            .collect::<Vec<_>>(),
+    );
+    let raw_a = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_b = device.new_buffer((N * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let shape = [K as u32, N as u32, N as u32, K as u32];
+    let params = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+    let dispatch = |encoder: &mut MetalEncoder, pipeline: &ComputePipelineState, i: usize| {
+        encoder
+            .dispatch_1d_offset(
+                pipeline,
+                &[
+                    TensorRef::new(&packed_a[i % ROTATIONS], 0),
+                    TensorRef::new(&packed_b[i % ROTATIONS], 0),
+                    TensorRef::new(&input, 0),
+                    TensorRef::new(&raw_a, 0),
+                    TensorRef::new(&raw_b, 0),
+                ],
+                params,
+                1008 * 256,
+                256,
+            )
+            .expect("encode scheduling benchmark dispatch");
+    };
+    for pipeline in [live, &candidate] {
+        let mut warmup = MetalEncoder::new(&queue).expect("warmup encoder");
+        for i in 0..8 {
+            dispatch(&mut warmup, pipeline, i);
+        }
+        warmup.commit_and_wait().expect("warmup");
+    }
+    for sample in 0..8 {
+        for (label, pipeline) in if sample % 2 == 0 {
+            [("live", live), ("interleaved", &candidate)]
+        } else {
+            [("interleaved", &candidate), ("live", live)]
+        } {
+            let mut encoder = MetalEncoder::new(&queue).expect("benchmark encoder");
+            encoder.set_max_dispatches(u32::MAX);
+            for i in 0..REPS {
+                dispatch(&mut encoder, pipeline, i + sample * REPS);
+            }
+            encoder
+                .commit_stamped_and_wait(label)
+                .expect("benchmark dispatches");
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
+            println!("sample={sample} variant={label} gpu_ms={gpu_ms:.3}");
+        }
     }
 }
 
