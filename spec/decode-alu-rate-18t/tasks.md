@@ -151,7 +151,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   interleaved end-to-end A/B.
 * **Port gate:** as T4.
 
-## T6 — [x] Op-level reductions screened: no exact decode win found
+## T6 — [~] Op-level reductions screened: raw-field diagnostic in flight
 
 * **Files:** `linear_repacked.metal:59,79` (shared by all consumers).
 * **Intent:** R3-ii…R3-v. Candidates in predicted-value order (to be re-ordered by
@@ -246,10 +246,13 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   shift/subtract needs more full-rate operations and leaves the high-field
   multiply/carry; split-constant and `mulhi` forms retain multiplier work; rolling
   products were already rejected. No source change or benchmark was warranted.
-* **T6 disposition:** `extract_bits` is bit-exact but neutral; T6-B and T6-C
-  are exact but slower within noise; T6-D found no viable constant-multiply
-  algebra. T6-E failed the required output-identity gate. No candidate cleared
-  the 2% gate. R3's ≥15% issue reduction is not met.
+* **T6 disposition so far:** `extract_bits` is bit-exact but neutral; T6-B and
+  T6-C are exact but slower within noise; T6-D found no viable constant-multiply
+  algebra. T6-E's final-float identity gate reported 81,821 differing words;
+  before treating that as a mathematical counterexample, T6-F isolates raw
+  extracted fields because the proposed uint32 identity passes CPU randomized
+  checks. No candidate has cleared the 2% gate. R3's ≥15% issue reduction is
+  not met.
 
 ### T6-E — [x] Reject shared cross-boundary state funnel (commit `57e99054`)
 
@@ -263,8 +266,23 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   output lane words and reported **81,821 differ** from `arm_x32_decode`; the
   probe aborted before timing. Candidate rejected at the first gate; sabotage
   and timing were correctly not run. CPU-side randomized identity checks are
-  not a substitute for this failed shipping-shape gate. Evidence:
-  `evidence/t6e-cross-funnel.txt`. No product kernel changed.
+  not a substitute for this failed shipping-shape gate. The final-float
+  mismatch does not isolate raw field extraction; T6-F diagnoses that boundary
+  before closing the algebra candidate. Evidence: `evidence/t6e-cross-funnel.txt`.
+  No product kernel changed.
+
+### T6-F — [~] Isolate T6-E raw field equality
+
+* **Files:** `crates/engine/examples/alu_boost.rs`, evidence, implementation notes.
+* **Intent:** distinguish a real raw-state mismatch from an error in the full
+  float-probe comparison. Compare `A_hi`, `A_lo`, `B5`, original `f_-2/f_-5`,
+  and shared `f_-2/f_-5` directly for the same packed inputs and lane mapping,
+  before MCG multiplication, half2 adds, or floating accumulation.
+* **Test:** build matched Metal diagnostic arms, dispatch through
+  `scripts/gpuq try`, and require exact raw `uint32` equality for every lane.
+  If raw fields match, locate any later divergence at MCG output; if they do
+  not, report the first lane and component. Do not time or port until this gate
+  passes; remove the temporary diagnostic after recording the result.
 
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 
