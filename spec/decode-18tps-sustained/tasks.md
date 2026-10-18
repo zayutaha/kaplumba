@@ -36,7 +36,12 @@
   - **Intent:** Test pairing 1 column of Gate and 1 column of Up in each threadgroup to share activation vector loads in registers.
   - **Check/result:** EVALUATED & REJECTED. Measured 14.716 tok/s vs 15.121 tok/s for baseline `fused2_2col_sk2`. Discovered crucial memory contention invariant: streaming from two disjoint weight buffers separated by hundreds of megabytes in the same threadgroup causes memory controller channel thrashing and cache line eviction. Preserved baseline contiguous-buffer streaming.
 
-- [ ] **T5 — Gate/Up ALU integer issue interleaving and live register pressure optimization.** Scheduled after T6 while model-load memory is below the 14 GiB threshold.
+- [x] **T5a — Repair the Gate/Up scalar quad-word comparison harness.** Commit recorded in the following status update.
+  - **Files:** `crates/engine/tests/fused_mlp_quad_words.rs`, `implementation_notes.md`.
+  - **Intent:** Replace the stale pre-vectorization source rewrite in the focused Gate/Up parity test with a source-derived scalar quad-word loader that compiles from the current live kernel.
+  - **Check/result:** Original focused test failed before dispatch on a stale source anchor. Repaired source-derived scalar loader matches live vector loader exactly at K=16, 256, and 592. Scalar-loader corruption is detected. The separate-projection oracle passed at production shape; temporarily zeroing a live fused2 packed word made it fail with an output-A mismatch. Restored source passed the focused test.
+
+- [ ] **T5b — Gate/Up ALU integer issue interleaving and live register pressure optimization.**
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/fused_mlp_quad_words.rs`, `implementation_notes.md`.
   - **Intent:** In `linear_gemv_ishizuki_k3_fused2_2col` (taking 26.90 ms, 40.7% of GPU time), interleave independent integer shift, mask, and multiply ALU operations across the 4 unpacked tiles (`qw0` and `qx0`). Eliminate redundant pointer math in the inner K loop. Restrict live registers strictly below 32 registers/thread to guarantee 16 active threadgroups per M4 Pro GPU core.
   - **Target:** Save ~3.5 – 4.5 ms on Gate/Up GEMV (bring down to $\le 22.8\text{ ms}$).

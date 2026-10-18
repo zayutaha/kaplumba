@@ -36,7 +36,8 @@ Original task estimates no longer sum to the target after T6b's negative result.
 - **Task 4c**: Evaluate in-threadgroup Gate+Up paired GEMV and record negative result on non-contiguous weight streaming (Completed).
 - **Task 6a**: Down-projection Split-K=4 cross-layer multi-transform kernel and opt-in routing. Implement this first while available memory is below the 14 GiB model-load threshold; its local Metal tests do not load the model.
 - **Task 6b**: Interleaved model A/B and production split-count selection. Completed: SK4 did not improve Down-proj; SK2 retained.
-- **Task 5**: Gate/Up `fused2_2col` ALU integer issue interleaving & register pressure optimization (−3.5 to −4.5 ms). Resume model-level A/B measurement once memory permits.
+- **Task 5a**: Repair the source-derived Gate/Up parity harness after vectorized quad-word loading changed its source anchors.
+- **Task 5b**: Gate/Up `fused2_2col` ALU integer issue interleaving & register pressure optimization (original target −3.5 to −4.5 ms).
 - **Task 7**: QKV and O-projection inner loop wave balancing (−2.2 ms).
 - **Task 8**: Full Attention QK-projection tile extraction (−0.5 ms).
 - **Task 9**: Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.
@@ -48,8 +49,8 @@ Original task estimates no longer sum to the target after T6b's negative result.
   - *Outcome*: GPU-stamped A/B and 256-token sampled model runs found no warm steady-state gain. Retain SK2 by default.
 
 ## 5. Requirement Mapping
-- Requirement 1 (sustained throughput): T5, T6b, T7, T8, T9.
+- Requirement 1 (sustained throughput): T5b, T6b, T7, T8, T9.
 - Requirement 2 (sampling configuration): T9.
 - Requirement 3 (attention scaling): T3 and T9.
-- Requirement 4 (Gate/Up GEMV latency): T5 and T9.
+- Requirement 4 (Gate/Up GEMV latency): T5a, T5b, and T9.
 - Requirement 5 (auxiliary fusion): T4b, T6a, and T9.

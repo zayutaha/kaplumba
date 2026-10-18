@@ -234,6 +234,60 @@ fn no_unroll_fused2_pipeline(device: &Device) -> ComputePipelineState {
         .expect("compile no-unroll fused2 pipeline")
 }
 
+fn scalar_quad_fused2_pipeline(device: &Device, corrupt_word: bool) -> ComputePipelineState {
+    let source = include_str!("../../kernels/src/linear_repacked.metal");
+    let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
+    let end = "kernel void linear_gemv_ishizuki_k3_fused2_4col(";
+    let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
+    let (body, suffix) = tail.split_once(end).expect("production 4col kernel");
+    let mut candidate = format!("{start}{body}");
+    for (name, words) in [
+        ("qw0", ["raw_w0_0", "raw_w1_0", "raw_w0_1", "raw_w1_1"]),
+        ("qx0", ["raw_x0_0", "raw_x1_0", "raw_x0_1", "raw_x1_1"]),
+        ("qw_tail", ["raw_w0_0", "raw_w1_0", "raw_w0_1", "raw_w1_1"]),
+    ] {
+        let from = format!(
+            "const quad_words4 {name} = make_indexed_quad_words4(\n                uint4({}, {}, {}, {}), target_lane, last_lane);",
+            words[0], words[1], words[2], words[3]
+        );
+        let to = format!(
+            "const quad_words4 {name} = quad_words4 {{\n                make_indexed_quad_words({}, target_lane, last_lane),\n                make_indexed_quad_words({}, target_lane, last_lane),\n                make_indexed_quad_words({}, target_lane, last_lane),\n                make_indexed_quad_words({}, target_lane, last_lane)\n            }};",
+            words[0], words[1], words[2], words[3]
+        );
+        assert_eq!(candidate.matches(&from).count(), 2, "{name} source count");
+        candidate = candidate.replace(&from, &to);
+    }
+    if corrupt_word {
+        let from = "const quad_words4 qw_tail = quad_words4 {\n                make_indexed_quad_words(raw_w0_0, target_lane, last_lane)";
+        let to = "const quad_words4 qw_tail = quad_words4 {\n                make_indexed_quad_words(raw_w0_0 ^ 0xffffffffu, target_lane, last_lane)";
+        assert_eq!(candidate.matches(from).count(), 2);
+        candidate = candidate.replacen(from, to, 1);
+    }
+    candidate = candidate.replacen(
+        "linear_gemv_ishizuki_k3_fused2_2col",
+        "linear_gemv_ishizuki_k3_fused2_2col_scalar_quad",
+        1,
+    );
+    let combined = format!(
+        "{}\n{}{}{}{}",
+        include_str!("../../kernels/src/linear.metal"),
+        prefix,
+        candidate,
+        end,
+        suffix
+    );
+    let options = CompileOptions::new();
+    let library = device
+        .new_library_with_source(&combined, &options)
+        .expect("compile scalar-quad comparison library");
+    let function = library
+        .get_function("linear_gemv_ishizuki_k3_fused2_2col_scalar_quad", None)
+        .expect("scalar-quad fused2 entry point");
+    device
+        .new_compute_pipeline_state_with_function(&function)
+        .expect("compile scalar-quad fused2 pipeline")
+}
+
 fn interleaved_fused2_pipeline(device: &Device) -> ComputePipelineState {
     let source = include_str!("../../kernels/src/linear_repacked.metal");
     let start = "kernel void linear_gemv_ishizuki_k3_fused2_2col(";
@@ -5936,13 +5990,14 @@ fn fused2_single_job_without_post_store_barrier_streaming_microbenchmark() {
 }
 
 #[test]
-fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
+fn fused_mlp_vector_quad_words_match_scalar_loader_and_detect_bad_word() {
     let Some(device) = Device::system_default() else {
         eprintln!("no Metal device; skipping");
         return;
     };
     let kernels = LinearKernels::new().expect("compile Metal kernels");
-    let baseline = baseline_fused2_pipeline(&device);
+    let baseline = scalar_quad_fused2_pipeline(&device, false);
+    let sabotaged = scalar_quad_fused2_pipeline(&device, true);
     let no_unroll = no_unroll_fused2_pipeline(&device);
     let queue = device.new_command_queue().to_owned();
     let signs = upload_u16(&device, &vec![f16::from_f32(1.0).to_bits(); N.max(592)]);
@@ -6015,6 +6070,24 @@ fn fused_mlp_indexed_quad_words_match_separate_reference_projections() {
             raw_output(&ref_up, N),
             "up raw f32 mismatch at K={in_features}"
         );
+        if in_features == 256 {
+            let (bad_gate, _) = reference_fused_projection(
+                &sabotaged,
+                &device,
+                &queue,
+                &gate,
+                &up,
+                &both_inputs,
+                in_features,
+                N,
+                (N / 32) as u64,
+            );
+            assert_ne!(
+                raw_output(&raw_gate, N),
+                raw_output(&bad_gate, N),
+            "sabotaged first Gate packed word escaped scalar-loader comparison"
+            );
+        }
 
         let (no_unroll_gate, no_unroll_up) = reference_fused_projection(
             &no_unroll,
