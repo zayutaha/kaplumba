@@ -1,4 +1,3 @@
-pub mod affine;
 pub mod attention;
 pub mod elements;
 pub mod encoder;

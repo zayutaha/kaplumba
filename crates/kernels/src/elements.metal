@@ -140,119 +140,6 @@ kernel void rms_norm_weighted_tg(
     }
 }
 
-// fp32-input twin of `rms_norm_weighted_tg`, for the DFlash drafter.
-//
-// The drafter's residual stream is f32 (it reaches ~1.5e5, past fp16's 65504),
-// so the norm has to *read* f32 -- but it still writes the f16 that the EXL3
-// gemm consumes. That split is exactly exllamav3's contract: its RMSNorm steps
-// the stream back down to half while the attention and MLP outputs stay float
-// (`reference/exllamav3/exllamav3/architecture/dflash.py:277,308`). The norm
-// output is magnitude ~1, so narrowing it here is safe.
-kernel void rms_norm_weighted_f32_in_tg(
-    const device float *input [[buffer(0)]],
-    const device half *weight [[buffer(1)]],
-    device half *output [[buffer(2)]],
-    constant NormParams &params [[buffer(3)]],
-    uint lid [[thread_position_in_threadgroup]],
-    uint tgid [[threadgroup_position_in_grid]],
-    uint tgdim [[threads_per_threadgroup]]) {
-    if (tgid >= params.rows) {
-        return;
-    }
-    threadgroup float partial[256];
-    const uint count = params.width;
-    const uint base = tgid * count;
-    float sum = 0.0f;
-    for (uint i = lid; i < count; i += tgdim) {
-        const float value = input[base + i];
-        sum += value * value;
-    }
-    partial[lid] = sum;
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = tgdim / 2u; stride > 0u; stride >>= 1u) {
-        if (lid < stride) {
-            partial[lid] += partial[lid + stride];
-        }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-    }
-    const float inverse = rsqrt(partial[0] / float(count) + params.eps);
-    for (uint i = lid; i < count; i += tgdim) {
-        output[base + i] = half(input[base + i] * inverse * float(weight[i]));
-    }
-}
-
-kernel void rms_norm_residual_tg(
-    const device half *input [[buffer(0)]],
-    const device half *weight [[buffer(1)]],
-    const device half *residual [[buffer(2)]],
-    device half *output [[buffer(3)]],
-    constant NormParams &params [[buffer(4)]],
-    uint lid [[thread_position_in_threadgroup]],
-    uint tgid [[threadgroup_position_in_grid]],
-    uint tgdim [[threads_per_threadgroup]]) {
-    if (tgid >= params.rows) {
-        return;
-    }
-    threadgroup float partial[256];
-    const uint count = params.width;
-    const uint base = tgid * count;
-    float sum = 0.0f;
-    for (uint i = lid; i < count; i += tgdim) {
-        const float value = float(input[base + i]);
-        sum += value * value;
-    }
-    partial[lid] = sum;
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = tgdim / 2u; stride > 0u; stride >>= 1u) {
-        if (lid < stride) {
-            partial[lid] += partial[lid + stride];
-        }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-    }
-    const float inverse = rsqrt(partial[0] / float(count) + params.eps);
-    for (uint i = lid; i < count; i += tgdim) {
-        const float normed = float(input[base + i]) * inverse * float(weight[i]);
-        output[base + i] = half(float(residual[base + i]) + normed);
-    }
-}
-
-kernel void rms_norm_residual_layer_scale_tg(
-    const device half *input [[buffer(0)]],
-    const device half *weight [[buffer(1)]],
-    const device half *residual [[buffer(2)]],
-    device half *output [[buffer(3)]],
-    constant NormScaleParams &params [[buffer(4)]],
-    uint lid [[thread_position_in_threadgroup]],
-    uint tgid [[threadgroup_position_in_grid]],
-    uint tgdim [[threads_per_threadgroup]]) {
-    if (tgid >= params.rows) {
-        return;
-    }
-    threadgroup float partial[256];
-    const uint count = params.width;
-    const uint base = tgid * count;
-    float sum = 0.0f;
-    for (uint i = lid; i < count; i += tgdim) {
-        const float value = float(input[base + i]);
-        sum += value * value;
-    }
-    partial[lid] = sum;
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = tgdim / 2u; stride > 0u; stride >>= 1u) {
-        if (lid < stride) {
-            partial[lid] += partial[lid + stride];
-        }
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-    }
-    const float inverse = rsqrt(partial[0] / float(count) + params.eps);
-    for (uint i = lid; i < count; i += tgdim) {
-        const float normed = float(input[base + i]) * inverse * float(weight[i]);
-        const float res = float(residual[base + i]) + normed;
-        output[base + i] = half(res * params.scale);
-    }
-}
-
-
 kernel void rms_norm_unweighted_tg(
     const device half *input [[buffer(0)]],
     device half *output [[buffer(1)]],
@@ -341,23 +228,6 @@ kernel void residual_add(
     output[gid] = half(float(left[gid]) + float(right[gid]));
 }
 
-// fp32 twin of `residual_add`, for the DFlash drafter's residual stream.
-//
-// The whole point of the drafter's fp32 path is that this add does not narrow:
-// by layer 0's MLP the stream is already ~1.5e5, and rounding that back to fp16
-// every layer would drive it to `inf` (fp16's ceiling is 65504).
-kernel void residual_add_f32(
-    const device float *left [[buffer(0)]],
-    const device float *right [[buffer(1)]],
-    device float *output [[buffer(2)]],
-    constant uint &count [[buffer(3)]],
-    uint gid [[thread_position_in_grid]]) {
-    if (gid >= count) {
-        return;
-    }
-    output[gid] = left[gid] + right[gid];
-}
-
 kernel void layer_scale(
     const device half *input [[buffer(0)]],
     device half *output [[buffer(1)]],
@@ -390,39 +260,6 @@ kernel void gated_gelu(
         return;
     }
     output[gid] = half(gelu_tanh_value(float(gate[gid])) * float(up[gid]));
-}
-
-// spec/dflash-correctness R10. The DFlash drafter is a Gemma-family model, so
-// its MLP is SwiGLU: silu(gate) * up, not the GELU-tanh of the MTP drafter.
-// Sigmoid is computed in fp32 from the fp16 gate; the 1/(1+e^-x) form (rather
-// than tanh) matches `silu` in every reference implementation bit-for-bit at
-// fp32, which matters because the golden reference in T4 compares against
-// values computed this way.
-static float silu_value(float value) {
-    return value / (1.0f + metal::exp(-value));
-}
-
-kernel void silu(
-    const device half *input [[buffer(0)]],
-    device half *output [[buffer(1)]],
-    constant uint &count [[buffer(2)]],
-    uint gid [[thread_position_in_grid]]) {
-    if (gid >= count) {
-        return;
-    }
-    output[gid] = half(silu_value(float(input[gid])));
-}
-
-kernel void gated_silu(
-    const device half *gate [[buffer(0)]],
-    const device half *up [[buffer(1)]],
-    device half *output [[buffer(2)]],
-    constant uint &count [[buffer(3)]],
-    uint gid [[thread_position_in_grid]]) {
-    if (gid >= count) {
-        return;
-    }
-    output[gid] = half(silu_value(float(gate[gid])) * float(up[gid]));
 }
 
 // One thread per (token, head, rotation PAIR), not per column.
