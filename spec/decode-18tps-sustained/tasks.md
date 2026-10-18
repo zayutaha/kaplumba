@@ -76,7 +76,28 @@
   - **Intent:** Bisection identified commit `ccefc4c8` (which introduced 64-bit `ulong` operations and bitfield extractions into `extract_v_mcg_32`, choking the 32-bit AGX ALU) and commit `b9c8e739` (which demoted 1-column SK2 from default, halving threadgroups to 336 and starving GPU occupancy). Revert both to restore decode throughput back to 15.8+ tok/s.
   - **Check/result:** Restored 32-bit funnel shift `(wa << sh0) | (wb >> rsh0)` and sequential `c0`/`c1` register reduction. Restored `use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL")` default. Verified: 12/12 tests in `fused_bit_exact` passed (including all fail-first sabotage tests); `live_kernel_bit_exact` passed bit-for-bit against model weights; interactive multi-turn chat recovered from 14.54-14.68 tok/s to **15.66-15.76 tok/s** (and 15.90 tok/s at temp 0); CLI 64-token benchmark recovered from 14.84 to **15.76-15.92 tok/s**; swap unchanged at 1348 MiB.
 
+- [ ] **T10 — Audit and optimize `o_proj` bandwidth bottleneck (162 → 205 GB/s).**
+  - **Files:** `crates/kernels/src/linear.rs`, `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/o_proj_bandwidth_bit_exact.rs`, `spec/decode-18tps-sustained/evidence/`, `implementation_notes.md`.
+  - **Intent:** Analyze why `o_proj` ($K=8192, N=5376$ and $K=2048, N=5376$) achieves only 162 GB/s while `down_proj` ($K=21504, N=5376$) achieves 205 GB/s. Evaluate threadgroup grid launch sizing, Split-K configurations (SK2 vs SK4 vs 1-col), and vector memory tile alignment in `linear_repacked.metal` to close the bandwidth gap toward 205 GB/s (saving ~1.27 ms/tok).
+  - **Check:** Bit-exact output verified against reference weights; fail-first sabotage test detects intentional defect; isolated kernel bandwidth $\ge 185\text{ GB/s}$ and end-to-end token latency improves measurably.
+
+- [ ] **T11 — Non-GEMV pipeline fusions (eliminate intermediate DRAM round-trips).**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`, `crates/engine/tests/fused_transforms_bit_exact.rs`, `implementation_notes.md`.
+  - **Intent:** Fuse `post_attn_pre_ffn_dual_transform` (1.28 ms) directly into Gate/Up GEMV prologue, and `post_ffn_out` (1.04 ms) into next layer's QKV prologue, completely bypassing intermediate activation writes to DRAM.
+  - **Check:** Bit-exact outputs verified across all layers; fail-first sabotage test detects corrupted norm/residual math; non-GEMV GPU time reduced by $\ge 1.0\text{ ms/tok}$.
+
+- [ ] **T12 — Audit and optimize `qkv_proj` bandwidth (194 → 210 GB/s).**
+  - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, `crates/engine/tests/qkv_bandwidth_bit_exact.rs`, `implementation_notes.md`.
+  - **Intent:** Audit sliding attention ($K=5376, N=16384+2048+2048$) and full attention layer unrolls and launch grids to push bandwidth toward 210 GB/s (saving ~0.65 ms/tok).
+  - **Check:** Bit-exact output verified; fail-first sabotage test passes; GPU profiler records $\ge 205\text{ GB/s}$ for `qkv_proj`.
+
+- [ ] **T13 — Track A End-to-End Acceptance Verification at $\ge 17.5\text{ tok/s}$.**
+  - **Files:** `spec/decode-18tps-sustained/evidence/acceptance_track_a.txt`, `implementation_notes.md`, `tasks.md`.
+  - **Intent:** Demonstrate sustained throughput $\ge 17.5\text{ tok/s}$ ($\le 57.1\text{ ms/tok}$) across 256 generated tokens at short, 2k, and 4k contexts with `temperature: 1.0, top_k: 64, top_p: 0.95`. Verify 100% bit-exact greedy reproducibility at `temperature: 0.0`. Verify zero swap growth.
+  - **Check:** All Track A acceptance criteria satisfied.
+
 - [ ] **T9 — Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.**
   - **Files:** `spec/decode-18tps-sustained/evidence/acceptance.txt`, `implementation_notes.md`, `tasks.md`.
   - **Intent:** Demonstrate sustained throughput $\ge 18.0\text{ tok/s}$ ($\le 55.55\text{ ms/tok}$) across 256 generated tokens at short, 2k, and 4k contexts with `temperature: 1.0, top_k: 64, top_p: 0.95`. Verify 100% bit-exact greedy reproducibility at `temperature: 0.0`. Verify zero swap growth.
   - **Check:** All acceptance criteria satisfied.
+
