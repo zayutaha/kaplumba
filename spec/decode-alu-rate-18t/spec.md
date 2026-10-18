@@ -12,11 +12,37 @@ prompt, 64 greedy tokens, `Gxma-repacked`, this box, this session) to
 * no bit-rate or quality change (the checkpoint stays 3.0 bpw + 6.0 bpw head),
 * every shipped kernel **bit-exact against the committed golden digest**.
 
+> **AMENDMENT 2026-10-18 (user directive, then measurement).** (a) Bit-exactness
+> is **absolute**: no reassociation, no ULP waiver, ever (Q3 closed). (b) T1/T3
+> measured the thesis: the extraction is already free, `extract_bits()` is
+> neutral, and the entire remaining ALU is the **decode step at 10.8-12.5 %**.
+> (c) Consequence: with a *zero-cost* decode the short-context ceiling is
+> 12.0552 GB / 230.8 GB/s + 4.4 ms = **17.4-17.7 tok/s**, so **18.0 tok/s is not
+> reachable on this axis** and is restated as a stretch that requires the
+> ALU-free bound itself to move. (d) The unroll axis (T4/T5) is falsified before
+> implementation: the shipping kernel is already a 4-tile/lane/iteration loop, so
+> the honest arm is `arm_decode4`→`arm_decode8` = **+0.7 %**, below its own gate.
+> The one structural lever left is **T10 (software-pipelined prefetch)**, bounded
+> by the pattern gap 194.5 → 214.1 GB/s = **+10 %**.
+
 The lever is a **measured**, not assumed, property of this machine: the 3-bpw
 matvecs are **decode-rate bound at ~530 G codes/s**, not byte bound. This spec
 exists to cut the instruction cost *per decoded code* (or raise issue efficiency
 at equal ops/code) until those kernels are byte bound at the DRAM wall (~253 GB/s
 measured on this box, same run).
+
+**Where the instruction cost actually is (T3, measured — this is the governing
+finding; `tasks.md` T3, `evidence/alu_boost-t3c-run*.txt`).** Instrumented in the
+shipping `A_hi/A_lo` window form, three interleaved runs (medians of 7-9 rounds):
+the eight field extractions cost **1.9 %** against a load-only arm (190.9 vs
+194.5 GB/s), `extract_bits()` is neutral (190.8), and the **decode step alone
+costs 10.8-12.5 %** (170.2 vs 190.9). The per-code instructions are therefore
+*not* in the extraction — they are the format's mandated decode sequence
+(`v*M`, `0x3b603b60 ^ (v & 0x8fff8fff)`, the half2 add, the f32 conversion and
+accumulate), where bit-exactness fixes both the half-precision add and the
+accumulation order. The op-reduction axis is worth at most the 11-12 % that the
+whole ALU is worth, and realistically ~1 of ~6 ops per field *inside* the decode
+(2-4 % of the matvec slice). See the amendment above.
 
 ### 1.1 The two-wall model (all numbers measured on this box; see §7)
 
