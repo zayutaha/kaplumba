@@ -1,0 +1,26 @@
+T14c — exact PV-pipeline candidate, short context
+Date: 2026-10-18
+Model: ~/.kaplumba/models/Gxma-repacked
+
+Greedy identity check
+--------------------
+Prompt: "Explain the theory of relativity."
+64 generated tokens, temperature 0. Both default and
+`KAPLUMBA_DECODE_PV_PIPELINE=1` locked all 12,046,221,312 eligible weight
+bytes and produced identical output text. Rates were 15.847 and 15.915 tok/s;
+this two-run check is only for identity, not a performance conclusion.
+
+Sampled throughput screen
+-------------------------
+Same prompt, 256 generated tokens, temperature 1, top-k 64, top-p 0.95,
+seed 42, A/B/A/B. Every process reported zero swaps and locked all eligible
+weights. System swap declined from 2074.5 MiB before the run series to
+2042.5 MiB after it.
+
+  A default: 15.666, 15.642 tok/s (median 15.654)
+  B PV pipeline: 15.666, 15.668 tok/s (median 15.667)
+  Median delta: +0.013 tok/s; ranges overlap.
+
+No production routing change. Candidate remains opt-in. Raw logs:
+`/tmp/kaplumba-t14-pv-greedy-{A,B}.log` and
+`/tmp/kaplumba-t14-pv-256-*.log`.
