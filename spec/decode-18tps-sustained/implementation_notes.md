@@ -386,6 +386,12 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 
 - T16's software-prefetch implementation was bit-exact but invalid for the shipped route: `perf_probe_kloop_loads_in_flight::there_is_no_cross_iteration_pipelining_and_no_shared_memory_staging` failed at `linear_gemv_ishizuki_k3_colmajor_2col_sk2: an accumulation precedes the last load`. The 256-token real-model run also measured only 14.66 tok/s greedy. Reverted the staging implementation and retained the established all-loads-before-decode schedule. The focused guard is rerun after the revert.
 
+## 2026-10-18: T14d Direct MLP Route Recheck
+
+- Rebuilt post-revert release and force-loaded `~/.kaplumba/models/Gxma-repacked` through `scripts/gpuq try --`; every run locked all 12,046,221,312 eligible model bytes.
+- On a fixed 44-token essay prompt and 256 greedy tokens, default routing measured 15.407 tok/s. `KAPLUMBA_FUSED_MLP=1` produced the same emitted text but measured 14.849 tok/s, a 3.6% regression. System swap was 2015.94 MiB before and after both runs; the runs are valid for this screen despite only ~1.0 GiB reported unused before force loading.
+- Keep the direct MLP route opt-in. This is a one-pair recheck rather than a promotion-quality interleaved series because it is already slower by 0.558 tok/s.
+
 ## 2026-10-18: T15 MLP Activation Direct Staging Audit & T17 Acceptance Verification
 
 - **T15 MLP Activation Audit:**
