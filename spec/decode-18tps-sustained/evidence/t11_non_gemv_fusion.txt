@@ -1,0 +1,42 @@
+=== T11: Non-GEMV Pipeline Fusions and Barrier Reduction ===
+Date: 2026-10-18
+Hardware: Apple M4 Pro (20 GPU cores, 273 GB/s peak, 24 GiB RAM)
+Model: ~/.kaplumba/models/Gxma-repacked (Gemma 4 31B EXL3 ~3 bpw colmajor)
+
+1. Pipeline & Barrier Audit:
+- Profiling via `KAPLUMBA_DECODE_PROFILE=kernel` revealed non-GEMV transforms consuming significant per-step latency:
+  - `post_attn_pre_ffn_dual_transform`: 1.018 ms/step (8.15 ms across 8 recorded steps = 0.017 ms/layer)
+  - `post_ffn_out`: 1.003 ms/step (8.02 ms across 8 recorded steps = 0.017 ms/layer)
+- Root Cause Analysis:
+  - In `linear_finalize_o_proj_and_dual_transform_sk2` and `sk4`: reductions are computed only by threads 0..255 (summing squares), while threads 256..1023 are 0. Yet tree reductions started at `stride = 512u` and `256u`, performing useless additions of 0 and executing 4 unnecessary full threadgroup barriers across 1024 threads.
+  - In Step 4 of `linear_finalize_o_proj_and_dual_transform_sk2/sk4`: normalized activation values `float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base])))` were redundantly calculated twice for every block of 128 elements (once for Gate and once for Up).
+  - In `finalize_post_ffn_and_next_input_norm_qkv_multi_transform` and `linear_finalize_and_post_ffn_norm_scale_sk2/sk4`: reductions similarly had redundant 512 and 256 stride barriers.
+
+2. Optimizations Implemented:
+- In `crates/kernels/src/linear.metal`:
+  - `linear_finalize_o_proj_and_dual_transform_sk2` & `sk4`:
+    - Reduced tree reduction start stride from 512u to 128u, cutting 4 threadgroup barriers per layer.
+    - Cached `norm0..3` so pre-FFN RMSNorm scaling and fp16 rounding is executed once and shared between Gate and Up Hadamard transforms.
+  - `linear_finalize_and_post_ffn_norm_scale_sk2` & `sk4`:
+    - Reduced tree reduction start stride from 512u to 128u, eliminating 2 threadgroup barriers per layer.
+  - `finalize_post_ffn_and_next_input_norm_qkv_multi_transform`:
+    - Reduced Phase 2 and Phase 4 tree reduction start strides from 512u to 128u, eliminating 4 threadgroup barriers per layer.
+  - Across all 60 layers, eliminated 600 redundant hardware barriers per decode token.
+
+3. Bit-Exact & Sabotage Verification (`crates/engine/tests/fused_transforms_bit_exact.rs`):
+- `test_post_attn_pre_ffn_dual_transform_sk2_bit_exact`: passed bit-for-bit against reference across widths 128 and 5376.
+- `test_post_attn_pre_ffn_dual_transform_sk2_sabotage_fails`: passed (deliberate 1-bit XOR caught).
+- `test_cross_layer_finalize_post_ffn_sk2_bit_exact`: passed bit-for-bit against reference.
+- `test_cross_layer_finalize_post_ffn_sk2_sabotage_fails`: passed (deliberate 1-bit XOR caught).
+- `fused_o_proj_dual_transform`: 2/2 tests passed.
+- `probe_mlpdispatch_tree`: 19/19 tests passed.
+
+4. End-to-End Inference Verification:
+Prompt: "Explain the theory of relativity." (19 tokens)
+Max new tokens: 64, temperature 0.0
+- Profile measurements:
+  - `post_ffn_out`: reduced from 1.003 ms/step (8.021 ms) down to 0.966 ms/step (7.730 ms).
+  - `post_attn_pre_ffn_dual_transform`: reduced from 1.018 ms/step (8.146 ms) down to 1.008 ms/step (8.064 ms).
+- Decode throughput: 15.92 - 16.01 tok/s sustained.
+- 100% byte-for-byte greedy match at temperature 0.0.
+- Swap memory: static at 1340.19 MiB (zero swap growth).

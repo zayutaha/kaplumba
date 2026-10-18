@@ -301,3 +301,26 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
     - GPU profiler confirms `o_proj` own-time dropped from ~6.10 ms to 4.53 ms across 60 layers (0.755 ms/layer prefill, 0.253 ms/layer decode).
     - Swap memory: static at 1,340.19 MiB (zero swap growth). Evidence recorded in `evidence/t10_o_proj_bandwidth.txt`.
 
+## 2026-10-18: T11 Non-GEMV Pipeline Reductions and Dual Transform Optimization
+
+- **Problem:** GPU profiling (`KAPLUMBA_DECODE_PROFILE=kernel`) showed non-GEMV transforms consuming significant GPU time per decode step:
+  - `post_attn_pre_ffn_dual_transform`: 1.018 ms/step
+  - `post_ffn_out`: 1.003 ms/step
+  Across 60 layers, auxiliary reductions and sign transforms accounted for >2.0 ms/tok.
+- **Root Cause Analysis:**
+  1. *Redundant tree reduction barriers in 1024-thread threadgroups:* In `linear_finalize_o_proj_and_dual_transform_sk2/sk4`, `linear_finalize_and_post_ffn_norm_scale_sk2/sk4`, and `finalize_post_ffn_and_next_input_norm_qkv_multi_transform`, only threads 0..255 participate in the partial sum accumulation (`if (lid < 256u)`). Elements `partial[256..1023]` are zero. Starting tree reduction loops at `stride = 512u` and `256u` executed two barriers where half the threads redundantly add 0 to 0. Starting at `stride = 128u` yields the exact bit-for-bit floating-point accumulation sequence while cutting 4 barriers per layer (2 for Step 2, 2 for Step 3). Across all 60 layers, this eliminates 600 redundant hardware barriers per decode token.
+  2. *Redundant activation normalization in dual transforms:* Step 4 of `linear_finalize_o_proj_and_dual_transform_sk2` and `sk4` recomputed `float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base])))` twice per 4-element block—once for Gate and once for Up.
+- **Fix Implemented:**
+  1. In `crates/kernels/src/linear.metal`:
+     - Changed tree reduction starting stride from 512u to 128u in `linear_finalize_o_proj_and_dual_transform_sk2`, `sk4`, `linear_finalize_and_post_ffn_norm_scale_sk2`, `sk4`, and `finalize_post_ffn_and_next_input_norm_qkv_multi_transform`.
+     - In Step 4 of dual transforms, cached `norm0..3` so RMSNorm scaling and fp16 rounding are computed once and reused across both Gate and Up Hadamard transforms.
+- **Verification:**
+  - Test suite (`crates/engine/tests/fused_transforms_bit_exact.rs`):
+    - `test_post_attn_pre_ffn_dual_transform_sk2_bit_exact`: PASSED.
+    - `test_cross_layer_finalize_post_ffn_sk2_bit_exact`: PASSED.
+    - Fail-first sabotage verification: `test_post_attn_pre_ffn_dual_transform_sk2_sabotage_fails` and `test_cross_layer_finalize_post_ffn_sk2_sabotage_fails` both proved intentional 1-bit mutations cause immediate assertion failures.
+    - Full regression suites passed: `probe_mlpdispatch_tree` (19/19), `fused_bit_exact` (12/12), `fused_o_proj_dual_transform` (2/2).
+  - End-to-end model inference (`Gxma-repacked`):
+    - Profiler: `post_ffn_out` dropped from 1.003 ms/step to 0.966 ms/step; `post_attn_pre_ffn_dual_transform` dropped from 1.018 ms/step to 1.008 ms/step.
+    - CLI 64-token benchmark (`--temperature 0 --metrics`): **15.92–16.01 tok/s** with 100% byte-for-byte greedy match against golden output.
+    - Zero swap growth: 1,340.19 MiB before and after. Evidence recorded in `evidence/t11_non_gemv_fusion.txt`.

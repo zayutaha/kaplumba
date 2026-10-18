@@ -674,7 +674,7 @@ kernel void linear_finalize_and_post_ffn_norm_scale_sk2(
     partial[lid] = sum;
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) {
             partial[lid] += partial[lid + stride];
         }
@@ -730,7 +730,7 @@ kernel void linear_finalize_and_post_ffn_norm_scale_sk4(
     partial[lid] = sum;
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) {
             partial[lid] += partial[lid + stride];
         }
@@ -1297,7 +1297,7 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk2(
     }
     partial[lid] = sum1;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) partial[lid] += partial[lid + stride];
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
@@ -1316,7 +1316,7 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk2(
     }
     partial[lid] = sum2;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) partial[lid] += partial[lid + stride];
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
@@ -1325,10 +1325,15 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk2(
     // Step 4: Pre-FFN norm + dual Gate & Up input transforms into transformed
     for (uint b = sg; b < params.blocks; b += 32u) {
         const uint base = b * 128u + lane;
-        float g0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(gate_input_signs[base]);
-        float g1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(gate_input_signs[base + 32u]);
-        float g2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(gate_input_signs[base + 64u]);
-        float g3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(gate_input_signs[base + 96u]);
+        const float norm0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base])));
+        const float norm1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u])));
+        const float norm2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u])));
+        const float norm3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u])));
+
+        float g0 = norm0 * float(gate_input_signs[base]);
+        float g1 = norm1 * float(gate_input_signs[base + 32u]);
+        float g2 = norm2 * float(gate_input_signs[base + 64u]);
+        float g3 = norm3 * float(gate_input_signs[base + 96u]);
         transform_simd(g0, g1, g2, g3, lane);
         transformed[base] = half(g0);
         transformed[base + 32u] = half(g1);
@@ -1336,10 +1341,10 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk2(
         transformed[base + 96u] = half(g3);
 
         const uint up_base = params.width + base;
-        float u0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(up_input_signs[base]);
-        float u1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(up_input_signs[base + 32u]);
-        float u2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(up_input_signs[base + 64u]);
-        float u3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(up_input_signs[base + 96u]);
+        float u0 = norm0 * float(up_input_signs[base]);
+        float u1 = norm1 * float(up_input_signs[base + 32u]);
+        float u2 = norm2 * float(up_input_signs[base + 64u]);
+        float u3 = norm3 * float(up_input_signs[base + 96u]);
         transform_simd(u0, u1, u2, u3, lane);
         transformed[up_base] = half(u0);
         transformed[up_base + 32u] = half(u1);
@@ -1396,7 +1401,7 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk4(
     }
     partial[lid] = sum1;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) partial[lid] += partial[lid + stride];
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
@@ -1415,7 +1420,7 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk4(
     }
     partial[lid] = sum2;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) partial[lid] += partial[lid + stride];
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
@@ -1424,10 +1429,15 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk4(
     // Step 4: Pre-FFN norm + dual Gate & Up input transforms into transformed
     for (uint b = sg; b < params.blocks; b += 32u) {
         const uint base = b * 128u + lane;
-        float g0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(gate_input_signs[base]);
-        float g1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(gate_input_signs[base + 32u]);
-        float g2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(gate_input_signs[base + 64u]);
-        float g3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(gate_input_signs[base + 96u]);
+        const float norm0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base])));
+        const float norm1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u])));
+        const float norm2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u])));
+        const float norm3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u])));
+
+        float g0 = norm0 * float(gate_input_signs[base]);
+        float g1 = norm1 * float(gate_input_signs[base + 32u]);
+        float g2 = norm2 * float(gate_input_signs[base + 64u]);
+        float g3 = norm3 * float(gate_input_signs[base + 96u]);
         transform_simd(g0, g1, g2, g3, lane);
         transformed[base] = half(g0);
         transformed[base + 32u] = half(g1);
@@ -1435,10 +1445,10 @@ kernel void linear_finalize_o_proj_and_dual_transform_sk4(
         transformed[base + 96u] = half(g3);
 
         const uint up_base = params.width + base;
-        float u0 = float(half(float(shared_buf[base]) * inv2 * float(pre_ffn_norm[base]))) * float(up_input_signs[base]);
-        float u1 = float(half(float(shared_buf[base + 32u]) * inv2 * float(pre_ffn_norm[base + 32u]))) * float(up_input_signs[base + 32u]);
-        float u2 = float(half(float(shared_buf[base + 64u]) * inv2 * float(pre_ffn_norm[base + 64u]))) * float(up_input_signs[base + 64u]);
-        float u3 = float(half(float(shared_buf[base + 96u]) * inv2 * float(pre_ffn_norm[base + 96u]))) * float(up_input_signs[base + 96u]);
+        float u0 = norm0 * float(up_input_signs[base]);
+        float u1 = norm1 * float(up_input_signs[base + 32u]);
+        float u2 = norm2 * float(up_input_signs[base + 64u]);
+        float u3 = norm3 * float(up_input_signs[base + 96u]);
         transform_simd(u0, u1, u2, u3, lane);
         transformed[up_base] = half(u0);
         transformed[up_base + 32u] = half(u1);
@@ -1648,7 +1658,7 @@ kernel void finalize_post_ffn_and_next_input_norm_qkv_multi_transform(
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-    // ---- Phase 2: Layer L post_ffn RMSNorm, 1024-thread tree from 512 -----
+    // ---- Phase 2: Layer L post_ffn RMSNorm, 1024-thread tree from 128 -----
     float sum = 0.0f;
     if (lid < 256u) {
         for (uint i = lid; i < params.width; i += 256u) {
@@ -1658,7 +1668,7 @@ kernel void finalize_post_ffn_and_next_input_norm_qkv_multi_transform(
     }
     partial[lid] = sum;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) {
             partial[lid] += partial[lid + stride];
         }
@@ -1677,7 +1687,7 @@ kernel void finalize_post_ffn_and_next_input_norm_qkv_multi_transform(
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
 
-    // ---- Phase 4: Layer L+1 input RMSNorm, 1024-thread tree from 512 ------
+    // ---- Phase 4: Layer L+1 input RMSNorm, 1024-thread tree from 128 ------
     float sum2 = 0.0f;
     if (lid < 256u) {
         for (uint i = lid; i < params.width; i += 256u) {
@@ -1687,7 +1697,7 @@ kernel void finalize_post_ffn_and_next_input_norm_qkv_multi_transform(
     }
     partial[lid] = sum2;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    for (uint stride = 512u; stride > 0u; stride >>= 1u) {
+    for (uint stride = 128u; stride > 0u; stride >>= 1u) {
         if (lid < stride) {
             partial[lid] += partial[lid + stride];
         }
