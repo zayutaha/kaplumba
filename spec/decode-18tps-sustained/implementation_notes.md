@@ -436,4 +436,10 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - Current release O-projection SK4 screen: `KAPLUMBA_O_SK4=1` force-loaded all 12,046,221,312 eligible model bytes and generated the same 256-token fixed greedy continuation at **15.421 tok/s**. The current default measurement is 15.480 tok/s, so no route promotion is justified. System swap remained 2016 MiB.
 - Compiler target screen: temporarily set `CompileOptions::set_language_version(MTLLanguageVersion::V3_1)` in `LinearKernels::new` on macOS 27. `cargo test --release -p kaplumba-engine --test fused_bit_exact -- --nocapture` failed before dispatch: the library compiler reports repeated `error: lambda expressions are not supported in Metal` in existing generated linear source. The option and import were reverted. This failure is a valid no-go result, not a parity or performance result; no model was loaded.
 
+## 2026-10-18: T14i Rejected — SIMD-Width Pipeline Descriptor
+
+- Candidate built every production pipeline through `ComputePipelineDescriptor` with `threadGroupSizeIsMultipleOfThreadExecutionWidth=true`. The source audit confirms the shipped decode threadgroups are all 32-lane multiples (32/64/128/256), so the promise was valid for this path.
+- `cargo test --release -p kaplumba-engine --test fused_bit_exact -- --nocapture` passed 12/12 before measuring.
+- Force-loaded fixed greedy run: all 12,046,221,312 eligible bytes locked; 256 tokens measured **15.491 tok/s** against 15.480 tok/s current baseline. That +0.011 tok/s is far below run-to-run variation, so the descriptor/import/source changes were reverted. System swap remained 2016 MiB.
+
 

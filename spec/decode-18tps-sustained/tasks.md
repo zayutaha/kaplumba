@@ -125,6 +125,10 @@
     - **Files:** `crates/kernels/src/linear.rs` (reverted), `implementation_notes.md`.
     - **Intent:** Explicitly select `MTLLanguageVersion::V3_1` on macOS 27 for potential newer compiler optimization while preserving source arithmetic.
     - **Check/result:** The linear library fails to compile under Metal 3.1 because its generated source contains unsupported lambda expressions. `fused_bit_exact` failed with named shader errors before dispatch, so the source reverted and no model run occurred.
+  - [x] **T14i — Screen SIMD-width-aligned Metal pipeline descriptors.** Candidate rejected; documentation commit follows this task update.
+    - **Files:** `crates/kernels/src/pipeline_audit.rs` (reverted), `implementation_notes.md`.
+    - **Intent:** Build production pipelines through `ComputePipelineDescriptor` with `threadGroupSizeIsMultipleOfThreadExecutionWidth=true`, matching the observed 32/64/128/256 threadgroup sizes.
+    - **Check/result:** `fused_bit_exact` passed 12/12. The force-loaded 256-token greedy run measured **15.491 tok/s**, only +0.011 over the 15.480 baseline and below observed spread. The descriptor path was reverted rather than promoted.
 
 - [x] **T15 — Phase 1: MLP Activation Direct Staging & Fallback Toggle.**
   - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`, `crates/kernels/src/linear.metal`, `implementation_notes.md`.
