@@ -616,3 +616,32 @@ non-production grid; it does **not** establish R8's production-shape bound.
 Evidence: `evidence/t2-model-free-decode-ab.txt`. The T2 production measurement
 remains open and requires a valid 21504×5376 benchmark with real checkpoint
 weights and a dequant-removed arm under the same schedule.
+
+## Session block 9 (2026-10-18): source-extracted T2 production-shape probe
+
+Added `crates/engine/examples/perf_probe_down_decode.rs`. It source-extracts the
+verbatim `linear_gemv_ishizuki_k3_colmajor_2col_sk2` body from
+`linear_repacked.metal`, asserts exactly 14 `accumulate_mcg_32` call sites, and
+builds a renamed sibling using a `accumulate_raw_32` helper. No product MSL or
+Python generator was edited. `cargo test --release -p kaplumba-engine --example
+perf_probe_down_decode` passes, including fail-first sabotage: renaming one of
+the target kernel's calls returns `expected 14 production accumulate calls,
+found 13`. The source-extracted production pipeline matched the actual shipping
+`LinearKernels` pipeline bit-for-bit on all 10,752 fp32 split-K output values.
+
+First no-dequant helper (8 `uint`→`float` conversions) failed the run gate: 9-pair
+median no-dequant 0.4652 ms vs production 0.3266 ms. The guard emitted no bound.
+Replacing it with integer field sums + one conversion per dot allowed an
+18-pair alternating-order screen: production median 0.3169 ms (136.8 GB/s),
+no-dequant 0.2860 ms (151.6 GB/s), paired time ratio 0.906x. Range was wide
+(production 0.2798–0.9684 ms; control 0.2795–0.5237 ms) due the first clock-up
+sample; this is preliminary, not enough to close T2-B. Exact samples and
+commands: `evidence/t2-production-shaped-screen.txt`.
+
+Interpretation constraint: this is one 21504×5376 synthetic matrix shape, not
+model-wide throughput. The printed tok/s arithmetic is an extrapolation and is
+not the acceptance measurement. Repeat the A/B and report spreads; T2 remains
+open. `scripts/gpuq status` before the run: 5.1 GiB top-unused, no holder, swap
+1854 MiB. The whole-shader dynamic compile failed because unrelated kernels need
+`linear.metal` helpers; limiting the probe library to the shared helper prefix
+plus the exact target kernel compiled successfully.

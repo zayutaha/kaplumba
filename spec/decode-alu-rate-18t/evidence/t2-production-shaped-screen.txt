@@ -1,0 +1,43 @@
+T2-A production-shaped probe / initial T2-B screen (2026-10-18)
+
+Probe:
+  cargo test --release -p kaplumba-engine --example perf_probe_down_decode
+  cargo build --release -p kaplumba-engine --example perf_probe_down_decode
+  scripts/gpuq try -- ./target/release/examples/perf_probe_down_decode
+
+Production body is extracted from `linear_repacked.metal` and call-site count is
+pinned at 14. The program also compares the extracted production pipeline with
+`LinearKernels`' shipping `linear_gemv_ishizuki_k3_colmajor_2col_sk2` on the same
+synthetic input/weights; all 10,752 split-K fp32 outputs matched bit-for-bit.
+Shape is K=21504, N=5376, 3 bpw, 43,352,064 weight bytes, 336 groups × 256
+threads. Eight distinct buffers rotate; each sample is four identical dispatches
+on one selected buffer. A/B order alternates across 18 paired rounds.
+
+Fail-first probe iteration (discarded, not a bound): the first raw-field helper
+converted each extracted uint4 to float4 before the dot. It passed output
+liveness, but no-dequant median was 0.4652 ms versus production 0.3266 ms and
+the guard correctly refused to quote it. That replacement's conversions were
+not an ALU-free control.
+
+Corrected control sums the four extracted integer fields, converts once, and
+feeds the same float4 dot/accumulator call sites. The first successful 18-pair
+screen reported:
+
+| arm | median ms/call | range ms | unique-weight GB/s |
+|---|---:|---:|---:|
+| shipping production kernel | 0.3169 | 0.2798–0.9684 | 136.8 |
+| no-dequant sibling | 0.2860 | 0.2795–0.5237 | 151.6 |
+
+Median paired `no-dequant / production` time ratio was 0.906x; all 18 pairs
+passed output liveness and the no-dequant arm was faster by median. First-pair
+clock-up outliers produced 3.46x/1.84x max/min spreads, so this is one
+preliminary screen, not completion of T2-B. The probe measures a single matrix
+shape on synthetic weights, not model-wide decode throughput; the printed
+short-context conversion is an extrapolation only. Repeat the paired run and
+report spreads before using any ALU-free bound. GPU status before run: no holder,
+5.1 GiB top-unused, 1854 MiB swap.
+
+No production kernel or generator was changed. The first attempt to compile the
+whole `linear_repacked.metal` into the example failed on unrelated shared
+symbols (`decode_state`, `transform_simd`, `gelu_tanh_value`); the source builder
+now compiles only its shared helper prefix and the verbatim target body.
