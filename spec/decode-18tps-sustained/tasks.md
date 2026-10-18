@@ -56,6 +56,11 @@
   - **Intent:** Interleave SK2 and SK4 model runs with the fused finalizers, then enable SK4 by default only if it improves sustained decode. SK4's isolated 155.5 GB/s vs SK2's 136.4 GB/s does not establish an end-to-end win.
   - **Check/result:** The initial logs measured standalone SK4 due to the stale eligibility guard. Corrected guard and confirmed reachability: with fusion on, next-layer `norm_transform` fell from 0.872 to 0.018 ms/token against `KAPLUMBA_NO_CROSS_LAYER=1`, with matching 32-token greedy output. Corrected 256-token sampled A/B/B/A: SK2 14.594/14.585 tok/s, fused SK4 14.580/14.604 tok/s; no meaningful gain. Swap stayed at 1,396 MiB. SK2 remains default, fused SK4 opt-in. Evidence: `evidence/t6b_corrected_*.txt`.
 
+- [x] **T6c — Update the split-count dispatch probe for SK4 fusion eligibility.** Commit recorded in the following status update.
+  - **Files:** `crates/engine/tests/probe_mlpdispatch_tree.rs`, `implementation_notes.md`.
+  - **Intent:** Make the independent dispatch-tree mirror expect fused SK4 when selected, including cases where SK2 is opted out, and preserve the no-SK fallback checks.
+  - **Check/result:** Updated the mirror for SK4, SK2 opt-outs, and no-cross-layer fallback. Focused probe passed; temporarily restoring the old SK4 exclusion in model source made it fail with a clear guard mismatch. Updated two stale arm-order expectations for T4c and the fused3 2col SK2 variant; full probe suite passed 19/19.
+
 - [ ] **T7 — QKV and O-projection inner loop wave balancing.**
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`.
   - **Intent:** In `linear_gemv_ishizuki_k3_fused3_2col` (QKV), promote 4-tile unroll integer pipeline. For `o_proj`, tune Split-K=4 threadgroup grid distribution for $K=8192$ (50 sliding layers).

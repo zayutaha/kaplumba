@@ -36,6 +36,7 @@ Original task estimates no longer sum to the target after T6b's negative result.
 - **Task 4c**: Evaluate in-threadgroup Gate+Up paired GEMV and record negative result on non-contiguous weight streaming (Completed).
 - **Task 6a**: Down-projection Split-K=4 cross-layer multi-transform kernel and opt-in routing. Implement this first while available memory is below the 14 GiB model-load threshold; its local Metal tests do not load the model.
 - **Task 6b**: Corrected the model's cross-layer eligibility guard and repeated model A/B. Fused SK4 and SK2 both measured about 14.59 tok/s over 256 sampled tokens, so SK2 remains the production split count.
+- **Task 6c**: Update the existing independent split-count dispatch probe for SK4 eligibility and sabotage the guard to verify that the probe can fail.
 - **Task 5a**: Repair the source-derived Gate/Up parity harness after vectorized quad-word loading changed its source anchors.
 - **Task 5b**: Gate/Up `fused2_2col` ALU interleaving evaluated and rejected: measured gain was within noise, so the original −3.5 to −4.5 ms estimate is unavailable.
 - **Task 7**: QKV and O-projection inner loop wave balancing (−2.2 ms).
@@ -53,4 +54,4 @@ Original task estimates no longer sum to the target after T6b's negative result.
 - Requirement 2 (sampling configuration): T9.
 - Requirement 3 (attention scaling): T3 and T9.
 - Requirement 4 (Gate/Up GEMV latency): T5a, T5b, and T9.
-- Requirement 5 (auxiliary fusion): T4b, T6a, and T9.
+- Requirement 5 (auxiliary fusion): T4b, T6a, T6b, T6c, and T9.

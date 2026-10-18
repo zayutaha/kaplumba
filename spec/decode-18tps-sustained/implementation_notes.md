@@ -233,3 +233,9 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - Corrected 256-token sampled A/B/B/A, same 38-token prompt and seed 1729 as the first round: SK2 14.594/14.585 tok/s; fused SK4 14.580/14.604 tok/s. Every run generated 256 tokens, no EOS, and `vm.swapusage` stayed at 1,396 MiB. Logs: `evidence/t6b_corrected_256_*.txt`. Rates overlap; keep SK2 default and SK4 as opt-in.
 - The original 2–2.5 ms Down-projection saving is not realized. The corrected 32-token profile still puts `down_proj` at 13.75–13.77 ms/token for both routes. It removes about 0.45 ms/token from the auxiliary norm/finalizer combined GPU own-time, insufficient to change the 256-token throughput beyond run spread.
 
+## 2026-10-18: T6c Dispatch Probe Alignment
+
+- `crates/engine/tests/probe_mlpdispatch_tree.rs` had a static mirror and test explicitly requiring SK4 to disable cross-layer fusion. Updated the mirror to allow SK4 even when SK2 is opted out; no-SK and `KAPLUMBA_NO_CROSS_LAYER` remain unfused. The focused probe passed.
+- Fail-first: temporarily replaced the corrected `&& (env_flag("KAPLUMBA_SK4")` guard in `model.rs` with the old `!KAPLUMBA_SK4` form. The probe failed with `cross_layer_fusion_applies no longer contains ...`; restored source.
+- Full probe suite initially found two older arm-order expectations stale after T4c (`fused_mlp_1col_sk2`) and a fused3 2col SK2 variant. Updated those inventories from the parsed source; the full suite then passed 19/19. Command: `cargo test --release -q -p kaplumba-engine --test probe_mlpdispatch_tree`.
+

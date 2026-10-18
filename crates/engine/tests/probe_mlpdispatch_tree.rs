@@ -1325,16 +1325,15 @@ fn split_k_path(facts: &Facts, out_features: usize, o: bool) -> &'static str {
     }
 }
 
-/// model.rs:1279-1293.
+/// Mirror of model.rs cross_layer_fusion_applies split selection.
 fn cross_layer_fusion(facts: &Facts, next_layer: bool, down_out: usize) -> bool {
     facts.n("tokens") == 1
         && !facts.flag_on("KAPLUMBA_NO_CROSS_LAYER")
         && facts.perm_mode == 1
         && down_out % 32 == 0
         && facts.bits == 3
-        && !facts.flag_on("KAPLUMBA_SK4")
-        && !facts.flag_on("KAPLUMBA_NO_SK2")
-        && !facts.flag_on("KAPLUMBA_D_NOSK")
+        && (facts.flag_on("KAPLUMBA_SK4")
+            || (!facts.flag_on("KAPLUMBA_NO_SK2") && !facts.flag_on("KAPLUMBA_D_NOSK")))
         && next_layer
 }
 
@@ -1699,6 +1698,7 @@ fn the_two_fused2_entry_points_disagree_about_co_and_2col_order() {
         vec![
             // 1col experimental arms
             "linear_gemv_ishizuki_k3_fused_mlp_1col_grid",
+            "linear_gemv_ishizuki_k3_fused_mlp_1col_sk2",
             "linear_gemv_ishizuki_k3_fused_mlp_1col",
             "linear_gemv_ishizuki_k3_colmajor_contig4",
             // Split-K arms
@@ -1739,6 +1739,7 @@ fn the_two_fused2_entry_points_disagree_about_co_and_2col_order() {
         fused3_tree(LINEAR_RS).arm_kernels(),
         vec![
             "linear_gemv_ishizuki_k3_fused3_sk2_sg4_v8",
+            "linear_gemv_ishizuki_k3_fused3_2col_sk2",
             "linear_gemv_ishizuki_k3_fused3_sk2",
             "linear_gemv_ishizuki_k3_fused3_2col",
             "linear_gemv_ishizuki_k3_fused3",
@@ -1889,7 +1890,7 @@ fn split_k_is_an_opt_out_so_down_proj_and_o_proj_get_sk2_by_default() {
 }
 
 #[test]
-fn sk4_silently_disables_the_cross_layer_fusion() {
+fn sk4_cross_layer_fusion_matches_selected_split() {
     let facts = Facts::colmajor(3)
         .with("out_features", HIDDEN)
         .with("tokens", 1);
@@ -1897,18 +1898,26 @@ fn sk4_silently_disables_the_cross_layer_fusion() {
         cross_layer_fusion(&facts, true, HIDDEN),
         "T3 cross-layer fusion must apply by default"
     );
-    // model.rs:1284 puts `!env_flag("KAPLUMBA_SK4")` inside the predicate, so an
-    // A/B of split-K=4 also deletes a dispatch fusion. Recorded because the
-    // notes' "Split-K=4 measured identical" number cannot be attributed without
-    // knowing this.
     assert!(
-        !cross_layer_fusion(&facts.clone().flag("KAPLUMBA_SK4"), true, HIDDEN),
-        "KAPLUMBA_SK4 no longer disables cross-layer fusion"
+        cross_layer_fusion(&facts.clone().flag("KAPLUMBA_SK4"), true, HIDDEN),
+        "KAPLUMBA_SK4 must enable its fused finalizer"
     );
+    for opt_out in ["KAPLUMBA_NO_SK2", "KAPLUMBA_D_NOSK"] {
+        assert!(!cross_layer_fusion(&facts.clone().flag(opt_out), true, HIDDEN));
+        assert!(cross_layer_fusion(
+            &facts.clone().flag(opt_out).flag("KAPLUMBA_SK4"),
+            true,
+            HIDDEN
+        ));
+    }
+    assert!(!cross_layer_fusion(
+        &facts.clone().flag("KAPLUMBA_NO_CROSS_LAYER"),
+        true,
+        HIDDEN
+    ));
     for pin in [
-        "&& !env_flag(\"KAPLUMBA_SK4\")",
-        "&& !env_flag(\"KAPLUMBA_NO_SK2\")",
-        "&& !env_flag(\"KAPLUMBA_D_NOSK\")",
+        "&& (env_flag(\"KAPLUMBA_SK4\")",
+        "|| (!env_flag(\"KAPLUMBA_NO_SK2\") && !env_flag(\"KAPLUMBA_D_NOSK\")))",
     ] {
         assert!(
             MODEL_RS.contains(pin),
