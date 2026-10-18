@@ -1,0 +1,138 @@
+T14 (dispatch-count axis): ground truth, ceiling measurement, and why no
+bit-exact fold exists. Box: M4 Pro 24 GiB, branch stepwise-clean-3724c01
+(HEAD 677403ba), binary target/release/kaplumba sha256
+c8ca1b7f1dcf1090a556ee3f74fc1e1ef986e91f, model Gxma-repacked, prompt
+"Explain the theory of relativity.", temp 0, 256 new tokens, all runs via
+`scripts/gpuq try --`.
+
+=== 1. GROUND TRUTH: the 481 is a STAMP count, not a dispatch count ===
+
+`KAPLUMBA_COUNT_BUFFERS=1` prints real counts (crates/engine/src/model.rs:243).
+
+  run A  (no profiling, 64 tokens)
+    BUFFERS total=161 steps=64 per_step=2.52 | DISPATCHES total=45240 steps=64 per_step=706.9
+    decode_tok_s=15.759
+
+  run B  (KAPLUMBA_DECODE_PROFILE=kernel, 40 tokens -- the instrument that
+          produced the 481)
+    dp_steps_recorded=32 dp_span_ms_per_step_median=71.814
+    BUFFERS total=24480 steps=40 per_step=612.00 | DISPATCHES total=28880 steps=40 per_step=722.0
+    decode_tok_s=13.562
+
+⇒ A decode step issues **707 dispatches**, not 481. `profile.stamp` commits a
+command buffer per label and the table's `count` is per-label boundaries
+(`GpuProfile::stamp` -> `commit_stamped`, crates/engine/src/model.rs:893); the
+table sums to **546** stamps/step (1920x10 + 1600 + 320 + 32x6, over 32 steps),
+and 481 is that sum minus the `norm_transform` row (60) and the five
+head/chunk rows -- i.e. a partial sum of the same table. The measured dispatch
+count is 707/step, 1.47x the premise, and the profiled run costs 2.2 tok/s
+(71.8 vs 63.6 ms/step), so the 1.02 ms/step `own_ms` readings were also taken
+under a distorted instrument.
+`crates/engine/tests/perf_probe_fusion_census.rs:12-19` says the same
+independently ("counts stamped boundaries, not dispatches") and pins the same
+546.
+
+=== 2. CEILING: ablating both 1-TG finalizes entirely, work included ===
+
+`KAPLUMBA_ABLATE=<role>` makes the encode site return before dispatching
+(crates/kernels/src/lib.rs:38). This removes the kernel AND its dispatch, so it
+is a strict UPPER bound on any fold: a fold still has to do the work.
+
+  arm A = shipping binary, no env; arm B = same binary + KAPLUMBA_ABLATE
+
+  A/B pairs, 256 tokens, interleaved (A B A B A B):
+
+  | pair | A: baseline | B: -finalize_o_proj -finalize_post_ffn |
+  |---|---|---:|
+  | 1 | 15.623 | 15.831 |
+  | 2 | 15.602 | 15.837 |
+  | 3 | 15.594 | 15.847 |
+  | median | **15.602** | **15.837** |
+
+  ⇒ **+0.235 tok/s = 0.95 ms/step** for BOTH ops together, all their work
+  removed. T14's estimate was 3.0-3.7 ms: 3.2-3.9x too optimistic. Best possible
+  outcome of a perfect fold: 15.60 -> ~15.84. The 16.0 gate and the 16.4-16.8
+  goal are not reachable on this axis.
+
+  Dispatch arithmetic of the ablated arm (COUNT_BUFFERS, 64 tokens):
+  baseline 706.9/step -> 645.9/step with both roles ablated (only -61, because
+  `cross_layer_fusion_applies` (model.rs:1388) also switches OFF when
+  `finalize_post_ffn` is ablated, so ~59 next-layer norm dispatches come back).
+  Ablating `finalize_o_proj` alone: 646.9/step = **-60**, exactly one per layer,
+  and the generated text is visibly corrupted (SSSS...), i.e. the kernel really
+  is gone. Removing 120 dispatches at the measured ~0.7 us/dispatch
+  (spec/decode-25tok-peak-bandwidth/tasks.md T5.10) is 0.08 ms = +0.02 tok/s.
+
+=== 3. CONTROLS: the instrument is live on this tree ===
+
+  | arm B | A median | B median | delta | prior measurement |
+  |---|---:|---:|---:|---|
+  | `KAPLUMBA_ABLATE=o_proj_gemv` | 15.595 | 17.434 | **+1.839** | +1.85 (T5.12) |
+  | `KAPLUMBA_ABLATE=input_transform` | 15.591 | 15.626 | **+0.035** | +0.031 (T5.10) |
+  | `KAPLUMBA_ABLATE=post_attn_pre_ffn` | 15.734 (single) | 15.734 (single) | 0.000 | role is dead in this path |
+
+  The +/-0.035 result is the resolution proof: a real 0.14 ms effect is visible.
+  Baseline across 9 A-runs: 15.538-15.644 (spread 0.106, median 15.594).
+  `post_attn_pre_ffn` changes the dispatch count by exactly 0 (706.9 -> 706.9):
+  the standalone `post_attn_pre_ffn_dual_transform` (model.rs:2525,
+  linear.metal:843) is NOT dispatched for this checkpoint -- the
+  `gate_up_share_input_signs` branch (model.rs:2545) is taken, and the fused
+  `linear_finalize_o_proj_and_pre_ffn_transform_sk2` (model.rs:2258,
+  linear.metal:992) is what the profile labels `post_attn_pre_ffn_dual_transform`.
+
+=== 4. WHY NO BIT-EXACT FOLD EXISTS (structural, not a preference) ===
+
+Producer of the input `raw` for both ops: `encode_gemv_raw_sk2`
+(crates/kernels/src/linear.rs:2582) -> `linear_gemv_ishizuki_k3_colmajor_2col_sk2`
+(linear_repacked.metal:4145), grid `groups = ((out_features/16)/2)*2` = 336
+threadgroups x 256 threads (linear.rs:2607-2627).
+
+  (a) The producer's grid does NOT cover the output exactly once: the kernel
+      writes `y[sk * N + tn * 16u + lid]` with `sk = tg % 2`
+      (linear_repacked.metal:4137), so `raw[i]` and `raw[N + i]` come from two
+      DIFFERENT threadgroups. Both finalizes open with the cross-TG add
+      `raw[base] + raw[base + n]` (linear.metal:1278-1281, 1516-1519, 652-655).
+  (b) The op is NOT elementwise: each finalize contains a global RMS reduction
+      over all 5376 elements with a frozen order -- 256-way accumulation
+      (`for i = lid; i < width; i += 256`, 21 steps) then a 9-level tree
+      (linear.metal:1291-1304, 1307-1323, 1530-1545, 1563-1578). Every one of
+      the 5376 outputs is scaled by that single scalar `inv1`/`inv2`, and the
+      headers state the order is load-bearing.
+  A single dispatch would therefore need a grid-wide barrier twice: once to join
+  the split-K halves, once to publish the scalar before the apply loop. Metal
+  has no grid barrier; a spin/atomics barrier over 336 threadgroups (only a
+  subset resident at once) can deadlock and its arrival order is
+  nondeterministic. Making the sum grid-independent means reassociating it,
+  which moves the digest -- forbidden by the task's hard rule. Dropping split-K
+  (`KAPLUMBA_O_NOSK`/`D_NOSK`) removes (a) but not (b), and `O_NOSK` measured
+  -0.25 tok/s (T5.11 table).
+
+⇒ Per the task's rule 3, both folds are SKIPPED; no product change was made, so
+the oracle set (decode_matvec_golden / live_kernel_bit_exact / fused_bit_exact)
+has nothing new to cover. Nothing in section 1-3 requires a code change: the
+measurement is the deliverable.
+
+=== 5. EXACT COMMANDS (all via scripts/gpuq try --; exit 75 = GPU busy) ===
+
+  M=$HOME/.kaplumba/models/Gxma-repacked
+  P="Explain the theory of relativity."
+  B=./target/release/kaplumba           # sha256 c8ca1b7f... (HEAD 677403ba)
+
+  # 1. real dispatch count (no profiler)
+  scripts/gpuq try -- env KAPLUMBA_COUNT_BUFFERS=1 $B --model "$M" --prompt "$P" \
+      --max-new-tokens 64 --temperature 0 --metrics
+
+  # 2. the instrument that produced "481" (for comparison)
+  scripts/gpuq try -- env KAPLUMBA_COUNT_BUFFERS=1 KAPLUMBA_TRACE_GEMV=1 \
+      KAPLUMBA_DECODE_PROFILE=kernel $B --model "$M" --prompt "$P" \
+      --max-new-tokens 40 --temperature 0 --metrics
+
+  # 3. ceiling A/B (interleaved A B A B A B, 256 tokens, one pair per line)
+  scripts/gpuq try -- $B --model "$M" --prompt "$P" --max-new-tokens 256 \
+      --temperature 0 --metrics
+  scripts/gpuq try -- env KAPLUMBA_ABLATE=finalize_o_proj,finalize_post_ffn $B \
+      --model "$M" --prompt "$P" --max-new-tokens 256 --temperature 0 --metrics
+
+  # 4. controls: KAPLUMBA_ABLATE=o_proj_gemv (+1.839), =input_transform (+0.035),
+  #    =post_attn_pre_ffn (0.000), each with KAPLUMBA_COUNT_BUFFERS=1 at 64 tokens.
+

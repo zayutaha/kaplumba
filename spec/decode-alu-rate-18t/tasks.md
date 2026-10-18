@@ -299,7 +299,27 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   round 2 is **not implementable bit-exactly** without a branchless select that
   costs what it saves.
 
-## T14 — [ ] Fuse the small per-layer dispatches (new axis, from T13 round 3)
+## T14 — [!] Fuse the small per-layer dispatches — FALSIFIED AS WRITTEN (2026-10-18)
+
+**Result, commit `ac5bc3a2`:** (a) the premise's 481 is a *stamp* count, not a
+dispatch count — a decode step issues **707 dispatches** (`KAPLUMBA_COUNT_BUFFERS=1`);
+(b) NO bit-exact fold of either op into its producer exists (structurally: the
+producer grid is split-K2 — two threadgroups per 16 outputs — and both ops carry a
+*grid-wide* RMS reduction with a frozen order; a single dispatch would need a grid
+barrier twice) so both folds are **skipped, not approximated**, per the task's rule 3;
+(c) the axis' ceiling, measured by ablating both roles entirely — **work included** —
+is **+0.235 tok/s = 0.95 ms/step**, not 3.0-3.7 ms: 256-token interleaved A/B,
+baseline median 15.602 (15.594/15.602/15.623) vs ablated median 15.837
+(15.831/15.837/15.847). Best possible perfect-fold outcome 15.60 → ~15.84: the
+16.0 gate and the 16.4-16.8 goal are unreachable on this axis. Controls in the
+same window: `KAPLUMBA_ABLATE=o_proj_gemv` **+1.839** (T5.12: +1.85),
+`=input_transform` **+0.035** (T5.10: +0.031), `=post_attn_pre_ffn` **0.000**
+(that standalone op is not in the shipping path; its branch is skipped by
+`gate_up_share_input_signs`). Evidence: `evidence/t14-ablation-ceiling.txt`,
+`evidence/t14-{dispatch-count-shipping,dispatch-count-profiled,abl-*}.txt`.
+No product change ⇒ no oracle movement to prove.
+
+### T14 original text (kept for the record)
 
 * **Files:** `crates/engine/src/model.rs` (encode path), `crates/kernels/src/linear_repacked.metal`
   (epilogues of `fused2_2col` / `fused3_2col` / `colmajor_2col_sk2` / attention).
@@ -343,3 +363,12 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 * **On 17.5:** unreachable on this axis — it needs the entire ALU cost to vanish
   (zero-ALU bound 17.4-17.7, measured 230.8 GB/s at the production shape), and the
   decode is mandatory. 16.4-16.8 is the honest top of T14 + T6-A.
+
+**SUPERSEDED — every estimate in the "Ceiling", "SUB-QUESTION CLOSED" and
+"Pointers" paragraphs above is refuted by the measured result at the top of this
+task** (3.0-3.7 ms → 0.95 ms; 481 dispatches → 707; "34 µs per dispatch is launch
+cost" → 0.7 µs/dispatch measured by ablation in `spec/decode-25tok-peak-bandwidth`
+T5.10/T5.12 and re-measured here; "the ~7 ms is per-dispatch front-end cost" →
+`spec/decode-25tok-peak-bandwidth` T5.12 measured **7.32 ms/step with every kernel
+ablated**, i.e. with *zero* dispatches, so that 7 ms is not dispatch-attributable).
+Do not re-open the launch axis without a new mechanism, not a new count.

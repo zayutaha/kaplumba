@@ -1,0 +1,8 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 847 ms
+The theory of relativity is not one single theory, but two separate but related theories published by Albert Einstein in the early 20th century: **Special Relativity** (1905) and **General Relativity** (1915).
+
+Together, they fundamentally changed our understanding of space, time, andBUFFERS total=161 steps=64 per_step=2.52 | DISPATCHES total=45240 steps=64 per_step=706.9
+
+prompt_tokens=19 generated_tokens=64 stopped_on_eos=false load_ms=846.598 ttft_ms=408.899 prefill_tok_s=46.482 decode_tok_s=15.734 peak_resident_pages_bytes=12584009728

@@ -268,3 +268,83 @@ T6-A reading in this window: the rebuilt binary (with `extract_bits`) measures
 consistent with the probe's `x32_shift` 190.9 vs `x32_bfe` 190.8. The spelling is
 kept (it is bit-exact and gives the compiler the option), but it must not be
 reported as a win.
+
+### T14: the launch axis is closed — 707 dispatches, 0.95 ms of ceiling, no bit-exact fold
+
+Subagent session, 2026-10-18 18:4x-19:0x. Branch `stepwise-clean-3724c01` (HEAD
+`677403ba`), binary `target/release/kaplumba` sha256
+`c8ca1b7f1dcf1090a556ee3f74fc1e1ef986e91f` (**no product change was made**; this
+entry is measurement + records only). Full argument and raw numbers:
+`evidence/t14-ablation-ceiling.txt`; raw logs `evidence/t14-*.txt`.
+
+**1. The 481 is a stamp count; the real dispatch count is 707/step.**
+`KAPLUMBA_COUNT_BUFFERS=1` (the counter at `crates/engine/src/model.rs:243`,
+fed by `MetalEncoder::dispatches_encoded()`) on an unprofiled 64-token run:
+`BUFFERS per_step=2.52 | DISPATCHES per_step=706.9`, `decode_tok_s=15.759`. The
+*same binary* under `KAPLUMBA_DECODE_PROFILE=kernel`: `DISPATCHES per_step=722.0`,
+step span 71.8 ms, `decode_tok_s=13.562`. The profiler's table `count` is
+per-**stamp** (`GpuProfile::stamp` → `commit_stamped`, `model.rs:893`), sums to
+**546**/step (not 481 — 481 is that sum missing the `norm_transform` row and the
+five head/chunk rows), and `crates/engine/tests/perf_probe_fusion_census.rs:12`
+already said so in its header. The `own_ms` column is a command-buffer span, not
+removable wall-clock cost, and in the profiled run it is measured under a loop
+that is 2.2 tok/s slower than shipping.
+
+**2. Ceiling of the axis: +0.235 tok/s (0.95 ms/step), measured by ablation.**
+`KAPLUMBA_ABLATE=finalize_o_proj,finalize_post_ffn` removes both 1-TG finalizes
+entirely — kernel *and* dispatch, i.e. their work too, so it is a strict upper
+bound on any fold. Interleaved A B A B A B, 256 tokens, same window: baseline
+median **15.602** (15.594/15.602/15.623) vs ablated median **15.837**
+(15.831/15.837/15.847) ⇒ **+0.235 tok/s**. A perfect fold therefore tops out at
+~15.84 against a ≥ 16.0 gate. T14's 3.0-3.7 ms was 3.2-3.9x optimistic. The
+ablated arm's dispatch count is 645.9/step (-61: the 120 removed minus ~59
+next-layer norm dispatches that come back because
+`cross_layer_fusion_applies` (`model.rs:1388-1400`) also switches off when
+`finalize_post_ffn` is ablated); `finalize_o_proj` alone is 646.9 (-60, one per
+layer, text visibly corrupted).
+
+**3. Controls (same window, same protocol):** `ABLATE=o_proj_gemv` **+1.839**
+(15.595 → 17.434; T5.12's number was +1.85) and `ABLATE=input_transform`
+**+0.035** (15.591 → 15.626; T5.10's was +0.031, 0.12 ms) — the instrument is
+live and resolves a 0.14 ms effect. `ABLATE=post_attn_pre_ffn` moves the dispatch
+count by **0** (706.9 → 706.9): the standalone `post_attn_pre_ffn_dual_transform`
+(`model.rs:2525`, `linear.metal:843`) is **not in the shipping path** for this
+checkpoint — `gate_up_share_input_signs` is true, so `model.rs:2545` is taken and
+`linear_finalize_o_proj_and_pre_ffn_transform_sk2` (`model.rs:2258`,
+`linear.metal:992`) runs under the `post_attn_pre_ffn_dual_transform` *label*.
+Baseline across 9 A-runs: 15.538-15.644.
+
+**4. Why there is no bit-exact fold (this is the part that closes the task).**
+Producer of `raw` for both ops is `encode_gemv_raw_sk2` (`linear.rs:2582`) →
+`linear_gemv_ishizuki_k3_colmajor_2col_sk2` (`linear_repacked.metal:4145`),
+336 threadgroups × 256 threads (`linear.rs:2607-2627`):
+* the grid does **not** cover the output once — it writes
+  `y[sk * N + tn * 16u + lid]` with `sk = tg % 2`
+  (`linear_repacked.metal:4137`), so `raw[i]` and `raw[N+i]` are produced by two
+  *different* threadgroups, and both finalizes open with that cross-TG add
+  (`linear.metal:1278-1281`, `1516-1519`);
+* the op is **not elementwise** — each carries a global RMS reduction over all
+  5376 elements with a frozen order (256-way accumulation, 21 steps, then a
+  9-level tree: `linear.metal:1291-1304`, `1307-1323`, `1530-1545`, `1563-1578`)
+  whose scalar scales every output.
+A one-dispatch fold needs a grid barrier twice (join the split-K halves; publish
+`inv` before the apply loop). Metal has none; a spin barrier over 336
+threadgroups (only a subset resident) can deadlock and has nondeterministic
+arrival order; making the sum grid-independent means reassociating it, which
+moves the digest — rejected by the task's hard rule. Dropping split-K removes the
+first dependency but not the second, and `KAPLUMBA_O_NOSK` measured -0.25 tok/s
+(T5.11). **Both folds are skipped, not approximated** (task rule 3), so there is
+no code change and no oracle to move.
+
+**5. For whoever reads this next.** The two `post_*` rows are the *most fused*
+code in the step, not unfused leftovers: `linear_finalize_o_proj_and_pre_ffn_transform_sk2`
+does split-K reduce + o_proj signs + post-attention RMSNorm + residual + pre-FFN
+RMSNorm + gate input transform in one dispatch, and
+`finalize_post_ffn_and_next_input_norm_transform` does the same for the FFN plus
+**layer L+1's** input RMSNorm and q transform (cross-layer, T3 fusion). The
+remaining levers on this step are not dispatch count: (i) GEMV bandwidth
+(12.039 GB/token at 203 GB/s = 59.3 ms — `perf_probe_fusion_census.rs`), (ii) the
+element layer's 1.52 ms total (T5.12), (iii) the **7.32 ms/step that remains with
+*every* kernel ablated** (T5.12), which is host/loop/sync overhead and is *not*
+dispatch-attributable — the "~7 ms = 14.5 µs × dispatches" inference in this file
+above is wrong for exactly that reason. The launch axis has no ≥ 3 ms in it.
