@@ -1129,7 +1129,11 @@ kernel void mark(device uint* out [[buffer(0)]],
             .stderr(Stdio::piped())
             .spawn()
             .expect("spawn isolated Metal lifetime worker");
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+        // Metal library/pipeline setup alone takes >8 seconds on a cold driver.
+        // Keep the child timeout bounded, but leave room for initialization before
+        // the worker's per-cycle phases are monitored.
+        const WORKER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+        let deadline = std::time::Instant::now() + WORKER_TIMEOUT;
         let mut timed_out = false;
         loop {
             if child.try_wait().expect("poll worker").is_some() {
@@ -1149,7 +1153,7 @@ kernel void mark(device uint* out [[buffer(0)]],
         }
         assert!(
             !timed_out,
-            "worker exhausted its 8-second deadline; last phase: {}\n{stderr}",
+            "worker exhausted its {WORKER_TIMEOUT:?} deadline; last phase: {}\n{stderr}",
             stderr
                 .lines()
                 .filter(|line| line.starts_with("cycle=") && line.contains("phase="))
