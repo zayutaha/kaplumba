@@ -311,7 +311,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   win cleared the 2% gate. Candidate removed; no product kernel changed.
   Evidence: `evidence/t6g-predecode-c1.txt`.
 
-### T6-H — [x] Final pure-decode candidate audit (no candidate found)
+### T6-H — [x] Final pure-decode candidate audit (commit `2248a82a`)
 
 * **Files:** `evidence/copilot-round8.txt`, implementation notes, this checklist.
 * **Intent/result:** ask Copilot for a distinct exact MCG transform not already
