@@ -240,3 +240,31 @@ dispatches.
 Same session, box state: `decode_tok_s` **13.475** (baseline 15.674), span 71.09
 vs 63.08 ms/step, down-arms 0.447-0.477 vs 0.216 ms — roughly **1.5-2x slow**,
 which is why T6-A's A/B is void and T14's must be interleaved.
+
+### Dispatching: the buffer knob is neutral; the cost is per dispatch (box recovered)
+
+`KAPLUMBA_DECODE_MAX_DISPATCHES_PER_BUFFER` exists (`crates/kernels/src/encoder.rs:280`,
+default `MAX_DISPATCHES_PER_BUFFER = 50` at `:223`) with a doc comment that explains why
+50 was chosen (host encode ~5 ms/step overlaps the ~63 ms GPU run). Interleaved,
+256 tokens, temp 0, same binary:
+
+| pair | 50 dispatches/buffer | 2500 |
+|---|---:|---:|
+| 1 | 15.592 tok/s | 15.596 |
+| 2 | 15.624 | 15.673 |
+
+Neutral ⇒ **commit boundaries cost nothing** (the host stays ahead), so the ~7 ms of
+the 63.079 ms step that is *not* kernel own-time is **per-dispatch front-end cost**:
+7 ms / 481 dispatches ≈ 14.5 µs each. The only lever on this axis is *fewer
+dispatches* (T14), not bigger buffers.
+
+Box state in the same window: `decode_tok_s` **15.59-15.67** vs 13.475 under memory
+pressure (0.8-1.1 GiB top-unused, 1982 MiB swap) — i.e. the 1.5-2x loss is
+recoverable and tracks free memory, not a permanent condition. Consequence: T6-A's
+A/B must be run in a window where `gpuq status` shows ≥ 6 GiB unused, interleaved.
+
+T6-A reading in this window: the rebuilt binary (with `extract_bits`) measures
+15.592-15.673 against the pre-change baseline 15.674 ⇒ **neutral within noise**,
+consistent with the probe's `x32_shift` 190.9 vs `x32_bfe` 190.8. The spelling is
+kept (it is bit-exact and gives the compiler the option), but it must not be
+reported as a win.
