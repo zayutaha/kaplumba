@@ -144,11 +144,12 @@ either **bit-exact by construction** or rejected:
   `f_-5 = B5 & 0xffff`. This shares one funnel construction without changing
   either extracted state, MCG decode, binary16 add, dot order, or fp32
   accumulation. The compiler may already fold it; require word-for-word
-  identity and a ≥2% matched-shape win before any production edit. T6-E's
-  final-float comparison reported 81,821/81,920 differing words, while CPU
-  randomized checks pass. T6-F isolates raw field outputs before concluding
-  whether the algebra or its diagnostic arm is at fault; no timing or
-  production edit is allowed before that gate. See
+  identity and a ≥2% matched-shape win before any production edit. T6-F found
+  exact raw-state, post-MCG, and half2-sum equality on the GPU; the complete
+  shipping-shaped arm nevertheless differed in 81,821/81,920 final float
+  words. Since bit-exactness is absolute, reject without timing or production
+  edit. The first divergence is after the half2 sums in the repeated fp32
+  accumulation path; exact compiler-level cause was not isolated. See
   `evidence/t6e-cross-funnel.txt`.
 * **R3-v — two independent k-tiles in flight per lane** at unchanged load count
   (ILP, not bandwidth). T16-reverted territory: the guard test

@@ -18,7 +18,31 @@ Result:
   81821 differ
 
 The example's fail-fast identity gate stopped before timing. No sabotage or
-timing was run because the candidate was already invalid under its first gate.
-The temporary probe arm was removed. No production kernel was edited. The
-source of the GPU mismatch was not isolated, and no performance inference is
-made from this failure.
+timing was run because the candidate failed its first output gate. No production
+kernel was edited.
+
+T6-F follow-up: isolate raw states and MCG/half stages
+------------------------------------------------------
+
+Copilot review suggested this final-float mismatch could be downstream of an
+otherwise correct identity, and recommended observing raw fields. A temporary
+diagnostic used the same 256 MiB deterministic packed buffer and shipping ring
+lane map, and compared 81,920 lane records against CPU values.
+
+Command:
+  scripts/gpuq try -- ./target/release/examples/alu_boost --t6f-only
+
+Result:
+  A_hi, A_lo, B5, old/new f_-2, and old/new f_-5 all matched the CPU reference.
+  Original/shared post-MCG uint4 values and half2-sum bit patterns matched for
+  all 81,920 lane records.
+
+The complete candidate was rebuilt and rechecked with:
+  scripts/gpuq try -- ./target/release/examples/alu_boost --t6e-only
+
+Existing comparison pairs passed, but original/shared final float outputs still
+differed in 81,821 of 81,920 words. First word: baseline 0x43b5ce58, candidate
+0x43b5cb60. The first observed divergence is after the half2 sums, in the
+repeated fp32 accumulation path; the compiler/codegen cause was not isolated.
+No timing was run. Temporary code was removed. The candidate remains rejected
+because the full output is not bit-exact, despite raw-state equality.

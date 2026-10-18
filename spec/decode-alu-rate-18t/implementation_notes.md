@@ -661,3 +661,26 @@ the timing phase. Root cause was not isolated; reject at the first gate rather
 than interpret this as a possible win. Removed the temporary arm. No production
 kernel changed. Release example test/build pass after cleanup. Raw gate result
 and command: `evidence/t6e-cross-funnel.txt`.
+
+## Session block 11 (2026-10-18): isolate T6-E's first output divergence
+
+Copilot recommended writing the extracted fields before MCG/fp accumulation.
+Amended the current spec as T6-F, added a temporary raw probe to `alu_boost`,
+and used the same deterministic 256 MiB packed buffer plus the shipping ring
+lane map. `scripts/gpuq try -- ./target/release/examples/alu_boost --t6f-only`
+checked 81,920 lane records. The seven raw values (`A_hi`, `A_lo`, `B5`, old/new
+`f_-2`, old/new `f_-5`) matched the CPU shipping-map reference. A second raw
+stage compared the original/shared post-MCG `uint4` outputs and binary16 half2
+sum bit patterns; all matched across 81,920 records.
+
+Rebuilt the full candidate and ran
+`scripts/gpuq try -- ./target/release/examples/alu_boost --t6e-only`. All
+existing pairs passed, but baseline vs shared-funnel still differed in 81,821
+of 81,920 final float words; first output word was baseline `0x43b5ce58`,
+candidate `0x43b5cb60`. Thus raw fields, MCG decode, and half2 sums are not the
+divergence. It occurs later in the repeated fp32 accumulation path; the exact
+compiler/codegen cause was not isolated. The candidate remains unshippable under
+absolute bit-exactness. No timing was run. Removed all temporary candidate and
+diagnostic code; release example test/build pass after cleanup. At the GPU runs,
+`gpuq status` showed 4.7-4.9 GiB top-unused, no holder, 1846 MiB swap; no model
+was loaded.
