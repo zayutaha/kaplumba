@@ -34,7 +34,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   `extract`/`decode` arms build a **64-bit window** that the shipping kernel does
   not, so their −10 %/−3 % are not production numbers. See T3.
 
-## T2 — [~] Re-measure the ALU-free bound at the production shape (R8)
+## T2 — [x] Re-measure the ALU-free bound at the production shape (R8)
 
 * **Files:** a Rust model-free Metal probe example and its evidence; no shipping
   kernel or generator changes.
@@ -48,14 +48,24 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   exact replacement counts; retain packed extraction, dot/accumulator shape,
   production ring/quad load map, split-K, and grid. Model-free build test plus a
   fail-first source/replacement guard. No full model load.
-* **T2-B — [~] Measure the matched arms.** At 21504×5376, 3 bpw colmajor, shipping
+* **T2-B — [x] Measure the matched arms** (commit `6fad5354`). At 21504×5376,
+  3 bpw colmajor, shipping
   ring/index schedule and grid, use the checkpoint's actual `down_proj` packed
   bytes (replicated into distinct buffers only for cache eviction), interleave
   ≥5 pairs with order balanced and identical weights/offsets per pair. Record both
   medians, spreads, ratio, and implied short-context tok/s. Check liveness and
   reject any result above the measured physical ceiling. The synthetic-data
   18-pair result is preliminary only (`evidence/t2-production-shaped-screen.txt`);
-  repeat with real bytes before quoting a bound.
+  it was followed by two warmed 18-pair runs using real checkpoint bytes.
+* **Result:** source-extracted production replica matches the shipping library
+  bit-for-bit over 10,752 outputs. Across two actual-weight runs, production was
+  140.6/144.1 GB/s and the no-dequant sibling 154.8/162.4 GB/s; paired median
+  time ratios were 0.906x/0.913x. The 230.8 GB/s prior bound did not reproduce;
+  removing this kernel's MCG decode yielded ~9% in this shape, not an 18 tok/s
+  result. Do not extrapolate this one shape as model-wide throughput.
+  Full data and caveats: `evidence/t2-production-shaped-screen.txt` and
+  implementation notes Session block 9. T2-A source/fail-first commit:
+  `035b0a46`.
 * **Failure means:** if ablation ≤ real, the arm is confounded (this is exactly
   the `_nod` anomaly) → say so, do not quote a bound.
 * **Progress screen (not completion):** Added a matched 8-tile-ILP decode arm to
