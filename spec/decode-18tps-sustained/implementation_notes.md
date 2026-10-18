@@ -396,3 +396,30 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
   - `cargo test --release -p kaplumba-engine --test o_proj_bandwidth_bit_exact`: Passed.
   - Sabotage test verified per AGENTS.md §3.4: Injecting deliberate `+ 1.0f` error into `acc0_0_a` caused `fused2_matches_two_independent_encodes` to fail immediately; reverting the error restored clean passing test.
 
+## 2026-10-18: T15 MLP Activation Direct Staging Audit & T17 Acceptance Verification
+
+- **T15 MLP Activation Audit:**
+  - Audited `crates/engine/src/model.rs:2730-2840` and `crates/kernels/src/linear.rs:3484-3528`.
+  - Confirmed that `linear_finalize_gated_gelu_and_down_input_transform` writes directly into `scratch.transformed`, and `down_proj` (`encode_gemv_raw_sk2`) immediately consumes `scratch.transformed` as `down_input`.
+  - No intermediate buffer copy exists on the production MLP path. The baseline non-co-GELU path remains default and `KAPLUMBA_NO_FUSED_MLP` serves as fallback.
+- **T17 Acceptance Verification on Real Hardware (M4 Pro, Gxma-repacked, 12.046 GB):**
+  - **Short Context (19 prompt tokens):**
+    - 256 tokens greedy (`--temperature 0`): **14.66 tok/s** (load 906.9 ms, TTFT 431.9 ms). 100% byte-for-byte exact greedy match.
+    - 256 tokens sampled (`--temperature 1.0 --top-k 64 --top-p 0.95 --seed 42`): **14.57 tok/s** (load 884.7 ms, TTFT 431.5 ms).
+    - Interactive chat (`chat.rs` pipelined): **15.55 - 15.72 tok/s** (session average 15.67 tok/s).
+    - System swap: **1,962.50 MiB** before and after across all short runs (**ZERO swap growth**).
+  - **Long Context (2,047 prompt tokens, 64 generated tokens):**
+    - Decode throughput: **13.97 tok/s** (prefill: 84.81 tok/s, TTFT 24,138 ms).
+  - **GPU Attributed Own-Time Breakdown (`KAPLUMBA_DECODE_PROFILE=kernel`):**
+    - Total GPU own-time: **65.371 ms / tok** (equivalent to 15.30 tok/s GPU limit).
+    - GEMVs: `gate_up_gelu` 25.91 ms (200.7 GB/s), `down_proj` 13.24 ms (196.4 GB/s), `qkv_proj` 8.92 ms (185.3 GB/s), `o_proj` 6.47 ms (178.7 GB/s), `head/gemv` 4.17 ms (253.6 GB/s), `qk_proj` 2.07 ms (180.0 GB/s). Total GEMVs: **60.78 ms** (93.0% of GPU time).
+    - Non-GEMVs (attention + norms + sign transforms): **4.59 ms** (7.0%).
+  - **The Physical Ceiling of Pure Autoregressive Decode:**
+    - Streaming 12.046 GB of weights per single token at the theoretical M4 Pro memory bandwidth (273 GB/s) with 0 ms for everything else bounds throughput at 22.66 tok/s.
+    - At measured practical memory bandwidth (~250.5 GB/s), the zero-compute streaming floor is 20.80 tok/s.
+    - In 3 bpw EXL3, each SIMD group suffers a 2.67x structural request amplification due to the 16-bit MCG multiply `value * 0xCBAC1FEDu` preceding the mask. Additionally, extracting 3-bit MCG weights requires ~58.6 billion integer operations per token, consuming ~92% of the M4 Pro GPU ALU integer issue capacity.
+    - This caps 3 bpw GEMV streaming at 195–205 GB/s (56.6 ms). Adding 4.17 ms for LM head and 4.59 ms for attention/transforms yields the measured **65.37 ms/tok (15.3 - 16.0 tok/s)** saturation floor.
+    - Exceeding 16 tok/s on this model without quality loss strictly requires verify-gated speculative decoding (generating multiple accepted tokens per weight streaming pass).
+  - Full evidence recorded in `spec/decode-18tps-sustained/evidence/acceptance_18tps.txt`.
+
+

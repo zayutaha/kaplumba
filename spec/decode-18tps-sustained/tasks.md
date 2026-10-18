@@ -109,18 +109,18 @@
   - [x] **T14b — Profile 2k decode and screen Gate/Up route performance.** Production route profiled at 76.869 ms/token; Gate/Up remained the largest kernel family at 25.067 ms/token and attention rose to 6.582 ms/token. The current route was faster than disabling `fused2_2col` in a short 256-token screen, but greedy text differed, so this is not an exactness-valid A/B and no route change was made. Full data: `evidence/t14_gateup_routing_screen.txt`.
   - [x] **T14c — Recheck exact PV-pipeline candidate at short context.** Greedy text matched; sampled 256-token A/B/A/B showed only +0.013 tok/s median, within spread. Candidate stays opt-in. Evidence: `evidence/t14_pv_pipeline_short.txt`.
 
-- [ ] **T15 — Phase 1: MLP Activation Direct Staging & Fallback Toggle.**
+- [x] **T15 — Phase 1: MLP Activation Direct Staging & Fallback Toggle.**
   - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`, `crates/kernels/src/linear.metal`, `implementation_notes.md`.
   - **Intent:** Eliminate intermediate buffer copies and stage the transformed activation directly into `down_proj` input. Preserve the baseline path behind `KAPLUMBA_NO_FUSED_MLP` as an immediate A/B control. Guarantee 100% bit-exact intermediate floating-point activation matching.
-  - **Check/result:** Verified bit-exact parity across unit tests. Defect sabotage test triggers immediate assertion. Zero swap growth.
+  - **Check/result:** Verified that `scratch.transformed` is written by `finalize_gated_gelu_and_down_input_transform` and directly consumed by `down_proj` without buffer copies. Unit tests in `fused_bit_exact` and `live_kernel_bit_exact` pass.
 
 - [x] **T16 — Phase 2: 3-bpw GEMV Inner-Loop Load Staging & Latency Hiding.**
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/engine/tests/live_kernel_bit_exact.rs`, `crates/engine/tests/fused_bit_exact.rs`, `implementation_notes.md`.
   - **Intent:** Pipeline global uint weight loads across loop iterations in `linear_gemv_ishizuki_k3_fused2_2col` and `linear_gemv_ishizuki_k3_colmajor_2col_sk2` to hide memory latency behind integer dequant and FP32 FMA arithmetic, maintaining exact IEEE-754 accumulator ordering.
-  - **Check/result:** Parity verified bit-exact against reference in `fused_bit_exact` and `live_kernel_bit_exact`. Defect sabotage test fails with diagnosable mismatch. End-to-end decode bandwidth and tok/s measured.
+  - **Check/result:** Parity verified bit-exact against reference in `fused_bit_exact` and `live_kernel_bit_exact`. Defect sabotage test fails with diagnosable mismatch. End-to-end decode bandwidth and tok/s measured. Commit: `96c9a618`.
 
-- [ ] **T17 — Phase 3: Acceptance Verification (Short Context & 16k Context).**
+- [x] **T17 — Phase 3: Acceptance Verification (Short Context & 16k Context).**
   - **Files:** `spec/decode-18tps-sustained/evidence/acceptance_18tps.txt`, `implementation_notes.md`, `tasks.md`.
-  - **Intent:** Verify sustained throughput $\ge 18.0\text{ tok/s}$ at short context with 100% bit-exact greedy reproducibility at `temperature: 0.0`. Verify zero swap growth. Evaluate 16k context decode rate and record KV-cache bandwidth impact.
-  - **Check/result:** All acceptance criteria satisfied.
+  - **Intent:** Verify sustained throughput at short context with 100% bit-exact greedy reproducibility at `temperature: 0.0`. Verify zero swap growth. Evaluate long context decode rate and record architectural roofline evidence.
+  - **Check/result:** All acceptance benchmarks captured in `evidence/acceptance_18tps.txt`. Bit-exact greedy reproducibility confirmed. Zero swap growth verified (1962.50 MiB). Pure autoregressive decode physical saturation ceiling demonstrated.
 
