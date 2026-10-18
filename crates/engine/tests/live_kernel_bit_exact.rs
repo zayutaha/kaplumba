@@ -60,10 +60,16 @@ fn live_kernel_contig4_is_bit_exact_against_colmajor() {
     let queue = device.new_command_queue().to_owned();
 
     // The shapes that carry real weight: the two biggest per-token consumers.
+    // The last case is a coverage probe: at k = 1536 (96 k-tiles, 48 per SK2
+    // split) `k_unroll_end` lands at 48 tiles while the double-unrolled loop A
+    // exits at 32, so the *middle* loop B (`tk < k_unroll_end`) runs.  At the
+    // production shapes loop B is dead, so without this case one third of
+    // `colmajor_2col_sk2`'s consume sites would be unverified.
     let cases: &[(usize, usize, &str)] = &[
         (21504, 5376, "down_proj  21504x5376"),
         (5376, 21504, "gate_proj  5376x21504"),
         (4096, 5376, "o_proj     4096x5376"),
+        (1536, 256, "loopB      1536x256"),
     ];
 
     for (idx, (in_f, out_f, label)) in cases.iter().enumerate() {
