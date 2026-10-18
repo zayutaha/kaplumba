@@ -166,6 +166,8 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 
 ### T6-B — [x] Measure component-width lowering for the MCG integer multiply
 
+* **Commit:** `95598369`.
+
 * **Files:** `crates/engine/examples/alu_boost.rs`; production kernel only if the
   model-free arm clears the gate; implementation notes.
 * **Intent:** Copilot round 4 proposed forcing the exact uint32 multiply/mask/XOR
