@@ -54,6 +54,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   required production-shape gate. Evidence: `evidence/t2-model-free-decode-ab.txt`.
   T2 remains open; the attempted real-weight probe failed its live-output guard
   and is documented in `implementation_notes.md` Session block 7.
+  Instrument/evidence commit: `e62f05b9`.
 
 ## T3 — [x] Per-code instruction inventory for the shipped kernels
 
