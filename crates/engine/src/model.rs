@@ -1532,10 +1532,7 @@ impl DecoderLayer {
         if input_norm_precomputed {
             // Nothing to do: `scratch.normed` and `scratch.transformed` were
             // written by the previous layer's fused finalize.
-        } else if decode
-            && !qkv_share_input_signs
-            && !env_flag("KAPLUMBA_NO_QKV_MULTI_TRANSFORM")
-        {
+        } else if decode && !qkv_share_input_signs && !env_flag("KAPLUMBA_NO_QKV_MULTI_TRANSFORM") {
             let q_signs = self
                 .weights
                 .q_proj
@@ -2319,14 +2316,16 @@ impl DecoderLayer {
             let packed_o = self.weights.o_proj.metal_buffer.as_ref().ok_or_else(|| {
                 ModelError::InvalidWeights("o_proj has no GPU-resident weights".to_string())
             })?;
-            let o_input_signs = self
-                .weights
-                .o_proj
-                .input_signs_buffer
-                .as_ref()
-                .ok_or_else(|| {
-                    ModelError::InvalidWeights("o_proj input signs are not resident".to_string())
-                })?;
+            let o_input_signs =
+                self.weights
+                    .o_proj
+                    .input_signs_buffer
+                    .as_ref()
+                    .ok_or_else(|| {
+                        ModelError::InvalidWeights(
+                            "o_proj input signs are not resident".to_string(),
+                        )
+                    })?;
             let o_out_signs = self
                 .weights
                 .o_proj
@@ -2855,26 +2854,26 @@ impl DecoderLayer {
                     && !env_flag("KAPLUMBA_SKIP_HIDDEN_NORMS");
                 if fuse {
                     let next = next_layer.expect("checked above");
-                    let next_q_signs = next
-                        .weights
-                        .q_proj
-                        .input_signs_buffer
-                        .as_ref()
-                        .ok_or_else(|| {
-                            ModelError::InvalidWeights(
-                                "q_proj input signs are not resident".to_string(),
-                            )
-                        })?;
-                    let next_k_signs = next
-                        .weights
-                        .k_proj
-                        .input_signs_buffer
-                        .as_ref()
-                        .ok_or_else(|| {
-                            ModelError::InvalidWeights(
-                                "k_proj input signs are not resident".to_string(),
-                            )
-                        })?;
+                    let next_q_signs =
+                        next.weights
+                            .q_proj
+                            .input_signs_buffer
+                            .as_ref()
+                            .ok_or_else(|| {
+                                ModelError::InvalidWeights(
+                                    "q_proj input signs are not resident".to_string(),
+                                )
+                            })?;
+                    let next_k_signs =
+                        next.weights
+                            .k_proj
+                            .input_signs_buffer
+                            .as_ref()
+                            .ok_or_else(|| {
+                                ModelError::InvalidWeights(
+                                    "k_proj input signs are not resident".to_string(),
+                                )
+                            })?;
                     let next_v_signs = next
                         .weights
                         .v_proj
@@ -3542,16 +3541,6 @@ pub enum HeadPick {
         params: crate::sampler::SamplerParams,
         advanced: crate::sampler::AdvancedSamplerConfig,
     },
-    /// T9: the speculative **verify** pass. Runs the final norm and the
-    /// vocabulary head over `n` rows and leaves the softcapped `[n, vocab]`
-    /// matrix in `scratch.logits_rows` for `head_rows_matrix` to read. No
-    /// sampling and no token staging: the caller resolves acceptance itself.
-    ///
-    /// This exists because `encode_lm_head` is hardwired to one row
-    /// (`encode_rms_norm(rows = 1)` + `encode_gemv`), which made a batched
-    /// verify return logits for a single position and forced the round to
-    /// issue `n` separate target forwards -- i.e. no speculation at all.
-    Rows(usize),
 }
 
 impl HeadPick {
@@ -3563,15 +3552,6 @@ impl HeadPick {
     /// tests in one binary.
     fn reads_raw_row(&self, staging: bool) -> bool {
         staging && matches!(self, HeadPick::Argmax)
-    }
-
-    /// Row count for [`Self::Rows`], else `None`. Zero is invalid and is
-    /// rejected by the caller.
-    fn verify_rows(&self) -> Option<usize> {
-        match self {
-            HeadPick::Rows(rows) => Some(*rows),
-            _ => None,
-        }
     }
 
     /// Whether this pick may read the **raw** row and skip the softcap.
@@ -3685,24 +3665,6 @@ mod head_pick_tests {
 /// Sizes depend only on the configured chunk length, never on the context
 /// length, so steady-state decoding allocates nothing and the working set stays
 /// constant as the conversation grows.
-/// DFlash tap buffers (spec/dflash-correctness T7): the target's post-layer
-/// hidden states at the drafter's `target_layer_ids`.
-///
-/// One buffer per tap layer, each `max_tokens * hidden` F16, where `max_tokens`
-/// is at most [`PREFILL_CHUNK`] and never the prompt length — so the footprint is
-/// fixed and context-independent like every other buffer here (AGENTS.md §8).
-///
-/// Deliberately **not** part of [`ForwardScratch`]: 6 x 1024 x 5376 x 2 = 66 MB,
-/// and the default path must not pay for a feature it does not use. A caller opts
-/// in with [`Model::enable_taps`].
-pub struct TapScratch {
-    /// Layer indices captured, ascending as given.
-    pub layers: Vec<usize>,
-    /// `buffers[i]` holds `layers[i]`'s post-layer hidden state for the last
-    /// chunk forward.
-    pub buffers: Vec<Buffer>,
-}
-
 pub struct ForwardScratch {
     pub max_tokens: usize,
     pub hidden_a: Buffer,
@@ -3731,17 +3693,6 @@ pub struct ForwardScratch {
     pub active_slot: usize,
     pub last_hidden: Buffer,
     pub logits: Buffer,
-    /// T9: `[VERIFY_ROW_CAP, vocab]` softcapped logits for a batched verify
-    /// pass, only written by `HeadPick::Rows`.
-    ///
-    /// Sized from `VERIFY_ROW_CAP` and **not** from `max_tokens`: `max_tokens`
-    /// is the prefill chunk width, so `max_tokens * vocab` f32 would be
-    /// gigabytes. A verify pass is one speculative block, which is 16 or 32 rows
-    /// for the DFlash drafter and never more. AGENTS.md section 8: fixed size,
-    /// independent of context length.
-    pub logits_rows: Buffer,
-    /// T9: the verify GEMM's f32 output store. Same reasoning and same cap.
-    pub verify_raw: Buffer,
     pub capped: Buffer,
     /// Split-KV decode scratch: one unnormalised `(m, l, O)` partial per
     /// (split, query head), so `splits * q_heads * (head_dim + 2)` floats. Sized
@@ -3776,11 +3727,6 @@ pub struct ForwardScratch {
 }
 
 impl ForwardScratch {
-    /// T9: row cap for a batched verify pass; see `TextModel::VERIFY_ROW_CAP`.
-    const VERIFY_ROW_CAP: usize = 64;
-    /// `encode_gemm`'s MMA query tile. See `verify_raw`.
-    const MMA_QUERY_TILE: usize = 128;
-
     pub fn active_query_positions(&self, tokens: usize) -> &Buffer {
         if tokens == 1 {
             &self.query_positions_decode[self.active_slot % 2]
@@ -3840,33 +3786,9 @@ impl ForwardScratch {
         // The vocabulary head writes one f32 accumulator per output feature, so
         // the shared accumulator must cover a full single-row head pass.
         let raw_elements = (max_tokens * inter).max(vocab);
-        // A verify pass is one speculative block. Capped, not derived from
-        // `max_tokens`, because the head GEMM at M rows stores M * vocab f32 and
-        // `vocab` alone is only enough for M = 1 -- which is exactly the bug the
-        // cap fixes: at M = 16 the head needed 4.2 M floats where `raw` held
-        // 262 144, and Metal does not bounds-check a shared buffer, so the
-        // GEMM silently wrote past it and every row came back identical.
-        let verify_rows = Self::VERIFY_ROW_CAP.min(max_tokens.max(1));
-        // The MMA tile is 128 queries x 64 outputs and `encode_gemm` always
-        // takes it when `out_features % 64 == 0` (262 144 is), with no gate on
-        // `queries`: `grid_y = queries.div_ceil(128)`, and the kernel stores a
-        // full 128-row tile. So `raw` must hold the *tile*, not the rows asked
-        // for. Sizing it to 16 rows made the head write 112 rows past the end of
-        // a 16.8 MB buffer, and Metal does not bounds-check a shared buffer --
-        // which is why every row came back identical rather than failing.
-        // The `finalize` pass converts `queries * out_features` elements, so the
-        // extra 112 rows are written and never read.
-        let verify_tile_rows = verify_rows
-            .div_ceil(Self::MMA_QUERY_TILE)
-            .max(Self::MMA_QUERY_TILE);
-        let verify_raw_elements = verify_tile_rows * vocab;
         let raw = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
         let raw_b = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
         let raw_c = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
-        let verify_raw = device.new_buffer(
-            (verify_raw_elements * std::mem::size_of::<f32>()) as u64,
-            options,
-        );
         let query_positions =
             device.new_buffer((max_tokens * std::mem::size_of::<u32>()) as u64, options);
         let token_ids =
@@ -3916,14 +3838,8 @@ impl ForwardScratch {
             token_ids_decode,
             host_tokens,
             active_slot: 0,
-            // T9: `tokens` rows, not 1, so a verify pass can normalise its whole
-            // matrix in place. `HeadPick::Argmax`/`Sample` still only touch row
-            // `tokens - 1` (via `encode_copy_last_row`), which is what the
-            // single-row head reads.
             last_hidden: u16_elements(max_tokens, hidden)?,
             logits: u16_elements(1, vocab)?,
-            logits_rows: u16_elements(verify_rows, vocab)?,
-            verify_raw,
             capped: u16_elements(1, vocab)?,
             // One (m, l, O[head_dim]) partial per (KV split, query head) for the
             // widest layer shape. This replaces a `q_heads * key_count` fp32
@@ -4033,9 +3949,6 @@ pub struct TextModel {
     final_norm_buffer: Buffer,
     scratch: ForwardScratch,
     scratch_tokens: usize,
-    /// T7: target-hidden-state taps, captured in-loop by [`Self::forward_chunk`].
-    /// `None` unless [`Self::enable_taps`] was called.
-    taps: Option<TapScratch>,
     /// MEASUREMENT AID: destination for the injected `spin_burn` dispatch, and
     /// the thread count it is dispatched with. Allocated lazily, and only when
     /// `KAPLUMBA_DECODE_INJECT` asks for it, so a normal process does not carry
@@ -4052,12 +3965,6 @@ fn cache_retract_counts(before: &[usize], after: &[usize]) -> Vec<usize> {
         .zip(after)
         .map(|(&before, &after)| after.saturating_sub(before))
         .collect()
-}
-
-/// f16 bit pattern scaled by `scale`, returned as f32. Used by the speculative
-/// host path to apply the embedding scale without a kernel round trip.
-fn f16_scaled(bits: u16, scale: f32) -> f32 {
-    half::f16::from_bits(bits).to_f32() * scale
 }
 
 /// Copy the exact checkpoint bytes for each active token into bounded shared
@@ -4274,7 +4181,6 @@ impl TextModel {
             final_norm_buffer,
             scratch,
             scratch_tokens: 1,
-            taps: None,
             spin_scratch: None,
             _residency_set: residency_set,
         })
@@ -5278,68 +5184,6 @@ impl TextModel {
         Ok(())
     }
 
-    /// T9's verify pass: one forward over `n` rows, returning the softcapped
-    /// `[n, vocab]` logits matrix (row-major).
-    ///
-    /// This is the whole reason the target's head was extended. The alternative
-    /// -- `n` separate `forward_buffer` calls -- is exactly the autoregression
-    /// DFlash exists to avoid, so a round would cost the same as `n` decode
-    /// steps and speculation would buy nothing.
-    ///
-    /// Equivalence with `n` sequential single-row forwards is asserted by
-    /// `crates/engine/tests/dflash_verify_head.rs` (plan.md risk #7), not
-    /// assumed: the multi-row head is a different `M` through different kernels
-    /// and a silent divergence there would corrupt every verified token.
-    pub fn forward_verify(
-        &mut self,
-        token_ids: &[u32],
-        positions: &[u32],
-    ) -> Result<Vec<u16>, ModelError> {
-        self.forward_verify_with_hidden(token_ids, positions)
-            .map(|(_, logits)| logits)
-    }
-
-    /// T10: target verification rows plus their normalized hidden states.
-    /// The caller uses hidden row `accepted_prefix` as the next assistant
-    /// anchor after retracting rejected target-cache rows.
-    pub fn forward_verify_with_hidden(
-        &mut self,
-        token_ids: &[u32],
-        positions: &[u32],
-    ) -> Result<(Vec<u16>, Vec<u16>), ModelError> {
-        if token_ids.len() != positions.len() || token_ids.is_empty() {
-            return Err(ModelError::InvalidInput(
-                "model token and position counts must match and be non-empty".to_string(),
-            ));
-        }
-        let rows = token_ids.len();
-        self.ensure_scratch(rows)?;
-        let queue = self.forward_queue.clone();
-        let mut encoder = MetalEncoder::new(&queue)?;
-        if let Err(error) = self.forward_buffer_into_pick(
-            token_ids,
-            positions,
-            &mut encoder,
-            Some(HeadPick::Rows(rows)),
-        ) {
-            encoder.abandon();
-            return Err(error);
-        }
-        encoder.commit_and_wait()?;
-        let hidden_count = rows
-            .checked_mul(self.hidden_size)
-            .ok_or_else(|| ModelError::InvalidInput("verify hidden size overflow".to_string()))?;
-        let mut hidden = vec![0u16; hidden_count];
-        unsafe {
-            std::ptr::copy_nonoverlapping(
-                self.scratch.last_hidden.contents() as *const u16,
-                hidden.as_mut_ptr(),
-                hidden_count,
-            );
-        }
-        Ok((hidden, self.head_rows_matrix(rows)))
-    }
-
     /// One forward step, committed and waited, returning the logits.
     pub fn forward_buffer(
         &mut self,
@@ -5827,25 +5671,6 @@ impl TextModel {
                 &mut timer,
                 gpu,
             )?;
-            // T7: capture this layer's post-layer hidden state if it is a tap.
-            //
-            // `output` is where `forward_buffer` just wrote layer `index`'s
-            // result, and its identity alternates (hidden_b for even layers,
-            // hidden_a for odd) -- so the source must be selected, not assumed.
-            // The taps in the checkpoint are [1, 12, 23, 35, 46, 57], which is
-            // four odd and two even: hardcoding hidden_a is right for four of six
-            // and silently wrong for the other two.
-            //
-            // This cannot be done after the loop. `hidden_states_all` reads the
-            // *final* layer's state once the chunk is done; intermediate layers'
-            // states are overwritten by the ping-pong before then.
-            if let Some(taps) = self.taps.as_ref() {
-                if let Some(slot) = taps.layers.iter().position(|layer| *layer == index) {
-                    self.elements
-                        .encode_copy(encoder, output, &taps.buffers[slot], tokens * hidden)
-                        .map_err(ModelError::from)?;
-                }
-            }
             if profile {
                 // Per-layer host-flush cost. `phase` is read but not reset here:
                 // it is the start of this layer, and resetting per layer would
@@ -5899,28 +5724,7 @@ impl TextModel {
             return Ok(());
         }
 
-        // T9: a batched verify pass needs every row, not just the last one, so
-        // lift `tokens` rows instead of one. `HeadPick::Rows(n)` asserts
-        // `n == tokens` below; every other pick is the single-row path it has
-        // always been, byte for byte.
         let pick = pick.unwrap_or(HeadPick::Argmax);
-        if let Some(rows) = pick.verify_rows() {
-            if rows != tokens {
-                return Err(ModelError::InvalidInput(format!(
-                    "a verify pass asked for {rows} rows but the chunk has {tokens}"
-                )));
-            }
-            self.elements.encode_copy(
-                encoder,
-                final_hidden,
-                &self.scratch.last_hidden,
-                tokens * hidden,
-            )?;
-            gpu.stamp(encoder, "chunk/copy_rows")?;
-            self.encode_lm_head(encoder, gpu, pick, out)?;
-            let _ = vocab;
-            return Ok(());
-        }
         // Only the sampled position needs logits, so lift the final row out and
         // run the 262,144-wide vocabulary head for that row alone.
         self.elements.encode_copy_last_row(
@@ -6037,100 +5841,6 @@ impl TextModel {
         eprint!("{}", profile.render());
     }
 
-    /// T11: the batched-verify head. `last_hidden` already holds the chunk's
-    /// `rows` rows (copied in by the caller), so this normalises them in place,
-    /// runs the vocabulary GEMM at `M = rows`, softcaps, and writes the
-    /// contiguous `scratch.logits_rows` matrix.
-    ///
-    /// `dflash_verify_head` checks this path against sequential single-row
-    /// forwards, including greedy picks, before speculative generation uses it.
-    /// T9: the row cap for a batched verify pass. The DFlash drafter drafts
-    /// `block_size` rows (16 for the released checkpoint, 32 measured better),
-    /// and a speculative block is never larger than a speculative budget.
-    pub const VERIFY_ROW_CAP: usize = 64;
-
-    fn encode_lm_head_rows(
-        &self,
-        encoder: &mut MetalEncoder,
-        profile: &mut GpuProfile,
-        rows: usize,
-    ) -> Result<(), ModelError> {
-        let hidden = self.hidden_size;
-        let vocab = self.vocab_size;
-        if rows > Self::VERIFY_ROW_CAP {
-            return Err(ModelError::InvalidInput(format!(
-                "a verify pass asked for {rows} rows, above the {} cap",
-                Self::VERIFY_ROW_CAP
-            )));
-        }
-        let packed = self.lm_head.metal_buffer.as_ref().ok_or_else(|| {
-            ModelError::InvalidWeights("lm head has no GPU-resident weights".to_string())
-        })?;
-        let input_signs =
-            self.lm_head.input_signs_buffer.as_ref().ok_or_else(|| {
-                ModelError::InvalidWeights("lm head signs not resident".to_string())
-            })?;
-        let output_signs =
-            self.lm_head.output_signs_buffer.as_ref().ok_or_else(|| {
-                ModelError::InvalidWeights("lm head signs not resident".to_string())
-            })?;
-
-        self.elements.encode_rms_norm(
-            encoder,
-            &self.scratch.last_hidden,
-            &self.final_norm_buffer,
-            &self.scratch.last_hidden,
-            rows,
-            hidden,
-            self.layers[0].config.rms_norm_eps,
-        )?;
-        profile.stamp(encoder, "head/final_norm_rows")?;
-        if kaplumba_kernels::ablated("head_gemv") {
-            return Ok(());
-        }
-        self.linear.encode_gemm(
-            encoder,
-            PrefillEncodeRequest {
-                packed,
-                packed_offset: self.lm_head.metal_offset,
-                perm_mode: self.lm_head.permutation_mode,
-                input: &self.scratch.last_hidden,
-                input_signs,
-                output_signs,
-                transformed: &self.scratch.transformed,
-                raw: &self.scratch.verify_raw,
-                output: &self.scratch.logits_rows,
-                queries: rows,
-                in_features: self.lm_head.in_features,
-                out_features: vocab,
-                rate: self.lm_head.rate,
-                codebook: self.lm_head.codebook,
-            },
-        )?;
-        self.elements.encode_softcap(
-            encoder,
-            &self.scratch.logits_rows,
-            &self.scratch.logits_rows,
-            rows * vocab,
-            self.final_softcap,
-        )?;
-        profile.stamp(encoder, "head/gemm_rows")?;
-        Ok(())
-    }
-
-    /// Read back the `[rows, vocab]` softcapped matrix a `HeadPick::Rows` pass
-    /// left in `scratch.logits_rows`. Row-major: `[row * vocab .. (row + 1) *
-    /// vocab]`.
-    pub fn head_rows_matrix(&self, rows: usize) -> Vec<u16> {
-        let vocab = self.vocab_size;
-        let row_capacity = self.scratch.logits_rows.length() as usize / (vocab * 2);
-        if rows == 0 || rows > Self::VERIFY_ROW_CAP || rows > row_capacity {
-            return Vec::new();
-        }
-        let src = self.scratch.logits_rows.contents() as *const u16;
-        unsafe { std::slice::from_raw_parts(src, rows * vocab) }.to_vec()
-    }
-
     fn encode_lm_head(
         &self,
         encoder: &mut MetalEncoder,
@@ -6140,23 +5850,6 @@ impl TextModel {
     ) -> Result<(), ModelError> {
         let hidden = self.hidden_size;
         let vocab = self.vocab_size;
-        // T9: `HeadPick::Rows(n)` normalises and projects `n` rows into
-        // `scratch.logits_rows`, leaving the single-row `logits`/`capped` pair
-        // untouched so no existing caller observes a difference.
-        // Every `Rows` pass, including rows == 1, runs the rows head: the output
-        // lives in `logits_rows`, and `head_rows_matrix` is the only reader. A
-        // `rows == 1` special case that fell through to the single-row head wrote
-        // `capped` and left `logits_rows` untouched, which read back as zeros.
-        if let Some(rows) = pick.verify_rows() {
-            if rows > Self::VERIFY_ROW_CAP {
-                return Err(ModelError::InvalidInput(format!(
-                    "a verify pass asked for {rows} rows, above the {} cap",
-                    Self::VERIFY_ROW_CAP
-                )));
-            }
-            self.encode_lm_head_rows(encoder, profile, rows)?;
-            return Ok(());
-        }
         // In-place: each thread owns one row, so normalising last_hidden onto
         // itself is safe and avoids a second buffer.
         self.elements.encode_rms_norm(
@@ -6353,39 +6046,6 @@ impl TextModel {
             attn_pass_state,
         )?;
         self.scratch_tokens = tokens;
-        // T7: the tap buffers are sized from `scratch.max_tokens`, which just
-        // changed. Re-sizing them here rather than in `enable_taps` is what keeps
-        // the blit in bounds: `enable_taps` is typically called before the first
-        // forward, when the scratch is still at its initial size, and the first
-        // forward is what grows it. Miss this and the blit writes past the end of
-        // a buffer sized for one row.
-        self.rebuild_tap_buffers()?;
-        Ok(())
-    }
-
-    /// (Re)allocate the T7 tap buffers from the current `scratch.max_tokens`.
-    ///
-    /// A no-op when taps are disabled. Cheap when the row count has not changed,
-    /// which is the common case, so `ensure_scratch` can call it unconditionally.
-    fn rebuild_tap_buffers(&mut self) -> Result<(), ModelError> {
-        let Some(taps) = self.taps.as_ref() else {
-            return Ok(());
-        };
-        let rows = self.scratch.max_tokens;
-        let bytes = (rows * self.hidden_size * std::mem::size_of::<u16>()) as u64;
-        if taps
-            .buffers
-            .first()
-            .is_some_and(|buffer| buffer.length() == bytes)
-        {
-            return Ok(());
-        }
-        let layers = taps.layers.clone();
-        let device = system_device()?;
-        let buffers = (0..layers.len())
-            .map(|_| device.new_buffer(bytes, metal::MTLResourceOptions::StorageModeShared))
-            .collect();
-        self.taps = Some(TapScratch { layers, buffers });
         Ok(())
     }
 
@@ -6451,88 +6111,6 @@ impl TextModel {
         self.scratch.max_tokens
     }
 
-    /// T7: start exporting the target's post-layer hidden states at `layers`.
-    ///
-    /// `layers` are 0-based `DecoderLayer` indices in the DFlash config's
-    /// `target_layer_ids` order — the order is load-bearing, because the
-    /// drafter's `fc` was trained on that exact concatenation. Capture happens
-    /// inside [`Self::forward_chunk`]'s layer loop, so it works for prefill
-    /// chunks and single decode steps alike.
-    ///
-    /// Allocates `layers.len()` buffers of `scratch_max_tokens() * hidden_size`
-    /// F16. That is 66 MB for the six DFlash taps, and it is why this is opt-in
-    /// rather than part of `ForwardScratch`: the default path must not carry it.
-    pub fn enable_taps(&mut self, layers: &[usize]) -> Result<(), ModelError> {
-        if layers.is_empty() {
-            self.taps = None;
-            return Ok(());
-        }
-        for layer in layers {
-            if *layer >= self.layers.len() {
-                return Err(ModelError::InvalidInput(format!(
-                    "tap layer {layer} is outside the model's {} layers",
-                    self.layers.len()
-                )));
-            }
-        }
-        let device = system_device()?;
-        let max_tokens = self.scratch.max_tokens;
-        let bytes = (max_tokens * self.hidden_size * std::mem::size_of::<u16>()) as u64;
-        let buffers = (0..layers.len())
-            .map(|_| device.new_buffer(bytes, metal::MTLResourceOptions::StorageModeShared))
-            .collect();
-        self.taps = Some(TapScratch {
-            layers: layers.to_vec(),
-            buffers,
-        });
-        Ok(())
-    }
-
-    /// The tap layers currently enabled, in capture order.
-    pub fn tap_layers(&self) -> &[usize] {
-        self.taps
-            .as_ref()
-            .map_or(&[], |taps| taps.layers.as_slice())
-    }
-
-    /// Read back the `tokens`-row taps captured by the most recent
-    /// [`Self::forward_chunk`], one buffer per requested layer, in order.
-    ///
-    /// Returns `tokens * hidden_size` F16 per layer — the post-layer state
-    /// *before* the final norm, which is what the drafter's `fc` expects
-    /// (z-lab's `extract_context_feature` reads `hidden_states`, not the normed
-    /// stream).
-    pub fn take_taps(&self, tokens: usize) -> Result<Vec<Vec<u16>>, ModelError> {
-        let taps = self.taps.as_ref().ok_or_else(|| {
-            ModelError::InvalidConfig("taps were not enabled; call enable_taps first".to_string())
-        })?;
-        if tokens == 0 || tokens > self.scratch.max_tokens {
-            return Err(ModelError::InvalidInput(format!(
-                "cannot read {tokens} tap rows from a {}-row scratch",
-                self.scratch.max_tokens
-            )));
-        }
-        let width = tokens * self.hidden_size;
-        let mut out = Vec::with_capacity(taps.buffers.len());
-        for buffer in &taps.buffers {
-            if buffer.length() < (width * std::mem::size_of::<u16>()) as u64 {
-                return Err(ModelError::InvalidConfig(
-                    "tap buffer is smaller than the requested row count".to_string(),
-                ));
-            }
-            let mut rows = vec![0u16; width];
-            unsafe {
-                std::ptr::copy_nonoverlapping(
-                    buffer.contents() as *const u16,
-                    rows.as_mut_ptr(),
-                    width,
-                );
-            }
-            out.push(rows);
-        }
-        Ok(out)
-    }
-
     pub fn gpu_next_position(&self) -> usize {
         self.layers
             .first()
@@ -6549,10 +6127,7 @@ impl TextModel {
     /// Scaled embedding rows for `token_ids`: `embed_tokens[token] * sqrt(hidden)`.
     ///
     /// Reads through the GPU kernel with the buffer's real `offset` and `bf16`
-    /// flag. The previous host-mirror version indexed `embedding_buffer.contents()`
-    /// directly and returned garbage for an offloaded (page-aligned, BF16) table —
-    /// it is what made `mtp_acceptance`'s drafter input `-inf`/`NaN` and the
-    /// measured acceptance rate read 0.
+    /// flag, including for page-aligned offloaded tables.
     pub fn embedding(&self, token_ids: &[u32]) -> Vec<u16> {
         let scale = (self.hidden_size as f32).sqrt();
         if let Some(buffer) = &self.embedding_buffer {
@@ -6583,35 +6158,6 @@ impl TextModel {
             }
         }
         output
-    }
-
-    /// Encode one scaled target embedding row into a caller-owned MTP command
-    /// stream. Returns an error for host-only embedding checkpoints so the
-    /// caller can select the bounded host-controlled drafter path.
-    pub fn encode_mtp_embedding(
-        &self,
-        encoder: &mut MetalEncoder<'_>,
-        token_ids: &Buffer,
-        output: &Buffer,
-    ) -> Result<(), ModelError> {
-        let embedding = self.embedding_buffer.as_ref().ok_or_else(|| {
-            ModelError::InvalidInput(
-                "target embedding table has no GPU buffer for batched MTP drafting".to_string(),
-            )
-        })?;
-        self.elements.encode_embedding_scaled(
-            encoder,
-            token_ids,
-            embedding,
-            output,
-            1,
-            self.hidden_size,
-            self.vocab_size,
-            (self.hidden_size as f32).sqrt(),
-            self.embedding_offset,
-            self.embedding_is_bf16,
-        )?;
-        Ok(())
     }
 
     /// Diagnostic: trace one layer's internal magnitudes.
@@ -6651,55 +6197,6 @@ impl TextModel {
                 linear.permutation_mode = mode;
             }
         }
-    }
-
-    /// The target's tied output head.
-    ///
-    /// The DFlash drafter has no head of its own (`tie_word_embeddings` is true
-    /// and the vocabularies match), so the round applies this one to both the
-    /// drafter's block and the target's verify rows. Leaked as a borrow rather
-    /// than a clone because it is 1.05 GB.
-    pub fn head(&self) -> &QuantizedLinear {
-        &self.lm_head
-    }
-
-    /// RAW embedding rows: `embed_tokens[token]`, with **no** `sqrt(hidden)`.
-    ///
-    /// [`Self::embedding`] applies the scale the target's own embed step uses.
-    /// The DFlash drafter's anchor needs the raw row — z-lab's
-    /// `_raw_input_embeddings` (`dflash/model.py:135`) takes it straight from the
-    /// table, and the drafter's `fc` was trained against that. Spec R7; Q1 is the
-    /// open question that would flip it, and this is the flag to flip.
-    ///
-    /// Goes through the same kernel path as [`Self::embedding`] so it handles a
-    /// page-aligned, possibly-BF16, offloaded table — the host-mirror version of
-    /// this once returned garbage for exactly that case.
-    pub fn raw_embedding(&self, token_ids: &[u32]) -> Vec<u16> {
-        if let Some(buffer) = &self.embedding_buffer {
-            return self
-                .elements
-                .embedding_scaled_view(
-                    token_ids,
-                    buffer,
-                    self.embedding_offset,
-                    self.embedding_is_bf16,
-                    self.hidden_size,
-                    self.vocab_size,
-                    1.0,
-                )
-                .unwrap_or_default();
-        }
-        let mut output = vec![0_u16; token_ids.len() * self.hidden_size];
-        for (row, token) in token_ids.iter().enumerate() {
-            let token = *token as usize;
-            if token >= self.vocab_size {
-                continue;
-            }
-            output[row * self.hidden_size..(row + 1) * self.hidden_size].copy_from_slice(
-                &self.embedding[token * self.hidden_size..(token + 1) * self.hidden_size],
-            );
-        }
-        output
     }
 
     pub fn vocab_size(&self) -> usize {
@@ -6981,12 +6478,8 @@ impl TextModel {
     /// Forward tokens through the GPU buffer path, returning the final
     /// `(final-norm hidden row, capped logits row)`.
     ///
-    /// The MTP drafter's input is `[target_embed(token), target_hidden]` — the
-    /// 5376-wide hidden **after** the final norm and **before** the lm_head.
-    /// `forward_buffer_into_vec` returns only logits, so the speculative path
-    /// needs both, and it must read them from the GPU buffers
-    /// (`scratch.last_hidden` / `scratch.capped`) rather than the host-slice
-    /// path, which has no host copy of the EXL3 weights.
+    /// `forward_buffer_into_vec` returns only logits, so this diagnostic helper
+    /// also returns the final hidden row from the GPU buffers.
     pub fn forward_with_hidden(
         &mut self,
         token_ids: &[u32],
@@ -7033,80 +6526,6 @@ impl TextModel {
             std::ptr::copy_nonoverlapping(src, logits.as_mut_ptr(), self.vocab_size);
         }
         Ok((hidden_out, logits))
-    }
-
-    /// Read one decoder layer's GPU KV cache back to the host as
-    /// `(keys, values, positions, slot_of_position)`.
-    ///
-    /// The drafter reads the target's shared K/V, and the cache lives in Metal
-    /// buffers, so the MTP round loop needs a host copy. Read-only and
-    /// diagnostic-adjacent; the speculative path is its only caller. The slot
-    /// array is returned alongside the values because sliding caches RING, so a
-    /// position is not its own slot once the cache wraps.
-    pub fn layer_kv_to_host(
-        &self,
-        index: usize,
-    ) -> Result<(Vec<u16>, Vec<u16>, Vec<u32>, Vec<usize>, usize, usize), ModelError> {
-        let layer = self
-            .layers
-            .get(index)
-            .ok_or_else(|| ModelError::InvalidInput(format!("layer {index} does not exist")))?;
-        let (keys, values, positions) = layer.gpu_cache.read_to_host();
-        let full = layer.config.full_attention;
-        let key_count = layer.gpu_cache.key_count(full);
-        let stream_len = layer.gpu_cache.stream_len();
-        let kv_heads = layer.gpu_cache.kv_heads();
-        let head_dim = layer.gpu_cache.head_dim();
-        let mut slots = Vec::with_capacity(key_count);
-        for position in 0..key_count {
-            slots.push(layer.gpu_cache.slot_for(position, full));
-        }
-        Ok((keys, values, positions, slots, kv_heads, head_dim))
-    }
-
-    /// Retain the last target cache allocation for each native assistant layer
-    /// type. These handles share the GPU buffers; unlike `layer_kv_to_host`,
-    /// this does not copy cache contents to host memory.
-    pub fn shared_kv_views(&self) -> Result<crate::gpu_cache::SharedKvViews, ModelError> {
-        let mut sliding = None;
-        let mut full = None;
-        for (index, layer) in self.layers.iter().enumerate() {
-            if layer.config.full_attention {
-                full = Some((index, layer.gpu_cache.view(true)));
-            } else {
-                sliding = Some((index, layer.gpu_cache.view(false)));
-            }
-        }
-        let (sliding_layer, sliding) = sliding.ok_or_else(|| {
-            ModelError::InvalidInput("target has no sliding-attention layer".to_string())
-        })?;
-        let (full_layer, full) = full.ok_or_else(|| {
-            ModelError::InvalidInput("target has no full-attention layer".to_string())
-        })?;
-        if sliding.valid_end != full.valid_end {
-            return Err(ModelError::InvalidInput(format!(
-                "shared target caches disagree on valid end: sliding {}, full {}",
-                sliding.valid_end, full.valid_end
-            )));
-        }
-        Ok(crate::gpu_cache::SharedKvViews {
-            sliding_layer,
-            full_layer,
-            sliding,
-            full,
-        })
-    }
-
-    /// Check retained assistant cache views before encoding work that depends
-    /// on them. Appends, rollbacks, reset, or growth invalidate prior views.
-    pub fn shared_kv_views_are_current(&self, views: &crate::gpu_cache::SharedKvViews) -> bool {
-        self.layers
-            .get(views.sliding_layer)
-            .is_some_and(|layer| layer.gpu_cache.view_is_current(&views.sliding))
-            && self
-                .layers
-                .get(views.full_layer)
-                .is_some_and(|layer| layer.gpu_cache.view_is_current(&views.full))
     }
 }
 

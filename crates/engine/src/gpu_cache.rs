@@ -104,32 +104,6 @@ pub struct GpuKvCache {
     keys: Buffer,
     values: Buffer,
     positions: Buffer,
-    generation: u64,
-}
-
-/// Retained, read-only handles to the live GPU cache allocation. The generation
-/// changes on append, retract, reset, or reallocation, so callers can reject a
-/// view that no longer describes the target's current prefix.
-#[derive(Clone)]
-pub struct GpuKvView {
-    pub keys: Buffer,
-    pub values: Buffer,
-    pub positions: Buffer,
-    pub capacity: usize,
-    pub key_count: usize,
-    pub kv_heads: usize,
-    pub head_dim: usize,
-    pub valid_end: usize,
-    pub oldest_position: usize,
-    pub generation: u64,
-}
-
-#[derive(Clone)]
-pub struct SharedKvViews {
-    pub sliding_layer: usize,
-    pub full_layer: usize,
-    pub sliding: GpuKvView,
-    pub full: GpuKvView,
 }
 
 impl GpuKvCache {
@@ -175,7 +149,6 @@ impl GpuKvCache {
             keys,
             values,
             positions,
-            generation: 0,
         })
     }
 
@@ -209,33 +182,6 @@ impl GpuKvCache {
 
     pub fn resident_bytes(&self) -> usize {
         (self.capacity * self.stream_len * 2 * 2) + (self.capacity * 4)
-    }
-
-    /// Retain the current GPU allocation for a single read-only consumer.
-    pub fn view(&self, full_attention: bool) -> GpuKvView {
-        let key_count = self.key_count(full_attention);
-        GpuKvView {
-            keys: self.keys.clone(),
-            values: self.values.clone(),
-            positions: self.positions.clone(),
-            capacity: self.capacity,
-            key_count,
-            kv_heads: self.kv_heads,
-            head_dim: self.head_dim,
-            valid_end: self.next_position,
-            oldest_position: if full_attention {
-                0
-            } else {
-                self.next_position.saturating_sub(key_count)
-            },
-            generation: self.generation,
-        }
-    }
-
-    pub fn view_is_current(&self, view: &GpuKvView) -> bool {
-        view.generation == self.generation
-            && view.valid_end == self.next_position
-            && view.capacity == self.capacity
     }
 
     /// Number of key slots the attention kernel should scan.
@@ -369,7 +315,6 @@ impl GpuKvCache {
         self.values = new_values;
         self.positions = new_positions;
         self.capacity = target;
-        self.generation = self.generation.wrapping_add(1);
         Ok(())
     }
 
@@ -448,7 +393,6 @@ impl GpuKvCache {
         self.values = new_values;
         self.positions = new_positions;
         self.capacity = target;
-        self.generation = self.generation.wrapping_add(1);
         Ok(())
     }
 
@@ -476,17 +420,14 @@ impl GpuKvCache {
 
     pub fn advance(&mut self, tokens: usize) {
         self.next_position += tokens;
-        self.generation = self.generation.wrapping_add(1);
     }
 
     pub fn retract(&mut self, tokens: usize) {
         self.next_position = self.next_position.saturating_sub(tokens);
-        self.generation = self.generation.wrapping_add(1);
     }
 
     pub fn reset(&mut self) {
         self.next_position = 0;
-        self.generation = self.generation.wrapping_add(1);
         unsafe {
             let pointer = self.positions.contents() as *mut u32;
             std::ptr::write_bytes(pointer, 0xFF, self.capacity);
