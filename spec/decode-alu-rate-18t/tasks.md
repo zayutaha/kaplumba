@@ -68,6 +68,11 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   * This **retires R3-ii / R3-iii / R3-v as written** (they target the
     extraction). The only per-code instructions available are inside the
     mandated decode sequence, where bit-exactness leaves ~1 of ~6 ops per field.
+  * **Regime caveat (added with T12):** these arms carry 1 load/lane/tile over a
+    256 MiB footprint and are therefore **load-bound**; the extraction being free
+    *in them* does not transfer to production, where the same bytes move at
+    199.7-205 GB/s (above every ring arm) and the kernel is closer to
+    issue-bound. T6-A is the production test of exactly this.
   * Instrument warning, recorded because it nearly shipped a false claim: the
     first version of the two new arms never read their accumulator, so the
     compiler deleted the loop; both reported **1624 GB/s** and their mutual
@@ -135,6 +140,30 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 * **Failure means:** every candidate neutral → the loop-shape path (T4/T5) is the
   whole of R3; record and go to T7 with whatever T4/T5 won.
 
+* **RESULT A — spelling change `extract_bits`, implemented; bit-exact proven;
+  perf A/B VOID on box state.**
+  `linear_repacked.metal`: the six in-`A_hi` fields in the three fast-path helpers
+  (`extract_v_mcg_32` ×2, `accumulate_mcg_32`) are now `extract_bits(A_hi, k, 16u)`
+  — bit-for-bit `(A_hi >> k) & 0xffff` for `k + 16 ≤ 32`; the two cross-boundary
+  fields keep the funnel form; the scalar reference path is left untouched so the
+  oracle stays discriminating.
+  * Oracles: `live_kernel_bit_exact` **0/5376 diff on all six `down_proj` dispatch
+    shapes** plus `gate_proj`/`o_proj` (`evidence/extract-bits-oracle.txt`);
+    `fused_bit_exact` **13 passed** (`evidence/extract-bits-oracle-fused.txt`).
+  * **Sabotage proof (AGENTS.md §3.4):** one offset changed (`16u → 18u`) in
+    `accumulate_mcg_32` and in the `v[8]` overload ⇒
+    `live_kernel_contiguous4…` **FAILED**, `fused2_*`/`fused3_*` **FAILED**
+    (`evidence/extract-bits-sabotage-{live,fused}.txt`). Caught in the act: the
+    first sabotage used `sed '0,/re/'`, a **GNU address form BSD `sed` silently
+    ignores** — it exited 0, changed nothing, and the pass was vacuous.
+  * **A/B: void, not neutral.** Identical command and binary read
+    `0.2158/0.2169 ms` (199.8 GB/s) before and **0.447-0.477 ms** (93.7-96.9 GB/s)
+    after, for *both* pre- and post-change binaries, with the 6 bpw control arm
+    down in proportion (100.8 → 71.1 GB/s); no stray process, no thermal warning,
+    6.4 GiB unused. The change is **unmeasured for speed** and R6's ≥ 2 % gate is
+    **untested**; run the interleaved pair in a healthy window before claiming
+    anything.
+
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 
 * **Files:** records only.
@@ -178,7 +207,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 
 ---
 
-## T10 — [ ] Software-pipelined prefetch of the next iteration's words
+## T10 — [!] Software-pipelined prefetch of the next iteration's words — REJECTED BY USER
 
 * **Files:** `crates/kernels/src/linear_repacked.metal` (the k-loops of
   `colmajor_2col_sk2`, then `fused3_2col`, `fused2_2col`).
@@ -201,6 +230,10 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   quality trade.
 * **Failure means:** neutral or slower ⇒ record with numbers, revert, and go to
   T11. Do **not** keep it "in case".
+* **REJECTED BY USER (2026-10-18):** "NO NO NO NO NO PATTERN THING". The
+  directive is **pure decode only** — no load-pattern, no prefetch, no memory-side
+  restructuring. This task is closed, not deferred. Its measurement (ring 194.5 vs
+  coalesced 214.1 GB/s) stays in the notes as a *bound*, not as a plan.
 
 ## T11 — [ ] Decision point: report the ceiling and the options
 
@@ -215,3 +248,53 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   trade), accept ~15.3-16.0 and close the spec, or lift a standing constraint
   (bpw: 2.75 ⇒ 17.2, 2.5 ⇒ 18.7 tok/s, quality-gated).
 * **Failure means:** — (this task cannot fail; it is a decision owed to the user).
+
+---
+
+## T12 — [x] Price the multiplier pipe: it is 1/3 rate
+
+* **Files:** `crates/engine/examples/alu_boost.rs` — `p2_kind` gained a `mode`
+  selector (0 shipped 3-op chain, 1 multiply only, 2 int add only, 3 mask+xor
+  only) and four arms: `p2_mul16`, `p2_mul32`, `p2_add16`, `p2_ax16`; name/chain/
+  op-count tables updated.
+* **Intent:** T3 established that "the decode step is the entire ALU cost" without
+  saying *which* instruction dominates it, and `spec/decode14-prefill100` §15.2's
+  "9.375 instructions/code at ~92 %" implicitly prices every int op equally.
+  `v * 0xCBAC1FED` is the only expensive-looking op in the decode.
+* **RESULT (medians of 2 interleaved runs, G warp-instr/s, 32 lanes;
+  `evidence/alu_boost-t4-mul-run{1,2}.txt`):** int add **102.4-102.8**;
+  mask+xor **108.5-110.1**; **multiply 29.8-30.7** (flat 16 → 32 chains ⇒
+  throughput, not latency); mul+mask+xor 90.8-91.4 — which is exactly the
+  mul-limited prediction for that arm.
+  ⇒ the integer multiplier costs **~3.4 add/and/xor instructions** (0.96 T vs
+  3.3 T lane-ops/s). Per 8-code call the decode is ~8 muls (≈ 27 int-op
+  equivalents) + 16 mask/xor + 6-12 extraction + 4 window, so the multiply is
+  **~45 % of the decode's pipe time**; the decode is ~11 % of the step.
+* **Consequence:** a value-identical, multiply-free decode is worth **~5 %**
+  (15.67 → ~16.5 tok/s) — it does not reach 18.0. Copilot round 1's rank-1
+  "rolling product" is rejected on this measurement: it trades one 1/3-rate
+  multiply for a 64-bit subtract/shift/add plus two `C*r`-ish terms.
+
+## T13 — [x] Copilot consultation rounds 1-2 (user directive 2026-10-18)
+
+* **Files:** `copilot-round{1,2}.md` (briefs), `evidence/copilot-round{1,2}.txt`
+  (raw answers). Invocation: `copilot -p "$(cat <brief>)"`.
+* **Intent:** "keep discussing with copilot iterating over and over until you guys
+  come up with something", restricted to **pure decode** — no pattern/prefetch/
+  load restructuring, no tables, no speculation, bit-exact.
+* **Round 1:** ranked rolling-product recurrence (1), constant-multiply strength
+  reduction (2), lane-class specialisation (3), scheduling/registers (4).
+  Rank 1 → rejected by T12. Rank 3 → see the constraint below.
+* **Round 2:** instruction-count floor **~57 per 8-code call vs the shipped ~64**;
+  the removable budget is precisely the extraction (6 `bfe` for the in-`A_hi`
+  fields + up to 6 ops on the two cross-boundary fields). In-`A_hi` half
+  implemented as T6-A. It also confirmed no arithmetic sharing exists across the
+  eight products and that the two `dot` calls cannot be merged bit-exactly.
+* **Constraint found while applying round 2:** the cross-boundary win requires the
+  lane's `sh0` as a compile-time constant, but
+  `sh0 = (24·lane + 755) mod 32` takes all four values {19, 11, 3, 27} **inside
+  every warp** (`lane % 4`), and each lane's tiles/accumulators are pinned by the
+  bit-exact reduction order — so a per-class `switch` diverges 4 ways and a
+  kernel-variant split cannot separate the classes. The cross-boundary half of
+  round 2 is **not implementable bit-exactly** without a branchless select that
+  costs what it saves.

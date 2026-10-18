@@ -1,0 +1,174 @@
+The highest-value remaining idea is **not pair-sharing a multiply**; it is exploiting the fact that the eight 16-bit fields are overlapping windows at a fixed 3-bit stride. That gives an exact recurrence which may replace seven of the eight constant multiplies, at the cost of wider integer arithmetic and extra shifts/adds.
+
+| Rank | Mechanism | Expected value |
+|---|---|---|
+| 1 | Exact rolling product across overlapping fields | Potentially large; only candidate that can materially reduce multiply count |
+| 2 | 16/32-bit constant-multiply strength reduction after inspecting generated ISA | Medium, but highly hardware/compiler dependent |
+| 3 | Lane-class specialization with immediate shifts | Low-to-medium; likely helps only if integer shift/immediate selection is measurable |
+| 4 | Decode scheduling/register-pressure cleanup | Low; useful mainly if disassembly or occupancy shows a concrete stall |
+
+## 1. Rolling product for the overlapping fields
+
+Assuming the eight extracted fields are consecutive 3-bit-shifted windows, write them as:
+
+```text
+f_next = (f >> 3) | (incoming3 << 13)
+```
+
+Let:
+
+```text
+q = C * f
+C = 0xCBAC1FED
+```
+
+Then an exact recurrence is:
+
+```text
+r = f & 7
+q_next = ((q - C * r) >> 3) + C * incoming3 * 8192
+```
+
+This is mathematically exact because:
+
+```text
+f = 8 * (f >> 3) + r
+f_next = (f >> 3) + incoming3 * 8192
+```
+
+Therefore:
+
+```text
+C * f_next
+= (C * f - C * r) / 8 + C * incoming3 * 8192
+```
+
+The safe implementation should keep `q` in an unsigned type wide enough for the ordinary product. `C * 65535` is below 2^48, so a 64-bit intermediate is sufficient. At each field:
+
+```text
+w = 0x3b603b60u ^ (uint32_t(q) & 0x8fff8fffu)
+```
+
+The final `w` and therefore the `half2` bit pattern are identical. The half conversion and mandated `h.x + h.y` remain untouched, as does the f32 accumulation order.
+
+This is not a lookup table or codebook. `C * r` and `C * incoming3 * 8192` can themselves be formed from three constant shifts/adds because both operands are three-bit values. For example, use the individual bits of `r` and `incoming3` to select `C`, `C<<1`, and `C<<2` with masks or predicated arithmetic.
+
+The main risk is that seven iterations of 64-bit subtract/shift/add operations cost more than seven 32-bit multiplies. It may also increase register pressure. It is nevertheless the strongest candidate because it changes the arithmetic count rather than merely changing syntax.
+
+**Falsifying probe:** retain the existing ring loads and extraction, but add a decode-only arm that:
+
+1. extracts the first field;
+2. computes one exact 64-bit `q = uint64_t(f0) * C`;
+3. derives the remaining seven products with the recurrence;
+4. applies the existing mask, bitcast, half2 add, and digest accumulation in exactly the current order.
+
+Compare against the current eight-multiply arm using both a byte-identical digest check and throughput. If the recurrence is slower, causes register spills, or fails to improve the decode-only probe by at least the noise floor, reject it.
+
+One important detail: first verify that the extraction order really is a consecutive 3-bit window sequence across the 32-bit boundary. If the last two expressions use a different orientation, the recurrence can still be used, but the exact incoming-bit expression must be derived from the actual bit numbering.
+
+## 2. Constant-multiply strength reduction
+
+The multiplier is fixed, so test whether the compiler's generated code is already optimal. If not, explicitly express:
+
+```text
+C * f
+```
+
+as a shift/add/subtract network, possibly using a signed addition chain for `0xCBAC1FED`. This is bit-exact modulo 2^32 when performed with unsigned 32-bit arithmetic.
+
+However, this is only worthwhile if the resulting network has a low addition-chain cost and the Apple integer pipeline treats those operations better than multiply. A generic binary decomposition is unlikely to win: the constant has many set bits, and replacing one multiply with numerous shifts/adds can increase issue pressure and dependency depth.
+
+A potentially better specialized form is to compute only the masked result:
+
+```text
+(C * f) & 0x8fff8fff
+```
+
+and eliminate partial-product work that can never reach selected output bits. This needs care: the selected high bits depend on carries from lower bits, so simply masking `f` or dropping low partial products is not valid. The correct way is to derive a truncated/carry-aware addition chain and exhaustively test all 65,536 inputs.
+
+**Falsifying probe:** a single-field model-free arm using the explicit addition chain versus the compiler's ordinary `f * C`, with the same mask and digest. Test both isolated decode throughput and the full eight-field loop. Reject any form that does not improve both the exact exhaustive result and the measured decode arm.
+
+Do not assume a 16-bit multiply is cheaper. The required output includes selected bits through bit 31, so a low-half multiply alone is insufficient; high-half/carry handling may erase the benefit.
+
+## 3. H1: lane-class specialization
+
+H1 is valid and worth one controlled experiment, but it is unlikely to be the main answer because your measurements already show that extraction is nearly free:
+
+```text
+ring/no decode:                 194.5 GB/s
+window + extraction/no decode:  190.9 GB/s
+```
+
+The possible benefit is therefore limited to the window construction and instruction selection, not the eight extraction expressions themselves.
+
+Use four compile-time lane paths so `sh0` is an immediate. The compiler may then:
+
+- fold shifts by 3, 11, 19, and 27;
+- select immediate-shift instructions;
+- combine the two-word construction into a funnel-shift-like sequence;
+- eliminate dynamic shift masking;
+- simplify the two cross-boundary fields.
+
+But there is no guarantee that Metal's backend exposes a cheaper funnel-shift instruction. It may already lower the variable shift to an efficient form because the value set is uniform and fixed, or it may duplicate code without changing the generated ISA.
+
+The four-way branch is not necessarily four branches per iteration if selected once per lane before the hot loop. Prefer specialization that makes the loop body statically constant while avoiding a repeated switch.
+
+**Falsifying probe:** four arms, all with identical code and digest behavior:
+
+1. current dynamic-shift implementation;
+2. lane-specialized window construction only;
+3. lane-specialized extraction only;
+4. lane-specialized window plus extraction.
+
+Keep the real decode disabled for the first comparison, because extraction is already known to be almost free. Then repeat with real decode enabled. Inspect generated ISA/register counts if available. Reject H1 if the no-decode specialized arm does not improve by more than run-to-run noise; a decode-enabled improvement without a corresponding no-decode improvement likely reflects scheduling noise rather than useful constant folding.
+
+H1 does **not** create a single window for all eight fields. The eight fields are different bit offsets, so the backend cannot generally replace the entire decode with one funnel shift. It might simplify each cross-boundary extraction, but those two expressions already use only a small number of operations.
+
+## 4. Scheduling and register-pressure changes
+
+The decode dependency chain is:
+
+```text
+f -> integer multiply -> mask/xor -> half2 bitcast -> half add -> f32 accumulation
+```
+
+Possible pure-decode scheduling changes include interleaving independent fields more deliberately, keeping several integer products in flight before consuming their half values, or reducing temporary lifetimes. These preserve bit identity if the eight accumulation calls remain in the original order.
+
+This is a secondary optimization. The existing eight accumulators and four-tile body already provide substantial independent work. Also, software pipelining and prefetch-like changes are excluded by the stated constraints. Only make a scheduling change if generated ISA or profiling shows an actual dependency stall or register spill.
+
+**Falsifying probe:** compare the current body with a manually interleaved form that changes only the order in which independent fields are decoded, not the order of accumulation. Use the same digest and the same ring arm. Reject it if integer issue, register count, spills, or throughput do not improve.
+
+## H2: one multiply serving two fields
+
+A generic pair-fold identity is not available in the useful sense. For arbitrary independent 16-bit values `a` and `b`, the required result is:
+
+```text
+F(a,b) = ((C*a) & M, (C*b) & M)
+```
+
+where `M = 0x8fff8fff`. One multiplication of a packed combination such as:
+
+```text
+C * (a | (b << 16))
+```
+
+does not produce two independent products: cross terms and carries from the low half contaminate the high half. Masking cannot generally remove those carries, especially because the required high-half bits depend on lower product bits.
+
+The fields in this kernel overlap, but overlap does not make them algebraically independent products of one packed operand. It is useful for the rolling recurrence above, not for a simple two-for-one multiply.
+
+A proof by exhaustive search over all pairs would be unnecessary unless a very specific packed encoding is proposed. Any candidate identity must be checked over all `2^32` `(a,b)` pairs or proven symbolically; checking only all single-field inputs is insufficient for a pair transform.
+
+The improved H2 direction is therefore:
+
+- **Reject:** one ordinary multiply serving two arbitrary fields.
+- **Accept conditionally:** one initial wide product plus exact recurrence over the seven overlapping windows.
+- **Also test:** an addition-chain implementation of the fixed multiplier, including a mask-aware carry-preserving version.
+
+The practical order is: test the rolling product first, then inspect/test an addition chain, then run H1. Given the decomposition, H1 alone is unlikely to move the production rate substantially; only an arithmetic reduction that survives the 64-bit cost and register-pressure test has a realistic chance of lifting the 3-bit code rate materially above the current ~530 G codes/s.
+
+
+
+Changes    +0 -0
+AI Credits 0.83 (58s)
+Tokens     ↑ 22.6k (9.7k cached, 12.9k written) • ↓ 4.8k (2.6k reasoning)
+Resume     copilot --resume=ed31dbfb-b773-42c2-83ed-10b7a1d5da7c

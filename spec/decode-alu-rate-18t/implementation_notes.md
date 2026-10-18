@@ -115,3 +115,102 @@ Production already processes **4 tiles/lane/iteration** (two trips of two tiles,
 `_a`/`_b` accumulator sets), i.e. it is at the probe's `arm_decode4` shape. Any
 "unroll it again" task starts from `arm_decode8`'s +0.7 %, not from
 `arm_decode`→`arm_decode_u4`'s +4.4 %.
+
+---
+
+## Session block 2 (2026-10-18, evening): multiplier priced, extract_bits landed
+
+### The integer multiplier is 1/3 rate — every earlier int-op count was mis-priced
+
+`examples/alu_boost.rs`: `p2_kind` took a `mode` (0 = shipped 3-op chain,
+1 = multiply only, 2 = int add only, 3 = mask+xor only); new arms `p2_mul16`,
+`p2_mul32`, `p2_add16`, `p2_ax16`. `p2_ax16` is counted as 2 ops/chain: if the
+compiler fused and+xor into one `lop3` the reported rate would halve, and it does
+not (108-110 G is not 54 G).
+
+Medians of 2 interleaved runs, G warp-instructions/s at 32 lanes
+(`evidence/alu_boost-t4-mul-run{1,2}.txt`):
+
+| arm | what it issues | G warp-instr/s | lane-ops/s |
+|---|---|---:|---:|
+| `p2_add16` | int add, 1/chain | 102.4-102.8 | 3.28-3.29 T |
+| `p2_ax16` | and, xor, 2/chain | 108.5-110.1 | 3.47-3.52 T |
+| `p2_mul16` | multiply, 1/chain | **29.8-30.7** | **0.95-0.98 T** |
+| `p2_mul32` | multiply, 32 chains | 30.5-30.6 | flat |
+| `p2_int16` | mul+and+xor, 3/chain | 90.8-91.4 | mul-limited |
+
+`p2_int16`'s 91 G is *explained* by this: 16 muls/iteration cost the same pipe
+time as its 32 bitwise ops (16/30 ≈ 32/105). The earlier reading of 91 G as "the
+int ceiling" was really the multiply's ceiling.
+
+Per 8-code call the decode is ≈ 8 muls (≈ 27 int-op equivalents) + 16 mask/xor +
+6-12 extraction + 4 window build ⇒ the multiply is ~45 % of the decode's pipe
+time, the decode is ~11 % of the step ⇒ **a value-identical multiply-free decode
+is worth ~5 % (15.67 → ~16.5 tok/s)**. This is the number that closes copilot
+round 1's rank-1 (rolling product): it swaps one 1/3-rate multiply for a 64-bit
+subtract/shift/add plus two `C*r` terms.
+
+### T6-A: `extract_bits` spelling in the three fast-path helpers
+
+`crates/kernels/src/linear_repacked.metal` — the six in-`A_hi` fields of
+`extract_v_mcg_32` (both overloads) and `accumulate_mcg_32` are now
+`extract_bits(A_hi, k, 16u)`; the two cross-boundary fields keep
+`((A_hi << s) | (A_lo >> t)) & 0xffff`; the per-field scalar reference at `:178`
+(`decode_state_mcg((A_hi >> 16) & 0xffffu)`) is deliberately untouched.
+
+Evidence, all committed:
+* `evidence/extract-bits-oracle.txt` — `live_kernel_bit_exact`: 0/5376 diff on all
+  six `down_proj` dispatch shapes, plus `gate_proj`/`o_proj` lines at 0 diff.
+* `evidence/extract-bits-oracle-fused.txt` — `fused_bit_exact`: 13 passed.
+* `evidence/extract-bits-sabotage-live.txt` / `-fused.txt` — the same two tests
+  with a single offset changed (`16u → 18u`) in `accumulate_mcg_32` and in the
+  `v[8]` overload: `live_kernel_contiguous4_is_bit_exact_against_colmajor` panics
+  at `live_kernel_bit_exact.rs:190`, and `fused2_*`/`fused3_*` FAIL at
+  `fused_bit_exact.rs:213/306`. The pass is therefore not vacuous.
+* Tooling trap, recorded because it produced a **vacuous sabotage**: `sed -i ''
+  '0,/re/s//x/'` is a GNU address form that **BSD `sed` accepts and ignores** —
+  exit 0, no change, test passes, and a "sabotage verified" claim would be false.
+  Use line addressing (`99s/a/b/`) or perl `-0pi -e` without `/g`.
+
+### The perf A/B is VOID — box state, not a neutral result
+
+Instrument: `crates/engine/tests/perf_probe_head_vs_layers.rs`, arm of record
+`ctl:down shape @3bpw` (production entry point, real layer weights, 21504×5376).
+
+```sh
+cargo test --release -p kaplumba-engine --test perf_probe_head_vs_layers --no-run
+B=$(ls -t target/release/deps/perf_probe_head_vs_layers-* | grep -v '\.d$' | head -1)
+cp "$B" /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/opencode/t14k-ab/kaplumba-tight-baseline
+KAPLUMBA_TEST_MODEL=$HOME/.kaplumba/models/Gxma-repacked \
+  scripts/gpuq try -- "$B" --ignored --nocapture | grep 'ctl:down shape @3bpw'
+```
+
+The `.metal` is embedded in the test binary, and the binary **filename does not
+change** when the kernels change — copy the "before" binary aside *before* editing
+the kernel, or the baseline is overwritten in place.
+
+| measurement window | binary | ms/call | GB/s |
+|---|---|---:|---:|
+| baseline (first) | pre-change | 0.2158 / 0.2169 | 199.8 |
+| +20 min, 6 interleaved runs | pre **and** post | 0.447-0.477 | 93.7-96.9 |
+| same window, control arm | `ctl:down shape @6bpw` | 0.599-0.609 | 100.8 → 71.1 |
+
+Both binaries degrade together and the 6 bpw control degrades in proportion ⇒ the
+box, not the change. No stray process (`pgrep -fl 'target/|kaplumba|perf_probe|
+alu_boost|gemv_shape|live_kernel|fused_bit|gpuq'` clean), no thermal record
+(`pmset -g therm`: "No thermal warning level"), 6.4 GiB top-unused, 1.99 GiB swap.
+This is the box's documented multi-x swing (`spec/decode-18tps-sustained`); the
+change is **unmeasured for speed** and must be A/B'd interleaved in a healthy
+window before R6's ≥ 2 % gate can be called.
+
+### Copilot consultation (user directive: iterate until something appears)
+
+`copilot -p "$(cat spec/decode-alu-rate-18t/copilot-roundN.md)"`; briefs and raw
+answers are committed. Round 1 ranked: rolling product → constant-multiply
+strength reduction → lane-class specialisation → scheduling/registers. Round 2
+estimated the instruction floor at ~57 vs the shipped ~64 per 8-code call and
+pinned the removable budget on the extraction. Constraint discovered while
+applying it: the cross-boundary fields can only be cheapened if the lane's `sh0`
+is compile-time constant, but `sh0 = (24·lane + 755) mod 32` hits all four values
+{19, 11, 3, 27} inside every warp, and each lane's tiles are pinned by the
+bit-exact reduction order ⇒ no bit-exact branchless form beats the funnel spelling.

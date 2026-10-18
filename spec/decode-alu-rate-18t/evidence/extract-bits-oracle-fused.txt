@@ -1,0 +1,42 @@
+
+running 13 tests
+test the_finalize_simd2_sk2_dual_v_can_fail ... ok
+test finalize_simd2_sk2_dual_v_matches_independent_finalizes_and_copy ... ok
+test the_fused3_2col_sk2_can_fail ... ok
+  fused3 sliding q/k/v (real: k and v are the same shape): A, B and C all match independent encodes
+  fused3_2col_sk2 sliding q/k/v (real: k and v are the same shape): A, B and C all match independent encodes
+  fail-first ok: one flipped weight bit moved 128 of 21504 outputs
+test the_fused_comparison_can_fail ... ok
+test the_fused_mlp_1col_grid_can_fail ... ok
+test the_fused2_2col_sk2_can_fail ... ok
+  fused3 full q/kv (real): A, B and C all match independent encodes
+  fused3_2col_sk2 full q/kv (real): A, B and C all match independent encodes
+  fused2 gate/up: EQUAL shapes (the real model) - positive control: A and B both match independent encodes
+test fused2_matches_dual_independent_encodes_with_stride_x ... ok
+  fused2_2col_sk2 gate/up: EQUAL shapes (the real model) - positive control: A and B both match independent encodes
+  fused_mlp_1col_grid gate/up: EQUAL shapes (the real model) - positive control: A and B both match independent encodes
+  fused3 3-way all different: A, B and C all match independent encodes
+  fused3_2col_sk2 3-way all different: A, B and C all match independent encodes
+  fused2 unequal A=21504 B=8192: A and B both match independent encodes
+  fused2_2col_sk2 unequal A=21504 B=8192: A and B both match independent encodes
+  fused_mlp_1col_grid unequal A=21504 B=8192: A and B both match independent encodes
+  fused3 3-way, A 8x C: A, B and C all match independent encodes
+  fused3_2col_sk2 3-way, A 8x C: A, B and C all match independent encodes
+  fused2_2col_sk2 unequal A=8192 B=21504 (partition reversed): A and B both match independent encodes
+  fused_mlp_1col_grid unequal A=8192 B=21504 (partition reversed): A and B both match independent encodes
+  fused2 unequal A=8192 B=21504 (partition reversed): A and B both match independent encodes
+  T14k fail-first ok: +999 acc_hi bias moved 21504 of 21504 outputs
+test the_accumulate_mcg_32_collapse_can_fail ... ok
+  fused2_2col_sk2 smaller shapes A=4096 B=8192: A and B both match independent encodes
+test fused2_2col_sk2_matches_two_independent_encodes ... ok
+  fused_mlp_1col_grid smaller shapes A=4096 B=8192: A and B both match independent encodes
+test fused_mlp_1col_grid_matches_two_independent_encodes ... ok
+  fused3 3-way, C 8x A: A, B and C all match independent encodes
+test fused3_matches_three_independent_encodes ... ok
+  fused3_2col_sk2 3-way, C 8x A: A, B and C all match independent encodes
+test fused3_2col_sk2_matches_three_independent_encodes ... ok
+  fused2 unequal, B 4x wider than A: A and B both match independent encodes
+test fused2_matches_two_independent_encodes ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s
+

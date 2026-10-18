@@ -57,11 +57,17 @@ struct mcg_v8 {
 
 static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0) {
     const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
-    uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+    // `extract_bits` is bit-for-bit `(x >> k) & 0xffff` for k + 16 <= 32 -- the
+    // six fields below lie wholly inside `A_hi`, so the spelling is free of any
+    // value risk and gives the compiler the option of a single bitfield extract
+    // instead of a shift+mask pair. The two cross-boundary fields keep the
+    // funnel form: they span `A_hi`/`A_lo`, which no single 32-bit extract can
+    // reach. See spec/decode-alu-rate-18t (T6, copilot round 2).
+    uint4 c0 = uint4(extract_bits(A_hi, 16u, 16u), extract_bits(A_hi, 13u, 16u), extract_bits(A_hi, 10u, 16u), extract_bits(A_hi, 7u, 16u));
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
-    uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+    uint4 c1 = uint4(extract_bits(A_hi, 4u, 16u), extract_bits(A_hi, 1u, 16u), ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
@@ -84,12 +90,18 @@ static inline void accumulate_mcg_32(
     thread float &acc_lo,
     thread float &acc_hi) {
     const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
-    uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+    // `extract_bits` is bit-for-bit `(x >> k) & 0xffff` for k + 16 <= 32 -- the
+    // six fields below lie wholly inside `A_hi`, so the spelling is free of any
+    // value risk and gives the compiler the option of a single bitfield extract
+    // instead of a shift+mask pair. The two cross-boundary fields keep the
+    // funnel form: they span `A_hi`/`A_lo`, which no single 32-bit extract can
+    // reach. See spec/decode-alu-rate-18t (T6, copilot round 2).
+    uint4 c0 = uint4(extract_bits(A_hi, 16u, 16u), extract_bits(A_hi, 13u, 16u), extract_bits(A_hi, 10u, 16u), extract_bits(A_hi, 7u, 16u));
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
     acc_lo += dot(x, float4(float2(s01), float2(s23)));
-    uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+    uint4 c1 = uint4(extract_bits(A_hi, 4u, 16u), extract_bits(A_hi, 1u, 16u), ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
@@ -98,12 +110,18 @@ static inline void accumulate_mcg_32(
 
 static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {
     const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
-    uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+    // `extract_bits` is bit-for-bit `(x >> k) & 0xffff` for k + 16 <= 32 -- the
+    // six fields below lie wholly inside `A_hi`, so the spelling is free of any
+    // value risk and gives the compiler the option of a single bitfield extract
+    // instead of a shift+mask pair. The two cross-boundary fields keep the
+    // funnel form: they span `A_hi`/`A_lo`, which no single 32-bit extract can
+    // reach. See spec/decode-alu-rate-18t (T6, copilot round 2).
+    uint4 c0 = uint4(extract_bits(A_hi, 16u, 16u), extract_bits(A_hi, 13u, 16u), extract_bits(A_hi, 10u, 16u), extract_bits(A_hi, 7u, 16u));
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
     v[0] = float(s01.x); v[1] = float(s01.y); v[2] = float(s23.x); v[3] = float(s23.y);
-    uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+    uint4 c1 = uint4(extract_bits(A_hi, 4u, 16u), extract_bits(A_hi, 1u, 16u), ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;

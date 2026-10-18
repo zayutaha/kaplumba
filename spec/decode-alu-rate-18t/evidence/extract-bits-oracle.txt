@@ -1,0 +1,38 @@
+
+running 1 test
+down_proj  21504x5376: sk2 fp16 diff count: 0/5376
+down_proj  21504x5376: 2col fp16 diff count: 0/5376
+down_proj  21504x5376: 4col fp16 diff count: 0/5376
+down_proj  21504x5376: 2col_sk2 fp16 diff count: 0/5376
+down_proj  21504x5376: 2col_sk4 fp16 diff count: 0/5376
+down_proj  21504x5376: 1col fp16 diff count: 0/5376
+down_proj  21504x5376: 1col_sk2 fp16 diff count: 0/5376
+down_proj  21504x5376: f32 differs at Some(0) (5376/5376 outputs, max 26 ULP); f16 differs on 0/5376 (max 0 ULP)
+gate_proj  5376x21504: sk2 fp16 diff count: 0/21504
+gate_proj  5376x21504: 2col fp16 diff count: 0/21504
+gate_proj  5376x21504: 4col fp16 diff count: 0/21504
+gate_proj  5376x21504: 2col_sk2 fp16 diff count: 0/21504
+gate_proj  5376x21504: 2col_sk4 fp16 diff count: 0/21504
+gate_proj  5376x21504: 1col fp16 diff count: 0/21504
+gate_proj  5376x21504: 1col_sk2 fp16 diff count: 0/21504
+gate_proj  5376x21504: f32 differs at Some(0) (21504/21504 outputs, max 14 ULP); f16 differs on 0/21504 (max 0 ULP)
+o_proj     4096x5376: sk2 fp16 diff count: 0/5376
+o_proj     4096x5376: 2col fp16 diff count: 0/5376
+o_proj     4096x5376: 4col fp16 diff count: 0/5376
+o_proj     4096x5376: 2col_sk2 fp16 diff count: 0/5376
+o_proj     4096x5376: 2col_sk4 fp16 diff count: 0/5376
+o_proj     4096x5376: 1col fp16 diff count: 0/5376
+o_proj     4096x5376: 1col_sk2 fp16 diff count: 0/5376
+o_proj     4096x5376: f32 differs at Some(0) (5376/5376 outputs, max 353 ULP); f16 differs on 0/5376 (max 0 ULP)
+loopB      1536x256: sk2 fp16 diff count: 0/256
+loopB      1536x256: 2col fp16 diff count: 0/256
+loopB      1536x256: 4col fp16 diff count: 0/256
+loopB      1536x256: 2col_sk2 fp16 diff count: 0/256
+loopB      1536x256: 2col_sk4 fp16 diff count: 0/256
+loopB      1536x256: 1col fp16 diff count: 0/256
+loopB      1536x256: 1col_sk2 fp16 diff count: 0/256
+loopB      1536x256: f32 differs at Some(0) (256/256 outputs, max 3 ULP); f16 differs on 0/256 (max 0 ULP)
+test live_kernel_contig4_is_bit_exact_against_colmajor ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s
+

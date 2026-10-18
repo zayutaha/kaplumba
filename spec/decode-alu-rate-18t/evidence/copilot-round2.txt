@@ -1,0 +1,298 @@
+/ Search (grep)
+  │ "3 bpw|3-bpw|530 G|decode.*half2|half2" in **/* (crates)
+  └ 89 files found
+
+○ Search (grep)                                                                                  20s
+  │ "CBAC1FED|3b603b60|8fff8fff|0xCBAC|0x3b60" in **/*
+  └ Timed out
+
+<final_answer>
+/Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom_kernels/decode_fast/csrc/sdpa_decode_kernels.h:1-220
+/Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom_kernels/decode_fast/csrc/sdpa_decode.metal:1-52
+/Users/zayaantaha/coding/kaplumba/crates/kernels/src/linear_repacked.metal:60-120
+/Users/zayaantaha/coding/kaplumba/crates/kernels/src/linear_repacked.metal:700-750
+/Users/zayaantaha/coding/kaplumba/crates/kernels/src/crux3_decode_algebra.metal:20-80
+/Users/zayaantaha/coding/kaplumba/crates/kernels/src/attention.metal:700-870
+/Users/zayaantaha/coding/kaplumba/crates/engine/tests/fixtures/mcg_shift_mask.metal:1-40
+</final_answer>● search_code_subagent
+
+ ● search_code_subagent Find the shipped Metal kernel that decodes 3 bpw values using 0xCBAC1FE… 29s
+   └ <final_answer>
+ ● file_search **/*kernel*metal · query: "**/*kernel*metal"                                      11s
+   └ No files found matching pattern: **/*kernel*metal
+ ● grep_search 0xCBAC1FED|0x3b603b60 · query: "0xCBAC1FED|0x3b603b60", isRegexp: true
+   └ 186 matches (more results are available)
+ ● grep_search half2.*dot|dot.*half2|__half2_add · query: "half2.*dot|dot.*half2|__half2_add", isRe…
+   └ 5 matches
+ ● grep_search 3 bpw|3 bpw values|bit precision · query: "3 bpw|3 bpw values|bit precision", isRege…
+   └ 1015 matches (more results are available)
+ ● file_search **/*decode*kernel* · query: "**/*decode*kernel*"                                  11s
+   └ 1 files found:
+ ● grep_search accumulates.*dot|dot.*product.*accumulate · query: "accumulates.*dot|dot.*product.*a…
+   └ 3 matches
+ ● file_search **/patches/**/*decode* · query: "**/patches/**/*decode*"                          11s
+   └ 2 files found:
+ ● file_search **/reference/**/*decode* · query: "**/reference/**/*decode*"                      11s
+   └ 35 files found (showing first 20):
+ ● file_search **/*decode_fast* · query: "**/*decode_fast*"                                       5s
+   └ 1 files found:
+ ● file_search **/*sdpa_decode* · query: "**/*sdpa_decode*"                                       5s
+   └ 4 files found:
+ ● grep_search decode_fast · query: "decode_fast", isRegexp: false
+   └ 2 matches
+ ● file_search **/csrc/**/*decode* · query: "**/csrc/**/*decode*"                                 5s
+   └ 6 files found:
+ ● grep_search 0xCBAC1FED · query: "0xCBAC1FED", isRegexp: false
+   └ 128 matches (more results are available)
+ ● grep_search 0x3b603b60 · query: "0x3b603b60", isRegexp: false
+   └ 109 matches (more results are available)
+ ● grep_search half2 · query: "half2", isRegexp: false
+   └ 723 matches (more results are available)
+ ● grep_search dot product.*accumulate|accumulate.*dot product · query: "dot product.*accumulate|ac…
+   └ 4 matches
+ ● read_file filePath: "/Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom…", startLine: …
+   └ File: `/Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom_kernels/d...
+ ● read_file filePath: "/Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom…", startLine: …
+   └ File: `/Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom_kernels/d...
+ ● grep_search decode_fast · query: "decode_fast", isRegexp: false, includePattern: "**/*.metal"
+   └ No matches found for query: decode_fast
+ ● grep_search 0xCBAC1FED · query: "0xCBAC1FED", isRegexp: false, includePattern: "**/*.metal"
+   └ 23 matches (more results are available)
+ ● grep_search 0x3b603b60 · query: "0x3b603b60", isRegexp: false, includePattern: "**/*.metal"
+   └ 30 matches (more results are available)
+ ● grep_search half2 · query: "half2", isRegexp: false, includePattern: "**/*.metal"
+   └ 318 matches (more results are available)
+ ● grep_search dot product · query: "dot product", isRegexp: false, includePattern: "**/*.metal"
+   └ 5 matches
+ ● grep_search accumulate · query: "accumulate", isRegexp: false, includePattern: "**/*.metal"
+   └ 138 matches (more results are available)
+ ● <final_answer>
+   /Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom_kernels/decode_fast/csrc/sdpa_decode
+   _kernels.h:1-220
+   /Users/zayaantaha/coding/kaplumba/reference/omlx/omlx/custom_kernels/decode_fast/csrc/sdpa_decode
+   .metal:1-52
+   /Users/zayaantaha/coding/kaplumba/crates/kernels/src/linear_repacked.metal:60-120
+   /Users/zayaantaha/coding/kaplumba/crates/kernels/src/linear_repacked.metal:700-750
+   /Users/zayaantaha/coding/kaplumba/crates/kernels/src/crux3_decode_algebra.metal:20-80
+   /Users/zayaantaha/coding/kaplumba/crates/kernels/src/attention.metal:700-870
+   /Users/zayaantaha/coding/kaplumba/crates/engine/tests/fixtures/mcg_shift_mask.metal:1-40
+   </final_answer>
+
+● Read probe_codebook_mcg_vs_mul1.rs
+  │ crates/engine/tests/probe_codebook_mcg_vs_mul1.rs
+  └ L1:240 (240 lines read)
+
+● Read probe_budget_reconcile.rs
+  │ crates/engine/tests/probe_budget_reconcile.rs
+  └ L1:240 (240 lines read)
+
+● Read linear_repacked.metal
+  │ crates/kernels/src/linear_repacked.metal
+  └ L1:125 (125 lines read)
+
+● Read probe_variants_window_forms.rs
+  │ crates/engine/tests/probe_variants_window_forms.rs
+  └ L1:240 (240 lines read)
+
+✗ Compute multiplier limbs (shell)
+  │ python3 - <<'PY'
+  │ C=0xCBAC1FED
+  │ print(hex(C&0xffff),hex(C>>16))
+  │ PY
+  └ Permission denied because no interactive user response was available. Retry in an interactive
+    session so the user can approve it, or try an alternative that does not require this permission.
+  Approval check
+    └ ✗ Denied, no one to approve
+
+**Short answer:** 8 scalar issue-instructions/code is not the irreducible floor under your accounting. The shipped source has removable extraction and cross-boundary overhead, but the multiplier remains the dominant irreducible term. With ideal `bfe`/funnel-shift lowering, the practical floor is about **57 issue instructions per 8-code call, or 7.125/code**, using your category convention. If `cvt` is counted per scalar rather than per `float2`, it is **61/call, or 7.625/code**. The exact machine floor cannot be certified from MSL alone; it requires metallib disassembly.
+
+The shipped implementation is `crates/kernels/src/linear_repacked.metal:60-91`. Its operation census is consistent with the existing probe: each code requires one multiply, one `and`, one `xor`, one half2 add, and conversion to f32; `as_type` is a bitcast and should be free.
+
+## 1. Minimum sequence
+
+For one 8-code call, preserving the current values and accumulation order:
+
+| Work | Best-case issue count | Pipe |
+|---|---:|---|
+| Build `A_hi`, `A_lo` | 3 | int |
+| Six fields wholly in `A_hi` | 6 `bfe` | int |
+| Two boundary fields | 2 `shf` / equivalent | int |
+| Eight codebook multiplies | 8 | mul |
+| Eight `and` + eight `xor` | 16 | int |
+| Four half2 adds | 8 half operations under your count | fp |
+| Four `float2` conversions | 4 vector conversions | fp |
+| Eight dot FMAs | 8 | fp |
+| Two loads | 2 | lsu |
+| **Total** | **57** | |
+
+The corresponding integer count is **35**, comprising 27 full-rate integer operations plus 8 multiplier operations. At your measured multiplier ratio, the integer-equivalent pipe cost is:
+
+```text
+27 + 8 * 3.4 = 54.2 full-rate int-op equivalents
+```
+
+The minimum sequence for the decoder itself is therefore:
+
+```text
+A_hi = (wa << sh0) | (wb >> (32 - sh0));  // 3 int ops including A_lo
+A_lo = wb << sh0;
+
+f0..f5 = bfe(A_hi, 16), bfe(A_hi, 13), ..., bfe(A_hi, 1);
+f6    = funnel16(A_hi, A_lo, 30);
+f7    = funnel16(A_hi, A_lo, 27);
+
+for each f:
+    y = (f * 0xCBAC1FED) & 0x8fff8fff;
+    bits = 0x3b603b60 ^ y;
+    h = as_type<half2>(bits);
+    z = h.x + h.y;                 // binary16 add
+```
+
+Then retain the shipped grouping and accumulation sequence:
+
+```text
+acc_lo += dot(x, float4(float2(s01), float2(s23)));
+acc_hi += dot(x, float4(float2(s45), float2(s67)));
+```
+
+No arithmetic sharing is available across the eight products: the windows overlap in source bits, but the mapping `f * C` is nonlinear modulo the retained bits. Likewise, the two `dot` calls cannot be merged without risking a different f32 association or accumulation order.
+
+Your current budget has fat in two places:
+
+1. **The six ordinary extracts:** `>>` plus `& 0xffff` is 12 operations. A true `bfe` reduces this to 6.
+2. **The two cross-boundary extracts:** four operations each is 8 total. A true 16-bit funnel extract reduces this to 2 total.
+
+Thus the removable amount is **12 operations/call** if the current 64-call budget already assumes the folded six extracts; otherwise it is 12 from the literal source census and the stated budget is internally short by roughly five operations. The table as written sums to more than 64 if every listed operation is counted literally, so “64” is a rounded/compiler-vectorized budget rather than a strict scalar census.
+
+## 2. Cross-boundary fields
+
+The identity is:
+
+```text
+A = (uint64_t(wa) | (uint64_t(wb) << 32)) << sh0
+field30 = (A >> 30) & 0xffff;
+field27 = (A >> 27) & 0xffff;
+```
+
+A portable 32-bit MSL spelling for the **within-word** cases is:
+
+```metal
+uint f = extract_bits(wa, offset, 16u);
+```
+
+where:
+
+```text
+field30: offset = 30 - sh0
+field27: offset = 27 - sh0
+```
+
+This is one `bfe` when the 16-bit range lies wholly in `wa`. Given `sh0 ∈ {3,11,19,27}`:
+
+- `A >> 30` is one `bfe` for `sh0 = 19` or `27`.
+- `A >> 27` is one `bfe` for `sh0 = 11`, `19`, or `27`.
+
+For the remaining boundary cases, the ordinary 32-bit formulation is still four operations:
+
+```metal
+uint lo = extract_bits(wa, offset, 32u - offset);
+uint hi = extract_bits(wb, 0u, 16u - (32u - offset));
+uint f = lo | (hi << (32u - offset));
+```
+
+That is two `bfe`, one shift, and one OR. It is not cheaper unless the compiler recognizes a funnel pattern.
+
+For a genuine funnel instruction, write the operation explicitly in source rather than materializing a `ulong`:
+
+```metal
+uint f = (A_hi << shift) | (A_lo >> (32u - shift));
+```
+
+However, MSL has no universally portable, documented 32-bit cross-register funnel-shift intrinsic equivalent to CUDA `__funnelshift`. `rotate()` only rotates one operand; it cannot combine `A_hi` and `A_lo`. A `ulong` expression using `extract_bits()` may produce a single 64-bit extract on some compiler paths, but it is not a guaranteed 32-bit instruction and may be worse on this target.
+
+The best reliable implementation is therefore lane-specialized:
+
+```metal
+if (sh0 == 19u || sh0 == 27u)
+    f30 = extract_bits(wa, 30u - sh0, 16u);
+
+if (sh0 == 11u || sh0 == 19u || sh0 == 27u)
+    f27 = extract_bits(wa, 27u - sh0, 16u);
+```
+
+The `sh0 == 3` boundary cases remain candidates for a compiler-specific `shf`, but should not be credited as an optimization until metallib disassembly proves it.
+
+## 3. Moving integer work to FP
+
+There is no general bit-exact path for doing this.
+
+- FP arithmetic cannot represent arbitrary 32-bit bit patterns exactly once the value is interpreted as a number.
+- FP16 is immediately disqualified.
+- FP32 has only 24 bits of significand, so it cannot preserve all 32 input bits or exact carries.
+- `as_type`/bitcast changes interpretation but does not execute integer work or move it to the FP pipeline.
+- A floating-point emulation of `and`, `xor`, shifts, or carry propagation would require decomposition into smaller fields and additional conversions/arithmetic, increasing work and generally changing NaN/subnormal/rounding behavior.
+
+The only useful overlap is scheduling: leave independent FP conversions, half2 additions, and FMAs available while the integer dependency chain is in flight. That is already what the compiler should attempt. It does not reduce the integer critical-path instruction count.
+
+## 4. Shortening the multiply
+
+For arbitrary 16-bit `f`, there is no cheaper exact partial-product implementation under the measured machine model.
+
+Let:
+
+```text
+f = a + (b << 16)
+a = f & 0xffff
+b = f >> 16
+C = 0xCBAC1FED = 0xCBAC0000 + 0x1FED
+```
+
+The retained portions are:
+
+```text
+low12  = (a * 0x1FED) & 0xfff;
+
+mid12  = (
+           (a * 0xCBAC) +
+           (b * 0x1FED) +
+           ((a * 0x1FED) >> 16)
+         ) & 0xfff;
+```
+
+This is exact because the low 16-bit limb contributes the carry from its upper half into the next limb, and the two cross-products contribute to that same limb. The resulting masked 32-bit value is:
+
+```text
+low12 | (mid12 << 16)
+```
+
+But it requires:
+
+- 3 multiplies instead of 1,
+- at least one shift,
+- at least two additions,
+- masks and packing.
+
+Since every multiply is the slow pipe, this is strictly worse. Multiplying by the constant through shift/add decomposition is also not attractive: `0xCBAC1FED` has too many significant terms, and the resulting 32-bit carry network exceeds the measured ~3.4 integer-op-equivalent cost of one multiply.
+
+The fact that only two 12-bit regions survive does not change this lower bound: the upper retained region depends on carries from discarded bits. Any proposed two-multiply or multiply-free scheme should be rejected unless exhaustive testing demonstrates equality for all 65,536 inputs and the generated ISA is then shown to beat one native multiply.
+
+## 5. Other instruction-level opportunities
+
+The remaining plausible wins are small and compiler-dependent:
+
+- Specialize `sh0`/`rsh0` into four kernel variants so the shifts become immediate operands and the compiler can use `bfe` for the within-word fields.
+- Replace `>> k` plus `& 0xffff` with `extract_bits(x, k, 16u)` and verify that it lowers to `bfe`, not a shift-and-mask pair.
+- Keep `c0`/`c1` in registers and avoid materializing temporary arrays; the current helper already does this.
+- Preserve the current `half4`/`half2` grouping. Replacing it with scalar half additions risks changing operation grouping or increasing conversions.
+- Do not count `as_type<half4>` or `as_type<half2>` as instructions unless disassembly shows an actual move.
+- Check whether `dot()` lowers to the expected four FMAs per four-vector and whether the final accumulator update contracts into the same sequence. Source-level `dot` counting is not sufficient to prove this.
+- Check whether the vector multiply/and/xor expressions are emitted as four lane operations or a target-specific packed instruction. The current measurements suggest the arithmetic is not fused, but the exact issue count still belongs to the metallib disassembly.
+
+So the actionable target is not a recurrence or partial-product multiplier. It is **lane-specialized extraction**, with a credible ceiling of roughly **12 fewer integer instructions per 8-code call** if both `bfe` and cross-word funnel extraction are available.
+
+
+
+Changes    +0 -0
+AI Credits 1.67 (1m 52s)
+Tokens     ↑ 207.3k (144.9k cached, 33.1k written) • ↓ 7.9k
+Resume     copilot --resume=995ca3f9-7b3c-4d4a-93ed-9bfbf4cb9991

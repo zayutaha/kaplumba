@@ -329,7 +329,12 @@ kernel void arm_decode_u4(
 /// Emit one part-2 kind. Every chain is an independent accumulator in a
 /// `#pragma unroll` loop with literal indices, so it stays in registers and the
 /// ILP is exactly the chain count.
-fn p2_kind(name: &str, nin: usize, nfp: usize) -> String {
+/// `mode`: 0 = the shipped 3-op int chain (mul, mask+xor, xor) ; 1 = multiply
+/// only ; 2 = integer add only ; 3 = mask+xor only. 1/2/3 exist to price the
+/// multiplier on its own: the decode's per-field work is ONE multiply plus two
+/// cheap bitwise ops, and whether that multiply is full rate decides whether any
+/// multiply-count reduction (copilot round 1, H2 / rolling product) can pay.
+fn p2_kind(name: &str, nin: usize, nfp: usize, mode: u32) -> String {
     let mut body = String::new();
     // T2: the first version of this generator emitted, per chain,
     //
@@ -343,13 +348,22 @@ fn p2_kind(name: &str, nin: usize, nfp: usize) -> String {
     // operand per chain: the xor's input comes from a DIFFERENT register than
     // the multiply's, so within a chain the two ops are unordered and across
     // chains nothing is shared. Every op still feeds `out`, so none is dead.
-    for c in 0..nin {
-        body.push_str(&format!("            su[c] = su[c] * 0xCBAC1FEDu;\n"));
+    if mode == 0 || mode == 1 {
+        for c in 0..nin {
+            body.push_str(&format!("            su[c] = su[c] * 0xCBAC1FEDu;\n"));
+        }
     }
-    for c in 0..nin {
-        body.push_str(&format!(
-            "            su[c] = 0x3b603b60u ^ (su[c] & 0x8fff8fffu);\n"
-        ));
+    if mode == 0 || mode == 2 {
+        for c in 0..nin {
+            body.push_str(&format!("            su[c] = su[c] + 0xCBAC1FEDu;\n"));
+        }
+    }
+    if mode == 0 || mode == 3 {
+        for c in 0..nin {
+            body.push_str(&format!(
+                "            su[c] = 0x3b603b60u ^ (su[c] & 0x8fff8fffu);\n"
+            ));
+        }
     }
     // Two operands per chain is enough to break the dependency, but it COSTS a
     // second live register per chain. 16 chains x 2 uints = 32 registers before
@@ -432,19 +446,23 @@ fn msl() -> String {
     s.push_str(&arm_ring("arm_x32_shift", 2, Body::ExtractShift32, 1));
     s.push_str(&arm_ring("arm_x32_bfe", 2, Body::ExtractBfe32, 1));
     s.push_str(&arm_ring("arm_x32_decode", 2, Body::DecodeX32, 1));
-    for (name, ni, nf) in [
-        ("p2_int4", 4, 0),
-        ("p2_int8", 8, 0),
-        ("p2_int16", 16, 0),
-        ("p2_int32", 32, 0),
-        ("p2_fp4", 0, 4),
-        ("p2_fp8", 0, 8),
-        ("p2_fp16", 0, 16),
-        ("p2_fp32", 0, 32),
-        ("p2_mix16", 16, 16),
-        ("p2_mix32", 32, 32),
+    for (name, ni, nf, mode) in [
+        ("p2_int4", 4, 0, 0u32),
+        ("p2_int8", 8, 0, 0),
+        ("p2_int16", 16, 0, 0),
+        ("p2_int32", 32, 0, 0),
+        ("p2_fp4", 0, 4, 0),
+        ("p2_fp8", 0, 8, 0),
+        ("p2_fp16", 0, 16, 0),
+        ("p2_fp32", 0, 32, 0),
+        ("p2_mix16", 16, 16, 0),
+        ("p2_mix32", 32, 32, 0),
+        ("p2_mul16", 16, 0, 1),
+        ("p2_mul32", 32, 0, 1),
+        ("p2_add16", 16, 0, 2),
+        ("p2_ax16", 16, 0, 3),
     ] {
-        s.push_str(&p2_kind(name, ni, nf));
+        s.push_str(&p2_kind(name, ni, nf, mode));
     }
     s
 }
@@ -824,7 +842,7 @@ fn main() {
     let mut p2_times: Vec<Vec<f64>> = Vec::new();
     for name in [
         "p2_int4", "p2_int8", "p2_int16", "p2_int32", "p2_fp4", "p2_fp8", "p2_fp16", "p2_fp32",
-        "p2_mix16", "p2_mix32",
+        "p2_mix16", "p2_mix32", "p2_mul16", "p2_mul32", "p2_add16", "p2_ax16",
     ] {
         let f = lib
             .get_function(name, None)
@@ -862,6 +880,7 @@ fn main() {
             "p2_int4" | "p2_fp4" => 4.0,
             "p2_int8" | "p2_fp8" => 8.0,
             "p2_int16" | "p2_fp16" | "p2_mix16" => 16.0,
+            "p2_mul16" | "p2_add16" | "p2_ax16" => 16.0,
             _ => 32.0,
         };
         let instrs_per_iter = match name {
@@ -869,6 +888,11 @@ fn main() {
             // the two independent operands. The old `* 2.0` under-counted the
             // repaired body, which would silently inflate every int rate by 50%.
             "p2_int4" | "p2_int8" | "p2_int16" | "p2_int32" => chains * 3.0,
+            // One op per chain per iteration; `p2_ax16` is the and+xor pair,
+            // counted as two. If the compiler folds them into one LOP3 the
+            // reported rate halves and that is the diagnostic, not a bug.
+            "p2_mul16" | "p2_mul32" | "p2_add16" => chains * 1.0,
+            "p2_ax16" => chains * 2.0,
             "p2_fp4" | "p2_fp8" | "p2_fp16" | "p2_fp32" => chains * 2.0, // 2 fma
             "p2_mix16" => 16.0 * 2.0 + 16.0 * 2.0,
             _ => 32.0 * 4.0,
