@@ -325,3 +325,21 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   step (~16.5 tok/s), and only if the bubbles are launch-bound rather than
   dependency-bound. If the A/B is flat, the 34 µs is dependency/pipeline drain and
   the axis is closed — record it either way.
+* **SUB-QUESTION CLOSED (measured, same session):** buffering is *not* the cost.
+  `KAPLUMBA_DECODE_MAX_DISPATCHES_PER_BUFFER` 50 vs 2500 is neutral
+  (15.592/15.596 and 15.624/15.673 tok/s, interleaved, 256 tokens) ⇒ commit
+  boundaries cost nothing and the ~7 ms of unaccounted step time is
+  **per-dispatch front-end cost** (~14.5 µs × 481 = 7 ms). Only *fewer dispatches*
+  help; no env knob fixes this.
+* **Pointers:** the two ops are `crates/kernels/src/linear.metal:843`
+  (`post_attn_pre_ffn_dual_transform`) and the `post_ffn_out` encodes at
+  `crates/engine/src/model.rs:2963`/`:3046`; the dual transform is encoded at
+  `model.rs:2525` (`encode_post_attn_pre_ffn_dual_transform`, stamps at
+  `:2483`/`:2541`). Read `model.rs:2440-2560` and `:2930-3060` for each input's
+  *producer* dispatch, then fold the elementwise op into that kernel's epilogue
+  (same order, same rounding). 120 of 481 dispatches (25 %) disappear if both fold
+  cleanly: estimated 3.0-3.7 ms of the step ⇒ **16.4-16.8 tok/s**, exactly the
+  16.5 target.
+* **On 17.5:** unreachable on this axis — it needs the entire ALU cost to vanish
+  (zero-ALU bound 17.4-17.7, measured 230.8 GB/s at the production shape), and the
+  decode is mandatory. 16.4-16.8 is the honest top of T14 + T6-A.
