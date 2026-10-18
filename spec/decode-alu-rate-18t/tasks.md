@@ -251,7 +251,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   algebra. T6-E failed the required output-identity gate. No candidate cleared
   the 2% gate. R3's ≥15% issue reduction is not met.
 
-### T6-E — [x] Reject shared cross-boundary state funnel (commit pending)
+### T6-E — [x] Reject shared cross-boundary state funnel (commit `57e99054`)
 
 * **Files:** `crates/engine/examples/alu_boost.rs`, evidence, implementation notes.
 * **Intent:** screen Copilot's exact identity
