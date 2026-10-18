@@ -1377,11 +1377,8 @@ impl DecoderLayer {
     ///     prefill would read `pos` and `offset` from the wrong place, and
     ///     prefill's norms may pick a different per-row kernel for large `rows`
     ///     (see the `norm_rope_qkv` comment above).
-    ///   * `KAPLUMBA_USE_CROSS_LAYER=1` -- off by default after the loaded target
-    ///     produced divergent layer-1 K/V and logits on this path.
-    ///   * split-K2 -- the fused kernel reproduces `_sk2`'s 1024-thread
-    ///     reduction. The sk4 finalize reduces four partials in a different
-    ///     order and no-SK reduces one; neither is bit-identical to it.
+    ///   * split-K2 or split-K4 -- each has a fused kernel that reproduces its
+    ///     standalone finalizer's reduction order. The no-SK route does not.
     ///   * `permutation_mode == 1` -- otherwise layer L+1 does a plain
     ///     `hidden_norm` plus a separate transform, a different shape of work.
     ///   * the norm and q-input-signs must be GPU-resident, since the fused
@@ -1398,9 +1395,8 @@ impl DecoderLayer {
             && self.weights.down_proj.permutation_mode == 1
             && self.weights.down_proj.out_features % 32 == 0
             && matches!(self.weights.down_proj.rate, Exl3Rate::Integer(3))
-            && !env_flag("KAPLUMBA_SK4")
-            && !env_flag("KAPLUMBA_NO_SK2")
-            && !env_flag("KAPLUMBA_D_NOSK")
+            && (env_flag("KAPLUMBA_SK4")
+                || (!env_flag("KAPLUMBA_NO_SK2") && !env_flag("KAPLUMBA_D_NOSK")))
             && !kaplumba_kernels::ablated("finalize_post_ffn")
             && next_layer.is_some_and(|next| {
                 next.weights.q_proj.permutation_mode == 1

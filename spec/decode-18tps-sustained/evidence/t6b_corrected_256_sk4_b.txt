@@ -1,0 +1,18 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 902 ms
+# Understanding the Fabric of Reality: Special and General Relativity
+
+Albert Einstein’s theories of relativity fundamentally altered our understanding of space, time, and gravity. Before Einstein, the world adhered to Newtonian physics, which viewed time as absolute—a universal clock ticking at the same rate for everyone—and space as a static stage where events unfolded. Einstein shattered these concepts by proposing that space and time are not separate entities but are woven together into a four-dimensional fabric called **spacetime**.
+
+Relativity is divided into two parts: Special Relativity (1905), which deals with flat spacetime and constant motion, and General Relativity (1915), which deals with curved spacetime and gravity.
+
+---
+
+## Part I: Special Relativity
+
+Special Relativity is named as such because it deals with a "special" case: motion in straight lines at constant speeds (inertial frames of reference). It is built upon two fundamental postulates:
+
+1. **The Principle of Relativity:** The laws of physics are the same in all inertial reference frames.
+2. **The Constancy of the Speed of Light:** The speed of light in a vacuum is constant ($c \approx 3 \times 10^8$ m/s) for all observers, regardless of
+prompt_tokens=38 generated_tokens=256 stopped_on_eos=false load_ms=902.222 ttft_ms=1242.471 prefill_tok_s=30.601 decode_tok_s=14.580 peak_resident_pages_bytes=12873613312

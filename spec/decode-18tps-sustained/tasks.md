@@ -49,12 +49,12 @@
 - [x] **T6a — Implement Split-K=4 cross-layer multi-transform fusion.** Commit: `bd1654f2`.
   - **Files:** `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`, `crates/engine/tests/cross_layer_multi_transform_bit_exact.rs`.
   - **Intent:** Implement `finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4` and route the existing opt-in `KAPLUMBA_SK4` Down path through cross-layer fusion.
-  - **Check/result:** Metal parity passed against the independent sequential SK4 finalizer and next-layer norm at widths 128 and 5376, with and without V. Invalid split and short raw buffers rejected. Deliberately dropping the fourth partial made the parity test fail at width 128 with a residual output mismatch; restored code passed all 3 focused tests.
+  - **Check/result:** Metal parity passed against the independent sequential SK4 finalizer and next-layer norm at widths 128 and 5376, with and without V. Invalid split and short raw buffers rejected. Deliberately dropping the fourth partial made the parity test fail at width 128 with a residual output mismatch; restored code passed all 3 focused tests. The original model eligibility guard still excluded SK4, found and corrected during T6b.
 
-- [x] **T6b — Measure and select the production Down-projection split count.** Commit: `f0c50e0`.
+- [x] **T6b — Measure and select the production Down-projection split count.** Initial measurement commit: `f0c50e0`; corrected routing and final result commit recorded in the following status update.
   - **Files:** `crates/engine/src/model.rs`, `spec/decode-18tps-sustained/evidence/`, `implementation_notes.md`.
   - **Intent:** Interleave SK2 and SK4 model runs with the fused finalizers, then enable SK4 by default only if it improves sustained decode. SK4's isolated 155.5 GB/s vs SK2's 136.4 GB/s does not establish an end-to-end win.
-  - **Check/result:** EVALUATED & REJECTED AS DEFAULT. Three interleaved 32-token per-kernel runs each: SK2 Down-proj 13.739/13.787/13.789 ms, SK4 13.725/13.762/13.727 ms per token; no material gain. Two 256-token sampled runs each at seed 1729: SK2 13.716/14.606 tok/s, SK4 14.610/14.610 tok/s. Warmed difference was 0.004 tok/s. No swap growth. SK2 remains default; SK4 remains opt-in. Evidence: `evidence/t6b_sk*.txt`, `evidence/t6b_256_sk*.txt`.
+  - **Check/result:** The initial logs measured standalone SK4 due to the stale eligibility guard. Corrected guard and confirmed reachability: with fusion on, next-layer `norm_transform` fell from 0.872 to 0.018 ms/token against `KAPLUMBA_NO_CROSS_LAYER=1`, with matching 32-token greedy output. Corrected 256-token sampled A/B/B/A: SK2 14.594/14.585 tok/s, fused SK4 14.580/14.604 tok/s; no meaningful gain. Swap stayed at 1,396 MiB. SK2 remains default, fused SK4 opt-in. Evidence: `evidence/t6b_corrected_*.txt`.
 
 - [ ] **T7 — QKV and O-projection inner loop wave balancing.**
   - **Files:** `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`.

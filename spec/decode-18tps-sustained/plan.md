@@ -35,7 +35,7 @@ Original task estimates no longer sum to the target after T6b's negative result.
 - **Task 4b**: Vectorize `fused_mlp_1col` and eliminate full attention finalizer copy (Completed: `d85061dd`).
 - **Task 4c**: Evaluate in-threadgroup Gate+Up paired GEMV and record negative result on non-contiguous weight streaming (Completed).
 - **Task 6a**: Down-projection Split-K=4 cross-layer multi-transform kernel and opt-in routing. Implement this first while available memory is below the 14 GiB model-load threshold; its local Metal tests do not load the model.
-- **Task 6b**: Interleaved model A/B and production split-count selection. Completed: SK4 did not improve Down-proj; SK2 retained.
+- **Task 6b**: Corrected the model's cross-layer eligibility guard and repeated model A/B. Fused SK4 and SK2 both measured about 14.59 tok/s over 256 sampled tokens, so SK2 remains the production split count.
 - **Task 5a**: Repair the source-derived Gate/Up parity harness after vectorized quad-word loading changed its source anchors.
 - **Task 5b**: Gate/Up `fused2_2col` ALU interleaving evaluated and rejected: measured gain was within noise, so the original −3.5 to −4.5 ms estimate is unavailable.
 - **Task 7**: QKV and O-projection inner loop wave balancing (−2.2 ms).
@@ -46,7 +46,7 @@ Original task estimates no longer sum to the target after T6b's negative result.
 - **Risk**: Overlapping 4 tiles in `fused2_2col` increases register pressure past 32 registers, reducing threadgroup occupancy from 16 to 8 per core.
   - *Outcome*: Current-vectorized Gate/Up and Up/Gate decode interleaving gave a noise-level microbenchmark result. Production kernel retained.
 - **Risk**: Split-K=4 on Down-proj increases intermediate partial buffer traffic that offsets compute gains.
-  - *Outcome*: GPU-stamped A/B and 256-token sampled model runs found no warm steady-state gain. Retain SK2 by default.
+  - *Outcome*: The first runs used standalone SK4 because `cross_layer_fusion_applies` excluded SK4. Corrected routing, verified fused dispatch reachability, and repeated 256-token sampled A/B; fused SK4 did not improve sustained throughput.
 
 ## 5. Requirement Mapping
 - Requirement 1 (sustained throughput): T5b, T6b, T7, T8, T9.
