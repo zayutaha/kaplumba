@@ -294,7 +294,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   cause was not isolated. No timing was run. Diagnostic code was removed.
   Evidence: `evidence/t6e-cross-funnel.txt`.
 
-### T6-G — [x] Predecode independent c1 integer work (commit pending)
+### T6-G — [x] Predecode independent c1 integer work (commit `67a3a325`)
 
 * **Files:** `crates/engine/examples/alu_boost.rs`, evidence, implementation notes;
   production `linear_repacked.metal` only if every gate clears.
