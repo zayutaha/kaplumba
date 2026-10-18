@@ -113,6 +113,10 @@
     - **Files:** `crates/kernels/src/linear_repacked.metal` (reverted), `implementation_notes.md`.
     - **Intent:** Replace each 16-bit MCG state's 32-bit affine multiply with reconstructed low/high partial products, attempting to move Gate/Up work from the Integer+Complex limiter while retaining every decoded binary16 bit.
     - **Check/result:** The candidate passed `fused_bit_exact` 12/12 and its pre-existing defect checks, but a force-loaded 256-token greedy run regressed to **10.383 tok/s**. It was immediately reverted. `CompileOptions::new()` already reports `fast_math_enabled=true`; compiler flag enablement is not remaining headroom.
+  - [x] **T14f — Screen an 8-bit-decomposed MCG constant-table decoder.** Candidate rejected; documentation commit follows this task update.
+    - **Files:** `crates/kernels/src/linear_repacked.metal` (reverted), `implementation_notes.md`.
+    - **Intent:** Decompose the 16-bit MCG state into two 8-bit components and replace multiplication with two cache-resident 256-entry constant-table reads, avoiding the previously rejected 65,536-entry lookup's cache footprint.
+    - **Check/result:** Arithmetic parity passed `fused_bit_exact` 12/12, but a force-loaded 256-token greedy run fell to **5.509 tok/s**. Divergent constant reads are far more expensive than the vector integer multiply even with only 2 KiB of table data. The production arithmetic decoder was restored.
 
 - [x] **T15 — Phase 1: MLP Activation Direct Staging & Fallback Toggle.**
   - **Files:** `crates/engine/src/model.rs`, `crates/kernels/src/linear.rs`, `crates/kernels/src/linear.metal`, `implementation_notes.md`.

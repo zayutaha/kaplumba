@@ -425,4 +425,10 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - The force-loaded 44-token-prompt, 256-token greedy model run locked all 12,046,221,312 eligible weight bytes and measured **10.383 tok/s**, versus the current 15.480 tok/s short greedy baseline. The additional partial multiplications are a decisive regression; source was restored before continuing. System swap remained at the prior 2016 MiB level.
 - `cargo test --release -p kaplumba-engine --test mcg_throughput decoded_half_bits_match_cpu -- --exact --nocapture` also reports `Metal fast_math_enabled=true` for the same default `CompileOptions` used by `LinearKernels::new`; explicitly enabling fast math is not a remaining compiler lever.
 
+## 2026-10-18: T14f Rejected — 8-bit MCG Constant Tables
+
+- Candidate replaced `state * 0xCBAC1FEDu` in `extract_v_mcg_32` with `(table_lo[state & 0xff] + table_hi[state >> 8])`, where each 256-entry uint table represented one byte's exact contribution to the 32-bit product. The two tables totalled 2 KiB, deliberately avoiding the random 256 KiB full-state LUT that had already regressed.
+- `cargo test --release -p kaplumba-engine --test fused_bit_exact -- --nocapture` passed all 12 independent projection parity cases before model measurement.
+- Through a `scripts/gpuq try --` force-load, all 12,046,221,312 eligible model bytes locked successfully. The fixed 44-token prompt and 256 greedy tokens measured **5.509 tok/s**. Thus the GPU cannot make divergent constant-cache reads competitive with the vector integer multiply even at this footprint. The full candidate was reverted; system swap remained at 2016 MiB.
+
 
