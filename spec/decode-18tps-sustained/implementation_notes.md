@@ -113,3 +113,83 @@
   - Preserved `fused2_2col_sk2` behind `KAPLUMBA_FUSED2_SK2=1` and `KAPLUMBA_USE_SK=1` flag.
   - Non-split `fused2_2col` remains the default production route.
 
+## 2026-10-18: T4b Vectorization & Fused QK+V Copy Elimination (Commit `d85061dd`)
+
+### 1. Vectorized `linear_gemv_ishizuki_k3_fused_mlp_1col`
+- Replaced scalar word iterations in `linear_gemv_ishizuki_k3_fused_mlp_1col` and `linear_gemv_ishizuki_k3_fused_mlp_1col_grid` with `make_indexed_quad_words4`, paired `half2` vector loads, and hardware `dot(float4, float4)` operations.
+- Direct bit-exact parity verified across all shapes in `crates/engine/tests/fused_bit_exact.rs`.
+
+### 2. Elimination of Full Attention Finalizer Copy (`encode_gemv_fused2_qk_v`)
+- Full attention layers in Gemma 4 31B (10 of 60 layers) project Q, K, and V separately. Previously, K and V projections were finalized into separate scratch buffers followed by an extra `encode_copy` dispatch to move `scratch.k` to `scratch.v` buffer.
+- Designed and added `linear_finalize_simd2_sk2_dual_v` in `linear.metal` and wired it through `LinearKernels` as `encode_gemv_fused2_qk_v` in `crates/engine/src/model.rs`.
+- This eliminates 10 separate GPU dispatch barriers and the redundant DRAM roundtrip per decode token.
+- Tested via unit test `finalize_simd2_sk2_dual_v_matches_independent_finalizes_and_copy` and fail-first defect test `the_finalize_simd2_sk2_dual_v_can_fail` in `crates/engine/tests/fused_bit_exact.rs`. All 12/12 tests pass.
+
+## 2026-10-18: Interleaved Gate+Up Weight Buffer Contention (Crucial Negative Result)
+
+### 1. Hypothesis & Design
+- Evaluated whether pairing Gate and Up columns within the *same* threadgroup (`linear_gemv_ishizuki_k3_fused_mlp_1col_sk2` with Split-K=2, 2,688 threadgroups) would boost throughput by sharing the single activation vector $x$ across both projections in threadgroup registers.
+
+### 2. Empirical Benchmark Result (M4 Pro Hardware)
+- Baseline `fused2_2col_sk2` (streaming 2 columns of same weight buffer): **15.121 tok/s**.
+- Candidate `fused_mlp_1col_sk2` (pairing 1 col Gate + 1 col Up from distinct buffers): **14.716 tok/s** (−2.7% slower).
+
+### 3. Hardware Root Cause Analysis
+- In `fused2_2col`, each threadgroup streams two columns of the *same* matrix (`packed_a` or `packed_b`). Memory accesses are 100% contiguous, maximizing DRAM burst lengths and L2 streaming prefetch efficiency.
+- In `fused_mlp_1col_sk2`, each threadgroup reads simultaneously from two completely distinct weight buffers separated by hundreds of megabytes in DRAM. This causes memory controller channel thrashing, interleaving non-contiguous bursts, and evicts L2 cache lines prematurely.
+- **Invariant:** Contiguous buffer locality per threadgroup strictly outperforms activation register sharing when streaming multi-gigabyte weight tensors on Apple Silicon unified memory.
+
+## 2026-10-18: Fresh Per-Kernel GPU Profiling Census (`KAPLUMBA_DECODE_PROFILE=kernel`)
+
+Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using Gemma 4 31B EXL3 (`Gxma-repacked`, 12.046 GB locked):
+
+### 1. Per-Kernel Latency & Share (12-step median)
+- **Total GPU own-time per token:** **66.137 ms**
+- **Median step span:** **74.469 ms**
+
+| Kernel | Dispatches/Tok | Total ms / 12 Tok | Own ms / Step | Share of GPU Time | Effective BW |
+|---|---|---|---|---|---|
+| `gate_up_gelu` | 60 | 322.782 ms | **26.899 ms** | **40.67%** | 193.4 GB/s |
+| `down_proj` | 60 | 164.804 ms | **13.734 ms** | **20.77%** | 189.4 GB/s |
+| `qkv_proj` | 50 (sliding) | 108.370 ms | **9.031 ms** | **13.65%** | 183.0 GB/s |
+| `o_proj` | 60 | 79.504 ms | **6.625 ms** | **10.02%** | 165.2 GB/s |
+| `head/gemv` | 1 | 48.581 ms | **4.048 ms** | **6.12%** | **261.8 GB/s** (96% peak) |
+| `qk_proj` | 10 (full) | 24.305 ms | **2.025 ms** | **3.06%** | 122.5 GB/s |
+| `attention` | 60 | 15.532 ms | **1.294 ms** | **1.96%** | — |
+| `post_attn_pre_ffn_dual_transform` | 60 | 12.988 ms | **1.082 ms** | **1.64%** | — |
+| `post_ffn_out` | 60 | 12.279 ms | **1.023 ms** | **1.55%** | — |
+| `kv_norm_rope_cache` | 60 | 3.781 ms | **0.315 ms** | **0.48%** | — |
+| `norm_transform` | 60 | 0.230 ms | **0.019 ms** | **0.03%** | — |
+| `head/final_norm`, `softcap`, `argmax` | 3 | 0.415 ms | **0.035 ms** | **0.05%** | — |
+| `chunk/embedding`, `copy_last_row` | 2 | 0.073 ms | **0.006 ms** | **0.01%** | — |
+
+- **Total GEMV Projections:** **62.36 ms** (**94.3%** of all GPU execution).
+- **Total Non-GEMV Execution:** **3.76 ms** (**5.7%** of all GPU execution).
+
+### 2. The 10.59 ms Deficit to Reach $\ge 18.0\text{ tok/s}$ ($\le 55.55\text{ ms}$)
+- To hit $18.0\text{ tok/s}$ ($55.55\text{ ms/tok}$), we must eliminate **$10.59\text{ ms}$** of GPU execution time.
+- Because non-GEMVs take only 3.76 ms combined (and norms are mathematically required), $\ge 90\%$ of the reduction must come from the 3 bpw GEMV projections (`gate_up`, `down`, `qkv`, `o`, `qk`).
+
+---
+
+## Next Concrete Optimization Steps
+
+### 1. Step 1 (T5): Gate/Up ALU Integer Issue Overlap & Register Pressure Optimization
+- **Target:** Save **~3.5 – 4.5 ms** (bring `gate_up_gelu` from 26.90 ms to $\le 22.8\text{ ms}$).
+- **Mechanism:** In `linear_gemv_ishizuki_k3_fused2_2col`, the inner K loop extracts 3-bit MCG weights. While quad-word loads (`make_indexed_quad_words4`) are vectorized, the integer shift, mask, and multiply chains for `qw0` and `qx0` are currently executed in sequence. Interleave independent ALU instructions across the 4 unpacked tiles, eliminate redundant pointer recalculations, and keep live registers strictly below 32 per thread to maintain 16 concurrent threadgroups per core.
+
+### 2. Step 2 (T6): Down-Proj Split-K=4 with Cross-Layer Multi-Transform Fusion
+- **Target:** Save **~2.0 – 2.5 ms** (bring `down_proj` from 13.73 ms to $\le 11.5\text{ ms}$).
+- **Mechanism:** In `gemv_bandwidth.rs`, `colmajor_2col_sk4` reached 155.5 GB/s vs 136.4 GB/s for `sk2` on Down-proj dimensions ($K=21504, N=5376$). However, SK4 was not enabled by default because `finalize_post_ffn_and_next_input_norm_qkv_multi_transform` only supported SK2, forcing fallback to separate non-fused norm dispatches. Implement `finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4` to allow SK4 Down-proj without losing cross-layer fusion.
+
+### 3. Step 3 (T7): QKV & O-Projection Inner Loop Wave Balancing
+- **Target:** Save **~2.2 ms** (bring `qkv_proj` from 9.03 ms to $\le 7.6\text{ ms}$, `o_proj` from 6.63 ms to $\le 5.6\text{ ms}$).
+- **Mechanism:** In `linear_gemv_ishizuki_k3_fused3_2col`, promote a 4-tile unroll integer pipeline. For `o_proj`, tune Split-K4 threadgroup wave distribution for $K=8192$.
+
+### 4. Step 4 (T8): Full Attention QK-Projection Tile Extraction
+- **Target:** Save **~0.5 ms** (bring `qk_proj` from 2.03 ms to $\le 1.5\text{ ms}$).
+- **Mechanism:** For the 10 full attention layers, restructure QK projection dispatch from 192 threadgroups to 384–768 threadgroups to eliminate wave starvation across 20 GPU cores.
+
+### 5. Step 5 (T9): Full End-to-End Acceptance Verification
+- **Target:** Validate sustained throughput $\ge 18.0\text{ tok/s}$ across 256 generated tokens at temperature 1.0, top_k 64, top_p 0.95, and verify 100% bit-exact greedy reproducibility at temperature 0.0 with zero swap growth.
+
