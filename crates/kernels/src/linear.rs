@@ -537,6 +537,7 @@ pub struct LinearKernels {
     pub finalize_simd_sk4_pipeline: ComputePipelineState,
     pub finalize_simd3_pipeline: ComputePipelineState,
     pub finalize_simd3_sk2_pipeline: ComputePipelineState,
+    pub finalize_simd2_sk2_dual_v_pipeline: ComputePipelineState,
     finalize_gated_gelu_pipeline: ComputePipelineState,
     pub finalize_gated_gelu_sk2_pipeline: ComputePipelineState,
     finalize_gated_gelu_and_down_input_pipeline: ComputePipelineState,
@@ -810,6 +811,8 @@ impl LinearKernels {
             pipeline_audit::build(&device, &library, "linear_finalize_gated_gelu_simd_sk2")?;
         let finalize_simd3_sk2_pipeline =
             pipeline_audit::build(&device, &library, "linear_finalize_simd3_sk2")?;
+        let finalize_simd2_sk2_dual_v_pipeline =
+            pipeline_audit::build(&device, &library, "linear_finalize_simd2_sk2_dual_v")?;
         let finalize_gated_gelu_and_down_input_pipeline = pipeline_audit::build(
             &device,
             &library,
@@ -951,6 +954,7 @@ impl LinearKernels {
             finalize_simd_sk4_pipeline,
             finalize_simd3_pipeline,
             finalize_simd3_sk2_pipeline,
+            finalize_simd2_sk2_dual_v_pipeline,
             finalize_gated_gelu_pipeline,
             finalize_gated_gelu_sk2_pipeline,
             finalize_gated_gelu_and_down_input_pipeline,
@@ -3067,6 +3071,117 @@ impl LinearKernels {
             u64::from(blocks_b) * 32,
             32,
         )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_gemv_fused2_qk_v(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        packed_a: &Buffer,
+        offset_a: u64,
+        out_features_a: usize,
+        output_signs_a: &Buffer,
+        output_a: &Buffer,
+        packed_b: &Buffer,
+        offset_b: u64,
+        out_features_b: usize,
+        output_signs_b: &Buffer,
+        output_b: &Buffer,
+        output_v: &Buffer,
+        input: &Buffer,
+        input_signs: &Buffer,
+        transformed: &Buffer,
+        raw_a: &Buffer,
+        raw_b: &Buffer,
+        in_features: usize,
+        pretransformed: bool,
+        stride_x: u32,
+    ) -> Result<(), KernelError> {
+        if !pretransformed {
+            let input_blocks = to_u32(in_features / 128, "input dimension")?;
+            encoder.dispatch_1d(
+                &self.input_pipeline,
+                &[Some(input), Some(input_signs), Some(transformed)],
+                &input_blocks.to_le_bytes(),
+                u64::from(input_blocks) * 32,
+                32,
+            )?;
+        }
+        let tiles_a = (out_features_a / 16) as u64;
+        let tiles_b = (out_features_b / 16) as u64;
+        let shape = [
+            to_u32(in_features, "in_features")?,
+            to_u32(out_features_a, "out_features_a")?,
+            to_u32(out_features_b, "out_features_b")?,
+            stride_x,
+        ];
+        if (env_flag("KAPLUMBA_USE_SK") || env_flag("KAPLUMBA_QKV_SK2") || env_flag("KAPLUMBA_FUSED2_SK2"))
+            && !env_flag("KAPLUMBA_NO_FUSED2_2COL_SK2")
+            && out_features_a % 32 == 0
+            && out_features_b % 32 == 0
+        {
+            if let Some(pipeline) =
+                self.ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
+            {
+                Self::trace_gemv("linear_gemv_ishizuki_k3_fused2_2col_sk2");
+                let groups = tiles_a + tiles_b;
+                encoder.dispatch_1d_offset(
+                    pipeline,
+                    &[
+                        TensorRef::new(packed_a, offset_a),
+                        TensorRef::new(packed_b, offset_b),
+                        TensorRef::new(transformed, 0),
+                        TensorRef::new(raw_a, 0),
+                        TensorRef::new(raw_b, 0),
+                    ],
+                    params_bytes(&shape),
+                    groups * 256,
+                    256,
+                )?;
+                let blocks_a = to_u32(out_features_a / 128, "output dimension a")?;
+                let blocks_b = to_u32(out_features_b / 128, "output dimension b")?;
+                let blocks_ab = [blocks_a, blocks_b];
+                let total_blocks = (blocks_a + blocks_b) as u64;
+                return encoder.dispatch_1d(
+                    &self.finalize_simd2_sk2_dual_v_pipeline,
+                    &[
+                        Some(raw_a),
+                        Some(output_signs_a),
+                        Some(output_a),
+                        Some(raw_b),
+                        Some(output_signs_b),
+                        Some(output_b),
+                        Some(output_v),
+                    ],
+                    params_bytes(&blocks_ab),
+                    total_blocks * 32,
+                    32,
+                );
+            }
+        }
+        self.encode_gemv_fused2(
+            encoder,
+            packed_a,
+            offset_a,
+            out_features_a,
+            output_signs_a,
+            output_a,
+            packed_b,
+            offset_b,
+            out_features_b,
+            output_signs_b,
+            output_b,
+            input,
+            input_signs,
+            transformed,
+            raw_a,
+            raw_b,
+            in_features,
+            true,
+            stride_x,
+        )?;
+        let elem = crate::elements::ElementKernels::shared()?;
+        elem.encode_copy(encoder, output_b, output_v, out_features_b)
     }
 
     #[allow(clippy::too_many_arguments)]

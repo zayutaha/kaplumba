@@ -1797,7 +1797,7 @@ impl DecoderLayer {
                 self.weights.q_proj.in_features as u32
             };
             self.linear
-                .encode_gemv_fused2(
+                .encode_gemv_fused2_qk_v(
                     encoder,
                     packed_q,
                     self.weights.q_proj.metal_offset,
@@ -1809,6 +1809,7 @@ impl DecoderLayer {
                     self.weights.k_proj.out_features,
                     k_out_signs,
                     &scratch.k,
+                    &scratch.v,
                     &scratch.normed,
                     input_signs,
                     &scratch.transformed,
@@ -1819,8 +1820,6 @@ impl DecoderLayer {
                     stride_x,
                 )
                 .map_err(ModelError::Kernel)?;
-            self.elements
-                .encode_copy(encoder, &scratch.k, &scratch.v, kv_elements)?;
             profile.stamp(encoder, &format!("{}qk_proj", prefix()))?;
             timer.lap("qk_proj");
         } else {

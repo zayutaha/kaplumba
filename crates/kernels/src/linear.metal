@@ -2158,6 +2158,57 @@ kernel void linear_finalize_simd3_sk2(
     out[base + 96u] = half(v3 * float(signs[base + 96u]));
 }
 
+kernel void linear_finalize_simd2_sk2_dual_v(
+    const device float *raw_a [[buffer(0)]],
+    const device half *signs_a [[buffer(1)]],
+    device half *out_a [[buffer(2)]],
+    const device float *raw_b [[buffer(3)]],
+    const device half *signs_b [[buffer(4)]],
+    device half *out_b [[buffer(5)]],
+    device half *out_v [[buffer(6)]],
+    constant const uint *blocks_ab [[buffer(7)]],
+    uint gid [[thread_position_in_grid]]) {
+    const uint block_idx = gid >> 5;
+    const uint lane = gid & 31u;
+    const uint ba = blocks_ab[0];
+    const uint bb = blocks_ab[1];
+
+    if (block_idx < ba) {
+        const uint base = block_idx * 128u + lane;
+        const uint local_n = ba * 128u;
+        float v0 = raw_a[base] + raw_a[local_n + base];
+        float v1 = raw_a[base + 32u] + raw_a[local_n + base + 32u];
+        float v2 = raw_a[base + 64u] + raw_a[local_n + base + 64u];
+        float v3 = raw_a[base + 96u] + raw_a[local_n + base + 96u];
+        transform_simd(v0, v1, v2, v3, lane);
+        out_a[base] = half(v0 * float(signs_a[base]));
+        out_a[base + 32u] = half(v1 * float(signs_a[base + 32u]));
+        out_a[base + 64u] = half(v2 * float(signs_a[base + 64u]));
+        out_a[base + 96u] = half(v3 * float(signs_a[base + 96u]));
+    } else if (block_idx < ba + bb) {
+        const uint local_block = block_idx - ba;
+        const uint base = local_block * 128u + lane;
+        const uint local_n = bb * 128u;
+        float v0 = raw_b[base] + raw_b[local_n + base];
+        float v1 = raw_b[base + 32u] + raw_b[local_n + base + 32u];
+        float v2 = raw_b[base + 64u] + raw_b[local_n + base + 64u];
+        float v3 = raw_b[base + 96u] + raw_b[local_n + base + 96u];
+        transform_simd(v0, v1, v2, v3, lane);
+        const half h0 = half(v0 * float(signs_b[base]));
+        const half h1 = half(v1 * float(signs_b[base + 32u]));
+        const half h2 = half(v2 * float(signs_b[base + 64u]));
+        const half h3 = half(v3 * float(signs_b[base + 96u]));
+        out_b[base] = h0;
+        out_b[base + 32u] = h1;
+        out_b[base + 64u] = h2;
+        out_b[base + 96u] = h3;
+        out_v[base] = h0;
+        out_v[base + 32u] = h1;
+        out_v[base + 64u] = h2;
+        out_v[base + 96u] = h3;
+    }
+}
+
 
 
 

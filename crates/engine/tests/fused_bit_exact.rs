@@ -1151,3 +1151,212 @@ fn the_fused3_2col_sk2_can_fail() {
     assert_ne!(clean, sabotaged, "FAIL-FIRST BROKEN: perturbation not detected");
 }
 
+#[test]
+fn finalize_simd2_sk2_dual_v_matches_independent_finalizes_and_copy() {
+    let device = Device::system_default().expect("device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::shared().expect("kernels");
+
+    let k = 1024;
+    let out_a = 512;
+    let out_b = 256;
+
+    let packed_a = upload(&device, &build(k, out_a, 42));
+    let packed_b = upload(&device, &build(k, out_b, 43));
+
+    let sc_a = scratch(&device, k, out_a);
+    let sc_b = scratch(&device, k, out_b);
+    let cand_out_a = device.new_buffer(
+        (out_a * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let cand_out_b = device.new_buffer(
+        (out_b * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let cand_out_v = device.new_buffer(
+        (out_b * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+
+    let pipe = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
+        .expect("pipeline");
+
+    let tiles_a = (out_a / 16) as u64;
+    let tiles_b = (out_b / 16) as u64;
+    let groups = tiles_a + tiles_b;
+    let shape = [k as u32, out_a as u32, out_b as u32, 0u32];
+    let shape_bytes = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+
+    let mut e = MetalEncoder::new(&queue).expect("encoder");
+    e.dispatch_1d_offset(
+        pipe,
+        &[
+            kaplumba_kernels::encoder::TensorRef::new(&packed_a, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&packed_b, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&sc_a.input, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&sc_a.raw, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&sc_b.raw, 0),
+        ],
+        shape_bytes,
+        groups * 256,
+        256,
+    )
+    .expect("dispatch fused2_2col_sk2");
+
+    let blocks_a = (out_a / 128) as u32;
+    let blocks_b = (out_b / 128) as u32;
+    let blocks_ab = [blocks_a, blocks_b];
+    let total_blocks = (blocks_a + blocks_b) as u64;
+    let ones_a = ones(&device, out_a);
+    let ones_b = ones(&device, out_b);
+
+    // Reference: two independent finalizes
+    e.dispatch_1d(
+        &kernels.finalize_simd_sk2_pipeline,
+        &[Some(&sc_a.raw), Some(&ones_a), Some(&sc_a.out)],
+        &blocks_a.to_le_bytes(),
+        u64::from(blocks_a) * 32,
+        32,
+    )
+    .expect("finalize a");
+    e.dispatch_1d(
+        &kernels.finalize_simd_sk2_pipeline,
+        &[Some(&sc_b.raw), Some(&ones_b), Some(&sc_b.out)],
+        &blocks_b.to_le_bytes(),
+        u64::from(blocks_b) * 32,
+        32,
+    )
+    .expect("finalize b");
+
+    // Candidate: single finalize_simd2_sk2_dual_v
+    let blocks_bytes = unsafe {
+        std::slice::from_raw_parts(blocks_ab.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_ab))
+    };
+    e.dispatch_1d(
+        &kernels.finalize_simd2_sk2_dual_v_pipeline,
+        &[
+            Some(&sc_a.raw),
+            Some(&ones_a),
+            Some(&cand_out_a),
+            Some(&sc_b.raw),
+            Some(&ones_b),
+            Some(&cand_out_b),
+            Some(&cand_out_v),
+        ],
+        blocks_bytes,
+        total_blocks * 32,
+        32,
+    )
+    .expect("finalize dual v");
+
+    e.commit_and_wait().expect("wait");
+
+    let ref_a = read_u16(&sc_a.out, out_a);
+    let ref_b = read_u16(&sc_b.out, out_b);
+    let got_a = read_u16(&cand_out_a, out_a);
+    let got_b = read_u16(&cand_out_b, out_b);
+    let got_v = read_u16(&cand_out_v, out_b);
+
+    assert_eq!(got_a, ref_a, "finalize_simd2_sk2_dual_v A mismatch");
+    assert_eq!(got_b, ref_b, "finalize_simd2_sk2_dual_v B mismatch");
+    assert_eq!(got_v, ref_b, "finalize_simd2_sk2_dual_v V mismatch with ref B");
+    assert_eq!(got_v, got_b, "finalize_simd2_sk2_dual_v V mismatch with got B");
+}
+
+#[test]
+fn the_finalize_simd2_sk2_dual_v_can_fail() {
+    let device = Device::system_default().expect("device");
+    let queue = device.new_command_queue();
+    let kernels = LinearKernels::shared().expect("kernels");
+
+    let k = 1024;
+    let out_a = 512;
+    let out_b = 256;
+
+    let packed_a = upload(&device, &build(k, out_a, 42));
+    let packed_b = upload(&device, &build(k, out_b, 43));
+
+    let sc_a = scratch(&device, k, out_a);
+    let sc_b = scratch(&device, k, out_b);
+    let cand_out_a = device.new_buffer(
+        (out_a * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let cand_out_b = device.new_buffer(
+        (out_b * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let cand_out_v = device.new_buffer(
+        (out_b * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+
+    let pipe = kernels
+        .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
+        .expect("pipeline");
+
+    let tiles_a = (out_a / 16) as u64;
+    let tiles_b = (out_b / 16) as u64;
+    let groups = tiles_a + tiles_b;
+    let shape = [k as u32, out_a as u32, out_b as u32, 0u32];
+    let shape_bytes = unsafe {
+        std::slice::from_raw_parts(shape.as_ptr().cast::<u8>(), std::mem::size_of_val(&shape))
+    };
+
+    let mut e = MetalEncoder::new(&queue).expect("encoder");
+    e.dispatch_1d_offset(
+        pipe,
+        &[
+            kaplumba_kernels::encoder::TensorRef::new(&packed_a, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&packed_b, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&sc_a.input, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&sc_a.raw, 0),
+            kaplumba_kernels::encoder::TensorRef::new(&sc_b.raw, 0),
+        ],
+        shape_bytes,
+        groups * 256,
+        256,
+    )
+    .expect("dispatch fused2_2col_sk2");
+
+    let blocks_a = (out_a / 128) as u32;
+    let blocks_b = (out_b / 128) as u32;
+    let blocks_ab = [blocks_a, blocks_b];
+    let total_blocks = (blocks_a + blocks_b) as u64;
+    let ones_a = ones(&device, out_a);
+    let bad_ones_b = upload(&device, &vec![f16::from_f32(-1.0).to_bits(); out_b]);
+
+    let blocks_bytes = unsafe {
+        std::slice::from_raw_parts(blocks_ab.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_ab))
+    };
+    e.dispatch_1d(
+        &kernels.finalize_simd2_sk2_dual_v_pipeline,
+        &[
+            Some(&sc_a.raw),
+            Some(&ones_a),
+            Some(&cand_out_a),
+            Some(&sc_b.raw),
+            Some(&bad_ones_b),
+            Some(&cand_out_b),
+            Some(&cand_out_v),
+        ],
+        blocks_bytes,
+        total_blocks * 32,
+        32,
+    )
+    .expect("finalize dual v");
+
+    e.commit_and_wait().expect("wait");
+
+    let got_b = read_u16(&cand_out_b, out_b);
+    let got_v = read_u16(&cand_out_v, out_b);
+
+    assert!(got_b.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: output is zero");
+    assert_eq!(got_b, got_v, "Sabotaged V must match sabotaged B");
+}
+
+
