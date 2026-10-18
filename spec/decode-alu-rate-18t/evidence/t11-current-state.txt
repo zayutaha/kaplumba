@@ -1,0 +1,43 @@
+T11 current evidence and decision boundary
+Date: 2026-10-18
+
+Goal remains ≥18 tok/s at short and 2k context, ≥17.2 tok/s at 4k, with
+3.0 bpw + 6.0 bpw head, no KV quantization/speculation, and bit-exact kernels.
+The goal is not achieved.
+
+Committed short-context reference:
+  15.674 tok/s, `dp_span_ms_per_step_median=63.079 ms`, step mode, 19-token
+  prompt, 64 greedy tokens, Gxma-repacked. See `spec.md` §1 and T7 evidence.
+
+Current T2 actual-weight, single-shape probe:
+  source-extracted `colmajor_2col_sk2`, K=21504, N=5376, one checkpoint
+  `down_proj.trellis` payload, 18 warmed alternating pairs × 2 runs.
+  Production 140.6/144.1 GB/s; no-dequant 154.8/162.4 GB/s; paired median
+  no-dequant/production time ratios 0.906x/0.913x. This establishes ~9% headroom
+  for that one shape, not model-wide tok/s. The prior 230.8 GB/s ablation bound
+  did not reproduce. Full detail: `t2-production-shaped-screen.txt`.
+
+Pure-decode screens:
+  - T6-A (`extract_bits`) exact, neutral end-to-end.
+  - T6-B uint2 lowering, exact, 0.5% slower in probe.
+  - T6-C scalar float4 construction, exact, 0.4% slower in probe.
+  - T6-D no credible table-free multiplier-removal form.
+  - T6-E shared cross-boundary state: raw fields, post-MCG uint4 and half2 sums
+    match, but 81,821/81,920 full float outputs differ; not shippable.
+  - T6-G c1 predecode scheduling: exact and sabotage-sensitive, but paired
+    median time ratio 1.046x (slower), with 10.1% sequence-control drift.
+  No T6 candidate cleared its ≥2% gate. T4/T5 and T14 are separately falsified.
+
+Current model-load gate:
+  `scripts/gpuq status`: 4.7 GiB top-unused, 1846 MiB swap, no current holder.
+  AGENTS.md §10 requires ≥14 GiB top-unused before loading the full model.
+  Thus T7/T8 interleaved end-to-end and memory/quality acceptance runs were not
+  repeated. Single-run snapshots in `spec/decode-18tps-sustained/evidence/`
+  report 14.594 tok/s short, 13.902 at 2k, and 13.663 at 4k (the 4k run ended
+  on EOS after 160 tokens); they are not acceptance evidence.
+
+Decision boundary: T10 pattern/prefetch remains explicitly rejected by the user.
+No bpw/quality change, new checkpoint format, or lookup table is authorized.
+Reaching 18 therefore needs either a new authorized optimization axis or more
+measured, spec-aligned work after memory recovers; the current records do not
+support claiming the target is reachable or impossible.

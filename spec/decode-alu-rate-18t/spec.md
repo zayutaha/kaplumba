@@ -22,8 +22,24 @@ prompt, 64 greedy tokens, `Gxma-repacked`, this box, this session) to
 > ALU-free bound itself to move. (d) The unroll axis (T4/T5) is falsified before
 > implementation: the shipping kernel is already a 4-tile/lane/iteration loop, so
 > the honest arm is `arm_decode4`→`arm_decode8` = **+0.7 %**, below its own gate.
-> The one structural lever left is **T10 (software-pipelined prefetch)**, bounded
-> by the pattern gap 194.5 → 214.1 GB/s = **+10 %**.
+> The remaining load-side lever in this analysis was **T10
+> (software-pipelined prefetch)**, bounded by the pattern gap 194.5 → 214.1 GB/s
+> = **+10 %**; T10 is explicitly rejected by the user and is not authorized.
+
+> **T2 amendment (2026-10-18):** the source-extracted production-shape ablation
+> was remeasured with actual checkpoint `down_proj` bytes. It measured production
+> at 140.6/144.1 GB/s and a no-dequant sibling at 154.8/162.4 GB/s across two
+> warmed runs, with paired median time ratios 0.906x/0.913x. The prior 230.8 GB/s
+> ablation bound did **not** reproduce. This is one matrix shape under a
+> memory-constrained system state, not model-wide throughput; it neither proves
+> an 18 tok/s ceiling nor verifies 18 tok/s reachability. Treat the 17.7 tok/s
+> figure below as a historical arithmetic estimate only until T7/T8 establish
+> end-to-end behavior.
+
+> **T6-G amendment (2026-10-18):** the remaining tested pure-decode scheduling
+> candidate passed bit identity but had a 1.046x paired median time ratio
+> (slower), with 10.1% control drift. It was rejected; no T6 candidate cleared
+> the 2% gate. T10 remains explicitly rejected by the user.
 
 The lever is a **measured**, not assumed, property of this machine: the 3-bpw
 matvecs are **decode-rate bound at ~530 G codes/s**, not byte bound. This spec
@@ -179,12 +195,13 @@ T6/T14, and if the bound has moved up, 18.0 becomes reachable).
   `fused2_2col` (MLP).
 
 * **R8 — The ALU-free bound is re-measured on today's kernel.** The 230.8 GB/s
-  figure in `spec/decode14-prefill100/FINDINGS.md` §0.2 predates T6 (the 2-word
-  window) and T14k/T14l. An ablation arm with the dequant removed and identical
-  memory traffic, at the production shape, interleaved with the real kernel,
-  establishes today's bound. If it has moved up, 18.0 tok/s is reachable by the
-  dequant path alone; if it has not, 18.0 needs the bound moved and R3 alone
-  caps at ~17.7.
+  figure in `spec/decode14-prefill100/FINDINGS.md` §0.2 predates T6 and T14.
+  T2 now provides a source-extracted production-shape, actual-weight ablation:
+  it passes output identity and measures a ~9% median improvement in one
+  matrix shape, but the prior absolute bound did not reproduce under current
+  system conditions. R8's measurement is complete; it does not establish a
+  model-wide tok/s ceiling or prove the 18 tok/s target. T7/T8 end-to-end
+  acceptance remains required.
 
 ## 4. Acceptance criteria
 
@@ -197,6 +214,11 @@ is arithmetic, not preference (bytes/token, `plan.md` §1):
 | 2k | ~12.33 | ~17.4 | ~18.8 | **≥ 17.0**, stretch 17.7 |
 | 4k | ~12.60 | ~17.1 | ~18.4 | **≥ 16.8** |
 | 16k | ~14.24 | 16.5 | ~17.8 | no target claimed; 18.0 excluded |
+
+The ceiling columns below are the historical calculation from the 230.8 GB/s
+ablation bound; T2 did not reproduce that absolute bound, so these are not
+current measured ceilings. Acceptance is determined only by the end-to-end
+criteria below.
 
 The **commitment** in this spec is the dequant-cost path: ≥ 17.2 tok/s short
 context, ≥ 16.8 at 4k, i.e. closing ~2/3 of the gap to the measured ALU-free

@@ -702,3 +702,20 @@ ratios: `1.046, 1.096, 1.084, 0.988, 1.017, 0.977, 1.019, 1.099, 1.072`,
 median **1.046x** (4.6% slower); the sequential control drifted 10.1%. No
 repeatable improvement, no production edit. Removed the temporary arm. Raw
 results and commands: `evidence/t6g-predecode-c1.txt`.
+
+## Session block 13 (2026-10-18): T7/T8 safe-load gate and T11 handoff
+
+Rechecked `scripts/gpuq status`, `top -l 1 -n 0 | grep PhysMem`, and
+`sysctl -n vm.swapusage`: 4.7 GiB top-unused, 1846 MiB swap, no GPU holder.
+This is below AGENTS.md §10's 14 GiB pre-load gate, so no full-model run was
+attempted. Existing short/2k/4k snapshots in `spec/decode-18tps-sustained/`
+are single runs (14.594/13.902/13.663 tok/s; 4k stopped at EOS after 160
+tokens) and cannot satisfy T7/T8. Marked T7/T8 blocked until the measured
+top-unused memory reaches 14 GiB.
+
+Corrected stale T2/T11 wording: the 230.8 GB/s prior ablation number did not
+reproduce in the actual-weight single-matrix probe; T2 observed a stable ~0.91x
+no-dequant/production paired-time ratio but is not a model-wide tps ceiling.
+Therefore the historical 17.7 tok/s arithmetic is not a current verified
+ceiling. Current evidence, remaining authorized options, and unsatisfied goal
+are summarized in `evidence/t11-current-state.txt`.

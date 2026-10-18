@@ -68,16 +68,6 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   `035b0a46`.
 * **Failure means:** if ablation ≤ real, the arm is confounded (this is exactly
   the `_nod` anomaly) → say so, do not quote a bound.
-* **Progress screen (not completion):** Added a matched 8-tile-ILP decode arm to
-  `alu_boost` and compared it to the same 256 MiB two-word window with field
-  extraction but no MCG decode. Across two runs × 9 paired rounds, the combined
-  median decode/extraction-only ratio was 1.062x (range 0.908-1.200); per-run
-  medians were 1.076x and 1.052x. The synthetic grid/data do not meet the
-  required production-shape gate. Evidence: `evidence/t2-model-free-decode-ab.txt`.
-  T2 remains open; the attempted real-weight probe failed its live-output guard
-  and is documented in `implementation_notes.md` Session block 7.
-  Instrument/evidence commit: `e62f05b9`.
-
 ## T3 — [x] Per-code instruction inventory for the shipped kernels
 
 * **Files:** `crates/kernels/src/linear_repacked.metal:59,79` (read), instrument.
@@ -320,7 +310,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   win cleared the 2% gate. Candidate removed; no product kernel changed.
   Evidence: `evidence/t6g-predecode-c1.txt`.
 
-## T7 — [ ] End-to-end interleaved A/B on the kept binary
+## T7 — [!] End-to-end interleaved A/B on the kept binary (GPU memory gate)
 
 * **Files:** records only.
 * **Intent:** R5/R7 — the number that matters, with its instrument named.
@@ -339,8 +329,14 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 * **Failure means:** medians within the noise floor → the port is neutral; say so
   and revert rather than shipping a claim (this repo has paid for that mistake
   twice).
+* **Current blocker (2026-10-18):** `scripts/gpuq status` reports 4.7 GiB
+  top-unused and 1846 MiB swap, below AGENTS.md §10's 14 GiB full-model-load
+  gate. Do not load the model. Existing single-run snapshots in
+  `spec/decode-18tps-sustained/evidence/` (14.594 short, 13.902 at 2k, 13.663
+  at 4k) are not T7's interleaved A/B and do not satisfy this task. Reopen when
+  `gpuq status` reports at least 14 GiB top-unused.
 
-## T8 — [ ] Acceptance matrix + memory/swap checks
+## T8 — [!] Acceptance matrix + memory/swap checks (GPU memory gate)
 
 * **Files:** `spec/decode-alu-rate-18t/evidence/` (results), records.
 * **Intent:** `spec.md` §4 — short/2k/4k × 256 generated tokens, greedy and
@@ -351,6 +347,11 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   footprint (never `peak_resident_pages_bytes`).
 * **Failure means:** a target in §4 missed → report the achieved number and the
   block, do not restate the target.
+* **Current blocker (2026-10-18):** same full-model memory gate as T7; no model
+  load or memory/quality acceptance claim is safe at 4.7 GiB top-unused. The
+  cited 2k/4k files are single-run snapshots, and the 4k run stopped at EOS after
+  160 tokens; neither is an acceptance matrix. Reopen with T7 when at least 14
+  GiB top-unused is available.
 
 ## T9 — [ ] Records and handover
 
@@ -391,19 +392,21 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   restructuring. This task is closed, not deferred. Its measurement (ring 194.5 vs
   coalesced 214.1 GB/s) stays in the notes as a *bound*, not as a plan.
 
-## T11 — [ ] Decision point: report the ceiling and the options
+## T11 — [x] Report current evidence, ceiling uncertainty, and required direction (commit pending)
 
 * **Files:** records only; a message to the user.
-* **Intent:** the spec's target was written on the assumption that the ALU was
-  ~15 % and reachable. T3 measured the ALU at 10.8-12.5 % and showed it is the
-  mandated decode sequence, so **bit-exact op reduction tops out at ~17.4 tok/s
-  short-context** (12.0552 GB / 230.8 GB/s + 4.4 ms), and even perfect pattern
-  recovery (T10) adds +12 % on top of that only if it lands.
-* **Test:** present (a) measured today's numbers, (b) the ceiling arithmetic,
-  (c) the three options — implement T10 (+12 % upside, bit-exact, no quality
-  trade), accept ~15.3-16.0 and close the spec, or lift a standing constraint
-  (bpw: 2.75 ⇒ 17.2, 2.5 ⇒ 18.7 tok/s, quality-gated).
-* **Failure means:** — (this task cannot fail; it is a decision owed to the user).
+* **Intent/result:** T6's pure-decode screens are closed with no exact ≥2% win;
+  T2's actual-weight, one-matrix probe measured a 0.91x median no-dequant time
+  ratio but did not establish model-wide tok/s. The old 230.8 GB/s ALU-free
+  figure did not reproduce in that probe, so the 17.7 tok/s arithmetic is a
+  historical estimate, not today's verified ceiling. T7/T8 remain blocked by
+  the current model-load memory gate. The 18 tok/s goal is not achieved.
+* **Direction needed:** (1) keep 3 bpw, bit-exact, and no-pattern constraints,
+  in which case no measured remaining T6 candidate reaches 18; (2) explicitly
+  reverse the T10 pattern/prefetch rejection; or (3) authorize a new quality-
+  gated bpw/format spec. T10 and bpw changes are not authorized by this record.
+* **Evidence:** `evidence/t11-current-state.txt`; task status, memory gate, and
+  unverified single-run snapshots recorded there.
 
 ---
 
