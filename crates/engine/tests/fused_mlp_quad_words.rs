@@ -295,11 +295,14 @@ fn interleaved_mcg_fused2_pipeline(device: &Device, corrupt_decode: bool) -> Com
     let (prefix, tail) = source.split_once(start).expect("production fused2 kernel");
     let (body, suffix) = tail.split_once(end).expect("production SK2 kernel");
     let mut candidate = format!("{start}{body}");
+    // T14k moved the decode into `accumulate_mcg_32`, so the four independent
+    // Gate/Up decode blocks are now delimited by the first call of each block
+    // rather than by the `extract_v_mcg_32` temporaries.
     let anchors = [
-        "            const mcg_v8 v0_0 = extract_v_mcg_32(",
-        "            const mcg_v8 v1_0 = extract_v_mcg_32(",
-        "            const mcg_v8 vx0_0 = extract_v_mcg_32(",
-        "            const mcg_v8 vx1_0 = extract_v_mcg_32(",
+        "            accumulate_mcg_32(w0_0.x, w0_0.y, sh0, rsh0, p0, acc0_0_a, acc0_1_a);",
+        "            accumulate_mcg_32(w1_0.x, w1_0.y, sh0, rsh0, p1, acc0_0_a, acc0_1_a);",
+        "            accumulate_mcg_32(x0_0.x, x0_0.y, sh0, rsh0, q0, acc0_0_b, acc0_1_b);",
+        "            accumulate_mcg_32(x1_0.x, x1_0.y, sh0, rsh0, q1, acc0_0_b, acc0_1_b);",
         "            ptr_col0 += 2u * step_stride;",
     ];
     let positions: Vec<usize> = anchors
@@ -317,13 +320,9 @@ fn interleaved_mcg_fused2_pipeline(device: &Device, corrupt_decode: bool) -> Com
         .collect::<String>();
     candidate.replace_range(positions[0]..positions[4], &reordered);
     if corrupt_decode {
-        let from = "extract_v_mcg_32(w0_0.x, w0_0.y, sh0, rsh0)";
+        let from = "accumulate_mcg_32(w0_0.x, w0_0.y, sh0, rsh0, p0, acc0_0_a, acc0_1_a)";
         assert_eq!(candidate.matches(from).count(), 2);
-        candidate = candidate.replacen(
-            from,
-            "extract_v_mcg_32(w0_0.x ^ 0xffffffffu, w0_0.y, sh0, rsh0)",
-            1,
-        );
+        candidate = candidate.replacen(from, &from.replace("w0_0.x", "w0_0.x ^ 0xffffffffu"), 1);
     }
     candidate = candidate.replacen(
         "linear_gemv_ishizuki_k3_fused2_2col",

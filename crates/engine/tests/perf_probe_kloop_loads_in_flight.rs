@@ -425,14 +425,20 @@ fn classify_subscripts(src: &str) -> Vec<(usize, Sub)> {
 }
 
 /// Byte offset of the first place a loaded word is *consumed* -- the first
-/// `extract_v_mcg_32` in the two simple default `_2col` loops. Everything issued
-/// before this offset is in flight at the top of the burst. `A0 =` is deliberately
-/// NOT the cut point: assembling the 64-bit window `((w0a << 32) | w0b)
-/// << sh0` consumes nothing, it only narrows words the lane already holds.
+/// `extract_v_mcg_32` / `accumulate_mcg_32` in the two simple default `_2col`
+/// loops. Everything issued before this offset is in flight at the top of the
+/// burst. `A0 =` is deliberately NOT the cut point: assembling the 64-bit window
+/// `((w0a << 32) | w0b) << sh0` consumes nothing, it only narrows words the lane
+/// already holds.
+///
+/// `accumulate_mcg_32` is the T14k form of the same consume: it takes the two
+/// loaded words as arguments and folds the decode straight into the dot, so the
+/// call site is the consumption point exactly as `extract_v_mcg_32` is.
 fn first_consume_offset(loop_body: &str) -> usize {
     loop_body
         .find("extract_v_mcg_32(")
         .or_else(|| loop_body.find("extract_v_mcg_32_scalar("))
+        .or_else(|| loop_body.find("accumulate_mcg_32("))
         .or_else(|| loop_body.find("decode_state_mcg("))
         .unwrap_or_else(|| panic!("no consume site in the loop body"))
 }
