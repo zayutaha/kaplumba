@@ -377,7 +377,7 @@ Do not re-open the launch axis without a new mechanism, not a new count.
 
 ---
 
-## T15 — [x] Can any byte-level rearrangement of the packed weights lift the read rate? **NO**
+## T15 — [x] Can any byte-level rearrangement of the packed weights lift the read rate? **NO** (commit `279b7743`)
 
 *User question (2026-10-18), answered with measurements: today's matvec reads
 199.7-205 GB/s at the production shape; the clean-coalesced reference in this
