@@ -18,6 +18,9 @@
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::linear::LinearKernels;
 use metal::{ComputePipelineState, Device, MTLResourceOptions};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 
 const K: u32 = 21_504;
 const N: u32 = 5_376;
@@ -32,6 +35,7 @@ const ROUNDS: usize = 18;
 const PRODUCTION: &str = "linear_gemv_ishizuki_k3_colmajor_2col_sk2";
 const CONTROL: &str = "linear_gemv_ishizuki_k3_colmajor_2col_sk2_nodequant";
 const ACC_CALLS: usize = 14;
+const TENSOR: &str = "model.language_model.layers.0.mlp.down_proj.trellis";
 
 const PREAMBLE: &str = r#"
 #include <metal_stdlib>
@@ -177,19 +181,62 @@ fn build_pipelines(device: &Device) -> (ComputePipelineState, ComputePipelineSta
     (pipeline(PRODUCTION), pipeline(CONTROL))
 }
 
-fn packed_copies(device: &Device) -> Vec<metal::Buffer> {
+fn checkpoint_model() -> PathBuf {
+    if let Some(path) = std::env::var_os("KAPLUMBA_TEST_MODEL") {
+        return PathBuf::from(path);
+    }
+    PathBuf::from(std::env::var_os("HOME").expect("HOME is unset"))
+        .join(".kaplumba/models/Gxma-repacked")
+}
+
+fn checkpoint_packed(model: &Path) -> Vec<u32> {
+    let index: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(model.join("model.safetensors.index.json")).expect("checkpoint index"),
+    )
+    .expect("checkpoint index JSON");
+    let shard = index["weight_map"][TENSOR]
+        .as_str()
+        .unwrap_or_else(|| panic!("checkpoint index has no {TENSOR}"));
+    let mut file = File::open(model.join(shard)).expect("open checkpoint shard");
+    let mut length_bytes = [0u8; 8];
+    file.read_exact(&mut length_bytes)
+        .expect("read safetensors header length");
+    let header_len = u64::from_le_bytes(length_bytes) as usize;
+    let mut header_bytes = vec![0u8; header_len];
+    file.read_exact(&mut header_bytes)
+        .expect("read safetensors header");
+    let header: serde_json::Value =
+        serde_json::from_slice(&header_bytes).expect("safetensors header JSON");
+    let offsets = header[TENSOR]["data_offsets"]
+        .as_array()
+        .unwrap_or_else(|| panic!("safetensors header has no offsets for {TENSOR}"));
+    let start = 8 + header_len as u64 + offsets[0].as_u64().expect("start offset");
+    let end = 8 + header_len as u64 + offsets[1].as_u64().expect("end offset");
+    assert_eq!(
+        (end - start) as usize,
+        WEIGHT_BYTES,
+        "checkpoint tensor size"
+    );
+    assert_eq!(WEIGHT_BYTES % 4, 0);
+    file.seek(SeekFrom::Start(start))
+        .expect("seek checkpoint payload");
+    let mut bytes = vec![0u8; WEIGHT_BYTES];
+    file.read_exact(&mut bytes)
+        .expect("read checkpoint payload");
+    bytes
+        .chunks_exact(4)
+        .map(|chunk| u32::from_le_bytes(chunk.try_into().expect("u32 chunk")))
+        .collect()
+}
+
+fn packed_copies(device: &Device, source: &[u32]) -> Vec<metal::Buffer> {
+    assert_eq!(source.len(), WEIGHT_WORDS);
     (0..COPIES)
-        .map(|copy| {
-            let mut words = Vec::with_capacity(WEIGHT_WORDS);
-            let mut state = 0x9e37_79b9u32 ^ ((copy as u32 + 1) * 0x85eb_ca6b);
-            for _ in 0..WEIGHT_WORDS {
-                state ^= state << 13;
-                state ^= state >> 17;
-                state ^= state << 5;
-                words.push(state);
-            }
+        .map(|_| {
+            // Exact same checkpoint bytes at distinct GPU addresses. This
+            // enlarges the rotating footprint without inventing packed values.
             device.new_buffer_with_data(
-                words.as_ptr().cast(),
+                source.as_ptr().cast(),
                 WEIGHT_BYTES as u64,
                 MTLResourceOptions::StorageModeShared,
             )
@@ -287,7 +334,13 @@ fn main() {
         .ishizuki_gemv_pipeline_by_name(PRODUCTION)
         .expect("shipping library has down-projection production kernel");
     let (replica, nodequant) = build_pipelines(&device);
-    let weights = packed_copies(&device);
+    let model = checkpoint_model();
+    let packed = checkpoint_packed(&model);
+    let weights = packed_copies(&device, &packed);
+    println!(
+        "checkpoint tensor: {TENSOR} from {} ({WEIGHT_BYTES} bytes)",
+        model.display()
+    );
     let mut input_data = vec![0x3c00u16; K as usize];
     let input = device.new_buffer_with_data(
         input_data.as_mut_ptr().cast(),
@@ -324,29 +377,32 @@ fn main() {
     );
     println!("fidelity: shipping library and extracted production kernel match bit-for-bit");
 
-    // Warm both pipelines on the same data before collecting paired samples.
-    poison(&output);
-    let _ = time_batch(
-        &queue,
-        production,
-        &weights[0],
-        &input,
-        &output,
-        &params,
-        "warm-prod",
-    );
-    assert_live(&output, "production warmup");
-    poison(&output);
-    let _ = time_batch(
-        &queue,
-        &nodequant,
-        &weights[0],
-        &input,
-        &output,
-        &params,
-        "warm-control",
-    );
-    assert_live(&output, "control warmup");
+    // Warm both pipelines across the full rotating footprint before samples.
+    // One batch on one copy left a 3x clock-up outlier in the first pair.
+    for data in &weights {
+        poison(&output);
+        let _ = time_batch(
+            &queue,
+            production,
+            data,
+            &input,
+            &output,
+            &params,
+            "warm-prod",
+        );
+        assert_live(&output, "production warmup");
+        poison(&output);
+        let _ = time_batch(
+            &queue,
+            &nodequant,
+            data,
+            &input,
+            &output,
+            &params,
+            "warm-control",
+        );
+        assert_live(&output, "control warmup");
+    }
 
     let (mut prod_samples, mut control_samples, mut ratios) = (
         Vec::with_capacity(ROUNDS),

@@ -631,17 +631,20 @@ found 13`. The source-extracted production pipeline matched the actual shipping
 
 First no-dequant helper (8 `uint`→`float` conversions) failed the run gate: 9-pair
 median no-dequant 0.4652 ms vs production 0.3266 ms. The guard emitted no bound.
-Replacing it with integer field sums + one conversion per dot allowed an
-18-pair alternating-order screen: production median 0.3169 ms (136.8 GB/s),
-no-dequant 0.2860 ms (151.6 GB/s), paired time ratio 0.906x. Range was wide
-(production 0.2798–0.9684 ms; control 0.2795–0.5237 ms) due the first clock-up
-sample; this is preliminary, not enough to close T2-B. Exact samples and
-commands: `evidence/t2-production-shaped-screen.txt`.
+Replacing it with integer field sums + one conversion per dot passed on actual
+checkpoint bytes. The benchmark reads only layer-0 `down_proj.trellis` (43.35
+MB), then copies those exact bytes into eight distinct buffers; no full-model
+load occurs. Two warmed 18-pair alternating-order runs measured production at
+140.6/144.1 GB/s and no-dequant at 154.8/162.4 GB/s; paired median ratios
+0.906x/0.913x. Per-arm spread is 1.35x–1.49x, while the paired ratio is stable
+near 0.91x. Exact samples and commands:
+`evidence/t2-production-shaped-screen.txt`.
 
-Interpretation constraint: this is one 21504×5376 synthetic matrix shape, not
-model-wide throughput. The printed tok/s arithmetic is an extrapolation and is
-not the acceptance measurement. Repeat the A/B and report spreads; T2 remains
-open. `scripts/gpuq status` before the run: 5.1 GiB top-unused, no holder, swap
-1854 MiB. The whole-shader dynamic compile failed because unrelated kernels need
+Interpretation constraint: the data are real, but this is one 21504×5376 matrix
+shape, not model-wide throughput. The printed tok/s arithmetic is an
+extrapolation and is not the acceptance measurement. The paired ratio suggests
+about 9% headroom from removing this kernel's MCG decode; it does not support an
+18 tok/s ALU-only claim. `scripts/gpuq status` before the runs: 5.0 GiB
+top-unused, no holder, swap 1854 MiB. The whole-shader dynamic compile failed because unrelated kernels need
 `linear.metal` helpers; limiting the probe library to the shared helper prefix
 plus the exact target kernel compiled successfully.

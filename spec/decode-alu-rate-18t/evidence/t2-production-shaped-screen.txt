@@ -20,22 +20,29 @@ the guard correctly refused to quote it. That replacement's conversions were
 not an ALU-free control.
 
 Corrected control sums the four extracted integer fields, converts once, and
-feeds the same float4 dot/accumulator call sites. The first successful 18-pair
-screen reported:
+feeds the same float4 dot/accumulator call sites. The 8-way rotating buffers now
+contain the actual `model.language_model.layers.0.mlp.down_proj.trellis` payload
+from `~/.kaplumba/models/Gxma-repacked/model-00001-of-00002.safetensors`; each
+copy is byte-identical to the checkpoint payload. The probe warms both arms over
+all eight buffers, then alternates A/B order over 18 paired rounds. Two runs
+reported:
 
-| arm | median ms/call | range ms | unique-weight GB/s |
-|---|---:|---:|---:|
-| shipping production kernel | 0.3169 | 0.2798–0.9684 | 136.8 |
-| no-dequant sibling | 0.2860 | 0.2795–0.5237 | 151.6 |
+| run | arm | median ms/call | range ms | unique-weight GB/s |
+|---|---|---:|---:|---:|
+| A | shipping production kernel | 0.3083 | 0.2761–0.3729 | 140.6 |
+| A | no-dequant sibling | 0.2800 | 0.2505–0.3294 | 154.8 |
+| B | shipping production kernel | 0.3008 | 0.2507–0.3747 | 144.1 |
+| B | no-dequant sibling | 0.2670 | 0.2284–0.3353 | 162.4 |
 
-Median paired `no-dequant / production` time ratio was 0.906x; all 18 pairs
-passed output liveness and the no-dequant arm was faster by median. First-pair
-clock-up outliers produced 3.46x/1.84x max/min spreads, so this is one
-preliminary screen, not completion of T2-B. The probe measures a single matrix
-shape on synthetic weights, not model-wide decode throughput; the printed
-short-context conversion is an extrapolation only. Repeat the paired run and
-report spreads before using any ALU-free bound. GPU status before run: no holder,
-5.1 GiB top-unused, 1854 MiB swap.
+Median paired `no-dequant / production` time ratios were 0.906x and 0.913x
+(combined median of run medians 0.910x); all pairs passed output liveness, and
+the no-dequant arm was faster by median in both runs. Maximum/minimum spreads
+were 1.35x–1.49x by arm, so the ratio is more stable than absolute bandwidth.
+The earlier synthetic-weight run and the actual-weight run before full warmup
+are excluded from the result table. This is a single matrix shape, not
+model-wide decode throughput; printed short-context tok/s remains a shape-based
+extrapolation, not an acceptance result. GPU status before these runs: no holder,
+5.0 GiB top-unused, 1854 MiB swap.
 
 No production kernel or generator was changed. The first attempt to compile the
 whole `linear_repacked.metal` into the example failed on unrelated shared
