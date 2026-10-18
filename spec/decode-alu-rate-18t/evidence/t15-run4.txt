@@ -1,0 +1,132 @@
+  [check] decode lane0 tile0   kernel -9.797851562  rust -9.797851562  |d| 0.000e0
+  [check] decode transcription verified against independent Rust reference
+  [check] per lane: q  sh  needs(j0,j1)  loads(own<-nb_lane)  unique words/tile
+    lane  0  q0  sh=19  needs=(23, 0)  own=23 from lane 1  (23, 0)
+    lane  1  q1  sh=11  needs=( 0, 1)  own= 0 from lane 2  ( 0, 1)
+    lane  2  q2  sh= 3  needs=( 1, 2)  own= 1 from lane 3  ( 1, 2)
+    lane  3  q3  sh=27  needs=( 1, 2)  own= 2 from lane 2  ( 1, 2)
+    lane  4  q0  sh=19  needs=( 2, 3)  own= 2 from lane 1  ( 2, 3)
+    lane  5  q1  sh=11  needs=( 3, 4)  own= 3 from lane 2  ( 3, 4)
+    lane  6  q2  sh= 3  needs=( 4, 5)  own= 4 from lane 3  ( 4, 5)
+    lane  7  q3  sh=27  needs=( 4, 5)  own= 5 from lane 2  ( 4, 5)
+    lane  8  q0  sh=19  needs=( 5, 6)  own= 5 from lane 1  ( 5, 6)
+    lane  9  q1  sh=11  needs=( 6, 7)  own= 6 from lane 2  ( 6, 7)
+    lane 10  q2  sh= 3  needs=( 7, 8)  own= 7 from lane 3  ( 7, 8)
+    lane 11  q3  sh=27  needs=( 7, 8)  own= 8 from lane 2  ( 7, 8)
+    lane 12  q0  sh=19  needs=( 8, 9)  own= 8 from lane 1  ( 8, 9)
+    lane 13  q1  sh=11  needs=( 9,10)  own= 9 from lane 2  ( 9,10)
+    lane 14  q2  sh= 3  needs=(10,11)  own=10 from lane 3  (10,11)
+    lane 15  q3  sh=27  needs=(10,11)  own=11 from lane 2  (10,11)
+    lane 16  q0  sh=19  needs=(11,12)  own=11 from lane 1  (11,12)
+    lane 17  q1  sh=11  needs=(12,13)  own=12 from lane 2  (12,13)
+    lane 18  q2  sh= 3  needs=(13,14)  own=13 from lane 3  (13,14)
+    lane 19  q3  sh=27  needs=(13,14)  own=14 from lane 2  (13,14)
+    lane 20  q0  sh=19  needs=(14,15)  own=14 from lane 1  (14,15)
+    lane 21  q1  sh=11  needs=(15,16)  own=15 from lane 2  (15,16)
+    lane 22  q2  sh= 3  needs=(16,17)  own=16 from lane 3  (16,17)
+    lane 23  q3  sh=27  needs=(16,17)  own=17 from lane 2  (16,17)
+    lane 24  q0  sh=19  needs=(17,18)  own=17 from lane 1  (17,18)
+    lane 25  q1  sh=11  needs=(18,19)  own=18 from lane 2  (18,19)
+    lane 26  q2  sh= 3  needs=(19,20)  own=19 from lane 3  (19,20)
+    lane 27  q3  sh=27  needs=(19,20)  own=20 from lane 2  (19,20)
+    lane 28  q0  sh=19  needs=(20,21)  own=20 from lane 1  (20,21)
+    lane 29  q1  sh=11  needs=(21,22)  own=21 from lane 2  (21,22)
+    lane 30  q2  sh= 3  needs=(22,23)  own=22 from lane 3  (22,23)
+    lane 31  q3  sh=27  needs=(22,23)  own=23 from lane 2  (22,23)
+  [check] shipping map: 32 requests / 24 unique words (amp 1.333), duplicates [2, 5, 8, 11, 14, 17, 20, 23]; Coalesced24: 24 requests, amp 1.000
+  [check] arm_decode vs arm_decode_u4 over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_x32_bfe over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_ring1 vs arm_ring1_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_seq96_1x vs arm_seq96_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_x32_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q32_1x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q32_s2 over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q32_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q24_1x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q24_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_qrot_1x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_qrot_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] 0 of 12 pairs differ (all must be 0)
+
+part 1 — 256.0 MiB unique bytes (2796202 tiles of 96 B), medians of 7
+  arm                 ms      GB/s   ns/tile   what it does
+  arm_seq           1.225     219.1     0.438   coalesced 1 word/lane, 8-way ILP — the DRAM ceiling   [spread 1.197-1.343]
+  arm_ring1         1.361     197.3     0.487   ring pattern, 1 load/lane/tile, window only   [spread 1.315-1.425]
+  arm_ring3         1.474     182.1     0.527   ring pattern, 3 loads/lane/tile, window only   [spread 1.349-1.541]
+  arm_extract       1.600     167.8     0.572   ring pattern + all 8 extractions, NO decode   [spread 1.561-1.671]
+  arm_decode        1.770     151.7     0.633   ring pattern + REAL decode (the shipping shape)   [spread 1.659-1.835]
+  arm_decode2       1.632     164.5     0.584   real decode, 2 tiles/lane/iteration   [spread 1.590-1.773]
+  arm_decode4       1.616     166.1     0.578   real decode, 4 tiles/lane/iteration   [spread 1.590-1.865]
+  arm_decode8       1.599     167.8     0.572   real decode, 8 tiles/lane/iteration (repartitions)   [spread 1.564-1.645]
+  arm_decode_u4     1.637     164.0     0.585   real decode, 4-deep unroll, SAME mapping (bit-exact)   [spread 1.571-1.879]
+  arm_decode_h2     1.881     142.7     0.673   decode, half2 accumulator (NOT bit-exact: a ceiling)   [spread 1.744-2.153]
+  arm_x32_shift     1.405     191.1     0.502   2-word shipping window, 8x (>>k)&0xffff, NO decode [T15 reference]   [spread 1.351-1.460]
+  arm_x32_bfe       1.404     191.2     0.502   same values via extract_bits() -- is shift+and already folded?   [spread 1.347-1.645]
+  arm_x32_decode     1.548     173.4     0.554   shipping window + REAL decode per field (the production op mix)   [spread 1.495-1.698]
+  arm_ring1_8x      1.289     208.2     0.461   ring map, 1 load/tile, 8 tiles in flight (vs arm_ring1)   [spread 1.235-1.519]
+  arm_x32_8x        1.294     207.5     0.463   shipping 2-word window, 8 tiles in flight (vs arm_x32_shift)   [spread 1.243-1.368]
+  arm_seq96_1x      1.344     199.7     0.481   96 B tiles, 24 words in lane order, 1 in flight   [spread 1.315-1.622]
+  arm_seq96_8x      1.289     208.2     0.461   96 B tiles, 24 words in lane order, 8 in flight   [spread 1.247-1.689]
+  arm_q32_1x        1.400     191.7     0.501   SHIPPING map: 1 load + 1 quad shuffle, 32 req/tile   [spread 1.363-1.698]
+  arm_q32_s2        1.666     161.1     0.596   shipping map, 2 warp shuffles instead of 1 quad shuffle   [spread 1.576-1.806]
+  arm_q32_8x        1.282     209.4     0.458   shipping map at 8 tiles in flight   [spread 1.252-1.506]
+  arm_q24_1x        1.745     153.8     0.624   REQUEST FLOOR: 24 clean loads + 2 warp shuffles   [spread 1.640-1.888]
+  arm_q24_8x        2.145     125.1     0.767   request floor at 8 tiles in flight   [spread 2.068-2.362]
+  arm_qrot_1x       1.423     188.7     0.509   shipping map on the 6-word-ROTATED copy (wrap moves)   [spread 1.351-1.696]
+  arm_qrot_8x       1.268     211.7     0.453   rotated copy at 8 tiles in flight   [spread 1.241-1.395]
+  [control] arm_seq across 9 interleaved rounds: 1.197-1.343 ms = 12.2% drift
+
+  DRAM ceiling (seq)                  219.1 GB/s
+  ring pattern alone (ring3)          182.1 GB/s  = 83% of seq   [pattern costs 17%]
+  + all 8 extractions (extract)       167.8 GB/s  = 92% of ring3  [extraction costs 8%]
+  + the 8 decodes (decode)            151.7 GB/s  = 90% of extract [decode costs 10%]
+  decode end-to-end vs coalesced      69% of seq  (219.1 -> 151.7 GB/s)
+  SAME mapping, 4-deep unroll (BIT-EXACT) 164.0 GB/s = 1.081x decode
+  half2 accumulator (NOT bit-exact)       142.7 GB/s = 0.941x decode  [dead]
+  loop ILP (tiles per lane per iteration), NOT the same mapping:
+    tpi=1    151.7 GB/s   = 1.000x  vs tpi=1
+    tpi=2    164.5 GB/s   = 1.085x  vs tpi=1
+    tpi=4    166.1 GB/s   = 1.095x  vs tpi=1
+    tpi=8    167.8 GB/s   = 1.107x  vs tpi=1
+
+  T15 — which bytes does each lane ask for? (shipping ALU, bit-exact checked)
+    arm                GB/s   x/shift   x/q32_8x   what the fetch is
+    arm_ring1         197.3     1.032      0.942   ring map, 1 load/tile, 1 in flight (T3 baseline)
+    arm_ring1_8x      208.2     1.090      0.994   ring map, 1 load/tile, 8 in flight
+    arm_x32_shift     191.1     1.000      0.912   shipping window, 2 direct loads/tile, 1 in flight
+    arm_x32_8x        207.5     1.086      0.991   shipping window, 2 direct loads/tile, 8 in flight
+    arm_seq96_1x      199.7     1.045      0.954   96 B tile, 24 words in lane order, 1 in flight
+    arm_seq96_8x      208.2     1.090      0.994   96 B tile, 24 words in lane order, 8 in flight
+    arm_q32_1x        191.7     1.003      0.915   SHIPPING map 1 load + 1 quad shuffle (32 req)
+    arm_q32_s2        161.1     0.843      0.769   shipping map, 2 warp shuffles (prices the shuffle)
+    arm_q32_8x        209.4     1.096      1.000   shipping map, 8 in flight
+    arm_q24_1x        153.8     0.805      0.735   REQUEST FLOOR 24 loads + 2 warp shuffles
+    arm_q24_8x        125.1     0.655      0.597   request floor, 8 in flight
+    arm_qrot_1x       188.7     0.987      0.901   shipping map on the ROTATED copy (repack)
+    arm_qrot_8x       211.7     1.108      1.011   rotated copy, 8 in flight
+    REQUEST FLOOR (96 B tile, no byte moved): 125.1 GB/s vs defect map at 8-in-flight 209.4 (-40.3%)
+    REPACK (6-word rotation of every 96 B tile): 211.7 vs 209.4 at 8-in-flight (+1.1%)
+    best T15 arm ("arm_qrot_8x", 211.74859825764295) vs arm_x32_shift: 211.7 vs 191.1 GB/s = +10.8%   [5% gate = 200.6]
+    VERDICT: a T15 arm clears the 5% gate -- port it and measure production.
+
+part 2 — ALU issue ceiling vs chain count (ILP sweep), medians of 5
+  p2_int4    6.947 ms   88.4 G warp-instr/s   [6.847-6.961]
+  p2_int8    13.676 ms   89.8 G warp-instr/s   [13.525-14.295]
+  p2_int16   27.317 ms   90.0 G warp-instr/s   [26.687-29.173]
+  p2_int32   54.153 ms   90.8 G warp-instr/s   [53.859-55.224]
+  p2_fp4     3.854 ms   106.3 G warp-instr/s   [3.746-4.267]
+  p2_fp8     7.305 ms   112.1 G warp-instr/s   [7.145-7.464]
+  p2_fp16    14.023 ms   116.8 G warp-instr/s   [13.828-14.128]
+  p2_fp32    28.032 ms   116.9 G warp-instr/s   [27.596-29.353]
+  p2_mix16   230.711 ms   14.2 G warp-instr/s   [228.455-231.941]
+  p2_mix32   909.446 ms   7.2 G warp-instr/s   [907.130-911.087]
+  p2_mul16   26.634 ms   30.8 G warp-instr/s   [26.442-27.127]
+  p2_mul32   54.332 ms   30.2 G warp-instr/s   [53.903-54.917]
+  p2_add16   8.008 ms   102.3 G warp-instr/s   [7.983-8.145]
+  p2_ax16    14.807 ms   110.7 G warp-instr/s   [14.662-14.980]
+
+  int plateau 16 chains 90.0 G warp-instr/s   fp plateau 16 chains 116.8 G
+  int linearity: 4->8 1.02x  8->16 1.00x  16->32 1.01x  (all ~1.00x if issue-bound; the broken generator gave 0.25x)
+  VERDICT: integer arms linear -- the int ceiling below is usable.
+  mixed(16+16) 14.2 G vs max(int16, fp16) 116.8 G -> 0.12x  (>1 => the int and fp pipes overlap)
+  if one shared port, mixed(16+16) would be ~int16+fp16 = 206.8 G; measured 14.2 G

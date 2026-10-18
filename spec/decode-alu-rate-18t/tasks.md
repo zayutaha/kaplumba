@@ -374,3 +374,74 @@ T5.10/T5.12 and re-measured here; "the ~7 ms is per-dispatch front-end cost" →
 `spec/decode-25tok-peak-bandwidth` T5.12 measured **7.32 ms/step with every kernel
 ablated**, i.e. with *zero* dispatches, so that 7 ms is not dispatch-attributable).
 Do not re-open the launch axis without a new mechanism, not a new count.
+
+---
+
+## T15 — [x] Can any byte-level rearrangement of the packed weights lift the read rate? **NO**
+
+*User question (2026-10-18), answered with measurements: today's matvec reads
+199.7-205 GB/s at the production shape; the clean-coalesced reference in this
+probe is 211-214 GB/s. Can a `packed[]` layout change close that gap without
+touching decoded values, the lane→code map, or the f32 accumulation order?*
+
+* **Files:** `crates/engine/examples/alu_boost.rs` (24 arms; identity-checked
+  lane maps; CPU derivation of the shipping map guarded by `include_str!` against
+  `linear_repacked.metal:4145-4176`), `evidence/t15-medians.txt` (record),
+  `evidence/t15-run{1..5}.txt` (raw), `evidence/t15-sabotage-{a,b,c}-*.txt`.
+  No product file changed ⇒ no oracle movement to prove, nothing ported.
+* **In scope:** only *which bytes each lane asks for* — repacks, request maps,
+  lane→word assignments. Prefetch/software-pipelining of loads is T10
+  (rejected by the user) and is measured here only as a bound.
+* **Protocol:** 5 runs, arms interleaved *within* a run, medians of 7 rounds each;
+  same-run ratios only (box: 1.4-1.5 GiB top-unused, 1910 MiB swap throughout;
+  the per-run `arm_seq` control drifted 6.0-107.4% *inside* single runs).
+* **Identity gates:** 12 arm pairs, 81 920 lane-words each, **0 differ in every
+  run** — the shipping map (`arm_q32_*`) reproduces the two-direct-load window
+  (`arm_x32_*`) exactly, as do the rotated copy and the 24-request floor. Three
+  sabotage probes each **seen to fail** before being reverted: neighbour-lane
+  index `q+1→1` ⇒ 20 480 differ (exactly the ¼ `q==3` lanes), rotation
+  `18→6` ⇒ 81 920 differ, shuffle source `j1→j0` ⇒ 81 847 differ. A timing
+  sanity assert (`gb/s < 256`) guards T3's optimised-away-loop artifact, and the
+  per-lane stores were fixed from a 2 560-word race to 81 920 real lane-words —
+  the inherited instrument could not have detected any of these.
+* **RESULT (medians of 5 runs, GB/s):** coalesced ceiling `arm_seq` **211.1**;
+  shipping map at 1 load in flight `arm_q32_1x` **188.9**, at 8 in flight
+  `arm_q32_8x` **204.5**; two-direct-load window `arm_x32_shift` **191.1** /
+  `arm_x32_8x` **207.5**; rotated-tile copy `arm_qrot_1x` **187.7** /
+  `arm_qrot_8x` **206.0**; request floor `arm_q24_1x` **152.7** /
+  `arm_q24_8x` **123.0**; one extra shuffle `arm_q32_s2` **160.5**.
+  Same-map ILP 8 vs 1: q32 **+8.4%**, x32 **+8.6%**, ring1 **+6.7%** — positive
+  in **all five runs** (min +7.0%, +3.7%, +5.5%).
+  Value-preserving map changes at matched ILP: x32_shift 101.5% (96.5-104.1),
+  qrot_1x 99.4% (98.4-102.5), x32_8x 100.1% (99.1-103.5), qrot_8x 101.1%
+  (98.4-103.1) — **every one crosses 1.0 across the 5 runs**; the request-count
+  reductions are negative in **every** run (q24_1x −18.1%, q24_8x −40.1%,
+  q32_s2 −15.5%).
+* **VERDICT — NO.** The repack tried end-to-end (6-word rotation of every 96 B
+  tile, moving the ring's wrap) is 99.4%/101.1% of the unmodified fetch, i.e.
+  noise; removing requests makes it strictly worse (a warp shuffle costs more
+  than the duplicate request it removes — and the duplicate is free, the
+  coalescer serves 32 requests over 24 unique words in ~1 transaction, DRAM
+  amplification 1.000× per `probe_vecld_window_widening.rs`). The 204.5-208.1
+  band the ILP-8 arms reach is 96.9-98.6% of the coalesced ceiling and production
+  already measures **199.7-205 GB/s** — inside it. **The gap to the coalesced
+  reference is loads-in-flight, not the word map**, which is T10's rejected axis.
+  The two diagnostics that would clear a 5% gate (`arm_seq96_1x` +5.1%,
+  `arm_ring1` +2.6%) do not decode and do not deliver the second word; their
+  realizable counterparts are −18%/−40% and 0%.
+* **Not spent (would have been required):** packer reorder in
+  `crates/engine/src/exl3.rs` + index arithmetic in `linear_repacked.metal`, a
+  full 411-tensor repack, fresh digests, production-shape A/B, 256-token chat
+  A/B. No candidate passed the gate at matched ILP, so none was ported.
+* **Instrument warning (recorded because it nearly shipped a false claim):** the
+  first build printed `VERDICT: a T15 arm clears the 5% gate -- port it` by
+  scoring a candidate against the **1-deep** reference while the candidate ran
+  8-deep — i.e. it priced the loop shape and awarded the win to
+  `arm_q32_8x`/`arm_qrot_8x`, one of which *is the unchanged shipping map*. The
+  gate is now evaluated only at matched ILP and only over arms that produce the
+  shipping values; `run5` carries the corrected print, `run1-4` keep the raw
+  numbers with that one line superseded by `t15-medians.txt`. Reproduce:
+  ```sh
+  CARGO_TARGET_DIR=target cargo build --release -p kaplumba-engine --example alu_boost
+  scripts/gpuq try -- ./target/release/examples/alu_boost
+  ```

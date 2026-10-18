@@ -350,3 +350,164 @@ element layer's 1.52 ms total (T5.12), (iii) the **7.32 ms/step that remains wit
 *every* kernel ablated** (T5.12), which is host/loop/sync overhead and is *not*
 dispatch-attributable — the "~7 ms = 14.5 µs × dispatches" inference in this file
 above is wrong for exactly that reason. The launch axis has no ≥ 3 ms in it.
+
+---
+
+## Session block 3 (2026-10-18, late): T15 — the word map is not the lever (answered NO)
+
+**The question, verbatim from the user:** the production matvec reads 199.7-205
+GB/s (`perf_probe_head_vs_layers.rs`, `ctl:down shape @3bpw`); the probe's clean
+coalesced reference reads 211-214 GB/s. Can any *byte-level rearrangement of the
+packed weights* close that gap — same values, same lane→code map, same f32
+accumulation order, same 96 B tile, same 3.0 bpw? A "no" with numbers was an
+acceptable answer, and is the answer.
+
+**Scope rule that decided the design.** The user rejected the load-timing axis
+(T10: "NO NO NO NO NO PATTERN THING", no prefetch, no pattern restructuring).
+What remained in scope was exactly *which bytes each lane asks for* — repacks,
+request maps, lane→word assignments. Every arm below therefore differs from the
+shipping fetch **only** in that respect; the ILP arms exist as a *bound*, not as
+a candidate.
+
+### 3.1 What the instrument does now (and two defects it had)
+
+`crates/engine/examples/alu_boost.rs`, part 1, 24 arms, 256.0 MiB footprint,
+2 796 202 tiles × 96 B, all arms interleaved within one run and medians taken
+over 7 rounds per run.
+
+* **The map was ground-truth verified, not assumed.** The kernel's own lines
+  (`linear_repacked.metal:4145-4176` load map, `:4258` window) are pulled in with
+  `include_str!` and asserted, so a kernel edit that moves the map breaks the
+  example instead of silently invalidating the arms. Per lane `l`, quad
+  `g = l>>2`, `q = l&3`: `sh = (24l+755)%32 = {19,11,3,27}[q]`; the window needs
+  `j0 = ((24l+755)/32)%24` and `j0+1`; the kernel loads ONE word `own =
+  (3g+q+23)%24` (= `j0` for `q<3`, = `j1` for `q==3`) and gets the other from lane
+  `q+1` by one quad shuffle (`q==3` reads lane 2). The warp's 32 requests cover
+  the tile's 24 unique words with exactly 8 duplicates
+  (`{2,5,8,11,14,17,20,23}`), amplification 1.333.
+* **Defect 1 (inherited, fixed): the output store was a race and the comparison
+  was over 2 560 words.** The WIP arms ended in
+  `out[tgid * 8u + sg] = acc + float(lane);` — one address written by all 32
+  lanes, so per-lane differences could not be observed even in principle, and the
+  buffer compared was `2560 * 4` bytes. Stores are now per lane
+  (`out[(tgid*8u+sg)*32u+lane]`, `OUT_WORDS = GROUPS*TPT = 81 920`) and all
+  81 920 lane-words are compared.
+* **Defect 2 (inherited, fixed): no timing sanity check.** T3 shipped a 1 624 GB/s
+  artefact when a loop was optimised away. There is now a hard assert
+  (`gb/s < 256.0`) plus a read-after-store of the accumulator in every arm.
+* **The loop shape was rebuilt as `tile_loop(ilp, body)` — a "chase"** that
+  iterates `t, t+S, t+2S, …` for `S = GROUPS*8` tiles. Consequence: every `_8x`
+  arm visits its tiles in the *same order* as its `_1` twin, so all eight
+  identities below hold exactly, and the ILP comparison is not confounded by a
+  different tile order (the inherited `tpi`-style arms did reorder — that alone
+  would have made the ILP claim unprovable).
+* **What the identity check does and does not prove.** The compared number is
+  `acc`, the sum of the **raw 16-bit fields** (`codes += int(c0.x + …)`) over the
+  thread's 34 tiles (2 796 202 tiles / 81 920 threads) — not the decoded values:
+  all T15 fetch arms share `QUAD_BODY`, which is the kernel's *window* only
+  (`A_hi = (wa<<sh)|(wb>>rsh)` and the eight shift/mask fields). The shipping
+  decode (`0x3b603b60 ^ ((c*0xCBAC1FED) & 0x8fff8fff)` → `half2` → `dot`) is a
+  pure function of those fields and is applied **identically in every arm**, so
+  equal fields ⇒ equal decoded output; the decode-bearing arms stay T3's
+  `arm_x32_decode`/`arm_decode`. The *constructive* half of the proof is the
+  per-lane `assert_eq!((wa, wb), (j0, j1))` over all 32 lanes plus the shared
+  window expression (the kernel's own lines, `include_str!`-guarded); the
+  accumulator comparison is the empirical backstop. Residual weakness, stated
+  because it is real: a per-tile field-set difference that cancels in all 81 920
+  sums is not excluded by it — the three sabotages below are what show the check
+  has teeth in practice.
+
+### 3.2 The arms and what each one isolates
+
+| arm | fetch | second word | decode | isolates |
+|---|---|---|---|---|
+| `arm_seq` | coalesced 1 word/lane, 128 B rows | — | — | the DRAM ceiling |
+| `arm_ring1` | ring map, 1 load/lane/tile | no (window only) | no | the ring *pattern* |
+| `arm_seq96_1x/8x` | 96 B tile, 24 words in lane order | no | no | the 96 B tile itself |
+| `arm_x32_shift/bfe/decode` | 2 direct loads/lane | yes | no/yes | the ALU, at the shipping window |
+| `arm_q32_1x/8x` | **SHIPPING**: 1 load + 1 quad shuffle | yes | yes | the production fetch |
+| `arm_q32_s2` | shipping map, 2 warp shuffles | yes | yes | the price of the shuffle |
+| `arm_q24_1x/8x` | 24 loads (lanes 24-31 idle) + 2 warp shuffles | yes | yes | the request-count floor |
+| `arm_qrot_1x/8x` | shipping map on a **6-word rotated tile copy** | yes | yes | a real repack (moves the wrap) |
+
+The `arm_decode*` / `arm_extract` arms are T1/T3's, unchanged, and reproduce
+their old numbers (here → recorded earlier): `arm_decode` **153.4** median
+(148.5-157.0) → 155.7 (T1); `arm_x32_shift` **191.1** → 190.9 (T3);
+`arm_x32_decode` **171.9** → 170.2 (T3); `p2_int32` **90.8 G** warp-instr/s →
+90.6-91.0 (T12); `p2_mul32` **30.4** → 30.5-30.6; `p2_add16` **102.3** → 102.4-102.8;
+`p2_ax16` **110.4** → 108.5-110.1. The instrument is still calibrated.
+
+### 3.3 Numbers (medians of 5 interleaved runs; full table + per-run ratios in `evidence/t15-medians.txt`)
+
+* Ceiling: `arm_seq` **211.1** GB/s. Shipping map `arm_q32_1x` **188.9** →
+  `arm_q32_8x` **204.5**. Two-direct-load window `arm_x32_shift` **191.1** →
+  `arm_x32_8x` **207.5**. Rotated copy `arm_qrot_1x` **187.7** →
+  `arm_qrot_8x` **206.0**. Request floor `arm_q24_1x` **152.7** →
+  `arm_q24_8x` **123.0**. One extra shuffle `arm_q32_s2` **160.5**.
+* **Same map, ILP 8 vs ILP 1 (`arm_q32_8x/arm_q32_1x`): +8.4% median, positive in
+  all 5 runs (min +7.0%).** x32: +8.6% (min +3.7%); ring1: +6.7% (min +5.5%).
+* **Matched-ILP, value-preserving candidates vs the shipping fetch:** x32_shift
+  101.5% (96.5-104.1), qrot_1x **99.4%** (98.4-102.5), x32_8x 100.1%
+  (99.1-103.5), qrot_8x **101.1%** (98.4-103.1). Every one crosses 1.0 across
+  runs: none is a win, all are noise.
+* **Request-count reductions lose in every run:** q24_1x −18.1%, q24_8x −40.1%,
+  q32_s2 −15.5%.
+* At 8 loads in flight every map lands in **204.5-208.1 GB/s = 96.9-98.6% of the
+  coalesced ceiling**, and production already measures 199.7-205 — inside that
+  band. That is the whole answer: **the gap is loads-in-flight, not bytes-asked-for.**
+
+### 3.4 The two diagnostics that *would* clear a 5% gate, and why they are not candidates
+
+`arm_seq96_1x` (lane-order 96 B tile, +5.1% vs `arm_q32_1x` at the median) and
+`arm_ring1` (+2.6%) do not deliver the second window word and do not decode, so
+they never pay the redistribution cost. Their realizable counterparts are exactly
+the arms that do pay it: `arm_q24_*` (−18%/−40%, 24 loads + 2 warp shuffles) and
+`arm_q32_*` (0%). The mechanism is simple: a duplicate request is **free** (the
+coalescer serves the warp's 32 requests over 24 unique words in ~1 transaction;
+`probe_vecld_window_widening.rs` recorded DRAM amplification **1.000×**), while a
+warp shuffle is not (−15.5% for one, at a fixed request stream).
+
+### 3.5 Sabotage evidence (AGENTS.md §3.4) — three probes, all seen to fail
+
+| sabotage | result |
+|---|---|
+| neighbour-lane index `q+1 → 1` (`arm_q32_1x`) | **20 480 differ** = exactly the ¼ `q==3` lanes |
+| rotation constant `18 → 6` (`arm_qrot_1x`) | **81 920 differ** (all lane-words) |
+| shuffle source `j1 → j0` (`arm_q24_1x`) | **81 847 differ** |
+
+Raw logs: `evidence/t15-sabotage-{a-neighbour-lane,b-rotation,c-shuffle-src}.txt`.
+All three reverted; the committed file passes 12/12 pairs with `0 differ`.
+
+### 3.6 A false claim this session nearly shipped, and the fix
+
+The first build of the printout computed `best` over all candidates against
+`arm_x32_shift` — the **1-deep** reference — so a candidate running 8-deep won
+by construction. It printed
+`VERDICT: a T15 arm clears the 5% gate -- port it and measure production.` and
+awarded the win to `arm_q32_8x`/`arm_qrot_8x`; `arm_q32_8x` *is the unchanged
+shipping map*, so the "port" would have been a no-op that looked like a +7-11%
+layout win. The gate is now read at matched ILP and only over arms that produce
+the shipping values (diagnostics are labelled and cannot win);
+`evidence/t15-run5.txt` carries the corrected print, and `run1-4` keep their raw
+arm numbers with that single line superseded by `t15-medians.txt`. Note the
+generalisable lesson: **any "X% faster" that compares a candidate at ILP 8 with a
+reference at ILP 1 is a loop-shape measurement wearing a map's name.**
+
+### 3.7 What was deliberately not done
+
+No packer change, no kernel change, no production-shape A/B, no 256-token chat
+A/B: no candidate passed the gate at matched ILP, and the only arms that cleared
+it were the shipping map at higher ILP (T10's axis, rejected). Had a repack won,
+the cost would have been a tile reorder in `crates/engine/src/exl3.rs` plus the
+index arithmetic in `linear_repacked.metal:4145-4176`, a full 411-tensor repack
+of `Gxma-repacked`, and fresh digests for every oracle — the box was at 1.4-1.5
+GiB top-unused with 1910 MiB swap for the whole session, so a model-loading A/B
+would not have been trustworthy anyway (0.4-1.5 GiB unused, ~1.9 GiB swap).
+
+**To re-open this axis, bring a mechanism, not a map.** The measurable facts are:
+(i) the coalesced ceiling is 211-214 GB/s and the shipping layout reaches 96.9-98.6%
+of it once 8 loads are in flight; (ii) production is already at 199.7-205 GB/s;
+(iii) removing requests costs more than it saves and the duplicates are free;
+(iv) a warp shuffle is dearer than a quad shuffle (q32_s2 −15.5%).
+The remaining headroom in this probe is 8-11 GB/s and it is *latency/ILP-shaped*,
+i.e. it belongs to T10, which the user closed.

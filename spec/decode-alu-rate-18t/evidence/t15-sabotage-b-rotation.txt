@@ -1,0 +1,53 @@
+  [check] decode lane0 tile0   kernel -9.797851562  rust -9.797851562  |d| 0.000e0
+  [check] decode transcription verified against independent Rust reference
+  [check] per lane: q  sh  needs(j0,j1)  loads(own<-nb_lane)  unique words/tile
+    lane  0  q0  sh=19  needs=(23, 0)  own=23 from lane 1  (23, 0)
+    lane  1  q1  sh=11  needs=( 0, 1)  own= 0 from lane 2  ( 0, 1)
+    lane  2  q2  sh= 3  needs=( 1, 2)  own= 1 from lane 3  ( 1, 2)
+    lane  3  q3  sh=27  needs=( 1, 2)  own= 2 from lane 2  ( 1, 2)
+    lane  4  q0  sh=19  needs=( 2, 3)  own= 2 from lane 1  ( 2, 3)
+    lane  5  q1  sh=11  needs=( 3, 4)  own= 3 from lane 2  ( 3, 4)
+    lane  6  q2  sh= 3  needs=( 4, 5)  own= 4 from lane 3  ( 4, 5)
+    lane  7  q3  sh=27  needs=( 4, 5)  own= 5 from lane 2  ( 4, 5)
+    lane  8  q0  sh=19  needs=( 5, 6)  own= 5 from lane 1  ( 5, 6)
+    lane  9  q1  sh=11  needs=( 6, 7)  own= 6 from lane 2  ( 6, 7)
+    lane 10  q2  sh= 3  needs=( 7, 8)  own= 7 from lane 3  ( 7, 8)
+    lane 11  q3  sh=27  needs=( 7, 8)  own= 8 from lane 2  ( 7, 8)
+    lane 12  q0  sh=19  needs=( 8, 9)  own= 8 from lane 1  ( 8, 9)
+    lane 13  q1  sh=11  needs=( 9,10)  own= 9 from lane 2  ( 9,10)
+    lane 14  q2  sh= 3  needs=(10,11)  own=10 from lane 3  (10,11)
+    lane 15  q3  sh=27  needs=(10,11)  own=11 from lane 2  (10,11)
+    lane 16  q0  sh=19  needs=(11,12)  own=11 from lane 1  (11,12)
+    lane 17  q1  sh=11  needs=(12,13)  own=12 from lane 2  (12,13)
+    lane 18  q2  sh= 3  needs=(13,14)  own=13 from lane 3  (13,14)
+    lane 19  q3  sh=27  needs=(13,14)  own=14 from lane 2  (13,14)
+    lane 20  q0  sh=19  needs=(14,15)  own=14 from lane 1  (14,15)
+    lane 21  q1  sh=11  needs=(15,16)  own=15 from lane 2  (15,16)
+    lane 22  q2  sh= 3  needs=(16,17)  own=16 from lane 3  (16,17)
+    lane 23  q3  sh=27  needs=(16,17)  own=17 from lane 2  (16,17)
+    lane 24  q0  sh=19  needs=(17,18)  own=17 from lane 1  (17,18)
+    lane 25  q1  sh=11  needs=(18,19)  own=18 from lane 2  (18,19)
+    lane 26  q2  sh= 3  needs=(19,20)  own=19 from lane 3  (19,20)
+    lane 27  q3  sh=27  needs=(19,20)  own=20 from lane 2  (19,20)
+    lane 28  q0  sh=19  needs=(20,21)  own=20 from lane 1  (20,21)
+    lane 29  q1  sh=11  needs=(21,22)  own=21 from lane 2  (21,22)
+    lane 30  q2  sh= 3  needs=(22,23)  own=22 from lane 3  (22,23)
+    lane 31  q3  sh=27  needs=(22,23)  own=23 from lane 2  (22,23)
+  [check] shipping map: 32 requests / 24 unique words (amp 1.333), duplicates [2, 5, 8, 11, 14, 17, 20, 23]; Coalesced24: 24 requests, amp 1.000
+  [check] arm_decode vs arm_decode_u4 over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_x32_bfe over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_ring1 vs arm_ring1_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_seq96_1x vs arm_seq96_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_x32_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q32_1x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q32_s2 over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q32_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q24_1x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_q24_8x over 81920 lane-words: 0 differ  -> BIT-EXACT (shippable under no-quality-loss)
+  [check] arm_x32_shift vs arm_qrot_1x over 81920 lane-words: 81920 differ  -> NOT bit-exact
+
+thread 'main' (21633685) panicked at crates/engine/examples/alu_boost.rs:1060:13:
+assertion `left == right` failed: arm_x32_shift vs arm_qrot_1x is not bit-exact
+  left: 81920
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

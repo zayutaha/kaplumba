@@ -48,6 +48,13 @@ const TPT: u64 = 256; // 8 simdgroups per threadgroup
 const WORDS: u64 = 1 << 26; // 256 MiB = 67.1 M words = 2.797 M tiles of 24 words
 const ITERS: u32 = 20_000;
 
+/// One output word per THREAD, so an identity check can see all 32 lanes of every
+/// warp. The original arms stored `out[tgid*8 + sg]` from all 32 lanes at once --
+/// an address race, and therefore undefined behaviour, which on this hardware
+/// left only the winning lane's value observable and 31 of 32 lanes unverifiable.
+/// T15's word-map checks need every lane, so every arm now stores per lane.
+const OUT_WORDS: usize = (GROUPS * TPT) as usize;
+
 fn tiles() -> u32 {
     (WORDS / 24) as u32
 }
@@ -141,9 +148,11 @@ enum Body {
     DecodeX32,
 }
 
-/// `loads`: 3 = j0,j1,j2 ; 1 = j0 only.
-fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> String {
-    let body = match body_kind {
+/// The per-tile MSL body of a `Body` kind, shared by `arm_ring` and the T15
+/// chase-loop arms so that "same ALU, different fetch" is a property of the
+/// generator, not of two copies of a string.
+fn body_msl(k: Body) -> &'static str {
+    match k {
         Body::WindowOnly => {
             r#"            const ulong a = ((w0 << 32) | w1) << sh | (sh ? (w2 >> (32u - sh)) : 0ul);
             acc += float(uint(a >> 32u) & 0xffffu) + float(uint(a) & 0xffffu);"#
@@ -212,23 +221,113 @@ fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> Str
             const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
             acc += float(s45.x + s45.y) + float(s67.x + s67.y);"#
         }
-    };
-    let needs_hacc = body_kind == Body::DecodeHalf2Acc;
-    let hacc_decl = if needs_hacc {
+    }
+}
+
+/// `(hacc, codes)` declarations for a body kind.
+fn body_decls(k: Body) -> (&'static str, &'static str) {
+    let hacc = if k == Body::DecodeHalf2Acc {
         "    half2 hacc = half2(0.0h, 0.0h);\n"
     } else {
         ""
     };
-    let codes_decl = if matches!(
-        body_kind,
+    let codes = if matches!(
+        k,
         Body::ExtractOnly | Body::ExtractShift32 | Body::ExtractBfe32
     ) {
         "    int codes = 0;\n"
     } else {
         ""
     };
-    let decode_decl = if !needs_hacc { "" } else { "" };
-    let _ = decode_decl;
+    (hacc, codes)
+}
+
+/// The T15 loop skeleton, shared by every word-map arm.
+///
+/// `ilp` tiles are in flight per iteration, but the per-thread tile ORDER is
+/// always `t, t+S, t+2S, ...` — the `tpi=1` shape. That is what makes an
+/// `ilp=8` arm **bit-identical** to its `ilp=1` twin (same values, same f32
+/// accumulation order) and lets the identity check compare the two directly.
+/// `body` is handed the tile expression (`t` or `(t + k * S)`).
+fn tile_loop(ilp: u32, body: &dyn Fn(&str) -> String) -> String {
+    let mut s = String::new();
+    if ilp == 1 {
+        s.push_str("    for (uint t = tgid * 8u + sg; t < p.tiles; t += p.groups * 8u) {\n");
+        s.push_str(&body("t"));
+        s.push_str("    }\n");
+    } else {
+        s.push_str("    const uint S = p.groups * 8u;\n");
+        s.push_str("    uint t = tgid * 8u + sg;\n");
+        s.push_str(&format!(
+            "    for (; t + {}u * S < p.tiles; t += {ilp}u * S) {{\n",
+            ilp - 1
+        ));
+        s.push_str("        #pragma unroll\n");
+        s.push_str(&format!("        for (uint k = 0u; k < {ilp}u; ++k) {{\n"));
+        s.push_str(&body("(t + k * S)"));
+        s.push_str("        }\n");
+        s.push_str("    }\n");
+        s.push_str("    for (; t < p.tiles; t += S) {\n");
+        s.push_str(&body("t"));
+        s.push_str("    }\n");
+    }
+    s
+}
+
+/// One ring/window arm at a chosen **ILP** instead of `tpi`: the same tile
+/// assignment as `ilp=1` (so it is bit-comparable with `arm_x32_shift`), with
+/// `ilp` independent loads in flight.
+/// `loads`: 3 = j0,j1,j2 ; 2 = j0,j1 (the shipping 32-bit window) ; 1 = j0.
+fn arm_ring_ilp(name: &str, loads: u32, body_kind: Body, ilp: u32) -> String {
+    let body = body_msl(body_kind);
+    let (hacc_decl, codes_decl) = body_decls(body_kind);
+    let (l0, l1, l2) = if loads == 3 {
+        (
+            "packed[base + j0]",
+            "packed[base + j1]",
+            "packed[base + j2]",
+        )
+    } else if loads == 2 {
+        ("packed[base + j0]", "packed[base + j1]", "packed[base + j0]")
+    } else {
+        (
+            "packed[base + j0]",
+            "packed[base + j0]",
+            "packed[base + j0]",
+        )
+    };
+    let inner = tile_loop(ilp, &|t| {
+        format!(
+            r#"            const uint base = ({t}) * RING_WORDS;
+            const ulong w0 = ulong({l0});
+            const ulong w1 = ulong({l1});
+            const ulong w2 = ulong({l2});
+{body}
+"#
+        )
+    });
+    format!(
+        r#"
+kernel void {name}(
+    const device uint *packed [[buffer(0)]],
+    constant P1 &p [[buffer(1)]],
+    device float *out [[buffer(2)]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint tid  [[thread_index_in_threadgroup]])
+{{
+{RING_PREAMBLE}
+{hacc_decl}{codes_decl}    float acc = 0.0f;
+{inner}    out[(tgid * 8u + sg) * 32u + lane] = acc + float(lane);
+}}
+"#
+    )
+}
+
+/// `loads`: 3 = j0,j1,j2 ; 1 = j0 only. Kept with its original `tpi` loop so
+/// every published number in `spec/decode-alu-rate-18t/` still reproduces.
+fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> String {
+    let body = body_msl(body_kind);
+    let (hacc_decl, codes_decl) = body_decls(body_kind);
     // Three separate word loads are needed for the decode body; for the
     // loads-only arms we let the compiler choose, but keep the same count.
     let (l0, l1, l2) = if loads == 3 {
@@ -269,7 +368,7 @@ kernel void {name}(
 {body}
         }}
     }}
-    out[tgid * 8u + sg] = acc + float(lane);
+    out[(tgid * 8u + sg) * 32u + lane] = acc + float(lane);
 }}
 "#
     )
@@ -318,11 +417,171 @@ kernel void arm_decode_u4(
     }}
     for (; t < p.tiles; t += S) {{
 {body1}    }}
-    out[tgid * 8u + sg] = acc + float(lane);
+    out[(tgid * 8u + sg) * 32u + lane] = acc + float(lane);
 }}
 "#,
         body0 = decode_body("            ", "(t + k * S)"),
         body1 = decode_body("        ", "t"),
+    )
+}
+
+/// The body of the shipping 32-bit window form, shared by every `QuadForm` arm
+/// so that the four forms differ ONLY in which word each lane asks for.
+/// Identical to `Body::ExtractShift32`'s body, with `(wa, wb)` supplied by the
+/// caller instead of by two fixed ring loads.
+const QUAD_BODY: &str = r#"            const uint A_hi = (wa << sh) | (wb >> (32u - sh));
+            const uint A_lo = wb << sh;
+            const uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+            const uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+            codes += int(c0.x + c0.y + c0.z + c0.w + c1.x + c1.y + c1.z + c1.w);
+            acc += float(codes);"#;
+
+/// Which word each lane asks for, in the *shipping* 3 bpw ring of
+/// `linear_gemv_ishizuki_k3_colmajor_2col_sk2` (`linear_repacked.metal:4145`;
+/// load map `:4169-4176`, window `:4258`).
+///
+/// Per lane `l`, quad `g = l >> 2`, `q = l & 3`:
+///
+/// * `sh = (24*l + 755) % 32` = `{19, 11, 3, 27}[q]` (the preamble's `sh`);
+/// * the window needs exactly two *logical* words,
+///   `hi0 = ((24*l + 755) / 32) % 24` and `hi0 + 1` (the preamble's `j0`, `j1`);
+/// * the shipping kernel loads ONE word per lane, `own = (3g + q + 23) % 24` --
+///   which is `hi0` for `q < 3` and `hi0 + 1` for `q == 3` -- and gets the other
+///   with one quad-scope `quad_shuffle` from lane `q + 1` (`q == 3` reads lane 2).
+///
+/// Quad `g`'s four loads are `{3g+23, 3g+24, 3g+25, 3g+26} % 24`, i.e. four
+/// consecutive words, and that run is EXACTLY the quad's needed set: the load
+/// count and the coverage are fixed by the frozen window geometry, not by the
+/// storage order. Consecutive quads overlap at one word, so the warp's 32
+/// lane-loads cover the tile's 24 words with exactly 8 duplicates
+/// (2, 5, 8, 11, 14, 17, 20, 23).
+#[derive(Clone, Copy, PartialEq)]
+enum QuadForm {
+    /// The shipped form: one load per lane + one quad shuffle. 32 requests per
+    /// 96 B tile.
+    Shipping,
+    /// One compact 24-load coverage of the same tile: lanes 0..23 load words
+    /// 0..23 (lanes 24..31 issue no request), and both window words arrive by
+    /// warp-scope `simd_shuffle` from the lane that holds them. Same values,
+    /// 24 requests instead of 32, one extra shuffle per lane.
+    Coalesced24,
+    /// `Shipping` with the tile stored ROTATED by 6 words (`packed_rot[p] =
+    /// packed[(p + 6) % 24]` inside every 96 B tile): the ring's single
+    /// address-space wrap moves from quad 0 to quad 6. Same bytes per tile, same
+    /// request count, same values -- but only when read from the permuted copy.
+    Rotated6,
+    /// `Shipping`'s exact request map (one own-word load per lane, no request
+    /// moves), with the window words fetched by TWO warp-scope `simd_shuffle`s
+    /// instead of one quad shuffle. Exists only to price a warp shuffle against a
+    /// quad shuffle at a fixed request stream; `Coalesced24` minus this arm is
+    /// then the pure request-count effect (24 vs 32).
+    ShippingShuf2,
+}
+
+/// One `QuadForm` arm, at a chosen ILP and with the same per-thread tile order
+/// as `arm_ring`'s `tpi=1` arms, so its values are bit-comparable with
+/// `arm_x32_shift` (same body, same ALU, same accumulation order) and the only
+/// moving part is the word-to-lane map.
+fn arm_quad(name: &str, form: QuadForm, ilp: u32) -> String {
+    let (preamble, load) = match form {
+        QuadForm::Shipping | QuadForm::Rotated6 => {
+            // +18 ≡ −6 (mod 24): read logical word `w` from physical word
+            // `(w - 6) % 24`, which is where `packed_rot` put it.
+            let rot = if form == QuadForm::Rotated6 { 18 } else { 0 };
+            (
+                format!(
+                    "    const uint q_lane = lane & 3u;\n    const uint g_lane = lane >> 2u;\n    \
+                     const bool last_q = q_lane == 3u;\n    \
+                     const uint nb_lane = last_q ? 2u : q_lane + 1u;\n    \
+                     const uint own_i = (3u * g_lane + q_lane + 23u + {rot}u) % RING_WORDS;\n"
+                ),
+                r#"            const uint own_w = packed[base + own_i];
+            const uint nb_w = quad_shuffle(own_w, ushort(nb_lane));
+            const uint wa = last_q ? nb_w : own_w;
+            const uint wb = last_q ? own_w : nb_w;
+"#
+                .to_string(),
+            )
+        }
+        QuadForm::ShippingShuf2 => (
+            String::from(
+                "    const uint q_lane = lane & 3u;\n    const uint g_lane = lane >> 2u;\n    \
+                 const uint s_hi = q_lane < 3u ? q_lane : 2u;\n    \
+                 const uint own_i = (3u * g_lane + q_lane + 23u) % RING_WORDS;\n",
+            ),
+            r#"            const uint own_w = packed[base + own_i];
+            const uint qbase = lane & ~3u;
+            const uint wa = simd_shuffle(own_w, ushort(qbase | s_hi));
+            const uint wb = simd_shuffle(own_w, ushort(qbase | (s_hi + 1u)));
+"#
+            .to_string(),
+        ),
+        QuadForm::Coalesced24 => (
+            String::new(),
+            r#"            uint own_w = 0u;
+            if (lane < RING_WORDS) { own_w = packed[base + lane]; }
+            const uint wa = simd_shuffle(own_w, ushort(j0));
+            const uint wb = simd_shuffle(own_w, ushort(j1));
+"#
+            .to_string(),
+        ),
+    };
+    let inner = tile_loop(ilp, &|t| {
+        format!(
+            r#"            const uint base = ({t}) * RING_WORDS;
+{load}{QUAD_BODY}
+"#
+        )
+    });
+    format!(
+        r#"
+kernel void {name}(
+    const device uint *packed [[buffer(0)]],
+    constant P1 &p [[buffer(1)]],
+    device float *out [[buffer(2)]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint tid  [[thread_index_in_threadgroup]])
+{{
+{RING_PREAMBLE}{preamble}    int codes = 0;
+    float acc = 0.0f;
+{inner}    out[(tgid * 8u + sg) * 32u + lane] = acc + float(lane);
+}}
+"#
+    )
+}
+
+/// Coalesced 96 B tiles, one word per lane, EVERY word of the tile requested
+/// (24 unique words) plus eight duplicate requests — the same request set as
+/// `arm_ring1`, but with the tile's words in lane order instead of the ring's
+/// `j0` map. At `ilp` loads in flight it decides whether the 96 B tile itself
+/// (3 sectors, 24 unique words per warp-instruction) caps the read rate below
+/// `arm_seq`'s 128 B, or whether the ring arms' deficit was their latency.
+fn arm_seq96(name: &str, ilp: u32) -> String {
+    let inner = tile_loop(ilp, &|t| {
+        format!(
+            r#"            acc += float(packed[({t}) * 24u + w]);
+"#
+        )
+    });
+    format!(
+        r#"
+kernel void {name}(
+    const device uint *packed [[buffer(0)]],
+    constant P1 &p [[buffer(1)]],
+    device float *out [[buffer(2)]],
+    uint tgid [[threadgroup_position_in_grid]],
+    uint tid  [[thread_index_in_threadgroup]])
+{{
+    const uint sg = tid / 32u;
+    const uint lane = tid % 32u;
+    // 24 unique words inside the 96 B tile at `t`; lanes 24..31 duplicate the
+    // tile's first eight words, so the warp's request SET is the whole tile --
+    // identical unique bytes and request count to `arm_ring1`.
+    const uint w = lane < 24u ? lane : lane - 24u;
+    float acc = 0.0f;
+{inner}    out[(tgid * 8u + sg) * 32u + lane] = acc + float(lane);
+}}
+"#
     )
 }
 
@@ -446,6 +705,33 @@ fn msl() -> String {
     s.push_str(&arm_ring("arm_x32_shift", 2, Body::ExtractShift32, 1));
     s.push_str(&arm_ring("arm_x32_bfe", 2, Body::ExtractBfe32, 1));
     s.push_str(&arm_ring("arm_x32_decode", 2, Body::DecodeX32, 1));
+    // ------------------------------------------------------------- T15 ---
+    // Which bytes does each lane ASK FOR? Every T15 arm carries the shipping
+    // 32-bit window ALU (`QUAD_BODY` = `Body::ExtractShift32`), the shipping
+    // lane->code map and the shipping f32 accumulation order; only the fetch
+    // moves. `_1` arms are the T3-comparable shape (one load in flight, the
+    // same `tpi=1` loop as `arm_x32_shift`); `_8x` arms hold eight independent
+    // loads in flight on the SAME per-thread tile order, so they are
+    // bit-identical to their `_1` twin AND to `arm_x32_shift`, and they are the
+    // production-like regime (the shipping k-loop holds 8 loads in flight).
+    s.push_str(&arm_ring_ilp("arm_ring1_8x", 1, Body::WindowOnly, 8));
+    s.push_str(&arm_ring_ilp("arm_x32_8x", 2, Body::ExtractShift32, 8));
+    for ilp in [1u32, 8] {
+        let suf = if ilp == 1 { "1x" } else { "8x" };
+        s.push_str(&arm_seq96(&format!("arm_seq96_{suf}"), ilp));
+        s.push_str(&arm_quad(&format!("arm_q32_{suf}"), QuadForm::Shipping, ilp));
+        s.push_str(&arm_quad(
+            &format!("arm_q24_{suf}"),
+            QuadForm::Coalesced24,
+            ilp,
+        ));
+        s.push_str(&arm_quad(
+            &format!("arm_qrot_{suf}"),
+            QuadForm::Rotated6,
+            ilp,
+        ));
+    }
+    s.push_str(&arm_quad("arm_q32_s2", QuadForm::ShippingShuf2, 1));
     for (name, ni, nf, mode) in [
         ("p2_int4", 4, 0, 0u32),
         ("p2_int8", 8, 0, 0),
@@ -615,59 +901,165 @@ fn main() {
         println!("  [check] decode transcription verified against independent Rust reference");
     }
 
-    // Does the 4-deep unroll preserve the bits? Run both arms over the whole
-    // input and compare every output word. Same mapping + same order => the two
-    // must agree exactly; if they do not, the unroll is NOT bit-exact and the
-    // speedup it reports is not shippable under the no-quality-loss constraint.
+    // ---------------------------------------------------------------- T15 ---
+    // The per-lane load/need table, derived on the CPU and pinned against the
+    // shipping kernel's own source text. This is the map every T15 fetch arm
+    // reimplements; if the kernel's map moves, this fails loudly instead of
+    // letting the arms measure something else.
     {
-        for pair in [
-            ["arm_decode", "arm_decode_u4"],
-            ["arm_x32_shift", "arm_x32_bfe"],
+        const KERNEL_SRC: &str = include_str!("../../kernels/src/linear_repacked.metal");
+        for needle in [
+            "const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;",
+            "const uint sh0 = lo0 % 32u;",
+            "uint word = 3u * (lane >> 2u) + quad_lane + 23u;",
+            "const uint target_lane = quad_lane == 3u ? 2u : quad_lane + 1u;",
+            "const bool last_lane = quad_lane == 3u;",
         ] {
-        let mut outs: Vec<Vec<u32>> = Vec::new();
-        for name in pair {
-            let f = lib.get_function(name, None).expect(name);
-            let st2 = device.new_compute_pipeline_state_with_function(&f).unwrap();
-            let cbbuf = device.new_buffer(2560 * 4, MTLResourceOptions::StorageModeShared);
-            set_p1(
-                &p1buf,
-                tiles,
-                GROUPS as u32,
-                WORDS as u32,
-                (GROUPS * TPT) as u32,
+            assert!(
+                KERNEL_SRC.contains(needle),
+                "shipping kernel no longer contains {needle:?}: the T15 load map is stale"
             );
-            let cb = queue.new_command_buffer();
-            let e = cb.new_compute_command_encoder();
-            e.set_compute_pipeline_state(&st2);
-            e.set_buffer(0, Some(&packed), 0);
-            e.set_buffer(1, Some(&p1buf), 0);
-            e.set_buffer(2, Some(&cbbuf), 0);
-            e.dispatch_thread_groups(MTLSize::new(GROUPS, 1, 1), MTLSize::new(TPT, 1, 1));
-            e.end_encoding();
-            cb.commit();
-            cb.wait_until_completed();
-            let p = cbbuf.contents() as *const u32;
-            outs.push(unsafe { std::slice::from_raw_parts(p, 2560) }.to_vec());
         }
-        let differing = outs[0]
-            .iter()
-            .zip(outs[1].iter())
-            .filter(|(a, b)| a != b)
-            .count();
+        const RW: u32 = 24; // RING_WORDS = KA*8 = 24 at 3 bpw
+        let mut count = [0u32; RW as usize];
         println!(
-            "  [check] {} vs {} over {} words: {differing} differ{}  -> {}",
-            pair[0],
-            pair[1],
-            2560,
-            "",
-            if differing == 0 {
-                "BIT-EXACT (shippable under no-quality-loss)"
-            } else {
-                "NOT bit-exact"
-            }
+            "  [check] per lane: q  sh  needs(j0,j1)  loads(own<-nb_lane)  unique words/tile"
         );
-        assert_eq!(differing, 0, "{} vs {} is not bit-exact", pair[0], pair[1]);
+        for lane in 0..32u32 {
+            let q = lane & 3;
+            let g = lane >> 2;
+            let lo = (lane * 8 + 1) * 3 + 24 * 32 - 16;
+            let sh = lo % 32;
+            let j0 = (lo / 32) % RW;
+            let j1 = (j0 + 1) % RW;
+            let own = (3 * g + q + 23) % RW;
+            let nb_lane = if q == 3 { 2 } else { q + 1 };
+            let nb = (3 * g + nb_lane + 23) % RW;
+            let (wa, wb) = if q == 3 { (nb, own) } else { (own, nb) };
+            assert_eq!(
+                (wa, wb),
+                (j0, j1),
+                "lane {lane}: the shipping fetch does not deliver the lane's needs"
+            );
+            assert_eq!(sh, [19, 11, 3, 27][q as usize], "lane {lane}: sh");
+            assert!(j0 < 24 && j1 < 24, "lane {lane}: need beyond lane 23 (no source)");
+            count[own as usize] += 1;
+            println!(
+                "    lane {lane:>2}  q{q}  sh={sh:>2}  needs=({j0:>2},{j1:>2})  own={own:>2} from lane{laneb:>2}  ({wa:>2},{wb:>2})",
+                laneb = if q == 3 { 2 } else { q + 1 }
+            );
         }
+        let dupes: Vec<u32> = (0..RW).filter(|w| count[*w as usize] == 2).collect();
+        let missing: Vec<u32> = (0..RW).filter(|w| count[*w as usize] == 0).collect();
+        assert!(missing.is_empty(), "words never requested: {missing:?}");
+        assert_eq!(
+            dupes,
+            vec![2, 5, 8, 11, 14, 17, 20, 23],
+            "unexpected duplicate multiset"
+        );
+        assert_eq!(count.iter().sum::<u32>(), 32);
+        println!(
+            "  [check] shipping map: 32 requests / 24 unique words (amp 1.333), \
+             duplicates {dupes:?}; Coalesced24: 24 requests, amp 1.000"
+        );
+    }
+
+
+    // words -- `packed_rot[t*24 + p] = packed[t*24 + (p + 6) % 24]`. A pure
+    // permutation INSIDE each tile: no byte is duplicated, no byte is added, the
+    // tile size and stride are untouched. It is the cheapest repack there is, and
+    // it is what `QuadForm::Rotated6` reads. The tail slack exists because the
+    // tpi>1 arms run a few tiles past `p.tiles` (same overshoot the shipping
+    // `arm_decode8` has always had).
+    let packed_rot = device.new_buffer(WORDS * 4 + 4096, MTLResourceOptions::StorageModeShared);
+    unsafe {
+        let src = packed.contents() as *const u32;
+        let dst = packed_rot.contents() as *mut u32;
+        for t in 0..(WORDS / 24) as u64 {
+            for p in 0..24u64 {
+                *dst.add((t * 24 + p) as usize) = *src.add((t * 24 + (p + 6) % 24) as usize);
+            }
+        }
+    }
+    // The host-side copy is dead now and this box is memory-tight.
+    drop(packed_data);
+
+    // Bit-exactness checks. Same values + same per-thread tile order => the two
+    // arms must agree word for word; if they do not, the fetch is not the map
+    // it claims and the rate it reports is not a shippable change.
+    // Every T15 candidate is checked against the arm it claims to reproduce.
+    {
+        let pairs: [(&str, &str); 10] = [
+            ("arm_decode", "arm_decode_u4"),
+            ("arm_x32_shift", "arm_x32_bfe"),
+            ("arm_ring1", "arm_ring1_8x"),
+            ("arm_seq96_1x", "arm_seq96_8x"),
+            ("arm_x32_shift", "arm_x32_8x"),
+            ("arm_x32_shift", "arm_q32_1x"),
+            ("arm_x32_shift", "arm_q32_s2"),
+            ("arm_x32_shift", "arm_q32_8x"),
+            ("arm_x32_shift", "arm_q24_1x"),
+            ("arm_x32_shift", "arm_q24_8x"),
+        ];
+        let rot_pairs: [(&str, &str); 2] = [
+            ("arm_x32_shift", "arm_qrot_1x"),
+            ("arm_x32_shift", "arm_qrot_8x"),
+        ];
+        let mut failed = 0usize;
+        for (a, b) in pairs.iter().chain(rot_pairs.iter()) {
+            let mut outs: Vec<Vec<u32>> = Vec::new();
+            for name in [a, b] {
+                let f = lib.get_function(name, None).expect(name);
+                let st2 = device.new_compute_pipeline_state_with_function(&f).unwrap();
+                // Sized for the widest writer: one word per THREAD. A 2560-word
+                // buffer here wrote ~317 KiB past the end (the fault mode the
+                // comment on `out` above records: a bogus 1.6 TB/s "ceiling").
+                let cbbuf =
+                    device.new_buffer(OUT_WORDS as u64 * 4, MTLResourceOptions::StorageModeShared);
+                set_p1(
+                    &p1buf,
+                    tiles,
+                    GROUPS as u32,
+                    WORDS as u32,
+                    (GROUPS * TPT) as u32,
+                );
+                let src = if name.contains("qrot") {
+                    &packed_rot
+                } else {
+                    &packed
+                };
+                let cb = queue.new_command_buffer();
+                let e = cb.new_compute_command_encoder();
+                e.set_compute_pipeline_state(&st2);
+                e.set_buffer(0, Some(src), 0);
+                e.set_buffer(1, Some(&p1buf), 0);
+                e.set_buffer(2, Some(&cbbuf), 0);
+                e.dispatch_thread_groups(MTLSize::new(GROUPS, 1, 1), MTLSize::new(TPT, 1, 1));
+                e.end_encoding();
+                cb.commit();
+                cb.wait_until_completed();
+                let p = cbbuf.contents() as *const u32;
+                outs.push(unsafe { std::slice::from_raw_parts(p, OUT_WORDS) }.to_vec());
+            }
+            let differing = outs[0]
+                .iter()
+                .zip(outs[1].iter())
+                .filter(|(a, b)| a != b)
+                .count();
+            if differing != 0 {
+                failed += 1;
+            }
+            println!(
+                "  [check] {a} vs {b} over {OUT_WORDS} lane-words: {differing} differ  -> {}",
+                if differing == 0 {
+                    "BIT-EXACT (shippable under no-quality-loss)"
+                } else {
+                    "NOT bit-exact"
+                }
+            );
+            assert_eq!(differing, 0, "{a} vs {b} is not bit-exact");
+        }
+        println!("  [check] {failed} of {} pairs differ (all must be 0)", pairs.len() + rot_pairs.len());
     }
 
     // ------------------------------------------------------------ part 1 ---
@@ -680,49 +1072,114 @@ fn main() {
         "  {:<12} {:>9} {:>9} {:>9}   {}",
         "arm", "ms", "GB/s", "ns/tile", "what it does"
     );
+    // `true` in the third slot = the arm reads the rotated copy (`packed_rot`).
     let arms = [
         (
             "arm_seq",
             "coalesced 1 word/lane, 8-way ILP — the DRAM ceiling",
+            false,
         ),
-        ("arm_ring1", "ring pattern, 1 load/lane/tile, window only"),
-        ("arm_ring3", "ring pattern, 3 loads/lane/tile, window only"),
-        ("arm_extract", "ring pattern + all 8 extractions, NO decode"),
+        ("arm_ring1", "ring pattern, 1 load/lane/tile, window only", false),
+        ("arm_ring3", "ring pattern, 3 loads/lane/tile, window only", false),
+        ("arm_extract", "ring pattern + all 8 extractions, NO decode", false),
         (
             "arm_decode",
             "ring pattern + REAL decode (the shipping shape)",
+            false,
         ),
-        ("arm_decode2", "real decode, 2 tiles/lane/iteration"),
-        ("arm_decode4", "real decode, 4 tiles/lane/iteration"),
+        ("arm_decode2", "real decode, 2 tiles/lane/iteration", false),
+        ("arm_decode4", "real decode, 4 tiles/lane/iteration", false),
         (
             "arm_decode8",
             "real decode, 8 tiles/lane/iteration (repartitions)",
+            false,
         ),
         (
             "arm_decode_u4",
             "real decode, 4-deep unroll, SAME mapping (bit-exact)",
+            false,
         ),
         (
             "arm_decode_h2",
             "decode, half2 accumulator (NOT bit-exact: a ceiling)",
+            false,
         ),
         (
             "arm_x32_shift",
-            "2-word shipping window, 8x (>>k)&0xffff, NO decode",
+            "2-word shipping window, 8x (>>k)&0xffff, NO decode [T15 reference]",
+            false,
         ),
         (
             "arm_x32_bfe",
             "same values via extract_bits() -- is shift+and already folded?",
+            false,
         ),
         (
             "arm_x32_decode",
             "shipping window + REAL decode per field (the production op mix)",
+            false,
+        ),
+        // ---- T15: which bytes does each lane ask for? ----
+        (
+            "arm_ring1_8x",
+            "ring map, 1 load/tile, 8 tiles in flight (vs arm_ring1)",
+            false,
+        ),
+        (
+            "arm_x32_8x",
+            "shipping 2-word window, 8 tiles in flight (vs arm_x32_shift)",
+            false,
+        ),
+        (
+            "arm_seq96_1x",
+            "96 B tiles, 24 words in lane order, 1 in flight",
+            false,
+        ),
+        (
+            "arm_seq96_8x",
+            "96 B tiles, 24 words in lane order, 8 in flight",
+            false,
+        ),
+        (
+            "arm_q32_1x",
+            "SHIPPING map: 1 load + 1 quad shuffle, 32 req/tile",
+            false,
+        ),
+        (
+            "arm_q32_s2",
+            "shipping map, 2 warp shuffles instead of 1 quad shuffle",
+            false,
+        ),
+        (
+            "arm_q32_8x",
+            "shipping map at 8 tiles in flight",
+            false,
+        ),
+        (
+            "arm_q24_1x",
+            "REQUEST FLOOR: 24 clean loads + 2 warp shuffles",
+            false,
+        ),
+        (
+            "arm_q24_8x",
+            "request floor at 8 tiles in flight",
+            false,
+        ),
+        (
+            "arm_qrot_1x",
+            "shipping map on the 6-word-ROTATED copy (wrap moves)",
+            true,
+        ),
+        (
+            "arm_qrot_8x",
+            "rotated copy at 8 tiles in flight",
+            true,
         ),
     ];
-    let mut gbs = [0.0f64; 13];
+    let mut gbs = vec![0.0f64; arms.len()];
     let mut per_arm: Vec<Vec<f64>> = vec![Vec::new(); arms.len()];
     let mut states: Vec<metal::ComputePipelineState> = Vec::new();
-    for (name, _) in &arms {
+    for (name, _, _) in &arms {
         let f = lib
             .get_function(name, None)
             .unwrap_or_else(|_| panic!("{name} missing; have {:?}", lib.function_names()));
@@ -735,11 +1192,11 @@ fn main() {
     // (189.7 -> 210.4 GB/s), so a non-interleaved comparison here is worthless.
     const ROUNDS: usize = 9;
     for _round in 0..ROUNDS {
-        for (k, _) in arms.iter().enumerate() {
+        for (k, (_, _, use_rot)) in arms.iter().enumerate() {
             let cb = queue.new_command_buffer();
             let e = cb.new_compute_command_encoder();
             e.set_compute_pipeline_state(&states[k]);
-            e.set_buffer(0, Some(&packed), 0);
+            e.set_buffer(0, Some(if *use_rot { &packed_rot } else { &packed }), 0);
             e.set_buffer(1, Some(&p1buf), 0);
             e.set_buffer(2, Some(&out), 0);
             e.dispatch_thread_groups(MTLSize::new(GROUPS, 1, 1), MTLSize::new(TPT, 1, 1));
@@ -750,7 +1207,7 @@ fn main() {
             per_arm[k].push(t.elapsed().as_secs_f64());
         }
     }
-    for (k, (name, note)) in arms.iter().enumerate() {
+    for (k, (name, note, _)) in arms.iter().enumerate() {
         let times = &mut per_arm[k];
         times.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let m = times[times.len() / 2];
@@ -760,8 +1217,16 @@ fn main() {
             tiles as f64 * 96.0
         };
         gbs[k] = bytes / m / 1e9;
+        // A deleted loop reported 1624 GB/s here once (`spec/decode-alu-rate-18t`
+        // T3). The DRAM wall measured on this box is 253 GB/s, so anything above
+        // 256 GB/s is not a fast arm, it is an absent one.
+        assert!(
+            gbs[k] < 256.0,
+            "{name}: {:.1} GB/s is above the DRAM wall -- the loop was optimised away",
+            gbs[k]
+        );
         println!(
-            "  {:<12} {:>9.3} {:>9.1} {:>9.3}   {}   [spread {:.3}-{:.3}]",
+            "  {:<13} {:>9.3} {:>9.1} {:>9.3}   {}   [spread {:.3}-{:.3}]",
             name,
             m * 1e3,
             gbs[k],
@@ -781,52 +1246,181 @@ fn main() {
             100.0 * (hi / lo - 1.0)
         );
     }
+    let G = |n: &str| -> f64 { gbs[arms.iter().position(|(a, _, _)| *a == n).unwrap()] };
     println!();
-    println!("  DRAM ceiling (seq)                  {:.1} GB/s", gbs[0]);
+    println!("  DRAM ceiling (seq)                  {:.1} GB/s", G("arm_seq"));
     println!(
         "  ring pattern alone (ring3)          {:.1} GB/s  = {:.0}% of seq   [pattern costs {:.0}%]",
-        gbs[2],
-        100.0 * gbs[2] / gbs[0],
-        100.0 * (1.0 - gbs[2] / gbs[0])
+        G("arm_ring3"),
+        100.0 * G("arm_ring3") / G("arm_seq"),
+        100.0 * (1.0 - G("arm_ring3") / G("arm_seq"))
     );
     println!(
         "  + all 8 extractions (extract)       {:.1} GB/s  = {:.0}% of ring3  [extraction costs {:.0}%]",
-        gbs[3],
-        100.0 * gbs[3] / gbs[2],
-        100.0 * (1.0 - gbs[3] / gbs[2])
+        G("arm_extract"),
+        100.0 * G("arm_extract") / G("arm_ring3"),
+        100.0 * (1.0 - G("arm_extract") / G("arm_ring3"))
     );
     println!(
         "  + the 8 decodes (decode)            {:.1} GB/s  = {:.0}% of extract [decode costs {:.0}%]",
-        gbs[4],
-        100.0 * gbs[4] / gbs[3],
-        100.0 * (1.0 - gbs[4] / gbs[3])
+        G("arm_decode"),
+        100.0 * G("arm_decode") / G("arm_extract"),
+        100.0 * (1.0 - G("arm_decode") / G("arm_extract"))
     );
     println!(
         "  decode end-to-end vs coalesced      {:.0}% of seq  ({:.1} -> {:.1} GB/s)",
-        100.0 * gbs[4] / gbs[0],
-        gbs[0],
-        gbs[4]
+        100.0 * G("arm_decode") / G("arm_seq"),
+        G("arm_seq"),
+        G("arm_decode")
     );
     println!(
         "  SAME mapping, 4-deep unroll (BIT-EXACT) {:.1} GB/s = {:.3}x decode",
-        gbs[8],
-        gbs[8] / gbs[4]
+        G("arm_decode_u4"),
+        G("arm_decode_u4") / G("arm_decode")
     );
     println!(
         "  half2 accumulator (NOT bit-exact)       {:.1} GB/s = {:.3}x decode  [dead]",
-        gbs[9],
-        gbs[9] / gbs[4]
+        G("arm_decode_h2"),
+        G("arm_decode_h2") / G("arm_decode")
     );
     println!("  loop ILP (tiles per lane per iteration), NOT the same mapping:");
-    for (k, tpi) in [1usize, 2, 4, 8].iter().enumerate() {
-        let idx = [4usize, 5, 6, 7][k];
+    for tpi in [1usize, 2, 4, 8] {
+        let name = format!("arm_decode{}", if tpi == 1 { String::new() } else { tpi.to_string() });
         println!(
             "    tpi={tpi}  {:>7.1} GB/s   = {:.3}x  vs tpi=1",
-            gbs[idx],
-            gbs[idx] / gbs[4]
+            G(&name),
+            G(&name) / G("arm_decode")
         );
     }
-    let _ = gbs[1];
+    let _ = G("arm_ring1");
+
+    // ---------------------------------------------------------------- T15 ---
+    // The question, as a measurement: does changing WHICH BYTES each lane asks
+    // for lift the read rate, at the shipping ALU, the shipping lane->code map
+    // and the shipping accumulation order?
+    println!();
+    println!("  T15 — which bytes does each lane ask for? (shipping ALU, bit-exact checked)");
+    println!(
+        "    {:<14} {:>8} {:>9} {:>10}   {}",
+        "arm", "GB/s", "x/shift", "x/q32_8x", "what the fetch is"
+    );
+    let t15 = [
+        ("arm_ring1", "ring map, 1 load/tile, 1 in flight (T3 baseline)"),
+        ("arm_ring1_8x", "ring map, 1 load/tile, 8 in flight"),
+        ("arm_x32_shift", "shipping window, 2 direct loads/tile, 1 in flight"),
+        ("arm_x32_8x", "shipping window, 2 direct loads/tile, 8 in flight"),
+        ("arm_seq96_1x", "96 B tile, 24 words in lane order, 1 in flight"),
+        ("arm_seq96_8x", "96 B tile, 24 words in lane order, 8 in flight"),
+        ("arm_q32_1x", "SHIPPING map 1 load + 1 quad shuffle (32 req)"),
+        ("arm_q32_s2", "shipping map, 2 warp shuffles (prices the shuffle)"),
+        ("arm_q32_8x", "shipping map, 8 in flight"),
+        ("arm_q24_1x", "REQUEST FLOOR 24 loads + 2 warp shuffles"),
+        ("arm_q24_8x", "request floor, 8 in flight"),
+        ("arm_qrot_1x", "shipping map on the ROTATED copy (repack)"),
+        ("arm_qrot_8x", "rotated copy, 8 in flight"),
+    ];
+    for (name, what) in t15 {
+        println!(
+            "    {name:<14} {:>8.1} {:>9.3} {:>10.3}   {what}",
+            G(name),
+            G(name) / G("arm_x32_shift"),
+            G(name) / G("arm_q32_8x")
+        );
+    }
+    println!(
+        "    REQUEST FLOOR (96 B tile, no byte moved): {:.1} GB/s vs defect map at 8-in-flight {:.1} ({:+.1}%)",
+        G("arm_q24_8x"),
+        G("arm_q32_8x"),
+        100.0 * (G("arm_q24_8x") / G("arm_q32_8x") - 1.0)
+    );
+    println!(
+        "    REPACK (6-word rotation of every 96 B tile): {:.1} vs {:.1} at 8-in-flight ({:+.1}%)",
+        G("arm_qrot_8x"),
+        G("arm_q32_8x"),
+        100.0 * (G("arm_qrot_8x") / G("arm_q32_8x") - 1.0)
+    );
+    // The 5 % gate, read at MATCHED ILP -- the only comparison that isolates
+    // "which bytes each lane asks for". At 1 load in flight the shipping fetch is
+    // `arm_q32_1x` (1 load + 1 quad shuffle); at 8 it is `arm_q32_8x`.
+    // `arm_x32_shift`/`arm_x32_8x` are that window with BOTH words loaded directly
+    // (no shuffle) and are a *map* variant too, not the shipping fetch: comparing
+    // a candidate against the 1-deep reference while the candidate runs 8-deep
+    // prices the loop shape (T10's rejected axis) and once printed "PORT IT" for
+    // `arm_q32_8x` -- the *unchanged* shipping map. Do not rank across ILP.
+    println!(
+        "    matched-ILP gate: 5% = {:.1} GB/s over arm_q32_1x, {:.1} over arm_q32_8x",
+        1.05 * G("arm_q32_1x"),
+        1.05 * G("arm_q32_8x")
+    );
+    let mut best_matched: (&str, f64, f64) = ("", 0.0, 0.0);
+    // `true` = the arm produces the SHIPPING VALUES (both window words, shipping
+    // window + decode; every one of them is in an identity-checked pair in the
+    // `[check]` block above). `false` = a request/code-rate diagnostic that does
+    // NOT pay the cost of delivering the second word or of decoding it
+    // (`arm_ring1`/`arm_seq96_*`), so its ratio is an upper bound, never a
+    // candidate. Only the `true` rows may clear the gate.
+    for (ship, cands) in [
+        (
+            "arm_q32_1x",
+            [
+                ("arm_x32_shift", true),
+                ("arm_qrot_1x", true),
+                ("arm_q24_1x", true),
+                ("arm_ring1", false),
+                ("arm_seq96_1x", false),
+            ],
+        ),
+        (
+            "arm_q32_8x",
+            [
+                ("arm_x32_8x", true),
+                ("arm_qrot_8x", true),
+                ("arm_q24_8x", true),
+                ("arm_ring1_8x", false),
+                ("arm_seq96_8x", false),
+            ],
+        ),
+    ] {
+        for (c, value_ok) in cands {
+            let r = G(c) / G(ship) - 1.0;
+            let note = if value_ok {
+                ""
+            } else {
+                "  [diagnostic: no decode / no second word, redistribution unpaid]"
+            };
+            println!(
+                "      {c:<14} vs {ship:<11} {:>7.1} vs {:>7.1} GB/s = {:+.1}%{note}",
+                G(c),
+                G(ship),
+                100.0 * r
+            );
+            if value_ok && r > best_matched.2 {
+                best_matched = (c, G(c), r);
+            }
+        }
+    }
+    println!(
+        "    ILP 8 vs ILP 1, SAME map (this is the T10 axis): x32 {:.1} -> {:.1} ({:+.1}%)  q32 {:.1} -> {:.1} ({:+.1}%)  ring1 {:.1} -> {:.1} ({:+.1}%)",
+        G("arm_x32_shift"),
+        G("arm_x32_8x"),
+        100.0 * (G("arm_x32_8x") / G("arm_x32_shift") - 1.0),
+        G("arm_q32_1x"),
+        G("arm_q32_8x"),
+        100.0 * (G("arm_q32_8x") / G("arm_q32_1x") - 1.0),
+        G("arm_ring1"),
+        G("arm_ring1_8x"),
+        100.0 * (G("arm_ring1_8x") / G("arm_ring1") - 1.0)
+    );
+    println!("    best matched-ILP candidate: {best_matched:?}");
+    if best_matched.2 >= 0.05 {
+        println!(
+            "    VERDICT: a value-preserving map change clears 5% at MATCHED ILP -- port it and measure production."
+        );
+    } else {
+        println!(
+            "    VERDICT: NO value-preserving map change clears 5% at matched ILP; every cross-ILP winner is the T10 (rejected) axis, not a layout win."
+        );
+    }
 
     // ------------------------------------------------------------ part 2 ---
     println!();
