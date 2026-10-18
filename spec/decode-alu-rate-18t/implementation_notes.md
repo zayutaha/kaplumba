@@ -568,3 +568,30 @@ requirement**: `extract_bits` is exact and neutral in a recovered-window chat
 A/B; uint2 lowering and scalar dot packing are each exact and slightly slower
 inside overlapping ranges; no exact constant-multiply reduction survived review.
 R3's ≥15% issue reduction was not achieved. The acceptance tasks remain open.
+
+## Session block 7 (2026-10-18): T2 probe preflight is invalid on current harness
+
+Attempted the existing real-weight `perf_probe_head_vs_layers` probe before
+building a new ALU-free arm:
+
+```sh
+KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-repacked" \
+  scripts/gpuq try -- cargo test --release -p kaplumba-engine \
+  --test perf_probe_head_vs_layers -- --ignored --nocapture
+```
+
+The GPU queue was empty with 3.1 GiB top-unused and 1854 MiB swap before the
+run. The probe is **not usable for the T2 bound** in its current state:
+`ctl:down shape @3bpw` reported 97.6 GB/s while its isolated microbench printed
+199.3 GB/s; the 6-bpw down control was 67.9 GB/s. The actual head production
+dispatch then failed its live-output guard (`262144/262144 non-zero, 131072
+untouched`), and the intentionally stale head-vs-layer rate assertion also
+failed (3-bpw/6-bpw head bandwidth ratio 1.649). These contradict the probe's
+own timing controls and its header's documented stale premises, so none are
+accepted as a baseline or an ALU-free bound. The three other control tests
+passed. After the run the queue was empty, top-unused 6.1 GiB, and swap remained
+1854 MiB.
+
+T2 remains open. Before using this harness, repair the production-entry output
+shape/guard and remove only the already-refuted ratio assertions, then establish
+an interleaved stable baseline; do not cite this run's 97.6 GB/s.
