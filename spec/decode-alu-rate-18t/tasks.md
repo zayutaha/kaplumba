@@ -243,8 +243,9 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   T6-F confirmed raw states, post-MCG words, and binary16 sums match; the full
   kernel's fp32 output still differs, so the candidate fails the absolute
   bit-exact gate. T6-G passed bit identity but had a 1.046x paired median time
-  ratio (slower). No candidate cleared the 2% gate. R3's ≥15% issue-reduction
-  target remains unmet.
+  ratio (slower). Copilot round 8 found no distinct, credible ≥2% exact
+  pure-decode candidate remaining. No candidate cleared the 2% gate. R3's ≥15%
+  issue-reduction target remains unmet.
 
 ### T6-E — [x] Reject shared cross-boundary state funnel (commit `57e99054`)
 
@@ -309,6 +310,15 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   1.072`, median **1.046x**. The sequence control drifted 10.1%; no repeatable
   win cleared the 2% gate. Candidate removed; no product kernel changed.
   Evidence: `evidence/t6g-predecode-c1.txt`.
+
+### T6-H — [x] Final pure-decode candidate audit (no candidate found)
+
+* **Files:** `evidence/copilot-round8.txt`, implementation notes, this checklist.
+* **Intent/result:** ask Copilot for a distinct exact MCG transform not already
+  screened. It found no credible ≥2% candidate; an explicit partial-product
+  multiply would expand arithmetic and is expected to lose. No source probe or
+  benchmark warranted. T6's current pure-decode search is closed with R3's
+  ≥15% target unmet. Evidence: `evidence/copilot-round8.txt`.
 
 ## T7 — [!] End-to-end interleaved A/B on the kept binary (GPU memory gate)
 

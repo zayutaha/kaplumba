@@ -719,3 +719,17 @@ no-dequant/production paired-time ratio but is not a model-wide tps ceiling.
 Therefore the historical 17.7 tok/s arithmetic is not a current verified
 ceiling. Current evidence, remaining authorized options, and unsatisfied goal
 are summarized in `evidence/t11-current-state.txt`.
+
+## Session block 14 (2026-10-18): Copilot round 8 exhausted pure-decode ideas
+
+Asked Copilot for a new exact ≥2% MCG transform, excluding all screened options
+and respecting no-pattern/no-table/3-bpw/absolute-bit-exactness. It concluded
+none remains: each independent modulo-2^32 field multiply is load-bearing;
+narrow partial products require carry reconstruction, c0/c1 funnels cover
+different bit ranges, and half2 additions/float update order cannot be folded or
+reassociated. It specifically declined an explicit partial-product probe as
+larger arithmetic with no credible win. See `evidence/copilot-round8.txt`. No
+code change or GPU run.
+
+Fresh `scripts/gpuq status`: 4.6 GiB top-unused, 1846 MiB swap, no holder. This
+remains below the 14 GiB full-model gate, so T7/T8 cannot run safely yet.

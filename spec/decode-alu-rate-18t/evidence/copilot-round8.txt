@@ -1,0 +1,29 @@
+Copilot round 8: search for a remaining exact pure-decode transform
+Date: 2026-10-18
+
+Question: find a distinct, credible ≥2% transformation of the MCG decode under
+the existing 3.0 bpw, absolute bit-exactness, no-table, no-pattern, no-format,
+no-quality-change constraints, excluding the candidates already tested.
+
+Conclusion: no credible new ≥2% pure-decode candidate remains. Copilot's
+reasoning:
+  - Each EXL3 field requires its own modulo-2^32 multiply by the odd constant;
+    masks/XOR cannot move across that multiply without reconstructing selected
+    product bits.
+  - Narrow partial products require carry reconstruction and at least as much
+    arithmetic; explicit low/high-word products expand the work.
+  - c0/c1 source bit ranges differ, so sharing the funnels either duplicates
+    work or changes decoded bits. T6-E confirmed the shared-funnel spelling
+    cannot pass final fp32 output identity.
+  - The bitcast to half and ordered half2 additions are observable; folding
+    them into dot or reordering accumulation violates the exactness constraint.
+  - Extraction, component width, scalar dot construction, scheduling, constant
+    multiplier algebra, and cross-field funnel ideas are already screened.
+
+An explicit partial-product multiplication arm is mechanically testable but has
+no plausible instruction-count reduction and is expected to be slower, so
+Copilot recommends not spending another probe on it.
+
+This is an analysis result, not proof that no optimization exists in the entire
+engine. It closes the remaining candidate search in current T6's pure-decode
+scope. No source edit, GPU run, or performance claim was made in this round.
