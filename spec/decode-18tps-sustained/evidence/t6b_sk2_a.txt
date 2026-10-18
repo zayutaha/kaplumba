@@ -1,0 +1,64 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 3573 ms
+The theory of relativity is not one single theory, but two separate but related theories published by Albert Einstein in the early 20th century: **Special Relativity
+=== DECODE PROFILE (KAPLUMBA_DECODE_PROFILE) ===
+dp_mode=Kernel dp_warmup_skipped=8 dp_steps_recorded=24 dp_bad_steps=0
+dp_span_ms_per_step_median=76.572 dp_span_ms_per_step_p10=73.682 dp_span_ms_per_step_p90=77.077 dp_span_ms_per_step_min=73.000 dp_span_ms_per_step_max=78.301
+dp_span_ms_per_token=76.572 dp_own_ms_per_token=unavailable dp_wall_ms_per_token=unavailable
+dp_warmup_span_ms_median=unavailable dp_total_span_ms=1819.380 dp_total_own_ms=0.000 dp_total_wall_ms=0.000
+dp_prefill_tokens=19 dp_prefill_wall_ms=410.176 dp_prefill_tok_s=46.322
+dpk_own_ms_per_token=66.889 dpk_span_ms_per_token=75.808
+  kernel                         count       own_ms  own_ms/step  share%
+  gate_up_gelu                    1440      646.506      26.9378  40.27%
+  dpk=gate_up_gelu count=1440 own_ms=646.5063
+  down_proj                       1440      329.737      13.7390  20.54%
+  dpk=down_proj count=1440 own_ms=329.7366
+  qkv_proj                        1200      217.669       9.0696  13.56%
+  dpk=qkv_proj count=1200 own_ms=217.6694
+  o_proj                          1440      159.396       6.6415   9.93%
+  dpk=o_proj count=1440 own_ms=159.3956
+  head/gemv                         24       99.464       4.1443   6.20%
+  dpk=head/gemv count=24 own_ms=99.4643
+  qk_proj                          240       48.784       2.0327   3.04%
+  dpk=qk_proj count=240 own_ms=48.7840
+  attention                       1440       43.779       1.8241   2.73%
+  dpk=attention count=1440 own_ms=43.7791
+  post_attn_pre_ffn_dual_transform    1440       26.580       1.1075   1.66%
+  dpk=post_attn_pre_ffn_dual_transform count=1440 own_ms=26.5800
+  post_ffn_out                    1440       24.363       1.0151   1.52%
+  dpk=post_ffn_out count=1440 own_ms=24.3629
+  kv_norm_rope_cache              1440        7.585       0.3161   0.47%
+  dpk=kv_norm_rope_cache count=1440 own_ms=7.5853
+  norm_transform                  1440        0.464       0.0193   0.03%
+  dpk=norm_transform count=1440 own_ms=0.4635
+  head/final_norm                   24        0.394       0.0164   0.02%
+  dpk=head/final_norm count=24 own_ms=0.3939
+  head/softcap                      24        0.226       0.0094   0.01%
+  dpk=head/softcap count=24 own_ms=0.2261
+  head/argmax                       24        0.207       0.0086   0.01%
+  dpk=head/argmax count=24 own_ms=0.2073
+  chunk/embedding                   24        0.109       0.0045   0.01%
+  dpk=chunk/embedding count=24 own_ms=0.1089
+  chunk/copy_last_row               24        0.064       0.0026   0.00%
+  dpk=chunk/copy_last_row count=24 own_ms=0.0636
+
+prompt_tokens=19 generated_tokens=32 stopped_on_eos=false load_ms=3573.118 ttft_ms=410.360 prefill_tok_s=46.322 decode_tok_s=12.762 peak_resident_pages_bytes=12607520768
+        7.48 real         0.51 user         1.34 sys
+         12607520768  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              529672  page reclaims
+              261426  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                1194  voluntary context switches
+               60694  involuntary context switches
+         19272786606  instructions retired
+          7445485540  cycles elapsed
+           687531704  peak memory footprint

@@ -6,13 +6,13 @@ To reach $\ge 18.0\text{ tok/s}$ ($\le 55.55\text{ ms/token}$) from the current 
 ```
 [Current Hardware Profile: 66.14 ms GPU Own-Time]
 ├── gate_up_gelu (fused2_2col): 26.90 ms (193 GB/s) ────> Target: 22.80 ms (-4.10 ms via ALU instruction interleaving)
-├── down_proj (sk2_interleaved): 13.73 ms (189 GB/s) ───> Target: 11.50 ms (-2.23 ms via SK4 + cross-layer fusion)
+├── down_proj (sk2_interleaved): 13.73 ms (189 GB/s) ───> SK4 A/B: 13.72-13.76 ms; retain SK2
 ├── qkv_proj (fused3_2col): 9.03 ms (183 GB/s) ─────────> Target: 7.70 ms (-1.33 ms via 4-tile unroll pipeline)
 ├── o_proj (sk4_2col): 6.63 ms (165 GB/s) ──────────────> Target: 5.60 ms (-1.03 ms via wave balancing)
 ├── qk_proj (10 full-attn layers): 2.03 ms (122 GB/s) ──> Target: 1.50 ms (-0.53 ms via 1col SK dispatch)
 ├── head/gemv: 4.05 ms (262 GB/s, 96% peak bus) ────────> Optimal (retained)
 └── decode attention & auxiliary: 3.76 ms ──────────────> Optimal (retained)
-Total GPU Target: <= 54.8 ms (18.25 tok/s raw GPU rate, >= 18.00 tok/s sustained wall-clock)
+Original task estimates no longer sum to the target after T6b's negative result. Find and measure replacement savings before claiming the <= 54.8 ms GPU target.
 ```
 
 ## 2. File & Module Touchpoints
@@ -35,7 +35,7 @@ Total GPU Target: <= 54.8 ms (18.25 tok/s raw GPU rate, >= 18.00 tok/s sustained
 - **Task 4b**: Vectorize `fused_mlp_1col` and eliminate full attention finalizer copy (Completed: `d85061dd`).
 - **Task 4c**: Evaluate in-threadgroup Gate+Up paired GEMV and record negative result on non-contiguous weight streaming (Completed).
 - **Task 6a**: Down-projection Split-K=4 cross-layer multi-transform kernel and opt-in routing. Implement this first while available memory is below the 14 GiB model-load threshold; its local Metal tests do not load the model.
-- **Task 6b**: Interleaved model A/B and production split-count selection (target −2.0 to −2.5 ms).
+- **Task 6b**: Interleaved model A/B and production split-count selection. Completed: SK4 did not improve Down-proj; SK2 retained.
 - **Task 5**: Gate/Up `fused2_2col` ALU integer issue interleaving & register pressure optimization (−3.5 to −4.5 ms). Resume model-level A/B measurement once memory permits.
 - **Task 7**: QKV and O-projection inner loop wave balancing (−2.2 ms).
 - **Task 8**: Full Attention QK-projection tile extraction (−0.5 ms).
@@ -45,7 +45,7 @@ Total GPU Target: <= 54.8 ms (18.25 tok/s raw GPU rate, >= 18.00 tok/s sustained
 - **Risk**: Overlapping 4 tiles in `fused2_2col` increases register pressure past 32 registers, reducing threadgroup occupancy from 16 to 8 per core.
   - *Fallback*: Enforce strict local scoping and evaluate 2-tile vs 4-tile schedules; use compiler diagnostics to verify register footprint.
 - **Risk**: Split-K=4 on Down-proj increases intermediate partial buffer traffic that offsets compute gains.
-  - *Fallback*: Verify via GPU-stamped A/B timing. Retain SK2 as fallback if net step time regresses.
+  - *Outcome*: GPU-stamped A/B and 256-token sampled model runs found no warm steady-state gain. Retain SK2 by default.
 
 ## 5. Requirement Mapping
 - Requirement 1 (sustained throughput): T5, T6b, T7, T8, T9.
