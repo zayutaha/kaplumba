@@ -191,6 +191,8 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 
 ### T6-C — [x] Compare equivalent float4 construction forms around dot
 
+* **Commit:** `4f1f47ad`.
+
 * **Files:** `crates/engine/examples/alu_boost.rs`, evidence and handover records.
 * **Intent:** Test whether explicitly spelling the four dot operands as scalar
   components improves Metal lowering over the shipping nested `float2` to
