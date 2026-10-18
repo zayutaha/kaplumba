@@ -271,7 +271,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   differ, so the candidate is not shippable. Evidence:
   `evidence/t6e-cross-funnel.txt`. No product kernel changed.
 
-### T6-F — [x] Isolate T6-E raw field equality (commit pending)
+### T6-F — [x] Isolate T6-E raw field equality (commit `18196921`)
 
 * **Files:** `crates/engine/examples/alu_boost.rs`, evidence, implementation notes.
 * **Intent:** distinguish a real raw-state mismatch from an error in the full
