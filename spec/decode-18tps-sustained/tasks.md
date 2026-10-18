@@ -36,7 +36,7 @@
   - **Intent:** Test pairing 1 column of Gate and 1 column of Up in each threadgroup to share activation vector loads in registers.
   - **Check/result:** EVALUATED & REJECTED. Measured 14.716 tok/s vs 15.121 tok/s for baseline `fused2_2col_sk2`. Discovered crucial memory contention invariant: streaming from two disjoint weight buffers separated by hundreds of megabytes in the same threadgroup causes memory controller channel thrashing and cache line eviction. Preserved baseline contiguous-buffer streaming.
 
-- [x] **T5a — Repair the Gate/Up scalar quad-word comparison harness.** Commit recorded in the following status update.
+- [x] **T5a — Repair the Gate/Up scalar quad-word comparison harness.** Commit: `d6ae0b29`.
   - **Files:** `crates/engine/tests/fused_mlp_quad_words.rs`, `implementation_notes.md`.
   - **Intent:** Replace the stale pre-vectorization source rewrite in the focused Gate/Up parity test with a source-derived scalar quad-word loader that compiles from the current live kernel.
   - **Check/result:** Original focused test failed before dispatch on a stale source anchor. Repaired source-derived scalar loader matches live vector loader exactly at K=16, 256, and 592. Scalar-loader corruption is detected. The separate-projection oracle passed at production shape; temporarily zeroing a live fused2 packed word made it fail with an output-A mismatch. Restored source passed the focused test.
