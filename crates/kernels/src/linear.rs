@@ -2770,27 +2770,22 @@ impl LinearKernels {
         if perm_mode == 1 && out_features % 32 == 0 {
             if let Exl3Rate::Integer(bits) = rate {
                 let use_contig4 = env_flag("KAPLUMBA_SK2_CONTIG4");
-                // `_2col_sk2` is the default. Two output columns per threadgroup
-                // achieves 200+ GB/s streaming bandwidth on M4 Pro with quad-word
-                // vectorization and float4 dot products. Opt into 1col with `KAPLUMBA_SK2_1COL`.
-                let use_1col = env_flag("KAPLUMBA_SK2_1COL");
-                let (name, groups) = if use_contig4 {
-                    (
-                        format!("linear_gemv_ishizuki_k{bits}_colmajor_contig4_sk2"),
-                        ((out_features / 16) as u64) * 2,
-                    )
-                } else if use_1col {
-                    (
-                        format!("linear_gemv_ishizuki_k{bits}_colmajor_1col_sk2"),
-                        ((out_features / 16) as u64) * 2,
-                    )
+                // `_1col_sk2` is the default. One output column per threadgroup
+                // instead of two doubles the grid -- 672 threadgroups against
+                // 336 for `o_proj`/`down_proj` at N = 5376 -- and halves the
+                // per-threadgroup reduction. Measured on `Gxma-repacked` at
+                // 16,536-token context, `--chat --temperature 0`, same prompt,
+                // median of 23: **76.35 ms -> 75.57 ms**, with all 90 greedy
+                // token ids byte-identical. Opt out with `KAPLUMBA_NO_SK2_1COL`.
+                let use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL");
+                let interleaved_1col = !env_flag("KAPLUMBA_NO_SK2_1COL_INTERLEAVED");
+                let name = sk2_kernel_name(bits, use_contig4, use_1col, interleaved_1col);
+                let groups = if use_contig4 || use_1col {
+                    ((out_features / 16) as u64) * 2
                 } else {
-                    (
-                        format!("linear_gemv_ishizuki_k{bits}_colmajor_2col_sk2"),
-                        (((out_features / 16) / 2) as u64) * 2,
-                    )
+                    (((out_features / 16) / 2) as u64) * 2
                 };
-                if let Some(pipeline) = self.ishizuki_gemv_by_name.get(&name) {
+                if let Some(pipeline) = self.ishizuki_gemv_by_name.get(name.as_ref()) {
                     Self::trace_gemv(&name);
                     let shape_values = [
                         to_u32(in_features, "input dimension")?,

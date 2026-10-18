@@ -71,6 +71,11 @@
   - **Intent:** Check the actual QK grid before changing it, then compare the existing one-column dispatch with production two-column dispatch.
   - **Check/result:** The default `encode_gemv_fused2_qk_v` reaches `fused2_2col` at 576 threadgroups for full-attention Q=16384, K=2048; the 192-group premise was stale. `KAPLUMBA_NO_FUSED2_2COL=1` selects the existing 1152-group one-column kernel. Interleaved A/B/B/A, 64-token GPU profiles: two-column `qk_proj` 2.0369/2.0363 ms/token, one-column 2.0615/2.0599 ms/token. Thus a larger grid is slightly slower and production remains unchanged. No new test coverage is claimed because no kernel or routing changed.
 
+- [x] **T8b — Revert 64-bit ALU choke and restore 16+ tok/s decode in Chat & CLI.**
+  - **Files:** `crates/kernels/src/linear.rs`, `crates/kernels/src/linear_repacked.metal`, `implementation_notes.md`.
+  - **Intent:** Bisection identified commit `ccefc4c8` (which introduced 64-bit `ulong` operations and bitfield extractions into `extract_v_mcg_32`, choking the 32-bit AGX ALU) and commit `b9c8e739` (which demoted 1-column SK2 from default, halving threadgroups to 336 and starving GPU occupancy). Revert both to restore decode throughput back to 15.8+ tok/s.
+  - **Check/result:** Restored 32-bit funnel shift `(wa << sh0) | (wb >> rsh0)` and sequential `c0`/`c1` register reduction. Restored `use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL")` default. Verified: 12/12 tests in `fused_bit_exact` passed (including all fail-first sabotage tests); `live_kernel_bit_exact` passed bit-for-bit against model weights; interactive multi-turn chat recovered from 14.54-14.68 tok/s to **15.66-15.76 tok/s** (and 15.90 tok/s at temp 0); CLI 64-token benchmark recovered from 14.84 to **15.76-15.92 tok/s**; swap unchanged at 1348 MiB.
+
 - [ ] **T9 — Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.**
   - **Files:** `spec/decode-18tps-sustained/evidence/acceptance.txt`, `implementation_notes.md`, `tasks.md`.
   - **Intent:** Demonstrate sustained throughput $\ge 18.0\text{ tok/s}$ ($\le 55.55\text{ ms/tok}$) across 256 generated tokens at short, 2k, and 4k contexts with `temperature: 1.0, top_k: 64, top_p: 0.95`. Verify 100% bit-exact greedy reproducibility at `temperature: 0.0`. Verify zero swap growth.

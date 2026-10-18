@@ -55,25 +55,15 @@ struct mcg_v8 {
     float4 hi;
 };
 
-static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint /*rsh0*/) {
-    const ulong A = ((ulong(wa) << 32) | wb) << sh0;
-    uint4 c0 = uint4(
-        uint(A >> 48),
-        uint(A >> 45) & 0xffffu,
-        uint(A >> 42) & 0xffffu,
-        uint(A >> 39) & 0xffffu
-    );
-    uint4 c1 = uint4(
-        uint(A >> 36) & 0xffffu,
-        uint(A >> 33) & 0xffffu,
-        uint(A >> 30) & 0xffffu,
-        uint(A >> 27) & 0xffffu
-    );
+static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0) {
+    const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
+    uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
-    c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
-    const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+    uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+    c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
+    const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
     return mcg_v8 {
         float4(float2(s01), float2(s23)),
@@ -81,24 +71,14 @@ static inline mcg_v8 extract_v_mcg_32(uint wa, uint wb, uint sh0, uint /*rsh0*/)
     };
 }
 
-static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint /*rsh0*/, thread float v[8]) {
-    const ulong A = ((ulong(wa) << 32) | wb) << sh0;
-    uint4 c0 = uint4(
-        uint(A >> 48),
-        uint(A >> 45) & 0xffffu,
-        uint(A >> 42) & 0xffffu,
-        uint(A >> 39) & 0xffffu
-    );
+static inline void extract_v_mcg_32(uint wa, uint wb, uint sh0, uint rsh0, thread float v[8]) {
+    const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;
+    uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
     c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
     const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
     v[0] = float(s01.x); v[1] = float(s01.y); v[2] = float(s23.x); v[3] = float(s23.y);
-    uint4 c1 = uint4(
-        uint(A >> 36) & 0xffffu,
-        uint(A >> 33) & 0xffffu,
-        uint(A >> 30) & 0xffffu,
-        uint(A >> 27) & 0xffffu
-    );
+    uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
     c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
     const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
     const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;

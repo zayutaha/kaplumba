@@ -252,3 +252,25 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - Ran `KAPLUMBA_DECODE_PROFILE=kernel scripts/gpuq try -- ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --prompt 'Explain the theory of relativity.' --max-new-tokens 64 --temperature 0 --metrics`, alternating two-column, one-column, one-column, two-column. `scripts/gpuq status` preceded each model load; the explicit user authorization permitted loads despite 0.7–1.5 GiB reported top-unused memory. Evidence: `evidence/t8_qk_{2col_a,1col_b,1col_b2,2col_a2}.txt`.
 - `qk_proj` GPU own time, after 8 warmup tokens, was 2.0369/2.0363 ms per token for two-column versus 2.0615/2.0599 ms for one-column. The one-column grid is ~0.024 ms/token slower, while overall profiled decode remained ~12.7 tok/s in both. Swap was 1396 MiB before the first run and 1388 MiB before the fourth. Keep production routing; the estimated 0.5 ms gain is unavailable from grid expansion.
 
+## 2026-10-18: T8b Decode Throughput Regression Recovery (14.5 -> 15.9 tok/s in Chat & CLI)
+
+- **Problem:** User reported decode throughput collapsing from ~16 tok/s down to 14.54 - 14.68 tok/s in interactive chat (`./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked`) and 14.84 tok/s in CLI benchmarks.
+- **Root Cause Bisection:**
+  1. Commit `ccefc4c8` introduced 64-bit `ulong` operations into `extract_v_mcg_32`: `const ulong A = ((ulong(wa) << 32) | wb) << sh0;` followed by eight 64-bit shifts (`A >> 48`, `A >> 45`, etc.). Apple Silicon AGX ALU is 32-bit; emulating 64-bit integer bitfield operations took multiple issue cycles, choking integer ALU units in the hottest loop of every repacked GEMV.
+  2. Commit `b9c8e739` flipped `use_1col` from default-true (`!env_flag("KAPLUMBA_NO_SK2_1COL")`) to default-false (`env_flag("KAPLUMBA_SK2_1COL")`), halving SK2 threadgroups from 672 down to 336 (only 16.8 TG/core across 20 cores, causing GPU under-occupancy).
+  3. Commit `b9101859` evaluated `c0` and `c1` MCG multipliers concurrently, doubling live register pressure in the inner loop.
+- **Fix Implemented:**
+  1. Restored pure 32-bit funnel shift `(wa << sh0) | (wb >> rsh0)` with zero `ulong` arithmetic in `crates/kernels/src/linear_repacked.metal`.
+  2. Scoped `c0` evaluation and reduction to finish before `c1` unpacking, reducing peak live registers.
+  3. In `crates/kernels/src/linear.rs:2776`, restored `let use_1col = !env_flag("KAPLUMBA_NO_SK2_1COL");` and `sk2_kernel_name(...)` so 672-threadgroup 1-column SK2 is active by default.
+- **Verification:**
+  - 12/12 tests in `cargo test -p kaplumba-engine --test fused_bit_exact` passed, including all fail-first defect sabotage tests (`the_fused3_2col_sk2_can_fail`, `the_fused2_2col_sk2_can_fail`, `the_finalize_simd2_sk2_dual_v_can_fail`).
+  - `cargo test -p kaplumba-engine --test live_kernel_bit_exact` passed 100% bit-exact against model weights.
+  - Interactive multi-turn chat (temperature 1.0):
+    - Turn 1: 15.76 tok/s (recovered from 14.54 tok/s).
+    - Turn 2: 15.60 tok/s (recovered from 14.68 tok/s).
+    - Session average: 15.66 tok/s (recovered from 14.63 tok/s).
+  - Interactive multi-turn chat (`--temperature 0`): Turn 1 at 15.90 tok/s, session average at 15.58 tok/s.
+  - Single-turn 64-token CLI benchmark (`--temperature 0 --metrics`): 15.76 - 15.92 tok/s (recovered from 14.84 tok/s).
+  - Swap remained static at ~1,348 MiB with zero growth.
+
