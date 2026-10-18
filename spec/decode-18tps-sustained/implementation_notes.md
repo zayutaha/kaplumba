@@ -186,9 +186,9 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - **Target:** Save **~2.2 ms** (bring `qkv_proj` from 9.03 ms to $\le 7.6\text{ ms}$, `o_proj` from 6.63 ms to $\le 5.6\text{ ms}$).
 - **Mechanism:** In `linear_gemv_ishizuki_k3_fused3_2col`, promote a 4-tile unroll integer pipeline. For `o_proj`, tune Split-K4 threadgroup wave distribution for $K=8192$.
 
-### 4. Step 4 (T8): Full Attention QK-Projection Tile Extraction
-- **Target:** Save **~0.5 ms** (bring `qk_proj` from 2.03 ms to $\le 1.5\text{ ms}$).
-- **Mechanism:** For the 10 full attention layers, restructure QK projection dispatch from 192 threadgroups to 384–768 threadgroups to eliminate wave starvation across 20 GPU cores.
+### 4. Step 4 (T8): Full Attention QK-Projection Grid Audit
+- **Original target:** Save **~0.5 ms** (bring `qk_proj` from 2.03 ms to $\le 1.5\text{ ms}$).
+- **Corrected premise:** The default full-attention QK path already launches 576 threadgroups; the proposed 192-group count was stale. The existing one-column path launches 1152 groups, so test it before changing production.
 
 ### 5. Step 5 (T9): Full End-to-End Acceptance Verification
 - **Target:** Validate sustained throughput $\ge 18.0\text{ tok/s}$ across 256 generated tokens at temperature 1.0, top_k 64, top_p 0.95, and verify 100% bit-exact greedy reproducibility at temperature 0.0 with zero swap growth.
@@ -245,4 +245,10 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - Created a source-derived test-only variant of `linear_gemv_ishizuki_k3_colmajor_2col_sk4` that maps adjacent threadgroups to split quarters of the same output pair (`tn=tg/SK; sk=tg%SK`) instead of adjacent output pairs in the same quarter (`tn=tg%pairs_n; sk=tg/pairs_n`). Split K ranges, reduction order, and output offsets stay the same. Raw partial bits matched at K/N=256/256 and production O shape 8192/5376; NaN-prefilled output was fully written. A deliberate +1.0f output-store mutation was detected. Command: `cargo test --release -q -p kaplumba-engine --test o_sk4_wave_mapping interleaved_sk4_matches_live_partials_and_detects_bad_store -- --exact`.
 - Isolated GPU-stamped A/B, four rotating 16.52 MB weight buffers, 10 interleaved pairs of 64 dispatches: after cold pair 0, median live-minus-interleaved was about 0.17 ms per 64 dispatches. Paired deltas ranged from −0.718 to +0.394 ms; two pairs reversed direction. The median projects to ~0.16 ms/token across 60 O layers, far below the proposed ~1.03 ms O saving and within model-level run spread. Raw log: `evidence/t7_o_sk4_wave_mapping.txt`.
 - Decision: leave the production SK4 mapping intact. The original T7 estimate of ~2.2 ms across QKV and O is not supported by the current code and this experiment.
+
+## 2026-10-18: T8 Full-Attention QK Grid Audit
+
+- `model.rs` routes full-attention decode through `encode_gemv_fused2_qk_v`. Its default non-split two-column path has `(16384/16 + 2048/16)/2 = 576` threadgroups. The planned 192-group premise was stale; `probe_mlpdispatch_tree.rs` independently asserts 576. With `KAPLUMBA_NO_FUSED2_2COL=1`, the existing one-column path instead launches 1152 groups. No kernel was written.
+- Ran `KAPLUMBA_DECODE_PROFILE=kernel scripts/gpuq try -- ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-repacked --prompt 'Explain the theory of relativity.' --max-new-tokens 64 --temperature 0 --metrics`, alternating two-column, one-column, one-column, two-column. `scripts/gpuq status` preceded each model load; the explicit user authorization permitted loads despite 0.7–1.5 GiB reported top-unused memory. Evidence: `evidence/t8_qk_{2col_a,1col_b,1col_b2,2col_a2}.txt`.
+- `qk_proj` GPU own time, after 8 warmup tokens, was 2.0369/2.0363 ms per token for two-column versus 2.0615/2.0599 ms for one-column. The one-column grid is ~0.024 ms/token slower, while overall profiled decode remained ~12.7 tok/s in both. Swap was 1396 MiB before the first run and 1388 MiB before the fourth. Keep production routing; the estimated 0.5 ms gain is unavailable from grid expansion.
 

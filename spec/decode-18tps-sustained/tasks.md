@@ -66,11 +66,10 @@
   - **Intent:** The live `linear_gemv_ishizuki_k3_fused3_2col` already has the planned four-tile two-trip K loop (T104). Evaluate whether interleaving SK4 split quarters among adjacent O-projection threadgroups improves the current 672-group grid at $K=8192,N=5376$.
   - **Check/result:** QKV already has the planned four-tile two-trip K loop; `fused_qkv_quad_words` passed. Source-derived SK4 O interleaving matched raw partials at K/N=256/256 and 8192/5376; bad output store detected. Ten interleaved 64-dispatch samples gave ~0.17 ms median gain per 64 dispatches, with reversals and a cold outlier. This projects to ~0.16 ms/token across 60 O layers, far below the original ~1.03 ms O target. Retained production mapping. Evidence: `evidence/t7_o_sk4_wave_mapping.txt`.
 
-- [ ] **T8 — Full Attention QK-projection tile extraction.**
-  - **Files:** `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`.
-  - **Intent:** Restructure QK projection dispatch for the 10 full attention layers from 192 threadgroups to 384–768 threadgroups to prevent wave starvation across the 20 M4 Pro GPU cores.
-  - **Target:** Save ~0.5 ms (bring `qk_proj` from 2.03 ms to $\le 1.5\text{ ms}$).
-  - **Test:** Parity against independent oracle; fail-first defect test.
+- [x] **T8 — Audit full-attention QK grid and evaluate one-column dispatch.**
+  - **Files:** `spec/decode-18tps-sustained/evidence/t8_qk_*.txt`, `plan.md`, `implementation_notes.md`.
+  - **Intent:** Check the actual QK grid before changing it, then compare the existing one-column dispatch with production two-column dispatch.
+  - **Check/result:** The default `encode_gemv_fused2_qk_v` reaches `fused2_2col` at 576 threadgroups for full-attention Q=16384, K=2048; the 192-group premise was stale. `KAPLUMBA_NO_FUSED2_2COL=1` selects the existing 1152-group one-column kernel. Interleaved A/B/B/A, 64-token GPU profiles: two-column `qk_proj` 2.0369/2.0363 ms/token, one-column 2.0615/2.0599 ms/token. Thus a larger grid is slightly slower and production remains unchanged. No new test coverage is claimed because no kernel or routing changed.
 
 - [ ] **T9 — Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.**
   - **Files:** `spec/decode-18tps-sustained/evidence/acceptance.txt`, `implementation_notes.md`, `tasks.md`.
