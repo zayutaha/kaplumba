@@ -1,0 +1,102 @@
+T14k / T14l interleaved A/B — final verdict: both are performance-neutral
+===========================================================================
+Date: 2026-10-18
+Host: M4 Pro 24 GiB, no discrete GPU.  Swap at series start 2670 MiB, at series
+end 2908 MiB; no arm grew swap on its own.  All model runs via `scripts/gpuq try --`.
+
+Workload: the same 3-turn chat script used for the T14k evidence
+(spec/decode-18tps-sustained/evidence/chat-turns.txt), --max-new-tokens 200,
+temperature 1.0, top-k 64, top-p 0.95, seed 42.  Each run: 3 turns, 72 prefill +
+430 generated tokens.  Metric: the CLI's "decode: X tok/s (session average)".
+
+Arms (embedded kernels differ only in the MCG consume sites; verified by
+counting `accumulate_mcg_32` occurrences inside each binary):
+  kaplumba-pre-t14k   0 occurrences   (commit 82267030 kernel)
+  kaplumba-t14k      15 occurrences   (da5d8af1: fused2_2col / Gate+Up)
+  kaplumba-t14l      43 occurrences   (1c027eae: + colmajor_2col_sk2 down/O and
+                                       fused3_2col sliding QKV)
+
+--- Series 1: T14k vs T14l, order A B A B A B -------------------------------
+RUN t14k-1  decode: 15.23 tok/s   RUN t14l-1  decode: 15.30 tok/s
+RUN t14k-2  decode: 15.31 tok/s   RUN t14l-2  decode: 15.26 tok/s
+RUN t14k-3  decode: 15.29 tok/s   RUN t14l-3  decode: 15.32 tok/s
+  T14k: 15.23 / 15.31 / 15.29  median 15.29  spread 0.08
+  T14l: 15.30 / 15.26 / 15.32  median 15.30  spread 0.06
+  Delta: +0.01 tok/s (+0.07%) -- inside the spread.  T14l adds nothing to T14k.
+
+--- Series 2: pre-T14k vs T14l, order A B A B A B ---------------------------
+RUN pre-1   decode: 15.29 tok/s   RUN t14l-1  decode: 15.30 tok/s
+RUN pre-2   decode: 15.29 tok/s   RUN t14l-2  decode: 15.26 tok/s
+RUN pre-3   decode: 15.24 tok/s   RUN t14l-3  decode: 15.26 tok/s
+  pre:  15.29 / 15.29 / 15.24  median 15.29  spread 0.05
+  T14l: 15.30 / 15.26 / 15.26  median 15.26  spread 0.04
+  Delta: -0.03 tok/s (-0.2%) -- inside the spread.  T14k + T14l together are
+  NOT faster than the pre-T14k binary.
+
+This is the number that matters: the earlier claim of "+0.37 tok/s across 4
+readings" (tasks.md T14k) is not reproducible under interleaving.  In this
+series the *pre*-T14k binary reads 15.24-15.29 tok/s, i.e. higher than T14k's
+own claimed 15.852-15.840 series was measuring against.  The earlier series was
+also pre-T14k runs depressed by host memory pressure (13.31 and 14.46 tok/s in
+the T14k chat pairs), which is exactly the drift that interleaving removes.
+Verdict: the T14k and T14l live-range collapses are neutral, not gains.
+
+--- Per-kernel cross-check (KAPLUMBA_GPU_PROFILE=1) ------------------------
+64 greedy tokens, `Explain the theory of relativity.`, both arms, same window.
+GPU own_ms totals per projection (count=60 each):
+
+  projection   pre-1     t14l-1    pre-2     t14l-2
+  up_proj      91.293    92.113    91.594    90.747
+  gate_proj    91.719    90.961    91.451    90.555
+  down_proj    88.684    88.825    88.774    87.692
+  q_proj       44.797    43.955    44.257    44.392
+  o_proj       43.159    43.196    43.417    43.426
+  k_proj       21.836    21.571    21.976    22.043
+  v_proj       19.074    18.971    19.300    18.998
+
+Every row is within ~1%, and the sign of the difference flips between repeats.
+The kernels whose consume sites changed (up/gate = T14k, down/o/q/k/v = T14l)
+show no movement at all.  Consistent with the aggregate result.
+
+Profiler caveat recorded while doing this: the two `=== GPU PROFILE ===` blocks
+are fixed-window samples.  Running --max-new-tokens 8 vs 64 gives the same
+decode block to within 0.5% (410.780 vs 412.048 ms) while the wall time differs
+8x, so per-token arithmetic from those blocks is invalid; only like-for-like
+A/B comparisons are meaningful.  A/B use is unaffected.
+
+--- Correctness of the ported kernels (why keeping them is still safe) ------
+Bit-exactness: fused_bit_exact 13/13, qkv_bandwidth_bit_exact 2/2,
+o_proj_bandwidth_bit_exact 2/2, fused_down_quad_words 1/1,
+perf_probe_kloop_loads_in_flight 10/10, live_kernel_bit_exact 1/1
+(fp16 diff 0/5376, 0/21504, 0/5376, 0/256 at the four probe shapes),
+fused_mlp_quad_words failure set byte-identical to pre-port (19 pre-existing
+failures, no new ones).
+
+Sabotage (AGENTS.md §3.4), each reverted after observing the failure:
+  colmajor_2col_sk2 loop A, packed halves swapped  -> live_kernel_bit_exact
+     fails: "down_proj 21504x5376: 2col_sk2 fp16 output differs from reference
+     in 168 elements".
+  colmajor_2col_sk2 loop B (same sabotage)         -> fails only at the new
+     k=1536 probe shape: "... differs from reference in 8 elements" while the
+     three production shapes stay clean.  Loop B is dead at production shapes.
+  colmajor_2col_sk2 loop C (same sabotage)         -> fails at gate_proj:
+     "... differs from reference in 672 elements".  Loop C is live at k=5376,
+     dead at k=21504 and k=4096.
+  fused3_2col loop A                               -> qkv test fails:
+     "Mismatch at out_a[0]: ref=9.799255 vs sk2=-72.42383".
+  fused3_2col loop B                               -> qkv test fails:
+     "Mismatch at out_a[0]: ref=-60.338387 vs sk2=-72.42383".
+  fused3_2col loop C (tail)                      -> at its production shape
+     (K=5376) k_unroll_end lands exactly on k_end, so the tail loop never runs.
+     Re-ran the same two qkv tests with K temporarily set to 5392 (337 tiles,
+     remainder 1 tile, tail live for one simdgroup): both pass clean, and the
+     packed-halves sabotage of the fused3 tail then fails the test with
+     "Mismatch at out_a[0]: ref=-72.75772 vs sk2=-70.72121".  So the tail site
+     is bit-exact where it runs, and fail-first detectable; the shipped test
+     keeps K=5376 (the production shape) and the K=5392 pass was reverted.
+     Making that pass permanent is left as an open option (see notes).
+
+Negative result also recorded: swapping the two accumulator arguments of a
+consume site (a pure fp32 reassociation) is invisible to every fp16 oracle in
+this repo -- 0 diff at all shapes.  Only value-changing sabotage is detectable;
+fp16 bit-exactness does not prove the addition order is unchanged.

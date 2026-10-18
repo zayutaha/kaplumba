@@ -463,3 +463,101 @@ Measured on real Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, 24 GiB RAM) using
 - Measurement note for the T14k A/B: an interleaved pre-T14k-vs-T14k 64-token CLI series (A B A B A B) on the current host measured pre 15.686/14.257/12.227 and T14k 14.302/15.684/15.433 — spread far larger than the claimed +0.37, and one pre run grew swap mid-run and collapsed to 12.2 tok/s. The host is under memory pressure (23G/24G used, 2.5-3.0 GiB swap, 3.2 GiB compressor). The chat pairs (same 430-token workload, both orders) are the only consistent data: T14k 14.96/15.11 vs pre 13.31/14.46, +1.65 and +0.65 tok/s. Treat the large chat delta as order-corrected but small-n; the pattern's value is being re-measured per port.
 
 
+## 2026-10-18: T14l Port — Verdict Neutral, T14k Claim Refuted (Commits `1c027eae`, `47bee71d`)
+
+**Port.** A region-scoped Perl script (`port-t14l.pl`, scratch dir) replaced 14 consume
+sites in each of `linear_gemv_ishizuki_k3_colmajor_2col_sk2` (down/O) and
+`linear_gemv_ishizuki_k3_fused3_2col` (sliding QKV): the 8-site double-unrolled loop A,
+the 4-site middle loop B, and the 2-site scalar tail loop C. Each replacement was asserted
+to occur exactly once *inside the named kernel* before writing, because the identical text
+appears in 5 kernels. Post-port both kernels contain 0 `extract_v_mcg_32` and 14
+`accumulate_mcg_32` call sites; the whole-file diff is 28 insertions / 91 deletions and
+touches nothing else. SK4/opt-in variants were deliberately left alone (T14g rejected the
+SK4 route on the current release).
+
+**The measurement that matters — all three arms are the same speed.** Same 3-turn chat
+workload as the T14k evidence (430 generated tokens, temp 1.0/64/0.95/seed 42), fully
+interleaved, stable swap:
+```
+series 1  T14k: 15.23 15.31 15.29 (median 15.29)   T14l: 15.30 15.26 15.32 (median 15.30)
+series 2  pre : 15.29 15.29 15.24 (median 15.29)   T14l: 15.30 15.26 15.26 (median 15.26)
+```
+So T14l adds nothing over T14k (+0.01), and **T14k+T14l together are not faster than the
+pre-T14k binary** (-0.03). Per-kernel GPU totals (`KAPLUMBA_GPU_PROFILE=1`, 64 greedy
+tokens, pre vs t14l, two repeats) agree: up/gate/down/q/o/k/v all within ~1% with the sign
+of the difference flipping between repeats. The earlier "+0.37 tok/s across 4 readings"
+(T14k) was measured against pre-T14k runs taken while the host was paging; interleaving two
+binaries in one window removes exactly that error. **Both live-range collapses are
+performance-neutral.** Kept by explicit user decision (bit-exact, verified, shorter live
+range), with the claim corrected in `tasks.md` and `evidence/t14l_ab.txt`.
+
+**Coverage findings (the expensive part, all sabotage-verified).** Following AGENTS.md §3.4
+turned up four things that would each have produced a false coverage claim:
+
+1. `o_proj_bandwidth_bit_exact` does **not** exercise `colmajor_2col_sk2`. Its two live
+   tests dispatch `colmajor_2col_sk2_sk4` and `colmajor_1col_sk2_interleaved`; the only
+   test that names `colmajor_2col_sk2` is an `#[ignore]`d microbenchmark. Its
+   `sabotage_verification_*` test mutates a host array (`out_sk2[42] += 1.0`) to prove the
+   *comparator* works, not the kernel. The file name is misleading; do not cite it as
+   coverage for the down/O path.
+2. Both `fused_mlp_quad_words` tests that do run the live `colmajor_2col_sk2` are in the
+   19 pre-existing failure set (`colmajor_sk2_weight_hoist_matches_raw_partials_and_detects_bad_word`,
+   `colmajor_sk2_interleaved_pair_split_mapping_matches_and_detects_bad_output`), so they
+   cannot serve as oracles. `live_kernel_bit_exact` is the only working oracle for the
+   down/O kernel.
+3. Loop liveness in `colmajor_2col_sk2` (`SG = 8`, `step = SG*2 = 16` k-tiles,
+   `k_unroll_end = k_start + ((k_end-k_start)/step)*step`):
+   * loop A (double) — live at every shape.
+   * loop B (middle, guard `tk < k_unroll_end`) — **dead at production shapes**
+     (down_proj 21504, o_proj 4096, gate_proj 5376 all divide evenly). Proven dead by
+     poisoning its accumulator with `+= 1e6f`: all three shapes stayed at fp16 diff 0.
+     Live at k = 1536 (loop A exits at tile 32, `k_unroll_end` = 48).
+   * loop C (tail, `tk = k_unroll_end + sg`) — live only when `tiles_k/2 % 16 != 0`;
+     live at gate_proj (k=5376, remainder 8 tiles), dead at k=21504 and k=4096.
+   `live_kernel_bit_exact` gained a fourth case `(1536, 256)` for loop B; with it, a
+   packed-halves swap in loop B fails at that shape only (8/256) while production shapes
+   stay clean, and the same swap in loop A/C fails at down_proj (168/5376) and gate_proj
+   (672/21504) respectively.
+4. `fused3_2col`'s tail loop C is dead at K=5376 — its only production shape, where
+   `k_unroll_end` lands exactly on `k_end`. Verified by temporarily setting the qkv test's
+   K to 5392 (337 tiles, 1-tile remainder): clean run passes, and swapping the tail site's
+   packed halves then fails with `Mismatch at out_a[0]: ref=-72.75772 vs sk2=-70.72121`.
+   The temporary shape pass was reverted; the shipped test keeps K=5376. **Residual gap:**
+   fused3's tail has no permanent fail-first test. Closing it means adding a K=5392 pass to
+   `qkv_bandwidth_bit_exact`; it is dead in production, so this is low priority, not safe to
+   forget.
+
+**Negative result worth keeping.** Swapping a consume site's two accumulator arguments is a
+pure fp32 reassociation and is **invisible to every fp16 oracle in this repo** — 0 diff at
+all shapes, production and probe. Only value-changing sabotage (swapping the packed halves
+`wa`/`wb`) is detectable. Equally: `fused_bit_exact`'s `accumulate_mcg_32` collapse test
+uses a +999 bias, which is a value change, not an order change. So "fp16 bit-exact" proves
+the values match to fp16 precision; it does **not** prove the addition order is unchanged.
+Both T14k and T14l change only the live range, and their order-preservation is a
+by-construction argument (same calls, same operands, same sequence), not a measured one.
+
+**Profiler caveat.** `KAPLUMBA_GPU_PROFILE=1` emits two fixed-window blocks. Their totals
+are independent of generation length: `--max-new-tokens 8` gives decode block 410.780 ms and
+`--max-new-tokens 64` gives 412.048 ms, while wall time differs 8x. The `tokens=19` header
+line does not describe how many tokens the block covers, so **no per-token or ms/token
+number can be derived from those blocks** — only like-for-like A/B comparisons between two
+binaries in the same window. (T14b's "76.869 ms/token" and the "per-layer sum" lines are
+therefore not per-token figures either.)
+
+**Commands.**
+```bash
+# port (region-scoped, asserts exactly one match per region)
+perl <scratch>/port-t14l.pl crates/kernels/src/linear_repacked.metal
+# correctness
+cargo test --release -p kaplumba-engine --test fused_bit_exact --test live_kernel_bit_exact \
+  --test qkv_bandwidth_bit_exact --test o_proj_bandwidth_bit_exact --test fused_down_quad_words \
+  --test fused_mlp_quad_words --test perf_probe_kloop_loads_in_flight
+# sabotage one site (kernel-scoped): <file> <sk2|fused3|fused2> <accswap|xy|revert> [occ]
+perl <scratch>/sabotage.pl crates/kernels/src/linear_repacked.metal sk2 xy 2
+# interleaved chat A/B (3 arms available: kaplumba-pre-t14k, kaplumba-t14k, kaplumba-t14l)
+<scratch>/ab-t14l.sh
+```
+The three binaries are distinguished by `strings -a | grep -c accumulate_mcg_32`:
+pre-T14k = 0, T14k = 15, T14l = 43 (the counts are embedded kernel text, so they are a
+reliable identity check — `target/release/kaplumba` must be rebuilt after any `.metal` edit,
+and `cargo build -p kaplumba` fails because the package is `kaplumba-cli`).
