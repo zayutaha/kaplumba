@@ -3,7 +3,7 @@
 //! Before this field existed, `LinearBufferRequest` had no way to say which
 //! EXL3 tile permutation the packed tensor was written with, and
 //! `gemm_chunk_buffer_with_stats_region` hardcoded `perm_mode: 0`. That is the
-//! path every DFlash drafter linear and the tied head go through. The
+//! path used by buffer-backed linears and the tied head. The
 //! consequence: `DflashModel::set_permutation_mode` could be called, would
 //! update `QuantizedLinear::permutation_mode`, and would change **nothing** —
 //! the drafter's tile permutation therefore went unscored through three

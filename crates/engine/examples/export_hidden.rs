@@ -14,9 +14,8 @@
 //! Pairing with the document's own next tokens costs ONE prefill per document,
 //! which yields hundreds of examples per pass — 200x cheaper for a training
 //! signal that is nearly the same function (the target's next token given a
-//! prompt is what the text *is*). The acceptance gate in `mtp_acceptance` still
-//! measures against the real target's greedy output, so any gap between the two
-//! shows up there rather than being assumed away.
+//! prompt is what the text *is*). Historical MTP acceptance records under
+//! `spec/mtp-40tps` measured against the target's greedy output.
 //!
 //! `--verify` re-runs the target over a document's real next tokens and asserts
 //! the export's pairing is well-formed (finite hiddens, varied continuations),

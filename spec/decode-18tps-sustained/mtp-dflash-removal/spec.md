@@ -11,6 +11,7 @@ Remove MTP and DFlash implementations and product controls from Kaplumba while p
 - Do not change model quality, KV representation, or the ordinary decode path.
 - Do not modify untracked `scratch/` or evidence artifacts outside this task folder.
 - Do not leave an automatic mode that can select MTP or DFlash after this removal.
+- Do not change production encoder behavior to hide an unrelated test timing issue; only the existing test watchdog may be adjusted if Metal initialization is proven to exceed its deadline.
 
 ## Requirements
 

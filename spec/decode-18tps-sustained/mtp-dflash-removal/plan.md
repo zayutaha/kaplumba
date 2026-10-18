@@ -32,6 +32,7 @@ No MTP/DFlash selection is exposed or sent by the UI after removal. Old persiste
 - `model.rs` and kernel modules contain shared code adjacent to DFlash/MTP helpers. Use call-site search and compile/test after each removal group; preserve methods with non-removed callers.
 - Some UI state supports multiple backends with different mode vocabularies. Keep the remaining mode unions backend-aware and normalize removed persisted values before producing requests.
 - GPU-dependent tests may require the model or Metal hardware. Run GPU model loads only through `scripts/gpuq try --`; classify exit 75 as busy and continue non-GPU checks.
+- The existing encoder abandonment test starts a child Metal process with an 8-second watchdog. Three runs emitted no first phase marker before timeout; rerun the worker directly to distinguish Metal initialization time from a lifecycle regression. If direct worker succeeds, raise only the test watchdog enough to cover measured initialization, then rerun the complete kernel suite.
 
 ## Requirement-to-task mapping
 
