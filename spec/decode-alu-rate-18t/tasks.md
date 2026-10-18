@@ -208,6 +208,7 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 
 ### T6-D — [x] Screen exact constant-multiply algebra with Copilot
 
+* **Commit:** `b76eb613`.
 * **Files:** `evidence/copilot-round5.txt`, implementation notes, this checklist.
 * **Intent/result:** Copilot found no credible table-free identity that removes
   the `0xCBAC1FED` multiply while producing both retained output fields. Low-field
