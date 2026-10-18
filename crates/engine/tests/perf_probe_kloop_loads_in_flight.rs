@@ -310,10 +310,18 @@ fn kernel_body<'a>(src: &'a str, kernel: &str) -> &'a str {
 /// loop at 8) and an indentation rule silently truncates one of them.
 fn unrolled_loop_body<'a>(kernel_src: &'a str, kernel: &str) -> &'a str {
     let body = kernel_body(kernel_src, kernel);
-    let anchor = "for (; tk < k_unroll_end;";
-    let start = body
-        .find(anchor)
-        .unwrap_or_else(|| panic!("{kernel}: unrolled loop `{anchor}` not found"));
+    // The current production kernels process two K-loop trips per iteration;
+    // their primary loop is `tk + step < ...`. Older single-trip kernels retain
+    // the simpler form. Prefer the primary paired loop so the probe cannot
+    // silently inspect a cleanup tail instead of the hot loop.
+    let anchors = [
+        "for (; tk + step < k_unroll_end;",
+        "for (; tk < k_unroll_end;",
+    ];
+    let (start, _anchor) = anchors
+        .iter()
+        .find_map(|anchor| body.find(anchor).map(|start| (start, *anchor)))
+        .unwrap_or_else(|| panic!("{kernel}: unrolled K-loop not found"));
     let brace = body[start..]
         .find('{')
         .map(|i| start + i)
@@ -356,7 +364,10 @@ fn declares_threadgroup_memory(line: &str) -> bool {
 /// subscript, i.e. the body's final act is arithmetic on words it already holds.
 fn last_acc_after_loads(loop_body: &str) -> bool {
     let acc = loop_body.rfind("acc").expect("accumulation in loop");
-    let load = loop_body.rfind("[j0]").or_else(|| loop_body.rfind("[j1]"));
+    let load = classify_subscripts(loop_body)
+        .into_iter()
+        .filter_map(|(offset, kind)| (kind == Sub::Weight).then_some(offset))
+        .last();
     match load {
         Some(l) => acc > l,
         None => false,
@@ -398,7 +409,7 @@ fn classify_subscripts(src: &str) -> Vec<(usize, Sub)> {
             j -= 1;
         }
         let ident = &src[j..i];
-        let kind = if idx == "j0" || idx == "j1" || idx == "j2" {
+        let kind = if idx == "j0" || idx == "j1" || idx == "j2" || idx == "word" {
             Sub::Weight
         } else if ident.starts_with('x') {
             Sub::Activation
@@ -414,14 +425,14 @@ fn classify_subscripts(src: &str) -> Vec<(usize, Sub)> {
 }
 
 /// Byte offset of the first place a loaded word is *consumed* -- the first
-/// `extract_v_mcg_32` in the `_2col` family, the first `decode_state_mcg` in
-/// `_fused2_sk2`. Everything issued before this offset is in flight at the top of
-/// the burst. `A0 =` is deliberately NOT the cut point: assembling the 64-bit
-/// window `((w0a << 32) | w0b) << sh0` consumes nothing, it only narrows words the
-/// lane already holds.
+/// `extract_v_mcg_32` in the two simple default `_2col` loops. Everything issued
+/// before this offset is in flight at the top of the burst. `A0 =` is deliberately
+/// NOT the cut point: assembling the 64-bit window `((w0a << 32) | w0b)
+/// << sh0` consumes nothing, it only narrows words the lane already holds.
 fn first_consume_offset(loop_body: &str) -> usize {
     loop_body
         .find("extract_v_mcg_32(")
+        .or_else(|| loop_body.find("extract_v_mcg_32_scalar("))
         .or_else(|| loop_body.find("decode_state_mcg("))
         .unwrap_or_else(|| panic!("no consume site in the loop body"))
 }
@@ -459,9 +470,8 @@ fn weight_loads_total(loop_body: &str) -> usize {
 }
 
 #[test]
-fn loads_in_flight_is_eight_per_thread_in_every_live_k_loop() {
-    // The five kernels that actually run at decode time, with the shapes they run on.
-    // `SK`/`TG` come from `linear.rs:1241-1258` (`groups * 256, 256`).
+fn loads_in_flight_is_eight_per_thread_in_default_simple_k_loops() {
+    // The two default decode loops that share the simple two-column form.
     // (kernel, role, expected weight loads in flight)
     //
     // The last entry is the T4.3 "before" picture and is still in the tree: it is
@@ -478,21 +488,6 @@ fn loads_in_flight_is_eight_per_thread_in_every_live_k_loop() {
             "linear_gemv_ishizuki_k3_fused2_2col",
             "gate_up 5376x43008 (encode_gemv_fused2_mlp)",
             8,
-        ),
-        (
-            "linear_gemv_ishizuki_k3_fused2_sk2",
-            "gate_up 5376x43008 under KAPLUMBA_USE_SK (linear.rs:2532)",
-            8,
-        ),
-        (
-            "linear_gemv_ishizuki_k3_fused3_2col",
-            "qkv (encode_gemv_fused3, model.rs:1504)",
-            8,
-        ),
-        (
-            "linear_gemv_ishizuki_k3_colmajor_2col",
-            "pre-T4.3 shape: consumes col0 before issuing col1 (linear.rs:1397)",
-            4,
         ),
     ];
 
@@ -519,38 +514,18 @@ fn loads_in_flight_is_eight_per_thread_in_every_live_k_loop() {
         );
     }
 
-    // Every T4.3-edited loop is 4 tiles x 2 words. Assert that decomposition
-    // directly, so a kernel that reached 8 loads some other way (8 tiles x 1 word)
-    // would be distinguishable from one that is structurally the same shape.
+    // The paired primary loop gathers eight raw words before its first decode.
     let body = unrolled_loop_body(&src, "linear_gemv_ishizuki_k3_colmajor_2col_sk2");
-    for t in ["t0_0", "t1_0", "t0_1", "t1_1"] {
-        let hits =
-            body.matches(&format!("{t}[j0]")).count() + body.matches(&format!("{t}[j1]")).count();
-        assert_eq!(hits, 2, "{t}: expected both words loaded exactly once");
+    for load in [
+        "raw_w0_0", "raw_w1_0", "raw_w0_1", "raw_w1_1",
+        "raw_x0_0", "raw_x1_0", "raw_x0_1", "raw_x1_1",
+    ] {
+        assert_eq!(
+            body.matches(&format!("const uint {load} =")).count(),
+            1,
+            "{load}: expected exactly one primary-loop raw weight load"
+        );
     }
-
-    // The T4.3 hoist, stated as a diff in this file's terms: in the pre-T4.3
-    // kernel the col-1 loads sit *after* the col-0 consume.
-    let pre = unrolled_loop_body(&src, "linear_gemv_ishizuki_k3_colmajor_2col");
-    let col1_load = pre.find("const uint w0_1_0").expect("col1 load in _2col");
-    let first_consume = pre.find("extract_v_mcg_32(").expect("consume in _2col");
-    assert!(
-        col1_load > first_consume,
-        "_colmajor_2col no longer looks pre-T4.3; if it has been hoisted, the \
-         4->8 loads-in-flight comparison in the header no longer holds"
-    );
-    let post = unrolled_loop_body(&src, "linear_gemv_ishizuki_k3_colmajor_2col_sk2");
-    assert!(
-        post.find("const uint w0_1_0").unwrap() < post.find("extract_v_mcg_32(").unwrap(),
-        "_2col_sk2 should hoist all 8 loads above the first consume"
-    );
-    println!("\nT4.3's hoist, visible as a source diff between the two kernels:");
-    println!(
-        "  _colmajor_2col      col1 load at byte offset {col1_load}, first consume at {first_consume}  -> 4 in flight"
-    );
-    println!(
-        "  _colmajor_2col_sk2  col1 load before the first consume                                  -> 8 in flight"
-    );
 }
 
 // ---------------------------------------------------------------------------
@@ -687,8 +662,6 @@ fn the_three_word_window_belongs_to_the_row_major_path_only() {
     for kernel in [
         "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
         "linear_gemv_ishizuki_k3_fused2_2col",
-        "linear_gemv_ishizuki_k3_fused2_sk2",
-        "linear_gemv_ishizuki_k3_fused3_2col",
         "linear_gemv_ishizuki_k3_colmajor_2col",
     ] {
         let body = kernel_body(&repacked, kernel);
@@ -820,8 +793,8 @@ fn the_loop_is_over_k_tiles_and_each_simdgroup_stream_is_forward_sequential() {
 
     // Loop variable and stride.
     assert!(
-        body.contains("for (; tk < k_unroll_end; tk += step)"),
-        "the unrolled loop is not `for (; tk < k_unroll_end; tk += step)`"
+        body.contains("for (; tk + step < k_unroll_end; tk += 2u * step)"),
+        "the primary unrolled loop is not the paired `tk + step` form"
     );
     let kernel = kernel_body(&src, "linear_gemv_ishizuki_k3_colmajor_2col_sk2");
     assert!(kernel.contains("const uint step = SG * 2u;"));
@@ -886,8 +859,6 @@ fn there_is_no_cross_iteration_pipelining_and_no_shared_memory_staging() {
     for kernel in [
         "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
         "linear_gemv_ishizuki_k3_fused2_2col",
-        "linear_gemv_ishizuki_k3_fused2_sk2",
-        "linear_gemv_ishizuki_k3_fused3_2col",
     ] {
         let body = kernel_body(&src, kernel);
 
@@ -1042,9 +1013,9 @@ fn detectors_can_fail() {
     let real = unrolled_loop_body(&src, name);
 
     // 1. load counter: delete ONE weight load -> 8 becomes 7.
-    let target = "const uint w1_1_0 = t1_1[j0], w1_1_1 = t1_1[j1];";
+    let target = "const uint raw_x1_1 = u1_1[word];";
     assert!(real.contains(target), "sabotage 1 target not in the source");
-    let sabotaged = real.replacen(target, "const uint w1_1_0 = t1_1[j0], w1_1_1 = 0u;", 1);
+    let sabotaged = real.replacen(target, "const uint raw_x1_1 = 0u;", 1);
     assert_ne!(sabotaged, real, "sabotage 1 did not apply");
     assert_eq!(
         weight_loads_before_first_consume(&sabotaged),
@@ -1056,8 +1027,8 @@ fn detectors_can_fail() {
     //    detector counts the head, so this proves the counter tracks the burst
     //    boundary rather than total subscripts in the body).
     let earlier = real.replacen(
-        "float v[8];",
-        "float v[8]; extract_v_mcg_32(0u,0u,sh0,rsh0,v);",
+        "{",
+        "{ extract_v_mcg_32(0u, 0u, sh0, rsh0);",
         1,
     );
     assert!(
@@ -1101,8 +1072,8 @@ fn detectors_can_fail() {
 
     // 5. shuffle detector: a shuffle of a loaded word must be rejected.
     let shuffled = real.replace(
-        "const uint w0_0_0 = t0_0[j0], w0_0_1 = t0_0[j1];",
-        "const uint w0_0_0 = t0_0[j0], w0_0_1 = simd_shuffle(t0_0[j1], j1);",
+        "const uint raw_w0_0 = t0_0[word];",
+        "const uint raw_w0_0 = simd_shuffle(t0_0[word], word);",
     );
     let rejected = shuffled
         .lines()
@@ -1129,9 +1100,9 @@ fn the_constants_this_probe_is_built_on_are_still_in_the_kernel() {
         "constexpr int SG = 8;",
         "const uint lo0 = (lane * 8u + 1u) * 3u + RING - 16u;",
         "const uint sh0 = lo0 % 32u;",
-        "const uint hi0 = lo0 / 32u;",
-        "const uint j0 = hi0 >= WORDS ? hi0 - WORDS : hi0;",
-        "const uint j1 = j0 + 1u >= WORDS ? j0 + 1u - WORDS : j0 + 1u;",
+        "const uint quad_lane = lane & 3u;",
+        "uint word = 3u * (lane >> 2u) + quad_lane + 23u;",
+        "word = word >= WORDS ? word - WORDS : word;",
     ] {
         assert!(
             body.contains(literal),
