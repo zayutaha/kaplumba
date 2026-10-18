@@ -538,3 +538,16 @@ scripts/gpuq try -- ./target/release/examples/alu_boost
 The Copilot suggestion is a useful hypothesis generator, not a performance
 result; the emitted component-width form did not move the probe. T6-B does not
 advance end-to-end throughput toward 18 tok/s.
+
+## Session block 5 (2026-10-18): T6-C — float4 construction spelling is neutral
+
+Added two matched MSL arms to `alu_boost`: the existing nested
+`float4(float2(s01), float2(s23))` form around `dot`, and an explicit scalar
+`float4(s01.x, s01.y, s23.x, s23.y)` form. Both use identical half2 results,
+the same activation vector, and the same dot intrinsic. The release example
+built; the model-free 256 MiB probe ran 9 interleaved rounds per arm. All 81,920
+output lane words matched. Nested form measured 163.9 GB/s (1.638 ms,
+1.585-1.746); scalar form 163.3 GB/s (1.644 ms, 1.577-1.673), 0.4% lower with
+overlapping ranges. The coalesced control varied 9.3% during the run, so this is
+a negative screen only; no production edit and no model load. Evidence:
+`evidence/t6c-dot-construction.txt`.

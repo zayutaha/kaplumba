@@ -150,6 +150,10 @@ enum Body {
     /// uint2 expressions rather than one uint4 expression. This isolates
     /// compiler lowering without changing any component value or float order.
     DecodeX32U2,
+    /// Shipping-shaped dot calls with nested float2-to-float4 construction.
+    DecodeX32Dot,
+    /// Same dot calls and input values with scalar float4 construction.
+    DecodeX32DotScalar,
 }
 
 /// The per-tile MSL body of a `Body` kind, shared by `arm_ring` and the T15
@@ -244,6 +248,36 @@ fn body_msl(k: Body) -> &'static str {
             const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
             const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
             acc += float(s45.x + s45.y) + float(s67.x + s67.y);"#
+        }
+        Body::DecodeX32Dot => {
+            r#"            const uint A_hi = (w0 << sh) | (w1 >> (32u - sh));
+            const uint A_lo = w1 << sh;
+            uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+            c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
+            const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+            const float4 x = float4(0.75f, float(tid & 7u), -1.25f, 0.5f);
+            acc += dot(x, float4(float2(s01), float2(s23)));
+            uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+            c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
+            const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
+            acc += dot(x, float4(float2(s45), float2(s67)));"#
+        }
+        Body::DecodeX32DotScalar => {
+            r#"            const uint A_hi = (w0 << sh) | (w1 >> (32u - sh));
+            const uint A_lo = w1 << sh;
+            uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+            c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
+            const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+            const float4 x = float4(0.75f, float(tid & 7u), -1.25f, 0.5f);
+            acc += dot(x, float4(s01.x, s01.y, s23.x, s23.y));
+            uint4 c1 = uint4((A_hi >> 4) & 0xffffu, (A_hi >> 1) & 0xffffu, ((A_hi << 2) | (A_lo >> 30)) & 0xffffu, ((A_hi << 5) | (A_lo >> 27)) & 0xffffu);
+            c1 = 0x3b603b60u ^ ((c1 * 0xCBAC1FEDu) & 0x8fff8fffu);
+            const half4 h45 = as_type<half4>(c1.xy), h67 = as_type<half4>(c1.zw);
+            const half2 s45 = h45.xz + h45.yw, s67 = h67.xz + h67.yw;
+            acc += dot(x, float4(s45.x, s45.y, s67.x, s67.y));"#
         }
     }
 }
@@ -730,6 +764,13 @@ fn msl() -> String {
     s.push_str(&arm_ring("arm_x32_bfe", 2, Body::ExtractBfe32, 1));
     s.push_str(&arm_ring("arm_x32_decode", 2, Body::DecodeX32, 1));
     s.push_str(&arm_ring("arm_x32_decode_u2", 2, Body::DecodeX32U2, 1));
+    s.push_str(&arm_ring("arm_x32_decode_dot", 2, Body::DecodeX32Dot, 1));
+    s.push_str(&arm_ring(
+        "arm_x32_decode_dot_scalar",
+        2,
+        Body::DecodeX32DotScalar,
+        1,
+    ));
     // ------------------------------------------------------------- T15 ---
     // Which bytes does each lane ASK FOR? Every T15 arm carries the shipping
     // 32-bit window ALU (`QUAD_BODY` = `Body::ExtractShift32`), the shipping
@@ -1014,10 +1055,11 @@ fn main() {
     // it claims and the rate it reports is not a shippable change.
     // Every T15 candidate is checked against the arm it claims to reproduce.
     {
-        let pairs: [(&str, &str); 11] = [
+        let pairs: [(&str, &str); 12] = [
             ("arm_decode", "arm_decode_u4"),
             ("arm_x32_shift", "arm_x32_bfe"),
             ("arm_x32_decode", "arm_x32_decode_u2"),
+            ("arm_x32_decode_dot", "arm_x32_decode_dot_scalar"),
             ("arm_ring1", "arm_ring1_8x"),
             ("arm_seq96_1x", "arm_seq96_8x"),
             ("arm_x32_shift", "arm_x32_8x"),
@@ -1148,6 +1190,16 @@ fn main() {
         (
             "arm_x32_decode_u2",
             "same decode with two uint2 multiply/mask/XOR expressions",
+            false,
+        ),
+        (
+            "arm_x32_decode_dot",
+            "shipping float2-to-float4 construction around dot",
+            false,
+        ),
+        (
+            "arm_x32_decode_dot_scalar",
+            "same dot with scalar float4 construction",
             false,
         ),
         // ---- T15: which bytes does each lane ask for? ----

@@ -189,6 +189,19 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   with overlapping ranges. Candidate rejected; production kernel unchanged.
   Evidence: `evidence/t6b-u2-lowering.txt`. Release example build succeeded.
 
+### T6-C — [x] Compare equivalent float4 construction forms around dot
+
+* **Files:** `crates/engine/examples/alu_boost.rs`, evidence and handover records.
+* **Intent:** Test whether explicitly spelling the four dot operands as scalar
+  components improves Metal lowering over the shipping nested `float2` to
+  `float4` construction, without changing any input value or dot order.
+* **Test/result:** Release example built; model-free 256 MiB probe matched all
+  81,920 output lane words. Nine interleaved rounds measured nested construction
+  at 163.9 GB/s (1.638 ms, 1.585-1.746) and scalar construction at 163.3 GB/s
+  (1.644 ms, 1.577-1.673), 0.4% slower with overlapping ranges. The sequence's
+  coalesced control drifted 9.3%; result is a negative screen, no production
+  change or model A/B. Evidence: `evidence/t6c-dot-construction.txt`.
+
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 
 * **Files:** records only.

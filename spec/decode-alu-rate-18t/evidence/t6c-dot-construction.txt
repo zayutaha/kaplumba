@@ -1,0 +1,21 @@
+T6-C — nested vs scalar float4 construction around dot
+
+Command: `scripts/gpuq try -- ./target/release/examples/alu_boost`
+Build: `cargo build --release -p kaplumba-engine --example alu_boost`
+GPU queue before run: no holder, 0 waiting; 3.3 GiB top-unused; swap 1854 MiB.
+Probe: model-free, 256 MiB packed input, 9 interleaved rounds per arm.
+
+Correctness: `arm_x32_decode_dot` vs `arm_x32_decode_dot_scalar`, all 81,920
+output lane words: 0 differ. All 14 comparison pairs reported 0 differences.
+
+Timing, median of 9 rounds (GB/s; range is min-max ms):
+
+| arm | ms | GB/s | range |
+|---|---:|---:|---:|
+| nested `float2`→`float4` | 1.638 | 163.9 | 1.585-1.746 |
+| scalar `float4` | 1.644 | 163.3 | 1.577-1.673 |
+
+The scalar form is 0.4% slower by the median and ranges overlap. No production
+change. The coalesced control drifted 9.3% across the interleaved rounds, so this
+single run is only a screen; the candidate is far below the 2% gate and the
+probe does not justify spending model-load time on it.
