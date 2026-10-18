@@ -1,0 +1,44 @@
+T14b — post-removal decode profile and Gate/Up route screen
+Date: 2026-10-18
+Model: ~/.kaplumba/models/Gxma-repacked
+
+2k-context production profile
+-----------------------------
+Command used the rebuilt release binary, `KAPLUMBA_DECODE_PROFILE=kernel`,
+`scripts/gpuq try --`, prompt file `evidence/prompt-2047.txt`, greedy temp 0,
+and 64 requested tokens. The run locked all 12,046,221,312 eligible weight
+bytes. There were 56 measured steps after 8 warmups.
+
+  dp_span_ms_per_step_median: 76.869
+  dpk_own_ms_per_token: 67.537 (instrumented; not throughput)
+  reported decode_tok_s: 12.700 (instrumented; not throughput)
+  prefill: 2047 tokens, 21,821.121 ms, 93.808 tok/s
+
+  kernel                               own ms/token
+  gate_up_gelu                         25.0668
+  down_proj                            12.7897
+  qkv_proj                              8.4583
+  attention                             6.5815
+  o_proj                                6.1742
+  head/gemv                             4.1726
+  qk_proj                               1.9064
+  post_attn_pre_ffn_dual_transform      1.0132
+  post_ffn_out                          0.9979
+
+Short-context route screen
+--------------------------
+Workload: 19 prompt tokens; 256 generated; temp 1, top-k 64, top-p .95,
+seed 42; A/B/B/A. A sets `KAPLUMBA_NO_FUSED2_2COL=1`; B uses production
+defaults. All four runs locked all eligible weights, reported zero process
+swaps, and system swap stayed 2074.5 MiB.
+
+  A: 15.279, 15.340 tok/s (median 15.310)
+  B: 15.585, 15.628 tok/s (median 15.607)
+
+Greedy temp-0, 64-token runs produced different text between A and B. The
+throughput difference is therefore not accepted as an exactness-preserving
+optimization, and no production change was made. This screen does not by itself
+establish which route matches the accepted golden output. Raw model logs are in
+`/tmp/kaplumba-t14-gateup-256-*.log` and
+`/tmp/kaplumba-t14-gateup-greedy-{A,B}.log`; 2k profile is in
+`/tmp/kaplumba-t14-profile-2047.log`.
