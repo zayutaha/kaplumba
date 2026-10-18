@@ -246,10 +246,25 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   shift/subtract needs more full-rate operations and leaves the high-field
   multiply/carry; split-constant and `mulhi` forms retain multiplier work; rolling
   products were already rejected. No source change or benchmark was warranted.
-* **T6 disposition:** `extract_bits` is bit-exact but neutral; T6-B and T6-C are
-  exact but slower within noise; T6-D found no viable algebraic arm. No candidate
-  clears the 2% gate. R3's ≥15% reduction is **not met**; proceed with T2 and
-  end-to-end measurement rather than claiming success on this axis.
+* **T6 disposition:** `extract_bits` is bit-exact but neutral; T6-B and T6-C
+  are exact but slower within noise; T6-D found no viable constant-multiply
+  algebra. T6-E failed the required output-identity gate. No candidate cleared
+  the 2% gate. R3's ≥15% issue reduction is not met.
+
+### T6-E — [x] Reject shared cross-boundary state funnel (commit pending)
+
+* **Files:** `crates/engine/examples/alu_boost.rs`, evidence, implementation notes.
+* **Intent:** screen Copilot's exact identity
+  `B5=(A_hi<<5)|(A_lo>>27)`, `state_-5=B5&0xffff`,
+  `state_-2=(B5>>3)&0xffff`. This may remove one funnel construction while
+  preserving both MCG input states. No production kernel or load/index schedule
+  changes in this task.
+* **Test/result:** release example built. The GPU identity gate compared 81,920
+  output lane words and reported **81,821 differ** from `arm_x32_decode`; the
+  probe aborted before timing. Candidate rejected at the first gate; sabotage
+  and timing were correctly not run. CPU-side randomized identity checks are
+  not a substitute for this failed shipping-shape gate. Evidence:
+  `evidence/t6e-cross-funnel.txt`. No product kernel changed.
 
 ## T7 — [ ] End-to-end interleaved A/B on the kept binary
 

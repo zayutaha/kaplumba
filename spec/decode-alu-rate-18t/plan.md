@@ -136,9 +136,18 @@ either **bit-exact by construction** or rejected:
   Measure on the model-free shipping-window arm first, with lane-word equality
   and ≥9 interleaved rounds. Keep no production edit unless this arm wins by
   ≥2% and the full live oracles remain bit-exact.
-* **R3-iv — fold overlapping mask/shift pairs.** Fields are extracted at shifts
-  `16,13,10,7` and `4,1,-2,-5`; adjacent fields overlap, so a pair can in
-  principle share a shift. Output-invariant if done exactly.
+* **R3-iv — share the cross-boundary field funnel (T6-E screen).** In
+  `accumulate_mcg_32`, the final states are
+  `f_-2 = ((A_hi << 2) | (A_lo >> 30)) & 0xffff` and
+  `f_-5 = ((A_hi << 5) | (A_lo >> 27)) & 0xffff`. Let
+  `B5 = (A_hi << 5) | (A_lo >> 27)`; then `f_-2 = (B5 >> 3) & 0xffff` and
+  `f_-5 = B5 & 0xffff`. This shares one funnel construction without changing
+  either extracted state, MCG decode, binary16 add, dot order, or fp32
+  accumulation. The compiler may already fold it; require word-for-word
+  identity and a ≥2% matched-shape win before any production edit. T6-E failed
+  word-for-word output identity (81,821/81,920 lane words differed), so this
+  candidate is closed without timing or a production edit; see
+  `evidence/t6e-cross-funnel.txt`.
 * **R3-v — two independent k-tiles in flight per lane** at unchanged load count
   (ILP, not bandwidth). T16-reverted territory: the guard test
   `perf_probe_kloop_loads_in_flight.rs` asserts today's no-cross-iteration

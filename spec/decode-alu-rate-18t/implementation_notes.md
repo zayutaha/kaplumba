@@ -648,3 +648,16 @@ about 9% headroom from removing this kernel's MCG decode; it does not support an
 top-unused, no holder, swap 1854 MiB. The whole-shader dynamic compile failed because unrelated kernels need
 `linear.metal` helpers; limiting the probe library to the shared helper prefix
 plus the exact target kernel compiled successfully.
+
+## Session block 10 (2026-10-18): T6-E cross-boundary funnel rejected
+
+Copilot's suggested identity shares `B5=(A_hi<<5)|(A_lo>>27)` between the
+`-5` and `-2` states: `(B5 & 0xffff)` and `((B5 >> 3) & 0xffff)`. A CPU-side
+randomized check over 1,000,000 `u32` input pairs agreed with the original
+expressions. That did not establish GPU-output equality: the temporary
+`alu_boost` Metal arm failed its mandatory 81,920-lane-word comparison, with
+81,821 output words differing from `arm_x32_decode`. The example aborted before
+the timing phase. Root cause was not isolated; reject at the first gate rather
+than interpret this as a possible win. Removed the temporary arm. No production
+kernel changed. Release example test/build pass after cleanup. Raw gate result
+and command: `evidence/t6e-cross-funnel.txt`.

@@ -1,0 +1,24 @@
+T6-E cross-boundary state funnel: rejected at output identity gate
+Date: 2026-10-18
+
+Candidate identity proposed from Copilot round 6:
+  B5 = (A_hi << 5) | (A_lo >> 27)
+  state_-5 = B5 & 0xffff
+  state_-2 = (B5 >> 3) & 0xffff
+
+CPU-side randomized check: 1,000,000 pairs of u32 inputs produced identical
+state_-5 and state_-2 values for the original and shared-funnel expressions.
+This check is algebraic support only; it does not override the GPU output gate.
+
+GPU command:
+  scripts/gpuq try -- ./target/release/examples/alu_boost
+
+Result:
+  arm_x32_decode vs arm_x32_decode_cross_shared over 81920 lane-words:
+  81821 differ
+
+The example's fail-fast identity gate stopped before timing. No sabotage or
+timing was run because the candidate was already invalid under its first gate.
+The temporary probe arm was removed. No production kernel was edited. The
+source of the GPU mismatch was not isolated, and no performance inference is
+made from this failure.
