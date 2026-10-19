@@ -688,6 +688,18 @@ the repository, record its exact token count, and keep the model process under
   test using an invalid, unaligned address. The helper reports `false` without
   panicking; the successful embedding mapping test still passes. Formatting
   check passes.
-- T7 remains open: existing failed-`MADV_RANDOM` coverage, the complete
+- T7 remains open: the complete
   production census test, and independent sabotage of each copy/pin/residency
   accounting path still need closure.
+
+## T6 transactional failure-path test (2026-10-19)
+
+- Extracted `finalize_repack` so the repacker's success/failure publication
+  branch can be directly exercised without modifying production files or
+  relying on disk-full conditions.
+- Injected a simulated partial shard write error after placing a partial shard
+  in the owned temporary directory. The test confirmed the error is returned,
+  the temporary tree is removed, and the destination was never published.
+- `cargo test -p kaplumba-engine --bin repack_model -- --nocapture`: 6 passed;
+  formatting and `git diff --check` passed. Header/shard I/O fault injection
+  at actual read/write boundaries and label/width sabotage remain pending.

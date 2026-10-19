@@ -102,6 +102,14 @@ fn repack(src: &Path, dst: &Path) -> Result<u64, Box<dyn std::error::Error>> {
     fs::create_dir(&temp)?;
     fs::write(temp.join(".kaplumba-owner"), TEMP_OWNER)?;
     let result = repack_into(src, &temp, &metadata);
+    finalize_repack(&temp, dst, result)
+}
+
+fn finalize_repack(
+    temp: &Path,
+    dst: &Path,
+    result: Result<u64, Box<dyn std::error::Error>>,
+) -> Result<u64, Box<dyn std::error::Error>> {
     match result {
         Ok(bytes) => {
             fs::remove_file(temp.join(".kaplumba-owner"))?;
@@ -456,5 +464,26 @@ mod tests {
         fs::write(temp.join(".kaplumba-owner"), TEMP_OWNER).unwrap();
         remove_stale_owned_temp(&temp).unwrap();
         assert!(!temp.exists());
+    }
+
+    #[test]
+    fn injected_partial_write_failure_removes_temp_without_publishing() {
+        let base = temp_dir();
+        let temp = base.join(".dst.kaplumba-repack.tmp");
+        let dst = base.join("dst");
+        fs::create_dir_all(&temp).unwrap();
+        fs::write(temp.join(".kaplumba-owner"), TEMP_OWNER).unwrap();
+        fs::write(
+            temp.join("model-00001-of-00001.safetensors"),
+            b"partial shard",
+        )
+        .unwrap();
+
+        let result = finalize_repack(&temp, &dst, Err("injected shard write failure".into()));
+
+        assert!(result.unwrap_err().to_string().contains("injected shard"));
+        assert!(!temp.exists());
+        assert!(!dst.exists());
+        fs::remove_dir_all(base).unwrap();
     }
 }

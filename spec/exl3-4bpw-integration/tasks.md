@@ -61,6 +61,7 @@ Implementation is underway. Complete one task at a time, update this file and
 
 - [ ] **T6 — Replace destructive repacking with transactional validation**
   - Commits: `380f95ea`, `63a0ed1a`, `a6b046ba`, `23239322`, plus the durability follow-up below; full installed checkpoint repack and one-token source/repack parity passed. Failure-injection and sabotage coverage remains pending.
+  - Follow-up: added injected partial-shard-write failure coverage; owned temporary cleanup and no destination publish pass. Six repacker tests pass. Header/shard I/O boundary injection and label/width sabotage remain open.
   - Files: `crates/engine/src/bin/repack_model.rs`, repacker integration tests.
   - Intent: refuse an existing destination, write an owned sibling temporary
     directory, align all tensors, preserve source/unknown metadata/vision bytes,
