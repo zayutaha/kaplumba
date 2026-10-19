@@ -277,3 +277,29 @@
 - Conclusion: reject CPU ownership for O, Down, and Gate/Up under R5. T5 event
   protocol and T6 split sweeps cannot repair this per-share arithmetic deficit;
   do not implement hybrid runtime routing. Commit: pending.
+
+## 2026-10-19 — T7 hybrid mission ledger and branch closure
+
+- R5 rejected all candidates, so T5 synchronization and T6 concurrent split
+  tests were not run: there is no eligible CPU work to schedule. This is the
+  specified early-exit path, not an unmeasured pass.
+- At the minimum 1/32 output-tile share, compare measured 9-worker CPU p50s
+  (O sliding/full, Down, Gate-Up: 0.633/1.096/1.368/1.803 ms) with historical
+  full GPU kernel times (0.0816/0.1584/0.2115/0.4147 ms). Assuming ideal linear
+  GPU time reduction, the respective GPU work removed is 0.00255/0.00495/
+  0.00661/0.01296 ms; measured CPU completion is 248x/221x/207x/139x slower.
+  Larger CPU shares worsen CPU deadline work. The comparison is cross-run and
+  a first-order upper bound only; it is not a concurrent latency measurement.
+- Since even the optimistic 1/32 case misses its deadline by >100x for every
+  family, synchronization and shared-memory contention cannot rescue the axis.
+  R8's 13.3 ms/token required mission saving is unattainable; do not build T8-T10
+  CPU routing. The overall 18 tok/s acceptance goal remains open and continues
+  on the GPU-side `spec/decode-18tps-sustained` track.
+- Copilot CLI was consulted without repository access for up to three exact
+  GPU hypotheses. Its shift/add multiply alternative repeats T14e's already
+  measured partial-product regression; vector2 multiply repeats existing
+  component-wise uint4 decode; deeper K interleaving repeats the previously
+  tested deeper-unroll/no-cross-iteration-prefetch axis. None constitutes a
+  new candidate, so no kernel was changed on that advice alone.
+- `scripts/gpuq status` at closure reported no GPU holder, 1.5 GiB top-unused,
+  and 1758 MiB swap. No model was loaded.

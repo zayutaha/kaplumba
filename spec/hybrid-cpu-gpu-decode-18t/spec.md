@@ -205,6 +205,17 @@ The specification is complete only when all of the following are demonstrated:
 Meeting only a microbenchmark gate, reaching 18 tok/s in a single run, or
 improving an instrumented/profiled build is not acceptance.
 
+## Evidence-gated status (2026-10-19)
+
+The CPU-sharing axis was rejected at R5 before event or concurrent-split
+integration. At the minimum 1/32 share, the measured CPU completion time is
+139x–248x the ideal linearly removable GPU work across all eligible projection
+families; see T4/T7 in `tasks.md` and the exact source/results in
+`implementation_notes.md`. Therefore R8 cannot be met on this axis and T5/T6
+were not run. No hybrid runtime path was implemented. This is a no-go for CPU
+sharing, not acceptance of the overall 18 tok/s objective; that objective
+continues under `spec/decode-18tps-sustained`.
+
 ## Open questions
 
 None. The user confirmed all clarification defaults on 2026-10-19.

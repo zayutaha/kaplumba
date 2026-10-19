@@ -230,6 +230,11 @@ T0 evidence ledger
   -> T13 default decision and closure
 ```
 
+Execution stopped at the T4/R5 rejection and T7/R8 mission bound. T5/T6 were
+not run because no CPU share passed T4, and T8-T10 product integration is not
+authorized by the evidence gates. The overall 18 tok/s goal remains open on the
+GPU-side track; this plan records only the rejected CPU-sharing branch.
+
 Each rejection removes temporary product code before the task is committed.
 Harnesses and evidence remain when they prevent the same dead end from being
 repeated.

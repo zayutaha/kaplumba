@@ -114,7 +114,9 @@ explicitly authorized full implementation afterward; proceed through its gates.
       the arithmetic gate. All four families rejected; do not integrate CPU
       routing. Commit: `096478c1`.
 
-- [ ] **T5 — Measure one- and 60-boundary synchronization cost.**
+- **T5 — Not run:** T4 rejected every CPU projection family, so there is no
+  candidate whose event overhead could be amortized. Avoided adding dead
+  synchronization infrastructure.
   - **Files:** T1 probe/evidence; no product projection routing.
   - **Intent:** Measure the actual dependency protocol first with no arithmetic,
     then with realistic shared-buffer writes and a persistent worker pool.
@@ -123,7 +125,10 @@ explicitly authorized full implementation afterward; proceed through its gates.
     and prove bounded timeout/diagnosis. If the gate fails, quantify whether any
     sparse-layer ceiling can still save 13.3 ms; otherwise close the axis.
 
-- [ ] **T6 — Run the concurrent CPU+GPU split sweep.**
+- **T6 — Not run:** T4 rejected every family before the concurrent split gate.
+  The fastest permitted split (1/32) already misses the CPU deadline by over
+  two orders of magnitude under the favorable linear GPU-scaling estimate;
+  larger CPU fractions cannot restore the required deadline margin.
   - **Files:** model-free probe, source-derived range-limited Metal candidates,
     evidence; no production selector.
   - **Intent:** Sweep aligned CPU tile fractions 1/32 through 1/4 for every T4
@@ -134,7 +139,7 @@ explicitly authorized full implementation afterward; proceed through its gates.
     projection gain, >=3x A/A noise, >=20% CPU deadline margin, and no
     unexplained GPU collapse. Remove losing candidate source before commit.
 
-- [ ] **T7 — Produce the conservative mission ledger and go/no-go decision.**
+- [x] **T7 — Produce the conservative mission ledger and go/no-go decision.**
   - **Files:** `spec.md`, `plan.md`, `tasks.md`, and implementation notes if
     measured reality changes scope.
   - **Intent:** Combine T4-T6 measurements with unchanged work, without adding
@@ -142,6 +147,18 @@ explicitly authorized full implementation afterward; proceed through its gates.
   - **Test/gate:** conservative saving >=13.3 ms/token and predicted total <=54.0
     ms at 512. If not, close the axis as a measured negative. Amend the spec
     before any scope change.
+  - **Result:** No eligible projections. At 1/32 CPU ownership, measured nine-
+    worker CPU p50 is 0.633/1.096/1.368/1.803 ms for O sliding/O full/Down/
+    Gate-Up. Historical full GPU kernel times are 0.0816/0.1584/0.2115/0.4147
+    ms. Under ideal linear GPU scaling, the removed GPU work is only
+    0.00255/0.00495/0.00661/0.01296 ms, making the CPU share 248x/221x/207x/139x
+    slower than the work removed, before synchronization or contention. This
+    is a cross-run first-order upper-bound comparison, not a concurrent speedup
+    claim; its margin is so large that T5/T6 cannot change the no-go. R8's
+    required 13.3 ms/token conservative saving is not attainable on this axis.
+    Do not implement T8-T10 hybrid routing. Overall 18 tok/s acceptance remains
+    open in `spec/decode-18tps-sustained`; this closes only the CPU-sharing
+    proposal. Commit: pending.
 
 - [ ] **T8 — Add default-off hybrid runtime infrastructure.**
   - **Files:** `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs`,
