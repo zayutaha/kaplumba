@@ -1,7 +1,7 @@
 //! Transactional offline EXL3 row-major to column-major repacker.
 use kaplumba_engine::config::{Exl3Codebook, Exl3Layout};
 use kaplumba_engine::exl3::{BitRate, Codebook, decode_tile};
-use kaplumba_engine::safetensors::{inspect_model_dir, read_shard_header};
+use kaplumba_engine::safetensors::{inspect_model_dir, is_vision_tensor_name, read_shard_header};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
@@ -39,7 +39,7 @@ fn module_for_tensor(name: &str) -> &str {
 }
 
 fn is_layer_trellis(name: &str) -> bool {
-    name.ends_with(".trellis") && !name.ends_with("lm_head.trellis")
+    name.ends_with(".trellis") && !name.ends_with("lm_head.trellis") && !is_vision_tensor_name(name)
 }
 
 const TEMP_OWNER: &str = "kaplumba-exl3-repack-v1";
