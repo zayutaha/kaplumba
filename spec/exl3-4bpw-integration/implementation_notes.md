@@ -650,6 +650,12 @@ the repository, record its exact token count, and keep the model process under
   No payload mapping or Metal setup occurred. Host supply remains insufficient
   even for the minimum supported context because weights plus reserves exceed
   the measured available supply.
+- Invalid `KAPLUMBA_CONTEXT_LIMIT` values now warn and fall back to the
+  conservative 32768 ceiling instead of panicking during model/server setup.
+  The parser still rejects malformed values in its unit test; the fallback is
+  intentionally fail-safe because 4 bpw admission then prices the larger
+  context and rejects if it cannot fit. `context_override_has_strict_boundaries`,
+  CLI/web-feature `cargo check`, and formatting check passed.
 
 ## T7 offload sabotage follow-up (2026-10-19)
 

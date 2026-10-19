@@ -39,7 +39,10 @@ pub const DEFAULT_CONTEXT_LIMIT: usize = 32768;
 pub fn configured_context_limit() -> usize {
     static LIMIT: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *LIMIT.get_or_init(|| match std::env::var("KAPLUMBA_CONTEXT_LIMIT") {
-        Ok(raw) => parse_context_limit(&raw).unwrap_or_else(|error| panic!("{error}")),
+        Ok(raw) => parse_context_limit(&raw).unwrap_or_else(|error| {
+            eprintln!("{error}; using default context ceiling {DEFAULT_CONTEXT_LIMIT}");
+            DEFAULT_CONTEXT_LIMIT
+        }),
         Err(_) => DEFAULT_CONTEXT_LIMIT,
     })
 }
