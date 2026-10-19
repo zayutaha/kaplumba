@@ -18,12 +18,15 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Verify: fixture parsing, stable prompt hashes, invalid evidence records, and
     exact 1k/2k/8k/16k token-boundary construction without loading the model.
 
-- [ ] **T2 — Implement complete streaming repack validation**
+- [x] **T2 — Implement complete streaming repack validation**
+  - Commit: `c2d40a05`.
   - Files: `crates/engine/src/bin/repack_model.rs`, `exl3.rs`, focused tests.
   - Intent: validate every transformed tile position and every copied byte with
     bounded memory, checked arithmetic, and first-error diagnostics.
   - Verify: rectangular/rate `1..=8`/multi-shard fixtures, malformed/truncated
-    data, all I/O boundaries, and transpose-index sabotage observed failing.
+    data, both source and destination truncation, copied-byte corruption, and
+    transpose-index plus copied-byte comparator sabotages observed failing.
+    Twelve repacker tests pass; see implementation notes for failure diagnostics.
 
 - [ ] **T3 — Publish a versioned, cryptographically bound repack manifest**
   - Files: repacker, manifest types, format tests.
