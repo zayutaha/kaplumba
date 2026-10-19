@@ -21,7 +21,8 @@ use crate::config::{
 };
 use crate::exl3::unpack_signs;
 use crate::gpu_cache::{
-    GpuCacheError, GpuKvCache, sliding_capacity_needed, wait_for_sliding_growth,
+    GpuCacheError, GpuKvCache, INITIAL_FULL_CACHE_CAPACITY, INITIAL_SLIDING_CACHE_CAPACITY,
+    sliding_capacity_needed, wait_for_sliding_growth,
 };
 use crate::kv_cache::{FullKvCache, KvCache, KvCacheError, SlidingKvCache};
 use crate::metal::{MetalContext, MetalError};
@@ -1162,8 +1163,6 @@ impl DecoderLayer {
         // (1.25x per rung, `gpu_cache.rs`) up to `max_sequence_len`; allocating
         // the worst case up front was most of the KV footprint for conversations
         // that only need a few hundred positions.
-        const INITIAL_FULL_CACHE: usize = 512;
-        const INITIAL_SLIDING_CACHE: usize = 2;
 
         // `KAPLUMBA_KV_INITIAL` preallocates instead of growing there.
         //
@@ -1192,7 +1191,7 @@ impl DecoderLayer {
                     panic!("KAPLUMBA_KV_INITIAL is {raw:?}, which is not a position count")
                 }
             },
-            Err(_) => INITIAL_FULL_CACHE,
+            Err(_) => INITIAL_FULL_CACHE_CAPACITY,
         };
 
         let gpu_cache = if config.full_attention {
@@ -1205,7 +1204,7 @@ impl DecoderLayer {
         } else {
             GpuKvCache::new(
                 &device,
-                INITIAL_SLIDING_CACHE,
+                INITIAL_SLIDING_CACHE_CAPACITY,
                 config.kv_heads,
                 config.head_dim,
             )?
@@ -3334,6 +3333,10 @@ impl DecoderLayer {
 
     pub fn reset_cache(&mut self) -> Result<(), ModelError> {
         self.gpu_cache.reset();
+        self.reset_host_cache()
+    }
+
+    fn reset_host_cache(&mut self) -> Result<(), ModelError> {
         if let Some(cache) = self.cache.take() {
             // Rebuilding is the cheapest way to drop the stored tensors.
             let replaced = if self.config.full_attention {
@@ -6172,10 +6175,27 @@ impl TextModel {
     }
 
     pub fn reset_gpu_caches(&mut self) {
+        self.try_reset_gpu_caches()
+            .expect("GPU KV cache reset must drain work and restore baseline allocations");
+    }
+
+    /// Drain outstanding GPU work before replacing cache buffers, then return
+    /// every layer to its initial allocation rung.
+    pub fn try_reset_gpu_caches(&mut self) -> Result<(), ModelError> {
+        let queue = self.forward_queue.clone();
+        let mut encoder = MetalEncoder::new(&queue)?;
+        wait_for_sliding_growth(&mut encoder)?;
+        let device = system_device()?;
         self.pending_sparse_embedding_slot = None;
         for layer in &mut self.layers {
-            layer.gpu_cache.reset();
+            let capacity = if layer.config.full_attention {
+                INITIAL_FULL_CACHE_CAPACITY.min(layer.config.max_sequence_len)
+            } else {
+                INITIAL_SLIDING_CACHE_CAPACITY
+            };
+            layer.gpu_cache.reset_to_capacity(&device, capacity)?;
         }
+        Ok(())
     }
 
     /// Scaled embedding rows for `token_ids`: `embed_tokens[token] * sqrt(hidden)`.
@@ -6300,9 +6320,9 @@ impl TextModel {
     }
 
     pub fn reset_caches(&mut self) -> Result<(), ModelError> {
-        self.pending_sparse_embedding_slot = None;
+        self.try_reset_gpu_caches()?;
         for layer in &mut self.layers {
-            layer.reset_cache()?;
+            layer.reset_host_cache()?;
         }
         Ok(())
     }

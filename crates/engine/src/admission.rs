@@ -241,6 +241,19 @@ pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64
     })
 }
 
+/// Peak KV bytes while replacing the allocation associated with one context
+/// state by another. Reset and growth both temporarily retain old and new
+/// buffers until the command queue is drained and replacement completes.
+pub fn kv_transition_peak_for_contexts(
+    config: &Gemma4Config,
+    old_context: usize,
+    new_context: usize,
+) -> Result<u64, AdmissionError> {
+    kv_bytes_for_context(config, old_context)?
+        .checked_add(kv_bytes_for_context(config, new_context)?)
+        .ok_or(AdmissionError::Overflow)
+}
+
 fn safe_context_limit(
     config: &Gemma4Config,
     weight_bytes: u64,
@@ -386,6 +399,23 @@ mod tests {
             kv_bytes_for_context(&huge, 1024),
             Err(AdmissionError::Overflow)
         ));
+    }
+
+    #[test]
+    fn cache_transition_peak_charges_both_buffer_generations() {
+        let config = fixture_config();
+        let old = kv_bytes_for_context(&config, 2048).unwrap();
+        let new = kv_bytes_for_context(&config, 4096).unwrap();
+        assert_eq!(
+            kv_transition_peak_for_contexts(&config, 2048, 4096).unwrap(),
+            old + new
+        );
+        assert_eq!(
+            kv_transition_peak_for_contexts(&config, 4096, 2048).unwrap(),
+            old + new,
+            "reset must charge the grown buffers until the baseline replacement lands"
+        );
+        assert!(kv_transition_peak_for_contexts(&config, 32, 4096).is_err());
     }
 
     #[test]

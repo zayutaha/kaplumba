@@ -117,6 +117,12 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     cache lifecycle tests.
   - Intent: retain exact on-demand FP16 growth, charge old-plus-new overlap, and
     replace oversized caches with baseline allocations after synchronization.
+  - Implementation checkpoint: checked allocation/replacement accounting,
+    queue-drained GPU reset, and host/GPU reset integration are implemented and
+    committed separately. Small-buffer, sliding migration, five-cycle, and
+    queue-order tests pass; both shrink and wait sabotages failed as expected.
+    Keep this task open until reset token-equivalence and physical staircase
+    acceptance run under safe host memory. See T11 in implementation notes.
   - Verify: every growth rung/boundary/overflow, pending-GPU-work ordering,
     sliding-ring migration, reset token equivalence, and five grow/reset cycles
     without capacity or memory staircase; sabotage the shrink and wait steps.

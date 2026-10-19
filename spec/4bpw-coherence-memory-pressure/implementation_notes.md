@@ -424,3 +424,28 @@ preserve them and stage only the files owned by each task.
   placement, page-rounding boundaries, residency filtering, real checkpoint
   census, and real vision overlap. `git diff --check` passed. No model weights
   were mapped or inference run.
+
+## T11 — KV transitions and reset shrinking (implementation checkpoint)
+
+- Added checked FP16 cache allocation accounting and old-plus-new replacement
+  peak accounting. The context transition helper charges both generations for
+  either growth or reset direction and rejects invalid/overflowing arithmetic.
+- `GpuKvCache::reset_to_capacity` rebuilds an oversized allocation at the
+  original full-attention rung or sliding capacity 2, clearing position state.
+  `TextModel::try_reset_gpu_caches` drains the forward queue before replacing
+  buffers; the existing infallible wrapper preserves call-site API behavior.
+  Logical host cache reset is factored so `TextModel::reset_caches` shrinks GPU
+  state and resets host state together.
+- Small-buffer verification: 9 `gpu_cache::tests` pass, covering exact buffer
+  bytes and overflow, growth ladder boundaries, sliding-window migration,
+  five grow/reset cycles, and an enqueued command-buffer/shared-event ordering
+  barrier; the admission transition test passes. Scoped rustfmt check and
+  `git diff --check` pass.
+- Fail-first results: replacing reset with logical clearing only failed the
+  capacity assertion (`left: 16`, `right: 2`). Removing the queue flush failed
+  with `cache reset returned before earlier queue work completed: 9.792µs`.
+  Both sabotages were restored and the focused tests passed afterward.
+- This is an implementation checkpoint, not T11 acceptance closure: token
+  equivalence across a model reset and physical memory staircase still require
+  the model-loaded acceptance run. No model was loaded because host telemetry
+  reported 3.9 GiB top-unused and 2578 MiB swap earlier in this session.

@@ -19,6 +19,33 @@ use crate::generate::DEFAULT_CONTEXT_LIMIT;
 use crate::kv_cache::KvCacheError;
 
 pub const EMPTY_POSITION: u32 = u32::MAX;
+pub const INITIAL_FULL_CACHE_CAPACITY: usize = 512;
+pub const INITIAL_SLIDING_CACHE_CAPACITY: usize = 2;
+
+/// Exact bytes owned by the three shared Metal buffers for one cache capacity.
+pub fn cache_allocation_bytes(capacity: usize, stream_len: usize) -> Result<usize, GpuCacheError> {
+    capacity
+        .checked_mul(stream_len)
+        .and_then(|elements| elements.checked_mul(4))
+        .and_then(|kv_bytes| {
+            capacity
+                .checked_mul(4)
+                .and_then(|positions| kv_bytes.checked_add(positions))
+        })
+        .ok_or(GpuCacheError::ShapeOverflow)
+}
+
+/// Peak bytes while replacing one capacity with another: both generations stay
+/// alive until the new buffers are ready and the old buffers are dropped.
+pub fn replacement_peak_bytes(
+    old_capacity: usize,
+    new_capacity: usize,
+    stream_len: usize,
+) -> Result<usize, GpuCacheError> {
+    cache_allocation_bytes(old_capacity, stream_len)?
+        .checked_add(cache_allocation_bytes(new_capacity, stream_len)?)
+        .ok_or(GpuCacheError::ShapeOverflow)
+}
 
 /// Hard ceiling on the capacity of a cache grown by [`GpuKvCache::ensure_capacity`],
 /// in positions.
@@ -434,6 +461,25 @@ impl GpuKvCache {
         }
     }
 
+    /// Reset logical contents and replace an oversized cache with a baseline
+    /// allocation. The caller must drain the command queue before this drops the
+    /// old Metal buffers.
+    pub fn reset_to_capacity(
+        &mut self,
+        device: &Device,
+        baseline_capacity: usize,
+    ) -> Result<(), GpuCacheError> {
+        if baseline_capacity == 0 {
+            return Err(GpuCacheError::InvalidDimensions);
+        }
+        if baseline_capacity == self.capacity {
+            self.reset();
+            return Ok(());
+        }
+        *self = Self::new(device, baseline_capacity, self.kv_heads, self.head_dim)?;
+        Ok(())
+    }
+
     pub fn keys(&self) -> &Buffer {
         &self.keys
     }
@@ -642,19 +688,110 @@ fn grow_once(current: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use metal::MTLCommandBufferStatus;
+    use std::time::{Duration, Instant};
 
-    const INITIAL_FULL_CACHE: usize = 512;
+    #[test]
+    fn allocation_and_replacement_accounting_is_exact_and_checked() {
+        assert_eq!(cache_allocation_bytes(512, 2048), Ok(4_196_352));
+        assert_eq!(replacement_peak_bytes(512, 1024, 2048), Ok(12_589_056));
+        assert_eq!(replacement_peak_bytes(1024, 512, 2048), Ok(12_589_056));
+        assert_eq!(
+            cache_allocation_bytes(usize::MAX, usize::MAX),
+            Err(GpuCacheError::ShapeOverflow)
+        );
+        assert_eq!(
+            replacement_peak_bytes(1, usize::MAX, 4),
+            Err(GpuCacheError::ShapeOverflow)
+        );
+    }
+
+    #[test]
+    fn reset_to_capacity_discards_growth_and_clears_positions() {
+        let Some(device) = Device::system_default() else {
+            return;
+        };
+        let mut cache = GpuKvCache::new(&device, 2, 2, 8).unwrap();
+        for _ in 0..5 {
+            cache.ensure_capacity(&device, 16, 16).unwrap();
+            cache.advance(12);
+            cache.reset_to_capacity(&device, 2).unwrap();
+            assert_eq!(cache.capacity(), 2);
+            assert_eq!(cache.next_position(), 0);
+            assert_eq!(
+                cache.resident_bytes(),
+                cache_allocation_bytes(2, 16).unwrap()
+            );
+            assert_eq!(cache.read_to_host().2, vec![EMPTY_POSITION; 2]);
+        }
+        assert_eq!(
+            cache.reset_to_capacity(&device, 0),
+            Err(GpuCacheError::InvalidDimensions)
+        );
+    }
+
+    #[test]
+    fn reset_queue_barrier_waits_for_prior_gpu_work() {
+        let Some(device) = Device::system_default() else {
+            return;
+        };
+        let queue = device.new_command_queue();
+        let event = device.new_shared_event();
+        let prior = queue.new_command_buffer();
+        prior.encode_wait_for_event(&event, 1);
+        prior.commit();
+
+        let mut barrier = MetalEncoder::new(&queue).unwrap();
+        let signal_event = event.clone();
+        let signal = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(40));
+            signal_event.set_signaled_value(1);
+        });
+        let started = Instant::now();
+        wait_for_sliding_growth(&mut barrier).unwrap();
+        let elapsed = started.elapsed();
+        signal.join().unwrap();
+        assert!(
+            elapsed >= Duration::from_millis(30),
+            "cache reset returned before earlier queue work completed: {elapsed:?}"
+        );
+        assert_eq!(prior.status(), MTLCommandBufferStatus::Completed);
+        barrier.abandon();
+    }
+
+    #[test]
+    fn sliding_growth_migrates_only_the_live_ring_window() {
+        let Some(device) = Device::system_default() else {
+            return;
+        };
+        let mut cache = GpuKvCache::new(&device, 4, 1, 1).unwrap();
+        cache.next_position = 5;
+        unsafe {
+            let positions = cache.positions.contents() as *mut u32;
+            for absolute in 1..5 {
+                *positions.add(absolute % cache.capacity) = absolute as u32;
+            }
+        }
+        cache.ensure_sliding_capacity(&device, 4, 2, 8).unwrap();
+        assert!(cache.capacity() >= 6);
+        assert_eq!(cache.next_position(), 5);
+        let positions = cache.read_to_host().2;
+        for absolute in 1..5 {
+            assert_eq!(positions[absolute % cache.capacity()], absolute as u32);
+        }
+        assert_eq!(positions[0], EMPTY_POSITION);
+    }
 
     /// The whole point of F3: the ladder over-allocates by strictly less than a
     /// quarter, for every position a run can reach, and still lands exactly on
     /// the bound rather than short of it.
     #[test]
     fn the_ladder_fits_and_wastes_under_a_quarter() {
-        let mut capacity = INITIAL_FULL_CACHE;
+        let mut capacity = INITIAL_FULL_CACHE_CAPACITY;
         let mut steps = 0;
         let mut first_step_at = None;
 
-        for needed in INITIAL_FULL_CACHE + 1..=MAX_POLICY_CAPACITY {
+        for needed in INITIAL_FULL_CACHE_CAPACITY + 1..=MAX_POLICY_CAPACITY {
             let target = growth_target(capacity, needed, MAX_POLICY_CAPACITY)
                 .unwrap_or_else(|error| panic!("growth_target({capacity}, {needed}): {error}"));
             assert!(target >= needed, "capacity {target} does not fit {needed}");
@@ -676,7 +813,7 @@ mod tests {
         );
         assert_eq!(
             first_step_at,
-            Some(INITIAL_FULL_CACHE + 1),
+            Some(INITIAL_FULL_CACHE_CAPACITY + 1),
             "the first rung must be taken at the first position that does not fit"
         );
         // O(log n), with the constant the 1.25 factor implies. ln(32768/512) is
@@ -694,8 +831,8 @@ mod tests {
     /// range the engine can reach. Doubling fails this at the first step.
     #[test]
     fn the_ladder_stays_within_a_quarter_over_a_wide_range() {
-        let mut capacity = INITIAL_FULL_CACHE;
-        for needed in (INITIAL_FULL_CACHE + 1..=1_048_576).step_by(7) {
+        let mut capacity = INITIAL_FULL_CACHE_CAPACITY;
+        for needed in (INITIAL_FULL_CACHE_CAPACITY + 1..=1_048_576).step_by(7) {
             let target = growth_target(capacity, needed, 1_048_576).unwrap();
             assert!(target >= needed, "capacity {target} does not fit {needed}");
             assert!(
@@ -716,7 +853,11 @@ mod tests {
         assert_eq!(grow_once(4), 5);
         assert_eq!(grow_once(5), 7);
         assert_eq!(grow_once(8), 10);
-        assert_eq!(grow_once(512), 640, "model.rs:1077 INITIAL_FULL_CACHE");
+        assert_eq!(
+            grow_once(512),
+            640,
+            "model.rs:1077 INITIAL_FULL_CACHE_CAPACITY"
+        );
         assert_eq!(grow_once(16_384), 20_480);
         assert_eq!(grow_once(usize::MAX), usize::MAX, "must not wrap or stall");
         for current in 1..4096usize {
