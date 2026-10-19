@@ -316,6 +316,7 @@ the repository, record its exact token count, and keep the model process under
 
 ## T5 — rate-general tile reorder
 
+- Implementation commit: `d9f72a43` (`spec/exl3-4bpw-integration: T5 generalize tile reorder`).
 - Added `reorder_tensor_to_colmajor_rate` in `crates/engine/src/exl3.rs`, using
   exactly `16 * bits` u16 words per integer-rate tile. The existing
   `reorder_tensor_to_colmajor` remains as a compatibility wrapper for 3 bpw.

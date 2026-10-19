@@ -51,7 +51,7 @@ Implementation is underway. Complete one task at a time, update this file and
     assertion.
 
 - [x] **T5 — Make trellis transposition rate-general and numerically proven**
-  - Commit: recorded in the following task-log commit.
+  - Commit: `d9f72a43`.
   - Files: `crates/engine/src/exl3.rs`, focused reorder tests.
   - Intent: expose a rate-aware tile-grid transpose using `16 * module_bits`
     words per tile and preserve the legacy 3 bpw wrapper/head exception.
