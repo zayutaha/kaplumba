@@ -65,6 +65,19 @@ fn remove_stale_owned_temp(temp: &Path) -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
+fn sync_tree(path: &Path) -> std::io::Result<()> {
+    for entry in fs::read_dir(path)? {
+        let entry = entry?;
+        let child = entry.path();
+        if child.is_dir() {
+            sync_tree(&child)?;
+        } else if child.is_file() {
+            File::open(child)?.sync_all()?;
+        }
+    }
+    File::open(path)?.sync_all()
+}
+
 fn repack(src: &Path, dst: &Path) -> Result<u64, Box<dyn std::error::Error>> {
     if !src.is_dir() {
         return Err(format!("source directory {} does not exist", src.display()).into());
@@ -92,11 +105,19 @@ fn repack(src: &Path, dst: &Path) -> Result<u64, Box<dyn std::error::Error>> {
     match result {
         Ok(bytes) => {
             fs::remove_file(temp.join(".kaplumba-owner"))?;
+            sync_tree(&temp)?;
             let publish = inspect_model_dir(&temp)
                 .map_err(|error| format!("temporary output validation failed: {error}"))
                 .and_then(|_| fs::rename(&temp, dst).map_err(|error| error.to_string()));
             match publish {
-                Ok(()) => Ok(bytes),
+                Ok(()) => {
+                    let parent = dst
+                        .parent()
+                        .filter(|parent| !parent.as_os_str().is_empty())
+                        .unwrap_or_else(|| Path::new("."));
+                    File::open(parent)?.sync_all()?;
+                    Ok(bytes)
+                }
                 Err(error) => {
                     let _ = fs::remove_dir_all(&temp);
                     Err(error.into())

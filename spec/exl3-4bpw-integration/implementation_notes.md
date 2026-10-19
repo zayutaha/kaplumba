@@ -459,3 +459,14 @@ the repository, record its exact token count, and keep the model process under
   sabotage, full model logit comparisons, or context/memory acceptance. At the
   post-test status check, system swap remained about 4.2 GiB; top-unused was
   4.3 GiB.
+
+## T6 durability follow-up (2026-10-19)
+
+- `repack_model` already called `sync_all` for each output shard. Added a final
+  recursive sync for copied metadata/files and staging directories before
+  validation/publication, followed by a parent-directory sync after atomic
+  rename. This closes the planned flush-before-publish step; a parent sync error
+  can still be reported after rename has made the validated destination visible.
+- `scripts/gpuq try -- cargo test -p kaplumba-engine --bin repack_model --
+  --nocapture`: 5/5 passed. `cargo fmt --all -- --check` passed. Fault injection,
+  kill-run, and label/width sabotage remain unverified.

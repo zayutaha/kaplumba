@@ -60,7 +60,7 @@ Implementation is underway. Complete one task at a time, update this file and
     tile. Reintroducing the 48-word width failed at rate 1.
 
 - [ ] **T6 — Replace destructive repacking with transactional validation**
-  - Commits: `380f95ea`, `63a0ed1a`, `a6b046ba`; full installed checkpoint repack and one-token source/repack parity passed. Failure-injection and sabotage coverage remains pending.
+  - Commits: `380f95ea`, `63a0ed1a`, `a6b046ba`, `23239322`, plus the durability follow-up below; full installed checkpoint repack and one-token source/repack parity passed. Failure-injection and sabotage coverage remains pending.
   - Files: `crates/engine/src/bin/repack_model.rs`, repacker integration tests.
   - Intent: refuse an existing destination, write an owned sibling temporary
     directory, align all tensors, preserve source/unknown metadata/vision bytes,
