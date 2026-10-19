@@ -108,6 +108,7 @@ Implementation is underway. Complete one task at a time, update this file and
     fingerprint behavior. Preserve unrelated dirty server edits.
 
 - [ ] **T10 — Run real packed-weight correctness gates**
+  - Progress: installed MCG real-weight decode and prefill gates passed on 2026-10-19; pinned upstream Mul1/3INST fixture matrix and intentional corruption checks remain pending.
   - Files: existing `rate4_8_real_weights_bit_exact.rs`, new upstream fixture
     files/tests if needed, implementation notes.
   - Intent: validate real MCG tensors from `Gxma-4-bit-split` and pinned upstream

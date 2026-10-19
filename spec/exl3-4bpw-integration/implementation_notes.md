@@ -441,3 +441,21 @@ the repository, record its exact token count, and keep the model process under
   16k memory acceptance. System swap was already 3,679 MiB before the repacked
   run and 4,252 MiB before the row-major comparison. The model runs do not
   establish the zero system-swap-growth requirement.
+
+## Real MCG correctness update (2026-10-19)
+
+- With the installed `~/.kaplumba/models/Gxma-4-bit-split`, ran the ignored real
+  packed-weight decode test:
+  `KAPLUMBA_TEST_MODEL=$HOME/.kaplumba/models/Gxma-4-bit-split scripts/gpuq try -- cargo test --release -p kaplumba-engine --test rate4_8_real_weights_bit_exact four_bpw_layers_and_the_eight_bpw_head_decode_real_weights_exactly -- --ignored --exact --nocapture`.
+  Passed: layer 0 q projection 5376x8192 @4, layer 5 q projection
+  5376x16384 @4, layer 0 down projection 21504x5376 @4, and LM head
+  5376x262144 @8; each reported 1.7–1.8e-4 error/RMS.
+- Ran the corresponding real-weight prefill test with the same command prefix
+  and filter `four_bpw_layers_prefill_real_weights_exactly`. Passed 2-query and
+  129-query prefill for q projection and down projection, plus 2-query LM head;
+  each reported 1.8e-4 error/RMS. Test elapsed 44.28 s.
+- These gates validate installed MCG weights only. They do not substitute for
+  pinned upstream Mul1/3INST fixtures, intentional rate/codebook/layout
+  sabotage, full model logit comparisons, or context/memory acceptance. At the
+  post-test status check, system swap remained about 4.2 GiB; top-unused was
+  4.3 GiB.
