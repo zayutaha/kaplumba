@@ -484,3 +484,16 @@ the repository, record its exact token count, and keep the model process under
   kaplumba-engine --lib <filter> -- --nocapture` (1/1 each; about 11–12 s).
   The installed checkpoint's 2.819 GB embedding, 356-tensor/1.151 GB vision,
   shared-page overlap, and real residency census are still outstanding.
+
+## T9 catalog-label update (2026-10-19)
+
+- The existing `/api/v1/models` response keeps its exact `{id, name}` schema:
+  `id` remains the loadable directory name and `name` now uses the shared EXL3
+  display formatter when valid quantization metadata is present. Invalid or
+  absent quantization config falls back to the directory name, preserving
+  discovery of other models.
+- `cargo test -p kaplumba-server
+  catalog_display_name_uses_exl3_metadata_and_falls_back_for_unknown_models
+  -- --nocapture` passed 1/1. API schema and full model-swap tests remain
+  outstanding. The API source had pre-existing user rustfmt-only changes; only
+  the two additive code hunks and the test were staged for this commit.

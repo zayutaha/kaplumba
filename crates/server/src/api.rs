@@ -300,6 +300,12 @@ pub fn models_directory() -> Result<PathBuf, ApiFailure> {
     Ok(home.join(".kaplumba").join("models"))
 }
 
+fn model_display_name(path: &std::path::Path, fallback: &str) -> String {
+    kaplumba_engine::config::load_quantization_config(&path.join("quantization_config.json"))
+        .map(|quantization| quantization.display_label(fallback))
+        .unwrap_or_else(|_| fallback.to_owned())
+}
+
 async fn list_models_v1(
     State(state): State<ApiState>,
     headers: HeaderMap,
@@ -316,7 +322,7 @@ async fn list_models_v1(
                         if !name.starts_with('.') {
                             models.push(ModelCatalogItem {
                                 id: name.to_string(),
-                                name: name.to_string(),
+                                name: model_display_name(&path, name),
                             });
                         }
                     }
@@ -1700,6 +1706,34 @@ mod tests {
             "fingerprint-tokenizer".into(),
             port,
         )
+    }
+
+    #[test]
+    fn catalog_display_name_uses_exl3_metadata_and_falls_back_for_unknown_models() {
+        let root = TempDir::new().unwrap();
+        let model = root.path().join("Gxma-4-bit-split");
+        std::fs::create_dir(&model).unwrap();
+        std::fs::write(
+            model.join("quantization_config.json"),
+            serde_json::json!({
+                "quant_method": "exl3",
+                "version": "1",
+                "bits": 4,
+                "head_bits": 8,
+                "calibration": {"rows": 1, "cols": 1},
+                "out_scales": "never",
+                "codebook": "mcg"
+            })
+            .to_string(),
+        )
+        .unwrap();
+        assert_eq!(
+            model_display_name(&model, "Gxma-4-bit-split"),
+            "Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major"
+        );
+        let other = root.path().join("unquantized");
+        std::fs::create_dir(&other).unwrap();
+        assert_eq!(model_display_name(&other, "unquantized"), "unquantized");
     }
 
     fn request(method: &str, uri: &str, port: u16) -> Request<Body> {
