@@ -1,0 +1,49 @@
+{
+  "captured_at": "2026-10-19",
+  "repository_commit": "e121f654",
+  "platform": {
+    "hardware": "Apple M4 Pro",
+    "unified_memory_bytes": 25769803776,
+    "architecture": "arm64",
+    "macos_product_version": "27.0",
+    "macos_build": "26A5425a"
+  },
+  "hash_algorithm_for_metadata": "SHA-256",
+  "full_payload_digests": "deferred to T3 versioned repack manifest",
+  "source": {
+    "directory": "Gxma-4-bit-split",
+    "layout": "rowmajor",
+    "metadata": {
+      "config.json": "c0a4730ab221768b862331fb50d497287523aebe6377b5387e8f46e7102cdd51",
+      "quantization_config.json": "601d7979998ef117d1cf60d9545a6737ce05e741476c50fd8c3a6165d051809c",
+      "model.safetensors.index.json": "d81eb8a30d458553c5a2dd9d4f6d46f804c554b25ffcf1d202afb0d841bc755f",
+      "tokenizer_config.json": "4ec2ae02eb171cd3f97e954ed8d9d15a6f4987f58bf27502aad70c6a8f7d61b8"
+    },
+    "files": {
+      "model-embed.safetensors": {"bytes": 2818572416, "class": "embedding"},
+      "model-head.safetensors": {"bytes": 1409821632, "class": "head"},
+      "model-text-00001-of-00002.safetensors": {"bytes": 7330822468, "class": "layers"},
+      "model-text-00002-of-00002.safetensors": {"bytes": 7330795008, "class": "layers"},
+      "model-vision.safetensors": {"bytes": 1151539008, "class": "vision"},
+      "tokenizer.json": {"bytes": 32169626, "class": "tokenizer"}
+    }
+  },
+  "repacked": {
+    "directory": "Gxma-4-bit-split-repacked",
+    "layout": "colmajor",
+    "metadata": {
+      "config.json": "c0a4730ab221768b862331fb50d497287523aebe6377b5387e8f46e7102cdd51",
+      "quantization_config.json": "1857c198083ae72f411699c6584fc6b503fbfcccc78d3f76ea8502feb853a207",
+      "model.safetensors.index.json": "d81eb8a30d458553c5a2dd9d4f6d46f804c554b25ffcf1d202afb0d841bc755f",
+      "tokenizer_config.json": "4ec2ae02eb171cd3f97e954ed8d9d15a6f4987f58bf27502aad70c6a8f7d61b8"
+    },
+    "files": {
+      "model-embed.safetensors": {"bytes": 2818572416, "class": "embedding"},
+      "model-head.safetensors": {"bytes": 1409821632, "class": "head"},
+      "model-text-00001-of-00002.safetensors": {"bytes": 7330822468, "class": "layers"},
+      "model-text-00002-of-00002.safetensors": {"bytes": 7330795008, "class": "layers"},
+      "model-vision.safetensors": {"bytes": 1151539008, "class": "vision"},
+      "tokenizer.json": {"bytes": 32169626, "class": "tokenizer"}
+    }
+  }
+}

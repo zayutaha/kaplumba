@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "required": [
+    "schema_version",
+    "checkpoint",
+    "binary_commit",
+    "platform",
+    "prompt_id",
+    "sampler",
+    "route_ids",
+    "metrics",
+    "telemetry",
+    "token_ids_fnv1a64_u32le",
+    "output"
+  ],
+  "metrics_required": [
+    "source_logit_rms",
+    "source_logit_max_abs",
+    "first_divergent_layer",
+    "non_finite_count",
+    "ttft_ms",
+    "prefill_tokens_per_second",
+    "decode_tokens_per_second"
+  ],
+  "telemetry_required": [
+    "phys_footprint_peak_bytes",
+    "system_swap_before_bytes",
+    "system_swap_after_bytes",
+    "process_swapouts",
+    "memory_pressure_level",
+    "top_unused_bytes",
+    "wired_bytes",
+    "model_file_pageins_bytes_per_second",
+    "kv_capacity_bytes",
+    "locked_layer_bytes",
+    "locked_head_bytes",
+    "evictable_bytes"
+  ]
+}

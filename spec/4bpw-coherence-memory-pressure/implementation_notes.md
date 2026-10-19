@@ -139,3 +139,32 @@ is diagnostic evidence and cannot satisfy memory acceptance.
 At spec creation, unrelated modifications existed in engine examples/tests and
 server files, plus unrelated untracked evidence and UI files. Future work must
 preserve them and stage only the files owned by each task.
+
+## T1 — Baselines and evidence fixture
+
+- Added `crates/engine/fixtures/4bpw_acceptance_corpus.json` with eight fixed
+  semantic prompts, default sampler settings (temperature 1.0, top-k 64,
+  top-p 0.95, seed 20261019), greedy seed, 200-token target, and deterministic
+  synthetic token-ID sequences at exactly 1k/2k/8k/16k positions.
+- Prompt/token-ID fixtures use explicitly named FNV-1a-64 over UTF-32 scalar
+  values / little-endian u32 IDs. These are fixture-stability hashes, not
+  cryptographic checkpoint identities. T3's manifest will use BLAKE3 for full
+  checkpoint payload integrity.
+- Recorded SHA-256s for `config.json`, `quantization_config.json`, index, and
+  tokenizer config, plus safetensors/tokenizer file sizes for row-major source
+  and current repacked target. Their five safetensors files sum to
+  20,041,550,532 B each; the repack quantization metadata digest differs as
+  expected.
+  Metadata hashes do not attest to payload bytes; the existing repack remains
+  untrusted until T2–T4 complete.
+- Platform baseline: Apple M4 Pro, 24 GiB unified memory, arm64, macOS 27.0
+  build 26A5425a, repository baseline `e121f654`.
+- `cargo test -p kaplumba-engine --test acceptance_baseline -- --nocapture`:
+  4 passed. Deliberately changed the FNV offset basis: the prompt-hash test
+  failed on `greeting` (expected `34fcbe1d48c1a4b1`, observed
+  `698eb57c51307042`). Restored it and the focused suite passed.
+- Deliberately disabled nested metric/telemetry schema checks: the evidence test
+  failed because it accepted a record missing `non_finite_count`. Restored the
+  validator and all four tests passed. `cargo fmt --all -- --check` and
+  `git diff --check` pass.
+- No Metal device, model weights, or GPU lock was used.

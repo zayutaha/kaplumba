@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source_checkpoint": "Gxma-4-bit-split",
+  "repacked_checkpoint": "Gxma-4-bit-split-repacked",
+  "sampler": {
+    "temperature": 1.0,
+    "top_k": 64,
+    "top_p": 0.95,
+    "seed": 20261019,
+    "greedy_temperature": 0.0,
+    "greedy_seed": 20261019,
+    "generated_tokens_per_prompt": 200
+  },
+  "context_boundaries": [
+    {"tokens": 1024, "generator": "id[index % 251] + 1", "token_ids_fnv1a64_u32le": "cd884a5cdb367331"},
+    {"tokens": 2048, "generator": "id[index % 251] + 1", "token_ids_fnv1a64_u32le": "5212484d72896bcd"},
+    {"tokens": 8192, "generator": "id[index % 251] + 1", "token_ids_fnv1a64_u32le": "e69ecab6f1584f45"},
+    {"tokens": 16384, "generator": "id[index % 251] + 1", "token_ids_fnv1a64_u32le": "17259183aebbd7b4"}
+  ],
+  "prompts": [
+    {"id": "greeting", "category": "greeting", "text": "Hey", "fnv1a64_u32le": "34fcbe1d48c1a4b1"},
+    {"id": "factual", "category": "factual", "text": "The capital of France is", "fnv1a64_u32le": "d5f8ba0ea752e530"},
+    {"id": "arithmetic", "category": "reasoning", "text": "Solve step by step: If a train travels 60 kilometers in 45 minutes, what is its average speed in kilometers per hour?", "fnv1a64_u32le": "c25c0103b6b35196"},
+    {"id": "structured", "category": "structured", "text": "Return only valid JSON with keys \"name\" and \"count\" for a red apple and three blue berries.", "fnv1a64_u32le": "7c520a8d41b03aa0"},
+    {"id": "unicode", "category": "unicode", "text": "Explain the meaning of the Japanese name さくら and the Spanish word corazón in English.", "fnv1a64_u32le": "ee38da3593b0192e"},
+    {"id": "multiturn_1", "category": "multi_turn", "text": "My name is Mira and I prefer concise answers.", "fnv1a64_u32le": "563d0fb6a1777aa0"},
+    {"id": "multiturn_2", "category": "multi_turn", "text": "What name did I give you, and how should you answer?", "fnv1a64_u32le": "e5855e4e068baa68"},
+    {"id": "reset", "category": "reset", "text": "After reset, answer this first message consistently: What is 7 times 8?", "fnv1a64_u32le": "83baf5a836d2a12a"}
+  ]
+}
