@@ -1074,6 +1074,9 @@ impl TextWeights {
         let mut excluded_tensor_bytes = 0_u64;
         let mut copied_tensor_bytes = 0_u64;
         for (name, tensor) in &self.tensors {
+            if is_vision_tensor_name(name) {
+                continue;
+            }
             let Some(class) = weight_pin_class(name) else {
                 continue;
             };
@@ -1545,6 +1548,9 @@ impl TextWeights {
         device: &metal::Device,
         name: &str,
     ) -> Result<Option<(Buffer, u64)>, WeightError> {
+        if is_vision_tensor_name(name) {
+            return Ok(None);
+        }
         let tensor = self.tensors.get(name).ok_or(WeightError::InvalidSpan {
             name: name.to_string(),
         })?;
@@ -2099,6 +2105,11 @@ mod tests {
         assert_eq!(
             weight_pin_class("model.language_model.layers.0.q_proj.weight"),
             None
+        );
+        assert_eq!(
+            weight_pin_class("model.vision_tower.proj.trellis"),
+            None,
+            "vision trellises must never enter a pin plan"
         );
         assert!(plan.pins(WeightPinClass::Layer));
         assert!(!plan.pins(WeightPinClass::VocabularyHead));
@@ -2939,9 +2950,17 @@ mod tests {
             TextWeights::load_with_segment_size(&dir, &selection, context, 1024 * 1024, 64)
                 .unwrap();
         assert_eq!(weights.source_bytes(), 2);
+        assert_eq!(weights.logical_bytes(), 2);
         assert!(weights.tensor("model.vision_tower.proj.trellis").is_none());
         assert!(weights.resident_bytes() >= weights.logical_bytes());
         assert!(weights.pinned_tensors().is_empty());
+        assert_eq!(weights.zero_copy_view_count(), 0);
+        assert!(
+            weights
+                .raw_zero_copy_tensor_buffer("model.vision_tower.proj.trellis")
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(weights.zero_copy_view_count(), 0);
         let census = weights.placement_census(&[]);
         assert_eq!(census.checkpoint_bytes, 6);

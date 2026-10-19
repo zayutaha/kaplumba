@@ -99,12 +99,18 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     `gpuq status` reports 3.9 GiB top-unused and 2578 MiB swap; no model was
     loaded under this pressure.
 
-- [ ] **T10 — Lock embedding and vision exclusion invariants**
+- [x] **T10 — Lock embedding and vision exclusion invariants**
   - Files: `safetensors.rs`, `weights.rs`, placement/accounting tests.
   - Intent: keep the embedding sparse/unpinned and every vision range outside
     text copy, pin, residency, and dispatch under every residency plan.
-  - Verify: all known prefixes, adjacent shared pages, mapping offsets, placement
-    totals, real checkpoint census, and separate copy/pin/residency sabotages.
+  - Verify: all eight supported vision prefixes are excluded by selection; the
+    fixture verifies adjacent shared pages and page-rounded offsets; loader
+    placement totals exclude injected vision from arena, pin, and Metal views.
+    Real 4 bpw census: 356 vision tensors / 1,151,487,072 B, zero text/vision
+    shared pages. Copy sabotage failed (`source_bytes` 6 vs 2), pin-class
+    sabotage failed (`Some(Layer)` vs `None`), and residency-view sabotage failed
+    with `InvalidSpan` for the injected vision name; all restored tests pass.
+    Commit: pending.
 
 - [ ] **T11 — Bound KV transitions and shrink caches on reset**
   - Files: `gpu_cache.rs`, model/chat reset paths, admission transition model,

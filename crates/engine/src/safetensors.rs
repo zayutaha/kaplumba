@@ -1990,39 +1990,37 @@ mod tests {
     fn selects_text_and_excludes_vision() {
         let dir = temp_dir("selection");
         let shard = dir.join("model.safetensors");
-        write_shard(
-            &shard,
-            vec![
-                (
-                    "model.language_model.norm.weight",
-                    DType::BF16,
-                    vec![2],
-                    vec![0; 4],
-                ),
-                (
-                    "model.vision_tower.weight",
-                    DType::BF16,
-                    vec![2],
-                    vec![0; 4],
-                ),
-                (
-                    "model.embed_vision.weight",
-                    DType::BF16,
-                    vec![2],
-                    vec![0; 4],
-                ),
-            ],
+        let vision_names = [
+            "model.vision_tower.weight",
+            "model.embed_vision.weight",
+            "vision_tower.weight",
+            "embed_vision.weight",
+            "model.vision_model.weight",
+            "vision_model.weight",
+            "model.visual.weight",
+            "visual.weight",
+        ];
+        let mut entries = vec![(
+            "model.language_model.norm.weight",
+            DType::BF16,
+            vec![2],
+            vec![0; 4],
+        )];
+        entries.extend(
+            vision_names
+                .iter()
+                .map(|name| (*name, DType::BF16, vec![2], vec![0; 4])),
         );
+        write_shard(&shard, entries);
         let index_path = dir.join("model.safetensors.index.json");
+        let mut weight_map =
+            BTreeMap::from([("model.language_model.norm.weight", "model.safetensors")]);
+        weight_map.extend(vision_names.iter().map(|name| (*name, "model.safetensors")));
         fs::write(
             &index_path,
             serde_json::to_vec(&json!({
-                "metadata": {"total_size": 12},
-                "weight_map": {
-                    "model.language_model.norm.weight": "model.safetensors",
-                    "model.vision_tower.weight": "model.safetensors",
-                    "model.embed_vision.weight": "model.safetensors"
-                }
+                "metadata": {"total_size": (vision_names.len() as u64 + 1) * 4},
+                "weight_map": weight_map
             }))
             .unwrap(),
         )
@@ -2030,7 +2028,12 @@ mod tests {
         let index = read_index(&index_path).unwrap();
         let selection = load_text_selection(&dir, index).unwrap();
         assert_eq!(selection.tensors.len(), 1);
-        assert_eq!(selection.excluded_vision.len(), 2);
+        assert_eq!(selection.excluded_vision.len(), vision_names.len());
+        assert!(vision_names.iter().all(|name| {
+            !selection.tensors.contains_key(*name)
+                && selection.shard_for(name).is_none()
+                && selection.excluded_vision.contains(&(*name).to_owned())
+        }));
         assert_eq!(selection.text_bytes, 4);
         assert!(
             selection
@@ -2350,9 +2353,13 @@ mod tests {
         let metadata = inspect_model_dir(&model_dir).unwrap();
         assert_eq!(metadata.config.num_hidden_layers, 60);
         assert!(metadata.selection.tensors.len() > 1_000);
-        assert!(!metadata.selection.excluded_vision.is_empty());
-        assert_eq!(metadata.selection.text_bytes, 14_876_563_172);
-        assert_eq!(metadata.selection.all_bytes, 16_028_050_244);
+        assert_eq!(metadata.selection.excluded_vision.len(), 356);
+        assert_eq!(metadata.selection.text_bytes, 18_889_725_668);
+        assert_eq!(metadata.selection.all_bytes, 20_041_212_740);
+        assert_eq!(
+            metadata.selection.all_bytes - metadata.selection.text_bytes,
+            1_151_487_072
+        );
     }
 
     #[test]
@@ -2371,6 +2378,7 @@ mod tests {
             "vision/text shared pages={} vision payload bytes on shared pages={}",
             overlap.shared_page_count, overlap.vision_bytes_on_shared_pages
         );
-        assert!(overlap.vision_bytes_on_shared_pages <= metadata.selection.all_bytes);
+        assert_eq!(overlap.shared_page_count, 0);
+        assert_eq!(overlap.vision_bytes_on_shared_pages, 0);
     }
 }

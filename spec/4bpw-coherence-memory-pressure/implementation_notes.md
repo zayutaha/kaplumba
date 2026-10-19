@@ -396,3 +396,31 @@ preserve them and stage only the files owned by each task.
   a smaller layer set passes throughput/page-in gates. T9 still needs required-
   hot preflight, class-specific accounting, and three interleaved head and
   candidate-layer A/B pairs at short and 16k context.
+
+## T10 — Embedding and vision exclusion
+
+- Expanded safetensors selection coverage to all eight supported vision name
+  prefixes. Every vision entry is present in `excluded_vision` and absent from
+  both the text tensor map and text shard lookup. Existing adjacency and
+  page-rounding tests cover shared text/vision file pages and nonzero mapping
+  offsets.
+- Kept the defensive weight-loader skip for vision and added a second guard in
+  `raw_view`, so an injected vision name cannot create a zero-copy Metal view
+  or dispatch handle. The placement fixture injects a vision `.trellis` into a
+  caller-provided selection and verifies that it contributes no arena bytes,
+  pins, or residency views; the ordinary embedding test still proves mapped,
+  zero-copy, unpinned placement.
+- Real source checkpoint census (`KAPLUMBA_TEST_MODEL=~/.kaplumba/models/Gxma-4-bit-split`):
+  20,041,212,740 B total, 18,889,725,668 B text, 1,151,487,072 B vision across
+  356 tensors. The previous ignored census test expected stale 3 bpw-era totals;
+  updated its model-specific assertions to the observed installed checkpoint.
+  The real shared-page test measured 0 pages and 0 vision payload bytes sharing
+  text pages.
+- Fail-first checks: disabling the loader copy exclusion failed with
+  `source_bytes` 6 vs 2; routing vision trellises into the pin classifier failed
+  with `Some(Layer)` vs `None`; removing the raw-view exclusion failed with
+  `InvalidSpan` for the injected vision name. Restored focused tests passed,
+  including all-prefix selection, independent pin classification, loader
+  placement, page-rounding boundaries, residency filtering, real checkpoint
+  census, and real vision overlap. `git diff --check` passed. No model weights
+  were mapped or inference run.
