@@ -215,6 +215,7 @@ the repository, record its exact token count, and keep the model process under
 
 ## T1 — descriptor and metadata validation
 
+- Implementation commit: `90bbf056` (`spec/exl3-4bpw-integration: T1 validate EXL3 metadata`).
 - Added typed EXL3 codebook, layout, sign-encoding, and module descriptors in
   `crates/engine/src/config.rs`. `3inst` and legacy `plain` resolve to the same
   internal codebook. Module records can override nominal rate/codebook/layout.

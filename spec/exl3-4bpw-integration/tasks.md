@@ -5,7 +5,7 @@ Implementation is underway. Complete one task at a time, update this file and
 `spec/exl3-4bpw-integration: Tn ...`.
 
 - [x] **T1 — Canonical EXL3 descriptor and fail-closed metadata validation**
-  - Commit: recorded in the following task-log commit.
+  - Commit: `90bbf056`.
   - Files: `crates/engine/src/config.rs`, `crates/engine/src/safetensors.rs`,
     focused config/header tests.
   - Intent: represent nominal 4 bpw separately from per-module integer rates;
