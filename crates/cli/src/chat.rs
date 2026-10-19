@@ -2,7 +2,6 @@ use std::io::{self, Write};
 
 use kaplumba_engine::chat::{ChatRole, ChatSession};
 use kaplumba_engine::config::load_generation_config;
-use kaplumba_engine::generate::GenerationConfig;
 use kaplumba_engine::model::TextModel;
 use kaplumba_engine::sampler::SamplerConfig;
 use kaplumba_engine::tokenizer::GemmaTokenizer;
@@ -28,6 +27,7 @@ pub fn run(
     model: &mut TextModel,
     tokenizer: &GemmaTokenizer,
     load_ms: f64,
+    context_limit: usize,
 ) -> Result<(), String> {
     let checkpoint_generation =
         load_generation_config(&arguments.model_path.join("generation_config.json"))
@@ -45,7 +45,7 @@ pub fn run(
             arguments.seed_or_random(),
             arguments.max_new_tokens,
             checkpoint_generation.eos_token_ids,
-            GenerationConfig::default().context_limit,
+            context_limit,
         )
     } else {
         ChatSession::new(
@@ -55,7 +55,7 @@ pub fn run(
             arguments.seed_or_random(),
             arguments.max_new_tokens,
             checkpoint_generation.eos_token_ids,
-            GenerationConfig::default().context_limit,
+            context_limit,
         )
     }
     .map_err(|error| error.to_string())?;

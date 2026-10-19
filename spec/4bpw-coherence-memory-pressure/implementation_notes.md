@@ -350,3 +350,25 @@ preserve them and stage only the files owned by each task.
 - T6a is harness infrastructure only. No whole-model parity, full-corpus
   coherence, or layer-tap sabotage claim is made yet. The sequencing dependency
   is recorded in `plan.md` and `tasks.md`; T6 remains open.
+
+## T8 — Model-specific context policy
+
+- Added `DEFAULT_4BPW_CONTEXT_LIMIT = 16384`; 3 bpw retains the 32768-token
+  default. `model_context_limit(bits, max_position_embeddings)` applies the
+  process override and model positional cap. The override is cached as an
+  optional explicit value, not as a resolved default, so an earlier generic
+  `GenerationConfig::default()` call cannot freeze the 3 bpw default for a later
+  4 bpw model.
+- Pre-load admission resolves the effective limit from inspected checkpoint
+  quantization metadata. CLI generation and interactive chat receive that same
+  resolved limit. Server loading status and the ready worker executor use the
+  helper too. This makes source and repacked 4 bpw checkpoints equivalent as
+  long as their validated metadata rate is the same.
+- CLI help now describes both model defaults. Explicit overrides remain in
+  `64..=32768`; invalid values fall back to the selected model default with a
+  diagnostic, and model-declared positional capacity may lower the result.
+- `cargo test -p kaplumba-engine --lib
+  model_context_policy_uses_bpw_default_and_shared_override_bounds` passed. A
+  deliberate selector sabotage made it fail with `left: 32768, right: 16384`;
+  restored test passed. `cargo check -p kaplumba-cli -p kaplumba-server` and
+  `git diff --check` passed. No model was loaded.

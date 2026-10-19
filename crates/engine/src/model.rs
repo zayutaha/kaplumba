@@ -4289,7 +4289,10 @@ impl TextModel {
             .config
             .validate_current_checkpoint()
             .map_err(|error| ModelError::Checkpoint(error.to_string()))?;
-        let requested_context = crate::generate::configured_context_limit();
+        let requested_context = crate::generate::model_context_limit(
+            metadata.quantization.bits,
+            metadata.config.max_position_embeddings,
+        );
         // Admit the four-bpw hot set and the default context before creating a
         // Metal device or mapping any payload pages. A rejected estimate is
         // safe to retry after the machine has more reclaimable memory.

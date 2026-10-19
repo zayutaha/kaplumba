@@ -33,18 +33,47 @@ use kaplumba_kernels::encoder::MetalEncoder;
 /// it is not free, and it is why the cache still starts at 512 positions and
 /// doubles on demand rather than allocating the worst case at load.
 pub const DEFAULT_CONTEXT_LIMIT: usize = 32768;
+/// Default context for 4 bpw checkpoints on the 24 GiB target machine.
+pub const DEFAULT_4BPW_CONTEXT_LIMIT: usize = 16384;
+
+/// Select the default from checkpoint metadata, so row-major and repacked
+/// checkpoints with the same quantization use the same policy.
+pub const fn default_context_limit_for_bpw(bits: f32) -> usize {
+    if bits >= 4.0 {
+        DEFAULT_4BPW_CONTEXT_LIMIT
+    } else {
+        DEFAULT_CONTEXT_LIMIT
+    }
+}
+
+/// Apply the operator override and the model's declared positional ceiling.
+pub fn model_context_limit(bits: f32, max_position_embeddings: usize) -> usize {
+    configured_context_limit_for_bpw(bits).min(max_position_embeddings)
+}
 
 /// Effective process context ceiling. A lower setting lets pre-load admission
 /// choose a safe cache budget without silently changing the 3 bpw default.
 pub fn configured_context_limit() -> usize {
-    static LIMIT: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *LIMIT.get_or_init(|| match std::env::var("KAPLUMBA_CONTEXT_LIMIT") {
-        Ok(raw) => parse_context_limit(&raw).unwrap_or_else(|error| {
-            eprintln!("{error}; using default context ceiling {DEFAULT_CONTEXT_LIMIT}");
-            DEFAULT_CONTEXT_LIMIT
-        }),
-        Err(_) => DEFAULT_CONTEXT_LIMIT,
-    })
+    configured_context_limit_for_bpw(3.0)
+}
+
+/// Effective process ceiling for a checkpoint's quantization rate.
+pub fn configured_context_limit_for_bpw(bits: f32) -> usize {
+    let default = default_context_limit_for_bpw(bits);
+    static OVERRIDE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+    match *OVERRIDE.get_or_init(|| match std::env::var("KAPLUMBA_CONTEXT_LIMIT") {
+        Ok(raw) => match parse_context_limit(&raw) {
+            Ok(value) => Some(value),
+            Err(error) => {
+                eprintln!("{error}; using model default context ceiling");
+                None
+            }
+        },
+        Err(_) => None,
+    }) {
+        Some(value) => value,
+        None => default,
+    }
 }
 
 fn parse_context_limit(raw: &str) -> Result<usize, String> {
@@ -1308,7 +1337,8 @@ mod tests {
     use half::f16;
 
     use super::{
-        DEFAULT_CONTEXT_LIMIT, argmax_logits, argmax_with_margin, fp16_ulp, parse_context_limit,
+        DEFAULT_4BPW_CONTEXT_LIMIT, DEFAULT_CONTEXT_LIMIT, argmax_logits, argmax_with_margin,
+        default_context_limit_for_bpw, fp16_ulp, model_context_limit, parse_context_limit,
     };
 
     #[test]
@@ -1319,6 +1349,26 @@ mod tests {
         for invalid in ["", "nope", "63", "32769", "-1"] {
             assert!(parse_context_limit(invalid).is_err(), "{invalid:?}");
         }
+    }
+
+    #[test]
+    fn model_context_policy_uses_bpw_default_and_shared_override_bounds() {
+        assert_eq!(default_context_limit_for_bpw(3.0), 32768);
+        assert_eq!(default_context_limit_for_bpw(4.0), 16384);
+        assert_eq!(default_context_limit_for_bpw(4.5), 16384);
+        assert_eq!(model_context_limit(4.0, 262144), DEFAULT_4BPW_CONTEXT_LIMIT);
+        assert_eq!(model_context_limit(3.0, 16384), 16384);
+        for value in ["64", "16384", "32768"] {
+            assert!(parse_context_limit(value).is_ok());
+        }
+        for value in ["", "NaN", "63", "32769", "-1"] {
+            assert!(parse_context_limit(value).is_err(), "{value:?}");
+        }
+        assert!(
+            parse_context_limit("bad")
+                .unwrap_err()
+                .contains("token count")
+        );
     }
 
     fn row(values: &[f32]) -> Vec<u16> {

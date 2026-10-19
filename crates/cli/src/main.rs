@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use args::{CliArgs, help_text};
-use kaplumba_engine::config::{load_generation_config, load_quantization_config};
+use kaplumba_engine::config::{load_config, load_generation_config, load_quantization_config};
 use kaplumba_engine::generate::{GenerationConfig, generate, generate_gpu, run_benchmark};
 use kaplumba_engine::metrics::{BenchmarkPlan, fixed_benchmark_prompt, measure_rss};
 use kaplumba_engine::model::TextModel;
@@ -88,6 +88,12 @@ fn run() -> Result<(), String> {
     let quantization =
         load_quantization_config(&arguments.model_path.join("quantization_config.json"))
             .map_err(|error| error.to_string())?;
+    let model_config = load_config(&arguments.model_path.join("config.json"))
+        .map_err(|error| error.to_string())?;
+    let context_limit = kaplumba_engine::generate::model_context_limit(
+        quantization.bits,
+        model_config.max_position_embeddings,
+    );
     let model_name = arguments
         .model_path
         .file_name()
@@ -119,7 +125,7 @@ fn run() -> Result<(), String> {
     let tokenizer =
         GemmaTokenizer::from_model_dir(&arguments.model_path).map_err(|error| error.to_string())?;
     if arguments.chat {
-        return chat::run(&arguments, &mut model, &tokenizer, load_ms);
+        return chat::run(&arguments, &mut model, &tokenizer, load_ms, context_limit);
     }
     if arguments.benchmark {
         let prompt_ids =
@@ -157,7 +163,7 @@ fn run() -> Result<(), String> {
             top_p: arguments.top_p,
         },
         seed: arguments.seed_or_random(),
-        context_limit: kaplumba_engine::generate::configured_context_limit(),
+        context_limit,
         ..GenerationConfig::default()
     };
     let stream = |chunk: &str| {

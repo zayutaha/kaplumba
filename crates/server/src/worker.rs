@@ -455,8 +455,10 @@ impl KaplumbaModelOwner {
                 .map_err(|error| error.to_string())?;
         let generation = load_generation_config(&self.model_path.join("generation_config.json"))
             .map_err(|error| error.to_string())?;
-        let context_limit = kaplumba_engine::generate::configured_context_limit()
-            .min(config.max_position_embeddings);
+        let context_limit = kaplumba_engine::generate::model_context_limit(
+            quantization.bits,
+            config.max_position_embeddings,
+        );
         let status = ModelStatus {
             model_name: quantization.display_label(
                 &self

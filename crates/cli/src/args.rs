@@ -246,7 +246,7 @@ pub fn help_text() -> String {
          --prompt TEXT              Use TEXT as the user prompt\n  \
          --prompt-file PATH         Read the user prompt from PATH\n  \
          --model PATH               Model directory (default: ~/.kaplumba/models/Gxma/Gxma)\n  \
-         KAPLUMBA_CONTEXT_LIMIT=N   Context ceiling; 4 bpw admission rejects unsafe memory budgets (default: 32768)\n  \
+         KAPLUMBA_CONTEXT_LIMIT=N   Context ceiling; default 16384 for >=4 bpw, otherwise 32768\n  \
          --max-new-tokens N         Maximum generated tokens (default: {DEFAULT_MAX_NEW_TOKENS})\n  \
          --temperature VALUE        Sampling temperature; 0 selects greedy (default: {DEFAULT_TEMPERATURE})\n  \
          --top-k N                  Keep the top K logits (default: {DEFAULT_TOP_K})\n  \

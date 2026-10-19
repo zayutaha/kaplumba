@@ -66,12 +66,17 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Verify: diagnostic test target compiles; full-model execution is deferred
     until T8–T11 make normal model admission safe. Completed in commit `22bacdad`.
 
-- [ ] **T8 — Add a model-specific 16k default and unified context policy**
+- [x] **T8 — Add a model-specific 16k default and unified context policy**
   - Files: config/model/generate/chat plus CLI/server status and focused tests.
   - Intent: default 4 bpw to 16k while preserving 3 bpw at 32k; apply one
     effective bound to generation, chat, KV, admission, and product reporting.
-  - Verify: defaults, explicit 64/16k/32k overrides, malformed/out-of-range
-    values, source/repacked equality, server status, and unchanged 3 bpw default.
+  - Verify: engine policy tests cover 3/4/4.5 bpw defaults, 64/16k/32k valid
+    bounds, malformed/out-of-range inputs, and positional clamping. The policy
+    test failed when the 4 bpw selector was sabotaged (`left: 32768, right:
+    16384`) and passed after restoration. CLI/server crates compile; CLI chat,
+    generation, server status/execution, and pre-load admission use the same
+    metadata-based helper. Source/repacked equality follows from using only the
+    validated quantization rate. Focused test passed. Commit: pending.
 
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.

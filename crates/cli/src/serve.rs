@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use kaplumba_chat_protocol::{ModelState, ModelStatus};
 use kaplumba_engine::config::{load_config, load_quantization_config};
-use kaplumba_engine::generate::DEFAULT_CONTEXT_LIMIT;
 use kaplumba_engine::sampler::MAX_DEVICE_TOP_K;
 use kaplumba_server::api::{ApiState, RunWorker};
 use kaplumba_server::store::ChatStore;
@@ -23,7 +22,10 @@ pub fn run(model_path: &Path, port: u16) -> Result<(), String> {
     let model_name = quantization.display_label(&raw_model_name);
     let model_hash = model_fingerprint(&model_path)?;
     let tokenizer_hash = tokenizer_fingerprint(&model_path)?;
-    let context_limit = DEFAULT_CONTEXT_LIMIT.min(config.max_position_embeddings);
+    let context_limit = kaplumba_engine::generate::model_context_limit(
+        quantization.bits,
+        config.max_position_embeddings,
+    );
     let model_status = ModelStatus {
         model_name,
         model_fingerprint: model_hash,
