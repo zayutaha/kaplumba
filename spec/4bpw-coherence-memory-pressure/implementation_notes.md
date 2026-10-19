@@ -475,11 +475,43 @@ preserve them and stage only the files owned by each task.
   `git diff --check` pass. The admission-threshold sabotage (`>` to `>=`) failed
   at the exact-fit assertion. Ignoring the layer pin selector failed with
   selected bytes `(1073758208, 0)` instead of `(0, 0)`; both were restored.
-- T12 is not closed: selected pin page ranges still need to share the loader's
-  exact merge/copy accounting, the transition estimate is a conservative
-  old-plus-new bound rather than a per-layer growth simulation, and constrained
-  pre-payload integration plus a real checkpoint diagnostic remain pending.
-  T9's measured required-hot pin policy is also still open. No model was loaded.
+- T12 is not closed: selected pin page ranges now use the loader's per-shard
+  page-union helper and feed the T9 wire-limit preflight. The transition
+  estimate is still a conservative old-plus-new bound rather than a per-layer
+  growth simulation; constrained pre-payload integration and a real checkpoint
+  diagnostic remain pending. T9's measured required-hot pin policy also stays
+  open. No model was loaded.
+
+## T9 — Required packed-weight residency (implementation checkpoint)
+
+- Added a page-accurate selected pin-range census from header metadata. It
+  applies the same EXL3 alignment exclusion, outward page rounding, per-shard
+  merging, and `KAPLUMBA_RESIDENT_WEIGHTS` copy behavior as the loader. The
+  admission log reports selected layer and head page bytes separately.
+- Before Metal setup or payload mapping, model loading now checks the selected
+  page union against `RLIMIT_MEMLOCK`, `vm.user_wire_limit`, and
+  `vm.global_user_wire_limit`. `KAPLUMBA_FORCE_LOAD=1` bypasses capacity checks
+  only; it does not bypass this residency preflight.
+- The loader now rejects the model if selected pages are only partially locked.
+  It records and prints the precise shortfall, then returning the error drops
+  the weight object and its shard mappings. Deliberately disabled classes and
+  copied tensors remain explicit plan choices and do not count as failed locks.
+- Tests: full `weights::tests` suite: 30 passed, 1 ignored; admission tests and
+  CLI/server checks pass. The selected page union fixture covers separate layer
+  and head pages plus merged same-shard accounting; the lock-budget test covers
+  exact fit and each independent limit. Partial-lock injection now expects a
+  `PinFailed` error. Removing that rejection made it fail with `locked_page_bytes`
+  16384 vs `requested_page_bytes` 32768. Making the wire-limit comparison always
+  accept failed with the expected missing `PinLimit` assertion. Both were
+  restored. No checkpoint was loaded.
+- On this host, `vm.user_wire_limit` and `vm.global_user_wire_limit` both report
+  19,585,050,869 B and shell `ulimit -l` reports unlimited. These hard ceilings
+  do not predict remaining per-user wire capacity; a partial kernel `mlock`
+  failure is still possible and now fails the load instead of allowing degraded
+  output. Current memory status was 3.5 GiB top-unused and 2546 MiB swap.
+- T9 remains open for required-hot policy A/B evidence (three interleaved head
+  and candidate-layer pairs at short and 16k), decode/page-in gates, and a full
+  real-checkpoint lock census. The current default keeps both classes selected.
 
 ## T7 — Template and sampler coherence (verification checkpoint)
 

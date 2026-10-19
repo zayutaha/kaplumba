@@ -4296,6 +4296,7 @@ impl TextModel {
             metadata.quantization.bits,
             metadata.config.max_position_embeddings,
         );
+        let pin_plan = crate::weights::WeightResidencyPlan::measured_safe_default();
         // Admit the four-bpw hot set and the default context before creating a
         // Metal device or mapping any payload pages. A rejected estimate is
         // safe to retry after the machine has more reclaimable memory.
@@ -4310,7 +4311,7 @@ impl TextModel {
                 requested_context,
                 host.available_bytes,
                 host.physical_memory_bytes,
-                crate::weights::WeightResidencyPlan::measured_safe_default(),
+                pin_plan,
             )?;
             eprintln!(
                 "memory admission: available={} B physical={} B swap_used={} B weights={} B selected_layer_pin={} B selected_head_pin={} B pin_layers={} pin_head={} kv={} B kv_transition_peak={} B reserves={} B headroom={} B safe_context={} requested_context={}",
@@ -4359,13 +4360,15 @@ impl TextModel {
                     return Err(error.into());
                 }
             }
+            crate::weights::preflight_selected_pins(&metadata.selection, pin_plan)?;
         }
         let context = MetalContext::new()?;
-        let weights = TextWeights::load_dedicated(
+        let weights = TextWeights::load_dedicated_with_plan(
             model_dir,
             &metadata.selection,
             context,
             crate::metal::resident_limit_bytes(),
+            pin_plan,
         )?;
         // The embedding is offloaded when the loader mapped it instead of copying
         // it, in which case the view is a page-aligned window and its length

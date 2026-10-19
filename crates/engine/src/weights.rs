@@ -4,6 +4,7 @@ use std::io;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::ptr::NonNull;
 use std::sync::Mutex;
 
@@ -38,6 +39,26 @@ pub enum WeightError {
     InvalidSegmentSize(u64),
     #[error("invalid weight span for tensor {name}")]
     InvalidSpan { name: String },
+    #[error(
+        "required packed-weight residency is unavailable: requested {requested} bytes, effective wire limit {limit} bytes (process {process_limit}, user {user_limit}, global {global_limit})"
+    )]
+    PinLimit {
+        requested: u64,
+        limit: u64,
+        process_limit: u64,
+        user_limit: u64,
+        global_limit: u64,
+    },
+    #[error(
+        "required packed-weight residency failed: locked {locked} of {requested} bytes; {failure}"
+    )]
+    PinFailed {
+        requested: u64,
+        locked: u64,
+        failure: String,
+    },
+    #[error("failed to query packed-weight residency limits: {0}")]
+    PinLimitQuery(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +93,176 @@ impl WeightResidencyPlan {
             WeightPinClass::VocabularyHead => self.pin_vocabulary_head,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MlockLimits {
+    pub process_bytes: u64,
+    pub user_bytes: u64,
+    pub global_bytes: u64,
+}
+
+impl MlockLimits {
+    pub fn effective_bytes(self) -> u64 {
+        self.process_bytes
+            .min(self.user_bytes)
+            .min(self.global_bytes)
+    }
+}
+
+/// Exact file-page union requested by the selected layer/head pin plan. The
+/// computation mirrors the loader's outward page rounding and per-shard merge.
+pub fn selected_pin_page_bytes(
+    selection: &TextTensorSelection,
+    plan: WeightResidencyPlan,
+) -> Result<u64, WeightError> {
+    if std::env::var_os("KAPLUMBA_RESIDENT_WEIGHTS").is_some() {
+        return Ok(0);
+    }
+    let page = page_size();
+    let mut by_shard: BTreeMap<String, Vec<(usize, usize)>> = BTreeMap::new();
+    for (name, tensor) in &selection.tensors {
+        let Some(class) = weight_pin_class(name) else {
+            continue;
+        };
+        if !plan.pins(class) || tensor.start % EXL3_PACKED_ALIGNMENT != 0 {
+            continue;
+        }
+        let shard_name = selection
+            .shard_for(name)
+            .ok_or_else(|| WeightError::Range {
+                shard: format!("tensor {name} has no shard mapping"),
+            })?;
+        let shard = selection
+            .shards
+            .get(shard_name)
+            .ok_or_else(|| WeightError::Range {
+                shard: shard_name.to_string(),
+            })?;
+        let (start, end) = selection
+            .absolute_range(name)
+            .ok_or_else(|| WeightError::Range {
+                shard: shard_name.to_string(),
+            })?;
+        if end < start || end > shard.file_size {
+            return Err(WeightError::Range {
+                shard: shard_name.to_string(),
+            });
+        }
+        let start = usize::try_from(start).map_err(|_| WeightError::ArithmeticOverflow)?;
+        let end = usize::try_from(end).map_err(|_| WeightError::ArithmeticOverflow)?;
+        let file_len =
+            usize::try_from(shard.file_size).map_err(|_| WeightError::ArithmeticOverflow)?;
+        let rounded_mapping_len = checked_page_round_up(file_len, page)?;
+        let rounded_start = start & !(page - 1);
+        let rounded_end = checked_page_round_up(end, page)?.min(rounded_mapping_len);
+        if rounded_end > rounded_start {
+            by_shard
+                .entry(shard_name.to_string())
+                .or_default()
+                .push((rounded_start, rounded_end));
+        }
+    }
+    by_shard.into_values().try_fold(0_u64, |total, ranges| {
+        let merged = merge_page_ranges(&ranges)?;
+        let shard_bytes = merged.into_iter().try_fold(0_u64, |sum, (start, end)| {
+            let bytes = u64::try_from(end - start).map_err(|_| WeightError::ArithmeticOverflow)?;
+            sum.checked_add(bytes)
+                .ok_or(WeightError::ArithmeticOverflow)
+        })?;
+        total
+            .checked_add(shard_bytes)
+            .ok_or(WeightError::ArithmeticOverflow)
+    })
+}
+
+pub fn selected_pin_page_bytes_by_class(
+    selection: &TextTensorSelection,
+    plan: WeightResidencyPlan,
+) -> Result<(u64, u64), WeightError> {
+    let layers = selected_pin_page_bytes(
+        selection,
+        WeightResidencyPlan {
+            pin_layer_trellises: plan.pin_layer_trellises,
+            pin_vocabulary_head: false,
+        },
+    )?;
+    let head = selected_pin_page_bytes(
+        selection,
+        WeightResidencyPlan {
+            pin_layer_trellises: false,
+            pin_vocabulary_head: plan.pin_vocabulary_head,
+        },
+    )?;
+    Ok((layers, head))
+}
+
+pub fn check_pin_budget(requested_bytes: u64, limits: MlockLimits) -> Result<(), WeightError> {
+    let limit = limits.effective_bytes();
+    if requested_bytes > limit {
+        return Err(WeightError::PinLimit {
+            requested: requested_bytes,
+            limit,
+            process_limit: limits.process_bytes,
+            user_limit: limits.user_bytes,
+            global_limit: limits.global_bytes,
+        });
+    }
+    Ok(())
+}
+
+pub fn preflight_selected_pins(
+    selection: &TextTensorSelection,
+    plan: WeightResidencyPlan,
+) -> Result<u64, WeightError> {
+    let requested = selected_pin_page_bytes(selection, plan)?;
+    if requested == 0 {
+        return Ok(0);
+    }
+    check_pin_budget(requested, system_mlock_limits()?)?;
+    Ok(requested)
+}
+
+fn system_mlock_limits() -> Result<MlockLimits, WeightError> {
+    let mut process = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    let result = unsafe { libc::getrlimit(libc::RLIMIT_MEMLOCK, &mut process) };
+    if result != 0 {
+        return Err(WeightError::PinLimitQuery(
+            std::io::Error::last_os_error().to_string(),
+        ));
+    }
+    let process_bytes = if process.rlim_cur == libc::RLIM_INFINITY {
+        u64::MAX
+    } else {
+        u64::try_from(process.rlim_cur).map_err(|_| WeightError::ArithmeticOverflow)?
+    };
+    let user_bytes = query_wire_limit("vm.user_wire_limit")?;
+    let global_bytes = query_wire_limit("vm.global_user_wire_limit")?;
+    Ok(MlockLimits {
+        process_bytes,
+        user_bytes,
+        global_bytes,
+    })
+}
+
+fn query_wire_limit(name: &str) -> Result<u64, WeightError> {
+    let output = Command::new("sysctl")
+        .args(["-n", name])
+        .output()
+        .map_err(|error| WeightError::PinLimitQuery(format!("{name}: {error}")))?;
+    if !output.status.success() {
+        return Err(WeightError::PinLimitQuery(format!(
+            "{name}: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
+    String::from_utf8_lossy(&output.stdout)
+        .trim()
+        .parse::<u64>()
+        .map_err(|_| WeightError::PinLimitQuery(format!("{name} is not an unsigned byte count")))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -638,7 +829,7 @@ pub struct TextWeights {
     pinned: Mutex<Vec<(String, u64)>>,
     /// Unique page bytes successfully wired across disjoint shard runs.
     pinned_unique_bytes: Mutex<u64>,
-    /// Full per-model mlock outcome, including the warning-and-continue path.
+    /// Full per-model mlock outcome, including required-page shortfalls.
     mlock_summary: Mutex<MlockSummary>,
     /// R3: `Some(ok)` after [`Self::advise_embedding_random`] ran on a *mapped*
     /// embedding (`ok` = `madvise(MADV_RANDOM)` succeeded), `None` when the
@@ -701,13 +892,31 @@ impl TextWeights {
         context: MetalContext,
         limit_bytes: u64,
     ) -> Result<Self, WeightError> {
-        Self::load_internal(
+        Self::load_dedicated_with_plan(
+            model_dir,
+            selection,
+            context,
+            limit_bytes,
+            WeightResidencyPlan::measured_safe_default(),
+        )
+    }
+
+    pub fn load_dedicated_with_plan(
+        model_dir: &Path,
+        selection: &TextTensorSelection,
+        context: MetalContext,
+        limit_bytes: u64,
+        plan: WeightResidencyPlan,
+    ) -> Result<Self, WeightError> {
+        Self::load_internal_with_mlock(
             model_dir,
             selection,
             context,
             limit_bytes,
             DEFAULT_SEGMENT_BYTES,
             true,
+            plan,
+            &mut system_mlock_range,
         )
     }
 
@@ -999,7 +1208,7 @@ impl TextWeights {
         // R3 first: the embedding must never be wired, only advised for
         // single-row access. Then R2: wire the trellis.
         weights.advise_embedding_random();
-        weights.pin_trellis_pages(model_dir, pin_plan, mlock_range);
+        weights.pin_trellis_pages(model_dir, pin_plan, mlock_range)?;
         Ok(weights)
     }
 
@@ -1060,7 +1269,7 @@ impl TextWeights {
         model_dir: &Path,
         pin_plan: WeightResidencyPlan,
         mlock_range: &mut dyn FnMut(*const std::ffi::c_void, usize) -> io::Result<()>,
-    ) {
+    ) -> Result<(), WeightError> {
         // Group the mapped `.trellis` ranges by shard, then merge only ranges
         // that *touch* after the outward rounding: one `LlamaMlock` per merged
         // run, grown incrementally once per tensor -- the same driver pattern
@@ -1264,12 +1473,14 @@ impl TextWeights {
             .mlock_summary
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = summary.clone();
-        if summary.disabled_page_bytes > 0
-            || summary.locked_page_bytes < summary.requested_page_bytes
-            || summary.excluded_tensor_bytes > 0
-        {
+        if summary.locked_page_bytes < summary.requested_page_bytes {
             eprintln!(
-                "warning: {}; continuing with evictable or excluded packed weights. Increase vm.user_wire_limit / vm.global_user_wire_limit or RLIMIT_MEMLOCK if the lock failure is unexpected",
+                "error: {}; rejecting model load because required packed weights are not fully wired",
+                format_mlock_summary(&summary)
+            );
+        } else if summary.disabled_page_bytes > 0 || summary.excluded_tensor_bytes > 0 {
+            eprintln!(
+                "warning: {}; some packed weights are intentionally unpinned or copied",
                 format_mlock_summary(&summary)
             );
         } else {
@@ -1281,6 +1492,17 @@ impl TextWeights {
                 pinned_bytes as f64 / (1024.0 * 1024.0 * 1024.0)
             );
         }
+        if summary.locked_page_bytes < summary.requested_page_bytes {
+            return Err(WeightError::PinFailed {
+                requested: summary.requested_page_bytes,
+                locked: summary.locked_page_bytes,
+                failure: summary
+                    .failure
+                    .clone()
+                    .unwrap_or_else(|| "required range remained unlocked".to_string()),
+            });
+        }
+        Ok(())
     }
 
     /// R3: keep `embed_tokens` an *unwired* clean mapping and turn off
@@ -1675,8 +1897,9 @@ fn pin_trellis() -> bool {
 ///   per tensor (`lmlock->grow_to(weight->offs + n_size)`).
 /// * A failed `mlock` (`ENOMEM` from `vm.user_wire_limit`/`RLIMIT_MEMLOCK`, or
 ///   `EPERM`) sets `failed_already`: every later `grow_to` on this range is a
-///   no-op, the successful prefix stays recorded, and the model load continues.
-///   The caller reports the failure in a per-model summary.
+///   no-op, and the successful prefix stays recorded for diagnostics. The
+///   caller rejects the model load if any selected required page remains
+///   unlocked; an explicit unpin policy can still load with a smaller request.
 ///
 /// Deliberate divergences from llama.cpp:
 ///
@@ -1755,8 +1978,8 @@ impl LlamaMlock {
         self.size
     }
 
-    /// `true` once any `grow_to` failed; later calls are no-ops (R2: graceful
-    /// soft clamp instead of an aborted model load).
+    /// `true` once any `grow_to` failed; later calls are no-ops so the caller
+    /// can report the precise successful prefix before rejecting the load.
     pub fn failed(&self) -> bool {
         self.failed_already
     }
@@ -2120,6 +2343,92 @@ mod tests {
             }
             .pins(WeightPinClass::VocabularyHead)
         );
+    }
+
+    #[test]
+    fn selected_pin_pages_match_page_union_and_plan_classes() {
+        let dir = temp_dir("pin-page-plan");
+        let selection = selection_for(
+            &dir,
+            vec![
+                ("a.padding", DType::U8, vec![20_000], vec![0; 20_000]),
+                ("lm_head.trellis", DType::I16, vec![64], vec![0; 128]),
+                ("m.padding", DType::U8, vec![20_000], vec![0; 20_000]),
+                (
+                    "model.language_model.layers.0.q_proj.trellis",
+                    DType::I16,
+                    vec![64],
+                    vec![0; 128],
+                ),
+            ],
+        );
+        let page = page_size() as u64;
+        assert_eq!(
+            selected_pin_page_bytes(
+                &selection,
+                WeightResidencyPlan {
+                    pin_layer_trellises: true,
+                    pin_vocabulary_head: false,
+                }
+            )
+            .unwrap(),
+            page
+        );
+        assert_eq!(
+            preflight_selected_pins(
+                &selection,
+                WeightResidencyPlan {
+                    pin_layer_trellises: true,
+                    pin_vocabulary_head: false,
+                }
+            )
+            .unwrap(),
+            page
+        );
+        assert_eq!(
+            selected_pin_page_bytes(
+                &selection,
+                WeightResidencyPlan {
+                    pin_layer_trellises: false,
+                    pin_vocabulary_head: true,
+                }
+            )
+            .unwrap(),
+            page
+        );
+        assert_eq!(
+            selected_pin_page_bytes(
+                &selection,
+                WeightResidencyPlan {
+                    pin_layer_trellises: true,
+                    pin_vocabulary_head: true,
+                }
+            )
+            .unwrap(),
+            2 * page
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn required_pin_budget_uses_the_tightest_limit_and_allows_exact_fit() {
+        let limits = MlockLimits {
+            process_bytes: 8_192,
+            user_bytes: 4_096,
+            global_bytes: 16_384,
+        };
+        assert_eq!(limits.effective_bytes(), 4_096);
+        assert!(check_pin_budget(4_096, limits).is_ok());
+        assert!(matches!(
+            check_pin_budget(4_097, limits),
+            Err(WeightError::PinLimit {
+                requested: 4_097,
+                limit: 4_096,
+                process_limit: 8_192,
+                user_limit: 4_096,
+                global_limit: 16_384,
+            })
+        ));
     }
 
     #[test]
@@ -2506,7 +2815,7 @@ mod tests {
     }
 
     #[test]
-    fn partial_lock_loads_and_each_model_keeps_its_own_warning_summary() {
+    fn partial_lock_fails_closed_and_keeps_each_model_warning() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -2523,9 +2832,9 @@ mod tests {
         );
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
-            stderr.matches("warning: mlock summary").count(),
+            stderr.matches("error: mlock summary").count(),
             2,
-            "each load must print a warning even after a previous load warned: {stderr}"
+            "each failed load must report its required lock shortfall: {stderr}"
         );
         assert!(stderr.contains(&format!("errno={}", libc::EPERM)));
         assert!(stderr.contains(&format!("errno={}", libc::ENOMEM)));
@@ -2576,7 +2885,7 @@ mod tests {
                 Err(io::Error::from_raw_os_error(libc::EPERM))
             }
         };
-        let weights = TextWeights::load_internal_with_mlock(
+        let first_error = TextWeights::load_internal_with_mlock(
             &dir,
             &selection,
             context,
@@ -2588,44 +2897,21 @@ mod tests {
                 pin_vocabulary_head: true,
             },
             &mut fail_later,
-        )
-        .expect("partial mlock must warn and continue loading");
-        let summary = weights.mlock_summary();
-        assert_eq!(summary.eligible_page_bytes, 2 * page as u64);
-        assert_eq!(summary.requested_page_bytes, 2 * page as u64);
-        assert_eq!(summary.attempted_page_bytes, 2 * page as u64);
-        assert_eq!(summary.locked_page_bytes, page as u64);
-        assert_eq!(summary.failed_page_bytes, page as u64);
-        assert_eq!(summary.evictable_page_bytes, page as u64);
-        assert!(
-            summary
-                .failure
-                .as_deref()
-                .unwrap()
-                .contains(&format!("errno={}", libc::EPERM))
         );
-        assert_eq!(weights.pinned_tensors().len(), 1);
-        assert_eq!(weights.pinned_bytes(), first_payload.len() as u64);
-        assert!(format_mlock_summary(&summary).contains(&summary.model));
-        for (name, expected) in [(first, &first_payload), (second, &second_payload)] {
-            let (buffer, offset) = weights.zero_copy_tensor_buffer(name).unwrap().unwrap();
-            let actual = unsafe {
-                std::slice::from_raw_parts(
-                    (buffer.contents() as *const u8).add(offset as usize),
-                    expected.len(),
-                )
-            };
-            assert_eq!(
-                actual,
-                expected.as_slice(),
-                "partial lock changed tensor data"
-            );
-        }
-        drop(weights);
+        assert!(matches!(
+            first_error,
+            Err(WeightError::PinFailed {
+                requested,
+                locked,
+                failure,
+            }) if requested == 2 * page as u64
+                && locked == page as u64
+                && failure.contains(&format!("errno={}", libc::EPERM))
+        ));
 
         let context = context_or_skip().expect("second failure-injection load requires Metal");
         let mut fail_first = |_, _| Err(io::Error::from_raw_os_error(libc::ENOMEM));
-        let second_weights = TextWeights::load_internal_with_mlock(
+        let second_error = TextWeights::load_internal_with_mlock(
             &dir,
             &selection,
             context,
@@ -2637,20 +2923,16 @@ mod tests {
                 pin_vocabulary_head: true,
             },
             &mut fail_first,
-        )
-        .expect("first-call lock errors must remain warning-and-continue");
-        let second_summary = second_weights.mlock_summary();
-        assert_eq!(second_summary.locked_page_bytes, 0);
-        assert_eq!(second_summary.failed_page_bytes, 2 * page as u64);
-        assert!(
-            second_summary
-                .failure
-                .as_deref()
-                .unwrap()
-                .contains(&format!("errno={}", libc::ENOMEM))
         );
-        assert!(format_mlock_summary(&second_summary).contains(&second_summary.model));
-        drop(second_weights);
+        assert!(matches!(
+            second_error,
+            Err(WeightError::PinFailed {
+                requested,
+                locked: 0,
+                failure,
+            }) if requested == 2 * page as u64
+                && failure.contains(&format!("errno={}", libc::ENOMEM))
+        ));
         fs::remove_dir_all(dir).unwrap();
     }
 

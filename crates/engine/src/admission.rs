@@ -16,7 +16,7 @@ use crate::gpu_cache::{
     MAX_POLICY_CAPACITY, cache_allocation_bytes, planned_capacity, sliding_capacity_needed,
 };
 use crate::safetensors::TextTensorSelection;
-use crate::weights::{WeightResidencyPlan, page_size};
+use crate::weights::{WeightError, WeightResidencyPlan, page_size};
 
 const DRIVER_AND_SCRATCH_RESERVE_BYTES: u64 = 1 * 1024 * 1024 * 1024;
 const PHYSICAL_HEADROOM_PERCENT: u64 = 20;
@@ -29,6 +29,8 @@ pub enum AdmissionError {
     Overflow,
     #[error("KV cache geometry is invalid: {0}")]
     Cache(#[from] GpuCacheError),
+    #[error(transparent)]
+    Weight(#[from] WeightError),
     #[error(
         "model load rejected before payload mapping: requested context {requested_context}; estimated peak {estimated_peak_bytes} bytes; available reclaimable supply {available_bytes} bytes; reserves {reserve_bytes} bytes; largest admitted context is {safe_context_limit} tokens"
     )]
@@ -192,41 +194,7 @@ fn estimate_selected_pin_bytes(
     selection: &TextTensorSelection,
     plan: WeightResidencyPlan,
 ) -> Result<(u64, u64), AdmissionError> {
-    let mut layer_bytes = 0_u64;
-    let mut layer_count = 0_u64;
-    let mut head_bytes = 0_u64;
-    let mut head_count = 0_u64;
-    for tensor in selection.tensors.values() {
-        if !tensor.name.ends_with(".trellis") {
-            continue;
-        }
-        if tensor.name == "lm_head.trellis" && plan.pin_vocabulary_head {
-            head_bytes = head_bytes
-                .checked_add(tensor.byte_len())
-                .ok_or(AdmissionError::Overflow)?;
-            head_count = head_count.checked_add(1).ok_or(AdmissionError::Overflow)?;
-        } else if tensor.name.contains(".layers.") && plan.pin_layer_trellises {
-            layer_bytes = layer_bytes
-                .checked_add(tensor.byte_len())
-                .ok_or(AdmissionError::Overflow)?;
-            layer_count = layer_count.checked_add(1).ok_or(AdmissionError::Overflow)?;
-        }
-    }
-    let page = page_size() as u64;
-    let layer_allowance = layer_count
-        .checked_mul(page)
-        .ok_or(AdmissionError::Overflow)?;
-    let head_allowance = head_count
-        .checked_mul(page)
-        .ok_or(AdmissionError::Overflow)?;
-    Ok((
-        layer_bytes
-            .checked_add(layer_allowance)
-            .ok_or(AdmissionError::Overflow)?,
-        head_bytes
-            .checked_add(head_allowance)
-            .ok_or(AdmissionError::Overflow)?,
-    ))
+    crate::weights::selected_pin_page_bytes_by_class(selection, plan).map_err(Into::into)
 }
 
 fn estimate_weight_bytes(selection: &TextTensorSelection) -> Result<u64, AdmissionError> {
@@ -628,6 +596,10 @@ mod tests {
                 },
             );
         }
+        let tensor_shards = tensors
+            .keys()
+            .map(|name| (name.clone(), "model.safetensors".to_string()))
+            .collect();
         let selection = TextTensorSelection {
             index: SafeTensorsIndex {
                 metadata: BTreeMap::new(),
@@ -643,7 +615,7 @@ mod tests {
                 },
             )]),
             tensors,
-            tensor_shards: BTreeMap::new(),
+            tensor_shards,
             excluded_vision: Vec::new(),
             all_bytes: trellis_bytes + 5120,
             text_bytes: trellis_bytes + 5120,

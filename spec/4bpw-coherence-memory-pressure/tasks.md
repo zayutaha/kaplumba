@@ -92,6 +92,14 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
   - Intent: account and lock layer/head ranges separately, preflight required-hot
     bytes, and choose the smallest plan that passes page-in and speed gates.
+  - Implementation checkpoint: exact selected page union and per-class page
+    accounting now share the loader's rounding/merge policy; required pin bytes
+    are checked against process/user/global wire limits before payload mapping,
+    and any later partial lock rejects the load. 30 weights tests pass (1
+    ignored), including injected partial-lock rejection and budget boundary
+    tests. Keep open for three interleaved head and candidate-layer A/B pairs at
+    short/16k, sustained page-in gates, and a real-checkpoint lock census. See
+    T9 implementation notes.
   - Verify: page rounding/deduplication, shared boundaries, lock limits/partial
     failures/unlock pairing, three interleaved head and candidate-layer A/B pairs
     at short/16k, preflight of the required-hot range set, class-specific
@@ -159,13 +167,12 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     20% physical headroom; print an exact safe-context retry command; preserve
     literal-`1` diagnostic force semantics.
   - Implementation checkpoint: physical total/supply/swap are separated;
-    initial KV and old-plus-new transition costs, 20% headroom, selected pin
-    flags/byte allowances, literal force semantics, and retry formatting are
+    initial KV and old-plus-new transition costs, 20% headroom, exact selected
+    pin-page accounting, literal force semantics, and retry formatting are
     implemented and committed separately. Seven focused admission tests pass;
-    threshold and pin-selector sabotages failed as expected. Keep open for exact
-    loader page-range accounting, per-layer growth peak, constrained pre-map
-    integration, and checkpoint diagnostics after T9 is measured. Code commit:
-    `ba88b537`.
+    threshold and pin-selector sabotages failed as expected. Keep open for the
+    per-layer growth peak, constrained pre-map integration, and checkpoint
+    diagnostics after T9 is measured. Code commit: `ba88b537`.
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.
