@@ -586,6 +586,13 @@ the repository, record its exact token count, and keep the model process under
   pinned set). No additional candidate is justified as speed-neutral without
   an A/B benchmark. Keep this as an audit conclusion, not a claim that such a
   change has been benchmarked.
+
+- Added a page-range calculation to `TextTensorSelection` and a tiny adjacency
+  test; a header-only inspection of the installed checkpoint reports zero
+  text/vision shared pages and zero vision payload bytes on shared pages. The
+  calculation reads metadata only and merges page intervals rather than
+  allocating one record per 16 KiB page. The overlap test and
+  `cargo check -p kaplumba-cli --features web` both passed.
 - `weights.rs` documents prior trellis-unpin regressions (13.1 to 0.37 tok/s at
   16,438 context when moved into the anonymous arena; reclaimable file-backed
   trellis pages previously collapsed to ~1.4 tok/s with swap). Those results

@@ -574,6 +574,8 @@ pub struct TextWeights {
     all_checkpoint_bytes: u64,
     selected_text_bytes: u64,
     vision_tensor_count: u64,
+    vision_shared_page_count: u64,
+    vision_bytes_on_shared_pages: u64,
     /// Shard mappings stay resident for the lifetime of the weights because
     /// zero-copy Metal buffers alias these pages; dropping them would leave the
     /// GPU reading freed memory.
@@ -605,6 +607,8 @@ pub struct WeightPlacementCensus {
     pub selected_text_bytes: u64,
     pub vision_bytes: u64,
     pub vision_tensor_count: u64,
+    pub vision_shared_page_count: u64,
+    pub vision_bytes_on_shared_pages: u64,
     pub mapped_embedding_bytes: u64,
     pub arena_bytes: u64,
     pub pinned_bytes: u64,
@@ -928,6 +932,9 @@ impl TextWeights {
             .collect();
         shards.retain(|name, _| needed_shards.contains(name.as_str()));
 
+        let vision_page_overlap = selection
+            .vision_page_overlap(page_size() as u64)
+            .map_err(|_| WeightError::ArithmeticOverflow)?;
         let weights = Self {
             arena,
             tensors,
@@ -935,6 +942,8 @@ impl TextWeights {
             all_checkpoint_bytes: selection.all_bytes,
             selected_text_bytes: selection.text_bytes,
             vision_tensor_count: selection.excluded_vision.len() as u64,
+            vision_shared_page_count: vision_page_overlap.shared_page_count,
+            vision_bytes_on_shared_pages: vision_page_overlap.vision_bytes_on_shared_pages,
             shards,
             zero_copy_views: Mutex::new(Vec::new()),
             pinned: Mutex::new(Vec::new()),
@@ -1320,6 +1329,8 @@ impl TextWeights {
                 .all_checkpoint_bytes
                 .saturating_sub(self.selected_text_bytes),
             vision_tensor_count: self.vision_tensor_count,
+            vision_shared_page_count: self.vision_shared_page_count,
+            vision_bytes_on_shared_pages: self.vision_bytes_on_shared_pages,
             mapped_embedding_bytes,
             arena_bytes: self.arena.capacity_bytes(),
             pinned_bytes: self.pinned_bytes(),

@@ -173,6 +173,110 @@ pub struct TextTensorSelection {
     pub text_bytes: u64,
 }
 
+/// Vision payload bytes whose file pages also contain at least one text tensor.
+/// Those bytes remain unmapped as tensors, but a page rounded around a text
+/// view can still fault the adjacent vision bytes into the file cache.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct VisionPageOverlap {
+    pub shared_page_count: u64,
+    pub vision_bytes_on_shared_pages: u64,
+}
+
+impl TextTensorSelection {
+    /// Count page-rounded text/vision overlap without touching tensor payloads.
+    pub fn vision_page_overlap(
+        &self,
+        page_size: u64,
+    ) -> Result<VisionPageOverlap, SafetensorError> {
+        if page_size == 0 || !page_size.is_power_of_two() {
+            return Err(SafetensorError::Metadata(format!(
+                "invalid VM page size {page_size}"
+            )));
+        }
+        let mut total = VisionPageOverlap::default();
+        for shard in self.shards.values() {
+            let mut text_pages = Vec::new();
+            let mut vision_pages = Vec::new();
+            let mut vision_ranges = Vec::new();
+            for tensor in shard.tensors.values() {
+                let start = shard
+                    .payload_start()
+                    .checked_add(tensor.start)
+                    .ok_or_else(|| SafetensorError::Metadata("tensor offset overflow".into()))?;
+                let end = shard
+                    .payload_start()
+                    .checked_add(tensor.end)
+                    .ok_or_else(|| SafetensorError::Metadata("tensor offset overflow".into()))?;
+                if start == end {
+                    continue;
+                }
+                let first_page = start / page_size;
+                let end_page = end
+                    .checked_add(page_size - 1)
+                    .ok_or_else(|| SafetensorError::Metadata("page offset overflow".into()))?
+                    / page_size;
+                if is_vision_tensor_name(&tensor.name) {
+                    vision_pages.push((first_page, end_page));
+                    vision_ranges.push((start, end));
+                } else {
+                    text_pages.push((first_page, end_page));
+                }
+            }
+            let text_pages = merge_page_ranges(text_pages);
+            let vision_pages = merge_page_ranges(vision_pages);
+            let mut shared_pages = Vec::new();
+            let (mut ti, mut vi) = (0, 0);
+            while ti < text_pages.len() && vi < vision_pages.len() {
+                let start = text_pages[ti].0.max(vision_pages[vi].0);
+                let end = text_pages[ti].1.min(vision_pages[vi].1);
+                if start < end {
+                    shared_pages.push((start, end));
+                    total.shared_page_count = total
+                        .shared_page_count
+                        .checked_add(end - start)
+                        .ok_or_else(|| SafetensorError::Metadata("page count overflow".into()))?;
+                }
+                if text_pages[ti].1 <= vision_pages[vi].1 {
+                    ti += 1;
+                } else {
+                    vi += 1;
+                }
+            }
+            for (start, end) in vision_ranges {
+                for &(page_start, page_end) in &shared_pages {
+                    let shared_start = page_start.checked_mul(page_size).ok_or_else(|| {
+                        SafetensorError::Metadata("page byte offset overflow".into())
+                    })?;
+                    let shared_end = page_end.checked_mul(page_size).ok_or_else(|| {
+                        SafetensorError::Metadata("page byte offset overflow".into())
+                    })?;
+                    let overlap = end.min(shared_end).saturating_sub(start.max(shared_start));
+                    total.vision_bytes_on_shared_pages = total
+                        .vision_bytes_on_shared_pages
+                        .checked_add(overlap)
+                        .ok_or_else(|| SafetensorError::Metadata("byte count overflow".into()))?;
+                }
+            }
+        }
+        Ok(total)
+    }
+}
+
+fn merge_page_ranges(mut ranges: Vec<(u64, u64)>) -> Vec<(u64, u64)> {
+    ranges.sort_unstable();
+    let mut merged: Vec<(u64, u64)> = Vec::with_capacity(ranges.len());
+    for (start, end) in ranges {
+        if let Some(last) = merged.last_mut()
+            && start <= last.1
+        {
+            last.1 = last.1.max(end);
+        } else {
+            merged.push((start, end));
+        }
+    }
+    merged
+}
+
 impl TextTensorSelection {
     pub fn shard_for(&self, name: &str) -> Option<&str> {
         self.tensor_shards.get(name).map(String::as_str)
@@ -1149,6 +1253,57 @@ mod tests {
         file.write_all(&vec![0_u8; payload_len]).unwrap();
     }
 
+    #[test]
+    fn vision_page_overlap_counts_only_adjacent_shared_pages() {
+        let tensor = |name: &str, start, end| TensorInfo {
+            name: name.to_string(),
+            dtype: DType::U8,
+            shape: vec![(end - start) as usize],
+            start,
+            end,
+        };
+        let mut tensors = BTreeMap::new();
+        tensors.insert(
+            "model.layers.0.weight".into(),
+            tensor("model.layers.0.weight", 0, 100),
+        );
+        tensors.insert(
+            "model.vision_tower.weight".into(),
+            tensor("model.vision_tower.weight", 100, 200),
+        );
+        tensors.insert(
+            "model.vision_tower.other".into(),
+            tensor("model.vision_tower.other", 8192, 8292),
+        );
+        let shard = ShardHeader {
+            path: PathBuf::from("fixture.safetensors"),
+            file_size: 12_388,
+            header_len: 4088,
+            tensors: tensors.clone(),
+        };
+        let selection = TextTensorSelection {
+            index: SafeTensorsIndex {
+                metadata: BTreeMap::new(),
+                weight_map: BTreeMap::new(),
+            },
+            shards: BTreeMap::from([("fixture.safetensors".into(), shard)]),
+            tensors,
+            tensor_shards: BTreeMap::new(),
+            excluded_vision: vec![],
+            all_bytes: 300,
+            text_bytes: 100,
+        };
+        assert_eq!(
+            selection.vision_page_overlap(4096).unwrap(),
+            VisionPageOverlap {
+                shared_page_count: 1,
+                vision_bytes_on_shared_pages: 100,
+            }
+        );
+        assert!(selection.vision_page_overlap(0).is_err());
+        assert!(selection.vision_page_overlap(3000).is_err());
+    }
+
     fn base_config(layer_types: Vec<&str>) -> Vec<u8> {
         base_config_with_rates(layer_types, 3.0, 6)
     }
@@ -1584,5 +1739,24 @@ mod tests {
         assert!(!metadata.selection.excluded_vision.is_empty());
         assert_eq!(metadata.selection.text_bytes, 14_876_563_172);
         assert_eq!(metadata.selection.all_bytes, 16_028_050_244);
+    }
+
+    #[test]
+    #[ignore = "requires KAPLUMBA_TEST_MODEL"]
+    fn reports_real_vision_page_overlap() {
+        let model_dir = PathBuf::from(
+            std::env::var("KAPLUMBA_TEST_MODEL")
+                .expect("KAPLUMBA_TEST_MODEL must point to the checkpoint"),
+        );
+        let metadata = inspect_model_dir(&model_dir).unwrap();
+        let overlap = metadata
+            .selection
+            .vision_page_overlap(crate::weights::page_size() as u64)
+            .unwrap();
+        eprintln!(
+            "vision/text shared pages={} vision payload bytes on shared pages={}",
+            overlap.shared_page_count, overlap.vision_bytes_on_shared_pages
+        );
+        assert!(overlap.vision_bytes_on_shared_pages <= metadata.selection.all_bytes);
     }
 }
