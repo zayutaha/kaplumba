@@ -264,6 +264,7 @@ the repository, record its exact token count, and keep the model process under
 
 ## T3 — row-major integer decode matrix
 
+- Implementation commit: `8f66c2d5` (`spec/exl3-4bpw-integration: T3 verify integer decode`).
 - Existing `LinearKernels` already builds a 3-codebook × 2-alignment × 8-rate
   decode table; MCG uses its specialized family while Plain/3INST and Mul1 use
   the generic runtime-codebook family. No kernel-source change was required.

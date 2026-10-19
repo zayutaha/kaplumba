@@ -31,7 +31,7 @@ Implementation is underway. Complete one task at a time, update this file and
     the explicit rate assertion.
 
 - [x] **T3 — Prove row-major decode for the integer/codebook matrix**
-  - Commit: recorded in the following task-log commit.
+  - Commit: `8f66c2d5`.
   - Files: `crates/kernels/src/linear.rs`, `linear.metal`, CPU EXL3 reference and
     focused matrix tests.
   - Intent: retain specialized MCG routes and prove generic `mul1`/`3inst`
