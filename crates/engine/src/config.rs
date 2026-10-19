@@ -435,6 +435,23 @@ pub struct QuantizationConfig {
 }
 
 impl QuantizationConfig {
+    pub fn display_label(&self, model_name: &str) -> String {
+        let codebook = match Exl3Codebook::parse(&self.codebook) {
+            Ok(Exl3Codebook::Mcg) => "MCG",
+            Ok(Exl3Codebook::Mul1) => "MUL1",
+            Ok(Exl3Codebook::Plain) => "3INST",
+            Err(_) => "UNKNOWN",
+        };
+        let layout = match self.layout.as_deref() {
+            Some("colmajor") => "column-major",
+            _ => "row-major",
+        };
+        format!(
+            "{model_name} · EXL3 {}/{} bpw · {codebook} · {layout}",
+            self.bits, self.head_bits
+        )
+    }
+
     pub fn validate(&self) -> Result<(), ConfigError> {
         if self.quant_method != "exl3" {
             return Err(ConfigError::Invalid(format!(
@@ -994,6 +1011,24 @@ pub fn parse_quantization_config(bytes: &[u8]) -> Result<QuantizationConfig, Con
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn formats_exl3_display_label_from_descriptor_fields() {
+        let config: QuantizationConfig = serde_json::from_value(json!({
+            "quant_method": "exl3",
+            "version": "1",
+            "bits": 4,
+            "head_bits": 8,
+            "calibration": {"rows": 1, "cols": 1},
+            "out_scales": "never",
+            "codebook": "mcg"
+        }))
+        .unwrap();
+        assert_eq!(
+            config.display_label("Gxma-4-bit-split"),
+            "Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major"
+        );
+    }
 
     #[test]
     fn parses_structural_config() {

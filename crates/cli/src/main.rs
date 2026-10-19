@@ -11,7 +11,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use args::{CliArgs, help_text};
-use kaplumba_engine::config::load_generation_config;
+use kaplumba_engine::config::{load_generation_config, load_quantization_config};
 use kaplumba_engine::generate::{GenerationConfig, generate, generate_gpu, run_benchmark};
 use kaplumba_engine::metrics::{BenchmarkPlan, fixed_benchmark_prompt, measure_rss};
 use kaplumba_engine::model::TextModel;
@@ -85,7 +85,15 @@ fn run() -> Result<(), String> {
     };
     // The load reads 11-16 GB and takes 6-10 s. Previously that was entirely
     // silent, which is the other half of why a healthy load looked like a hang.
-    eprintln!("loading {} ...", arguments.model_path.display());
+    let quantization =
+        load_quantization_config(&arguments.model_path.join("quantization_config.json"))
+            .map_err(|error| error.to_string())?;
+    let model_name = arguments
+        .model_path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("local model");
+    eprintln!("loading {} ...", quantization.display_label(model_name));
     let load_started = Instant::now();
     let mut model =
         TextModel::load_from_dir(&arguments.model_path).map_err(|error| error.to_string())?;

@@ -9,7 +9,7 @@ use kaplumba_engine::chat::{
     ChatMessage, ChatRole, ChatSession, fits_in_context, render_first_turn_with_system,
     render_next_turn,
 };
-use kaplumba_engine::config::{load_config, load_generation_config};
+use kaplumba_engine::config::{load_config, load_generation_config, load_quantization_config};
 use kaplumba_engine::generate::DEFAULT_CONTEXT_LIMIT;
 use kaplumba_engine::sampler::{AdvancedSamplerConfig, SamplerConfig};
 use std::path::{Path, PathBuf};
@@ -451,16 +451,21 @@ impl KaplumbaModelOwner {
     pub fn into_executor(self) -> Result<(KaplumbaChatExecutor, ModelStatus), String> {
         let config =
             load_config(&self.model_path.join("config.json")).map_err(|error| error.to_string())?;
+        let quantization =
+            load_quantization_config(&self.model_path.join("quantization_config.json"))
+                .map_err(|error| error.to_string())?;
         let generation = load_generation_config(&self.model_path.join("generation_config.json"))
             .map_err(|error| error.to_string())?;
         let context_limit = DEFAULT_CONTEXT_LIMIT.min(config.max_position_embeddings);
         let status = ModelStatus {
-            model_name: self
-                .model_path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or("local model")
-                .to_owned(),
+            model_name: quantization.display_label(
+                &self
+                    .model_path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("local model")
+                    .to_owned(),
+            ),
             model_fingerprint: model_fingerprint(&self.model_path)?,
             state: kaplumba_chat_protocol::ModelState::Ready,
             context_limit: context_limit as u32,

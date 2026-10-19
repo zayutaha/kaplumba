@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kaplumba_chat_protocol::{ModelState, ModelStatus};
-use kaplumba_engine::config::load_config;
+use kaplumba_engine::config::{load_config, load_quantization_config};
 use kaplumba_engine::generate::DEFAULT_CONTEXT_LIMIT;
 use kaplumba_engine::sampler::MAX_DEVICE_TOP_K;
 use kaplumba_server::api::{ApiState, RunWorker};
@@ -13,11 +13,14 @@ use kaplumba_server::worker::{KaplumbaModelOwner, model_fingerprint, tokenizer_f
 pub fn run(model_path: &Path, port: u16) -> Result<(), String> {
     let model_path = model_path.to_path_buf();
     let config = load_config(&model_path.join("config.json")).map_err(|error| error.to_string())?;
-    let model_name = model_path
+    let raw_model_name = model_path
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("local model")
         .to_owned();
+    let quantization = load_quantization_config(&model_path.join("quantization_config.json"))
+        .map_err(|error| error.to_string())?;
+    let model_name = quantization.display_label(&raw_model_name);
     let model_hash = model_fingerprint(&model_path)?;
     let tokenizer_hash = tokenizer_fingerprint(&model_path)?;
     let context_limit = DEFAULT_CONTEXT_LIMIT.min(config.max_position_embeddings);
