@@ -481,6 +481,14 @@ fn build_repack_manifest(
             .and_then(|value| value.layout.as_deref())
             .or(metadata.quantization.layout.as_deref())
             .unwrap_or("rowmajor");
+        let source_payload_offset = source_header
+            .payload_start()
+            .checked_add(source_tensor.start)
+            .ok_or("manifest source payload offset overflow")?;
+        let destination_payload_offset = destination_header
+            .payload_start()
+            .checked_add(destination_tensor.start)
+            .ok_or("manifest destination payload offset overflow")?;
         let record = TensorRelationship {
             name: name.clone(),
             source_shard: normalized_shard.clone(),
@@ -491,6 +499,16 @@ fn build_repack_manifest(
             dtype: format!("{:?}", source_tensor.dtype),
             source_shape: source_tensor.shape.clone(),
             destination_shape: destination_tensor.shape.clone(),
+            source_blake3: repack_manifest::hash_file_range(
+                &source.join(shard_path),
+                source_payload_offset,
+                source_tensor.byte_len(),
+            )?,
+            destination_blake3: repack_manifest::hash_file_range(
+                &destination.join(shard_path),
+                destination_payload_offset,
+                destination_tensor.byte_len(),
+            )?,
             transformation: if transformed {
                 "tile-grid-transpose"
             } else {
@@ -499,14 +517,13 @@ fn build_repack_manifest(
             .to_owned(),
             rate,
             codebook,
-            layout: Some(
+            layout: storage.map(|_| {
                 if transformed {
-                    "colmajor"
+                    "colmajor".to_owned()
                 } else {
-                    source_layout
+                    source_layout.to_owned()
                 }
-                .to_owned(),
-            ),
+            }),
             class: class.to_owned(),
         };
         add_total(&mut totals, class, record.byte_len)?;
@@ -832,14 +849,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 mod tests {
     use super::*;
     use std::io::{Seek, SeekFrom, Write};
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
     fn temp_dir() -> PathBuf {
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        std::env::temp_dir().join(format!("kaplumba-repack-{}-{stamp}", std::process::id()))
+        let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
+        std::env::temp_dir().join(format!("kaplumba-repack-{}-{id}", std::process::id()))
     }
 
     fn write_fixture_shard(path: &Path, tensors: Vec<(String, Vec<usize>, Vec<u8>)>) {

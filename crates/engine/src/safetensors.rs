@@ -8,9 +8,12 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::config::{
-    ConfigError, Exl3Codebook, Gemma4Config, GenerationConfig, MCG_MULTIPLIER, MUL1_MULTIPLIER,
-    QuantizationConfig, TensorStorage, load_config, load_generation_config,
+    ConfigError, Exl3Codebook, Exl3Layout, Gemma4Config, GenerationConfig, MCG_MULTIPLIER,
+    MUL1_MULTIPLIER, QuantizationConfig, TensorStorage, load_config, load_generation_config,
     load_quantization_config,
+};
+use crate::repack_manifest::{
+    self, FormatDescriptor, MANIFEST_FILE, RepackManifest, TensorRelationship,
 };
 
 const MAX_HEADER_BYTES: u64 = 128 * 1024 * 1024;
@@ -1153,15 +1156,31 @@ fn linear_dimensions(
 }
 
 pub fn inspect_model_dir(model_dir: &Path) -> Result<CheckpointMetadata, MetadataError> {
+    let quantization = load_quantization_config(&model_dir.join("quantization_config.json"))?;
+    let repack_manifest = if requires_column_major_manifest(&quantization) {
+        Some(preflight_column_major_manifest(
+            model_dir,
+            &FormatDescriptor {
+                bits: 4,
+                codebook: quantization.codebook.clone(),
+                layout: "colmajor".into(),
+            },
+        )?)
+    } else {
+        None
+    };
     let config = load_config(&model_dir.join("config.json"))?;
     config.validate_current_checkpoint()?;
     let generation = load_generation_config(&model_dir.join("generation_config.json"))?;
-    let quantization = load_quantization_config(&model_dir.join("quantization_config.json"))?;
     config.validate_quantization_summary(&quantization)?;
     let index = read_index(&model_dir.join("model.safetensors.index.json"))?;
     let selection = load_text_selection(model_dir, index)?;
     validate_quantization_metadata(&quantization, &selection)?;
     validate_text_graph_tensors(&config, &quantization, &selection)?;
+    if let Some(manifest) = &repack_manifest {
+        verify_manifest_tensor_records(model_dir, manifest, &quantization, &selection)?;
+        verify_manifest_probes(model_dir, manifest, &selection)?;
+    }
     Ok(CheckpointMetadata {
         config,
         generation,
@@ -1170,24 +1189,280 @@ pub fn inspect_model_dir(model_dir: &Path) -> Result<CheckpointMetadata, Metadat
     })
 }
 
+const REGENERATION_COMMAND: &str = "./target/release/repack_model \"$HOME/.kaplumba/models/Gxma-4-bit-split\" \"$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-new\"";
+
+fn is_manifest_transformed_trellis(name: &str) -> bool {
+    name.ends_with(".trellis") && !name.ends_with("lm_head.trellis") && !is_vision_tensor_name(name)
+}
+
+fn requires_column_major_manifest(quantization: &QuantizationConfig) -> bool {
+    quantization.bits == 4.0
+        && (quantization.layout.as_deref() == Some("colmajor")
+            || quantization
+                .tensor_storage
+                .values()
+                .any(|storage| storage.layout.as_deref() == Some("colmajor")))
+}
+
+fn manifest_error(model_dir: &Path, message: impl Into<String>) -> SafetensorError {
+    SafetensorError::Invalid {
+        path: model_dir.join(MANIFEST_FILE),
+        message: format!(
+            "{}; regenerate with: {REGENERATION_COMMAND}",
+            message.into()
+        ),
+    }
+}
+
+fn preflight_column_major_manifest(
+    model_dir: &Path,
+    expected_format: &FormatDescriptor,
+) -> Result<RepackManifest, SafetensorError> {
+    let manifest_path = model_dir.join(MANIFEST_FILE);
+    if !manifest_path.is_file() {
+        return Err(manifest_error(
+            model_dir,
+            "required 4 bpw column-major repack manifest is missing",
+        ));
+    }
+    let manifest = repack_manifest::load_and_verify(model_dir)
+        .map_err(|error| manifest_error(model_dir, error.to_string()))?;
+    verify_manifest_descriptor(model_dir, &manifest, expected_format)?;
+    Ok(manifest)
+}
+
+fn verify_manifest_descriptor(
+    model_dir: &Path,
+    manifest: &RepackManifest,
+    expected: &FormatDescriptor,
+) -> Result<(), SafetensorError> {
+    let observed = &manifest.destination_format;
+    if observed != expected {
+        return Err(manifest_error(
+            model_dir,
+            format!("checkpoint descriptor mismatch: expected {expected:?}, observed {observed:?}"),
+        ));
+    }
+    let expected_source = FormatDescriptor {
+        bits: expected.bits,
+        codebook: expected.codebook.clone(),
+        layout: "rowmajor".into(),
+    };
+    if manifest.source_format != expected_source {
+        return Err(manifest_error(
+            model_dir,
+            format!(
+                "manifest source descriptor mismatch: expected {expected_source:?}, observed {:?}",
+                manifest.source_format
+            ),
+        ));
+    }
+    Ok(())
+}
+
+fn verify_manifest_tensor_records(
+    model_dir: &Path,
+    manifest: &RepackManifest,
+    quantization: &QuantizationConfig,
+    selection: &TextTensorSelection,
+) -> Result<(), SafetensorError> {
+    let records: BTreeMap<&str, &TensorRelationship> = manifest
+        .tensors
+        .iter()
+        .map(|record| (record.name.as_str(), record))
+        .collect();
+    let observed_count = selection.shards.values().try_fold(0usize, |count, shard| {
+        count.checked_add(shard.tensors.len())
+    });
+    let observed_count = observed_count
+        .ok_or_else(|| manifest_error(model_dir, "checkpoint tensor count overflow"))?;
+    if records.len() != observed_count || manifest.tensor_count != observed_count as u64 {
+        return Err(manifest_error(
+            model_dir,
+            format!(
+                "manifest tensor count mismatch: expected {}, observed {}",
+                manifest.tensor_count, observed_count
+            ),
+        ));
+    }
+    for (shard_name, shard) in &selection.shards {
+        let normalized_shard = repack_manifest::normalized_relative_path(Path::new(shard_name))
+            .map_err(|error| manifest_error(model_dir, error.to_string()))?;
+        for (name, tensor) in &shard.tensors {
+            let record = records.get(name.as_str()).ok_or_else(|| {
+                manifest_error(
+                    model_dir,
+                    format!("manifest has no tensor record for {name}"),
+                )
+            })?;
+            let transformed = is_manifest_transformed_trellis(name);
+            let expected_transformation = if transformed {
+                "tile-grid-transpose"
+            } else {
+                "copy"
+            };
+            let expected_source_shape = if transformed && tensor.shape.len() == 3 {
+                vec![tensor.shape[1], tensor.shape[0], tensor.shape[2]]
+            } else {
+                tensor.shape.clone()
+            };
+            let module = name.strip_suffix(".trellis").unwrap_or(name);
+            let descriptor = quantization
+                .tensor_storage
+                .get(module)
+                .map(|storage| {
+                    storage
+                        .descriptor(
+                            module,
+                            Exl3Codebook::parse(&quantization.codebook)
+                                .map_err(|error| error.to_string())?,
+                            quantization.layout.as_deref(),
+                        )
+                        .map_err(|error| error.to_string())
+                })
+                .transpose()
+                .map_err(|message| manifest_error(model_dir, message))?;
+            let expected_rate = descriptor.map(|descriptor| descriptor.rate);
+            let expected_codebook =
+                descriptor.map(|descriptor| descriptor.codebook.canonical_name());
+            let expected_layout = descriptor.map(|descriptor| match descriptor.layout {
+                Exl3Layout::RowMajor => "rowmajor",
+                Exl3Layout::ColMajor => "colmajor",
+            });
+            let expected = (
+                normalized_shard.as_str(),
+                tensor.start,
+                tensor.byte_len(),
+                format!("{:?}", tensor.dtype),
+                tensor.shape.as_slice(),
+                expected_source_shape.as_slice(),
+                expected_transformation,
+                expected_rate,
+                expected_codebook,
+                expected_layout,
+            );
+            let observed = (
+                record.destination_shard.as_str(),
+                record.destination_start,
+                record.byte_len,
+                record.dtype.clone(),
+                record.destination_shape.as_slice(),
+                record.source_shape.as_slice(),
+                record.transformation.as_str(),
+                record.rate,
+                record.codebook.as_deref(),
+                record.layout.as_deref(),
+            );
+            if expected != observed {
+                return Err(manifest_error(
+                    model_dir,
+                    format!(
+                        "tensor identity mismatch for {name}: expected {expected:?}, observed {observed:?}"
+                    ),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn manifest_probe_indices(manifest_digest: &str, tensor_count: usize) -> Vec<usize> {
+    let probe_count = tensor_count.min(8);
+    let seed = blake3::hash(manifest_digest.as_bytes());
+    let mut probes = BTreeSet::new();
+    let mut counter = 0u64;
+    while probes.len() < probe_count {
+        let mut hasher = blake3::Hasher::new();
+        hasher.update(seed.as_bytes());
+        hasher.update(&counter.to_le_bytes());
+        let digest = hasher.finalize();
+        let mut prefix = [0u8; 8];
+        prefix.copy_from_slice(&digest.as_bytes()[..8]);
+        probes.insert((u64::from_le_bytes(prefix) % tensor_count as u64) as usize);
+        counter = counter.wrapping_add(1);
+    }
+    probes.into_iter().collect()
+}
+
+fn verify_manifest_probes(
+    model_dir: &Path,
+    manifest: &RepackManifest,
+    selection: &TextTensorSelection,
+) -> Result<(), SafetensorError> {
+    if manifest.tensors.is_empty() {
+        return Ok(());
+    }
+    let sidecar = std::fs::read_to_string(model_dir.join(repack_manifest::MANIFEST_DIGEST_FILE))
+        .map_err(|error| manifest_error(model_dir, error.to_string()))?;
+    let probes = manifest_probe_indices(sidecar.trim(), manifest.tensors.len());
+    for index in probes {
+        let record = &manifest.tensors[index];
+        let shard = selection
+            .shards
+            .get(&record.destination_shard)
+            .ok_or_else(|| {
+                manifest_error(
+                    model_dir,
+                    format!(
+                        "probe tensor {} references missing shard {}",
+                        record.name, record.destination_shard
+                    ),
+                )
+            })?;
+        let tensor = shard.tensors.get(&record.name).ok_or_else(|| {
+            manifest_error(
+                model_dir,
+                format!("probe tensor {} is missing", record.name),
+            )
+        })?;
+        let (start, end) = shard.absolute_range(&record.name).ok_or_else(|| {
+            manifest_error(
+                model_dir,
+                format!("probe range is invalid for {}", record.name),
+            )
+        })?;
+        let observed = repack_manifest::hash_file_range(
+            &model_dir.join(&record.destination_shard),
+            start,
+            end - start,
+        )
+        .map_err(|error| manifest_error(model_dir, error.to_string()))?;
+        if observed != record.destination_blake3 {
+            return Err(manifest_error(
+                model_dir,
+                format!(
+                    "tensor probe mismatch for {}: expected {}, observed {}",
+                    record.name, record.destination_blake3, observed
+                ),
+            ));
+        }
+        if tensor.byte_len() != record.byte_len {
+            return Err(manifest_error(
+                model_dir,
+                format!("tensor probe range length mismatch for {}", record.name),
+            ));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
     use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     use serde_json::json;
 
     use super::*;
     use crate::config::LayerKind;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
     fn temp_dir(name: &str) -> PathBuf {
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
+        let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
         let path =
-            std::env::temp_dir().join(format!("kaplumba-{name}-{}-{stamp}", std::process::id()));
+            std::env::temp_dir().join(format!("kaplumba-{name}-{}-{id}", std::process::id()));
         fs::create_dir_all(&path).unwrap();
         path
     }
@@ -1206,6 +1481,7 @@ mod tests {
                         DType::F32 => "F32",
                         DType::F16 => "F16",
                         DType::BF16 => "BF16",
+                        DType::U16 => "U16",
                         DType::I16 => "I16",
                         DType::I32 => "I32",
                         other => panic!("unsupported test dtype {other:?}"),
@@ -1222,6 +1498,151 @@ mod tests {
             .unwrap();
         file.write_all(&header_bytes).unwrap();
         file.write_all(&payload).unwrap();
+    }
+
+    fn write_column_major_fixture(dir: &Path) -> (TextTensorSelection, QuantizationConfig) {
+        let tensor_name = "model.language_model.layers.0.q_proj.trellis";
+        let shard_path = dir.join("model.safetensors");
+        let payload: Vec<u8> = (0..192).map(|index| index as u8).collect();
+        write_shard(
+            &shard_path,
+            vec![(tensor_name, DType::U16, vec![3, 2, 16], payload)],
+        );
+        fs::write(
+            dir.join("model.safetensors.index.json"),
+            serde_json::to_vec(&json!({
+                "metadata": {"total_size": 192},
+                "weight_map": {tensor_name: "model.safetensors"}
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let selection = load_text_selection(
+            dir,
+            read_index(&dir.join("model.safetensors.index.json")).unwrap(),
+        )
+        .unwrap();
+        let signs = BTreeMap::from([
+            (
+                "model.language_model.layers.0.q_proj.su".to_owned(),
+                crate::config::StoredTensorInfo {
+                    shape: vec![1],
+                    n_bytes: 2,
+                    dtype: "U16".into(),
+                },
+            ),
+            (
+                "model.language_model.layers.0.q_proj.sv".to_owned(),
+                crate::config::StoredTensorInfo {
+                    shape: vec![1],
+                    n_bytes: 2,
+                    dtype: "U16".into(),
+                },
+            ),
+        ]);
+        let quantization = QuantizationConfig {
+            quant_method: "exl3".into(),
+            version: "test".into(),
+            bits: 4.0,
+            head_bits: 8,
+            calibration: crate::config::CalibrationConfig { rows: 1, cols: 1 },
+            out_scales: "always".into(),
+            codebook: "mcg".into(),
+            layout: Some("colmajor".into()),
+            tensor_storage: BTreeMap::from([(
+                "model.language_model.layers.0.q_proj".into(),
+                crate::config::TensorStorage {
+                    stored_tensors: signs,
+                    quant_format: Some("exl3".into()),
+                    bits_per_weight: Some(4.0),
+                    mcg_multiplier: None,
+                    mul1_multiplier: None,
+                    codebook: Some("mcg".into()),
+                    layout: Some("colmajor".into()),
+                    extra: BTreeMap::new(),
+                },
+            )]),
+            extra: BTreeMap::new(),
+        };
+        (selection, quantization)
+    }
+
+    fn write_column_major_manifest(dir: &Path) -> (TextTensorSelection, QuantizationConfig) {
+        let (selection, quantization) = write_column_major_fixture(dir);
+        let tensor_name = "model.language_model.layers.0.q_proj.trellis";
+        let shard = &selection.shards["model.safetensors"];
+        let tensor = &shard.tensors[tensor_name];
+        let (start, end) = shard.absolute_range(tensor_name).unwrap();
+        let files = repack_manifest::inventory_files(dir).unwrap();
+        let total_bytes = files.iter().map(|file| file.size_bytes).sum();
+        let tensor_digest =
+            repack_manifest::hash_file_range(&dir.join("model.safetensors"), start, end - start)
+                .unwrap();
+        let mut totals = BTreeMap::new();
+        for key in ["layer", "transformed"] {
+            totals.insert(
+                key.into(),
+                crate::repack_manifest::TensorTotals {
+                    tensors: 1,
+                    bytes: 192,
+                },
+            );
+        }
+        let manifest = RepackManifest {
+            schema_major: crate::repack_manifest::MANIFEST_MAJOR,
+            schema_minor: crate::repack_manifest::MANIFEST_MINOR,
+            repacker_name: "test-repacker".into(),
+            repacker_version: "0.1.0".into(),
+            source_format: FormatDescriptor {
+                bits: 4,
+                codebook: "mcg".into(),
+                layout: "rowmajor".into(),
+            },
+            destination_format: FormatDescriptor {
+                bits: 4,
+                codebook: "mcg".into(),
+                layout: "colmajor".into(),
+            },
+            source_files: files.clone(),
+            destination_files: files,
+            source_shard_count: 1,
+            destination_shard_count: 1,
+            tensor_count: 1,
+            source_total_bytes: total_bytes,
+            destination_total_bytes: total_bytes,
+            tensors: vec![TensorRelationship {
+                name: tensor_name.into(),
+                source_shard: "model.safetensors".into(),
+                destination_shard: "model.safetensors".into(),
+                source_start: tensor.start,
+                destination_start: tensor.start,
+                byte_len: tensor.byte_len(),
+                dtype: format!("{:?}", tensor.dtype),
+                source_shape: vec![2, 3, 16],
+                destination_shape: tensor.shape.clone(),
+                source_blake3: "0".repeat(64),
+                destination_blake3: tensor_digest,
+                transformation: "tile-grid-transpose".into(),
+                rate: Some(4),
+                codebook: Some("mcg".into()),
+                layout: Some("colmajor".into()),
+                class: "layer".into(),
+            }],
+            totals,
+        };
+        repack_manifest::write_manifest(dir, &manifest).unwrap();
+        (selection, quantization)
+    }
+
+    fn verify_column_major_manifest(
+        dir: &Path,
+        format: &FormatDescriptor,
+        quantization: &QuantizationConfig,
+        selection: &TextTensorSelection,
+    ) -> Result<(), SafetensorError> {
+        let manifest = preflight_column_major_manifest(dir, format)?;
+        verify_manifest_tensor_records(dir, &manifest, quantization, selection)?;
+        verify_manifest_probes(dir, &manifest, selection)
     }
 
     fn write_shard_with_offsets(path: &Path, entries: Vec<(&str, DType, Vec<usize>, [u64; 2])>) {
@@ -1724,6 +2145,199 @@ mod tests {
             .to_string();
         assert!(error.contains("total_size"));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn requires_supported_manifest_for_column_major_four_bit_models() {
+        let dir = temp_dir("missing-repack-manifest");
+        let (selection, quantization) = write_column_major_fixture(&dir);
+        let mut shard = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(dir.join("model.safetensors"))
+            .unwrap();
+        use std::io::{Seek, SeekFrom, Write};
+        shard.seek(SeekFrom::End(-1)).unwrap();
+        shard.write_all(&[0xff]).unwrap();
+        let error = verify_column_major_manifest(
+            &dir,
+            &FormatDescriptor {
+                bits: 4,
+                codebook: "mcg".into(),
+                layout: "colmajor".into(),
+            },
+            &quantization,
+            &selection,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(error.contains("manifest is missing"), "{error}");
+        assert!(error.contains(REGENERATION_COMMAND), "{error}");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn detects_column_major_manifest_requirement_from_global_or_tensor_layout() {
+        let dir = temp_dir("layout-detection");
+        let (_, mut quantization) = write_column_major_fixture(&dir);
+        assert!(requires_column_major_manifest(&quantization));
+        quantization.layout = None;
+        assert!(requires_column_major_manifest(&quantization));
+        quantization.bits = 3.0;
+        assert!(!requires_column_major_manifest(&quantization));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn inspect_rejects_missing_manifest_before_config_or_payload_access() {
+        let dir = temp_dir("manifest-before-config");
+        let mut base: Value =
+            serde_json::from_slice(&base_config_with_rates(vec![], 4.0, 8)).unwrap();
+        let mut quantization = base["quantization_config"].clone();
+        quantization["layout"] = Value::String("colmajor".into());
+        fs::write(
+            dir.join("quantization_config.json"),
+            serde_json::to_vec(&quantization).unwrap(),
+        )
+        .unwrap();
+        base.as_object_mut().unwrap().remove("quantization_config");
+        let error = inspect_model_dir(&dir).unwrap_err().to_string();
+        assert!(error.contains("manifest is missing"), "{error}");
+        assert!(!dir.join("config.json").exists());
+        assert!(!dir.join("model.safetensors").exists());
+        assert!(error.contains(REGENERATION_COMMAND), "{error}");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn accepts_fully_hashed_manifest_and_deterministic_tensor_probe() {
+        let dir = temp_dir("valid-repack-manifest");
+        let (selection, quantization) = write_column_major_manifest(&dir);
+        verify_column_major_manifest(
+            &dir,
+            &FormatDescriptor {
+                bits: 4,
+                codebook: "mcg".into(),
+                layout: "colmajor".into(),
+            },
+            &quantization,
+            &selection,
+        )
+        .unwrap();
+        let sidecar =
+            fs::read_to_string(dir.join(crate::repack_manifest::MANIFEST_DIGEST_FILE)).unwrap();
+        assert_eq!(manifest_probe_indices(sidecar.trim(), 1), vec![0]);
+        assert_eq!(manifest_probe_indices(sidecar.trim(), 1), vec![0]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn rejects_stale_checkpoint_file_before_tensor_probes() {
+        let dir = temp_dir("stale-repack-manifest");
+        let (selection, quantization) = write_column_major_manifest(&dir);
+        let mut shard = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(dir.join("model.safetensors"))
+            .unwrap();
+        use std::io::{Seek, SeekFrom, Write};
+        shard.seek(SeekFrom::End(-1)).unwrap();
+        shard.write_all(&[0xff]).unwrap();
+        let error = verify_column_major_manifest(
+            &dir,
+            &FormatDescriptor {
+                bits: 4,
+                codebook: "mcg".into(),
+                layout: "colmajor".into(),
+            },
+            &quantization,
+            &selection,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(
+            error.contains("destination file identity mismatch"),
+            "{error}"
+        );
+        assert!(error.contains("model.safetensors"), "{error}");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn rejects_manifest_tensor_range_and_probe_digest_mismatches() {
+        for corruption in 0..3 {
+            let dir = temp_dir("repack-tensor-mismatch");
+            let (selection, quantization) = write_column_major_manifest(&dir);
+            let path = dir.join(crate::repack_manifest::MANIFEST_FILE);
+            let mut manifest: RepackManifest =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            match corruption {
+                0 => manifest.tensors[0].destination_start += 1,
+                1 => manifest.tensors[0].destination_blake3 = "f".repeat(64),
+                _ => manifest.tensors[0].rate = Some(3),
+            }
+            repack_manifest::write_manifest(&dir, &manifest).unwrap();
+            let error = verify_column_major_manifest(
+                &dir,
+                &FormatDescriptor {
+                    bits: 4,
+                    codebook: "mcg".into(),
+                    layout: "colmajor".into(),
+                },
+                &quantization,
+                &selection,
+            )
+            .unwrap_err()
+            .to_string();
+            if corruption == 1 {
+                assert!(error.contains("tensor probe mismatch"), "{error}");
+            } else {
+                assert!(error.contains("tensor identity mismatch"), "{error}");
+            }
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn rejects_header_identity_and_descriptor_mismatches_with_regeneration_command() {
+        for header_corruption in [true, false] {
+            let dir = temp_dir("repack-header-or-layout");
+            let (selection, quantization) = write_column_major_manifest(&dir);
+            if header_corruption {
+                let mut shard = fs::OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(dir.join("model.safetensors"))
+                    .unwrap();
+                use std::io::{Seek, SeekFrom, Write};
+                shard.seek(SeekFrom::Start(8)).unwrap();
+                shard.write_all(b" ").unwrap();
+            } else {
+                let path = dir.join(crate::repack_manifest::MANIFEST_FILE);
+                let mut manifest: RepackManifest =
+                    serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+                manifest.destination_format.bits = 8;
+                repack_manifest::write_manifest(&dir, &manifest).unwrap();
+            }
+            let error = verify_column_major_manifest(
+                &dir,
+                &FormatDescriptor {
+                    bits: 4,
+                    codebook: "mcg".into(),
+                    layout: "colmajor".into(),
+                },
+                &quantization,
+                &selection,
+            )
+            .unwrap_err()
+            .to_string();
+            assert!(
+                error.contains("file identity mismatch") || error.contains("descriptor mismatch"),
+                "{error}"
+            );
+            assert!(error.contains(REGENERATION_COMMAND), "{error}");
+            fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     #[test]

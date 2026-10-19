@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
 
 pub const MANIFEST_FILE: &str = "kaplumba-repack-manifest.json";
@@ -39,6 +39,8 @@ pub struct TensorRelationship {
     pub dtype: String,
     pub source_shape: Vec<usize>,
     pub destination_shape: Vec<usize>,
+    pub source_blake3: String,
+    pub destination_blake3: String,
     pub transformation: String,
     pub rate: Option<u8>,
     pub codebook: Option<String>,
@@ -200,6 +202,24 @@ pub fn inventory_files(root: &Path) -> Result<Vec<FileIdentity>, ManifestError> 
     Ok(files)
 }
 
+pub fn hash_file_range(path: &Path, offset: u64, len: u64) -> Result<String, ManifestError> {
+    let mut file = File::open(path).map_err(|error| io_error(path, error))?;
+    file.seek(SeekFrom::Start(offset))
+        .map_err(|error| io_error(path, error))?;
+    let mut buffer = vec![0; HASH_BUFFER_BYTES];
+    let mut remaining = len;
+    let mut hasher = blake3::Hasher::new();
+    while remaining > 0 {
+        let count = usize::try_from(remaining.min(HASH_BUFFER_BYTES as u64))
+            .map_err(|_| ManifestError::Invalid("range length overflow".into()))?;
+        file.read_exact(&mut buffer[..count])
+            .map_err(|error| io_error(path, error))?;
+        hasher.update(&buffer[..count]);
+        remaining -= count as u64;
+    }
+    Ok(hasher.finalize().to_hex().to_string())
+}
+
 fn validate_manifest(manifest: &RepackManifest) -> Result<(), ManifestError> {
     let mut source_paths = std::collections::BTreeSet::new();
     let mut destination_paths = std::collections::BTreeSet::new();
@@ -325,6 +345,14 @@ fn validate_manifest(manifest: &RepackManifest) -> Result<(), ManifestError> {
                 "unsupported tensor class {}",
                 tensor.class
             )));
+        }
+        for digest in [&tensor.source_blake3, &tensor.destination_blake3] {
+            if digest.len() != 64 || !digest.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                return Err(ManifestError::Invalid(format!(
+                    "invalid tensor BLAKE3-256 digest for {}",
+                    tensor.name
+                )));
+            }
         }
         let dtype_size = match tensor.dtype.as_str() {
             "Bool" | "U8" | "I8" => 1u64,
@@ -469,14 +497,13 @@ pub fn load_and_verify(root: &Path) -> Result<RepackManifest, ManifestError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
     fn temp_dir() -> PathBuf {
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        std::env::temp_dir().join(format!("kaplumba-manifest-{}-{stamp}", std::process::id()))
+        let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
+        std::env::temp_dir().join(format!("kaplumba-manifest-{}-{id}", std::process::id()))
     }
 
     fn fixture_manifest(root: &Path) -> RepackManifest {
@@ -655,6 +682,8 @@ mod tests {
                 dtype: "U16".into(),
                 source_shape,
                 destination_shape,
+                source_blake3: "b".repeat(64),
+                destination_blake3: "c".repeat(64),
                 transformation: transformation.into(),
                 rate: Some(4),
                 codebook: Some("mcg".into()),

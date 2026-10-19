@@ -232,3 +232,43 @@ preserve them and stage only the files owned by each task.
 - The actual installed checkpoint was not regenerated in this CPU-only task.
   T3 unit fixtures validate manifest mechanics; T4 must enforce this manifest
   at model-load time before payload mapping or Metal setup.
+
+## T4 — Fail-closed load-time manifest verification
+
+- `inspect_model_dir` now reads EXL3 quantization metadata first and detects
+  4-bpw column-major checkpoints from either the global layout or any
+  per-tensor layout. It requires and verifies the manifest before reading
+  `config.json` or safetensors headers. `Model::load_from_dir` already invokes
+  `inspect_model_dir` before admission, `MetalContext::new`, and
+  `TextWeights::load_dedicated`, so the failure reaches callers before Metal
+  setup and mmap.
+- Every such inspection streams BLAKE3-256 over every listed destination file,
+  validates manifest sidecar/schema/format/file identities, compares all
+  manifest tensor records against the safetensors headers and quantization
+  descriptors, and recomputes up to eight deterministic tensor payload probes.
+  Probe indices derive from the verified manifest digest. Errors identify the
+  expected and observed values where applicable and include the exact
+  regeneration command for the installed Gxma checkpoint.
+- Added source and destination BLAKE3 digests for every tensor payload to the
+  versioned relationship records; the repacker computes these while creating
+  the manifest. `plan.md` records why these values are needed for deterministic
+  load-time probes.
+- Synthetic safetensors tests prove missing-manifest rejection before model
+  config or payload files are accessed, plus valid probe acceptance, deterministic
+  probe selection, stale payload/header rejection, descriptor/range/rate
+  mismatch rejection, and tensor-probe digest rejection. Focused results:
+  7 manifest tests, 12 repacker tests, and 23 safetensors tests passed (2
+  existing real-checkpoint tests remain ignored without `KAPLUMBA_TEST_MODEL`).
+  Formatting and scoped diff checks pass. No Metal device or model weights were
+  loaded.
+- Sabotages: bypassing the metadata preflight made the ordering test fail on
+  missing `config.json` instead of the required missing-manifest diagnostic;
+  bypassing tensor-record comparison made range and rate corruption return
+  `Ok`; bypassing descriptor comparison made the format-corruption test return
+  `Ok`; bypassing tensor-probe comparison made the probe corruption test return
+  `Ok`. Each sabotage was restored and the final focused suites pass. T3 also
+  sabotaged the shared file-digest comparison and observed the mutated-file
+  fixture fail.
+- Test temp directory names now use atomic per-process IDs instead of wall-clock
+  nanoseconds. Parallel test runs intermittently collided on the timestamp-based
+  names; the deterministic IDs remove that race.

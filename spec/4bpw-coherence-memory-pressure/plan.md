@@ -153,7 +153,10 @@ Use a versioned JSON file such as `kaplumba-repack-manifest.json` with:
 - per-file size and BLAKE3-256 digest;
 - per-tensor name, source shard/range, destination shard/range, dtype, source
   shape, destination shape, transformation (`copy` or `tile-grid-transpose`),
-  rate, codebook, and layout;
+  rate, codebook, layout, and BLAKE3-256 digests of each tensor's source and
+  destination payload bytes. Load-time deterministic probes select tensor
+  ranges from the manifest digest and compare their recomputed payload digest
+  against the recorded destination digest;
 - counts and byte totals by copied, transformed, embedding, head, layer, and
   vision class; and
 - a manifest digest stored in a small sidecar so the document cannot attest to
