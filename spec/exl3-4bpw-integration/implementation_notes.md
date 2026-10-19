@@ -261,3 +261,27 @@ the repository, record its exact token count, and keep the model process under
   fixture failed with `left: 4, right: 5` on its first rate assertion. Restored
   metadata routing and reran all 6 tests successfully.
 - No model was loaded and no GPU measurement was attempted.
+
+## T3 — row-major integer decode matrix
+
+- Existing `LinearKernels` already builds a 3-codebook × 2-alignment × 8-rate
+  decode table; MCG uses its specialized family while Plain/3INST and Mul1 use
+  the generic runtime-codebook family. No kernel-source change was required.
+- Expanded `crates/engine/tests/linear_metal.rs::metal_linear_matches_cpu_integer_matrix`
+  to use the production buffer-backed decoder, assert the resolved route and
+  built pipeline for all 24 pairs, and repeat with a two-byte source offset.
+  Each result is compared to the independent CPU reconstruction.
+- `scripts/gpuq try -- cargo test --release -p kaplumba-engine --test linear_metal
+  metal_linear_matches_cpu_integer_matrix -- --exact --nocapture`: passed for
+  all aligned and unaligned cases (0.09–0.10 s test time).
+- Sabotage observations: hardcoding every codebook to Plain made Mul1 fail
+  numerically at `bits=1 index=16` (`expected=1.6043929`, `actual=7.6835938`).
+  Hardcoding the dispatch table to rate 3 failed route identity at rate 1
+  (`linear_gemv_exl3_k3` vs expected `..._k1`). Setting the offset to zero for
+  a prefixed unaligned tensor failed with `packed buffer length 2050 does not
+  match 2048`. All sabotages were reverted and the matrix passed again.
+- A separate attempt to alter the runtime rate field in the specialized integer
+  decode params did not fail: the integer rate is encoded by the selected kernel
+  pipeline. Route identity, rather than that unused runtime field, is the
+  load-bearing rate assertion. No output-tail case applies to the single-query
+  row-major decode API, whose validated dimensions are tile aligned.

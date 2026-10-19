@@ -209,9 +209,31 @@ fn expected_shape_rows(
 fn metal_linear_matches_cpu_integer_matrix() {
     let kernels = LinearKernels::new().expect("Metal linear kernels should compile");
     let (input, input_signs, output_signs) = vectors();
+    let device = Device::system_default().expect("Metal device");
     for bits in 1..=8 {
         for codebook in [Codebook::Plain, Codebook::Mcg, Codebook::Mul1] {
+            let kernel_codebook = kernel_codebook(codebook);
+            let kernel_name = kernels
+                .decode_gemv_kernel_name(Exl3Rate::Integer(bits), 0, kernel_codebook)
+                .expect("every integer rate/codebook pair has a decode route");
+            assert!(
+                kernels.exl3_gemv_pipeline_by_name(&kernel_name).is_some(),
+                "missing pipeline {kernel_name} for {bits} bpw {codebook:?}"
+            );
+            match codebook {
+                Codebook::Mcg => assert!(kernel_name.contains("_mcg"), "{kernel_name}"),
+                Codebook::Plain | Codebook::Mul1 => assert_eq!(
+                    kernel_name,
+                    format!("linear_gemv_exl3_k{bits}"),
+                    "{codebook:?} must use the runtime-codebook generic kernel"
+                ),
+            }
             let packed = matrix_packed_integer(bits, bits as u32 * 71);
+            let packed_buffer = device.new_buffer_with_data(
+                packed.as_ptr() as *const c_void,
+                (packed.len() * size_of::<u16>()) as u64,
+                MTLResourceOptions::StorageModeShared,
+            );
             let expected = expected_gemv(
                 &packed,
                 &input,
@@ -221,15 +243,17 @@ fn metal_linear_matches_cpu_integer_matrix() {
                 codebook,
             );
             let actual = kernels
-                .gemv(LinearRequest {
-                    packed: &packed,
+                .gemv_buffer(LinearBufferRequest {
+                    packed: &packed_buffer,
+                    packed_offset: 0,
                     input: &input,
                     input_signs: &input_signs,
                     output_signs: &output_signs,
                     in_features: 128,
                     out_features: 128,
                     rate: Exl3Rate::Integer(bits),
-                    codebook: kernel_codebook(codebook),
+                    codebook: kernel_codebook,
+                    perm_mode: 0,
                 })
                 .unwrap();
             for (index, value) in actual.iter().enumerate() {
@@ -237,6 +261,46 @@ fn metal_linear_matches_cpu_integer_matrix() {
                 assert!(
                     (actual - expected[index]).abs() < 5e-2,
                     "bits={bits} codebook={codebook:?} index={index} expected={} actual={actual}",
+                    expected[index]
+                );
+            }
+
+            let mut prefixed = Vec::with_capacity(packed.len() + 1);
+            prefixed.push(0xdead);
+            prefixed.extend_from_slice(&packed);
+            let unaligned_buffer = device.new_buffer_with_data(
+                prefixed.as_ptr() as *const c_void,
+                (prefixed.len() * size_of::<u16>()) as u64,
+                MTLResourceOptions::StorageModeShared,
+            );
+            let unaligned_name = kernels
+                .decode_gemv_kernel_name(Exl3Rate::Integer(bits), 2, kernel_codebook)
+                .expect("unaligned integer rate/codebook pair has a decode route");
+            assert!(
+                kernels
+                    .exl3_gemv_pipeline_by_name(&unaligned_name)
+                    .is_some(),
+                "missing pipeline {unaligned_name} for unaligned {bits} bpw {codebook:?}"
+            );
+            let unaligned = kernels
+                .gemv_buffer(LinearBufferRequest {
+                    packed: &unaligned_buffer,
+                    packed_offset: 2,
+                    input: &input,
+                    input_signs: &input_signs,
+                    output_signs: &output_signs,
+                    in_features: 128,
+                    out_features: 128,
+                    rate: Exl3Rate::Integer(bits),
+                    codebook: kernel_codebook,
+                    perm_mode: 0,
+                })
+                .unwrap();
+            for (index, value) in unaligned.iter().enumerate() {
+                let actual = f16::from_bits(*value).to_f32();
+                assert!(
+                    (actual - expected[index]).abs() < 5e-2,
+                    "unaligned bits={bits} codebook={codebook:?} index={index} expected={} actual={actual}",
                     expected[index]
                 );
             }

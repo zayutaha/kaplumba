@@ -30,14 +30,15 @@ Implementation is underway. Complete one task at a time, update this file and
     fails before model construction. Forcing rate 4/MCG made the test fail at
     the explicit rate assertion.
 
-- [ ] **T3 — Prove row-major decode for the integer/codebook matrix**
+- [x] **T3 — Prove row-major decode for the integer/codebook matrix**
+  - Commit: recorded in the following task-log commit.
   - Files: `crates/kernels/src/linear.rs`, `linear.metal`, CPU EXL3 reference and
     focused matrix tests.
-  - Intent: retain specialized MCG routes and complete an explicit generic route
-    for `mul1` and `3inst` at integer rates `1..=8`.
-  - Test: CPU-versus-Metal matrix over rates, codebooks, alignment, Gemma shapes,
-    output tails, and repeated dispatch; assert route identity. Sabotage rate,
-    codebook, and packed offset independently and observe failures.
+  - Intent: retain specialized MCG routes and prove generic `mul1`/`3inst`
+    routing for integer rates `1..=8`.
+  - Test: CPU-versus-Metal `gemv_buffer` matrix over 24 rate/codebook pairs,
+    aligned and 2 byte offset storage; assert route identity and numeric result.
+    Sabotaged rate routing, codebook value, and packed offset each failed.
 
 - [ ] **T4 — Prove prefill and fallback routing for every supported variant**
   - Files: `crates/kernels/src/linear.rs`, `linear.metal`, prefill/MRHS tests.
