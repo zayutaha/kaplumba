@@ -94,7 +94,7 @@ explicitly authorized full implementation afterward; proceed through its gates.
       Gate/Up 61.858 ms. This is not the T4 eligibility result: only two
       rotations/five samples, per-sample thread creation, no measured thermal
       trace, and no same-run CPU-share/GPU-removed deadline comparison.
-      Commit: pending.
+      Commit: `4afb009d`.
 
 - [ ] **T5 — Measure one- and 60-boundary synchronization cost.**
   - **Files:** T1 probe/evidence; no product projection routing.
