@@ -4816,6 +4816,7 @@ impl TextModel {
                 host_token: &host_token_buffer,
                 step_idx,
             }),
+            None,
             self.sparse_embedding && !defer_sparse_embedding,
             defer_sparse_embedding,
         );
@@ -5254,6 +5255,17 @@ impl TextModel {
         encoder: &mut MetalEncoder,
         pick: Option<HeadPick>,
     ) -> Result<(), ModelError> {
+        self.forward_buffer_into_pick_with_taps(token_ids, positions, encoder, pick, None)
+    }
+
+    fn forward_buffer_into_pick_with_taps(
+        &mut self,
+        token_ids: &[u32],
+        positions: &[u32],
+        encoder: &mut MetalEncoder,
+        pick: Option<HeadPick>,
+        layer_taps: Option<&Buffer>,
+    ) -> Result<(), ModelError> {
         if token_ids.len() != positions.len() || token_ids.is_empty() {
             return Err(ModelError::InvalidInput(
                 "model token and position counts must match and be non-empty".to_string(),
@@ -5313,7 +5325,7 @@ impl TextModel {
             gpu.chunks += 1;
             gpu.chunk_rows = token_ids.len();
             self.forward_chunk_pick(
-                token_ids, positions, encoder, &mut gpu, true, pick, None, false, false,
+                token_ids, positions, encoder, &mut gpu, true, pick, None, layer_taps, false, false,
             )
         } else {
             // Only the last chunk's logits survive this loop, so only the last
@@ -5337,6 +5349,7 @@ impl TextModel {
                     last,
                     pick,
                     None,
+                    layer_taps,
                     false,
                     false,
                 ) {
@@ -5402,6 +5415,7 @@ impl TextModel {
             run_head,
             Some(pick),
             out,
+            None,
             false,
             false,
         )
@@ -5419,6 +5433,7 @@ impl TextModel {
         run_head: bool,
         pick: Option<HeadPick>,
         out: Option<HeadOut<'_>>,
+        layer_taps: Option<&Buffer>,
         encoder_already_drained: bool,
         defer_sparse_embedding: bool,
     ) -> Result<(), ModelError> {
@@ -5683,6 +5698,16 @@ impl TextModel {
                 &mut timer,
                 gpu,
             )?;
+            if let Some(taps) = layer_taps {
+                self.elements.encode_copy_region(
+                    encoder,
+                    output,
+                    taps,
+                    hidden,
+                    ((tokens - 1) * hidden) as u64 * 2,
+                    index as u64 * hidden as u64 * 2,
+                )?;
+            }
             if profile {
                 // Per-layer host-flush cost. `phase` is read but not reset here:
                 // it is the start of this layer, and resetting per layer would
@@ -6229,6 +6254,40 @@ impl TextModel {
         self.vocab_size
     }
 
+    /// Current decode GEMV route for every quantized projection. Diagnostic
+    /// evidence only; it does not build or mutate any pipeline.
+    pub fn projection_route_ids(&self) -> Vec<(String, String)> {
+        let mut routes = Vec::with_capacity(self.layers.len() * 7 + 1);
+        let mut add = |name: String, linear: &QuantizedLinear| {
+            let route = self
+                .linear
+                .gemv_dispatch_route_name(
+                    linear.rate,
+                    linear.metal_offset,
+                    linear.permutation_mode,
+                    linear.codebook,
+                    linear.in_features,
+                    linear.out_features,
+                )
+                .unwrap_or_else(|| "unresolved".to_string());
+            routes.push((name, route));
+        };
+        for (index, layer) in self.layers.iter().enumerate() {
+            let prefix = format!("layers.{index}");
+            add(format!("{prefix}.q_proj"), &layer.weights.q_proj);
+            add(format!("{prefix}.k_proj"), &layer.weights.k_proj);
+            if let Some(v_proj) = &layer.weights.v_proj {
+                add(format!("{prefix}.v_proj"), v_proj);
+            }
+            add(format!("{prefix}.o_proj"), &layer.weights.o_proj);
+            add(format!("{prefix}.gate_proj"), &layer.weights.gate_proj);
+            add(format!("{prefix}.up_proj"), &layer.weights.up_proj);
+            add(format!("{prefix}.down_proj"), &layer.weights.down_proj);
+        }
+        add("lm_head".to_string(), &self.lm_head);
+        routes
+    }
+
     pub fn hidden_size(&self) -> usize {
         self.hidden_size
     }
@@ -6552,6 +6611,68 @@ impl TextModel {
             std::ptr::copy_nonoverlapping(src, logits.as_mut_ptr(), self.vocab_size);
         }
         Ok((hidden_out, logits))
+    }
+
+    /// Diagnostic forward returning the last-row output of every decoder layer,
+    /// raw logits, and softcapped logits. Layer taps use one fixed-size shared
+    /// buffer and copies in the existing command stream; normal forward calls
+    /// do not allocate or synchronize for taps.
+    pub fn forward_with_layer_taps(
+        &mut self,
+        token_ids: &[u32],
+        positions: &[u32],
+    ) -> Result<(Vec<u16>, Vec<u16>, Vec<u16>), ModelError> {
+        if token_ids.len() != positions.len() || token_ids.is_empty() {
+            return Err(ModelError::InvalidInput(
+                "model token and position counts must match and be non-empty".to_string(),
+            ));
+        }
+        let tap_elements = self
+            .layers
+            .len()
+            .checked_mul(self.hidden_size)
+            .ok_or_else(|| ModelError::InvalidConfig("layer tap size overflows".to_string()))?;
+        let tap_bytes = u64::try_from(tap_elements.checked_mul(2).ok_or_else(|| {
+            ModelError::InvalidConfig("layer tap byte size overflows".to_string())
+        })?)
+        .map_err(|_| ModelError::InvalidConfig("layer tap byte size overflows".to_string()))?;
+        let device = system_device()?;
+        let layer_taps = device.new_buffer(tap_bytes, metal::MTLResourceOptions::StorageModeShared);
+        let queue = self.forward_queue.clone();
+        let mut encoder = MetalEncoder::new(&queue)?;
+        if let Err(error) = self.forward_buffer_into_pick_with_taps(
+            token_ids,
+            positions,
+            &mut encoder,
+            None,
+            Some(&layer_taps),
+        ) {
+            encoder.abandon();
+            return Err(error);
+        }
+        encoder.commit_and_wait()?;
+
+        let mut taps = vec![0u16; tap_elements];
+        let mut raw_logits = vec![0u16; self.vocab_size];
+        let mut capped_logits = vec![0u16; self.vocab_size];
+        unsafe {
+            std::ptr::copy_nonoverlapping(
+                layer_taps.contents() as *const u16,
+                taps.as_mut_ptr(),
+                tap_elements,
+            );
+            std::ptr::copy_nonoverlapping(
+                self.scratch.logits.contents() as *const u16,
+                raw_logits.as_mut_ptr(),
+                self.vocab_size,
+            );
+            std::ptr::copy_nonoverlapping(
+                self.scratch.capped.contents() as *const u16,
+                capped_logits.as_mut_ptr(),
+                self.vocab_size,
+            );
+        }
+        Ok((taps, raw_logits, capped_logits))
     }
 }
 

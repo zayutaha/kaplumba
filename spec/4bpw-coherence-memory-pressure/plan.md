@@ -62,6 +62,14 @@ Diagnostic taps are test-only or opt-in and cannot add synchronization to the
 production path. Each tap run uses one command-buffer completion boundary so
 the captured buffer is complete before host comparison.
 
+The T6 harness copies the last query row after each layer into one fixed
+`[layers, hidden]` shared buffer, then reads it after the ordinary forward
+completion. It also captures raw and softcapped logits plus the production
+route IDs. The test loads source and repacked checkpoints serially, retaining
+only these small CPU results between loads. The full comparison must wait until
+the 16k policy, weight residency, embedding/vision placement, and KV transition
+work make a normal admission safe; force-loading is not an acceptance run.
+
 ### Memory plan
 
 Construct a `MemoryPlan` from header-only checkpoint inspection and host state:
@@ -216,15 +224,15 @@ valid.
 2. Add complete repack validation and manifest publication.
 3. Regenerate to a new path and verify it without loading a model.
 4. Add load-time trust validation and corruption tests.
-5. Build the serialized source/repack localization harness.
-6. Correct the first proven numeric or routing defect, amending this spec first
-   if the required change falls outside listed touchpoints.
-7. Prove template and sampler parity after logits pass.
-8. Introduce model-specific context policy and exact memory plan.
-9. Split layer/head residency and select the smallest speed-neutral pinned set.
-10. Add synchronized KV shrink on reset and transition accounting.
-11. Integrate CLI/server diagnostics and ready-state behavior.
-12. Run correctness acceptance, then memory acceptance, then performance and 3
+5. Build the serialized source/repack localization harness and correct proven
+   projection defects.
+6. Introduce model-specific context policy, adaptive placement, embedding/vision
+   exclusion, and KV transition accounting so whole-model admission is safe.
+7. Run the serialized full-model comparison through normal admission; localize
+   and correct the earliest remaining divergence.
+8. Prove template and sampler parity after logits pass.
+9. Integrate CLI/server diagnostics and ready-state behavior.
+10. Run correctness acceptance, then memory acceptance, then performance and 3
     bpw controls. Correctness failure stops later claims.
 
 All model loads run through `scripts/gpuq try --`. A status check immediately

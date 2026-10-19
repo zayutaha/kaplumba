@@ -59,23 +59,12 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     rate/layout/codebook/offset/route sabotage. Completed in commit `e4614044`;
     evidence is in `implementation_notes.md`.
 
-- [ ] **T6 — Localize and correct full-model divergence**
-  - Files: model diagnostic hooks, serialized real-checkpoint comparison test,
-    then only the first proven defective implementation path.
-  - Intent: compare layer taps and raw/softcapped logits from source and freshly
-    repacked checkpoints and correct the earliest divergence.
-  - Verify: complete corpus, finite-value checks, R4 logit bounds, route IDs,
-    pipeline on/off, repeated processes, and a sabotage at the corrected branch.
-    Amend spec/plan before editing if the proven cause is outside current scope.
-
-- [ ] **T7 — Prove templates and sampled-token coherence**
-  - Files: `chat.rs`, `sampler.rs`, CLI/server fixtures; production code only if
-    these tests identify a defect.
-  - Intent: make exact prompt rendering and CPU/device sampling behavior equal
-    across CLI, chat, server, source, and repacked paths.
-  - Verify: roles, BOS/EOS, multi-turn, Unicode, reset, top-k ordering, top-p
-    boundary, RNG advancement, fixed seeds, pipeline on/off, 200-token outputs,
-    and independent template/sampler sabotages.
+- [x] **T6a — Add full-model diagnostic taps and comparison harness**
+  - Files: `model.rs`, `real_4bpw_coherence.rs`.
+  - Intent: capture per-layer last-row activations, raw and softcapped logits,
+    and projection route IDs in a serial source/repack comparison.
+  - Verify: diagnostic test target compiles; full-model execution is deferred
+    until T8–T11 make normal model admission safe. Completed in commit `HASH`.
 
 - [ ] **T8 — Add a model-specific 16k default and unified context policy**
   - Files: config/model/generate/chat plus CLI/server status and focused tests.
@@ -107,6 +96,26 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Verify: every growth rung/boundary/overflow, pending-GPU-work ordering,
     sliding-ring migration, reset token equivalence, and five grow/reset cycles
     without capacity or memory staircase; sabotage the shrink and wait steps.
+
+- [ ] **T6 — Localize and correct full-model divergence after safe admission**
+  - Files: model diagnostic hooks, serialized real-checkpoint comparison test,
+    then only the first proven defective implementation path.
+  - Intent: compare layer taps and raw/softcapped logits from source and freshly
+    repacked checkpoints and correct the earliest divergence.
+  - Verify: complete corpus, finite-value checks, R4 logit bounds, route IDs,
+    pipeline on/off, repeated processes, and a sabotage at the corrected branch.
+    Depends on T8–T11 because the current normal admission rejects even a 64-token
+    request before mapping; do not replace this with a force-loaded acceptance run.
+    Amend spec/plan before editing if the proven cause is outside current scope.
+
+- [ ] **T7 — Prove templates and sampled-token coherence**
+  - Files: `chat.rs`, `sampler.rs`, CLI/server fixtures; production code only if
+    these tests identify a defect.
+  - Intent: make exact prompt rendering and CPU/device sampling behavior equal
+    across CLI, chat, server, source, and repacked paths.
+  - Verify: roles, BOS/EOS, multi-turn, Unicode, reset, top-k ordering, top-p
+    boundary, RNG advancement, fixed seeds, pipeline on/off, 200-token outputs,
+    and independent template/sampler sabotages.
 
 - [ ] **T12 — Make admission use the physical memory plan**
   - Files: `admission.rs`, model load diagnostics, CLI/server error plumbing.

@@ -318,3 +318,35 @@ preserve them and stage only the files owned by each task.
 - No full-model generation or full-model memory admission was run in T5. The
   route/parity checks use individual projection buffers and do not establish
   end-to-end token or logit coherence; T6 remains responsible for that.
+
+## T6a — Full-model diagnostic harness
+
+- Added `TextModel::forward_with_layer_taps`, an opt-in diagnostic forward that
+  copies the last query row after each decoder layer into one fixed
+  `[layer_count, hidden_size]` shared buffer. The copies are encoded in the same
+  command stream and read after its existing completion boundary. Normal callers
+  pass no tap buffer, allocate nothing extra, and add no synchronization.
+- Added `TextModel::projection_route_ids` to report the currently selected
+  decode GEMV route for every q/k/v/o/gate/up/down projection and the head.
+- Added ignored `real_4bpw_coherence.rs`: tokenizes short cases (greeting,
+  factual, arithmetic, structured, Unicode, instruction, multi-turn reference)
+  plus exact 1k/2k/8k/16k prompt lengths; loads source and repacked models
+  serially; records per-layer tap error, raw/capped logits, top-1 margin, and
+  source/repacked route IDs to JSON. It rejects non-finite activation/logit
+  values and applies the R4 softcapped-logit and greedy-margin bounds.
+- `cargo test -p kaplumba-engine --test real_4bpw_coherence --no-run` passes.
+  The generated corpus initially re-tokenized after every appended phrase and
+  spent 41 s before the model load; batching 256 phrases per expansion reduced
+  that to a handful of tokenization passes.
+- Safe normal-admission probe (no `KAPLUMBA_FORCE_LOAD`), with
+  `KAPLUMBA_CONTEXT_LIMIT=64`, stopped before Metal setup or payload mapping:
+  available `11,330,174,976 B`, existing swap `2,711,879,680 B`, weights
+  `16,077,993,060 B`, KV `57,687,040 B`, reserves `3,221,225,472 B`, estimated
+  peak `19,356,905,572 B`. Even a 64-token request is inadmissible in the current
+  policy. Therefore T6's full source/repack run is deferred until T8–T11 make
+  normal admission safe; a force-loaded run would violate the spec's memory
+  acceptance gate. The existing installed repack also predates T3/T4 manifest
+  publication and must not be used; regenerate to a new sibling path first.
+- T6a is harness infrastructure only. No whole-model parity, full-corpus
+  coherence, or layer-tap sabotage claim is made yet. The sequencing dependency
+  is recorded in `plan.md` and `tasks.md`; T6 remains open.
