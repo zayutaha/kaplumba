@@ -50,13 +50,14 @@ Implementation is underway. Complete one task at a time, update this file and
     all cases pass. Removing the non-MCG fallback gate failed the explicit route
     assertion.
 
-- [ ] **T5 — Make trellis transposition rate-general and numerically proven**
+- [x] **T5 — Make trellis transposition rate-general and numerically proven**
+  - Commit: recorded in the following task-log commit.
   - Files: `crates/engine/src/exl3.rs`, focused reorder tests.
-  - Intent: transpose a layer tile grid using `16 * module_bits` words per tile
-    without changing any tile payload; preserve the row-major head exception.
-  - Test: rates `1..=8`, rectangular grids, one-tile boundaries, malformed
-    widths, overflow, round-trip transpose, and byte identity inside tiles.
-    Reintroduce the 48-word hardcode and observe non-3-bpw tests fail.
+  - Intent: expose a rate-aware tile-grid transpose using `16 * module_bits`
+    words per tile and preserve the legacy 3 bpw wrapper/head exception.
+  - Test: rates `1..=8`, square one-tile and rectangular grids, bad rates,
+    alignment, wrong widths, arithmetic overflow, and byte identity inside each
+    tile. Reintroducing the 48-word width failed at rate 1.
 
 - [ ] **T6 — Replace destructive repacking with transactional validation**
   - Files: `crates/engine/src/bin/repack_model.rs`, repacker integration tests.

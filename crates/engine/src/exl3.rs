@@ -23,6 +23,8 @@ pub enum Exl3Error {
     FractionalWindowConflict,
     #[error("matrix dimensions must be multiples of 16, got {rows}x{columns}")]
     MatrixAlignment { rows: usize, columns: usize },
+    #[error("EXL3 trellis dimensions overflow addressable size")]
+    SizeOverflow,
     #[error("Hadamard dimensions must be multiples of 128, got {rows}x{columns}")]
     HadamardAlignment { rows: usize, columns: usize },
     #[error("sign vector has {actual} values, expected {expected}")]
@@ -820,19 +822,45 @@ pub fn repack_trellis_3bpw_tensor(packed_u16: &[u16]) -> Result<Vec<u16>, Exl3Er
     Ok(output)
 }
 
-/// Reorders a 3 bpw trellis tensor from row-major tiles (tile_k, tile_n)
-/// to column-major tiles (tile_n, tile_k).
-///
-/// In row-major, tile (tk, tn) is at index (tk * tiles_n + tn) * 48.
-/// In column-major, tile (tk, tn) is at index (tn * tiles_k + tk) * 48.
+/// Backward-compatible 3 bpw tile-grid reorder.
 pub fn reorder_tensor_to_colmajor(
     packed_u16: &[u16],
     in_features: usize,
     out_features: usize,
 ) -> Result<Vec<u16>, Exl3Error> {
+    reorder_tensor_to_colmajor_rate(packed_u16, in_features, out_features, 3)
+}
+
+/// Reorders integer-rate EXL3 tiles from row-major to column-major without
+/// changing any payload word within a 16x16 tile.
+pub fn reorder_tensor_to_colmajor_rate(
+    packed_u16: &[u16],
+    in_features: usize,
+    out_features: usize,
+    bits: u8,
+) -> Result<Vec<u16>, Exl3Error> {
+    if !(1..=8).contains(&bits) {
+        return Err(Exl3Error::UnsupportedRate(bits.to_string()));
+    }
+    if in_features == 0
+        || out_features == 0
+        || !in_features.is_multiple_of(16)
+        || !out_features.is_multiple_of(16)
+    {
+        return Err(Exl3Error::MatrixAlignment {
+            rows: in_features,
+            columns: out_features,
+        });
+    }
     let tiles_k = in_features / 16;
     let tiles_n = out_features / 16;
-    let expected = tiles_k * tiles_n * 48;
+    let words_per_tile = 16usize
+        .checked_mul(bits as usize)
+        .ok_or(Exl3Error::SizeOverflow)?;
+    let expected = tiles_k
+        .checked_mul(tiles_n)
+        .and_then(|tiles| tiles.checked_mul(words_per_tile))
+        .ok_or(Exl3Error::SizeOverflow)?;
     if packed_u16.len() != expected {
         return Err(Exl3Error::TrellisLength {
             actual: packed_u16.len(),
@@ -842,10 +870,10 @@ pub fn reorder_tensor_to_colmajor(
     let mut output = vec![0u16; expected];
     for tk in 0..tiles_k {
         for tn in 0..tiles_n {
-            let src_offset = (tk * tiles_n + tn) * 48;
-            let dst_offset = (tn * tiles_k + tk) * 48;
-            output[dst_offset..dst_offset + 48]
-                .copy_from_slice(&packed_u16[src_offset..src_offset + 48]);
+            let src_offset = (tk * tiles_n + tn) * words_per_tile;
+            let dst_offset = (tn * tiles_k + tk) * words_per_tile;
+            output[dst_offset..dst_offset + words_per_tile]
+                .copy_from_slice(&packed_u16[src_offset..src_offset + words_per_tile]);
         }
     }
     Ok(output)
@@ -957,6 +985,57 @@ mod tests {
                 windows
             );
         }
+    }
+
+    #[test]
+    fn colmajor_reorder_preserves_every_tile_for_integer_rates() {
+        for (input, output) in [(16usize, 16usize), (32, 48)] {
+            let tiles_k = input / 16;
+            let tiles_n = output / 16;
+            for bits in 1..=8 {
+                let words_per_tile = 16 * bits as usize;
+                let packed = (0..tiles_k * tiles_n * words_per_tile)
+                    .map(|word| (word as u16).wrapping_mul(97).wrapping_add(bits as u16))
+                    .collect::<Vec<_>>();
+                let reordered =
+                    reorder_tensor_to_colmajor_rate(&packed, input, output, bits).unwrap();
+                for tk in 0..tiles_k {
+                    for tn in 0..tiles_n {
+                        let source = (tk * tiles_n + tn) * words_per_tile;
+                        let destination = (tn * tiles_k + tk) * words_per_tile;
+                        assert_eq!(
+                            &reordered[destination..destination + words_per_tile],
+                            &packed[source..source + words_per_tile],
+                            "rate={bits} shape={input}x{output} tile=({tk},{tn})"
+                        );
+                    }
+                }
+                if bits == 3 {
+                    assert_eq!(
+                        reordered,
+                        reorder_tensor_to_colmajor(&packed, input, output).unwrap()
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn colmajor_reorder_rejects_bad_width_alignment_and_overflow() {
+        assert!(matches!(
+            reorder_tensor_to_colmajor_rate(&[], 16, 16, 0),
+            Err(Exl3Error::UnsupportedRate(_))
+        ));
+        assert!(matches!(
+            reorder_tensor_to_colmajor_rate(&[], 17, 16, 4),
+            Err(Exl3Error::MatrixAlignment { .. })
+        ));
+        let error = reorder_tensor_to_colmajor_rate(&[], 32, 48, 4).unwrap_err();
+        assert!(matches!(error, Exl3Error::TrellisLength { .. }));
+        assert!(matches!(
+            reorder_tensor_to_colmajor_rate(&[], usize::MAX - 15, 16, 8),
+            Err(Exl3Error::SizeOverflow)
+        ));
     }
 
     #[test]

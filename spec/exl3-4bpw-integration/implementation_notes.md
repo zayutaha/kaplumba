@@ -313,3 +313,20 @@ the repository, record its exact token count, and keep the model process under
   left the MMA dispatch probe at `NONE` instead of the expected generic
   `128X64`, and the test failed on its route assertion. Restored the gate and
   reran the test successfully.
+
+## T5 — rate-general tile reorder
+
+- Added `reorder_tensor_to_colmajor_rate` in `crates/engine/src/exl3.rs`, using
+  exactly `16 * bits` u16 words per integer-rate tile. The existing
+  `reorder_tensor_to_colmajor` remains as a compatibility wrapper for 3 bpw.
+- The new API rejects rates outside 1–8, zero/misaligned dimensions, incorrect
+  payload lengths, and checked arithmetic overflow before allocating. It
+  transposes only tile positions; each tile's payload words are copied as-is.
+- `cargo test -p kaplumba-engine colmajor_reorder --lib`: 2 passed. Coverage
+  includes every integer rate on both a one-tile square and a 2x3 rectangular
+  grid, wrong width, malformed alignment, bad rate, overflow, and exact payload
+  equality.
+- Replaced the computed tile width with 48 as sabotage. The rate-1 test failed
+  with `TrellisLength { actual: 16, expected: 48 }`. Restored the dynamic width.
+- The repacker still calls the legacy wrapper until T6 switches it to each
+  module's validated rate; the lm_head row-major exception remains there.
