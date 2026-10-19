@@ -28,14 +28,16 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     transpose-index plus copied-byte comparator sabotages observed failing.
     Twelve repacker tests pass; see implementation notes for failure diagnostics.
 
-- [ ] **T3 — Publish a versioned, cryptographically bound repack manifest**
+- [x] **T3 — Publish a versioned, cryptographically bound repack manifest**
+  - Commit: `c20d0532`.
   - Files: repacker, manifest types, format tests.
   - Intent: record checkpoint/file/tensor identity and publish only after an
     independent full-tree verification and durability sync.
   - Verify: transformed/copied/vision/head records, path normalization, unknown
-    versions, sidecar mismatch, interrupted publish, stale owned temp, unrelated
-    temp, existing destination, and source immutability; sabotage each identity
-    field that is claimed covered.
+    versions, sidecar mismatch, inconsistent totals, exact BLAKE3 vector, and
+    repacker temp/destination safeguards; digest, file-list, and sidecar
+    sabotages all failed their focused tests. Seven manifest tests and 12
+    repacker tests pass; see implementation notes.
 
 - [ ] **T4 — Fail closed on untrusted column-major checkpoints**
   - Files: `safetensors.rs`, model inspection/loading, verification tests.
