@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
@@ -8,8 +8,9 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::config::{
-    ConfigError, Gemma4Config, GenerationConfig, MCG_MULTIPLIER, QuantizationConfig, TensorStorage,
-    load_config, load_generation_config, load_quantization_config,
+    ConfigError, Exl3Codebook, Gemma4Config, GenerationConfig, MCG_MULTIPLIER, MUL1_MULTIPLIER,
+    QuantizationConfig, TensorStorage, load_config, load_generation_config,
+    load_quantization_config,
 };
 
 const MAX_HEADER_BYTES: u64 = 128 * 1024 * 1024;
@@ -543,7 +544,7 @@ fn validate_storage(
             ))
         })?;
         let shape_matches = tensor.shape == metadata.shape
-            || (quantization.layout.as_deref() == Some("colmajor")
+            || (storage.layout.as_deref().or(quantization.layout.as_deref()) == Some("colmajor")
                 && tensor.shape.len() == 3
                 && metadata.shape.len() == 3
                 && tensor.shape[0] == metadata.shape[1]
@@ -574,21 +575,25 @@ fn validate_storage(
     let bits = storage.bits_per_weight.ok_or_else(|| {
         SafetensorError::Metadata(format!("missing bits_per_weight for {module}"))
     })?;
-    let expected_bits = if module == "lm_head" {
-        quantization.head_bits as f64
-    } else if module.starts_with("model.language_model.layers.") {
-        quantization.bits as f64
-    } else {
-        bits
-    };
-    if bits != expected_bits {
+    if bits.fract() != 0.0 || !(1.0..=8.0).contains(&bits) {
         return Err(SafetensorError::Metadata(format!(
-            "bitrate mismatch for {module}: {bits} versus {expected_bits}"
+            "unsupported EXL3 bitrate {bits} for {module}"
         )));
     }
-    if quantization.codebook == "mcg" && storage.mcg_multiplier != Some(MCG_MULTIPLIER) {
+    let codebook = storage
+        .codebook
+        .as_deref()
+        .unwrap_or(&quantization.codebook);
+    let codebook = Exl3Codebook::parse(codebook)
+        .map_err(|error| SafetensorError::Metadata(error.to_string()))?;
+    if codebook == Exl3Codebook::Mcg && storage.mcg_multiplier != Some(MCG_MULTIPLIER) {
         return Err(SafetensorError::Metadata(format!(
             "mcg multiplier mismatch for {module}"
+        )));
+    }
+    if codebook == Exl3Codebook::Mul1 && storage.mul1_multiplier != Some(MUL1_MULTIPLIER) {
+        return Err(SafetensorError::Metadata(format!(
+            "mul1 multiplier mismatch for {module}"
         )));
     }
     let trellis_name = format!("{module}.trellis");
@@ -619,7 +624,7 @@ fn validate_storage(
             )));
         }
     }
-    if quantization.codebook == "mcg" {
+    if codebook == Exl3Codebook::Mcg {
         let mcg_name = format!("{module}.mcg");
         let mcg = selection
             .tensors
@@ -632,6 +637,74 @@ fn validate_storage(
                 "invalid EXL3 mcg tensor {mcg_name}"
             )));
         }
+    }
+    for (suffix, expected) in [
+        ("mcg", Some(MCG_MULTIPLIER)),
+        ("mul1", Some(MUL1_MULTIPLIER)),
+    ] {
+        let name = format!("{module}.{suffix}");
+        let present = selection.tensors.contains_key(&name);
+        let required = match codebook {
+            Exl3Codebook::Mcg => suffix == "mcg",
+            Exl3Codebook::Mul1 => suffix == "mul1",
+            Exl3Codebook::Plain => false,
+        };
+        if present != required {
+            return Err(SafetensorError::Metadata(format!(
+                "conflicting or missing {suffix} marker for {module}"
+            )));
+        }
+        if present {
+            validate_codebook_marker(selection, &name, expected.unwrap())?;
+        }
+    }
+    Ok(())
+}
+
+fn read_i32_marker(selection: &TextTensorSelection, name: &str) -> Result<u32, SafetensorError> {
+    let shard_name = selection
+        .tensor_shards
+        .get(name)
+        .ok_or_else(|| SafetensorError::Metadata(format!("missing shard mapping for {name}")))?;
+    let shard = selection
+        .shards
+        .get(shard_name)
+        .ok_or_else(|| SafetensorError::Metadata(format!("missing shard {shard_name}")))?;
+    let range = shard
+        .absolute_range(name)
+        .ok_or_else(|| SafetensorError::Metadata(format!("missing marker range for {name}")))?;
+    if range.1.checked_sub(range.0) != Some(4) {
+        return Err(SafetensorError::Metadata(format!(
+            "marker must be one int32 for {name}"
+        )));
+    }
+    let mut file = File::open(&shard.path).map_err(|source| SafetensorError::Io {
+        path: shard.path.clone(),
+        source,
+    })?;
+    file.seek(std::io::SeekFrom::Start(range.0))
+        .map_err(|source| SafetensorError::Io {
+            path: shard.path.clone(),
+            source,
+        })?;
+    let mut bytes = [0u8; 4];
+    file.read_exact(&mut bytes)
+        .map_err(|source| SafetensorError::Io {
+            path: shard.path.clone(),
+            source,
+        })?;
+    Ok(u32::from_le_bytes(bytes))
+}
+
+fn validate_codebook_marker(
+    selection: &TextTensorSelection,
+    name: &str,
+    expected: u32,
+) -> Result<(), SafetensorError> {
+    if read_i32_marker(selection, name)? != expected {
+        return Err(SafetensorError::Metadata(format!(
+            "invalid codebook marker value for {name}"
+        )));
     }
     Ok(())
 }
@@ -820,17 +893,19 @@ fn add_quantized_tensor_names(
         }
         expected.insert(name);
     }
-    if storage
-        .stored_tensors
-        .contains_key(&format!("{module}.mcg"))
-    {
-        let name = format!("{module}.mcg");
-        if !selection.tensors.contains_key(&name) {
-            return Err(SafetensorError::Metadata(format!(
-                "missing quantized text tensor {name}"
-            )));
+    for suffix in ["mcg", "mul1"] {
+        if storage
+            .stored_tensors
+            .contains_key(&format!("{module}.{suffix}"))
+        {
+            let name = format!("{module}.{suffix}");
+            if !selection.tensors.contains_key(&name) {
+                return Err(SafetensorError::Metadata(format!(
+                    "missing quantized text tensor {name}"
+                )));
+            }
+            expected.insert(name);
         }
-        expected.insert(name);
     }
     Ok(())
 }
@@ -842,10 +917,10 @@ fn validate_linear_geometry(
     storage: &TensorStorage,
     selection: &TextTensorSelection,
 ) -> Result<(), SafetensorError> {
-    let (input, output, bits) =
-        linear_dimensions(config, quantization, module).ok_or_else(|| {
-            SafetensorError::Metadata(format!("cannot determine dimensions for {module}"))
-        })?;
+    let (input, output, _) = linear_dimensions(config, quantization, module).ok_or_else(|| {
+        SafetensorError::Metadata(format!("cannot determine dimensions for {module}"))
+    })?;
+    let bits = storage.bits_per_weight.unwrap_or(quantization.bits as f64);
     if input == 0 || output == 0 || !input.is_multiple_of(16) || !output.is_multiple_of(16) {
         return Err(SafetensorError::Metadata(format!(
             "linear dimensions are not tile-aligned for {module}"
@@ -867,6 +942,23 @@ fn validate_linear_geometry(
     } else {
         "sv"
     };
+    for (suffix, length) in [(input_sign, input), (output_sign, output)] {
+        let name = format!("{module}.{suffix}");
+        let tensor = selection
+            .tensors
+            .get(&name)
+            .ok_or_else(|| SafetensorError::Metadata(format!("missing sign tensor {name}")))?;
+        let valid_shape = if suffix.ends_with('h') {
+            tensor.shape == [length]
+        } else {
+            tensor.shape.len() == 1 && tensor.shape[0].checked_mul(16) == Some(length)
+        };
+        if !valid_shape || tensor.dtype != DType::F16 {
+            return Err(SafetensorError::Metadata(format!(
+                "sign tensor shape mismatch for {name}"
+            )));
+        }
+    }
     if input_sign == "suh" {
         expect_plain_tensor(
             selection,
@@ -891,12 +983,14 @@ fn validate_linear_geometry(
         .ok_or_else(|| SafetensorError::Metadata(format!("missing trellis for {module}")))?;
     if bits.fract() == 0.0 {
         let packed_width = (bits as usize * 256) / 16;
-        let expected_shape =
-            if quantization.layout.as_deref() == Some("colmajor") && module != "lm_head" {
-                vec![output / 16, input / 16, packed_width]
-            } else {
-                vec![input / 16, output / 16, packed_width]
-            };
+        let expected_shape = if storage.layout.as_deref().or(quantization.layout.as_deref())
+            == Some("colmajor")
+            && module != "lm_head"
+        {
+            vec![output / 16, input / 16, packed_width]
+        } else {
+            vec![input / 16, output / 16, packed_width]
+        };
         if trellis.shape != expected_shape {
             return Err(SafetensorError::Metadata(format!(
                 "trellis shape mismatch for {module}"
@@ -1159,7 +1253,7 @@ mod tests {
     /// anything about the data, and both checkpoints in this repository are the
     /// same architecture, so the graph pins must accept both.
     #[test]
-    fn accepts_any_supported_mcg_bitrate_pair() {
+    fn accepts_supported_bitrate_pairs_and_all_canonical_codebooks() {
         for (bits, head_bits) in [(3.0f32, 6u8), (4.0, 8), (2.0, 4), (8.0, 8)] {
             let mut value: serde_json::Value = serde_json::from_slice(&base_config_with_rates(
                 vec!["sliding_attention"],
@@ -1180,27 +1274,23 @@ mod tests {
         }
     }
 
-    /// Relaxing the rate must not open the codebook: the decode path folds the
-    /// codebook to a compile-time constant, so a `mul1` checkpoint would decode
-    /// to noise through the MCG kernel.
+    /// All upstream codebook names and the legacy `plain` alias canonicalize at
+    /// the metadata boundary. Kernel routing is tested separately.
     #[test]
-    fn still_rejects_a_non_mcg_codebook_at_any_rate() {
-        let mut value: serde_json::Value =
-            serde_json::from_slice(&base_config_with_rates(vec!["sliding_attention"], 4.0, 8))
-                .unwrap();
-        value["text_config"]["layer_types"] = json!(sixty_layer_types());
-        value["text_config"]["num_hidden_layers"] = json!(60);
-        value["quantization_config"]["codebook"] = json!("mul1");
-        let config = crate::config::parse_config(&serde_json::to_vec(&value).unwrap())
-            .unwrap_or_else(|e| panic!("parse should succeed; the gate is later: {e}"));
-        let error = config
-            .validate_current_checkpoint()
-            .unwrap_err()
-            .to_string();
-        assert!(
-            error.contains("codebook"),
-            "a mul1 checkpoint must be refused, got: {error}"
-        );
+    fn accepts_all_canonical_codebooks_at_any_supported_rate() {
+        for codebook in ["mcg", "mul1", "3inst", "plain"] {
+            let mut value: serde_json::Value =
+                serde_json::from_slice(&base_config_with_rates(vec!["sliding_attention"], 4.0, 8))
+                    .unwrap();
+            value["text_config"]["layer_types"] = json!(sixty_layer_types());
+            value["text_config"]["num_hidden_layers"] = json!(60);
+            value["quantization_config"]["codebook"] = json!(codebook);
+            let config = crate::config::parse_config(&serde_json::to_vec(&value).unwrap())
+                .unwrap_or_else(|e| panic!("{codebook} parse failed: {e}"));
+            config
+                .validate_current_checkpoint()
+                .unwrap_or_else(|e| panic!("{codebook} rejected: {e}"));
+        }
     }
 
     /// The head bitrate is no longer a constant, so its bound has to be enforced
@@ -1257,6 +1347,39 @@ mod tests {
         write_shard(&bad_path, vec![("weight", DType::F32, vec![2], vec![0; 4])]);
         let error = read_shard_header(&bad_path).unwrap_err().to_string();
         assert!(error.contains("byte size"));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn validates_the_payload_of_codebook_marker_tensors() {
+        let dir = temp_dir("codebook-marker");
+        let shard = dir.join("model.safetensors");
+        let name = "model.language_model.layers.0.q_proj.mcg";
+        write_shard(
+            &shard,
+            vec![(
+                name,
+                DType::I32,
+                vec![],
+                MCG_MULTIPLIER.to_le_bytes().to_vec(),
+            )],
+        );
+        let index_path = dir.join("model.safetensors.index.json");
+        fs::write(
+            &index_path,
+            serde_json::to_vec(&json!({
+                "metadata": {"total_size": 4},
+                "weight_map": {"model.language_model.layers.0.q_proj.mcg": "model.safetensors"}
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let selection = load_text_selection(&dir, read_index(&index_path).unwrap()).unwrap();
+        validate_codebook_marker(&selection, name, MCG_MULTIPLIER).unwrap();
+        let error = validate_codebook_marker(&selection, name, MUL1_MULTIPLIER)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("invalid codebook marker value"));
         fs::remove_dir_all(dir).unwrap();
     }
 

@@ -212,3 +212,31 @@ The final 16k acceptance run must wrap the release binary with
 `kern.memorystatus_vm_pressure_level`, and page-ins. Generate the prompt outside
 the repository, record its exact token count, and keep the model process under
 `scripts/gpuq try`.
+
+## T1 — descriptor and metadata validation
+
+- Added typed EXL3 codebook, layout, sign-encoding, and module descriptors in
+  `crates/engine/src/config.rs`. `3inst` and legacy `plain` resolve to the same
+  internal codebook. Module records can override nominal rate/codebook/layout.
+- Module rates are restricted to integer 1–8. The nominal quantization summary
+  no longer forces each layer to match its target rate; actual trellis width is
+  checked against each module's own rate, including the head. Loader routing is T2.
+- MCG and Mul1 require their metadata marker and fixed multiplier. Safetensors
+  inspection reads the four marker bytes from the shard before allocation and
+  checks the stored value. 3INST forbids either marker. Mixed sign encodings,
+  malformed packed/unpacked sign shapes, unsupported layouts, and unknown
+  decoding-shaped fields fail validation; unknown harmless fields are retained.
+- Focused tests passed:
+  `cargo test -p kaplumba-engine config::tests:: --lib` (6 passed) and
+  `cargo test -p kaplumba-engine safetensors::tests:: --lib` (14 passed,
+  1 ignored because it requires `KAPLUMBA_TEST_MODEL`). The safetensors marker
+  fixture proves correct MCG value acceptance and wrong-value rejection.
+- Validator sabotage: temporarily replaced the per-module bitrate guard with
+  `if false`; the descriptor test failed on a 9 bpw module with an
+  `unwrap_err()` diagnostic showing the invalid config was accepted. Restored
+  the guard and reran the config suite successfully.
+- `cargo fmt --all -- --check` also reported formatting changes in the user's
+  already-dirty `crates/engine/tests/hybrid_gemv_exact.rs`. Avoided modifying it;
+  used `rustfmt --edition 2024` only on the two T1 source files.
+- T1 is a metadata foundation, not the full model integration. The independent
+  rate/codebook/sign kernel matrix and full checkpoint fixture remain T2–T4.

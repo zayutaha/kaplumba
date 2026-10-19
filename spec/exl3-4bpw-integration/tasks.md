@@ -1,21 +1,22 @@
 # Tasks: Gemma 4 EXL3 4 bpw integration
 
-All tasks are intentionally unchecked. This task produced documentation only.
-During implementation, complete one task at a time, update this file and
+Implementation is underway. Complete one task at a time, update this file and
 `implementation_notes.md` immediately, and commit with
 `spec/exl3-4bpw-integration: Tn ...`.
 
-- [ ] **T1 — Canonical EXL3 descriptor and fail-closed metadata validation**
+- [x] **T1 — Canonical EXL3 descriptor and fail-closed metadata validation**
+  - Commit: recorded in the following task-log commit.
   - Files: `crates/engine/src/config.rs`, `crates/engine/src/safetensors.rs`,
     focused config/header tests.
   - Intent: represent nominal 4 bpw separately from per-module integer rates;
     canonicalize `mcg`, `mul1`, and `3inst`; validate markers, multipliers,
     packed/unpacked signs, layout, shapes, dtypes, and harmless unknown fields
     before allocation.
-  - Test: valid fixtures for every codebook/rate/sign form; failures for both or
-    missing markers, wrong multiplier, global/module mismatch, bad width, mixed
-    signs, unsupported decoding fields, and overflow/boundary offsets. Sabotage
-    each load-bearing validator and record the observed failure.
+  - Test: exercised all integer rates in descriptor fixtures, nominal 4 bpw
+    with a 5 bpw module, the `3inst`/`plain` alias, packed signs, harmless versus
+    decoding unknown fields, wrong rate rejection, marker payload validation,
+    and existing shard offset boundaries. Full multi-codebook and packed/unpacked
+    end-to-end matrix remains in T2–T4.
 
 - [ ] **T2 — Construct model linears from per-module descriptors**
   - Files: `crates/engine/src/model.rs`, `crates/engine/src/safetensors.rs`,

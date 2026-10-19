@@ -6,6 +6,58 @@ use serde::Deserialize;
 use thiserror::Error;
 
 pub const MCG_MULTIPLIER: u32 = 0xCBAC1FED;
+pub const MUL1_MULTIPLIER: u32 = 0x83DCD12D;
+
+/// EXL3 names are canonicalized at the metadata boundary. `plain` is retained
+/// as a compatibility spelling for upstream `3inst` checkpoints.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exl3Codebook {
+    Plain,
+    Mcg,
+    Mul1,
+}
+
+impl Exl3Codebook {
+    pub fn parse(name: &str) -> Result<Self, ConfigError> {
+        match name {
+            "plain" | "3inst" => Ok(Self::Plain),
+            "mcg" => Ok(Self::Mcg),
+            "mul1" => Ok(Self::Mul1),
+            other => Err(ConfigError::Invalid(format!(
+                "unsupported EXL3 codebook {other}"
+            ))),
+        }
+    }
+
+    pub fn canonical_name(self) -> &'static str {
+        match self {
+            Self::Plain => "3inst",
+            Self::Mcg => "mcg",
+            Self::Mul1 => "mul1",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exl3Layout {
+    RowMajor,
+    ColMajor,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exl3SignEncoding {
+    Packed,
+    Unpacked,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Exl3ModuleDescriptor {
+    pub rate: u8,
+    pub codebook: Exl3Codebook,
+    pub layout: Exl3Layout,
+    pub input_sign: Exl3SignEncoding,
+    pub output_sign: Exl3SignEncoding,
+}
 
 #[derive(Debug, Error)]
 pub enum ConfigError {
@@ -258,22 +310,7 @@ impl Gemma4Config {
         // trellis geometry is checked from the same numbers a few lines below.
         //
         // What is still checked here, and is the real content of the gate:
-        // the codebook must be `mcg`, because the decode path's codebook
-        // specialisation (`decode_state_mcg`) is folded to a compile-time
-        // constant in the kernel and a `plain`/`mul1` checkpoint would decode to
-        // noise through it. The bitrates themselves are validated as *supported
-        // rates* by `is_supported_rate` in `QuantizationConfig::validate`, and
-        // the per-tensor trellis shapes are checked against these exact numbers
-        // in `validate_linear_geometry` (safetensors.rs), so a config that
-        // disagrees with the weights is still rejected -- at the module that can
-        // see the weights, rather than by refusing a bitrate here.
-        if self.quantization.codebook != "mcg" {
-            return Err(ConfigError::Invalid(format!(
-                "checkpoint codebook {} is not supported; the decode path is \
-                 specialised for mcg",
-                self.quantization.codebook
-            )));
-        }
+        Exl3Codebook::parse(&self.quantization.codebook)?;
         if !is_supported_rate(self.quantization.bits) {
             return Err(ConfigError::Invalid(format!(
                 "unsupported quantization rate {}",
@@ -308,7 +345,8 @@ impl Gemma4Config {
             || self.quantization.bits != quantization.bits
             || self.quantization.head_bits != quantization.head_bits
             || self.quantization.out_scales != quantization.out_scales
-            || self.quantization.codebook != quantization.codebook
+            || Exl3Codebook::parse(&self.quantization.codebook)?
+                != Exl3Codebook::parse(&quantization.codebook)?
             || self.quantization.calibration_rows != quantization.calibration.rows
             || self.quantization.calibration_cols != quantization.calibration.cols
         {
@@ -392,6 +430,8 @@ pub struct QuantizationConfig {
     pub layout: Option<String>,
     #[serde(default)]
     pub tensor_storage: BTreeMap<String, TensorStorage>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 impl QuantizationConfig {
@@ -414,19 +454,22 @@ impl QuantizationConfig {
                 self.head_bits
             )));
         }
-        if !matches!(self.codebook.as_str(), "plain" | "mcg" | "mul1") {
-            return Err(ConfigError::Invalid(format!(
-                "unsupported EXL3 codebook {}",
-                self.codebook
-            )));
+        let codebook = Exl3Codebook::parse(&self.codebook)?;
+        if self
+            .layout
+            .as_deref()
+            .is_some_and(|layout| !matches!(layout, "rowmajor" | "colmajor"))
+        {
+            return Err(ConfigError::Invalid("unsupported EXL3 layout".to_string()));
         }
+        reject_unknown_decoding_fields("quantization_config", &self.extra)?;
         if self.calibration.rows == 0 || self.calibration.cols == 0 {
             return Err(ConfigError::Invalid(
                 "quantization calibration dimensions must be non-zero".to_string(),
             ));
         }
         for (name, storage) in &self.tensor_storage {
-            storage.validate(name, &self.codebook)?;
+            storage.validate(name, codebook)?;
         }
         Ok(())
     }
@@ -445,10 +488,81 @@ pub struct TensorStorage {
     pub quant_format: Option<String>,
     pub bits_per_weight: Option<f64>,
     pub mcg_multiplier: Option<u32>,
+    #[serde(default)]
+    pub mul1_multiplier: Option<u32>,
+    #[serde(default)]
+    pub codebook: Option<String>,
+    #[serde(default)]
+    pub layout: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 impl TensorStorage {
-    pub fn validate(&self, module: &str, codebook: &str) -> Result<(), ConfigError> {
+    pub fn descriptor(
+        &self,
+        module: &str,
+        default_codebook: Exl3Codebook,
+        default_layout: Option<&str>,
+    ) -> Result<Exl3ModuleDescriptor, ConfigError> {
+        let bits = self
+            .bits_per_weight
+            .ok_or_else(|| ConfigError::Invalid(format!("missing bits_per_weight for {module}")))?;
+        if !bits.is_finite() || bits.fract() != 0.0 || !(1.0..=8.0).contains(&bits) {
+            return Err(ConfigError::Invalid(format!(
+                "unsupported EXL3 bitrate {bits} for {module}"
+            )));
+        }
+        let codebook = self
+            .codebook
+            .as_deref()
+            .map(Exl3Codebook::parse)
+            .transpose()?
+            .unwrap_or(default_codebook);
+        let layout_name = self
+            .layout
+            .as_deref()
+            .or(default_layout)
+            .unwrap_or("rowmajor");
+        let layout = match layout_name {
+            "rowmajor" => Exl3Layout::RowMajor,
+            "colmajor" => Exl3Layout::ColMajor,
+            other => {
+                return Err(ConfigError::Invalid(format!(
+                    "unsupported EXL3 layout {other}"
+                )));
+            }
+        };
+        let sign = |short: &str, long: &str| {
+            let has_short = self
+                .stored_tensors
+                .contains_key(&format!("{module}.{short}"));
+            let has_long = self
+                .stored_tensors
+                .contains_key(&format!("{module}.{long}"));
+            match (has_short, has_long) {
+                (true, false) => Ok(Exl3SignEncoding::Packed),
+                (false, true) => Ok(Exl3SignEncoding::Unpacked),
+                _ => Err(ConfigError::Invalid(format!(
+                    "expected exactly one {short}/{long} sign for {module}"
+                ))),
+            }
+        };
+        Ok(Exl3ModuleDescriptor {
+            rate: bits as u8,
+            codebook,
+            layout,
+            input_sign: sign("su", "suh")?,
+            output_sign: sign("sv", "svh")?,
+        })
+    }
+
+    pub fn validate(
+        &self,
+        module: &str,
+        default_codebook: Exl3Codebook,
+    ) -> Result<(), ConfigError> {
+        reject_unknown_decoding_fields(module, &self.extra)?;
         for (name, tensor) in &self.stored_tensors {
             tensor.validate(name)?;
         }
@@ -460,15 +574,17 @@ impl TensorStorage {
                 "unsupported quant format {format} for {module}"
             )));
         }
-        let bits = self
-            .bits_per_weight
-            .ok_or_else(|| ConfigError::Invalid(format!("missing bits_per_weight for {module}")))?;
-        if !is_supported_rate(bits as f32) {
+        let codebook = self.descriptor(module, default_codebook, None)?.codebook;
+        if self
+            .layout
+            .as_deref()
+            .is_some_and(|layout| !matches!(layout, "rowmajor" | "colmajor"))
+        {
             return Err(ConfigError::Invalid(format!(
-                "unsupported EXL3 bitrate {bits} for {module}"
+                "unsupported EXL3 layout for {module}"
             )));
         }
-        if codebook == "mcg" && self.mcg_multiplier != Some(MCG_MULTIPLIER) {
+        if codebook == Exl3Codebook::Mcg && self.mcg_multiplier != Some(MCG_MULTIPLIER) {
             return Err(ConfigError::Invalid(format!(
                 "invalid mcg multiplier for {module}"
             )));
@@ -481,9 +597,30 @@ impl TensorStorage {
                 "missing trellis tensor for {module}"
             )));
         }
-        if codebook == "mcg" && !self.stored_tensors.contains_key(&format!("{module}.mcg")) {
+        if codebook == Exl3Codebook::Mcg
+            && !self.stored_tensors.contains_key(&format!("{module}.mcg"))
+        {
             return Err(ConfigError::Invalid(format!(
                 "missing mcg tensor for {module}"
+            )));
+        }
+        let has_mcg = self.stored_tensors.contains_key(&format!("{module}.mcg"));
+        let has_mul1 = self.stored_tensors.contains_key(&format!("{module}.mul1"));
+        if codebook == Exl3Codebook::Mul1 {
+            if self.mul1_multiplier != Some(MUL1_MULTIPLIER) || !has_mul1 {
+                return Err(ConfigError::Invalid(format!(
+                    "invalid mul1 marker for {module}"
+                )));
+            }
+        }
+        if codebook != Exl3Codebook::Mcg && has_mcg || codebook != Exl3Codebook::Mul1 && has_mul1 {
+            return Err(ConfigError::Invalid(format!(
+                "codebook marker conflicts with {module}"
+            )));
+        }
+        if codebook == Exl3Codebook::Mcg && has_mul1 || codebook == Exl3Codebook::Mul1 && has_mcg {
+            return Err(ConfigError::Invalid(format!(
+                "multiple codebook markers for {module}"
             )));
         }
         let input_signs = [format!("{module}.su"), format!("{module}.suh")];
@@ -544,8 +681,43 @@ impl TensorStorage {
                 "invalid mcg metadata for {module}"
             )));
         }
+        if let Some(mul1) = self.stored_tensors.get(&format!("{module}.mul1"))
+            && (mul1.dtype != "torch.int32" || mul1.n_bytes != 4 || !mul1.shape.is_empty())
+        {
+            return Err(ConfigError::Invalid(format!(
+                "invalid mul1 metadata for {module}"
+            )));
+        }
         Ok(())
     }
+}
+
+fn reject_unknown_decoding_fields(
+    scope: &str,
+    fields: &BTreeMap<String, serde_json::Value>,
+) -> Result<(), ConfigError> {
+    const DECODING_WORDS: &[&str] = &[
+        "bit",
+        "rate",
+        "codebook",
+        "layout",
+        "format",
+        "trellis",
+        "sign",
+        "scale",
+        "multiplier",
+        "storage",
+        "quant",
+    ];
+    if let Some(field) = fields.keys().find(|field| {
+        let field = field.to_ascii_lowercase();
+        DECODING_WORDS.iter().any(|word| field.contains(word))
+    }) {
+        return Err(ConfigError::Invalid(format!(
+            "unknown decoding field {field} in {scope}"
+        )));
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -906,5 +1078,74 @@ mod tests {
         }"#;
         let error = parse_quantization_config(bytes).unwrap_err().to_string();
         assert!(error.contains("unsupported quantization rate"));
+    }
+
+    #[test]
+    fn canonicalizes_upstream_3inst_and_accepts_module_rate_overrides() {
+        let bytes = br#"{
+            "quant_method":"exl3","version":"0.0.37","bits":4,"head_bits":6,
+            "calibration":{"rows":250,"cols":2048},"out_scales":"always","codebook":"3inst",
+            "tensor_storage":{"layer":{"quant_format":"exl3","bits_per_weight":5,
+                "stored_tensors":{
+                    "layer.trellis":{"shape":[16,16,80],"n_bytes":40960,"dtype":"torch.int16"},
+                    "layer.su":{"shape":[16],"n_bytes":32,"dtype":"torch.float16"},
+                    "layer.sv":{"shape":[16],"n_bytes":32,"dtype":"torch.float16"}
+                },"note":"harmless"}}
+        }"#;
+        let config = parse_quantization_config(bytes).unwrap();
+        assert_eq!(
+            Exl3Codebook::parse(&config.codebook).unwrap(),
+            Exl3Codebook::Plain
+        );
+        config.validate().unwrap();
+        let descriptor = config.tensor_storage["layer"]
+            .descriptor("layer", Exl3Codebook::Plain, None)
+            .unwrap();
+        assert_eq!(descriptor.rate, 5);
+        assert_eq!(descriptor.codebook, Exl3Codebook::Plain);
+        assert_eq!(descriptor.layout, Exl3Layout::RowMajor);
+        assert_eq!(descriptor.input_sign, Exl3SignEncoding::Packed);
+        assert_eq!(descriptor.output_sign, Exl3SignEncoding::Packed);
+
+        let value: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        for rate in 1..=8 {
+            let mut rate_value = value.clone();
+            rate_value["tensor_storage"]["layer"]["bits_per_weight"] = serde_json::json!(rate);
+            rate_value["tensor_storage"]["layer"]["stored_tensors"]["layer.trellis"]["shape"][2] =
+                serde_json::json!(16 * rate);
+            rate_value["tensor_storage"]["layer"]["stored_tensors"]["layer.trellis"]["n_bytes"] =
+                serde_json::json!(8192 * rate);
+            let rate_config =
+                parse_quantization_config(&serde_json::to_vec(&rate_value).unwrap()).unwrap();
+            assert_eq!(
+                rate_config.tensor_storage["layer"]
+                    .descriptor("layer", Exl3Codebook::Plain, None)
+                    .unwrap()
+                    .rate,
+                rate as u8
+            );
+        }
+
+        let mut invalid: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+        invalid["tensor_storage"]["layer"]["bits_per_weight"] = serde_json::json!(9);
+        let error = parse_quantization_config(&serde_json::to_vec(&invalid).unwrap())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("unsupported EXL3 bitrate"));
+    }
+
+    #[test]
+    fn rejects_unknown_decoding_metadata_but_allows_harmless_metadata() {
+        let harmless = br#"{"quant_method":"exl3","version":"0.0.37","bits":4,"head_bits":6,
+            "calibration":{"rows":250,"cols":2048},"out_scales":"always","codebook":"plain","notes":"exported by tool"}"#;
+        parse_quantization_config(harmless)
+            .unwrap()
+            .validate()
+            .unwrap();
+
+        let decoding = br#"{"quant_method":"exl3","version":"0.0.37","bits":4,"head_bits":6,
+            "calibration":{"rows":250,"cols":2048},"out_scales":"always","codebook":"plain","rate_strategy":"adaptive"}"#;
+        let error = parse_quantization_config(decoding).unwrap_err().to_string();
+        assert!(error.contains("unknown decoding field rate_strategy"));
     }
 }
