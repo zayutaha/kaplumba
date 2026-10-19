@@ -480,3 +480,21 @@ preserve them and stage only the files owned by each task.
   old-plus-new bound rather than a per-layer growth simulation, and constrained
   pre-payload integration plus a real checkpoint diagnostic remain pending.
   T9's measured required-hot pin policy is also still open. No model was loaded.
+
+## T7 — Template and sampler coherence (verification checkpoint)
+
+- Ran the four ignored `chat_render` cases against
+  `~/.kaplumba/models/Gxma-4-bit-split`: marker IDs, first-turn prompt parity,
+  multi-turn concatenation, and system-prompt role rendering all pass. This
+  loads tokenizer assets only, not model weights.
+- `cargo test -p kaplumba-engine --lib sampler::tests`: 7 passed, including
+  top-k full-sort parity, top-p normalization, greedy argmax, fixed-seed 200
+  draw repeatability, RNG clone/replay, and config validation.
+- `cargo test -p kaplumba-engine --test web_sampling`: 7 passed, including
+  top-p crossing-candidate boundary, min-p endpoints, penalty edge cases,
+  greedy RNG preservation, and seeded/default sampling behavior.
+- `device_sampler` compiles, but all 8 integration cases are marked ignored
+  because they load the ~12 GiB model. They were not force-run under the
+  current 3.5 GiB top-unused / 2546 MiB swap baseline. No cross-process CLI,
+  interactive chat, server, or model token-output comparison was run; T7 stays
+  open until those gates can run safely.

@@ -145,6 +145,10 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     these tests identify a defect.
   - Intent: make exact prompt rendering and CPU/device sampling behavior equal
     across CLI, chat, server, source, and repacked paths.
+  - Verification checkpoint: tokenizer-backed `chat_render` 4/4, CPU sampler
+    unit tests 7/7, and `web_sampling` 7/7 pass. The 8 device-sampler cases are
+    model-load ignored; cross-entrypoint and real token-output comparisons stay
+    pending under the current low-memory baseline. See T7 implementation notes.
   - Verify: roles, BOS/EOS, multi-turn, Unicode, reset, top-k ordering, top-p
     boundary, RNG advancement, fixed seeds, pipeline on/off, 200-token outputs,
     and independent template/sampler sabotages.
