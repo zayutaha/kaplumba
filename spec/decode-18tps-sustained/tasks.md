@@ -99,7 +99,7 @@
 - [ ] **T9 — Full End-to-End Acceptance Verification at $\ge 18.0\text{ tok/s}$.**
   - **Files:** `spec/decode-18tps-sustained/evidence/acceptance.txt`, `implementation_notes.md`, `tasks.md`.
   - **Intent:** Demonstrate sustained throughput $\ge 18.0\text{ tok/s}$ ($\le 55.55\text{ ms/tok}$) across 256 generated tokens at short, 2k, and 4k contexts with `temperature: 1.0, top_k: 64, top_p: 0.95`. Verify 100% bit-exact greedy reproducibility at `temperature: 0.0`. Verify zero swap growth.
-  - **Check:** All acceptance criteria satisfied.
+  - **Check (2026-10-19): NOT SATISFIED.** Current diagnostic logs report 14.594 tok/s at short context (256 generated), 13.902 tok/s at 2,047 prompt tokens (256 generated), and 13.663 tok/s at 4,096 prompt tokens, where generation stopped on EOS after 160 tokens. The 4k run is not a 256-token acceptance sample; sampler metadata is not present in these logs, so none establishes the full sampled+greedy acceptance gate. See `evidence/t9_short_256.txt`, `evidence/t9_2047_256.txt`, and `evidence/t9_4096_256.txt`. Do not mark T9 complete.
 
 - [ ] **T14 — Re-profile and resume exact decode optimization after drafter removal.**
   - **Files:** `spec/decode-18tps-sustained/evidence/`, this checklist, `implementation_notes.md`, and only the measured production-path code/test files selected by the profile.

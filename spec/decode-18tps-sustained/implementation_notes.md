@@ -561,3 +561,10 @@ The three binaries are distinguished by `strings -a | grep -c accumulate_mcg_32`
 pre-T14k = 0, T14k = 15, T14l = 43 (the counts are embedded kernel text, so they are a
 reliable identity check — `target/release/kaplumba` must be rebuilt after any `.metal` edit,
 and `cargo build -p kaplumba` fails because the package is `kaplumba-cli`).
+
+## 2026-10-19 — T9 acceptance audit of current worktree evidence
+
+- Read the current untracked T9 logs without rerunning the model: short-context `t9_short_256.txt` reports 256 generated tokens at 14.594 tok/s; `t9_2047_256.txt` reports 256 at 13.902 tok/s; `t9_4096_256.txt` reports 160 tokens and `stopped_on_eos=true` at 13.663 tok/s.
+- These results are all below 18 tok/s. The 4k run is not a valid 256-token sample, and the logs do not record sampler settings, so they are diagnostic only—not the complete T9 acceptance protocol. T9 remains open; `tasks.md` now says so explicitly.
+- `t9_64_compare.txt` and `t9_baseline_t1_64_a.txt` are also incomplete controls (64 tokens only; 14.741 vs 15.934 tok/s, respectively), not acceptance evidence. Do not infer a performance regression from this pair without confirming arm identity and interleaving; the current host memory report showed only 1.4 GiB top-unused, so no further model run was started.
+- Current pure-autoregressive optimization ceiling evidence remains the measured zero-dequant bound in `spec/decode-alu-rate-18t`; achieving 18 tok/s appears to require amending the active decode scope. A request for user direction is pending; do not restore MTP/DFlash or start a new speculation implementation unless authorized.
