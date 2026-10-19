@@ -71,6 +71,7 @@ Implementation is underway. Complete one task at a time, update this file and
     `colmajor` label. Sabotage label and width validation.
 
 - [ ] **T7 — Lock embedding and vision offload invariants**
+  - Additional commit: `4c7a4b98` adds explicit failing-`MADV_RANDOM` coverage; `b5b0431c` records the two offload sabotage results.
   - Progress: sabotage verified the loader-level vision exclusion (`source_bytes` became 6 instead of 2) and embedding classifier; restored zero-copy/unpinned embedding and vision residency fixtures pass. Added a failing-address `MADV_RANDOM` syscall test alongside the successful mapped-embedding test. Per-accounting-path copy/pin/residency sabotage remains open.
   - Commits: `01a3721d`, `c3a10399`, `7a204191`, `ae203280`, `7db67cc2`, `44ad091b`, `625e6cb8`. Forced short production load reported 20,041,212,740 B checkpoint; 18,889,725,668 B selected text; 1,151,487,072 B vision; 2,818,572,288 B mapped embedding; 18,503,396 B arena; 15,937,044,480 B pinned (15,943,712,768 B unique); 16,077,854,436 B residency; 0 alignment copies. Vision tensor count (356) and further-offload audit are recorded in the census/spec notes. Lightweight header-only production inspection reports 0 text/vision shared pages and 0 vision payload bytes on shared pages.
   - Files: `crates/engine/src/safetensors.rs`, `weights.rs`, `model.rs`, placement
