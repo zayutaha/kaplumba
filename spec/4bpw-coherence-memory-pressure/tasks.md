@@ -56,7 +56,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Intent: establish CPU parity for real 4 bpw q/k/v/o/gate/up/down shapes and
     the 8 bpw head, including offsets, tails, query counts, and dispatch routes.
   - Verify: real-weight decode and prefill CPU parity, route identities, and
-    rate/layout/codebook/offset/route sabotage. Completed in commit `HASH`;
+    rate/layout/codebook/offset/route sabotage. Completed in commit `e4614044`;
     evidence is in `implementation_notes.md`.
 
 - [ ] **T6 — Localize and correct full-model divergence**
