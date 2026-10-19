@@ -19,7 +19,7 @@ Implementation is underway. Complete one task at a time, update this file and
     end-to-end matrix remains in T2–T4.
 
 - [x] **T2 — Construct model linears from per-module descriptors**
-  - Commit: recorded in the following task-log commit.
+  - Commit: `36823c08`.
   - Files: `crates/engine/src/model.rs`, `crates/engine/src/safetensors.rs`,
     loader/dispatch-selection tests.
   - Intent: remove checkpoint-wide MCG/rate assumptions and pass each validated

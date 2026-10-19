@@ -244,6 +244,7 @@ the repository, record its exact token count, and keep the model process under
 
 ## T2 — per-module loader routing
 
+- Implementation commit: `36823c08` (`spec/exl3-4bpw-integration: T2 route module descriptors`).
 - `Model::load_from_dir` now asks for each layer projection and `lm_head`'s
   canonical module descriptor. It maps the metadata codebook enum into the
   kernel enum, creates the matching integer rate, and sets per-module column
