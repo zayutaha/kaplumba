@@ -96,6 +96,7 @@ Implementation is underway. Complete one task at a time, update this file and
     each major term and observe the estimator test fail.
 
 - [ ] **T9 — Expose the descriptor through existing product strings**
+  - Implementation commit: `5d4cb69e`; runtime tests pending.
   - Files: engine descriptor formatter, `crates/cli/src/main.rs`, `chat.rs`,
     `serve.rs`, `crates/server/src/api.rs`, `worker.rs`, and current UI display
     tests as needed.

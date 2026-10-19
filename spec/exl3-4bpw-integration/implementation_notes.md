@@ -376,3 +376,15 @@ the repository, record its exact token count, and keep the model process under
   but remained with no output/no CPU activity for >30 s (also reproduced for
   T6's test binary); interrupted. Full physical-memory/page-overlap census and
   sabotage validation remain outstanding.
+
+## T9 — expose EXL3 descriptor through existing names (implementation committed; runtime validation pending)
+
+- Implementation commit: `5d4cb69e` (`spec/exl3-4bpw-integration: T9 expose EXL3 descriptor`).
+- Added a shared `QuantizationConfig::display_label` formatter. CLI generation,
+  CLI server startup, and ready server model status now show model name, nominal
+  layer rate, head rate, codebook, and global layout, e.g.
+  `Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major`. `ModelStatus` fields and
+  serialized API shapes remain unchanged; web UI already renders `model_name`.
+- `cargo check -p kaplumba-cli --features web --quiet` passed. Added a format
+  unit test, but execution remains unverified because test binaries stall at
+  startup on this host. No server schema fields were added.
