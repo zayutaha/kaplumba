@@ -123,7 +123,8 @@ model under existing swap semantics.
 | `crates/engine/src/exl3.rs` | CPU tile decode and rate-general transpose helpers | Reusable inverse-index/complete validation primitives with overflow checks |
 | `crates/engine/src/safetensors.rs` | Header-only selection and format validation | Manifest discovery, full file/tensor identity validation, deterministic probe plan, separate placement classes |
 | `crates/engine/src/config.rs` | Global EXL3 descriptors | Model-specific production context policy without changing 3 bpw |
-| `crates/kernels/src/linear.rs` | Selects row/column kernels by descriptor and shape | Stable route IDs for every tested production projection; reject unsupported routes |
+| `crates/kernels/src/linear.rs` | Selects row/column kernels by descriptor and shape | Stable route IDs for every tested production projection; fail closed instead of sending column-major payloads to row-major kernels |
+| `crates/kernels/src/linear.metal` | Optimized EXL3 decode GEMV uses row-major tile addressing even when `perm_mode` is set | Use the existing `perm_mode` to select the transposed tile-grid index while preserving within-tile decode and row-major arithmetic |
 | `crates/kernels/src/linear_repacked.metal` | Contains specialized and generic column-major kernels | Change only if localization proves a numeric defect; preserve exact EXL3 math and add CPU-oracle coverage |
 | `crates/engine/src/model.rs` | Loads after admission; owns scratch, caches, residency set, device sampler | Correctness taps, finite-logit health check, model-specific context, memory-plan enforcement, reset shrink integration |
 | `crates/engine/src/weights.rs` | Maps trellises/embedding, attempts to pin all eligible trellis pages, warns and continues on partial lock | Named adaptive pin plan; separate layer/head policies; preflight and fail-closed required-hot locking; exact census |

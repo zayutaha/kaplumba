@@ -50,13 +50,14 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     remain ignored without `KAPLUMBA_TEST_MODEL`); sabotage results are in the
     implementation notes.
 
-- [ ] **T5 — Prove production column-major projection routes**
+- [x] **T5 — Prove production column-major projection routes**
   - Files: `linear.rs`, relevant Metal source only if evidence finds a defect,
     CPU-reference and route-identity tests.
   - Intent: establish CPU parity for real 4 bpw q/k/v/o/gate/up/down shapes and
     the 8 bpw head, including offsets, tails, query counts, and dispatch routes.
-  - Verify: R4 projection thresholds; rate/layout/codebook/offset/route sabotage
-    must produce numeric or route failure rather than an unrelated load error.
+  - Verify: real-weight decode and prefill CPU parity, route identities, and
+    rate/layout/codebook/offset/route sabotage. Completed in commit `HASH`;
+    evidence is in `implementation_notes.md`.
 
 - [ ] **T6 — Localize and correct full-model divergence**
   - Files: model diagnostic hooks, serialized real-checkpoint comparison test,

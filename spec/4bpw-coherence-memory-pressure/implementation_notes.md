@@ -272,3 +272,49 @@ preserve them and stage only the files owned by each task.
 - Test temp directory names now use atomic per-process IDs instead of wall-clock
   nanoseconds. Parallel test runs intermittently collided on the timestamp-based
   names; the deterministic IDs remove that race.
+
+## T5 — Production column-major projection parity
+
+- Route inspection found that `ishizuki_gemv_pipeline` correctly avoided a
+  column-major per-rate row slot only after this task's fail-closed branch was
+  added. The optimized EXL3 decode kernels still indexed tiles as
+  `tk * tiles_n + tn`, ignoring `LinearParams.perm_mode`. A real K4 q projection
+  with column-major bytes and a 2-byte packed offset failed at normalized
+  error/RMS `1.132` (gate `5e-3`), so merely selecting the EXL3 fallback was not
+  sufficient.
+- Fixed all optimized EXL3 GEMV families (integer rates 1–8, aligned and
+  unaligned, generic and MCG-specialized, including NR0 variants) to use
+  `tn * tiles_k + tk` when `perm_mode == 1`, retaining the existing row-major
+  formula otherwise. Within-tile bit extraction and accumulation are
+  unchanged. The K4 route now fails closed from the row-major Ishizuki slot to
+  this layout-aware decoder. `gemv_dispatch_route_name` exposes the route chosen
+  from the same pipeline tables for tests.
+- Real-weight decode parity against `exl3::decode_tile` passed for layer 0
+  q/k/v/o/gate/up/down at K4 in both row-major and repacker-produced
+  column-major order, plus full-attention layer 5 q. Normalized error/RMS was
+  `1.7e-4`–`1.8e-4` against the `5e-3` bound. Column-major q used a 2-byte
+  packed offset. The real K8 head passed at `1.8e-4`.
+- Real-weight prefill passed for q and down projections at 2 and 129 queries,
+  in row-major and column-major layouts. For 129 queries, every GPU row was
+  checked for output and CPU parity was checked at rows 0, 127, and 128 (the
+  first full tile and the partial second tile). Checking all 129 rows against
+  the scalar CPU oracle redundantly decoded the same weights 129 times and
+  exceeded several minutes; sampling these boundary rows keeps the same tail
+  coverage while making the test practical.
+- The test's layout transform has a rectangular-grid round-trip test. Route
+  identity covers row-major K4 Ishizuki, column-major K4 EXL3, unaligned K4
+  EXL3, runtime-codebook fallback, and row-major K8 head. Route sabotage removed
+  the column-major fail-closed return; the test failed with
+  `got linear_gemv_ishizuki_k4_w2`. Codebook sabotage mapped Plain/Mul1 to MCG;
+  the route test failed with `selected linear_gemv_exl3_k4_mcg`. Both were
+  restored. The initial real-weight failure above also demonstrated that the
+  numeric parity test diagnoses the column-major layout defect directly.
+- Commands/results:
+  - `scripts/gpuq try -- env KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split" cargo test -p kaplumba-engine --test rate4_8_real_weights_bit_exact four_bpw_layers_and_the_eight_bpw_head_decode_real_weights_exactly -- --ignored --exact --nocapture` — passed, 96.10 s.
+  - Same command filtered to `four_bpw_layers_prefill_real_weights_exactly` — passed, 130.45 s.
+  - Same command filtered to `eight_bpw_head_decodes_real_weights` — passed, 133.05 s. Peak `top-unused` fell to 0.1 GiB during this isolated head test; swap remained 2586 MiB.
+  - `scripts/gpuq try -- cargo test -p kaplumba-engine --test rate4_colmajor_bit_exact production_route_never_sends_four_bit_column_major_weights_to_row_major_kernel -- --exact --nocapture` — passed after restoration, 18.99 s.
+  - Layout round-trip unit test passed; real-weight test target compiled; scoped rustfmt and `git diff --check` passed.
+- No full-model generation or full-model memory admission was run in T5. The
+  route/parity checks use individual projection buffers and do not establish
+  end-to-end token or logit coherence; T6 remains responsible for that.

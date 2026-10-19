@@ -594,6 +594,9 @@ pub struct LinearKernels {
     exl3_gemv_slot_names: Vec<String>,
     /// Verbatim ishizuki `exl3_matvec`, for A/B only.
     ishizuki_gemv_pipelines: Vec<Option<ComputePipelineState>>,
+    /// Name for each per-rate ishizuki slot, kept alongside its pipeline so
+    /// route evidence reports the actual selected entry point.
+    ishizuki_gemv_slot_names: Vec<Option<String>>,
     /// Every `linear_gemv_ishizuki_*` kernel, by name.
     ///
     /// This family is the one that actually runs: `encode_gemv` tries it *first*,
@@ -675,8 +678,10 @@ impl LinearKernels {
         // shader compilation to that loop's number.
         let input_pipeline = pipeline_audit::build(&device, &library, "linear_input_transform")?;
         let mut ishizuki_gemv_pipelines = Vec::with_capacity(9);
+        let mut ishizuki_gemv_slot_names = Vec::with_capacity(9);
         let mut ishizuki_gemv_by_name = std::collections::HashMap::new();
         ishizuki_gemv_pipelines.push(None);
+        ishizuki_gemv_slot_names.push(None);
         // Every `linear_gemv_ishizuki_*` in the library, not just the eight the
         // rate table dispatches. The extras are variants kept for A/B and for
         // the golden reference; a name that is absent fails at `shared()`, which
@@ -695,9 +700,11 @@ impl LinearKernels {
                 // The first (unsuffixed) kernel for a rate owns the dispatch slot.
                 if ishizuki_gemv_pipelines.len() <= bits as usize {
                     ishizuki_gemv_pipelines.resize(bits as usize + 1, None);
+                    ishizuki_gemv_slot_names.resize(bits as usize + 1, None);
                 }
                 if ishizuki_gemv_pipelines[bits as usize].is_none() {
                     ishizuki_gemv_pipelines[bits as usize] = Some(pipeline.clone());
+                    ishizuki_gemv_slot_names[bits as usize] = Some(name.clone());
                 }
             }
             ishizuki_gemv_by_name.insert(name, pipeline);
@@ -920,6 +927,7 @@ impl LinearKernels {
             exl3_gemv_by_name,
             exl3_gemv_slot_names,
             ishizuki_gemv_pipelines,
+            ishizuki_gemv_slot_names,
             ishizuki_gemv_by_name,
             repacked_gemv_by_name,
             gemv_pipeline,
@@ -1890,6 +1898,12 @@ impl LinearKernels {
             {
                 return Some(pipeline);
             }
+            // A column-major payload must never fall through to the per-rate
+            // row-major slot. If this rate has no verified column-major kernel,
+            // `encode_gemv_raw` can select the layout-aware EXL3 decoder below.
+            if perm_mode == 1 || env_flag("KAPLUMBA_REPACKED_GEMV") {
+                return None;
+            }
         }
         if !env_flag("KAPLUMBA_ISHIZUKI_3WORD") {
             if let Some(pipeline) = self
@@ -1900,6 +1914,87 @@ impl LinearKernels {
             }
         }
         self.ishizuki_gemv_pipelines[bits as usize].as_ref()
+    }
+
+    /// Resolve the decode GEMV entry point selected by production dispatch.
+    /// This is route evidence for acceptance tests and diagnostics; it shares
+    /// the same tables and layout fallback as [`Self::encode_gemv_raw`].
+    pub fn gemv_dispatch_route_name(
+        &self,
+        rate: Exl3Rate,
+        packed_offset: u64,
+        perm_mode: u32,
+        codebook: Exl3Codebook,
+        in_features: usize,
+        out_features: usize,
+    ) -> Option<String> {
+        if env_flag("KAPLUMBA_OWN_GEMV") {
+            return self.decode_gemv_kernel_name(rate, packed_offset, codebook);
+        }
+        if (perm_mode == 1 || env_flag("KAPLUMBA_REPACKED_GEMV"))
+            && env_flag("KAPLUMBA_USE_SK")
+            && rate == Exl3Rate::Integer(3)
+        {
+            if in_features >= 16384
+                && self
+                    .ishizuki_gemv_by_name
+                    .contains_key("linear_gemv_ishizuki_k3_colmajor_contig4_sk4")
+            {
+                return Some("linear_gemv_ishizuki_k3_colmajor_contig4_sk4".into());
+            }
+            if self
+                .ishizuki_gemv_by_name
+                .contains_key("linear_gemv_ishizuki_k3_colmajor_contig4_sk2")
+            {
+                return Some("linear_gemv_ishizuki_k3_colmajor_contig4_sk2".into());
+            }
+        }
+        if perm_mode == 1 && out_features % 64 == 0 && env_flag("KAPLUMBA_4COL") {
+            if let Exl3Rate::Integer(bits) = rate {
+                let name = format!("linear_gemv_ishizuki_k{bits}_colmajor_4col");
+                if self.ishizuki_gemv_by_name.contains_key(&name) {
+                    return Some(name);
+                }
+            }
+        }
+        if perm_mode == 1 && out_features % 32 == 0 && !env_flag("KAPLUMBA_NO_2COL") {
+            if let Exl3Rate::Integer(bits) = rate {
+                let name = format!("linear_gemv_ishizuki_k{bits}_colmajor_2col");
+                if self.ishizuki_gemv_by_name.contains_key(&name) {
+                    return Some(name);
+                }
+            }
+        }
+        if packed_offset % 4 != 0 {
+            return self.decode_gemv_kernel_name(rate, packed_offset, codebook);
+        }
+        if let Exl3Rate::Integer(bits) = rate {
+            if perm_mode == 1 || env_flag("KAPLUMBA_REPACKED_GEMV") {
+                for name in [
+                    format!("linear_gemv_ishizuki_k{bits}_colmajor_contig4"),
+                    format!("linear_gemv_ishizuki_k{bits}_colmajor"),
+                ] {
+                    if self.ishizuki_gemv_by_name.contains_key(&name) {
+                        return Some(name);
+                    }
+                }
+                if perm_mode == 1 || env_flag("KAPLUMBA_REPACKED_GEMV") {
+                    return self.decode_gemv_kernel_name(rate, packed_offset, codebook);
+                }
+            }
+            if !env_flag("KAPLUMBA_ISHIZUKI_3WORD") {
+                let name = format!("linear_gemv_ishizuki_k{bits}_w2");
+                if self.ishizuki_gemv_by_name.contains_key(&name) {
+                    return Some(name);
+                }
+            }
+            return self
+                .ishizuki_gemv_slot_names
+                .get(bits as usize)
+                .and_then(Option::as_ref)
+                .cloned();
+        }
+        self.decode_gemv_kernel_name(rate, packed_offset, codebook)
     }
 
     /// Slot of a `(codebook, aligned, bits)` triple in `exl3_gemv_pipelines`.

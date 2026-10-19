@@ -560,6 +560,58 @@ fn the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference() {
 }
 
 #[test]
+fn production_route_never_sends_four_bit_column_major_weights_to_row_major_kernel() {
+    let Some(_device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping route identity check");
+        return;
+    };
+    let kernels = LinearKernels::new()
+        .expect("LinearKernels::new failed; route identity requires compiled pipelines");
+    let route = |bits, offset, perm_mode, in_features, out_features| {
+        kernels
+            .gemv_dispatch_route_name(
+                Exl3Rate::Integer(bits),
+                offset,
+                perm_mode,
+                Exl3Codebook::Mcg,
+                in_features,
+                out_features,
+            )
+            .expect("EXL3 route")
+    };
+
+    let colmajor = route(4, 0, 1, 5376, 8192);
+    assert!(
+        colmajor.starts_with("linear_gemv_exl3_k4_mcg"),
+        "4 bpw has no production Ishizuki column-major kernel; got {colmajor}"
+    );
+    let rowmajor = route(4, 0, 0, 5376, 8192);
+    assert!(
+        rowmajor.starts_with("linear_gemv_ishizuki_k4"),
+        "row-major 4 bpw should keep its specialized route; got {rowmajor}"
+    );
+    let unaligned = route(4, 2, 0, 5376, 8192);
+    assert!(
+        unaligned.starts_with("linear_gemv_exl3_k4_u_mcg"),
+        "unaligned packed offsets must not use the aligned Ishizuki route; got {unaligned}"
+    );
+    for codebook in [Exl3Codebook::Plain, Exl3Codebook::Mul1] {
+        let route = kernels
+            .gemv_dispatch_route_name(Exl3Rate::Integer(4), 0, 1, codebook, 5376, 8192)
+            .expect("column-major codebook route");
+        assert!(
+            route == "linear_gemv_exl3_k4",
+            "column-major K4 runtime-codebook fallback selected {route}"
+        );
+    }
+    let head = route(8, 0, 0, 5376, 262144);
+    assert!(
+        head.starts_with("linear_gemv_ishizuki_k8"),
+        "the 8 bpw row-major head keeps its specialized decode route; got {head}"
+    );
+}
+
+#[test]
 fn the_engine_cannot_dispatch_the_four_bpw_measurement_kernel() {
     let Some(device) = Device::system_default() else {
         return;

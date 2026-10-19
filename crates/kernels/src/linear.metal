@@ -3399,7 +3399,7 @@ kernel void linear_gemv_exl3_k1(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -3505,7 +3505,7 @@ kernel void linear_gemv_exl3_k1_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -3611,7 +3611,7 @@ kernel void linear_gemv_exl3_k2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -3717,7 +3717,7 @@ kernel void linear_gemv_exl3_k2_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -3823,7 +3823,7 @@ kernel void linear_gemv_exl3_k3(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -3929,7 +3929,7 @@ kernel void linear_gemv_exl3_k3_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4035,7 +4035,7 @@ kernel void linear_gemv_exl3_k4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4141,7 +4141,7 @@ kernel void linear_gemv_exl3_k4_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4247,7 +4247,7 @@ kernel void linear_gemv_exl3_k5(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4353,7 +4353,7 @@ kernel void linear_gemv_exl3_k5_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4459,7 +4459,7 @@ kernel void linear_gemv_exl3_k6(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4565,7 +4565,7 @@ kernel void linear_gemv_exl3_k6_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4671,7 +4671,7 @@ kernel void linear_gemv_exl3_k7(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4777,7 +4777,7 @@ kernel void linear_gemv_exl3_k7_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4883,7 +4883,7 @@ kernel void linear_gemv_exl3_k8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -4989,7 +4989,7 @@ kernel void linear_gemv_exl3_k8_u(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, params.codebook, v[q]);
+            exl3_decode8<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, params.codebook, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5095,7 +5095,7 @@ kernel void linear_gemv_exl3_k1_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5201,7 +5201,7 @@ kernel void linear_gemv_exl3_k1_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5307,7 +5307,7 @@ kernel void linear_gemv_exl3_k2_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5413,7 +5413,7 @@ kernel void linear_gemv_exl3_k2_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5519,7 +5519,7 @@ kernel void linear_gemv_exl3_k3_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5625,7 +5625,7 @@ kernel void linear_gemv_exl3_k3_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5731,7 +5731,7 @@ kernel void linear_gemv_exl3_k4_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5837,7 +5837,7 @@ kernel void linear_gemv_exl3_k4_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -5943,7 +5943,7 @@ kernel void linear_gemv_exl3_k5_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6049,7 +6049,7 @@ kernel void linear_gemv_exl3_k5_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6155,7 +6155,7 @@ kernel void linear_gemv_exl3_k6_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6261,7 +6261,7 @@ kernel void linear_gemv_exl3_k6_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6367,7 +6367,7 @@ kernel void linear_gemv_exl3_k7_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6473,7 +6473,7 @@ kernel void linear_gemv_exl3_k7_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6579,7 +6579,7 @@ kernel void linear_gemv_exl3_k8_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6685,7 +6685,7 @@ kernel void linear_gemv_exl3_k8_u_mcg(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<false>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<false>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6791,7 +6791,7 @@ kernel void linear_gemv_exl3_k1_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -6897,7 +6897,7 @@ kernel void linear_gemv_exl3_k1_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7003,7 +7003,7 @@ kernel void linear_gemv_exl3_k1_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7109,7 +7109,7 @@ kernel void linear_gemv_exl3_k2_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7215,7 +7215,7 @@ kernel void linear_gemv_exl3_k2_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7321,7 +7321,7 @@ kernel void linear_gemv_exl3_k2_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7427,7 +7427,7 @@ kernel void linear_gemv_exl3_k3_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7533,7 +7533,7 @@ kernel void linear_gemv_exl3_k3_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7639,7 +7639,7 @@ kernel void linear_gemv_exl3_k3_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7745,7 +7745,7 @@ kernel void linear_gemv_exl3_k4_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7851,7 +7851,7 @@ kernel void linear_gemv_exl3_k4_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -7957,7 +7957,7 @@ kernel void linear_gemv_exl3_k4_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8063,7 +8063,7 @@ kernel void linear_gemv_exl3_k5_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8169,7 +8169,7 @@ kernel void linear_gemv_exl3_k5_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8275,7 +8275,7 @@ kernel void linear_gemv_exl3_k5_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8381,7 +8381,7 @@ kernel void linear_gemv_exl3_k6_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8487,7 +8487,7 @@ kernel void linear_gemv_exl3_k6_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8593,7 +8593,7 @@ kernel void linear_gemv_exl3_k6_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8699,7 +8699,7 @@ kernel void linear_gemv_exl3_k7_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8805,7 +8805,7 @@ kernel void linear_gemv_exl3_k7_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -8911,7 +8911,7 @@ kernel void linear_gemv_exl3_k7_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -9017,7 +9017,7 @@ kernel void linear_gemv_exl3_k8_mcg_r2(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -9123,7 +9123,7 @@ kernel void linear_gemv_exl3_k8_mcg_r4(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);
@@ -9229,7 +9229,7 @@ kernel void linear_gemv_exl3_k8_mcg_r8(
         float v[NR0][8];
         #pragma unroll
         for (uint q = 0u; q < NR0; ++q) {
-            exl3_decode8_mcg<true>(packed, tk * tiles_n + tn * NR0 + q, lane, KA, v[q]);
+            exl3_decode8_mcg<true>(packed, ((params.perm_mode == 1u) ? ((tn * NR0 + q) * tiles_k + tk) : (tk * tiles_n + tn * NR0 + q)), lane, KA, v[q]);
         }
         const uint xbase = tk * 16u;
         const float x0 = float(input[xbase + r0 + 0u]);

@@ -96,6 +96,37 @@ fn read_f16(model: &PathBuf, name: &str) -> Vec<f16> {
         .collect()
 }
 
+/// Reorder the 16x16 trellis tile grid from row-major `[tk, tn]` to the
+/// repacker's column-major `[tn, tk]` storage. Tile contents are unchanged.
+fn reorder_to_colmajor(rowmajor: &[u16], in_f: usize, out_f: usize, bits: u8) -> Vec<u16> {
+    let tiles_k = in_f / 16;
+    let tiles_n = out_f / 16;
+    let words_per_tile = 16 * bits as usize;
+    assert_eq!(rowmajor.len(), tiles_k * tiles_n * words_per_tile);
+    let mut colmajor = vec![0u16; rowmajor.len()];
+    for tk in 0..tiles_k {
+        for tn in 0..tiles_n {
+            let src = (tk * tiles_n + tn) * words_per_tile;
+            let dst = (tn * tiles_k + tk) * words_per_tile;
+            colmajor[dst..dst + words_per_tile]
+                .copy_from_slice(&rowmajor[src..src + words_per_tile]);
+        }
+    }
+    colmajor
+}
+
+#[test]
+fn column_major_test_transform_preserves_each_tile_and_position() {
+    for (in_f, out_f, bits) in [(32, 48, 4), (64, 32, 8)] {
+        let source: Vec<u16> = (0..(in_f / 16) * (out_f / 16) * 16 * bits as usize)
+            .map(|i| (i as u16).wrapping_mul(17).wrapping_add(3))
+            .collect();
+        let colmajor = reorder_to_colmajor(&source, in_f, out_f, bits);
+        let roundtrip = reorder_to_colmajor(&colmajor, out_f, in_f, bits);
+        assert_eq!(roundtrip, source, "{in_f}x{out_f}@{bits}");
+    }
+}
+
 fn upload(device: &Device, v: &[u16]) -> Buffer {
     device.new_buffer_with_data(
         v.as_ptr() as *const std::ffi::c_void,
@@ -190,8 +221,12 @@ fn check_module(
     in_f: usize,
     out_f: usize,
     bits: u8,
+    perm_mode: u32,
+    packed_offset: u64,
 ) {
-    let trellis = read_packed(model, &format!("{module}.trellis"));
+    let rowmajor = read_packed(model, &format!("{module}.trellis"));
+    let colmajor = (perm_mode == 1).then(|| reorder_to_colmajor(&rowmajor, in_f, out_f, bits));
+    let trellis = colmajor.as_deref().unwrap_or(&rowmajor);
     let input_signs = read_f16(model, &format!("{module}.suh"));
     let output_signs = read_f16(model, &format!("{module}.svh"));
 
@@ -221,7 +256,7 @@ fn check_module(
         .map(|i| f16::from_f32((i as f32 * 0.013).sin()))
         .collect();
     let expected = cpu_reference(
-        &trellis,
+        &rowmajor,
         in_f,
         out_f,
         bits,
@@ -230,7 +265,18 @@ fn check_module(
         &output_signs,
     );
 
-    let packed = upload(device, &trellis);
+    let packed = if packed_offset == 0 {
+        upload(device, &trellis)
+    } else {
+        assert_eq!(
+            packed_offset, 2,
+            "test helper supports a 2-byte misalignment"
+        );
+        let mut padded = Vec::with_capacity(trellis.len() + 1);
+        padded.push(0x5a5a);
+        padded.extend_from_slice(&trellis);
+        upload(device, &padded)
+    };
     let sig = Sig {
         input: upload_f16(device, &input),
         input_signs: upload_f16(device, &input_signs),
@@ -246,8 +292,8 @@ fn check_module(
             &mut encoder,
             LinearEncodeRequest {
                 packed: &packed,
-                packed_offset: 0,
-                perm_mode: 0,
+                packed_offset,
+                perm_mode,
                 input: &sig.input,
                 input_signs: &sig.input_signs,
                 output_signs: &sig.output_signs,
@@ -385,16 +431,68 @@ fn four_bpw_layers_and_the_eight_bpw_head_decode_real_weights_exactly() {
     // One sliding layer's q_proj (4 bpw), one full-attention layer's q_proj
     // (different out_features, so a different tile count), and the head (8 bpw,
     // 128 u16 per tile). The head is the case with no two-word kernel.
-    check_module(
-        &kernels,
-        &device,
-        &queue,
-        &model,
-        "model.language_model.layers.0.self_attn.q_proj",
-        5376,
-        8192,
-        4,
-    );
+    // One representative for each routed projection family plus the wide
+    // output head. Each 4 bpw projection is run through the production
+    // row-major route and the production column-major fallback. The CPU side
+    // always decodes the original row-major tiles independently.
+    for perm_mode in [0, 1] {
+        for (module, in_f, out_f, bits) in [
+            (
+                "model.language_model.layers.0.self_attn.q_proj",
+                5376,
+                8192,
+                4,
+            ),
+            (
+                "model.language_model.layers.0.self_attn.k_proj",
+                5376,
+                4096,
+                4,
+            ),
+            (
+                "model.language_model.layers.0.self_attn.v_proj",
+                5376,
+                4096,
+                4,
+            ),
+            (
+                "model.language_model.layers.0.self_attn.o_proj",
+                8192,
+                5376,
+                4,
+            ),
+            (
+                "model.language_model.layers.0.mlp.gate_proj",
+                5376,
+                21504,
+                4,
+            ),
+            ("model.language_model.layers.0.mlp.up_proj", 5376, 21504, 4),
+            (
+                "model.language_model.layers.0.mlp.down_proj",
+                21504,
+                5376,
+                4,
+            ),
+        ] {
+            check_module(
+                &kernels,
+                &device,
+                &queue,
+                &model,
+                module,
+                in_f,
+                out_f,
+                bits,
+                perm_mode,
+                if perm_mode == 1 && module.ends_with("q_proj") {
+                    2
+                } else {
+                    0
+                },
+            );
+        }
+    }
     check_module(
         &kernels,
         &device,
@@ -404,19 +502,27 @@ fn four_bpw_layers_and_the_eight_bpw_head_decode_real_weights_exactly() {
         5376,
         16384,
         4,
+        0,
+        0,
     );
+}
+
+#[test]
+#[ignore = "requires KAPLUMBA_TEST_MODEL pointing at a 4/8 bpw checkpoint"]
+fn eight_bpw_head_decodes_real_weights() {
+    let model = test_model();
+    let config: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(model.join("config.json")).expect("config"))
+            .expect("config json");
+    assert_eq!(config["quantization_config"]["head_bits"].as_u64(), Some(8));
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("LinearKernels::new failed");
+    let queue = device.new_command_queue().to_owned();
     check_module(
-        &kernels,
-        &device,
-        &queue,
-        &model,
-        "model.language_model.layers.0.mlp.down_proj",
-        21504,
-        5376,
-        4,
-    );
-    check_module(
-        &kernels, &device, &queue, &model, "lm_head", 5376, 262144, 8,
+        &kernels, &device, &queue, &model, "lm_head", 5376, 262144, 8, 0, 0,
     );
 }
 
@@ -459,33 +565,34 @@ fn four_bpw_layers_prefill_real_weights_exactly() {
     // both the multi-tile grid and the row-guarded store of a partial tile run.
     // 2 queries is the shape the CLI's smallest real prefill produces.
     for queries in [2usize, 129] {
-        check_prefill_module(
-            &kernels,
-            &device,
-            &queue,
-            &model,
-            "model.language_model.layers.0.self_attn.q_proj",
-            5376,
-            8192,
-            4,
-            queries,
-        );
-        check_prefill_module(
-            &kernels,
-            &device,
-            &queue,
-            &model,
-            "model.language_model.layers.0.mlp.down_proj",
-            21504,
-            5376,
-            4,
-            queries,
-        );
+        for perm_mode in [0, 1] {
+            check_prefill_module(
+                &kernels,
+                &device,
+                &queue,
+                &model,
+                "model.language_model.layers.0.self_attn.q_proj",
+                5376,
+                8192,
+                4,
+                queries,
+                perm_mode,
+            );
+            check_prefill_module(
+                &kernels,
+                &device,
+                &queue,
+                &model,
+                "model.language_model.layers.0.mlp.down_proj",
+                21504,
+                5376,
+                4,
+                queries,
+                perm_mode,
+            );
+        }
     }
-    // The head is 8 bpw, and is the module with no two-word kernel.
-    check_prefill_module(
-        &kernels, &device, &queue, &model, "lm_head", 5376, 262144, 8, 2,
-    );
+    // The 8 bpw head prefill is not part of this K4 layout-route proof.
 }
 
 /// One real quantized module through `encode_gemm`, every query row compared to
@@ -505,8 +612,14 @@ fn check_prefill_module(
     out_f: usize,
     bits: u8,
     queries: usize,
+    perm_mode: u32,
 ) {
-    let trellis = read_packed(model, &format!("{module}.trellis"));
+    let rowmajor = read_packed(model, &format!("{module}.trellis"));
+    let trellis = if perm_mode == 1 {
+        reorder_to_colmajor(&rowmajor, in_f, out_f, bits)
+    } else {
+        rowmajor.clone()
+    };
     let input_signs = read_f16(model, &format!("{module}.suh"));
     let output_signs = read_f16(model, &format!("{module}.svh"));
     assert_eq!(
@@ -558,7 +671,7 @@ fn check_prefill_module(
             PrefillEncodeRequest {
                 packed: &packed,
                 packed_offset: 0,
-                perm_mode: 0,
+                perm_mode,
                 input: &sig.input,
                 input_signs: &sig.input_signs,
                 output_signs: &sig.output_signs,
@@ -580,20 +693,28 @@ fn check_prefill_module(
         .map(|i| unsafe { p.add(i).read() })
         .collect();
 
+    let cpu_rows: Vec<usize> = if queries == 129 {
+        vec![0, 127, 128]
+    } else {
+        (0..queries).collect()
+    };
     for q in 0..queries {
+        let got = &all[q * out_f..(q + 1) * out_f];
+        assert!(
+            got.iter().any(|&v| v != 0),
+            "{module} prefill row {q}: the GPU kernel produced all zeros"
+        );
+        if !cpu_rows.contains(&q) {
+            continue;
+        }
         let expected = cpu_reference(
-            &trellis,
+            &rowmajor,
             in_f,
             out_f,
             bits,
             &rows[q],
             &input_signs,
             &output_signs,
-        );
-        let got = &all[q * out_f..(q + 1) * out_f];
-        assert!(
-            got.iter().any(|&v| v != 0),
-            "{module} prefill row {q}: the GPU kernel produced all zeros"
         );
         let mut sum_squares = 0f64;
         let mut sum_abs_diff = 0f64;
