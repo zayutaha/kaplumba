@@ -356,9 +356,11 @@ the repository, record its exact token count, and keep the model process under
   interrupted. The tests cover existing-destination refusal, head/vision routing,
   sibling temp naming, and owned/unowned stale temp cleanup. Full fixture-based
   repack, I/O failure injection, and sabotage checks remain outstanding.
-- The implementation holds a complete source and reordered `u16` tensor in host
-  memory while transposing. This can be a high peak for large tensors and needs
-  measurement or a bounded-memory transpose before production-scale repacking.
+- Follow-up commit `63a0ed1a` changed the transpose to tile-at-a-time random writes
+  into the temporary shard. Host working memory is bounded to one packed tile,
+  the tile buffer, and an 8 MiB copy buffer for unchanged tensors. Each sampled
+  output tile is read back and decoded before publication. `cargo check -p
+  kaplumba-engine --bin repack_model --quiet` passed after this change.
 
 ## T7 — embedding and vision offload boundary (implementation committed; runtime validation pending)
 
