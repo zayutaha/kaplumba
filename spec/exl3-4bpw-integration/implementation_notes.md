@@ -547,3 +547,25 @@ the repository, record its exact token count, and keep the model process under
   captured; no 356-tensor/1.151 GB runtime claim follows from the fixture.
 - `cargo fmt --all -- --check` passed. Both focused placement tests passed, and
   `cargo check -p kaplumba-cli --features web` passed.
+- Added the metadata-derived vision tensor count (356 for the installed
+  checkpoint) to the census and CLI formatter; the focused reinserted-vision
+  test now asserts the count on its one-tensor fixture.
+
+## Forced production census smoke (2026-10-19)
+
+- Rebuilt with `cargo build --release -p kaplumba-cli`; forced the installed
+  checkpoint despite 0.9 GiB `top`-unused and 3,636.12 MiB system swap:
+  `scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model
+  ~/.kaplumba/models/Gxma-4-bit-split --prompt 'Say ready.' --max-new-tokens 1
+  --temperature 0 --metrics`.
+- Load 7.756 s, TTFT 1,415.58 ms, prefill 11.304 tok/s, emitted `Ready`, zero
+  process swap operations. Census printed checkpoint 20,041,212,740 B; selected
+  text 18,889,725,668 B; vision 1,151,487,072 B; embedding mapped
+  2,818,572,288 B; arena 18,503,396 B; pinned 15,937,044,480 B (unique
+  15,943,712,768 B); residency 16,077,854,436 B; alignment copies 0 B.
+- Pre-run status: `top` unused 0.9 GiB, system swap used 3,636.12 MiB, pressure
+  level 1. Post-run: `top` unused 201 MiB, system swap used 4,821.69 MiB
+  (+1,185.57 MiB), pressure level 1. Thus the census is production-backed, but
+  this forced smoke fails R5's system-swap criterion and supplies no 16k
+  acceptance evidence. `time -l`'s `peak memory footprint=581,955,848` is
+  inconsistent with its max RSS and is not a footprint measurement to use.

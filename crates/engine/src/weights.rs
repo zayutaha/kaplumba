@@ -573,6 +573,7 @@ pub struct TextWeights {
     source_bytes: u64,
     all_checkpoint_bytes: u64,
     selected_text_bytes: u64,
+    vision_tensor_count: u64,
     /// Shard mappings stay resident for the lifetime of the weights because
     /// zero-copy Metal buffers alias these pages; dropping them would leave the
     /// GPU reading freed memory.
@@ -603,6 +604,7 @@ pub struct WeightPlacementCensus {
     pub checkpoint_bytes: u64,
     pub selected_text_bytes: u64,
     pub vision_bytes: u64,
+    pub vision_tensor_count: u64,
     pub mapped_embedding_bytes: u64,
     pub arena_bytes: u64,
     pub pinned_bytes: u64,
@@ -932,6 +934,7 @@ impl TextWeights {
             source_bytes,
             all_checkpoint_bytes: selection.all_bytes,
             selected_text_bytes: selection.text_bytes,
+            vision_tensor_count: selection.excluded_vision.len() as u64,
             shards,
             zero_copy_views: Mutex::new(Vec::new()),
             pinned: Mutex::new(Vec::new()),
@@ -1316,6 +1319,7 @@ impl TextWeights {
             vision_bytes: self
                 .all_checkpoint_bytes
                 .saturating_sub(self.selected_text_bytes),
+            vision_tensor_count: self.vision_tensor_count,
             mapped_embedding_bytes,
             arena_bytes: self.arena.capacity_bytes(),
             pinned_bytes: self.pinned_bytes(),
@@ -2842,6 +2846,7 @@ mod tests {
         assert_eq!(census.checkpoint_bytes, 6);
         assert_eq!(census.selected_text_bytes, 2);
         assert_eq!(census.vision_bytes, 4);
+        assert_eq!(census.vision_tensor_count, 1);
         assert_eq!(census.mapped_embedding_bytes, 0);
         assert_eq!(census.pinned_bytes, 0);
         assert_eq!(census.residency_bytes, weights.resident_bytes());

@@ -71,7 +71,7 @@ Implementation is underway. Complete one task at a time, update this file and
     `colmajor` label. Sabotage label and width validation.
 
 - [ ] **T7 — Lock embedding and vision offload invariants**
-  - Commits: `01a3721d`, `c3a10399`, `7a204191`, `ae203280`. Synthetic loader checks verify the embedding is zero-copy, unpinned, MADV_RANDOM-advised, and outside the arena; a manually reinserted vision trellis stays outside source/resident accounting, pinning, and zero-copy registration. Census output is implemented; full installed-checkpoint byte/page-overlap values remain pending.
+  - Commits: `01a3721d`, `c3a10399`, `7a204191`, `ae203280`, plus the real-census update below. Forced short production load reported 20,041,212,740 B checkpoint; 18,889,725,668 B selected text; 1,151,487,072 B vision; 2,818,572,288 B mapped embedding; 18,503,396 B arena; 15,937,044,480 B pinned (15,943,712,768 B unique); 16,077,854,436 B residency; 0 alignment copies. Vision tensor count (356) is now included in the census formatter. Exact shared-page overlap report remains pending.
   - Files: `crates/engine/src/safetensors.rs`, `weights.rs`, `model.rs`, placement
     and residency tests.
   - Intent: keep BF16 embedding file-backed/unwired/outside residency with direct
@@ -129,6 +129,7 @@ Implementation is underway. Complete one task at a time, update this file and
     CUDA host remains unavailable.
 
 - [ ] **T12 — Prove 16k memory safety and characterize 4 bpw performance**
+  - Progress: forced one-token production load succeeded with 0 process swap operations, but system swap grew 1,185.57 MiB (3,636.12 → 4,821.69 MiB); top-unused fell to 201 MiB. This fails the system-swap acceptance criterion and is not 16k evidence.
   - Files: measurement harnesses already in the repository, evidence and
     implementation notes; product code only if a measured blocker requires a
     spec-compliant fix.

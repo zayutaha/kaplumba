@@ -101,10 +101,11 @@ fn run() -> Result<(), String> {
     eprintln!("loaded in {load_ms:.0} ms");
     if let Some(census) = model.weight_placement_census() {
         eprintln!(
-            "weight placement: checkpoint={} B text={} B vision={} B mapped_embedding={} B arena={} B pinned={} B (unique={} B) residency={} B alignment_copies={} B",
+            "weight placement: checkpoint={} B text={} B vision={} B vision_tensors={} mapped_embedding={} B arena={} B pinned={} B (unique={} B) residency={} B alignment_copies={} B",
             census.checkpoint_bytes,
             census.selected_text_bytes,
             census.vision_bytes,
+            census.vision_tensor_count,
             census.mapped_embedding_bytes,
             census.arena_bytes,
             census.pinned_bytes,
