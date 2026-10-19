@@ -377,6 +377,7 @@ mod tests {
         let a = kv_bytes_for_context(&config, 2048).unwrap();
         let b = kv_bytes_for_context(&config, 4096).unwrap();
         let c = kv_bytes_for_context(&config, 8192).unwrap();
+        assert_eq!((a, b, c), (50_348_032, 69_116_388, 102_687_204));
         assert!(a <= b && b <= c);
         assert!(kv_bytes_for_context(&config, DEFAULT_CONTEXT_LIMIT + 1).is_err());
         let mut huge = config;
@@ -465,6 +466,7 @@ mod tests {
             plan.estimated_weight_bytes,
             trellis_bytes as u64 + page_size() as u64 + 1024 + 64
         );
+        assert_eq!(plan.reserve_bytes, 3 * 1024 * 1024 * 1024);
         assert!(plan.safe_context_limit >= 4096);
         let denied = estimate(&config, &selection, 4096, 2 * 1024 * 1024 * 1024).unwrap();
         assert_eq!(denied.safe_context_limit, 0);
