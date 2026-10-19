@@ -71,7 +71,7 @@ Implementation is underway. Complete one task at a time, update this file and
     `colmajor` label. Sabotage label and width validation.
 
 - [ ] **T7 — Lock embedding and vision offload invariants**
-  - Commits: `01a3721d`, `c3a10399`, `7a204191`, `ae203280`, plus the real-census update below. Forced short production load reported 20,041,212,740 B checkpoint; 18,889,725,668 B selected text; 1,151,487,072 B vision; 2,818,572,288 B mapped embedding; 18,503,396 B arena; 15,937,044,480 B pinned (15,943,712,768 B unique); 16,077,854,436 B residency; 0 alignment copies. Vision tensor count (356) is now included in the census formatter. Exact shared-page overlap report remains pending.
+  - Commits: `01a3721d`, `c3a10399`, `7a204191`, `ae203280`, `7db67cc2`. Forced short production load reported 20,041,212,740 B checkpoint; 18,889,725,668 B selected text; 1,151,487,072 B vision; 2,818,572,288 B mapped embedding; 18,503,396 B arena; 15,937,044,480 B pinned (15,943,712,768 B unique); 16,077,854,436 B residency; 0 alignment copies. Vision tensor count (356) is now included in the census formatter. Exact shared-page overlap report remains pending.
   - Files: `crates/engine/src/safetensors.rs`, `weights.rs`, `model.rs`, placement
     and residency tests.
   - Intent: keep BF16 embedding file-backed/unwired/outside residency with direct
