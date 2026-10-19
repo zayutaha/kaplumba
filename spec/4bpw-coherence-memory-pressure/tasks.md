@@ -180,7 +180,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     B simulated allocation. Constrained pre-payload integration and a real
     checkpoint diagnostic remain pending. Code commits: `ba88b537` (admission),
     `a81cfad5` (residency preflight/enforcement), `2d75add9` (growth simulation),
-    plus the layer-layout test checkpoint.
+    `60c51745` (layer-layout tests).
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.
