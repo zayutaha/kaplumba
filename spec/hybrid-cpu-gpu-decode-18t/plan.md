@@ -93,8 +93,11 @@ savings:
 1. Gate/Up (`fused2_2col` family): largest byte/time share and naturally paired
    output ownership, but a CPU miss delays the co-GELU finalizer.
 2. Down projection: large single projection with SK2 raw layout.
-3. QKV and O projection: smaller shares; useful only if boundary overhead is
-   already amortized or a shared event can cover adjacent work.
+3. O projection: smaller share; useful only if boundary overhead is already
+   amortized or a shared event can cover adjacent work. The current fused-QKV
+   CPU transcription is disqualified by T3: at production dimensions it has
+   raw partial and finalized-half mismatches, so it is excluded from T4-T6 and
+   stays on the GPU unless a new exact candidate is developed.
 4. LM head: default exclusion because it is 6 bpw and already near the measured
    DRAM wall. Test only as an isolated control unless evidence overturns that.
 

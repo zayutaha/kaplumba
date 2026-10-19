@@ -87,14 +87,17 @@ independently derived scalar reference.
 
 ### R5 — CPU-only feasibility gate
 
-Measure scalar and SIMD CPU kernels on production Gate/Up, Down/O, QKV, and
-LM-head shapes with cache-cold rotating packed buffers and the real 3-bpw layout.
-Use at most nine performance cores; efficiency cores and one performance core
-remain available to the OS/UI. Reject a projection family if the CPU cannot
-finish its proposed row share at least 20% faster than the GPU time that share
-removes. Report bytes/s, decoded codes/s, rows/s, core count, p50, p95, and
-thermal state. The LM head is 6 bpw and remains GPU-only unless measurements,
-not analogy, prove a useful exact CPU share.
+Measure scalar and SIMD CPU kernels on production shapes for every family that
+passes R2/R3 raw and finalized exactness, using cache-cold rotating packed
+buffers and the real 3-bpw layout. Use at most nine performance cores;
+efficiency cores and one performance core remain available to the OS/UI. Reject
+a projection family if the CPU cannot finish its proposed row share at least
+20% faster than the GPU time that share removes. Report bytes/s, decoded
+codes/s, rows/s, core count, p50, p95, and thermal state. The LM head is 6 bpw
+and remains GPU-only unless measurements, not analogy, prove a useful exact CPU
+share. T3 evidence disqualifies the current scalar fused-QKV candidate: it
+differs from production both in raw FP32 partials and finalized FP16, so QKV
+must remain GPU-only unless a new candidate passes the same exactness gate.
 
 ### R6 — Synchronization feasibility gate
 

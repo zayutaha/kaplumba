@@ -50,7 +50,7 @@ explicitly authorized full implementation afterward; proceed through its gates.
     9/9. Multiplier and low-half-bit sabotages both failed the Metal oracle
     with state/CPU/Metal diagnostics; both were restored. Commit: `4d4812a8`.
 
-- [ ] **T3 — Build an exact CPU output-tile GEMV oracle.**
+- [x] **T3 — Build an exact CPU output-tile GEMV oracle and gate families.**
   - **Files:** model-free test/probe under `crates/engine/tests/` or
     `crates/engine/examples/`; host views in `weights.rs` only if required.
   - **Intent:** Compute complete 16-row tiles and the active SK2 partial layout
@@ -59,6 +59,21 @@ explicitly authorized full implementation afterward; proceed through its gates.
     full writes, canaries, and raw-FP32 plus finalized-FP16 comparison against
     production Metal. Sabotage a packed address, split boundary, and output
     store independently; each must fail diagnostically.
+  - **Result:** `crates/engine/tests/hybrid_gemv_exact.rs` matches the
+    production one-column SK2 interleaved kernel bit-for-bit for toy loop
+    boundary cases and Gxma Down/O shapes (K,N)=(21_504,5_376) and
+    (5_376,5_376), including the production SK2 finalizer. Fused Gate/Up
+    matches raw partials at (5_376,21_504), including the production co-GELU
+    finalizer fed by both CPU and production partials. The active fused QKV
+    candidate at (5_376; 8_192/4_096/4_096) is disqualified: production-vs-CPU
+    comparison found 13,731/6,864/6,900 raw partial mismatches and
+    10/5/10 finalized-half mismatches across Q/K/V; it remains GPU-only.
+    NaN prefill and post-output canaries are checked. Safe packed-K-tile swap
+    and split swap each failed with raw-partial bit diagnostics; offsetting the
+    exact production kernel's output store failed the canary. Final clean
+    command: `cargo test -p kaplumba-engine --test hybrid_gemv_exact --
+    --nocapture` — 3 passed, 0 failed, 38.27 s. No model loaded. Commit:
+    recorded after implementation commit.
 
 - [ ] **T4 — Measure CPU-only feasibility and choose eligible families.**
   - **Files:** T3 probe and evidence; no product code.

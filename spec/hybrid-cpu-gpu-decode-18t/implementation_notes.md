@@ -93,6 +93,53 @@
   1; `recv_timeout(50 ms)` expired as expected, then host signal 2 released the
   intentionally event-blocked command and it completed. This tests a wrong
   value and bounded recovery without leaving a blocked queue behind.
+
+## 2026-10-19 — T3 CPU output-tile GEMV oracle
+
+- Added model-free `crates/engine/tests/hybrid_gemv_exact.rs` for the active
+  `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` path. It decodes
+  packed MCG tiles once per output tile and mirrors the production SK2 split,
+  SG=8 assignment, doubled-unroll/tail schedule, lane/quadrant dot groups,
+  shuffle-add order, and threadgroup reduction. Decoded weights are rounded
+  through f16 before the `dot` to match observed production operand behavior.
+- One-column exact/raw+finalized-half cases:
+  (K,N)=(32,16),(256,16),(512,32),(1024,16),(5376,5376),(21504,5376).
+  These exercise split/tail boundaries, multiple N tiles, doubled unroll, and
+  Gxma O/Down production dimensions. NaN-prefilled raw output and a 32-word
+  trailing canary are checked. `linear_finalize_simd_sk2` was dispatched on
+  the production-sized cases and its FP16 output matched an independent
+  scalar butterfly transform.
+- Fused Gate/Up exact/raw+finalized-half case: K=5376, N=21504 for both
+  matrices, plus K=512,N=32 loop-boundary fixture. The CPU oracle keeps the
+  production fused2 two-bank double-unroll accumulators separate and combines
+  them before its tail, matching the Metal statement order. Both raw arrays
+  match exactly. The production `linear_finalize_gated_gelu_simd_sk2` was run
+  on the Metal and CPU partial buffers; finalized FP16 outputs were identical.
+  An initial one-bank CPU draft failed at production shape by 32 raw-bit units;
+  separating banks reduced but did not remove the discrepancy until their
+  combination was moved before the tail. The corrected oracle passes.
+- Active fused QKV candidate test: K=5376, N=(8192,4096,4096). CPU schedule
+  mirrors SG4/8 virtual-lane assignment and the aligned split (160 K tiles +
+  176 K tiles). It is explicitly a negative eligibility test: raw mismatches
+  were Q/K/V = 13,731/6,864/6,900; finalized FP16 mismatches = 10/5/10.
+  First failures were Q raw split0/output2 CPU `0x422bf6e4` vs Metal
+  `0x422bf6e2`, Q final output493 `0x3bff` vs `0x3bfe`; K final output760
+  `0x4b9c` vs `0x4b9b`; V final output205 `0xb07e` vs `0xb07d`. Keep fused QKV
+  GPU-only. Repeated FMA spelling experiments did not produce an exact
+  candidate. This result is recorded in spec/plan and excludes QKV from T4-T6
+  unless a new exact candidate passes T3.
+- Fail-first checks on the actual one-column production path: swapping
+  adjacent K-tile addresses failed at split0/output0 (CPU bits 3210676356,
+  Metal 3201777568); swapping CPU split starts failed at the same slot (CPU
+  3204332600, Metal 3201777568); offsetting the actual named kernel's output
+  store by one failed the trailing canary for (32,16). An earlier +1-word
+  address mutation hit slice bounds rather than the numerical assertion and
+  was replaced with a safe adjacent K-tile swap. One store mutation initially
+  landed in a neighboring kernel due an ambiguous patch context; reverted and
+  repeated with the exact entry-point context, which then failed the canary.
+- Final clean command: `cargo test -p kaplumba-engine --test hybrid_gemv_exact
+  -- --nocapture` — 3 passed, 0 failed, 38.27 s. This is synthetic Metal work;
+  no checkpoint/model was loaded. It is not a throughput benchmark.
 - `cargo test -p kaplumba-engine
   no_copy_views_exclude_unrelated_pages_and_check_boundaries --lib -- --nocapture`:
   1/1 passed. Existing fixture confirms a no-copy mmap view's contents and
