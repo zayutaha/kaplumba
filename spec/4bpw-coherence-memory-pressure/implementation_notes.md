@@ -512,6 +512,7 @@ preserve them and stage only the files owned by each task.
 - T9 remains open for required-hot policy A/B evidence (three interleaved head
   and candidate-layer pairs at short and 16k), decode/page-in gates, and a full
   real-checkpoint lock census. The current default keeps both classes selected.
+  Implementation checkpoint commit: `a81cfad5`.
 
 ## T7 — Template and sampler coherence (verification checkpoint)
 

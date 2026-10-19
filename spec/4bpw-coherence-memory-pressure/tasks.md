@@ -99,7 +99,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     ignored), including injected partial-lock rejection and budget boundary
     tests. Keep open for three interleaved head and candidate-layer A/B pairs at
     short/16k, sustained page-in gates, and a real-checkpoint lock census. See
-    T9 implementation notes.
+    T9 implementation notes. Code commit: `a81cfad5`.
   - Verify: page rounding/deduplication, shared boundaries, lock limits/partial
     failures/unlock pairing, three interleaved head and candidate-layer A/B pairs
     at short/16k, preflight of the required-hot range set, class-specific
@@ -172,7 +172,8 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     implemented and committed separately. Seven focused admission tests pass;
     threshold and pin-selector sabotages failed as expected. Keep open for the
     per-layer growth peak, constrained pre-map integration, and checkpoint
-    diagnostics after T9 is measured. Code commit: `ba88b537`.
+    diagnostics after T9 is measured. Code commits: `ba88b537` (admission) and
+    `a81cfad5` (residency preflight/enforcement).
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.
