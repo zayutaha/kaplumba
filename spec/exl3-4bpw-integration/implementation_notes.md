@@ -650,3 +650,22 @@ the repository, record its exact token count, and keep the model process under
   No payload mapping or Metal setup occurred. Host supply remains insufficient
   even for the minimum supported context because weights plus reserves exceed
   the measured available supply.
+
+## T7 offload sabotage follow-up (2026-10-19)
+
+- Vision exclusion sabotage: temporarily bypassed the defensive
+  `is_vision_tensor_name` skip in `TextWeights::load`; the test
+  `weights::tests::excludes_vision_from_source_and_resident_bytes` failed at
+  `source_bytes` (6 actual vs 2 expected). Restored the guard; the test passed,
+  with no swap increase.
+- Embedding classification sabotage: temporarily made
+  `is_offloaded_embedding` always false; `embedding_offload_is_unconditional`
+  failed at its explicit embedding-name assertion. Restored the classifier.
+- Restored focused tests passed: `embedding_offload_is_unconditional`,
+  `embedding_stays_zero_copy_and_unpinned`, and
+  `excludes_vision_from_source_and_resident_bytes`. The embedding fixture
+  confirmed empty arena spans, zero pinned bytes, one zero-copy mapped view,
+  successful `MADV_RANDOM`, and byte-exact contents.
+- T7 remains open: existing failed-`MADV_RANDOM` coverage, the complete
+  production census test, and independent sabotage of each copy/pin/residency
+  accounting path still need closure.
