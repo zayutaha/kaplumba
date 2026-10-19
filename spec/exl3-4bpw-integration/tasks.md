@@ -78,6 +78,12 @@ Implementation is underway. Complete one task at a time, update this file and
     sparse GPU row reads; ensure vision ranges are never selected, copied,
     deliberately pinned, registered, or dispatched, while accounting separately
     for unavoidable page-rounded overlap.
+  - Offload candidate audit: the 2.819 GB embedding and 1.409 GB LM head are
+    already file-backed; 1.151 GB vision is excluded; 14.643 GB layer trellises
+    are file-backed but pinned because unpinned runs regress badly. The forced
+    census leaves only 18,503,396 B in the Metal arena for remaining tensors,
+    so no additional offload candidate has a meaningful memory upside without
+    a new speed risk. See `implementation_notes.md` (R7 audit).
   - Test: zero-copy offset correctness, `MADV_RANDOM` success/failure, arena and
     residency census, shared-page adjacency, all known vision prefixes, and the
     real checkpoint's expected 2.819 GB embedding plus 356/1.151 GB vision

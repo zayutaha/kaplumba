@@ -569,3 +569,24 @@ the repository, record its exact token count, and keep the model process under
   this forced smoke fails R5's system-swap criterion and supplies no 16k
   acceptance evidence. `time -l`'s `peak memory footprint=581,955,848` is
   inconsistent with its max RSS and is not a footprint measurement to use.
+
+## R7 additional-offload audit (2026-10-19)
+
+- Audited `TextWeights::load_internal_with_mlock` placement and the runtime
+  weight readers. The large classes are already treated separately: token
+  embedding is clean file-backed and sparse-row accessed; `lm_head.trellis` is
+  file-backed; vision is absent from text placement; layer trellises are
+  file-backed and pinned to preserve decode throughput.
+- The installed checkpoint's production census measured only 18,503,396 B of
+  Metal arena capacity after these placements, against 15,937,044,480 B
+  successfully pinned and 2,818,572,288 B mapped embedding. The remaining arena
+  tensors include scales/signs/norms, which are consumed by GPU projections or
+  read on CPU via `read_f16`; routing them through file-backed reads or per-use
+  staging would add hot-path work for at most ~18 MB savings (<0.1% of the
+  pinned set). No additional candidate is justified as speed-neutral without
+  an A/B benchmark. Keep this as an audit conclusion, not a claim that such a
+  change has been benchmarked.
+- `weights.rs` documents prior trellis-unpin regressions (13.1 to 0.37 tok/s at
+  16,438 context when moved into the anonymous arena; reclaimable file-backed
+  trellis pages previously collapsed to ~1.4 tok/s with swap). Those results
+  rule out treating trellis unpinning as a safe free-memory optimization.
