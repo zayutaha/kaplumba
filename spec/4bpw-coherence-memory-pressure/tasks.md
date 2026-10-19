@@ -110,7 +110,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     shared pages. Copy sabotage failed (`source_bytes` 6 vs 2), pin-class
     sabotage failed (`Some(Layer)` vs `None`), and residency-view sabotage failed
     with `InvalidSpan` for the injected vision name; all restored tests pass.
-    Commit: pending.
+    Commit: `5bf61056`.
 
 - [ ] **T11 — Bound KV transitions and shrink caches on reset**
   - Files: `gpu_cache.rs`, model/chat reset paths, admission transition model,
