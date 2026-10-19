@@ -158,7 +158,8 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     implemented and committed separately. Seven focused admission tests pass;
     threshold and pin-selector sabotages failed as expected. Keep open for exact
     loader page-range accounting, per-layer growth peak, constrained pre-map
-    integration, and checkpoint diagnostics after T9 is measured.
+    integration, and checkpoint diagnostics after T9 is measured. Code commit:
+    `ba88b537`.
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.
