@@ -1,7 +1,7 @@
 use half::f16;
 use kaplumba_engine::exl3::{
-    BitRate, Codebook, SignVector, decode_state, decode_tile, hadamard_128, pack_fractional_states,
-    pack_integer_states, pack_signs, pack_trellis, tensor_core_permutation,
+    decode_state, decode_tile, hadamard_128, pack_fractional_states, pack_integer_states,
+    pack_signs, pack_trellis, tensor_core_permutation, BitRate, Codebook, SignVector,
 };
 
 fn states(bits: u8, seed: u32) -> Vec<u16> {
@@ -55,15 +55,41 @@ fn signs(length: usize, seed: u32) -> (SignVector, SignVector) {
 #[test]
 fn codebook_vectors_match_format() {
     let expected = [
-        (Codebook::Plain, [0x3a25, 0xbb5b, 0xc066, 0xb7f8, 0xb110]),
-        (Codebook::Mcg, [0x3f60, 0x304e, 0x3e0f, 0xb915, 0x3acd]),
-        (Codebook::Mul1, [0xc2e8, 0x3921, 0xb89e, 0xbaf2, 0xb936]),
+        (
+            Codebook::Plain,
+            [
+                0x3f44_a000,
+                0xbf6b_5800,
+                0xc00c_c800,
+                0xbeff_0000,
+                0xbe22_0000,
+            ],
+        ),
+        (
+            Codebook::Mcg,
+            [
+                0x3fec_0000,
+                0x3e09_c000,
+                0x3fc1_d400,
+                0xbf22_a000,
+                0x3f59_a000,
+            ],
+        ),
+        (
+            Codebook::Mul1,
+            [0xc2e8, 0x3921, 0xb89e, 0xbaf2, 0xb936]
+                .map(|bits| f16::from_bits(bits).to_f32().to_bits()),
+        ),
     ];
-    for (codebook, values) in expected {
-        for (state, expected_bits) in [0_u16, 1, 0x1234, 0x8000, 0xffff].into_iter().zip(values) {
+    for (codebook, expected_bits) in expected {
+        for (state, expected_bits) in [0_u16, 1, 0x1234, 0x8000, 0xffff]
+            .into_iter()
+            .zip(expected_bits)
+        {
             assert_eq!(
-                decode_state(state, codebook),
-                f16::from_bits(expected_bits).to_f32()
+                decode_state(state, codebook).to_bits(),
+                expected_bits,
+                "{codebook:?} decode mismatch at state {state:#06x}"
             );
         }
     }

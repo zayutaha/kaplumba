@@ -103,3 +103,43 @@
   it reports formatting differences across unrelated pre-existing files.
   The new integration test was formatted directly with `rustfmt --edition 2021`.
 - No model was loaded. The probe uses only small test buffers and raw Metal.
+
+## 2026-10-19 — T2 exact EXL3 decode primitive
+
+- Added independent scalar MCG decode, vector-helper decode, eight-code 3-bpw
+  window decoders, and an AArch64 NEON 4-state candidate in
+  `crates/engine/src/exl3.rs`. The scalar generic CPU path now sums the two
+  exactly represented binary16 inputs in f32; it does not round the sum back
+  to f16. This behavior was measured against the production MSL helper, not
+  inferred from the source-level `half` spelling.
+- Added `crates/engine/tests/hybrid_decode_exact.rs`. It compiles the committed
+  `linear.metal` + `linear_repacked.metal` source and appends only test entry
+  points. The oracle checks all 65,536 states for scalar MCG and Plain paths,
+  all 65,536 state values in each of the eight vector positions, 4,096 random
+  packed windows across shifts 1, 2, 3, 4, 15, 16, 30, and 31, and raw vector
+  state extraction. Scalar/vector outputs are compared by f32 bits. No shipping
+  Metal helper or runtime route changed.
+- Oracle-harness dead end: indexing a Metal `float4` with a runtime lane in the
+  test-only kernel returned inconsistent lane values. Replace dynamic indexing
+  with explicit `.x/.y/.z/.w` selection. The strengthened oracle then passed;
+  this was a test harness defect, not a production-kernel mismatch.
+- The production MSL oracle established f32-sum output bits for the vector
+  helper as well as the scalar helper, despite the vector helper's intermediate
+  `half2` source type. `probe_dequant_a2_algebra.rs` now transcribes and
+  sabotages that observed behavior. Its exact number of distinct outputs is
+  27,548 (15-bit minimum index; 128 KiB fp32 table), replacing the stale
+  half-rounded 10,746 / 14-bit / 64 KiB accounting. The other source-census
+  assertions now cover six `extract_bits` windows, two cross-word windows,
+  four half2 expressions, and eight output lanes.
+- Fail-first exactness checks: changing the MCG multiplier caused
+  `hybrid_decode_exact` to fail; flipping bit 0 of the decoded low half failed
+  with `scalar MCG decoder has Metal mismatches` and the first state/CPU/Metal
+  triples. Both mutations were reverted before final verification.
+- Tests: `cargo test -p kaplumba-engine --test hybrid_decode_exact -- --nocapture`
+  passed (1/1; includes scalar/vector state sweeps and randomized windows);
+  `cargo test -p kaplumba-engine --test exl3_format -- --nocapture` passed
+  (6 passed, 1 ignored model fixture); `cargo test -p kaplumba-engine --test
+  probe_dequant_a2_algebra -- --nocapture` passed (18/18);
+  `cargo test -p kaplumba-engine --test linear_metal -- --nocapture` passed
+  (9/9). Metal checks use synthetic buffers only. No model was loaded and no
+  performance claim is made by T2.

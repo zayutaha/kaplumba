@@ -170,12 +170,99 @@ pub fn decode_state(state: u16, codebook: Codebook) -> f32 {
     }
 }
 
+/// Exact scalar MCG decode used as the independent host primitive for hybrid
+/// execution. Metal's scalar `half` operands are promoted for `h.x + h.y`, so
+/// the exact binary16 values are added in f32 without an intermediate f16
+/// rounding.
+#[inline]
+pub fn decode_mcg_state_exact(state: u16) -> f32 {
+    let product = u32::from(state).wrapping_mul(MCG_MULTIPLIER);
+    let decoded = 0x3b60_3b60_u32 ^ (product & 0x8fff_8fff);
+    f16::from_bits(decoded as u16).to_f32() + f16::from_bits((decoded >> 16) as u16).to_f32()
+}
+
+/// Exact per-state result used by the production vector extractor
+/// `extract_v_mcg_32`; it matches the helper's observed FP32 output bits.
+#[inline]
+pub fn decode_mcg_state_vector_exact(state: u16) -> f32 {
+    let product = u32::from(state).wrapping_mul(MCG_MULTIPLIER);
+    let decoded = 0x3b60_3b60_u32 ^ (product & 0x8fff_8fff);
+    f16::from_bits(decoded as u16).to_f32() + f16::from_bits((decoded >> 16) as u16).to_f32()
+}
+
+/// Decode four MCG states with AArch64 NEON integer lanes, matching the
+/// production vector extractor's output bits on the active Metal compiler.
+#[cfg(target_arch = "aarch64")]
+#[inline]
+pub fn decode_mcg_state4_simd(states: [u16; 4]) -> [f32; 4] {
+    use std::arch::aarch64::*;
+
+    // SAFETY: NEON is mandatory for AArch64; the four-element arrays are valid
+    // lane storage and all loads/stores are unaligned-safe NEON operations.
+    unsafe {
+        let input = [
+            u32::from(states[0]),
+            u32::from(states[1]),
+            u32::from(states[2]),
+            u32::from(states[3]),
+        ];
+        let state = vld1q_u32(input.as_ptr());
+        let product = vmulq_n_u32(state, MCG_MULTIPLIER);
+        let mask = vandq_u32(product, vdupq_n_u32(0x8fff_8fff));
+        let decoded = veorq_u32(mask, vdupq_n_u32(0x3b60_3b60));
+        let mut words = [0_u32; 4];
+        vst1q_u32(words.as_mut_ptr(), decoded);
+        std::array::from_fn(|lane| {
+            f16::from_bits(words[lane] as u16).to_f32()
+                + f16::from_bits((words[lane] >> 16) as u16).to_f32()
+        })
+    }
+}
+
+/// Decode the eight 16-bit states in the production 3-bpw two-word window.
+/// `shift` is the left-shift amount used by `extract_state_mcg_32`; production
+/// windows use 1..=31, including both cross-word tail states.
+#[inline]
+pub fn decode_mcg_window8(wa: u32, wb: u32, shift: u32) -> Option<[f32; 8]> {
+    if !(1..=31).contains(&shift) {
+        return None;
+    }
+    let right = 32 - shift;
+    let a_hi = wa.wrapping_shl(shift) | wb.wrapping_shr(right);
+    let a_lo = wb.wrapping_shl(shift);
+    let mut states = [0_u16; 8];
+    for (index, state) in states[..6].iter_mut().enumerate() {
+        *state = ((a_hi >> (16 - 3 * index)) & 0xffff) as u16;
+    }
+    states[6] = (((a_hi << 2) | (a_lo >> 30)) & 0xffff) as u16;
+    states[7] = (((a_hi << 5) | (a_lo >> 27)) & 0xffff) as u16;
+    Some(states.map(decode_mcg_state_exact))
+}
+
+/// Production-vector counterpart to [`decode_mcg_window8`].
+#[inline]
+pub fn decode_mcg_window8_vector(wa: u32, wb: u32, shift: u32) -> Option<[f32; 8]> {
+    if !(1..=31).contains(&shift) {
+        return None;
+    }
+    let right = 32 - shift;
+    let a_hi = wa.wrapping_shl(shift) | wb.wrapping_shr(right);
+    let a_lo = wb.wrapping_shl(shift);
+    let mut states = [0_u16; 8];
+    for (index, state) in states[..6].iter_mut().enumerate() {
+        *state = ((a_hi >> (16 - 3 * index)) & 0xffff) as u16;
+    }
+    states[6] = (((a_hi << 2) | (a_lo >> 30)) & 0xffff) as u16;
+    states[7] = (((a_hi << 5) | (a_lo >> 27)) & 0xffff) as u16;
+    Some(states.map(decode_mcg_state_vector_exact))
+}
+
 fn decode_three_inst(mut state: u32, multiplier: u32, addend: u32) -> f32 {
     state = state.wrapping_mul(multiplier).wrapping_add(addend);
     let transformed = 0x3b60_3b60_u32 ^ (state & 0x8fff_8fff);
     let low = f16::from_bits(transformed as u16);
     let high = f16::from_bits((transformed >> 16) as u16);
-    (low + high).to_f32()
+    low.to_f32() + high.to_f32()
 }
 
 fn decode_mul1(mut state: u32) -> f32 {

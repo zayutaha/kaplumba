@@ -2,8 +2,8 @@
 //!
 //! READ-ONLY probe. CPU only: no Metal context, no model, no `gpuq`, no kernel
 //! dispatch. Everything below is either (a) arithmetic, (b) a transcription of
-//! `crates/kernels/src/linear.metal:121-126` checked against the engine's own
-//! reference `kaplumba_engine::exl3::decode_state`, or (c) a count of tokens in
+//! `extract_v_mcg_32` in `linear_repacked.metal` checked against the engine's
+//! `decode_mcg_state_vector_exact`, or (c) a count of source tokens.
 //! the live kernel's source text.
 //!
 //! ## The one-sentence answer
@@ -26,7 +26,7 @@
 //! | `(p & A) ^ B` is one `LOP3` | **TRUE**, `immLut = 0xCA` | [`lop3_immediate_reproduces_and_then_xor_over_the_whole_domain`] | flip one immLut bit -> fails |
 //! | MSL exposes `LOP3` | **FALSE** | [`msl_exposes_no_lop3_and_the_source_text_is_the_evidence`] | — (source fact) |
 //! | the hash splits across the code's two bytes | **FALSE** | [`the_hash_does_not_split_across_the_code_bytes`] | — |
-//! | a LUT of any index width can replace it | **FALSE** — 10746 distinct outputs need a 14-bit index (64 KB) against a 4 KB `constant` budget; and a device buffer is 4 B/code = 23.4 GB/s | [`lut_is_dead_for_two_independent_reasons`] | — |
+//! | a LUT of any index width can replace it | **FALSE** — 27548 distinct outputs need a 15-bit index (128 KB) against a 4 KB `constant` budget; and a device buffer is 4 B/code = 23.4 GB/s | [`lut_is_dead_for_two_independent_reasons`] | — |
 //! | `(p & A) ^ B` can be rewritten as AND+OR (2 ops) | **FALSE** — the correct affine form is 3 ops; the 2-op form is wrong on all 65536 codes | [`the_two_op_affine_rewrite_is_false_and_the_three_op_one_is_worse`] | it *was* the draft's bug, caught by its own loop |
 //! | AND+XOR is "21 % of the loop" | **UNDERSTATED**; the whole logic pool is 31.5 % | [`the_logic_pool_is_thirty_one_percent_not_twenty_one`] | — |
 //! | 2 codes per instruction (SWAR) | **FALSE**, 2x26 = 52 live bits > 32 | [`two_codes_cannot_share_one_register_or_one_imul`] | — |
@@ -66,28 +66,25 @@ const MCG_XOR: u32 = 0x3b60_3b60;
 // 1. The transcription, and its bit-exactness against the engine reference.
 // ===========================================================================
 
-/// A CPU transcription of `decode_state_mcg`, `crates/kernels/src/linear.metal:121-126`.
+/// A CPU transcription of the vector decode in `extract_v_mcg_32`,
+/// `crates/kernels/src/linear_repacked.metal:58-78`.
 ///
 /// ```metal
-/// static inline float decode_state_mcg(uint value) {
-///     value = value * 0xCBAC1FEDu;                  // IMUL
-///     value = 0x3b603b60u ^ (value & 0x8fff8fffu);  // AND + XOR
-///     half2 h = as_type<half2>(value);              // bitcast, free
-///     return float(h.x + h.y);                      // fp16 add, then free widen
-/// }
+/// c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
+/// half4 h01 = as_type<half4>(c0.xy);
+/// half2 s01 = h01.xz + h01.yw; // production compiler widens the final sum to f32
 /// ```
 ///
-/// `as_type<half2>` is a bitcast, so `h.x` is `f16::from_bits(y as u16)` and
-/// `h.y` is `f16::from_bits((y >> 16) as u16)`. The `h.x + h.y` is an **fp16**
-/// add; doing it in f32 would be a different (more accurate) function and would
-/// not be bit-exact, which is why it is `f16 + f16` here and not `f32`.
+/// The production Metal oracle observes an FP32 sum of the represented halves
+/// before the output conversion, including through the vector helper. Keep this
+/// transcription tied to those observed output bits, not the source-level type.
 #[inline]
 fn decode_mcg_transcribed(value: u32) -> f32 {
     let v = value.wrapping_mul(MCG_MUL);
     let t = MCG_XOR ^ (v & MCG_MASK);
     let low = f16::from_bits(t as u16);
     let high = f16::from_bits((t >> 16) as u16);
-    (low + high).to_f32()
+    low.to_f32() + high.to_f32()
 }
 
 /// The three intermediate values of the transcription, kept separate so the
@@ -99,17 +96,17 @@ fn decode_mcg_stages(code: u32) -> (u32, u32, u32) {
     (product, transformed, transformed)
 }
 
-/// The transcription is bit-exact against the engine reference for all 65536
+/// The transcription is bit-exact against the engine vector reference for all 65536
 /// codes, and the source text it transcribes has not moved.
 ///
-/// The reference is `kaplumba_engine::exl3::decode_state(.., Codebook::Mcg)`,
-/// i.e. `crates/engine/src/exl3.rs:165-179`. It is an *independent*
+/// The reference is `kaplumba_engine::exl3::decode_mcg_state_vector_exact`.
+/// It is an *independent*
 /// implementation: it does the addend (`+ 0`) rather than omitting it, and it
 /// splits the word into two `f16::from_bits` rather than using a `half2`
 /// bitcast. Two GPU kernels can agree on the same typo; a CPU reference cannot.
 #[test]
 fn mcg_transcription_is_bit_exact_against_the_engine_reference() {
-    use kaplumba_engine::exl3::{Codebook, decode_state};
+    use kaplumba_engine::exl3::decode_mcg_state_vector_exact;
 
     // The transcription is pinned to the source text: if anyone edits the
     // kernel's constants, this fails instead of silently going stale.
@@ -126,7 +123,7 @@ fn mcg_transcription_is_bit_exact_against_the_engine_reference() {
     let mut distinct = HashSet::new();
     for code in 0u32..=0xffff {
         let mine = decode_mcg_transcribed(code);
-        let theirs = decode_state(code as u16, Codebook::Mcg);
+        let theirs = decode_mcg_state_vector_exact(code as u16);
         assert_eq!(
             mine.to_bits(),
             theirs.to_bits(),
@@ -147,7 +144,7 @@ fn mcg_transcription_is_bit_exact_against_the_engine_reference() {
 /// with a diagnosable message. AGENTS.md §3.4.
 #[test]
 fn the_transcription_check_can_fail() {
-    use kaplumba_engine::exl3::{Codebook, decode_state};
+    use kaplumba_engine::exl3::decode_mcg_state_vector_exact;
 
     // Mask first, then multiply -- a real and plausible transcription bug.
     let sabotaged = |value: u32| -> f32 {
@@ -159,7 +156,7 @@ fn the_transcription_check_can_fail() {
     };
     let mut caught = 0usize;
     for code in 0u32..=0xffff {
-        if sabotaged(code).to_bits() != decode_state(code as u16, Codebook::Mcg).to_bits() {
+        if sabotaged(code).to_bits() != decode_mcg_state_vector_exact(code as u16).to_bits() {
             caught += 1;
         }
     }
@@ -170,23 +167,23 @@ fn the_transcription_check_can_fail() {
          the 65536 codes, broke {caught}"
     );
 
-    // And the fp16-add -> f32-add "improvement", which is more accurate and
-    // still not bit-exact. Recorded because it is the tempting shortcut.
-    let f32_add = |value: u32| -> f32 {
+    // Half-rounded addition is a plausible but incorrect reading of the MSL
+    // expression; the production helper oracle observes the widened f32 sum.
+    let half_add = |value: u32| -> f32 {
         let v = value.wrapping_mul(MCG_MUL);
         let t = MCG_XOR ^ (v & MCG_MASK);
-        f32::from(f16::from_bits(t as u16)) + f32::from(f16::from_bits((t >> 16) as u16))
+        (f16::from_bits(t as u16) + f16::from_bits((t >> 16) as u16)).to_f32()
     };
-    let mut f32_caught = 0usize;
+    let mut half_caught = 0usize;
     for code in 0u32..=0xffff {
-        if f32_add(code).to_bits() != decode_state(code as u16, Codebook::Mcg).to_bits() {
-            f32_caught += 1;
+        if half_add(code).to_bits() != decode_mcg_state_vector_exact(code as u16).to_bits() {
+            half_caught += 1;
         }
     }
     assert!(
-        f32_caught > 1000,
-        "widening the two halves before summing should be non-bit-exact; only \
-         {f32_caught}/65536 differ, so the claim needs rechecking"
+        half_caught > 1000,
+        "rounding the represented halves before summing should be non-bit-exact for the vector helper; \
+         only {half_caught}/65536 differ, so the production oracle needs rechecking"
     );
 }
 
@@ -519,9 +516,9 @@ fn the_hash_does_not_split_across_the_code_bytes() {
 
     // And the LUT cannot be made narrow enough by finding a coarser index
     // either: the map is very nearly injective, so no sub-16-bit index exists.
-    // Measured: **10746 distinct f32 outputs over 65536 codes**, i.e. a LUT
-    // would need at least 10746 entries and therefore a >=14-bit index, i.e.
-    // >= 16384 entries = 64 KB of fp32. That is 16x the whole Metal `constant`
+    // Measured: **27548 distinct f32 outputs over 65536 codes**, i.e. a LUT
+    // would need at least 27548 entries and therefore a >=15-bit index, i.e.
+    // >= 32768 entries = 128 KB of fp32. That is 32x the whole Metal `constant`
     // budget for the kernel. There is no admissible width.
     let distinct: HashSet<u32> = (0u32..=0xffff)
         .map(|c| decode_mcg_transcribed(c).to_bits())
@@ -530,10 +527,10 @@ fn the_hash_does_not_split_across_the_code_bytes() {
         "distinct f32 outputs over 65536 codes: {} / 65536",
         distinct.len()
     );
-    assert_eq!(distinct.len(), 10746, "the distinct-output count moved");
+    assert_eq!(distinct.len(), 27548, "the distinct-output count moved");
     let min_index_bits = 32 - (distinct.len() as u32 - 1).leading_zeros();
-    assert_eq!(min_index_bits, 14, "10746 outputs need a 14-bit index");
-    // 14-bit index -> 16384 fp32 entries = 64 KB, against a 4 KB budget.
+    assert_eq!(min_index_bits, 15, "27548 outputs need a 15-bit index");
+    // 15-bit index -> 32768 fp32 entries = 128 KB, against a 4 KB budget.
     assert!(min_index_bits * 4 > 4096 || (1usize << min_index_bits) * 4 > 4096);
 }
 
@@ -545,14 +542,14 @@ fn the_hash_does_not_split_across_the_code_bytes() {
 fn lut_is_dead_for_two_independent_reasons() {
     // The `constant` address space ceiling. Metal caps the total size of
     // `constant` variables at 4 KB on Apple silicon, so the largest LUT that
-    // can live there is 1024 fp32 entries. The map has 10746 distinct outputs
+    // can live there is 1024 fp32 entries. The map has 27548 distinct outputs
     // (measured in the previous test, and re-asserted here so this test stands
     // alone), so **no admissible-width LUT exists at all** -- not 16-bit, not
     // byte-split, not narrowed.
     const CONSTANT_BUDGET_BYTES: usize = 4096;
     let max_entries = CONSTANT_BUDGET_BYTES / 4;
     assert_eq!(max_entries, 1024);
-    let distinct = 10746u32;
+    let distinct = 27548u32;
     assert!(
         distinct > max_entries as u32,
         "a LUT would fit in constant memory ({distinct} <= {max_entries}); revisit"
@@ -795,33 +792,21 @@ fn extract_v_op_census_matches_the_repos_own_count() {
         .find("\n}\n")
         .expect("extract_v_mcg_32 has no closing brace");
     let body = &body[..end];
-    let n_decode = body.matches("decode_state_mcg(").count();
-    assert_eq!(n_decode, 8, "extract_v_mcg_32 should decode 8 codes");
-    let n_shift_right = body.matches("A_hi >> ").count();
-    let n_shift_left = body.matches("A_hi << ").count();
-    let n_shift_right_lo = body.matches("A_lo >> ").count();
-    let n_mask = body.matches("& 0xffffu").count();
-    let n_or = body.matches(") | (A_lo").count();
+    let extracted_fields = body.matches("extract_bits(A_hi,").count();
+    let cross_word_fields = body.matches("((A_hi <<").count();
+    let half2_adds = body.matches(" + h").count();
+    let output_lanes = body.matches("v[").count();
     assert_eq!(
-        (n_shift_right, n_shift_left, n_shift_right_lo, n_mask, n_or),
-        (6, 2, 2, 8, 2),
-        "the extraction's op census moved"
+        (
+            extracted_fields,
+            cross_word_fields,
+            half2_adds,
+            output_lanes
+        ),
+        (6, 2, 4, 9),
+        "the vector extraction/decode census moved"
     );
-    // 6 + 2 + 2 = 10 per-code shifts, + 8 masks + 2 ors = 20 extraction ops, +
-    // 8*3 integer decode ops + 8 fp16 adds = 32.  Total 52, matching
-    // `probe_reduction_k04.rs:210`. The 3 further shifts in the function
-    // (`wa << sh0`, `wb >> rsh0`, `wb << sh0`) build A_hi/A_lo and are hoisted
-    // out of the tile loop because `sh0` is a function of `lane` alone.
-    let extraction = n_shift_right + n_shift_left + n_shift_right_lo + n_mask + n_or;
-    assert_eq!(extraction, 20);
-    let decode_integer = n_decode * 3;
-    let decode_fp16 = n_decode;
-    assert_eq!(extraction + decode_integer + decode_fp16, 52);
-    assert_eq!(
-        extraction + decode_integer + decode_fp16,
-        52,
-        "must equal probe_reduction_k04's 52.0"
-    );
+    assert!(body.contains("c0 * 0xCBAC1FEDu") && body.contains("c1 * 0xCBAC1FEDu"));
 }
 
 /// One trip of `linear_gemv_ishizuki_k3_colmajor_2col_sk2`'s unrolled body
@@ -1065,47 +1050,23 @@ fn the_ilp_reservoir_argument_does_not_transfer_to_the_live_kernel() {
         "exl3_decode8 no longer uses the 64-bit variable shift"
     );
 
-    // (b) The live kernel's *per-code window* shifts are compile-time literals.
-    // Scope matters: `extract_v_mcg_32` does use `sh0`/`rsh0` (lane-dependent,
-    // loop-invariant, hoisted) to build `A_hi`/`A_lo`, and that is fine — those
-    // are 2 shifts per 8 codes, not one per code. What must be literal is the
-    // shift *inside each `decode_state_mcg(...)` argument*, which is where the
-    // probe's per-element varying `rad` would live.
+    // (b) The live vector helper extracts six states with literal field offsets
+    // and two with explicit cross-word expressions. Its lane shift is hoisted
+    // once to build A_hi/A_lo, not repeated per decoded state.
     let start = REPACKED_METAL
         .find("static inline void extract_v_mcg_32")
         .expect("extract_v_mcg_32 missing");
     let body = &REPACKED_METAL[start..start + REPACKED_METAL[start..].find("\n}\n").unwrap()];
-    let mut windows = 0usize;
-    for line in body.lines().filter(|l| l.contains("decode_state_mcg(")) {
-        windows += 1;
-        for op in [">> ", "<< "] {
-            for chunk in line.split(op).skip(1) {
-                let amount: String = chunk.chars().take_while(|c| c.is_ascii_digit()).collect();
-                assert!(
-                    !amount.is_empty(),
-                    "a per-code window shift has a NON-literal amount, which \
-                     reintroduces the barrel shift the live kernel is free of: \
-                     {line:?}"
-                );
-                let n: u32 = amount.parse().unwrap();
-                assert!(
-                    (1..=31).contains(&n),
-                    "window shift amount {n} out of range"
-                );
-            }
-        }
+    for offset in [16, 13, 10, 7, 4, 1] {
+        assert!(
+            body.contains(&format!("extract_bits(A_hi, {offset}u, 16u)")),
+            "expected the literal {offset}-bit field window"
+        );
     }
-    assert_eq!(windows, 8, "expected 8 per-code windows");
-    assert!(
-        body.contains("A_hi >> 16) & 0xffffu"),
-        "expected the literal >> 16 window"
-    );
-    assert!(
-        body.contains("A_hi >> 13) & 0xffffu"),
-        "expected the literal >> 13 window"
-    );
+    assert!(body.contains("((A_hi << 2) | (A_lo >> 30)) & 0xffffu"));
+    assert!(body.contains("((A_hi << 5) | (A_lo >> 27)) & 0xffffu"));
     // ...and the hoisted pair that the compiler removes once per lane.
-    assert!(body.contains("const uint A_hi = (wa << sh0) | (wb >> rsh0);"));
+    assert!(body.contains("const uint A_hi = (wa << sh0) | (wb >> rsh0), A_lo = wb << sh0;"));
 
     // (c) The consequence, stated as an arithmetic identity: LOP3 fusion keeps
     // the number of independent chains and shortens each one. `_nod` destroys

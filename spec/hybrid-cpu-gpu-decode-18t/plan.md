@@ -109,11 +109,14 @@ clears R8's 13.3 ms mission gate.
 | `crates/kernels/src/linear_repacked.metal` | Active 3-bpw column-major decode helpers and GEMV kernels | Add reduced-grid/range variants that skip CPU-owned output tiles without changing surviving GPU tiles; no decoder algebra change |
 | `crates/kernels/src/linear.rs` | Pipeline selection, buffer binding, production GEMV dispatch | Add explicit tile-range dispatch APIs and keep existing selectors as fallback |
 | `crates/kernels/src/encoder.rs` | Deferred Metal command-buffer encoding/submission | Add a narrowly scoped shared-event signal/wait facility only after the event probe passes |
-| `crates/engine/src/exl3.rs` | Independent EXL3 packing/unpacking and scalar format logic | Host-side exact decoder reference and reusable format tests; no format change |
+| `crates/engine/src/exl3.rs` | Independent EXL3 packing/unpacking and scalar format logic | Exact host decoder reference and AArch64 integer-lane decoder; no format change |
 | `crates/engine/src/weights.rs` | Shared arena and zero-copy mmap-backed Metal views | Expose validated read-only CPU tensor views without copying or weakening lifetime/residency guarantees |
 | `crates/engine/src/model.rs` | Projection orchestration and scratch ownership | Own the persistent hybrid worker/plan, schedule selected projection boundaries, report fallback/errors |
 | `crates/engine/src/bench.rs` and metrics path | Decode metrics | Report hybrid partition, CPU work/wait, GPU wait, and fallback state without perturbing default timing |
 | `crates/engine/tests/` | Exactness, routing, integration, memory proofs | New focused decoder, tile ownership, event protocol, concurrent split, fallback, and end-to-end tests |
+| `crates/engine/tests/hybrid_decode_exact.rs` | New focused T2 decoder test | Compile a test-only Metal entry point appended to the committed `linear.metal` + `linear_repacked.metal` sources; call production `decode_state_mcg` / `extract_state_mcg_32` helpers as the Metal oracle, with no shipped kernel or routing change |
+| `crates/engine/tests/exl3_format.rs` | Existing format-vector tests | Update CPU reference vectors to exact f32 sum semantics where scalar Metal `half` operands promote; do not change pack format or Mul1 arithmetic |
+| `crates/engine/tests/probe_dequant_a2_algebra.rs` | Existing A2 source transcription test | Correct its scalar-half-add transcription and inverse sabotage; production MSL oracle established that widening is required for exactness |
 | `crates/engine/examples/` | Model-free performance probes | Temporary or retained probe for CPU-only, event-chain, and concurrent-split measurements |
 
 Line locations must be refreshed before implementation; current anchors include

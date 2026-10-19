@@ -36,12 +36,16 @@ explicitly authorized full implementation afterward; proceed through its gates.
     `1576a41c`, `9f706e60`.
 
 - [ ] **T2 — Implement and prove the exact host EXL3 decode primitive.**
-  - **Files:** `crates/engine/src/exl3.rs`, focused unit/integration tests; no
-    production routing.
+  - **Files:** `crates/engine/src/exl3.rs`,
+    `crates/engine/tests/hybrid_decode_exact.rs`,
+    `crates/engine/tests/exl3_format.rs`, and
+    `crates/engine/tests/probe_dequant_a2_algebra.rs`; no production routing or
+    shipped Metal entry point.
   - **Intent:** Add independent scalar and AArch64 SIMD forms of the active
     3-bpw MCG decode, including exact half behavior.
   - **Test:** all 65,536 states; randomized production windows; boundary shifts;
-    exceptional half patterns; scalar/SIMD/Metal raw-bit equality. Sabotage the
+    exceptional half patterns; scalar/SIMD/Metal raw-bit equality. Metal test
+    oracle calls committed production decode/extraction helpers. Sabotage the
     multiplier and one half lane separately, observe named failures, restore.
 
 - [ ] **T3 — Build an exact CPU output-tile GEMV oracle.**
