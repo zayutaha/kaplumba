@@ -1,10 +1,15 @@
 use half::f16;
+#[cfg(target_arch = "aarch64")]
+use kaplumba_engine::exl3::decode_mcg_state4_simd;
 use kaplumba_engine::exl3::{
-    BitRate, Codebook, decode_tile, pack_integer_states, reorder_tensor_to_colmajor,
+    decode_tile, pack_integer_states, reorder_tensor_to_colmajor, unpack_trellis, unpermute_tile,
+    BitRate, Codebook, TILE_SIZE,
 };
 use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};
 use kaplumba_kernels::linear::LinearKernels;
 use metal::{Buffer, Device, MTLResourceOptions};
+use std::hint::black_box;
+use std::time::{Duration, Instant};
 
 const MCG: u8 = 3;
 
@@ -23,6 +28,23 @@ fn raw_float_bits(buffer: &Buffer, count: usize) -> Vec<u32> {
         .collect()
 }
 
+fn decode_mcg_tile_simd(packed: &[u16]) -> [f32; TILE_SIZE] {
+    #[cfg(target_arch = "aarch64")]
+    {
+        let states = unpack_trellis(packed, BitRate::Integer(MCG)).expect("unpack SIMD tile");
+        let mut values = [0.0f32; TILE_SIZE];
+        for (index, chunk) in states.chunks_exact(4).enumerate() {
+            let decoded = decode_mcg_state4_simd(chunk.try_into().expect("four codes"));
+            values[index * 4..index * 4 + 4].copy_from_slice(&decoded);
+        }
+        unpermute_tile(&values)
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
+        decode_tile(packed, BitRate::Integer(MCG), Codebook::Mcg).expect("decode MCG tile")
+    }
+}
+
 fn cpu_accumulate_tile(
     lane_acc: &mut [[[f32; 4]; 16]; 8],
     lane_acc_second: &mut [[[f32; 4]; 16]; 8],
@@ -33,14 +55,19 @@ fn cpu_accumulate_tile(
     sg: usize,
     tile_k: usize,
     second_bank: bool,
+    use_simd_decode: bool,
 ) {
     let tile_index = (tile_k * tiles_n + output_tile) * 48;
-    let tile = decode_tile(
-        &row_major_tiles[tile_index..tile_index + 48],
-        BitRate::Integer(MCG),
-        Codebook::Mcg,
-    )
-    .expect("decode packed tile");
+    let tile = if use_simd_decode {
+        decode_mcg_tile_simd(&row_major_tiles[tile_index..tile_index + 48])
+    } else {
+        decode_tile(
+            &row_major_tiles[tile_index..tile_index + 48],
+            BitRate::Integer(MCG),
+            Codebook::Mcg,
+        )
+        .expect("decode packed tile")
+    };
     for output_lane in 0..16 {
         for quad in 0..4 {
             let r0 = quad * 2;
@@ -67,6 +94,9 @@ fn cpu_tile_partials_production_order(
     k: usize,
     n: usize,
     split_double_unroll_accumulators: bool,
+    tile_start: usize,
+    tile_end: usize,
+    use_simd_decode: bool,
 ) -> Vec<f32> {
     const SG: usize = 8;
     const SK: usize = 2;
@@ -78,7 +108,7 @@ fn cpu_tile_partials_production_order(
         let k_end = k_start + tiles_k / SK;
         let step = SG * 2;
         let k_unroll_end = k_start + ((k_end - k_start) / step) * step;
-        for output_tile in 0..tiles_n {
+        for output_tile in tile_start..tile_end {
             let mut lane_acc = [[[0.0f32; 4]; 16]; SG];
             let mut lane_acc_second = [[[0.0f32; 4]; 16]; SG];
             for sg in 0..SG {
@@ -94,6 +124,7 @@ fn cpu_tile_partials_production_order(
                         sg,
                         tk,
                         false,
+                        use_simd_decode,
                     );
                     cpu_accumulate_tile(
                         &mut lane_acc,
@@ -105,6 +136,7 @@ fn cpu_tile_partials_production_order(
                         sg,
                         tk + 1,
                         false,
+                        use_simd_decode,
                     );
                     let tkx = tk + step;
                     cpu_accumulate_tile(
@@ -117,6 +149,7 @@ fn cpu_tile_partials_production_order(
                         sg,
                         tkx,
                         split_double_unroll_accumulators,
+                        use_simd_decode,
                     );
                     cpu_accumulate_tile(
                         &mut lane_acc,
@@ -128,6 +161,7 @@ fn cpu_tile_partials_production_order(
                         sg,
                         tkx + 1,
                         split_double_unroll_accumulators,
+                        use_simd_decode,
                     );
                     tk += 2 * step;
                 }
@@ -142,6 +176,7 @@ fn cpu_tile_partials_production_order(
                         sg,
                         tk,
                         false,
+                        use_simd_decode,
                     );
                     cpu_accumulate_tile(
                         &mut lane_acc,
@@ -153,6 +188,7 @@ fn cpu_tile_partials_production_order(
                         sg,
                         tk + 1,
                         false,
+                        use_simd_decode,
                     );
                     tk += step;
                 }
@@ -176,6 +212,7 @@ fn cpu_tile_partials_production_order(
                         sg,
                         tail,
                         false,
+                        use_simd_decode,
                     );
                     tail += SG;
                 }
@@ -510,7 +547,18 @@ fn cpu_tile_candidate_matches_production_sk2_raw_partials() {
             all_output[n * 2..].iter().all(|&word| word == CANARY),
             "production SK2 kernel overwrote output canary for shape ({k}, {n})"
         );
-        let cpu = cpu_tile_partials_production_order(&row_major_tiles, &x, k, n, false);
+        let cpu =
+            cpu_tile_partials_production_order(&row_major_tiles, &x, k, n, false, 0, n / 16, false);
+        let simd_cpu =
+            cpu_tile_partials_production_order(&row_major_tiles, &x, k, n, false, 0, n / 16, true);
+        assert_eq!(
+            cpu.iter().map(|value| value.to_bits()).collect::<Vec<_>>(),
+            simd_cpu
+                .iter()
+                .map(|value| value.to_bits())
+                .collect::<Vec<_>>(),
+            "scalar/SIMD CPU GEMV mismatch for shape ({k}, {n})"
+        );
         for (index, (expected, actual)) in cpu.iter().zip(&gpu).enumerate() {
             assert!(
                 f32::from_bits(*actual).is_finite(),
@@ -630,7 +678,17 @@ fn cpu_tile_candidate_matches_production_fused_gate_up_sk2() {
                 guarded[n * 2..].iter().all(|&word| word == CANARY),
                 "fused {name} SK2 output canary overwritten for shape ({k}, {n})"
             );
-            let cpu = cpu_tile_partials_production_order(packed, &x, k, n, true);
+            let cpu = cpu_tile_partials_production_order(packed, &x, k, n, true, 0, n / 16, false);
+            let simd_cpu =
+                cpu_tile_partials_production_order(packed, &x, k, n, true, 0, n / 16, true);
+            assert_eq!(
+                cpu.iter().map(|value| value.to_bits()).collect::<Vec<_>>(),
+                simd_cpu
+                    .iter()
+                    .map(|value| value.to_bits())
+                    .collect::<Vec<_>>(),
+                "scalar/SIMD fused {name} GEMV mismatch for ({k}, {n})"
+            );
             if name == "Gate" {
                 cpu_gate_final = Some(cpu.clone());
             } else {
@@ -831,4 +889,141 @@ fn bytemuck_f32_bytes(values: &[f32]) -> &[u8] {
     // SAFETY: f32 is padding-free; the slice borrows the source only while the
     // shared-buffer copy is created.
     unsafe { std::slice::from_raw_parts(values.as_ptr().cast::<u8>(), values.len() * 4) }
+}
+
+fn synthetic_mcg_matrix(k: usize, n: usize, mut seed: u32) -> Vec<u16> {
+    let mut tiles = Vec::with_capacity((k / 16) * (n / 16) * 48);
+    for _ in 0..(k / 16) * (n / 16) {
+        let mut states = [0u16; 256];
+        for state in &mut states {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            *state = ((seed >> 29) & 7) as u16;
+        }
+        tiles.extend(
+            pack_integer_states(&states, MCG)
+                .expect("pack benchmark MCG tile")
+                .0,
+        );
+    }
+    tiles
+}
+
+fn time_cpu_output_share(
+    gate: &[u16],
+    up: Option<&[u16]>,
+    x: &[f16],
+    k: usize,
+    n: usize,
+    workers: usize,
+    use_simd_decode: bool,
+) -> Duration {
+    let tiles_n = n / 16;
+    let started = Instant::now();
+    std::thread::scope(|scope| {
+        let mut joins = Vec::with_capacity(workers);
+        for worker in 0..workers {
+            let first_tile = tiles_n * worker / workers;
+            let end_tile = tiles_n * (worker + 1) / workers;
+            joins.push(scope.spawn(move || {
+                let gate_output = cpu_tile_partials_production_order(
+                    gate,
+                    x,
+                    k,
+                    n,
+                    up.is_some(),
+                    first_tile,
+                    end_tile,
+                    use_simd_decode,
+                );
+                black_box(gate_output);
+                if let Some(up) = up {
+                    let up_output = cpu_tile_partials_production_order(
+                        up,
+                        x,
+                        k,
+                        n,
+                        true,
+                        first_tile,
+                        end_tile,
+                        use_simd_decode,
+                    );
+                    black_box(up_output);
+                }
+            }));
+        }
+        for join in joins {
+            join.join().expect("CPU throughput worker");
+        }
+    });
+    started.elapsed()
+}
+
+#[test]
+#[ignore = "T4 CPU throughput; run explicitly in release mode"]
+fn t4_measure_scalar_and_simd_cpu_throughput() {
+    const WORKERS: [usize; 6] = [1, 2, 4, 6, 8, 9];
+    const SAMPLES: usize = 5;
+    let cases = [
+        ("o_proj", 5376usize, 5376usize, false),
+        ("down_proj", 21504, 5376, false),
+        ("gate_up", 5376, 21504, true),
+    ];
+    for (family, k, n, paired) in cases {
+        let mut rotations = Vec::new();
+        for rotation in 0..2 {
+            let gate = synthetic_mcg_matrix(
+                k,
+                n,
+                0xC0DE_0001u32 ^ (rotation as u32).wrapping_mul(0x9e37_79b9),
+            );
+            let up = paired.then(|| {
+                synthetic_mcg_matrix(
+                    k,
+                    n,
+                    0xC0DE_1001u32 ^ (rotation as u32).wrapping_mul(0x85eb_ca6b),
+                )
+            });
+            rotations.push((gate, up));
+        }
+        let x = (0..k)
+            .map(|index| f16::from_f32(((index * 17 % 2001) as f32 - 1000.0) / 1000.0))
+            .collect::<Vec<_>>();
+        eprintln!(
+            "T4 fixture family={family} K={k} N={n} packed_bytes_per_rotation={} working_set_bytes={} (2 rotating weight sets)",
+            ((k * n * 3) / 8) * if paired { 2 } else { 1 },
+            rotations.iter().map(|(gate, up)| gate.len() * 2 + up.as_ref().map_or(0, |v| v.len() * 2)).sum::<usize>()
+        );
+        for use_simd_decode in [false, true] {
+            for workers in WORKERS {
+                let mut samples = Vec::with_capacity(SAMPLES);
+                for sample in 0..SAMPLES {
+                    let (gate, up) = &rotations[sample % rotations.len()];
+                    let elapsed = time_cpu_output_share(
+                        gate,
+                        up.as_deref(),
+                        &x,
+                        k,
+                        n,
+                        workers,
+                        use_simd_decode,
+                    );
+                    samples.push(elapsed);
+                }
+                samples.sort_unstable();
+                let median = samples[SAMPLES / 2];
+                let p95 = samples[SAMPLES - 1];
+                let weight_bytes = ((k * n * 3) / 8) * if paired { 2 } else { 1 };
+                let codes = k * n * if paired { 2 } else { 1 };
+                eprintln!(
+                    "T4 family={family} decoder={} workers={workers} p50_ms={:.3} p95_ms={:.3} bytes_per_s={:.0} codes_per_s={:.0} rows_per_s={:.0}",
+                    if use_simd_decode { "simd" } else { "scalar" },
+                    median.as_secs_f64() * 1e3,
+                    p95.as_secs_f64() * 1e3,
+                    weight_bytes as f64 / median.as_secs_f64(),
+                    codes as f64 / median.as_secs_f64(),
+                    (n * if paired { 2 } else { 1 }) as f64 / median.as_secs_f64(),
+                );
+            }
+        }
+    }
 }

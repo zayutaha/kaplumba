@@ -191,3 +191,36 @@
   `cargo test -p kaplumba-engine --test linear_metal -- --nocapture` passed
   (9/9). Metal checks use synthetic buffers only. No model was loaded and no
   performance claim is made by T2.
+
+## 2026-10-19 — T4a CPU GEMV parity and preliminary throughput
+
+- Added an AArch64 SIMD decode option to the CPU output-tile transcription and
+  compared its raw partials bit-for-bit against both the independent scalar
+  transcription and production Metal on O, Down, Gate, and Up production
+  shapes. The existing negative QKV eligibility test still detects raw and
+  finalized-half differences.
+- Fail-first: temporarily replaced the first decoded SIMD value in every tile
+  with `0.0`. `cpu_tile_candidate_matches_production_sk2_raw_partials` failed at
+  `(K,N)=(32,16)` with `scalar/SIMD CPU GEMV mismatch`; the differing raw bits
+  were printed. The sabotage was reverted. Clean command:
+  `cargo test --release -p kaplumba-engine --test hybrid_gemv_exact --
+  --nocapture` — 3 passed, 1 ignored, 1.36 s. No model loaded.
+- Exploratory throughput command:
+  `cargo test --release -p kaplumba-engine --test hybrid_gemv_exact
+  t4_measure_scalar_and_simd_cpu_throughput -- --ignored --nocapture`.
+  It uses two synthetic packed-weight rotations, five samples, output ranges
+  distributed over 1/2/4/6/8/9 newly spawned scoped threads, and production
+  shapes. At nine workers, scalar/SIMD p50 / maximum-of-five milliseconds were:
+  O 9.187/10.314 vs 9.525/9.581; Down 34.136/34.946 vs 33.015/34.846;
+  paired Gate/Up 67.468/70.604 vs 61.858/63.542. These maxima are not robust
+  p95 estimates. SIMD is shape-dependent; do not generalize its modest Down and
+  Gate/Up gains to O.
+- The box exposes 10 performance and 4 efficiency cores; nine workers leave one
+  performance core and all efficiency cores available. `pmset -g therm` after
+  the probe reports no recorded thermal/power warning but provides no live
+  temperature/power trace. Only two rotations were used and the harness creates
+  threads for every sample, so this is not a cache-cold persistent-pool timing.
+- The T4 gate remains open. No matched CPU-share completion vs removed-GPU-time
+  comparison exists yet. Current GPU profiling/bandwidth history makes the
+  hybrid throughput outlook unfavorable, but only the same-run share deadline
+  comparison can close eligibility.

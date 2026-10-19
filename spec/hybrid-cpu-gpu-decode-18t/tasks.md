@@ -75,13 +75,26 @@ explicitly authorized full implementation afterward; proceed through its gates.
     --nocapture` — 3 passed, 0 failed, 38.27 s. No model loaded. Implementation
     commit: `0b8c4e46`.
 
-- [ ] **T4 — Measure CPU-only feasibility and choose eligible families.**
+- [~] **T4 — Measure CPU-only feasibility and choose eligible families.**
   - **Files:** T3 probe and evidence; no product code.
   - **Intent:** Measure scalar/SIMD and 1/2/4/6/8/9-worker throughput on rotating
     production-shape data; attribute decode, accumulation, and memory costs.
   - **Test/gate:** proposed CPU share finishes at least 20% before the GPU time
     it would remove. Record bytes/s, codes/s, rows/s, p50/p95, core placement,
     power/thermal observations. Mark each family eligible or rejected.
+  - [x] **T4a — Add SIMD parity and release throughput probe.**
+    - **Files:** `crates/engine/tests/hybrid_gemv_exact.rs`, this checklist, and
+      `implementation_notes.md`.
+    - **Result:** Scalar/SIMD partials compare bit-for-bit on production O,
+      Down, Gate, and Up shapes, and both candidates compare against production
+      Metal. The release CPU-only probe covers 1/2/4/6/8/9 workers and scalar/SIMD
+      decode. Corrupting one SIMD-decoded value fails at `(K,N)=(32,16)` with an
+      exact raw-partial mismatch. Clean release oracle: 3 passed, 1 ignored.
+      Exploratory 9-worker SIMD medians: O 9.525 ms, Down 33.015 ms, paired
+      Gate/Up 61.858 ms. This is not the T4 eligibility result: only two
+      rotations/five samples, per-sample thread creation, no measured thermal
+      trace, and no same-run CPU-share/GPU-removed deadline comparison.
+      Commit: pending.
 
 - [ ] **T5 — Measure one- and 60-boundary synchronization cost.**
   - **Files:** T1 probe/evidence; no product projection routing.
