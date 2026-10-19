@@ -1736,6 +1736,78 @@ mod tests {
         assert_eq!(model_display_name(&other, "unquantized"), "unquantized");
     }
 
+    #[test]
+    fn exl3_labels_keep_existing_catalog_and_load_response_schemas() {
+        let catalog = serde_json::to_value(ModelCatalogResponse {
+            models: vec![ModelCatalogItem {
+                id: "Gxma-4-bit-split".into(),
+                name: "Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major".into(),
+            }],
+            active_model: Some("Gxma-4-bit-split".into()),
+        })
+        .unwrap();
+        assert_eq!(
+            catalog["models"][0]["name"],
+            "Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major"
+        );
+        assert_eq!(
+            catalog
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["active_model", "models"]
+        );
+        assert_eq!(
+            catalog["models"][0]
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["id", "name"]
+        );
+
+        let response = serde_json::to_value(ModelLoadResponse {
+            model_name: "Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major".into(),
+            model_fingerprint: "fingerprint".into(),
+            state: ModelState::Ready,
+            context_limit: 16384,
+            top_k_limit: DEFAULT_TOP_K,
+            active_run_id: None,
+            status: "ready".into(),
+            model: "Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major".into(),
+            display_name: "Gxma-4-bit-split · EXL3 4/8 bpw · MCG · row-major".into(),
+            is_vision: false,
+            is_lora: false,
+            is_local_model: true,
+        })
+        .unwrap();
+        assert_eq!(
+            response
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            [
+                "active_run_id",
+                "context_limit",
+                "display_name",
+                "is_local_model",
+                "is_lora",
+                "is_vision",
+                "model",
+                "model_fingerprint",
+                "model_name",
+                "state",
+                "status",
+                "top_k_limit"
+            ]
+        );
+    }
+
     fn request(method: &str, uri: &str, port: u16) -> Request<Body> {
         Request::builder()
             .method(method)

@@ -710,3 +710,14 @@ the repository, record its exact token count, and keep the model process under
 - `cargo test -p kaplumba-engine --bin repack_model -- --nocapture`: 6 passed;
   formatting and `git diff --check` passed. Header/shard I/O fault injection
   at actual read/write boundaries and label/width sabotage remain pending.
+
+## T9 API schema regression check (2026-10-19)
+
+- Added a serialization test for the existing model catalog (`active_model`,
+  `models`; item `id`, `name`) and load response key sets, including the EXL3
+  display label. Temporarily renamed serialized `status` to `status_changed`;
+  the test failed with the exact changed key list. Restored the wire key and the
+  focused test passed. `cargo test -p kaplumba-server --lib` previously passed
+  34/34 tests; the focused schema test passes after this addition.
+- The server supplies `display_name`/catalog `name`, and the existing frontend
+  consumes those fields. Automated browser discovery verification remains open.
