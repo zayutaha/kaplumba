@@ -518,3 +518,18 @@ the repository, record its exact token count, and keep the model process under
   9/9 on rerun. `cargo fmt --all -- --check` passed.
 - These are test harness fixes. They do not close T10's missing independently
   pinned upstream Mul1/3INST tensor fixtures or corruption sabotage cases.
+
+## T7 unconditional embedding residency follow-up (2026-10-19)
+
+- Removed `KAPLUMBA_FULL_EMBEDDING` as a way to switch a file-backed checkpoint
+  embedding onto the full-table path. The old mode registered the entire mapped
+  BF16 embedding view in `MTLResidencySet`, contradicting the selected offload
+  contract and faulting the 2.82 GB table as a working set. File-backed
+  checkpoint embeddings now always use sparse row staging, and the existing
+  constructor path always excludes that view from the residency set.
+- Added a truth-table unit test for the sparse-path requirement. It passed via
+  `scripts/gpuq try -- cargo test -p kaplumba-engine --lib
+  file_backed_embedding_requires_sparse_rows_when_checkpoint_weights_exist --
+  --nocapture`; formatting check passed. This intentionally retires the old
+  `KAPLUMBA_FULL_EMBEDDING` measurement override. Installed residency counts and
+  page-overlap remain unmeasured.

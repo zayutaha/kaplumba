@@ -3961,6 +3961,10 @@ pub struct TextModel {
     _residency_set: Option<crate::metal::ResidencyRegistration>,
 }
 
+fn sparse_embedding_required(has_embedding_view: bool, has_checkpoint_weights: bool) -> bool {
+    has_embedding_view && has_checkpoint_weights
+}
+
 fn cache_retract_counts(before: &[usize], after: &[usize]) -> Vec<usize> {
     assert_eq!(before.len(), after.len());
     before
@@ -4145,9 +4149,12 @@ impl TextModel {
             attn_pass_state,
         )?;
         let forward_queue = device.new_command_queue();
-        let sparse_embedding = embedding_buffer.is_some()
-            && checkpoint_weights.is_some()
-            && !env_flag("KAPLUMBA_FULL_EMBEDDING");
+        // File-backed BF16 embeddings are always sparse-row staged. Allowing
+        // `KAPLUMBA_FULL_EMBEDDING` to bind the full table also registered its
+        // mapping for Metal residency, violating the placement contract and
+        // faulting the 2.82 GB table as a full working set.
+        let sparse_embedding =
+            sparse_embedding_required(embedding_buffer.is_some(), checkpoint_weights.is_some());
         let residency_set = checkpoint_weights.as_ref().and_then(|weights| {
             let result = if sparse_embedding {
                 embedding_buffer.as_ref().map(|embedding| {
@@ -6780,7 +6787,7 @@ fn read_sign_component(
 
 #[cfg(test)]
 mod sparse_embedding_tests {
-    use super::{cache_retract_counts, gather_embedding_rows};
+    use super::{cache_retract_counts, gather_embedding_rows, sparse_embedding_required};
     use crate::metal::MetalContext;
     use kaplumba_kernels::elements::ElementKernels;
     use kaplumba_kernels::encoder::MetalEncoder;
@@ -6791,6 +6798,14 @@ mod sparse_embedding_tests {
         let before = [16, 16, 16, 16];
         let after = [17, 17, 16, 16];
         assert_eq!(cache_retract_counts(&before, &after), [1, 1, 0, 0]);
+    }
+
+    #[test]
+    fn file_backed_embedding_requires_sparse_rows_when_checkpoint_weights_exist() {
+        assert!(sparse_embedding_required(true, true));
+        assert!(!sparse_embedding_required(false, true));
+        assert!(!sparse_embedding_required(true, false));
+        assert!(!sparse_embedding_required(false, false));
     }
 
     fn upload(context: &MetalContext, bytes: &[u8]) -> metal::Buffer {
