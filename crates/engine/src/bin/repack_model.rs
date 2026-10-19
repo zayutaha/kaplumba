@@ -3,7 +3,7 @@ use kaplumba_engine::config::{Exl3Codebook, Exl3Layout};
 use kaplumba_engine::exl3::{BitRate, Codebook, decode_tile};
 use kaplumba_engine::safetensors::{inspect_model_dir, is_vision_tensor_name, read_shard_header};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -43,6 +43,180 @@ fn is_layer_trellis(name: &str) -> bool {
 }
 
 const TEMP_OWNER: &str = "kaplumba-exl3-repack-v1";
+const VERIFY_CHUNK_BYTES: usize = 1024 * 1024;
+
+#[derive(Clone, Copy, Debug)]
+struct TileGrid {
+    tiles_k: usize,
+    tiles_n: usize,
+    tile_bytes: usize,
+}
+
+fn compare_range(
+    source: &mut BufReader<File>,
+    source_offset: u64,
+    destination: &mut BufReader<File>,
+    destination_offset: u64,
+    len: u64,
+    tensor_name: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut source_buffer = vec![0; VERIFY_CHUNK_BYTES];
+    let mut destination_buffer = vec![0; VERIFY_CHUNK_BYTES];
+    let mut compared = 0u64;
+    while compared < len {
+        let count = usize::try_from((len - compared).min(VERIFY_CHUNK_BYTES as u64))?;
+        source.seek(SeekFrom::Start(
+            source_offset
+                .checked_add(compared)
+                .ok_or("source offset overflow")?,
+        ))?;
+        destination.seek(SeekFrom::Start(
+            destination_offset
+                .checked_add(compared)
+                .ok_or("destination offset overflow")?,
+        ))?;
+        source.read_exact(&mut source_buffer[..count])?;
+        destination.read_exact(&mut destination_buffer[..count])?;
+        if let Some(index) = source_buffer[..count]
+            .iter()
+            .zip(&destination_buffer[..count])
+            .position(|(left, right)| left != right)
+        {
+            return Err(format!(
+                "repack verification mismatch for {tensor_name} at relative byte {}",
+                compared + index as u64
+            )
+            .into());
+        }
+        compared += count as u64;
+    }
+    Ok(())
+}
+
+fn verify_repacked_shard(
+    source_path: &Path,
+    destination_path: &Path,
+    transformed: &BTreeMap<String, TileGrid>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let source_header = read_shard_header(source_path)?;
+    let destination_header = read_shard_header(destination_path)?;
+    if source_header.tensors.len() != destination_header.tensors.len()
+        || source_header
+            .tensors
+            .keys()
+            .ne(destination_header.tensors.keys())
+    {
+        return Err("repack verification tensor names differ".into());
+    }
+    let mut source = BufReader::new(File::open(source_path)?);
+    let mut destination = BufReader::new(File::open(destination_path)?);
+    let source_payload = source_header.payload_start();
+    let destination_payload = destination_header.payload_start();
+    for (name, source_tensor) in &source_header.tensors {
+        let destination_tensor = &destination_header.tensors[name];
+        if source_tensor.dtype != destination_tensor.dtype {
+            return Err(format!("repack verification dtype mismatch for {name}").into());
+        }
+        let source_offset = source_payload
+            .checked_add(source_tensor.start)
+            .ok_or("source tensor offset overflow")?;
+        let destination_offset = destination_payload
+            .checked_add(destination_tensor.start)
+            .ok_or("destination tensor offset overflow")?;
+        if let Some(grid) = transformed.get(name) {
+            if source_tensor.shape.len() != 3
+                || destination_tensor.shape
+                    != [
+                        source_tensor.shape[1],
+                        source_tensor.shape[0],
+                        source_tensor.shape[2],
+                    ]
+                || source_tensor.byte_len() != destination_tensor.byte_len()
+                || grid.tiles_k != source_tensor.shape[0]
+                || grid.tiles_n != source_tensor.shape[1]
+                || grid.tile_bytes == 0
+                || source_tensor.shape[2].checked_mul(2) != Some(grid.tile_bytes)
+            {
+                return Err(format!("repack verification geometry mismatch for {name}").into());
+            }
+            let tile_count = grid
+                .tiles_k
+                .checked_mul(grid.tiles_n)
+                .ok_or("verification tile count overflow")?;
+            let expected_bytes = tile_count
+                .checked_mul(grid.tile_bytes)
+                .ok_or("verification tensor size overflow")?;
+            if u64::try_from(expected_bytes)? != source_tensor.byte_len() {
+                return Err(
+                    format!("repack verification byte geometry mismatch for {name}").into(),
+                );
+            }
+            let mut source_tile = vec![0; grid.tile_bytes];
+            let mut destination_tile = vec![0; grid.tile_bytes];
+            for tk in 0..grid.tiles_k {
+                for tn in 0..grid.tiles_n {
+                    let source_index = tk
+                        .checked_mul(grid.tiles_n)
+                        .and_then(|base| base.checked_add(tn))
+                        .ok_or("source tile index overflow")?;
+                    let destination_index = tn
+                        .checked_mul(grid.tiles_k)
+                        .and_then(|base| base.checked_add(tk))
+                        .ok_or("destination tile index overflow")?;
+                    let source_tile_offset = source_offset
+                        .checked_add(u64::try_from(
+                            source_index
+                                .checked_mul(grid.tile_bytes)
+                                .ok_or("source tile byte offset overflow")?,
+                        )?)
+                        .ok_or("source tile offset overflow")?;
+                    let destination_tile_offset = destination_offset
+                        .checked_add(u64::try_from(
+                            destination_index
+                                .checked_mul(grid.tile_bytes)
+                                .ok_or("destination tile byte offset overflow")?,
+                        )?)
+                        .ok_or("destination tile offset overflow")?;
+                    source.seek(SeekFrom::Start(source_tile_offset))?;
+                    destination.seek(SeekFrom::Start(destination_tile_offset))?;
+                    source.read_exact(&mut source_tile)?;
+                    destination.read_exact(&mut destination_tile)?;
+                    if let Some(index) = source_tile
+                        .iter()
+                        .zip(&destination_tile)
+                        .position(|(left, right)| left != right)
+                    {
+                        return Err(format!(
+                            "repack verification mismatch for {name} at source tile (tk={tk}, tn={tn}), byte {index}"
+                        )
+                        .into());
+                    }
+                }
+            }
+        } else {
+            if source_tensor.shape != destination_tensor.shape
+                || source_tensor.byte_len() != destination_tensor.byte_len()
+            {
+                return Err(format!("repack verification shape mismatch for {name}").into());
+            }
+            compare_range(
+                &mut source,
+                source_offset,
+                &mut destination,
+                destination_offset,
+                source_tensor.byte_len(),
+                name,
+            )?;
+        }
+    }
+    if transformed
+        .keys()
+        .any(|name| !source_header.tensors.contains_key(name))
+    {
+        return Err("repack verification transform list contains an unknown tensor".into());
+    }
+    Ok(())
+}
 
 fn remove_stale_owned_temp(temp: &Path) -> Result<(), Box<dyn std::error::Error>> {
     if !temp.exists() {
@@ -203,6 +377,7 @@ fn repack_shard(
     metadata: &kaplumba_engine::safetensors::CheckpointMetadata,
 ) -> Result<u64, Box<dyn std::error::Error>> {
     let header = read_shard_header(src)?;
+    let mut transformed = BTreeMap::new();
     let mut input = BufReader::new(File::open(src)?);
     input.seek(SeekFrom::Start(8))?;
     let mut header_bytes = vec![0; usize::try_from(header.header_len)?];
@@ -251,18 +426,22 @@ fn repack_shard(
         cursor = end;
     }
     let mut out_header = serde_json::to_vec(&json)?;
-    let pad = (64 - (8 + out_header.len()) % 64) % 64;
+    let initial_header_len = u64::try_from(out_header.len())?;
+    let pad = usize::try_from((64 - (8 + initial_header_len) % 64) % 64)?;
     out_header.extend(std::iter::repeat_n(b' ', pad));
     let mut output = OpenOptions::new()
         .create_new(true)
         .read(true)
         .write(true)
         .open(dst)?;
-    output.write_all(&(out_header.len() as u64).to_le_bytes())?;
+    let padded_header_len = u64::try_from(out_header.len())?;
+    output.write_all(&padded_header_len.to_le_bytes())?;
     output.write_all(&out_header)?;
     let payload = header.payload_start();
     for (tensor, start, _end) in plans {
-        let output_start = (8 + out_header.len() as u64)
+        let output_start = 8u64
+            .checked_add(padded_header_len)
+            .ok_or("output payload offset overflow")?
             .checked_add(start)
             .ok_or("output offset overflow")?;
         if is_layer_trellis(&tensor.name) {
@@ -296,6 +475,14 @@ fn repack_shard(
             if tensor.byte_len() != expected_len {
                 return Err(format!("malformed trellis byte geometry for {}", tensor.name).into());
             }
+            transformed.insert(
+                tensor.name.clone(),
+                TileGrid {
+                    tiles_k: tensor.shape[0],
+                    tiles_n: tensor.shape[1],
+                    tile_bytes,
+                },
+            );
             let sample_indices = [0, total_tiles / 2, total_tiles - 1];
             let mut sample_values = Vec::with_capacity(sample_indices.len());
             let mut tile = vec![0u8; tile_bytes];
@@ -306,10 +493,20 @@ fn repack_shard(
             )?;
             for tk in 0..tensor.shape[0] {
                 for tn in 0..tensor.shape[1] {
-                    let source_tile = tk * tensor.shape[1] + tn;
+                    let source_tile = tk
+                        .checked_mul(tensor.shape[1])
+                        .and_then(|base| base.checked_add(tn))
+                        .ok_or("source tile index overflow")?;
+                    let source_tile_byte_offset = source_tile
+                        .checked_mul(tile_bytes)
+                        .ok_or("source tile byte offset overflow")?;
                     let source_offset = payload
                         .checked_add(tensor.start)
-                        .and_then(|value| value.checked_add((source_tile * tile_bytes) as u64))
+                        .and_then(|value| {
+                            u64::try_from(source_tile_byte_offset)
+                                .ok()
+                                .and_then(|offset| value.checked_add(offset))
+                        })
                         .ok_or("source tile offset overflow")?;
                     input.seek(SeekFrom::Start(source_offset))?;
                     input.read_exact(&mut tile)?;
@@ -321,17 +518,28 @@ fn repack_shard(
                         sample_values
                             .push((tn * tensor.shape[0] + tk, decode_tile(&words, rate, cb)?));
                     }
-                    let target_tile = tn * tensor.shape[0] + tk;
+                    let target_tile = tn
+                        .checked_mul(tensor.shape[0])
+                        .and_then(|base| base.checked_add(tk))
+                        .ok_or("target tile index overflow")?;
+                    let target_tile_byte_offset = target_tile
+                        .checked_mul(tile_bytes)
+                        .ok_or("target tile byte offset overflow")?;
                     let target_offset = output_start
-                        .checked_add((target_tile * tile_bytes) as u64)
+                        .checked_add(u64::try_from(target_tile_byte_offset)?)
                         .ok_or("target tile offset overflow")?;
                     output.seek(SeekFrom::Start(target_offset))?;
                     output.write_all(&tile)?;
                 }
             }
             for (target_tile, expected) in sample_values {
+                let target_byte_offset = target_tile
+                    .checked_mul(tile_bytes)
+                    .ok_or("sample target byte offset overflow")?;
                 output.seek(SeekFrom::Start(
-                    output_start + (target_tile * tile_bytes) as u64,
+                    output_start
+                        .checked_add(u64::try_from(target_byte_offset)?)
+                        .ok_or("sample target offset overflow")?,
                 ))?;
                 let mut bytes = vec![0; tile_bytes];
                 output.read_exact(&mut bytes)?;
@@ -349,7 +557,11 @@ fn repack_shard(
             }
         } else {
             let len = usize::try_from(tensor.byte_len())?;
-            input.seek(SeekFrom::Start(payload + tensor.start))?;
+            input.seek(SeekFrom::Start(
+                payload
+                    .checked_add(tensor.start)
+                    .ok_or("source tensor offset overflow")?,
+            ))?;
             output.seek(SeekFrom::Start(output_start))?;
             let mut remaining = len;
             let mut buffer = vec![0u8; 8 * 1024 * 1024];
@@ -362,12 +574,14 @@ fn repack_shard(
         }
     }
     output.set_len(
-        (8 + out_header.len() as u64)
+        8u64.checked_add(padded_header_len)
+            .ok_or("output payload offset overflow")?
             .checked_add(cursor)
             .ok_or("output size overflow")?,
     )?;
     output.sync_all()?;
     drop(output);
+    verify_repacked_shard(src, dst, &transformed)?;
     Ok(fs::metadata(dst)?.len())
 }
 
@@ -397,6 +611,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Seek, SeekFrom, Write};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn temp_dir() -> PathBuf {
@@ -405,6 +620,79 @@ mod tests {
             .unwrap()
             .as_nanos();
         std::env::temp_dir().join(format!("kaplumba-repack-{}-{stamp}", std::process::id()))
+    }
+
+    fn write_fixture_shard(path: &Path, tensors: Vec<(String, Vec<usize>, Vec<u8>)>) {
+        let mut header = serde_json::Map::new();
+        let mut payload = Vec::new();
+        for (name, shape, bytes) in tensors {
+            let start = payload.len();
+            let end = start + bytes.len();
+            header.insert(
+                name,
+                json!({"dtype":"U16", "shape":shape, "data_offsets":[start,end]}),
+            );
+            payload.extend(bytes);
+        }
+        let mut header = serde_json::to_vec(&Value::Object(header)).unwrap();
+        let pad = (64 - (8 + header.len()) % 64) % 64;
+        header.extend(std::iter::repeat_n(b' ', pad));
+        let mut file = File::create(path).unwrap();
+        file.write_all(&(header.len() as u64).to_le_bytes())
+            .unwrap();
+        file.write_all(&header).unwrap();
+        file.write_all(&payload).unwrap();
+    }
+
+    fn make_repack_pair(base: &Path) -> (PathBuf, PathBuf, BTreeMap<String, TileGrid>) {
+        let source_path = base.join("source.safetensors");
+        let destination_path = base.join("destination.safetensors");
+        let mut source_tensors = Vec::new();
+        let mut destination_tensors = Vec::new();
+        let mut transformed = BTreeMap::new();
+        for rate in 1..=8usize {
+            let name = format!("model.layers.0.rate_{rate}.trellis");
+            let tile_bytes = rate * 32;
+            let mut source = Vec::new();
+            let mut destination = vec![0; tile_bytes * 6];
+            for tk in 0..2 {
+                for tn in 0..3 {
+                    let source_index = tk * 3 + tn;
+                    let destination_index = tn * 2 + tk;
+                    let tile: Vec<u8> = (0..tile_bytes)
+                        .map(|byte| {
+                            (rate as u8)
+                                .wrapping_mul(19)
+                                .wrapping_add((source_index * 37 + byte) as u8)
+                        })
+                        .collect();
+                    source.extend_from_slice(&tile);
+                    destination
+                        [destination_index * tile_bytes..(destination_index + 1) * tile_bytes]
+                        .copy_from_slice(&tile);
+                }
+            }
+            source_tensors.push((name.clone(), vec![2, 3, rate * 16], source));
+            destination_tensors.push((name.clone(), vec![3, 2, rate * 16], destination));
+            transformed.insert(
+                name,
+                TileGrid {
+                    tiles_k: 2,
+                    tiles_n: 3,
+                    tile_bytes,
+                },
+            );
+        }
+        let copied: Vec<u8> = (0..8194).map(|index| (index * 13) as u8).collect();
+        source_tensors.push((
+            "model.vision_tower.proj.weight".into(),
+            vec![4097],
+            copied.clone(),
+        ));
+        destination_tensors.push(("model.vision_tower.proj.weight".into(), vec![4097], copied));
+        write_fixture_shard(&source_path, source_tensors);
+        write_fixture_shard(&destination_path, destination_tensors);
+        (source_path, destination_path, transformed)
     }
 
     #[test]
@@ -464,6 +752,116 @@ mod tests {
         fs::write(temp.join(".kaplumba-owner"), TEMP_OWNER).unwrap();
         remove_stale_owned_temp(&temp).unwrap();
         assert!(!temp.exists());
+    }
+
+    #[test]
+    fn verifies_every_tile_for_all_integer_rates_and_rectangular_grids() {
+        let base = temp_dir();
+        fs::create_dir_all(&base).unwrap();
+        let (source, destination, transformed) = make_repack_pair(&base);
+        verify_repacked_shard(&source, &destination, &transformed).unwrap();
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn verifies_each_shard_in_a_multishard_checkpoint() {
+        let base = temp_dir();
+        fs::create_dir_all(&base).unwrap();
+        for shard in 1..=2 {
+            let shard_dir = base.join(format!("shard-{shard}"));
+            fs::create_dir_all(&shard_dir).unwrap();
+            let (source, destination, transformed) = make_repack_pair(&shard_dir);
+            verify_repacked_shard(&source, &destination, &transformed).unwrap();
+        }
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn reports_first_transformed_tile_mismatch() {
+        let base = temp_dir();
+        fs::create_dir_all(&base).unwrap();
+        let (source, destination, transformed) = make_repack_pair(&base);
+        let name = "model.layers.0.rate_4.trellis";
+        let info = read_shard_header(&destination).unwrap().tensors[name].clone();
+        let payload = read_shard_header(&destination).unwrap().payload_start();
+        let target_tile = 1 * 2 + 0;
+        let byte_offset =
+            payload + info.start + (target_tile * transformed[name].tile_bytes) as u64;
+        let mut file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&destination)
+            .unwrap();
+        file.seek(SeekFrom::Start(byte_offset)).unwrap();
+        file.write_all(&[0xff]).unwrap();
+        let error = verify_repacked_shard(&source, &destination, &transformed)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(name), "{error}");
+        assert!(error.contains("tk=0, tn=1"), "{error}");
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn compares_every_copied_byte_and_reports_relative_offset() {
+        let base = temp_dir();
+        fs::create_dir_all(&base).unwrap();
+        let (source, destination, transformed) = make_repack_pair(&base);
+        let name = "model.vision_tower.proj.weight";
+        let info = read_shard_header(&destination).unwrap().tensors[name].clone();
+        let payload = read_shard_header(&destination).unwrap().payload_start();
+        let mut file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&destination)
+            .unwrap();
+        file.seek(SeekFrom::Start(payload + info.start + 4097))
+            .unwrap();
+        file.write_all(&[0xff]).unwrap();
+        let error = verify_repacked_shard(&source, &destination, &transformed)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(name), "{error}");
+        assert!(error.contains("relative byte 4097"), "{error}");
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn rejects_truncated_source_or_destination_payload() {
+        for truncate_source in [true, false] {
+            let base = temp_dir();
+            fs::create_dir_all(&base).unwrap();
+            let (source, destination, transformed) = make_repack_pair(&base);
+            let truncated = if truncate_source {
+                &source
+            } else {
+                &destination
+            };
+            OpenOptions::new()
+                .write(true)
+                .open(truncated)
+                .unwrap()
+                .set_len(64)
+                .unwrap();
+            assert!(verify_repacked_shard(&source, &destination, &transformed).is_err());
+            fs::remove_dir_all(base).unwrap();
+        }
+    }
+
+    #[test]
+    fn rejects_malformed_transform_geometry_before_comparing_payload() {
+        let base = temp_dir();
+        fs::create_dir_all(&base).unwrap();
+        let (source, destination, mut transformed) = make_repack_pair(&base);
+        transformed
+            .get_mut("model.layers.0.rate_4.trellis")
+            .unwrap()
+            .tiles_k = 3;
+        let error = verify_repacked_shard(&source, &destination, &transformed)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("geometry mismatch"), "{error}");
+        fs::remove_dir_all(base).unwrap();
     }
 
     #[test]

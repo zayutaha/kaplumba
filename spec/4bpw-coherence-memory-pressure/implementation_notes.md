@@ -168,3 +168,31 @@ preserve them and stage only the files owned by each task.
   validator and all four tests passed. `cargo fmt --all -- --check` and
   `git diff --check` pass.
 - No Metal device, model weights, or GPU lock was used.
+
+## T2 — Complete streaming repack validation
+
+- `repack_model.rs` now records each layer trellis's tile grid during repack and
+  verifies the output shard before returning. Verification reopens both shard
+  headers, requires matching tensor names/dtypes, checks transformed tensor
+  shape/byte geometry, and compares every source tile to its exact transposed
+  output tile. Untransformed tensors (including vision/head tensors) are
+  compared byte-for-byte in 1 MiB chunks. Additional tile and file offsets use
+  checked arithmetic. The existing decoded sample probes remain as a secondary
+  semantic check.
+- Added synthetic U16 safetensors fixtures with rectangular 2×3 tile grids for
+  all integer rates 1–8, an 8,194-byte copied vision tensor, two-shard
+  verification, truncated source and destination payloads, invalid geometry,
+  first transformed-tile mismatch, and copied-byte mismatch reporting.
+- `cargo test -p kaplumba-engine --bin repack_model -- --nocapture`: 12 passed.
+  `cargo fmt --all -- --check` and `git diff --check` pass. No GPU/model was
+  loaded.
+- Transpose-index sabotage changed the verifier target formula to the source
+  row-major formula. The all-rate rectangular fixture failed at
+  `model.layers.0.rate_1.trellis`, source tile `(tk=0, tn=1)`, byte 0. Restored
+  the correct column-major formula.
+- Copy-verifier sabotage returned success before reading bytes. The copied-byte
+  corruption fixture failed because verification incorrectly returned `Ok(())`;
+  restored the streaming comparator and the focused suite passed.
+- Initial test run exposed a malformed fixture (8,193 bytes described as U16);
+  changed it to 8,194 bytes and shape `[4097]`. This was a fixture error, not a
+  production format change.
