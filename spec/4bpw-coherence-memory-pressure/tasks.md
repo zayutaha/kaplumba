@@ -76,7 +76,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     16384`) and passed after restoration. CLI/server crates compile; CLI chat,
     generation, server status/execution, and pre-load admission use the same
     metadata-based helper. Source/repacked equality follows from using only the
-    validated quantization rate. Focused test passed. Commit: pending.
+    validated quantization rate. Focused test passed. Commit: `d64306ea`.
 
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
