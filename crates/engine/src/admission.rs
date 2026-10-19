@@ -12,14 +12,14 @@ use thiserror::Error;
 use crate::config::{Gemma4Config, LayerKind};
 use crate::generate::DEFAULT_CONTEXT_LIMIT;
 use crate::gpu_cache::{
-    GpuCacheError, MAX_POLICY_CAPACITY, planned_capacity, sliding_capacity_needed,
+    GpuCacheError, INITIAL_FULL_CACHE_CAPACITY, INITIAL_SLIDING_CACHE_CAPACITY,
+    MAX_POLICY_CAPACITY, cache_allocation_bytes, planned_capacity, sliding_capacity_needed,
 };
 use crate::safetensors::TextTensorSelection;
-use crate::weights::page_size;
+use crate::weights::{WeightResidencyPlan, page_size};
 
-const INITIAL_SLIDING_CACHE: usize = 2;
 const DRIVER_AND_SCRATCH_RESERVE_BYTES: u64 = 1 * 1024 * 1024 * 1024;
-const SYSTEM_RESERVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+const PHYSICAL_HEADROOM_PERCENT: u64 = 20;
 
 #[derive(Debug, Error)]
 pub enum AdmissionError {
@@ -45,17 +45,42 @@ pub enum AdmissionError {
 pub struct HostMemorySnapshot {
     pub available_bytes: u64,
     pub swap_used_bytes: u64,
+    pub physical_memory_bytes: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdmissionPlan {
     pub requested_context: usize,
     pub estimated_weight_bytes: u64,
+    pub selected_layer_pin_bytes: u64,
+    pub selected_head_pin_bytes: u64,
+    pub pin_layer_trellises: bool,
+    pub pin_vocabulary_head: bool,
     pub estimated_kv_bytes: u64,
+    pub kv_transition_peak_bytes: u64,
     pub reserve_bytes: u64,
+    pub physical_headroom_bytes: u64,
     pub estimated_peak_bytes: u64,
     pub available_bytes: u64,
     pub safe_context_limit: usize,
+}
+
+pub fn force_load_enabled(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+pub fn safe_retry_command(context: usize, executable: &str, model_dir: &str) -> Option<String> {
+    (context > 0).then(|| {
+        format!(
+            "KAPLUMBA_CONTEXT_LIMIT={context} {} --model {}",
+            shell_quote(executable),
+            shell_quote(model_dir)
+        )
+    })
+}
+
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
 }
 
 impl AdmissionPlan {
@@ -89,9 +114,15 @@ pub fn host_memory_snapshot() -> Result<HostMemorySnapshot, AdmissionError> {
         .ok_or(AdmissionError::Overflow)?;
     let swap = output("sysctl -n vm.swapusage")?;
     let swap_used_bytes = parse_swap_used(&swap)?;
+    let physical_memory = output("sysctl -n hw.memsize")?;
+    let physical_memory_bytes = parse_physical_memory_bytes(&physical_memory)?;
+    if physical_memory_bytes == 0 {
+        return Err(AdmissionError::Host("physical memory is zero".into()));
+    }
     Ok(HostMemorySnapshot {
         available_bytes,
         swap_used_bytes,
+        physical_memory_bytes,
     })
 }
 
@@ -102,6 +133,8 @@ pub fn estimate(
     selection: &TextTensorSelection,
     requested_context: usize,
     available_bytes: u64,
+    physical_memory_bytes: u64,
+    residency_plan: WeightResidencyPlan,
 ) -> Result<AdmissionPlan, AdmissionError> {
     if crate::model::prefill_chunk() != crate::model::PREFILL_CHUNK {
         return Err(AdmissionError::Host(format!(
@@ -109,13 +142,26 @@ pub fn estimate(
             crate::model::PREFILL_CHUNK
         )));
     }
+    if physical_memory_bytes == 0 {
+        return Err(AdmissionError::Host(
+            "physical memory must be greater than zero".into(),
+        ));
+    }
     let estimated_weight_bytes = estimate_weight_bytes(selection)?;
+    let (selected_layer_pin_bytes, selected_head_pin_bytes) =
+        estimate_selected_pin_bytes(selection, residency_plan)?;
+    let physical_headroom_bytes = physical_memory_bytes
+        .checked_mul(PHYSICAL_HEADROOM_PERCENT)
+        .and_then(|value| value.checked_add(99))
+        .map(|value| value / 100)
+        .ok_or(AdmissionError::Overflow)?;
     let reserve_bytes = DRIVER_AND_SCRATCH_RESERVE_BYTES
-        .checked_add(SYSTEM_RESERVE_BYTES)
+        .checked_add(physical_headroom_bytes)
         .ok_or(AdmissionError::Overflow)?;
     let kv_bytes = kv_bytes_for_context(config, requested_context)?;
+    let kv_transition_peak_bytes = kv_load_transition_peak(config, requested_context)?;
     let estimated_peak_bytes = estimated_weight_bytes
-        .checked_add(kv_bytes)
+        .checked_add(kv_transition_peak_bytes)
         .and_then(|value| value.checked_add(reserve_bytes))
         .ok_or(AdmissionError::Overflow)?;
     let safe_context_limit = safe_context_limit(
@@ -123,16 +169,64 @@ pub fn estimate(
         estimated_weight_bytes,
         reserve_bytes,
         available_bytes,
+        requested_context,
     )?;
     Ok(AdmissionPlan {
         requested_context,
         estimated_weight_bytes,
+        selected_layer_pin_bytes,
+        selected_head_pin_bytes,
+        pin_layer_trellises: residency_plan.pin_layer_trellises,
+        pin_vocabulary_head: residency_plan.pin_vocabulary_head,
         estimated_kv_bytes: kv_bytes,
+        kv_transition_peak_bytes,
         reserve_bytes,
+        physical_headroom_bytes,
         estimated_peak_bytes,
         available_bytes,
         safe_context_limit,
     })
+}
+
+fn estimate_selected_pin_bytes(
+    selection: &TextTensorSelection,
+    plan: WeightResidencyPlan,
+) -> Result<(u64, u64), AdmissionError> {
+    let mut layer_bytes = 0_u64;
+    let mut layer_count = 0_u64;
+    let mut head_bytes = 0_u64;
+    let mut head_count = 0_u64;
+    for tensor in selection.tensors.values() {
+        if !tensor.name.ends_with(".trellis") {
+            continue;
+        }
+        if tensor.name == "lm_head.trellis" && plan.pin_vocabulary_head {
+            head_bytes = head_bytes
+                .checked_add(tensor.byte_len())
+                .ok_or(AdmissionError::Overflow)?;
+            head_count = head_count.checked_add(1).ok_or(AdmissionError::Overflow)?;
+        } else if tensor.name.contains(".layers.") && plan.pin_layer_trellises {
+            layer_bytes = layer_bytes
+                .checked_add(tensor.byte_len())
+                .ok_or(AdmissionError::Overflow)?;
+            layer_count = layer_count.checked_add(1).ok_or(AdmissionError::Overflow)?;
+        }
+    }
+    let page = page_size() as u64;
+    let layer_allowance = layer_count
+        .checked_mul(page)
+        .ok_or(AdmissionError::Overflow)?;
+    let head_allowance = head_count
+        .checked_mul(page)
+        .ok_or(AdmissionError::Overflow)?;
+    Ok((
+        layer_bytes
+            .checked_add(layer_allowance)
+            .ok_or(AdmissionError::Overflow)?,
+        head_bytes
+            .checked_add(head_allowance)
+            .ok_or(AdmissionError::Overflow)?,
+    ))
 }
 
 fn estimate_weight_bytes(selection: &TextTensorSelection) -> Result<u64, AdmissionError> {
@@ -185,7 +279,24 @@ pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64
             "context must be in 64..={DEFAULT_CONTEXT_LIMIT}, got {context}"
         )));
     }
-    let initial_full_cache = match std::env::var("KAPLUMBA_KV_INITIAL") {
+    let initial_full_cache = configured_initial_full_cache()?;
+    let max_capacity = config.max_position_embeddings.min(MAX_POLICY_CAPACITY);
+    let full_capacity =
+        planned_capacity(initial_full_cache.min(max_capacity), context, max_capacity)?;
+    let mut sliding_capacity = INITIAL_SLIDING_CACHE_CAPACITY;
+    let window = config.sliding_window;
+    let mut position = 0;
+    while position < context {
+        let tokens = crate::model::PREFILL_CHUNK.min(context - position);
+        let needed = sliding_capacity_needed(position, tokens, window)?;
+        sliding_capacity = planned_capacity(sliding_capacity, needed, max_capacity)?;
+        position += tokens;
+    }
+    kv_bytes_for_capacities(config, full_capacity, sliding_capacity)
+}
+
+fn configured_initial_full_cache() -> Result<usize, AdmissionError> {
+    Ok(match std::env::var("KAPLUMBA_KV_INITIAL") {
         Ok(raw) => match raw.trim().parse::<usize>() {
             Ok(value) if value >= 64 => value,
             Ok(value) => {
@@ -199,18 +310,24 @@ pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64
                 )));
             }
         },
-        Err(_) => 512,
-    };
-    let full_capacity = planned_capacity(context.min(initial_full_cache), context, context)?;
-    let mut sliding_capacity = INITIAL_SLIDING_CACHE;
-    let window = config.sliding_window;
-    let mut position = 0;
-    while position < context {
-        let tokens = crate::model::PREFILL_CHUNK.min(context - position);
-        let needed = sliding_capacity_needed(position, tokens, window)?;
-        sliding_capacity = planned_capacity(sliding_capacity, needed, context)?;
-        position += tokens;
-    }
+        Err(_) => INITIAL_FULL_CACHE_CAPACITY,
+    })
+}
+
+fn kv_initial_bytes(config: &Gemma4Config) -> Result<u64, AdmissionError> {
+    kv_bytes_for_capacities(
+        config,
+        configured_initial_full_cache()?
+            .min(config.max_position_embeddings.min(MAX_POLICY_CAPACITY)),
+        INITIAL_SLIDING_CACHE_CAPACITY,
+    )
+}
+
+fn kv_bytes_for_capacities(
+    config: &Gemma4Config,
+    full_capacity: usize,
+    sliding_capacity: usize,
+) -> Result<u64, AdmissionError> {
     config.layer_types.iter().try_fold(0_u64, |total, kind| {
         let (capacity, heads, head_dim) = match kind {
             LayerKind::Full => (
@@ -227,14 +344,8 @@ pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64
         let stream_len = heads
             .checked_mul(head_dim)
             .ok_or(AdmissionError::Overflow)?;
-        let bytes_per_slot = stream_len
-            .checked_mul(4)
-            .and_then(|bytes| bytes.checked_add(4))
-            .ok_or(AdmissionError::Overflow)?;
-        let bytes = capacity
-            .checked_mul(bytes_per_slot)
-            .and_then(|value| u64::try_from(value).ok())
-            .ok_or(AdmissionError::Overflow)?;
+        let bytes = u64::try_from(cache_allocation_bytes(capacity, stream_len)?)
+            .map_err(|_| AdmissionError::Overflow)?;
         total
             .checked_add(bytes as u64)
             .ok_or(AdmissionError::Overflow)
@@ -254,21 +365,31 @@ pub fn kv_transition_peak_for_contexts(
         .ok_or(AdmissionError::Overflow)
 }
 
+fn kv_load_transition_peak(
+    config: &Gemma4Config,
+    requested_context: usize,
+) -> Result<u64, AdmissionError> {
+    kv_initial_bytes(config)?
+        .checked_add(kv_bytes_for_context(config, requested_context)?)
+        .ok_or(AdmissionError::Overflow)
+}
+
 fn safe_context_limit(
     config: &Gemma4Config,
     weight_bytes: u64,
     reserve_bytes: u64,
     available_bytes: u64,
+    max_context: usize,
 ) -> Result<usize, AdmissionError> {
     let budget = available_bytes.saturating_sub(weight_bytes.saturating_add(reserve_bytes));
-    if kv_bytes_for_context(config, 64)? > budget {
+    if kv_load_transition_peak(config, 64)? > budget {
         return Ok(0);
     }
     let mut low = 64;
-    let mut high = DEFAULT_CONTEXT_LIMIT;
+    let mut high = max_context.min(DEFAULT_CONTEXT_LIMIT);
     while low < high {
         let middle = low + (high - low + 1) / 2;
-        let fits = kv_bytes_for_context(config, middle)
+        let fits = kv_load_transition_peak(config, middle)
             .map(|bytes| bytes <= budget)
             .unwrap_or(false);
         if fits {
@@ -308,6 +429,17 @@ fn parse_vm_page_size(text: &str) -> Result<u64, AdmissionError> {
         return Err(AdmissionError::Host(format!("invalid page size {raw}")));
     }
     Ok(raw)
+}
+
+fn parse_physical_memory_bytes(text: &str) -> Result<u64, AdmissionError> {
+    let bytes = text
+        .trim()
+        .parse::<u64>()
+        .map_err(|_| AdmissionError::Host("sysctl did not report physical memory".into()))?;
+    if bytes == 0 {
+        return Err(AdmissionError::Host("physical memory is zero".into()));
+    }
+    Ok(bytes)
 }
 
 fn parse_vm_pages(text: &str, label: &str) -> Result<u64, AdmissionError> {
@@ -374,6 +506,25 @@ mod tests {
             parse_swap_used("total = 1G used = 512K free = 0G").unwrap(),
             524_288
         );
+        assert_eq!(
+            parse_physical_memory_bytes("25769803776\n").unwrap(),
+            25_769_803_776
+        );
+        assert!(parse_physical_memory_bytes("0").is_err());
+        assert!(parse_physical_memory_bytes("unknown").is_err());
+    }
+
+    #[test]
+    fn diagnostic_force_and_safe_retry_command_are_exact() {
+        assert!(force_load_enabled(Some("1")));
+        for value in [None, Some("0"), Some("true"), Some("01"), Some("")] {
+            assert!(!force_load_enabled(value));
+        }
+        assert_eq!(
+            safe_retry_command(16_384, "/Applications/Kaplumba CLI", "/models/O'Brien model"),
+            Some("KAPLUMBA_CONTEXT_LIMIT=16384 '/Applications/Kaplumba CLI' --model '/models/O'\\''Brien model'".into())
+        );
+        assert_eq!(safe_retry_command(0, "/bin/kaplumba", "/model"), None);
     }
 
     #[test]
@@ -390,7 +541,7 @@ mod tests {
         let a = kv_bytes_for_context(&config, 2048).unwrap();
         let b = kv_bytes_for_context(&config, 4096).unwrap();
         let c = kv_bytes_for_context(&config, 8192).unwrap();
-        assert_eq!((a, b, c), (50_348_032, 69_116_388, 102_687_204));
+        assert_eq!((a, b, c), (55_568_400, 74_665_080, 111_965_076));
         assert!(a <= b && b <= c);
         assert!(kv_bytes_for_context(&config, DEFAULT_CONTEXT_LIMIT + 1).is_err());
         let mut huge = config;
@@ -423,8 +574,14 @@ mod tests {
         let plan = AdmissionPlan {
             requested_context: 8192,
             estimated_weight_bytes: 100,
+            selected_layer_pin_bytes: 0,
+            selected_head_pin_bytes: 0,
+            pin_layer_trellises: true,
+            pin_vocabulary_head: true,
             estimated_kv_bytes: 200,
+            kv_transition_peak_bytes: 200,
             reserve_bytes: 50,
+            physical_headroom_bytes: 25,
             estimated_peak_bytes: 350,
             available_bytes: 300,
             safe_context_limit: 4096,
@@ -491,16 +648,70 @@ mod tests {
             all_bytes: trellis_bytes + 5120,
             text_bytes: trellis_bytes + 5120,
         };
-        let plan = estimate(&config, &selection, 4096, 20 * 1024 * 1024 * 1024).unwrap();
+        let plan = estimate(
+            &config,
+            &selection,
+            4096,
+            20 * 1024 * 1024 * 1024,
+            20 * 1024 * 1024 * 1024,
+            WeightResidencyPlan {
+                pin_layer_trellises: true,
+                pin_vocabulary_head: true,
+            },
+        )
+        .unwrap();
         assert_eq!(
             plan.estimated_weight_bytes,
             trellis_bytes as u64 + page_size() as u64 + 1024 + 64
         );
-        assert_eq!(plan.reserve_bytes, 3 * 1024 * 1024 * 1024);
+        assert_eq!(
+            plan.selected_layer_pin_bytes,
+            trellis_bytes as u64 + page_size() as u64
+        );
+        assert_eq!(plan.selected_head_pin_bytes, 0);
+        assert_eq!(
+            estimate_selected_pin_bytes(
+                &selection,
+                WeightResidencyPlan {
+                    pin_layer_trellises: false,
+                    pin_vocabulary_head: false,
+                }
+            )
+            .unwrap(),
+            (0, 0)
+        );
+        assert_eq!(plan.physical_headroom_bytes, 4 * 1024 * 1024 * 1024);
+        assert_eq!(plan.reserve_bytes, 5 * 1024 * 1024 * 1024);
+        assert!(plan.kv_transition_peak_bytes >= plan.estimated_kv_bytes);
         assert!(plan.safe_context_limit >= 4096);
-        let denied = estimate(&config, &selection, 4096, 2 * 1024 * 1024 * 1024).unwrap();
+        let denied = estimate(
+            &config,
+            &selection,
+            4096,
+            2 * 1024 * 1024 * 1024,
+            20 * 1024 * 1024 * 1024,
+            WeightResidencyPlan {
+                pin_layer_trellises: true,
+                pin_vocabulary_head: true,
+            },
+        )
+        .unwrap();
         assert_eq!(denied.safe_context_limit, 0);
         assert!(denied.check().is_err());
+        assert!(matches!(
+            estimate(
+                &config,
+                &selection,
+                4096,
+                20 * 1024 * 1024 * 1024,
+                u64::MAX,
+                WeightResidencyPlan {
+                    pin_layer_trellises: true,
+                    pin_vocabulary_head: true,
+                },
+            ),
+            Err(AdmissionError::Overflow)
+        ));
     }
 
     #[test]
@@ -520,6 +731,8 @@ mod tests {
             &metadata.selection,
             context,
             host.available_bytes,
+            host.physical_memory_bytes,
+            WeightResidencyPlan::measured_safe_default(),
         )
         .unwrap();
         eprintln!("host={host:?} plan={plan:?}");

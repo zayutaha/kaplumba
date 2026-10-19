@@ -449,3 +449,30 @@ preserve them and stage only the files owned by each task.
   equivalence across a model reset and physical memory staircase still require
   the model-loaded acceptance run. No model was loaded because host telemetry
   reported 3.9 GiB top-unused and 2578 MiB swap earlier in this session.
+
+## T12 — Physical admission (implementation checkpoint)
+
+- Host snapshot now includes `sysctl -n hw.memsize`; reclaimable supply still
+  comes from free, inactive, and purgeable `vm_stat` pages. Swap is reported for
+  diagnostics and is never added to supply. Admission reserves 20% of physical
+  memory plus 1 GiB for driver/scratch.
+- KV estimation now charges the actual initial full-cache rung (512 by default)
+  even when requested context is shorter, respects model/policy capacity caps,
+  uses exact FP16 buffer geometry, and includes both old and replacement KV
+  generations for the initial-to-requested transition. The estimate uses the
+  selected layer/head pin flags and reports separate conservative pin-byte
+  allowances; total text weights remain charged regardless of pin choice.
+- Normal rejection emits an executable `KAPLUMBA_CONTEXT_LIMIT=N <binary>
+  --model <path>` command when a positive safe context exists. Literal `1` is
+  the only force-load bypass; the diagnostic reports estimated peak, supply,
+  reserve, and safe context. Other values have no effect.
+- Seven admission tests pass (one installed-checkpoint header-only test remains
+  ignored unless configured), and CLI/server `cargo check`, scoped rustfmt, and
+  `git diff --check` pass. The admission-threshold sabotage (`>` to `>=`) failed
+  at the exact-fit assertion. Ignoring the layer pin selector failed with
+  selected bytes `(1073758208, 0)` instead of `(0, 0)`; both were restored.
+- T12 is not closed: selected pin page ranges still need to share the loader's
+  exact merge/copy accounting, the transition estimate is a conservative
+  old-plus-new bound rather than a per-layer growth simulation, and constrained
+  pre-payload integration plus a real checkpoint diagnostic remain pending.
+  T9's measured required-hot pin policy is also still open. No model was loaded.

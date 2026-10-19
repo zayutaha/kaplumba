@@ -152,6 +152,13 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Intent: include selected pin plan, KV transition peak, driver allowance, and
     20% physical headroom; print an exact safe-context retry command; preserve
     literal-`1` diagnostic force semantics.
+  - Implementation checkpoint: physical total/supply/swap are separated;
+    initial KV and old-plus-new transition costs, 20% headroom, selected pin
+    flags/byte allowances, literal force semantics, and retry formatting are
+    implemented and committed separately. Seven focused admission tests pass;
+    threshold and pin-selector sabotages failed as expected. Keep open for exact
+    loader page-range accounting, per-layer growth peak, constrained pre-map
+    integration, and checkpoint diagnostics after T9 is measured.
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.

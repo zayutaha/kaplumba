@@ -4299,7 +4299,9 @@ impl TextModel {
         // Admit the four-bpw hot set and the default context before creating a
         // Metal device or mapping any payload pages. A rejected estimate is
         // safe to retry after the machine has more reclaimable memory.
-        let force_load = std::env::var("KAPLUMBA_FORCE_LOAD").ok().as_deref() == Some("1");
+        let force_load = crate::admission::force_load_enabled(
+            std::env::var("KAPLUMBA_FORCE_LOAD").ok().as_deref(),
+        );
         if metadata.quantization.bits >= 4.0 {
             let host = crate::admission::host_memory_snapshot()?;
             let plan = crate::admission::estimate(
@@ -4307,23 +4309,55 @@ impl TextModel {
                 &metadata.selection,
                 requested_context,
                 host.available_bytes,
+                host.physical_memory_bytes,
+                crate::weights::WeightResidencyPlan::measured_safe_default(),
             )?;
             eprintln!(
-                "memory admission: available={} B swap_used={} B weights={} B kv={} B reserves={} B safe_context={} requested_context={}",
+                "memory admission: available={} B physical={} B swap_used={} B weights={} B selected_layer_pin={} B selected_head_pin={} B pin_layers={} pin_head={} kv={} B kv_transition_peak={} B reserves={} B headroom={} B safe_context={} requested_context={}",
                 host.available_bytes,
+                host.physical_memory_bytes,
                 host.swap_used_bytes,
                 plan.estimated_weight_bytes,
+                plan.selected_layer_pin_bytes,
+                plan.selected_head_pin_bytes,
+                plan.pin_layer_trellises,
+                plan.pin_vocabulary_head,
                 plan.estimated_kv_bytes,
+                plan.kv_transition_peak_bytes,
                 plan.reserve_bytes,
+                plan.physical_headroom_bytes,
                 plan.safe_context_limit,
                 plan.requested_context,
             );
             if force_load {
                 eprintln!(
-                    "memory admission bypassed by KAPLUMBA_FORCE_LOAD=1; load may cause system swap or fail"
+                    "memory admission diagnostic override KAPLUMBA_FORCE_LOAD=1: estimated_peak={} B available={} B reserve={} B safe_context={} tokens; load may cause system swap or fail",
+                    plan.estimated_peak_bytes,
+                    plan.available_bytes,
+                    plan.reserve_bytes,
+                    plan.safe_context_limit,
                 );
             } else {
-                plan.check()?;
+                if let Err(error) = plan.check() {
+                    if plan.safe_context_limit > 0 {
+                        let executable = std::env::current_exe()
+                            .ok()
+                            .map(|path| path.to_string_lossy().into_owned())
+                            .unwrap_or_else(|| "kaplumba".to_string());
+                        if let Some(command) = crate::admission::safe_retry_command(
+                            plan.safe_context_limit,
+                            &executable,
+                            &model_dir.to_string_lossy(),
+                        ) {
+                            eprintln!("safe retry command: {command}");
+                        }
+                    } else {
+                        eprintln!(
+                            "no context fits the current memory supply; free memory or close other workloads, then retry"
+                        );
+                    }
+                    return Err(error.into());
+                }
             }
         }
         let context = MetalContext::new()?;
