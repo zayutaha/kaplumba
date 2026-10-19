@@ -39,12 +39,16 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     sabotages all failed their focused tests. Seven manifest tests and 12
     repacker tests pass; see implementation notes.
 
-- [ ] **T4 — Fail closed on untrusted column-major checkpoints**
+- [x] **T4 — Fail closed on untrusted column-major checkpoints**
+  - Commit: `3d4fc2f3`.
   - Files: `safetensors.rs`, model inspection/loading, verification tests.
   - Intent: reject missing/stale/corrupt manifests before Metal or payload mmap;
     recompute BLAKE3-256 file digests and always run deterministic probes.
-  - Verify: byte/header/layout/file identity corruptions and exact
-    regeneration diagnostics; prove rejection precedes Metal and payload access.
+  - Verify: byte/header/layout/file identity, tensor range/rate/probe corruptions,
+    exact regeneration diagnostics, and a pre-config/pre-payload inspection
+    ordering test. Twenty-three safetensors tests pass (two real-model tests
+    remain ignored without `KAPLUMBA_TEST_MODEL`); sabotage results are in the
+    implementation notes.
 
 - [ ] **T5 — Prove production column-major projection routes**
   - Files: `linear.rs`, relevant Metal source only if evidence finds a defect,
