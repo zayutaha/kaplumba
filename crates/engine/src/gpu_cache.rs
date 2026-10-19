@@ -581,6 +581,16 @@ fn growth_target(
     Ok(target)
 }
 
+/// Return the exact cache capacity `ensure_capacity` would choose without
+/// allocating any Metal buffers. Used by pre-load memory admission.
+pub fn planned_capacity(
+    current: usize,
+    needed: usize,
+    max_capacity: usize,
+) -> Result<usize, GpuCacheError> {
+    growth_target(current, needed, max_capacity)
+}
+
 /// One rung of the ladder: `ceil(current * GROWTH_NUM / GROWTH_DEN)`, saturating.
 ///
 /// Integer arithmetic only, and it never rounds *down* into the current value --

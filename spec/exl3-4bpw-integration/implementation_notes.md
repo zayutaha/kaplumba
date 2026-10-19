@@ -599,3 +599,47 @@ the repository, record its exact token count, and keep the model process under
   16,438 context when moved into the anonymous arena; reclaimable file-backed
   trellis pages previously collapsed to ~1.4 tok/s with swap). Those results
   rule out treating trellis unpinning as a safe free-memory optimization.
+
+## T8 pre-load admission implementation (2026-10-19)
+
+- Added `admission.rs`: header-only weight placement estimate, exact full/sliding
+  KV cache geometry using the production 1.25x capacity ladder, macOS
+  free/inactive/purgeable supply snapshot, and current swap telemetry. It
+  rejects insufficient supply before `MetalContext::new` and before weight
+  payload mappings. The estimate charges a page per trellis for outward pin
+  rounding and 64 bytes per arena tensor for alignment.
+- Added `KAPLUMBA_CONTEXT_LIMIT` (64–32768, default 32768) and applied it to
+  model cache bounds, `GenerationConfig`, chat defaults, and server status. The
+  3 bpw default remains unchanged; pre-load admission is currently gated to
+  nominal 4 bpw checkpoints.
+- T8 uses provisional 1 GiB driver/scratch and 2 GiB system reserve allowances.
+  They are conservative policy inputs, not presented as measured overhead.
+  Calibration against `/usr/bin/time -l`, wired pages, and an interleaved 3 bpw
+  control remains required before T8 can be closed.
+- Header-only installed-checkpoint estimate: weight plan 16,077,993,060 B;
+  32k KV 4,462,943,880 B; reserves 3,221,225,472 B; total 23,762,162,412 B.
+  Current reclaimable supply 10,427,187,200 B, existing swap 3,841,395,261 B;
+  estimated safe context 0. The model was not loaded. This confirms that the
+  previous forced load was unsafe under the current host state and should now
+  be rejected before Metal setup.
+- Passed: five `admission::tests`, `context_override_has_strict_boundaries`,
+  and `cargo check -p kaplumba-cli --features web`. The production admission
+  report test is ignored by default and reads safetensors headers only.
+- Release CLI dry rejection, with `KAPLUMBA_CONTEXT_LIMIT=16384`, reported
+  estimated peak 22,419,329,772 B, available reclaimable supply
+  10,606,149,632 B, and safe context 0; it exited before payload mapping.
+  `scripts/gpuq status` showed system swap 3,655 MiB immediately before and
+  after, confirming the rejection path does not add swap. The default 32k
+  request was likewise rejected at 23,762,162,412 B peak against 10.4 GB supply.
+- During the override audit, a unit assertion initially expected forced arena
+  residency to estimate larger than mapped/pinned trellis pages; it failed
+  because the estimate's per-trellis VM-page upper bound already exceeds
+  64-byte arena alignment. Removed the invalid relative assertion and retained
+  the conservative common trellis page allowance for both placements; all five
+  admission unit tests then passed.
+- Admission rejection sabotage: changed `AdmissionPlan::check` to always allow
+  loading. `admission_reports_largest_context_and_rejects_before_load` failed
+  at its expected `AdmissionError::Insufficient` assertion. Restored the
+  threshold; all five admission unit tests passed again. This exercises the
+  pure admission decision, while the installed-checkpoint dry-reject is the
+  current evidence that model loading stops before Metal/payload allocation.

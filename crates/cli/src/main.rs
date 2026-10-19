@@ -157,6 +157,7 @@ fn run() -> Result<(), String> {
             top_p: arguments.top_p,
         },
         seed: arguments.seed_or_random(),
+        context_limit: kaplumba_engine::generate::configured_context_limit(),
         ..GenerationConfig::default()
     };
     let stream = |chunk: &str| {

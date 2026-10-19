@@ -10,7 +10,6 @@ use kaplumba_engine::chat::{
     render_next_turn,
 };
 use kaplumba_engine::config::{load_config, load_generation_config, load_quantization_config};
-use kaplumba_engine::generate::DEFAULT_CONTEXT_LIMIT;
 use kaplumba_engine::sampler::{AdvancedSamplerConfig, SamplerConfig};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -456,7 +455,8 @@ impl KaplumbaModelOwner {
                 .map_err(|error| error.to_string())?;
         let generation = load_generation_config(&self.model_path.join("generation_config.json"))
             .map_err(|error| error.to_string())?;
-        let context_limit = DEFAULT_CONTEXT_LIMIT.min(config.max_position_embeddings);
+        let context_limit = kaplumba_engine::generate::configured_context_limit()
+            .min(config.max_position_embeddings);
         let status = ModelStatus {
             model_name: quantization.display_label(
                 &self

@@ -1,6 +1,5 @@
 use thiserror::Error;
 
-use crate::generate::DEFAULT_CONTEXT_LIMIT;
 use crate::model::{ModelError, TextModel};
 use crate::sampler::{AdvancedSamplerConfig, Sampler, SamplerConfig, SamplerError};
 use crate::tokenizer::{Detokenizer, GemmaTokenizer, TokenizerError};
@@ -1393,7 +1392,7 @@ impl ChatError {
 
 /// Re-export for callers that build a session with default limits.
 pub fn default_context_limit() -> usize {
-    DEFAULT_CONTEXT_LIMIT
+    crate::generate::configured_context_limit()
 }
 
 #[cfg(test)]

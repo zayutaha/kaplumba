@@ -1,3 +1,4 @@
+pub mod admission;
 pub mod bench;
 pub mod chat;
 pub mod config;

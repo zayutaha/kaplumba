@@ -157,6 +157,13 @@ leave the current 3 bpw path correct and statistically unchanged.
    scratch, alignment copies, Metal allocations, and a measured system reserve.
    It must account for driver-wired file-backed pages rather than relying on
    `ru_maxrss` or process `phys_footprint` alone.
+   The selected limit is `KAPLUMBA_CONTEXT_LIMIT` (64–32768, default 32768).
+   Current policy budgets 1 GiB for driver/scratch overhead and 2 GiB for
+   system reserve; these allowances remain provisional until reconciled with
+   the 16k physical-footprint and wired-page measurements in criterion 5.
+   Available supply comes from `vm_stat` free, inactive, and purgeable pages;
+   active, wired, and compressor pages are excluded. Swap is reported with the
+   estimate and never treated as available memory.
 2. If the requested context cannot fit safely, loading fails before mapping or
    allocating model payloads. The error reports requested context, estimated
    peak, available supply, reserve, and the largest safe context.

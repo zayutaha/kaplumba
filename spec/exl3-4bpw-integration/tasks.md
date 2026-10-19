@@ -71,7 +71,7 @@ Implementation is underway. Complete one task at a time, update this file and
     `colmajor` label. Sabotage label and width validation.
 
 - [ ] **T7 — Lock embedding and vision offload invariants**
-  - Commits: `01a3721d`, `c3a10399`, `7a204191`, `ae203280`, `7db67cc2`, `44ad091b`. Forced short production load reported 20,041,212,740 B checkpoint; 18,889,725,668 B selected text; 1,151,487,072 B vision; 2,818,572,288 B mapped embedding; 18,503,396 B arena; 15,937,044,480 B pinned (15,943,712,768 B unique); 16,077,854,436 B residency; 0 alignment copies. Vision tensor count (356) and further-offload audit are recorded in the census/spec notes. Lightweight header-only production inspection reports 0 text/vision shared pages and 0 vision payload bytes on shared pages. Loader census wiring for this overlap is implemented but not yet committed.
+  - Commits: `01a3721d`, `c3a10399`, `7a204191`, `ae203280`, `7db67cc2`, `44ad091b`, `625e6cb8`. Forced short production load reported 20,041,212,740 B checkpoint; 18,889,725,668 B selected text; 1,151,487,072 B vision; 2,818,572,288 B mapped embedding; 18,503,396 B arena; 15,937,044,480 B pinned (15,943,712,768 B unique); 16,077,854,436 B residency; 0 alignment copies. Vision tensor count (356) and further-offload audit are recorded in the census/spec notes. Lightweight header-only production inspection reports 0 text/vision shared pages and 0 vision payload bytes on shared pages.
   - Files: `crates/engine/src/safetensors.rs`, `weights.rs`, `model.rs`, placement
     and residency tests.
   - Intent: keep BF16 embedding file-backed/unwired/outside residency with direct
@@ -91,6 +91,7 @@ Implementation is underway. Complete one task at a time, update this file and
     observe the invariant test fail.
 
 - [ ] **T8 — Add pre-allocation capacity admission**
+  - Progress: added header-only placement/KV estimate, host available-supply and swap snapshot, context ceiling override, monotonic safe-context calculation, and a pre-Metal/pre-payload rejection gate for 4 bpw. Five admission unit tests and the context-override bounds test pass; CLI/web-feature check passes. The release CLI rejected the installed checkpoint at 32k (23,762,162,412 B peak) and 16k (22,419,329,772 B peak) before payload mapping; at 16k available supply was 10,606,149,632 B and safe context was 0. System swap stayed at 3,655 MiB before and after. Sabotaging the admission threshold made `admission_reports_largest_context_and_rejects_before_load` fail at its expected `Insufficient` assertion. Reserve calibration and successful 16k physical validation remain pending.
   - Files: engine inspection/allocation modules, `model.rs`, memory proof tests.
   - Intent: compute physical demand from the validated placement plan, selected
     context KV, fixed scratch, driver overhead, and system reserve; reject an

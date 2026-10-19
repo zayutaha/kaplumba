@@ -118,12 +118,20 @@ peak = anonymous weight arena
      + system reserve
 ```
 
-It also checks current `top` unused memory, system swap, and kernel memory
-pressure. The estimate must be reconciled against `/usr/bin/time -l`, system
-wired memory, and `vm.swapusage`; `ru_maxrss` is diagnostic only. Derive the
-largest safe context monotonically from the same KV formula used by allocation.
-An unsafe request fails before model payload mapping. Do not silently reduce the
-context.
+The context ceiling is `KAPLUMBA_CONTEXT_LIMIT` (64–32768; default 32768) and
+is shared by model cache bounds, generation, and chat. Available supply is read
+from `vm_stat`'s free, inactive, and purgeable counters; active, wired, and
+compressor pages are excluded. Current swap is captured for diagnostics and is
+never credited as supply. The initial conservative policy adds 1 GiB for
+Metal/driver/scratch overhead and 2 GiB of system reserve; these are provisional
+until they are reconciled with `/usr/bin/time -l`, system wired memory, and
+`vm.swapusage`. `ru_maxrss` is diagnostic only. Packed trellis residency is
+estimated from payload ranges plus one VM page per range; other loaded tensors
+are charged as arena payload plus 64-byte per-tensor alignment. KV bytes use
+the exact 1.25x cache growth ladder, layer geometry, and the live 1024-token
+prefill chunk progression. Derive the largest safe context monotonically from
+that same KV formula. An unsafe request fails before model payload mapping. Do
+not silently reduce the requested context.
 
 The installed checkpoint's static census is 20.041 GB total: 18.890 GB text,
 1.151 GB vision, 2.819 GB BF16 embedding, 14.643 GB layer trellises, and

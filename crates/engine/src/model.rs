@@ -269,6 +269,8 @@ pub(crate) fn record_decode_step_tallies(encoder: &MetalEncoder) {
 #[derive(Debug, Error)]
 pub enum ModelError {
     #[error(transparent)]
+    Admission(#[from] crate::admission::AdmissionError),
+    #[error(transparent)]
     Kernel(#[from] KernelError),
     #[error(transparent)]
     Cache(#[from] KvCacheError),
@@ -4287,6 +4289,30 @@ impl TextModel {
             .config
             .validate_current_checkpoint()
             .map_err(|error| ModelError::Checkpoint(error.to_string()))?;
+        let requested_context = crate::generate::configured_context_limit();
+        // Admit the four-bpw hot set and the default context before creating a
+        // Metal device or mapping any payload pages. A rejected estimate is
+        // safe to retry after the machine has more reclaimable memory.
+        if metadata.quantization.bits >= 4.0 {
+            let host = crate::admission::host_memory_snapshot()?;
+            let plan = crate::admission::estimate(
+                &metadata.config,
+                &metadata.selection,
+                requested_context,
+                host.available_bytes,
+            )?;
+            eprintln!(
+                "memory admission: available={} B swap_used={} B weights={} B kv={} B reserves={} B safe_context={} requested_context={}",
+                host.available_bytes,
+                host.swap_used_bytes,
+                plan.estimated_weight_bytes,
+                plan.estimated_kv_bytes,
+                plan.reserve_bytes,
+                plan.safe_context_limit,
+                plan.requested_context,
+            );
+            plan.check()?;
+        }
         let context = MetalContext::new()?;
         let weights = TextWeights::load_dedicated(
             model_dir,
@@ -4355,7 +4381,10 @@ impl TextModel {
                 // many positions that may be is `DEFAULT_CONTEXT_LIMIT`, checked
                 // before every forward by `fits_in_context` / `generate`, so the
                 // two cannot disagree about what is reachable.
-                max_sequence_len: metadata.config.max_position_embeddings,
+                max_sequence_len: metadata
+                    .config
+                    .max_position_embeddings
+                    .min(requested_context),
                 full_attention: full,
                 sliding_window: if full {
                     0

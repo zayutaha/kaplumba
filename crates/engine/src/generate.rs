@@ -34,6 +34,29 @@ use kaplumba_kernels::encoder::MetalEncoder;
 /// doubles on demand rather than allocating the worst case at load.
 pub const DEFAULT_CONTEXT_LIMIT: usize = 32768;
 
+/// Effective process context ceiling. A lower setting lets pre-load admission
+/// choose a safe cache budget without silently changing the 3 bpw default.
+pub fn configured_context_limit() -> usize {
+    static LIMIT: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *LIMIT.get_or_init(|| match std::env::var("KAPLUMBA_CONTEXT_LIMIT") {
+        Ok(raw) => parse_context_limit(&raw).unwrap_or_else(|error| panic!("{error}")),
+        Err(_) => DEFAULT_CONTEXT_LIMIT,
+    })
+}
+
+fn parse_context_limit(raw: &str) -> Result<usize, String> {
+    let value = raw
+        .trim()
+        .parse::<usize>()
+        .map_err(|_| format!("KAPLUMBA_CONTEXT_LIMIT is {raw:?}, which is not a token count"))?;
+    if !(64..=DEFAULT_CONTEXT_LIMIT).contains(&value) {
+        return Err(format!(
+            "KAPLUMBA_CONTEXT_LIMIT is {value}; supported range is 64..={DEFAULT_CONTEXT_LIMIT}"
+        ));
+    }
+    Ok(value)
+}
+
 /// Set `AGX_RELAX_CDM_CTXSTORE_TIMEOUT=1` once, before the first command buffer.
 ///
 /// llama.cpp does exactly this at process start
@@ -76,7 +99,7 @@ impl Default for GenerationConfig {
             eos_ids: vec![1, 106, 50],
             sampler: SamplerConfig::default(),
             seed: 0,
-            context_limit: DEFAULT_CONTEXT_LIMIT,
+            context_limit: configured_context_limit(),
         }
     }
 }
@@ -1281,7 +1304,19 @@ where
 mod tests {
     use half::f16;
 
-    use super::{argmax_logits, argmax_with_margin, fp16_ulp};
+    use super::{
+        DEFAULT_CONTEXT_LIMIT, argmax_logits, argmax_with_margin, fp16_ulp, parse_context_limit,
+    };
+
+    #[test]
+    fn context_override_has_strict_boundaries() {
+        assert_eq!(parse_context_limit("64").unwrap(), 64);
+        assert_eq!(parse_context_limit(" 16384 ").unwrap(), 16384);
+        assert_eq!(parse_context_limit("32768").unwrap(), DEFAULT_CONTEXT_LIMIT);
+        for invalid in ["", "nope", "63", "32769", "-1"] {
+            assert!(parse_context_limit(invalid).is_err(), "{invalid:?}");
+        }
+    }
 
     fn row(values: &[f32]) -> Vec<u16> {
         values.iter().map(|v| f16::from_f32(*v).to_bits()).collect()
