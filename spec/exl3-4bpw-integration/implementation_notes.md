@@ -497,3 +497,7 @@ the repository, record its exact token count, and keep the model process under
   -- --nocapture` passed 1/1. API schema and full model-swap tests remain
   outstanding. The API source had pre-existing user rustfmt-only changes; only
   the two additive code hunks and the test were staged for this commit.
+- Follow-up: `cargo test -p kaplumba-server` passed all 34 tests (including
+  list-models/load validation, worker swap and startup-failure behavior, and
+  chat/API state tests). This does not prove serialized field-set identity or
+  browser rendering of the rich catalog name.

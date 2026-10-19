@@ -96,7 +96,7 @@ Implementation is underway. Complete one task at a time, update this file and
     each major term and observe the estimator test fail.
 
 - [ ] **T9 — Expose the descriptor through existing product strings**
-  - Commits: `5d4cb69e`, `357f05a6`. Formatter and API catalog-label tests pass; source/repacked CLI label smoke runs pass. Full HTTP schema, failed-load/swap rollback, and web discovery checks remain pending.
+  - Commits: `5d4cb69e`, `357f05a6`. Formatter/API catalog-label tests pass; source/repacked CLI label smoke runs pass; full server suite passed 34/34, including catalog route, swap semantics, and failed-worker state tests. Exact serialized schema and web UI discovery checks remain pending.
   - Files: engine descriptor formatter, `crates/cli/src/main.rs`, `chat.rs`,
     `serve.rs`, `crates/server/src/api.rs`, `worker.rs`, and current UI display
     tests as needed.
