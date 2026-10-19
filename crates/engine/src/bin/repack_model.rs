@@ -1,11 +1,11 @@
 //! Transactional offline EXL3 row-major to column-major repacker.
 use kaplumba_engine::config::{Exl3Codebook, Exl3Layout};
-use kaplumba_engine::exl3::{BitRate, Codebook, decode_tile, reorder_tensor_to_colmajor_rate};
+use kaplumba_engine::exl3::{BitRate, Codebook, decode_tile};
 use kaplumba_engine::safetensors::{inspect_model_dir, read_shard_header};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
-use std::fs::{self, File};
-use std::io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::fs::{self, File, OpenOptions};
+use std::io::{BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -224,19 +224,18 @@ fn repack_shard(
     let mut out_header = serde_json::to_vec(&json)?;
     let pad = (64 - (8 + out_header.len()) % 64) % 64;
     out_header.extend(std::iter::repeat_n(b' ', pad));
-    let mut output = BufWriter::new(File::create(dst)?);
+    let mut output = OpenOptions::new()
+        .create_new(true)
+        .read(true)
+        .write(true)
+        .open(dst)?;
     output.write_all(&(out_header.len() as u64).to_le_bytes())?;
     output.write_all(&out_header)?;
     let payload = header.payload_start();
-    let mut written = 0u64;
-    for (tensor, start, end) in plans {
-        if start > written {
-            output.write_all(&vec![0; usize::try_from(start - written)?])?;
-        }
-        let len = usize::try_from(tensor.byte_len())?;
-        input.seek(SeekFrom::Start(payload + tensor.start))?;
-        let mut raw = vec![0; len];
-        input.read_exact(&mut raw)?;
+    for (tensor, start, _end) in plans {
+        let output_start = (8 + out_header.len() as u64)
+            .checked_add(start)
+            .ok_or("output offset overflow")?;
         if is_layer_trellis(&tensor.name) {
             let module = module_for_tensor(&tensor.name);
             let desc = metadata
@@ -249,46 +248,96 @@ fn repack_shard(
                     Exl3Codebook::parse(&metadata.quantization.codebook)?,
                     metadata.quantization.layout.as_deref(),
                 )?;
-            let mut words: Vec<u16> = raw
-                .chunks_exact(2)
-                .map(|b| u16::from_le_bytes([b[0], b[1]]))
-                .collect();
-            if words.len() * 2 != raw.len() {
+            if !tensor.byte_len().is_multiple_of(2) {
                 return Err("trellis payload has odd byte count".into());
             }
-            drop(raw);
-            let reordered = reorder_tensor_to_colmajor_rate(
-                &words,
-                tensor.shape[0] * 16,
-                tensor.shape[1] * 16,
-                desc.rate,
-            )?;
             let rate = BitRate::Integer(desc.rate);
             let cb = codebook(desc.codebook);
-            let width = usize::from(desc.rate) * 16;
-            let total_tiles = tensor.shape[0] * tensor.shape[1];
-            for tile in [0, total_tiles / 2, total_tiles.saturating_sub(1)] {
-                let tk = tile / tensor.shape[1];
-                let tn = tile % tensor.shape[1];
-                let before = decode_tile(&words[tile * width..(tile + 1) * width], rate, cb)?;
-                let after_index = (tn * tensor.shape[0] + tk) * width;
-                let after = decode_tile(&reordered[after_index..after_index + width], rate, cb)?;
-                if before != after {
-                    return Err(
-                        format!("sample decode changed for {} tile {tile}", tensor.name).into(),
-                    );
+            let words_per_tile = usize::from(desc.rate) * 16;
+            let tile_bytes = words_per_tile.checked_mul(2).ok_or("tile size overflow")?;
+            if tensor.shape.len() != 3 || tensor.shape[0] == 0 || tensor.shape[1] == 0 {
+                return Err(format!("malformed trellis dimensions for {}", tensor.name).into());
+            }
+            let total_tiles = tensor.shape[0]
+                .checked_mul(tensor.shape[1])
+                .ok_or("trellis tile count overflow")?;
+            let expected_len = u64::try_from(total_tiles)?
+                .checked_mul(u64::try_from(tile_bytes)?)
+                .ok_or("trellis byte count overflow")?;
+            if tensor.byte_len() != expected_len {
+                return Err(format!("malformed trellis byte geometry for {}", tensor.name).into());
+            }
+            let sample_indices = [0, total_tiles / 2, total_tiles - 1];
+            let mut sample_values = Vec::with_capacity(sample_indices.len());
+            let mut tile = vec![0u8; tile_bytes];
+            output.set_len(
+                output_start
+                    .checked_add(tensor.byte_len())
+                    .ok_or("output size overflow")?,
+            )?;
+            for tk in 0..tensor.shape[0] {
+                for tn in 0..tensor.shape[1] {
+                    let source_tile = tk * tensor.shape[1] + tn;
+                    let source_offset = payload
+                        .checked_add(tensor.start)
+                        .and_then(|value| value.checked_add((source_tile * tile_bytes) as u64))
+                        .ok_or("source tile offset overflow")?;
+                    input.seek(SeekFrom::Start(source_offset))?;
+                    input.read_exact(&mut tile)?;
+                    if sample_indices.contains(&source_tile) {
+                        let words: Vec<u16> = tile
+                            .chunks_exact(2)
+                            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+                            .collect();
+                        sample_values
+                            .push((tn * tensor.shape[0] + tk, decode_tile(&words, rate, cb)?));
+                    }
+                    let target_tile = tn * tensor.shape[0] + tk;
+                    let target_offset = output_start
+                        .checked_add((target_tile * tile_bytes) as u64)
+                        .ok_or("target tile offset overflow")?;
+                    output.seek(SeekFrom::Start(target_offset))?;
+                    output.write_all(&tile)?;
                 }
             }
-            words.clear();
-            for word in reordered {
-                output.write_all(&word.to_le_bytes())?;
+            for (target_tile, expected) in sample_values {
+                output.seek(SeekFrom::Start(
+                    output_start + (target_tile * tile_bytes) as u64,
+                ))?;
+                let mut bytes = vec![0; tile_bytes];
+                output.read_exact(&mut bytes)?;
+                let words: Vec<u16> = bytes
+                    .chunks_exact(2)
+                    .map(|b| u16::from_le_bytes([b[0], b[1]]))
+                    .collect();
+                if decode_tile(&words, rate, cb)? != expected {
+                    return Err(format!(
+                        "sample decode changed for {} output tile {target_tile}",
+                        tensor.name
+                    )
+                    .into());
+                }
             }
         } else {
-            output.write_all(&raw)?;
+            let len = usize::try_from(tensor.byte_len())?;
+            input.seek(SeekFrom::Start(payload + tensor.start))?;
+            output.seek(SeekFrom::Start(output_start))?;
+            let mut remaining = len;
+            let mut buffer = vec![0u8; 8 * 1024 * 1024];
+            while remaining > 0 {
+                let chunk = remaining.min(buffer.len());
+                input.read_exact(&mut buffer[..chunk])?;
+                output.write_all(&buffer[..chunk])?;
+                remaining -= chunk;
+            }
         }
-        written = end;
     }
-    output.flush()?;
+    output.set_len(
+        (8 + out_header.len() as u64)
+            .checked_add(cursor)
+            .ok_or("output size overflow")?,
+    )?;
+    output.sync_all()?;
     drop(output);
     Ok(fs::metadata(dst)?.len())
 }
