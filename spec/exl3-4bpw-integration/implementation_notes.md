@@ -390,3 +390,22 @@ the repository, record its exact token count, and keep the model process under
 - `cargo check -p kaplumba-cli --features web --quiet` passed. Added a format
   unit test, but execution remains unverified because test binaries stall at
   startup on this host. No server schema fields were added.
+
+## Forced checkpoint smoke run (2026-10-19)
+
+- At the user's explicit request, loaded `~/.kaplumba/models/Gxma-4-bit-split`
+  despite `scripts/gpuq status` reporting 1.3 GiB top-unused and existing swap.
+  Command:
+  `scripts/gpuq try -- /usr/bin/time -l ./target/release/kaplumba --model ~/.kaplumba/models/Gxma-4-bit-split --prompt 'Say ready.' --max-new-tokens 1 --temperature 0 --metrics`.
+- Load succeeded in 11.095 s; one greedy token completed. Descriptor printed
+  `EXL3 4/8 bpw · MCG · row-major`; prompt 16 tokens; TTFT 1417.5 ms;
+  prefill 11.293 tok/s. Mlock requested 16,059,351,040 bytes and locked
+  15,739,961,344; 319,389,696 bytes failed with errno 35. `time -l` reported
+  0 process swap operations.
+- System swap changed from 1,678 MiB before to 4,247 MiB after (+2,569 MiB),
+  despite process-level zero. Afterward `top` showed 0.1 GiB unused. This does
+  not meet the system-swap acceptance gate. `/usr/bin/time -l` also printed
+  `maximum resident set size=16,200,220,672` alongside `peak memory
+  footprint=596,832,424`; this discrepancy is unresolved and neither value is
+  used as a physical-footprint acceptance result. Do not claim 16k safety from
+  this smoke run.
