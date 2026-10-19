@@ -121,6 +121,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     queue-drained GPU reset, and host/GPU reset integration are implemented and
     committed separately. Small-buffer, sliding migration, five-cycle, and
     queue-order tests pass; both shrink and wait sabotages failed as expected.
+    User-facing `/reset` now reports reset errors without clearing the session.
     Keep this task open until reset token-equivalence and physical staircase
     acceptance run under safe host memory. See T11 in implementation notes.
   - Verify: every growth rung/boundary/overflow, pending-GPU-work ordering,

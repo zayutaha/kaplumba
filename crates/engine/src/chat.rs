@@ -708,8 +708,8 @@ impl<'a> ChatSession<'a> {
         )
     }
 
-    pub fn reset(&mut self) {
-        self.model.reset_gpu_caches();
+    pub fn reset(&mut self) -> Result<(), ChatError> {
+        self.model.try_reset_gpu_caches()?;
         self.cache_valid = true;
         self.turns = 0;
         self.messages.clear();
@@ -724,6 +724,7 @@ impl<'a> ChatSession<'a> {
         self.pending_user_text.clear();
         self.pending_user_token_ids.clear();
         self.pending_user_content_token_ids.clear();
+        Ok(())
     }
 
     /// Run one turn: prefill only the new tokens, decode until EOS or the

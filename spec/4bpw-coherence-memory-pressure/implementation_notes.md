@@ -449,6 +449,10 @@ preserve them and stage only the files owned by each task.
   equivalence across a model reset and physical memory staircase still require
   the model-loaded acceptance run. No model was loaded because host telemetry
   reported 3.9 GiB top-unused and 2578 MiB swap earlier in this session.
+- Reset error plumbing follow-up: `ChatSession::reset` now returns the queue or
+  cache error before clearing conversation state, and CLI `/reset` reports that
+  failure instead of panicking. Seven `chat::tests` pass; CLI/server compile and
+  scoped formatting checks pass.
 
 ## T12 — Physical admission (implementation checkpoint)
 

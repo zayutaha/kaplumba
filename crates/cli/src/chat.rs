@@ -94,10 +94,10 @@ pub fn run(
                 "exit" | "quit" => {
                     break;
                 }
-                "reset" => {
-                    session.reset();
-                    println!("conversation reset.");
-                }
+                "reset" => match session.reset() {
+                    Ok(()) => println!("conversation reset."),
+                    Err(error) => eprintln!("conversation reset failed: {error}"),
+                },
                 "history" => print_history(&session),
                 "stats" => print_stats(&session),
                 _ => {
