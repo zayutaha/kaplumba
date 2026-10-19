@@ -35,7 +35,7 @@ explicitly authorized full implementation afterward; proceed through its gates.
     timed out and the test rescued the command with value 2. Commits:
     `1576a41c`, `9f706e60`.
 
-- [ ] **T2 — Implement and prove the exact host EXL3 decode primitive.**
+- [x] **T2 — Implement and prove the exact host EXL3 decode primitive.**
   - **Files:** `crates/engine/src/exl3.rs`,
     `crates/engine/tests/hybrid_decode_exact.rs`,
     `crates/engine/tests/exl3_format.rs`, and
@@ -43,10 +43,12 @@ explicitly authorized full implementation afterward; proceed through its gates.
     shipped Metal entry point.
   - **Intent:** Add independent scalar and AArch64 SIMD forms of the active
     3-bpw MCG decode, including exact half behavior.
-  - **Test:** all 65,536 states; randomized production windows; boundary shifts;
-    exceptional half patterns; scalar/SIMD/Metal raw-bit equality. Metal test
-    oracle calls committed production decode/extraction helpers. Sabotage the
-    multiplier and one half lane separately, observe named failures, restore.
+  - **Test/result:** `hybrid_decode_exact` passed all 65,536 states in all 8
+    vector lanes plus 4,096 packed windows across shifts 1/2/3/4/15/16/30/31;
+    scalar MCG, vector MCG, Plain, AArch64 SIMD, and production Metal bits
+    agree. `exl3_format` 6 passed/1 ignored, A2 probe 18/18, `linear_metal`
+    9/9. Multiplier and low-half-bit sabotages both failed the Metal oracle
+    with state/CPU/Metal diagnostics; both were restored. Commit: `4d4812a8`.
 
 - [ ] **T3 — Build an exact CPU output-tile GEMV oracle.**
   - **Files:** model-free test/probe under `crates/engine/tests/` or
