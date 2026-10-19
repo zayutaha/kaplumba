@@ -289,6 +289,7 @@ the repository, record its exact token count, and keep the model process under
 
 ## T4 — prefill fallback routing
 
+- Implementation commit: `aa6701e0` (`spec/exl3-4bpw-integration: T4 route prefill variants`).
 - The first real prefill matrix run found a loader-blocking validation bug:
   `validate_encode` required MCG for both `encode_gemm` and
   `encode_gemv_mrhs`, so Plain/3INST and Mul1 fell through to a function that

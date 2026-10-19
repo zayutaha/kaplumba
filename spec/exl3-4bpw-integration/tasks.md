@@ -41,7 +41,7 @@ Implementation is underway. Complete one task at a time, update this file and
     Sabotaged rate routing, codebook value, and packed offset each failed.
 
 - [x] **T4 — Prove prefill and fallback routing for every supported variant**
-  - Commit: recorded in the following task-log commit.
+  - Commit: `aa6701e0`.
   - Files: `crates/kernels/src/linear.rs`, `linear.metal`, prefill/MRHS tests.
   - Intent: make the MCG 3 bpw MRHS specialization run only when eligible and
     route all other supported integer variants through generic GEMM.
