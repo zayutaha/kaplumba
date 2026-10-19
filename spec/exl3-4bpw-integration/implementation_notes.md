@@ -656,6 +656,11 @@ the repository, record its exact token count, and keep the model process under
   intentionally fail-safe because 4 bpw admission then prices the larger
   context and rejects if it cannot fit. `context_override_has_strict_boundaries`,
   CLI/web-feature `cargo check`, and formatting check passed.
+- Rebuilt release CLI after the final admission changes:
+  `cargo build --release -p kaplumba-cli --features web` passed. `--help`
+  advertises `KAPLUMBA_CONTEXT_LIMIT`. Fresh release dry-reject at 16k reported
+  10,656,595,968 B available versus 22,419,329,772 B estimated peak, safe
+  context 0. `scripts/gpuq status` reported swap 3,599 MiB both before and after.
 
 ## T7 offload sabotage follow-up (2026-10-19)
 
