@@ -470,3 +470,17 @@ the repository, record its exact token count, and keep the model process under
 - `scripts/gpuq try -- cargo test -p kaplumba-engine --bin repack_model --
   --nocapture`: 5/5 passed. `cargo fmt --all -- --check` passed. Fault injection,
   kill-run, and label/width sabotage remain unverified.
+
+## T7 synthetic placement proof update (2026-10-19)
+
+- Added a Metal-backed tiny safetensors fixture proving the embedding tensor has
+  no arena spans, zero arena logical bytes, a live zero-copy raw view with the
+  correct byte offset/content, no pin records, and successful `MADV_RANDOM`.
+  A 4-byte fixture avoids making any installed-checkpoint byte census claim.
+- Strengthened the defensive vision test to manually reinsert a
+  `model.vision_tower.proj.trellis` into the text selection. It remains absent
+  from tensors/source byte count and leaves no pin or zero-copy registration.
+- Both targeted tests passed via `scripts/gpuq try -- cargo test -p
+  kaplumba-engine --lib <filter> -- --nocapture` (1/1 each; about 11–12 s).
+  The installed checkpoint's 2.819 GB embedding, 356-tensor/1.151 GB vision,
+  shared-page overlap, and real residency census are still outstanding.

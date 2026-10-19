@@ -71,7 +71,7 @@ Implementation is underway. Complete one task at a time, update this file and
     `colmajor` label. Sabotage label and width validation.
 
 - [ ] **T7 — Lock embedding and vision offload invariants**
-  - Implementation commit: `01a3721d`; focused prefix, loader-boundary, and embedding-policy tests passed. Full residency/page-overlap census remains pending.
+  - Commits: `01a3721d` plus the focused loader-proof follow-up below. Synthetic loader checks now verify the embedding is zero-copy, unpinned, MADV_RANDOM-advised, and outside the arena; a manually reinserted vision trellis stays outside source/resident accounting, pinning, and zero-copy registration. Full installed-checkpoint residency/page-overlap census remains pending.
   - Files: `crates/engine/src/safetensors.rs`, `weights.rs`, `model.rs`, placement
     and residency tests.
   - Intent: keep BF16 embedding file-backed/unwired/outside residency with direct

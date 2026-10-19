@@ -1955,6 +1955,49 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn embedding_stays_zero_copy_and_unpinned() {
+        let Some(context) = context_or_skip() else {
+            return;
+        };
+        let dir = temp_dir("embedding-offload");
+        let selection = selection_for(
+            &dir,
+            vec![(
+                "model.language_model.embed_tokens.weight",
+                DType::BF16,
+                vec![2],
+                vec![0x00, 0x3c, 0x00, 0x40],
+            )],
+        );
+        let weights =
+            TextWeights::load_with_segment_size(&dir, &selection, context, 1024 * 1024, 64)
+                .unwrap();
+        let embedding = weights
+            .tensor("model.language_model.embed_tokens.weight")
+            .unwrap();
+        assert!(embedding.spans.is_empty(), "embedding entered the arena");
+        assert_eq!(embedding.source_len, 4);
+        assert_eq!(weights.source_bytes(), 4);
+        assert_eq!(weights.logical_bytes(), 0);
+        assert!(weights.pinned_tensors().is_empty());
+        assert_eq!(weights.embedding_madvise_random(), Some(true));
+        let (view, offset) = weights
+            .raw_zero_copy_tensor_buffer(embedding.name.as_str())
+            .unwrap()
+            .expect("embedding should retain a mapped zero-copy view");
+        let values = unsafe {
+            std::slice::from_raw_parts(
+                (view.contents() as *const u8).add(offset as usize),
+                embedding.source_len as usize,
+            )
+        };
+        assert_eq!(values, &[0x00, 0x3c, 0x00, 0x40]);
+        assert_eq!(weights.zero_copy_view_count(), 1);
+        drop(weights);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
     fn temp_dir(name: &str) -> PathBuf {
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -2699,9 +2742,9 @@ mod tests {
                     vec![0, 0],
                 ),
                 (
-                    "model.vision_tower.weight",
-                    DType::BF16,
-                    vec![2],
+                    "model.vision_tower.proj.trellis",
+                    DType::I16,
+                    vec![1, 1, 2],
                     vec![0, 0, 0, 0],
                 ),
             ],
@@ -2709,18 +2752,21 @@ mod tests {
         // Simulate a caller that bypasses safetensors' normal text selection.
         // The weight loader must still keep vision out of the arena and census.
         let vision =
-            selection.shards["model.safetensors"].tensors["model.vision_tower.weight"].clone();
+            selection.shards["model.safetensors"].tensors["model.vision_tower.proj.trellis"]
+                .clone();
         selection.tensors.insert(vision.name.clone(), vision);
         selection.tensor_shards.insert(
-            "model.vision_tower.weight".to_string(),
+            "model.vision_tower.proj.trellis".to_string(),
             "model.safetensors".to_string(),
         );
         let weights =
             TextWeights::load_with_segment_size(&dir, &selection, context, 1024 * 1024, 64)
                 .unwrap();
         assert_eq!(weights.source_bytes(), 2);
-        assert!(weights.tensor("model.vision_tower.weight").is_none());
+        assert!(weights.tensor("model.vision_tower.proj.trellis").is_none());
         assert!(weights.resident_bytes() >= weights.logical_bytes());
+        assert!(weights.pinned_tensors().is_empty());
+        assert_eq!(weights.zero_copy_view_count(), 0);
         fs::remove_dir_all(dir).unwrap();
     }
 
