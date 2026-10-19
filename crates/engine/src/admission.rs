@@ -638,21 +638,30 @@ mod tests {
 
     #[test]
     fn load_transition_simulates_growth_order_and_reset_overlap() {
-        let config = fixture_config();
-        let mut prior = 0;
-        for context in [64, 1024, 2048, 4096, 8192] {
-            let steady = kv_bytes_for_context(&config, context).unwrap();
-            let growth = kv_growth_transition_peak(&config, context).unwrap();
-            let reset = kv_initial_bytes(&config).unwrap() + steady;
-            let expected_peak = growth.max(reset);
-            assert!(growth >= steady, "growth transient below steady state");
-            assert!(reset >= steady, "reset overlap below steady state");
-            assert_eq!(
-                kv_load_transition_peak(&config, context).unwrap(),
-                expected_peak
-            );
-            assert!(expected_peak >= prior, "peak fell at context {context}");
-            prior = expected_peak;
+        let base = fixture_config();
+        for layer_types in [
+            base.layer_types.clone(),
+            vec![LayerKind::Sliding, LayerKind::Full, LayerKind::Sliding],
+            vec![LayerKind::Full, LayerKind::Full],
+            vec![LayerKind::Sliding, LayerKind::Sliding],
+        ] {
+            let mut config = base.clone();
+            config.layer_types = layer_types;
+            let mut prior = 0;
+            for context in [64, 1024, 2048, 4096, 8192] {
+                let steady = kv_bytes_for_context(&config, context).unwrap();
+                let growth = kv_growth_transition_peak(&config, context).unwrap();
+                let reset = kv_initial_bytes(&config).unwrap() + steady;
+                let expected_peak = growth.max(reset);
+                assert!(growth >= steady, "growth transient below steady state");
+                assert!(reset >= steady, "reset overlap below steady state");
+                assert_eq!(
+                    kv_load_transition_peak(&config, context).unwrap(),
+                    expected_peak
+                );
+                assert!(expected_peak >= prior, "peak fell at context {context}");
+                prior = expected_peak;
+            }
         }
     }
 

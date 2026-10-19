@@ -552,6 +552,8 @@ preserve them and stage only the files owned by each task.
   failed at context 2048 with simulated allocation 53,585,452 B vs estimated
   steady allocation 55,568,400 B and capacities `[2443, 2048]`. Restored the
   matching sliding cap; the focused admission suite passes 8, with 1 ignored.
+  The growth test also exercises interleaved, sliding-only, and full-only layer
+  layouts over 64/1024/2048/4096/8192-token contexts.
 - `cargo check -p kaplumba-cli -p kaplumba-server` passes. Scoped rustfmt and
   `git diff --check` pass. No model was loaded; current memory pressure still
   prohibits checkpoint acceptance and constrained pre-map measurement.

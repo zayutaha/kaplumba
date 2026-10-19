@@ -174,11 +174,13 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     in layer execution order, including old/new buffer overlap; reset overlap is
     also priced. Sliding capacity is capped at the same `window + PREFILL_CHUNK`
     limit used by model growth. Eight admission tests pass (one checkpoint test
-    ignored). Restoring the old overlarge sliding cap made the growth simulation
-    fail at context 2048: 55,568,400 B steady estimate vs 53,585,452 B simulated
-    allocation. Constrained pre-payload integration and a real checkpoint
-    diagnostic remain pending. Code commits: `ba88b537` (admission), `a81cfad5`
-    (residency preflight/enforcement), `2d75add9` (growth simulation).
+    ignored); the growth test covers interleaved, sliding-only, and full-only
+    layer layouts. Restoring the old overlarge sliding cap made the growth
+    simulation fail at context 2048: 55,568,400 B steady estimate vs 53,585,452
+    B simulated allocation. Constrained pre-payload integration and a real
+    checkpoint diagnostic remain pending. Code commits: `ba88b537` (admission),
+    `a81cfad5` (residency preflight/enforcement), `2d75add9` (growth simulation),
+    plus the layer-layout test checkpoint.
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.
