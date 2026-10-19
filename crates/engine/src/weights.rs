@@ -1963,14 +1963,7 @@ impl ShardReader {
                 shard: self.path.display().to_string(),
             });
         }
-        let rc = unsafe {
-            libc::madvise(
-                start as *mut std::ffi::c_void,
-                end - start,
-                libc::MADV_RANDOM,
-            )
-        };
-        Ok(rc == 0)
+        Ok(madvise_random(start, end - start))
     }
 
     fn check_range(&self, offset: u64, len: u64) -> Result<(), WeightError> {
@@ -1990,6 +1983,10 @@ impl ShardReader {
 // across threads (and handing those pages to the GPU) is sound.
 unsafe impl Sync for ShardReader {}
 unsafe impl Send for ShardReader {}
+
+fn madvise_random(start: usize, length: usize) -> bool {
+    unsafe { libc::madvise(start as *mut std::ffi::c_void, length, libc::MADV_RANDOM) == 0 }
+}
 
 impl Drop for ShardReader {
     fn drop(&mut self) {
@@ -2030,6 +2027,11 @@ mod tests {
         assert!(!TextWeights::is_offloaded_embedding(
             "model.language_model.norm.weight"
         ));
+    }
+
+    #[test]
+    fn madvise_random_failure_is_reported_without_panicking() {
+        assert!(!madvise_random(1, page_size()));
     }
 
     #[test]

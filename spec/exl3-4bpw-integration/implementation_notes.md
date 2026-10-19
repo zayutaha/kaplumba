@@ -672,6 +672,10 @@ the repository, record its exact token count, and keep the model process under
   `excludes_vision_from_source_and_resident_bytes`. The embedding fixture
   confirmed empty arena spans, zero pinned bytes, one zero-copy mapped view,
   successful `MADV_RANDOM`, and byte-exact contents.
+- Extracted the syscall result into `madvise_random` and added a failure-path
+  test using an invalid, unaligned address. The helper reports `false` without
+  panicking; the successful embedding mapping test still passes. Formatting
+  check passes.
 - T7 remains open: existing failed-`MADV_RANDOM` coverage, the complete
   production census test, and independent sabotage of each copy/pin/residency
   accounting path still need closure.
