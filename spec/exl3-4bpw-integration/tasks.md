@@ -95,7 +95,7 @@ Implementation is underway. Complete one task at a time, update this file and
 
 - [ ] **T8 — Add pre-allocation capacity admission**
   - Commit `11d2b86b` contains the first admission implementation; the task remains open for calibrated reserves and safe 16k physical acceptance.
-  - Follow-ups: `bfe23977` invalid override handling, `cc1b7c3e` release guard validation, and `d72d7d8e` exact weight-estimate accounting.
+  - Follow-ups: `bfe23977` invalid override handling, `cc1b7c3e` release guard validation, `d72d7d8e` exact weight-estimate accounting, and `d5fa48ea` exact KV/reserve accounting.
   - Invalid `KAPLUMBA_CONTEXT_LIMIT` now warns and falls back to 32768 instead of panicking; focused boundary test, CLI/web-feature check, and formatting check pass.
   - Release CLI rebuilt successfully; fresh 16k dry-reject was 22,419,329,772 B peak vs 10,656,595,968 B supply, safe context 0, with system swap unchanged at 3,599 MiB before/after.
   - Exact placement byte-count test passes; independently removing the trellis page, alignment, arena payload, or embedding exclusion each made it fail at the equality assertion. Threshold sabotage and restoration are recorded in `implementation_notes.md`.
