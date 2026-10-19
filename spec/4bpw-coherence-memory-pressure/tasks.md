@@ -123,7 +123,8 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     queue-order tests pass; both shrink and wait sabotages failed as expected.
     User-facing `/reset` now reports reset errors without clearing the session.
     Keep this task open until reset token-equivalence and physical staircase
-    acceptance run under safe host memory. See T11 in implementation notes.
+    acceptance run under safe host memory. Code commits: `7120f552`,
+    `6e37a364`. See T11 in implementation notes.
   - Verify: every growth rung/boundary/overflow, pending-GPU-work ordering,
     sliding-ring migration, reset token equivalence, and five grow/reset cycles
     without capacity or memory staircase; sabotage the shrink and wait steps.
