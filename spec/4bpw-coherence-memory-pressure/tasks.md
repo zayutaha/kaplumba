@@ -86,7 +86,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Verify: tensor classification and independent selection pass; selector
     sabotage failed with `assertion failed: !plan.pins(VocabularyHead)`;
     restored test, lock-failure regression test, engine check, and diff check
-    pass. Commit: pending.
+    pass. Commit: `2bb7b3e4`.
 
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
