@@ -224,6 +224,12 @@ pub fn last_gemm_mma_variant() -> u8 {
     GEMM_MMA_LAST_DISPATCHED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// Reset the last-dispatch probe so a fallback test cannot pass using a stale
+/// result from an earlier prefill.
+pub fn reset_last_gemm_mma_variant() {
+    GEMM_MMA_LAST_DISPATCHED.store(GEMM_MMA_VARIANT_NONE, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Output tile-columns per threadgroup for the decode matvec: the NR0 axis.
 ///
 /// The kernel reads a fixed three ring words per lane whatever the rate is, so a
@@ -5182,14 +5188,20 @@ fn validate_encode(
         || !in_features.is_multiple_of(128)
         || !out_features.is_multiple_of(128)
         || !out_features.is_multiple_of(16)
-        || codebook != Exl3Codebook::Mcg
     {
         return Err(KernelError::InvalidInput(
-            "linear dimensions must be non-zero multiples of 128 (output of 16) for MCG"
-                .to_string(),
+            "linear dimensions must be non-zero multiples of 128 (output of 16)".to_string(),
         ));
     }
-    let _ = rate;
+    let valid_rate = match rate {
+        Exl3Rate::Integer(bits) => (1..=8).contains(&bits),
+        Exl3Rate::Fractional(bits) => (1..=3).contains(&bits) && codebook == Exl3Codebook::Mul1,
+    };
+    if !valid_rate {
+        return Err(KernelError::InvalidInput(format!(
+            "unsupported EXL3 rate {rate:?} for {codebook:?}"
+        )));
+    }
     Ok(())
 }
 

@@ -9,7 +9,9 @@ use kaplumba_engine::exl3::{
 use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
-    LinearBufferRequest, LinearKernels, LinearRequest, PrefillEncodeRequest, PrefillRequest,
+    GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE, LinearBufferRequest,
+    LinearKernels, LinearRequest, PrefillEncodeRequest, PrefillRequest, last_gemm_mma_variant,
+    reset_last_gemm_mma_variant,
 };
 use metal::{Device, MTLResourceOptions};
 
@@ -623,19 +625,33 @@ fn metal_prefill_tiles_match_cpu_across_chunks_and_variants() {
                 BitRate::Integer(bits),
                 codebook,
             );
+            reset_last_gemm_mma_variant();
             let actual = kernels
-                .gemm_chunk(PrefillRequest {
-                    packed: &packed,
-                    input: &input,
-                    input_signs: &input_signs,
-                    output_signs: &output_signs,
-                    queries,
-                    in_features: 128,
-                    out_features: 128,
-                    rate: Exl3Rate::Integer(bits),
-                    codebook: kernel_codebook(codebook),
-                })
+                .gemv_mrhs(
+                    PrefillRequest {
+                        packed: &packed,
+                        input: &input,
+                        input_signs: &input_signs,
+                        output_signs: &output_signs,
+                        queries,
+                        in_features: 128,
+                        out_features: 128,
+                        rate: Exl3Rate::Integer(bits),
+                        codebook: kernel_codebook(codebook),
+                    },
+                    0,
+                )
                 .unwrap();
+            let fallback = bits != 3 || codebook != Codebook::Mcg;
+            assert_eq!(
+                last_gemm_mma_variant(),
+                if fallback {
+                    GEMM_MMA_VARIANT_128X64
+                } else {
+                    GEMM_MMA_VARIANT_NONE
+                },
+                "unexpected prefill route for {bits} bpw {codebook:?}"
+            );
             for (index, value) in actual.iter().enumerate() {
                 let actual = f16::from_bits(*value).to_f32();
                 assert!(
@@ -679,38 +695,55 @@ fn metal_prefill_tiles_match_cpu_across_chunks_and_variants() {
             );
         }
     }
-    for queries in [1, 15, 16, 32] {
+    for queries in [1, 2, 16, 17, 32, 33] {
         let input = row_input(queries);
         let packed = matrix_packed_integer(3, 271);
-        let expected = expected_rows(
-            &packed,
-            &input,
-            &input_signs,
-            &output_signs,
-            queries,
-            BitRate::Integer(3),
-            Codebook::Plain,
-        );
-        let actual = kernels
-            .gemm_chunk(PrefillRequest {
-                packed: &packed,
-                input: &input,
-                input_signs: &input_signs,
-                output_signs: &output_signs,
+        for codebook in [Codebook::Plain, Codebook::Mcg] {
+            let expected = expected_rows(
+                &packed,
+                &input,
+                &input_signs,
+                &output_signs,
                 queries,
-                in_features: 128,
-                out_features: 128,
-                rate: Exl3Rate::Integer(3),
-                codebook: Exl3Codebook::Plain,
-            })
-            .unwrap();
-        for (index, value) in actual.iter().enumerate() {
-            let actual = f16::from_bits(*value).to_f32();
-            assert!(
-                (actual - expected[index]).abs() < 1e-1,
-                "queries={queries} index={index} expected={} actual={actual}",
-                expected[index]
+                BitRate::Integer(3),
+                codebook,
             );
+            reset_last_gemm_mma_variant();
+            let actual = kernels
+                .gemv_mrhs(
+                    PrefillRequest {
+                        packed: &packed,
+                        input: &input,
+                        input_signs: &input_signs,
+                        output_signs: &output_signs,
+                        queries,
+                        in_features: 128,
+                        out_features: 128,
+                        rate: Exl3Rate::Integer(3),
+                        codebook: kernel_codebook(codebook),
+                    },
+                    0,
+                )
+                .unwrap();
+            assert_eq!(
+                last_gemm_mma_variant(),
+                if queries > 32 && codebook == Codebook::Mcg {
+                    GEMM_MMA_VARIANT_REGPIPE
+                } else if queries > 32 || codebook != Codebook::Mcg {
+                    GEMM_MMA_VARIANT_128X64
+                } else {
+                    GEMM_MMA_VARIANT_NONE
+                },
+                "unexpected prefill route for queries={queries} {codebook:?}"
+            );
+            for (index, value) in actual.iter().enumerate() {
+                let actual = f16::from_bits(*value).to_f32();
+                assert!(
+                    (actual - expected[index]).abs() < 1e-1,
+                    "queries={queries} codebook={codebook:?} index={index} expected={} actual={actual}",
+                    expected[index]
+                );
+            }
         }
     }
     let input = row_input(17);

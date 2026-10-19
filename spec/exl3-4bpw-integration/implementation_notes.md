@@ -286,3 +286,29 @@ the repository, record its exact token count, and keep the model process under
   pipeline. Route identity, rather than that unused runtime field, is the
   load-bearing rate assertion. No output-tail case applies to the single-query
   row-major decode API, whose validated dimensions are tile aligned.
+
+## T4 — prefill fallback routing
+
+- The first real prefill matrix run found a loader-blocking validation bug:
+  `validate_encode` required MCG for both `encode_gemm` and
+  `encode_gemv_mrhs`, so Plain/3INST and Mul1 fell through to a function that
+  immediately rejected them. Updated it to validate shape and supported rates,
+  allowing integer 1–8 with all codebooks and fractional 1.5/2.5/3.5 only with
+  Mul1.
+- Changed the 17-query integer CPU parity matrix to call `gemv_mrhs`, which
+  exercises the production prefill entry point: MCG 3 bpw takes MRHS; all other
+  rate/codebook pairs decline to generic GEMM. Added query counts 1, 2, 16, 17,
+  32, and 33 for Plain and MCG; explicit MMA dispatch IDs verify fallback versus
+  the specialized MRHS branch. Query 17 exercises a partial final query block.
+- Added `reset_last_gemm_mma_variant` so route assertions cannot pass on a stale
+  MMA dispatch from a previous request.
+- Initial matrix failed before the validator fix with
+  `linear dimensions must be non-zero multiples of 128 (output of 16) for MCG`
+  on a 128x128 MCG module. After the fix:
+  `scripts/gpuq try -- cargo test --release -p kaplumba-engine --test linear_metal
+  metal_prefill_tiles_match_cpu_across_chunks_and_variants -- --exact --nocapture`
+  passed (all tested variants; 0.09 s test time).
+- Removed the `codebook != Mcg` fallback condition as sabotage. Plain 3 bpw then
+  left the MMA dispatch probe at `NONE` instead of the expected generic
+  `128X64`, and the test failed on its route assertion. Restored the gate and
+  reran the test successfully.

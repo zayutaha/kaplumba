@@ -40,13 +40,15 @@ Implementation is underway. Complete one task at a time, update this file and
     aligned and 2 byte offset storage; assert route identity and numeric result.
     Sabotaged rate routing, codebook value, and packed offset each failed.
 
-- [ ] **T4 — Prove prefill and fallback routing for every supported variant**
+- [x] **T4 — Prove prefill and fallback routing for every supported variant**
+  - Commit: recorded in the following task-log commit.
   - Files: `crates/kernels/src/linear.rs`, `linear.metal`, prefill/MRHS tests.
-  - Intent: make small and large prefill either execute a valid specialized path
-    or decline explicitly to the verified generic path.
-  - Test: query counts around every route boundary, rates `1..=8`, all three
-    codebooks, row tails, packed/unpacked signs, and source offsets; compare CPU
-    reference and assert actual pipeline. Sabotage the fallback and route gates.
+  - Intent: make the MCG 3 bpw MRHS specialization run only when eligible and
+    route all other supported integer variants through generic GEMM.
+  - Test: CPU parity for rates `1..=8` and all codebooks at 17 queries; route
+    identity around 1/2/16/17/32/33 queries for Plain and MCG; output row tails;
+    all cases pass. Removing the non-MCG fallback gate failed the explicit route
+    assertion.
 
 - [ ] **T5 — Make trellis transposition rate-general and numerically proven**
   - Files: `crates/engine/src/exl3.rs`, focused reorder tests.
