@@ -409,3 +409,18 @@ the repository, record its exact token count, and keep the model process under
   footprint=596,832,424`; this discrepancy is unresolved and neither value is
   used as a physical-footprint acceptance result. Do not claim 16k safety from
   this smoke run.
+
+## Focused runtime validation update (2026-10-19)
+
+- `scripts/gpuq try -- cargo test -p kaplumba-engine --bin repack_model -- --nocapture`
+  initially failed: `only_layer_trellises_are_transposed` showed that
+  `model.vision_tower.proj.trellis` was considered a layer tensor. Fixed the
+  classifier to exclude every recognized vision prefix; commit `a6b046ba`.
+  Rerun passed all 5 repacker tests (existing destination, layer/head/vision
+  routing, temp sibling, owned stale temp, unowned stale temp).
+- Focused runtime tests passed: `recognizes_supported_vision_prefixes_only`,
+  `formats_exl3_display_label_from_descriptor_fields`,
+  `embedding_offload_is_unconditional`, and
+  `excludes_vision_from_source_and_resident_bytes` (the last used a small Metal
+  fixture, no model load). Full repack of the installed checkpoint is in progress;
+  its completion/validation result will be recorded separately.
