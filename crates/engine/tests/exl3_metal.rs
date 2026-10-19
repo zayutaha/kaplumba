@@ -41,7 +41,13 @@ fn metal_codec_matches_cpu_matrix() {
         for codebook in [Codebook::Plain, Codebook::Mcg, Codebook::Mul1] {
             let (packed, _) =
                 pack_integer_states(&integer_states(bits, bits as u32 * 37), bits).unwrap();
-            let expected = decode_tile(&packed, BitRate::Integer(bits), codebook).unwrap();
+            let expected = decode_tile(&packed, BitRate::Integer(bits), codebook)
+                .unwrap()
+                .into_iter()
+                // The Metal codec returns a float converted from a half result;
+                // MCG/3INST sum their two half components with half rounding.
+                .map(|value| f16::from_f32(value).to_f32())
+                .collect::<Vec<_>>();
             let actual = kernels
                 .decode_tile(&packed, Exl3Rate::Integer(bits), kernel_codebook(codebook))
                 .unwrap();

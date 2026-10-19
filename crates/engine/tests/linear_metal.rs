@@ -1230,10 +1230,10 @@ fn mma_prefill_gemm_matches_cpu_reference() {
     let kernels = LinearKernels::new().expect("Metal linear kernels should compile");
     let mut worst = 0.0_f32;
 
-    // Every rate the engine can load: integer 1..=8 and fractional 1..=3. The
-    // integer path exercises the lane-parallel trellis window arithmetic, the
-    // fractional path `fractional_window`, and the word-count derivations
-    // differ. 129 queries = one FULL 128-row tile plus one row of the second, so
+    // Every rate the engine can load: integer 1..=8 and fractional 1..=3
+    // (Mul1-only by format contract). The integer path exercises the
+    // lane-parallel trellis window arithmetic, the fractional path
+    // `fractional_window`, and the word-count derivations differ. 129 queries = one FULL 128-row tile plus one row of the second, so
     // both the multi-tile dispatch and the row-guarded store of a partial tile
     // are exercised; 129 is also the smallest count that proves the dispatch
     // grid, not just the kernel, grew with the tile.
@@ -1294,7 +1294,7 @@ fn mma_prefill_gemm_matches_cpu_reference() {
             in_features,
             out_features,
             BitRate::Fractional(bits),
-            Codebook::Mcg,
+            Codebook::Mul1,
         );
         let actual = mma_gemm_rows(
             &kernels,
@@ -1306,7 +1306,7 @@ fn mma_prefill_gemm_matches_cpu_reference() {
             in_features,
             out_features,
             Exl3Rate::Fractional(bits),
-            Exl3Codebook::Mcg,
+            Exl3Codebook::Mul1,
         );
         assert_mma_close(
             &format!("fractional bits={bits}"),

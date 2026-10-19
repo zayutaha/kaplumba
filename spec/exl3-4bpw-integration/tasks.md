@@ -108,7 +108,7 @@ Implementation is underway. Complete one task at a time, update this file and
     fingerprint behavior. Preserve unrelated dirty server edits.
 
 - [ ] **T10 — Run real packed-weight correctness gates**
-  - Progress: installed MCG real-weight decode and prefill gates passed on 2026-10-19; pinned upstream Mul1/3INST fixture matrix and intentional corruption checks remain pending.
+  - Progress: installed MCG real-weight decode/prefill passed; EXL3 codec Metal matrix passed 2/2 and linear Metal matrix passed 9/9 (all integer-rate codebooks in the general decode and prefill routes, plus Mul1 fractional rates). Corrected the Metal codec oracle to round to fp16 and the fractional MMA fixture's MCG/Mul1 mismatch. Pinned upstream Mul1/3INST real tensor fixtures and intentional rate/codebook/layout corruption checks remain pending.
   - Files: existing `rate4_8_real_weights_bit_exact.rs`, new upstream fixture
     files/tests if needed, implementation notes.
   - Intent: validate real MCG tensors from `Gxma-4-bit-split` and pinned upstream

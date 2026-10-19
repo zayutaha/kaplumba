@@ -501,3 +501,20 @@ the repository, record its exact token count, and keep the model process under
   list-models/load validation, worker swap and startup-failure behavior, and
   chat/API state tests). This does not prove serialized field-set identity or
   browser rendering of the rich catalog name.
+
+## EXL3 Metal matrix test corrections (2026-10-19)
+
+- First full `exl3_metal` run failed at rate 1/MCG/index 16: CPU returned
+  `-1.2244873`, Metal `-1.2246094`. Metal returns a float converted from the
+  format's fp16 result; the CPU decoder's fp32 sum omitted the final fp16
+  rounding. Updated the codec-matrix test oracle to round the expected values
+  through fp16. Rerun passed 2/2 tests (integer rates 1..8 × three codebooks,
+  plus two Hadamards).
+- The full `linear_metal` suite then found its fractional MMA case was passing
+  `Fractional(1..3), MCG`, which correctly returns
+  `unsupported EXL3 rate Fractional(1) for Mcg`. EXL3 permits fractional rates
+  only for Mul1. Corrected only the fixture/reference codebook; the MMA filter
+  passed with worst normalized error `2.1277892e-3`, and the full suite passed
+  9/9 on rerun. `cargo fmt --all -- --check` passed.
+- These are test harness fixes. They do not close T10's missing independently
+  pinned upstream Mul1/3INST tensor fixtures or corruption sabotage cases.
