@@ -515,7 +515,18 @@ pub fn load_text_selection(
 }
 
 pub fn is_vision_tensor_name(name: &str) -> bool {
-    name.starts_with("model.vision_tower.") || name.starts_with("model.embed_vision.")
+    [
+        "model.vision_tower.",
+        "model.embed_vision.",
+        "vision_tower.",
+        "embed_vision.",
+        "model.vision_model.",
+        "vision_model.",
+        "model.visual.",
+        "visual.",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix))
 }
 
 pub fn validate_quantization_metadata(
@@ -1451,6 +1462,25 @@ mod tests {
                 .is_some()
         );
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn recognizes_supported_vision_prefixes_only() {
+        for name in [
+            "model.vision_tower.weight",
+            "model.embed_vision.weight",
+            "vision_tower.weight",
+            "embed_vision.weight",
+            "model.vision_model.weight",
+            "vision_model.weight",
+            "model.visual.weight",
+            "visual.weight",
+        ] {
+            assert!(is_vision_tensor_name(name), "{name}");
+        }
+        assert!(!is_vision_tensor_name(
+            "model.language_model.embed_tokens.weight"
+        ));
     }
 
     #[test]

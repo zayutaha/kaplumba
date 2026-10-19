@@ -14,7 +14,7 @@ use thiserror::Error;
 
 use crate::metal::{DEFAULT_RESIDENT_LIMIT_BYTES, DEFAULT_SEGMENT_BYTES, MetalContext, MetalError};
 use crate::model::EXL3_PACKED_ALIGNMENT;
-use crate::safetensors::{DType, TextTensorSelection};
+use crate::safetensors::{DType, TextTensorSelection, is_vision_tensor_name};
 
 const COPY_CHUNK_BYTES: usize = 8 * 1024 * 1024;
 
@@ -710,6 +710,11 @@ impl TextWeights {
 
         let mut pending = Vec::with_capacity(selection.tensors.len());
         for (name, info) in &selection.tensors {
+            // Keep this boundary defensive: a caller must not be able to make
+            // vision weights part of the text model's copy, pin, or residency set.
+            if is_vision_tensor_name(name) {
+                continue;
+            }
             let (storage, storage_dtype, converted) = classify_tensor(name, info.dtype)?;
             let source_len = info.byte_len();
             source_bytes = source_bytes
@@ -783,9 +788,7 @@ impl TextWeights {
             // adds ~3 GiB) and swap out 12.5 GiB to SSD, collapsing decode to 0.03 tok/s.
             // Clean file-backed mmap pages cannot be compressed or swapped.
             let force_resident = std::env::var_os("KAPLUMBA_RESIDENT_WEIGHTS").is_some();
-            let offload_embedding = !force_resident;
-            let offload_bf16_embedding =
-                offload_embedding && name == "model.language_model.embed_tokens.weight";
+            let offload_bf16_embedding = Self::is_offloaded_embedding(name);
             // NOT gated on `!dedicated` -- see the regression note above in
             // `pin_trellis_pages`. `dedicated` is true for every production load
             // (`model.rs` uses `load_dedicated`), so the guard as written sent
@@ -924,6 +927,10 @@ impl TextWeights {
         weights.advise_embedding_random();
         weights.pin_trellis_pages(model_dir, mlock_enabled, mlock_range);
         Ok(weights)
+    }
+
+    fn is_offloaded_embedding(name: &str) -> bool {
+        name == "model.language_model.embed_tokens.weight"
     }
 
     /// Pin the aligned mapped `.trellis` pages and report this model's outcome.
@@ -1938,6 +1945,16 @@ mod tests {
     use super::*;
     use crate::safetensors::{inspect_model_dir, read_index};
 
+    #[test]
+    fn embedding_offload_is_unconditional() {
+        assert!(TextWeights::is_offloaded_embedding(
+            "model.language_model.embed_tokens.weight"
+        ));
+        assert!(!TextWeights::is_offloaded_embedding(
+            "model.language_model.norm.weight"
+        ));
+    }
+
     fn temp_dir(name: &str) -> PathBuf {
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -2672,7 +2689,7 @@ mod tests {
             return;
         };
         let dir = temp_dir("vision");
-        let selection = selection_for(
+        let mut selection = selection_for(
             &dir,
             vec![
                 (
@@ -2688,6 +2705,15 @@ mod tests {
                     vec![0, 0, 0, 0],
                 ),
             ],
+        );
+        // Simulate a caller that bypasses safetensors' normal text selection.
+        // The weight loader must still keep vision out of the arena and census.
+        let vision =
+            selection.shards["model.safetensors"].tensors["model.vision_tower.weight"].clone();
+        selection.tensors.insert(vision.name.clone(), vision);
+        selection.tensor_shards.insert(
+            "model.vision_tower.weight".to_string(),
+            "model.safetensors".to_string(),
         );
         let weights =
             TextWeights::load_with_segment_size(&dir, &selection, context, 1024 * 1024, 64)
