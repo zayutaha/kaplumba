@@ -276,7 +276,8 @@
   GPU lock/memory budget is irrelevant to these synthetic Metal+CPU tests.
 - Conclusion: reject CPU ownership for O, Down, and Gate/Up under R5. T5 event
   protocol and T6 split sweeps cannot repair this per-share arithmetic deficit;
-  do not implement hybrid runtime routing. Commit: pending.
+  do not implement hybrid runtime routing. T4b commit: `096478c1`; T7 closure
+  commit: `7f4d7646`.
 
 ## 2026-10-19 — T7 hybrid mission ledger and branch closure
 

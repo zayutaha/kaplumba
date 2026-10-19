@@ -158,7 +158,7 @@ explicitly authorized full implementation afterward; proceed through its gates.
     required 13.3 ms/token conservative saving is not attainable on this axis.
     Do not implement T8-T10 hybrid routing. Overall 18 tok/s acceptance remains
     open in `spec/decode-18tps-sustained`; this closes only the CPU-sharing
-    proposal. Commit: pending.
+    proposal. Commit: `7f4d7646`.
 
 - [ ] **T8 — Add default-off hybrid runtime infrastructure.**
   - **Files:** `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs`,
