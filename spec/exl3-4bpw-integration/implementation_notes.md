@@ -359,3 +359,20 @@ the repository, record its exact token count, and keep the model process under
 - The implementation holds a complete source and reordered `u16` tensor in host
   memory while transposing. This can be a high peak for large tensors and needs
   measurement or a bounded-memory transpose before production-scale repacking.
+
+## T7 — embedding and vision offload boundary (implementation committed; runtime validation pending)
+
+- Implementation commit: `01a3721d` (`spec/exl3-4bpw-integration: T7 enforce offload boundaries`).
+- Embedding offload no longer follows `KAPLUMBA_RESIDENT_WEIGHTS`; the BF16
+  `model.language_model.embed_tokens.weight` always stays file-backed for sparse
+  row reads and remains excluded from the weight arena/residency path.
+- Expanded `is_vision_tensor_name` to recognize model-prefixed and bare
+  `vision_tower`, `embed_vision`, `vision_model`, and `visual` names. Added a
+  defensive filter in `TextWeights` so even a manually constructed selection
+  cannot copy, count, pin, or register those tensors for the text model.
+- Tests cover vision prefixes and a deliberately reinserted vision tensor in
+  selection; the embedding policy has a focused unit test. `cargo check
+  -p kaplumba-engine --lib --quiet` passed. Runtime tests reached the test binary
+  but remained with no output/no CPU activity for >30 s (also reproduced for
+  T6's test binary); interrupted. Full physical-memory/page-overlap census and
+  sabotage validation remain outstanding.
