@@ -2,11 +2,14 @@
 
 ## 1. Governing performance model
 
-The committed short-context reference in `spec/decode-alu-rate-18t` is 15.674
-tok/s, or 63.079 ms/step. Later exact fusion work has produced roughly
-15.7-16.1 tok/s windows, but no accepted 18 tok/s result. The target is 55.56
-ms/step, so a design must remove about 6.5-7.5 ms from the critical path rather
-than merely move a small kernel inside run-to-run noise.
+The selected resource-clean exact-context candidate in
+`spec/decode-boost-30pct/evidence/candidate/t2m-short/samples.txt` is 14.863
+tok/s, or 67.28 ms/step; the corresponding 16,384-context result is 13.277
+tok/s. A later 14.946/13.345 tok/s candidate is retained as a secondary
+performance reference but is not resource-clean because system swap increased
+during its series. The target is 55.56 ms/step, so the conservative 512-token
+mission gate requires at least 13.3 ms/token of saving and a projected total at
+or below 54.0 ms, rather than the stale 6.5 ms estimate.
 
 The layer projections stream about 12.055 GB/token. Existing evidence puts the
 3-bpw layer path near 205 GB/s while the 6-bpw head reaches about 253 GB/s. The
@@ -97,7 +100,7 @@ savings:
 
 Sparse layer selection is measured before all-layer integration. It may reduce
 event cost, but it advances only if the maximum arithmetic it can remove still
-clears R8's 6.5 ms mission gate.
+clears R8's 13.3 ms mission gate.
 
 ## 3. File and module touchpoints
 
@@ -212,7 +215,7 @@ T0 evidence ledger
   -> T4 CPU throughput gate -------------------------- reject if too slow
   -> T5 60-boundary synchronization gate ------------ reject if too costly
   -> T6 concurrent split sweep ----------------------- reject if <12%/no margin
-  -> T7 mission ledger ------------------------------- reject if <6.5 ms
+  -> T7 mission ledger ------------------------------- reject if <13.3 ms
   -> T8 opt-in runtime infrastructure
   -> T9 first winning projection family
   -> T10 additional family only if still needed
@@ -232,7 +235,7 @@ repeated.
 | CPU SIMD cannot reproduce Metal FMA/half behavior | T2/T3 raw-bit mismatch | Reject SIMD form; try exact scalar/intrinsic spelling only if it can still pass R5, otherwise close axis |
 | CPU is too slow per row | T4 misses 20% margin | Reject that family; do not integrate |
 | CPU traffic throttles GPU | T6 GPU A/B slowdown | Reduce fraction only if R7/R8 still pass; otherwise reject |
-| Event/wakeup overhead consumes savings | T5 exceeds 3/5 ms | Try sparse layers only if arithmetic ceiling clears 6.5 ms; no GPU spin barrier |
+| Event/wakeup overhead consumes savings | T5 exceeds 3/5 ms | Try sparse layers only if arithmetic ceiling clears 13.3 ms; no GPU spin barrier |
 | Worker misses deadline | CPU completion becomes critical path | Reduce fraction/workers or reject; never consume incomplete buffers |
 | OS schedules workers on E cores | QoS/trace evidence and p95 tails | Use supported QoS/affinity; if uncontrollable and acceptance fails, reject |
 | More CPU power causes throttling | 1,024-token quartile trend | Reduce worker count only if targets remain met; otherwise reject |

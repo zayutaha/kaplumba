@@ -3,7 +3,8 @@
 ## Goal
 
 Raise exact, single-user autoregressive decode on the Apple M4 Pro from the
-current roughly 15.7-16.1 tok/s range to a median of at least **18.00 tok/s**
+best resource-clean exact-context candidate baseline of **14.863 tok/s** at 512
+prefill tokens (and 13.277 tok/s at 16,384) to a median of at least **18.00 tok/s**
 after exactly 512 prefetched tokens, while retaining at least **15.50 tok/s**
 after exactly 16,384 prefetched tokens. The new axis is cooperative execution of
 selected 3-bpw EXL3 GEMVs: the GPU and a persistent CPU worker own disjoint,
@@ -103,7 +104,8 @@ wakeups, stale reads, deadlock, event-value reuse, or unbounded spin. Its total
 added synchronization/scheduling cost must be below **3.0 ms median** and
 **5.0 ms p95 per token**. Also report per-boundary median/p95, CPU wake latency,
 and GPU idle time. Failure closes the all-layer form; sparse-layer experiments
-may continue only if their arithmetic ceiling can still save at least 6.5 ms.
+may continue only if their arithmetic ceiling can still save at least 13.3 ms
+at the 512-token workload.
 
 ### R7 — Concurrent split feasibility gate
 
@@ -125,10 +127,11 @@ rejected before product integration.
 
 Before product routing, compose measured projection savings, synchronization,
 and unchanged work into a per-token critical-path ledger. Continue only if the
-conservative projection saves at least **6.5 ms/token** and predicts at most
-**54.0 ms/token** at the 512-token workload. A prediction merely equal to the
-55.6 ms target is insufficient because it leaves no integration or variance
-margin.
+conservative projection saves at least **13.3 ms/token** and predicts at most
+**54.0 ms/token** at the 512-token workload. This is calculated from the
+resource-clean 14.863 tok/s baseline (67.28 ms/step); a prediction merely equal
+to the 55.56 ms target is insufficient because it leaves no integration or
+variance margin.
 
 ### R9 — Narrow integration and fallback
 

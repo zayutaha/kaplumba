@@ -7,16 +7,18 @@ and material measurements here immediately.
 No implementation is authorized by this document alone. The user requested a
 specification only on 2026-10-19.
 
-- [ ] **T0 — Pin the baseline and critical-path ledger.**
+- [x] **T0 — Pin the baseline and critical-path ledger.**
   - **Files:** `spec/hybrid-cpu-gpu-decode-18t/implementation_notes.md` and
     evidence links only.
-  - **Intent:** Reconcile the accepted current short/512/16k evidence, exact
-    projection bytes, active production kernels, sampler path, and 55.56 ms
-    target budget. Label unmatched historical runs explicitly; do not rerun a
-    model merely to replace usable evidence.
+  - **Intent:** Reconcile exact 512/16k evidence, exact projection bytes, active
+    production kernels, sampler path, and corrected 54.0 ms mission budget.
+    Label unmatched historical runs explicitly; do not rerun a model merely to
+    replace usable evidence.
   - **Test:** Source census must reproduce the selected projection families and
     byte totals. Sabotage one family classification and prove the ledger check
-    fails before restoring it.
+    fails before restoring it. **Result:** clean jq census passed; relabeling
+    `gate_proj` failed with `family gate_proj missing/misclassified: expected
+    2601123840 bytes`. Restored census passed. Commit: pending.
 
 - [ ] **T1 — Prove the Metal shared-event and CPU-view capability contract.**
   - **Files:** narrow model-free probe under `crates/engine/examples/` or a
@@ -62,7 +64,7 @@ specification only on 2026-10-19.
   - **Test/gate:** no lost wakeup/deadlock/stale read; total 60-boundary overhead
     below 3.0 ms median and 5.0 ms p95. Deliberately suppress one CPU completion
     and prove bounded timeout/diagnosis. If the gate fails, quantify whether any
-    sparse-layer ceiling can still save 6.5 ms; otherwise close the axis.
+    sparse-layer ceiling can still save 13.3 ms; otherwise close the axis.
 
 - [ ] **T6 — Run the concurrent CPU+GPU split sweep.**
   - **Files:** model-free probe, source-derived range-limited Metal candidates,
@@ -80,7 +82,7 @@ specification only on 2026-10-19.
     measured reality changes scope.
   - **Intent:** Combine T4-T6 measurements with unchanged work, without adding
     best cases from incompatible runs.
-  - **Test/gate:** conservative saving >=6.5 ms/token and predicted total <=54.0
+  - **Test/gate:** conservative saving >=13.3 ms/token and predicted total <=54.0
     ms at 512. If not, close the axis as a measured negative. Amend the spec
     before any scope change.
 
