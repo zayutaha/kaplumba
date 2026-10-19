@@ -339,8 +339,8 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
 * **Failure means:** medians within the noise floor → the port is neutral; say so
   and revert rather than shipping a claim (this repo has paid for that mistake
   twice).
-* **Current blocker (2026-10-18):** `scripts/gpuq status` reports 4.7 GiB
-  top-unused and 1846 MiB swap, below AGENTS.md §10's 14 GiB full-model-load
+* **Current blocker (refreshed 2026-10-19):** `scripts/gpuq status` reports 1.4 GiB
+  top-unused and 1758 MiB swap, below AGENTS.md §10's 14 GiB full-model-load
   gate. Do not load the model. Existing single-run snapshots in
   `spec/decode-18tps-sustained/evidence/` (14.594 short, 13.902 at 2k, 13.663
   at 4k) are not T7's interleaved A/B and do not satisfy this task. Reopen when
@@ -357,8 +357,8 @@ Status legend: `[ ]` open · `[~]` in flight · `[x]` done + committed · `[!]` 
   footprint (never `peak_resident_pages_bytes`).
 * **Failure means:** a target in §4 missed → report the achieved number and the
   block, do not restate the target.
-* **Current blocker (2026-10-18):** same full-model memory gate as T7; no model
-  load or memory/quality acceptance claim is safe at 4.7 GiB top-unused. The
+* **Current blocker (refreshed 2026-10-19):** same full-model memory gate as T7; no model
+  load or memory/quality acceptance claim is safe at 1.4 GiB top-unused. The
   cited 2k/4k files are single-run snapshots, and the 4k run stopped at EOS after
   160 tokens; neither is an acceptance matrix. Reopen with T7 when at least 14
   GiB top-unused is available.

@@ -733,3 +733,12 @@ code change or GPU run.
 
 Fresh `scripts/gpuq status`: 4.6 GiB top-unused, 1846 MiB swap, no holder. This
 remains below the 14 GiB full-model gate, so T7/T8 cannot run safely yet.
+
+## Session block 15 (2026-10-19): current GPU gate recheck
+
+Rechecked `scripts/gpuq status` before any model run: no live GPU holder, 1.4 GiB
+top-unused, 8.9 GiB system active pages, and 1758 MiB swap. This is below the
+14 GiB model-load gate; no model run was attempted. T7/T8 remain open. The
+tracked T9 short/2k/4k snapshots are diagnostic only (14.594/13.902/13.663
+tok/s; 4k stopped at EOS after 160 tokens), as recorded in
+`spec/decode-18tps-sustained/tasks.md`.
