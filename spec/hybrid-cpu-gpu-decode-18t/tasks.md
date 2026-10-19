@@ -59,10 +59,13 @@ explicitly authorized full implementation afterward; proceed through its gates.
     full writes, canaries, and raw-FP32 plus finalized-FP16 comparison against
     production Metal. Sabotage a packed address, split boundary, and output
     store independently; each must fail diagnostically.
-  - **Result:** `crates/engine/tests/hybrid_gemv_exact.rs` matches the
-    production one-column SK2 interleaved kernel bit-for-bit for toy loop
-    boundary cases and Gxma Down/O shapes (K,N)=(21_504,5_376) and
-    (5_376,5_376), including the production SK2 finalizer. Fused Gate/Up
+  - **Result:** `crates/engine/tests/hybrid_gemv_exact.rs` originally matched
+    the optional one-column SK2 interleaved kernel, not the active production
+    dispatch for N divisible by 32. T4b corrected the oracle to dispatch the
+    active two-column SK2 kernel on production shapes and match its dual-bank
+    accumulation order. It now covers Gxma O (K,N)=(8_192,5_376) and
+    (16_384,5_376), Down (21_504,5_376), and Gate/Up (5_376,21_504), plus toy
+    loop-boundary shapes. Fused Gate/Up
     matches raw partials at (5_376,21_504), including the production co-GELU
     finalizer fed by both CPU and production partials. The active fused QKV
     candidate at (5_376; 8_192/4_096/4_096) is disqualified: production-vs-CPU
@@ -72,29 +75,44 @@ explicitly authorized full implementation afterward; proceed through its gates.
     and split swap each failed with raw-partial bit diagnostics; offsetting the
     exact production kernel's output store failed the canary. Final clean
     command: `cargo test -p kaplumba-engine --test hybrid_gemv_exact --
-    --nocapture` — 3 passed, 0 failed, 38.27 s. No model loaded. Implementation
-    commit: `0b8c4e46`.
+    --nocapture` — historical optional-one-column run: 3 passed, 0 failed,
+    38.27 s. T4b re-ran active production SK2 exactness checks. No model loaded.
+    Original implementation commit: `0b8c4e46`.
 
-- [~] **T4 — Measure CPU-only feasibility and choose eligible families.**
+- [x] **T4 — Measure CPU-only feasibility and choose eligible families.**
   - **Files:** T3 probe and evidence; no product code.
   - **Intent:** Measure scalar/SIMD and 1/2/4/6/8/9-worker throughput on rotating
     production-shape data; attribute decode, accumulation, and memory costs.
   - **Test/gate:** proposed CPU share finishes at least 20% before the GPU time
-    it would remove. Record bytes/s, codes/s, rows/s, p50/p95, core placement,
-    power/thermal observations. Mark each family eligible or rejected.
+    it would remove. Record bytes/s, codes/s, rows/s, p50/max-of-five, core
+    availability, power/thermal observations. Mark each family eligible or
+    rejected.
   - [x] **T4a — Add SIMD parity and release throughput probe.**
     - **Files:** `crates/engine/tests/hybrid_gemv_exact.rs`, this checklist, and
       `implementation_notes.md`.
-    - **Result:** Scalar/SIMD partials compare bit-for-bit on production O,
-      Down, Gate, and Up shapes, and both candidates compare against production
-      Metal. The release CPU-only probe covers 1/2/4/6/8/9 workers and scalar/SIMD
-      decode. Corrupting one SIMD-decoded value fails at `(K,N)=(32,16)` with an
-      exact raw-partial mismatch. Clean release oracle: 3 passed, 1 ignored.
-      Exploratory 9-worker SIMD medians: O 9.525 ms, Down 33.015 ms, paired
-      Gate/Up 61.858 ms. This is not the T4 eligibility result: only two
-      rotations/five samples, per-sample thread creation, no measured thermal
-      trace, and no same-run CPU-share/GPU-removed deadline comparison.
-      Commit: `4afb009d`.
+    - **Result:** Scalar/SIMD partials compared bit-for-bit against the then-
+      selected optional one-column Metal path. Corrupting one SIMD-decoded
+      value failed at `(K,N)=(32,16)`. Original result is preliminary only:
+      `(5,376,5,376)` was mislabeled as O and the tested kernel was not active
+      production dispatch. Commit: `4afb009d`.
+  - [x] **T4b — Correct active-kernel oracle and apply CPU-share no-go gate.**
+    - **Files:** `crates/engine/tests/hybrid_gemv_exact.rs`, this checklist,
+      and `implementation_notes.md`.
+    - **Result:** Active two-column SK2 kernel plus dual accumulator banks now
+      compare bit-for-bit at real O sliding/full, Down, and Gate/Up shapes.
+      A fail-first false dual-bank schedule fails at O sliding split 0/output
+      0. Four rotating packed-weight sets and five samples, 1/2/4/6/8/9 workers:
+      at 9 workers scalar/SIMD p50/max-of-five are O sliding 10.067/11.267 vs
+      10.116/10.298 ms, O full 19.464/20.371 vs 19.062/21.033 ms, Down
+      32.711/34.668 vs 32.780/32.866 ms, Gate/Up 62.916/63.416 vs
+      62.014/62.996 ms. These are thread-spawn-per-sample synthetic CPU-only
+      measurements; no live thermal/power trace or CPU affinity was measured.
+      A 1/32 share takes 0.633/1.096/1.368/1.803 ms (O sliding/O full/Down/
+      Gate-Up) on 9 SIMD workers. Each is several times slower than the
+      historical full GPU projection time, before accounting for GPU work
+      removed, so every family fails R5 by a wide margin and T5/T6 cannot rescue
+      the arithmetic gate. All four families rejected; do not integrate CPU
+      routing. Commit: pending.
 
 - [ ] **T5 — Measure one- and 60-boundary synchronization cost.**
   - **Files:** T1 probe/evidence; no product projection routing.

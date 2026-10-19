@@ -466,18 +466,20 @@ fn assert_production_finalize_gated_gelu_sk2(
 }
 
 #[test]
-fn cpu_tile_candidate_matches_production_sk2_raw_partials() {
+fn cpu_tile_candidate_matches_active_production_sk2_raw_partials() {
     let Some(device) = Device::system_default() else {
         eprintln!("no Metal device; skipping CPU/GPU GEMV oracle");
         return;
     };
     for (case, (k, n)) in [
+        (8192, 5376),
+        (16384, 5376),
+        (21504, 5376),
         (32, 16),
         (256, 16),
         (512, 32),
         (1024, 16),
         (5376, 5376),
-        (21504, 5376),
     ]
     .into_iter()
     .enumerate()
@@ -523,9 +525,25 @@ fn cpu_tile_candidate_matches_production_sk2_raw_partials() {
 
         let queue = device.new_command_queue();
         let kernels = LinearKernels::new().expect("compile production linear kernels");
+        // Current production dispatches the two-column kernel whenever N is
+        // divisible by 32. Keep the one-column kernel only for toy N=16 cases
+        // that cannot enter the production SK2 dispatcher.
+        let (pipeline_name, groups, uses_dual_accumulator_banks) = if n % 32 == 0 {
+            (
+                "linear_gemv_ishizuki_k3_colmajor_2col_sk2",
+                (n / 32 * 2) as u64,
+                true,
+            )
+        } else {
+            (
+                "linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved",
+                (n / 16 * 2) as u64,
+                false,
+            )
+        };
         let pipeline = kernels
-            .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved")
-            .expect("production one-column SK2 pipeline");
+            .ishizuki_gemv_pipeline_by_name(pipeline_name)
+            .expect("active production SK2 pipeline");
         let mut encoder = MetalEncoder::new(&queue).expect("Metal encoder");
         encoder
             .dispatch_1d_offset(
@@ -536,21 +554,39 @@ fn cpu_tile_candidate_matches_production_sk2_raw_partials() {
                     TensorRef::new(&raw, 0),
                 ],
                 shape_bytes,
-                2 * 256,
+                groups * 256,
                 256,
             )
-            .expect("dispatch production SK2 kernel");
-        encoder.commit_and_wait().expect("wait for production SK2");
+            .expect("dispatch active production SK2 kernel");
+        encoder
+            .commit_and_wait()
+            .expect("wait for active production SK2");
         let gpu = raw_float_bits(&raw, n * 2);
         let all_output = raw_float_bits(&raw, n * 2 + CANARY_WORDS);
         assert!(
             all_output[n * 2..].iter().all(|&word| word == CANARY),
-            "production SK2 kernel overwrote output canary for shape ({k}, {n})"
+            "active production SK2 kernel overwrote output canary for shape ({k}, {n})"
         );
-        let cpu =
-            cpu_tile_partials_production_order(&row_major_tiles, &x, k, n, false, 0, n / 16, false);
-        let simd_cpu =
-            cpu_tile_partials_production_order(&row_major_tiles, &x, k, n, false, 0, n / 16, true);
+        let cpu = cpu_tile_partials_production_order(
+            &row_major_tiles,
+            &x,
+            k,
+            n,
+            uses_dual_accumulator_banks,
+            0,
+            n / 16,
+            false,
+        );
+        let simd_cpu = cpu_tile_partials_production_order(
+            &row_major_tiles,
+            &x,
+            k,
+            n,
+            uses_dual_accumulator_banks,
+            0,
+            n / 16,
+            true,
+        );
         assert_eq!(
             cpu.iter().map(|value| value.to_bits()).collect::<Vec<_>>(),
             simd_cpu
@@ -567,7 +603,7 @@ fn cpu_tile_candidate_matches_production_sk2_raw_partials() {
             assert_eq!(
                 expected.to_bits(),
                 *actual,
-                "raw SK2 partial mismatch at split {}, output {}",
+                "raw SK2 partial mismatch for shape ({k}, {n}) at split {}, output {}",
                 index / n,
                 index % n,
             );
@@ -916,21 +952,27 @@ fn time_cpu_output_share(
     n: usize,
     workers: usize,
     use_simd_decode: bool,
+    tile_share_numerator: usize,
+    tile_share_denominator: usize,
 ) -> Duration {
     let tiles_n = n / 16;
+    let share_tiles = (tiles_n * tile_share_numerator)
+        .div_ceil(tile_share_denominator)
+        .max(1)
+        .min(tiles_n);
     let started = Instant::now();
     std::thread::scope(|scope| {
         let mut joins = Vec::with_capacity(workers);
         for worker in 0..workers {
-            let first_tile = tiles_n * worker / workers;
-            let end_tile = tiles_n * (worker + 1) / workers;
+            let first_tile = share_tiles * worker / workers;
+            let end_tile = share_tiles * (worker + 1) / workers;
             joins.push(scope.spawn(move || {
                 let gate_output = cpu_tile_partials_production_order(
                     gate,
                     x,
                     k,
                     n,
-                    up.is_some(),
+                    true,
                     first_tile,
                     end_tile,
                     use_simd_decode,
@@ -964,13 +1006,14 @@ fn t4_measure_scalar_and_simd_cpu_throughput() {
     const WORKERS: [usize; 6] = [1, 2, 4, 6, 8, 9];
     const SAMPLES: usize = 5;
     let cases = [
-        ("o_proj", 5376usize, 5376usize, false),
+        ("o_proj_sliding", 8192usize, 5376usize, false),
+        ("o_proj_full", 16384, 5376, false),
         ("down_proj", 21504, 5376, false),
         ("gate_up", 5376, 21504, true),
     ];
     for (family, k, n, paired) in cases {
         let mut rotations = Vec::new();
-        for rotation in 0..2 {
+        for rotation in 0..4 {
             let gate = synthetic_mcg_matrix(
                 k,
                 n,
@@ -989,7 +1032,7 @@ fn t4_measure_scalar_and_simd_cpu_throughput() {
             .map(|index| f16::from_f32(((index * 17 % 2001) as f32 - 1000.0) / 1000.0))
             .collect::<Vec<_>>();
         eprintln!(
-            "T4 fixture family={family} K={k} N={n} packed_bytes_per_rotation={} working_set_bytes={} (2 rotating weight sets)",
+            "T4 fixture family={family} K={k} N={n} packed_bytes_per_rotation={} working_set_bytes={} (4 rotating weight sets)",
             ((k * n * 3) / 8) * if paired { 2 } else { 1 },
             rotations.iter().map(|(gate, up)| gate.len() * 2 + up.as_ref().map_or(0, |v| v.len() * 2)).sum::<usize>()
         );
@@ -1006,6 +1049,8 @@ fn t4_measure_scalar_and_simd_cpu_throughput() {
                         n,
                         workers,
                         use_simd_decode,
+                        1,
+                        1,
                     );
                     samples.push(elapsed);
                 }
@@ -1015,7 +1060,7 @@ fn t4_measure_scalar_and_simd_cpu_throughput() {
                 let weight_bytes = ((k * n * 3) / 8) * if paired { 2 } else { 1 };
                 let codes = k * n * if paired { 2 } else { 1 };
                 eprintln!(
-                    "T4 family={family} decoder={} workers={workers} p50_ms={:.3} p95_ms={:.3} bytes_per_s={:.0} codes_per_s={:.0} rows_per_s={:.0}",
+                    "T4 family={family} decoder={} workers={workers} p50_ms={:.3} max5_ms={:.3} bytes_per_s={:.0} codes_per_s={:.0} rows_per_s={:.0}",
                     if use_simd_decode { "simd" } else { "scalar" },
                     median.as_secs_f64() * 1e3,
                     p95.as_secs_f64() * 1e3,
@@ -1024,6 +1069,61 @@ fn t4_measure_scalar_and_simd_cpu_throughput() {
                     (n * if paired { 2 } else { 1 }) as f64 / median.as_secs_f64(),
                 );
             }
+        }
+    }
+}
+
+#[test]
+#[ignore = "T4 aligned CPU-share feasibility; run explicitly in release mode"]
+fn t4_measure_simd_cpu_one32_row_share() {
+    const WORKERS: [usize; 3] = [1, 4, 9];
+    const SAMPLES: usize = 5;
+    let cases = [
+        ("o_proj_sliding", 8192usize, 5376usize, false),
+        ("o_proj_full", 16384, 5376, false),
+        ("down_proj", 21504, 5376, false),
+        ("gate_up", 5376, 21504, true),
+    ];
+    for (family, k, n, paired) in cases {
+        let gate = synthetic_mcg_matrix(k, n, 0x51A2_0001);
+        let up = paired.then(|| synthetic_mcg_matrix(k, n, 0x51A2_1001));
+        let x = (0..k)
+            .map(|index| f16::from_f32(((index * 17 % 2001) as f32 - 1000.0) / 1000.0))
+            .collect::<Vec<_>>();
+        let share_tiles = (n / 16).div_ceil(32).max(1);
+        let share_rows = share_tiles * 16;
+        let share_weight_bytes = k * share_rows * 3 / 8 * if paired { 2 } else { 1 };
+        eprintln!(
+            "T4 1/32 CPU share family={family} K={k} N={n} tiles={share_tiles}/{} rows={share_rows}/{} weight_bytes={share_weight_bytes}",
+            n / 16,
+            n
+        );
+        for workers in WORKERS {
+            let mut samples = Vec::with_capacity(SAMPLES);
+            for _ in 0..SAMPLES {
+                samples.push(time_cpu_output_share(
+                    &gate,
+                    up.as_deref(),
+                    &x,
+                    k,
+                    n,
+                    workers,
+                    true,
+                    1,
+                    32,
+                ));
+            }
+            samples.sort_unstable();
+            let median = samples[SAMPLES / 2];
+            let max = samples[SAMPLES - 1];
+            eprintln!(
+                "T4 1/32 CPU share family={family} decoder=simd workers={workers} p50_ms={:.3} max5_ms={:.3} share_bytes_per_s={:.0} decoded_codes_per_s={:.0} rows_per_s={:.0}",
+                median.as_secs_f64() * 1e3,
+                max.as_secs_f64() * 1e3,
+                share_weight_bytes as f64 / median.as_secs_f64(),
+                (k * share_rows * if paired { 2 } else { 1 }) as f64 / median.as_secs_f64(),
+                (share_rows * if paired { 2 } else { 1 }) as f64 / median.as_secs_f64(),
+            );
         }
     }
 }

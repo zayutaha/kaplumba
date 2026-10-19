@@ -224,3 +224,56 @@
   comparison exists yet. Current GPU profiling/bandwidth history makes the
   hybrid throughput outlook unfavorable, but only the same-run share deadline
   comparison can close eligibility.
+
+## 2026-10-19 — T4b active production GEMV audit and CPU-share rejection
+
+- Audit found T3/T4's `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved`
+  oracle was not the active `encode_gemv_raw_sk2` choice for production shapes
+  where `N % 32 == 0`; production selects
+  `linear_gemv_ishizuki_k3_colmajor_2col_sk2`. The prior `(K,N)=(5,376,5,376)`
+  CPU throughput fixture was QKV-like, not O projection. T4a numbers therefore
+  remain historical exploratory data only.
+- Fixed `hybrid_gemv_exact.rs` to dispatch active 2-column SK2 for production
+  O sliding `(8,192,5,376)`, O full `(16,384,5,376)`, Down
+  `(21,504,5,376)`, and toy `(512,32)`; N=16 toy boundary cases retain the
+  optional one-column kernel. The CPU transcription uses dual accumulator banks
+  for active 2-column dispatch and preserves the GPU's combine-before-tail
+  order. Active raw partials match scalar and SIMD bit-for-bit on all tested
+  production shapes; Gate/Up co-GELU exactness remains covered.
+- Fail-first active schedule test: temporarily disabling dual accumulator banks
+  failed at O sliding `(8,192,5,376)`, split 0/output 0, CPU bits
+  `3258415845` vs Metal `3258415843`. Restored. Earlier SIMD fail-first is also
+  recorded above; setting the first SIMD-decoded value per tile to zero failed
+  at toy `(32,16)` with `scalar/SIMD CPU GEMV mismatch`.
+- Final exactness command after active-kernel correction:
+  `cargo test --release -p kaplumba-engine --test hybrid_gemv_exact --
+  --nocapture` — 3 passed, 2 ignored. Synthetic Metal only; no model loaded.
+- Cold-ish CPU-only screen command:
+  `cargo test -q --release -p kaplumba-engine --test hybrid_gemv_exact
+  t4_measure_scalar_and_simd_cpu_throughput -- --ignored --nocapture`. It uses
+  four synthetic packed-weight rotations (working sets 66, 132, 173, and 347
+  MB), five samples, and newly scoped threads per sample. Nine-worker p50/max5
+  ms, scalar vs SIMD: O sliding 10.067/11.267 vs 10.116/10.298; O full
+  19.464/20.371 vs 19.062/21.033; Down 32.711/34.668 vs 32.780/32.866;
+  Gate/Up 62.916/63.416 vs 62.014/62.996. “max5” is explicitly a maximum,
+  not a statistically meaningful p95. Nine-worker CPU bytes/s by family are
+  approximately 1.64/1.63 GB/s O sliding, 1.70/1.73 GB/s O full,
+  1.33/1.32 GB/s Down, and 1.38/1.40 GB/s Gate/Up (scalar/SIMD).
+- Aligned 1/32 SIMD share p50/max5 on nine workers, captured in the previous
+  run: O sliding 0.633/0.790 ms, O full 1.096/1.156 ms, Down 1.368/1.441 ms,
+  Gate/Up 1.803/1.870 ms. These are thread-spawn-per-sample and warm single-
+  fixture share measurements, thus favorable to CPU. For comparison, existing
+  production GPU profiles show full O sliding/full 0.0816/0.1584 ms
+  (`spec/decode-18tps-sustained/evidence/t10_o_proj_bandwidth.txt`), Down
+  0.2115 ms and Gate/Up 0.4147 ms (`.../profile_baseline.txt`). Even computing
+  an entire 1/32 row share takes multiple times longer than the entire GPU
+  projection, so no concurrent split can satisfy R5's 20% early-finish margin.
+  The comparison is cross-run and used only as a conservative rejection; it is
+  not a claimed concurrent speedup or same-run latency attribution.
+- Hardware reports 10 performance and 4 efficiency cores; benchmark used nine
+  workers, with no affinity/pinning. `pmset -g therm` had no recorded warning
+  but supplies no live thermal/power trace. No model instance was loaded; the
+  GPU lock/memory budget is irrelevant to these synthetic Metal+CPU tests.
+- Conclusion: reject CPU ownership for O, Down, and Gate/Up under R5. T5 event
+  protocol and T6 split sweeps cannot repair this per-share arithmetic deficit;
+  do not implement hybrid runtime routing. Commit: pending.
