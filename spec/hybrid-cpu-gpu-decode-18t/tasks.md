@@ -72,8 +72,8 @@ explicitly authorized full implementation afterward; proceed through its gates.
     and split swap each failed with raw-partial bit diagnostics; offsetting the
     exact production kernel's output store failed the canary. Final clean
     command: `cargo test -p kaplumba-engine --test hybrid_gemv_exact --
-    --nocapture` — 3 passed, 0 failed, 38.27 s. No model loaded. Commit:
-    recorded after implementation commit.
+    --nocapture` — 3 passed, 0 failed, 38.27 s. No model loaded. Implementation
+    commit: `0b8c4e46`.
 
 - [ ] **T4 — Measure CPU-only feasibility and choose eligible families.**
   - **Files:** T3 probe and evidence; no product code.

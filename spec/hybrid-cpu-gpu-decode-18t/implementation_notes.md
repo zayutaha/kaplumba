@@ -139,7 +139,8 @@
   repeated with the exact entry-point context, which then failed the canary.
 - Final clean command: `cargo test -p kaplumba-engine --test hybrid_gemv_exact
   -- --nocapture` — 3 passed, 0 failed, 38.27 s. This is synthetic Metal work;
-  no checkpoint/model was loaded. It is not a throughput benchmark.
+  no checkpoint/model was loaded. It is not a throughput benchmark. T3 commit:
+  `0b8c4e46`.
 - `cargo test -p kaplumba-engine
   no_copy_views_exclude_unrelated_pages_and_check_boundaries --lib -- --nocapture`:
   1/1 passed. Existing fixture confirms a no-copy mmap view's contents and
