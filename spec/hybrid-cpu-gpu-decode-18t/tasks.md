@@ -32,7 +32,8 @@ explicitly authorized full implementation afterward; proceed through its gates.
     Existing `cargo test -p kaplumba-engine
     no_copy_views_exclude_unrelated_pages_and_check_boundaries --lib` — 1 passed.
     Test deliberately listened for value 99 while only value 1 was signaled; it
-    timed out and the test rescued the command with value 2. Commit: pending.
+    timed out and the test rescued the command with value 2. Commits:
+    `1576a41c`, `9f706e60`.
 
 - [ ] **T2 — Implement and prove the exact host EXL3 decode primitive.**
   - **Files:** `crates/engine/src/exl3.rs`, focused unit/integration tests; no
