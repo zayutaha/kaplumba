@@ -531,3 +531,27 @@ preserve them and stage only the files owned by each task.
   current 3.5 GiB top-unused / 2546 MiB swap baseline. No cross-process CLI,
   interactive chat, server, or model token-output comparison was run; T7 stays
   open until those gates can run safely.
+
+## T12 — Per-layer KV growth peak (implementation checkpoint)
+
+- Replaced the conservative full-old-plus-full-new growth estimate with a
+  simulation of model allocation order: sliding caches grow together at each
+  prefill chunk boundary, then full caches grow one layer at a time. Each
+  replacement peak includes the old cache set plus the newly allocated layer
+  buffers while migration runs. Reset is separately priced as steady context
+  buffers coexisting with the initial baseline buffers; admission uses the
+  larger of growth and reset peaks.
+- Aligned steady sliding-cache capacity with `TextModel::forward`'s actual cap:
+  `sliding_window + PREFILL_CHUNK`, further limited by model/policy capacity.
+  Before this correction the estimate admitted an unreachable sliding-cache
+  ladder rung. The exact fixture totals at 2048/4096/8192 changed from
+  55,568,400 / 74,665,080 / 111,965,076 B to 53,585,452 / 72,682,132 /
+  109,982,128 B.
+- Fail-first check: sabotaged the steady estimator to use the broader full
+  context cap. `load_transition_simulates_growth_order_and_reset_overlap`
+  failed at context 2048 with simulated allocation 53,585,452 B vs estimated
+  steady allocation 55,568,400 B and capacities `[2443, 2048]`. Restored the
+  matching sliding cap; the focused admission suite passes 8, with 1 ignored.
+- `cargo check -p kaplumba-cli -p kaplumba-server` passes. Scoped rustfmt and
+  `git diff --check` pass. No model was loaded; current memory pressure still
+  prohibits checkpoint acceptance and constrained pre-map measurement.

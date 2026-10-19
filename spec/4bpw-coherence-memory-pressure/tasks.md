@@ -169,11 +169,17 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Implementation checkpoint: physical total/supply/swap are separated;
     initial KV and old-plus-new transition costs, 20% headroom, exact selected
     pin-page accounting, literal force semantics, and retry formatting are
-    implemented and committed separately. Seven focused admission tests pass;
-    threshold and pin-selector sabotages failed as expected. Keep open for the
-    per-layer growth peak, constrained pre-map integration, and checkpoint
-    diagnostics after T9 is measured. Code commits: `ba88b537` (admission) and
-    `a81cfad5` (residency preflight/enforcement).
+    implemented and committed separately. The estimator now simulates
+    sliding-cache replacement at each chunk boundary and full-cache replacement
+    in layer execution order, including old/new buffer overlap; reset overlap is
+    also priced. Sliding capacity is capped at the same `window + PREFILL_CHUNK`
+    limit used by model growth. Eight admission tests pass (one checkpoint test
+    ignored). Restoring the old overlarge sliding cap made the growth simulation
+    fail at context 2048: 55,568,400 B steady estimate vs 53,585,452 B simulated
+    allocation. Constrained pre-payload integration and a real checkpoint
+    diagnostic remain pending. Code commits: `ba88b537` (admission), `a81cfad5`
+    (residency preflight/enforcement), plus the current growth-simulation
+    checkpoint.
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.

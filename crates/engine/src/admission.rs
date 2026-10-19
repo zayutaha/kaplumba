@@ -253,11 +253,18 @@ pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64
         planned_capacity(initial_full_cache.min(max_capacity), context, max_capacity)?;
     let mut sliding_capacity = INITIAL_SLIDING_CACHE_CAPACITY;
     let window = config.sliding_window;
+    // Model::forward grows the ring only up to one window plus one prefill
+    // chunk. Keep the steady-state estimate on that same ladder; using the
+    // model's larger full-context limit can reserve an unreachable rung.
+    let max_sliding_capacity = window
+        .checked_add(crate::model::PREFILL_CHUNK)
+        .ok_or(AdmissionError::Overflow)?
+        .min(max_capacity);
     let mut position = 0;
     while position < context {
         let tokens = crate::model::PREFILL_CHUNK.min(context - position);
         let needed = sliding_capacity_needed(position, tokens, window)?;
-        sliding_capacity = planned_capacity(sliding_capacity, needed, max_capacity)?;
+        sliding_capacity = planned_capacity(sliding_capacity, needed, max_sliding_capacity)?;
         position += tokens;
     }
     kv_bytes_for_capacities(config, full_capacity, sliding_capacity)
@@ -297,27 +304,117 @@ fn kv_bytes_for_capacities(
     sliding_capacity: usize,
 ) -> Result<u64, AdmissionError> {
     config.layer_types.iter().try_fold(0_u64, |total, kind| {
-        let (capacity, heads, head_dim) = match kind {
-            LayerKind::Full => (
-                full_capacity,
-                config.num_global_key_value_heads,
-                config.global_head_dim,
-            ),
-            LayerKind::Sliding => (
-                sliding_capacity,
-                config.num_key_value_heads,
-                config.head_dim,
-            ),
+        let capacity = match kind {
+            LayerKind::Full => full_capacity,
+            LayerKind::Sliding => sliding_capacity,
         };
-        let stream_len = heads
-            .checked_mul(head_dim)
-            .ok_or(AdmissionError::Overflow)?;
-        let bytes = u64::try_from(cache_allocation_bytes(capacity, stream_len)?)
-            .map_err(|_| AdmissionError::Overflow)?;
+        let bytes = kv_layer_bytes(config, *kind, capacity)?;
         total
             .checked_add(bytes as u64)
             .ok_or(AdmissionError::Overflow)
     })
+}
+
+fn kv_layer_bytes(
+    config: &Gemma4Config,
+    kind: LayerKind,
+    capacity: usize,
+) -> Result<u64, AdmissionError> {
+    let (heads, head_dim) = match kind {
+        LayerKind::Full => (config.num_global_key_value_heads, config.global_head_dim),
+        LayerKind::Sliding => (config.num_key_value_heads, config.head_dim),
+    };
+    let stream_len = heads
+        .checked_mul(head_dim)
+        .ok_or(AdmissionError::Overflow)?;
+    u64::try_from(cache_allocation_bytes(capacity, stream_len)?)
+        .map_err(|_| AdmissionError::Overflow)
+}
+
+/// Simulate the actual cache replacement order during chunked prefill. Sliding
+/// caches grow together at the forward boundary; full caches grow in layer
+/// order as each layer executes. At each replacement, the old buffers coexist
+/// with the newly allocated generation until migration completes.
+fn kv_growth_transition_peak(config: &Gemma4Config, context: usize) -> Result<u64, AdmissionError> {
+    kv_bytes_for_context(config, context)?; // Validate context and exact final geometry.
+    let max_capacity = config.max_position_embeddings.min(MAX_POLICY_CAPACITY);
+    let initial_full = configured_initial_full_cache()?.min(max_capacity);
+    let max_sliding_capacity = config
+        .sliding_window
+        .checked_add(crate::model::PREFILL_CHUNK)
+        .ok_or(AdmissionError::Overflow)?
+        .min(max_capacity);
+    let mut capacities = Vec::with_capacity(config.layer_types.len());
+    let mut live_bytes = 0_u64;
+    for kind in &config.layer_types {
+        let capacity = match kind {
+            LayerKind::Full => initial_full,
+            LayerKind::Sliding => INITIAL_SLIDING_CACHE_CAPACITY,
+        };
+        live_bytes = live_bytes
+            .checked_add(kv_layer_bytes(config, *kind, capacity)?)
+            .ok_or(AdmissionError::Overflow)?;
+        capacities.push(capacity);
+    }
+    let mut peak = live_bytes;
+    let mut position = 0;
+    while position < context {
+        let tokens = crate::model::PREFILL_CHUNK.min(context - position);
+        let sliding_needed = sliding_capacity_needed(position, tokens, config.sliding_window)?;
+        let current_sliding = capacities
+            .iter()
+            .zip(&config.layer_types)
+            .find_map(|(capacity, kind)| (*kind == LayerKind::Sliding).then_some(*capacity));
+        if let Some(current) = current_sliding {
+            let target = planned_capacity(current, sliding_needed, max_sliding_capacity)?;
+            for (index, kind) in config.layer_types.iter().enumerate() {
+                if *kind != LayerKind::Sliding || target == capacities[index] {
+                    continue;
+                }
+                let new_bytes = kv_layer_bytes(config, *kind, target)?;
+                peak = peak.max(
+                    live_bytes
+                        .checked_add(new_bytes)
+                        .ok_or(AdmissionError::Overflow)?,
+                );
+                live_bytes = live_bytes
+                    .checked_sub(kv_layer_bytes(config, *kind, capacities[index])?)
+                    .and_then(|bytes| bytes.checked_add(new_bytes))
+                    .ok_or(AdmissionError::Overflow)?;
+                capacities[index] = target;
+            }
+        }
+        for (index, kind) in config.layer_types.iter().enumerate() {
+            if *kind != LayerKind::Full {
+                continue;
+            }
+            let needed = position
+                .checked_add(tokens)
+                .ok_or(AdmissionError::Overflow)?;
+            let target = planned_capacity(capacities[index], needed, max_capacity)?;
+            if target == capacities[index] {
+                continue;
+            }
+            let new_bytes = kv_layer_bytes(config, *kind, target)?;
+            peak = peak.max(
+                live_bytes
+                    .checked_add(new_bytes)
+                    .ok_or(AdmissionError::Overflow)?,
+            );
+            live_bytes = live_bytes
+                .checked_sub(kv_layer_bytes(config, *kind, capacities[index])?)
+                .and_then(|bytes| bytes.checked_add(new_bytes))
+                .ok_or(AdmissionError::Overflow)?;
+            capacities[index] = target;
+        }
+        position += tokens;
+    }
+    debug_assert_eq!(
+        live_bytes,
+        kv_bytes_for_context(config, context)?,
+        "growth simulation must land on steady KV allocation for context {context}; capacities={capacities:?}"
+    );
+    Ok(peak)
 }
 
 /// Peak KV bytes while replacing the allocation associated with one context
@@ -337,9 +434,11 @@ fn kv_load_transition_peak(
     config: &Gemma4Config,
     requested_context: usize,
 ) -> Result<u64, AdmissionError> {
-    kv_initial_bytes(config)?
+    let growth = kv_growth_transition_peak(config, requested_context)?;
+    let reset = kv_initial_bytes(config)?
         .checked_add(kv_bytes_for_context(config, requested_context)?)
-        .ok_or(AdmissionError::Overflow)
+        .ok_or(AdmissionError::Overflow)?;
+    Ok(growth.max(reset))
 }
 
 fn safe_context_limit(
@@ -509,7 +608,7 @@ mod tests {
         let a = kv_bytes_for_context(&config, 2048).unwrap();
         let b = kv_bytes_for_context(&config, 4096).unwrap();
         let c = kv_bytes_for_context(&config, 8192).unwrap();
-        assert_eq!((a, b, c), (55_568_400, 74_665_080, 111_965_076));
+        assert_eq!((a, b, c), (53_585_452, 72_682_132, 109_982_128));
         assert!(a <= b && b <= c);
         assert!(kv_bytes_for_context(&config, DEFAULT_CONTEXT_LIMIT + 1).is_err());
         let mut huge = config;
@@ -535,6 +634,26 @@ mod tests {
             "reset must charge the grown buffers until the baseline replacement lands"
         );
         assert!(kv_transition_peak_for_contexts(&config, 32, 4096).is_err());
+    }
+
+    #[test]
+    fn load_transition_simulates_growth_order_and_reset_overlap() {
+        let config = fixture_config();
+        let mut prior = 0;
+        for context in [64, 1024, 2048, 4096, 8192] {
+            let steady = kv_bytes_for_context(&config, context).unwrap();
+            let growth = kv_growth_transition_peak(&config, context).unwrap();
+            let reset = kv_initial_bytes(&config).unwrap() + steady;
+            let expected_peak = growth.max(reset);
+            assert!(growth >= steady, "growth transient below steady state");
+            assert!(reset >= steady, "reset overlap below steady state");
+            assert_eq!(
+                kv_load_transition_peak(&config, context).unwrap(),
+                expected_peak
+            );
+            assert!(expected_peak >= prior, "peak fell at context {context}");
+            prior = expected_peak;
+        }
     }
 
     #[test]
