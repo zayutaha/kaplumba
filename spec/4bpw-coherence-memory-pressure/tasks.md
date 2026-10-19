@@ -64,7 +64,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Intent: capture per-layer last-row activations, raw and softcapped logits,
     and projection route IDs in a serial source/repack comparison.
   - Verify: diagnostic test target compiles; full-model execution is deferred
-    until T8–T11 make normal model admission safe. Completed in commit `HASH`.
+    until T8–T11 make normal model admission safe. Completed in commit `22bacdad`.
 
 - [ ] **T8 — Add a model-specific 16k default and unified context policy**
   - Files: config/model/generate/chat plus CLI/server status and focused tests.
