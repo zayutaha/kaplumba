@@ -178,8 +178,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     fail at context 2048: 55,568,400 B steady estimate vs 53,585,452 B simulated
     allocation. Constrained pre-payload integration and a real checkpoint
     diagnostic remain pending. Code commits: `ba88b537` (admission), `a81cfad5`
-    (residency preflight/enforcement), plus the current growth-simulation
-    checkpoint.
+    (residency preflight/enforcement), `2d75add9` (growth simulation).
   - Verify: arithmetic/overflow, existing swap, constrained supply, safe-context
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.
