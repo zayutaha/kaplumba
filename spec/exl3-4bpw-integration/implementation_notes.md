@@ -721,3 +721,5 @@ the repository, record its exact token count, and keep the model process under
   34/34 tests; the focused schema test passes after this addition.
 - The server supplies `display_name`/catalog `name`, and the existing frontend
   consumes those fields. Automated browser discovery verification remains open.
+- Full server unit suite after the schema test: `cargo test -p kaplumba-server
+  --lib -- --test-threads=1`, 35 passed, 0 failed.

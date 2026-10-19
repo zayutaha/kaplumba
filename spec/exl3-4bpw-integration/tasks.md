@@ -112,7 +112,7 @@ Implementation is underway. Complete one task at a time, update this file and
     each major term and observe the estimator test fail.
 
 - [ ] **T9 — Expose the descriptor through existing product strings**
-  - Commits: `5d4cb69e`, `357f05a6`. Formatter/API catalog-label tests pass; source/repacked CLI label smoke runs pass; full server suite passed 34/34, including catalog route, swap semantics, and failed-worker state tests. Exact serialized schema and web UI discovery checks remain pending.
+  - Commits: `5d4cb69e`, `357f05a6`, `00188971`. Formatter/API catalog-label tests pass; source/repacked CLI label smoke runs pass; full server suite now passes 35/35, including the exact catalog/load schema test, catalog route, swap semantics, and failed-worker state tests. Browser-level UI discovery verification remains pending.
   - Schema regression test commit: `00188971`.
   - Progress: exact catalog/load response key-set test passes with an EXL3 label. Renaming serialized `status` caused a failing key-set assertion, then was reverted. Browser-level UI discovery check remains open.
   - Files: engine descriptor formatter, `crates/cli/src/main.rs`, `chat.rs`,
