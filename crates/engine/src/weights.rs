@@ -571,6 +571,8 @@ pub struct TextWeights {
     arena: WeightArena,
     tensors: BTreeMap<String, LoadedTensor>,
     source_bytes: u64,
+    all_checkpoint_bytes: u64,
+    selected_text_bytes: u64,
     /// Shard mappings stay resident for the lifetime of the weights because
     /// zero-copy Metal buffers alias these pages; dropping them would leave the
     /// GPU reading freed memory.
@@ -594,6 +596,19 @@ pub struct TextWeights {
     /// embedding (`ok` = `madvise(MADV_RANDOM)` succeeded), `None` when the
     /// table is arena-resident and the advice does not apply.
     embedding_madvise_random: Mutex<Option<bool>>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WeightPlacementCensus {
+    pub checkpoint_bytes: u64,
+    pub selected_text_bytes: u64,
+    pub vision_bytes: u64,
+    pub mapped_embedding_bytes: u64,
+    pub arena_bytes: u64,
+    pub pinned_bytes: u64,
+    pub pinned_unique_bytes: u64,
+    pub residency_bytes: u64,
+    pub alignment_copy_bytes: u64,
 }
 
 impl TextWeights {
@@ -915,6 +930,8 @@ impl TextWeights {
             arena,
             tensors,
             source_bytes,
+            all_checkpoint_bytes: selection.all_bytes,
+            selected_text_bytes: selection.text_bytes,
             shards,
             zero_copy_views: Mutex::new(Vec::new()),
             pinned: Mutex::new(Vec::new()),
@@ -1261,6 +1278,51 @@ impl TextWeights {
 
     pub fn source_bytes(&self) -> u64 {
         self.source_bytes
+    }
+
+    pub fn placement_census(&self, excluded_residency_views: &[&Buffer]) -> WeightPlacementCensus {
+        let mapped_embedding_bytes = self
+            .tensors
+            .get("model.language_model.embed_tokens.weight")
+            .filter(|tensor| tensor.spans.is_empty())
+            .map_or(0, |tensor| tensor.source_len);
+        let alignment_copy_bytes = self
+            .tensors
+            .values()
+            .filter(|tensor| {
+                tensor.storage == WeightStorage::PackedExl3
+                    && !tensor.start.is_multiple_of(EXL3_PACKED_ALIGNMENT as u64)
+                    && !tensor.spans.is_empty()
+            })
+            .map(|tensor| tensor.source_len)
+            .sum();
+        let views = self
+            .zero_copy_views
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let residency_bytes = views
+            .iter()
+            .filter(|view| {
+                !excluded_residency_views
+                    .iter()
+                    .any(|excluded| excluded.as_ptr() == view.as_ptr())
+            })
+            .fold(self.arena.capacity_bytes(), |bytes, view| {
+                bytes.saturating_add(view.length())
+            });
+        WeightPlacementCensus {
+            checkpoint_bytes: self.all_checkpoint_bytes,
+            selected_text_bytes: self.selected_text_bytes,
+            vision_bytes: self
+                .all_checkpoint_bytes
+                .saturating_sub(self.selected_text_bytes),
+            mapped_embedding_bytes,
+            arena_bytes: self.arena.capacity_bytes(),
+            pinned_bytes: self.pinned_bytes(),
+            pinned_unique_bytes: self.pinned_unique_bytes(),
+            residency_bytes,
+            alignment_copy_bytes,
+        }
     }
 
     pub fn resident_bytes(&self) -> u64 {
@@ -1994,6 +2056,15 @@ mod tests {
         };
         assert_eq!(values, &[0x00, 0x3c, 0x00, 0x40]);
         assert_eq!(weights.zero_copy_view_count(), 1);
+        let census = weights.placement_census(&[&view]);
+        assert_eq!(census.checkpoint_bytes, 4);
+        assert_eq!(census.selected_text_bytes, 4);
+        assert_eq!(census.vision_bytes, 0);
+        assert_eq!(census.mapped_embedding_bytes, 4);
+        assert_eq!(census.arena_bytes, 0);
+        assert_eq!(census.pinned_bytes, 0);
+        assert_eq!(census.residency_bytes, 0);
+        assert_eq!(census.alignment_copy_bytes, 0);
         drop(weights);
         fs::remove_dir_all(dir).unwrap();
     }
@@ -2767,6 +2838,13 @@ mod tests {
         assert!(weights.resident_bytes() >= weights.logical_bytes());
         assert!(weights.pinned_tensors().is_empty());
         assert_eq!(weights.zero_copy_view_count(), 0);
+        let census = weights.placement_census(&[]);
+        assert_eq!(census.checkpoint_bytes, 6);
+        assert_eq!(census.selected_text_bytes, 2);
+        assert_eq!(census.vision_bytes, 4);
+        assert_eq!(census.mapped_embedding_bytes, 0);
+        assert_eq!(census.pinned_bytes, 0);
+        assert_eq!(census.residency_bytes, weights.resident_bytes());
         fs::remove_dir_all(dir).unwrap();
     }
 

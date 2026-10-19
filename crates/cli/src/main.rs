@@ -99,6 +99,20 @@ fn run() -> Result<(), String> {
         TextModel::load_from_dir(&arguments.model_path).map_err(|error| error.to_string())?;
     let load_ms = load_started.elapsed().as_secs_f64() * 1000.0;
     eprintln!("loaded in {load_ms:.0} ms");
+    if let Some(census) = model.weight_placement_census() {
+        eprintln!(
+            "weight placement: checkpoint={} B text={} B vision={} B mapped_embedding={} B arena={} B pinned={} B (unique={} B) residency={} B alignment_copies={} B",
+            census.checkpoint_bytes,
+            census.selected_text_bytes,
+            census.vision_bytes,
+            census.mapped_embedding_bytes,
+            census.arena_bytes,
+            census.pinned_bytes,
+            census.pinned_unique_bytes,
+            census.residency_bytes,
+            census.alignment_copy_bytes,
+        );
+    }
     let tokenizer =
         GemmaTokenizer::from_model_dir(&arguments.model_path).map_err(|error| error.to_string())?;
     if arguments.chat {

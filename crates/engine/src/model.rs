@@ -26,7 +26,7 @@ use crate::gpu_cache::{
 use crate::kv_cache::{FullKvCache, KvCache, KvCacheError, SlidingKvCache};
 use crate::metal::{MetalContext, MetalError};
 use crate::safetensors::inspect_model_dir;
-use crate::weights::{TextWeights, WeightError};
+use crate::weights::{TextWeights, WeightError, WeightPlacementCensus};
 
 /// Rows of prompt fed through one pass of the network.
 ///
@@ -6072,6 +6072,20 @@ impl TextModel {
             .map(|layer| layer.gpu_cache.resident_bytes() as u64)
             .sum();
         (weights, kv, self.scratch.resident_bytes())
+    }
+
+    pub fn weight_placement_census(&self) -> Option<WeightPlacementCensus> {
+        let weights = self._checkpoint_weights.as_ref()?;
+        let excluded = if self.sparse_embedding {
+            self.embedding_buffer.iter().collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
+        let mut census = weights.placement_census(&excluded);
+        if self._residency_set.is_none() {
+            census.residency_bytes = 0;
+        }
+        Some(census)
     }
 
     pub fn scratch_resident_bytes(&self) -> u64 {

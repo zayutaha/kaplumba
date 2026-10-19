@@ -533,3 +533,17 @@ the repository, record its exact token count, and keep the model process under
   --nocapture`; formatting check passed. This intentionally retires the old
   `KAPLUMBA_FULL_EMBEDDING` measurement override. Installed residency counts and
   page-overlap remain unmeasured.
+
+## R6 placement diagnostics follow-up (2026-10-19)
+
+- Added `WeightPlacementCensus` from safetensors selection and loaded placement
+  state. It reports complete checkpoint bytes, selected text bytes, excluded
+  vision bytes, file-backed embedding bytes, arena capacity, successful and
+  unique pinned bytes, actual residency bytes (zero if set creation failed),
+  and unaligned-trellis copy bytes.
+- CLI prints the census after model load as exact byte counts. Tiny Metal-backed
+  loader tests assert embedding exclusion and the manually reinserted vision
+  fixture's accounting. The installed-checkpoint census has not yet been
+  captured; no 356-tensor/1.151 GB runtime claim follows from the fixture.
+- `cargo fmt --all -- --check` passed. Both focused placement tests passed, and
+  `cargo check -p kaplumba-cli --features web` passed.
