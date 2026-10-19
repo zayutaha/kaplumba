@@ -643,6 +643,13 @@ the repository, record its exact token count, and keep the model process under
   threshold; all five admission unit tests passed again. This exercises the
   pure admission decision, while the installed-checkpoint dry-reject is the
   current evidence that model loading stops before Metal/payload allocation.
+- Tightened the toy placement estimate to exact equality:
+  `trellis payload + one trellis page + arena payload + 64-byte alignment`;
+  the embedding remains excluded. Independently sabotaging the page allowance,
+  alignment allowance, arena payload, and embedding exclusion each failed at
+  that exact byte-count assertion. Restored each term; the full five-test
+  admission unit set passes again (one installed-checkpoint header-only probe
+  remains ignored by default).
 - Post-commit dry-reject at 16k (2026-10-19): host supply 10,295,607,296 B,
   swap 3,799,452,221 B; estimated hot weights 16,077,993,060 B, KV
   3,120,111,240 B, reserves 3,221,225,472 B, peak 22,419,329,772 B, safe

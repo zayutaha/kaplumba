@@ -461,8 +461,10 @@ mod tests {
             text_bytes: trellis_bytes + 5120,
         };
         let plan = estimate(&config, &selection, 4096, 20 * 1024 * 1024 * 1024).unwrap();
-        assert!(plan.estimated_weight_bytes >= trellis_bytes + 1024);
-        assert!(plan.estimated_weight_bytes < trellis_bytes + 1_000_000);
+        assert_eq!(
+            plan.estimated_weight_bytes,
+            trellis_bytes as u64 + page_size() as u64 + 1024 + 64
+        );
         assert!(plan.safe_context_limit >= 4096);
         let denied = estimate(&config, &selection, 4096, 2 * 1024 * 1024 * 1024).unwrap();
         assert_eq!(denied.safe_context_limit, 0);
