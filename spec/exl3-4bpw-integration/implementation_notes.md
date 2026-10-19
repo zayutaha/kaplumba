@@ -1,0 +1,214 @@
+# Implementation notes: Gemma 4 EXL3 4 bpw integration
+
+This file currently records specification research only. No implementation or
+test-coverage claim is made.
+
+## Research baseline — 2026-10-19
+
+- Current checkout: `a5a172b20020793662f56955e6cdf6b34e0df994`, branch
+  `stepwise-clean-3724c01`.
+- The worktree was already dirty in engine tests/examples and server files.
+  This spec changed none of those files. `crates/server/src/api.rs` and
+  `crates/server/src/worker.rs` are likely future touchpoints and must preserve
+  the user's overlapping edits.
+- Hardware: Apple M4 Pro, 20 GPU cores, 24 GiB unified memory.
+- No live model run was attempted. Two mandatory `scripts/gpuq status` checks
+  reported only 0.1 and 0.3 GiB `top` unused and 1718 MiB existing system swap,
+  below AGENTS.md's approximately 14 GiB safe-load threshold. This is a
+  scheduling/environment limitation, not a model result.
+
+## Installed checkpoint census
+
+Model: `~/.kaplumba/models/Gxma-4-bit-split`.
+
+Metadata read directly from `quantization_config.json`:
+
+```text
+quant_method=exl3  version=0.0.38  bits=4.0  head_bits=8
+codebook=mcg       layout=<absent/row-major>  out_scales=always
+410 modules at 4 bpw; 1 lm_head module at 8 bpw
+MCG multiplier 3417055213 (0xCBAC1FED) on all 411 modules
+```
+
+Safetensors headers were streamed with `od`, `dd`, and `jq`; no payload was
+loaded:
+
+```text
+2422 tensors, every absolute tensor offset mod 64 = 0
+total payload       20,041,212,740 B  (20.041 GB)
+text payload        18,889,725,668 B  (18.890 GB; 2066 tensors)
+vision payload       1,151,487,072 B  ( 1.151 GB; 356 tensors)
+BF16 embedding       2,818,572,288 B  ( 2.819 GB)
+layer trellises     14,643,363,840 B  (14.643 GB)
+lm_head trellis      1,409,286,144 B  ( 1.409 GB)
+```
+
+The categories overlap: text includes embedding, layer trellises, head, signs,
+and norms. Admission must classify placement once rather than add these totals.
+
+## Current-tree findings
+
+1. `crates/engine/src/config.rs:254-282` accepts supported integer rates but
+   `validate_current_checkpoint` still rejects every non-MCG checkpoint.
+2. `crates/engine/src/config.rs:383-491` recognizes internal strings `plain`,
+   `mcg`, and `mul1`, but upstream's public third codebook name is `3inst`, not
+   `plain`.
+3. `crates/engine/src/safetensors.rs:535-631` requires layer module rates to
+   equal the top-level rate, validates only the MCG marker, and therefore cannot
+   load upstream per-tensor recipes or Mul1/3inst safely.
+4. `crates/engine/src/model.rs:4308-4469` obtains layer/head rates from top-level
+   metadata and constructs all linears with `Exl3Codebook::Mcg`. Lower-level
+   generic kernel plumbing does not make a checkpoint loadable by itself.
+5. `crates/kernels/src/linear.rs:714-725` and `:1934-1936` allocate dispatch
+   families for MCG, Plain, and Mul1. Multiple optimized paths later in the file
+   correctly restrict themselves to MCG/3 bpw. Integration must preserve those
+   declines and make the generic route observable.
+6. `crates/engine/src/bin/repack_model.rs:1-75` deletes the destination before
+   work, unconditionally writes `layout: colmajor`, and documents only 3 bpw.
+   `:226-260` transforms only trellises whose final dimension is 48.
+7. `crates/engine/src/exl3.rs:828` still exposes a reorderer whose assumptions
+   are tied to the current 3 bpw path.
+8. `crates/engine/src/weights.rs:718-795` already maps the BF16 embedding instead
+   of copying it and maps trellises by default. `:922-925` applies embedding
+   advice before trellis pinning. `:964` explicitly states the embedding must
+   remain offloaded.
+9. `crates/engine/src/safetensors.rs:453-518` excludes
+   `model.vision_tower.*` and `model.embed_vision.*` from text selection. The
+   installed checkpoint contains 356 such tensors. Tests must prove their ranges
+   are not copied, pinned, registered, or dispatched, even if their shard stays
+   virtually mapped for neighboring text tensors.
+10. Model discovery currently lists directory names only
+    (`crates/server/src/api.rs:303-332`), while the web UI already renders the
+    existing `ModelStatus.model_name` string (`crates/web-ui/src/app.rs:926-935`).
+    A richer existing string can satisfy the display requirement without an API
+    schema change.
+
+## Upstream and platform research
+
+### ExLlamaV3
+
+Fresh read-only checkout:
+`/tmp/kaplumba-refs/exllamav3` at
+`a3bfbfd0d3c0cea67815146a19fcd2bb3f84709a` (MIT).
+
+- `doc/convert.md:18`: head rates are integer 1–8 by default.
+- `doc/convert.md:26`: embeddings default to unquantized 16-bit and upstream can
+  stream them from disk per forward.
+- `doc/convert.md:32-40`: recipes can assign integer rates per tensor under a
+  nominal target bpw.
+- `doc/convert.md:46`: output-scale modes are `auto`, `always`, `never`, and
+  `yaqa`.
+- `doc/convert.md:54`: public codebooks are `mul1` (current default), `mcg`, and
+  `3inst`.
+- `exllamav3/modules/quant/exl3_lib/quantize.py:18-40`: locked multipliers are
+  MCG `0xCBAC1FED` and Mul1 `0x83DCD12D`; MCG and Mul1 emit their named marker,
+  while 3INST emits no marker.
+- `exllamav3/modules/quant/exl3_lib/quantize.py:114-118`: integer tile width is
+  `16*K` u16 words.
+- `exllamav3/modules/quant/exl3.py:39-64`: upstream requires input and output
+  signs and accepts packed or unpacked forms.
+- `exllamav3/model_init.py:73`: `--embed_disk` is upstream's sparse disk-backed
+  embedding mode. Kaplumba's unified-memory implementation should keep its
+  direct zero-copy row access rather than add a per-token staging copy.
+
+Public sources:
+
+- <https://github.com/turboderp-org/exllamav3/blob/a3bfbfd0d3c0cea67815146a19fcd2bb3f84709a/doc/convert.md>
+- <https://github.com/turboderp-org/exllamav3/blob/a3bfbfd0d3c0cea67815146a19fcd2bb3f84709a/exllamav3/modules/quant/exl3_lib/quantize.py>
+
+ExLlamaV3 is a CUDA runtime and cannot be the live independent engine on the M4.
+Its pinned format source and fixtures remain authoritative; a separate Kaplumba
+CPU reference must supply the local numeric oracle.
+
+### Apple Metal and unified memory
+
+- Apple documents residency sets as groups of allocations that Metal makes
+  resident before GPU work. Excluding the embedding/vision allocations from the
+  set is therefore a real placement invariant, while unified memory alone does
+  not make a resource nonresident.
+- MLX documents that CPU and GPU directly access the same unified pool. The term
+  "offload" in this spec therefore means file backing, wiring, residency, and
+  access policy rather than transfer to physically separate VRAM.
+
+Sources:
+
+- <https://developer.apple.com/documentation/metal/simplifying-gpu-resource-management-with-residency-sets>
+- <https://github.com/ml-explore/mlx/blob/main/docs/src/usage/unified_memory.rst>
+
+### OMLX reference
+
+`reference/omlx` exists at `3f2d07e8dff257119329e0a2e9821df81182f05d`.
+It is not an EXL3 oracle. Its relevant lesson is memory accounting: its monitor
+explicitly accounts for KV plus attention transients and its engine synchronizes
+before clearing retained MLX buffers. Kaplumba keeps explicit fixed scratch and
+must not import MLX's retained-pool behavior.
+
+## Historical branch evidence, not current-tree verification
+
+The unmerged `spec/exl3-4bpw-support` line ends at `f70275b`. Its measurements
+are useful constraints but are not credited as completed tasks here:
+
+- The original unaligned `Gxma-4-bit` load reached 23 GB used, 93 MB unused,
+  compressor 9.8 GB, and about 13.7 GB swap in roughly 90 seconds before it was
+  killed (`implementation_notes.md` at `f70275b`, log around lines 169-172).
+- A realigned row-major checkpoint was measured near 13.0–13.4 tok/s versus
+  about 15.4–15.6 tok/s for the 3 bpw control. This supports characterization,
+  not a speed gate.
+- At 3,614 tokens it reported about 57.9 prefill tok/s and 13.96 GB process
+  physical footprint with zero process swaps, but later system telemetry showed
+  22 GB wired, as little as 46 MB unused, pressure levels 2 and 4, and about
+  1 GB system swap growth. Process footprint alone understated actual pressure.
+- Pinning less reduced the reported process footprint but caused sustained
+  170–330 MB/s page-ins and intermittent decode collapse. A safer arm settled
+  near 15 MB/s; this is the basis for the spec's 25 MB/s or 2× control gate.
+- A 31,514-token prefill reported 13.45 GB process footprint and zero process
+  swaps, yet system swap-in-use grew about 4 GB. This is why acceptance requires
+  both process and system swap deltas and pressure level 1.
+- The history promoted a 4 bpw colmajor MCG kernel after synthetic rate sweeps,
+  but those commits are not ancestors of current HEAD. Production support must
+  be established from the current tree and must also cover Mul1 and 3inst.
+
+Read-only commands used:
+
+```bash
+git log --all -- spec/exl3-4bpw-support spec/shim-exl3-4bpw
+git show f70275b:spec/exl3-4bpw-support/{spec,plan,tasks,implementation_notes}.md
+git cherry HEAD f70275b
+```
+
+## Commands for the implementation phase
+
+Static checkpoint census, with no model load:
+
+```bash
+jq '.' ~/.kaplumba/models/Gxma-4-bit-split/quantization_config.json
+jq -r '.weight_map | keys[]' \
+  ~/.kaplumba/models/Gxma-4-bit-split/model.safetensors.index.json
+```
+
+GPU work must begin with:
+
+```bash
+scripts/gpuq status
+scripts/gpuq try -- <command>
+```
+
+The real 4/8 bpw packed-weight gate already present in the tree is:
+
+```bash
+KAPLUMBA_TEST_MODEL=~/.kaplumba/models/Gxma-4-bit-split \
+  scripts/gpuq try -- \
+  cargo test --release -p kaplumba-engine \
+    --test rate4_8_real_weights_bit_exact -- --ignored --nocapture
+```
+
+Before reporting that this test covers production dispatch, sabotage the
+selected rate/codebook/layout independently and verify a numeric failure with a
+diagnostic message. A test that exits early or reaches a different kernel does
+not establish coverage.
+
+The final 16k acceptance run must wrap the release binary with
+`/usr/bin/time -l` and concurrently sample `top`, `vm.swapusage`,
+`kern.memorystatus_vm_pressure_level`, and page-ins. Generate the prompt outside
+the repository, record its exact token count, and keep the model process under
+`scripts/gpuq try`.

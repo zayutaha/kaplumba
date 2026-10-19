@@ -1,0 +1,138 @@
+# Tasks: Gemma 4 EXL3 4 bpw integration
+
+All tasks are intentionally unchecked. This task produced documentation only.
+During implementation, complete one task at a time, update this file and
+`implementation_notes.md` immediately, and commit with
+`spec/exl3-4bpw-integration: Tn ...`.
+
+- [ ] **T1 — Canonical EXL3 descriptor and fail-closed metadata validation**
+  - Files: `crates/engine/src/config.rs`, `crates/engine/src/safetensors.rs`,
+    focused config/header tests.
+  - Intent: represent nominal 4 bpw separately from per-module integer rates;
+    canonicalize `mcg`, `mul1`, and `3inst`; validate markers, multipliers,
+    packed/unpacked signs, layout, shapes, dtypes, and harmless unknown fields
+    before allocation.
+  - Test: valid fixtures for every codebook/rate/sign form; failures for both or
+    missing markers, wrong multiplier, global/module mismatch, bad width, mixed
+    signs, unsupported decoding fields, and overflow/boundary offsets. Sabotage
+    each load-bearing validator and record the observed failure.
+
+- [ ] **T2 — Construct model linears from per-module descriptors**
+  - Files: `crates/engine/src/model.rs`, `crates/engine/src/safetensors.rs`,
+    loader/dispatch-selection tests.
+  - Intent: remove checkpoint-wide MCG/rate assumptions and pass each validated
+    module's rate, codebook, layout, and sign representation into
+    `QuantizedLinear`.
+  - Test: a nominal 4 bpw recipe with promoted/demoted modules selects distinct
+    correct descriptors; corrupt descriptors fail before `MetalContext`; forcing
+    a fixed MCG or rate-4 descriptor makes the routing test fail diagnostically.
+
+- [ ] **T3 — Prove row-major decode for the integer/codebook matrix**
+  - Files: `crates/kernels/src/linear.rs`, `linear.metal`, CPU EXL3 reference and
+    focused matrix tests.
+  - Intent: retain specialized MCG routes and complete an explicit generic route
+    for `mul1` and `3inst` at integer rates `1..=8`.
+  - Test: CPU-versus-Metal matrix over rates, codebooks, alignment, Gemma shapes,
+    output tails, and repeated dispatch; assert route identity. Sabotage rate,
+    codebook, and packed offset independently and observe failures.
+
+- [ ] **T4 — Prove prefill and fallback routing for every supported variant**
+  - Files: `crates/kernels/src/linear.rs`, `linear.metal`, prefill/MRHS tests.
+  - Intent: make small and large prefill either execute a valid specialized path
+    or decline explicitly to the verified generic path.
+  - Test: query counts around every route boundary, rates `1..=8`, all three
+    codebooks, row tails, packed/unpacked signs, and source offsets; compare CPU
+    reference and assert actual pipeline. Sabotage the fallback and route gates.
+
+- [ ] **T5 — Make trellis transposition rate-general and numerically proven**
+  - Files: `crates/engine/src/exl3.rs`, focused reorder tests.
+  - Intent: transpose a layer tile grid using `16 * module_bits` words per tile
+    without changing any tile payload; preserve the row-major head exception.
+  - Test: rates `1..=8`, rectangular grids, one-tile boundaries, malformed
+    widths, overflow, round-trip transpose, and byte identity inside tiles.
+    Reintroduce the 48-word hardcode and observe non-3-bpw tests fail.
+
+- [ ] **T6 — Replace destructive repacking with transactional validation**
+  - Files: `crates/engine/src/bin/repack_model.rs`, repacker integration tests.
+  - Intent: refuse an existing destination, write an owned sibling temporary
+    directory, align all tensors, preserve source/unknown metadata/vision bytes,
+    validate the complete result plus sampled decodes, and atomically publish.
+  - Test: valid row-to-column conversion, disk/error injection at header and
+    shard boundaries, malformed trellis, killed run, stale owned temporary,
+    unrelated temporary, existing destination, source immutability, and no false
+    `colmajor` label. Sabotage label and width validation.
+
+- [ ] **T7 — Lock embedding and vision offload invariants**
+  - Files: `crates/engine/src/safetensors.rs`, `weights.rs`, `model.rs`, placement
+    and residency tests.
+  - Intent: keep BF16 embedding file-backed/unwired/outside residency with direct
+    sparse GPU row reads; ensure vision ranges are never selected, copied,
+    deliberately pinned, registered, or dispatched, while accounting separately
+    for unavoidable page-rounded overlap.
+  - Test: zero-copy offset correctness, `MADV_RANDOM` success/failure, arena and
+    residency census, shared-page adjacency, all known vision prefixes, and the
+    real checkpoint's expected 2.819 GB embedding plus 356/1.151 GB vision
+    census. Deliberately include each excluded class in copy/pin/residency and
+    observe the invariant test fail.
+
+- [ ] **T8 — Add pre-allocation capacity admission**
+  - Files: engine inspection/allocation modules, `model.rs`, memory proof tests.
+  - Intent: compute physical demand from the validated placement plan, selected
+    context KV, fixed scratch, driver overhead, and system reserve; reject an
+    unsafe request before payload mmap or Metal allocation and report the safe
+    context.
+  - Test: exact KV boundaries, arithmetic overflow, low-memory and existing-swap
+    states, monotonic safe-context result, no-allocation rejection probe, and
+    reconciliation with `/usr/bin/time -l` plus system wired telemetry. Sabotage
+    each major term and observe the estimator test fail.
+
+- [ ] **T9 — Expose the descriptor through existing product strings**
+  - Files: engine descriptor formatter, `crates/cli/src/main.rs`, `chat.rs`,
+    `serve.rs`, `crates/server/src/api.rs`, `worker.rs`, and current UI display
+    tests as needed.
+  - Intent: show layer/head rate, codebook, and layout in CLI, model catalog,
+    active status, and web UI without changing API schemas; keep failed loads
+    from becoming ready.
+  - Test: CLI/chat/server/web fixtures for source/repacked and invalid models,
+    model swap rollback, unchanged serialized field sets, and stable model
+    fingerprint behavior. Preserve unrelated dirty server edits.
+
+- [ ] **T10 — Run real packed-weight correctness gates**
+  - Files: existing `rate4_8_real_weights_bit_exact.rs`, new upstream fixture
+    files/tests if needed, implementation notes.
+  - Intent: validate real MCG tensors from `Gxma-4-bit-split` and pinned upstream
+    `mul1`/`3inst` tensors against the independent CPU reference.
+  - Test: decode and prefill on representative q/k/v/o/gate/up/down/head shapes;
+    record error/RMS and pipeline identity. Force wrong rate, codebook, and layout
+    separately and observe numeric failure rather than accepting a load error as
+    kernel coverage.
+
+- [ ] **T11 — End-to-end source/repack and product acceptance**
+  - Files: end-to-end engine/CLI/server tests and implementation notes.
+  - Intent: load direct row-major and repacked column-major checkpoints through
+    every entry point; compare logits, deterministic greedy tokens, and model
+    labels; manually inspect coherent text.
+  - Test: fixed corpus, repeated-process determinism, malformed model errors,
+    CLI chat, server swap, web discovery, no media/vision dispatch, NaN/Inf scan,
+    and source/repack equivalence. Record the independent-engine limitation if a
+    CUDA host remains unavailable.
+
+- [ ] **T12 — Prove 16k memory safety and characterize 4 bpw performance**
+  - Files: measurement harnesses already in the repository, evidence and
+    implementation notes; product code only if a measured blocker requires a
+    spec-compliant fix.
+  - Intent: meet the zero process/system swap, pressure-level-1, bounded-page-in,
+    fixed-scratch, and successful 16k requirements; record load, TTFT, prefill,
+    decode, and physical memory at 1k/2k/8k/16k.
+  - Test: `scripts/gpuq try`, interleaved controls, at least three A/B pairs,
+    `/usr/bin/time -l`, `top`, `vm.swapusage`, pressure level, and six-second
+    page-in samples. Also prove an unsafe context is rejected before allocation.
+
+- [ ] **T13 — Protect 3 bpw and close the spec**
+  - Files: regression suites, `tasks.md`, `implementation_notes.md`.
+  - Intent: rerun deterministic correctness and interleaved load/prefill/decode/
+    memory controls for `Gxma-repacked`, complete sabotage records, demonstrate
+    every acceptance criterion, and close all discrepancies.
+  - Test: focused suites from T1–T12, then repository formatting, check, clippy,
+    and test commands appropriate to all touched crates; final GPU acceptance
+    remains serialized through `scripts/gpuq`.
