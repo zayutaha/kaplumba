@@ -4,8 +4,8 @@ Status legend: `[ ]` open · `[~]` in progress · `[x]` done · `[!]` rejected o
 blocked. Every completed task records its commit hash, tests, sabotage failure,
 and material measurements here immediately.
 
-No implementation is authorized by this document alone. The user requested a
-specification only on 2026-10-19.
+This spec began as a specification-only request on 2026-10-19. The user
+explicitly authorized full implementation afterward; proceed through its gates.
 
 - [x] **T0 — Pin the baseline and critical-path ledger.**
   - **Files:** `spec/hybrid-cpu-gpu-decode-18t/implementation_notes.md` and
@@ -18,7 +18,7 @@ specification only on 2026-10-19.
     byte totals. Sabotage one family classification and prove the ledger check
     fails before restoring it. **Result:** clean jq census passed; relabeling
     `gate_proj` failed with `family gate_proj missing/misclassified: expected
-    2601123840 bytes`. Restored census passed. Commit: pending.
+    2601123840 bytes`. Restored census passed. Commit: `a3530d56`.
 
 - [ ] **T1 — Prove the Metal shared-event and CPU-view capability contract.**
   - **Files:** narrow model-free probe under `crates/engine/examples/` or a
