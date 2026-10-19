@@ -4293,6 +4293,7 @@ impl TextModel {
         // Admit the four-bpw hot set and the default context before creating a
         // Metal device or mapping any payload pages. A rejected estimate is
         // safe to retry after the machine has more reclaimable memory.
+        let force_load = std::env::var("KAPLUMBA_FORCE_LOAD").ok().as_deref() == Some("1");
         if metadata.quantization.bits >= 4.0 {
             let host = crate::admission::host_memory_snapshot()?;
             let plan = crate::admission::estimate(
@@ -4311,7 +4312,13 @@ impl TextModel {
                 plan.safe_context_limit,
                 plan.requested_context,
             );
-            plan.check()?;
+            if force_load {
+                eprintln!(
+                    "memory admission bypassed by KAPLUMBA_FORCE_LOAD=1; load may cause system swap or fail"
+                );
+            } else {
+                plan.check()?;
+            }
         }
         let context = MetalContext::new()?;
         let weights = TextWeights::load_dedicated(

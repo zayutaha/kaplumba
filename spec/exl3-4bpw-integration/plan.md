@@ -131,7 +131,10 @@ are charged as arena payload plus 64-byte per-tensor alignment. KV bytes use
 the exact 1.25x cache growth ladder, layer geometry, and the live 1024-token
 prefill chunk progression. Derive the largest safe context monotonically from
 that same KV formula. An unsafe request fails before model payload mapping. Do
-not silently reduce the requested context.
+not silently reduce the requested context. The explicit `KAPLUMBA_FORCE_LOAD=1`
+override skips only the capacity rejection; it retains the configured context,
+prints the same estimate with an override diagnostic, and may cause system
+swap or load failure. It is excluded from the zero-swap acceptance run.
 
 The installed checkpoint's static census is 20.041 GB total: 18.890 GB text,
 1.151 GB vision, 2.819 GB BF16 embedding, 14.643 GB layer trellises, and
@@ -243,7 +246,7 @@ test failure; CPU work proceeds and the GPU stage is retried later.
 | R2 execution matrix | T2, T3, T4 |
 | R3 layouts and repacker | T5, T6 |
 | R4 embedding and vision offload | T7 |
-| R5 admission and 16k memory | T8, T12 |
+| R5 admission and 16k memory | T8, T12, T14 |
 | R6 product integration | T9, T11 |
 | R7 correctness and quality | T3, T4, T6, T10, T11 |
 | R8 performance and 3 bpw protection | T12, T13 |

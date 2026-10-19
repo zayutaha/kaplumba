@@ -743,3 +743,18 @@ the repository, record its exact token count, and keep the model process under
   no-swap operating requirement. The normal 4 bpw admission guard remains
   enabled; do not bypass it under the current memory conditions. No force-load
   flag or other source change was retained.
+
+## Persistent force-load override (2026-10-19)
+
+- User ran `KAPLUMBA_FORCE_LOAD=1` against the release CLI and received the normal
+  admission rejection. Cause: the environment override used for the preceding
+  forced-load experiment had been temporary and was removed before rebuilding.
+- Implemented the explicit override in `TextModel::load_from_dir`: only the
+  literal value `1` bypasses `plan.check()`. The context limit, estimate, and
+  diagnostics remain unchanged; the CLI prints that the load may cause system
+  swap or fail. The default remains fail-closed.
+- Updated R5 and T14 to specify the opt-in semantics and explicitly exclude
+  forced runs from zero-swap acceptance. `cargo fmt --all -- --check`,
+  `cargo build --release -p kaplumba-cli --features web`, and `git diff --check`
+  pass. Did not load the model again: the prior force run increased system swap
+  by 1,542.50 MiB, and no subsequent memory-clear interval was observed.

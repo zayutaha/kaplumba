@@ -179,6 +179,11 @@ leave the current 3 bpw path correct and statistically unchanged.
    presented as total model memory.
 6. Prefill scratch remains fixed across 1k, 2k, 8k, and 16k prompts; only KV and
    input/output lengths may grow with context.
+7. `KAPLUMBA_FORCE_LOAD=1` explicitly bypasses only the pre-allocation capacity
+   rejection for an operator-requested load. It does not change the context
+   limit or memory estimate, and it may cause system swap or load failure. The
+   default path continues to reject an unsafe request. A forced run does not
+   count toward the zero-swap acceptance criteria above.
 
 ### R6 — Product integration and observability
 

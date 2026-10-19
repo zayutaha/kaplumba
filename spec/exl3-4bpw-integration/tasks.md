@@ -166,3 +166,19 @@ Implementation is underway. Complete one task at a time, update this file and
   - Test: focused suites from T1–T12, then repository formatting, check, clippy,
     and test commands appropriate to all touched crates; final GPU acceptance
     remains serialized through `scripts/gpuq`.
+
+- [ ] **T14 — Add an explicit capacity-admission override**
+  - Progress: `KAPLUMBA_FORCE_LOAD=1` now skips only `plan.check()` while
+    preserving the context and emitting the estimate plus swap/failure warning.
+    `cargo fmt --all -- --check`, release CLI build, and `git diff --check` pass.
+    Runtime re-verification remains pending: the preceding forced load raised
+    global swap by 1,542.50 MiB and the current host has not been re-cleared.
+  - Files: `crates/engine/src/model.rs`, admission integration documentation,
+    and `implementation_notes.md`.
+  - Intent: recognize `KAPLUMBA_FORCE_LOAD=1`, bypass only the pre-allocation
+    capacity rejection, and print a clear warning while retaining all normal
+    context settings and memory diagnostics. The override may cause swap or
+    load failure and is excluded from zero-swap acceptance.
+  - Verification: build the release CLI and confirm its forced path reaches
+    model loading; do not run a second model load without a fresh GPU/memory
+    check.
