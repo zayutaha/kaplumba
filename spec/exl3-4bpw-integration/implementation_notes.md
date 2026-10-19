@@ -424,3 +424,20 @@ the repository, record its exact token count, and keep the model process under
   `excludes_vision_from_source_and_resident_bytes` (the last used a small Metal
   fixture, no model load). Full repack of the installed checkpoint is in progress;
   its completion/validation result will be recorded separately.
+
+## Full source-to-repack smoke acceptance (2026-10-19)
+
+- Rebuilt `repack_model` and ran it on the installed checkpoint to
+  `~/.kaplumba/models/Gxma-4-bit-split-repacked`. It atomically published
+  20,041,550,532 bytes in 462.3 s. Its source `inspect_model_dir`, per-tensor
+  tile geometry/sample decoding, and destination `inspect_model_dir` all passed.
+  The output descriptor is `EXL3 4/8 bpw · MCG · column-major`.
+- Loaded the repacked checkpoint through the production CLI with prompt
+  `Say ready.`, greedy temperature 0, one token. It loaded in 13.619 s and
+  returned token ID 33778; the row-major source with the same prompt loaded in
+  8.600 s and also returned token ID 33778. Repacked TTFT was 1416.7 ms versus
+  1415.9 ms source. Both process reports had zero swap operations.
+- This is only a one-token parity smoke test, not the fixed corpus/logit test or
+  16k memory acceptance. System swap was already 3,679 MiB before the repacked
+  run and 4,252 MiB before the row-major comparison. The model runs do not
+  establish the zero system-swap-growth requirement.

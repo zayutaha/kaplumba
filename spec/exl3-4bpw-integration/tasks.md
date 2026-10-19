@@ -60,7 +60,7 @@ Implementation is underway. Complete one task at a time, update this file and
     tile. Reintroducing the 48-word width failed at rate 1.
 
 - [ ] **T6 — Replace destructive repacking with transactional validation**
-  - Implementation commit: `380f95ea`; runtime and full fixture validation pending.
+  - Commits: `380f95ea`, `63a0ed1a`, `a6b046ba`; full installed checkpoint repack and one-token source/repack parity passed. Failure-injection and sabotage coverage remains pending.
   - Files: `crates/engine/src/bin/repack_model.rs`, repacker integration tests.
   - Intent: refuse an existing destination, write an owned sibling temporary
     directory, align all tensors, preserve source/unknown metadata/vision bytes,
@@ -71,7 +71,7 @@ Implementation is underway. Complete one task at a time, update this file and
     `colmajor` label. Sabotage label and width validation.
 
 - [ ] **T7 — Lock embedding and vision offload invariants**
-  - Implementation commit: `01a3721d`; runtime and residency validation pending.
+  - Implementation commit: `01a3721d`; focused prefix, loader-boundary, and embedding-policy tests passed. Full residency/page-overlap census remains pending.
   - Files: `crates/engine/src/safetensors.rs`, `weights.rs`, `model.rs`, placement
     and residency tests.
   - Intent: keep BF16 embedding file-backed/unwired/outside residency with direct
@@ -96,7 +96,7 @@ Implementation is underway. Complete one task at a time, update this file and
     each major term and observe the estimator test fail.
 
 - [ ] **T9 — Expose the descriptor through existing product strings**
-  - Implementation commit: `5d4cb69e`; runtime tests pending.
+  - Implementation commit: `5d4cb69e`; formatter test and both CLI labels (row-major/column-major) verified in smoke runs. Server/API failure-state and schema regression tests remain pending.
   - Files: engine descriptor formatter, `crates/cli/src/main.rs`, `chat.rs`,
     `serve.rs`, `crates/server/src/api.rs`, `worker.rs`, and current UI display
     tests as needed.
