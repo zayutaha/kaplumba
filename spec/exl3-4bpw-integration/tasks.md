@@ -91,6 +91,7 @@ Implementation is underway. Complete one task at a time, update this file and
     observe the invariant test fail.
 
 - [ ] **T8 — Add pre-allocation capacity admission**
+  - Commit `11d2b86b` contains the first admission implementation; the task remains open for calibrated reserves and safe 16k physical acceptance.
   - Progress: added header-only placement/KV estimate, host available-supply and swap snapshot, context ceiling override, monotonic safe-context calculation, and a pre-Metal/pre-payload rejection gate for 4 bpw. Five admission unit tests and the context-override bounds test pass; CLI/web-feature check passes. The release CLI rejected the installed checkpoint at 32k (23,762,162,412 B peak) and 16k (22,419,329,772 B peak) before payload mapping; at 16k available supply was 10,606,149,632 B and safe context was 0. System swap stayed at 3,655 MiB before and after. Sabotaging the admission threshold made `admission_reports_largest_context_and_rejects_before_load` fail at its expected `Insufficient` assertion. Reserve calibration and successful 16k physical validation remain pending.
   - Files: engine inspection/allocation modules, `model.rs`, memory proof tests.
   - Intent: compute physical demand from the validated placement plan, selected
