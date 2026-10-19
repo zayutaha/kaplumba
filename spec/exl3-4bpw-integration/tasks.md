@@ -18,15 +18,17 @@ Implementation is underway. Complete one task at a time, update this file and
     and existing shard offset boundaries. Full multi-codebook and packed/unpacked
     end-to-end matrix remains in T2–T4.
 
-- [ ] **T2 — Construct model linears from per-module descriptors**
+- [x] **T2 — Construct model linears from per-module descriptors**
+  - Commit: recorded in the following task-log commit.
   - Files: `crates/engine/src/model.rs`, `crates/engine/src/safetensors.rs`,
     loader/dispatch-selection tests.
   - Intent: remove checkpoint-wide MCG/rate assumptions and pass each validated
     module's rate, codebook, layout, and sign representation into
     `QuantizedLinear`.
-  - Test: a nominal 4 bpw recipe with promoted/demoted modules selects distinct
-    correct descriptors; corrupt descriptors fail before `MetalContext`; forcing
-    a fixed MCG or rate-4 descriptor makes the routing test fail diagnostically.
+  - Test: a nominal 4 bpw recipe with rate-5 3INST and rate-7 Mul1 modules
+    selects distinct descriptors and sign/layout forms; invalid rate metadata
+    fails before model construction. Forcing rate 4/MCG made the test fail at
+    the explicit rate assertion.
 
 - [ ] **T3 — Prove row-major decode for the integer/codebook matrix**
   - Files: `crates/kernels/src/linear.rs`, `linear.metal`, CPU EXL3 reference and

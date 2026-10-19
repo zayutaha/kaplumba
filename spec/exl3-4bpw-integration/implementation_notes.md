@@ -241,3 +241,22 @@ the repository, record its exact token count, and keep the model process under
   used `rustfmt --edition 2024` only on the two T1 source files.
 - T1 is a metadata foundation, not the full model integration. The independent
   rate/codebook/sign kernel matrix and full checkpoint fixture remain T2–T4.
+
+## T2 — per-module loader routing
+
+- `Model::load_from_dir` now asks for each layer projection and `lm_head`'s
+  canonical module descriptor. It maps the metadata codebook enum into the
+  kernel enum, creates the matching integer rate, and sets per-module column
+  permutation at construction. The vocabulary head remains row-major.
+- Removed the global MCG restriction from the post-load Gemma graph check. The
+  generic kernels still need independent T3/T4 correctness evidence before
+  claiming numerical support for every descriptor.
+- Added a no-GPU model unit fixture with nominal 4 bpw, a 5 bpw 3INST packed
+  module, and a 7 bpw Mul1 column-major unpacked-sign module. It asserts the
+  loader descriptor values and that invalid 9 bpw metadata rejects during
+  parse/inspection before model construction.
+- `cargo test -p kaplumba-engine linear_route_tests:: --lib`: 6 passed.
+- Descriptor sabotage: hardcoded every descriptor to rate 4 / MCG. The routing
+  fixture failed with `left: 4, right: 5` on its first rate assertion. Restored
+  metadata routing and reran all 6 tests successfully.
+- No model was loaded and no GPU measurement was attempted.

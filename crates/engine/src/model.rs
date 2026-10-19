@@ -16,6 +16,9 @@ use kaplumba_kernels::linear::{
 };
 use kaplumba_kernels::pipeline_audit;
 
+use crate::config::{
+    Exl3Codebook as MetadataCodebook, Exl3Layout, Exl3ModuleDescriptor, QuantizationConfig,
+};
 use crate::exl3::unpack_signs;
 use crate::gpu_cache::{
     GpuCacheError, GpuKvCache, sliding_capacity_needed, wait_for_sliding_growth,
@@ -4311,11 +4314,6 @@ impl TextModel {
         // loader build 3-bpw `QuantizedLinear`s over 4-bpw weights, which then
         // failed `QuantizedLinear::validate`'s packed-length check with a message
         // about buffer sizes rather than about the bitrate.
-        let layer_rate = integer_rate(metadata.quantization.bits, "quantization.bits")?;
-        let head_rate = integer_rate(
-            metadata.quantization.head_bits as f32,
-            "quantization.head_bits",
-        )?;
         let mut layers = Vec::with_capacity(metadata.config.num_hidden_layers);
         for index in 0..metadata.config.num_hidden_layers {
             let full = metadata.config.layer_types[index].is_full();
@@ -4379,63 +4377,56 @@ impl TextModel {
             let layer_weights = DecoderLayerWeights {
                 q_proj: load_quantized_linear(
                     &weights,
+                    &metadata.quantization,
                     &format!("{prefix}.self_attn.q_proj"),
                     metadata.config.hidden_size,
                     metadata.config.num_attention_heads * head_dim,
-                    layer_rate,
-                    Exl3Codebook::Mcg,
                 )?,
                 k_proj: load_quantized_linear(
                     &weights,
+                    &metadata.quantization,
                     &format!("{prefix}.self_attn.k_proj"),
                     metadata.config.hidden_size,
                     kv_heads * head_dim,
-                    layer_rate,
-                    Exl3Codebook::Mcg,
                 )?,
                 v_proj: if full {
                     None
                 } else {
                     Some(load_quantized_linear(
                         &weights,
+                        &metadata.quantization,
                         &format!("{prefix}.self_attn.v_proj"),
                         metadata.config.hidden_size,
                         kv_heads * head_dim,
-                        layer_rate,
-                        Exl3Codebook::Mcg,
                     )?)
                 },
                 o_proj: load_quantized_linear(
                     &weights,
+                    &metadata.quantization,
                     &format!("{prefix}.self_attn.o_proj"),
                     metadata.config.num_attention_heads * head_dim,
                     metadata.config.hidden_size,
-                    layer_rate,
-                    Exl3Codebook::Mcg,
                 )?,
                 gate_proj: load_quantized_linear(
                     &weights,
+                    &metadata.quantization,
                     &format!("{prefix}.mlp.gate_proj"),
                     metadata.config.hidden_size,
                     metadata.config.intermediate_size,
-                    layer_rate,
-                    Exl3Codebook::Mcg,
                 )?,
                 up_proj: load_quantized_linear(
                     &weights,
+                    &metadata.quantization,
                     &format!("{prefix}.mlp.up_proj"),
                     metadata.config.hidden_size,
                     metadata.config.intermediate_size,
-                    layer_rate,
-                    Exl3Codebook::Mcg,
                 )?,
                 down_proj: load_quantized_linear(
                     &weights,
+                    &metadata.quantization,
                     &format!("{prefix}.mlp.down_proj"),
                     metadata.config.intermediate_size,
                     metadata.config.hidden_size,
-                    layer_rate,
-                    Exl3Codebook::Mcg,
                 )?,
                 q_norm: weights.read_f16(&format!("{prefix}.self_attn.q_norm.weight"))?,
                 k_norm: weights.read_f16(&format!("{prefix}.self_attn.k_norm.weight"))?,
@@ -4462,11 +4453,10 @@ impl TextModel {
         let final_norm = weights.read_f16("model.language_model.norm.weight")?;
         let lm_head = load_quantized_linear(
             &weights,
+            &metadata.quantization,
             "lm_head",
             metadata.config.hidden_size,
             metadata.config.vocab_size,
-            head_rate,
-            Exl3Codebook::Mcg,
         )?;
         let mut model = Self::from_metal_parts_with_len(
             embedding_buffer,
@@ -4479,24 +4469,6 @@ impl TextModel {
             metadata.config.final_logit_softcapping,
             Some(weights),
         )?;
-        if metadata.quantization.layout.as_deref() == Some("colmajor") {
-            for layer in &mut model.layers {
-                for linear in [
-                    Some(&mut layer.weights.q_proj),
-                    Some(&mut layer.weights.k_proj),
-                    layer.weights.v_proj.as_mut(),
-                    Some(&mut layer.weights.o_proj),
-                    Some(&mut layer.weights.gate_proj),
-                    Some(&mut layer.weights.up_proj),
-                    Some(&mut layer.weights.down_proj),
-                ]
-                .into_iter()
-                .flatten()
-                {
-                    linear.permutation_mode = 1;
-                }
-            }
-        }
         model.validate_current_graph()?;
         model.warmup_decode()?;
         Ok(model)
@@ -4602,17 +4574,14 @@ impl TextModel {
         self._residency_set.is_some()
     }
 
-    /// The head rate is whatever the checkpoint declared, not a constant: the
-    /// load path builds `lm_head` from `quantization.head_bits`, so pinning 6
-    /// here made a correct 4/8-bpw checkpoint fail this check after a full
-    /// weight load. The dimension and codebook pins are unchanged, and the rate
-    /// is still bounded (`1..=8`) by `integer_rate` at construction.
+    /// The head's validated module descriptor supplies its rate and codebook;
+    /// the global summary is a nominal target and is not an executable layer
+    /// descriptor.
     pub fn validate_current_graph(&self) -> Result<(), ModelError> {
         if self.layers.len() != 60
             || self.hidden_size != 5376
             || self.vocab_size != 262144
             || !matches!(self.lm_head.rate, Exl3Rate::Integer(1..=8))
-            || self.lm_head.codebook != Exl3Codebook::Mcg
         {
             return Err(ModelError::InvalidConfig(
                 "model does not match the confirmed Gemma 4 text graph".to_string(),
@@ -6691,12 +6660,18 @@ pub(crate) fn align_packed_view(
 
 fn load_quantized_linear(
     weights: &TextWeights,
+    quantization: &QuantizationConfig,
     name: &str,
     in_features: usize,
     out_features: usize,
-    rate: Exl3Rate,
-    codebook: Exl3Codebook,
 ) -> Result<QuantizedLinear, ModelError> {
+    let descriptor = module_descriptor(quantization, name)?;
+    let rate = integer_rate(descriptor.rate as f32, &format!("{name}.bits_per_weight"))?;
+    let codebook = match descriptor.codebook {
+        MetadataCodebook::Plain => Exl3Codebook::Plain,
+        MetadataCodebook::Mcg => Exl3Codebook::Mcg,
+        MetadataCodebook::Mul1 => Exl3Codebook::Mul1,
+    };
     let trellis_name = format!("{name}.trellis");
     // Use the resident arena copy when the loader materialised one, and only fall
     // back to the shard mapping when it was told to skip the copy.
@@ -6736,7 +6711,7 @@ fn load_quantized_linear(
     }
     let input_signs = read_sign_component(weights, name, "suh", "su", in_features)?;
     let output_signs = read_sign_component(weights, name, "svh", "sv", out_features)?;
-    QuantizedLinear::from_metal_buffer(
+    let mut linear = QuantizedLinear::from_metal_buffer(
         in_features,
         out_features,
         rate,
@@ -6746,7 +6721,31 @@ fn load_quantized_linear(
         packed_len,
         input_signs,
         output_signs,
-    )
+    )?;
+    linear.permutation_mode = u32::from(descriptor.layout == Exl3Layout::ColMajor);
+    Ok(linear)
+}
+
+fn module_descriptor(
+    quantization: &QuantizationConfig,
+    name: &str,
+) -> Result<Exl3ModuleDescriptor, ModelError> {
+    let storage = quantization.tensor_storage.get(name).ok_or_else(|| {
+        ModelError::Checkpoint(format!(
+            "missing validated quantization descriptor for {name}"
+        ))
+    })?;
+    let default_codebook = MetadataCodebook::parse(&quantization.codebook)
+        .map_err(|error| ModelError::Checkpoint(error.to_string()))?;
+    let mut descriptor = storage
+        .descriptor(name, default_codebook, quantization.layout.as_deref())
+        .map_err(|error| ModelError::Checkpoint(error.to_string()))?;
+    // EXL3 keeps the vocabulary head row-major even when layer matrices have
+    // been repacked column-major.
+    if name == "lm_head" {
+        descriptor.layout = Exl3Layout::RowMajor;
+    }
+    Ok(descriptor)
 }
 
 fn read_sign_component(
@@ -7093,7 +7092,11 @@ mod packed_alignment_tests {
 
 #[cfg(test)]
 mod linear_route_tests {
-    use super::{LinearRoute, MRHS_MAX_QUERIES, route_linear};
+    use super::{LinearRoute, MRHS_MAX_QUERIES, module_descriptor, route_linear};
+    use crate::config::{
+        Exl3Codebook as MetadataCodebook, Exl3Layout, Exl3SignEncoding, parse_quantization_config,
+    };
+    use serde_json::json;
 
     /// The decode path must stay on the decode path: a one-row batch is a decode
     /// step, and every fused decode kernel (qkv, split-K attention, sampler) is
@@ -7156,5 +7159,50 @@ mod linear_route_tests {
             };
             assert_eq!(route, expected, "queries={queries} bucket=m{bucket}");
         }
+    }
+
+    #[test]
+    fn module_descriptors_override_nominal_rate_codebook_layout_and_signs() {
+        let config = parse_quantization_config(
+            &serde_json::to_vec(&json!({
+                "quant_method":"exl3", "version":"0.0.38", "bits":4, "head_bits":8,
+                "calibration":{"rows":1,"cols":1}, "out_scales":"always", "codebook":"3inst",
+                "tensor_storage":{
+                    "layer.a":{"quant_format":"exl3","bits_per_weight":5,
+                        "stored_tensors":{
+                            "layer.a.trellis":{"shape":[16,16,80],"n_bytes":40960,"dtype":"torch.int16"},
+                            "layer.a.su":{"shape":[16],"n_bytes":32,"dtype":"torch.float16"},
+                            "layer.a.sv":{"shape":[16],"n_bytes":32,"dtype":"torch.float16"}}},
+                    "layer.b":{"quant_format":"exl3","bits_per_weight":7,"codebook":"mul1","layout":"colmajor",
+                        "mul1_multiplier":0x83DCD12Du32,
+                        "stored_tensors":{
+                            "layer.b.trellis":{"shape":[16,16,112],"n_bytes":57344,"dtype":"torch.int16"},
+                            "layer.b.suh":{"shape":[16],"n_bytes":32,"dtype":"torch.float16"},
+                            "layer.b.svh":{"shape":[16],"n_bytes":32,"dtype":"torch.float16"},
+                            "layer.b.mul1":{"shape":[],"n_bytes":4,"dtype":"torch.int32"}}}
+                }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let a = module_descriptor(&config, "layer.a").unwrap();
+        let b = module_descriptor(&config, "layer.b").unwrap();
+        assert_eq!(a.rate, 5);
+        assert_eq!(a.codebook, MetadataCodebook::Plain);
+        assert_eq!(a.layout, Exl3Layout::RowMajor);
+        assert_eq!(a.input_sign, Exl3SignEncoding::Packed);
+        assert_eq!(b.rate, 7);
+        assert_eq!(b.codebook, MetadataCodebook::Mul1);
+        assert_eq!(b.layout, Exl3Layout::ColMajor);
+        assert_eq!(b.input_sign, Exl3SignEncoding::Unpacked);
+    }
+
+    #[test]
+    fn module_descriptor_refuses_an_invalid_rate_before_model_construction() {
+        let invalid = br#"{"quant_method":"exl3","version":"0.0.38","bits":4,"head_bits":8,
+            "calibration":{"rows":1,"cols":1},"out_scales":"always","codebook":"3inst",
+            "tensor_storage":{"layer.a":{"quant_format":"exl3","bits_per_weight":9}}}"#;
+        let error = parse_quantization_config(invalid).unwrap_err().to_string();
+        assert!(error.contains("unsupported EXL3 bitrate"));
     }
 }
