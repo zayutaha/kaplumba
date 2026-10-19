@@ -75,3 +75,31 @@
   `linear.rs` source anchors. It is not a claim that every family was traced on
   the current build. The next capability task must independently validate the
   production APIs before any integration.
+
+## 2026-10-19 — T1 shared-event and CPU-view capability
+
+- Added `crates/kernels/tests/shared_event_contract.rs` and test-only `block`
+  dependency. Metal 0.33 exposes `SharedEventRef::notify`, CPU
+  `set_signaled_value`, GPU `encode_signal_event`/`encode_wait_for_event`, and
+  `SharedEventListener::from_queue_handle`; a process-global libdispatch queue
+  is used for notification callbacks. This required no production runtime API.
+- `cargo test -p kaplumba-kernels --test shared_event_contract -- --nocapture`:
+  2/2 passed. Test does one GPU→host notify/read, host write/signal, then a GPU
+  wait/read; performs 60 additional increasing-value handoffs; asserts exact
+  host/GPU sentinel visibility and no sequence overflow. The test took 18.34 s
+  including pipeline creation and completion waits; this is protocol evidence,
+  not a synchronization-cost measurement (that is T5).
+- Fail-first event check: listener registered for value 99 while GPU signaled
+  1; `recv_timeout(50 ms)` expired as expected, then host signal 2 released the
+  intentionally event-blocked command and it completed. This tests a wrong
+  value and bounded recovery without leaving a blocked queue behind.
+- `cargo test -p kaplumba-engine
+  no_copy_views_exclude_unrelated_pages_and_check_boundaries --lib -- --nocapture`:
+  1/1 passed. Existing fixture confirms a no-copy mmap view's contents and
+  pointer refer to the mapped shard; `weights.rs:1827-1861` creates the view
+  with `StorageModeShared | HazardTrackingModeUntracked`. This task did not
+  change weight-loader code or introduce an alternate host mapping.
+- Workspace `cargo fmt --all -- --check` is not a usable gate at this revision:
+  it reports formatting differences across unrelated pre-existing files.
+  The new integration test was formatted directly with `rustfmt --edition 2021`.
+- No model was loaded. The probe uses only small test buffers and raw Metal.

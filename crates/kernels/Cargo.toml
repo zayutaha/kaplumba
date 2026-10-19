@@ -8,3 +8,6 @@ license.workspace = true
 half = { workspace = true }
 metal = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+block = "0.1.6"

@@ -20,15 +20,19 @@ explicitly authorized full implementation afterward; proceed through its gates.
     `gate_proj` failed with `family gate_proj missing/misclassified: expected
     2601123840 bytes`. Restored census passed. Commit: `a3530d56`.
 
-- [ ] **T1 — Prove the Metal shared-event and CPU-view capability contract.**
+- [x] **T1 — Prove the Metal shared-event and CPU-view capability contract.**
   - **Files:** narrow model-free probe under `crates/engine/examples/` or a
     focused test; `crates/engine/src/weights.rs` read-only inspection; notes.
   - **Intent:** Establish supported APIs for GPU signal, CPU notification, CPU
     completion signal, GPU wait, and visibility of existing shared/mmap-backed
     weight and scratch buffers. No model routing or product worker yet.
-  - **Test:** one-shot and repeated signal/write/read handshakes, stale-value
-    checks, timeout behavior, event-value wrap/ordering checks, and a deliberate
-    wrong event value that must time out or fail diagnostically.
+  - **Test:** `cargo test -p kaplumba-kernels --test shared_event_contract --
+    --nocapture` — 2 passed, including one-shot + 60 increasing-value handoffs,
+    host-visible GPU/CPU writes, wrong-value 50 ms timeout and rescued GPU wait.
+    Existing `cargo test -p kaplumba-engine
+    no_copy_views_exclude_unrelated_pages_and_check_boundaries --lib` — 1 passed.
+    Test deliberately listened for value 99 while only value 1 was signaled; it
+    timed out and the test rescued the command with value 2. Commit: pending.
 
 - [ ] **T2 — Implement and prove the exact host EXL3 decode primitive.**
   - **Files:** `crates/engine/src/exl3.rs`, focused unit/integration tests; no
