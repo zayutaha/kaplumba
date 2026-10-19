@@ -112,7 +112,7 @@ explicitly authorized full implementation afterward; proceed through its gates.
       historical full GPU projection time, before accounting for GPU work
       removed, so every family fails R5 by a wide margin and T5/T6 cannot rescue
       the arithmetic gate. All four families rejected; do not integrate CPU
-      routing. Commit: pending.
+      routing. Commit: `096478c1`.
 
 - [ ] **T5 — Measure one- and 60-boundary synchronization cost.**
   - **Files:** T1 probe/evidence; no product projection routing.
