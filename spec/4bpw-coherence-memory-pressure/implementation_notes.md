@@ -1,0 +1,141 @@
+# Implementation notes: 4 bpw coherence and memory pressure
+
+## Specification baseline — 2026-10-19
+
+No implementation or test execution occurred while writing this specification.
+This file records repository inspection, user-supplied evidence, platform
+contracts, and commands for the future implementer.
+
+### Confirmed user decisions
+
+- Production target: `Gxma-4-bit-split-repacked`; row-major source is the oracle.
+- Correctness and memory are both release blockers.
+- Regenerate rather than repair the current repack in place.
+- Full-logit parity, complete repack validation, load-time trust checks, greedy
+  plus default-sampler coherence, and exact prompt/sampler isolation.
+- Four-bpw default context 16k; 32k only when admission proves it fits.
+- Hard gates: zero system swap growth, green pressure, >=20% physical headroom,
+  no statistically significant speed regression.
+- Embedding remains unpinned, vision excluded, FP16 KV unquantized and grown on
+  demand; reset returns KV to baseline.
+- `KAPLUMBA_FORCE_LOAD=1` remains diagnostic only.
+- Spec only; no implementation was authorized in this phase.
+
+### User-supplied failing run
+
+Command:
+
+```text
+KAPLUMBA_FORCE_LOAD=1 ./target/release/kaplumba \
+  --model ~/.kaplumba/models/Gxma-4-bit-split-repacked
+```
+
+Observed:
+
+```text
+descriptor             EXL3 4/8 bpw, MCG, column-major
+requested context      32768
+available              10,774,429,696 B
+pre-existing swap      2,538,277,437 B
+estimated weights      16,077,993,060 B
+estimated KV           4,462,943,880 B
+reserves                3,221,225,472 B
+safe context           0
+eligible lock bytes    16,059,351,040 B
+locked bytes           15,682,142,208 B
+failed/evictable          377,208,832 B
+load time              18.443 s
+```
+
+The response to `Hey` was fragmentary multilingual/repetitive text. Do not infer
+the root cause from this symptom alone. The run was forced after admission had
+already shown the requested plan did not fit.
+
+### Existing evidence that is insufficient
+
+`spec/exl3-4bpw-integration/implementation_notes.md` records a one-token greedy
+smoke comparison: both source and repacked returned token ID 33778 for
+`Say ready.`. It explicitly says this is not a fixed-corpus/logit or 16k-memory
+acceptance test. The same notes record real source-checkpoint projection tests
+near `1.7–1.8e-4` error/RMS but do not prove the repacked full forward.
+
+The current repacker at `crates/engine/src/bin/repack_model.rs:299-349` checks
+only the first, middle, and last tile of each transformed tensor. Publication at
+`:117-119` re-runs `inspect_model_dir`, which validates structure but not the
+complete source/destination relationship. These facts motivate R2/R3; they do
+not establish that the repacker is the bug.
+
+### Current memory behavior
+
+- `crates/engine/src/weights.rs:744-819` keeps packed EXL3 tensors as clean
+  mappings, excludes the embedding from the arena, and documents why streaming
+  all layer trellises without pinning previously collapsed decode.
+- `weights.rs:1013-1135` builds page-rounded trellis lock ranges. It currently
+  treats all eligible `.trellis` tensors together, so layer and vocabulary-head
+  lock policy cannot be selected independently.
+- `crates/engine/src/admission.rs:112-135` charges estimated weights, requested
+  KV, and fixed 3 GiB reserves. `:178-241` follows the live growth ladder for
+  its KV estimate. It does not yet consume an explicit chosen pin plan or charge
+  a reset/growth transition as its own phase.
+- `crates/engine/src/gpu_cache.rs:221-318` grows full KV exactly and preserves
+  the live prefix. Existing `reset` clears contents while keeping capacity; the
+  selected scope requires actual shrink-to-baseline after synchronization.
+- `crates/engine/src/generate.rs:13-47` defines one global 32k default. The new
+  16k default must be descriptor-specific so 3 bpw behavior does not change.
+
+### Platform contracts
+
+- Apple documents `MTLResidencySet` as a group of allocations Metal can move in
+  and out of resident memory. `requestResidency()` asks Metal to prepare as much
+  residency work as current conditions permit and may defer work when other apps
+  compete. Source:
+  <https://developer.apple.com/documentation/metal/mtlresidencyset> and
+  <https://developer.apple.com/documentation/metal/mtlresidencyset/requestresidency%28%29>.
+- Apple's `mlock(2)` manual says it locks physical pages and is limited by the
+  minimum of system-wide wired-page and per-process `RLIMIT_MEMLOCK` limits. A
+  failed call leaves the requested range unlocked. Source:
+  <https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/mlock.2.html>.
+
+Therefore Metal residency membership and successful physical page locking are
+reported separately. Neither is used as a substitute for system pressure and
+swap measurements.
+
+### Reference status
+
+`reference/omlx` is present and was inspected for memory-monitor and dynamic
+cache patterns. It is an MLX graph/runtime and does not provide an EXL3
+row-to-column repacker oracle for this format. Its memory monitor reinforces
+phase-aware KV accounting, but the local Rust engine remains responsible for
+exact allocation geometry. No code was ported.
+
+### Commands for implementation
+
+GPU status and model execution:
+
+```bash
+scripts/gpuq status
+scripts/gpuq try -- env KAPLUMBA_CONTEXT_LIMIT=16384 \
+  /usr/bin/time -l ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-4-bit-split-repacked" \
+  --prompt 'Hey' --max-new-tokens 200 --temperature 0 --metrics
+```
+
+Default sampler acceptance uses `--temperature 1` plus the shipped top-k 64 and
+top-p 0.95 settings. Every source/repacked pair is serialized, preceded by a new
+`scripts/gpuq status`, and accompanied by:
+
+```bash
+sysctl -n vm.swapusage
+top -l 1 -n 0 | grep PhysMem
+memory_pressure
+```
+
+Use a separate `CARGO_TARGET_DIR` in every worktree. Do not use `vm_stat`'s
+`Pages free` alone and do not present `ru_maxrss` as total memory. A forced run
+is diagnostic evidence and cannot satisfy memory acceptance.
+
+### Workspace state
+
+At spec creation, unrelated modifications existed in engine examples/tests and
+server files, plus unrelated untracked evidence and UI files. Future work must
+preserve them and stage only the files owned by each task.

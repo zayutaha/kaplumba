@@ -4,6 +4,12 @@ Implementation is underway. Complete one task at a time, update this file and
 `implementation_notes.md` immediately, and commit with
 `spec/exl3-4bpw-integration: Tn ...`.
 
+Ownership note (2026-10-19): unfinished production work in T6–T8, T11–T12, and
+T14 is superseded by `spec/4bpw-coherence-memory-pressure`. Do not implement
+those portions from this historical checklist; completed commits remain valid
+prerequisites. T9–T10 retain their recorded format/product evidence, and T13 is
+closed only through the new spec's final regression task.
+
 - [x] **T1 — Canonical EXL3 descriptor and fail-closed metadata validation**
   - Commit: `90bbf056`.
   - Files: `crates/engine/src/config.rs`, `crates/engine/src/safetensors.rs`,

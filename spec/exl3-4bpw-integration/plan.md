@@ -1,5 +1,10 @@
 # Technical plan: Gemma 4 EXL3 4 bpw integration
 
+Production repack-coherence, 16k memory-pressure, adaptive residency, and final
+end-to-end acceptance work moved to `spec/4bpw-coherence-memory-pressure` after
+the user supplied an incoherent forced-load transcript. This plan remains the
+format-integration foundation and historical record.
+
 ## Architecture and data flow
 
 ```text

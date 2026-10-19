@@ -5,7 +5,9 @@ complete. EXL3 loading/repacking, placement diagnostics, offload boundaries,
 catalog labels, and focused real-weight decode/prefill paths are implemented.
 Pre-load memory admission, full end-to-end/browser validation, stress and
 zero-swap acceptance, regression proof, and several sabotage/failure-path tests
-remain open. See `tasks.md` for the authoritative checklist.
+remain open. The production repack-coherence and memory-pressure closure is now
+owned by `spec/4bpw-coherence-memory-pressure`; completed format/kernel work in
+this spec remains a prerequisite. See `tasks.md` for historical task status.
 
 This spec supersedes `spec/shim-exl3-4bpw`. It also reconciles the later but
 unmerged `spec/exl3-4bpw-support` history at commit `f70275b` with the current
