@@ -1,6 +1,10 @@
 //! Transactional offline EXL3 row-major to column-major repacker.
 use kaplumba_engine::config::{Exl3Codebook, Exl3Layout};
 use kaplumba_engine::exl3::{BitRate, Codebook, decode_tile};
+use kaplumba_engine::repack_manifest::{
+    self, FormatDescriptor, MANIFEST_MAJOR, MANIFEST_MINOR, RepackManifest, TensorRelationship,
+    TensorTotals,
+};
 use kaplumba_engine::safetensors::{inspect_model_dir, is_vision_tensor_name, read_shard_header};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -288,7 +292,7 @@ fn finalize_repack(
         Ok(bytes) => {
             fs::remove_file(temp.join(".kaplumba-owner"))?;
             sync_tree(&temp)?;
-            let publish = inspect_model_dir(&temp)
+            let publish = verify_staged_manifest(&temp, None)
                 .map_err(|error| format!("temporary output validation failed: {error}"))
                 .and_then(|_| fs::rename(&temp, dst).map_err(|error| error.to_string()));
             match publish {
@@ -353,7 +357,223 @@ fn repack_into(
     for shard in shards {
         total += repack_shard(&src.join(&shard), &dst.join(&shard), metadata)?;
     }
+    let manifest = build_repack_manifest(src, dst, metadata)?;
+    repack_manifest::write_manifest(dst, &manifest)?;
+    verify_staged_manifest(dst, Some(&manifest))?;
     Ok(total)
+}
+
+fn add_total(
+    totals: &mut BTreeMap<String, TensorTotals>,
+    key: &str,
+    bytes: u64,
+) -> Result<(), String> {
+    let total = totals.entry(key.to_owned()).or_default();
+    total.tensors = total
+        .tensors
+        .checked_add(1)
+        .ok_or_else(|| format!("manifest tensor count overflow for {key}"))?;
+    total.bytes = total
+        .bytes
+        .checked_add(bytes)
+        .ok_or_else(|| format!("manifest byte count overflow for {key}"))?;
+    Ok(())
+}
+
+fn format_descriptor(bits: u8, codebook: &str, layout: &str) -> FormatDescriptor {
+    FormatDescriptor {
+        bits,
+        codebook: codebook.to_owned(),
+        layout: layout.to_owned(),
+    }
+}
+
+fn build_repack_manifest(
+    source: &Path,
+    destination: &Path,
+    metadata: &kaplumba_engine::safetensors::CheckpointMetadata,
+) -> Result<RepackManifest, Box<dyn std::error::Error>> {
+    let index: Value =
+        serde_json::from_slice(&fs::read(source.join("model.safetensors.index.json"))?)?;
+    let weight_map = index
+        .get("weight_map")
+        .and_then(Value::as_object)
+        .ok_or("index has no weight_map")?;
+    let mut shard_names = BTreeSet::new();
+    for shard in weight_map.values() {
+        shard_names.insert(
+            shard
+                .as_str()
+                .ok_or("index shard name is not a string")?
+                .to_owned(),
+        );
+    }
+    let source_files = repack_manifest::inventory_files(source)?;
+    let destination_files = repack_manifest::inventory_files(destination)?;
+    let source_total_bytes = source_files.iter().try_fold(0u64, |sum, file| {
+        sum.checked_add(file.size_bytes)
+            .ok_or("source file byte total overflow")
+    })?;
+    let destination_total_bytes = destination_files.iter().try_fold(0u64, |sum, file| {
+        sum.checked_add(file.size_bytes)
+            .ok_or("destination file byte total overflow")
+    })?;
+    let mut source_headers = BTreeMap::new();
+    let mut destination_headers = BTreeMap::new();
+    for shard in &shard_names {
+        source_headers.insert(shard.clone(), read_shard_header(&source.join(shard))?);
+        destination_headers.insert(shard.clone(), read_shard_header(&destination.join(shard))?);
+    }
+    let mut tensors = Vec::new();
+    let mut totals = BTreeMap::new();
+    for (name, shard_value) in weight_map {
+        let shard = shard_value
+            .as_str()
+            .ok_or("index shard name is not a string")?;
+        let shard_path = Path::new(shard);
+        let normalized_shard = repack_manifest::normalized_relative_path(shard_path)?;
+        let source_header = source_headers
+            .get(shard)
+            .ok_or("source shard header missing")?;
+        let destination_header = destination_headers
+            .get(shard)
+            .ok_or("destination shard header missing")?;
+        let source_tensor = source_header
+            .tensors
+            .get(name)
+            .ok_or_else(|| format!("source shard {shard} is missing tensor {name}"))?;
+        let destination_tensor = destination_header
+            .tensors
+            .get(name)
+            .ok_or_else(|| format!("destination shard {shard} is missing tensor {name}"))?;
+        let transformed = is_layer_trellis(name);
+        let class = if is_vision_tensor_name(name) {
+            "vision"
+        } else if name.contains("embed_tokens") || name.contains("token_embedding") {
+            "embedding"
+        } else if name.starts_with("lm_head.") || name.contains(".lm_head.") {
+            "head"
+        } else if transformed {
+            "layer"
+        } else {
+            "copied"
+        };
+        let module = module_for_tensor(name);
+        let storage = metadata.quantization.tensor_storage.get(module);
+        let rate = storage.map(|value| {
+            if module == "lm_head" {
+                metadata.quantization.head_bits
+            } else {
+                value
+                    .bits_per_weight
+                    .filter(|bits| bits.fract() == 0.0)
+                    .map(|bits| bits as u8)
+                    .unwrap_or(metadata.quantization.bits as u8)
+            }
+        });
+        let codebook = storage.map(|value| {
+            value
+                .codebook
+                .clone()
+                .unwrap_or_else(|| metadata.quantization.codebook.clone())
+        });
+        let source_layout = storage
+            .and_then(|value| value.layout.as_deref())
+            .or(metadata.quantization.layout.as_deref())
+            .unwrap_or("rowmajor");
+        let record = TensorRelationship {
+            name: name.clone(),
+            source_shard: normalized_shard.clone(),
+            destination_shard: normalized_shard,
+            source_start: source_tensor.start,
+            destination_start: destination_tensor.start,
+            byte_len: source_tensor.byte_len(),
+            dtype: format!("{:?}", source_tensor.dtype),
+            source_shape: source_tensor.shape.clone(),
+            destination_shape: destination_tensor.shape.clone(),
+            transformation: if transformed {
+                "tile-grid-transpose"
+            } else {
+                "copy"
+            }
+            .to_owned(),
+            rate,
+            codebook,
+            layout: Some(
+                if transformed {
+                    "colmajor"
+                } else {
+                    source_layout
+                }
+                .to_owned(),
+            ),
+            class: class.to_owned(),
+        };
+        add_total(&mut totals, class, record.byte_len)?;
+        add_total(
+            &mut totals,
+            if transformed { "transformed" } else { "copied" },
+            record.byte_len,
+        )?;
+        tensors.push(record);
+    }
+    tensors.sort_by(|left, right| left.name.cmp(&right.name));
+    let mut manifest = RepackManifest {
+        schema_major: MANIFEST_MAJOR,
+        schema_minor: MANIFEST_MINOR,
+        repacker_name: "kaplumba-exl3-repack".into(),
+        repacker_version: env!("CARGO_PKG_VERSION").into(),
+        source_format: format_descriptor(
+            metadata.quantization.bits as u8,
+            &metadata.quantization.codebook,
+            "rowmajor",
+        ),
+        destination_format: format_descriptor(
+            metadata.quantization.bits as u8,
+            &metadata.quantization.codebook,
+            "colmajor",
+        ),
+        source_files,
+        destination_files,
+        source_shard_count: u64::try_from(shard_names.len())?,
+        destination_shard_count: u64::try_from(shard_names.len())?,
+        tensor_count: u64::try_from(weight_map.len())?,
+        source_total_bytes,
+        destination_total_bytes,
+        tensors,
+        totals,
+    };
+    // File identities are sorted and paths are relative; all inputs are stable
+    // regardless of directory enumeration order.
+    manifest.source_files.sort_by(|a, b| a.path.cmp(&b.path));
+    manifest
+        .destination_files
+        .sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(manifest)
+}
+
+fn verify_staged_manifest(
+    directory: &Path,
+    expected: Option<&RepackManifest>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let observed = repack_manifest::load_and_verify(directory)?;
+    if expected.is_some_and(|expected| &observed != expected) {
+        return Err("staged repack manifest differs from generated identity".into());
+    }
+    let metadata = inspect_model_dir(directory)?;
+    let expected_format = FormatDescriptor {
+        bits: metadata.quantization.bits as u8,
+        codebook: metadata.quantization.codebook,
+        layout: metadata.quantization.layout.unwrap_or_default(),
+    };
+    if observed.destination_format != expected_format {
+        return Err(format!(
+            "staged manifest descriptor mismatch: expected {:?}, observed {:?}",
+            expected_format, observed.destination_format
+        )
+        .into());
+    }
+    Ok(())
 }
 
 fn copy_tree(src: &Path, dst: &Path) -> std::io::Result<()> {

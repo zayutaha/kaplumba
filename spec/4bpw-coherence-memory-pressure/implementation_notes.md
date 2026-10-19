@@ -196,3 +196,39 @@ preserve them and stage only the files owned by each task.
 - Initial test run exposed a malformed fixture (8,193 bytes described as U16);
   changed it to 8,194 bytes and shape `[4097]`. This was a fixture error, not a
   production format change.
+
+## T3 — Versioned BLAKE3 repack manifest
+
+- Added `crates/engine/src/repack_manifest.rs` and the workspace `blake3`
+  dependency (resolved to 1.8.7). Manifest schema 1.0 records the source and
+  destination EXL3 descriptors, repacker identity, sorted normalized relative
+  paths with file sizes and BLAKE3-256 digests, source/destination shard and
+  tensor counts, byte totals, per-tensor ranges/dtypes/shapes/transform/rate/
+  codebook/layout/class, and totals for copied/transformed plus embedding,
+  head, layer, and vision classes.
+- `kaplumba-repack-manifest.json` is authenticated against the separate
+  `kaplumba-repack-manifest.blake3` sidecar. Unknown JSON fields and unsupported
+  schema versions fail closed. Manifest validation checks normalized paths,
+  duplicate identities, digest shape, tensor dtype/shape/byte geometry,
+  transformation shape relations, shard bounds, and aggregate totals.
+- Repacking hashes every source and destination file. It validates the staged
+  manifest and output descriptor before returning, then removes the owned temp
+  marker, syncs the tree, repeats full manifest/file verification, structurally
+  inspects the checkpoint, and only then atomically publishes. The owner marker
+  and the manifest/sidecar themselves are excluded from checkpoint payload file
+  identities; the manifest sidecar binds the manifest bytes separately.
+- Tests: 7 manifest unit tests and 12 repacker tests pass. Coverage includes a
+  known BLAKE3 empty-file vector, normalized and rejected paths, file mutation,
+  sidecar tampering, unsupported major version, inconsistent totals, and
+  copied/transformed/vision/embedding/head record round trips. `cargo fmt
+  --all -- --check` and scoped `git diff --check` pass. No model or GPU was
+  loaded.
+- Sabotage: replaced the streaming BLAKE3 result with 64 zeroes; the known-vector
+  test failed with the expected/observed digest mismatch. Bypassed destination
+  file-list comparison; the payload mutation test failed because verification
+  incorrectly returned `Ok`. Bypassed sidecar comparison; the valid-JSON
+  whitespace tamper test failed because verification incorrectly returned
+  `Ok`. Restored all three checks; final focused suites pass.
+- The actual installed checkpoint was not regenerated in this CPU-only task.
+  T3 unit fixtures validate manifest mechanics; T4 must enforce this manifest
+  at model-load time before payload mapping or Metal setup.

@@ -11,6 +11,7 @@ pub mod kv_cache;
 pub mod metal;
 pub mod metrics;
 pub mod model;
+pub mod repack_manifest;
 pub mod safetensors;
 pub mod sampler;
 pub mod tokenizer;

@@ -9,6 +9,7 @@ edition = "2024"
 license = "MIT"
 
 [workspace.dependencies]
+blake3 = "1.8"
 half = "2.7.1"
 metal = "0.33.0"
 rayon = "1.12.0"
