@@ -1,7 +1,9 @@
 # Implementation notes: Gemma 4 EXL3 4 bpw integration
 
-This file currently records specification research only. No implementation or
-test-coverage claim is made.
+Implementation handover log. Work is in progress; no claim of full spec
+acceptance is made. The historical research baseline below is retained as it
+was written; later implementation notes record subsequent checkouts and test
+results.
 
 ## Research baseline — 2026-10-19
 

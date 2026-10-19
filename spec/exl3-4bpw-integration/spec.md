@@ -1,6 +1,11 @@
 # Spec: Gemma 4 EXL3 4 bpw integration
 
-Status: **drafted and researched; implementation has not started**.
+Status: **implementation in progress; acceptance is incomplete**. T1–T5 are
+complete. EXL3 loading/repacking, placement diagnostics, offload boundaries,
+catalog labels, and focused real-weight decode/prefill paths are implemented.
+Pre-load memory admission, full end-to-end/browser validation, stress and
+zero-swap acceptance, regression proof, and several sabotage/failure-path tests
+remain open. See `tasks.md` for the authoritative checklist.
 
 This spec supersedes `spec/shim-exl3-4bpw`. It also reconciles the later but
 unmerged `spec/exl3-4bpw-support` history at commit `f70275b` with the current
