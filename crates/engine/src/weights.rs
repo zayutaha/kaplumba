@@ -47,6 +47,51 @@ pub enum WeightStorage {
     Raw,
 }
 
+/// Independently selectable physical-lock policies for the two packed-weight
+/// classes with different decode traffic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeightResidencyPlan {
+    pub pin_layer_trellises: bool,
+    pub pin_vocabulary_head: bool,
+}
+
+impl WeightResidencyPlan {
+    /// Conservative default until interleaved measurements prove a smaller
+    /// locked set meets both decode and page-in gates.
+    pub fn measured_safe_default() -> Self {
+        let enabled = pin_trellis();
+        Self {
+            pin_layer_trellises: enabled,
+            pin_vocabulary_head: enabled && std::env::var_os("KAPLUMBA_UNPIN_VOCAB_HEAD").is_none(),
+        }
+    }
+
+    fn pins(self, class: WeightPinClass) -> bool {
+        match class {
+            WeightPinClass::Layer => self.pin_layer_trellises,
+            WeightPinClass::VocabularyHead => self.pin_vocabulary_head,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum WeightPinClass {
+    Layer,
+    VocabularyHead,
+}
+
+fn weight_pin_class(name: &str) -> Option<WeightPinClass> {
+    if !name.ends_with(".trellis") {
+        None
+    } else if name == "lm_head.trellis" {
+        Some(WeightPinClass::VocabularyHead)
+    } else if name.contains(".layers.") {
+        Some(WeightPinClass::Layer)
+    } else {
+        None
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ArenaSpan {
     pub segment: usize,
@@ -674,7 +719,7 @@ impl TextWeights {
         segment_bytes: u64,
         dedicated: bool,
     ) -> Result<Self, WeightError> {
-        let enabled = pin_trellis();
+        let plan = WeightResidencyPlan::measured_safe_default();
         Self::load_internal_with_mlock(
             model_dir,
             selection,
@@ -682,7 +727,7 @@ impl TextWeights {
             limit_bytes,
             segment_bytes,
             dedicated,
-            enabled,
+            plan,
             &mut system_mlock_range,
         )
     }
@@ -694,7 +739,7 @@ impl TextWeights {
         limit_bytes: u64,
         segment_bytes: u64,
         dedicated: bool,
-        mlock_enabled: bool,
+        pin_plan: WeightResidencyPlan,
         mlock_range: &mut dyn FnMut(*const std::ffi::c_void, usize) -> io::Result<()>,
     ) -> Result<Self, WeightError> {
         let mut shards = BTreeMap::new();
@@ -954,7 +999,7 @@ impl TextWeights {
         // R3 first: the embedding must never be wired, only advised for
         // single-row access. Then R2: wire the trellis.
         weights.advise_embedding_random();
-        weights.pin_trellis_pages(model_dir, mlock_enabled, mlock_range);
+        weights.pin_trellis_pages(model_dir, pin_plan, mlock_range);
         Ok(weights)
     }
 
@@ -1013,7 +1058,7 @@ impl TextWeights {
     fn pin_trellis_pages(
         &self,
         model_dir: &Path,
-        enabled: bool,
+        pin_plan: WeightResidencyPlan,
         mlock_range: &mut dyn FnMut(*const std::ffi::c_void, usize) -> io::Result<()>,
     ) {
         // Group the mapped `.trellis` ranges by shard, then merge only ranges
@@ -1023,13 +1068,15 @@ impl TextWeights {
         // something else lives in between, so runs never bridge a gap; that is
         // what keeps R3 ("`embed_tokens` is never wired") true even when the
         // embedding shares a shard with trellis tensors.
-        let mut by_shard: BTreeMap<String, Vec<(usize, usize, String)>> = BTreeMap::new();
+        let mut by_shard: BTreeMap<String, Vec<(usize, usize, String, WeightPinClass)>> =
+            BTreeMap::new();
+        let mut all_eligible_ranges = Vec::new();
         let mut excluded_tensor_bytes = 0_u64;
         let mut copied_tensor_bytes = 0_u64;
         for (name, tensor) in &self.tensors {
-            if !name.ends_with(".trellis") {
+            let Some(class) = weight_pin_class(name) else {
                 continue;
-            }
+            };
             if !tensor.spans.is_empty() {
                 excluded_tensor_bytes = excluded_tensor_bytes
                     .checked_add(tensor.source_len)
@@ -1084,23 +1131,30 @@ impl TextWeights {
                     .expect("excluded packed-weight bytes fit u64");
                 continue;
             }
-            by_shard
-                .entry(tensor.shard.clone())
-                .or_default()
-                .push((start, end, name.clone()));
+            all_eligible_ranges.push((start, end));
+            if pin_plan.pins(class) {
+                by_shard.entry(tensor.shard.clone()).or_default().push((
+                    start,
+                    end,
+                    name.clone(),
+                    class,
+                ));
+            }
         }
 
-        let eligible_ranges: Vec<_> = by_shard
+        let requested_ranges: Vec<_> = by_shard
             .values()
-            .flat_map(|ranges| ranges.iter().map(|(start, end, _)| (*start, *end)))
+            .flat_map(|ranges| ranges.iter().map(|(start, end, _, _)| (*start, *end)))
             .collect();
-        let eligible_page_bytes = unique_page_bytes(&eligible_ranges)
+        let eligible_page_bytes = unique_page_bytes(&all_eligible_ranges)
             .expect("validated eligible page ranges fit the address space");
+        let requested_page_bytes = unique_page_bytes(&requested_ranges)
+            .expect("validated requested page ranges fit the address space");
         let mut summary = MlockSummary {
             model: model_dir.display().to_string(),
             eligible_page_bytes,
-            requested_page_bytes: if enabled { eligible_page_bytes } else { 0 },
-            disabled_page_bytes: if enabled { 0 } else { eligible_page_bytes },
+            requested_page_bytes,
+            disabled_page_bytes: eligible_page_bytes.saturating_sub(requested_page_bytes),
             excluded_tensor_bytes,
             copied_tensor_bytes,
             ..MlockSummary::default()
@@ -1114,17 +1168,14 @@ impl TextWeights {
             .unwrap_or_else(|error| error.into_inner());
         let mut unique_bytes_this_load = 0_u64;
         for (_shard, mut ranges) in by_shard {
-            if !enabled {
-                continue;
-            }
             ranges.sort();
-            let mut runs: Vec<Vec<(usize, usize, String)>> = Vec::new();
+            let mut runs: Vec<Vec<(usize, usize, String, WeightPinClass)>> = Vec::new();
             for range in ranges {
                 match runs.last_mut() {
                     Some(run) if range.0 <= run.last().map_or(usize::MAX, |last| last.1) => {
-                        run.push(range);
+                        run.push((range.0, range.1, range.2, range.3));
                     }
-                    _ => runs.push(vec![range]),
+                    _ => runs.push(vec![(range.0, range.1, range.2, range.3)]),
                 }
             }
             for mut run in runs {
@@ -1132,8 +1183,10 @@ impl TextWeights {
                 // run's lowest address -- the lock's base.
                 let run_start = run.first().map_or(0, |first| first.0);
                 run.sort_by_key(|range| range.1);
-                let run_page_ranges: Vec<_> =
-                    run.iter().map(|(start, end, _)| (*start, *end)).collect();
+                let run_page_ranges: Vec<_> = run
+                    .iter()
+                    .map(|(start, end, _, _)| (*start, *end))
+                    .collect();
                 let planned_unique_bytes = unique_page_bytes(&run_page_ranges)
                     .expect("validated page ranges fit the address space");
                 let mut lock = LlamaMlock::init(run_start as *const std::ffi::c_void);
@@ -1164,7 +1217,7 @@ impl TextWeights {
                     .checked_add(lock.size())
                     .expect("successful lock prefix fits the address space");
                 let mapping_base = self.shards[&_shard].pointer.as_ptr() as usize;
-                for (_start, _end, name) in run {
+                for (_start, _end, name, _class) in run {
                     let tensor = &self.tensors[&name];
                     let tensor_start_offset = usize::try_from(tensor.start)
                         .expect("validated tensor start fits the mapped address space");
@@ -2030,6 +2083,35 @@ mod tests {
     }
 
     #[test]
+    fn weight_pin_plan_separates_layer_and_vocabulary_head() {
+        let plan = WeightResidencyPlan {
+            pin_layer_trellises: true,
+            pin_vocabulary_head: false,
+        };
+        assert_eq!(
+            weight_pin_class("model.language_model.layers.0.self_attn.q_proj.trellis"),
+            Some(WeightPinClass::Layer)
+        );
+        assert_eq!(
+            weight_pin_class("lm_head.trellis"),
+            Some(WeightPinClass::VocabularyHead)
+        );
+        assert_eq!(
+            weight_pin_class("model.language_model.layers.0.q_proj.weight"),
+            None
+        );
+        assert!(plan.pins(WeightPinClass::Layer));
+        assert!(!plan.pins(WeightPinClass::VocabularyHead));
+        assert!(
+            WeightResidencyPlan {
+                pin_layer_trellises: true,
+                pin_vocabulary_head: true,
+            }
+            .pins(WeightPinClass::VocabularyHead)
+        );
+    }
+
+    #[test]
     fn madvise_random_failure_is_reported_without_panicking() {
         assert!(!madvise_random(1, page_size()));
     }
@@ -2490,7 +2572,10 @@ mod tests {
             4 * 1024 * 1024,
             DEFAULT_SEGMENT_BYTES,
             true,
-            true,
+            WeightResidencyPlan {
+                pin_layer_trellises: true,
+                pin_vocabulary_head: true,
+            },
             &mut fail_later,
         )
         .expect("partial mlock must warn and continue loading");
@@ -2536,7 +2621,10 @@ mod tests {
             4 * 1024 * 1024,
             DEFAULT_SEGMENT_BYTES,
             true,
-            true,
+            WeightResidencyPlan {
+                pin_layer_trellises: true,
+                pin_vocabulary_head: true,
+            },
             &mut fail_first,
         )
         .expect("first-call lock errors must remain warning-and-continue");

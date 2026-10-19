@@ -372,3 +372,27 @@ preserve them and stage only the files owned by each task.
   deliberate selector sabotage made it fail with `left: 32768, right: 16384`;
   restored test passed. `cargo check -p kaplumba-cli -p kaplumba-server` and
   `git diff --check` passed. No model was loaded.
+
+## T9a — Separate layer/head pin selection
+
+- Added `WeightResidencyPlan` with independent layer-trellis and vocabulary-
+  head selections. Both stay pinned by default; `KAPLUMBA_UNPIN_VOCAB_HEAD`
+  exposes the head-unpinned candidate only for explicit A/B runs. Existing
+  `KAPLUMBA_NO_PIN_TRELLIS` still disables both classes. `weight_pin_class`
+  distinguishes `model.language_model.layers.*.trellis` and
+  `lm_head.trellis`; non-trellis and unknown tensor names are excluded.
+- Selected ranges still use the existing page-rounded, merged per-shard lock
+  path, so adjacent ranges share one incremental `LlamaMlock` run. Overall
+  `eligible_page_bytes` includes both classes, while `requested_page_bytes`
+  reflects the selected plan and `disabled_page_bytes` reports the unselected
+  remainder.
+- `weight_pin_plan_separates_layer_and_vocabulary_head` passed. Sabotaging the
+  head selector to reuse the layer flag failed with
+  `assertion failed: !plan.pins(WeightPinClass::VocabularyHead)`; restored test
+  passed. Existing `mlock_failure_latches_and_retains_successful_prefix`
+  passed, as did `cargo check -p kaplumba-engine` and `git diff --check`.
+- `scripts/gpuq status`: no active holder, 3.9 GiB top-unused, 2578 MiB swap.
+  No checkpoint was loaded. This step does not establish that head unpinning or
+  a smaller layer set passes throughput/page-in gates. T9 still needs required-
+  hot preflight, class-specific accounting, and three interleaved head and
+  candidate-layer A/B pairs at short and 16k context.

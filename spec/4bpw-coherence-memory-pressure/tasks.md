@@ -78,13 +78,26 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     metadata-based helper. Source/repacked equality follows from using only the
     validated quantization rate. Focused test passed. Commit: `d64306ea`.
 
+- [x] **T9a — Separate layer and vocabulary-head pin selection**
+  - Files: `weights.rs`, focused policy test.
+  - Intent: provide independent page-range selection for layer trellises and
+    vocabulary-head trellis; keep both pinned by default and expose head unpin
+    only as an explicit A/B setting.
+  - Verify: tensor classification and independent selection pass; selector
+    sabotage failed with `assertion failed: !plan.pins(VocabularyHead)`;
+    restored test, lock-failure regression test, engine check, and diff check
+    pass. Commit: pending.
+
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
   - Intent: account and lock layer/head ranges separately, preflight required-hot
     bytes, and choose the smallest plan that passes page-in and speed gates.
   - Verify: page rounding/deduplication, shared boundaries, lock limits/partial
     failures/unlock pairing, three interleaved head and candidate-layer A/B pairs
-    at short/16k, and pin-selection sabotage.
+    at short/16k, preflight of the required-hot range set, class-specific
+    accounting, and pin-selection sabotage. A/B evidence is pending because
+    `gpuq status` reports 3.9 GiB top-unused and 2578 MiB swap; no model was
+    loaded under this pressure.
 
 - [ ] **T10 — Lock embedding and vision exclusion invariants**
   - Files: `safetensors.rs`, `weights.rs`, placement/accounting tests.
