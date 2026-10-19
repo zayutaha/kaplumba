@@ -723,3 +723,23 @@ the repository, record its exact token count, and keep the model process under
   consumes those fields. Automated browser discovery verification remains open.
 - Full server unit suite after the schema test: `cargo test -p kaplumba-server
   --lib -- --test-threads=1`, 35 passed, 0 failed.
+
+## Forced 4 bpw load at 16k (2026-10-19)
+
+- At the user's explicit request, temporarily bypassed the 4 bpw admission guard
+  via `KAPLUMBA_FORCE_LOAD=1` for one production CLI run at
+  `KAPLUMBA_CONTEXT_LIMIT=16384`. The temporary source bypass was removed and
+  the release CLI rebuilt with the normal guard immediately after the run.
+- `scripts/gpuq try --` loaded `~/.kaplumba/models/Gxma-4-bit-split` in 9.175 s,
+  generated `Ready` (1 token), and reported 11.277 prefill tok/s for a 16-token
+  prompt. Load placement reported 20,041,212,740 B checkpoint, 18,889,725,668 B
+  selected text, 1,151,487,072 B vision, 2,818,572,288 B mapped embedding,
+  15,937,044,480 B pinned and 16,077,854,436 B residency.
+- Global `vm.swapusage` rose from 3,495.44 MiB to 5,037.94 MiB (+1,542.50 MiB);
+  `gpuq status` afterward showed 0.4 GiB top-unused. The CLI process exited
+  normally. Its `time -l` output reported 0 swap-outs for the process, which
+  does not negate the observed system-wide swap increase.
+- Result: the model can load and generate when forced, but this does not meet the
+  no-swap operating requirement. The normal 4 bpw admission guard remains
+  enabled; do not bypass it under the current memory conditions. No force-load
+  flag or other source change was retained.
