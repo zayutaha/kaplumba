@@ -60,6 +60,7 @@ Implementation is underway. Complete one task at a time, update this file and
     tile. Reintroducing the 48-word width failed at rate 1.
 
 - [ ] **T6 — Replace destructive repacking with transactional validation**
+  - Implementation commit: `380f95ea`; runtime and full fixture validation pending.
   - Files: `crates/engine/src/bin/repack_model.rs`, repacker integration tests.
   - Intent: refuse an existing destination, write an owned sibling temporary
     directory, align all tensors, preserve source/unknown metadata/vision bytes,

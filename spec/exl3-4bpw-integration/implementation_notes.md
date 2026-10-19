@@ -329,5 +329,33 @@ the repository, record its exact token count, and keep the model process under
   equality.
 - Replaced the computed tile width with 48 as sabotage. The rate-1 test failed
   with `TrellisLength { actual: 16, expected: 48 }`. Restored the dynamic width.
-- The repacker still calls the legacy wrapper until T6 switches it to each
-  module's validated rate; the lm_head row-major exception remains there.
+- T6 replaced the repacker's legacy call with per-module rate-aware transposition
+  and retained the row-major lm_head exception.
+
+## T6 — transactional, rate-aware repacker (implementation committed; runtime validation pending)
+
+- Implementation commit: `380f95ea` (`spec/exl3-4bpw-integration: T6 transactional repacker`).
+- Replaced destructive destination removal with refusal on existing destinations,
+  a sibling temporary directory carrying `.kaplumba-owner`, and atomic sibling
+  rename after complete `inspect_model_dir` validation. A stale temp without the
+  exact ownership marker is refused; a marked stale temp is removed. Error paths
+  clean the temporary output.
+- Source checkpoint metadata is validated before copying. Each non-head layer
+  trellis resolves its module descriptor and uses `reorder_tensor_to_colmajor_rate`
+  at that module's bit rate. `lm_head` remains row-major. Tensor starts and
+  safetensors headers are 64-byte aligned; source JSON metadata and non-safetensors
+  files/directories are preserved, while vision tensors in shards are copied
+  byte-for-byte.
+- Each transposed tensor compares decoded first, middle, and last tiles before
+  writing the reordered words. The completed temporary checkpoint is re-parsed
+  and validated before publication.
+- `cargo check -p kaplumba-engine --bin repack_model --quiet` and test compilation
+  (`cargo test -p kaplumba-engine --bin repack_model --no-run --quiet`) completed.
+  Runtime test execution did not complete: the produced test binary remained in
+  `_dyld_start` with 0 CPU time for >30 s, including when called directly; it was
+  interrupted. The tests cover existing-destination refusal, head/vision routing,
+  sibling temp naming, and owned/unowned stale temp cleanup. Full fixture-based
+  repack, I/O failure injection, and sabotage checks remain outstanding.
+- The implementation holds a complete source and reordered `u16` tensor in host
+  memory while transposing. This can be a high peak for large tensors and needs
+  measurement or a bounded-memory transpose before production-scale repacking.
