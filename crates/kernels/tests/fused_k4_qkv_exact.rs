@@ -89,8 +89,8 @@ fn fused_exact_k4_qkv_matches_serial_raw_and_final_bits_and_uses_v_route() {
     let transformed = buffer_from_u16(&device, &transformed_values);
     let signs = [
         buffer_from_u16(&device, &vec![f16::from_f32(1.0).to_bits(); WIDTHS[0]]),
-        buffer_from_u16(&device, &vec![f16::from_f32(1.0).to_bits(); WIDTHS[1]]),
-        buffer_from_u16(&device, &vec![f16::from_f32(1.0).to_bits(); WIDTHS[2]]),
+        buffer_from_u16(&device, &vec![f16::from_f32(-1.0).to_bits(); WIDTHS[1]]),
+        buffer_from_u16(&device, &vec![f16::from_f32(0.5).to_bits(); WIDTHS[2]]),
     ];
     let serial_raw: [Buffer; 3] = std::array::from_fn(|i| raw(&device, WIDTHS[i]));
     let serial_half: [Buffer; 3] = std::array::from_fn(|i| half_output(&device, WIDTHS[i]));
@@ -122,6 +122,7 @@ fn fused_exact_k4_qkv_matches_serial_raw_and_final_bits_and_uses_v_route() {
             )
             .expect("serial exact K4 GEMV");
     }
+    assert_eq!(serial.dispatches_encoded(), 6, "three GEMVs + finalizers");
     serial.commit_and_wait().expect("serial completion");
 
     let mut fused = MetalEncoder::new(&queue).expect("fused encoder");
@@ -153,6 +154,7 @@ fn fused_exact_k4_qkv_matches_serial_raw_and_final_bits_and_uses_v_route() {
             K,
         )
         .expect("fused exact K4 GEMV");
+    assert_eq!(fused.dispatches_encoded(), 2, "one GEMV + one finalizer");
     fused.commit_and_wait().expect("fused completion");
 
     for i in 0..3 {

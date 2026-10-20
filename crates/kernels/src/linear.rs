@@ -4203,21 +4203,28 @@ impl LinearKernels {
             groups * 256,
             256,
         )?;
-        for (raw, signs, output, out_features) in [
-            (raw_a, signs_a, output_a, out_features_a),
-            (raw_b, signs_b, output_b, out_features_b),
-            (raw_c, signs_c, output_c, out_features_c),
-        ] {
-            let blocks = to_u32(out_features / 128, "output dimension")?;
-            encoder.dispatch_1d(
-                &self.finalize_simd_pipeline,
-                &[Some(raw), Some(signs), Some(output)],
-                &blocks.to_le_bytes(),
-                u64::from(blocks) * 32,
-                32,
-            )?;
-        }
-        Ok(())
+        let blocks_a = to_u32(out_features_a / 128, "Q output dimension")?;
+        let blocks_b = to_u32(out_features_b / 128, "K output dimension")?;
+        let blocks_c = to_u32(out_features_c / 128, "V output dimension")?;
+        let blocks_abc = [blocks_a, blocks_b, blocks_c];
+        let total_blocks = u64::from(blocks_a + blocks_b + blocks_c);
+        encoder.dispatch_1d(
+            &self.finalize_simd3_pipeline,
+            &[
+                Some(raw_a),
+                Some(signs_a),
+                Some(output_a),
+                Some(raw_b),
+                Some(signs_b),
+                Some(output_b),
+                Some(raw_c),
+                Some(signs_c),
+                Some(output_c),
+            ],
+            params_bytes(&blocks_abc),
+            total_blocks * 32,
+            32,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]

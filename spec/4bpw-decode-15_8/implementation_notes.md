@@ -899,3 +899,27 @@ and prefill research files remain untouched.
 - F11c diagnostic evidence/trace commit: `c99b5d88`; status/hash ledger update:
   pending.
 
+## 2026-10-21 — F12a: one dispatch for three exact QKV finalizers
+
+- Changed `encode_gemv_fused3_k4_exact` to use the existing
+  `linear_finalize_simd3` pipeline after its fused GEMV. It binds the same
+  three raw/sign/output buffer triples and exact per-output block counts as the
+  existing K3 helper; finalizer arithmetic is unchanged. Fused QKV now encodes
+  two dispatches total (one GEMV + one finalizer), versus six serial exact
+  GEMVs/finalizers.
+- Strengthened the focused test with distinct Q/K/V output-sign values and
+  `MetalEncoder::dispatches_encoded()` assertions (serial6, fused2). The test
+  passes with exact raw FP32 and final FP16 bits for all three outputs; the V
+  weight-route mutation still fails its raw comparator.
+- Finalizer mapping sabotage changed K's bound output-sign buffer to V's.
+  The focused test failed with `projection 1 final FP16 bits`, proving the test
+  detects a wrong finalizer route. Restoring K's sign binding made the same
+  test pass. This failure is diagnostic and was intentionally not committed.
+- Commands: `cargo fmt --check`; then
+  `scripts/gpuq status`; then
+  `scripts/gpuq try -- env KAPLUMBA_K4_COLMAJOR_W2_EXACT=1 cargo test -p
+  kaplumba-kernels --test fused_k4_qkv_exact -- --nocapture`.
+- This saves two dispatches in the opt-in route but has no model-level speed
+  evidence yet. Rebuild and remeasure before making any performance claim.
+- F12a commit: pending.
+
