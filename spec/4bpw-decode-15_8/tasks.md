@@ -39,7 +39,7 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     slower; no benefit is resolved against A/A. No real-model integration or
     real-weight expansion was justified after the performance failure.
 
-- [ ] **F2 — Test reuse of already computed K4 transforms and utility geometry**
+- [x] **F2 — Test reuse of already computed K4 transforms and utility geometry**
   - Files: isolated research source/evidence and specification documents only.
   - Intent: ordinary K4 projection calls use `pretransformed=false` when input
     vectors differ, despite precomputed QKV/Gate/Up buffers. Test binding the
@@ -50,6 +50,22 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     real-weight fixtures; wrong-offset/missing-write mutations fail; benchmark
     the complete ordinary/candidate sequences and A/A. Any useful result still
     requires full-model token/logit/performance proof before integration.
+  - Outcome: complete-vector census confirms290 repeated transforms per step.
+    Real sliding/full QKV and MLP stage bits match; four actual mutations fail.
+    Two long screens show sliding-QKV reuse gains3.21%/2.58% (16 ABBA pairs
+    each); MLP/full-QK gains are smaller. Geometry alone is not qualified.
+    Reuse merits an isolated integration screen, not default promotion or a
+    claim of15.8 tok/s. Commit: pending.
+
+- [ ] **F3 — Diagnose the remaining gap with native K4 counters**
+  - Files: bounded capture/replay research sources, native text/JSON exports and
+    this spec's evidence/notes; no product integration.
+  - Intent: capture actual unchanged K4 FFN/narrow PSOs, establish compiler and
+    native limiter evidence, and select further work from the measured budget.
+  - Verify: exact PSO/shape/grid identities, bounded capture, output checksum,
+    finite counter values/units and no concurrent GPU owner. Collect/replay
+    serially through the canonical lock. Do not call capture timing a new
+    application baseline or assume a counter diagnoses all model work.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
@@ -101,6 +117,27 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     owner or whole-model trace copy. Instrumented timing stays diagnostic.
     Record whether further kernel work has a plausible measured budget.
     Commit: pending.
+
+- [ ] **T4a — Expose validated transformed-input offsets**
+  - Files: `crates/kernels/src/linear.rs`, focused buffer/route tests, callers
+    only as needed for a default offset0. Product work requires authorization.
+  - Intent: make an already prepared K4 input row bindable without changing its
+    arithmetic. Check alignment, overflow/extent and route support before GPU
+    encoding; preserve existing offset0 behavior.
+  - Verify: offset0/nonzero raw identity, undersized/misaligned/overflowing rows,
+    unsupported descriptors and pretransformed=false; corrupt selected offset
+    and observe actual output failure. Commit: pending.
+
+- [ ] **T4b — Consume existing K4 QKV and MLP transform rows**
+  - Files: `crates/engine/src/model.rs`, focused production-route and real-model
+    coherence tests, specification evidence.
+  - Intent: bind the proven per-projection rows and skip repeated transforms
+    after their preparation. Keep finalizers/GELU/normalizations unchanged.
+  - Verify: preparation disabled/shared/different vectors, missing-V/full/SWA,
+    scratch lifetime, source/repack actual-route mutations, stage/logit/token
+    identity and interleaved unprofiled whole-model A/B. Geometry32 first;
+    measure64 separately only if justified. No default promotion until all
+    existing quality/memory and application benefit gates pass. Commit: pending.
 
 - [ ] **T5 — Implement an isolated native-32 K4 extractor candidate**
   - Gate: F0 rejected the tested spelling; do not repeat it unchanged. Recover

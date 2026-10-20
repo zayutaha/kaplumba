@@ -272,3 +272,79 @@ acceptance. F0 checkpoint commit: `652313e8`; staged whitespace checks pass.
 Research sources, mutation evidence, timing results and F2 continuation were
 committed as `f90d371e` (`spec/4bpw-decode-15_8: F1 reject partial split`).
 
+## 2026-10-20 — F2: existing transformed rows are a qualified small mechanism
+
+- Source: `research/transform_reuse.swift`; unchanged production linear,
+  repacked, algebra and element libraries/default Metal compilation. No new
+  kernel arithmetic, product edits, model loading or extra model-weight copy.
+- Complete actual SUH-vector census across60 layers finds unequal QKV and
+  Gate/Up vectors in every layer. Their ordinary K4 fallbacks repeat170 QKV
+  and120 Gate/Up transforms after preparation. This is a graph/dispatch count,
+  not290 removed projections or a measured application speedup.
+- Same transform/finalizer PSOs with32/64/128/256/512/1024 threads match all
+  output bits and prefix/suffix canaries at widths128,256,384,640,1024,5376,
+  8192,16384,21504 with random, half-edge and signed-zero inputs. Actual device
+  results contradict `linear.metal:465–474`'s claim that64 threads necessarily
+  writes nothing at42 blocks. Do not change the default based on that fact:
+  geometry alone has no replicated chain-level timing benefit.
+- Fused input-norm QKV rows match standalone transforms of the stored half
+  normed row at six widths, V present/absent and three fixtures. Real layer0
+  Q/K/V widths8192/4096/4096 and layer5 Q/K widths16384/2048 match every raw
+  FP32/final FP16 bit using their actual trellises/SUH/SVH. Real layer0 MLP
+  matches Gate/Up raw/half, GELU activation, Down transformed input, Down raw
+  and output half. Three input fixtures and geometry32/64/128/256 tested.
+  Inputs/norm vectors are synthetic: no generated activations or model logits
+  were tested. No claim of universal/all-model exactness is made.
+- Actual final-source mutations exit1: missing transform grid produces256
+  differences at width5376/g64; missing finalizer grid produces256; wrong Up
+  input changes21504 Up raw values and5362 final Down half values; wrong QKV
+  offset changes4096 K and4096 V raw values. Logs are
+  `evidence/f2-sabotage-{missing,missing-finalize,offset,qkv-offset}.log`.
+  Restored final confirmation exits0 through the complete positive/timing path.
+- Long cold rotating sets: MLP520224768B, sliding QKV440401920B, full
+  QK445906944B. Each timestamp covers the complete chain, including preparation,
+  projection transforms/GEMVs/finalizers and MLP GELU/Down work.32 MLP rotations
+  or16 QKV rotations per buffer;16 ABBA pairs and8 A/A controls per arm.
+  No sum of independent percentages or cold microbenchmark equals app speed.
+
+| Reuse-only chain | Screen1 paired gain | Screen2 paired gain | Screen2 median paired saving |
+|---|---:|---:|---:|
+| sliding QKV |3.2135% (1.8066…6.5407)|2.5784% (0.7942…4.4902)|5.6089us/layer|
+| full QK |1.6431% (0.0360…3.7716)|1.3635% (−0.0843…3.8546)|3.1257us/layer|
+| MLP |0.7048% (−0.5244…1.0982)|0.5433% (−0.2899…1.0017)|3.8593us/layer|
+
+- Screen2 sliding A/A median−0.2027%, range−0.7900…1.1575%; all16 candidate
+  pairs are faster in both sliding screens. Screen1 A/A median−0.4160%, range
+  −1.4614…0.7563%. Narrow QKV is the clearest positive signal. Full QK and
+  MLP remain small relative to control variation.64-thread geometry alone MLP
+  median+0.0677% then−0.0016%; do not integrate geometry based on these numbers.
+- Screen1 is `evidence/f2-long-repeated.log` (before adding a separate finalizer
+  mutation selector; the normal arithmetic/timing path is unchanged). Screen2
+  is `evidence/f2-confirmation.log`, final source SHA256
+  `1bb522f03708530b9449ec1664cc6b30bcf46d6b07e7b92a6438a8375a973b7a`,
+  executable `ec704d09c357f08118601b154f8357542c108192be80aba035d8a30c373f1e37`.
+- Ending status: no live GPU owner, about2.0GiB unused, existing swap1788MiB;
+  exact ending `vm.swapusage`1788.31M. No full-model memory acceptance was run.
+  Reuse requires no additional scratch; production lifetime and memory behavior
+  still require T4a/T4b/T11.15.8 tok/s and physical250 GB/s remain unproven.
+- Revised plan prioritizes explicit validated transformed offsets and exact K4
+  consumers; native-32 and fused-finalizer failures stay rejected. F3 will use
+  native K4 observations for the larger residual gap. No default changed.
+
+Reproduction (status before every GPU invocation; temporary executable):
+
+```sh
+swiftc -O spec/4bpw-decode-15_8/research/transform_reuse.swift \
+  -o /tmp/kaplumba-4bpw-158-research/transform_reuse
+scripts/gpuq status
+scripts/gpuq try -- env KAPLUMBA_TRANSFORM_LONG=1 KAPLUMBA_TRANSFORM_ONLY64=1 \
+  /tmp/kaplumba-4bpw-158-research/transform_reuse "$PWD"
+# Independently repeat each selector; each invocation must exit1.
+scripts/gpuq status
+scripts/gpuq try -- env KAPLUMBA_TRANSFORM_QUICK=1 \
+  KAPLUMBA_TRANSFORM_SABOTAGE=missing \
+  /tmp/kaplumba-4bpw-158-research/transform_reuse "$PWD"
+# Selectors: missing, missing-finalize, offset, qkv-offset.
+# Restore by unsetting KAPLUMBA_TRANSFORM_SABOTAGE and rerun the long command.
+```
+

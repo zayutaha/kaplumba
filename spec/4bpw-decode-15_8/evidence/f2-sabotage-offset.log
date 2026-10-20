@@ -1,0 +1,75 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) default_math=true sabotage=offset
+GEOMETRIES [32, 64, 128, 256, 512, 1024] simd=32/32
+GEOMETRY_CHECK n=128 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=256 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=384 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=640 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=1024 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=5376 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=8192 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=16384 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=21504 fixtures=3 kernels=2 all_bits_and_canaries=true
+VECTOR_CENSUS unequal_QKV_layers=60 repeated_QKV_transforms=170 unequal_MLP_layers=60 repeated_MLP_transforms=120
+QKV_CHECK n=128 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=128 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=128 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=128 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=128 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=128 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=256 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=256 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=256 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=256 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=256 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=256 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=384 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=384 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=384 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=384 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=384 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=384 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=640 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=640 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=640 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=640 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=640 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=640 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=1024 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=1024 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=1024 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=1024 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=1024 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=1024 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=5376 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=5376 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=5376 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=5376 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=5376 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=5376 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_PRECOMPUTED_QUALIFIED true
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=0 geometry=32 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=0 geometry=64 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=0 geometry=128 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=0 geometry=256 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=1 geometry=32 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=1 geometry=64 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=1 geometry=128 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=1 geometry=256 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=2 geometry=32 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=2 geometry=64 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=2 geometry=128 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=2 geometry=256 raw=[0, 0, 0] half=[0, 0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=0 geometry=32 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=0 geometry=64 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=0 geometry=128 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=0 geometry=256 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=1 geometry=32 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=1 geometry=64 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=1 geometry=128 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=1 geometry=256 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=2 geometry=32 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=2 geometry=64 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=2 geometry=128 raw=[0, 0] half=[0, 0]
+REAL_QKV_CHECK layer=5 widths=[16384, 2048] fixture=2 geometry=256 raw=[0, 0] half=[0, 0]
+REAL_MLP_CHECK fixture=0 geometry=32 gate_up_raw=[0, 21504] gate_up_half=[0, 21440] activation=21430 down_transform=21436 down_raw=5376 output=5356
+FAIL MLP reuse/geometry stage equality fixture=0 g=32

@@ -37,13 +37,31 @@ all candidate gates passed. Baseline/probe clone outputs match on all twelve
 GEMV fixtures. Full-model generation, fixed-seed sampler regression and production
 dispatch integration were not run; no candidate qualified for that stage.
 
-## Continued work
+## F1: exact partial partitioning adds cost
 
-The user requested new experiments until a useful mechanism is found. F1 tests
-preserving the baseline's eight separate FP32 partial sums while partitioning
-their computation across smaller scheduling domains, followed by the same ordered
-reduction. This preserves a property lost by conventional split-K; feasibility
-is still unproven. See `../plan.md` and `../tasks.md`.
+All four variants preserve raw/final output on twelve synthetic shapes; corrupt
+partial/reordered reduction mutations fail. Full two-kernel cold timings are
+mostly1–6% slower. Reject for speed; see `../evidence/f1-*`.
 
-The15.8 tok/s target and all quality/memory gates remain open. No product engine
-source or default was changed by F0.
+## F2: reuse already prepared transform rows
+
+Actual complete-vector census finds290 repeated transforms per decode step.
+Reusing their correct offsets with unchanged K4 and utility PSOs preserves every
+tested raw/final stage bit on real layer0 sliding QKV, layer5 full QK and layer0
+MLP weights, with random/half-edge/signed-zero synthetic input. Wrong QKV/Up
+offsets and missing transform/finalizer grids each fail with a diagnostic.
+
+Two16-pair long rotating screens show sliding-QKV reuse-only gains3.21% and
+2.58%; every pair is faster. Full-QK gains1.64%/1.36% and MLP0.70%/0.54% are
+smaller relative to A/A variation. These are complete local chains, not whole
+model token rates. Geometry alone is not a replicated benefit. Sources,
+commands, controls and limitations are in `../implementation_notes.md`; raw
+logs are `../evidence/f2-*`.
+
+**Decision:** buffer reuse merits an isolated implementation screen using the
+existing32-thread utility geometry. Preserve all preparation/fallback/lifetime
+checks and exactness gates. No product integration or default promotion has
+occurred. This small mechanism does not close the11.54ms target gap. F3 collects
+actual native K4 evidence before choosing further work.
+
+The15.8 tok/s target and full-model quality/memory gates remain open.

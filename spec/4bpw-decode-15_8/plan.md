@@ -9,9 +9,9 @@ verified source / repack metadata + existing measured evidence
     -> native K4/K8 capture + separate step / role attribution
     -> measured feasibility budget
          |
-         +-> native-32 K4 extraction candidate
-         +-> K4 Gate/Up launch grouping, then exact finalizer
-         +-> QKV/QK or utility work only if the budget supports it
+         +-> reuse existing per-projection transform buffers (F2 positive)
+         +-> unchanged-PSO launch geometry (conditional, small/noisy benefit)
+         +-> further K4 work selected from native counters and residual budget
     -> independent integer + production raw / FP16 mutation gates
     -> real checkpoint teacher-forced and token/sampler parity
     -> repeated unprofiled A/B with valid memory telemetry
@@ -259,6 +259,50 @@ Also measure larger threadgroups for `linear_input_transform` and
 threadgroups carefully: active SIMD groups must be complete, guards must preserve
 all writes and padding, and actual device results take precedence over old source
 comments. This is separate from the rejected arithmetic fusion.
+
+### F2 observations and intended integration
+
+The checkpoint's complete input vectors differ in all60 layers: ordinary K4
+repeats170 Q/K/V and120 Gate/Up transforms per step. Actual compiled PSOs match
+raw FP32/final FP16 on real layer0 sliding and layer5 full-attention tensors and
+the real layer0 MLP, with random, half-edge and signed-zero synthetic inputs.
+The ordinary finalizers, GELU and normalization boundaries remain separate.
+Wrong QKV/Up offsets and incomplete transform/finalizer grids fail explicitly.
+
+Long rotating-chain measurements qualify reuse for a future implementation
+screen. They do not qualify15.8 tok/s or a new default. Narrow QKV chains show
+the clearest local benefit. Keep unchanged32-thread utility geometry as the
+first integration arm so reuse's benefit is isolated; geometry64 is a separate
+conditional arm. Do not add percentages across chains or extrapolate a full
+model rate from these fixtures.
+
+T4a adds an explicit byte offset to a validated private decode interface (or an
+equivalently validated buffer subview). Before any dispatch, check alignment,
+checked offset+K*2 extent, actual prepared descriptor and supported K4 route.
+Retain offset0 for all existing callers. T4b binds Q/K/V at0/K*2/2*K*2 bytes
+and Gate/Up at0/K*2 bytes only after their exact preparations ran. Do not let an
+earlier ordinary projection overwrite later prepared rows. Preserve missing-V,
+shared-vector, disabled-preparation, prefill and unsupported-descriptor fallback
+behavior; never set `pretransformed=true` using only vector inequality.
+
+No extra scratch is required. Projection finalization cannot overwrite the
+prepared input rows; Gate/Up rows expire after their last projection, before
+the Down transform reuses scratch. Verify lifetimes through the actual engine
+route and whole-model teacher-forced/greedy comparisons before end-to-end A/B.
+The native-32/finalizer/partition failures remain rejected; T5–T9 are conditional
+research gates, not an instruction to implement failed experiments.
+
+### F3: obtain native K4 evidence for the larger remaining gap
+
+After F2, capture the actual unchanged K4 PSO on representative FFN and narrow
+shapes in a bounded standalone probe. Use programmatic Metal capture and the
+previously validated `gpudebug` replay route. Serialize capture and replay under
+the canonical engine GPU lock. Export compiler statistics, relevant native
+limiters and tool-labelled physical bandwidth. Check shader/dispatch identity,
+finite values and trace scope. Replay timing/cold-cache effects remain
+diagnostic. Never copy the entire model into a trace. Use evidence to propose
+the next mechanism; the captured K3 results from older specs cannot substitute
+for K4 observations. A counter capture alone is not a candidate speed gain.
 
 ## 5. File/module touchpoints
 

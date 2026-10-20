@@ -1,0 +1,8 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) default_math=true sabotage=missing-finalize
+GEOMETRIES [32, 64, 128, 256, 512, 1024] simd=32/32
+GEOMETRY_CHECK n=128 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=256 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=384 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=640 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=1024 fixtures=3 kernels=2 all_bits_and_canaries=true
+FAIL finalize complete writes/bits n=5376 g=64 fixture=0 differences=256

@@ -1,0 +1,51 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) default_math=true sabotage=qkv-offset
+GEOMETRIES [32, 64, 128, 256, 512, 1024] simd=32/32
+GEOMETRY_CHECK n=128 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=256 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=384 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=640 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=1024 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=5376 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=8192 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=16384 fixtures=3 kernels=2 all_bits_and_canaries=true
+GEOMETRY_CHECK n=21504 fixtures=3 kernels=2 all_bits_and_canaries=true
+VECTOR_CENSUS unequal_QKV_layers=60 repeated_QKV_transforms=170 unequal_MLP_layers=60 repeated_MLP_transforms=120
+QKV_CHECK n=128 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=128 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=128 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=128 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=128 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=128 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=256 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=256 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=256 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=256 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=256 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=256 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=384 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=384 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=384 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=384 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=384 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=384 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=640 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=640 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=640 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=640 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=640 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=640 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=1024 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=1024 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=1024 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=1024 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=1024 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=1024 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=5376 fixture=0 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=5376 fixture=0 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=5376 fixture=1 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=5376 fixture=1 hasV=1 bit_differences=[0, 0, 0]
+QKV_CHECK n=5376 fixture=2 hasV=0 bit_differences=[0, 0]
+QKV_CHECK n=5376 fixture=2 hasV=1 bit_differences=[0, 0, 0]
+QKV_PRECOMPUTED_QUALIFIED true
+REAL_QKV_CHECK layer=0 widths=[8192, 4096, 4096] fixture=0 geometry=32 raw=[0, 4096, 4096] half=[0, 4084, 4089]
+FAIL QKV reused offsets/stage bits layer=0 fixture=0 g=32
