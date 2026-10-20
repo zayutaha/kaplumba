@@ -342,7 +342,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     bit-identical in focused synthetic comparisons and real-checkpoint
     teacher-forced logits, and measures 13.363 tok/s median across three
     interleaved pairs versus 12.613 fallback. It is still 2.337 tok/s below
-    target, so this task remains open. Checkpoint commit: `f0bf6e42`. Evidence: `evidence/t15-exact4-*`.
+    target, so this task remains open. Checkpoint commit: `76147b9f`. Evidence: `evidence/t15-exact4-*`.
 
 - [ ] **T16 — Protect performance and close the spec**
   - Files: regression evidence, `tasks.md`, `implementation_notes.md`, and parent
