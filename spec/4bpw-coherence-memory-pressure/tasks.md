@@ -194,7 +194,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     short/inferred spans. Sabotaging sliced GEMV to ignore its span failed with
     `packed buffer length 6178 does not match 6144`, then the restored test
     passed. Evidence: `evidence/t6e-benchmark-forced-pair.json`. Code commit:
-    pending.
+    `4e537981`.
   - Finding: the first throughput run failed before timing with packed length
     22,024,960 B vs expected 22,020,096 B, a 4,864 B tail from the aligned
     buffer view. Root cause was the unsliced GEMM call; the same unsafe length
