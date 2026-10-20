@@ -757,3 +757,44 @@ and prefill research files remain untouched.
   `df69c87dbe6ed6bf78db315b3c4f9d2a6339270c90ec08928a3323c1e37024bc`.
 - F9 commit: `b5cde05a`; task/hash ledger update: `648eb36a`.
 
+## 2026-10-20 — F10: one exact dispatch for Q/K/V is promising
+
+- `research/fused_qkv.swift` derives a fused kernel from the production exact K4
+  body. It flattens the Q/K/V output-tile grids. Every threadgroup selects one
+  projection and local tile uniformly, then uses that projection's separate
+  packed weights, transformed-input buffer, shape and output. Its body keeps the
+  original loads, state decoding, accumulator order and threadgroup reduction.
+  The comparison sequence includes three unchanged GEMVs plus three identical
+  finalizers versus one fused GEMV plus the same finalizers.
+- Synthetic Q256/K128/V128 and layer0 real Q8192/K4096/V4096 raw FP32 and
+  finalized FP16 outputs are bit-identical using random half inputs. This is a
+  projection-level identity check, not actual model activations/coherence.
+  Routing V through K weights causes the synthetic V comparator to fail with
+ 128 raw/128 final-half differences (`f10-sabotage-route.log`).
+- Three initial16-pair screens gave real layer0 paired medians+2.18%,+4.00%,
+  +4.19%; two improved32-pair screens gave+5.59% and+6.45%. Final run medians
+  are serial0.327375ms/fused0.295500ms, paired gain+6.45%, serial A/A−0.356%,
+  fused A/A+0.034%. Its paired gain range−1.90…+69.50%; serial A/A had a
+  +30.81% extreme and fused A/A ranged−8.51…+1.72%. Pair-level arrays are
+  retained in `evidence/f10-fused-qkv-pairs.log`. Positive direction is
+  repeatable, but timing is noisy and not a model-level gain.
+- The final harness reuses preallocated serial shape buffers; before that fix,
+  each serial projection allocated a small shape buffer during encoding. GPU
+  timestamps exclude CPU setup but the cleaned harness removes this confound.
+  It still does not load actual SUH-transformed model vectors, measure full
+  generation, or prove memory admission. F10 justifies an opt-in product
+  prototype and forced source/repack coherence checks; do not promote by
+  default or claim the15.8 target.
+- Reproduce: `swiftc -O spec/4bpw-decode-15_8/research/fused_qkv.swift
+  -o /tmp/kaplumba-fused-qkv`, `scripts/gpuq status`, then
+  `scripts/gpuq try -- /tmp/kaplumba-fused-qkv "$PWD"`. Mutation:
+  `scripts/gpuq try -- env KAPLUMBA_FUSED_QKV_SABOTAGE=route
+  /tmp/kaplumba-fused-qkv "$PWD"` exits1 on synthetic V selection.
+- Probe SHA256
+  `7d16b9808b486f1e07a5a52a9bb5e75c3e08652bda01bb3cb627e51c5ae64366`;
+  final pair log SHA256
+  `6c490ffcac5bfc05235eb55b7f365abcec222bf627660a05a0aa38f00b5acf2a`;
+  mutation log SHA256
+  `fa4fb0b4f61f3d3957181facaa7ee81438c32958cc8ad4d3dec5e8f872fb268a`.
+- F10 commit: pending.
+

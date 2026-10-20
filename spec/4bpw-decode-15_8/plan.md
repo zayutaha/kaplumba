@@ -434,6 +434,28 @@ Corrupting the selected entry10570 caused1 raw and128 final-half differences.
 Random LUT reads were decisively slower: real Gate−80.59%, Down−80.13%, K−81.30%.
 Reject lookup decoding; the added per-state reads overwhelm any ALU savings.
 
+### F10: fuse the three K4 QKV GEMV dispatches
+
+K4 Q/K/V projections use the same input width but separate packed weights,
+transformed activations and output widths. Test one flattened grid over their
+output tiles. Each threadgroup selects Q, K or V uniformly from its global
+group index, then executes the unchanged exact K4 body with the corresponding
+weight/input/output buffers and local output-tile index. Keep per-projection
+K order, reduction, and output buffer independent. Compare one fused dispatch
+against three unchanged dispatches in the same command buffer on synthetic and
+real layer0 Q/K/V weights. Require raw/final bits exactly and selected route
+corruption to fail. Measure dispatch-sequence timing with paired/A/A controls;
+reject if branch/index overhead erases launch savings. This targets dispatch
+overhead only and cannot reduce packed-weight bytes or establish 15.8 tok/s.
+F10 outcome: raw/final bits matched on synthetic Q256/K,V128 and layer0
+Q8192/K,V4096. A V-to-K route mutation failed with128 raw and128 half
+differences. Three initial paired medians were+2.18%,+4.00%,+4.19%; with
+preallocated shape buffers and32 pairs, two paired medians were+5.59%,+6.45%
+(serial0.3274ms/fused0.2955ms), with serial/fused A/A medians−0.36%/+0.03%.
+The final pair range still includes timing outliers, so this justifies an
+isolated product prototype/full-model coherence screen, not a production speed
+claim or default route.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |

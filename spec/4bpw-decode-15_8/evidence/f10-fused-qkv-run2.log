@@ -1,0 +1,10 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) exact_body=true sabotage=
+BITS synthetic projection=0 K=128 N=256 raw=0 final_half=0
+BITS synthetic projection=1 K=128 N=128 raw=0 final_half=0
+BITS synthetic projection=2 K=128 N=128 raw=0 final_half=0
+TIMING synthetic serial_ms=0.049687514547258615 fused_ms=0.03771876799874008 gain_pct=33.83174776911565 range=-56.08867183876409...40.804928805634134 A_A=0.04241661813071396 A_A_range=-2.079016997299432...774.0780155427763
+BITS real_layer0 projection=0 K=5376 N=8192 raw=0 final_half=0
+BITS real_layer0 projection=1 K=5376 N=4096 raw=0 final_half=0
+BITS real_layer0 projection=2 K=5376 N=4096 raw=0 final_half=0
+TIMING real_layer0 serial_ms=0.7683124858886003 fused_ms=0.7382500043604523 gain_pct=4.001695071320754 range=-29.385283555068742...49.80054389113884 A_A=23.6373202443241 A_A_range=-43.77627812678806...72.85799338788166
+DONE model_loaded=false product_changed=false

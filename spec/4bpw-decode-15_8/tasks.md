@@ -174,6 +174,24 @@ mechanisms rejected unless a new design independently qualifies.
     real Gate−80.59%, Down−80.13%, K−81.30%; timings are decisively slower.
     Rejected; no product change. Commit: `b5cde05a` (ledger `648eb36a`).
 
+- [x] **F10 — Screen exact K4 QKV dispatch fusion**
+  - Files: isolated `research/fused_qkv.swift`, evidence, and notes only.
+  - Intent: fuse three K4 Q/K/V projection tiles into one dispatch while each
+    threadgroup selects its projection and executes the unchanged exact kernel
+    body against separate weight, input, and output buffers.
+  - Verify: raw/final output bits match three serial exact dispatches on
+    synthetic and real layer0 Q/K/V weights; corrupt projection selection and
+    observe output failure; paired/A/A timing of the complete dispatch sequence.
+    Reject if output differs or fusion does not beat serial beyond A/A.
+  - Outcome: fused dispatch exactly matched raw/final outputs for synthetic Q
+    256/K,V128 and actual layer0 Q8192/K,V4096; redirecting V to K failed with
+    128 raw/128 half differences. Three initial paired medians were positive
+    (+2.18,+4.00,+4.19%). Two32-pair runs measured+5.59% and+6.45% paired median
+    (serial0.3274ms, fused0.2955ms); serial/fused A/A medians−0.36/+0.03%, but
+    pair and A/A ranges retain clock/scheduling outliers. Worth an isolated
+    product prototype and full-model coherence screen; not a qualified model
+    speed claim. Commit: pending.
+
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
 restore the mutation, update this checklist/notes immediately, and commit.

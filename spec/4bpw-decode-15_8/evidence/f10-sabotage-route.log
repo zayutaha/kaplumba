@@ -1,0 +1,5 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) exact_body=true sabotage=route
+BITS synthetic projection=0 K=128 N=256 raw=0 final_half=0
+BITS synthetic projection=1 K=128 N=128 raw=0 final_half=0
+BITS synthetic projection=2 K=128 N=128 raw=128 final_half=128
+FAIL fused QKV mismatch synthetic projection=2 raw=128 half=128
