@@ -4123,6 +4123,102 @@ impl LinearKernels {
         )
     }
 
+    /// Encode three exact K4 projections with one GEMV dispatch, then run the
+    /// same independent FP16 finalizers used by three serial K4 calls.
+    /// Inputs must already be transformed; each projection may read a distinct
+    /// row within `transformed` through its byte offset.
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_gemv_fused3_k4_exact(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        packed_a: &Buffer,
+        packed_offset_a: u64,
+        out_features_a: usize,
+        signs_a: &Buffer,
+        output_a: &Buffer,
+        packed_b: &Buffer,
+        packed_offset_b: u64,
+        out_features_b: usize,
+        signs_b: &Buffer,
+        output_b: &Buffer,
+        packed_c: &Buffer,
+        packed_offset_c: u64,
+        out_features_c: usize,
+        signs_c: &Buffer,
+        output_c: &Buffer,
+        transformed: &Buffer,
+        transformed_offset_a: u64,
+        transformed_offset_b: u64,
+        transformed_offset_c: u64,
+        raw_a: &Buffer,
+        raw_b: &Buffer,
+        raw_c: &Buffer,
+        in_features: usize,
+    ) -> Result<(), KernelError> {
+        for out_features in [out_features_a, out_features_b, out_features_c] {
+            validate_encode(
+                in_features,
+                out_features,
+                Exl3Rate::Integer(4),
+                Exl3Codebook::Mcg,
+            )?;
+        }
+        for offset in [
+            transformed_offset_a,
+            transformed_offset_b,
+            transformed_offset_c,
+        ] {
+            validate_transformed_row(transformed.length(), offset, in_features)?;
+        }
+        validate_exact_k4_packed_offsets([packed_offset_a, packed_offset_b, packed_offset_c])?;
+        let pipeline = self
+            .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k4_fused_qkv_exact")
+            .ok_or_else(|| {
+                KernelError::InvalidInput("missing exact K4 fused QKV pipeline".to_string())
+            })?;
+        let shape = [
+            to_u32(in_features, "input dimension")?,
+            to_u32(out_features_a, "Q output dimension")?,
+            to_u32(in_features, "input dimension")?,
+            to_u32(out_features_b, "K output dimension")?,
+            to_u32(in_features, "input dimension")?,
+            to_u32(out_features_c, "V output dimension")?,
+        ];
+        let groups = ((out_features_a + out_features_b + out_features_c) / 16) as u64;
+        encoder.dispatch_1d_offset(
+            pipeline,
+            &[
+                TensorRef::new(packed_a, packed_offset_a),
+                TensorRef::new(packed_b, packed_offset_b),
+                TensorRef::new(packed_c, packed_offset_c),
+                TensorRef::new(transformed, transformed_offset_a),
+                TensorRef::new(transformed, transformed_offset_b),
+                TensorRef::new(transformed, transformed_offset_c),
+                TensorRef::new(raw_a, 0),
+                TensorRef::new(raw_b, 0),
+                TensorRef::new(raw_c, 0),
+            ],
+            params_bytes(&shape),
+            groups * 256,
+            256,
+        )?;
+        for (raw, signs, output, out_features) in [
+            (raw_a, signs_a, output_a, out_features_a),
+            (raw_b, signs_b, output_b, out_features_b),
+            (raw_c, signs_c, output_c, out_features_c),
+        ] {
+            let blocks = to_u32(out_features / 128, "output dimension")?;
+            encoder.dispatch_1d(
+                &self.finalize_simd_pipeline,
+                &[Some(raw), Some(signs), Some(output)],
+                &blocks.to_le_bytes(),
+                u64::from(blocks) * 32,
+                32,
+            )?;
+        }
+        Ok(())
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn encode_finalize_and_post_ffn_norm_scale(
         &self,
@@ -5494,6 +5590,16 @@ fn validate_transformed_row(
     Ok(())
 }
 
+fn validate_exact_k4_packed_offsets(offsets: [u64; 3]) -> Result<(), KernelError> {
+    if offsets.into_iter().all(|offset| offset.is_multiple_of(4)) {
+        Ok(())
+    } else {
+        Err(KernelError::InvalidInput(
+            "exact K4 packed offsets must be four-byte aligned".to_string(),
+        ))
+    }
+}
+
 fn validate_transformed_route(
     transformed_offset_bytes: u64,
     rate: Exl3Rate,
@@ -5521,7 +5627,10 @@ fn validate_transformed_route(
 
 #[cfg(test)]
 mod transformed_offset_tests {
-    use super::{validate_transformed_route, validate_transformed_row};
+    use super::{
+        validate_encode, validate_exact_k4_packed_offsets, validate_transformed_route,
+        validate_transformed_row,
+    };
     use crate::exl3::{Exl3Codebook, Exl3Rate};
 
     #[test]
@@ -5535,6 +5644,19 @@ mod transformed_offset_tests {
         assert!(validate_transformed_row(16_384, 1, 4096).is_err());
         assert!(validate_transformed_row(16_383, 8192, 4096).is_err());
         assert!(validate_transformed_row(8192, 2, 4096).is_err());
+    }
+
+    #[test]
+    fn linear_dimensions_reject_non_tile_shapes() {
+        assert!(validate_encode(128, 128, Exl3Rate::Integer(4), Exl3Codebook::Mcg).is_ok());
+        assert!(validate_encode(127, 128, Exl3Rate::Integer(4), Exl3Codebook::Mcg).is_err());
+        assert!(validate_encode(128, 127, Exl3Rate::Integer(4), Exl3Codebook::Mcg).is_err());
+    }
+
+    #[test]
+    fn fused_exact_k4_offsets_require_four_byte_alignment() {
+        assert!(validate_exact_k4_packed_offsets([0, 16, 32]).is_ok());
+        assert!(validate_exact_k4_packed_offsets([0, 18, 32]).is_err());
     }
 
     #[test]

@@ -192,19 +192,29 @@ mechanisms rejected unless a new design independently qualifies.
     product prototype and full-model coherence screen; not a qualified model
     speed claim. Commit: `98079b8a` (ledger update pending).
 
-- [ ] **F11 — Add an opt-in exact K4 fused QKV kernel route**
+- [x] **F11a — Port the exact fused K4 QKV kernel API**
   - Files: `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`,
-    `crates/engine/src/model.rs`, focused kernel/engine tests, and this spec.
-  - Intent: add the F10 screened one-dispatch kernel and route eligible decode
-    layers through it only with `KAPLUMBA_K4_FUSED_QKV_EXPERIMENT=1`; keep the
-    standard path as the default and fallback. Preserve per-projection packed
-    offsets, input-transform offsets, outputs, and finalizers.
-  - Verify: exercise missing-V/ineligible layers and malformed shapes; compare
-    raw and final bits for each projection against serial exact dispatches;
-    sabotage Q/K/V routing and require the focused test to fail; run source/
-    repack greedy coherence before considering promotion. Measure full-model
-    paired decode only when `gpuq status` admits it without forced loading.
-  - Status: planned after F10 positive isolated screen.
+    focused kernel tests.
+  - Intent: expose the F10 one-dispatch kernel while preserving separate
+    weights, byte offsets, transformed-input rows, raw/final outputs and
+    existing exact K4 reduction order. Do not change model routing yet.
+  - Verify: Metal compile, synthetic and actual layer0 raw/final bit equality
+    against three serial exact dispatches; malformed dimensions/offsets fail;
+    a projection-route sabotage fails the test.
+  - Outcome: synthetic Q256/K,V128 raw FP32 and finalized FP16 output bits
+    match three serial exact K4 dispatches. Redirecting V weights through K
+    fails at projection2 output0. Input-row and packed-offset boundary checks
+    pass. Commit: pending.
+- [ ] **F11b — Add the guarded opt-in model route**
+  - Files: `crates/engine/src/model.rs`, focused engine tests, spec notes.
+  - Intent: route eligible decode layers through F11a only with
+    `KAPLUMBA_K4_FUSED_QKV_EXPERIMENT=1`; retain existing default/fallback.
+    Require V and exact K4 eligibility for all projections and valid shared or
+    multi-transform rows. Preserve per-projection packed and transform offsets.
+  - Verify: assert candidate reachability, fallback on missing V/ineligible
+    shapes, full source/repack greedy equality; measure full-model paired decode
+    only when `gpuq status` admits it without forced loading.
+  - Status: blocked on F11a and normal model memory admission.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
