@@ -36,7 +36,7 @@ not executed or passing tests unless explicitly recorded with evidence.
     values; record corruption/descriptor failure expectations without weakening
     authentication. No full checkpoint scan is called header-only.
   - Evidence: `evidence/inspection-audit.md`; source-only audit, no model scan.
-  - Commit: pending separate checklist record commit.
+  - Commit: `e569aff0` (audit); checklist hash recorded in the following commit.
 
 - [ ] **I3 — Capture the smallest reproducible correctness failure**
   - Files: `evidence/runs/<run-id>/`, fixed synthetic corpus, handover notes;
