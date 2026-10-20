@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "research_date": "2026-10-20",
+  "method": "read-only source, metadata, history, and documentation inspection; no model execution",
+  "baseline": {
+    "worktree": "/Users/zayaantaha/coding/kaplumba",
+    "branch": "stepwise-clean-3724c01",
+    "commit": "61dc5b28c74ff16d4257c3e9a15a91e6cfd6b91f",
+    "preexisting_modified_files": [
+      "crates/server/src/api.rs",
+      "crates/server/src/assets.rs",
+      "crates/server/src/worker.rs"
+    ],
+    "preexisting_untracked_paths": [
+      "scratch/",
+      "spec/prefill-12k-20k-exact-research/evidence/model_ab.txt",
+      "spec/prefill-12k-20k-exact-research/evidence/model_checked.txt",
+      "spec/prefill-12k-20k-exact-research/results.md"
+    ]
+  },
+  "comparison": {
+    "worktree": "/private/tmp/kaplumba-4bpw-work",
+    "branch": "work/4bpw-coherence-memory-pressure-20261020",
+    "commit_short": "2078f440",
+    "weights_and_metal_sources_match_main": true,
+    "attention_cache_model_sources_differ": true
+  },
+  "existing_binary": {
+    "path": "/Users/zayaantaha/coding/kaplumba/target/release/kaplumba",
+    "size_bytes": 7516000,
+    "mtime": "2026-10-20T08:08:54+05:30",
+    "sha256": "e789c34482e37e637e8dd2b779e0cfd65a92c59a1e66eb2f2c2abedf7ed916c2",
+    "build_commit": null,
+    "build_diff": null,
+    "executed_in_this_research": false
+  },
+  "source_checkpoint": {
+    "path": "/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split",
+    "format_from_metadata": {
+      "layer_bits": 4,
+      "head_bits": 8,
+      "codebook": "mcg",
+      "layout": "rowmajor"
+    },
+    "full_payload_verified_this_research": false,
+    "sha256": {
+      "config_json": "c0a4730ab221768b862331fb50d497287523aebe6377b5387e8f46e7102cdd51",
+      "quantization_config_json": "601d7979998ef117d1cf60d9545a6737ce05e741476c50fd8c3a6165d051809c",
+      "generation_config_json": "ac8409fab7a6b0cfbbaad252ac672c1e543f1ffe51093b1fceafc50826efc607"
+    }
+  },
+  "repacked_checkpoint": {
+    "path": "/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020",
+    "format_from_metadata": {
+      "layer_bits": 4,
+      "head_bits": 8,
+      "codebook": "mcg",
+      "layer_layout": "colmajor",
+      "head_layout": "rowmajor"
+    },
+    "full_payload_verified_this_research": false,
+    "declared_manifest_blake3": "5dfc4d7c87e4eaea7768c8d48d4750eeadc63c47e8d04dd75b70b12dfa602c61",
+    "manifest_digest_reverified_this_research": false,
+    "quantization_config_sha256": "02976a077fe7ca051d7ff1a8b570048162a9965a2fd625a2032c8904e0e2c41e",
+    "declared_file_bytes": 20074492107,
+    "declared_layer_trellis_bytes": 14643363840,
+    "declared_head_trellis_bytes": 1409286144,
+    "declared_text_head_trellis_bytes": 16052649984
+  },
+  "config": {
+    "layers": 60,
+    "sliding_layers": 50,
+    "full_layers": 10,
+    "q_heads": 32,
+    "sliding_kv_heads": 16,
+    "sliding_head_dim": 256,
+    "full_kv_heads": 4,
+    "full_head_dim": 512,
+    "sliding_window": 1024,
+    "hidden": 5376,
+    "intermediate": 21504,
+    "vocab": 262144,
+    "model_positions": 262144,
+    "default_4bpw_context_policy": 16384
+  },
+  "previous_fix_audit": {
+    "spec": "spec/llama-mlock-zero-swap",
+    "commits_in_both_branch_histories": [
+      "becd9c2f",
+      "373924e0"
+    ],
+    "live_exact_kv_sizing_present": true,
+    "live_default_trellis_copy_skipped": true,
+    "live_dynamic_page_rounding_present": true,
+    "live_drop_cache_or_madv_dontneed_found": false,
+    "old_memory_swap_acceptance_task_complete": false,
+    "old_crash_log_paths_exist": false
+  },
+  "transient_host_observation": {
+    "source": "scripts/gpuq status",
+    "active_model_holder": false,
+    "top_unused_gib": 0.8,
+    "system_active_pages_gib": 6.2,
+    "system_swap_mib": 2889,
+    "model_load_threshold_met": false,
+    "model_run_performed": false
+  },
+  "static_admission_runtime_mismatch": {
+    "requested_context_limit": 16384,
+    "admission_full_cache_bound": 32768,
+    "loaded_layer_full_cache_bound": 16384,
+    "admission_full_capacity": 18212,
+    "runtime_predicted_full_capacity": 16384,
+    "predicted_kv_overcharge_bytes": 149822880,
+    "dynamic_regression_confirmation_performed": false
+  },
+  "uncertainties": [
+    "Current release binary build commit/diff unknown",
+    "Current full checkpoint content authentication not rerun",
+    "No new model output, physical footprint, phase trace, or speed measurements",
+    "Static memory projections assume no runtime overrides",
+    "Historical crash primary logs absent at recorded paths"
+  ]
+}
