@@ -40,9 +40,9 @@ Before kernel work, read applicable present references under `reference/omlx` an
 
 ## Expected savings and units
 
-- `raw_b` and `raw_c` each currently allocate `max(rows * 21504, 262144) * 4` bytes for this model. At 1024 rows that is 84 MiB each. A hypothetical 1 MiB bound each would save 166 MiB; T2 determines the real bound.
+- `raw_b` and `raw_c` previously each allocated `max(rows * 21504, 262144) * 4` bytes for this model. At 1024 rows that was 84 MiB each. T2 now sizes each to `max(q_max, inter) * 2 * 4 = 172032` B (168 KiB), covering two split-K partial vectors; ordinary fused fallback uses one vector. The committed allocation reduction is 175,816,704 B = 167.6 MiB.
 - Removing 1024 excess sliding slots across 50 layers would remove `50 * 1024 * (16 * 256 * 4 + 4) = 839065600` bytes, or 800.1953125 MiB, before any replacement storage.
-- Combined illustrative saving is 966.1953125 MiB, about 0.944 GiB / 1.013 GB. Added metadata/staging and unchanged live buffers must be subtracted. Neither this estimate nor the previously discussed 17 GiB subtotal is a physical-footprint acceptance result.
+- Combined target after T2 is about 967.9 MiB (about 0.945 GiB / 1.016 GB) if the 800.2 MiB sliding-KV candidate is proven exact and does not require comparable replacement storage. Added metadata/staging and unchanged live buffers must be subtracted. Neither this estimate nor the previously discussed 17 GiB subtotal is a physical-footprint acceptance result.
 - Byte accounting may improve without equivalent resident-memory improvement when untouched pages were never resident. Measure both.
 
 ## Sequencing and dependencies

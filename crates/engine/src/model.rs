@@ -3795,8 +3795,15 @@ impl ForwardScratch {
         // the shared accumulator must cover a full single-row head pass.
         let raw_elements = (max_tokens * inter).max(vocab);
         let raw = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
-        let raw_b = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
-        let raw_c = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
+        // Auxiliary accumulators are consumed only by one-row fused GEMV
+        // routes. Split-K2 stores one N-wide partial for each of two K splits;
+        // non-split fallbacks use only N. Keep them independent of prefill rows.
+        let decode_aux_elements = decode_auxiliary_elements(q_max.max(inter), 2)?;
+        let decode_aux_bytes = decode_aux_elements
+            .checked_mul(std::mem::size_of::<f32>())
+            .ok_or_else(|| ModelError::InvalidConfig("scratch shape overflows".to_string()))?;
+        let raw_b = device.new_buffer(decode_aux_bytes as u64, options);
+        let raw_c = device.new_buffer(decode_aux_bytes as u64, options);
         let query_positions =
             device.new_buffer((max_tokens * std::mem::size_of::<u32>()) as u64, options);
         let token_ids =
@@ -3940,9 +3947,26 @@ impl ForwardScratch {
     }
 }
 
+/// Largest f32 partial buffer required by the fused decode GEMV routes.
+/// Split-K kernels store one output vector per K split; the ordinary fused
+/// fallback stores one. The caller supplies the maximum supported split count.
+fn decode_auxiliary_elements(
+    max_out_features: usize,
+    max_split_k: usize,
+) -> Result<usize, ModelError> {
+    if max_out_features == 0 || max_split_k == 0 {
+        return Err(ModelError::InvalidConfig(
+            "decode scratch dimensions must be non-zero".to_string(),
+        ));
+    }
+    max_out_features
+        .checked_mul(max_split_k)
+        .ok_or_else(|| ModelError::InvalidConfig("scratch shape overflows".to_string()))
+}
+
 #[cfg(test)]
 mod forward_scratch_accounting_tests {
-    use super::ForwardScratch;
+    use super::{ForwardScratch, decode_auxiliary_elements};
 
     #[test]
     fn scratch_census_includes_all_three_f32_accumulators() {
@@ -3963,6 +3987,37 @@ mod forward_scratch_accounting_tests {
                 .map(|buffer| buffer.length())
                 .sum::<u64>()
         );
+    }
+
+    #[test]
+    fn decode_auxiliary_geometry_covers_fused_routes_and_split_fallbacks() {
+        let max_output = 21_504usize.max(16_384); // Gemma MLP and Q projection.
+        let one_split = decode_auxiliary_elements(max_output, 1).unwrap();
+        let two_splits = decode_auxiliary_elements(max_output, 2).unwrap();
+        assert_eq!(one_split, 21_504);
+        assert_eq!(two_splits, 43_008);
+        assert!(two_splits >= 2 * 16_384, "QKV fused3 split-K2");
+        assert!(two_splits >= 2 * 4_096, "K/V fused2 split-K2");
+        assert!(two_splits >= 2 * 21_504, "gate/up fused MLP split-K2");
+        assert!(two_splits >= one_split, "non-split fused fallback");
+        assert!(decode_auxiliary_elements(usize::MAX, 2).is_err());
+        assert!(decode_auxiliary_elements(0, 2).is_err());
+        assert!(decode_auxiliary_elements(2, 0).is_err());
+    }
+
+    #[test]
+    fn auxiliary_buffers_do_not_grow_with_prefill_rows() {
+        let one = ForwardScratch::new(1, 3, 4, 2, 5, 8, 6, 7).unwrap();
+        let two = ForwardScratch::new(2, 3, 4, 2, 5, 8, 6, 7).unwrap();
+        let prefill = ForwardScratch::new(1024, 3, 4, 2, 5, 8, 6, 7).unwrap();
+        for scratch in [&one, &two, &prefill] {
+            assert_eq!(scratch.raw_b.length(), 40);
+            assert_eq!(scratch.raw_c.length(), 40);
+            assert_eq!(
+                scratch.raw.length(),
+                (scratch.max_tokens * 5).max(8) as u64 * 4
+            );
+        }
     }
 }
 
