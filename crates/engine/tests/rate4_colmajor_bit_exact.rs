@@ -822,6 +822,89 @@ fn k4_colmajor_w2_exact_route_is_selected_only_by_its_flag() {
 }
 
 #[test]
+fn exact_k4_reads_the_validated_transformed_row_offset() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping transformed-row offset check");
+        return;
+    };
+    assert!(
+        std::env::var_os("KAPLUMBA_K4_COLMAJOR_W2_EXACT").is_some(),
+        "run this isolated test with KAPLUMBA_K4_COLMAJOR_W2_EXACT=1"
+    );
+    let kernels = LinearKernels::new().expect("compile linear kernels");
+    let queue = device.new_command_queue().to_owned();
+    let in_f = 128;
+    let out_f = 128;
+    let rowmajor = build_rowmajor(in_f, out_f, 4, 0x5842);
+    let packed = upload(&device, &reorder_to_colmajor(&rowmajor, in_f, out_f, 4));
+    let input_values: Vec<f16> = (0..in_f)
+        .map(|i| f16::from_f32(((i * 37 % 101) as f32 - 50.0) / 53.0))
+        .collect();
+    let input = upload_f16(&device, &input_values);
+    let input_signs = upload_f16(&device, &vec![f16::ONE; in_f]);
+    let output_signs = upload_f16(&device, &vec![f16::ONE; out_f]);
+    let transformed = upload_f16(&device, &vec![f16::ZERO; 2 * in_f]);
+    let expected_transformed =
+        device.new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let mut transform_encoder = MetalEncoder::new(&queue).expect("transform encoder");
+    kernels
+        .encode_input_transform(
+            &mut transform_encoder,
+            &input,
+            &input_signs,
+            &expected_transformed,
+            in_f,
+        )
+        .expect("encode reference input transform");
+    transform_encoder.commit_and_wait().expect("wait transform");
+    let raw = device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared);
+    let output = device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared);
+
+    let run = |transformed: &Buffer, offset: u64, pretransformed: bool| {
+        let mut encoder = MetalEncoder::new(&queue).expect("encoder");
+        kernels
+            .encode_gemv_with_transformed_offset(
+                &mut encoder,
+                LinearEncodeRequest {
+                    packed: &packed,
+                    packed_offset: 0,
+                    perm_mode: 1,
+                    input: &input,
+                    input_signs: &input_signs,
+                    output_signs: &output_signs,
+                    transformed,
+                    raw: &raw,
+                    output: &output,
+                    in_features: in_f,
+                    out_features: out_f,
+                    rate: Exl3Rate::Integer(4),
+                    codebook: Exl3Codebook::Mcg,
+                    pretransformed,
+                },
+                offset,
+            )
+            .expect("encode exact K4 GEMV");
+        encoder.commit_and_wait().expect("wait");
+        let p = output.as_ref().contents() as *const u16;
+        (0..out_f)
+            .map(|i| unsafe { p.add(i).read() })
+            .collect::<Vec<_>>()
+    };
+
+    let selected_row = run(&transformed, 256, false);
+    let expected = run(&expected_transformed, 0, true);
+    let wrong_row = run(&transformed, 0, true);
+    assert_eq!(
+        selected_row, expected,
+        "offset row differs bitwise from row-at-zero control"
+    );
+    assert_ne!(
+        selected_row, wrong_row,
+        "offset fixture cannot detect a binding-to-zero mutation"
+    );
+}
+
+#[test]
 #[ignore = "synthetic K4 colmajor route A/B; preliminary only, no model load"]
 fn synthetic_k4_colmajor_production_fallback_vs_bench_candidate() {
     let Some(device) = Device::system_default() else {

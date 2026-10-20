@@ -1784,6 +1784,7 @@ impl LinearKernels {
                 request.packed,
                 request.packed_offset,
                 request.transformed,
+                0,
                 request.raw,
                 request.in_features,
                 request.out_features,
@@ -1825,6 +1826,7 @@ impl LinearKernels {
         packed: &Buffer,
         packed_offset: u64,
         transformed: &Buffer,
+        transformed_offset_bytes: u64,
         raw: &Buffer,
         in_features: usize,
         out_features: usize,
@@ -1847,7 +1849,7 @@ impl LinearKernels {
             pipeline,
             &[
                 TensorRef::new(packed, packed_offset),
-                TensorRef::new(transformed, 0),
+                TensorRef::new(transformed, transformed_offset_bytes),
                 TensorRef::new(raw, 0),
             ],
             params_bytes(&shape_values),
@@ -2466,10 +2468,22 @@ impl LinearKernels {
         }
     }
 
+    #[inline(always)]
     pub fn encode_gemv(
         &self,
         encoder: &mut crate::encoder::MetalEncoder,
         request: LinearEncodeRequest<'_>,
+    ) -> Result<(), KernelError> {
+        self.encode_gemv_with_transformed_offset(encoder, request, 0)
+    }
+
+    /// Encode a decode GEMV that reads an already prepared input row at a
+    /// checked byte offset inside `transformed`.
+    pub fn encode_gemv_with_transformed_offset(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        request: LinearEncodeRequest<'_>,
+        transformed_offset_bytes: u64,
     ) -> Result<(), KernelError> {
         let LinearEncodeRequest {
             packed,
@@ -2488,16 +2502,46 @@ impl LinearKernels {
             pretransformed,
         } = request;
         validate_encode(in_features, out_features, rate, codebook)?;
+        if transformed_offset_bytes != 0 {
+            validate_transformed_row(transformed.length(), transformed_offset_bytes, in_features)?;
+            validate_transformed_route(
+                transformed_offset_bytes,
+                rate,
+                codebook,
+                perm_mode,
+                packed_offset,
+                self.gemv_dispatch_route_name(
+                    rate,
+                    packed_offset,
+                    perm_mode,
+                    codebook,
+                    in_features,
+                    out_features,
+                )
+                .as_deref(),
+            )?;
+        }
         let input_blocks = to_u32(in_features / 128, "input dimension")?;
         let output_blocks = to_u32(out_features / 128, "output dimension")?;
         if !pretransformed {
-            encoder.dispatch_1d(
-                &self.input_pipeline,
-                &[Some(input), Some(input_signs), Some(transformed)],
-                &input_blocks.to_le_bytes(),
-                u64::from(input_blocks) * 32,
-                32,
-            )?;
+            if transformed_offset_bytes == 0 {
+                encoder.dispatch_1d(
+                    &self.input_pipeline,
+                    &[Some(input), Some(input_signs), Some(transformed)],
+                    &input_blocks.to_le_bytes(),
+                    u64::from(input_blocks) * 32,
+                    32,
+                )?;
+            } else {
+                self.encode_input_transform_offset(
+                    encoder,
+                    input,
+                    input_signs,
+                    transformed,
+                    transformed_offset_bytes,
+                    in_features,
+                )?;
+            }
         }
         // Integer rates go to the lane-per-thread matvec: one window setup per
         // eight codes, 256-thread groups, and enough threads to fill the GPU.
@@ -2569,7 +2613,7 @@ impl LinearKernels {
             }
         }
 
-        self.encode_gemv_raw(
+        self.encode_gemv_raw_offset(
             encoder,
             packed,
             packed_offset,
@@ -2579,6 +2623,7 @@ impl LinearKernels {
             in_features,
             out_features,
             transformed,
+            transformed_offset_bytes,
             raw,
         )?;
         encoder.dispatch_1d(
@@ -2591,6 +2636,7 @@ impl LinearKernels {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[inline(always)]
     pub fn encode_gemv_raw(
         &self,
         encoder: &mut crate::encoder::MetalEncoder,
@@ -2604,6 +2650,36 @@ impl LinearKernels {
         transformed: &Buffer,
         raw: &Buffer,
     ) -> Result<(), KernelError> {
+        self.encode_gemv_raw_offset(
+            encoder,
+            packed,
+            packed_offset,
+            perm_mode,
+            rate,
+            codebook,
+            in_features,
+            out_features,
+            transformed,
+            0,
+            raw,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn encode_gemv_raw_offset(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        packed: &Buffer,
+        packed_offset: u64,
+        perm_mode: u32,
+        rate: Exl3Rate,
+        codebook: Exl3Codebook,
+        in_features: usize,
+        out_features: usize,
+        transformed: &Buffer,
+        transformed_offset_bytes: u64,
+        raw: &Buffer,
+    ) -> Result<(), KernelError> {
         let params = LinearParams {
             in_features: to_u32(in_features, "input dimension")?,
             out_features: to_u32(out_features, "output dimension")?,
@@ -2614,6 +2690,27 @@ impl LinearKernels {
             queries: 1,
             perm_mode,
         };
+        if transformed_offset_bytes != 0 {
+            Self::trace_gemv("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench");
+            let pipeline = self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
+                .ok_or_else(|| {
+                    KernelError::InvalidInput(
+                        "exact K4 transformed-offset pipeline is unavailable".to_string(),
+                    )
+                })?;
+            return self.encode_ishizuki_gemv(
+                encoder,
+                pipeline,
+                packed,
+                packed_offset,
+                transformed,
+                transformed_offset_bytes,
+                raw,
+                in_features,
+                out_features,
+            );
+        }
         if perm_mode == 1 && out_features % 64 == 0 && env_flag("KAPLUMBA_4COL") {
             if let Exl3Rate::Integer(bits) = rate {
                 let name = format!("linear_gemv_ishizuki_k{bits}_colmajor_4col");
@@ -2684,6 +2781,7 @@ impl LinearKernels {
                 packed,
                 packed_offset,
                 transformed,
+                transformed_offset_bytes,
                 raw,
                 in_features,
                 out_features,
@@ -2708,7 +2806,7 @@ impl LinearKernels {
                 pipeline,
                 &[
                     TensorRef::new(packed, packed_offset),
-                    TensorRef::new(transformed, 0),
+                    TensorRef::new(transformed, transformed_offset_bytes),
                     TensorRef::new(raw, 0),
                 ],
                 params_bytes(&params),
@@ -5353,6 +5451,117 @@ fn validate_encode(
         )));
     }
     Ok(())
+}
+
+fn validate_transformed_row(
+    transformed_buffer_bytes: u64,
+    transformed_offset_bytes: u64,
+    in_features: usize,
+) -> Result<(), KernelError> {
+    if !transformed_offset_bytes.is_multiple_of(size_of::<u16>() as u64) {
+        return Err(KernelError::InvalidInput(
+            "transformed input offset must be u16 aligned".to_string(),
+        ));
+    }
+    let row_bytes = u64::try_from(in_features)
+        .ok()
+        .and_then(|features| features.checked_mul(size_of::<u16>() as u64))
+        .ok_or_else(|| {
+            KernelError::InvalidInput("transformed input row size overflows".to_string())
+        })?;
+    let end = transformed_offset_bytes
+        .checked_add(row_bytes)
+        .ok_or_else(|| {
+            KernelError::InvalidInput("transformed input range overflows".to_string())
+        })?;
+    if end > transformed_buffer_bytes {
+        return Err(KernelError::InvalidInput(format!(
+            "transformed input range ends at {end} bytes, beyond the {transformed_buffer_bytes}-byte buffer"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_transformed_route(
+    transformed_offset_bytes: u64,
+    rate: Exl3Rate,
+    codebook: Exl3Codebook,
+    perm_mode: u32,
+    packed_offset: u64,
+    route_name: Option<&str>,
+) -> Result<(), KernelError> {
+    if transformed_offset_bytes == 0 {
+        return Ok(());
+    }
+    let supported = rate == Exl3Rate::Integer(4)
+        && codebook == Exl3Codebook::Mcg
+        && perm_mode == 1
+        && packed_offset.is_multiple_of(4)
+        && route_name == Some("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench");
+    if supported {
+        Ok(())
+    } else {
+        Err(KernelError::InvalidInput(
+            "nonzero transformed offsets require the exact K4 column-major route".to_string(),
+        ))
+    }
+}
+
+#[cfg(test)]
+mod transformed_offset_tests {
+    use super::{validate_transformed_route, validate_transformed_row};
+    use crate::exl3::{Exl3Codebook, Exl3Rate};
+
+    #[test]
+    fn accepts_zero_and_bounded_nonzero_rows() {
+        assert!(validate_transformed_row(8192, 0, 4096).is_ok());
+        assert!(validate_transformed_row(16_384, 8192, 4096).is_ok());
+    }
+
+    #[test]
+    fn rejects_misaligned_and_short_rows() {
+        assert!(validate_transformed_row(16_384, 1, 4096).is_err());
+        assert!(validate_transformed_row(16_383, 8192, 4096).is_err());
+        assert!(validate_transformed_row(8192, 2, 4096).is_err());
+    }
+
+    #[test]
+    fn rejects_overflowing_row_and_offset_ranges() {
+        assert!(validate_transformed_row(u64::MAX, 0, usize::MAX).is_err());
+        assert!(validate_transformed_row(u64::MAX, u64::MAX - 1, 2).is_err());
+    }
+
+    #[test]
+    fn nonzero_offsets_require_the_exact_k4_mcg_column_major_route() {
+        let exact = Some("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench");
+        assert!(
+            validate_transformed_route(256, Exl3Rate::Integer(4), Exl3Codebook::Mcg, 1, 0, exact)
+                .is_ok()
+        );
+        for (rate, codebook, perm_mode, packed_offset, route) in [
+            (Exl3Rate::Integer(3), Exl3Codebook::Mcg, 1, 0, exact),
+            (Exl3Rate::Integer(4), Exl3Codebook::Plain, 1, 0, exact),
+            (Exl3Rate::Integer(4), Exl3Codebook::Mcg, 0, 0, exact),
+            (Exl3Rate::Integer(4), Exl3Codebook::Mcg, 1, 2, exact),
+            (
+                Exl3Rate::Integer(4),
+                Exl3Codebook::Mcg,
+                1,
+                0,
+                Some("linear_gemv_exl3_k4_mcg"),
+            ),
+            (Exl3Rate::Integer(4), Exl3Codebook::Mcg, 1, 0, None),
+        ] {
+            assert!(
+                validate_transformed_route(256, rate, codebook, perm_mode, packed_offset, route)
+                    .is_err()
+            );
+        }
+        assert!(
+            validate_transformed_route(0, Exl3Rate::Integer(3), Exl3Codebook::Mcg, 0, 2, None)
+                .is_ok()
+        );
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
