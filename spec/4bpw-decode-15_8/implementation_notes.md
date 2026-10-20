@@ -685,4 +685,8 @@ and prefill research files remain untouched.
   `scripts/gpuq try -- swift spec/4bpw-decode-15_8/research/private_storage.swift "$PWD"`.
   The script itself acquires the canonical nonblocking GPU flock, and the
   command does not load a model.
+- F7 commit: `c5b499b0`. Probe SHA256
+  `0055093d5f6da9856d2a08f61148fcd02e7009cf6acbf9ca81160d324fbb9702`;
+  evidence SHA256
+  `bd160b9db3d3de700e0d7a0939c6f4e1c9b7a543b2f471c0e7f9627fb46aa6b5`.
 

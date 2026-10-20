@@ -140,7 +140,7 @@ mechanisms rejected unless a new design independently qualifies.
     1% slower, K apparent sub-1% gain below A/A variation; Gate A/A spanned
     −41% to+41%. No evidence supports an end-to-end gain, and private storage
     would duplicate the full weight set during conversion. Rejected; no product
-    change. Commit: pending.
+    change. Commit: `c5b499b0`.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
