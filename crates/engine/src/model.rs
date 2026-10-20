@@ -441,6 +441,42 @@ pub struct QuantizedLinear {
     pub output_signs_buffer: Option<Buffer>,
 }
 
+fn packed_len_bytes(packed_len: Option<usize>) -> Result<Option<u64>, ModelError> {
+    let Some(packed_words) = packed_len else {
+        return Ok(None);
+    };
+    let packed_words = u64::try_from(packed_words)
+        .map_err(|_| ModelError::InvalidWeights("packed tensor length exceeds u64".to_string()))?;
+    let packed_bytes = packed_words
+        .checked_mul(size_of::<u16>() as u64)
+        .ok_or_else(|| {
+            ModelError::InvalidWeights("packed tensor byte length overflows".to_string())
+        })?;
+    Ok(Some(packed_bytes))
+}
+
+fn gemm_linear_buffer(
+    kernels: &LinearKernels,
+    packed_len: Option<usize>,
+    request: LinearBufferRequest<'_>,
+) -> Result<Vec<u16>, ModelError> {
+    match packed_len_bytes(packed_len)? {
+        Some(packed_bytes) => Ok(kernels.gemm_chunk_buffer_sliced(request, packed_bytes)?),
+        None => Ok(kernels.gemm_chunk_buffer(request)?),
+    }
+}
+
+fn gemv_linear_buffer(
+    kernels: &LinearKernels,
+    packed_len: Option<usize>,
+    request: LinearBufferRequest<'_>,
+) -> Result<Vec<u16>, ModelError> {
+    match packed_len_bytes(packed_len)? {
+        Some(packed_bytes) => Ok(kernels.gemv_buffer_sliced(request, packed_bytes)?),
+        None => Ok(kernels.gemv_buffer(request)?),
+    }
+}
+
 impl QuantizedLinear {
     pub fn new(
         in_features: usize,
@@ -3575,9 +3611,9 @@ impl DecoderLayer {
                 perm_mode: linear.permutation_mode,
             };
             return if tokens == 1 {
-                Ok(self.linear.gemv_buffer(request)?)
+                gemv_linear_buffer(&self.linear, linear.packed_len, request)
             } else {
-                Ok(self.linear.gemm_chunk_buffer(request)?)
+                gemm_linear_buffer(&self.linear, linear.packed_len, request)
             };
         }
         if tokens == 1 {
@@ -6901,9 +6937,9 @@ impl TextModel {
                 perm_mode: self.lm_head.permutation_mode,
             };
             if tokens == 1 {
-                self.linear.gemv_buffer(request)?
+                gemv_linear_buffer(&self.linear, self.lm_head.packed_len, request)?
             } else {
-                self.linear.gemm_chunk_buffer(request)?
+                gemm_linear_buffer(&self.linear, self.lm_head.packed_len, request)?
             }
         } else if tokens == 1 {
             self.linear.gemv(LinearRequest {
@@ -7050,9 +7086,9 @@ impl TextModel {
                     perm_mode: self.lm_head.permutation_mode,
                 };
                 if tokens == 1 {
-                    self.linear.gemv_buffer(request)?
+                    gemv_linear_buffer(&self.linear, self.lm_head.packed_len, request)?
                 } else {
-                    self.linear.gemm_chunk_buffer(request)?
+                    gemm_linear_buffer(&self.linear, self.lm_head.packed_len, request)?
                 }
             }
             None => {
@@ -8013,5 +8049,27 @@ mod linear_route_tests {
             "tensor_storage":{"layer.a":{"quant_format":"exl3","bits_per_weight":9}}}"#;
         let error = parse_quantization_config(invalid).unwrap_err().to_string();
         assert!(error.contains("unsupported EXL3 bitrate"));
+    }
+}
+
+#[cfg(test)]
+mod packed_len_bytes_tests {
+    use super::packed_len_bytes;
+
+    #[test]
+    fn converts_exact_packed_word_count_to_bytes() {
+        assert_eq!(packed_len_bytes(Some(0)).unwrap(), Some(0));
+        assert_eq!(packed_len_bytes(Some(11)).unwrap(), Some(22));
+        assert_eq!(packed_len_bytes(None).unwrap(), None);
+    }
+
+    #[test]
+    fn rejects_packed_length_byte_overflow() {
+        let error = packed_len_bytes(Some(usize::MAX)).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("packed tensor byte length overflows")
+        );
     }
 }

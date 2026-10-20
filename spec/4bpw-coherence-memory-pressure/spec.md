@@ -92,6 +92,9 @@ or chat equivalence.
    for. K4 column-major decode must use the ordinary per-projection and
    normalization path until a K4 fused path is independently proven against the
    CPU reference and full-model decode.
+6. Buffer-backed GEMV and GEMM must validate and consume the exact packed tensor
+   extent. Bytes after a tensor in a shared shard or aligned buffer window must
+   not be counted as part of the tensor payload.
 
 ### R2 — Regenerate and validate the column-major checkpoint
 

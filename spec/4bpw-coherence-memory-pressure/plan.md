@@ -99,6 +99,12 @@ prompt set with one exact user-supplied prompt. This supports targeted
 prefill/decode replay after a CLI mismatch while keeping full-corpus evidence
 and the normal acceptance corpus unchanged.
 
+For buffer-backed projections, `QuantizedLinear::packed_len` is the authoritative
+tensor extent in 16-bit words. Pass twice that count as bytes to the sliced GEMV
+or GEMM entrypoint; never infer the packed tensor's length from the end of its
+shard or aligned buffer view. Keep the existing end-of-buffer fallback only for
+buffer-backed linears without an explicit length.
+
 ### Memory plan
 
 Construct a `MemoryPlan` from header-only checkpoint inspection and host state:
@@ -330,7 +336,7 @@ Every coverage claim records its deliberate failure in
 
 | Requirement | Tasks |
 |---|---|
-| R1 failure localization | T1, T6 |
+| R1 failure localization and exact packed spans | T1, T6, T6e |
 | R2 repack regeneration/validation | T2, T3 |
 | R3 load trust | T4 |
 | R4 numeric equivalence | T5, T6, T13 |

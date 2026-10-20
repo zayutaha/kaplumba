@@ -114,6 +114,27 @@ fn vectors() -> (Vec<u16>, Vec<u16>, Vec<u16>) {
     (input, input_signs, output_signs)
 }
 
+fn gemv_request<'a>(
+    packed: &'a metal::Buffer,
+    packed_offset: u64,
+    input: &'a [u16],
+    input_signs: &'a [u16],
+    output_signs: &'a [u16],
+) -> LinearBufferRequest<'a> {
+    LinearBufferRequest {
+        packed,
+        packed_offset,
+        input,
+        input_signs,
+        output_signs,
+        in_features: 128,
+        out_features: 128,
+        rate: Exl3Rate::Integer(3),
+        codebook: Exl3Codebook::Mcg,
+        perm_mode: 0,
+    }
+}
+
 fn expected_gemv(
     packed: &[u16],
     input: &[u16],
@@ -369,6 +390,75 @@ fn metal_buffer_backed_linear_matches_slice_path() {
         let actual = f16::from_bits(prefill[index]).to_f32();
         assert!((actual - expected_single[index]).abs() < 1e-1);
     }
+}
+
+#[test]
+fn buffer_gemv_uses_exact_packed_span_inside_shared_buffer() {
+    let kernels = LinearKernels::new().expect("Metal linear kernels should compile");
+    let device = Device::system_default().expect("Metal device");
+    let packed = matrix_packed_integer(3, 0xA13C);
+    let (input, input_signs, output_signs) = vectors();
+    const PREFIX_WORDS: usize = 32;
+    const SUFFIX_WORDS: usize = 17;
+    let mut embedded = vec![0xA55A; PREFIX_WORDS];
+    embedded.extend_from_slice(&packed);
+    embedded.extend(std::iter::repeat_n(0x5AA5, SUFFIX_WORDS));
+    let plain_buffer = device.new_buffer_with_data(
+        packed.as_ptr().cast(),
+        size_of_val(packed.as_slice()) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let embedded_buffer = device.new_buffer_with_data(
+        embedded.as_ptr().cast(),
+        size_of_val(embedded.as_slice()) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let packed_bytes = size_of_val(packed.as_slice()) as u64;
+    let plain = kernels
+        .gemv_buffer_sliced(
+            gemv_request(&plain_buffer, 0, &input, &input_signs, &output_signs),
+            packed_bytes,
+        )
+        .expect("exact-span base GEMV");
+    let embedded_result = kernels
+        .gemv_buffer_sliced(
+            gemv_request(
+                &embedded_buffer,
+                (PREFIX_WORDS * size_of::<u16>()) as u64,
+                &input,
+                &input_signs,
+                &output_signs,
+            ),
+            packed_bytes,
+        )
+        .expect("exact-span GEMV with trailing shard bytes");
+    assert_eq!(embedded_result, plain);
+
+    let inferred = kernels.gemv_buffer(gemv_request(
+        &embedded_buffer,
+        (PREFIX_WORDS * size_of::<u16>()) as u64,
+        &input,
+        &input_signs,
+        &output_signs,
+    ));
+    assert!(
+        inferred.is_err(),
+        "unsliced GEMV must reject the trailing bytes"
+    );
+    let short = kernels.gemv_buffer_sliced(
+        gemv_request(
+            &embedded_buffer,
+            (PREFIX_WORDS * size_of::<u16>()) as u64,
+            &input,
+            &input_signs,
+            &output_signs,
+        ),
+        packed_bytes - size_of::<u16>() as u64,
+    );
+    assert!(
+        short.is_err(),
+        "sliced GEMV must reject a span one word too short"
+    );
 }
 
 #[test]

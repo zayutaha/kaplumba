@@ -184,6 +184,23 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     `evidence/t6-sky-decode.json` and `evidence/t7-cli-200-exact.json`.
     Code commit: `c5c22cb7`.
 
+- [x] **T6e — Bound buffer-backed projections to packed tensor extents**
+  - Files: `crates/engine/src/model.rs`, regression tests, T6 evidence/notes.
+  - Intent: use `QuantizedLinear::packed_len` for buffer-backed GEMV and GEMM so
+    shard/alignment tail bytes are not mistaken for tensor payload.
+  - Verify: word-to-byte conversion and overflow tests pass; forced source and
+    repacked `--benchmark` runs both complete; one paired result is recorded.
+    The synthetic shared-buffer GEMV test passes exact-span parity and rejects
+    short/inferred spans. Sabotaging sliced GEMV to ignore its span failed with
+    `packed buffer length 6178 does not match 6144`, then the restored test
+    passed. Evidence: `evidence/t6e-benchmark-forced-pair.json`. Code commit:
+    pending.
+  - Finding: the first throughput run failed before timing with packed length
+    22,024,960 B vs expected 22,020,096 B, a 4,864 B tail from the aligned
+    buffer view. Root cause was the unsliced GEMM call; the same unsafe length
+    inference affected decode GEMV. Both model paths now use the explicit
+    `packed_len * 2` byte span.
+
 - [x] **T6b — Trace teacher-forced decode divergence**
   - Files: `crates/engine/tests/real_4bpw_coherence.rs`, this spec's
     implementation notes and evidence.

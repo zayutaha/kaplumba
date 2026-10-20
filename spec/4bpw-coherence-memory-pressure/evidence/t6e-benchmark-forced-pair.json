@@ -1,0 +1,26 @@
+{
+  "test": "2k-prefill-128-decode-cli-benchmark",
+  "order": ["source", "repacked"],
+  "prompt_tokens": 2048,
+  "measured_decode_tokens": 128,
+  "warmup_decode_tokens": 8,
+  "force_load": true,
+  "safe_context_reported": 0,
+  "source": {
+    "prefill_tokens_per_second": 9.224,
+    "decode_tokens_per_second": 0.287,
+    "weight_pages_locked_bytes": 16059351040,
+    "evictable_weight_pages_bytes": 0
+  },
+  "repacked": {
+    "prefill_tokens_per_second": 9.199,
+    "decode_tokens_per_second": 0.288,
+    "weight_pages_locked_bytes": 16059351040,
+    "evictable_weight_pages_bytes": 0
+  },
+  "swap_used_before_pair_bytes": 2209999749,
+  "swap_used_after_pair_bytes": 2351893053,
+  "prefill_relative_delta_percent_repacked_vs_source": -0.271,
+  "decode_relative_delta_percent_repacked_vs_source": 0.348,
+  "acceptance_class": "single forced diagnostic pair under memory pressure; not stable speed or memory acceptance"
+}

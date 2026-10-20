@@ -761,6 +761,23 @@ preserve them and stage only the files owned by each task.
   override unit test passed. Replacing its helper with a `None` result made the
   test fail (`left: None, right: Some("sky is blue?")`); restored behavior
   passes. Earlier 9-step `Hey` evidence remains valid but is narrower.
+- The first `--benchmark` run exposed a 4,864 B packed-span mismatch
+  (`22,024,960 B` supplied vs `22,020,096 B` expected). `QuantizedLinear` stores
+  the tensor extent in 16-bit words, but buffer-backed GEMV/GEMM validators
+  inferred the region from the end of the aligned shard view. Added sliced
+  entrypoints for both dispatches and pass `packed_len * 2` bytes from model
+  callsites, retaining old inference only when no explicit extent exists.
+  Conversion/overflow tests pass. A synthetic shared-buffer GEMV test passes
+  exact-span parity, rejects inferred trailing bytes and one-word-short spans;
+  sabotaging `gemv_buffer_sliced` to ignore the supplied size failed with
+  `packed buffer length 6178 does not match 6144`.
+- After exact-span dispatch, one serial forced 2k/8-warmup/128-token A/B pair
+  completed: source `9.224 pp/s`, `0.287 tg/s`; repack `9.199 pp/s`, `0.288
+  tg/s`. Both locked 16,059,351,040 B with no evictable weight pages. Swap rose
+  from 2,209,999,749 B to 2,351,893,053 B, and admission safe-context was 0.
+  Record: `evidence/t6e-benchmark-forced-pair.json`. The pair verifies the
+  benchmark path and suggests similar performance, but is invalid for the
+  stable speed/memory gate and is only one pair.
 - Remaining: rerun the full real-model prefill corpus after the default guard,
   complete K4 200-token CLI/chat/server corpus, measure decode throughput and
   TTFT against the row-major baseline, and finish T9/T11/T12/T14 acceptance.

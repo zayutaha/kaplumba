@@ -1062,7 +1062,18 @@ impl LinearKernels {
     }
 
     pub fn gemv_buffer(&self, request: LinearBufferRequest<'_>) -> Result<Vec<u16>, KernelError> {
-        self.gemv_buffer_impl(request, None)
+        self.gemv_buffer_impl(request, None, None)
+    }
+
+    /// [`Self::gemv_buffer`] with the packed tensor's byte length supplied
+    /// explicitly. This is required when the backing buffer contains bytes
+    /// beyond this tensor, such as a shared shard or aligned tensor window.
+    pub fn gemv_buffer_sliced(
+        &self,
+        request: LinearBufferRequest<'_>,
+        packed_bytes: u64,
+    ) -> Result<Vec<u16>, KernelError> {
+        self.gemv_buffer_impl(request, None, Some(packed_bytes))
     }
 
     /// [`Self::gemv_buffer`] with the decode kernel chosen by NAME instead of by
@@ -1083,13 +1094,14 @@ impl LinearKernels {
         name: &str,
         request: LinearBufferRequest<'_>,
     ) -> Result<Vec<u16>, KernelError> {
-        self.gemv_buffer_impl(request, Some(name))
+        self.gemv_buffer_impl(request, Some(name), None)
     }
 
     fn gemv_buffer_impl(
         &self,
         request: LinearBufferRequest<'_>,
         named: Option<&str>,
+        packed_bytes: Option<u64>,
     ) -> Result<Vec<u16>, KernelError> {
         let LinearBufferRequest {
             packed,
@@ -1105,7 +1117,7 @@ impl LinearKernels {
         } = request;
         validate_buffer_shape(
             packed.length(),
-            packed.length().saturating_sub(packed_offset),
+            packed_bytes.unwrap_or_else(|| packed.length().saturating_sub(packed_offset)),
             packed_offset,
             input.len(),
             input_signs.len(),
