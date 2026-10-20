@@ -21,7 +21,7 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
   - Outcome: native-32 and fused-finalizer candidates rejected on output bits;
     launch grouping is exact on tested fixtures but has unresolved/noise-level
     timing. Sources and raw positive/mutation logs preserved. No product path
-    changed. Commit: pending.
+    changed. Commit: `652313e8`.
 
 - [ ] **F1 — Test exact partitioning of the existing eight partial sums**
   - Files: isolated research source/evidence and these documents only.

@@ -235,4 +235,4 @@ scripts/gpuq try -- env KAPLUMBA_RESEARCH_QUICK=1 KAPLUMBA_RESEARCH_SABOTAGE=mcg
 
 Current verdict: the initial roadmap cannot be sold as a demonstrated15.8
 solution. Continue under F1; do not integrate the rejected variants or lower
-acceptance. F0 commit hash will be recorded after committing the checkpoint.
+acceptance. F0 checkpoint commit: `652313e8`; staged whitespace checks pass.
