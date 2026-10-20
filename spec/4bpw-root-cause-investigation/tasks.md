@@ -123,7 +123,7 @@ not executed or passing tests unless explicitly recorded with evidence.
     This rejects a speculative production route switch; it does not complete I9.
   - Evidence: `evidence/runs/2026-10-20-synthetic-k4-route-ab.md` and
     `evidence/runs/2026-10-20-real-k4-projection-route-ab.md`.
-  - Commit: to be recorded immediately after the diagnostic evidence commit.
+  - Evidence commit: `999a4362`.
 
 - [ ] **I10 — Prove or reject causal hypotheses with controlled comparisons**
   - Files: `evidence/hypotheses.json`, paired-run evidence, notes.

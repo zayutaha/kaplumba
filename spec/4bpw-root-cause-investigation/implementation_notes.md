@@ -45,6 +45,7 @@
 - Full commands and raw values are in
   `evidence/runs/2026-10-20-real-k4-projection-route-ab.md` and
   `evidence/runs/2026-10-20-synthetic-k4-route-ab.md`.
+- Diagnostic harness and evidence commit: `999a4362`.
 
 ## 2026-10-20 — Authorization and research boundary
 
