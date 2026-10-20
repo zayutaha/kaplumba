@@ -4176,6 +4176,7 @@ impl LinearKernels {
             .ok_or_else(|| {
                 KernelError::InvalidInput("missing exact K4 fused QKV pipeline".to_string())
             })?;
+        Self::trace_gemv("linear_gemv_ishizuki_k4_fused_qkv_exact");
         let shape = [
             to_u32(in_features, "input dimension")?,
             to_u32(out_features_a, "Q output dimension")?,

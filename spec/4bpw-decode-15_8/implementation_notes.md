@@ -863,3 +863,37 @@ and prefill research files remain untouched.
   At last GPU status: 0.5GiB top-unused, about1.7GiB swap; no model run attempted.
 - F11b commit: `0d0779ef`; task/hash ledger update: pending.
 
+## 2026-10-21 — F11c: forced route and 31/200 diagnostic screen
+
+- Rebuilt `target/release/kaplumba` with the F11 route and added a trace label
+  for `linear_gemv_ishizuki_k4_fused_qkv_exact`. A forced-load 2-token CLI
+  probe on the verified repack printed that exact dispatch label. It proves
+  reachability, not throughput; one decode token reported41.271 tok/s and is
+  too short to use as a speed measurement (`evidence/f11c-route-trace.log`).
+- Ran the serialized `real_4bpw_coherence::source_greedy_decode_steps_localize_repacked_divergence`
+  test through `scripts/gpuq try`, with exact K4, transform reuse, and fused QKV
+  enabled, against `Gxma-4-bit-split` and
+  `Gxma-4-bit-split-repacked-verified-20261020`. Forced load was required:
+  `safe_context=0`. Both checkpoints reported all16,059,351,040 requested bytes
+  locked and no pin failures. The fixed `Hey` prompt is14 tokens; generation
+  ended at EOS after10 tokens (9 decode frames). Prefill, every captured layer
+  tap/stage, raw/softcapped logits, next-token choices and all generated IDs
+  match exactly; report `violations=[]`, first divergent layer `null`.
+  Raw log and JSON are `evidence/f11c-force-coherence.{log,json}`. This is a
+  forced one-prompt coherence check, not the parent suite or memory acceptance.
+- Interleaved three-pair fixed31-prompt/200-token fallback/fused CLI screen,
+  both arms forced and using exact K4 plus transform reuse:
+  fallback7.684/8.089/7.594 tok/s; fused8.297/8.011/8.415 tok/s. Arm medians
+  are7.684 and8.297 (+7.98%); paired speed changes are+7.98%,−0.96%,+10.81%
+  (median+7.98%). All runs completed200 tokens without EOS, and each captured
+  baseline/candidate response text matched. This is a noisy forced-load screen,
+  lacks an A/A arm, has a wide−0.96…+10.81% paired range, and is invalid for
+  performance acceptance because admission said `safe_context=0`. It cannot
+  be combined with the historical13.36 tok/s baseline as a valid trend. Even
+  the candidate median is far below15.8. Per-run logs are retained as
+  `evidence/f11c-bench-{baseline,candidate}-{1,2,3}.log`.
+- Starting system swap was1708MiB, ended1676MiB; it did not grow in this screen.
+  That does not cure rejected admission or make the forced timings acceptable.
+- F11c status: actual reachability and forced coherence pass; normal-memory
+  performance qualification remains pending. Do not promote the experiment.
+

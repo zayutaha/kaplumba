@@ -224,8 +224,11 @@ mechanisms rejected unless a new design independently qualifies.
   - Verify: all 200 source/repack greedy IDs match; at least three interleaved
     screens with A/A; only proceed to final qualification with normal memory
     admission and zero swap growth.
-  - Status: pending safe model admission; current status is under 1 GiB
-    top-unused with existing swap.
+  - Status: fused route reachability and forced 14-token/9-decode-step
+    source/repack coherence pass with exact per-stage/logit equality. Three
+    forced 31/200 pairs screen at +7.98% median (−0.96…+10.81% paired range),
+    but are invalid for speed acceptance (`safe_context=0`, no A/A control).
+    Normal-memory performance qualification remains pending.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
