@@ -50,7 +50,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     head as row-major under the column-major checkpoint default; removing the
     override failed with `left: Null, right: "rowmajor"`. All 14 repacker tests
     pass. Full regenerated checkpoint header/admission check remains under T12.
-    Commit hash recorded in the following checklist commit.
+    Code/spec commit: `c32684df`.
 
 - [x] **T4 — Fail closed on untrusted column-major checkpoints**
   - Commit: `3d4fc2f3`.
