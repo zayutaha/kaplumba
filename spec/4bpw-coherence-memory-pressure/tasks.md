@@ -214,7 +214,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Result: fixed initial, steady, growth and reset geometry; focused sabotage
     failed on short-context steady allocation (`5,425,452` vs `1,573,376` B),
     restored test passed. All 11 admission unit tests pass (1 checkpoint-only
-    test ignored). Code commit to be recorded in the following ledger update.
+    test ignored). Code commit: `deb58be6`.
 
 - [ ] **T13 — Complete end-to-end coherence acceptance**
   - Files: acceptance harness/evidence and implementation notes.

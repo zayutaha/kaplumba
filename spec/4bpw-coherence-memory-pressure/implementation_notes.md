@@ -23,6 +23,7 @@
   `(53,585,452; 72,682,132; 109,982,128)` to
   `(50,348,032; 67,133,440; 100,704,256)` for 2k/4k/8k fixture contexts;
   all remaining transition and monotonicity tests pass.
+- Code commit: `deb58be6`.
 
 ## Specification baseline — 2026-10-19
 

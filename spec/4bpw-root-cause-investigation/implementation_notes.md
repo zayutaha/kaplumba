@@ -11,9 +11,10 @@
   `3.338e-4` vs `2.475e-2`; max ULP 4 vs 466). Candidate/fallback differed at
   8133/8192 values, so this does not qualify a route change. Need the same
   comparison on actual q-projection bytes and real transforms.
-- Timing is inconclusive: candidate median 739 us (414–3442, MAD 325), fallback
-  1052 us (373–2867, MAD 679), three interleaved debug-profile pairs. No speed
-  claim. The 128x1024 exactness test's count threshold failure remains a
+- Re-run through actual production dispatch: candidate median 872 us
+  (671–1010), fallback 1119 us (909–1253), three interleaved debug-profile
+  samples. These synthetic timings did not reproduce the real-weight speed
+  result and are not an end-to-end claim. The 128x1024 exactness test's count threshold failure remains a
   synthetic test-calibration issue (K4 142/1024 and K3 control 134/1024 at max
   1 ULP).
 - `scripts/gpuq status` before this bounded run: no holder, 1.9 GiB top-unused,
@@ -54,8 +55,9 @@
   swap/page-corruption work. On 2026-10-20 the user authorized investigation
   followed by fixes for proven causes, superseding the earlier stop-coding
   direction. Use `spec/4bpw-coherence-memory-pressure` tasks for in-scope fixes;
-  amend a spec before code edits if the cause falls outside it. No production
-  change has yet been made by the root-cause investigation.
+  amend a spec before code edits if the cause falls outside it. At this initial
+  checkpoint, no production change had yet been made; the later T12a admission
+  correction is recorded in the main implementation notes.
 - Created this folder in the main workspace for visibility. Main baseline is
   `61dc5b28c74ff16d4257c3e9a15a91e6cfd6b91f`; isolated implementation baseline is
   `2078f440` on `work/4bpw-coherence-memory-pressure-20261020`.
