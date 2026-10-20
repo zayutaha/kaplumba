@@ -166,6 +166,9 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     normal admission, and a sabotage at the corrected branch. Three short
     context speed pairs are complete; their forced diagnostic evidence shows
     a `-3.013%` repacked decode median and is not enough to clear R12.
+    The opt-in K4 column-major GEMV candidate was retested and rejected: first
+    decode-stage mismatch is layer 0 Q after RoPE; nine captured steps exceed
+    the R4 max-logit bound. See `evidence/t6-sky-k4candidate-rejected.json`.
     Depends on T8–T11 because the current normal admission rejects even a 64-token
     request before mapping; do not replace this with a force-loaded acceptance run.
     Amend spec/plan before editing if the proven cause is outside current scope.

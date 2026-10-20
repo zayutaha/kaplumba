@@ -790,6 +790,16 @@ preserve them and stage only the files owned by each task.
   than the two MAD values, while the source range includes the repack median;
   this short sample does not cleanly establish speed neutrality. The R12 16k
   A/B set, real-footprint/swap gates, and normal admission remain open.
+- Rechecked the opt-in `KAPLUMBA_K4_COLMAJOR_BENCH=1` kernel against the sky
+  prompt after the O/post-attention fix. Prefill remains bitwise exact, but the
+  candidate diverges from the first decode frame at layer 0 `q_after_rope`;
+  nine steps exceed R4 max-logit tolerance (e.g. step 3 max abs `0.10449` vs
+  `0.05`). Greedy IDs still match through the captured 16 frames, which is
+  insufficient for R4. Evidence:
+  `evidence/t6-sky-k4candidate-rejected.json`. Keep this candidate disabled;
+  its earlier microbenchmark was also slower than production.
 - Remaining: rerun the full real-model prefill corpus after the default guard,
-  complete K4 200-token CLI/chat/server corpus, measure decode throughput and
-  TTFT against the row-major baseline, and finish T9/T11/T12/T14 acceptance.
+  complete the full K4 200-token CLI/chat/server corpus, measure decode
+  throughput at 16k against the row-major baseline, and finish
+  T9/T11/T12/T14 acceptance. The 11-prompt prefill and one 200-token CLI prompt
+  are complete; neither closes the fixed output corpus.
