@@ -743,6 +743,24 @@ preserve them and stage only the files owned by each task.
   Both source and repacked weights fully locked 16,059,351,040 B with zero
   evictable pages. Admission safe-context remained 0, so this is forced
   coherence evidence only; it does not satisfy T14 or prove speed.
+- A first 200-token CLI comparison appeared to diverge, but it used a stale
+  `target/release/kaplumba`: `cargo test --release` had rebuilt the engine test
+  binary without relinking the CLI. Discard that output as invalid evidence.
+  Rebuilt the CLI with `cargo build --release -p kaplumba-cli` and repeated the
+  exact greedy prompt on both checkpoints. Both generated 200 IDs and their
+  token-ID line SHA-256 values match:
+  `be5f1efcd39a5c1359ad4ecb559b3d6e3ddd1f24453fb4d6f6621a7aa9d4c8dd`.
+  Both runs fully locked 16,059,351,040 B with zero evictable weight bytes;
+  admission safe-context was still 0, so this remains forced diagnostic
+  evidence. Machine-readable record:
+  `spec/4bpw-coherence-memory-pressure/evidence/t7-cli-200-exact.json`.
+- Added `KAPLUMBA_T6_DIAGNOSTIC_PROMPT` so this exact CLI prompt could be replayed
+  through prefill and teacher-forced decode taps. The source/repacked prefill and
+  all 16 decode frames are bitwise identical, with no violations; evidence is
+  `spec/4bpw-coherence-memory-pressure/evidence/t6-sky-decode.json`. The prompt
+  override unit test passed. Replacing its helper with a `None` result made the
+  test fail (`left: None, right: Some("sky is blue?")`); restored behavior
+  passes. Earlier 9-step `Hey` evidence remains valid but is narrower.
 - Remaining: rerun the full real-model prefill corpus after the default guard,
   complete K4 200-token CLI/chat/server corpus, measure decode throughput and
   TTFT against the row-major baseline, and finish T9/T11/T12/T14 acceptance.

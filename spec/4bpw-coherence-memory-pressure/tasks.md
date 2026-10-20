@@ -168,6 +168,22 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     request before mapping; do not replace this with a force-loaded acceptance run.
     Amend spec/plan before editing if the proven cause is outside current scope.
 
+- [x] **T6d — Replay arbitrary CLI prompts through stage diagnostics**
+  - Files: `crates/engine/tests/real_4bpw_coherence.rs`, this spec's docs/evidence.
+  - Intent: let the T6 harness isolate a user-visible mismatch without changing
+    the frozen acceptance corpus.
+  - Verify: use `KAPLUMBA_T6_DIAGNOSTIC_PROMPT` for exact prefill and
+    teacher-forced decode replay; record the first differing stage and sabotage
+    the override to confirm the fixed corpus remains the default.
+  - Result: exact sky prompt override passes through prefill and all 16
+    teacher-forced decode frames with zero differing values and violations.
+    The focused override test passed; sabotaging the helper to return `None`
+    failed with `left: None, right: Some("sky is blue?")`, then passed after
+    restoration. A rebuilt release CLI (not the stale pre-fix binary) produced
+    identical 200-token streams. Evidence:
+    `evidence/t6-sky-decode.json` and `evidence/t7-cli-200-exact.json`.
+    Code commit: pending.
+
 - [x] **T6b — Trace teacher-forced decode divergence**
   - Files: `crates/engine/tests/real_4bpw_coherence.rs`, this spec's
     implementation notes and evidence.
@@ -216,6 +232,10 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     unit tests 7/7, and `web_sampling` 7/7 pass. The 8 device-sampler cases are
     model-load ignored; cross-entrypoint and real token-output comparisons stay
     pending under the current low-memory baseline. See T7 implementation notes.
+    Additional result: one rebuilt-CLI greedy prompt produced identical source
+    and repacked token IDs for all 200 generated tokens; this is one prompt only
+    and the diagnostic load was forced, so the complete T7 acceptance remains
+    open.
   - Verify: roles, BOS/EOS, multi-turn, Unicode, reset, top-k ordering, top-p
     boundary, RNG advancement, fixed seeds, pipeline on/off, 200-token outputs,
     and independent template/sampler sabotages.

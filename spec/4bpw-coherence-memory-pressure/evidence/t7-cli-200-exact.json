@@ -1,0 +1,16 @@
+{
+  "test": "cli_greedy_200_token_replay",
+  "prompt": "Write a detailed explanation of why the sky is blue. Continue until the explanation is complete.",
+  "max_new_tokens": 200,
+  "source_generated_tokens": 200,
+  "repacked_generated_tokens": 200,
+  "source_token_ids_sha256": "be5f1efcd39a5c1359ad4ecb559b3d6e3ddd1f24453fb4d6f6621a7aa9d4c8dd",
+  "repacked_token_ids_sha256": "be5f1efcd39a5c1359ad4ecb559b3d6e3ddd1f24453fb4d6f6621a7aa9d4c8dd",
+  "token_streams_identical": true,
+  "cli_binary_rebuilt_with": "cargo build --release -p kaplumba-cli",
+  "force_load": true,
+  "safe_context_reported": 0,
+  "eligible_weight_pages_locked_bytes": 16059351040,
+  "evictable_weight_pages_bytes": 0,
+  "acceptance_class": "forced diagnostic; not memory-admission evidence"
+}

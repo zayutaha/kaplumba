@@ -80,6 +80,9 @@ or chat equivalence.
    decode-time divergence.
 2. Each comparison must report the first divergent tensor, layer, position,
    token, or sampler decision rather than only reporting final text mismatch.
+   The T6 diagnostic harness must also accept one explicit prompt override so
+   an unexpected CLI divergence can be replayed through prefill and
+   teacher-forced decode without expanding every full-corpus run.
 3. Every production run must identify the selected kernel route for the tested
    rate, codebook, layout, and query count in machine-readable evidence.
 4. NaN and infinity counts must be zero at every captured activation and logit

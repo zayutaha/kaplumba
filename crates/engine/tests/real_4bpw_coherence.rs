@@ -42,7 +42,20 @@ fn required_path(name: &str) -> PathBuf {
     PathBuf::from(std::env::var(name).unwrap_or_else(|_| panic!("{name} is required")))
 }
 
+fn diagnostic_prompt_override(value: Option<std::ffi::OsString>) -> Option<String> {
+    value.map(|prompt| prompt.to_string_lossy().into_owned())
+}
+
 fn corpus(tokenizer: &GemmaTokenizer) -> Vec<(String, Vec<u32>)> {
+    if let Some(prompt) =
+        diagnostic_prompt_override(std::env::var_os("KAPLUMBA_T6_DIAGNOSTIC_PROMPT"))
+    {
+        let ids = tokenizer
+            .encode_prompt(&prompt)
+            .expect("encode diagnostic prompt");
+        return vec![("diagnostic_prompt".to_string(), ids)];
+    }
+
     let short = [
         ("greeting", "Hey"),
         ("factual", "Why does the Moon have phases?"),
@@ -224,7 +237,11 @@ fn source_greedy_decode_steps_localize_repacked_divergence() {
     let source_path = required_path("KAPLUMBA_TEST_SOURCE_MODEL");
     let repacked_path = required_path("KAPLUMBA_TEST_REPACKED_MODEL");
     let tokenizer = GemmaTokenizer::from_model_dir(&source_path).expect("load source tokenizer");
-    let prompt_ids = tokenizer.encode_prompt("Hey").expect("encode greeting");
+    let prompt = diagnostic_prompt_override(std::env::var_os("KAPLUMBA_T6_DIAGNOSTIC_PROMPT"))
+        .unwrap_or_else(|| "Hey".to_string());
+    let prompt_ids = tokenizer
+        .encode_prompt(&prompt)
+        .expect("encode diagnostic prompt");
     let source = run_decode_checkpoint(&source_path, &prompt_ids, None, &tokenizer, 16);
     let repacked = run_decode_checkpoint(
         &repacked_path,
@@ -367,7 +384,7 @@ fn source_greedy_decode_steps_localize_repacked_divergence() {
     let evidence = json!({
         "source_model": source_path.display().to_string(),
         "repacked_model": repacked_path.display().to_string(),
-        "prompt": "Hey",
+        "prompt": prompt,
         "prompt_tokens": prompt_ids.len(),
         "source_routes": source.routes,
         "repacked_routes": repacked.routes,
@@ -533,4 +550,13 @@ fn source_and_repacked_layer_taps_and_logits_match_serially() {
     )
     .unwrap_or_else(|error| panic!("write {}: {error}", out.display()));
     eprintln!("T6 serialized comparison evidence: {}", out.display());
+}
+
+#[test]
+fn diagnostic_prompt_override_preserves_exact_prompt_and_default() {
+    assert_eq!(diagnostic_prompt_override(None), None);
+    assert_eq!(
+        diagnostic_prompt_override(Some("sky is blue?".into())),
+        Some("sky is blue?".to_string())
+    );
 }

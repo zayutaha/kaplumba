@@ -94,6 +94,11 @@ full acceptance comparison must wait until the 16k policy, weight residency,
 embedding/vision placement, and KV transition work make a normal admission safe;
 a force-loaded diagnostic is not a memory acceptance run.
 
+The T6 harness also accepts `KAPLUMBA_T6_DIAGNOSTIC_PROMPT` to replace the fixed
+prompt set with one exact user-supplied prompt. This supports targeted
+prefill/decode replay after a CLI mismatch while keeping full-corpus evidence
+and the normal acceptance corpus unchanged.
+
 ### Memory plan
 
 Construct a `MemoryPlan` from header-only checkpoint inspection and host state:
