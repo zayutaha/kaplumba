@@ -55,7 +55,7 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     Two long screens show sliding-QKV reuse gains3.21%/2.58% (16 ABBA pairs
     each); MLP/full-QK gains are smaller. Geometry alone is not qualified.
     Reuse merits an isolated integration screen, not default promotion or a
-    claim of15.8 tok/s. Commit: pending.
+    claim of15.8 tok/s. Commit: `a7285375`.
 
 - [ ] **F3 — Diagnose the remaining gap with native K4 counters**
   - Files: bounded capture/replay research sources, native text/JSON exports and

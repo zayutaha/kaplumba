@@ -348,3 +348,6 @@ scripts/gpuq try -- env KAPLUMBA_TRANSFORM_QUICK=1 \
 # Restore by unsetting KAPLUMBA_TRANSFORM_SABOTAGE and rerun the long command.
 ```
 
+F2 immutable checkpoint: `a7285375`, including source, final positive and four
+mutation logs, measured priorities and the still-open F3 continuation.
+
