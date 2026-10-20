@@ -227,6 +227,39 @@ existing raw capacity only after a lifetime/extent audit; any fixed increase
 needs an explicit measured memory ledger. Reject the idea if extra launch/partial
 traffic erases the benefit. Do not confuse it with ordinary reassociating SK2.
 
+F1 results: partition counts1/2/4/8 pass raw and finalized equality on twelve
+synthetic shapes. Corrupting a partial changes64 raw values; swapping reduction
+slots1/7 changes78 at K128/N128, so preserving order is material. Timings include
+both kernels and are mostly1–6% slower; the occasional positive result is within
+the A/A range. Reject as a performance mechanism. Real-weight/model expansion
+was not justified after this failure.
+
+### New F2 research: consume existing transform outputs
+
+`model.rs:1660–1790` precomputes QKV transform vectors at separate offsets when
+their SUH vectors differ. Ordinary K4 calls at `:1950–1995` nevertheless pass
+`pretransformed = decode && qkv_share_input_signs`; false causes another transform
+inside `encode_gemv`. Likewise `:2856–2871` computes both Gate/Up vectors, while
+`:3180–3196` can cause both to be recomputed at offset0. These are a concrete
+potential waste introduced by the safe K4 ordinary fallback, not a reason to
+enable K3 fusion.
+
+Verify the complete input-vector values and every consumer before changing
+anything. First compare precomputed QKV vectors against transforms recomputed
+from the exact stored half `normed` row. Gate/Up's precomputed vectors use the
+same standalone transform PSO, so test their lifetime and correct offsets.
+An isolated candidate binds each already computed half vector directly to the
+unchanged exact K4 GEMV. Preserve the original finalizers, GELU and normalization
+boundaries. Reuse existing scratch; do not share unequal SUH vectors or bind Up
+to Gate's transformed row.
+
+Also measure larger threadgroups for `linear_input_transform` and
+`linear_finalize_simd` without changing their PSOs. Indexing uses global gid and
+32-lane SIMD shuffles, with no cross-SIMD barrier. Validate partial final
+threadgroups carefully: active SIMD groups must be complete, guards must preserve
+all writes and padding, and actual device results take precedence over old source
+comments. This is separate from the rejected arithmetic fusion.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |

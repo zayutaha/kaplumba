@@ -23,7 +23,7 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     timing. Sources and raw positive/mutation logs preserved. No product path
     changed. Commit: `652313e8`.
 
-- [ ] **F1 — Test exact partitioning of the existing eight partial sums**
+- [x] **F1 — Test exact partitioning of the existing eight partial sums**
   - Files: isolated research source/evidence and these documents only.
   - Intent: partition existing SIMD groups across2/4 threadgroups, preserve
     every group's K/FP order, store all8 partials and repeat the original ordered
@@ -33,6 +33,23 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     cold rotating buffers with paired/A/A controls. Record bounded8*N*4-byte
     scratch cost. Reject mismatched or unresolvable variants and continue new
     research under the user's instruction. Commit: pending.
+  - Outcome: all four partition counts preserve raw/final output on twelve
+    synthetic matrix shapes. Corrupted partial and reordered reduction runs
+    fail (64 and78 raw differences at K128/N128). Both-kernel timing is mostly
+    slower; no benefit is resolved against A/A. No real-model integration or
+    real-weight expansion was justified after the performance failure.
+
+- [ ] **F2 — Test reuse of already computed K4 transforms and utility geometry**
+  - Files: isolated research source/evidence and specification documents only.
+  - Intent: ordinary K4 projection calls use `pretransformed=false` when input
+    vectors differ, despite precomputed QKV/Gate/Up buffers. Test binding the
+    correct existing per-projection offset to avoid repeated transforms. Also
+    test32/64/128/256-thread geometry on unchanged SIMD-only transform/finalize
+    PSOs, with full output/canary checks.
+  - Verify: actual compiled PSO output identity on edge/signed-zero/random and
+    real-weight fixtures; wrong-offset/missing-write mutations fail; benchmark
+    the complete ordinary/candidate sequences and A/A. Any useful result still
+    requires full-model token/logit/performance proof before integration.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

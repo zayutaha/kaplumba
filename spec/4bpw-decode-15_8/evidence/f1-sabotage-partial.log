@@ -1,0 +1,4 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) math=default sabotage=partial
+CHECK P=1 K=128 N=128 raw_differences=0 fp16_differences=0
+CHECK P=2 K=128 N=128 raw_differences=64 fp16_differences=2
+FAIL partition equality P=2 K=128 N=128 raw=64

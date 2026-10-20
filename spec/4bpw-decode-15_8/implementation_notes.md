@@ -236,3 +236,34 @@ scripts/gpuq try -- env KAPLUMBA_RESEARCH_QUICK=1 KAPLUMBA_RESEARCH_SABOTAGE=mcg
 Current verdict: the initial roadmap cannot be sold as a demonstrated15.8
 solution. Continue under F1; do not integrate the rejected variants or lower
 acceptance. F0 checkpoint commit: `652313e8`; staged whitespace checks pass.
+
+## 2026-10-20 — F1 preserves bits but adds cost; F2 specified
+
+- `research/partial_partition.swift` and generated `research/f1-candidates.metal`
+  preserve every SIMD group's original K4 visitation and arithmetic. Partitions
+  1/2/4/8 launch256/128/64/32 threads, emit all8 partials, then perform the
+  original ordered eight-add reduction in a second kernel.
+- All four variants match the unmodified baseline raw FP32 and finalized FP16
+  on twelve synthetic shapes, including real Q/K/V/O/FFN dimensions, K592 tail
+  and a256-byte packed offset. Each partial slot is NaN-prefilled and checked
+  finite. Baseline/probe clone matches. This is direct-PSO fixture evidence,
+  not production dispatch/full-model coverage.
+- Actual mutation runs exit1: partial+1 at P2/K128/N128 gives64 raw differences;
+  swapping ordered reduction slots1/7 at P1 gives78. Logs preserved in
+  `evidence/f1-sabotage-{partial,reduce}.log`; normal run is `f1-partial.log`.
+- Sixteen ABBA pairs and eight A/A controls per shape/variant include BOTH
+  kernels and rotating>=384MiB packed weights. Most medians are1–6% slower.
+  Down/P1's+1.68% is not resolved against A/A (median−1.85%, range−7.97…0.00).
+  No variant demonstrates a performance gain. Do not integrate or quote a
+  token/s improvement. Real-weight/model expansion was not justified afterward.
+- New F2 finding from actual source: K4 ordinary projection calls can redo
+  transforms already produced at per-projection offsets. The precompute and
+  ordinary consumer predicates diverge for unequal SUH vectors. F2 will verify
+  the graph and measure reuse; this is not yet a demonstrated engine saving.
+- Commands: `swiftc -O spec/4bpw-decode-15_8/research/partial_partition.swift -o
+  /tmp/kaplumba-4bpw-158-research/partial_partition`; status then `scripts/gpuq try
+  -- env KAPLUMBA_PARTIAL_SHADER=/tmp/kaplumba-4bpw-158-research/partial-candidates.metal
+  /tmp/kaplumba-4bpw-158-research/partial_partition "$PWD"`. Repeat with
+  `KAPLUMBA_PARTIAL_SABOTAGE=partial` or `reduce` and expect exit1. Probe records
+  ownership in the engine's human-readable format and releases flock on exit;
+  status confirms no live holder. No full model loaded or product source changed.
