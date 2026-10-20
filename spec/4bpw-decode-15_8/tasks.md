@@ -192,24 +192,33 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     bitwise equal to a row-at-zero control. Forcing the GEMV binding to zero
     fails that test with a full-output mismatch. Commit: `6bcdb7e4`.
 
-- [ ] **T4b — Consume existing K4 QKV and MLP transform rows** *(in progress)*
+- [x] **T4b — Wire guarded K4 QKV and MLP transform reuse**
   - Files: `crates/engine/src/model.rs`, focused production-route and real-model
     coherence tests, specification evidence.
   - Intent: bind the proven per-projection rows and skip repeated transforms
-    after their preparation. Keep finalizers/GELU/normalizations unchanged.
-  - Verify: preparation disabled/shared/different vectors, missing-V/full/SWA,
-    scratch lifetime, source/repack actual-route mutations, stage/logit/token
-    identity and interleaved unprofiled whole-model A/B. Geometry32 first;
-    measure64 separately only if justified. No default promotion until all
-    existing quality/memory and application benefit gates pass. Commit: pending.
-  - Screen: three forced-load 31/200 pairs measured baseline 13.442/13.361/13.312
-    and reuse 13.484/13.405/13.409 tok/s; medians 13.361 and 13.409 (+0.36%).
-    All 200-token IDs match across the six runs and one source-checkpoint run.
-    `KAPLUMBA_FORCE_LOAD=1` was required with `safe_context=0`; top-unused stayed
-    below0.9GiB and existing swap stayed1,772MiB. This is diagnostic only, not
-    acceptance or a commit gate. Raw logs:
-    `evidence/force-{baseline,reuse}-screen-{1,2,3}.log`,
-    `evidence/force-source-reuse-screen-1.log`.
+    after their preparation. Keep finalizers/GELU/normalizations unchanged and
+    leave the path opt-in. Verify shared/different vectors, missing-V/full/SWA,
+    scratch lifetime, source/repack route and stage/logit/token identity, plus a
+    wrong K-row mutation. All source/repack/candidate/fallback diagnostic runs
+    required force-load; no default promotion. Commit: pending.
+  - Outcome: 16 teacher-forced source/repack steps pass with no violations or
+    differing layer/stage/logit values; 410 repacked projections use the exact
+    K4 route. Captured candidate and fallback JSON compare bit-for-bit. A real
+    K-to-Q-row mutation changes the 200-token stream at token104. These prove
+    correctness under forced diagnostics, not normal memory admission. Commit:
+    pending.
+
+- [ ] **T4c — Qualify transform reuse memory and end-to-end performance**
+  - Files: this spec's evidence and notes; no product edits unless the route
+    passes its acceptance gates.
+  - Intent: establish normally admitted memory and whether reuse produces a
+    repeatable unprofiled application gain; keep the route disabled by default
+    unless all gates pass.
+  - Verify: normal admission, pinned weights, no swap growth, A/A and at least
+    ten interleaved source/current/reuse 31/200 runs with exact IDs. Geometry32
+    first; test64 only if separately justified. Current forced screen is
+    diagnostic only: baseline median13.361, reuse13.409 tok/s (+0.36%). Commit:
+    pending.
 
 - [ ] **T5 — Implement an isolated native-32 K4 extractor candidate**
   - Gate: F0 rejected the tested spelling; do not repeat it unchanged. Recover

@@ -404,8 +404,9 @@ not draft quality, is the quality contract.
    they do not complete T1–T14's production integration or full acceptance.
 1. T1–T4 establish reproducibility, sensitive exactness tests, actual PSO capture
    and the remaining budget before kernel work.
-2. T4a/T4b qualify existing-row reuse independently. Reproduce the actual engine
-   and complete quality/memory/application gates before any promotion.
+2. T4a exposes bounded rows; T4b wires guarded reuse and proves the actual
+   source/repack stage path. T4c separately qualifies memory and application
+   performance before any default promotion.
 3. T5–T9 are conditional research only after a revised hypothesis and evidence;
    F0's native-32/finalizer and F1/F4's partition/load variants are rejected as
    tested. Do not spend integration work on their failed forms.
@@ -446,5 +447,5 @@ and notes and commit it; record its immutable hash in a subsequent ledger update
 | R5 exact K4 orchestration | F2, T3, T4a, T4b, conditional T7–T10 |
 | R6 output/behavior identity | T2, T3, T4a, T4b, T5–T11, T14 |
 | R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, T5, T7, T8, T11 |
-| R8 repeated valid performance | F2 screen, T1, T4b, T6, T7, T9, T10, T12, T14 |
+| R8 repeated valid performance | F2 screen, T1, T4c, T6, T7, T9, T10, T12, T14 |
 | R9 safe default/integration | T3, T11–T14 |

@@ -162,8 +162,9 @@ pub enum LinearRoute {
 #[cfg(test)]
 mod qkv_sign_tests {
     use super::{
-        fused_k3_mlp_decode_supported, fused_k3_o_post_attn_supported, fused_k3_qk_decode,
-        fused_k3_qkv_decode, is_k3_mcg, projection_input_signs_match, qkv_input_signs_are_shared,
+        exact_k4_transform_descriptor, fused_k3_mlp_decode_supported,
+        fused_k3_o_post_attn_supported, fused_k3_qk_decode, fused_k3_qkv_decode, is_k3_mcg,
+        projection_input_signs_match, qkv_input_signs_are_shared, transform_row_offset_bytes,
     };
     use crate::model::QuantizedLinear;
     use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
@@ -226,6 +227,34 @@ mod qkv_sign_tests {
         let mut row_major_k3 = linear(Exl3Rate::Integer(3), Exl3Codebook::Mcg);
         row_major_k3.permutation_mode = 0;
         assert!(!fused_k3_qk_decode(true, &k3, &row_major_k3, None));
+    }
+
+    #[test]
+    fn transform_reuse_requires_the_exact_k4_column_major_descriptor() {
+        let k4 = linear(Exl3Rate::Integer(4), Exl3Codebook::Mcg);
+        assert!(exact_k4_transform_descriptor(&k4, false));
+        assert!(!exact_k4_transform_descriptor(&k4, true));
+
+        let mut unaligned = k4.clone();
+        unaligned.metal_offset = 2;
+        assert!(!exact_k4_transform_descriptor(&unaligned, false));
+
+        let mut row_major = k4.clone();
+        row_major.permutation_mode = 0;
+        assert!(!exact_k4_transform_descriptor(&row_major, false));
+
+        let k3 = linear(Exl3Rate::Integer(3), Exl3Codebook::Mcg);
+        assert!(!exact_k4_transform_descriptor(&k3, false));
+        let plain = linear(Exl3Rate::Integer(4), Exl3Codebook::Plain);
+        assert!(!exact_k4_transform_descriptor(&plain, false));
+    }
+
+    #[test]
+    fn transform_row_offsets_match_the_precompute_layout_and_reject_overflow() {
+        assert_eq!(transform_row_offset_bytes(5376, 0).unwrap(), 0);
+        assert_eq!(transform_row_offset_bytes(5376, 1).unwrap(), 10_752);
+        assert_eq!(transform_row_offset_bytes(5376, 2).unwrap(), 21_504);
+        assert!(transform_row_offset_bytes(usize::MAX, 2).is_err());
     }
 }
 
@@ -1653,6 +1682,29 @@ impl DecoderLayer {
         let input_norm_precomputed = prev_layer
             .is_some_and(|prev| prev.cross_layer_fusion_applies(tokens, Some(self)))
             && !env_flag("KAPLUMBA_SKIP_HIDDEN_NORMS");
+        let k4_transform_reuse_candidate = decode && k4_transform_reuse_requested();
+        let qkv_transform_rows_ready = decode && !input_norm_precomputed && !qkv_share_input_signs;
+        let qkv_transform_reuse = k4_transform_reuse_candidate
+            && qkv_transform_rows_ready
+            && self.weights.q_proj.in_features == self.weights.k_proj.in_features
+            && self
+                .weights
+                .v_proj
+                .as_ref()
+                .is_none_or(|v| v.in_features == self.weights.q_proj.in_features)
+            && exact_k4_transform_route(&self.weights.q_proj)
+            && exact_k4_transform_route(&self.weights.k_proj)
+            && self
+                .weights
+                .v_proj
+                .as_ref()
+                .is_none_or(exact_k4_transform_route);
+        let mlp_transform_reuse = k4_transform_reuse_candidate
+            && decode
+            && !gate_up_share_input_signs
+            && self.weights.gate_proj.in_features == self.weights.up_proj.in_features
+            && exact_k4_transform_route(&self.weights.gate_proj)
+            && exact_k4_transform_route(&self.weights.up_proj);
 
         if input_norm_precomputed {
             // Nothing to do: `scratch.normed` and `scratch.transformed` were
@@ -1948,37 +2000,48 @@ impl DecoderLayer {
             profile.stamp(encoder, &format!("{}qk_proj", prefix()))?;
             timer.lap("qk_proj");
         } else {
-            self.encode_linear(
+            self.encode_linear_with_transform_offset(
                 encoder,
                 &self.weights.q_proj,
                 &scratch.normed,
                 &scratch.q,
                 tokens,
                 scratch,
-                decode && qkv_share_input_signs,
+                decode && (qkv_share_input_signs || qkv_transform_reuse),
+                0,
             )?;
             profile.stamp(encoder, &format!("{}q_proj", prefix()))?;
             timer.lap("q_proj");
-            self.encode_linear(
+            self.encode_linear_with_transform_offset(
                 encoder,
                 &self.weights.k_proj,
                 &scratch.normed,
                 &scratch.k,
                 tokens,
                 scratch,
-                decode && qkv_share_input_signs,
+                decode && (qkv_share_input_signs || qkv_transform_reuse),
+                if qkv_transform_reuse {
+                    transform_row_offset_bytes(self.weights.q_proj.in_features, 1)?
+                } else {
+                    0
+                },
             )?;
             profile.stamp(encoder, &format!("{}k_proj", prefix()))?;
             timer.lap("k_proj");
             if let Some(v_proj) = &self.weights.v_proj {
-                self.encode_linear(
+                self.encode_linear_with_transform_offset(
                     encoder,
                     v_proj,
                     &scratch.normed,
                     &scratch.v,
                     tokens,
                     scratch,
-                    decode && qkv_share_input_signs,
+                    decode && (qkv_share_input_signs || qkv_transform_reuse),
+                    if qkv_transform_reuse {
+                        transform_row_offset_bytes(self.weights.q_proj.in_features, 2)?
+                    } else {
+                        0
+                    },
                 )?;
             } else {
                 // Full attention reuses the raw K projection as V, before K is
@@ -3175,25 +3238,31 @@ impl DecoderLayer {
             profile.stamp(encoder, &format!("{}post_ffn_out", prefix()))?;
             timer.lap("post_ffn_out");
         } else {
-            self.encode_linear(
+            self.encode_linear_with_transform_offset(
                 encoder,
                 &self.weights.gate_proj,
                 &scratch.normed,
                 &scratch.gate,
                 tokens,
                 scratch,
-                decode && gate_up_share_input_signs,
+                decode && (gate_up_share_input_signs || mlp_transform_reuse),
+                0,
             )?;
             profile.stamp(encoder, &format!("{}gate_proj", prefix()))?;
             timer.lap("gate_proj");
-            self.encode_linear(
+            self.encode_linear_with_transform_offset(
                 encoder,
                 &self.weights.up_proj,
                 &scratch.normed,
                 &scratch.up,
                 tokens,
                 scratch,
-                decode && gate_up_share_input_signs,
+                decode && (gate_up_share_input_signs || mlp_transform_reuse),
+                if mlp_transform_reuse {
+                    transform_row_offset_bytes(self.weights.gate_proj.in_features, 1)?
+                } else {
+                    0
+                },
             )?;
             profile.stamp(encoder, &format!("{}up_proj", prefix()))?;
             timer.lap("up_proj");
@@ -3284,6 +3353,7 @@ impl DecoderLayer {
             .map_err(ModelError::Kernel)
     }
 
+    #[inline(always)]
     fn encode_linear(
         &self,
         encoder: &mut MetalEncoder,
@@ -3294,6 +3364,35 @@ impl DecoderLayer {
         scratch: &ForwardScratch,
         pretransformed: bool,
     ) -> Result<(), ModelError> {
+        self.encode_linear_with_transform_offset(
+            encoder,
+            linear,
+            input,
+            output,
+            tokens,
+            scratch,
+            pretransformed,
+            0,
+        )
+    }
+
+    #[inline(always)]
+    fn encode_linear_with_transform_offset(
+        &self,
+        encoder: &mut MetalEncoder,
+        linear: &QuantizedLinear,
+        input: &Buffer,
+        output: &Buffer,
+        tokens: usize,
+        scratch: &ForwardScratch,
+        pretransformed: bool,
+        transformed_offset_bytes: u64,
+    ) -> Result<(), ModelError> {
+        if transformed_offset_bytes != 0 && tokens != 1 {
+            return Err(ModelError::InvalidInput(
+                "transformed row offsets are decode-only".to_string(),
+            ));
+        }
         let packed = linear.metal_buffer.as_ref().ok_or_else(|| {
             ModelError::InvalidWeights("linear has no GPU-resident weights".to_string())
         })?;
@@ -3305,7 +3404,7 @@ impl DecoderLayer {
         })?;
         match route_linear(tokens) {
             LinearRoute::DecodeGemv => {
-                self.linear.encode_gemv(
+                self.linear.encode_gemv_with_transformed_offset(
                     encoder,
                     LinearEncodeRequest {
                         packed,
@@ -3323,6 +3422,7 @@ impl DecoderLayer {
                         codebook: linear.codebook,
                         pretransformed,
                     },
+                    transformed_offset_bytes,
                 )?;
             }
             LinearRoute::SmallBatchMrhs => {
@@ -3757,6 +3857,36 @@ fn projection_input_signs_match(left: &[u16], right: &[u16]) -> bool {
 
 fn qkv_input_signs_are_shared(q: &[u16], k: &[u16], v: Option<&[u16]>) -> bool {
     projection_input_signs_match(q, k) && v.is_none_or(|v| projection_input_signs_match(q, v))
+}
+
+fn exact_k4_transform_route(linear: &QuantizedLinear) -> bool {
+    exact_k4_transform_descriptor(linear, false)
+}
+
+fn exact_k4_transform_descriptor(linear: &QuantizedLinear, own_gemv: bool) -> bool {
+    linear.rate == Exl3Rate::Integer(4)
+        && linear.codebook == Exl3Codebook::Mcg
+        && linear.permutation_mode == 1
+        && linear.metal_offset.is_multiple_of(4)
+        && !own_gemv
+}
+
+fn transform_row_offset_bytes(in_features: usize, row_index: u64) -> Result<u64, ModelError> {
+    u64::try_from(in_features)
+        .ok()
+        .and_then(|features| features.checked_mul(std::mem::size_of::<u16>() as u64))
+        .and_then(|row_bytes| row_bytes.checked_mul(row_index))
+        .ok_or_else(|| ModelError::InvalidInput("transformed row offset overflows".to_string()))
+}
+
+fn k4_transform_reuse_requested() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| {
+        env_flag("KAPLUMBA_K4_TRANSFORM_REUSE")
+            && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
+            && !env_flag("KAPLUMBA_OWN_GEMV")
+            && !kaplumba_kernels::ablated("input_transform")
+    })
 }
 
 /// The current fused decode entry points in `LinearKernels` are K3 MCG

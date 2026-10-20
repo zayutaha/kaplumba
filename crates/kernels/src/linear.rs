@@ -2399,6 +2399,9 @@ impl LinearKernels {
         transformed_offset_bytes: u64,
         in_features: usize,
     ) -> Result<(), KernelError> {
+        if transformed_offset_bytes != 0 {
+            validate_transformed_row(transformed.length(), transformed_offset_bytes, in_features)?;
+        }
         if crate::ablated("input_transform") {
             return Ok(());
         }
@@ -2479,6 +2482,7 @@ impl LinearKernels {
 
     /// Encode a decode GEMV that reads an already prepared input row at a
     /// checked byte offset inside `transformed`.
+    #[inline(always)]
     pub fn encode_gemv_with_transformed_offset(
         &self,
         encoder: &mut crate::encoder::MetalEncoder,
@@ -2503,22 +2507,30 @@ impl LinearKernels {
         } = request;
         validate_encode(in_features, out_features, rate, codebook)?;
         if transformed_offset_bytes != 0 {
+            if !pretransformed && crate::ablated("input_transform") {
+                return Err(KernelError::InvalidInput(
+                    "cannot prepare a transformed row while input_transform is ablated".to_string(),
+                ));
+            }
             validate_transformed_row(transformed.length(), transformed_offset_bytes, in_features)?;
+            let exact_k4_route = rate == Exl3Rate::Integer(4)
+                && codebook == Exl3Codebook::Mcg
+                && perm_mode == 1
+                && packed_offset.is_multiple_of(4)
+                && !env_flag("KAPLUMBA_OWN_GEMV")
+                && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
+                && self
+                    .ishizuki_gemv_pipeline_by_name(
+                        "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench",
+                    )
+                    .is_some();
             validate_transformed_route(
                 transformed_offset_bytes,
                 rate,
                 codebook,
                 perm_mode,
                 packed_offset,
-                self.gemv_dispatch_route_name(
-                    rate,
-                    packed_offset,
-                    perm_mode,
-                    codebook,
-                    in_features,
-                    out_features,
-                )
-                .as_deref(),
+                exact_k4_route.then_some("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench"),
             )?;
         }
         let input_blocks = to_u32(in_features / 128, "input dimension")?;

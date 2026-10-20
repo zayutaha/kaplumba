@@ -56,11 +56,10 @@ whole-model gain is insufficient. No production implementation is claimed yet.
   (1) GEMV reads row0 instead of row1; (2) input transform writes row0 instead
   of row1. Each produces a clear all-output bitwise mismatch. These prove the
   direct interface, not the model's QKV/MLP role mapping.
-- Whole-model teacher-forced parity, source/repack greedy identity, selected
-  role mutation, memory/swap regression, and the unprofiled31/200 A/B remain
-  outstanding. `scripts/gpuq status` repeatedly reports only about1.0GiB
-  top-unused and1772MiB existing swap; no checkpoint was loaded in this phase.
-  Do not claim a production quality or tok/s result until those checks run.
+- Full16-step source/repack teacher-forced parity and a selected K-row mutation
+  now pass under force-load. Normal memory admission and valid application
+  performance remain outstanding; do not promote the route or claim a production
+  tok/s result.
 
 ### T4b forced diagnostic screen — 2026-10-20
 
@@ -91,9 +90,46 @@ whole-model gain is insufficient. No production implementation is claimed yet.
   threshold failure (142/1024 K4 fp16 values differ by1 ULP). The focused exact
   offset test passes with its required flag; all4 kernel offset unit tests and
   all196 engine library tests pass. Do not claim the integration suite passes.
-- T4b remains in progress; this transform-reuse screen is too small to approach
-  the target. Next test the new F5 adjacent-word load hypothesis, then return to
-  full T4b gates only when normally admitted model runs are feasible.
+- T4b is correctness-qualified as an opt-in candidate. T4c remains open because
+  the screens required force-load and the gain is not resolved against noise.
+
+### T4b actual engine parity and mutation — 2026-10-20
+
+- Ran `real_4bpw_coherence::source_greedy_decode_steps_localize_repacked_divergence`
+  twice serially through `scripts/gpuq try`, with the fixed31-token prompt and
+  `KAPLUMBA_FORCE_LOAD=1 KAPLUMBA_K4_COLMAJOR_W2_EXACT=1`: first with
+  `KAPLUMBA_K4_TRANSFORM_REUSE=1`, then with reuse set to0. Each test loads the
+  source checkpoint, captures16 greedy/teacher-forced decode steps, releases
+  it, then loads the repack and verifies the same tokens. Both passed in253.14s
+  and258.15s. No concurrent model processes.
+- Candidate report has prompt_tokens31,16 steps,410 exact K4 route selections,
+  no first divergent layer, no violations, and zero differing values in every
+  per-layer tap, named stage, raw logit, and softcapped logit. Candidate and
+  fallback evidence compare bit-for-bit after removing route-path fields;
+  token IDs match. This covers sliding/full attention including absent V, actual
+  ordinary GEMV consumers, and shared scratch lifetimes on this prompt.
+- To prove the role offset matters through generation, changed the K projection
+  offset from row1 to row0, rebuilt the release CLI, and ran the fixed31/200
+  candidate. The resulting IDs first differ from baseline at generated token104.
+  Restored the source offset to row1 immediately. Mutation log:
+  `evidence/t4b-mutated-k-row.log`. Rebuild the release binary after restoration
+  before any further CLI result.
+- Evidence files: `evidence/t4b-force-candidate-coherence.json`,
+  `evidence/t4b-force-fallback-coherence.json`,
+  `evidence/t4b-force-coherence.log`, and
+  `evidence/t4b-force-fallback-coherence.log`. Both model runs required
+  `KAPLUMBA_FORCE_LOAD=1`, reported safe_context0 and pinned16,059,351,040B;
+  system swap remained1,748MiB. This is strong functional evidence but fails
+  normal admission. T4b code can be committed as a disabled candidate; T4c owns
+  normal-memory/performance qualification.
+- Marked the offset helpers `#[inline(always)]` so the existing offset-zero
+  call path does not gain an extra Rust call from the API refactor. Final
+  `cargo build --release --bin kaplumba` passed; `cargo fmt --all -- --check`
+  passed; `cargo test -p kaplumba-engine --lib` passed196/196 (4 ignored);
+  `cargo test -p kaplumba-kernels transformed_offset_tests --no-fail-fast`
+  passed4/4; the focused actual Metal offset test passed. The larger
+  `rate4_colmajor_bit_exact` file has the two known configuration/reference
+  failures recorded above and was not represented as wholly green.
 
 ### F5 — direct adjacent 64-bit load rejected — 2026-10-20
 
