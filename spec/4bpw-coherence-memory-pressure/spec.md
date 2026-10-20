@@ -286,9 +286,9 @@ or chat equivalence.
    Reject a pair with incomplete weight pinning, process swap-outs, system swap
    growth, or another model process; force-load results are labeled diagnostic
    and do not satisfy normal memory acceptance.
-4. This target applies to the fixed short-context CLI benchmark. The existing
-   short/16k R12 comparisons remain required; applying 15.7 tok/s at 16k is an
-   open question until the user confirms it.
+4. This target applies only to the fixed short-context CLI benchmark. The
+   existing short/16k R12 comparisons remain required, but 15.7 tok/s is not a
+   16k requirement.
 
 ## Acceptance criteria
 
@@ -323,6 +323,6 @@ or chat equivalence.
 
 ## Open questions
 
-- Does the new 15.7 tok/s threshold also apply at 16k context, or only to the
-  fixed short-context CLI benchmark? Current working assumption: short context
-  only; existing R12 still requires short/16k performance characterization.
+None. The user confirmed the 15.7 tok/s target applies to the short-context
+benchmark only; existing R12 still requires short/16k performance
+characterization.

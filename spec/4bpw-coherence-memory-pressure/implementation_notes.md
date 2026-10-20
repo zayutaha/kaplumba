@@ -5,9 +5,9 @@
 - User requested a 15.7 tok/s decode target while preserving the existing
   4 bpw quality/coherence guarantees. The target is specified for the established
   31-token prompt / 200-token greedy CLI benchmark, with three interleaved
-  source/repack pairs and exact token-ID equality. Whether the same absolute
-  threshold applies at 16k is recorded as an open question; R12's existing 16k
-  characterization remains required.
+  source/repack pairs and exact token-ID equality. The user confirmed this
+  target is short-context only; R12's existing 16k characterization remains
+  required.
 - Existing verified short-context medians are source `13.177` and repack
   `12.780 tok/s`; the repack needs about 23% over its median to reach 15.7.
   Historical 15.7–16 tok/s results elsewhere in the repository describe the

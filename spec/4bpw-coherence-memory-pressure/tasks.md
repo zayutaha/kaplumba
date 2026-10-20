@@ -336,9 +336,8 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     source/repack token equality, deliberate route/kernel sabotage, and at least
     three interleaved A/B pairs with median/range/MAD and memory telemetry. Any
     force-loaded result is diagnostic and cannot close normal memory acceptance.
-  - Open scope question: whether the 15.7 threshold also applies at 16k context;
-    current assumption is short context only, while R12 still requires 16k
-    characterization.
+  - Scope confirmed: 15.7 tok/s applies to the short benchmark only. R12 still
+    requires 16k characterization.
 
 - [ ] **T16 — Protect performance and close the spec**
   - Files: regression evidence, `tasks.md`, `implementation_notes.md`, and parent

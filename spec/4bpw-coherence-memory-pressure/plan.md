@@ -310,6 +310,8 @@ run concurrently, and worktrees use separate `CARGO_TARGET_DIR` values.
 - Three or more interleaved A/B pairs for head pinned/unpinned and any proposed
   layer-pin reduction, with short and 16k decode.
 - For R13, at least three interleaved short-context source/repack CLI pairs,
+  using the fixed `Write a detailed explanation of why the sky is blue.
+  Continue until the explanation is complete.` prompt and 200 greedy tokens,
   with exact token-ID comparison, complete pin census, and swap telemetry.
 - Five grow/reset cycles and an idle interval after each reset.
 - Unsafe 32k and constrained-memory rejection before payload mapping.
