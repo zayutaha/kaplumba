@@ -658,3 +658,31 @@ removed after preserving sources, hashes, text/JSON exports and mutation logs.
 Recreate the temporary directory before reproduction. Unrelated server edits
 and prefill research files remain untouched.
 
+## 2026-10-20 — F7: private Metal storage is not a speed path
+
+- `research/private_storage.swift` loads only layer0 Gate, Down and K trellis
+  tensors from the verified repack; it does not instantiate the model. It copies
+  each packed tensor with a Metal blit into an explicitly `.private` buffer and
+  dispatches the same exact K4 column-major shader on shared/private weights.
+  All three raw output buffers matched bit-for-bit; `storageMode` reported
+  shared0/private2.
+- Blit times were1.2015ms and0.7029ms for the two58,802,752-byte Gate/Down
+  buffers, and0.0913ms for the11,010,048-byte K buffer. This is conversion
+  overhead and duplicated allocation; do not extrapolate a full-model peak
+  from three tensors.
+- The GPU was already highly variable. Gate paired median was0.9035ms shared
+  versus0.9089ms private, with paired gain range−28.4…+48.6%; A/A ranged
+  −41.1…+40.6%. Down paired median was0.3272ms versus0.3147ms (private slower
+  about0.95% by the script's gain convention); paired range−12.7…+19.1% and A/A
+  roughly−2.0…+2.3%. K paired median0.04970ms versus0.04944ms, apparent private
+  gain0.38%, while A/A reached−5.19…+2.02% and one private timestamp spiked to
+ 0.195ms. These measurements cannot resolve the sub-1% medians.
+- F7 rejected: no stable projection gain, expected full-model duplicate during
+  conversion, and no basis for a decode-rate claim. Do not port private
+  placement. Raw run is `evidence/f7-private-storage.log`; script SHA256 and
+  log SHA256 are recorded in the following checkpoint update.
+- Reproduce: `scripts/gpuq status`; then
+  `scripts/gpuq try -- swift spec/4bpw-decode-15_8/research/private_storage.swift "$PWD"`.
+  The script itself acquires the canonical nonblocking GPU flock, and the
+  command does not load a model.
+

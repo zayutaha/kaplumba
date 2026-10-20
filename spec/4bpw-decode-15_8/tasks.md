@@ -124,6 +124,24 @@ mechanisms rejected unless a new design independently qualifies.
     product code. Exact DFlash integration is a separate large-scope feature.
     Commit: `b43e1e0b`.
 
+- [x] **F7 — Screen private GPU storage for K4 weights**
+  - Files: isolated `research/private_storage.swift`, evidence, and notes only.
+  - Intent: test whether private Metal placement improves exact K4 weight reads
+    over current shared, zero-copy pages. Preserve identical packed bytes and
+    the exact K4 kernel.
+  - Verify: actual Gate/Down/K outputs are bitwise equal, paired timings with
+    A/A and buffer-size/copy-cost accounting; confirm Metal reports private
+    storage and estimate the full-model replacement peak before integration.
+    Reject if timing is within noise or memory cannot fit.
+  - Outcome: shared/private output bits matched for all three real packed
+    tensors; Metal reported storage modes shared=0/private=2. Private copy
+    cost was0.70–1.20ms for each58MB FFN tensor and0.09ms for the11MB K tensor.
+    The paired timings were unstable: Gate effectively flat, Down private about
+    1% slower, K apparent sub-1% gain below A/A variation; Gate A/A spanned
+    −41% to+41%. No evidence supports an end-to-end gain, and private storage
+    would duplicate the full weight set during conversion. Rejected; no product
+    change. Commit: pending.
+
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
 restore the mutation, update this checklist/notes immediately, and commit.

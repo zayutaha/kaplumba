@@ -376,6 +376,24 @@ if combined residency exceeds the24GiB budget or measured draft/verify costs
 cannot reach15.8 even under an optimistic acceptance bound. Exact target output,
 not draft quality, is the quality contract.
 
+### F7: screen private GPU storage for the K4 weight stream
+
+The checkpoint currently exposes pinned, zero-copy shared buffers. Test whether
+identical trellis bytes in `MTLStorageModePrivate` reduce the exact K4 projection
+read time enough to justify changing placement. Use a blit copy outside the
+timed projection, compare raw output bits, and include both shared/private peak
+allocation and copy cost. Screen actual Gate, Down, and K shapes with paired
+timestamps, A/A, and a working set larger than the measured cache if the device
+memory headroom permits. A private copy may double memory during conversion and
+cannot be adopted unless the loader can stream/retire source pages without
+exceeding the24GiB and model-admission limits. Cancel if the gain is below A/A,
+the data path is not actually private, or the resident-byte cost makes full-model
+deployment infeasible. This is a bounded placement test, not a bandwidth claim.
+F7 outcome: all three shapes produced identical bits, but timings were
+inconclusive/neutral (Gate) or slower (Down); K's sub-1% apparent gain was
+below A/A variation. A full model would duplicate the packed weight set while
+converting. Private placement is rejected.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |
