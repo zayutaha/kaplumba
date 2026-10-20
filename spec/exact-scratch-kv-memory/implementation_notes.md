@@ -105,4 +105,4 @@
 - The candidate cache lifecycle test now performs five grow/reset cycles, checks the mode persists, cursor returns to zero, capacity returns to 2, and every position tag is empty. The candidate cache/admission geometry and engine existing admission tests pass. Sabotaging `kv_transition_peak_for_contexts` to omit the new generation failed `cache_transition_peak_charges_both_buffer_generations` (`left 53,585,452`, `right 126,267,584`); restored test passed.
 - Commands: `cargo test -p kaplumba-engine --lib admission::tests::` (9 passed, 1 ignored); `scripts/gpuq try -- cargo test -p kaplumba-engine --test kv_growth_policy bounded_history_keeps_only_live_tail_and_tracks_baseline_capacity -- --exact` passed. No full model loaded.
 - Physical admission remains a conservative estimate pending the candidate's public multi-token retract contract and full model measurements. The current mode is opt-in, so the normal admission estimate remains baseline when the flag is off.
-- T9 code/evidence commit: pending; record hash in the next ledger update.
+- T9 code/evidence commit: `37caaaf8`.
