@@ -358,6 +358,24 @@ physical-traffic reduction claim: both adjacent words were already on the same
 cannot beat A/A. Full-model quality, normal-admission memory, and15.8 remain
 separate gates.
 
+### F6: estimate exact draft-and-verify feasibility
+
+If single-token K4 kernel candidates cannot clear the remaining rate gap, test
+whether the installed five-layer Qwen3 drafter can produce enough contiguous
+target tokens to amortize K4 verification. This is research-only until the
+user-visible decode contract and memory admission are preserved. A proposal
+must never be emitted unless target verification accepts it under the
+greedy-identical rule; the target stream remains the oracle. First run the
+draft model alone on the fixed prompt, compare its200-token stream to the
+already recorded target stream, and measure contiguous-match lengths,
+acceptance ratios for proposal blocks, and draft throughput. Do not load both
+models for this first screen. Read-only inspect whether `forward_chunk` can
+verify multiple proposed tokens in one target pass and calculate combined
+target+draft+KV peak from existing admission formulas. Reject before integration
+if combined residency exceeds the24GiB budget or measured draft/verify costs
+cannot reach15.8 even under an optimistic acceptance bound. Exact target output,
+not draft quality, is the quality contract.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |

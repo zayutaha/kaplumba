@@ -117,6 +117,24 @@ whole-model gain is insufficient. No production implementation is claimed yet.
   not collected because qualified full-kernel timing already regressed. This
   reports no measured physical-bandwidth change.
 
+### F6 — installed drafter is not loadable as a standalone model — 2026-10-20
+
+- Attempted a single-model 31/200 fixed-prompt screen with
+  `Drafter-eepos-exl3-6bpw` via `scripts/gpuq try`. It exited before GPU load:
+  `invalid JSON: missing field text_config`. Checkpoint config identifies
+  `architectures: [DFlashDraftModel]`, `model_type: qwen3`, five draft layers,
+  `target_layer_ids: [1,12,23,35,46,57]`, and `num_target_layers:60`; current
+  Engine `ModelConfig` expects the wrapped `text_config` schema and implements
+  no DFlash forward path. No drafter output or acceptance ratio was measured.
+- On-disk draft directory is1.1GB. Adding that resident draft to the target's
+  admission estimate (24,607,001,404B at16k) gives a lower bound near25.7GB,
+  already above the24GiB physical device before any draft KV/temporary buffers.
+  The target itself currently requires `KAPLUMBA_FORCE_LOAD=1`, so a two-model
+  run is not a safe candidate on this box. Reject F6 before dual-model loading.
+- Evidence: `evidence/f6-drafter-output.log`. No product changes. A DFlash
+  implementation and a changed memory budget would require their own scoped
+  design; this did not qualify as a drop-in speed candidate.
+
 ## 2026-10-20 — Scope confirmation and project audit
 
 The user confirmed ordinary decode, the fixed 31/200-token short benchmark,

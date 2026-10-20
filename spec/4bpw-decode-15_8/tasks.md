@@ -107,6 +107,23 @@ mechanisms rejected unless a new design independently qualifies.
     the wrong direction. Cancelled; no product change. Shader instruction and
     register identity not separately inspected. Commit: `c6926430`.
 
+- [x] **F6 — Screen exact draft-and-verify feasibility**
+  - Files: `research/` evidence and implementation notes only.
+  - Intent: measure the installed five-layer drafter's fixed-prompt agreement
+    with the target stream and estimate whether exact batched verification could
+    reach15.8 without exceeding the24GiB combined residency budget.
+  - Verify: draft model runs alone through `scripts/gpuq try`; preserve target
+    stream IDs; measure contiguous acceptance windows and draft tok/s; inspect
+    multi-token target verification feasibility and calculate combined peak.
+    Do not load both models until the memory estimate qualifies.
+  - Outcome: standalone drafter load rejects `DFlashDraftModel` config before
+    GPU admission (`missing field text_config`); it is not an autoregressive
+    Qwen3 model accepted by this engine. Its checkpoint is1.1GB on disk, which
+    would raise the target's estimated24.61GB peak to at least25.7GB, already
+    above the24GiB device budget. Rejected before loading two models or changing
+    product code. Exact DFlash integration is a separate large-scope feature.
+    Commit: pending.
+
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
 restore the mutation, update this checklist/notes immediately, and commit.
