@@ -228,7 +228,8 @@ mechanisms rejected unless a new design independently qualifies.
     source/repack coherence pass with exact per-stage/logit equality. Three
     forced 31/200 pairs screen at +7.98% median (−0.96…+10.81% paired range),
     but are invalid for speed acceptance (`safe_context=0`, no A/A control).
-    Normal-memory performance qualification remains pending.
+    Normal-memory performance qualification remains pending. Evidence commit:
+    `c99b5d88`.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

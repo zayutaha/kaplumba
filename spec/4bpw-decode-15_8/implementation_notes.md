@@ -896,4 +896,6 @@ and prefill research files remain untouched.
   That does not cure rejected admission or make the forced timings acceptable.
 - F11c status: actual reachability and forced coherence pass; normal-memory
   performance qualification remains pending. Do not promote the experiment.
+- F11c diagnostic evidence/trace commit: `c99b5d88`; status/hash ledger update:
+  pending.
 
