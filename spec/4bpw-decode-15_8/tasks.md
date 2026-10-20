@@ -190,7 +190,7 @@ mechanisms rejected unless a new design independently qualifies.
     (serial0.3274ms, fused0.2955ms); serial/fused A/A medians−0.36/+0.03%, but
     pair and A/A ranges retain clock/scheduling outliers. Worth an isolated
     product prototype and full-model coherence screen; not a qualified model
-    speed claim. Commit: pending.
+    speed claim. Commit: `98079b8a` (ledger update pending).
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

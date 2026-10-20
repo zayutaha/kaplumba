@@ -796,5 +796,5 @@ and prefill research files remain untouched.
   `6c490ffcac5bfc05235eb55b7f365abcec222bf627660a05a0aa38f00b5acf2a`;
   mutation log SHA256
   `fa4fb0b4f61f3d3957181facaa7ee81438c32958cc8ad4d3dec5e8f872fb268a`.
-- F10 commit: pending.
+- F10 commit: `98079b8a`; task/hash ledger update: pending.
 
