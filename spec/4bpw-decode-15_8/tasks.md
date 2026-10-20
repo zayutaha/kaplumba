@@ -230,6 +230,17 @@ mechanisms rejected unless a new design independently qualifies.
     but are invalid for speed acceptance (`safe_context=0`, no A/A control).
     Normal-memory performance qualification remains pending. Evidence commit:
     `c99b5d88`.
+- [ ] **F12a — Fuse the exact QKV FP16 finalizers**
+  - Files: `crates/kernels/src/linear.rs`,
+    `crates/kernels/tests/fused_k4_qkv_exact.rs`, evidence and notes.
+  - Intent: replace the three per-projection finalizer dispatches after F11a's
+    fused K4 GEMV with the existing `linear_finalize_simd3` one-dispatch path.
+    Preserve each raw/sign/output buffer and block count.
+  - Verify: the existing focused test retains exact raw FP32 and final FP16
+    equality against three serial K4 calls; deliberately misroute one finalizer
+    and observe a diagnostic mismatch; count the dispatch sequence as2 versus6.
+  - Status: planned after F11c diagnostic screen; measure model impact after
+    isolated exactness passes.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

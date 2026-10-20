@@ -179,6 +179,11 @@ prototype with the existing per-projection transform rows and fallback. No
 model-level gain is established; the feature remains disabled by default until
 the exactness, coherence, memory, and repeated timing gates pass.
 
+F12a reuses the existing exact three-output finalizer after fused QKV GEMV to
+remove two additional dispatches per eligible layer. This remains opt-in and
+requires bitwise raw/final verification and a route mutation before model
+measurement.
+
 ### R6 — Preserve the actual numerical and behavioral contract
 
 Require independent CPU state/MCG checks, actual production-PSO raw FP32 and

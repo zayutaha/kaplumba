@@ -478,6 +478,19 @@ the guard requires F2 transform reuse and binds rows zero, one and two. F11c
 proves actual model reachability, source/repack identity and paired speed; no
 isolated test can stand in for those criteria.
 
+### F12a: combine the three exact QKV finalizers
+
+The exact fused K4 GEMV currently emits three calls to the ordinary one-output
+finalizer. Reuse the already compiled `linear_finalize_simd3` pipeline, which
+selects among three raw/sign/output buffers per 128-value block while applying
+the same `transform_simd`, output-sign multiply and FP16 cast. This changes
+only dispatch grouping: compare all raw FP32 and final FP16 output bits against
+the three serial exact projections, and mutate one projection's finalizer
+mapping to prove the test catches a dropped/misrouted output. Expected sequence
+is two dispatches (fused QKV GEMV + fused finalizer) instead of six (three GEMVs
++ three finalizers). Keep the candidate opt-in; remeasure full model only after
+this isolated proof.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |
@@ -546,8 +559,8 @@ and notes and commit it; record its immutable hash in a subsequent ledger update
 | R2 honest bandwidth/attribution | T1, T4, T12, T14 |
 | R3 measured bottleneck/budget | T1, T4, T6, T9, T10 |
 | R4 K4 integer extraction | T2, T5, T6 |
-| R5 exact K4 orchestration | F2, T3, T4a, T4b, F10, F11 |
-| R6 output/behavior identity | T2, T3, T4a, T4b, F10, F11, T5–T11, T14 |
-| R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, F10, F11, T5, T7, T8, T11 |
-| R8 repeated valid performance | F2 screen, F10 isolated screen, T1, T4c, F11, T6, T7, T9, T10, T12, T14 |
-| R9 safe default/integration | T3, F11, T11–T14 |
+| R5 exact K4 orchestration | F2, T3, T4a, T4b, F10, F11, F12a |
+| R6 output/behavior identity | T2, T3, T4a, T4b, F10, F11, F12a, T5–T11, T14 |
+| R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, F10, F11, F12a, T5, T7, T8, T11 |
+| R8 repeated valid performance | F2 screen, F10 isolated screen, T1, T4c, F11, F12a, T6, T7, T9, T10, T12, T14 |
+| R9 safe default/integration | T3, F11, F12a, T11–T14 |
