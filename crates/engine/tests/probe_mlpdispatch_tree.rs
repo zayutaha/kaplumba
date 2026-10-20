@@ -1903,7 +1903,11 @@ fn sk4_cross_layer_fusion_matches_selected_split() {
         "KAPLUMBA_SK4 must enable its fused finalizer"
     );
     for opt_out in ["KAPLUMBA_NO_SK2", "KAPLUMBA_D_NOSK"] {
-        assert!(!cross_layer_fusion(&facts.clone().flag(opt_out), true, HIDDEN));
+        assert!(!cross_layer_fusion(
+            &facts.clone().flag(opt_out),
+            true,
+            HIDDEN
+        ));
         assert!(cross_layer_fusion(
             &facts.clone().flag(opt_out).flag("KAPLUMBA_SK4"),
             true,

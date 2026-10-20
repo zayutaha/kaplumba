@@ -559,7 +559,11 @@ fn fused2_2col_sk2_matches_two_independent_encodes() {
         let input_blocks = (*in_f / 128) as u32;
         e.dispatch_1d(
             &kernels.input_pipeline,
-            &[Some(&sc_a.input), Some(&sc_a.input_signs), Some(&sc_a.transformed)],
+            &[
+                Some(&sc_a.input),
+                Some(&sc_a.input_signs),
+                Some(&sc_a.transformed),
+            ],
             &input_blocks.to_le_bytes(),
             u64::from(input_blocks) * 32,
             32,
@@ -659,7 +663,11 @@ fn the_fused2_2col_sk2_can_fail() {
         let input_blocks = (in_f / 128) as u32;
         e.dispatch_1d(
             &kernels.input_pipeline,
-            &[Some(&sc_a.input), Some(&sc_a.input_signs), Some(&sc_a.transformed)],
+            &[
+                Some(&sc_a.input),
+                Some(&sc_a.input_signs),
+                Some(&sc_a.transformed),
+            ],
             &input_blocks.to_le_bytes(),
             u64::from(input_blocks) * 32,
             32,
@@ -708,8 +716,14 @@ fn the_fused2_2col_sk2_can_fail() {
     dirty_a[3] ^= 0x0001;
     let sabotaged = run(&dirty_a, &good_b);
 
-    assert!(clean.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: clean is zero");
-    assert_ne!(clean, sabotaged, "FAIL-FIRST BROKEN: perturbation not detected");
+    assert!(
+        clean.iter().any(|&x| x != 0),
+        "FAIL-FIRST BROKEN: clean is zero"
+    );
+    assert_ne!(
+        clean, sabotaged,
+        "FAIL-FIRST BROKEN: perturbation not detected"
+    );
 }
 
 #[test]
@@ -763,7 +777,11 @@ fn fused_mlp_1col_grid_matches_two_independent_encodes() {
         let input_blocks = (*in_f / 128) as u32;
         e.dispatch_1d(
             &kernels.input_pipeline,
-            &[Some(&sc_a.input), Some(&sc_a.input_signs), Some(&sc_a.transformed)],
+            &[
+                Some(&sc_a.input),
+                Some(&sc_a.input_signs),
+                Some(&sc_a.transformed),
+            ],
             &input_blocks.to_le_bytes(),
             u64::from(input_blocks) * 32,
             32,
@@ -863,7 +881,11 @@ fn the_fused_mlp_1col_grid_can_fail() {
         let input_blocks = (in_f / 128) as u32;
         e.dispatch_1d(
             &kernels.input_pipeline,
-            &[Some(&sc_a.input), Some(&sc_a.input_signs), Some(&sc_a.transformed)],
+            &[
+                Some(&sc_a.input),
+                Some(&sc_a.input_signs),
+                Some(&sc_a.transformed),
+            ],
             &input_blocks.to_le_bytes(),
             u64::from(input_blocks) * 32,
             32,
@@ -912,8 +934,14 @@ fn the_fused_mlp_1col_grid_can_fail() {
     dirty_a[3] ^= 0x0001;
     let sabotaged = run(&dirty_a, &good_b);
 
-    assert!(clean.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: clean is zero");
-    assert_ne!(clean, sabotaged, "FAIL-FIRST BROKEN: perturbation not detected");
+    assert!(
+        clean.iter().any(|&x| x != 0),
+        "FAIL-FIRST BROKEN: clean is zero"
+    );
+    assert_ne!(
+        clean, sabotaged,
+        "FAIL-FIRST BROKEN: perturbation not detected"
+    );
 }
 
 #[test]
@@ -964,7 +992,11 @@ fn fused3_2col_sk2_matches_three_independent_encodes() {
         let input_blocks = (*in_f / 128) as u32;
         e.dispatch_1d(
             &kernels.input_pipeline,
-            &[Some(&sa.input), Some(&sa.input_signs), Some(&sa.transformed)],
+            &[
+                Some(&sa.input),
+                Some(&sa.input_signs),
+                Some(&sa.transformed),
+            ],
             &input_blocks.to_le_bytes(),
             u64::from(input_blocks) * 32,
             32,
@@ -1006,7 +1038,10 @@ fn fused3_2col_sk2_matches_three_independent_encodes() {
         let ones_c = ones(&device, *c);
 
         let blocks_bytes = unsafe {
-            std::slice::from_raw_parts(blocks_abc.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_abc))
+            std::slice::from_raw_parts(
+                blocks_abc.as_ptr().cast::<u8>(),
+                std::mem::size_of_val(&blocks_abc),
+            )
         };
         e.dispatch_1d(
             &kernels.finalize_simd3_sk2_pipeline,
@@ -1075,7 +1110,11 @@ fn the_fused3_2col_sk2_can_fail() {
         let input_blocks = (in_f / 128) as u32;
         e.dispatch_1d(
             &kernels.input_pipeline,
-            &[Some(&sa.input), Some(&sa.input_signs), Some(&sa.transformed)],
+            &[
+                Some(&sa.input),
+                Some(&sa.input_signs),
+                Some(&sa.transformed),
+            ],
             &input_blocks.to_le_bytes(),
             u64::from(input_blocks) * 32,
             32,
@@ -1117,7 +1156,10 @@ fn the_fused3_2col_sk2_can_fail() {
         let ones_c = ones(&device, out_c);
 
         let blocks_bytes = unsafe {
-            std::slice::from_raw_parts(blocks_abc.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_abc))
+            std::slice::from_raw_parts(
+                blocks_abc.as_ptr().cast::<u8>(),
+                std::mem::size_of_val(&blocks_abc),
+            )
         };
         e.dispatch_1d(
             &kernels.finalize_simd3_sk2_pipeline,
@@ -1147,8 +1189,14 @@ fn the_fused3_2col_sk2_can_fail() {
     dirty_a[3] ^= 0x0001;
     let sabotaged = run(&dirty_a, &good_b, &good_c);
 
-    assert!(clean.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: clean is zero");
-    assert_ne!(clean, sabotaged, "FAIL-FIRST BROKEN: perturbation not detected");
+    assert!(
+        clean.iter().any(|&x| x != 0),
+        "FAIL-FIRST BROKEN: clean is zero"
+    );
+    assert_ne!(
+        clean, sabotaged,
+        "FAIL-FIRST BROKEN: perturbation not detected"
+    );
 }
 
 #[test]
@@ -1166,18 +1214,9 @@ fn finalize_simd2_sk2_dual_v_matches_independent_finalizes_and_copy() {
 
     let sc_a = scratch(&device, k, out_a);
     let sc_b = scratch(&device, k, out_b);
-    let cand_out_a = device.new_buffer(
-        (out_a * 2) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
-    let cand_out_b = device.new_buffer(
-        (out_b * 2) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
-    let cand_out_v = device.new_buffer(
-        (out_b * 2) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
+    let cand_out_a = device.new_buffer((out_a * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let cand_out_b = device.new_buffer((out_b * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let cand_out_v = device.new_buffer((out_b * 2) as u64, MTLResourceOptions::StorageModeShared);
 
     let pipe = kernels
         .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
@@ -1234,7 +1273,10 @@ fn finalize_simd2_sk2_dual_v_matches_independent_finalizes_and_copy() {
 
     // Candidate: single finalize_simd2_sk2_dual_v
     let blocks_bytes = unsafe {
-        std::slice::from_raw_parts(blocks_ab.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_ab))
+        std::slice::from_raw_parts(
+            blocks_ab.as_ptr().cast::<u8>(),
+            std::mem::size_of_val(&blocks_ab),
+        )
     };
     e.dispatch_1d(
         &kernels.finalize_simd2_sk2_dual_v_pipeline,
@@ -1263,8 +1305,14 @@ fn finalize_simd2_sk2_dual_v_matches_independent_finalizes_and_copy() {
 
     assert_eq!(got_a, ref_a, "finalize_simd2_sk2_dual_v A mismatch");
     assert_eq!(got_b, ref_b, "finalize_simd2_sk2_dual_v B mismatch");
-    assert_eq!(got_v, ref_b, "finalize_simd2_sk2_dual_v V mismatch with ref B");
-    assert_eq!(got_v, got_b, "finalize_simd2_sk2_dual_v V mismatch with got B");
+    assert_eq!(
+        got_v, ref_b,
+        "finalize_simd2_sk2_dual_v V mismatch with ref B"
+    );
+    assert_eq!(
+        got_v, got_b,
+        "finalize_simd2_sk2_dual_v V mismatch with got B"
+    );
 }
 
 #[test]
@@ -1282,18 +1330,9 @@ fn the_finalize_simd2_sk2_dual_v_can_fail() {
 
     let sc_a = scratch(&device, k, out_a);
     let sc_b = scratch(&device, k, out_b);
-    let cand_out_a = device.new_buffer(
-        (out_a * 2) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
-    let cand_out_b = device.new_buffer(
-        (out_b * 2) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
-    let cand_out_v = device.new_buffer(
-        (out_b * 2) as u64,
-        MTLResourceOptions::StorageModeShared,
-    );
+    let cand_out_a = device.new_buffer((out_a * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let cand_out_b = device.new_buffer((out_b * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let cand_out_v = device.new_buffer((out_b * 2) as u64, MTLResourceOptions::StorageModeShared);
 
     let pipe = kernels
         .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k3_fused2_2col_sk2")
@@ -1331,7 +1370,10 @@ fn the_finalize_simd2_sk2_dual_v_can_fail() {
     let bad_ones_b = upload(&device, &vec![f16::from_f32(-1.0).to_bits(); out_b]);
 
     let blocks_bytes = unsafe {
-        std::slice::from_raw_parts(blocks_ab.as_ptr().cast::<u8>(), std::mem::size_of_val(&blocks_ab))
+        std::slice::from_raw_parts(
+            blocks_ab.as_ptr().cast::<u8>(),
+            std::mem::size_of_val(&blocks_ab),
+        )
     };
     e.dispatch_1d(
         &kernels.finalize_simd2_sk2_dual_v_pipeline,
@@ -1355,7 +1397,10 @@ fn the_finalize_simd2_sk2_dual_v_can_fail() {
     let got_b = read_u16(&cand_out_b, out_b);
     let got_v = read_u16(&cand_out_v, out_b);
 
-    assert!(got_b.iter().any(|&x| x != 0), "FAIL-FIRST BROKEN: output is zero");
+    assert!(
+        got_b.iter().any(|&x| x != 0),
+        "FAIL-FIRST BROKEN: output is zero"
+    );
     assert_eq!(got_b, got_v, "Sabotaged V must match sabotaged B");
 }
 /// T14k — Fail-first sabotage for the `accumulate_mcg_32` live-range collapse.
@@ -1470,8 +1515,16 @@ fn the_accumulate_mcg_32_collapse_can_fail() {
         let tiles_b = (n_b / 16) as u64;
         let total_pairs = tiles_a / 2 + tiles_b / 2;
         // threadgroup: 8 SIMDgroups × 32 threads = 256 threads
-        let tg_size = MTLSize { width: 256, height: 1, depth: 1 };
-        let grid = MTLSize { width: total_pairs, height: 1, depth: 1 };
+        let tg_size = MTLSize {
+            width: 256,
+            height: 1,
+            depth: 1,
+        };
+        let grid = MTLSize {
+            width: total_pairs,
+            height: 1,
+            depth: 1,
+        };
 
         let cmd = queue.new_command_buffer();
         let enc = cmd.new_compute_command_encoder();

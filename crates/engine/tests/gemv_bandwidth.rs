@@ -333,7 +333,8 @@ fn gemv_gate_up_bandwidth() {
             )
             .unwrap();
         }
-        enc.commit_stamped("gate_up_fused2_2col_sk2").expect("commit");
+        enc.commit_stamped("gate_up_fused2_2col_sk2")
+            .expect("commit");
         let ms: f64 = enc.take_gpu_stamps().iter().map(|s| s.own_ms).sum();
         let gbps = (shape_bytes as f64 * reps as f64) / (ms * 1e-3) / 1e9;
         let per_token_ms = ms / reps as f64 * 60.0; // across 60 layers
@@ -365,7 +366,8 @@ fn gemv_gate_up_bandwidth() {
             )
             .unwrap();
         }
-        enc.commit_stamped("gate_up_fused_mlp_1col_grid").expect("commit");
+        enc.commit_stamped("gate_up_fused_mlp_1col_grid")
+            .expect("commit");
         let ms: f64 = enc.take_gpu_stamps().iter().map(|s| s.own_ms).sum();
         let gbps = (shape_bytes as f64 * reps as f64) / (ms * 1e-3) / 1e9;
         let per_token_ms = ms / reps as f64 * 60.0; // across 60 layers
@@ -397,7 +399,8 @@ fn gemv_gate_up_bandwidth() {
             )
             .unwrap();
         }
-        enc.commit_stamped("gate_up_fused_mlp_1col").expect("commit");
+        enc.commit_stamped("gate_up_fused_mlp_1col")
+            .expect("commit");
         let ms: f64 = enc.take_gpu_stamps().iter().map(|s| s.own_ms).sum();
         let gbps = (shape_bytes as f64 * reps as f64) / (ms * 1e-3) / 1e9;
         let per_token_ms = ms / reps as f64 * 60.0; // across 60 layers
@@ -406,4 +409,3 @@ fn gemv_gate_up_bandwidth() {
         );
     }
 }
-

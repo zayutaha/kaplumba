@@ -1,0 +1,5 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 868 ms
+Dr. Cassian Thorne was not the kind of astronomer who spent his life in a climate-controlled observatory sipping lukewarm coffee. He was what his colleagues at the Royal Institute called a "field celestialist"—a man who believed that to truly understand the stars, one had to chase them to the most inhospitable corners
+prompt_tokens=23 generated_tokens=64 stopped_on_eos=false load_ms=867.501 ttft_ms=461.209 prefill_tok_s=49.885 decode_tok_s=14.741 peak_resident_pages_bytes=12635357184

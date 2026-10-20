@@ -1,0 +1,20 @@
+loading /Users/zayaantaha/.kaplumba/models/Gxma-repacked ...
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-repacked eligible_page_bytes=12046221312 requested_page_bytes=12046221312 attempted_page_bytes=12046221312 locked_page_bytes=12046221312 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 952 ms
+The theory of relativity is not a single idea, but two interconnected theories proposed by Albert Einstein in the early 20th century: **Special Relativity** (1905) and **General Relativity** (1915).  
+
+Together, they fundamentally changed our understanding of space, time, and gravity. Here is a breakdown of both parts.
+
+---
+
+### 1. Special Relativity (1905)
+Special Relativity focuses on objects moving at constant speeds, particularly those moving close to the speed of light. It rests on two main pillars:
+
+*   **The Speed of Light is constant:** Light always travels at roughly 300,000 km/s, regardless of whether it is moving toward you or away from you. This breaks our common intuition about relative motion.
+*   **The Laws of Physics are the same:** Whether you are standing still on Earth or moving in a spaceship at constant speed, physics works exactly the same.
+
+Because the speed of light cannot change, other things **must** change to compensate. This leads to three mind-bending consequences:
+
+*   **Time Dilation:** Time slows down for someone moving at high speeds relative to someone who is stationary. If you traveled near light
+token_ids: 818 6073 529 74413 563 711 496 3161 4317 236764 840 1156 74647 21530 6195 684 25694 44281 528 506 3649 236743 236778 236771 594 7691 236787 5213 23244 135383 1018 568 236770 236819 236771 236810 236768 532 5213 14947 135383 1018 568 236770 236819 236770 236810 769 138 108 68494 236764 901 51935 6692 1023 6611 529 2557 236764 990 236764 532 18899 236761 5715 563 496 25890 529 1800 4688 236761 108 7243 108 10354 236743 236770 236761 10624 135383 568 236770 236819 236771 236810 236768 107 23244 135383 21132 580 7751 6049 657 4512 23257 236764 6412 1724 6049 3107 531 506 4249 529 2214 236761 1030 48183 580 1156 1689 60039 236787 108 236829 139 1018 818 23902 529 10847 563 4512 53121 10847 2462 33036 657 20129 236743 236800 236771 236771 236764 236771 236771 236771 7251 236786 236751 236764 17194 529 3363 625 563 6049 8797 611 653 3121 699 611 236761 1174 19005 1023 3364 52097 1003 6658 5776 236761 107 236829 139 1018 818 47616 529 14518 659 506 1638 53121 16019 611 659 8101 2036 580 10824 653 6049 528 496 100044 657 4512 4249 236764 16505 4146 7121 506 1638 236761 108 17574 506 4249 529 2214 3914 2352 236764 1032 2432 5213 23600 1018 2352 531 42728 236761 1174 9025 531 1806 3666 236772 143244 15169 236787 108 236829 139 1018 2866 622 13619 53121 7578 84436 1679 573 5026 6049 657 1494 23257 6658 531 5026 1015 563 30755 236761 1637 611 33402 3541 2214
+prompt_tokens=19 generated_tokens=256 stopped_on_eos=false load_ms=952.141 ttft_ms=411.261 prefill_tok_s=46.356 decode_tok_s=14.594 peak_resident_pages_bytes=12809568256

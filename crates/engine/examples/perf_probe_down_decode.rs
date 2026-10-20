@@ -480,7 +480,10 @@ fn main() {
     );
     println!(
         "no-dequant median={control_ms:.4} ms [{:.4},{:.4}], {control_gbps:.1} GB/s, short-context={:.2} tok/s, paired-ratio median={ratio:.3}x",
-        control_samples.iter().copied().fold(f64::INFINITY, f64::min),
+        control_samples
+            .iter()
+            .copied()
+            .fold(f64::INFINITY, f64::min),
         control_samples.iter().copied().fold(0.0, f64::max),
         implied_tps(control_gbps)
     );

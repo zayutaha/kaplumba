@@ -450,5 +450,8 @@ fn fused_o_proj_dual_transform_sk4_fails_on_sabotage() {
             "Sabotage check: corrupted should differ from reference"
         );
     });
-    assert!(result.is_err(), "Sabotage test must panic on corrupted output");
+    assert!(
+        result.is_err(),
+        "Sabotage test must panic on corrupted output"
+    );
 }

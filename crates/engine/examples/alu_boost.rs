@@ -346,7 +346,11 @@ fn arm_ring_ilp(name: &str, loads: u32, body_kind: Body, ilp: u32) -> String {
             "packed[base + j2]",
         )
     } else if loads == 2 {
-        ("packed[base + j0]", "packed[base + j1]", "packed[base + j0]")
+        (
+            "packed[base + j0]",
+            "packed[base + j1]",
+            "packed[base + j0]",
+        )
     } else {
         (
             "packed[base + j0]",
@@ -396,7 +400,11 @@ fn arm_ring(name: &str, loads: u32, body_kind: Body, tiles_per_iter: u32) -> Str
         )
     } else if loads == 2 {
         // The shipping 32-bit window needs exactly two words: `j0` and `j1`.
-        ("packed[base + j0]", "packed[base + j1]", "packed[base + j0]")
+        (
+            "packed[base + j0]",
+            "packed[base + j1]",
+            "packed[base + j0]",
+        )
     } else {
         (
             "packed[base + j0]",
@@ -764,12 +772,7 @@ fn msl() -> String {
     s.push_str(&arm_ring("arm_x32_bfe", 2, Body::ExtractBfe32, 1));
     s.push_str(&arm_ring("arm_x32_decode", 2, Body::DecodeX32, 1));
     s.push_str(&arm_ring("arm_x32_decode_u2", 2, Body::DecodeX32U2, 1));
-    s.push_str(&arm_ring_ilp(
-        "arm_x32_decode8x",
-        2,
-        Body::DecodeX32,
-        8,
-    ));
+    s.push_str(&arm_ring_ilp("arm_x32_decode8x", 2, Body::DecodeX32, 8));
     s.push_str(&arm_ring("arm_x32_decode_dot", 2, Body::DecodeX32Dot, 1));
     s.push_str(&arm_ring(
         "arm_x32_decode_dot_scalar",
@@ -791,7 +794,11 @@ fn msl() -> String {
     for ilp in [1u32, 8] {
         let suf = if ilp == 1 { "1x" } else { "8x" };
         s.push_str(&arm_seq96(&format!("arm_seq96_{suf}"), ilp));
-        s.push_str(&arm_quad(&format!("arm_q32_{suf}"), QuadForm::Shipping, ilp));
+        s.push_str(&arm_quad(
+            &format!("arm_q32_{suf}"),
+            QuadForm::Shipping,
+            ilp,
+        ));
         s.push_str(&arm_quad(
             &format!("arm_q24_{suf}"),
             QuadForm::Coalesced24,
@@ -994,9 +1001,7 @@ fn main() {
         }
         const RW: u32 = 24; // RING_WORDS = KA*8 = 24 at 3 bpw
         let mut count = [0u32; RW as usize];
-        println!(
-            "  [check] per lane: q  sh  needs(j0,j1)  loads(own<-nb_lane)  unique words/tile"
-        );
+        println!("  [check] per lane: q  sh  needs(j0,j1)  loads(own<-nb_lane)  unique words/tile");
         for lane in 0..32u32 {
             let q = lane & 3;
             let g = lane >> 2;
@@ -1014,7 +1019,10 @@ fn main() {
                 "lane {lane}: the shipping fetch does not deliver the lane's needs"
             );
             assert_eq!(sh, [19, 11, 3, 27][q as usize], "lane {lane}: sh");
-            assert!(j0 < 24 && j1 < 24, "lane {lane}: need beyond lane 23 (no source)");
+            assert!(
+                j0 < 24 && j1 < 24,
+                "lane {lane}: need beyond lane 23 (no source)"
+            );
             count[own as usize] += 1;
             println!(
                 "    lane {lane:>2}  q{q}  sh={sh:>2}  needs=({j0:>2},{j1:>2})  own={own:>2} from lane{laneb:>2}  ({wa:>2},{wb:>2})",
@@ -1035,7 +1043,6 @@ fn main() {
              duplicates {dupes:?}; Coalesced24: 24 requests, amp 1.000"
         );
     }
-
 
     // words -- `packed_rot[t*24 + p] = packed[t*24 + (p + 6) % 24]`. A pure
     // permutation INSIDE each tile: no byte is duplicated, no byte is added, the
@@ -1133,7 +1140,10 @@ fn main() {
             );
             assert_eq!(differing, 0, "{a} vs {b} is not bit-exact");
         }
-        println!("  [check] {failed} of {} pairs differ (all must be 0)", pairs.len() + rot_pairs.len());
+        println!(
+            "  [check] {failed} of {} pairs differ (all must be 0)",
+            pairs.len() + rot_pairs.len()
+        );
     }
 
     // ------------------------------------------------------------ part 1 ---
@@ -1153,9 +1163,21 @@ fn main() {
             "coalesced 1 word/lane, 8-way ILP — the DRAM ceiling",
             false,
         ),
-        ("arm_ring1", "ring pattern, 1 load/lane/tile, window only", false),
-        ("arm_ring3", "ring pattern, 3 loads/lane/tile, window only", false),
-        ("arm_extract", "ring pattern + all 8 extractions, NO decode", false),
+        (
+            "arm_ring1",
+            "ring pattern, 1 load/lane/tile, window only",
+            false,
+        ),
+        (
+            "arm_ring3",
+            "ring pattern, 3 loads/lane/tile, window only",
+            false,
+        ),
+        (
+            "arm_extract",
+            "ring pattern + all 8 extractions, NO decode",
+            false,
+        ),
         (
             "arm_decode",
             "ring pattern + REAL decode (the shipping shape)",
@@ -1244,31 +1266,19 @@ fn main() {
             "shipping map, 2 warp shuffles instead of 1 quad shuffle",
             false,
         ),
-        (
-            "arm_q32_8x",
-            "shipping map at 8 tiles in flight",
-            false,
-        ),
+        ("arm_q32_8x", "shipping map at 8 tiles in flight", false),
         (
             "arm_q24_1x",
             "REQUEST FLOOR: 24 clean loads + 2 warp shuffles",
             false,
         ),
-        (
-            "arm_q24_8x",
-            "request floor at 8 tiles in flight",
-            false,
-        ),
+        ("arm_q24_8x", "request floor at 8 tiles in flight", false),
         (
             "arm_qrot_1x",
             "shipping map on the 6-word-ROTATED copy (wrap moves)",
             true,
         ),
-        (
-            "arm_qrot_8x",
-            "rotated copy at 8 tiles in flight",
-            true,
-        ),
+        ("arm_qrot_8x", "rotated copy at 8 tiles in flight", true),
     ];
     let mut gbs = vec![0.0f64; arms.len()];
     let mut per_arm: Vec<Vec<f64>> = vec![Vec::new(); arms.len()];
@@ -1365,7 +1375,10 @@ fn main() {
     );
     let G = |n: &str| -> f64 { gbs[arms.iter().position(|(a, _, _)| *a == n).unwrap()] };
     println!();
-    println!("  DRAM ceiling (seq)                  {:.1} GB/s", G("arm_seq"));
+    println!(
+        "  DRAM ceiling (seq)                  {:.1} GB/s",
+        G("arm_seq")
+    );
     println!(
         "  ring pattern alone (ring3)          {:.1} GB/s  = {:.0}% of seq   [pattern costs {:.0}%]",
         G("arm_ring3"),
@@ -1402,7 +1415,14 @@ fn main() {
     );
     println!("  loop ILP (tiles per lane per iteration), NOT the same mapping:");
     for tpi in [1usize, 2, 4, 8] {
-        let name = format!("arm_decode{}", if tpi == 1 { String::new() } else { tpi.to_string() });
+        let name = format!(
+            "arm_decode{}",
+            if tpi == 1 {
+                String::new()
+            } else {
+                tpi.to_string()
+            }
+        );
         println!(
             "    tpi={tpi}  {:>7.1} GB/s   = {:.3}x  vs tpi=1",
             G(&name),
@@ -1422,14 +1442,35 @@ fn main() {
         "arm", "GB/s", "x/shift", "x/q32_8x", "what the fetch is"
     );
     let t15 = [
-        ("arm_ring1", "ring map, 1 load/tile, 1 in flight (T3 baseline)"),
+        (
+            "arm_ring1",
+            "ring map, 1 load/tile, 1 in flight (T3 baseline)",
+        ),
         ("arm_ring1_8x", "ring map, 1 load/tile, 8 in flight"),
-        ("arm_x32_shift", "shipping window, 2 direct loads/tile, 1 in flight"),
-        ("arm_x32_8x", "shipping window, 2 direct loads/tile, 8 in flight"),
-        ("arm_seq96_1x", "96 B tile, 24 words in lane order, 1 in flight"),
-        ("arm_seq96_8x", "96 B tile, 24 words in lane order, 8 in flight"),
-        ("arm_q32_1x", "SHIPPING map 1 load + 1 quad shuffle (32 req)"),
-        ("arm_q32_s2", "shipping map, 2 warp shuffles (prices the shuffle)"),
+        (
+            "arm_x32_shift",
+            "shipping window, 2 direct loads/tile, 1 in flight",
+        ),
+        (
+            "arm_x32_8x",
+            "shipping window, 2 direct loads/tile, 8 in flight",
+        ),
+        (
+            "arm_seq96_1x",
+            "96 B tile, 24 words in lane order, 1 in flight",
+        ),
+        (
+            "arm_seq96_8x",
+            "96 B tile, 24 words in lane order, 8 in flight",
+        ),
+        (
+            "arm_q32_1x",
+            "SHIPPING map 1 load + 1 quad shuffle (32 req)",
+        ),
+        (
+            "arm_q32_s2",
+            "shipping map, 2 warp shuffles (prices the shuffle)",
+        ),
         ("arm_q32_8x", "shipping map, 8 in flight"),
         ("arm_q24_1x", "REQUEST FLOOR 24 loads + 2 warp shuffles"),
         ("arm_q24_8x", "request floor, 8 in flight"),

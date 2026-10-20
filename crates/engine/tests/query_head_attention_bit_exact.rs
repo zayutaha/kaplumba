@@ -2,9 +2,7 @@
 //! Decode Attention vs baseline AttentionKernels on sliding shape (32q / 16kv / head_dim 256).
 
 use half::f16;
-use kaplumba_kernels::attention::{
-    AttentionEncodeRequest, AttentionKernels, decode_gqa_index,
-};
+use kaplumba_kernels::attention::{AttentionEncodeRequest, AttentionKernels, decode_gqa_index};
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, CompileOptions, ComputePipelineState, Device, MTLResourceOptions};
 
@@ -46,7 +44,9 @@ fn upload_u32(device: &Device, values: &[u32]) -> Buffer {
 
 fn raw_u16(buffer: &Buffer, n: usize) -> Vec<u16> {
     let ptr = buffer.as_ref().contents() as *const u16;
-    (0..n).map(|index| unsafe { ptr.add(index).read() }).collect()
+    (0..n)
+        .map(|index| unsafe { ptr.add(index).read() })
+        .collect()
 }
 
 fn params_bytes<T: Sized>(val: &T) -> &[u8] {
@@ -71,7 +71,11 @@ impl Fixture {
         })
     }
 
-    fn generate_data(&self, key_count: usize, seed: u32) -> (Buffer, Buffer, Buffer, Buffer, Buffer) {
+    fn generate_data(
+        &self,
+        key_count: usize,
+        seed: u32,
+    ) -> (Buffer, Buffer, Buffer, Buffer, Buffer) {
         let mut state = seed;
         let mut next_f16 = || -> u16 {
             state ^= state << 13;
@@ -84,9 +88,13 @@ impl Fixture {
         // queries: [1, Q_HEADS, HEAD_DIM]
         let queries_vec: Vec<u16> = (0..Q_HEADS * HEAD_DIM).map(|_| next_f16()).collect();
         // keys: [key_count, KV_HEADS, HEAD_DIM]
-        let keys_vec: Vec<u16> = (0..key_count * KV_HEADS * HEAD_DIM).map(|_| next_f16()).collect();
+        let keys_vec: Vec<u16> = (0..key_count * KV_HEADS * HEAD_DIM)
+            .map(|_| next_f16())
+            .collect();
         // values: [key_count, KV_HEADS, HEAD_DIM]
-        let values_vec: Vec<u16> = (0..key_count * KV_HEADS * HEAD_DIM).map(|_| next_f16()).collect();
+        let values_vec: Vec<u16> = (0..key_count * KV_HEADS * HEAD_DIM)
+            .map(|_| next_f16())
+            .collect();
 
         let query_positions = vec![key_count as u32];
         let key_positions: Vec<u32> = (0..key_count as u32).collect();
@@ -231,7 +239,10 @@ kernel void attention_decode_single_query_head_256_2(
 fn build_candidate_pipeline(device: &Device, sabotage: bool) -> ComputePipelineState {
     let mut src = CANDIDATE_KERNEL_SOURCE.to_string();
     if sabotage {
-        src = src.replace("acc_lo += wt * float4(vlo0, vlo1);", "acc_lo += 999.0f * float4(vlo0, vlo1);");
+        src = src.replace(
+            "acc_lo += wt * float4(vlo0, vlo1);",
+            "acc_lo += 999.0f * float4(vlo0, vlo1);",
+        );
     }
     let options = CompileOptions::new();
     let library = device
@@ -334,7 +345,8 @@ fn test_query_head_attention_bit_exact_against_single_pass() {
         );
         for i in 0..base_words.len() {
             assert_eq!(
-                base_words[i], cand_words[i],
+                base_words[i],
+                cand_words[i],
                 "Mismatch at key_count {key_count}, index {i} (head {}, dim {}): base=0x{:04x} ({:?}), cand=0x{:04x} ({:?})",
                 i / HEAD_DIM,
                 i % HEAD_DIM,
@@ -447,13 +459,25 @@ fn test_query_head_attention_performance_comparison() {
     let gqa_idx = decode_gqa_index(HEAD_DIM, Q_HEADS, KV_HEADS).expect("gqa index");
 
     println!("\n=== ATTENTION PERFORMANCE COMPARISON (50 SLIDING LAYERS PROJECTED) ===");
-    println!("{:<10} {:>12} {:>12} {:>12} {:>10}", "key_count", "split+comb", "old single", "query-head", "speedup");
+    println!(
+        "{:<10} {:>12} {:>12} {:>12} {:>10}",
+        "key_count", "split+comb", "old single", "query-head", "speedup"
+    );
 
     for key_count in [64usize, 256, 512, 1024] {
         let (q, k, v, q_pos, k_pos) = fx.generate_data(key_count, 0x9999);
-        let out_a = fx.device.new_buffer((Q_HEADS * HEAD_DIM * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let out_b = fx.device.new_buffer((Q_HEADS * HEAD_DIM * 2) as u64, MTLResourceOptions::StorageModeShared);
-        let out_c = fx.device.new_buffer((Q_HEADS * HEAD_DIM * 2) as u64, MTLResourceOptions::StorageModeShared);
+        let out_a = fx.device.new_buffer(
+            (Q_HEADS * HEAD_DIM * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let out_b = fx.device.new_buffer(
+            (Q_HEADS * HEAD_DIM * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
+        let out_c = fx.device.new_buffer(
+            (Q_HEADS * HEAD_DIM * 2) as u64,
+            MTLResourceOptions::StorageModeShared,
+        );
         let partials = fx.device.new_buffer(
             (kaplumba_kernels::attention::decode_partial_elements(Q_HEADS, HEAD_DIM) * 4) as u64,
             MTLResourceOptions::StorageModeShared,
@@ -511,7 +535,9 @@ fn test_query_head_attention_performance_comparison() {
         // Warmup
         for _ in 0..3 {
             let mut enc = MetalEncoder::new(&fx.queue).unwrap();
-            let _ = fx.kernels.encode_online_attention_split(&mut enc, req_a, &partials);
+            let _ = fx
+                .kernels
+                .encode_online_attention_split(&mut enc, req_a, &partials);
             enc.commit_and_wait().unwrap();
         }
 
@@ -519,7 +545,9 @@ fn test_query_head_attention_performance_comparison() {
         for _ in 0..15 {
             // Split + combine
             let mut enc1 = MetalEncoder::new(&fx.queue).unwrap();
-            fx.kernels.encode_online_attention_split(&mut enc1, req_a, &partials).unwrap();
+            fx.kernels
+                .encode_online_attention_split(&mut enc1, req_a, &partials)
+                .unwrap();
             enc1.commit_stamped_and_wait("split_comb").unwrap();
             let s1 = enc1.take_gpu_stamps();
             let ms1: f64 = s1.iter().map(|s| s.own_ms).sum();
@@ -527,7 +555,9 @@ fn test_query_head_attention_performance_comparison() {
 
             // Old single pass
             let mut enc2 = MetalEncoder::new(&fx.queue).unwrap();
-            fx.kernels.encode_decode_single_pass(&mut enc2, req_b, gqa_idx).unwrap();
+            fx.kernels
+                .encode_decode_single_pass(&mut enc2, req_b, gqa_idx)
+                .unwrap();
             enc2.commit_stamped_and_wait("old_single").unwrap();
             let s2 = enc2.take_gpu_stamps();
             let ms2: f64 = s2.iter().map(|s| s.own_ms).sum();
@@ -548,7 +578,8 @@ fn test_query_head_attention_performance_comparison() {
                 params_bytes(&params),
                 Q_HEADS as u64,
                 32,
-            ).unwrap();
+            )
+            .unwrap();
             enc3.commit_stamped_and_wait("cand_single").unwrap();
             let s3 = enc3.take_gpu_stamps();
             let ms3: f64 = s3.iter().map(|s| s.own_ms).sum();

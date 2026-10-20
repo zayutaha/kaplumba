@@ -22,7 +22,8 @@ fn interleaved_pipeline(device: &Device, corrupt_output: bool) -> ComputePipelin
     if corrupt_output {
         let from = "y[sk * N + out_tn * 16u + out_lane] = sum;";
         assert_eq!(candidate.matches(from).count(), 1);
-        candidate = candidate.replacen(from, "y[sk * N + out_tn * 16u + out_lane] = sum + 1.0f;", 1);
+        candidate =
+            candidate.replacen(from, "y[sk * N + out_tn * 16u + out_lane] = sum + 1.0f;", 1);
     }
     candidate = candidate.replacen(
         "linear_gemv_ishizuki_k3_colmajor_2col_sk4",
@@ -41,7 +42,10 @@ fn interleaved_pipeline(device: &Device, corrupt_output: bool) -> ComputePipelin
         .new_library_with_source(&combined, &CompileOptions::new())
         .expect("compile SK4 order variant");
     let function = library
-        .get_function("linear_gemv_ishizuki_k3_colmajor_2col_sk4_interleaved", None)
+        .get_function(
+            "linear_gemv_ishizuki_k3_colmajor_2col_sk4_interleaved",
+            None,
+        )
         .expect("SK4 order variant entry point");
     device
         .new_compute_pipeline_state_with_function(&function)
@@ -87,7 +91,9 @@ fn output(device: &Device, n: usize) -> Buffer {
 
 fn read_bits(buffer: &Buffer, n: usize) -> Vec<u32> {
     let ptr = buffer.contents() as *const f32;
-    (0..n).map(|i| unsafe { ptr.add(i).read().to_bits() }).collect()
+    (0..n)
+        .map(|i| unsafe { ptr.add(i).read().to_bits() })
+        .collect()
 }
 
 fn dispatch(
@@ -140,14 +146,21 @@ fn interleaved_sk4_matches_live_partials_and_detects_bad_store() {
         encoder.commit_and_wait().expect("wait for SK4 outputs");
         let expected = read_bits(&reference, n * 4);
         let actual = read_bits(&candidate, n * 4);
-        assert!(expected.iter().all(|&v| v != f32::NAN.to_bits()), "reference left unwritten partials");
+        assert!(
+            expected.iter().all(|&v| v != f32::NAN.to_bits()),
+            "reference left unwritten partials"
+        );
         assert_eq!(actual, expected, "SK4 partials differ at K={k} N={n}");
         if k == 8192 {
             let bad = output(&device, n);
             let mut encoder = MetalEncoder::new(&queue).expect("sabotage encoder");
             dispatch(&mut encoder, &sabotaged, &packed, &x, &bad, k, n);
             encoder.commit_and_wait().expect("wait for sabotage");
-            assert_ne!(read_bits(&bad, n * 4), expected, "bad SK4 store escaped comparison");
+            assert_ne!(
+                read_bits(&bad, n * 4),
+                expected,
+                "bad SK4 store escaped comparison"
+            );
         }
     }
 }
@@ -189,7 +202,11 @@ fn interleaved_sk4_o_projection_microbenchmark() {
                 dispatch(&mut encoder, pipeline, &weights[i % 4], &x, &raw, K, N);
             }
             encoder.commit_stamped_and_wait(label).expect("benchmark");
-            let gpu_ms: f64 = encoder.take_gpu_stamps().iter().map(|stamp| stamp.own_ms).sum();
+            let gpu_ms: f64 = encoder
+                .take_gpu_stamps()
+                .iter()
+                .map(|stamp| stamp.own_ms)
+                .sum();
             println!("sample={sample} variant={label} gpu_ms={gpu_ms:.3}");
         }
     }

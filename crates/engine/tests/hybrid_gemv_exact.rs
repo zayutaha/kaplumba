@@ -2,8 +2,8 @@ use half::f16;
 #[cfg(target_arch = "aarch64")]
 use kaplumba_engine::exl3::decode_mcg_state4_simd;
 use kaplumba_engine::exl3::{
-    decode_tile, pack_integer_states, reorder_tensor_to_colmajor, unpack_trellis, unpermute_tile,
-    BitRate, Codebook, TILE_SIZE,
+    BitRate, Codebook, TILE_SIZE, decode_tile, pack_integer_states, reorder_tensor_to_colmajor,
+    unpack_trellis, unpermute_tile,
 };
 use kaplumba_kernels::encoder::{MetalEncoder, TensorRef};
 use kaplumba_kernels::linear::LinearKernels;
@@ -1034,7 +1034,10 @@ fn t4_measure_scalar_and_simd_cpu_throughput() {
         eprintln!(
             "T4 fixture family={family} K={k} N={n} packed_bytes_per_rotation={} working_set_bytes={} (4 rotating weight sets)",
             ((k * n * 3) / 8) * if paired { 2 } else { 1 },
-            rotations.iter().map(|(gate, up)| gate.len() * 2 + up.as_ref().map_or(0, |v| v.len() * 2)).sum::<usize>()
+            rotations
+                .iter()
+                .map(|(gate, up)| gate.len() * 2 + up.as_ref().map_or(0, |v| v.len() * 2))
+                .sum::<usize>()
         );
         for use_simd_decode in [false, true] {
             for workers in WORKERS {

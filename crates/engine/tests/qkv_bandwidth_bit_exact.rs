@@ -372,13 +372,37 @@ fn qkv_bandwidth_microbenchmark() {
 
     let pairs = ((na / 16 + nb / 16 + nc / 16) / 2) as u64;
 
-    println!("\n=== Sliding QKV: K={k}, Na={na}, Nb={nb}, Nc={nc}, Total Weight={:.2} MB ===", weight_bytes / 1e6);
+    println!(
+        "\n=== Sliding QKV: K={k}, Na={na}, Nb={nb}, Nc={nc}, Total Weight={:.2} MB ===",
+        weight_bytes / 1e6
+    );
 
     let reps = 64;
     let variants = [
-        ("fused3_2col (1 split)", pipeline_fused3, &raw_a_ref, &raw_b_ref, &raw_c_ref, pairs),
-        ("fused3_2col_sk2 (seq)", pipeline_fused3_sk2, &raw_a_sk2, &raw_b_sk2, &raw_c_sk2, pairs * 2),
-        ("fused3_2col_sk2 (interleaved)", &pipeline_fused3_sk2_interleaved, &raw_a_sk2, &raw_b_sk2, &raw_c_sk2, pairs * 2),
+        (
+            "fused3_2col (1 split)",
+            pipeline_fused3,
+            &raw_a_ref,
+            &raw_b_ref,
+            &raw_c_ref,
+            pairs,
+        ),
+        (
+            "fused3_2col_sk2 (seq)",
+            pipeline_fused3_sk2,
+            &raw_a_sk2,
+            &raw_b_sk2,
+            &raw_c_sk2,
+            pairs * 2,
+        ),
+        (
+            "fused3_2col_sk2 (interleaved)",
+            &pipeline_fused3_sk2_interleaved,
+            &raw_a_sk2,
+            &raw_b_sk2,
+            &raw_c_sk2,
+            pairs * 2,
+        ),
     ];
 
     // Warmup
@@ -513,12 +537,33 @@ fn qkv_bandwidth_microbenchmark() {
 
     let pairs_f2 = ((na_f2 / 16 + nb_f2 / 16) / 2) as u64;
 
-    println!("\n=== Full Attention QK: K={k_f2}, Na={na_f2}, Nb={nb_f2}, Total Weight={:.2} MB ===", weight_bytes_f2 / 1e6);
+    println!(
+        "\n=== Full Attention QK: K={k_f2}, Na={na_f2}, Nb={nb_f2}, Total Weight={:.2} MB ===",
+        weight_bytes_f2 / 1e6
+    );
 
     let variants_f2 = [
-        ("fused2_2col (1 split)", pipeline_fused2, &raw_a_ref_f2, &raw_b_ref_f2, pairs_f2),
-        ("fused2_2col_sk2 (seq)", pipeline_fused2_sk2, &raw_a_sk2_f2, &raw_b_sk2_f2, pairs_f2 * 2),
-        ("fused2_2col_sk2 (interleaved)", &pipeline_fused2_sk2_interleaved, &raw_a_sk2_f2, &raw_b_sk2_f2, pairs_f2 * 2),
+        (
+            "fused2_2col (1 split)",
+            pipeline_fused2,
+            &raw_a_ref_f2,
+            &raw_b_ref_f2,
+            pairs_f2,
+        ),
+        (
+            "fused2_2col_sk2 (seq)",
+            pipeline_fused2_sk2,
+            &raw_a_sk2_f2,
+            &raw_b_sk2_f2,
+            pairs_f2 * 2,
+        ),
+        (
+            "fused2_2col_sk2 (interleaved)",
+            &pipeline_fused2_sk2_interleaved,
+            &raw_a_sk2_f2,
+            &raw_b_sk2_f2,
+            pairs_f2 * 2,
+        ),
     ];
 
     // Warmup

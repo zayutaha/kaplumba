@@ -1,8 +1,8 @@
 #[cfg(target_arch = "aarch64")]
 use kaplumba_engine::exl3::decode_mcg_state4_simd;
 use kaplumba_engine::exl3::{
-    decode_mcg_state_exact, decode_mcg_state_vector_exact, decode_mcg_window8,
-    decode_mcg_window8_vector, decode_state, Codebook,
+    Codebook, decode_mcg_state_exact, decode_mcg_state_vector_exact, decode_mcg_window8,
+    decode_mcg_window8_vector, decode_state,
 };
 use metal::{Buffer, CompileOptions, ComputePipelineState, Device, MTLResourceOptions, MTLSize};
 
@@ -263,8 +263,7 @@ fn all_mcg_states_and_production_windows_match_metal_bit_for_bit() {
     for (index, &(lane, state, expected)) in vector_state_expectations.iter().enumerate() {
         let extracted_state = unsafe { extracted_state_ptr.add(index * 8 + lane).read() } as u16;
         assert_eq!(
-            state,
-            extracted_state,
+            state, extracted_state,
             "test input did not place state at lane {lane}: expected {state:#06x}, got {extracted_state:#06x}"
         );
         let metal = vector_metal_bits[index * 8 + lane];

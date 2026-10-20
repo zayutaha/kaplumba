@@ -6146,7 +6146,7 @@ fn fused_mlp_vector_quad_words_match_scalar_loader_and_detect_bad_word() {
             assert_ne!(
                 raw_output(&raw_gate, N),
                 raw_output(&bad_gate, N),
-            "sabotaged first Gate packed word escaped scalar-loader comparison"
+                "sabotaged first Gate packed word escaped scalar-loader comparison"
             );
         }
 
@@ -6194,16 +6194,51 @@ fn fused2_interleaved_mcg_matches_live_raw_output_and_detects_bad_decode() {
         let input = upload_u16(&device, &input);
         let groups = if n == 21504 { 1008 } else { n / 16 };
         let (ref_gate, ref_up) = fused2_grid_projection(
-            live, &device, &queue, &gate, &up, &input, k, n, groups as u64, k,
+            live,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &input,
+            k,
+            n,
+            groups as u64,
+            k,
         );
         let (got_gate, got_up) = fused2_grid_projection(
-            &candidate, &device, &queue, &gate, &up, &input, k, n, groups as u64, k,
+            &candidate,
+            &device,
+            &queue,
+            &gate,
+            &up,
+            &input,
+            k,
+            n,
+            groups as u64,
+            k,
         );
-        assert_eq!(raw_output(&got_gate, n), raw_output(&ref_gate, n), "Gate K={k} N={n}");
-        assert_eq!(raw_output(&got_up, n), raw_output(&ref_up, n), "Up K={k} N={n}");
+        assert_eq!(
+            raw_output(&got_gate, n),
+            raw_output(&ref_gate, n),
+            "Gate K={k} N={n}"
+        );
+        assert_eq!(
+            raw_output(&got_up, n),
+            raw_output(&ref_up, n),
+            "Up K={k} N={n}"
+        );
         if k == 5376 {
             let (bad_gate, _) = fused2_grid_projection(
-                &sabotaged, &device, &queue, &gate, &up, &input, k, n, groups as u64, k,
+                &sabotaged,
+                &device,
+                &queue,
+                &gate,
+                &up,
+                &input,
+                k,
+                n,
+                groups as u64,
+                k,
             );
             assert_ne!(
                 raw_output(&bad_gate, n),

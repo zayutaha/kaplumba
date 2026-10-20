@@ -1,7 +1,7 @@
 use half::f16;
 use kaplumba_engine::exl3::{
-    decode_state, decode_tile, hadamard_128, pack_fractional_states, pack_integer_states,
-    pack_signs, pack_trellis, tensor_core_permutation, BitRate, Codebook, SignVector,
+    BitRate, Codebook, SignVector, decode_state, decode_tile, hadamard_128, pack_fractional_states,
+    pack_integer_states, pack_signs, pack_trellis, tensor_core_permutation,
 };
 
 fn states(bits: u8, seed: u32) -> Vec<u16> {

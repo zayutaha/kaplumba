@@ -316,16 +316,34 @@ fn fused2_co_gelu_fails_on_sabotage() {
     let in_features = 1024usize;
     let out_features = 256usize;
     let stride_x = 0u32;
-    let packed_gate = upload_u16(&device, &packed_projection(in_features, out_features, 0x1111));
-    let packed_up = upload_u16(&device, &packed_projection(in_features, out_features, 0x2222));
+    let packed_gate = upload_u16(
+        &device,
+        &packed_projection(in_features, out_features, 0x1111),
+    );
+    let packed_up = upload_u16(
+        &device,
+        &packed_projection(in_features, out_features, 0x2222),
+    );
     let input = upload_u16(&device, &vec![f16::ONE.to_bits(); in_features * 2]);
     let gate_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
     let up_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
     let down_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
-    let raw_gate = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let raw_up = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let trans_base = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
-    let trans_cand = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_gate = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let raw_up = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let trans_base = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let trans_cand = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
 
     dispatch_baseline(
         &kernels,
@@ -518,16 +536,34 @@ fn fused2_co_gelu_sk2_fails_on_sabotage() {
     let in_features = 1024usize;
     let out_features = 256usize;
     let stride_x = 0u32;
-    let packed_gate = upload_u16(&device, &packed_projection(in_features, out_features, 0x1111));
-    let packed_up = upload_u16(&device, &packed_projection(in_features, out_features, 0x2222));
+    let packed_gate = upload_u16(
+        &device,
+        &packed_projection(in_features, out_features, 0x1111),
+    );
+    let packed_up = upload_u16(
+        &device,
+        &packed_projection(in_features, out_features, 0x2222),
+    );
     let input = upload_u16(&device, &vec![f16::ONE.to_bits(); in_features * 2]);
     let gate_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
     let up_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
     let down_signs = upload_u16(&device, &vec![f16::ONE.to_bits(); out_features]);
-    let raw_gate = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let raw_up = device.new_buffer((out_features * 4) as u64, MTLResourceOptions::StorageModeShared);
-    let trans_base = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
-    let trans_cand = device.new_buffer((out_features * 2) as u64, MTLResourceOptions::StorageModeShared);
+    let raw_gate = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let raw_up = device.new_buffer(
+        (out_features * 4) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let trans_base = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let trans_cand = device.new_buffer(
+        (out_features * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
 
     dispatch_baseline(
         &kernels,
@@ -576,6 +612,3 @@ fn fused2_co_gelu_sk2_fails_on_sabotage() {
     }));
     assert!(res.is_err(), "sabotage verification: panic was expected");
 }
-
-
-

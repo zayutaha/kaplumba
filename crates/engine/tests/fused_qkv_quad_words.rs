@@ -553,7 +553,13 @@ fn fused3_sk2_indexed_quad_words_match_baseline_split_partials() {
             for i in 0..n_elems {
                 if base_f32[i] != cand_f32[i] {
                     if diffs < 5 {
-                        eprintln!("diff at {i}: base=0x{:08x} (f32={:?}) cand=0x{:08x} (f32={:?})", base_f32[i], f32::from_bits(base_f32[i]), cand_f32[i], f32::from_bits(cand_f32[i]));
+                        eprintln!(
+                            "diff at {i}: base=0x{:08x} (f32={:?}) cand=0x{:08x} (f32={:?})",
+                            base_f32[i],
+                            f32::from_bits(base_f32[i]),
+                            cand_f32[i],
+                            f32::from_bits(cand_f32[i])
+                        );
                     }
                     diffs += 1;
                 }

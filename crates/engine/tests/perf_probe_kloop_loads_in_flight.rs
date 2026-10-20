@@ -523,8 +523,8 @@ fn loads_in_flight_is_eight_per_thread_in_default_simple_k_loops() {
     // The paired primary loop gathers eight raw words before its first decode.
     let body = unrolled_loop_body(&src, "linear_gemv_ishizuki_k3_colmajor_2col_sk2");
     for load in [
-        "raw_w0_0", "raw_w1_0", "raw_w0_1", "raw_w1_1",
-        "raw_x0_0", "raw_x1_0", "raw_x0_1", "raw_x1_1",
+        "raw_w0_0", "raw_w1_0", "raw_w0_1", "raw_w1_1", "raw_x0_0", "raw_x1_0", "raw_x0_1",
+        "raw_x1_1",
     ] {
         assert_eq!(
             body.matches(&format!("const uint {load} =")).count(),
@@ -1032,11 +1032,7 @@ fn detectors_can_fail() {
     // 2. load counter: halve the burst by consuming earlier -> still 8 (the
     //    detector counts the head, so this proves the counter tracks the burst
     //    boundary rather than total subscripts in the body).
-    let earlier = real.replacen(
-        "{",
-        "{ extract_v_mcg_32(0u, 0u, sh0, rsh0);",
-        1,
-    );
+    let earlier = real.replacen("{", "{ extract_v_mcg_32(0u, 0u, sh0, rsh0);", 1);
     assert!(
         weight_loads_before_first_consume(&earlier) < 8,
         "the counter must be sensitive to where the first consume sits"

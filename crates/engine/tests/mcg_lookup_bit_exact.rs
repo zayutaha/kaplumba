@@ -114,14 +114,8 @@ static inline mcg_v8 extract_v_mcg_lut(uint wa, uint wb, uint sh0, uint rsh0, co
         "const device half *mcg_lut [[buffer(5)]],\n    constant const uint *shape [[buffer(6)]], // [K, N_a, N_b]",
         1,
     );
-    candidate = candidate.replace(
-        "extract_v_mcg_32(",
-        "extract_v_mcg_lut(",
-    );
-    candidate = candidate.replace(
-        ", sh0, rsh0)",
-        ", sh0, rsh0, mcg_lut)",
-    );
+    candidate = candidate.replace("extract_v_mcg_32(", "extract_v_mcg_lut(");
+    candidate = candidate.replace(", sh0, rsh0)", ", sh0, rsh0, mcg_lut)");
 
     if sabotage {
         candidate = candidate.replacen(
@@ -131,9 +125,7 @@ static inline mcg_v8 extract_v_mcg_lut(uint wa, uint wb, uint sh0, uint rsh0, co
         );
     }
 
-    let combined = format!(
-        "{linear_metal}\n{prefix}\n{lut_helper}\n{candidate}\n{end}{suffix}"
-    );
+    let combined = format!("{linear_metal}\n{prefix}\n{lut_helper}\n{candidate}\n{end}{suffix}");
 
     let options = CompileOptions::new();
     let library = device
@@ -231,7 +223,8 @@ fn test_fused2_mcg_lut_bit_exact() {
 
         for i in 0..n_a {
             assert_eq!(
-                out_a_base[i], out_a_cand[i],
+                out_a_base[i],
+                out_a_cand[i],
                 "Mismatch in y_a at K={k}, index {i}: base=0x{:08x} ({:?}), cand=0x{:08x} ({:?})",
                 out_a_base[i],
                 f32::from_bits(out_a_base[i]),
@@ -241,7 +234,8 @@ fn test_fused2_mcg_lut_bit_exact() {
         }
         for i in 0..n_b {
             assert_eq!(
-                out_b_base[i], out_b_cand[i],
+                out_b_base[i],
+                out_b_cand[i],
                 "Mismatch in y_b at K={k}, index {i}: base=0x{:08x} ({:?}), cand=0x{:08x} ({:?})",
                 out_b_base[i],
                 f32::from_bits(out_b_base[i]),
@@ -416,20 +410,21 @@ fn test_fused2_mcg_lut_performance_benchmark() {
     for _round in 0..9 {
         // Arm A: Baseline
         let mut enc_a = MetalEncoder::new(&queue).unwrap();
-        enc_a.dispatch_1d_offset(
-            baseline,
-            &[
-                TensorRef::new(&packed_a, 0),
-                TensorRef::new(&packed_b, 0),
-                TensorRef::new(&x_buf, 0),
-                TensorRef::new(&y_a, 0),
-                TensorRef::new(&y_b, 0),
-            ],
-            params_bytes(&shape),
-            (groups * 256) as u64,
-            256,
-        )
-        .unwrap();
+        enc_a
+            .dispatch_1d_offset(
+                baseline,
+                &[
+                    TensorRef::new(&packed_a, 0),
+                    TensorRef::new(&packed_b, 0),
+                    TensorRef::new(&x_buf, 0),
+                    TensorRef::new(&y_a, 0),
+                    TensorRef::new(&y_b, 0),
+                ],
+                params_bytes(&shape),
+                (groups * 256) as u64,
+                256,
+            )
+            .unwrap();
         enc_a.commit_stamped_and_wait("baseline").unwrap();
         let stamps_a = enc_a.take_gpu_stamps();
         let ms_a = stamps_a.first().map(|s| s.own_ms).unwrap_or(0.0);
@@ -437,21 +432,22 @@ fn test_fused2_mcg_lut_performance_benchmark() {
 
         // Arm B: Candidate
         let mut enc_b = MetalEncoder::new(&queue).unwrap();
-        enc_b.dispatch_1d_offset(
-            &candidate,
-            &[
-                TensorRef::new(&packed_a, 0),
-                TensorRef::new(&packed_b, 0),
-                TensorRef::new(&x_buf, 0),
-                TensorRef::new(&y_a, 0),
-                TensorRef::new(&y_b, 0),
-                TensorRef::new(&lut_buf, 0),
-            ],
-            params_bytes(&shape),
-            (groups * 256) as u64,
-            256,
-        )
-        .unwrap();
+        enc_b
+            .dispatch_1d_offset(
+                &candidate,
+                &[
+                    TensorRef::new(&packed_a, 0),
+                    TensorRef::new(&packed_b, 0),
+                    TensorRef::new(&x_buf, 0),
+                    TensorRef::new(&y_a, 0),
+                    TensorRef::new(&y_b, 0),
+                    TensorRef::new(&lut_buf, 0),
+                ],
+                params_bytes(&shape),
+                (groups * 256) as u64,
+                256,
+            )
+            .unwrap();
         enc_b.commit_stamped_and_wait("candidate").unwrap();
         let stamps_b = enc_b.take_gpu_stamps();
         let ms_b = stamps_b.first().map(|s| s.own_ms).unwrap_or(0.0);

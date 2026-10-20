@@ -54,10 +54,13 @@ static inline void load_control(uint wa, uint wb, uint sh0, uint rsh0, thread fl
 
 fn source() -> String {
     let preamble_start = SOURCE.find("struct mcg_v8").expect("mcg_v8");
-    let preamble_end = SOURCE.find("static inline uint extract_state_mcg_32").expect("extract_state");
+    let preamble_end = SOURCE
+        .find("static inline uint extract_state_mcg_32")
+        .expect("extract_state");
     let preamble = &SOURCE[preamble_start..preamble_end];
-    let mut result =
-        format!("#include <metal_stdlib>\nusing namespace metal;\n{preamble}\nstatic inline mcg_v8 load_control(uint,uint,uint,uint);\nstatic inline void load_control(uint,uint,uint,uint,thread float[8]);\n");
+    let mut result = format!(
+        "#include <metal_stdlib>\nusing namespace metal;\n{preamble}\nstatic inline mcg_v8 load_control(uint,uint,uint,uint);\nstatic inline void load_control(uint,uint,uint,uint,thread float[8]);\n"
+    );
     for name in [FUSED, SINGLE] {
         let full = block(SOURCE, &format!("kernel void {name}("));
         result.push_str(full);

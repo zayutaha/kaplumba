@@ -253,7 +253,10 @@ fn o_proj_bandwidth_microbenchmark() {
         .new_library_with_source(&combined, &metal::CompileOptions::new())
         .expect("compile 2col sk2 interleaved");
     let function = library
-        .get_function("linear_gemv_ishizuki_k3_colmajor_2col_sk2_interleaved", None)
+        .get_function(
+            "linear_gemv_ishizuki_k3_colmajor_2col_sk2_interleaved",
+            None,
+        )
         .expect("entry point");
     let pipeline_sk2_2col_interleaved = device
         .new_compute_pipeline_state_with_function(&function)
@@ -277,14 +280,37 @@ fn o_proj_bandwidth_microbenchmark() {
         let raw_sk4 = raw_buffer(&device, n, 4);
         let raw_sk2 = raw_buffer(&device, n, 2);
 
-        println!("\n=== {desc}: K={k}, N={n}, Weight Size={:.2} MB ===", weight_bytes / 1e6);
+        println!(
+            "\n=== {desc}: K={k}, N={n}, Weight Size={:.2} MB ===",
+            weight_bytes / 1e6
+        );
 
         let reps = 64;
         let variants = [
-            ("SK4 (2col, production)", pipeline_sk4, &raw_sk4, (((n / 16) / 2) * 4) as u64),
-            ("SK2 (2col, standard)", pipeline_sk2_2col, &raw_sk2, (((n / 16) / 2) * 2) as u64),
-            ("SK2 (2col, interleaved)", &pipeline_sk2_2col_interleaved, &raw_sk2, (((n / 16) / 2) * 2) as u64),
-            ("SK2 (1col, interleaved)", pipeline_sk2_1col, &raw_sk2, ((n / 16) * 2) as u64),
+            (
+                "SK4 (2col, production)",
+                pipeline_sk4,
+                &raw_sk4,
+                (((n / 16) / 2) * 4) as u64,
+            ),
+            (
+                "SK2 (2col, standard)",
+                pipeline_sk2_2col,
+                &raw_sk2,
+                (((n / 16) / 2) * 2) as u64,
+            ),
+            (
+                "SK2 (2col, interleaved)",
+                &pipeline_sk2_2col_interleaved,
+                &raw_sk2,
+                (((n / 16) / 2) * 2) as u64,
+            ),
+            (
+                "SK2 (1col, interleaved)",
+                pipeline_sk2_1col,
+                &raw_sk2,
+                ((n / 16) * 2) as u64,
+            ),
         ];
 
         // Warmup
