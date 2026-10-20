@@ -182,7 +182,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     restoration. A rebuilt release CLI (not the stale pre-fix binary) produced
     identical 200-token streams. Evidence:
     `evidence/t6-sky-decode.json` and `evidence/t7-cli-200-exact.json`.
-    Code commit: pending.
+    Code commit: `c5c22cb7`.
 
 - [x] **T6b — Trace teacher-forced decode divergence**
   - Files: `crates/engine/tests/real_4bpw_coherence.rs`, this spec's
