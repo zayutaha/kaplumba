@@ -19,7 +19,7 @@ The sliding proposal is not yet a proven implementation. Existing kernels can tr
 
 | File | Current role | Intended work |
 |---|---|---|
-| `crates/engine/src/model.rs` | Scratch allocation/accounting, decode consumers, prefill queue, reset | Complete census, bounded auxiliary accumulators, lifetime analysis, sliding staging integration |
+| `crates/engine/src/model.rs` | Scratch allocation/accounting, decode consumers, prefill queue, reset | Complete census, bounded auxiliary accumulators, one-row head output, lifetime analysis, sliding staging integration |
 | `crates/engine/src/gpu_cache.rs` | FP16 buffers, positions, 1.25x full growth, sliding growth | Logical history ownership, exact migration/commit lifecycle, measured capacity improvements |
 | `crates/engine/src/admission.rs` | Cache size and transition simulation | Match actual proposed geometry and queue-retained overlap |
 | `crates/kernels/src/linear.rs` | Fused decode dispatch and scratch consumption | Consumer capacity calculations/checks; preserve selected kernels |
@@ -41,13 +41,14 @@ Before kernel work, read applicable present references under `reference/omlx` an
 ## Expected savings and units
 
 - `raw_b` and `raw_c` previously each allocated `max(rows * 21504, 262144) * 4` bytes for this model. At 1024 rows that was 84 MiB each. T2 now sizes each to `max(q_max, inter) * 2 * 4 = 172032` B (168 KiB), covering two split-K partial vectors; ordinary fused fallback uses one vector. The committed allocation reduction is 175,816,704 B = 167.6 MiB.
+- `last_hidden` is a one-row destination: `model.rs` copies `final_hidden[tokens - 1]` into it with `encode_copy_last_row`, then final norm and vocabulary GEMV consume one row. Its current `max_tokens × hidden` allocation can be one row; at 1024 rows that removes 10,999,296 B (10.49 MiB) before metadata/alignment.
 - Removing 1024 excess sliding slots across 50 layers would remove `50 * 1024 * (16 * 256 * 4 + 4) = 839065600` bytes, or 800.1953125 MiB, before any replacement storage.
-- Combined target after T2 is about 967.9 MiB (about 0.945 GiB / 1.016 GB) if the 800.2 MiB sliding-KV candidate is proven exact and does not require comparable replacement storage. Added metadata/staging and unchanged live buffers must be subtracted. Neither this estimate nor the previously discussed 17 GiB subtotal is a physical-footprint acceptance result.
+- Combined current scratch saving plus the sliding-KV target is about 978.4 MiB (about 0.956 GiB / 1.027 GB) if the 800.2 MiB candidate is proven exact and does not require comparable replacement storage. Added metadata/staging and unchanged live buffers must be subtracted. Neither this estimate nor the previously discussed 17 GiB subtotal is a physical-footprint acceptance result.
 - Byte accounting may improve without equivalent resident-memory improvement when untouched pages were never resident. Measure both.
 
 ## Sequencing and dependencies
 
-T1 freezes source/checkpoint/route identities and corrects static allocation accounting. Collect safe-system A/A runtime baselines in T11 before making performance claims. T2 scratch geometry → T3 scratch lifetime audit → T4 bounded reuse if feasible. T5 sliding order audit → T6 kernel prototype → T7 cache integration follow the corrected baseline. T8 audits full growth independently after T1. T9 reconciles admission/lifecycle after accepted T2/T4/T7/T8 changes. T10 correctness and T11 physical/performance acceptance close the work. Split any implementation task further if its audited diff cannot be independently verified and reverted.
+T1 freezes source/checkpoint/route identities and corrects static allocation accounting. Collect safe-system A/A runtime baselines in T11 before making performance claims. T2 scratch geometry → T3 scratch lifetime audit → T4 right-size the proven head output and consider further bounded reuse. T5 sliding order audit → T6 kernel prototype → T7 cache integration follow the corrected baseline. T8 audits full growth independently after T1. T9 reconciles admission/lifecycle after accepted T2/T4/T7/T8 changes. T10 correctness and T11 physical/performance acceptance close the work. Split any implementation task further if its audited diff cannot be independently verified and reverted.
 
 ## Risks and fallbacks
 
