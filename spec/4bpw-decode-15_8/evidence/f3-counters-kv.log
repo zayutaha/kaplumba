@@ -1,0 +1,119 @@
+Name   Function                        Pipeline                        Cost     Invocations  Actions
+─────  ──────────────────────────────  ──────────────────────────────  ───────  ──────────  ───────
+comp0  linear_gemv_ishizuki_k4_col...  @cps0 "MTLComputePipelineSt...  100.00%  1              info
+(1 items)
+Stage        compute
+Cost         100.00%
+Invocations  1
+SIMD groups  1556
+
+-- Compiler --
+Instructions                380
+ALU                         324
+Branch                      7
+Wait                        0
+FP16                        40
+FP32                        51
+INT16                       9
+INT32                       70
+Texture reads               0
+Texture writes              0
+Device loads                21
+Device stores               1
+Device atomics              0
+Threadgroup loads           8
+Threadgroup stores          2
+Threadgroup atomics         0
+Threadgroup memory (bytes)  0
+Temp registers              48
+Uniform registers           24
+Spilled bytes               0
+Name                                Summary  Actions
+──────────────────────────────────  ───────  ───────────
+instruction_throughput_limiter      77.42%   info, fetch
+instruction_throughput_utilization  23.40%   info, fetch
+(2 items)
+Name                                Summary  Actions
+──────────────────────────────────  ───────  ───────────
+instruction_throughput_limiter      77.42%   info, fetch
+instruction_throughput_utilization  23.40%   info, fetch
+(2 items)
+Name                             Summary  Actions
+───────────────────────────────  ───────  ───────────
+integer_and_complex_limiter      66.92%   info, fetch
+integer_and_complex_utilization  52.24%   info, fetch
+(2 items)
+Name   Integer and Complex Limiter
+Value  66.92% Percentage of Peak Integer and Complex Performance
+Scope  timeline
+Description
+Measures the time during which Integer and Complex work is attemped to execute as a percentage of peak Integer and Complex performance. A value of 100% indicates Integer and Complex execution pipeline has reached full capacity and cannot process more Integer and Complex instructions in parallel
+Fetched /private/tmp/kaplumba-4bpw-158-research/kv-complex.json (730 bytes)
+Name                 Summary  Actions
+───────────────────  ───────  ───────────
+gpu_bandwidth        140.65   info, fetch
+gpu_read_bandwidth   136.58   info, fetch
+gpu_write_bandwidth  4.07     info, fetch
+(3 items)
+Name   GPU Read Bandwidth
+Value  136.58 GiB / Second
+Scope  timeline
+Description
+Measures how much memory, in gigabytes per second, are read by the GPU from a memory external to the GPU (potentially device memory)
+Fetched /private/tmp/kaplumba-4bpw-158-research/kv-read-bandwidth.json (337 bytes)
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  36.20%   info, fetch
+total_occupancy   36.20%   info, fetch
+(4 items)
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  36.20%   info, fetch
+total_occupancy   36.20%   info, fetch
+(4 items)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+occupancy_manager_target  50.38%   info, fetch
+l1_eviction_rate          0.01     info, fetch
+(2 items)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+occupancy_manager_target  50.38%   info, fetch
+l1_eviction_rate          0.01     info, fetch
+(2 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+vertex_shader_launch_limiter             info, fetch
+fragment_shader_launch_limiter           info, fetch
+compute_shader_launch_limiter   22.17%   info, fetch
+(3 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+vertex_shader_launch_limiter             info, fetch
+fragment_shader_launch_limiter           info, fetch
+compute_shader_launch_limiter   22.17%   info, fetch
+(3 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+mmu_limiter      14.58%   info, fetch
+mmu_utilization  12.46%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+mmu_limiter      14.58%   info, fetch
+mmu_utilization  12.46%   info, fetch
+(2 items)
+Name                          Summary  Actions
+────────────────────────────  ───────  ───────────
+last_level_cache_limiter      21.45%   info, fetch
+last_level_cache_utilization  13.19%   info, fetch
+(2 items)
+Name                          Summary  Actions
+────────────────────────────  ───────  ───────────
+last_level_cache_limiter      21.45%   info, fetch
+last_level_cache_utilization  13.19%   info, fetch
+(2 items)

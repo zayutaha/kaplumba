@@ -351,3 +351,67 @@ scripts/gpuq try -- env KAPLUMBA_TRANSFORM_QUICK=1 \
 F2 immutable checkpoint: `a7285375`, including source, final positive and four
 mutation logs, measured priorities and the still-open F3 continuation.
 
+## 2026-10-20 — F3: native K4 capture works; residual diagnosis
+
+- `research/native_capture.swift` captures one actual unchanged K4 PSO dispatch
+  using default Metal options and synthetic packed/input buffers. Canonical
+  nonblocking GPU flock surrounds capture and separately wraps `gpudebug`
+  replay. The child is the native debugger, never an engine child that would
+  deadlock taking the same lock. No model loaded or product code changed.
+- Gate K5376/N21504:1344groups; Down K21504/N5376:336; KV K5376/N4096:256;
+  all256 threads/group. NaN-prefilled outputs become entirely finite/nonzero;
+  exact function, shape, grid and first/last output bit checksums are logged.
+- Compiler statistics from actual PSO:380 instructions,324 ALU,51 FP32,
+  40 FP16,70 INT32,9 INT16,21 device loads,48 temporary/24 uniform registers,
+  zero reported spilled bytes. These are compiler statistics, not dynamic
+  instruction counts or proof that all cache stalls are absent.
+
+| Native replay diagnostic | Gate | Down | KV |
+|---|---:|---:|---:|
+| instruction-throughput limiter |89.01%|85.40%|77.42%|
+| integer/complex limiter |74.77%|78.89%|66.92%|
+| total occupancy |39.76%|34.25%|36.20%|
+| manager target |43.07%|47.20%|50.38%|
+| tool GPU read bandwidth, GiB/s |161.06|177.85|136.58|
+| MMU limiter |16.24%|16.90%|14.58%|
+| last-level-cache limiter |23.42%|20.98%|21.45%|
+
+- These default-state single-dispatch replays contain clock/cache transients.
+  Their GPU/capture timings are not unprofiled projection times, and rates are
+  not whole-model memory bandwidth. Exported native units are GiB/Second; do
+  not compare their numbers directly with the250 decimal GB/s diagnostic.
+  Limiter percentages overlap and must not be added or called a universal
+  hardware ceiling. Supported inference: investigate removable instruction/
+  integer work before assuming a DRAM-only bottleneck. F4 tests load exchange
+  while keeping the ulong/FP code that F0 changed.
+- Captures184/176/136MiB; one bounded synthetic projection each. Native sessions
+  9/14/19 were explicitly terminated; final list says no active sessions. Ending
+  GPU status no holder, around2.3GiB unused and1788MiB existing swap. Source
+  SHA256 `f3cc1fac3a47d9cabd9c18a08d34487270ee0a1e37a9e363e1a5f902bf897924`;
+  executable `14a68a748ff4c5bc47208c3d2c620ffe7cb8bde18314f3f47a0e6866df23d0f8`.
+  `evidence/f3-*` archives capture/profile/counter text and native JSON. Large
+  temporary traces are not committed and will be removed after export.
+- Prior K3 diagnostics in `spec/decode-boost-30pct/evidence/t93-tooling/README.md`
+  provided the capture/replay procedure. Prior K3 load-sharing experiments in
+  `spec/decode-20tps-large-gain-research/second_audit.md:19–50` motivate F4 but
+  use a different ring mapping. The16-bit multiply/LUT/unroll failures there
+  remain negative evidence; do not repeat them unchanged.
+
+```sh
+swiftc -O spec/4bpw-decode-15_8/research/native_capture.swift \
+  -o /tmp/kaplumba-4bpw-158-research/native_capture
+scripts/gpuq status
+scripts/gpuq try -- env MTL_CAPTURE_ENABLED=1 \
+  /tmp/kaplumba-4bpw-158-research/native_capture "$PWD" gate \
+  /tmp/kaplumba-4bpw-158-research/k4-gate.gputrace
+scripts/gpuq status
+scripts/gpuq try -- /tmp/kaplumba-4bpw-158-research/native_capture --replay \
+  -t /tmp/kaplumba-4bpw-158-research/k4-gate.gputrace --timeout 60 \
+  -c status -c 'profile run --gpu-state default --exec serial --embed'
+# Read the returned session ID; do not reuse a fixed old ID.
+# Through the same lock wrapper: go /performance/shaders; info comp0;
+# go /performance/timeline/counters/integer_and_complex; info/fetch limiter;
+# go /performance/timeline/counters/bandwidth; info/fetch gpu_read_bandwidth.
+# Terminate that session before capturing/replaying down, then kv.
+```
+

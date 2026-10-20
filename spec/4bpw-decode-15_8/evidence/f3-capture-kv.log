@@ -1,0 +1,2 @@
+CAPTURE role=kv K=5376 N=4096 function=linear_gemv_ishizuki_k4_colmajor_w2_exact_bench groups=256 threads=256 default_math=true packed_bytes=11010048 output_finite=true checksum=3256566708,3256097615 path=/tmp/kaplumba-4bpw-158-research/k4-kv.gputrace diagnostic_gpu_ms=0.19479170441627502
+DONE model_loaded=false product_changed=false

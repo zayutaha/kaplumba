@@ -304,6 +304,25 @@ diagnostic. Never copy the entire model into a trace. Use evidence to propose
 the next mechanism; the captured K3 results from older specs cannot substitute
 for K4 observations. A counter capture alone is not a candidate speed gain.
 
+### F4: preserve ulong extraction and share only loaded words
+
+Native K4 observations show instruction/integer pressure and21 reported device
+loads. Test predecessor exchange without the native-32 arithmetic rewrite:
+K4's j1=lane, j0=(lane+31)%32. Load own=`tile[j1]`; reconstruct the previous
+word using a defined indexed SIMD shuffle, or uniform fixed `simd_shuffle_up`
+with a separate lane0 direct wrap load. A third variant uses local indexed
+quad exchange plus a direct preceding word at each quad boundary. Keep every
+original ulong reconstruction, decode, activation, K order and reduction.
+
+Prior K3 evidence in `spec/decode-20tps-large-gain-research/second_audit.md`
+finds indexed whole-SIMD slower but fixed/local exchange useful on a different
+24-word mapping. That is motivation and a warning, not K4 proof. Use defined
+indexed lane selection or a uniform delta; never nonuniform XOR. All32 lanes
+must execute the exchange, including source lanes whose exchanged result is
+later replaced by a direct load. First require actual compiled output identity;
+the F0 integer proof did not preserve its FP contract. No physical-traffic
+halving claim follows from reducing source-level duplicated loads.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |

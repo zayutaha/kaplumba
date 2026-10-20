@@ -57,7 +57,7 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     Reuse merits an isolated integration screen, not default promotion or a
     claim of15.8 tok/s. Commit: `a7285375`.
 
-- [ ] **F3 — Diagnose the remaining gap with native K4 counters**
+- [x] **F3 — Diagnose the remaining gap with native K4 counters**
   - Files: bounded capture/replay research sources, native text/JSON exports and
     this spec's evidence/notes; no product integration.
   - Intent: capture actual unchanged K4 FFN/narrow PSOs, establish compiler and
@@ -66,6 +66,23 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     finite counter values/units and no concurrent GPU owner. Collect/replay
     serially through the canonical lock. Do not call capture timing a new
     application baseline or assume a counter diagnoses all model work.
+  - Outcome: actual Gate/Down/KV K4 captures and native replay exports retained.
+    Instruction limiters77–89%, integer/complex67–79%; captured read rates
+    137–178GiB/s are diagnostic, not unprofiled application bandwidth. Sessions
+    terminated; sources/default unchanged. Commit: pending.
+
+- [ ] **F4 — Test exact K4 neighbor-word sharing**
+  - Files: isolated Swift/Metal research source/evidence and these documents.
+  - Intent: use the proven K4 mapping j1=lane/j0=(lane+31)%32 to load one own
+    word per lane and exchange predecessors, retaining the original ulong
+    extraction and FP/reduction expressions. Compare uniform fixed SIMD-up with
+    explicit lane0 wrap, indexed SIMD, and local quad exchange with direct
+    boundary loads. This is a different K4 mapping from the old K3 experiments.
+  - Verify: integer loader basis checks, wrap/boundary mutations, compiled raw
+    and finalized output bits, clone control, tails/offsets/real weights. Never
+    invoke a shuffle only in a branch that excludes a required source lane.
+    Time only qualified variants with cold rotating complete kernels, long
+    ABBA/A/A. Reject/record compiled arithmetic or speed failures.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

@@ -1,0 +1,168 @@
+Name   Function                        Pipeline                        Cost     Invocations  Actions
+─────  ──────────────────────────────  ──────────────────────────────  ───────  ──────────  ───────
+comp0  linear_gemv_ishizuki_k4_col...  @cps0 "MTLComputePipelineSt...  100.00%  1              info
+(1 items)
+Stage        compute
+Cost         100.00%
+Invocations  1
+SIMD groups  10772
+
+-- Compiler --
+Instructions                380
+ALU                         324
+Branch                      7
+Wait                        0
+FP16                        40
+FP32                        51
+INT16                       9
+INT32                       70
+Texture reads               0
+Texture writes              0
+Device loads                21
+Device stores               1
+Device atomics              0
+Threadgroup loads           8
+Threadgroup stores          2
+Threadgroup atomics         0
+Threadgroup memory (bytes)  0
+Temp registers              48
+Uniform registers           24
+Spilled bytes               0
+Name                     Label                    Summary     Actions
+───────────────────────  ───────────────────────  ──────────  ────────
+active_cores             Active Cores             2 counters  go, info
+occupancy                Occupancy                4 counters  go, info
+occupancy_manager        Occupancy Manager        2 counters  go, info
+instruction_throughput   Instruction Throughput   2 counters  go, info
+shader_launch_limiter    Shader Launch Limiter    3 counters  go, info
+bandwidth                Bandwidth                3 counters  go, info
+alu                      ALU                      1 counter   go, info
+f32                      F32                      2 counters  go, info
+f16                      F16                      2 counters  go, info
+integer_and_conditional  Integer and Conditional  2 counters  go, info
+control_flow             Control Flow             2 counters  go, info
+address_generation       Address Generation       2 counters  go, info
+integer_and_complex      Integer and Complex      2 counters  go, info
+texture_read             Texture Read             2 counters  go, info
+texture_filtering        Texture Filtering        1 counter   go, info
+texture_read_cache       Texture Read Cache       2 counters  go, info
+texture_compression      Texture Compression      1 counter   go, info
+texture_write            Texture Write            2 counters  go, info
+mmu                      MMU                      2 counters  go, info
+last_level_cache         Last Level Cache         2 counters  go, info
+(showing 20 of 30 — use list N-M or list --all for more)
+Name                           Label                          Summary     Actions
+─────────────────────────────  ─────────────────────────────  ──────────  ────────
+active_cores                   Active Cores                   2 counters  go, info
+occupancy                      Occupancy                      4 counters  go, info
+occupancy_manager              Occupancy Manager              2 counters  go, info
+instruction_throughput         Instruction Throughput         2 counters  go, info
+shader_launch_limiter          Shader Launch Limiter          3 counters  go, info
+bandwidth                      Bandwidth                      3 counters  go, info
+alu                            ALU                            1 counter   go, info
+f32                            F32                            2 counters  go, info
+f16                            F16                            2 counters  go, info
+integer_and_conditional        Integer and Conditional        2 counters  go, info
+control_flow                   Control Flow                   2 counters  go, info
+address_generation             Address Generation             2 counters  go, info
+integer_and_complex            Integer and Complex            2 counters  go, info
+texture_read                   Texture Read                   2 counters  go, info
+texture_filtering              Texture Filtering              1 counter   go, info
+texture_read_cache             Texture Read Cache             2 counters  go, info
+texture_compression            Texture Compression            1 counter   go, info
+texture_write                  Texture Write                  2 counters  go, info
+mmu                            MMU                            2 counters  go, info
+last_level_cache               Last Level Cache               2 counters  go, info
+l1_cache                       L1 Cache                       2 counters  go, info
+l1_residency                   L1 Residency                   7 counters  go, info
+l1_read_bandwidth              L1 Read Bandwidth              8 counters  go, info
+l1_write_bandwidth             L1 Write Bandwidth             8 counters  go, info
+l1_cache_reads                 L1 Cache Reads                 7 counters  go, info
+l1_cache_writes                L1 Cache Writes                7 counters  go, info
+l2_bandwidth                   L2 Bandwidth                   1 counter   go, info
+other_l1c_utilization          Other L1C Utilization          2 counters  go, info
+simd_groups_inflight_per_core  SIMD Groups Inflight per Core  4 counters  go, info
+gpu_peak_bandwidth             GPU Peak Bandwidth             3 counters  go, info
+(30 items)
+Name                                Summary  Actions
+──────────────────────────────────  ───────  ───────────
+instruction_throughput_limiter      89.01%   info, fetch
+instruction_throughput_utilization  25.60%   info, fetch
+(2 items)
+Name   Instruction Throughput Limiter
+Value  89.01% Percentage of Peak Performance
+Scope  timeline
+Description
+Measures the time during which shader instructions are attempted to be processed as a percentage of peak shader execution pipeline performance. If the instruction throughput limiter is low, you can push more ALU and non-ALU instructions from the sub-blocks that are not fully limited. As an example if the instruction throughput limiter is less than 100%, but 100% F16 limited but less than 100% limited by F32, Integer and Complex or Integer and Conditional, then there is an opportunity to push ALU instructions from these ALU sub-blocks to execute in parallel
+Name                             Summary  Actions
+───────────────────────────────  ───────  ───────────
+integer_and_complex_limiter      74.77%   info, fetch
+integer_and_complex_utilization  57.11%   info, fetch
+(2 items)
+Name   Integer and Complex Limiter
+Value  74.77% Percentage of Peak Integer and Complex Performance
+Scope  timeline
+Description
+Measures the time during which Integer and Complex work is attemped to execute as a percentage of peak Integer and Complex performance. A value of 100% indicates Integer and Complex execution pipeline has reached full capacity and cannot process more Integer and Complex instructions in parallel
+Name   Integer and Complex Utilization
+Value  57.11% Percentage of Peak Integer and Complex Performance
+Scope  timeline
+Description
+Measures the time during which Integer and Complex work is executed as a percentage of peak Integer and Complex performance
+Fetched /private/tmp/kaplumba-4bpw-158-research/gate-complex.json (2.93 KiB)
+Name                 Summary  Actions
+───────────────────  ───────  ───────────
+gpu_bandwidth        165.53   info, fetch
+gpu_read_bandwidth   161.06   info, fetch
+gpu_write_bandwidth  4.47     info, fetch
+(3 items)
+Name   GPU Read Bandwidth
+Value  161.06 GiB / Second
+Scope  timeline
+Description
+Measures how much memory, in gigabytes per second, are read by the GPU from a memory external to the GPU (potentially device memory)
+Fetched /private/tmp/kaplumba-4bpw-158-research/gate-read-bandwidth.json (1.24 KiB)
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  39.76%   info, fetch
+total_occupancy   39.76%   info, fetch
+(4 items)
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  39.76%   info, fetch
+total_occupancy   39.76%   info, fetch
+(4 items)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+occupancy_manager_target  43.07%   info, fetch
+l1_eviction_rate                   info, fetch
+(2 items)
+Name   Occupancy Manager Target
+Value  43.07% % Shader Core Resources
+Scope  timeline
+Description
+The occupancy level which the occupancy throttler is attempting to achieve.
+Name               Summary    Actions
+─────────────────  ─────────  ───────
+buffers            3 objects       go
+command_queues     1 object        go
+compute_pipelines  1 object        go
+libraries          1 object        go
+(4 items)
+list     Show children of current node
+go       Navigate to a node
+info     Show details of a node
+fetch    Download resource contents
+find     Search across the trace
+next     Move to next sibling
+prev     Move to previous sibling
+status   Show session state
+wait     Wait for background operation
+profile  Profile session commands
+help     Show available commands
+exit     Exit gpudebug
+:        Follow cross-tree link

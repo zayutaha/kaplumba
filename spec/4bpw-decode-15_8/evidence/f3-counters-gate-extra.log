@@ -1,0 +1,91 @@
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f32_limiter      18.54%   info, fetch
+f32_utilization  13.43%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f32_limiter      18.54%   info, fetch
+f32_utilization  13.43%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f16_limiter      14.62%   info, fetch
+f16_utilization  13.25%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+f16_limiter      14.62%   info, fetch
+f16_utilization  13.25%   info, fetch
+(2 items)
+Name                                 Summary  Actions
+───────────────────────────────────  ───────  ───────────
+integer_and_conditional_limiter      44.95%   info, fetch
+integer_and_conditional_utilization  36.92%   info, fetch
+(2 items)
+Name                                 Summary  Actions
+───────────────────────────────────  ───────  ───────────
+integer_and_conditional_limiter      44.95%   info, fetch
+integer_and_conditional_utilization  36.92%   info, fetch
+(2 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+vertex_shader_launch_limiter             info, fetch
+fragment_shader_launch_limiter           info, fetch
+compute_shader_launch_limiter   84.74%   info, fetch
+(3 items)
+Name                            Summary  Actions
+──────────────────────────────  ───────  ───────────
+vertex_shader_launch_limiter             info, fetch
+fragment_shader_launch_limiter           info, fetch
+compute_shader_launch_limiter   84.74%   info, fetch
+(3 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+mmu_limiter      16.24%   info, fetch
+mmu_utilization  14.61%   info, fetch
+(2 items)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+mmu_limiter      16.24%   info, fetch
+mmu_utilization  14.61%   info, fetch
+(2 items)
+Name                          Summary  Actions
+────────────────────────────  ───────  ───────────
+last_level_cache_limiter      23.42%   info, fetch
+last_level_cache_utilization  15.13%   info, fetch
+(2 items)
+Name                          Summary  Actions
+────────────────────────────  ───────  ───────────
+last_level_cache_limiter      23.42%   info, fetch
+last_level_cache_utilization  15.13%   info, fetch
+(2 items)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+gpu_peak_bandwidth        35.00%   info, fetch
+gpu_peak_read_bandwidth   34.05%   info, fetch
+gpu_peak_write_bandwidth  0.95%    info, fetch
+(3 items)
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+gpu_peak_bandwidth        35.00%   info, fetch
+gpu_peak_read_bandwidth   34.05%   info, fetch
+gpu_peak_write_bandwidth  0.95%    info, fetch
+(3 items)
+Name  Label                        Summary  Actions
+────  ───────────────────────────  ───────  ───────
+cps0  "MTLComputePipelineState 1"              info
+(1 items)
+label:  (none)
+name:   cps0
+
+-- -- Entry Point -- --
+compute:  linear_gemv_ishizuki_k4_colmajor_w2_exact_bench (lib0 "MTLLibrary 1")
+Name  Label           Summary     Actions
+────  ──────────────  ──────────  ────────
+lib0  "MTLLibrary 1"  1 function  go, info
+(1 items)
+Name  Label           Summary     Actions
+────  ──────────────  ──────────  ────────
+lib0  "MTLLibrary 1"  1 function  go, info
+(1 items)
