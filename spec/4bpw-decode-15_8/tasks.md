@@ -205,7 +205,7 @@ mechanisms rejected unless a new design independently qualifies.
     match three serial exact K4 dispatches. Redirecting V weights through K
     fails at projection2 output0. Input-row and packed-offset boundary checks
     pass. Commit: `dec5a4b7` (ledger update pending).
-- [ ] **F11b — Add the guarded opt-in model route**
+- [x] **F11b — Add the guarded opt-in model route**
   - Files: `crates/engine/src/model.rs`, focused engine tests, spec notes.
   - Intent: route eligible decode layers through F11a only with
     `KAPLUMBA_K4_FUSED_QKV_EXPERIMENT=1`; retain existing default/fallback.
@@ -214,7 +214,9 @@ mechanisms rejected unless a new design independently qualifies.
   - Verify: unit-test opt-in, V presence, exact rates/layouts, dimensions,
     precomputed-norm exclusion and prepared-row prerequisites; compile the model
     call site. Full route reachability is F11c.
-  - Status: implementation in progress.
+  - Outcome: implemented with the old route as the default/fallback; the pure
+    guard tests all eligibility and fallback conditions. Full route reachability
+    is deferred to F11c. Commit: pending.
 - [ ] **F11c — Prove full-model fused-route coherence and speed**
   - Files: focused engine integration test, evidence, implementation notes.
   - Intent: prove the opt-in is reached on actual source/repack weights and

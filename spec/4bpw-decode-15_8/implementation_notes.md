@@ -841,3 +841,25 @@ and prefill research files remain untouched.
   `7e9aca69443d65b4eaaaa698683beaff6a23cd2f92fedd8bdd0fb175eba15b12`.
 - F11a commit: `dec5a4b7`; task/hash ledger update: pending.
 
+## 2026-10-20 — F11b: guard exact fused K4 QKV in the model
+
+- Added `KAPLUMBA_K4_FUSED_QKV_EXPERIMENT` as an explicit off-by-default route.
+  It requires decode, V, exact K4/MCG/column-major descriptors for Q/K/V,
+  equal input widths, and either identical input-sign vectors or the enabled
+  F2 three-row transform reuse. It refuses cross-layer precomputed norms so it
+  never assumes transform rows that path did not prepare.
+- Shared signs bind transformed offset0 for all projections. Distinct signs
+  bind the existing rows at byte offsets0, `2*in_features`, and
+  `4*in_features`. Packed weights, output signs/outputs and raw scratch remain
+  projection-specific. Existing K3 fusion and ordinary fallback are unchanged.
+- `cargo test -p kaplumba-engine --lib model::qkv_sign_tests -- --nocapture`
+  passed 5/5. Coverage includes the flag, missing V, disabled transform prep,
+  precomputed norm exclusion, K3, row-major V, and width mismatch. A deliberate
+  mutation replacing the flag predicate with `true` failed the disabled-flag
+  assertion at model.rs:275; restoring it passed all 5 tests. `cargo fmt
+  --check` and `git diff --check` passed.
+- This pure guard test does not prove the full model reaches the kernel. Do not
+  call it a source/repack coherence test or speed result. F11c remains pending.
+  At last GPU status: 0.5GiB top-unused, about1.7GiB swap; no model run attempted.
+- F11b commit: pending.
+

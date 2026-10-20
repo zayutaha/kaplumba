@@ -162,7 +162,7 @@ pub enum LinearRoute {
 #[cfg(test)]
 mod qkv_sign_tests {
     use super::{
-        exact_k4_transform_descriptor, fused_k3_mlp_decode_supported,
+        exact_k4_transform_descriptor, fused_exact_k4_qkv_decode, fused_k3_mlp_decode_supported,
         fused_k3_o_post_attn_supported, fused_k3_qk_decode, fused_k3_qkv_decode, is_k3_mcg,
         projection_input_signs_match, qkv_input_signs_are_shared, transform_row_offset_bytes,
     };
@@ -247,6 +247,94 @@ mod qkv_sign_tests {
         assert!(!exact_k4_transform_descriptor(&k3, false));
         let plain = linear(Exl3Rate::Integer(4), Exl3Codebook::Plain);
         assert!(!exact_k4_transform_descriptor(&plain, false));
+    }
+
+    #[test]
+    fn fused_k4_qkv_requires_flag_exact_weights_and_prepared_rows() {
+        let q = linear(Exl3Rate::Integer(4), Exl3Codebook::Mcg);
+        let k = linear(Exl3Rate::Integer(4), Exl3Codebook::Mcg);
+        let v = linear(Exl3Rate::Integer(4), Exl3Codebook::Mcg);
+        assert!(fused_exact_k4_qkv_decode(
+            true,
+            false,
+            true,
+            false,
+            &q,
+            &k,
+            Some(&v)
+        ));
+        assert!(fused_exact_k4_qkv_decode(
+            true,
+            false,
+            false,
+            true,
+            &q,
+            &k,
+            Some(&v)
+        ));
+        assert!(!fused_exact_k4_qkv_decode(
+            false,
+            false,
+            true,
+            false,
+            &q,
+            &k,
+            Some(&v)
+        ));
+        assert!(!fused_exact_k4_qkv_decode(
+            true,
+            true,
+            true,
+            false,
+            &q,
+            &k,
+            Some(&v)
+        ));
+        assert!(!fused_exact_k4_qkv_decode(
+            true,
+            false,
+            false,
+            false,
+            &q,
+            &k,
+            Some(&v)
+        ));
+        assert!(!fused_exact_k4_qkv_decode(
+            true, false, true, false, &q, &k, None
+        ));
+
+        let k3 = linear(Exl3Rate::Integer(3), Exl3Codebook::Mcg);
+        assert!(!fused_exact_k4_qkv_decode(
+            true,
+            false,
+            true,
+            false,
+            &q,
+            &k3,
+            Some(&v)
+        ));
+        let mut row_major_v = linear(Exl3Rate::Integer(4), Exl3Codebook::Mcg);
+        row_major_v.permutation_mode = 0;
+        assert!(!fused_exact_k4_qkv_decode(
+            true,
+            false,
+            true,
+            false,
+            &q,
+            &k,
+            Some(&row_major_v)
+        ));
+        let mut mismatched_v = v;
+        mismatched_v.in_features = 256;
+        assert!(!fused_exact_k4_qkv_decode(
+            true,
+            false,
+            true,
+            false,
+            &q,
+            &k,
+            Some(&mismatched_v)
+        ));
     }
 
     #[test]
@@ -1699,6 +1787,15 @@ impl DecoderLayer {
                 .v_proj
                 .as_ref()
                 .is_none_or(exact_k4_transform_route);
+        let fused_k4_qkv = fused_exact_k4_qkv_decode(
+            decode && env_flag("KAPLUMBA_K4_FUSED_QKV_EXPERIMENT"),
+            input_norm_precomputed,
+            qkv_share_input_signs,
+            qkv_transform_reuse,
+            &self.weights.q_proj,
+            &self.weights.k_proj,
+            self.weights.v_proj.as_ref(),
+        );
         let mlp_transform_reuse = k4_transform_reuse_candidate
             && decode
             && !gate_up_share_input_signs
@@ -1852,7 +1949,80 @@ impl DecoderLayer {
         // the trailing norm/residual pairs below.
         profile.stamp(encoder, &format!("{}norm_transform", prefix()))?;
         timer.lap("norm_transform");
-        if self.weights.v_proj.as_ref().is_some_and(|v| {
+        if fused_k4_qkv {
+            let v_proj = self
+                .weights
+                .v_proj
+                .as_ref()
+                .expect("guard requires V projection");
+            let packed_q = self.weights.q_proj.metal_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidWeights("q_proj has no GPU-resident weights".to_string())
+            })?;
+            let packed_k = self.weights.k_proj.metal_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidWeights("k_proj has no GPU-resident weights".to_string())
+            })?;
+            let packed_v = v_proj.metal_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidWeights("v_proj has no GPU-resident weights".to_string())
+            })?;
+            let q_signs = self
+                .weights
+                .q_proj
+                .output_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("q_proj output signs are not resident".to_string())
+                })?;
+            let k_signs = self
+                .weights
+                .k_proj
+                .output_signs_buffer
+                .as_ref()
+                .ok_or_else(|| {
+                    ModelError::InvalidWeights("k_proj output signs are not resident".to_string())
+                })?;
+            let v_signs = v_proj.output_signs_buffer.as_ref().ok_or_else(|| {
+                ModelError::InvalidWeights("v_proj output signs are not resident".to_string())
+            })?;
+            let (offset_q, offset_k, offset_v) = if qkv_share_input_signs {
+                (0, 0, 0)
+            } else {
+                (
+                    0,
+                    transform_row_offset_bytes(self.weights.q_proj.in_features, 1)?,
+                    transform_row_offset_bytes(self.weights.q_proj.in_features, 2)?,
+                )
+            };
+            self.linear
+                .encode_gemv_fused3_k4_exact(
+                    encoder,
+                    packed_q,
+                    self.weights.q_proj.metal_offset,
+                    self.weights.q_proj.out_features,
+                    q_signs,
+                    &scratch.q,
+                    packed_k,
+                    self.weights.k_proj.metal_offset,
+                    self.weights.k_proj.out_features,
+                    k_signs,
+                    &scratch.k,
+                    packed_v,
+                    v_proj.metal_offset,
+                    v_proj.out_features,
+                    v_signs,
+                    &scratch.v,
+                    &scratch.transformed,
+                    offset_q,
+                    offset_k,
+                    offset_v,
+                    &scratch.raw,
+                    &scratch.raw_b,
+                    &scratch.raw_c,
+                    self.weights.q_proj.in_features,
+                )
+                .map_err(ModelError::Kernel)?;
+            profile.stamp(encoder, &format!("{}qkv_proj", prefix()))?;
+            timer.lap("qkv_proj");
+        } else if self.weights.v_proj.as_ref().is_some_and(|v| {
             fused_k3_qkv_decode(decode, &self.weights.q_proj, &self.weights.k_proj, Some(v))
         }) {
             let v_proj = self.weights.v_proj.as_ref().unwrap();
@@ -3861,6 +4031,27 @@ fn qkv_input_signs_are_shared(q: &[u16], k: &[u16], v: Option<&[u16]>) -> bool {
 
 fn exact_k4_transform_route(linear: &QuantizedLinear) -> bool {
     exact_k4_transform_descriptor(linear, false)
+}
+
+fn fused_exact_k4_qkv_decode(
+    experiment_enabled: bool,
+    input_norm_precomputed: bool,
+    shared_input_signs: bool,
+    distinct_transform_rows_ready: bool,
+    q: &QuantizedLinear,
+    k: &QuantizedLinear,
+    v: Option<&QuantizedLinear>,
+) -> bool {
+    experiment_enabled
+        && !input_norm_precomputed
+        && (shared_input_signs || distinct_transform_rows_ready)
+        && v.is_some_and(|v| {
+            q.in_features == k.in_features
+                && q.in_features == v.in_features
+                && exact_k4_transform_route(q)
+                && exact_k4_transform_route(k)
+                && exact_k4_transform_route(v)
+        })
 }
 
 fn exact_k4_transform_descriptor(linear: &QuantizedLinear, own_gemv: bool) -> bool {
