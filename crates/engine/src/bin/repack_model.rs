@@ -42,6 +42,26 @@ fn module_for_tensor(name: &str) -> &str {
     name.strip_suffix(".trellis").unwrap_or(name)
 }
 
+fn mark_repacked_layout(value: &mut Value) -> Result<(), String> {
+    let root = value
+        .as_object_mut()
+        .ok_or("quantization config must be an object")?;
+    root.insert("layout".into(), json!("colmajor"));
+
+    // Layer trellises are transposed, but the production 8 bpw vocabulary
+    // head is copied and its GEMV consumes row-major storage. Make that
+    // exception explicit because the checkpoint-wide layout now says colmajor.
+    if let Some(head) = root
+        .get_mut("tensor_storage")
+        .and_then(Value::as_object_mut)
+        .and_then(|storage| storage.get_mut("lm_head"))
+        .and_then(Value::as_object_mut)
+    {
+        head.entry("layout").or_insert_with(|| json!("rowmajor"));
+    }
+    Ok(())
+}
+
 fn is_layer_trellis(name: &str) -> bool {
     name.ends_with(".trellis") && !name.ends_with("lm_head.trellis") && !is_vision_tensor_name(name)
 }
@@ -332,10 +352,7 @@ fn repack_into(
         let target = dst.join(&name);
         if name == "quantization_config.json" {
             let mut value: Value = serde_json::from_slice(&fs::read(&path)?)?;
-            value
-                .as_object_mut()
-                .ok_or("quantization config must be an object")?
-                .insert("layout".into(), json!("colmajor"));
+            mark_repacked_layout(&mut value)?;
             fs::write(target, serde_json::to_vec_pretty(&value)?)?;
         } else if path.is_file() {
             fs::copy(path, target)?;
@@ -955,6 +972,45 @@ mod tests {
         assert!(!is_layer_trellis("lm_head.trellis"));
         assert!(!is_layer_trellis("model.language_model.lm_head.trellis"));
         assert!(!is_layer_trellis("model.vision_tower.proj.trellis"));
+    }
+
+    #[test]
+    fn repacked_layout_marks_copied_head_rowmajor_and_preserves_explicit_override() {
+        let mut value = json!({
+            "tensor_storage": {
+                "lm_head": {
+                    "quant_format": "exl3",
+                    "bits_per_weight": 8,
+                    "stored_tensors": {
+                        "lm_head.suh": {"shape": [1], "n_bytes": 2, "dtype": "torch.float16"},
+                        "lm_head.svh": {"shape": [1], "n_bytes": 2, "dtype": "torch.float16"}
+                    }
+                },
+                "layer": {"quant_format": "exl3", "bits_per_weight": 4}
+            }
+        });
+        mark_repacked_layout(&mut value).unwrap();
+        assert_eq!(value["layout"], "colmajor");
+        assert_eq!(value["tensor_storage"]["lm_head"]["layout"], "rowmajor");
+        assert!(value["tensor_storage"]["layer"].get("layout").is_none());
+        let head_storage: kaplumba_engine::config::TensorStorage =
+            serde_json::from_value(value["tensor_storage"]["lm_head"].clone()).unwrap();
+        let head_descriptor = head_storage
+            .descriptor("lm_head", Exl3Codebook::Mcg, Some("colmajor"))
+            .unwrap();
+        assert_eq!(head_descriptor.layout, Exl3Layout::RowMajor);
+
+        value["tensor_storage"]["lm_head"]["layout"] = json!("colmajor");
+        mark_repacked_layout(&mut value).unwrap();
+        assert_eq!(value["tensor_storage"]["lm_head"]["layout"], "colmajor");
+    }
+
+    #[test]
+    fn repacked_layout_handles_configs_without_a_head_storage_entry() {
+        let mut value = json!({"tensor_storage": {}});
+        mark_repacked_layout(&mut value).unwrap();
+        assert_eq!(value["layout"], "colmajor");
+        assert!(value["tensor_storage"].get("lm_head").is_none());
     }
 
     #[test]

@@ -39,6 +39,19 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     sabotages all failed their focused tests. Seven manifest tests and 12
     repacker tests pass; see implementation notes.
 
+- [x] **T3b — Preserve the copied vocabulary-head layout in repacks**
+  - Files: `crates/engine/src/bin/repack_model.rs`, focused repacker/config
+    tests, `spec/4bpw-coherence-memory-pressure/implementation_notes.md`.
+  - Intent: emit an explicit row-major override for the copied 8 bpw head when
+    the checkpoint-wide EXL3 layout is changed to column-major, so the manifest
+    and loader agree with the production head kernel without changing payloads.
+  - Verify: source metadata with no head layout gains a row-major override;
+    explicit source head layout is preserved; the EXL3 descriptor resolves the
+    head as row-major under the column-major checkpoint default; removing the
+    override failed with `left: Null, right: "rowmajor"`. All 14 repacker tests
+    pass. Full regenerated checkpoint header/admission check remains under T12.
+    Commit hash recorded in the following checklist commit.
+
 - [x] **T4 — Fail closed on untrusted column-major checkpoints**
   - Commit: `3d4fc2f3`.
   - Files: `safetensors.rs`, model inspection/loading, verification tests.

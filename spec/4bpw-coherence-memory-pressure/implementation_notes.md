@@ -514,6 +514,32 @@ preserve them and stage only the files owned by each task.
   real-checkpoint lock census. The current default keeps both classes selected.
   Implementation checkpoint commit: `a81cfad5`.
 
+## T3b — Preserve the copied row-major vocabulary head
+
+- The first fresh debug repack completed its full source/destination hashing but
+  failed its final loader-compatible identity check: `lm_head.trellis` was
+  copied row-major while the new checkpoint-wide `layout: colmajor` made the
+  loader expect column-major. `lm_head` is intentionally excluded from the
+  transpose (`repack_model.rs::is_layer_trellis`) and the production head
+  kernel consumes row-major storage.
+- Fixed repacker metadata generation to add `tensor_storage.lm_head.layout =
+  "rowmajor"` only when absent. Existing explicit per-head layouts are
+  preserved; no tensor bytes or quantization values change.
+- Added tests for missing and explicit head overrides and for resolving the
+  `lm_head` descriptor as row-major despite a column-major checkpoint default.
+  Sabotaging the override made the focused test fail with `left: Null, right:
+  "rowmajor"`; restored `cargo test -p kaplumba-engine --bin repack_model`
+  passes 14/14. No model was loaded.
+- A valid staged head tensor is 1,409,286,144 payload bytes; the shard file is
+  1,409,821,632 bytes including safetensors header. Each decode token streams
+  the head once, so the implied average is 5,637–8,456 MB/s at 4–6 tok/s.
+  This is derived weight traffic, not measured storage/page-in throughput.
+  Older profiling of a different 6 bpw checkpoint measured head GEMV at
+  4.048 ms and 261.8 GB/s active-kernel bandwidth; do not report that as a
+  measurement of this 4/8 checkpoint. Head unpinning A/B and current-checkpoint
+  read-rate evidence remain pending under T9 because host memory is below the
+  14 GiB load threshold.
+
 ## T7 — Template and sampler coherence (verification checkpoint)
 
 - Ran the four ignored `chat_render` cases against

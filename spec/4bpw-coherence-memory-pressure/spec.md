@@ -195,6 +195,8 @@ or chat equivalence.
    excluded from text selection, copy, pin, residency, and dispatch.
 3. The vocabulary head is accounted separately from layer trellises and can use
    its own measured pin policy. No policy may change its EXL3 values or math.
+   Its on-disk layout must be explicit when it differs from the repacked layer
+   default; the current 8 bpw `lm_head` remains row-major and is copied exactly.
 4. Placement diagnostics report mapped, copied, pinned, evictable, residency,
    alignment-copy, embedding, head, layer, and excluded-vision bytes without
    overlapping categories being presented as additive totals.
@@ -258,7 +260,8 @@ or chat equivalence.
 ## Acceptance criteria
 
 1. A newly regenerated checkpoint passes complete transform/copy validation,
-   publishes atomically, and later passes manifest verification at load.
+   publishes atomically, records the copied row-major head layout explicitly,
+   and later passes manifest verification at load.
 2. Deliberately corrupting one transformed tile, one copied tensor, one manifest
    entry, and the layout label independently causes a diagnostic failure before
    the model becomes ready.

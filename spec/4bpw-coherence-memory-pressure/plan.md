@@ -31,6 +31,14 @@ destination digests. A verification pass independently walks every destination
 position and confirms the inverse mapping. Non-transformed tensors are streamed
 through a byte digest and compared against their source counterpart.
 
+The repacked checkpoint uses mixed execution layouts: layer trellises are
+transposed to column-major, while the 8 bpw vocabulary head is intentionally
+copied row-major because the production head kernel consumes that layout. The
+repacker must write this head override into `quantization_config.json` when it
+sets the checkpoint-wide layout to column-major. The manifest and loader then
+verify the head as a copied row-major tensor; no head payload bytes are
+transposed.
+
 The manifest records enough identity to reject an old or mutated output without
 opening Metal. It is not a substitute for safetensors validation: the loader
 first validates the file tree and manifest, then constructs the existing
@@ -284,6 +292,7 @@ Every coverage claim records its deliberate failure in
 |---|---|
 | Current repack is correct and corruption is later in forward/sampling | Localization continues boundary by boundary; do not rewrite the repacker without evidence |
 | Complete repack validation is slow | Repacking is offline; retain streaming memory bounds and expose progress, never weaken validation |
+| A checkpoint-wide column-major label misdescribes the copied row-major head | Persist the explicit head layout override and reject a mismatched manifest before mapping |
 | Load-time full digests delay startup | Keep hashing streaming and parallel by shard, report verification time separately, and never weaken the trust gate |
 | Unpinning the 1.409 GB head hurts decode or causes page-ins | Keep it in the required pinned set and pursue KV/system headroom; no speed regression is accepted |
 | Layer trellis cannot be reduced without decode collapse | Keep all layer trellises pinned; reject when wire or physical budget cannot support the model |
