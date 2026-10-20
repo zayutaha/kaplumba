@@ -470,6 +470,14 @@ serial exact dispatches, sabotage the projection routing, then verify full
 source/repack tokens before any admission. This tests whether launch savings
 survive in the engine; it is not by itself evidence for 15.8 tok/s.
 
+F11a ports the kernel and `LinearKernels` API without model routing. F11b adds
+the opt-in guard and keeps the old route for missing V, non-K4/non-MCG/non-
+column-major inputs, mismatched input widths, precomputed cross-layer norms, or
+unprepared transform rows. Shared signs bind offset zero three times; otherwise
+the guard requires F2 transform reuse and binds rows zero, one and two. F11c
+proves actual model reachability, source/repack identity and paired speed; no
+isolated test can stand in for those criteria.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |

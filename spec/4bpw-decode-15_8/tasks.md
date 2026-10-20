@@ -211,10 +211,19 @@ mechanisms rejected unless a new design independently qualifies.
     `KAPLUMBA_K4_FUSED_QKV_EXPERIMENT=1`; retain existing default/fallback.
     Require V and exact K4 eligibility for all projections and valid shared or
     multi-transform rows. Preserve per-projection packed and transform offsets.
-  - Verify: assert candidate reachability, fallback on missing V/ineligible
-    shapes, full source/repack greedy equality; measure full-model paired decode
-    only when `gpuq status` admits it without forced loading.
-  - Status: blocked on F11a and normal model memory admission.
+  - Verify: unit-test opt-in, V presence, exact rates/layouts, dimensions,
+    precomputed-norm exclusion and prepared-row prerequisites; compile the model
+    call site. Full route reachability is F11c.
+  - Status: implementation in progress.
+- [ ] **F11c — Prove full-model fused-route coherence and speed**
+  - Files: focused engine integration test, evidence, implementation notes.
+  - Intent: prove the opt-in is reached on actual source/repack weights and
+    measure its model-level effect without forced loading.
+  - Verify: all 200 source/repack greedy IDs match; at least three interleaved
+    screens with A/A; only proceed to final qualification with normal memory
+    admission and zero swap growth.
+  - Status: pending safe model admission; current status is under 1 GiB
+    top-unused with existing swap.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
