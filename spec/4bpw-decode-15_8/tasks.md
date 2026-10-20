@@ -157,7 +157,7 @@ mechanisms rejected unless a new design independently qualifies.
     592x256 (128 raw and4 final-half differences); the earlier128x128 shape
     did not enter the four-tile unrolled loop. Restored paired medians regressed:
     real Gate−1.11%, Down−1.51%, K−9.28%; large synthetic Gate/K about−10.4%.
-    Rejected; no product change. Commit: pending.
+    Rejected; no product change. Commit: `b2ca0005`.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
