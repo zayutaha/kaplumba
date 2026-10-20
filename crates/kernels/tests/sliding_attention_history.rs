@@ -1,7 +1,7 @@
 use half::f16;
 use kaplumba_kernels::attention::{
-    decode_partial_elements, AttentionEncodeRequest, AttentionKernels, AttentionQk,
-    SlidingAttentionEncodeRequest,
+    AttentionEncodeRequest, AttentionKernels, AttentionQk, SlidingAttentionEncodeRequest,
+    decode_partial_elements,
 };
 use kaplumba_kernels::encoder::MetalEncoder;
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
@@ -132,6 +132,8 @@ fn bounded_history_prefill_and_decode_match_baseline_fp16_bits() {
     let history_prefill = fixture.output(TOKENS);
     let baseline_decode = fixture.output(1);
     let history_decode = fixture.output(1);
+    let baseline_decode_single = fixture.output(1);
+    let history_decode_single = fixture.output(1);
     let partials_a = fixture.device.new_buffer(
         (decode_partial_elements(Q_HEADS, HEAD_DIM) * 4) as u64,
         MTLResourceOptions::StorageModeShared,
@@ -238,11 +240,51 @@ fn bounded_history_prefill_and_decode_match_baseline_fp16_bits() {
             Some(&partials_b),
         )
         .expect("history decode");
+    let single_index = kaplumba_kernels::attention::decode_gqa_index(HEAD_DIM, Q_HEADS, KV_HEADS)
+        .expect("single-pass shape");
+    fixture
+        .kernels
+        .encode_decode_single_pass(
+            &mut encoder,
+            AttentionEncodeRequest {
+                output: &baseline_decode_single,
+                ..decode_request
+            },
+            single_index,
+        )
+        .expect("baseline single-pass decode");
+    fixture
+        .kernels
+        .encode_sliding_history_attention(
+            &mut encoder,
+            SlidingAttentionEncodeRequest {
+                attention: AttentionEncodeRequest {
+                    keys: &history_keys,
+                    values: &history_values,
+                    key_positions: &history_positions,
+                    output: &history_decode_single,
+                    ..decode_request
+                },
+                current_keys: &current_keys,
+                current_values: &current_values,
+                current_start: START,
+                current_count: TOKENS,
+                history_capacity: HISTORY_CAP,
+                baseline_capacity: BASELINE_CAP,
+            },
+            None,
+        )
+        .expect("history single-pass decode");
     encoder.commit_and_wait().expect("decode completion");
     assert_bits(
         "decode",
         &fixture.read(&baseline_decode, Q_HEADS * HEAD_DIM),
         &fixture.read(&history_decode, Q_HEADS * HEAD_DIM),
+    );
+    assert_bits(
+        "single-pass decode",
+        &fixture.read(&baseline_decode_single, Q_HEADS * HEAD_DIM),
+        &fixture.read(&history_decode_single, Q_HEADS * HEAD_DIM),
     );
 
     // A decode beyond 1024 keys uses multiple partials. Keep the physical

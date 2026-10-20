@@ -350,3 +350,104 @@ fn sliding_growth_waits_for_a_separate_encoder_before_migration() {
     }
     next_forward.abandon();
 }
+
+#[test]
+fn bounded_history_keeps_only_live_tail_and_tracks_baseline_capacity() {
+    let device = device();
+    let queue = device.new_command_queue();
+    let kernels = ElementKernels::shared().unwrap();
+    let mut cache = GpuKvCache::new_sliding_history(&device, 2, 1, 1).unwrap();
+
+    cache.ensure_sliding_capacity(&device, 4, 5, 8).unwrap();
+    assert_eq!(cache.capacity(), 4);
+    assert_eq!(cache.baseline_capacity(), 5);
+    let keys = device.new_buffer(5 * 2, MTLResourceOptions::StorageModeShared);
+    let values = device.new_buffer(5 * 2, MTLResourceOptions::StorageModeShared);
+    unsafe {
+        for row in 0..5usize {
+            *((keys.contents() as *mut u16).add(row)) = (10 + row) as u16;
+            *((values.contents() as *mut u16).add(row)) = (20 + row) as u16;
+        }
+    }
+    let mut encoder = MetalEncoder::new(&queue).unwrap();
+    kernels
+        .encode_cache_append_rows(
+            &mut encoder,
+            &keys,
+            &values,
+            cache.keys(),
+            cache.values(),
+            cache.positions(),
+            4,
+            1,
+            cache.capacity(),
+            1,
+            0,
+            1,
+        )
+        .unwrap();
+    cache.advance(5);
+
+    cache.ensure_sliding_capacity(&device, 4, 3, 8).unwrap();
+    assert_eq!(cache.capacity(), 4);
+    assert_eq!(cache.baseline_capacity(), 7);
+    let next_keys = device.new_buffer(3 * 2, MTLResourceOptions::StorageModeShared);
+    let next_values = device.new_buffer(3 * 2, MTLResourceOptions::StorageModeShared);
+    unsafe {
+        for row in 0..3usize {
+            *((next_keys.contents() as *mut u16).add(row)) = (30 + row) as u16;
+            *((next_values.contents() as *mut u16).add(row)) = (40 + row) as u16;
+        }
+    }
+    kernels
+        .encode_cache_append(
+            &mut encoder,
+            &next_keys,
+            &next_values,
+            cache.keys(),
+            cache.values(),
+            cache.positions(),
+            3,
+            1,
+            cache.capacity(),
+            1,
+            5,
+        )
+        .unwrap();
+    cache.advance(3);
+    encoder.flush_and_wait().unwrap();
+
+    let (actual_keys, actual_values, positions) = cache.read_to_host();
+    assert_eq!(positions, vec![4, 5, 6, 7]);
+    assert_eq!(actual_keys, vec![14, 30, 31, 32]);
+    assert_eq!(actual_values, vec![24, 40, 41, 42]);
+    assert_eq!(cache.next_position(), 8);
+
+    cache.reset_to_capacity(&device, 2).unwrap();
+    assert_eq!(cache.capacity(), 2);
+    assert_eq!(cache.baseline_capacity(), 2);
+    assert!(cache.uses_sliding_history());
+    assert_eq!(cache.next_position(), 0);
+    assert_eq!(cache.read_to_host().2, vec![EMPTY_POSITION; 2]);
+
+    let short = device.new_buffer(2 * 2, MTLResourceOptions::StorageModeShared);
+    let mut invalid_encoder = MetalEncoder::new(&queue).unwrap();
+    let error = kernels
+        .encode_cache_append_rows(
+            &mut invalid_encoder,
+            &short,
+            &short,
+            cache.keys(),
+            cache.values(),
+            cache.positions(),
+            2,
+            1,
+            cache.capacity(),
+            0,
+            0,
+            1,
+        )
+        .unwrap_err();
+    assert!(error.to_string().contains("source or destination buffer"));
+    invalid_encoder.abandon();
+}

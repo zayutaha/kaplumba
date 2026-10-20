@@ -176,6 +176,7 @@ struct CacheAppendParams {
     capacity: u32,
     slot_start: u32,
     position_start: u32,
+    source_start: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -1558,18 +1559,86 @@ impl ElementKernels {
         slot_start: usize,
         position_start: usize,
     ) -> Result<(), KernelError> {
+        self.encode_cache_append_rows(
+            encoder,
+            keys,
+            values,
+            key_cache,
+            value_cache,
+            position_cache,
+            tokens,
+            stream_len,
+            capacity,
+            slot_start,
+            position_start,
+            0,
+        )
+    }
+
+    /// Append a contiguous source row range into the cache. `source_start`
+    /// permits a chunk larger than the sliding window to retain only its tail.
+    #[allow(clippy::too_many_arguments)]
+    pub fn encode_cache_append_rows(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        keys: &Buffer,
+        values: &Buffer,
+        key_cache: &Buffer,
+        value_cache: &Buffer,
+        position_cache: &Buffer,
+        tokens: usize,
+        stream_len: usize,
+        capacity: usize,
+        slot_start: usize,
+        position_start: usize,
+        source_start: usize,
+    ) -> Result<(), KernelError> {
         if tokens == 0 || stream_len == 0 || capacity == 0 {
             return Err(KernelError::InvalidInput(
                 "cache append dimensions must be non-zero".to_string(),
             ));
         }
+        let source_end = source_start
+            .checked_add(tokens)
+            .ok_or_else(|| KernelError::InvalidInput("cache source range overflows".into()))?;
+        let source_elements = source_end
+            .checked_mul(stream_len)
+            .ok_or_else(|| KernelError::InvalidInput("cache source shape overflows".into()))?;
+        let cache_elements = capacity
+            .checked_mul(stream_len)
+            .ok_or_else(|| KernelError::InvalidInput("cache destination shape overflows".into()))?;
+        let input_bytes = source_elements
+            .checked_mul(size_of::<u16>())
+            .ok_or_else(|| KernelError::InvalidInput("cache source bytes overflow".into()))?;
+        let cache_bytes = cache_elements
+            .checked_mul(size_of::<u16>())
+            .ok_or_else(|| KernelError::InvalidInput("cache destination bytes overflow".into()))?;
+        let position_bytes = capacity
+            .checked_mul(size_of::<u32>())
+            .ok_or_else(|| KernelError::InvalidInput("cache position bytes overflow".into()))?;
+        if input_bytes as u64 > keys.length()
+            || input_bytes as u64 > values.length()
+            || cache_bytes as u64 > key_cache.length()
+            || cache_bytes as u64 > value_cache.length()
+            || position_bytes as u64 > position_cache.length()
+        {
+            return Err(KernelError::InvalidInput(
+                "cache append range exceeds a source or destination buffer".into(),
+            ));
+        }
+        let last_position = position_start
+            .checked_add(source_start)
+            .and_then(|start| start.checked_add(tokens - 1))
+            .ok_or_else(|| KernelError::InvalidInput("cache positions overflow".into()))?;
         let params = CacheAppendParams {
             tokens: to_u32(tokens, "cache token count")?,
             stream_len: to_u32(stream_len, "cache stream length")?,
             capacity: to_u32(capacity, "cache capacity")?,
             slot_start: to_u32(slot_start % capacity, "cache slot start")?,
             position_start: to_u32(position_start, "cache position start")?,
+            source_start: to_u32(source_start, "cache source start")?,
         };
+        to_u32(last_position, "cache last position")?;
         let threads = checked_product(tokens, stream_len, "cache append element count")?;
         encoder.dispatch_1d(
             &self.cache_append_pipeline,

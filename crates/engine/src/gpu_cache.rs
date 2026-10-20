@@ -124,6 +124,8 @@ pub fn wait_for_sliding_growth(encoder: &mut MetalEncoder<'_>) -> Result<(), Gpu
 
 pub struct GpuKvCache {
     capacity: usize,
+    baseline_capacity: usize,
+    sliding_history: bool,
     kv_heads: usize,
     head_dim: usize,
     stream_len: usize,
@@ -169,6 +171,8 @@ impl GpuKvCache {
         }
         Ok(Self {
             capacity,
+            baseline_capacity: capacity,
+            sliding_history: false,
             kv_heads,
             head_dim,
             stream_len,
@@ -179,8 +183,30 @@ impl GpuKvCache {
         })
     }
 
+    /// Construct the bounded physical history ring used by the experimental
+    /// exact two-source sliding-attention path. The baseline capacity remains
+    /// tracked separately so the kernel scans the same logical slots.
+    pub fn new_sliding_history(
+        device: &Device,
+        capacity: usize,
+        kv_heads: usize,
+        head_dim: usize,
+    ) -> Result<Self, GpuCacheError> {
+        let mut cache = Self::new(device, capacity, kv_heads, head_dim)?;
+        cache.sliding_history = true;
+        Ok(cache)
+    }
+
     pub fn capacity(&self) -> usize {
         self.capacity
+    }
+
+    pub fn baseline_capacity(&self) -> usize {
+        self.baseline_capacity
+    }
+
+    pub fn uses_sliding_history(&self) -> bool {
+        self.sliding_history
     }
 
     pub fn kv_heads(&self) -> usize {
@@ -232,7 +258,7 @@ impl GpuKvCache {
         if full_attention {
             self.next_position
         } else {
-            self.next_position.min(self.capacity)
+            self.next_position.min(self.baseline_capacity)
         }
     }
 
@@ -361,8 +387,24 @@ impl GpuKvCache {
     ) -> Result<(), GpuCacheError> {
         let needed = sliding_capacity_needed(self.next_position, tokens, window)?;
         let max_capacity = max_capacity.min(MAX_POLICY_CAPACITY);
-        let target = growth_target(self.capacity, needed, max_capacity)?;
+        let baseline_target = growth_target(self.baseline_capacity, needed, max_capacity)?;
+        let physical_needed = if self.sliding_history {
+            self.next_position
+                .checked_add(tokens)
+                .ok_or(GpuCacheError::ShapeOverflow)?
+                .min(window)
+                .max(1)
+        } else {
+            needed
+        };
+        let physical_limit = if self.sliding_history {
+            window
+        } else {
+            max_capacity
+        };
+        let target = growth_target(self.capacity, physical_needed, physical_limit)?;
         if target == self.capacity {
+            self.baseline_capacity = baseline_target;
             return Ok(());
         }
 
@@ -420,6 +462,7 @@ impl GpuKvCache {
         self.values = new_values;
         self.positions = new_positions;
         self.capacity = target;
+        self.baseline_capacity = baseline_target;
         Ok(())
     }
 
@@ -476,7 +519,12 @@ impl GpuKvCache {
             self.reset();
             return Ok(());
         }
-        *self = Self::new(device, baseline_capacity, self.kv_heads, self.head_dim)?;
+        let replacement = if self.sliding_history {
+            Self::new_sliding_history(device, baseline_capacity, self.kv_heads, self.head_dim)?
+        } else {
+            Self::new(device, baseline_capacity, self.kv_heads, self.head_dim)?
+        };
+        *self = replacement;
         Ok(())
     }
 

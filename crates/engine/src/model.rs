@@ -5,7 +5,8 @@ use metal::Buffer;
 use thiserror::Error;
 
 use kaplumba_kernels::attention::{
-    AttentionEncodeRequest, AttentionKernels, AttentionRequest, decode_partial_elements,
+    AttentionEncodeRequest, AttentionKernels, AttentionQk, AttentionRequest,
+    SlidingAttentionEncodeRequest, attention_qk_for, decode_partial_elements,
 };
 use kaplumba_kernels::elements::{ElementKernels, RopeBufferRequest, RopeRequest};
 use kaplumba_kernels::encoder::MetalEncoder;
@@ -1158,6 +1159,16 @@ impl DecoderLayer {
     pub fn new(config: LayerConfig, weights: DecoderLayerWeights) -> Result<Self, ModelError> {
         config.validate()?;
         weights.validate(&config)?;
+        if !config.full_attention && env_flag("KAPLUMBA_SLIDING_HISTORY") {
+            let groups = config.q_heads / config.kv_heads;
+            if (config.head_dim, groups) != (256, 2)
+                || attention_qk_for(groups, config.head_dim) != AttentionQk::Scalar
+            {
+                return Err(ModelError::InvalidConfig(
+                    "KAPLUMBA_SLIDING_HISTORY requires scalar 256/2 sliding GQA".to_string(),
+                ));
+            }
+        }
         let device = system_device()?;
         // Full-attention caches start at a small capacity and grow on demand
         // (1.25x per rung, `gpu_cache.rs`) up to `max_sequence_len`; allocating
@@ -1198,6 +1209,13 @@ impl DecoderLayer {
             GpuKvCache::new(
                 &device,
                 config.max_sequence_len.min(initial_full_cache),
+                config.kv_heads,
+                config.head_dim,
+            )?
+        } else if env_flag("KAPLUMBA_SLIDING_HISTORY") {
+            GpuKvCache::new_sliding_history(
+                &device,
+                INITIAL_SLIDING_CACHE_CAPACITY,
                 config.kv_heads,
                 config.head_dim,
             )?
@@ -1886,7 +1904,8 @@ impl DecoderLayer {
         // control for "is the fault in the fusion or in the weights".
         let fused_cache = decode
             && !env_flag("KAPLUMBA_NO_NORM_ROPE_CACHE")
-            && !env_flag("KAPLUMBA_NO_NORM_ROPE_QKV");
+            && !env_flag("KAPLUMBA_NO_NORM_ROPE_QKV")
+            && (full || !self.gpu_cache.uses_sliding_history());
         if fused_cache {
             if full {
                 let device = system_device()?;
@@ -2017,52 +2036,86 @@ impl DecoderLayer {
                     config.max_sequence_len,
                 )?;
             }
-            let capacity = self.gpu_cache.capacity();
-            let slot = self.gpu_cache.reserve(offset, tokens, full)?;
-            self.elements.encode_cache_append(
-                encoder,
-                &scratch.k,
-                &scratch.v,
-                self.gpu_cache.keys(),
-                self.gpu_cache.values(),
-                self.gpu_cache.positions(),
-                tokens,
-                kv_dim,
-                capacity,
-                slot,
-                offset,
-            )?;
-            self.gpu_cache.advance(tokens);
-            profile.stamp(encoder, &format!("{}cache_append", prefix()))?;
-            timer.lap("cache_append");
+            if full || !self.gpu_cache.uses_sliding_history() {
+                let capacity = self.gpu_cache.capacity();
+                let slot = self.gpu_cache.reserve(offset, tokens, full)?;
+                self.elements.encode_cache_append(
+                    encoder,
+                    &scratch.k,
+                    &scratch.v,
+                    self.gpu_cache.keys(),
+                    self.gpu_cache.values(),
+                    self.gpu_cache.positions(),
+                    tokens,
+                    kv_dim,
+                    capacity,
+                    slot,
+                    offset,
+                )?;
+                self.gpu_cache.advance(tokens);
+                profile.stamp(encoder, &format!("{}cache_append", prefix()))?;
+                timer.lap("cache_append");
+            }
         }
 
-        let key_count = self.gpu_cache.key_count(full);
+        let sliding_history = !full && self.gpu_cache.uses_sliding_history();
+        let key_count = if sliding_history {
+            offset
+                .checked_add(tokens)
+                .ok_or_else(|| ModelError::InvalidInput("KV position overflow".to_string()))?
+                .min(self.gpu_cache.baseline_capacity())
+        } else {
+            self.gpu_cache.key_count(full)
+        };
         let window = if full { 0 } else { config.sliding_window };
         // Attribution: skip the attention read. Output goes wrong but the KV
         // cache still fills, so the forward completes and the remaining GPU time
         // is attributable.
         if env_flag("KAPLUMBA_SKIP_ATTENTION") {
-            let key_count = self.gpu_cache.key_count(full);
-            let window = if full { 0 } else { config.sliding_window };
-            self.attention.encode_online_attention(
-                encoder,
-                AttentionEncodeRequest {
-                    queries: &scratch.q,
-                    keys: self.gpu_cache.keys(),
-                    values: self.gpu_cache.values(),
-                    query_positions: scratch.active_query_positions(tokens),
-                    key_positions: self.gpu_cache.positions(),
-                    output: &scratch.q,
-                    queries_count: tokens,
-                    q_heads: config.q_heads,
-                    kv_heads: config.kv_heads,
-                    head_dim,
-                    key_count,
-                    scale: 1.0 / (head_dim as f32).sqrt(),
+            let request = AttentionEncodeRequest {
+                queries: &scratch.q,
+                keys: self.gpu_cache.keys(),
+                values: self.gpu_cache.values(),
+                query_positions: scratch.active_query_positions(tokens),
+                key_positions: self.gpu_cache.positions(),
+                output: &scratch.q,
+                queries_count: tokens,
+                q_heads: config.q_heads,
+                kv_heads: config.kv_heads,
+                head_dim,
+                key_count,
+                scale: 1.0 / (head_dim as f32).sqrt(),
+                window,
+            };
+            if sliding_history {
+                self.attention.encode_sliding_history_attention(
+                    encoder,
+                    SlidingAttentionEncodeRequest {
+                        attention: request,
+                        current_keys: &scratch.k,
+                        current_values: &scratch.v,
+                        current_start: offset,
+                        current_count: tokens,
+                        history_capacity: self.gpu_cache.capacity(),
+                        baseline_capacity: self.gpu_cache.baseline_capacity(),
+                    },
+                    Some(&scratch.attn_partials),
+                )?;
+                append_sliding_history_chunk(
+                    &self.elements,
+                    encoder,
+                    &scratch.k,
+                    &scratch.v,
+                    &self.gpu_cache,
+                    offset,
+                    tokens,
+                    kv_dim,
                     window,
-                },
-            )?;
+                )?;
+                self.gpu_cache.advance(tokens);
+            } else {
+                self.attention.encode_online_attention(encoder, request)?;
+            }
             profile.stamp(encoder, &format!("{}skip_attention_tail", prefix()))?;
             return Ok(());
         }
@@ -2084,7 +2137,21 @@ impl DecoderLayer {
             scale: 1.0,
             window,
         };
-        if tokens == 1 {
+        if sliding_history {
+            self.attention.encode_sliding_history_attention(
+                encoder,
+                SlidingAttentionEncodeRequest {
+                    attention: attention_request,
+                    current_keys: &scratch.k,
+                    current_values: &scratch.v,
+                    current_start: offset,
+                    current_count: tokens,
+                    history_capacity: self.gpu_cache.capacity(),
+                    baseline_capacity: self.gpu_cache.baseline_capacity(),
+                },
+                Some(&scratch.attn_partials),
+            )?;
+        } else if tokens == 1 {
             let use_single_pass = !env_flag("KAPLUMBA_NO_SINGLE_PASS")
                 && key_count <= kaplumba_kernels::attention::ATTENTION_SINGLE_PASS_MAX_KEYS;
             let mut dispatched = false;
@@ -2134,6 +2201,23 @@ impl DecoderLayer {
         }
         profile.stamp(encoder, &format!("{}attention", prefix()))?;
         timer.lap("attention");
+
+        if sliding_history {
+            append_sliding_history_chunk(
+                &self.elements,
+                encoder,
+                &scratch.k,
+                &scratch.v,
+                &self.gpu_cache,
+                offset,
+                tokens,
+                kv_dim,
+                window,
+            )?;
+            self.gpu_cache.advance(tokens);
+            profile.stamp(encoder, &format!("{}cache_append", prefix()))?;
+            timer.lap("cache_append");
+        }
 
         if decode
             && self.weights.o_proj.permutation_mode == 1
@@ -3507,6 +3591,40 @@ impl DecoderLayer {
             })?),
         }
     }
+}
+
+fn append_sliding_history_chunk(
+    elements: &ElementKernels,
+    encoder: &mut MetalEncoder<'_>,
+    keys: &Buffer,
+    values: &Buffer,
+    cache: &GpuKvCache,
+    position: usize,
+    tokens: usize,
+    stream_len: usize,
+    window: usize,
+) -> Result<(), ModelError> {
+    let append_count = tokens.min(window);
+    let source_start = tokens - append_count;
+    let capacity = cache.capacity();
+    let append_position = position
+        .checked_add(source_start)
+        .ok_or_else(|| ModelError::InvalidInput("sliding KV position overflow".to_string()))?;
+    elements.encode_cache_append_rows(
+        encoder,
+        keys,
+        values,
+        cache.keys(),
+        cache.values(),
+        cache.positions(),
+        append_count,
+        stream_len,
+        capacity,
+        append_position % capacity,
+        position,
+        source_start,
+    )?;
+    Ok(())
 }
 
 fn projection_input_signs_match(left: &[u16], right: &[u16]) -> bool {
@@ -5643,11 +5761,23 @@ impl TextModel {
             if layer.config.full_attention {
                 continue;
             }
-            let required = sliding_capacity_needed(
-                layer.gpu_cache.next_position(),
-                tokens,
-                layer.config.sliding_window,
-            )?;
+            let required = if layer.gpu_cache.uses_sliding_history() {
+                layer
+                    .gpu_cache
+                    .next_position()
+                    .checked_add(tokens)
+                    .ok_or_else(|| {
+                        ModelError::InvalidConfig("sliding KV position overflows".to_string())
+                    })?
+                    .min(layer.config.sliding_window)
+                    .max(1)
+            } else {
+                sliding_capacity_needed(
+                    layer.gpu_cache.next_position(),
+                    tokens,
+                    layer.config.sliding_window,
+                )?
+            };
             if required > layer.gpu_cache.capacity() {
                 needs_sliding_growth = true;
                 break;
@@ -5680,6 +5810,34 @@ impl TextModel {
         } else {
             false
         };
+        // Logical baseline scan capacity can grow even after the physical ring
+        // has reached the window. It needs no queue drain unless physical storage
+        // also grows, but the metadata must advance on every chunk.
+        if self
+            .layers
+            .iter()
+            .any(|layer| !layer.config.full_attention && layer.gpu_cache.uses_sliding_history())
+        {
+            let device = system_device()?;
+            for layer in &mut self.layers {
+                if layer.config.full_attention || !layer.gpu_cache.uses_sliding_history() {
+                    continue;
+                }
+                let max_capacity = layer
+                    .config
+                    .sliding_window
+                    .checked_add(prefill_chunk())
+                    .ok_or_else(|| {
+                        ModelError::InvalidConfig("sliding KV capacity overflows".to_string())
+                    })?;
+                layer.gpu_cache.ensure_sliding_capacity(
+                    &device,
+                    layer.config.sliding_window,
+                    tokens,
+                    max_capacity,
+                )?;
+            }
+        }
         let mut queue_drained = encoder_already_drained || encoder_drained_for_growth;
 
         // Shared-memory staging for the two small host-side arrays.

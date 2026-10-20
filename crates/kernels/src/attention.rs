@@ -789,6 +789,7 @@ pub struct AttentionKernels {
     decode_split_pipelines: [ComputePipelineState; GQA_PIPELINES],
     sliding_history_prefill_pipeline: Option<ComputePipelineState>,
     sliding_history_decode_pipeline: Option<ComputePipelineState>,
+    sliding_history_single_decode_pipeline: Option<ComputePipelineState>,
     /// The same body run over the whole KV axis in one threadgroup, writing the
     /// normalised output directly. Only `(256, 2)` and `(512, 8)` -- the two
     /// shapes this model has -- because the host only selects it after
@@ -1079,6 +1080,12 @@ impl AttentionKernels {
         let sliding_history_decode_pipeline =
             crate::pipeline_audit::build(&device, &library, "attention_decode_split_history_256_2")
                 .ok();
+        let sliding_history_single_decode_pipeline = crate::pipeline_audit::build(
+            &device,
+            &library,
+            "attention_decode_single_history_256_2",
+        )
+        .ok();
         // T3: optional, like the single-pass decode kernels -- a missing flash
         // pipeline falls back to the MMA arm instead of failing the library.
         let attention_flash_pipeline =
@@ -1125,6 +1132,7 @@ impl AttentionKernels {
             decode_split_pipelines,
             sliding_history_prefill_pipeline,
             sliding_history_decode_pipeline,
+            sliding_history_single_decode_pipeline,
             decode_single_pipelines,
             decode_combine_256_pipeline,
             decode_combine_512_pipeline,
@@ -1928,6 +1936,30 @@ impl AttentionKernels {
                 ],
                 params_bytes(&params),
                 grid as u64,
+                (32 * groups) as u64,
+            )
+        } else if (partials.is_none() || key_count <= decode_single_pass_max_keys().unwrap_or(0))
+            && self.decode_single_pipelines[index].is_some()
+            && self.sliding_history_single_decode_pipeline.is_some()
+        {
+            let pipeline = self
+                .sliding_history_single_decode_pipeline
+                .as_ref()
+                .expect("checked above");
+            encoder.dispatch_groups(
+                pipeline,
+                &[
+                    Some(queries),
+                    Some(keys),
+                    Some(values),
+                    Some(query_positions),
+                    Some(key_positions),
+                    Some(output),
+                    Some(current_keys),
+                    Some(current_values),
+                ],
+                params_bytes(&params),
+                kv_heads as u64,
                 (32 * groups) as u64,
             )
         } else {

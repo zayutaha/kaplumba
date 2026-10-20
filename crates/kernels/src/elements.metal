@@ -430,6 +430,7 @@ struct CacheAppendParams {
     uint capacity;
     uint slot_start;
     uint position_start;
+    uint source_start;
 };
 
 kernel void cache_append(
@@ -448,10 +449,11 @@ kernel void cache_append(
     // Sliding layers ring, so the destination slot wraps; full layers have a
     // capacity larger than any position we reach and never wrap.
     uint slot = (params.slot_start + token) % params.capacity;
-    key_cache[slot * params.stream_len + element] = keys[gid];
-    value_cache[slot * params.stream_len + element] = values[gid];
+    uint source = (params.source_start + token) * params.stream_len + element;
+    key_cache[slot * params.stream_len + element] = keys[source];
+    value_cache[slot * params.stream_len + element] = values[source];
     if (element == 0) {
-        position_cache[slot] = params.position_start + token;
+        position_cache[slot] = params.position_start + params.source_start + token;
     }
 }
 
