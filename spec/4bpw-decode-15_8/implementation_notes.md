@@ -861,5 +861,5 @@ and prefill research files remain untouched.
 - This pure guard test does not prove the full model reaches the kernel. Do not
   call it a source/repack coherence test or speed result. F11c remains pending.
   At last GPU status: 0.5GiB top-unused, about1.7GiB swap; no model run attempted.
-- F11b commit: pending.
+- F11b commit: `0d0779ef`; task/hash ledger update: pending.
 

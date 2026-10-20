@@ -216,7 +216,7 @@ mechanisms rejected unless a new design independently qualifies.
     call site. Full route reachability is F11c.
   - Outcome: implemented with the old route as the default/fallback; the pure
     guard tests all eligibility and fallback conditions. Full route reachability
-    is deferred to F11c. Commit: pending.
+    is deferred to F11c. Commit: `0d0779ef` (ledger update pending).
 - [ ] **F11c — Prove full-model fused-route coherence and speed**
   - Files: focused engine integration test, evidence, implementation notes.
   - Intent: prove the opt-in is reached on actual source/repack weights and
