@@ -122,7 +122,7 @@ mechanisms rejected unless a new design independently qualifies.
     would raise the target's estimated24.61GB peak to at least25.7GB, already
     above the24GiB device budget. Rejected before loading two models or changing
     product code. Exact DFlash integration is a separate large-scope feature.
-    Commit: pending.
+    Commit: `b43e1e0b`.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
