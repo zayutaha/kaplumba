@@ -288,7 +288,7 @@ fn probe_faults_per_token() {
         model.scratch_max_tokens()
     );
     println!(
-        "PROBE scratch_resident_bytes= {} ({:.3} GiB)  [ForwardScratch::resident_bytes() omits raw_b and raw_c]",
+        "PROBE scratch_resident_bytes= {} ({:.3} GiB)",
         model.scratch_resident_bytes(),
         gib(model.scratch_resident_bytes())
     );

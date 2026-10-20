@@ -47,7 +47,7 @@ Before kernel work, read applicable present references under `reference/omlx` an
 
 ## Sequencing and dependencies
 
-Documentation is D0; stop after its delivery. Following separate implementation authorization: T1 baseline/accounting → T2 scratch geometry → T3 scratch lifetime audit → T4 bounded reuse if feasible. T5 sliding order audit → T6 kernel prototype → T7 cache integration follow the corrected baseline. T8 audits full growth independently after T1. T9 reconciles admission/lifecycle after accepted T2/T4/T7/T8 changes. T10 correctness and T11 physical/performance acceptance close the work. Split any implementation task further if its audited diff cannot be independently verified and reverted.
+T1 freezes source/checkpoint/route identities and corrects static allocation accounting. Collect safe-system A/A runtime baselines in T11 before making performance claims. T2 scratch geometry → T3 scratch lifetime audit → T4 bounded reuse if feasible. T5 sliding order audit → T6 kernel prototype → T7 cache integration follow the corrected baseline. T8 audits full growth independently after T1. T9 reconciles admission/lifecycle after accepted T2/T4/T7/T8 changes. T10 correctness and T11 physical/performance acceptance close the work. Split any implementation task further if its audited diff cannot be independently verified and reverted.
 
 ## Risks and fallbacks
 

@@ -19,5 +19,14 @@
 - Run `scripts/gpuq status` before every model load; launch through `scripts/gpuq try -- <command>`. Exit 75 is scheduling, not failure. Use a distinct `CARGO_TARGET_DIR` in a worktree.
 - Capture `/usr/bin/time -l`, `top -l 1 -n 0`, `sysctl -n vm.swapusage`, `memory_pressure`, queue/allocation census, and relevant engine metrics. Do not infer physical footprint from `peak_resident_pages_bytes`.
 - Preserve exact commands, source/diff identity, checkpoint identity, flags, token counts, seeds, and raw samples in task evidence. Use token-ID fixtures for exact boundaries and leave room for generation below the context limit.
-- No tests were run and no coverage claims are made by this specification. Each future coverage claim requires sabotage, an observed diagnostic failure, restoration, and a recorded rerun.
+- D0 ran no tests. T1's focused census test and fail-first result are recorded above. Every future coverage claim requires sabotage, an observed diagnostic failure, restoration, and a recorded rerun.
 - Before any attention/append kernel edit, inspect present reference implementations and append path:line citations and design implications here. No kernel was written during D0.
+
+## T1 — Complete scratch census and static baseline, 2026-10-20
+
+- `ForwardScratch::all_buffers()` is now the single source for its 34 owned Metal buffers; `resident_bytes()` sums that array and includes `raw_b`/`raw_c`. At the existing 1024-row Gemma shape the complete allocation is 547,937,040 B, 176,160,768 B above the former census. The value matches the independent shape arithmetic in `real_forward_buffer.rs`.
+- Added a small-shape Metal allocation test. It asserts each f32 accumulator's length and the full census total (165,572 B); omitting one entry must fail. Fail-first omission of `raw_b` produced Rust's concrete `expected [&Buffer; 34], found [&Buffer; 33]`; restored source and rerun passed.
+- Corrected stale `real_forward_buffer` comments and `probe_thrash_faults` label that said accounting omitted `raw_b`/`raw_c`.
+- Validation: `scripts/gpuq try -- cargo test -p kaplumba-engine --lib forward_scratch_accounting_tests -- --nocapture` passed, 1/1. Initial compile failed because a test-only `.sum()` result needed `sum::<u64>()`; fixed and rerun passed. Existing unrelated compiler warnings remain.
+- Static baseline source: pre-change `model.rs` was at HEAD `d60880fa`; current relevant source changes are limited to this task. Installed acceptance checkpoint described in repository notes is `Gxma-4-bit-split` (nominal 4 bpw, rate-8 head; column-major production copy is a separate checkpoint). No checkpoint digest or runtime route census was collected in T1.
+- `scripts/gpuq status` before work reported no holder, 0.1 GiB top-unused, and 3,249 MiB system swap. No model was loaded and no A/A timing baseline was run. Collect the runtime baseline in T11 after the host is in a safe, stable state. No physical footprint reduction is claimed by this accounting correction.

@@ -451,20 +451,11 @@ const SCRATCH_BYTES_AT_PREFILL_CHUNK: u64 = 547_937_040;
 /// alone is 672 MiB at 8192 tokens).
 const SCRATCH_BUDGET_BYTES_PER_ROW: u64 = 590_000;
 
-/// The budget was `400 * 1024 = 409,600` B/row, described as "1.09x the real
-/// figure" where the "real figure" was
-/// `resident_bytes() / 1024 = 354.4 KiB/row`. That number was 168 MiB light:
-/// `ForwardScratch::resident_bytes()` (model.rs:3045-3076) sums 24 buffers while
-/// `ForwardScratch::new` (model.rs:2989-2990) allocates 26. `raw_b` and `raw_c`
-/// are absent from the list and both are genuinely used --
-/// `encode_gemv_fused3` is handed `&scratch.raw, &scratch.raw_b, &scratch.raw_c`
-/// (model.rs:1525-1527, `:1582`, `:2210`). So the budget was **0.766x** the
-/// truth: it passed *because* of the omission and breaks the day that is fixed.
-///
-/// Fixed by `spec/memory-swap-cliff` F5, which replaces the hand-maintained list
-/// with one `all_buffers()` source of truth. Until then the constant here is the
-/// honest number and `scratch_resident_bytes()` is 168 MiB short of it, which is
-/// why this check has to accept both figures.
+/// The scratch census includes all 34 allocations through
+/// `ForwardScratch::all_buffers()`, including `raw_b` and `raw_c`. Those two
+/// auxiliary accumulators are currently sized with the prefill row count even
+/// though their production consumers are decode-only; T2 must derive safe
+/// smaller bounds from every supported consumer before changing them.
 fn check_scratch_budget(scratch: u64, max_tokens: usize) {
     // Compile-time tripwire: the budget must stay above the derived figure, and
     // since both are constants this is a build failure rather than a test
@@ -487,26 +478,22 @@ fn check_scratch_budget(scratch: u64, max_tokens: usize) {
     );
 }
 
-/// The budget, without a checkpoint.
-///
-/// Two things are being asserted here and neither is obvious:
-///
-///  * the budget accepts *both* the figure `resident_bytes()` reports today
-///    (371,776,272 B, 24 buffers) and the figure actually allocated
-///    (547,937,040 B, 26 buffers), so it does not break when F5 lands, and
-///  * the old 400 KiB/row budget did **not** -- it is below the truth, which is
-///    how a budget calibrated on an under-reported measurement passes for years.
+/// The budget, without a checkpoint. The accounting census must include all 34
+/// allocations, including `raw_b` and `raw_c`; the old reported total omitted
+/// both and was 176,160,768 bytes low at 1024 rows.
 #[test]
 fn the_scratch_budget_accepts_the_truth_and_rejects_a_new_buffer() {
-    const REPORTED_TODAY: u64 = 371_776_272;
+    const OLD_UNDERREPORTED_TOTAL: u64 = 371_776_272;
     const ACTUALLY_ALLOCATED: u64 = SCRATCH_BYTES_AT_PREFILL_CHUNK;
     const OLD_BUDGET_PER_ROW: u64 = 400 * 1024;
 
-    assert_eq!(ACTUALLY_ALLOCATED - REPORTED_TODAY, 176_160_768);
-    assert_eq!(REPORTED_TODAY + 88_080_384, 459_856_656, "one raw* buffer");
+    assert_eq!(ACTUALLY_ALLOCATED - OLD_UNDERREPORTED_TOTAL, 176_160_768);
+    assert_eq!(
+        OLD_UNDERREPORTED_TOTAL + 88_080_384,
+        459_856_656,
+        "one raw* buffer"
+    );
 
-    // Both the reported and the true figure are inside the budget.
-    check_scratch_budget(REPORTED_TODAY, PREFILL_CHUNK);
     check_scratch_budget(ACTUALLY_ALLOCATED, PREFILL_CHUNK);
 
     // The old budget could not have held the truth -- it passed only because the

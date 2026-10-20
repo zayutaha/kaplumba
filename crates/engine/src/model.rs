@@ -3892,6 +3892,15 @@ impl ForwardScratch {
     }
 
     pub fn resident_bytes(&self) -> u64 {
+        self.all_buffers()
+            .iter()
+            .map(|buffer| buffer.length())
+            .sum()
+    }
+
+    /// Every allocation owned by this scratch block, including the auxiliary
+    /// split-K accumulators. Keep this as the source of truth for byte census.
+    fn all_buffers(&self) -> [&Buffer; 34] {
         [
             &self.hidden_a,
             &self.hidden_b,
@@ -3906,6 +3915,8 @@ impl ForwardScratch {
             &self.up,
             &self.activated,
             &self.raw,
+            &self.raw_b,
+            &self.raw_c,
             &self.transformed,
             &self.query_positions,
             &self.token_ids,
@@ -3926,9 +3937,32 @@ impl ForwardScratch {
             &self.rng_state,
             &self.ranked_tokens,
         ]
-        .iter()
-        .map(|buffer| buffer.length())
-        .sum()
+    }
+}
+
+#[cfg(test)]
+mod forward_scratch_accounting_tests {
+    use super::ForwardScratch;
+
+    #[test]
+    fn scratch_census_includes_all_three_f32_accumulators() {
+        let scratch = ForwardScratch::new(2, 3, 4, 2, 5, 8, 6, 7).unwrap();
+        assert_eq!(scratch.raw.length(), 40);
+        assert_eq!(scratch.raw_b.length(), 40);
+        assert_eq!(scratch.raw_c.length(), 40);
+
+        // Shape-derived total for the 2-row fixture, including fixed sampler
+        // and host-token buffers. A buffer omitted from all_buffers() makes
+        // this assertion fail even if the census is internally self-consistent.
+        assert_eq!(scratch.resident_bytes(), 165_572);
+        assert_eq!(
+            scratch.resident_bytes(),
+            scratch
+                .all_buffers()
+                .iter()
+                .map(|buffer| buffer.length())
+                .sum::<u64>()
+        );
     }
 }
 
