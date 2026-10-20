@@ -15,7 +15,7 @@ not executed or passing tests unless explicitly recorded with evidence.
   - Verify: requirement/task mapping, cited paths and baseline identities,
     consistent scope/status, JSON/CSV structure and arithmetic, no runtime edits,
     and `git diff --check`. No implementation-test coverage is claimed.
-  - Commit: recorded immediately after the specification commit.
+  - Commit: `27362834` (specification and initial read-only research).
 
 ## Investigation
 

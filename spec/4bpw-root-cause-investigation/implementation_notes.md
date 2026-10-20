@@ -175,3 +175,5 @@ It has not been checked against a newly executed admission plan at 16k.
 - `git diff --cached --check` passes. Staged paths are only this new folder;
   pre-existing server edits and untracked scratch/prefill files are excluded.
 - No runtime tests were run for these documentation changes.
+- D0 specification/research commit: `27362834`; recorded immediately in the
+  following documentation ledger commit.
