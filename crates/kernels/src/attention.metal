@@ -19,7 +19,17 @@ struct AttentionParams {
     // is the one-dispatch behaviour and scans `[0, key_count)`.
     uint pass_begin;
     uint pass_keys;
+    uint current_start;
+    uint current_count;
+    uint history_capacity;
+    uint baseline_capacity;
 };
+
+static inline uint sliding_baseline_position(uint slot, uint end, uint capacity) {
+    return end <= capacity
+        ? slot
+        : slot + ((end - 1u - slot) / capacity) * capacity;
+}
 
 template <int HEAD_DIM>
 static void online_attention_body(
@@ -740,13 +750,15 @@ static inline float2 unpack_half2(uint packed) {
 // `min(next_position, capacity)` -- exactly the live window -- and each split
 // stops at `key_count`, so no split ever reads past the live window and the
 // `key_position` / `window` tests still drop anything stale.
-template <int HEAD_DIM, int NSG, bool PARTIALS>
+template <int HEAD_DIM, int NSG, bool PARTIALS, bool TWO_SOURCE>
 static void attention_gqa_body(
     const device half *queries,
     const device half *keys,
     const device half *values,
     const device uint *query_positions,
     const device uint *key_positions,
+    const device half *current_keys,
+    const device half *current_values,
     device half *output,
     device float *partials,
     constant AttentionParams &params,
@@ -832,13 +844,31 @@ static void attention_gqa_body(
         //    materialised mask, and a dead key never touches `keys` at all.
         float score = NEG;
         bool live = active && (k < range_end);
+        uint k_abs = 0u;
+        uint source_slot = k;
+        bool from_current = false;
         if (live) {
-            const uint k_abs = key_positions[k];
+            if (TWO_SOURCE) {
+                const uint end = params.current_start + params.current_count;
+                k_abs = sliding_baseline_position(k, end, params.baseline_capacity);
+                from_current = k_abs >= params.current_start;
+                source_slot = from_current
+                    ? k_abs - params.current_start
+                    : k_abs % params.history_capacity;
+                if (!from_current && key_positions[source_slot] != k_abs) {
+                    live = false;
+                }
+            } else {
+                k_abs = key_positions[k];
+            }
             live = (k_abs <= q_abs)
-                && (params.window == 0u || (q_abs - k_abs) < params.window);
+                && (params.window == 0u || (q_abs - k_abs) < params.window)
+                && live;
         }
         if (live) {
-            const device half *krow = keys + k * kv_stride + head_base;
+            const device half *krow = from_current
+                ? current_keys + source_slot * kv_stride + head_base
+                : keys + source_slot * kv_stride + head_base;
             float dot = 0.0f;
             for (int i = 0; i < HEAD_DIM / 4; ++i) {
                 const uint2 kraw = *reinterpret_cast<const device uint2 *>(krow + 4 * i);
@@ -886,8 +916,20 @@ static void attention_gqa_body(
                 if (wt == 0.0f) {
                     continue;
                 }
-                const device half *vrow =
-                    values + (base + t) * kv_stride + head_base + d;
+                const uint slot = base + t;
+                const uint key_position = TWO_SOURCE
+                    ? sliding_baseline_position(
+                          slot,
+                          params.current_start + params.current_count,
+                          params.baseline_capacity)
+                    : key_positions[slot];
+                const bool current = TWO_SOURCE && key_position >= params.current_start;
+                const uint source = current
+                    ? key_position - params.current_start
+                    : (TWO_SOURCE ? key_position % params.history_capacity : slot);
+                const device half *vrow = current
+                    ? current_values + source * kv_stride + head_base + d
+                    : values + source * kv_stride + head_base + d;
                 const uint4 raw = *reinterpret_cast<const device uint4 *>(vrow);
                 const float2 vlo0 = unpack_half2(raw.x);
                 const float2 vlo1 = unpack_half2(raw.y);
@@ -994,8 +1036,9 @@ static void attention_decode_combine_body(
         uint tgid [[threadgroup_position_in_grid]]) {                          \
         threadgroup float wbuf[2 * (NSG) * 32];                                \
         threadgroup float qfbuf[(NSG) * (HEAD_DIM)];                           \
-        attention_gqa_body<HEAD_DIM, NSG, false>(queries, keys, values,        \
-            query_positions, key_positions, output, (device float *)output,    \
+        attention_gqa_body<HEAD_DIM, NSG, false, false>(queries, keys, values, \
+            query_positions, key_positions, keys, values, output,               \
+            (device float *)output,                                             \
             params, tid, tgid, wbuf, qfbuf);                                   \
     }
 
@@ -1028,8 +1071,9 @@ static void attention_decode_combine_body(
         uint tgid [[threadgroup_position_in_grid]]) {                          \
         threadgroup float wbuf[2 * (NSG) * 32];                                \
         threadgroup float qfbuf[(NSG) * (HEAD_DIM)];                           \
-        attention_gqa_body<HEAD_DIM, NSG, false>(queries, keys, values,        \
-            query_positions, key_positions, output, (device float *)output,    \
+        attention_gqa_body<HEAD_DIM, NSG, false, false>(queries, keys, values, \
+            query_positions, key_positions, keys, values, output,               \
+            (device float *)output,                                             \
             params, tid, tgid, wbuf, qfbuf);                                   \
     }
 
@@ -1049,9 +1093,31 @@ static void attention_decode_combine_body(
         uint tgid [[threadgroup_position_in_grid]]) {                          \
         threadgroup float wbuf[2 * (NSG) * 32];                                \
         threadgroup float qfbuf[(NSG) * (HEAD_DIM)];                           \
-        attention_gqa_body<HEAD_DIM, NSG, true>(queries, keys, values,         \
-            query_positions, key_positions, (device half *)partials, partials, \
+        attention_gqa_body<HEAD_DIM, NSG, true, false>(queries, keys, values,  \
+            query_positions, key_positions, keys, values,                      \
+            (device half *)partials, partials,                                 \
             params, tid, tgid, wbuf, qfbuf);                                   \
+    }
+
+#define KAPLUMBA_FA_GQA_HISTORY(NAME, HEAD_DIM, NSG, PARTIALS)                 \
+    kernel void NAME(                                                          \
+        const device half *queries [[buffer(0)]],                              \
+        const device half *history_keys [[buffer(1)]],                         \
+        const device half *history_values [[buffer(2)]],                       \
+        const device uint *query_positions [[buffer(3)]],                      \
+        const device uint *history_positions [[buffer(4)]],                    \
+        device half *output [[buffer(5)]],                                     \
+        const device half *current_keys [[buffer(6)]],                         \
+        const device half *current_values [[buffer(7)]],                       \
+        constant AttentionParams &params [[buffer(8)]],                        \
+        uint tid [[thread_position_in_threadgroup]],                           \
+        uint tgid [[threadgroup_position_in_grid]]) {                          \
+        threadgroup float wbuf[2 * (NSG) * 32];                                \
+        threadgroup float qfbuf[(NSG) * (HEAD_DIM)];                           \
+        attention_gqa_body<HEAD_DIM, NSG, PARTIALS, true>(                     \
+            queries, history_keys, history_values, query_positions,           \
+            history_positions, current_keys, current_values, output,           \
+            (device float *)output, params, tid, tgid, wbuf, qfbuf);           \
     }
 
 #define KAPLUMBA_FA_COMBINE(NAME, HEAD_DIM)                                    \
@@ -1078,6 +1144,8 @@ KAPLUMBA_FA_DECODE(attention_decode_split_256_1, 256, 1)
 KAPLUMBA_FA_DECODE(attention_decode_split_256_2, 256, 2)
 KAPLUMBA_FA_DECODE(attention_decode_split_256_4, 256, 4)
 KAPLUMBA_FA_DECODE(attention_decode_split_256_8, 256, 8)
+KAPLUMBA_FA_GQA_HISTORY(online_attention_gqa_history_256_2, 256, 2, false)
+KAPLUMBA_FA_GQA_HISTORY(attention_decode_split_history_256_2, 256, 2, true)
 KAPLUMBA_FA_DECODE(attention_decode_split_512_1, 512, 1)
 KAPLUMBA_FA_DECODE(attention_decode_split_512_2, 512, 2)
 KAPLUMBA_FA_DECODE(attention_decode_split_512_4, 512, 4)

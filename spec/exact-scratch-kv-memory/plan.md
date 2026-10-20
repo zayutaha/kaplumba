@@ -9,7 +9,7 @@ Proposed sequence:
 1. Establish a truthful allocation census and matched baseline.
 2. Size auxiliary decode accumulators from consumer geometry without changing their kernels.
 3. Audit scratch lifetimes; implement only isolated savings that preserve queue ordering and speed.
-4. Prototype a sliding history ring plus existing current-chunk scratch. The baseline walks physical slots in ascending order, not chronological order. For logical end `end` and baseline capacity `C`, slot `i` represents `i` when `end <= C`, otherwise the latest `p < end` with `p % C == i`; active key count remains `min(end, C)`. A proposed two-source accessor derives that same slot position, gets current-chunk K/V from existing `scratch.k/v`, and gets older K/V from history slot `position % window`. It must preserve the old position/window mask before any source load and retain the exact key-index loop, tile boundaries, reductions, and updates. Commit the final `min(tokens, window)` rows to the history ring only after attention has consumed current scratch. This mapping is defined in T5; T6 tests it in the active kernels before T7 integration. Stop if it does not match.
+4. Prototype a sliding history ring plus direct current-scratch reads in attention. For logical end `end` and baseline capacity `C`, slot `i` represents `i` when `end <= C`, otherwise the latest `p < end` with `p % C == i`; active key count remains `min(end, C)`. The unchanged key loop derives that position, selects current `scratch.k/v` for current-chunk positions and history slot `position % window` otherwise, then applies the same causal/window mask before any K/V load. Keep the old loop, tile boundaries, reductions, and updates. Commit only the last `min(tokens, window)` current rows to history after attention readers are ordered. T6 compares output bits; T11 gates the added index work against speed.
 5. Audit full-cache allocation and migration independently. Keep existing growth unless a candidate proves an improvement.
 6. Reconcile admission and lifecycle accounting; validate combined behavior.
 
@@ -23,8 +23,8 @@ The sliding proposal is not yet a proven implementation. Existing kernels can tr
 | `crates/engine/src/gpu_cache.rs` | FP16 buffers, positions, 1.25x full growth, sliding growth | Logical history ownership, exact migration/commit lifecycle, measured capacity improvements |
 | `crates/engine/src/admission.rs` | Cache size and transition simulation | Match actual proposed geometry and queue-retained overlap |
 | `crates/kernels/src/linear.rs` | Fused decode dispatch and scratch consumption | Consumer capacity calculations/checks; preserve selected kernels |
-| `crates/kernels/src/attention.rs`, `attention.metal` | Attention dispatch and reductions | Gated two-source accessor preserving baseline evaluation order |
-| `crates/kernels/src/elements.rs`, `elements.metal` | Norm/RoPE and cache append | Only if required for exact delayed ring commit; preserve rounding |
+| `crates/kernels/src/attention.rs`, `attention.metal` | Attention dispatch and existing GQA recurrence | Add gated two-source prefill/decode entry points for the supported sliding shape; leave baseline pipelines unchanged |
+| `crates/kernels/src/elements.rs`, `elements.metal` | Norm/RoPE and cache append | Add bounded tail append only if required by chunks larger than the sliding window |
 | `crates/engine/tests/` | Numeric, lifecycle, and physical-memory checks | Focused fail-first tests and serialized real-model comparisons |
 | `spec/exact-scratch-kv-memory/` | Work record | Evidence, tasks, and notes updated per step |
 
@@ -34,7 +34,7 @@ Before kernel work, read applicable present references under `reference/omlx` an
 
 - No public API, checkpoint, or on-disk KV format changes.
 - Add an internal checked scratch geometry calculation based on output widths, maximum active split count, alignment, and route needs. Avoid magic 1 MiB limits; that was an estimate, not a verified bound.
-- If the sliding prototype passes, keep separate `history_capacity` (physical allocation) and `baseline_capacity` (the old growth ladder's logical scan capacity). The history ring grows only to `min(end, window)`; baseline capacity still grows exactly as before from `min(position, window) + tokens`, and `key_count=min(end, baseline_capacity)`. The internal history/current-source descriptor carries both capacities, `current_start`, and `current_count`. History/current buffers retain `[slot][kv_heads * head_dim]` FP16 layout; positions are reconstructed with the baseline slot rule above and checked against ring metadata for history reads. Dispatch validates capacities, source ranges, and contiguous current positions. If `current_count > window`, attention still reads the full current chunk scratch; the post-attention history append stores only its final `window` rows. No score, softmax, or value reduction is split or reordered.
+- Keep separate `history_capacity` (physical ring allocation) and `baseline_capacity` (old growth ladder's logical scan capacity). The history ring grows only to `min(end, window)`; baseline capacity still grows exactly as before from `min(position, window) + tokens`, and `key_count=min(end, baseline_capacity)`. The accessor derives each scanned slot's latest absolute position, selects current-chunk or history bytes, and uses the position to preserve the baseline mask. If `current_count > window`, attention reads all current rows from scratch and post-attention append stores only the final `window` rows. No score, softmax, or value reduction is split or reordered.
 - Census records include allocation identity, logical owner, byte size, phase, and retained-until boundary. Summarize unique allocations rather than summing aliases.
 - Store evidence with binary/source identity, checkpoint/layout, input IDs, seed, environment flags, capacities, per-route identity, mismatch location, timing samples, and memory telemetry. Do not save full prompts containing private user data.
 
@@ -42,8 +42,8 @@ Before kernel work, read applicable present references under `reference/omlx` an
 
 - `raw_b` and `raw_c` previously each allocated `max(rows * 21504, 262144) * 4` bytes for this model. At 1024 rows that was 84 MiB each. T2 now sizes each to `max(q_max, inter) * 2 * 4 = 172032` B (168 KiB), covering two split-K partial vectors; ordinary fused fallback uses one vector. The committed allocation reduction is 175,816,704 B = 167.6 MiB.
 - `last_hidden` is a one-row destination: `model.rs` copies `final_hidden[tokens - 1]` into it with `encode_copy_last_row`, then final norm and vocabulary GEMV consume one row. Its current `max_tokens × hidden` allocation can be one row; at 1024 rows that removes 10,999,296 B (10.49 MiB) before metadata/alignment.
-- Removing 1024 excess sliding slots across 50 layers would remove `50 * 1024 * (16 * 256 * 4 + 4) = 839065600` bytes, or 800.1953125 MiB, before any replacement storage.
-- Combined current scratch saving plus the sliding-KV target is about 978.4 MiB (about 0.956 GiB / 1.027 GB) if the 800.2 MiB candidate is proven exact and does not require comparable replacement storage. Added metadata/staging and unchanged live buffers must be subtracted. Neither this estimate nor the previously discussed 17 GiB subtotal is a physical-footprint acceptance result.
+- Removing 1024 excess sliding slots across 50 layers would remove `50 * 1024 * (16 * 256 * 4 + 4) = 839065600` bytes (800.2 MiB), before allocator effects.
+- Combined current scratch saving plus the sliding-KV target is 1,025,881,600 B (977.9 MiB, 0.956 GiB, 1.026 GB) if the exact accessor passes and requires no replacement cache storage. Neither this estimate nor the previously discussed 17 GiB subtotal is a physical-footprint acceptance result.
 - Byte accounting may improve without equivalent resident-memory improvement when untouched pages were never resident. Measure both.
 
 ## Sequencing and dependencies
@@ -53,7 +53,7 @@ T1 freezes source/checkpoint/route identities and corrects static allocation acc
 ## Risks and fallbacks
 
 - **Bitwise reduction mismatch:** retain existing sliding path; record first divergent operation and do not replace exactness with tolerance.
-- **Extra indexing or commit copies slow attention:** reject the candidate, including if memory improves. Preserve chunk size and baseline route for A/B.
+- **Per-key source selection slows attention:** reject the candidate, including if memory improves. Preserve chunk size and baseline route for A/B.
 - **Aliasing changes hazards or overlaps pipelined decode:** keep separate tracked buffers. Do not add synchronization unless the full performance gate passes.
 - **Releasing prefill scratch worsens next-turn TTFT:** keep it resident or use proven lifetime reuse; idle savings alone do not satisfy the speed requirement.
 - **Smaller full-KV rungs increase copies:** keep the existing 1.25x ladder unless transition-inclusive evidence favors the candidate.

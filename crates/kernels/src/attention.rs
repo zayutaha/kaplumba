@@ -711,6 +711,10 @@ struct AttentionParams {
     /// behaviour, `[0, key_count)`.
     pass_begin: u32,
     pass_keys: u32,
+    current_start: u32,
+    current_count: u32,
+    history_capacity: u32,
+    baseline_capacity: u32,
 }
 
 #[derive(Clone, Copy)]
@@ -746,6 +750,20 @@ pub struct AttentionEncodeRequest<'a> {
     pub window: usize,
 }
 
+/// Experimental two-source form for sliding layers. The attention scan uses
+/// baseline physical slot order while reading old keys from the bounded ring
+/// and current-chunk keys from the layer's ordinary K/V scratch.
+#[derive(Clone, Copy)]
+pub struct SlidingAttentionEncodeRequest<'a> {
+    pub attention: AttentionEncodeRequest<'a>,
+    pub current_keys: &'a Buffer,
+    pub current_values: &'a Buffer,
+    pub current_start: usize,
+    pub current_count: usize,
+    pub history_capacity: usize,
+    pub baseline_capacity: usize,
+}
+
 pub struct AttentionKernels {
     device: Device,
     queue: CommandQueue,
@@ -769,6 +787,8 @@ pub struct AttentionKernels {
     attention_gqa_mma_pipelines: [ComputePipelineState; GQA_PIPELINES],
     /// The same body run over one split of the KV axis (flash-decoding).
     decode_split_pipelines: [ComputePipelineState; GQA_PIPELINES],
+    sliding_history_prefill_pipeline: Option<ComputePipelineState>,
+    sliding_history_decode_pipeline: Option<ComputePipelineState>,
     /// The same body run over the whole KV axis in one threadgroup, writing the
     /// normalised output directly. Only `(256, 2)` and `(512, 8)` -- the two
     /// shapes this model has -- because the host only selects it after
@@ -1053,6 +1073,12 @@ impl AttentionKernels {
         }
         let decode_combine_256_pipeline = extra("attention_decode_combine_256")?;
         let decode_combine_512_pipeline = extra("attention_decode_combine_512")?;
+        let sliding_history_prefill_pipeline =
+            crate::pipeline_audit::build(&device, &library, "online_attention_gqa_history_256_2")
+                .ok();
+        let sliding_history_decode_pipeline =
+            crate::pipeline_audit::build(&device, &library, "attention_decode_split_history_256_2")
+                .ok();
         // T3: optional, like the single-pass decode kernels -- a missing flash
         // pipeline falls back to the MMA arm instead of failing the library.
         let attention_flash_pipeline =
@@ -1097,6 +1123,8 @@ impl AttentionKernels {
             attention_gqa_pipelines,
             attention_gqa_mma_pipelines,
             decode_split_pipelines,
+            sliding_history_prefill_pipeline,
+            sliding_history_decode_pipeline,
             decode_single_pipelines,
             decode_combine_256_pipeline,
             decode_combine_512_pipeline,
@@ -1158,6 +1186,10 @@ impl AttentionKernels {
             keys_per_split: 0,
             pass_begin: 0,
             pass_keys: 0,
+            current_start: 0,
+            current_count: 0,
+            history_capacity: 0,
+            baseline_capacity: 0,
         };
         // Resolve the pipeline before opening an encoder. Returning early from
         // inside `set_compute_pipeline_state` used to drop a live compute
@@ -1383,6 +1415,10 @@ impl AttentionKernels {
             keys_per_split: to_u32(keys_per_split, "keys per split")?,
             pass_begin: 0,
             pass_keys: 0,
+            current_start: 0,
+            current_count: 0,
+            history_capacity: 0,
+            baseline_capacity: 0,
         };
         let bytes = params_bytes(&params);
         let kv_groups = to_u32(kv_heads, "kv head count")?;
@@ -1534,6 +1570,10 @@ impl AttentionKernels {
             keys_per_split: 0,
             pass_begin: 0,
             pass_keys: 0,
+            current_start: 0,
+            current_count: 0,
+            history_capacity: 0,
+            baseline_capacity: 0,
         };
         debug_assert_eq!(
             gqa_index(head_dim, groups),
@@ -1628,6 +1668,10 @@ impl AttentionKernels {
             keys_per_split: 0,
             pass_begin: 0,
             pass_keys: 0,
+            current_start: 0,
+            current_count: 0,
+            history_capacity: 0,
+            baseline_capacity: 0,
         };
         // Prefill: one threadgroup per (query, KV HEAD), holding one simdgroup
         // per query head that shares that KV head. `groups` query heads read the
@@ -1739,6 +1783,204 @@ impl AttentionKernels {
         };
         let head_dim = request.head_dim;
         self.encode_online_attention_qk(encoder, request, attention_qk_for(groups, head_dim))
+    }
+
+    /// Experimental Gxma sliding route. This reads the old history ring and
+    /// current-layer K/V scratch directly while retaining the baseline slot
+    /// order and the unchanged GQA reduction body.
+    pub fn encode_sliding_history_attention(
+        &self,
+        encoder: &mut crate::encoder::MetalEncoder,
+        request: SlidingAttentionEncodeRequest<'_>,
+        partials: Option<&Buffer>,
+    ) -> Result<(), KernelError> {
+        let SlidingAttentionEncodeRequest {
+            attention,
+            current_keys,
+            current_values,
+            current_start,
+            current_count,
+            history_capacity,
+            baseline_capacity,
+        } = request;
+        let AttentionEncodeRequest {
+            queries,
+            keys,
+            values,
+            query_positions,
+            key_positions,
+            output,
+            queries_count,
+            q_heads,
+            kv_heads,
+            head_dim,
+            key_count,
+            scale,
+            window,
+        } = attention;
+        let end = current_start
+            .checked_add(current_count)
+            .ok_or_else(|| KernelError::InvalidInput("sliding positions overflow".into()))?;
+        if queries_count == 0
+            || q_heads == 0
+            || kv_heads == 0
+            || current_count == 0
+            || history_capacity == 0
+            || baseline_capacity == 0
+            || window == 0
+            || q_heads / kv_heads != 2
+            || head_dim != 256
+            || q_heads % kv_heads != 0
+            || key_count != end.min(baseline_capacity)
+            || history_capacity < current_start.min(window)
+            || history_capacity > baseline_capacity
+            || end > u32::MAX as usize
+            || !scale.is_finite()
+        {
+            return Err(KernelError::InvalidInput(
+                "sliding history attention dimensions are inconsistent or unsupported".into(),
+            ));
+        }
+        let groups = q_heads / kv_heads;
+        let Some(index) = gqa_index(head_dim, groups) else {
+            return Err(KernelError::InvalidInput(
+                "sliding history attention shape has no GQA kernel".into(),
+            ));
+        };
+        if index >= GQA_PIPELINES {
+            return Err(KernelError::InvalidInput(
+                "sliding history attention pipeline index is invalid".into(),
+            ));
+        }
+        let stream_len = kv_heads
+            .checked_mul(head_dim)
+            .ok_or_else(|| KernelError::InvalidInput("KV stream length overflows".into()))?;
+        let required_bytes = |rows: usize, width: usize| {
+            rows.checked_mul(width)
+                .and_then(|elements| elements.checked_mul(size_of::<u16>()))
+        };
+        let current_bytes = required_bytes(current_count, stream_len)
+            .ok_or_else(|| KernelError::InvalidInput("sliding K/V shape overflows".into()))?;
+        let history_bytes = required_bytes(history_capacity, stream_len)
+            .ok_or_else(|| KernelError::InvalidInput("sliding history shape overflows".into()))?;
+        let query_bytes = queries_count
+            .checked_mul(size_of::<u32>())
+            .ok_or_else(|| KernelError::InvalidInput("query positions overflow".into()))?;
+        let activation_bytes = queries_count
+            .checked_mul(q_heads)
+            .and_then(|rows| rows.checked_mul(head_dim))
+            .and_then(|elements| elements.checked_mul(size_of::<u16>()))
+            .ok_or_else(|| KernelError::InvalidInput("attention shape overflows".into()))?;
+        let grid = queries_count
+            .checked_mul(kv_heads)
+            .ok_or_else(|| KernelError::InvalidInput("sliding attention grid overflows".into()))?;
+        let position_bytes = history_capacity
+            .checked_mul(size_of::<u32>())
+            .ok_or_else(|| KernelError::InvalidInput("history positions overflow".into()))?;
+        if current_keys.length() < current_bytes as u64
+            || current_values.length() < current_bytes as u64
+            || keys.length() < history_bytes as u64
+            || values.length() < history_bytes as u64
+            || key_positions.length() < position_bytes as u64
+            || query_positions.length() < query_bytes as u64
+            || queries.length() < activation_bytes as u64
+            || output.length() < activation_bytes as u64
+        {
+            return Err(KernelError::InvalidInput(
+                "sliding history attention buffer is undersized".into(),
+            ));
+        }
+        let mut params = AttentionParams {
+            queries: to_u32(queries_count, "attention query count")?,
+            q_heads: to_u32(q_heads, "attention query heads")?,
+            kv_heads: to_u32(kv_heads, "attention KV heads")?,
+            head_dim: to_u32(head_dim, "attention head dimension")?,
+            key_count: to_u32(key_count, "attention key count")?,
+            scale,
+            window: to_u32(window, "attention window")?,
+            splits: 0,
+            keys_per_split: 0,
+            pass_begin: 0,
+            pass_keys: 0,
+            current_start: to_u32(current_start, "current start")?,
+            current_count: to_u32(current_count, "current count")?,
+            history_capacity: to_u32(history_capacity, "history capacity")?,
+            baseline_capacity: to_u32(baseline_capacity, "baseline capacity")?,
+        };
+        if queries_count > 1 {
+            let pipeline = self
+                .sliding_history_prefill_pipeline
+                .as_ref()
+                .ok_or_else(|| {
+                    KernelError::Pipeline("sliding prefill kernel unavailable".into())
+                })?;
+            encoder.dispatch_groups(
+                pipeline,
+                &[
+                    Some(queries),
+                    Some(keys),
+                    Some(values),
+                    Some(query_positions),
+                    Some(key_positions),
+                    Some(output),
+                    Some(current_keys),
+                    Some(current_values),
+                ],
+                params_bytes(&params),
+                grid as u64,
+                (32 * groups) as u64,
+            )
+        } else {
+            let partials = partials.ok_or_else(|| {
+                KernelError::InvalidInput("sliding decode needs partial scratch".into())
+            })?;
+            let splits = decode_splits(q_heads, kv_heads, key_count);
+            if splits == 0 || splits > ATTENTION_SPLITS_MAX {
+                return Err(KernelError::InvalidInput(
+                    "sliding decode split count is unsupported".into(),
+                ));
+            }
+            let required = splits
+                .checked_mul(q_heads)
+                .and_then(|rows| rows.checked_mul(head_dim + 2))
+                .and_then(|count| count.checked_mul(size_of::<f32>()))
+                .ok_or_else(|| KernelError::InvalidInput("partial shape overflows".into()))?;
+            if partials.length() < required as u64 {
+                return Err(KernelError::InvalidInput(
+                    "sliding decode partial buffer is undersized".into(),
+                ));
+            }
+            params.splits = to_u32(splits, "attention split count")?;
+            params.keys_per_split = to_u32(key_count.div_ceil(splits), "keys per split")?;
+            let pipeline = self
+                .sliding_history_decode_pipeline
+                .as_ref()
+                .ok_or_else(|| KernelError::Pipeline("sliding decode kernel unavailable".into()))?;
+            encoder.dispatch_groups(
+                pipeline,
+                &[
+                    Some(queries),
+                    Some(keys),
+                    Some(values),
+                    Some(query_positions),
+                    Some(key_positions),
+                    Some(partials),
+                    Some(current_keys),
+                    Some(current_values),
+                ],
+                params_bytes(&params),
+                (splits * kv_heads) as u64,
+                (32 * groups) as u64,
+            )?;
+            let combine = &self.decode_combine_256_pipeline;
+            encoder.dispatch_1d(
+                combine,
+                &[Some(partials), Some(output)],
+                params_bytes(&params),
+                ((q_heads * head_dim) / 4) as u64,
+                64,
+            )
+        }
     }
 
     pub fn working_set_bytes(&self, request: &AttentionRequest<'_>) -> usize {
@@ -1909,6 +2151,10 @@ impl AttentionKernels {
                     pass_end.saturating_sub(pass_begin),
                     "prefill pass key count",
                 )?,
+                current_start: 0,
+                current_count: 0,
+                history_capacity: 0,
+                baseline_capacity: 0,
             };
             // `dispatch_groups` appends the params blob at `bindings.len()`, so the
             // extra buffer has to be inserted *before* it: `output` stays at 5
