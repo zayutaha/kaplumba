@@ -394,6 +394,27 @@ inconclusive/neutral (Gate) or slower (Down); K's sub-1% apparent gain was
 below A/A variation. A full model would duplicate the packed weight set while
 converting. Private placement is rejected.
 
+### F8: batch exact MCG decode arithmetic while retaining the 64-bit window
+
+The unchanged K4 GEMV extracts eight 16-bit states from each 64-bit window and
+calls the scalar MCG decoder eight times. Screen the existing packed `uint4` /
+`half2` form used by other K4 research kernels, but feed it the exact same two
+32-bit words and shift as the current 64-bit window path. Return the same eight
+float state values and retain the original scalar activation products and
+accumulator additions in the same order. Do not change extraction, tile order,
+reduction, or finalization. Require raw FP32 output bit equality and finalized
+FP16 equality across synthetic tails/offsets and real Gate/Down/K tensors before
+timing. A selected-decode mutation must fail the real kernel comparator. Time
+the whole projection with paired/A/A controls; reject if improvement is not
+repeatable outside A/A variation. This is isolated research until a full-model
+route and normal-admission benchmark qualify it.
+F8 outcome: the distinct four-bit-spaced K4 packed helper matched raw and
+finalized bits on five synthetic shapes and real Gate/Down/K tensors, including
+a256-byte input offset. Deliberately adding1.0 to one decoded state caused the
+592x256 comparator to fail with128 raw/4 half differences. Restored timings
+were slower across the real projections (Gate−1.11%, Down−1.51%, K−9.28%) and
+the large synthetic Gate/K shapes (about−10.4%); reject packed decode.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |

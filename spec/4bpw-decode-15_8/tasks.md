@@ -142,6 +142,23 @@ mechanisms rejected unless a new design independently qualifies.
     would duplicate the full weight set during conversion. Rejected; no product
     change. Commit: `c5b499b0`.
 
+- [x] **F8 — Screen packed exact MCG decode arithmetic**
+  - Files: isolated `research/vector_decode.swift`, evidence, and notes only.
+  - Intent: preserve the existing two-word K4 state window and every FP product/
+    accumulator operation while batching eight independent MCG decodes into
+    packed integer and half operations. No product integration in this task.
+  - Verify: exact raw and finalized output bits on synthetic boundary/tail/
+    offset fixtures and actual Gate/Down/K weights; a deliberate selected-state
+    corruption fails the GPU comparator; paired whole-GEMV timings and A/A.
+    Reject the mechanism if output differs or timing is not resolved beyond A/A.
+  - Outcome: packed K4 helper exactly matched raw/final bits for synthetic
+    128x128, 592x256, 5376x4096, 5376x21504, 21504x5376 (256-byte offset) and
+    actual Gate/Down/K tensors. The selected-state mutation failed at
+    592x256 (128 raw and4 final-half differences); the earlier128x128 shape
+    did not enter the four-tile unrolled loop. Restored paired medians regressed:
+    real Gate−1.11%, Down−1.51%, K−9.28%; large synthetic Gate/K about−10.4%.
+    Rejected; no product change. Commit: pending.
+
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
 restore the mutation, update this checklist/notes immediately, and commit.

@@ -690,3 +690,40 @@ and prefill research files remain untouched.
   evidence SHA256
   `bd160b9db3d3de700e0d7a0939c6f4e1c9b7a543b2f471c0e7f9627fb46aa6b5`.
 
+## 2026-10-20 — F8: packed K4 MCG arithmetic is exact but slower
+
+- `research/vector_decode.swift` clones the exact K4 column-major GEMV and
+  replaces each eight-state scalar decode loop with a K4-specific packed
+  decoder. It keeps the original64-bit window source and scalar activation
+  multiply/add order. The production `extract_v_mcg_32` helper is K3-spaced
+  (3-bit offsets); using it unchanged first produced128/128 raw differences on
+  a128x128 fixture. The corrected isolated K4 helper uses four-bit-spaced
+  shifts and the subsequent full run matched all bits.
+- Restored comparator results: raw FP32 and finalized FP16 matched on synthetic
+ 128x128,592x256,5376x4096,5376x21504,21504x5376 with packed offset256, plus
+  actual layer0 Gate, Down and K packed tensors. The mutation adds1.0 to one
+  candidate decoded state.128x128 does not enter the four-tile unrolled loop;
+  the592x256 fixture catches it with128 raw and4 finalized-half differences.
+  The actual observed failure is in `evidence/f8-sabotage-selected-state.log`.
+- Final restored paired medians: synthetic5376x4096−10.44%, synthetic
+  Gate5376x21504−10.38%, synthetic Down21504x5376−1.88%; real Gate−1.11%,
+  Down−1.51%, K−9.28% (gain positive means candidate faster). Some A/A runs
+  contain large scheduling spikes, but all real projection medians are slower;
+  no new K4 shader path is justified.
+- Initial unrolled-loop pattern matching missed because Swift multiline-string
+  indentation did not match source whitespace. After replacing by anchored
+  state/accumulator markers, candidate compiled. No production file changed.
+  Reproduce via `swiftc -O spec/4bpw-decode-15_8/research/vector_decode.swift
+  -o /tmp/kaplumba-vector-decode`, then `scripts/gpuq status` and
+  `scripts/gpuq try -- /tmp/kaplumba-vector-decode "$PWD"`. Mutation:
+  `scripts/gpuq try -- env KAPLUMBA_VECTOR_DECODE_SABOTAGE=selected-state
+  /tmp/kaplumba-vector-decode "$PWD"` exits1 with a packed-MCG comparator
+  mismatch. Final restored full run exits0.
+- Probe SHA256
+  `235159de6c44bcc491eba32a2624614975559fbbc349a9d48fd83f654ac29a04`;
+  positive evidence SHA256
+  `462aa0aed63d5af2743e537dc7d3cdd02e9bc3e0cbd1bc2502a8f6597ffb9de1`;
+  mutation SHA256
+  `323f1d66e28331764d05a80d71899a1342ea66875c71f0a9bf10975020e0f8e0`.
+- F8 commit: pending.
+
