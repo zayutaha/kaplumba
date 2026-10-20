@@ -55,6 +55,7 @@ T1 freezes source/checkpoint/route identities and corrects static allocation acc
 
 - **Bitwise reduction mismatch:** retain existing sliding path; record first divergent operation and do not replace exactness with tolerance.
 - **Per-key source selection slows attention:** reject the candidate, including if memory improves. Preserve chunk size and baseline route for A/B.
+- **Full-KV slack versus resize work:** do not change the 1.25x full-cache ladder based on arithmetic alone. Smaller rungs reduce spare capacity but add migrations, host copies, and queue drains during prefill; exact-per-token growth is unsuitable for decode. Keep the measured policy until transition-inclusive model A/B passes.
 - **Aliasing changes hazards or overlaps pipelined decode:** keep separate tracked buffers. Do not add synchronization unless the full performance gate passes.
 - **Releasing prefill scratch worsens next-turn TTFT:** keep it resident or use proven lifetime reuse; idle savings alone do not satisfy the speed requirement.
 - **Smaller full-KV rungs increase copies:** keep the existing 1.25x ladder unless transition-inclusive evidence favors the candidate.
