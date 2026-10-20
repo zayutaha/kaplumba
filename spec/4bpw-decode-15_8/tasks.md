@@ -204,7 +204,7 @@ mechanisms rejected unless a new design independently qualifies.
   - Outcome: synthetic Q256/K,V128 raw FP32 and finalized FP16 output bits
     match three serial exact K4 dispatches. Redirecting V weights through K
     fails at projection2 output0. Input-row and packed-offset boundary checks
-    pass. Commit: pending.
+    pass. Commit: `dec5a4b7` (ledger update pending).
 - [ ] **F11b — Add the guarded opt-in model route**
   - Files: `crates/engine/src/model.rs`, focused engine tests, spec notes.
   - Intent: route eligible decode layers through F11a only with
