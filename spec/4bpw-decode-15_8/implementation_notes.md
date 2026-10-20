@@ -923,3 +923,36 @@ and prefill research files remain untouched.
   evidence yet. Rebuild and remeasure before making any performance claim.
 - F12a commit: `23ba5cc9`; task/hash ledger update: pending.
 
+## 2026-10-21 — F12b: direct finalizer grouping comparison
+
+- Built old F11 code at commit `678c772f` in a detached temporary worktree with
+  its own `CARGO_TARGET_DIR`, then removed the worktree and cleaned that target.
+  Compared its three-finalizer QKV route against current F12a's single
+  `linear_finalize_simd3` route. Both use identical fused K4 GEMV, model,
+  prompt, exact K4 and transform-reuse flags; only finalizer grouping differs.
+- Strict old/new alternation results (all fixed31 prompt / 200 generated,
+  no EOS): old7.699,7.367,7.311 tok/s; new8.433,8.610,8.473 tok/s. Paired
+  speed gains +9.5%,+16.9%,+15.9%, median+15.9%; arm medians7.367 vs8.473.
+  All three captured response texts match exactly. This supports keeping the
+  one-dispatch finalizer in the opt-in route.
+- A/A fallback control in this period was7.593 then7.992 tok/s (+5.25%); the
+  F12b paired signal exceeds it, but every F12b run still needed
+  `KAPLUMBA_FORCE_LOAD=1` with `safe_context=0`. The measurement is diagnostic,
+  not production qualification. The new arm median8.473 remains far below15.8.
+  The earlier non-interleaved F12b runs are retained as exploratory evidence,
+  not included in the paired estimate. F12a's separate fallback/candidate
+  screen also had high cross-run drift and remains inconclusive for total-route
+  speed.
+- Final interleaved evidence:
+  `evidence/f12b-interleaved-{old,new}-{1,2,3}.log`. Exploratory runs:
+  `evidence/f12b-{old,new}-{1,2,3}.log`. F12a fallback/candidate runs and
+  A/A controls: `evidence/f12a-bench-*.log`, `evidence/f12a-aa-*.log`.
+- Reproduction used the fixed prompt from R1, `--max-new-tokens 200`,
+  `--temperature 0 --metrics`, with each invocation serial through
+  `scripts/gpuq try --`. Exact arm env is in each log's admission record;
+  old binary SHA is retained in the temporary build only, source commit is
+  `678c772f` and new source commit is `23ba5cc9`.
+- F12b is complete as a forced diagnostic comparison; normal memory admission,
+  A/A-clean repeated qualification, and the15.8 tok/s target remain open.
+- F12b evidence commit: pending.
+

@@ -1,0 +1,18 @@
+loading Gxma-4-bit-split-repacked-verified-20261020 · EXL3 4/8 bpw · MCG · column-major ...
+memory admission: available=18034049024 B physical=25769803776 B swap_used=1749349827 B weights=16077993060 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=2181898240 B kv_transition_peak=2301305764 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=16384
+memory admission diagnostic override KAPLUMBA_FORCE_LOAD=1: estimated_peak=24607001404 B available=18034049024 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=16059351040 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 11606 ms
+weight placement: checkpoint=20041212740 B text=18889725668 B vision=1151487072 B vision_tensors=356 vision_shared_pages=0 vision_shared_page_bytes=0 B mapped_embedding=2818572288 B arena=18503396 B pinned=16052649984 B (unique=16059351040 B) residency=16077854436 B alignment_copies=0 B
+To understand why the sky is blue, we have to look at three fundamental components: the nature of sunlight, the composition of Earth’s atmosphere, and a physical phenomenon called **Rayleigh scattering**.
+
+### 1. The Nature of Sunlight
+Although sunlight appears white to our eyes, it is actually composed of all the colors of the visible spectrum—red, orange, yellow, green, blue, indigo, and violet. Each of these colors travels as a wave with a different wavelength:
+*   **Red light** has longer, lazier wavelengths.
+*   **Blue and violet light** have much shorter, choppier wavelengths.
+
+### 2. The Earth’s Atmosphere
+The Earth is surrounded by an atmosphere made up primarily of nitrogen (78%) and oxygen (21%) molecules. These molecules are incredibly small—much smaller than the wavelength of visible light. Because they are so small, they affect different colors of light differently.
+
+### 3.
+prompt_tokens=31 generated_tokens=200 stopped_on_eos=false load_ms=11606.074 ttft_ms=1414.888 prefill_tok_s=21.916 decode_tok_s=7.949 peak_resident_pages_bytes=16747577344
