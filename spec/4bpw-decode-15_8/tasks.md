@@ -32,7 +32,7 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     actual partition/reduction mutations fail; time both kernels together on
     cold rotating buffers with paired/A/A controls. Record bounded8*N*4-byte
     scratch cost. Reject mismatched or unresolvable variants and continue new
-    research under the user's instruction. Commit: pending.
+    research under the user's instruction. Commit: `f90d371e`.
   - Outcome: all four partition counts preserve raw/final output on twelve
     synthetic matrix shapes. Corrupted partial and reordered reduction runs
     fail (64 and78 raw differences at K128/N128). Both-kernel timing is mostly

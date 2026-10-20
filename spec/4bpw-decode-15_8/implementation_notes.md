@@ -267,3 +267,8 @@ acceptance. F0 checkpoint commit: `652313e8`; staged whitespace checks pass.
   `KAPLUMBA_PARTIAL_SABOTAGE=partial` or `reduce` and expect exit1. Probe records
   ownership in the engine's human-readable format and releases flock on exit;
   status confirms no live holder. No full model loaded or product source changed.
+# F1 immutable checkpoint
+
+Research sources, mutation evidence, timing results and F2 continuation were
+committed as `f90d371e` (`spec/4bpw-decode-15_8: F1 reject partial split`).
+
