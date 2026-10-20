@@ -238,6 +238,21 @@ fn estimate_weight_bytes(selection: &TextTensorSelection) -> Result<u64, Admissi
 }
 
 pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64, AdmissionError> {
+    kv_bytes_for_context_with_sliding_history(
+        config,
+        context,
+        crate::model::sliding_history_enabled(),
+    )
+}
+
+/// Plan steady KV allocation for an explicit sliding-cache layout. The public
+/// context estimator uses the process-selected model mode; this form keeps both
+/// layouts directly testable without mutating process environment variables.
+pub fn kv_bytes_for_context_with_sliding_history(
+    config: &Gemma4Config,
+    context: usize,
+    sliding_history: bool,
+) -> Result<u64, AdmissionError> {
     if context < 64
         || context > DEFAULT_CONTEXT_LIMIT
         || context > MAX_POLICY_CAPACITY
@@ -256,14 +271,26 @@ pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64
     // Model::forward grows the ring only up to one window plus one prefill
     // chunk. Keep the steady-state estimate on that same ladder; using the
     // model's larger full-context limit can reserve an unreachable rung.
-    let max_sliding_capacity = window
-        .checked_add(crate::model::PREFILL_CHUNK)
-        .ok_or(AdmissionError::Overflow)?
-        .min(max_capacity);
+    let max_sliding_capacity = if sliding_history {
+        window.min(max_capacity)
+    } else {
+        window
+            .checked_add(crate::model::PREFILL_CHUNK)
+            .ok_or(AdmissionError::Overflow)?
+            .min(max_capacity)
+    };
     let mut position = 0;
     while position < context {
         let tokens = crate::model::PREFILL_CHUNK.min(context - position);
-        let needed = sliding_capacity_needed(position, tokens, window)?;
+        let needed = if sliding_history {
+            position
+                .checked_add(tokens)
+                .ok_or(AdmissionError::Overflow)?
+                .min(window)
+                .max(1)
+        } else {
+            sliding_capacity_needed(position, tokens, window)?
+        };
         sliding_capacity = planned_capacity(sliding_capacity, needed, max_sliding_capacity)?;
         position += tokens;
     }
@@ -335,15 +362,24 @@ fn kv_layer_bytes(
 /// caches grow together at the forward boundary; full caches grow in layer
 /// order as each layer executes. At each replacement, the old buffers coexist
 /// with the newly allocated generation until migration completes.
-fn kv_growth_transition_peak(config: &Gemma4Config, context: usize) -> Result<u64, AdmissionError> {
-    kv_bytes_for_context(config, context)?; // Validate context and exact final geometry.
+fn kv_growth_transition_peak(
+    config: &Gemma4Config,
+    context: usize,
+    sliding_history: bool,
+) -> Result<u64, AdmissionError> {
+    kv_bytes_for_context_with_sliding_history(config, context, sliding_history)?;
+    // Validate context and exact final geometry.
     let max_capacity = config.max_position_embeddings.min(MAX_POLICY_CAPACITY);
     let initial_full = configured_initial_full_cache()?.min(max_capacity);
-    let max_sliding_capacity = config
-        .sliding_window
-        .checked_add(crate::model::PREFILL_CHUNK)
-        .ok_or(AdmissionError::Overflow)?
-        .min(max_capacity);
+    let max_sliding_capacity = if sliding_history {
+        config.sliding_window.min(max_capacity)
+    } else {
+        config
+            .sliding_window
+            .checked_add(crate::model::PREFILL_CHUNK)
+            .ok_or(AdmissionError::Overflow)?
+            .min(max_capacity)
+    };
     let mut capacities = Vec::with_capacity(config.layer_types.len());
     let mut live_bytes = 0_u64;
     for kind in &config.layer_types {
@@ -360,7 +396,15 @@ fn kv_growth_transition_peak(config: &Gemma4Config, context: usize) -> Result<u6
     let mut position = 0;
     while position < context {
         let tokens = crate::model::PREFILL_CHUNK.min(context - position);
-        let sliding_needed = sliding_capacity_needed(position, tokens, config.sliding_window)?;
+        let sliding_needed = if sliding_history {
+            position
+                .checked_add(tokens)
+                .ok_or(AdmissionError::Overflow)?
+                .min(config.sliding_window)
+                .max(1)
+        } else {
+            sliding_capacity_needed(position, tokens, config.sliding_window)?
+        };
         let current_sliding = capacities
             .iter()
             .zip(&config.layer_types)
@@ -411,7 +455,7 @@ fn kv_growth_transition_peak(config: &Gemma4Config, context: usize) -> Result<u6
     }
     debug_assert_eq!(
         live_bytes,
-        kv_bytes_for_context(config, context)?,
+        kv_bytes_for_context_with_sliding_history(config, context, sliding_history)?,
         "growth simulation must land on steady KV allocation for context {context}; capacities={capacities:?}"
     );
     Ok(peak)
@@ -425,8 +469,13 @@ pub fn kv_transition_peak_for_contexts(
     old_context: usize,
     new_context: usize,
 ) -> Result<u64, AdmissionError> {
-    kv_bytes_for_context(config, old_context)?
-        .checked_add(kv_bytes_for_context(config, new_context)?)
+    let sliding_history = crate::model::sliding_history_enabled();
+    kv_bytes_for_context_with_sliding_history(config, old_context, sliding_history)?
+        .checked_add(kv_bytes_for_context_with_sliding_history(
+            config,
+            new_context,
+            sliding_history,
+        )?)
         .ok_or(AdmissionError::Overflow)
 }
 
@@ -434,9 +483,14 @@ fn kv_load_transition_peak(
     config: &Gemma4Config,
     requested_context: usize,
 ) -> Result<u64, AdmissionError> {
-    let growth = kv_growth_transition_peak(config, requested_context)?;
+    let sliding_history = crate::model::sliding_history_enabled();
+    let growth = kv_growth_transition_peak(config, requested_context, sliding_history)?;
     let reset = kv_initial_bytes(config)?
-        .checked_add(kv_bytes_for_context(config, requested_context)?)
+        .checked_add(kv_bytes_for_context_with_sliding_history(
+            config,
+            requested_context,
+            sliding_history,
+        )?)
         .ok_or(AdmissionError::Overflow)?;
     Ok(growth.max(reset))
 }
@@ -620,6 +674,23 @@ mod tests {
     }
 
     #[test]
+    fn sliding_history_admission_matches_the_bounded_physical_ring() {
+        let config = fixture_config();
+        for context in [64, 1024, 2048, 4096, 8192] {
+            let steady = kv_bytes_for_context_with_sliding_history(&config, context, true).unwrap();
+            let growth = kv_growth_transition_peak(&config, context, true).unwrap();
+            assert!(growth >= steady);
+        }
+        let baseline = kv_bytes_for_context_with_sliding_history(&config, 8192, false).unwrap();
+        let history = kv_bytes_for_context_with_sliding_history(&config, 8192, true).unwrap();
+        assert_eq!(baseline - history, 16_781_312);
+        assert!(
+            kv_growth_transition_peak(&config, 8192, true).unwrap()
+                < kv_growth_transition_peak(&config, 8192, false).unwrap()
+        );
+    }
+
+    #[test]
     fn cache_transition_peak_charges_both_buffer_generations() {
         let config = fixture_config();
         let old = kv_bytes_for_context(&config, 2048).unwrap();
@@ -650,7 +721,7 @@ mod tests {
             let mut prior = 0;
             for context in [64, 1024, 2048, 4096, 8192] {
                 let steady = kv_bytes_for_context(&config, context).unwrap();
-                let growth = kv_growth_transition_peak(&config, context).unwrap();
+                let growth = kv_growth_transition_peak(&config, context, false).unwrap();
                 let reset = kv_initial_bytes(&config).unwrap() + steady;
                 let expected_peak = growth.max(reset);
                 assert!(growth >= steady, "growth transient below steady state");

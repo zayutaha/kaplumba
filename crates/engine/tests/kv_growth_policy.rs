@@ -423,12 +423,17 @@ fn bounded_history_keeps_only_live_tail_and_tracks_baseline_capacity() {
     assert_eq!(actual_values, vec![24, 40, 41, 42]);
     assert_eq!(cache.next_position(), 8);
 
+    for _ in 0..5 {
+        cache.reset_to_capacity(&device, 2).unwrap();
+        assert_eq!(cache.capacity(), 2);
+        assert_eq!(cache.baseline_capacity(), 2);
+        assert!(cache.uses_sliding_history());
+        assert_eq!(cache.next_position(), 0);
+        assert_eq!(cache.read_to_host().2, vec![EMPTY_POSITION; 2]);
+        cache.ensure_sliding_capacity(&device, 4, 4, 8).unwrap();
+        cache.advance(4);
+    }
     cache.reset_to_capacity(&device, 2).unwrap();
-    assert_eq!(cache.capacity(), 2);
-    assert_eq!(cache.baseline_capacity(), 2);
-    assert!(cache.uses_sliding_history());
-    assert_eq!(cache.next_position(), 0);
-    assert_eq!(cache.read_to_host().2, vec![EMPTY_POSITION; 2]);
 
     let short = device.new_buffer(2 * 2, MTLResourceOptions::StorageModeShared);
     let mut invalid_encoder = MetalEncoder::new(&queue).unwrap();

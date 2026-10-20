@@ -749,6 +749,12 @@ fn env_flag(name: &str) -> bool {
     value
 }
 
+pub(crate) fn sliding_history_enabled() -> bool {
+    std::env::var("KAPLUMBA_SLIDING_HISTORY")
+        .map(|raw| matches!(raw.trim(), "1" | "on" | "true" | "yes"))
+        .unwrap_or(false)
+}
+
 /// Cached `usize` switch, for the measurement aids that take a count. Read once
 /// for the same reason as [`env_flag`], and parsed once so a malformed value
 /// cannot be re-parsed per layer.
@@ -1159,7 +1165,7 @@ impl DecoderLayer {
     pub fn new(config: LayerConfig, weights: DecoderLayerWeights) -> Result<Self, ModelError> {
         config.validate()?;
         weights.validate(&config)?;
-        if !config.full_attention && env_flag("KAPLUMBA_SLIDING_HISTORY") {
+        if !config.full_attention && sliding_history_enabled() {
             let groups = config.q_heads / config.kv_heads;
             if (config.head_dim, groups) != (256, 2)
                 || attention_qk_for(groups, config.head_dim) != AttentionQk::Scalar
@@ -1212,7 +1218,7 @@ impl DecoderLayer {
                 config.kv_heads,
                 config.head_dim,
             )?
-        } else if env_flag("KAPLUMBA_SLIDING_HISTORY") {
+        } else if sliding_history_enabled() {
             GpuKvCache::new_sliding_history(
                 &device,
                 INITIAL_SLIDING_CACHE_CAPACITY,
