@@ -173,6 +173,12 @@ input-sign/scale vector equality before sharing one row across projections;
 otherwise use their distinct rows. K3-only guards remain intact; unsupported
 rate/codebook/layout/offset/shape/preparation cases use their established fallback.
 
+F10 screened one exact K4 QKV dispatch with bit-identical isolated outputs and
+a positive but noisy paired timing signal. F11 will test an opt-in product
+prototype with the existing per-projection transform rows and fallback. No
+model-level gain is established; the feature remains disabled by default until
+the exactness, coherence, memory, and repeated timing gates pass.
+
 ### R6 — Preserve the actual numerical and behavioral contract
 
 Require independent CPU state/MCG checks, actual production-PSO raw FP32 and

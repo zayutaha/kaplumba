@@ -456,6 +456,20 @@ The final pair range still includes timing outliers, so this justifies an
 isolated product prototype/full-model coherence screen, not a production speed
 claim or default route.
 
+### F11: opt-in product prototype for exact K4 fused QKV dispatch
+
+Port the screened one-dispatch Q/K/V kernel into the kernel library, keeping
+three packed-weight buffers, three independently offset transformed-input
+rows, three raw-output buffers, and shape metadata. Use the existing exact K4
+arithmetic and preserve each projection's own input, output, and packed offsets.
+Add a separate opt-in model route only for decode layers with V, K4 exact
+eligibility for all three projections, and either shared input signs or the
+already-proven multi-transform rows. Keep the current route as the default and
+fallback. Compare raw FP32 and final FP16 per-projection outputs against three
+serial exact dispatches, sabotage the projection routing, then verify full
+source/repack tokens before any admission. This tests whether launch savings
+survive in the engine; it is not by itself evidence for 15.8 tok/s.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |
@@ -524,8 +538,8 @@ and notes and commit it; record its immutable hash in a subsequent ledger update
 | R2 honest bandwidth/attribution | T1, T4, T12, T14 |
 | R3 measured bottleneck/budget | T1, T4, T6, T9, T10 |
 | R4 K4 integer extraction | T2, T5, T6 |
-| R5 exact K4 orchestration | F2, T3, T4a, T4b, conditional T7–T10 |
-| R6 output/behavior identity | T2, T3, T4a, T4b, T5–T11, T14 |
-| R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, T5, T7, T8, T11 |
-| R8 repeated valid performance | F2 screen, T1, T4c, T6, T7, T9, T10, T12, T14 |
-| R9 safe default/integration | T3, T11–T14 |
+| R5 exact K4 orchestration | F2, T3, T4a, T4b, F10, F11 |
+| R6 output/behavior identity | T2, T3, T4a, T4b, F10, F11, T5–T11, T14 |
+| R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, F10, F11, T5, T7, T8, T11 |
+| R8 repeated valid performance | F2 screen, F10 isolated screen, T1, T4c, F11, T6, T7, T9, T10, T12, T14 |
+| R9 safe default/integration | T3, F11, T11–T14 |

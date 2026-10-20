@@ -192,6 +192,20 @@ mechanisms rejected unless a new design independently qualifies.
     product prototype and full-model coherence screen; not a qualified model
     speed claim. Commit: `98079b8a` (ledger update pending).
 
+- [ ] **F11 — Add an opt-in exact K4 fused QKV kernel route**
+  - Files: `crates/kernels/src/linear_repacked.metal`, `crates/kernels/src/linear.rs`,
+    `crates/engine/src/model.rs`, focused kernel/engine tests, and this spec.
+  - Intent: add the F10 screened one-dispatch kernel and route eligible decode
+    layers through it only with `KAPLUMBA_K4_FUSED_QKV_EXPERIMENT=1`; keep the
+    standard path as the default and fallback. Preserve per-projection packed
+    offsets, input-transform offsets, outputs, and finalizers.
+  - Verify: exercise missing-V/ineligible layers and malformed shapes; compare
+    raw and final bits for each projection against serial exact dispatches;
+    sabotage Q/K/V routing and require the focused test to fail; run source/
+    repack greedy coherence before considering promotion. Measure full-model
+    paired decode only when `gpuq status` admits it without forced loading.
+  - Status: planned after F10 positive isolated screen.
+
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
 restore the mutation, update this checklist/notes immediately, and commit.
