@@ -72,7 +72,7 @@ reconstructs that estimator; runtime has an additional clamp described next.
 | Admission total including peak KV, 1 GiB driver/scratch allowance and 4.8 GiB headroom | **23.0566 GiB** | **23.8380 GiB** |
 | Space left out of 24 GiB under that formula for other non-reclaimable use | **0.9434 GiB** | **0.1620 GiB** |
 
-### A current estimator/runtime mismatch was found
+### Admission capacity mismatch found and corrected
 
 The loaded model sets `max_sequence_len = min(model_positions, requested_context)`
 at `model.rs:4686-4689` and passes it to cache growth (`:2048-2052`). Admission
@@ -90,11 +90,14 @@ the runtime clamps them to 16,384. Following the runtime bound gives:
 | Total with the same weight/reserve inputs | **22.9171 GiB** | **23.6985 GiB** |
 | Space remaining under that formula | **1.0829 GiB** | **0.3015 GiB** |
 
-The difference is 149,822,880 B (142.882 MiB). This is a demonstrated source-level
-accounting mismatch that can make admission more conservative. It does not
-allocate those extra bytes in the model, establish why an earlier run swapped,
-or explain wrong logits. A dynamic allocation trace and a boundary regression
-test remain necessary before changing the estimator.
+The difference was 149,822,880 B (142.882 MiB). T12a
+([code commit `deb58be6`](../4bpw-coherence-memory-pressure/tasks.md)) now caps
+steady, initial, growth, and reset estimates at the request's effective context,
+matching the runtime layer bound. The focused regression failed when the clamp
+was removed and passed after restoration; all admission unit tests pass. This
+corrects a conservative admission estimate. It does not reclaim physical RAM,
+establish why an earlier run swapped, or explain wrong logits. A dynamic
+allocation/footprint trace remains necessary to validate physical outcomes.
 
 Both tables are calculations from source and previously logged weight bytes, not
 newly measured physical footprints. The 1 GiB allowance already includes

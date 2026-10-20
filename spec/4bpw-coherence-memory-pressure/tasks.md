@@ -1,7 +1,7 @@
 # Tasks: 4 bpw coherence and memory pressure
 
-No implementation task is complete. Execute one task at a time. After its tests
-and required sabotage pass, update this file and `implementation_notes.md`, then
+Implementation is in progress. Execute one task at a time. After its tests and
+required sabotage pass, update this file and `implementation_notes.md`, then
 commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
 
 - [x] **T1 — Freeze baselines, corpus, and evidence format**
