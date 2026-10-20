@@ -200,13 +200,13 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     leave the path opt-in. Verify shared/different vectors, missing-V/full/SWA,
     scratch lifetime, source/repack route and stage/logit/token identity, plus a
     wrong K-row mutation. All source/repack/candidate/fallback diagnostic runs
-    required force-load; no default promotion. Commit: pending.
+    required force-load; no default promotion. Commit: `d63dd726`.
   - Outcome: 16 teacher-forced source/repack steps pass with no violations or
     differing layer/stage/logit values; 410 repacked projections use the exact
     K4 route. Captured candidate and fallback JSON compare bit-for-bit. A real
     K-to-Q-row mutation changes the 200-token stream at token104. These prove
     correctness under forced diagnostics, not normal memory admission. Commit:
-    pending.
+    `d63dd726`.
 
 - [ ] **T4c — Qualify transform reuse memory and end-to-end performance**
   - Files: this spec's evidence and notes; no product edits unless the route
