@@ -49,3 +49,12 @@
 - `attn_pass_state` grows to a prefill-chunk-sized online-softmax pass table and is needed while its attention dispatch executes. It remains allocated during decode/idle, but releasing it after every prefill would require queue/lifetime transitions and recreate it on the next prompt, directly affecting TTFT. Defer pending total performance/memory A/B; T4 is limited to the proven one-row output.
 - T3 was a source/lifetime audit only; no code or test changes. No model run. T4 must test one/two/1024-row scratch geometry and sabotage an attempted multi-row `last_hidden` assumption before committing.
 - T3 documentation commit: `aa8a6968`; checklist hash is recorded in the following ledger commit.
+
+## T4 — Right-size final head row, 2026-10-20
+
+- `ForwardScratch::last_hidden` now allocates exactly `hidden` BF16 elements. Existing `encode_copy_last_row` writes this one row; final normalization and vocabulary GEMV consume one row. The 1024-row allocation drops by 10,999,296 B (10.49 MiB), with no arithmetic or dispatch change.
+- Tests: `scripts/gpuq try -- cargo test -p kaplumba-engine --lib forward_scratch_accounting_tests -- --nocapture` passed 4/4. The suite creates 1-, 2-, and 1024-row scratch layouts and runs the actual Metal `encode_copy_last_row` with two three-element rows, asserting output `[4, 5, 6]`. `scripts/gpuq try -- cargo test -p kaplumba-engine --test real_forward_buffer the_scratch_budget_accepts_the_truth_and_rejects_a_new_buffer -- --exact` passed 1/1. Existing compiler warnings remain.
+- Fail-first sabotage restored `max_tokens * hidden` for `last_hidden`; `auxiliary_buffers_do_not_grow_with_prefill_rows` failed with `left: 12, right: 6` on the 1024-row case. Restored one-row allocation and reran both focused commands successfully. A preceding `--exact` invocation used an incomplete test name and ran zero tests; it is excluded from coverage evidence.
+- The updated Gemma 4 scratch arithmetic is 361,121,040 B at a 1024-row chunk. Combined T2+T4 allocation saving versus the previously complete census is 186,816,000 B (178.1 MiB; 0.187 GB). This is allocated-buffer arithmetic; full checkpoint physical footprint, speed, and bitwise end-to-end acceptance remain for T11.
+- No model weights were loaded. `gpuq status` at task start reported 0.1 GiB top-unused and 3,249 MiB swap; hardware tests were limited to small scratch and kernel fixtures.
+- T4 code/evidence commit: pending; record hash in the next ledger update.

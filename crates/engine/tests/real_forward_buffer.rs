@@ -433,7 +433,8 @@ fn real_model_prefill_scratch_is_independent_of_prompt_length() {
 /// `decode_partial_elements(32, 512)` = 16x32x514 = 263,168):
 ///
 /// ```text
-/// 5 x hidden x u16          55,050,240
+/// 4 x hidden x u16          44,040,192
+/// last_hidden x hidden x u16    10,752   <- one row, independent of chunk
 /// 4 x inter  x u16         176,160,768
 /// raw          x f32          88,080,384   <- 1024 * 21504
 /// 2 x split-K2 x 21504 x f32     344,064   <- raw_b and raw_c
@@ -443,14 +444,14 @@ fn real_model_prefill_scratch_is_independent_of_prompt_length() {
 ///        last_hidden, logits, capped, attn_partials, argmax_keys)
 ///                              2,153,232
 ///                            -----------
-///                            372,120,336
+///                            361,121,040
 /// ```
-const SCRATCH_BYTES_AT_PREFILL_CHUNK: u64 = 372_120_336;
+const SCRATCH_BYTES_AT_PREFILL_CHUNK: u64 = 361_121_040;
 
 /// Per-row budget, `~24 %` above [`SCRATCH_BYTES_AT_PREFILL_CHUNK`] / 1024 =
-/// 363,398.77 B. Still 143x below what a prompt-sized scratch would need (`raw`
+/// 352,657.27 B. Still 143x below what a prompt-sized scratch would need (`raw`
 /// alone is 672 MiB at 8192 tokens).
-const SCRATCH_BUDGET_BYTES_PER_ROW: u64 = 449_000;
+const SCRATCH_BUDGET_BYTES_PER_ROW: u64 = 438_000;
 
 /// The scratch census includes all 34 allocations through
 /// `ForwardScratch::all_buffers()`. `raw_b` and `raw_c` now use a checked
@@ -482,12 +483,10 @@ fn check_scratch_budget(scratch: u64, max_tokens: usize) {
 /// both and was 176,160,768 bytes low at 1024 rows.
 #[test]
 fn the_scratch_budget_accepts_the_truth_and_rejects_a_new_buffer() {
-    const BEFORE_T2: u64 = 547_937_040;
-    const OLD_UNDERREPORTED_TOTAL: u64 = 371_776_272;
+    const BEFORE_T4: u64 = 372_120_336;
     const ACTUALLY_ALLOCATED: u64 = SCRATCH_BYTES_AT_PREFILL_CHUNK;
 
-    assert_eq!(BEFORE_T2 - ACTUALLY_ALLOCATED, 175_816_704);
-    assert_eq!(ACTUALLY_ALLOCATED - OLD_UNDERREPORTED_TOTAL, 344_064);
+    assert_eq!(BEFORE_T4 - ACTUALLY_ALLOCATED, 10_999_296);
 
     check_scratch_budget(ACTUALLY_ALLOCATED, PREFILL_CHUNK);
 

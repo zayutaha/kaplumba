@@ -3853,7 +3853,11 @@ impl ForwardScratch {
             token_ids_decode,
             host_tokens,
             active_slot: 0,
-            last_hidden: u16_elements(max_tokens, hidden)?,
+            // The head only consumes the final row, copied from the last
+            // prefill/decode activation by `encode_copy_last_row`.
+            // The head only consumes the final row, copied from the last
+            // prefill/decode activation by `encode_copy_last_row`.
+            last_hidden: u16_elements(1, hidden)?,
             logits: u16_elements(1, vocab)?,
             capped: u16_elements(1, vocab)?,
             // One (m, l, O[head_dim]) partial per (KV split, query head) for the
@@ -3966,7 +3970,11 @@ fn decode_auxiliary_elements(
 
 #[cfg(test)]
 mod forward_scratch_accounting_tests {
+    use super::system_device;
     use super::{ForwardScratch, decode_auxiliary_elements};
+    use kaplumba_kernels::elements::ElementKernels;
+    use kaplumba_kernels::encoder::MetalEncoder;
+    use metal::MTLResourceOptions;
 
     #[test]
     fn scratch_census_includes_all_three_f32_accumulators() {
@@ -3978,7 +3986,7 @@ mod forward_scratch_accounting_tests {
         // Shape-derived total for the 2-row fixture, including fixed sampler
         // and host-token buffers. A buffer omitted from all_buffers() makes
         // this assertion fail even if the census is internally self-consistent.
-        assert_eq!(scratch.resident_bytes(), 165_572);
+        assert_eq!(scratch.resident_bytes(), 165_566);
         assert_eq!(
             scratch.resident_bytes(),
             scratch
@@ -4013,11 +4021,33 @@ mod forward_scratch_accounting_tests {
         for scratch in [&one, &two, &prefill] {
             assert_eq!(scratch.raw_b.length(), 40);
             assert_eq!(scratch.raw_c.length(), 40);
+            assert_eq!(scratch.last_hidden.length(), 6);
             assert_eq!(
                 scratch.raw.length(),
                 (scratch.max_tokens * 5).max(8) as u64 * 4
             );
         }
+    }
+
+    #[test]
+    fn one_row_head_scratch_receives_the_final_activation_row() {
+        let device = system_device().unwrap();
+        let queue = device.new_command_queue();
+        let elements = ElementKernels::shared().unwrap();
+        let input = device.new_buffer(2 * 3 * 2, MTLResourceOptions::StorageModeShared);
+        let scratch = ForwardScratch::new(2, 3, 4, 2, 5, 8, 6, 7).unwrap();
+        unsafe {
+            let rows = [1u16, 2, 3, 4, 5, 6];
+            std::ptr::copy_nonoverlapping(rows.as_ptr(), input.contents() as *mut u16, rows.len());
+        }
+        let mut encoder = MetalEncoder::new(&queue).unwrap();
+        elements
+            .encode_copy_last_row(&mut encoder, &input, &scratch.last_hidden, 2, 3)
+            .unwrap();
+        encoder.commit_and_wait().unwrap();
+        let output =
+            unsafe { std::slice::from_raw_parts(scratch.last_hidden.contents() as *const u16, 3) };
+        assert_eq!(output, &[4, 5, 6]);
     }
 }
 
