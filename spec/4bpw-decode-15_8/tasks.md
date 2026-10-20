@@ -256,7 +256,7 @@ mechanisms rejected unless a new design independently qualifies.
     +9.5/+16.9/+15.9%, median+15.9%. All six 200-token response texts match.
     Earlier non-interleaved runs are retained but excluded. The runs were
     forced (`safe_context=0`), so this is diagnostic only and cannot qualify
-    15.8 tok/s. Commit: pending.
+    15.8 tok/s. Evidence commit: `e33e2f1c` (ledger update pending).
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

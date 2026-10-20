@@ -954,5 +954,5 @@ and prefill research files remain untouched.
   `678c772f` and new source commit is `23ba5cc9`.
 - F12b is complete as a forced diagnostic comparison; normal memory admission,
   A/A-clean repeated qualification, and the15.8 tok/s target remain open.
-- F12b evidence commit: pending.
+- F12b evidence commit: `e33e2f1c`; status/hash ledger update: pending.
 
