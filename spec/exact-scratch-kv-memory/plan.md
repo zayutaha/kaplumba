@@ -1,0 +1,76 @@
+# Technical plan
+
+## Architecture and data flow
+
+Baseline: `TextModel` owns `ForwardScratch`, a persistent forward queue, and one GPU cache per layer. Scratch grows to prefill chunk size and stays allocated. Full caches use a 1.25x growth ladder. Sliding caches reserve history plus incoming chunk before attention; current `sliding_capacity_needed` returns `min(position, window) + tokens`. At steady 1024-row chunks this can retain 2048 slots per sliding layer.
+
+Proposed sequence:
+
+1. Establish a truthful allocation census and matched baseline.
+2. Size auxiliary decode accumulators from consumer geometry without changing their kernels.
+3. Audit scratch lifetimes; implement only isolated savings that preserve queue ordering and speed.
+4. Prototype a sliding history ring plus existing current-chunk scratch. A logical accessor maps the baseline attention traversal to either source. Apply identical masks and operations in the same reduction groups, then commit the final window to the ring after readers finish.
+5. Audit full-cache allocation and migration independently. Keep existing growth unless a candidate proves an improvement.
+6. Reconcile admission and lifecycle accounting; validate combined behavior.
+
+The sliding proposal is not yet a proven implementation. Existing kernels can traverse physical ring order, so chronological access is not automatically bitwise equivalent. The prototype must reproduce baseline visitation/padding/reduction ordering, including tile boundaries and masked lanes, or stop. Separate attention passes followed by a softmax merge are not an acceptable shortcut.
+
+## Source touchpoints
+
+| File | Current role | Intended work |
+|---|---|---|
+| `crates/engine/src/model.rs` | Scratch allocation/accounting, decode consumers, prefill queue, reset | Complete census, bounded auxiliary accumulators, lifetime analysis, sliding staging integration |
+| `crates/engine/src/gpu_cache.rs` | FP16 buffers, positions, 1.25x full growth, sliding growth | Logical history ownership, exact migration/commit lifecycle, measured capacity improvements |
+| `crates/engine/src/admission.rs` | Cache size and transition simulation | Match actual proposed geometry and queue-retained overlap |
+| `crates/kernels/src/linear.rs` | Fused decode dispatch and scratch consumption | Consumer capacity calculations/checks; preserve selected kernels |
+| `crates/kernels/src/attention.rs`, `attention.metal` | Attention dispatch and reductions | Gated two-source accessor preserving baseline evaluation order |
+| `crates/kernels/src/elements.rs`, `elements.metal` | Norm/RoPE and cache append | Only if required for exact delayed ring commit; preserve rounding |
+| `crates/engine/tests/` | Numeric, lifecycle, and physical-memory checks | Focused fail-first tests and serialized real-model comparisons |
+| `spec/exact-scratch-kv-memory/` | Work record | Evidence, tasks, and notes updated per step |
+
+Before kernel work, read applicable present references under `reference/omlx` and record exact path:line citations. Locate any other reference checkout before using it. References inform the design but cannot replace parity against this engine's baseline. No reference files are edited.
+
+## Interfaces and formats
+
+- No public API, checkpoint, or on-disk KV format changes.
+- Add an internal checked scratch geometry calculation based on output widths, maximum active split count, alignment, and route needs. Avoid magic 1 MiB limits; that was an estimate, not a verified bound.
+- If the sliding prototype passes, introduce internal history/current-source descriptors with explicit buffers, offsets, logical positions, lengths, and strides. Dispatch validates bounds before encoding. Exact signatures are chosen after the lifetime/order audit and recorded here before implementation.
+- Census records include allocation identity, logical owner, byte size, phase, and retained-until boundary. Summarize unique allocations rather than summing aliases.
+- Store evidence with binary/source identity, checkpoint/layout, input IDs, seed, environment flags, capacities, per-route identity, mismatch location, timing samples, and memory telemetry. Do not save full prompts containing private user data.
+
+## Expected savings and units
+
+- `raw_b` and `raw_c` each currently allocate `max(rows * 21504, 262144) * 4` bytes for this model. At 1024 rows that is 84 MiB each. A hypothetical 1 MiB bound each would save 166 MiB; T2 determines the real bound.
+- Removing 1024 excess sliding slots across 50 layers would remove `50 * 1024 * (16 * 256 * 4 + 4) = 839065600` bytes, or 800.1953125 MiB, before any replacement storage.
+- Combined illustrative saving is 966.1953125 MiB, about 0.944 GiB / 1.013 GB. Added metadata/staging and unchanged live buffers must be subtracted. Neither this estimate nor the previously discussed 17 GiB subtotal is a physical-footprint acceptance result.
+- Byte accounting may improve without equivalent resident-memory improvement when untouched pages were never resident. Measure both.
+
+## Sequencing and dependencies
+
+Documentation is D0; stop after its delivery. Following separate implementation authorization: T1 baseline/accounting → T2 scratch geometry → T3 scratch lifetime audit → T4 bounded reuse if feasible. T5 sliding order audit → T6 kernel prototype → T7 cache integration follow the corrected baseline. T8 audits full growth independently after T1. T9 reconciles admission/lifecycle after accepted T2/T4/T7/T8 changes. T10 correctness and T11 physical/performance acceptance close the work. Split any implementation task further if its audited diff cannot be independently verified and reverted.
+
+## Risks and fallbacks
+
+- **Bitwise reduction mismatch:** retain existing sliding path; record first divergent operation and do not replace exactness with tolerance.
+- **Extra indexing or commit copies slow attention:** reject the candidate, including if memory improves. Preserve chunk size and baseline route for A/B.
+- **Aliasing changes hazards or overlaps pipelined decode:** keep separate tracked buffers. Do not add synchronization unless the full performance gate passes.
+- **Releasing prefill scratch worsens next-turn TTFT:** keep it resident or use proven lifetime reuse; idle savings alone do not satisfy the speed requirement.
+- **Smaller full-KV rungs increase copies:** keep the existing 1.25x ladder unless transition-inclusive evidence favors the candidate.
+- **Baseline coherence/admission blocked:** use small synthetic tests for development, but leave full-model acceptance pending. `spec/4bpw-coherence-memory-pressure` retains ownership of its unresolved coherence and admission gates.
+- **Host memory unavailable:** obey `gpuq`; do useful non-model work. Do not terminate unrelated processes or force unsafe acceptance runs.
+- **Dirty working tree:** freeze relevant source state; preserve unrelated edits and stage only owned files. Worktrees use separate `CARGO_TARGET_DIR`.
+
+## Requirement mapping
+
+| Requirement | Tasks |
+|---|---|
+| R1 accounting/baseline | T1, T9, T11 |
+| R2 decode scratch | T2, T10 |
+| R3 scratch reuse | T3, T4, T10, T11 |
+| R4 sliding KV | T5, T6, T7, T10, T11 |
+| R5 full KV | T8, T9, T10, T11 |
+| R6 lifecycle/admission | T7, T8, T9, T10 |
+| R7 exactness | T2–T10 |
+| R8 memory | T1, T9, T11 |
+| R9 performance | T1, T4, T7, T8, T11 |
+| R10 discipline | All tasks |
