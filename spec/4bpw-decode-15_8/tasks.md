@@ -100,12 +100,12 @@ mechanisms rejected unless a new design independently qualifies.
     real K4 shapes/tails/offsets, wrong-half and wrong-wrap mutations fail,
     compiled load/register identity and paired cold full-kernel/A/A screen.
     Cancel if output differs or the compiler does not reduce the load path.
-    - Outcome: all32,768 word-basis pairs passed, with exact raw/final bits on
-      12 synthetic shapes and real Gate/Down/K projection fixtures. Swapping the
-      32-bit halves failed at lane1. Three 16-pair rotating screens were slower:
-      −3.21% Gate, −1.95% wide Gate, −3.18% Down; each beats the A/A spread in
-      the wrong direction. Cancelled; no product change. Shader instruction and
-      register identity not separately inspected. Commit: pending.
+  - Outcome: all32,768 word-basis pairs passed, with exact raw/final bits on
+    12 synthetic shapes and real Gate/Down/K projection fixtures. Swapping the
+    32-bit halves failed at lane1. Three 16-pair rotating screens were slower:
+    −3.21% Gate, −1.95% wide Gate, −3.18% Down; each beats the A/A spread in
+    the wrong direction. Cancelled; no product change. Shader instruction and
+    register identity not separately inspected. Commit: `c6926430`.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
