@@ -35,6 +35,88 @@ whole-model gain is insufficient. No production implementation is claimed yet.
   top-unused, existing swap1772MiB. This small synthetic test did not load the
   checkpoint or change model memory admission.
 
+### T4b — model wiring in progress
+
+- Added an opt-in `KAPLUMBA_K4_TRANSFORM_REUSE=1` path, requiring the existing
+  `KAPLUMBA_K4_COLMAJOR_W2_EXACT=1` switch. The default remains the existing
+  recompute path. Route eligibility checks K4/MCG/column-major, packed offset
+  alignment, no `KAPLUMBA_OWN_GEMV`, distinct complete input-sign vectors, equal
+  projection input widths, actual producer availability, and no
+  `input_transform` ablation. The request is cached once per process; descriptor
+  checks avoid new per-projection environment locks.
+- Q/K/V consumers now have offsets0, `2*K`, and `4*K` bytes; Gate/Up have0 and
+  `2*K`. Only ordinary one-token K4 GEMV consumers use nonzero offsets. Shared
+  transforms remain on the existing offset-zero path; absent V, cross-layer
+  precomputed norm, unsupported descriptors, and prefill keep existing behavior.
+  Existing precompute dispatch order keeps all consumers ahead of MLP scratch
+  reuse and Down's offset-zero transform.
+- Added checked byte-offset arithmetic and CPU tests for exact K4 descriptor
+  selection and computed offsets. `cargo check -p kaplumba-engine` passes. The
+  direct T4a GPU test passes after restoring two separate deliberate mutations:
+  (1) GEMV reads row0 instead of row1; (2) input transform writes row0 instead
+  of row1. Each produces a clear all-output bitwise mismatch. These prove the
+  direct interface, not the model's QKV/MLP role mapping.
+- Whole-model teacher-forced parity, source/repack greedy identity, selected
+  role mutation, memory/swap regression, and the unprofiled31/200 A/B remain
+  outstanding. `scripts/gpuq status` repeatedly reports only about1.0GiB
+  top-unused and1772MiB existing swap; no checkpoint was loaded in this phase.
+  Do not claim a production quality or tok/s result until those checks run.
+
+### T4b forced diagnostic screen — 2026-10-20
+
+- The normal admission gate rejected the verified repack at context16384:
+  estimated peak24,607,001,404B versus14,394,277,888B reclaimable,
+  `safe_context=0`. Following the user's earlier force-load instruction, ran
+  six31-prompt/200-token diagnostics with `KAPLUMBA_FORCE_LOAD=1`; none is valid
+  acceptance or a normally admitted performance run. Each run pinned
+  16,059,351,040B.
+- Alternating order was baseline/reuse for three pairs. Rates: baseline
+  13.442/13.361/13.312 tok/s; reuse13.484/13.405/13.409. Medians13.361 and
+  13.409 (+0.36%, about0.27ms/token saved). This is far below the11.54ms/token
+  required from the historical13.36 baseline and comparable to observed
+  run-to-run spread. Do not call it a demonstrated speed improvement or target
+  progress.
+- All six repack streams were byte-identical at200 token IDs; a source-checkpoint
+  run with reuse also matched. This is one greedy prompt, not full teacher-forced
+  or layerwise quality proof.
+- `vm.swapusage` stayed at1,772MiB, but top-unused remained0.6–0.9GiB and every
+  load required the diagnostic override, so the screen cannot qualify memory or
+  performance. Logs:
+  `evidence/force-{baseline,reuse}-screen-{1,2,3}.log` and
+  `evidence/force-source-reuse-screen-1.log`; each records `safe_context=0`.
+- `rate4_colmajor_bit_exact` does not pass as a whole-file suite in either mode:
+  with the exact route flag, a test explicitly asserting default routing fails;
+  without it, the new offset test refuses to run. Both modes also report the
+  existing `the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference`
+  threshold failure (142/1024 K4 fp16 values differ by1 ULP). The focused exact
+  offset test passes with its required flag; all4 kernel offset unit tests and
+  all196 engine library tests pass. Do not claim the integration suite passes.
+- T4b remains in progress; this transform-reuse screen is too small to approach
+  the target. Next test the new F5 adjacent-word load hypothesis, then return to
+  full T4b gates only when normally admitted model runs are feasible.
+
+### F5 — direct adjacent 64-bit load rejected — 2026-10-20
+
+- Probe: `research/ulong_pair_load.swift`; it clones the exact K4 production
+  kernel and replaces the two adjacent `uint` expressions with a device `ulong`
+  read, reinterpreted as low/high words. Lane0 retains its direct ring-wrap
+  loads; every other lane uses the candidate. No MCG decode, float accumulation,
+  K order, finalizer, or reduction changed.
+- `scripts/gpuq try -- swift spec/4bpw-decode-15_8/research/ulong_pair_load.swift "$PWD"`
+  passed all32,768 word-basis pairs, raw and finalized identity on12 synthetic
+  shapes (including K tails), and real checkpoint Gate, Down, and K fixtures.
+  The `KAPLUMBA_WORD_SABOTAGE=half-order` mutation failed at
+  `bit=0 lane=1 previous=0 expected=1` (exit1); positive code was rerun before
+  the mutation.
+- Cold rotating 407–462MB working-set A/B used16 interleaved pairs plus8 A/A
+  pairs per shape. Baseline/candidate medians in ms per projection:
+  5376x4096:0.049239/0.050886 (−3.21%); 5376x21504:0.227821/0.232495
+  (−1.95%); 21504x5376:0.234993/0.242765 (−3.18%). The negative deltas are
+  consistently larger than the corresponding A/A variation. Reject F5.
+- No product files changed for F5. Compiled instruction/register identity was
+  not collected because qualified full-kernel timing already regressed. This
+  reports no measured physical-bandwidth change.
+
 ## 2026-10-20 — Scope confirmation and project audit
 
 The user confirmed ordinary decode, the fixed 31/200-token short benchmark,

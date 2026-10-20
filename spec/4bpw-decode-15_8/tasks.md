@@ -90,6 +90,23 @@ mechanisms rejected unless a new design independently qualifies.
     indexed/rotate is neutral on Gate and slower on Down. No qualified speed
     gain. Preserve F2 reuse as the tested recommendation. Commit: `57bb53c0`.
 
+- [x] **F5 — Test direct 64-bit adjacent-word loads**
+  - Files: isolated `research/ulong_pair_load.swift` and `research/` Metal
+    source/evidence only unless the variant qualifies; implementation notes.
+  - Intent: replace two 32-bit adjacent-word source loads with one aligned or
+    verified device-supported 64-bit load and half rotation, retaining the
+    exact ulong extraction, MCG decode, FP operation order and lane31 ring wrap.
+  - Verify: every-lane/boundary word fixtures, raw and finalized equality on
+    real K4 shapes/tails/offsets, wrong-half and wrong-wrap mutations fail,
+    compiled load/register identity and paired cold full-kernel/A/A screen.
+    Cancel if output differs or the compiler does not reduce the load path.
+    - Outcome: all32,768 word-basis pairs passed, with exact raw/final bits on
+      12 synthetic shapes and real Gate/Down/K projection fixtures. Swapping the
+      32-bit halves failed at lane1. Three 16-pair rotating screens were slower:
+      −3.21% Gate, −1.95% wide Gate, −3.18% Down; each beats the A/A spread in
+      the wrong direction. Cancelled; no product change. Shader instruction and
+      register identity not separately inspected. Commit: pending.
+
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
 restore the mutation, update this checklist/notes immediately, and commit.
@@ -168,6 +185,14 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     identity and interleaved unprofiled whole-model A/B. Geometry32 first;
     measure64 separately only if justified. No default promotion until all
     existing quality/memory and application benefit gates pass. Commit: pending.
+  - Screen: three forced-load 31/200 pairs measured baseline 13.442/13.361/13.312
+    and reuse 13.484/13.405/13.409 tok/s; medians 13.361 and 13.409 (+0.36%).
+    All 200-token IDs match across the six runs and one source-checkpoint run.
+    `KAPLUMBA_FORCE_LOAD=1` was required with `safe_context=0`; top-unused stayed
+    below0.9GiB and existing swap stayed1,772MiB. This is diagnostic only, not
+    acceptance or a commit gate. Raw logs:
+    `evidence/force-{baseline,reuse}-screen-{1,2,3}.log`,
+    `evidence/force-source-reuse-screen-1.log`.
 
 - [ ] **T5 — Implement an isolated native-32 K4 extractor candidate**
   - Gate: F0 rejected the tested spelling; do not repeat it unchanged. Recover

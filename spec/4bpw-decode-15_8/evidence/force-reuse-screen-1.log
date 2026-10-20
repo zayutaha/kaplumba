@@ -1,0 +1,19 @@
+loading Gxma-4-bit-split-repacked-verified-20261020 · EXL3 4/8 bpw · MCG · column-major ...
+memory admission: available=18104827904 B physical=25769803776 B swap_used=1858401731 B weights=16077993060 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=2181898240 B kv_transition_peak=2301305764 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=16384
+memory admission diagnostic override KAPLUMBA_FORCE_LOAD=1: estimated_peak=24607001404 B available=18104827904 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=16059351040 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 12996 ms
+weight placement: checkpoint=20041212740 B text=18889725668 B vision=1151487072 B vision_tensors=356 vision_shared_pages=0 vision_shared_page_bytes=0 B mapped_embedding=2818572288 B arena=18503396 B pinned=16052649984 B (unique=16059351040 B) residency=16077854436 B alignment_copies=0 B
+To understand why the sky is blue, we have to look at three fundamental components: the nature of sunlight, the composition of Earth’s atmosphere, and a physical phenomenon called **Rayleigh scattering**.
+
+### 1. The Nature of Sunlight
+Although sunlight appears white to our eyes, it is actually composed of all the colors of the visible spectrum—red, orange, yellow, green, blue, indigo, and violet. Each of these colors travels as a wave with a different wavelength:
+*   **Red light** has longer, lazier wavelengths.
+*   **Blue and violet light** have much shorter, choppier wavelengths.
+
+### 2. The Earth’s Atmosphere
+The Earth is surrounded by an atmosphere made up primarily of nitrogen (78%) and oxygen (21%) molecules. These molecules are incredibly small—much smaller than the wavelength of visible light. Because they are so small, they affect different colors of light differently.
+
+### 3.
+token_ids: 2021 3050 3217 506 7217 563 3730 236764 692 735 531 1385 657 1806 11001 6237 236787 506 4135 529 26808 236764 506 9637 529 10824 236858 236751 11661 236764 532 496 5663 20284 2760 5213 30958 53700 19389 84750 108 10354 236743 236770 236761 669 15007 529 146430 107 13518 26808 7412 2173 531 1023 6114 236764 625 563 3643 16635 529 784 506 7913 529 506 11325 11731 237028 1192 236764 11167 236764 7070 236764 3826 236764 3730 236764 108355 236764 532 39261 236761 7714 529 1239 7913 33036 618 496 6794 607 496 1607 19897 236787 107 236829 139 1018 9264 2214 1018 815 4890 236764 53753 1099 57583 236761 107 236829 139 1018 16520 532 39261 2214 1018 735 1623 20532 236764 2096 612 1099 57583 236761 108 10354 236743 236778 236761 669 10824 236858 236751 152418 107 818 10824 563 18211 684 614 11661 1603 872 13336 529 19846 568 236832 236828 11376 532 12123 568 236778 236770 11376 13757 236761 3143 13757 659 20068 1944 237028 58668 7100 1082 506 19897 529 11325 2214 236761 8468 901 659 834 1944 236764 901 4208 1607 7913 529 2214 22793 236761 108 10354 236743 236800 236761
+prompt_tokens=31 generated_tokens=200 stopped_on_eos=false load_ms=12996.388 ttft_ms=1421.531 prefill_tok_s=21.813 decode_tok_s=13.484 peak_resident_pages_bytes=16655482880

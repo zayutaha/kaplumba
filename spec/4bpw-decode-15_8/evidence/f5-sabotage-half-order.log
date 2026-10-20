@@ -1,0 +1,2 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) default_math=true sabotage=half-order
+FAIL GPU word basis kind=ulongpair bit=0 lane=1 previous=0 expected=1

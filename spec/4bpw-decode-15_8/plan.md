@@ -285,6 +285,14 @@ earlier ordinary projection overwrite later prepared rows. Preserve missing-V,
 shared-vector, disabled-preparation, prefill and unsupported-descriptor fallback
 behavior; never set `pretransformed=true` using only vector inequality.
 
+Implementation isolation: T4b's route is opt-in through both
+`KAPLUMBA_K4_COLMAJOR_W2_EXACT=1` and
+`KAPLUMBA_K4_TRANSFORM_REUSE=1`. The latter defaults off. Enable reuse only when
+the corresponding producer ran, complete SUH vectors differ, all participating
+projections are K4 MCG column-major with aligned packed offsets, and input
+transform ablation is off. Otherwise retain the existing consumer path. This
+keeps baseline and candidate selectable in one built binary for the 31/200 A/B.
+
 No extra scratch is required. Projection finalization cannot overwrite the
 prepared input rows; Gate/Up rows expire after their last projection, before
 the Down transform reuses scratch. Verify lifetimes through the actual engine
@@ -326,6 +334,29 @@ must execute the exchange, including source lanes whose exchanged result is
 later replaced by a direct load. First require actual compiled output identity;
 the F0 integer proof did not preserve its FP contract. No physical-traffic
 halving claim follows from reducing source-level duplicated loads.
+
+### F5: test a direct 64-bit adjacent-word load
+
+The exact K4 body currently issues two scalar 32-bit loads per lane for
+`t[j0]`/`t[j1]`, then concatenates their halves into one 64-bit extraction
+window. F4 reduced this to one 32-bit load plus a SIMD exchange, but every
+exchange spelling was neutral or slower. A different candidate is one direct
+64-bit load at the lane's `j0` address, rotate its 32-bit halves to preserve the
+existing concatenation, then shift by the existing lane-uniform amount. Lane31
+crosses the trellis ring boundary, so retain the original two-load expression
+for that lane; no out-of-bounds speculative read is allowed. Do not change
+`decode_state_mcg`, the FP multiply/add sequence, K traversal, or reduction.
+
+First prove the little-endian pair assembly on every lane, including lane31,
+with deterministic word-basis fixtures, actual compiled raw-FP and finalized
+outputs on real K4 shapes/tails/offsets, and a deliberate wrong-half/rotation
+mutation that fails. Inspect the compiled shader for actual load instruction
+reduction and register/limiter changes. Only if exact and compiled as intended,
+run cold rotating full-kernel ABBA/A/A screens. A 64-bit source load is not a
+physical-traffic reduction claim: both adjacent words were already on the same
+128B lines. Cancel if it emits the same loads, raises register pressure, or
+cannot beat A/A. Full-model quality, normal-admission memory, and15.8 remain
+separate gates.
 
 ## 5. File/module touchpoints
 
