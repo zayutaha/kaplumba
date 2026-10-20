@@ -782,6 +782,67 @@ mod tests {
         assert_eq!(positions[0], EMPTY_POSITION);
     }
 
+    /// Reconstruct the baseline's physical-slot walk after the cache append.
+    /// This is the oracle for a later history/current-scratch accessor: the
+    /// attention kernel visits `0..key_count`, where each physical ring slot
+    /// contains its latest absolute position, so order rotates after wrap.
+    fn baseline_sliding_visit(
+        end: usize,
+        capacity: usize,
+        window: usize,
+        query_position: usize,
+    ) -> Vec<(usize, usize)> {
+        let key_count = end.min(capacity);
+        (0..key_count)
+            .filter_map(|slot| {
+                let position = if end <= capacity {
+                    slot
+                } else {
+                    slot + ((end - 1 - slot) / capacity) * capacity
+                };
+                (position <= query_position && query_position - position < window)
+                    .then_some((slot, position))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn sliding_attention_oracle_pins_window_edges_chunk_and_physical_wrap_order() {
+        // Before wrap, physical order is chronological. At end=10 with an
+        // eight-slot baseline ring, slots 0 and 1 contain 8 and 9, followed by
+        // the still-resident older positions 2..7. A chronological rewrite
+        // would change the online-softmax recurrence order for query 9.
+        assert_eq!(
+            baseline_sliding_visit(4, 8, 4, 3),
+            vec![(0, 0), (1, 1), (2, 2), (3, 3)]
+        );
+        assert_eq!(
+            baseline_sliding_visit(8, 8, 4, 4),
+            vec![(1, 1), (2, 2), (3, 3), (4, 4)]
+        );
+        assert_eq!(
+            baseline_sliding_visit(10, 8, 4, 7),
+            vec![(4, 4), (5, 5), (6, 6), (7, 7)]
+        );
+        assert_eq!(
+            baseline_sliding_visit(10, 8, 4, 9),
+            vec![(0, 8), (1, 9), (6, 6), (7, 7)]
+        );
+
+        // The same predicate excludes the key exactly `window` positions back
+        // and future keys. The active GQA body pads its key axis to a 32-key
+        // tile; those padded lanes must stay inactive and add zero weight.
+        let visit = baseline_sliding_visit(10, 8, 4, 9);
+        assert!(visit.iter().all(|(_, p)| 9 - p < 4));
+        assert!(visit.iter().any(|(_, p)| *p == 6));
+        assert!(!visit.iter().any(|(_, p)| *p == 5 || *p > 9));
+        assert_eq!(
+            baseline_sliding_visit(10, 8, 4, 7),
+            vec![(4, 4), (5, 5), (6, 6), (7, 7)]
+        );
+        assert_eq!(8_usize.div_ceil(32) * 32 - 8, 24);
+    }
+
     /// The whole point of F3: the ladder over-allocates by strictly less than a
     /// quarter, for every position a run can reach, and still lands exactly on
     /// the bound rather than short of it.
