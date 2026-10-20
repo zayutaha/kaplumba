@@ -57,4 +57,4 @@
 - Fail-first sabotage restored `max_tokens * hidden` for `last_hidden`; `auxiliary_buffers_do_not_grow_with_prefill_rows` failed with `left: 12, right: 6` on the 1024-row case. Restored one-row allocation and reran both focused commands successfully. A preceding `--exact` invocation used an incomplete test name and ran zero tests; it is excluded from coverage evidence.
 - The updated Gemma 4 scratch arithmetic is 361,121,040 B at a 1024-row chunk. Combined T2+T4 allocation saving versus the previously complete census is 186,816,000 B (178.1 MiB; 0.187 GB). This is allocated-buffer arithmetic; full checkpoint physical footprint, speed, and bitwise end-to-end acceptance remain for T11.
 - No model weights were loaded. `gpuq status` at task start reported 0.1 GiB top-unused and 3,249 MiB swap; hardware tests were limited to small scratch and kernel fixtures.
-- T4 code/evidence commit: pending; record hash in the next ledger update.
+- T4 code/evidence commit: `d871c32f`.
