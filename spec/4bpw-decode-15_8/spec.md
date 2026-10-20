@@ -1,11 +1,11 @@
 # Specification: 4 bpw decode at 15.8 tok/s
 
-Status: **draft updated from F0–F4 tests; small reuse candidate found;
-15.8 tok/s and full-model acceptance unproven**.
-The user stopped coding and requested a project audit and a new specification.
-The user subsequently requested thorough feasibility tests to decide whether
-the plan is worth implementing. Bounded isolated probes and necessary measured
-validation are authorized; product integration remains future work.
+Status: **implementation authorized; F0–F4 feasibility complete; 15.8 tok/s
+and full-model acceptance remain unproven**.
+The user authorized implementation and directed continued work until the
+ordinary decode target reaches 15.8 tok/s. Begin with the tested F2 transform
+reuse mechanism, then continue with measured, bit-exact candidates until the
+whole-model acceptance gate passes. Do not treat microbenchmarks as that gate.
 
 ## Goal
 
@@ -226,8 +226,8 @@ fallback and do not silently shrink context to reach the speed gate.
 
 ## Open questions
 
-None about scope. The user confirmed the summarized short-prompt, ordinary-decode,
-bit-identical scope with bandwidth measured separately, then authorized thorough
-feasibility testing while keeping product integration as future work.
+None about scope. The user confirmed the short-prompt ordinary-decode,
+bit-identical scope with bandwidth measured separately, authorized feasibility
+testing, and then authorized implementation through the 15.8 tok/s target.
 Performance feasibility and candidate benefit remain engineering hypotheses to
-test, not unresolved user preferences or established guarantees.
+test, not established guarantees.

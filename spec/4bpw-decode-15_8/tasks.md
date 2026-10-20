@@ -1,9 +1,9 @@
 # Tasks: exact 4 bpw decode at 15.8 tok/s
 
-Scope confirmed 2026-10-20. Specification drafting is complete when its documents
-are reviewed for consistency and committed. The user subsequently authorized
-thorough isolated feasibility tests. Product integration tasks remain future
-work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
+Scope confirmed 2026-10-20. The user authorized implementation through the
+15.8 tok/s whole-model target after F0–F4 feasibility research. Overall
+acceptance remains unproven. Follow `plan.md` dependencies and keep failed
+mechanisms rejected unless a new design independently qualifies.
 
 - [x] **F0 — Test whether the proposed work is worth implementing**
   - Files: isolated research sources/evidence under this spec and its notes;
@@ -141,9 +141,9 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     Record whether further kernel work has a plausible measured budget.
     Commit: pending.
 
-- [ ] **T4a — Expose validated transformed-input offsets**
+- [ ] **T4a — Expose validated transformed-input offsets** *(in progress)*
   - Files: `crates/kernels/src/linear.rs`, focused buffer/route tests, callers
-    only as needed for a default offset0. Product work requires authorization.
+    only as needed for default offset0 behavior.
   - Intent: make an already prepared K4 input row bindable without changing its
     arithmetic. Check alignment, overflow/extent and route support before GPU
     encoding; preserve existing offset0 behavior.

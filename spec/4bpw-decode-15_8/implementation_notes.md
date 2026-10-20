@@ -1,5 +1,14 @@
 # Implementation notes: 4 bpw decode at 15.8 tok/s
 
+## 2026-10-20 — User authorized implementation through target
+
+The user explicitly directed implementation and continued work until the
+15.8 tok/s whole-model decode target is met. This supersedes the earlier
+research-only boundary. Start with F2's already measured transform-row reuse;
+do not promote it to default until production bit/coherence, memory, and
+unprofiled A/B gates pass. Continue researching a new candidate if the measured
+whole-model gain is insufficient. No production implementation is claimed yet.
+
 ## 2026-10-20 — Scope confirmation and project audit
 
 The user confirmed ordinary decode, the fixed 31/200-token short benchmark,
