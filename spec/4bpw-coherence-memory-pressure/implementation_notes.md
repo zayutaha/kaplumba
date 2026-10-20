@@ -25,7 +25,46 @@
   top-unused and 2,052 MiB swap. Firefox was quit under the user's prior explicit
   force-load authorization; later `gpuq status` showed 2.2 GiB top-unused and
   1,972 MiB swap, with Firefox processes visible again. No further model run
-  has been started in this follow-up.
+  had been started at that point.
+
+## 2026-10-20 — T15 exact-order column-major K4 checkpoint
+
+- Added an opt-in K4 column-major GEMV that reads the repacked column-major
+  tiles directly while retaining the row-major W2 kernel's K tile visitation,
+  per-lane multiply/add grouping, and reduction order. Dispatch remains gated by
+  `KAPLUMBA_K4_COLMAJOR_W2_EXACT`; default routing is unchanged.
+- Focused raw-FP32 and finalized-FP16 output comparisons match bit-for-bit for
+  128x1024, 1024x1024, 5376x5376, 5376x21504, and 21504x5376. The deliberate
+  shift sabotage failed at 1024x1024 with a raw K4 GEMV mismatch; restoring the
+  shift made the test pass. The route identity test passes with the candidate
+  flag and the default route remains the production fallback.
+- Three interleaved full-model pairs measured fallback median/range
+  `12.613 / 12.613–12.652 tok/s` and exact-order unroll-4 median/range
+  `13.363 / 13.363–13.372 tok/s`. This is a measured gain, but remains below
+  the 15.7 tok/s target; T15 stays open. Synthetic projection medians improved
+  from 772 to 753 us (5376x5376), 1653 to 1391 us (5376x21504), and 1759 to
+  1505 us (21504x5376).
+- Source and repacked models emitted identical 200-token greedy streams; their
+  canonical token-ID SHA256 is
+  `09ce34cbbeddf63d7ac0d9b3874bfa5b08f496cea537ea3ede5c7d5f4643cee6`.
+  The 16-step teacher-forced real-checkpoint comparison reported zero prefill,
+  raw-logit, or softcap differences and no first divergent layer. These prove
+  quality parity for the measured paths, not universal quality equivalence.
+- A forced single-run diagnostic measured 13.406 tok/s with zero process swap
+  and all 16,059,351,040 eligible weight bytes locked. `safe_context=0`, so this
+  is not normal memory-admission evidence and cannot close the memory gate.
+- Rejected variants: the two-output-tile kernel measured 12.979 tok/s in one
+  forced run; the vec2/shuffle variant measured 13.156 versus exact-order 13.330
+  in its interleaved comparison. Both were removed. Unroll-8 and direct MCG
+  decoder specialization did not beat unroll-4 and were reverted. See
+  `evidence/t15-exact4-speed.json`, `t15-exact4-ab3.txt`,
+  `t15-exact4-projections.log`, and `t15-exact4-coherence.json`.
+- Focused parity and route tests pass, as do `cargo fmt --all -- --check` and
+  `git diff --check`. Existing compiler warnings are unrelated to this change.
+- Next investigation: attribute the remaining decode time by projection and
+  synchronization/launch overhead, then test only exact-order variants against
+  the current three-pair result. Do not promote the opt-in route or claim T15
+  complete until the 15.7 tok/s acceptance benchmark passes.
 
 ## 2026-10-20 — T12a requested-context cache-capacity clamp
 

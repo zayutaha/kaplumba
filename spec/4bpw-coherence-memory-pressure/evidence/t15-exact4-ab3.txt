@@ -1,0 +1,5 @@
+prompt tokens ~Write a detailed explanation of why the sky is blue. Continue until the explanation is complete.
+
+arm                    n   median    min     max  spread   ids
+fallback                3   12.613 12.613 12.652  0.039   SAME
+exact4                  3   13.363 13.363 13.372  0.009   SAME

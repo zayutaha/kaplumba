@@ -338,6 +338,11 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     force-loaded result is diagnostic and cannot close normal memory acceptance.
   - Scope confirmed: 15.7 tok/s applies to the short benchmark only. R12 still
     requires 16k characterization.
+  - Checkpoint (2026-10-20): exact-order column-major K4 unroll-4 route is
+    bit-identical in focused synthetic comparisons and real-checkpoint
+    teacher-forced logits, and measures 13.363 tok/s median across three
+    interleaved pairs versus 12.613 fallback. It is still 2.337 tok/s below
+    target, so this task remains open. Checkpoint commit: `f0bf6e42`. Evidence: `evidence/t15-exact4-*`.
 
 - [ ] **T16 — Protect performance and close the spec**
   - Files: regression evidence, `tasks.md`, `implementation_notes.md`, and parent

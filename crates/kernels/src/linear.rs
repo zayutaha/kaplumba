@@ -77,6 +77,7 @@ define_env_flags! {
     "KAPLUMBA_FUSED2_CO4",
     "KAPLUMBA_FUSED2_SK2",
     "KAPLUMBA_ISHIZUKI_3WORD",
+    "KAPLUMBA_K4_COLMAJOR_W2_EXACT",
     "KAPLUMBA_LEGACY_GEMV",
     "KAPLUMBA_MMA_128X64",
     "KAPLUMBA_MMA_4SG",
@@ -1884,9 +1885,20 @@ impl LinearKernels {
         if bits < 1 || bits > 8 || packed_offset % 4 != 0 {
             return None;
         }
-        // Full-model diagnostic only. The K4 candidate has passed direct
-        // real-weight projection checks; the route is opt-in until a complete
-        // teacher-forced decode comparison passes.
+        // Exact-order K4 column-major experiment. Keep it opt-in until its
+        // kernel/reference checks, full-model teacher-forced comparison, and
+        // end-to-end speed measurement all pass.
+        if perm_mode == 1
+            && bits == 4
+            && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
+            && let Some(pipeline) = self
+                .ishizuki_gemv_by_name
+                .get("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
+        {
+            return Some(pipeline);
+        }
+        // Earlier contiguous-four experiment; retained as a disabled benchmark
+        // because it changed accumulation order and failed full-model R4.
         if perm_mode == 1
             && bits == 4
             && env_flag("KAPLUMBA_K4_COLMAJOR_BENCH")
@@ -1955,6 +1967,15 @@ impl LinearKernels {
     ) -> Option<String> {
         if env_flag("KAPLUMBA_OWN_GEMV") {
             return self.decode_gemv_kernel_name(rate, packed_offset, codebook);
+        }
+        if perm_mode == 1
+            && rate == Exl3Rate::Integer(4)
+            && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
+            && self
+                .ishizuki_gemv_by_name
+                .contains_key("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
+        {
+            return Some("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench".into());
         }
         if perm_mode == 1
             && rate == Exl3Rate::Integer(4)

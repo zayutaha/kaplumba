@@ -1,0 +1,67 @@
+{
+  "target_decode_tok_s": 15.7,
+  "target_status": "not_met",
+  "benchmark_scope": {
+    "prompt_tokens": 31,
+    "generated_tokens": 200,
+    "temperature": 0,
+    "context": "short"
+  },
+  "repacked_fallback": {
+    "decode_tok_s_median": 12.613,
+    "decode_tok_s_min": 12.613,
+    "decode_tok_s_max": 12.652,
+    "interleaved_pairs": 3,
+    "generated_ids_stable_within_arm": true
+  },
+  "repacked_exact_order_unroll4": {
+    "decode_tok_s_median": 13.363,
+    "decode_tok_s_min": 13.363,
+    "decode_tok_s_max": 13.372,
+    "interleaved_pairs": 3,
+    "generated_ids_stable_within_arm": true
+  },
+  "source_quality_check": {
+    "source_generated_tokens": 200,
+    "repacked_generated_tokens": 200,
+    "token_id_streams_identical": true,
+    "diff_bytes": 0,
+    "sha256_space_joined_token_ids": "09ce34cbbeddf63d7ac0d9b3874bfa5b08f496cea537ea3ede5c7d5f4643cee6"
+  },
+  "single_run_residency_check": {
+    "acceptance_class": "forced diagnostic; not normal memory-admission evidence",
+    "safe_context_reported": 0,
+    "eligible_weight_pages_locked_bytes": 16059351040,
+    "evictable_weight_pages_bytes": 0,
+    "process_swaps": 0,
+    "decode_tok_s": 13.406
+  },
+  "projection_microbench_us_median": {
+    "shape_5376x5376": {
+      "candidate": 753,
+      "fallback": 772
+    },
+    "shape_5376x21504": {
+      "candidate": 1391,
+      "fallback": 1653
+    },
+    "shape_21504x5376": {
+      "candidate": 1505,
+      "fallback": 1759
+    },
+    "note": "Three timed pairs on synthetic weights; these do not replace full-model throughput."
+  },
+  "rejected_candidates": {
+    "two_output_tile": {
+      "single_forced_decode_tok_s": 12.979,
+      "reason": "No end-to-end gain over the direct exact-order route."
+    },
+    "uint2_and_shuffle_variants": {
+      "exact4_vs_vec2_interleaved_median_tok_s": [
+        13.330,
+        13.156
+      ],
+      "reason": "Vec2 projection timing did not translate into faster full-model decode."
+    }
+  }
+}

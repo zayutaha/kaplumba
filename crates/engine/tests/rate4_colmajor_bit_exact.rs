@@ -1,11 +1,15 @@
-//! The 4 bpw colmajor measurement kernel must be a real kernel, and it must be
-//! unreachable from the engine.
+//! The K4 column-major exact-order candidate must be a real kernel, stay
+//! disabled by default, and pass kernel and full-model coherence gates.
 //!
 //! `linear_gemv_ishizuki_k4_colmajor_contig4_bench`
 //! (crates/kernels/src/linear_repacked.metal) exists only to answer one question:
 //! is the 3 bpw colmajor decode's ~188 GB/s the EXL3 rate's lane-load
 //! amplification (2.667) or a kernel defect? It is `..._k3_colmajor_contig4`
 //! with `KA` 3 -> 4, and nothing selects it.
+//!
+//! The default production route remains the generic K4 fallback. The
+//! direct-load candidate is selectable only with its explicit benchmark flag;
+//! route tests check that it is real and the default remains unchanged.
 //!
 //! Three claims, and the failure mode each guards:
 //!
@@ -17,7 +21,7 @@
 //!    kernels share; here the reference is `kaplumba_engine::exl3`, an
 //!    independent implementation of the same layout.
 //!
-//! 2. **The production dispatch cannot reach it.** Two mechanisms could do it,
+//! 2. **The default dispatch cannot reach a benchmark candidate.** Two mechanisms could do it,
 //!    and they are independent:
 //!      * `ishizuki_gemv_pipeline` looks up
 //!        `linear_gemv_ishizuki_k{bits}_colmajor_contig4` by *format string*.
@@ -26,8 +30,8 @@
 //!      * the per-rate *slot* table claims the sorted-first kernel naming each
 //!        rate, so a name that sorts before `linear_gemv_ishizuki_k4` would
 //!        silently take over 4 bpw dispatch for every path.
-//!    Neither is observable from a benchmark, so both are asserted here against
-//!    the real `LinearKernels` registry.
+//!    Both are asserted here against the real `LinearKernels` registry; the
+//!    explicit candidate flag is checked as a separate, positive route test.
 //!
 //! 3. **The amplification arithmetic is what the kernel comment claims.** 8
 //!    codes per lane at `KA` bits each, loaded as two 32-bit words, gives
@@ -570,7 +574,13 @@ fn the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference() {
     // be no worse than it. Without that, a loose bound on a wrong reference would
     // pass, and this file has seen that failure mode: two GPU kernels compared to
     // each other agree while both are wrong.
-    for (in_f, out_f) in [(128usize, 1024usize), (1024, 1024), (5376, 5376)] {
+    for (in_f, out_f) in [
+        (128usize, 1024usize),
+        (1024, 1024),
+        (5376, 5376),
+        (5376, 21504),
+        (21504, 5376),
+    ] {
         let mut baseline: Option<Deviation> = None;
         for (bits, kernel) in [
             (3u8, "linear_gemv_ishizuki_k3_colmajor_contig4"),
@@ -661,6 +671,82 @@ fn the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference() {
 }
 
 #[test]
+fn k4_colmajor_w2_exact_matches_rowmajor_bit_for_bit() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping K4 row/column exactness check");
+        return;
+    };
+    let kernels = LinearKernels::new()
+        .expect("LinearKernels::new failed; exactness requires compiled pipelines");
+    let queue = device.new_command_queue().to_owned();
+
+    // Cover the tail-only path, a multi-iteration unrolled path, and the real
+    // projection dimensions. Compare raw FP32 GEMV values as well as finalized
+    // FP16 values so a later rounding step cannot hide an accumulation change.
+    for (in_f, out_f) in [(128usize, 1024usize), (1024, 1024), (5376, 5376)] {
+        let row = build_rowmajor(in_f, out_f, 4, 47);
+        let col = reorder_to_colmajor(&row, in_f, out_f, 4);
+        let row_packed = upload(&device, &row);
+        let col_packed = upload(&device, &col);
+        let input: Vec<f16> = (0..in_f)
+            .map(|i| f16::from_f32((i as f32 * 0.017).sin()))
+            .collect();
+        let input_signs: Vec<f16> = (0..in_f)
+            .map(|i| f16::from_f32(if i % 3 == 0 { 0.0021 } else { -0.0017 }))
+            .collect();
+        let output_signs: Vec<f16> = (0..out_f)
+            .map(|i| f16::from_f32(if i % 5 == 0 { -0.0031 } else { 0.0023 }))
+            .collect();
+        let make_sig = || Sig {
+            input: upload_f16(&device, &input),
+            input_signs: upload_f16(&device, &input_signs),
+            output_signs: upload_f16(&device, &output_signs),
+            transformed: device
+                .new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+            raw: device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
+            output: device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+        };
+        let col_sig = make_sig();
+        let col_output = run(
+            &kernels,
+            &queue,
+            "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench",
+            &col_packed,
+            in_f,
+            out_f,
+            4,
+            &col_sig,
+        );
+        let col_raw_ptr = col_sig.raw.as_ref().contents() as *const f32;
+        let col_raw: Vec<u32> = (0..out_f)
+            .map(|i| unsafe { col_raw_ptr.add(i).read().to_bits() })
+            .collect();
+
+        let row_sig = make_sig();
+        let row_output = run(
+            &kernels,
+            &queue,
+            "linear_gemv_ishizuki_k4_w2",
+            &row_packed,
+            in_f,
+            out_f,
+            4,
+            &row_sig,
+        );
+        let row_raw_ptr = row_sig.raw.as_ref().contents() as *const f32;
+        let row_raw: Vec<u32> = (0..out_f)
+            .map(|i| unsafe { row_raw_ptr.add(i).read().to_bits() })
+            .collect();
+
+        assert_eq!(col_raw, row_raw, "raw K4 GEMV differs at {in_f}x{out_f}");
+        assert_eq!(
+            col_output, row_output,
+            "final K4 output differs at {in_f}x{out_f}"
+        );
+    }
+}
+
+#[test]
 fn production_route_never_sends_four_bit_column_major_weights_to_row_major_kernel() {
     let Some(_device) = Device::system_default() else {
         eprintln!("no Metal device; skipping route identity check");
@@ -713,6 +799,29 @@ fn production_route_never_sends_four_bit_column_major_weights_to_row_major_kerne
 }
 
 #[test]
+fn k4_colmajor_w2_exact_route_is_selected_only_by_its_flag() {
+    let Some(_device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping route identity check");
+        return;
+    };
+    let kernels = LinearKernels::new()
+        .expect("LinearKernels::new failed; route identity requires compiled pipelines");
+    let exact_enabled = std::env::var_os("KAPLUMBA_K4_COLMAJOR_W2_EXACT").is_some();
+    let route = kernels
+        .gemv_dispatch_route_name(Exl3Rate::Integer(4), 0, 1, Exl3Codebook::Mcg, 5376, 8192)
+        .expect("column-major K4 route");
+    let expected = if exact_enabled {
+        "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench"
+    } else {
+        "linear_gemv_exl3_k4_mcg"
+    };
+    assert_eq!(
+        route, expected,
+        "K4 column-major route selected incorrectly"
+    );
+}
+
+#[test]
 #[ignore = "synthetic K4 colmajor route A/B; preliminary only, no model load"]
 fn synthetic_k4_colmajor_production_fallback_vs_bench_candidate() {
     let Some(device) = Device::system_default() else {
@@ -721,100 +830,87 @@ fn synthetic_k4_colmajor_production_fallback_vs_bench_candidate() {
     };
     let kernels = LinearKernels::new().expect("compile linear kernels");
     let queue = device.new_command_queue().to_owned();
-    let (in_f, out_f) = (5376usize, 8192usize);
     let production = kernels
-        .gemv_dispatch_route_name(Exl3Rate::Integer(4), 0, 1, Exl3Codebook::Mcg, in_f, out_f)
+        .gemv_dispatch_route_name(Exl3Rate::Integer(4), 0, 1, Exl3Codebook::Mcg, 5376, 5376)
         .expect("production route");
+    let candidate = "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench";
     eprintln!("production dispatch route: {production}");
-    let candidate = "linear_gemv_ishizuki_k4_colmajor_contig4_bench";
-    let row = build_rowmajor(in_f, out_f, 4, 17);
-    let col = reorder_to_colmajor(&row, in_f, out_f, 4);
-    let packed = upload(&device, &col);
-    let input: Vec<f16> = (0..in_f)
-        .map(|i| f16::from_f32((i as f32 * 0.017).sin()))
-        .collect();
-    let input_signs: Vec<f16> = (0..in_f)
-        .map(|i| f16::from_f32(if i % 3 == 0 { 0.0021 } else { -0.0017 }))
-        .collect();
-    let output_signs: Vec<f16> = (0..out_f)
-        .map(|i| f16::from_f32(if i % 5 == 0 { -0.0031 } else { 0.0023 }))
-        .collect();
-    let sig = Sig {
-        input: upload_f16(&device, &input),
-        input_signs: upload_f16(&device, &input_signs),
-        output_signs: upload_f16(&device, &output_signs),
-        transformed: device.new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
-        raw: device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
-        output: device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared),
-    };
-    let timed = |kernel: &str| {
-        let start = std::time::Instant::now();
-        let output = run(&kernels, &queue, kernel, &packed, in_f, out_f, 4, &sig);
-        (start.elapsed().as_micros() as u64, output)
-    };
-
-    let (_, candidate_output) = timed(candidate);
-    let (_, production_output) = timed(&production);
-    let production_half: Vec<f16> = production_output
-        .iter()
-        .copied()
-        .map(f16::from_bits)
-        .collect();
-    let candidate_vs_production = normalized_error(&production_half, &candidate_output);
-    println!(
-        "candidate vs production output: {:?}; normalized_l2={:.6e}, max_abs={:.6e}, reference_max_abs={:.6e}",
-        deviation(&production_half, &candidate_output),
-        candidate_vs_production.0,
-        candidate_vs_production.1,
-        candidate_vs_production.2,
-    );
-
-    let mut candidate_us = Vec::with_capacity(3);
-    let mut production_us = Vec::with_capacity(3);
-    for pair in 0..3 {
-        if pair % 2 == 0 {
-            candidate_us.push(timed(candidate).0);
-            production_us.push(timed(&production).0);
-        } else {
-            production_us.push(timed(&production).0);
-            candidate_us.push(timed(candidate).0);
+    for (in_f, out_f) in [(5376usize, 5376usize), (5376, 21504), (21504, 5376)] {
+        let row = build_rowmajor(in_f, out_f, 4, 17);
+        let col = reorder_to_colmajor(&row, in_f, out_f, 4);
+        let packed = upload(&device, &col);
+        let input: Vec<f16> = (0..in_f)
+            .map(|i| f16::from_f32((i as f32 * 0.017).sin()))
+            .collect();
+        let input_signs: Vec<f16> = (0..in_f)
+            .map(|i| f16::from_f32(if i % 3 == 0 { 0.0021 } else { -0.0017 }))
+            .collect();
+        let output_signs: Vec<f16> = (0..out_f)
+            .map(|i| f16::from_f32(if i % 5 == 0 { -0.0031 } else { 0.0023 }))
+            .collect();
+        let sig = Sig {
+            input: upload_f16(&device, &input),
+            input_signs: upload_f16(&device, &input_signs),
+            output_signs: upload_f16(&device, &output_signs),
+            transformed: device
+                .new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+            raw: device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
+            output: device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+        };
+        let timed = |kernel: &str| {
+            let start = std::time::Instant::now();
+            let output = run(&kernels, &queue, kernel, &packed, in_f, out_f, 4, &sig);
+            (start.elapsed().as_micros() as u64, output)
+        };
+        let (_, candidate_output) = timed(candidate);
+        let (_, production_output) = timed(&production);
+        let mut candidate_us = Vec::with_capacity(3);
+        let mut production_us = Vec::with_capacity(3);
+        for pair in 0..3 {
+            if pair % 2 == 0 {
+                candidate_us.push(timed(candidate).0);
+                production_us.push(timed(&production).0);
+            } else {
+                production_us.push(timed(&production).0);
+                candidate_us.push(timed(candidate).0);
+            }
         }
+        let mut candidate_sorted = candidate_us.clone();
+        let mut production_sorted = production_us.clone();
+        candidate_sorted.sort_unstable();
+        production_sorted.sort_unstable();
+        let candidate_median = candidate_sorted[1];
+        let production_median = production_sorted[1];
+        let mut candidate_deviations: Vec<u64> = candidate_us
+            .iter()
+            .map(|value| value.abs_diff(candidate_median))
+            .collect();
+        let mut production_deviations: Vec<u64> = production_us
+            .iter()
+            .map(|value| value.abs_diff(production_median))
+            .collect();
+        candidate_deviations.sort_unstable();
+        production_deviations.sort_unstable();
+        println!(
+            "shape={in_f}x{out_f}@4 candidate={candidate} pairs_us={candidate_us:?} median/min/max/MAD_us={}/{}/{}/{} production={production} pairs_us={production_us:?} median/min/max/MAD_us={}/{}/{}/{} candidate_cpu={:?} production_cpu={:?}",
+            candidate_median,
+            candidate_sorted[0],
+            candidate_sorted[2],
+            candidate_deviations[1],
+            production_median,
+            production_sorted[0],
+            production_sorted[2],
+            production_deviations[1],
+            deviation(
+                &cpu_reference(&row, in_f, out_f, 4, &input, &input_signs, &output_signs),
+                &candidate_output
+            ),
+            deviation(
+                &cpu_reference(&row, in_f, out_f, 4, &input, &input_signs, &output_signs),
+                &production_output
+            ),
+        );
     }
-    let mut candidate_sorted = candidate_us.clone();
-    let mut production_sorted = production_us.clone();
-    candidate_sorted.sort_unstable();
-    production_sorted.sort_unstable();
-    let candidate_median = candidate_sorted[1];
-    let production_median = production_sorted[1];
-    let mut candidate_deviations: Vec<u64> = candidate_us
-        .iter()
-        .map(|value| value.abs_diff(candidate_median))
-        .collect();
-    let mut production_deviations: Vec<u64> = production_us
-        .iter()
-        .map(|value| value.abs_diff(production_median))
-        .collect();
-    candidate_deviations.sort_unstable();
-    production_deviations.sort_unstable();
-    println!(
-        "shape={in_f}x{out_f}@4 candidate={candidate} pairs_us={candidate_us:?} median/min/max/MAD_us={}/{}/{}/{} production={production} pairs_us={production_us:?} median/min/max/MAD_us={}/{}/{}/{}",
-        candidate_median,
-        candidate_sorted[0],
-        candidate_sorted[2],
-        candidate_deviations[1],
-        production_median,
-        production_sorted[0],
-        production_sorted[2],
-        production_deviations[1],
-    );
-    let expected = cpu_reference(&row, in_f, out_f, 4, &input, &input_signs, &output_signs);
-    println!(
-        "CPU reference comparison: candidate={:?} normalized_l2/max_abs/reference_max_abs={:?}; production={:?} normalized_l2/max_abs/reference_max_abs={:?}",
-        deviation(&expected, &candidate_output),
-        normalized_error(&expected, &candidate_output),
-        deviation(&expected, &production_output),
-        normalized_error(&expected, &production_output),
-    );
 }
 
 #[test]
