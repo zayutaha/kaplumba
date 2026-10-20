@@ -41,6 +41,9 @@ use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{LinearEncodeRequest, LinearKernels};
 use metal::{Buffer, Device, MTLResourceOptions};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::Path;
 
 /// 32-bit words of packed trellis per 16x16 tile at an integer rate.
 ///
@@ -210,6 +213,46 @@ fn upload_f16(device: &Device, v: &[f16]) -> Buffer {
     )
 }
 
+fn read_real_tensor(model: &Path, name: &str) -> Vec<u16> {
+    let index: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(model.join("model.safetensors.index.json")).expect("read model index"),
+    )
+    .expect("parse model index");
+    let shard = index["weight_map"][name]
+        .as_str()
+        .unwrap_or_else(|| panic!("index has no {name}"));
+    let mut file = File::open(model.join(shard)).expect("open tensor shard");
+    let mut len = [0u8; 8];
+    file.read_exact(&mut len)
+        .expect("read safetensors header length");
+    let header_len = u64::from_le_bytes(len) as usize;
+    let mut header_bytes = vec![0u8; header_len];
+    file.read_exact(&mut header_bytes)
+        .expect("read safetensors header");
+    let header: serde_json::Value = serde_json::from_slice(&header_bytes).expect("parse header");
+    let offsets = header[name]["data_offsets"]
+        .as_array()
+        .unwrap_or_else(|| panic!("header has no offsets for {name}"));
+    let start = 8 + header_len as u64 + offsets[0].as_u64().expect("start offset");
+    let end = 8 + header_len as u64 + offsets[1].as_u64().expect("end offset");
+    assert_eq!((end - start) % 2, 0, "{name} is not u16 aligned");
+    file.seek(SeekFrom::Start(start))
+        .expect("seek to tensor payload");
+    let mut bytes = vec![0u8; (end - start) as usize];
+    file.read_exact(&mut bytes).expect("read tensor payload");
+    bytes
+        .chunks_exact(2)
+        .map(|p| u16::from_le_bytes([p[0], p[1]]))
+        .collect()
+}
+
+fn read_real_f16(model: &Path, name: &str) -> Vec<f16> {
+    read_real_tensor(model, name)
+        .into_iter()
+        .map(f16::from_bits)
+        .collect()
+}
+
 struct Sig {
     input: Buffer,
     input_signs: Buffer,
@@ -252,6 +295,42 @@ fn run(
             },
         )
         .unwrap_or_else(|e| panic!("{kernel} {in_f}x{out_f}@{bits}: {e}"));
+    encoder.commit_and_wait().expect("wait");
+    let p = sig.output.as_ref().contents() as *const u16;
+    (0..out_f).map(|i| unsafe { p.add(i).read() }).collect()
+}
+
+fn run_production(
+    kernels: &LinearKernels,
+    queue: &metal::CommandQueue,
+    packed: &Buffer,
+    in_f: usize,
+    out_f: usize,
+    bits: u8,
+    sig: &Sig,
+) -> Vec<u16> {
+    let mut encoder = MetalEncoder::new(queue).expect("encoder");
+    kernels
+        .encode_gemv(
+            &mut encoder,
+            LinearEncodeRequest {
+                packed,
+                packed_offset: 0,
+                perm_mode: 1,
+                input: &sig.input,
+                input_signs: &sig.input_signs,
+                output_signs: &sig.output_signs,
+                transformed: &sig.transformed,
+                raw: &sig.raw,
+                output: &sig.output,
+                in_features: in_f,
+                out_features: out_f,
+                rate: Exl3Rate::Integer(bits),
+                codebook: Exl3Codebook::Mcg,
+                pretransformed: false,
+            },
+        )
+        .expect("production GEMV dispatch");
     encoder.commit_and_wait().expect("wait");
     let p = sig.output.as_ref().contents() as *const u16;
     (0..out_f).map(|i| unsafe { p.add(i).read() }).collect()
@@ -443,6 +522,28 @@ fn deviation(expected: &[f16], got: &[u16]) -> Deviation {
     }
 }
 
+fn normalized_error(expected: &[f16], got: &[u16]) -> (f64, f32, f32) {
+    assert_eq!(expected.len(), got.len());
+    let mut difference_sq = 0.0f64;
+    let mut reference_sq = 0.0f64;
+    let mut max_abs_error = 0.0f32;
+    let mut max_reference_abs = 0.0f32;
+    for (reference, observed) in expected.iter().zip(got) {
+        let reference = reference.to_f32();
+        let observed = f16::from_bits(*observed).to_f32();
+        let difference = (reference - observed).abs();
+        difference_sq += f64::from(difference).powi(2);
+        reference_sq += f64::from(reference).powi(2);
+        max_abs_error = max_abs_error.max(difference);
+        max_reference_abs = max_reference_abs.max(reference.abs());
+    }
+    (
+        (difference_sq / reference_sq.max(f64::MIN_POSITIVE)).sqrt(),
+        max_abs_error,
+        max_reference_abs,
+    )
+}
+
 #[test]
 fn the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference() {
     let Some(device) = Device::system_default() else {
@@ -608,6 +709,220 @@ fn production_route_never_sends_four_bit_column_major_weights_to_row_major_kerne
     assert!(
         head.starts_with("linear_gemv_ishizuki_k8"),
         "the 8 bpw row-major head keeps its specialized decode route; got {head}"
+    );
+}
+
+#[test]
+#[ignore = "synthetic K4 colmajor route A/B; preliminary only, no model load"]
+fn synthetic_k4_colmajor_production_fallback_vs_bench_candidate() {
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile linear kernels");
+    let queue = device.new_command_queue().to_owned();
+    let (in_f, out_f) = (5376usize, 8192usize);
+    let production = kernels
+        .gemv_dispatch_route_name(Exl3Rate::Integer(4), 0, 1, Exl3Codebook::Mcg, in_f, out_f)
+        .expect("production route");
+    eprintln!("production dispatch route: {production}");
+    let candidate = "linear_gemv_ishizuki_k4_colmajor_contig4_bench";
+    let row = build_rowmajor(in_f, out_f, 4, 17);
+    let col = reorder_to_colmajor(&row, in_f, out_f, 4);
+    let packed = upload(&device, &col);
+    let input: Vec<f16> = (0..in_f)
+        .map(|i| f16::from_f32((i as f32 * 0.017).sin()))
+        .collect();
+    let input_signs: Vec<f16> = (0..in_f)
+        .map(|i| f16::from_f32(if i % 3 == 0 { 0.0021 } else { -0.0017 }))
+        .collect();
+    let output_signs: Vec<f16> = (0..out_f)
+        .map(|i| f16::from_f32(if i % 5 == 0 { -0.0031 } else { 0.0023 }))
+        .collect();
+    let sig = Sig {
+        input: upload_f16(&device, &input),
+        input_signs: upload_f16(&device, &input_signs),
+        output_signs: upload_f16(&device, &output_signs),
+        transformed: device.new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+        raw: device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
+        output: device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+    };
+    let timed = |kernel: &str| {
+        let start = std::time::Instant::now();
+        let output = run(&kernels, &queue, kernel, &packed, in_f, out_f, 4, &sig);
+        (start.elapsed().as_micros() as u64, output)
+    };
+
+    let (_, candidate_output) = timed(candidate);
+    let (_, production_output) = timed(&production);
+    let production_half: Vec<f16> = production_output
+        .iter()
+        .copied()
+        .map(f16::from_bits)
+        .collect();
+    let candidate_vs_production = normalized_error(&production_half, &candidate_output);
+    println!(
+        "candidate vs production output: {:?}; normalized_l2={:.6e}, max_abs={:.6e}, reference_max_abs={:.6e}",
+        deviation(&production_half, &candidate_output),
+        candidate_vs_production.0,
+        candidate_vs_production.1,
+        candidate_vs_production.2,
+    );
+
+    let mut candidate_us = Vec::with_capacity(3);
+    let mut production_us = Vec::with_capacity(3);
+    for pair in 0..3 {
+        if pair % 2 == 0 {
+            candidate_us.push(timed(candidate).0);
+            production_us.push(timed(&production).0);
+        } else {
+            production_us.push(timed(&production).0);
+            candidate_us.push(timed(candidate).0);
+        }
+    }
+    let mut candidate_sorted = candidate_us.clone();
+    let mut production_sorted = production_us.clone();
+    candidate_sorted.sort_unstable();
+    production_sorted.sort_unstable();
+    let candidate_median = candidate_sorted[1];
+    let production_median = production_sorted[1];
+    let mut candidate_deviations: Vec<u64> = candidate_us
+        .iter()
+        .map(|value| value.abs_diff(candidate_median))
+        .collect();
+    let mut production_deviations: Vec<u64> = production_us
+        .iter()
+        .map(|value| value.abs_diff(production_median))
+        .collect();
+    candidate_deviations.sort_unstable();
+    production_deviations.sort_unstable();
+    println!(
+        "shape={in_f}x{out_f}@4 candidate={candidate} pairs_us={candidate_us:?} median/min/max/MAD_us={}/{}/{}/{} production={production} pairs_us={production_us:?} median/min/max/MAD_us={}/{}/{}/{}",
+        candidate_median,
+        candidate_sorted[0],
+        candidate_sorted[2],
+        candidate_deviations[1],
+        production_median,
+        production_sorted[0],
+        production_sorted[2],
+        production_deviations[1],
+    );
+    let expected = cpu_reference(&row, in_f, out_f, 4, &input, &input_signs, &output_signs);
+    println!(
+        "CPU reference comparison: candidate={:?} normalized_l2/max_abs/reference_max_abs={:?}; production={:?} normalized_l2/max_abs/reference_max_abs={:?}",
+        deviation(&expected, &candidate_output),
+        normalized_error(&expected, &candidate_output),
+        deviation(&expected, &production_output),
+        normalized_error(&expected, &production_output),
+    );
+}
+
+#[test]
+#[ignore = "bounded real-weight projection A/B; requires KAPLUMBA_TEST_MODEL, no full model load"]
+fn real_k4_q_projection_production_fallback_vs_bench_candidate() {
+    let model = Path::new(
+        &std::env::var("KAPLUMBA_TEST_MODEL")
+            .expect("KAPLUMBA_TEST_MODEL must point at a 4/8 bpw checkpoint"),
+    )
+    .to_path_buf();
+    let module = "model.language_model.layers.0.self_attn.q_proj";
+    let (in_f, out_f) = (5376usize, 8192usize);
+    let row = read_real_tensor(&model, &format!("{module}.trellis"));
+    let input_signs = read_real_f16(&model, &format!("{module}.suh"));
+    let output_signs = read_real_f16(&model, &format!("{module}.svh"));
+    assert_eq!(row.len(), (in_f / 16) * (out_f / 16) * 64);
+    assert_eq!(input_signs.len(), in_f);
+    assert_eq!(output_signs.len(), out_f);
+
+    let Some(device) = Device::system_default() else {
+        eprintln!("no Metal device; skipping");
+        return;
+    };
+    let kernels = LinearKernels::new().expect("compile linear kernels");
+    let queue = device.new_command_queue().to_owned();
+    let production = kernels
+        .gemv_dispatch_route_name(Exl3Rate::Integer(4), 0, 1, Exl3Codebook::Mcg, in_f, out_f)
+        .expect("production route");
+    eprintln!("production dispatch route: {production}");
+    let candidate = "linear_gemv_ishizuki_k4_colmajor_contig4_bench";
+    let col = reorder_to_colmajor(&row, in_f, out_f, 4);
+    let packed = upload(&device, &col);
+    let input: Vec<f16> = (0..in_f)
+        .map(|i| f16::from_f32((i as f32 * 0.017).sin()))
+        .collect();
+    let sig = Sig {
+        input: upload_f16(&device, &input),
+        input_signs: upload_f16(&device, &input_signs),
+        output_signs: upload_f16(&device, &output_signs),
+        transformed: device.new_buffer((in_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+        raw: device.new_buffer((out_f * 4) as u64, MTLResourceOptions::StorageModeShared),
+        output: device.new_buffer((out_f * 2) as u64, MTLResourceOptions::StorageModeShared),
+    };
+    let timed = |kernel: &str| {
+        let start = std::time::Instant::now();
+        let got = if kernel == candidate {
+            run(&kernels, &queue, kernel, &packed, in_f, out_f, 4, &sig)
+        } else {
+            run_production(&kernels, &queue, &packed, in_f, out_f, 4, &sig)
+        };
+        (start.elapsed().as_micros() as u64, got)
+    };
+
+    // Warm both pipelines before collecting paired samples.
+    let (candidate_us, candidate_output) = timed(candidate);
+    let (production_us, production_output) = timed(&production);
+    let expected = cpu_reference(&row, in_f, out_f, 4, &input, &input_signs, &output_signs);
+    println!(
+        "real {module} candidate reference deviation={:?} normalized_l2/max_abs/reference_max_abs={:?}",
+        deviation(&expected, &candidate_output),
+        normalized_error(&expected, &candidate_output),
+    );
+    println!(
+        "real {module} production reference deviation={:?} normalized_l2/max_abs/reference_max_abs={:?}",
+        deviation(&expected, &production_output),
+        normalized_error(&expected, &production_output),
+    );
+    println!(
+        "real {module} candidate vs production deviation={:?} normalized_l2/max_abs/reference_max_abs={:?}",
+        deviation(
+            &production_output
+                .iter()
+                .copied()
+                .map(f16::from_bits)
+                .collect::<Vec<_>>(),
+            &candidate_output,
+        ),
+        normalized_error(
+            &production_output
+                .iter()
+                .copied()
+                .map(f16::from_bits)
+                .collect::<Vec<_>>(),
+            &candidate_output,
+        ),
+    );
+
+    let mut candidate_times = vec![candidate_us];
+    let mut production_times = vec![production_us];
+    for pair in 0..2 {
+        if pair % 2 == 0 {
+            candidate_times.push(timed(candidate).0);
+            production_times.push(timed(&production).0);
+        } else {
+            production_times.push(timed(&production).0);
+            candidate_times.push(timed(candidate).0);
+        }
+    }
+    candidate_times.sort_unstable();
+    production_times.sort_unstable();
+    println!(
+        "real {module} 3 paired samples candidate median/min/max={}/{}/{} us production median/min/max={}/{}/{} us",
+        candidate_times[1],
+        candidate_times[0],
+        candidate_times[2],
+        production_times[1],
+        production_times[0],
+        production_times[2],
     );
 }
 

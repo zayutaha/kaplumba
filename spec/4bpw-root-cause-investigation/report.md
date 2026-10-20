@@ -1,6 +1,6 @@
 # Initial research: Gxma 4 bpw failures
 
-Status: **read-only findings; full causal investigation remains incomplete**.
+Status: **causal investigation in progress; implementation authorized for proven causes**.
 Date: 2026-10-20. Source baseline: `61dc5b28`, compared with isolated branch
 `2078f440`. No engine changes, model run, benchmark, or new test in this research.
 
@@ -222,6 +222,72 @@ The isolated branch also lacks later main-branch attention/cache/model work.
 Any run that mixes those binaries or reads the wrong repack can attribute
 differences incorrectly. This is a confirmed reproducibility gap; it does not
 by itself prove the cause of a specific bad answer.
+
+## 7. Current small GPU checks
+
+On 2026-10-20 at main commit `48d0c30f`, the synthetic colmajor K4 measurement
+kernel test ran without loading a model:
+
+- `scripts/gpuq try -- cargo test -p kaplumba-engine --test rate4_colmajor_bit_exact the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference -- --exact --nocapture`
+  failed at `128x1024@4`. The K4 `_bench` kernel differed from its scalar CPU
+  reference at 142/1024 fp16 outputs, maximum 1 ULP. Its 3 bpw calibration
+  differed at 134/1024, also maximum 1 ULP. The failure came from a separate
+  absolute 0.5% differing-output assertion, despite the assertion's message
+  attributing the comparison to reference reassociation. This is an
+  experimental-kernel test issue, not evidence that the production 4 bpw route
+  returns incoherent model output.
+- `scripts/gpuq try -- cargo test -p kaplumba-engine --test rate4_colmajor_bit_exact production_route_never_sends_four_bit_column_major_weights_to_row_major_kernel -- --exact --nocapture`
+  passed. The tested K4 colmajor route is the layout-aware general EXL3 decoder;
+  the `_bench` kernel is not production reachable.
+- The focused test executable SHA-256 was
+  `957ad518f8b4c1974817bb76a3da70a41efb661909cae4024309d0a67b906a78`.
+  These synthetic tests use small buffers and did not load checkpoint weights.
+- After both checks, `scripts/gpuq status` reported 1.1 GiB top-unused and
+  2865 MiB existing swap. This is below the 14 GiB model-load gate; no model
+  run was attempted.
+
+An additional ignored diagnostic compared the unreachable candidate with the
+selected production fallback at the real q-projection geometry `5376x8192`,
+using synthetic weights/transforms and a scalar CPU reference. Candidate output
+had normalized L2 error `3.338e-4` and at most 4 fp16 ULPs from the reference;
+the production fallback had normalized L2 `2.475e-2` and up to 466 ULPs. They
+differed at 8133/8192 outputs. This is a correctness lead, not proof of
+actual-model quality or grounds to change dispatch.
+
+Three interleaved debug-profile kernel timing pairs showed candidate median
+872 us (671–1010 us) and fallback median 1119 us (909–1253 us). These are
+synthetic-only kernel measurements and do not establish full-model throughput.
+The exact setup, command and output are in
+[the synthetic A/B record](evidence/runs/2026-10-20-synthetic-k4-route-ab.md).
+The first run called the fallback by name; after correcting the real comparison
+to call production dispatch, the candidate remained slower on actual weights.
+
+The bounded real-weight comparison has now been run. It used the actual
+production `encode_gemv` entry point and resolved to `linear_gemv_exl3_k4_mcg`;
+the candidate was invoked by name. On real layer-0 q-projection bytes and real
+sign vectors, candidate and production each had normalized L2 error about
+`3.39e-4` against the scalar reference and differed from each other at only
+12/8192 outputs (maximum 3 ULP). The candidate median was 3.624 ms versus
+0.838 ms for production. It offers no quality improvement on this tensor and
+was about 4.3x slower in this small run, so production routing is unchanged.
+
+The existing real K4 projection suite also passed for q/k/v/o/gate/up/down and
+the alternate full-attention q shape, in row-major and column-major layouts. Its
+mean-absolute-error/RMS results were about `1.7e-4`–`1.8e-4`. It does not prove
+full-model token equality, and the separate 8 bpw head test was not run. The
+full commands and the discarded initial named-kernel control are documented in
+[the real projection evidence](evidence/runs/2026-10-20-real-k4-projection-route-ab.md).
+
+The synthetic randomized-weight result remains unexplained: the unreachable
+candidate was close to the scalar reference, while the production route had
+normalized L2 around `2.48e-2`. Actual checkpoint projections do not reproduce
+that gap under the real dispatcher. Do not infer a production defect from
+synthetic weights alone; keep this as a bounded follow-up on the test pattern.
+
+The assertion failure should be corrected only if it blocks a scoped
+measurement task; it does not authorize routing the experimental kernel into
+production. The benchmark route still needs bit-identity and interleaved
+performance evidence before production selection.
 
 ## Next decisive evidence
 

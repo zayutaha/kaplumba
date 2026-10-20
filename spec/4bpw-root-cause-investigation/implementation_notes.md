@@ -1,12 +1,60 @@
 # Handover notes: 4 bpw root-cause investigation
 
+## 2026-10-20 — Synthetic K4 route A/B follow-up
+
+- Ran `synthetic_k4_colmajor_production_fallback_vs_bench_candidate` through
+  `scripts/gpuq try`; it allocates only bounded synthetic buffers and does not
+  instantiate/load the model. Exact command and full evidence are in
+  `evidence/runs/2026-10-20-synthetic-k4-route-ab.md`.
+- At `5376x8192@4`, the candidate was substantially closer to the independent
+  scalar CPU reference than the production EXL3 fallback (normalized L2
+  `3.338e-4` vs `2.475e-2`; max ULP 4 vs 466). Candidate/fallback differed at
+  8133/8192 values, so this does not qualify a route change. Need the same
+  comparison on actual q-projection bytes and real transforms.
+- Timing is inconclusive: candidate median 739 us (414–3442, MAD 325), fallback
+  1052 us (373–2867, MAD 679), three interleaved debug-profile pairs. No speed
+  claim. The 128x1024 exactness test's count threshold failure remains a
+  synthetic test-calibration issue (K4 142/1024 and K3 control 134/1024 at max
+  1 ULP).
+- `scripts/gpuq status` before this bounded run: no holder, 1.9 GiB top-unused,
+  2825 MiB existing swap. No full-model process was started. Keep full model
+  gated until the 14 GiB availability check passes.
+
+## 2026-10-20 — Corrected production dispatch and real-weight comparison
+
+- The first real-weight comparison had a control-path error: it called
+  `encode_gemv_named` on the production fallback. That bypasses the production
+  entry point and gave a false normalized error of `6.476e-2` on the real q
+  projection. Do not cite that as a production result. The diagnostic now calls
+  actual `encode_gemv`, resolves `linear_gemv_exl3_k4_mcg`, and calls the bench
+  candidate by name.
+- Corrected real layer-0 q projection: candidate and production normalized-L2
+  errors against the scalar reference were `3.392357e-4` and `3.392659e-4`;
+  they differed at 12/8192 outputs, max 3 ULP. Candidate median 3624 us,
+  production median 838 us, three samples each. This does not prove greedy or
+  whole-model equality; it provides no reason to route to the candidate.
+- Existing ignored real projection test passed in 95.84 s on the source
+  checkpoint. The real K4 layer shapes it covers (q/k/v/o/gate/up/down and
+  full-attention q) were checked in both layouts with `err/RMS` around
+  `1.7e-4`–`1.8e-4`. The 8 bpw head has a separate test, not run here.
+- Re-ran synthetic A/B with fallback through `encode_gemv`. The prior synthetic
+  discrepancy remained (production normalized L2 `2.475e-2`, candidate
+  `3.338e-4`); timings were candidate 872 us median versus production 1119 us.
+  This pattern does not reproduce on the real projection and remains
+  unexplained, so it is not evidence for a production fix.
+- Full commands and raw values are in
+  `evidence/runs/2026-10-20-real-k4-projection-route-ab.md` and
+  `evidence/runs/2026-10-20-synthetic-k4-route-ab.md`.
+
 ## 2026-10-20 — Authorization and research boundary
 
 - User stopped implementation, explicitly confirmed a new investigation spec,
   then requested research as well and specifically asked to revisit the old
-  swap/page-corruption work. Current work is documentation and read-only research.
-- Previous implementation goal is paused. No engine, kernel, server, checkpoint,
-  diagnostic harness, default, or host setting is changed by this work.
+  swap/page-corruption work. On 2026-10-20 the user authorized investigation
+  followed by fixes for proven causes, superseding the earlier stop-coding
+  direction. Use `spec/4bpw-coherence-memory-pressure` tasks for in-scope fixes;
+  amend a spec before code edits if the cause falls outside it. No production
+  change has yet been made by the root-cause investigation.
 - Created this folder in the main workspace for visibility. Main baseline is
   `61dc5b28c74ff16d4257c3e9a15a91e6cfd6b91f`; isolated implementation baseline is
   `2078f440` on `work/4bpw-coherence-memory-pressure-20261020`.
@@ -195,3 +243,19 @@ It has not been checked against a newly executed admission plan at 16k.
   test coverage claim is made. No trust or production code changed.
 - I2 is complete as a static audit; it does not prove repeated inspection in one
   normal load or explain physical memory effects.
+
+## 2026-10-20 — Synthetic colmajor K4 route checks
+
+- On main `48d0c30f`, the current `rate4_colmajor_bit_exact` GPU test executable
+  had SHA-256 `957ad518f8b4c1974817bb76a3da70a41efb661909cae4024309d0a67b906a78`.
+- `the_four_and_six_bpw_colmajor_kernels_match_the_cpu_reference` failed at
+  128x1024 K4: 142/1024 fp16 outputs differed, max 1 ULP; K3 baseline was
+  134/1024, max 1 ULP. The failing check was the test's absolute 0.5% count
+  assertion, after its relative maximum-ULP comparison had passed. The K4
+  kernel under test has `_bench` suffix and is not production reachable.
+- `production_route_never_sends_four_bit_column_major_weights_to_row_major_kernel`
+  passed and observed the layout-aware EXL3 production route. Neither test loads
+  a model. No assertion or product code was changed.
+- After testing, GPU status showed 1.1 GiB top-unused and 2865 MiB existing swap;
+  full-model execution remains below the 14 GiB status gate. These checks do not
+  close coherence, speed attribution, or memory acceptance.

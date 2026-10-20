@@ -1,6 +1,6 @@
 # Specification: explain 4 bpw incoherence, swap, and poor speed
 
-Status: **specification and read-only research in progress; no fixes authorized**.
+Status: **investigation in progress; implementation is authorized only for proven causes**.
 
 ## Goal
 
@@ -16,14 +16,16 @@ for the 24 GiB machine and the existing 16k memory target.
 
 - On 2026-10-20 the user stopped implementation, requested a new investigation
   spec for all three symptoms, and explicitly confirmed the proposed scope.
-- The user subsequently requested that the agent do the research as well.
-  Current work includes specification files and read-only investigation of
-  code, artifacts, existing evidence, and references. Safe existing diagnostic
-  commands may be used under repository rules. No harness or production code
-  changes are authorized.
-- The implementation goal and `spec/4bpw-coherence-memory-pressure` remain
-  paused. This document changes the investigation order; it does not close or
-  weaken any unfinished quality, residency, memory, or performance gate there.
+- The user subsequently requested research, asked to inspect the prior swap
+  repair, and on 2026-10-20 authorized: investigate first, then implement fixes
+  supported by evidence. This supersedes the earlier stop-coding instruction.
+  Diagnostic and production changes may proceed only after a specific causal
+  result and a corresponding task in `spec/4bpw-coherence-memory-pressure`; if
+  that spec does not cover the fix, amend its scope before editing code.
+- The user resumed the implementation goal in
+  `spec/4bpw-coherence-memory-pressure`. This investigation changes its order
+  and supplies evidence; it does not close or weaken any unfinished quality,
+  residency, memory, or performance gate there.
 - Source/repacked agreement establishes transform/runtime equivalence only.
   The source checkpoint is a comparison control until independently validated;
   shared implementation bugs can make both outputs wrong.
@@ -31,9 +33,9 @@ for the 24 GiB machine and the existing 16k memory target.
 
 ## Non-goals and restrictions
 
-1. No production changes, merges, checkpoint replacement, or default changes
-   during the investigation. Proposed fixes need a
-   separately approved implementation scope after causes are established.
+1. No speculative production changes, merges, checkpoint replacement, or
+   default changes. Implement fixes only after their causes are established,
+   within the existing implementation specification or a scope amendment.
 2. No additional weight quantization, requantization, KV quantization, changed
    precision, model truncation, approximate head, or quality sacrifice.
 3. Preserve bit identity for memory-only changes against the same numerical
@@ -184,8 +186,8 @@ Include exact reproduction commands, first failure, memory feasibility,
 cost attribution, a causal dependency diagram, and ranked proposed fixes with
 quality/speed/memory risks and future acceptance checks. Keep raw evidence
 separate from inference and historical quotations. Report schema or observability
-gaps explicitly. The report must not change or claim completion of the paused
-implementation spec.
+gaps explicitly. The report must not claim completion of the implementation
+spec before that spec's acceptance criteria pass.
 
 ## Acceptance criteria
 
@@ -201,8 +203,9 @@ implementation spec.
    alternatives, counterevidence, sabotage results, and instrumentation costs.
 6. Investigation closure requires all three causes to be established. A partial
    or blocked report is useful delivery but is not full investigation completion.
-7. All fixes remain proposals. Quality, KV precision, default settings,
-   checkpoint bytes, and the paused implementation goal are unchanged.
+7. Implemented fixes must preserve quality, KV precision, default settings,
+   and checkpoint bytes unless the existing implementation spec explicitly
+   permits a change. The implementation goal is complete only at its own gates.
 
 ## Open questions
 

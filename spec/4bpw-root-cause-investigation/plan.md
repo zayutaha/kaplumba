@@ -91,9 +91,20 @@ Line numbers in the handover notes refer to the explicitly named baseline.
 8. When safe, confirm the localized cause in the actual full production route.
    Apply the same input on repeated processes and relevant boundary cases.
 
-Diagnostic harness additions are possible future investigation work. They
-require code-change authorization; current research uses read-only inspection
-and safe existing commands. Production fixes remain outside this plan.
+For the 4 bpw column-major speed question, a small-buffer Metal comparison may
+first measure the current production EXL3 route against the unreachable `_bench`
+candidate on a real layer shape. Interleave at least three pairs and compare
+outputs as well as latency. This can screen a route candidate without loading
+the model, but cannot establish end-to-end speed, paging behavior, or production
+quality acceptance.
+
+The user authorized investigation followed by fixes for proven causes on
+2026-10-20. Diagnostic harness additions and production changes may proceed
+only when tied to a demonstrated failure or measured causal cost. Changes
+already covered by `spec/4bpw-coherence-memory-pressure` use its task order and
+acceptance gates. A finding outside that scope requires a spec amendment before
+editing its code. Model loading remains gated by `gpuq` and normal admission;
+implementation authorization does not authorize an unsafe forced load.
 
 ## Memory procedure and feasibility calculation
 

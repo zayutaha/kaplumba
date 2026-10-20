@@ -100,10 +100,30 @@ not executed or passing tests unless explicitly recorded with evidence.
   - Files: GPU/host profiling and unprofiled run evidence, notes.
   - Intent: distinguish paging, weight/head bandwidth, decoding math,
     attention/KV, dispatch/sync and branch/default costs.
+  - Authorized preliminary: record the synthetic K4 colmajor check already run,
+    then compare the current EXL3 route with the unreachable `_bench` candidate
+    in at least three interleaved pairs at a real projection shape. Keep this
+    evidence separate from full-model release measurements. Synthetic A/B is
+    complete; a real-weight projection comparison remains open.
   - Verify: resolved routes and shapes; end-to-end TTFT/prefill/decode metrics,
     matched context/token counts, >=3 interleaved pairs, host telemetry and
     spread. Label bandwidth bounds theoretical and exclude reference/tap work
     from production performance. No speed conclusion from an unsafe arm.
+
+- [x] **I9a — Screen K4 column-major candidate on synthetic and real projections**
+  - Files: `crates/engine/tests/rate4_colmajor_bit_exact.rs`, run evidence, report,
+    and handover notes.
+  - Intent: compare the unreachable candidate with the production dispatcher and
+    independent scalar reference at a real layer shape, then repeat on actual
+    q-projection bytes and transforms without full-model loading.
+  - Verify: three interleaved pairs at 5376x8192; verify real route is
+    `linear_gemv_exl3_k4_mcg`; retain the synthetic mismatch; confirm real
+    candidate/production normalized-L2 errors are both about `3.39e-4` and the
+    candidate is slower in the measured run. Run existing real projection suite.
+    This rejects a speculative production route switch; it does not complete I9.
+  - Evidence: `evidence/runs/2026-10-20-synthetic-k4-route-ab.md` and
+    `evidence/runs/2026-10-20-real-k4-projection-route-ab.md`.
+  - Commit: to be recorded immediately after the diagnostic evidence commit.
 
 - [ ] **I10 — Prove or reject causal hypotheses with controlled comparisons**
   - Files: `evidence/hypotheses.json`, paired-run evidence, notes.
