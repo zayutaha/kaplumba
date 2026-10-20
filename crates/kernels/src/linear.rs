@@ -70,6 +70,7 @@ macro_rules! define_env_flags {
 
 define_env_flags! {
     "KAPLUMBA_4COL",
+    "KAPLUMBA_K4_COLMAJOR_BENCH",
     "KAPLUMBA_DISABLE_MMA_PREFILL",
     "KAPLUMBA_DISABLE_MRHS",
     "KAPLUMBA_FUSED2_4COL",
@@ -1871,6 +1872,18 @@ impl LinearKernels {
         if bits < 1 || bits > 8 || packed_offset % 4 != 0 {
             return None;
         }
+        // Full-model diagnostic only. The K4 candidate has passed direct
+        // real-weight projection checks; the route is opt-in until a complete
+        // teacher-forced decode comparison passes.
+        if perm_mode == 1
+            && bits == 4
+            && env_flag("KAPLUMBA_K4_COLMAJOR_BENCH")
+            && let Some(pipeline) = self
+                .ishizuki_gemv_by_name
+                .get("linear_gemv_ishizuki_k4_colmajor_contig4_bench")
+        {
+            return Some(pipeline);
+        }
         // The 2-word window where it is provably equivalent, unless asked for the
         // 3-word form by name.
         //
@@ -1930,6 +1943,15 @@ impl LinearKernels {
     ) -> Option<String> {
         if env_flag("KAPLUMBA_OWN_GEMV") {
             return self.decode_gemv_kernel_name(rate, packed_offset, codebook);
+        }
+        if perm_mode == 1
+            && rate == Exl3Rate::Integer(4)
+            && env_flag("KAPLUMBA_K4_COLMAJOR_BENCH")
+            && self
+                .ishizuki_gemv_by_name
+                .contains_key("linear_gemv_ishizuki_k4_colmajor_contig4_bench")
+        {
+            return Some("linear_gemv_ishizuki_k4_colmajor_contig4_bench".into());
         }
         if (perm_mode == 1 || env_flag("KAPLUMBA_REPACKED_GEMV"))
             && env_flag("KAPLUMBA_USE_SK")

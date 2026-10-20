@@ -1,6 +1,6 @@
 # Specification: 4 bpw coherence and memory pressure
 
-Status: **approved for specification; implementation not started**.
+Status: **approved; implementation in progress**.
 
 This focused spec depends on `spec/exl3-4bpw-integration` and supersedes that
 spec's unfinished coherence, repack acceptance, memory-admission, 16k-memory,
@@ -74,12 +74,21 @@ or chat equivalence.
    column-major checkpoints at these boundaries: decoded tensor values,
    projection outputs, per-layer taps, final raw logits, softcapped logits,
    greedy tokens, sampled tokens, rendered prompts, and user-visible text.
+   Logit, activation, and token comparisons include autoregressive decode steps,
+   not only the first next-token distribution after prefill. Teacher-forced
+   source token IDs are fed to both checkpoints to localize the earliest
+   decode-time divergence.
 2. Each comparison must report the first divergent tensor, layer, position,
    token, or sampler decision rather than only reporting final text mismatch.
 3. Every production run must identify the selected kernel route for the tested
    rate, codebook, layout, and query count in machine-readable evidence.
 4. NaN and infinity counts must be zero at every captured activation and logit
    boundary.
+5. Decode-only fused QKV, O/post-attention transform, and gate/up kernels may run
+   only for the K3 MCG shapes they implement and have passed full-model parity
+   for. K4 column-major decode must use the ordinary per-projection and
+   normalization path until a K4 fused path is independently proven against the
+   CPU reference and full-model decode.
 
 ### R2 — Regenerate and validate the column-major checkpoint
 
@@ -124,7 +133,8 @@ or chat equivalence.
    EXL3 reference and no NaN or infinity.
 3. On the fixed acceptance corpus, source and repacked final softcapped logits
    have RMS error no greater than `1e-2` and maximum absolute error no greater
-   than `5e-2` at every checked position.
+   than `5e-2` at every checked position, including teacher-forced decode
+   positions after prefill.
 4. Argmax tokens must match whenever the source top-1/top-2 margin is at least
    `0.25`. Smaller-margin differences are recorded and replayed through the CPU
    reference before they may be waived.

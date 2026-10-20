@@ -47,13 +47,17 @@ fail-closed EXL3 descriptors.
 ### Correctness localization
 
 Run the source and repacked model serially through `scripts/gpuq try`. For each
-fixed prompt, capture deterministic evidence at progressively later boundaries:
+fixed prompt, capture deterministic evidence at progressively later boundaries.
+After comparing prefill, greedily generate a short source continuation and feed
+those same token IDs back to each model one at a time. Capture the per-layer taps
+and both logit vectors after every decode input so a later token mismatch can be
+localized to its first layer and step:
 
 ```text
 decoded weight tile
   -> projection output
   -> layer output taps
-  -> raw and softcapped logits
+  -> raw and softcapped logits (prefill and each teacher-forced decode step)
   -> sampler candidates/probabilities/RNG
   -> token IDs
   -> decoded text
@@ -62,9 +66,18 @@ decoded weight tile
 The first divergence determines the implementation task. A weight/tile mismatch
 routes to repacking or packed-view offsets. A projection-only mismatch routes to
 column-major dispatch/kernel selection. A later layer divergence routes to
-forward scheduling or hazards. Matching logits with mismatched tokens routes to
-the sampler. Matching token IDs with bad visible chat routes to template,
-history, or decoding.
+forward scheduling, KV updates, or hazards. Matching logits with mismatched
+tokens routes to the sampler. Matching token IDs with bad visible chat routes to
+template, history, or decoding.
+
+Decode fusion is format-specific: the current fused QKV and gate/up GEMV entry
+points invoke K3 MCG kernels, and the fused O/post-attention transform has only
+been proven for K3. The model dispatcher must gate those paths on the supported
+K3 rate/codebook and send K4 column-major tensors through ordinary per-projection
+GEMVs plus separate norm/residual operations. The teacher-forced decode
+comparison identified exact parity when the O/post-attention fusion is disabled
+for K4; default dispatch must now encode that safe fallback and pass the same
+comparison without diagnostic environment overrides.
 
 Diagnostic taps are test-only or opt-in and cannot add synchronization to the
 production path. Each tap run uses one command-buffer completion boundary so
@@ -72,11 +85,14 @@ the captured buffer is complete before host comparison.
 
 The T6 harness copies the last query row after each layer into one fixed
 `[layers, hidden]` shared buffer, then reads it after the ordinary forward
-completion. It also captures raw and softcapped logits plus the production
-route IDs. The test loads source and repacked checkpoints serially, retaining
-only these small CPU results between loads. The full comparison must wait until
-the 16k policy, weight residency, embedding/vision placement, and KV transition
-work make a normal admission safe; force-loading is not an acceptance run.
+completion. It captures raw and softcapped logits plus production route IDs for
+prefill and teacher-forced decode steps. The first prompt's greedy source tokens
+are replayed through the repacked model to distinguish prefill parity from
+decode-route or KV-state divergence. The test loads source and repacked
+checkpoints serially, retaining only these small CPU results between loads. The
+full acceptance comparison must wait until the 16k policy, weight residency,
+embedding/vision placement, and KV transition work make a normal admission safe;
+a force-loaded diagnostic is not a memory acceptance run.
 
 ### Memory plan
 

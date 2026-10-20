@@ -608,3 +608,129 @@ preserve them and stage only the files owned by each task.
 - `cargo check -p kaplumba-cli -p kaplumba-server` passes. Scoped rustfmt and
   `git diff --check` pass. No model was loaded; current memory pressure still
   prohibits checkpoint acceptance and constrained pre-map measurement.
+
+## 2026-10-20 — Forced source/repack A/B and decode-localization gap
+
+- `~/.kaplumba/models/Gxma-4-bit-split-repacked` is an older untrusted
+  directory: the installed-checkpoint admission test failed before Metal setup
+  because `kaplumba-repack-manifest.json` is missing. Do not use this path for
+  further validation. The staged replacement
+  `Gxma-4-bit-split-repacked-verified-20261020` has both manifest files and was
+  accepted by the loader's full manifest/file verification.
+- Reclaimed only the ignored `target/debug` build cache (26 GiB reported by
+  `du`) to create disk headroom; release artifacts and user files were kept.
+  `cargo clean --profile dev` raised available disk from 17.7 GiB to 31 GiB.
+- With explicit `KAPLUMBA_FORCE_LOAD=1`, a 200-token CLI run on the staged
+  repack produced fragmented multilingual text at 14.0 tok/s. It locked all
+  16,059,351,040 selected weight-page bytes; no selected page failed or remained
+  evictable. System swap rose from 2,809 MiB to 3,556 MiB.
+- The same forced CLI command on the row-major source returned
+  `Hello! How can I help you today?` and stopped after 9 tokens. It also locked
+  all 16,059,351,040 selected bytes. Source load was 8.55 s; repack load was
+  36.09 s under the changing pressure. These are diagnostic runs only, not
+  memory or performance acceptance measurements.
+- Ran the ignored serialized T6 prefill/layer-tap test with the staged repack
+  and source, force-loaded serially through `scripts/gpuq try`. It passed all
+  11 prompts (14, 20, 27, 21, 19, 22, 29, 1024, 2048, 8192, 16384 input tokens):
+  every prefill layer tap and raw/softcapped logit vector was bitwise identical,
+  with no first divergent layer. Evidence: `/tmp/kaplumba-t6-force-evidence.json`.
+- The route report shows source `layers.0.q_proj` selects
+  `linear_gemv_ishizuki_k4_w2`; repacked selects
+  `linear_gemv_exl3_k4_mcg`. Thus prefill parity does not test the decode GEMV
+  path that differs between layouts. T6's current harness only executes one
+  forward per prompt and fails to inspect the autoregressive decode positions
+  where the CLI outputs diverge. Added T6b to replay source greedy tokens and
+  capture each decode step before changing production kernels.
+- During the 818.36 s comparison, peak system swap reached about 5.5 GiB. The
+  test ended normally and released its GPU lock. No source or repacked model
+  files were modified.
+- Added and ran `source_greedy_decode_steps_localize_repacked_divergence` with
+  force-load. It writes `/tmp/kaplumba-t6-decode-force-evidence.json` and fails
+  at decode step 0: prefill top token is identical (`9259`, margin `2.34375`),
+  but feeding it to the models produces layer-0 activation divergence at channel
+  0 (5,375/5,376 channels differ, normalized RMS `0.9918`, max abs `21.96875`).
+  The resulting softcapped logits have normalized RMS `1.0444`, max abs
+  `48.609375`; next greedy tokens differ (`236888` vs `236855`) with source
+  margin `4.046875`. This is a diagnosable R4 failure, not a near tie.
+- The route report at the first q projection is source
+  `linear_gemv_ishizuki_k4_w2` versus repacked
+  `linear_gemv_exl3_k4_mcg`. This is the first production path discrepancy after
+  exactly equal prefill. The failing step is autoregressive GEMV, not sampler or
+  prompt rendering.
+- A diagnostic `KAPLUMBA_OWN_GEMV=1` source run selects
+  `linear_gemv_exl3_k4_mcg` for row-major K4 and remains coherent for `Hey`.
+  Therefore the generic decoder works for row-major weights; the suspected
+  defect is its `perm_mode=1` column-major fallback (or data/activation passed
+  to that branch). Do not yet enable the slower `_colmajor_contig4_bench` kernel:
+  the existing real-q microbenchmark measured 3,624 us candidate vs 838 us
+  production, and its quality result alone does not prove full-model coherence.
+### T6 decode-dispatch root cause (2026-10-20)
+
+- Prefill is bitwise identical source versus repack across all 11 real-model
+  prompt sizes, but teacher-forced decode first diverges at layer 0 after the
+  source's first generated token. The force-loaded diagnostic reports final
+  softcapped-logit normalized RMS 1.0444 and max absolute error 48.609375.
+- Source row-major decode reaches the ordinary K4 GEMV dispatcher. Repacked
+  column-major decode branches on `permutation_mode == 1` and directly calls
+  `encode_gemv_fused3` for QKV and `encode_gemv_fused2_mlp` for gate/up. Both
+  entry points dispatch `linear_gemv_ishizuki_k3_*` MSL kernels and do not accept
+  a rate/codebook parameter. They therefore cannot decode K4 payloads correctly.
+- The earlier per-projection K4 candidate benchmark did not cover this full
+  model branch. Its direct projection CPU-reference check passed, while the
+  full-model candidate-route smoke test remained incoherent because the fused
+  K3 branch bypassed the ordinary K4 dispatcher.
+- Intended correction: keep fused QKV and gate/up decode only for K3 MCG; for
+  other rates/codebooks, use `encode_linear` per projection and the existing
+  ordinary down-projection/finalize path. Extend route evidence and focused
+  tests so the K4 branch cannot silently re-enter a K3 fused kernel.
+- Memory status at investigation time was `0.4 GiB top-unused`, ~3.2 GiB swap;
+  earlier a repack load failed closed when `mlock` was short by 275,333,120 B.
+  Do not infer acceptance from the forced diagnostic run. A fresh serialized
+  teacher-forced comparison is still required after the code fix and safe
+  admission.
+
+### T6 decode-stage isolation and fallback (2026-10-20)
+
+- Added opt-in first-layer decode stage taps to `forward_with_layer_taps`:
+  layer input, Q/K/V after rotary/norm, attention output, pre-FFN norm, gate,
+  up, activation, and layer output. Copies stay in the existing command buffer;
+  normal forward paths pass no stage buffer and do no diagnostic copies.
+- Forced baseline after K3 QKV/MLP guards: stage 0 layer input, Q, K, V, and
+  attention output are bitwise equal. First difference is `pre_ffn_norm`:
+  5,376/5,376 values differ, normalized RMS 10.5921, max absolute 388.16.
+  Gate/up then diverge. This isolated the remaining defect to the column-major
+  O projection/post-attention residual/norm/transform sequence.
+- With `KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM=1` and
+  `KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM=1`, source and repack compare exactly
+  for all 9 teacher-forced `Hey` decode steps through end-of-turn: every captured
+  stage and softcapped logit is bitwise equal, greedy IDs match, and violations
+  are empty. Evidence: `/tmp/kaplumba-t6-no-o-dual-transform.json`. This was a
+  diagnostic force-load, not a T14 memory acceptance run.
+- The safe default now restricts decode fused QKV, O/post-attention transforms,
+  and gate/up matvecs to K3 MCG with column-major layout. K4 follows ordinary
+  per-projection GEMVs and separate residual/norm/transform dispatches. The
+  default-path teacher-forced test then passed with the same exact result and no
+  diagnostic disable flags. The first attempt guarded the obvious fused O
+  entrypoint but still diverged because the generic O projection branch had a
+  second post-attention/pre-FFN dual-transform fusion. Applying the same K3
+  support predicate to both transform encoders closed that path. Final evidence
+  is committed at `spec/4bpw-coherence-memory-pressure/evidence/t6-decode-default.json`
+  (9 steps, zero stage/logit differences, zero violations); the original output
+  remains at `/tmp/kaplumba-t6-k3-fusion-guards-default.json`.
+- Guard test passes for K3 MCG and rejects K4, non-MCG, non-decode, and wrong
+  layout. Sabotaging `fused_k3_o_post_attn_supported` to always return true made
+  it fail with `assertion failed: !fused_k3_o_post_attn_supported(true, &k3,
+  &k4, &k3)`; restored test passes. This is a dispatch predicate test, not a
+  substitute for the real model comparison.
+- A K4 colmajor candidate route was reached after the K3 guard, but its full
+  model output matched the generic fallback's failure (layer0 normalized RMS
+  0.4541, logit max 45.875). Forcing generic EXL3 GEMV on both checkpoints also
+  retained the mismatch. Neither K4 GEMV route alone explains the decode defect.
+- To run the real diagnostic, I closed Firefox and stopped `rust-analyzer` under
+  the user's explicit force-load authorization. Once memory recovered, both
+  model processes fully locked 16,059,351,040 B with zero evictable pages. The
+  test still used `KAPLUMBA_FORCE_LOAD=1` because admission safe-context was 0;
+  its result proves decode parity only, not the normal memory policy.
+- Remaining: rerun the full real-model prefill corpus after the default guard,
+  complete K4 200-token CLI/chat/server corpus, measure decode throughput and
+  TTFT against the row-major baseline, and finish T9/T11/T12/T14 acceptance.

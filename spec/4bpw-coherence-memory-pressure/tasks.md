@@ -154,12 +154,53 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Files: model diagnostic hooks, serialized real-checkpoint comparison test,
     then only the first proven defective implementation path.
   - Intent: compare layer taps and raw/softcapped logits from source and freshly
-    repacked checkpoints and correct the earliest divergence.
+    repacked checkpoints and correct the earliest divergence. The first defects
+    are K3-only fused decode dispatch for K4 and the post-attention O/norm
+    transform. Gate fusions by supported rate/codebook and use ordinary
+    per-projection plus separate norm/residual operations for K4.
   - Verify: complete corpus, finite-value checks, R4 logit bounds, route IDs,
     pipeline on/off, repeated processes, and a sabotage at the corrected branch.
     Depends on T8–T11 because the current normal admission rejects even a 64-token
     request before mapping; do not replace this with a force-loaded acceptance run.
     Amend spec/plan before editing if the proven cause is outside current scope.
+
+- [x] **T6b — Trace teacher-forced decode divergence**
+  - Files: `crates/engine/tests/real_4bpw_coherence.rs`, this spec's
+    implementation notes and evidence.
+  - Intent: compare prefill and each autoregressive decode step by replaying the
+    source's greedy token IDs through both checkpoints; record the first
+    divergent layer, token, route, and logit boundary.
+  - Verify: finite values, all prefill prompts, up to the first 16 decode steps
+    for `Hey` (or through source end-of-turn), logit bounds at every step, and a
+    source/repack route report.
+    A force-loaded run is diagnostic only and cannot satisfy T14.
+  - Current evidence: all 11 prefill cases are bitwise identical. Stage taps
+    show decode Q/K/V and attention output match exactly; the first mismatch is
+    in the post-attention O/residual/norm path. Disabling that fused path gives
+    exact equality across 9 teacher-forced source steps, every captured stage,
+    and logits. See implementation notes and temporary evidence
+    `/tmp/kaplumba-t6-stage-diagnostic.json` and
+    `/tmp/kaplumba-t6-no-o-dual-transform.json`.
+    The default-path rerun after T6c passes all 9 generated steps through
+    end-of-turn with every stage and logit bitwise equal and zero violations.
+    Committed evidence: `evidence/t6-decode-default.json`. This forced
+    diagnostic does not satisfy T14.
+
+- [x] **T6c — Gate K3-only decode fusions**
+  - Files: `crates/engine/src/model.rs`, focused dispatch predicate tests,
+    teacher-forced real-model comparison and implementation notes.
+  - Intent: restrict fused QKV, O/post-attention, and gate/up paths to supported
+    K3 MCG tensors; use ordinary per-projection and separate norm/residual
+    operations for K4 by default.
+  - Verify: rate/codebook/layout/decode predicate tests, sabotage the rate guard
+    and observe failure, then prove exact real-model decode parity without
+    diagnostic disable flags.
+  - Result: predicate test passes; sabotaging the O/post-attention rate guard
+    failed on the K4 assertion. Default-path real-model comparison passes
+    bitwise for all 9 generated steps. The initial K3 guard was insufficient:
+    a second dual-transform branch in the generic O path also needed the K3
+    support predicate. The recorded evidence includes the passing default path
+    with no diagnostic disable flags. Code commit hash: pending.
 
 - [ ] **T7 — Prove templates and sampled-token coherence**
   - Files: `chat.rs`, `sampler.rs`, CLI/server fixtures; production code only if

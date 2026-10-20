@@ -161,7 +161,12 @@ pub enum LinearRoute {
 
 #[cfg(test)]
 mod qkv_sign_tests {
-    use super::{projection_input_signs_match, qkv_input_signs_are_shared};
+    use super::{
+        fused_k3_mlp_decode_supported, fused_k3_o_post_attn_supported, fused_k3_qk_decode,
+        fused_k3_qkv_decode, is_k3_mcg, projection_input_signs_match, qkv_input_signs_are_shared,
+    };
+    use crate::model::QuantizedLinear;
+    use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 
     #[test]
     fn shared_projection_transforms_require_identical_signs() {
@@ -174,6 +179,53 @@ mod qkv_sign_tests {
         assert!(qkv_input_signs_are_shared(&q, &same, None));
         assert!(projection_input_signs_match(&q, &same));
         assert!(!projection_input_signs_match(&q, &different));
+    }
+
+    fn linear(rate: Exl3Rate, codebook: Exl3Codebook) -> QuantizedLinear {
+        QuantizedLinear {
+            in_features: 128,
+            out_features: 128,
+            rate,
+            codebook,
+            packed: Vec::new(),
+            metal_buffer: None,
+            metal_offset: 0,
+            packed_len: None,
+            permutation_mode: 1,
+            input_signs: Vec::new(),
+            output_signs: Vec::new(),
+            input_signs_buffer: None,
+            output_signs_buffer: None,
+        }
+    }
+
+    #[test]
+    fn k3_fused_decode_rejects_k4_and_non_mcg_weights() {
+        let k3 = linear(Exl3Rate::Integer(3), Exl3Codebook::Mcg);
+        let k4 = linear(Exl3Rate::Integer(4), Exl3Codebook::Mcg);
+        let plain = linear(Exl3Rate::Integer(3), Exl3Codebook::Plain);
+
+        assert!(is_k3_mcg(&k3));
+        assert!(fused_k3_qkv_decode(true, &k3, &k3, Some(&k3)));
+        assert!(fused_k3_qk_decode(true, &k3, &k3, None));
+        assert!(fused_k3_mlp_decode_supported(true, &k3, &k3));
+        assert!(fused_k3_o_post_attn_supported(true, &k3, &k3, &k3));
+        assert!(!is_k3_mcg(&k4));
+        assert!(!fused_k3_qkv_decode(true, &k4, &k4, Some(&k4)));
+        assert!(!fused_k3_qk_decode(true, &k4, &k4, None));
+        assert!(!fused_k3_mlp_decode_supported(true, &k3, &k4));
+        assert!(!fused_k3_o_post_attn_supported(true, &k3, &k4, &k3));
+        assert!(!fused_k3_qkv_decode(false, &k3, &k3, Some(&k3)));
+        assert!(!fused_k3_qk_decode(true, &k3, &k3, Some(&k3)));
+        assert!(!fused_k3_mlp_decode_supported(false, &k3, &k3));
+        assert!(!fused_k3_o_post_attn_supported(false, &k3, &k3, &k3));
+        assert!(!is_k3_mcg(&plain));
+        assert!(!fused_k3_qkv_decode(true, &k3, &k3, Some(&plain)));
+        assert!(!fused_k3_mlp_decode_supported(true, &k3, &plain));
+        assert!(!fused_k3_o_post_attn_supported(true, &k3, &k3, &plain));
+        let mut row_major_k3 = linear(Exl3Rate::Integer(3), Exl3Codebook::Mcg);
+        row_major_k3.permutation_mode = 0;
+        assert!(!fused_k3_qk_decode(true, &k3, &row_major_k3, None));
     }
 }
 
@@ -1712,7 +1764,9 @@ impl DecoderLayer {
         // the trailing norm/residual pairs below.
         profile.stamp(encoder, &format!("{}norm_transform", prefix()))?;
         timer.lap("norm_transform");
-        if decode && self.weights.q_proj.permutation_mode == 1 && self.weights.v_proj.is_some() {
+        if self.weights.v_proj.as_ref().is_some_and(|v| {
+            fused_k3_qkv_decode(decode, &self.weights.q_proj, &self.weights.k_proj, Some(v))
+        }) {
             let v_proj = self.weights.v_proj.as_ref().unwrap();
             let packed_q = self.weights.q_proj.metal_buffer.as_ref().ok_or_else(|| {
                 ModelError::InvalidWeights("q_proj has no GPU-resident weights".to_string())
@@ -1790,7 +1844,12 @@ impl DecoderLayer {
             }
             profile.stamp(encoder, &format!("{}qkv_proj", prefix()))?;
             timer.lap("qkv_proj");
-        } else if decode && self.weights.q_proj.permutation_mode == 1 {
+        } else if fused_k3_qk_decode(
+            decode,
+            &self.weights.q_proj,
+            &self.weights.k_proj,
+            self.weights.v_proj.as_ref(),
+        ) {
             let packed_q = self.weights.q_proj.metal_buffer.as_ref().ok_or_else(|| {
                 ModelError::InvalidWeights("q_proj has no GPU-resident weights".to_string())
             })?;
@@ -2234,10 +2293,14 @@ impl DecoderLayer {
             timer.lap("cache_append");
         }
 
-        if decode
-            && self.weights.o_proj.permutation_mode == 1
-            && self.weights.gate_proj.permutation_mode == 1
-            && gate_up_share_input_signs
+        if fused_k3_o_post_attn_supported(
+            decode,
+            &self.weights.o_proj,
+            &self.weights.gate_proj,
+            &self.weights.up_proj,
+        ) && gate_up_share_input_signs
+            && !env_flag("KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM")
+            && !env_flag("KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM")
         {
             let packed_o = self.weights.o_proj.metal_buffer.as_ref().ok_or_else(|| {
                 ModelError::InvalidWeights("o_proj has no GPU-resident weights".to_string())
@@ -2408,11 +2471,12 @@ impl DecoderLayer {
             }
             profile.stamp(encoder, &format!("{}post_attn_pre_ffn_transform", prefix()))?;
             timer.lap("post_attn_pre_ffn_transform");
-        } else if decode
-            && self.weights.o_proj.permutation_mode == 1
-            && self.weights.gate_proj.permutation_mode == 1
-            && self.weights.up_proj.permutation_mode == 1
-            && !gate_up_share_input_signs
+        } else if fused_k3_o_post_attn_supported(
+            decode,
+            &self.weights.o_proj,
+            &self.weights.gate_proj,
+            &self.weights.up_proj,
+        ) && !gate_up_share_input_signs
             && !env_flag("KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM")
             && !env_flag("KAPLUMBA_NO_FINALIZE_O_DUAL_TRANSFORM")
         {
@@ -2601,8 +2665,11 @@ impl DecoderLayer {
             if decode
                 && !env_flag("KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM")
                 && !gate_up_share_input_signs
-                && self.weights.gate_proj.permutation_mode == 1
-                && self.weights.up_proj.permutation_mode == 1
+                && fused_k3_mlp_decode_supported(
+                    decode,
+                    &self.weights.gate_proj,
+                    &self.weights.up_proj,
+                )
             {
                 let gate_signs = self
                     .weights
@@ -2646,7 +2713,11 @@ impl DecoderLayer {
                 timer.lap("post_attn_pre_ffn_dual_transform");
             } else if decode
                 && gate_up_share_input_signs
-                && self.weights.gate_proj.permutation_mode == 1
+                && fused_k3_mlp_decode_supported(
+                    decode,
+                    &self.weights.gate_proj,
+                    &self.weights.up_proj,
+                )
             {
                 let gate_input_signs = self
                     .weights
@@ -2769,7 +2840,9 @@ impl DecoderLayer {
             }
         }
 
-        if decode && self.weights.gate_proj.permutation_mode == 1 {
+        let fused_k3_mlp_decode =
+            fused_k3_mlp_decode_supported(decode, &self.weights.gate_proj, &self.weights.up_proj);
+        if fused_k3_mlp_decode {
             let packed_gate = self
                 .weights
                 .gate_proj
@@ -3109,7 +3182,7 @@ impl DecoderLayer {
             profile.stamp(encoder, &format!("{}down_proj", prefix()))?;
             timer.lap("down_proj");
         }
-        if !(decode && self.weights.gate_proj.permutation_mode == 1) {
+        if !fused_k3_mlp_decode {
             if decode {
                 self.elements.encode_rms_norm_residual_layer_scale(
                     encoder,
@@ -3648,6 +3721,69 @@ fn projection_input_signs_match(left: &[u16], right: &[u16]) -> bool {
 
 fn qkv_input_signs_are_shared(q: &[u16], k: &[u16], v: Option<&[u16]>) -> bool {
     projection_input_signs_match(q, k) && v.is_none_or(|v| projection_input_signs_match(q, v))
+}
+
+/// The current fused decode entry points in `LinearKernels` are K3 MCG
+/// implementations. A layout flag alone is not enough to select them: K4
+/// column-major tensors must use `encode_linear`, which dispatches their actual
+/// rate, codebook, and permutation mode.
+fn is_k3_mcg(linear: &QuantizedLinear) -> bool {
+    linear.rate == Exl3Rate::Integer(3) && linear.codebook == Exl3Codebook::Mcg
+}
+
+fn fused_k3_qkv_decode(
+    decode: bool,
+    q: &QuantizedLinear,
+    k: &QuantizedLinear,
+    v: Option<&QuantizedLinear>,
+) -> bool {
+    decode
+        && q.permutation_mode == 1
+        && k.permutation_mode == 1
+        && is_k3_mcg(q)
+        && is_k3_mcg(k)
+        && v.is_none_or(|v| v.permutation_mode == 1 && is_k3_mcg(v))
+}
+
+fn fused_k3_qk_decode(
+    decode: bool,
+    q: &QuantizedLinear,
+    k: &QuantizedLinear,
+    v: Option<&QuantizedLinear>,
+) -> bool {
+    decode
+        && v.is_none()
+        && q.permutation_mode == 1
+        && k.permutation_mode == 1
+        && is_k3_mcg(q)
+        && is_k3_mcg(k)
+}
+
+fn fused_k3_mlp_decode_supported(
+    decode: bool,
+    gate: &QuantizedLinear,
+    up: &QuantizedLinear,
+) -> bool {
+    decode
+        && gate.permutation_mode == 1
+        && up.permutation_mode == 1
+        && is_k3_mcg(gate)
+        && is_k3_mcg(up)
+}
+
+fn fused_k3_o_post_attn_supported(
+    decode: bool,
+    o: &QuantizedLinear,
+    gate: &QuantizedLinear,
+    up: &QuantizedLinear,
+) -> bool {
+    decode
+        && o.permutation_mode == 1
+        && gate.permutation_mode == 1
+        && up.permutation_mode == 1
+        && is_k3_mcg(o)
+        && is_k3_mcg(gate)
+        && is_k3_mcg(up)
 }
 
 /// What the LM head should do with the 262,144-wide row it just produced, and
@@ -5112,6 +5248,7 @@ impl TextModel {
                 step_idx,
             }),
             None,
+            None,
             self.sparse_embedding && !defer_sparse_embedding,
             defer_sparse_embedding,
         );
@@ -5558,7 +5695,7 @@ impl TextModel {
         encoder: &mut MetalEncoder,
         pick: Option<HeadPick>,
     ) -> Result<(), ModelError> {
-        self.forward_buffer_into_pick_with_taps(token_ids, positions, encoder, pick, None)
+        self.forward_buffer_into_pick_with_taps(token_ids, positions, encoder, pick, None, None)
     }
 
     fn forward_buffer_into_pick_with_taps(
@@ -5568,6 +5705,7 @@ impl TextModel {
         encoder: &mut MetalEncoder,
         pick: Option<HeadPick>,
         layer_taps: Option<&Buffer>,
+        stage_taps: Option<&Buffer>,
     ) -> Result<(), ModelError> {
         if token_ids.len() != positions.len() || token_ids.is_empty() {
             return Err(ModelError::InvalidInput(
@@ -5628,7 +5766,8 @@ impl TextModel {
             gpu.chunks += 1;
             gpu.chunk_rows = token_ids.len();
             self.forward_chunk_pick(
-                token_ids, positions, encoder, &mut gpu, true, pick, None, layer_taps, false, false,
+                token_ids, positions, encoder, &mut gpu, true, pick, None, layer_taps, stage_taps,
+                false, false,
             )
         } else {
             // Only the last chunk's logits survive this loop, so only the last
@@ -5653,6 +5792,7 @@ impl TextModel {
                     pick,
                     None,
                     layer_taps,
+                    stage_taps,
                     false,
                     false,
                 ) {
@@ -5719,6 +5859,7 @@ impl TextModel {
             Some(pick),
             out,
             None,
+            None,
             false,
             false,
         )
@@ -5737,6 +5878,7 @@ impl TextModel {
         pick: Option<HeadPick>,
         out: Option<HeadOut<'_>>,
         layer_taps: Option<&Buffer>,
+        stage_taps: Option<&Buffer>,
         encoder_already_drained: bool,
         defer_sparse_embedding: bool,
     ) -> Result<(), ModelError> {
@@ -6050,6 +6192,45 @@ impl TextModel {
                     ((tokens - 1) * hidden) as u64 * 2,
                     index as u64 * hidden as u64 * 2,
                 )?;
+            }
+            if index == 0 {
+                if let Some(taps) = stage_taps {
+                    let layer = &self.layers[index];
+                    let stages = [
+                        (input, hidden),
+                        (&self.scratch.q, layer.weights.q_proj.out_features),
+                        (&self.scratch.k, layer.weights.k_proj.out_features),
+                        (
+                            &self.scratch.v,
+                            layer
+                                .weights
+                                .v_proj
+                                .as_ref()
+                                .map_or(layer.weights.k_proj.out_features, |v| v.out_features),
+                        ),
+                        (&self.scratch.attended, layer.weights.q_proj.out_features),
+                        (&self.scratch.normed, hidden),
+                        (&self.scratch.gate, layer.weights.gate_proj.out_features),
+                        (&self.scratch.up, layer.weights.up_proj.out_features),
+                        (
+                            &self.scratch.activated,
+                            layer.weights.gate_proj.out_features,
+                        ),
+                        (output, hidden),
+                    ];
+                    let mut destination_offset = 0u64;
+                    for (source, count) in stages {
+                        self.elements.encode_copy_region(
+                            encoder,
+                            source,
+                            taps,
+                            count,
+                            ((tokens - 1) * count) as u64 * 2,
+                            destination_offset,
+                        )?;
+                        destination_offset += count as u64 * 2;
+                    }
+                }
             }
             if profile {
                 // Per-layer host-flush cost. `phase` is read but not reset here:
@@ -6981,7 +7162,7 @@ impl TextModel {
         &mut self,
         token_ids: &[u32],
         positions: &[u32],
-    ) -> Result<(Vec<u16>, Vec<u16>, Vec<u16>), ModelError> {
+    ) -> Result<(Vec<u16>, Vec<u16>, Vec<u16>, Vec<(String, Vec<u16>)>), ModelError> {
         if token_ids.len() != positions.len() || token_ids.is_empty() {
             return Err(ModelError::InvalidInput(
                 "model token and position counts must match and be non-empty".to_string(),
@@ -6996,8 +7177,50 @@ impl TextModel {
             ModelError::InvalidConfig("layer tap byte size overflows".to_string())
         })?)
         .map_err(|_| ModelError::InvalidConfig("layer tap byte size overflows".to_string()))?;
+        let first_layer = self.layers.first().ok_or_else(|| {
+            ModelError::InvalidConfig("model has no decoder layers to tap".to_string())
+        })?;
+        let stage_names = [
+            "layer_input",
+            "q_after_rope",
+            "k_after_rope",
+            "v_after_norm",
+            "attention_output",
+            "pre_ffn_norm",
+            "gate",
+            "up",
+            "activated",
+            "layer_output",
+        ];
+        let stage_lengths = [
+            self.hidden_size,
+            first_layer.weights.q_proj.out_features,
+            first_layer.weights.k_proj.out_features,
+            first_layer
+                .weights
+                .v_proj
+                .as_ref()
+                .map_or(first_layer.weights.k_proj.out_features, |v| v.out_features),
+            first_layer.weights.q_proj.out_features,
+            self.hidden_size,
+            first_layer.weights.gate_proj.out_features,
+            first_layer.weights.up_proj.out_features,
+            first_layer.weights.gate_proj.out_features,
+            self.hidden_size,
+        ];
+        let stage_elements = stage_lengths.iter().try_fold(0usize, |total, &length| {
+            total
+                .checked_add(length)
+                .ok_or_else(|| ModelError::InvalidConfig("stage tap size overflows".to_string()))
+        })?;
+        let stage_bytes = u64::try_from(stage_elements.checked_mul(2).ok_or_else(|| {
+            ModelError::InvalidConfig("stage tap byte size overflows".to_string())
+        })?)
+        .map_err(|_| ModelError::InvalidConfig("stage tap byte size overflows".to_string()))?;
         let device = system_device()?;
         let layer_taps = device.new_buffer(tap_bytes, metal::MTLResourceOptions::StorageModeShared);
+        let stage_taps =
+            device.new_buffer(stage_bytes, metal::MTLResourceOptions::StorageModeShared);
         let queue = self.forward_queue.clone();
         let mut encoder = MetalEncoder::new(&queue)?;
         if let Err(error) = self.forward_buffer_into_pick_with_taps(
@@ -7006,6 +7229,7 @@ impl TextModel {
             &mut encoder,
             None,
             Some(&layer_taps),
+            Some(&stage_taps),
         ) {
             encoder.abandon();
             return Err(error);
@@ -7013,6 +7237,7 @@ impl TextModel {
         encoder.commit_and_wait()?;
 
         let mut taps = vec![0u16; tap_elements];
+        let mut stage_values = vec![0u16; stage_elements];
         let mut raw_logits = vec![0u16; self.vocab_size];
         let mut capped_logits = vec![0u16; self.vocab_size];
         unsafe {
@@ -7020,6 +7245,11 @@ impl TextModel {
                 layer_taps.contents() as *const u16,
                 taps.as_mut_ptr(),
                 tap_elements,
+            );
+            std::ptr::copy_nonoverlapping(
+                stage_taps.contents() as *const u16,
+                stage_values.as_mut_ptr(),
+                stage_elements,
             );
             std::ptr::copy_nonoverlapping(
                 self.scratch.logits.contents() as *const u16,
@@ -7032,7 +7262,16 @@ impl TextModel {
                 self.vocab_size,
             );
         }
-        Ok((taps, raw_logits, capped_logits))
+        let mut stages = Vec::with_capacity(stage_names.len());
+        let mut cursor = 0usize;
+        for (name, length) in stage_names.into_iter().zip(stage_lengths) {
+            stages.push((
+                name.to_string(),
+                stage_values[cursor..cursor + length].to_vec(),
+            ));
+            cursor += length;
+        }
+        Ok((taps, raw_logits, capped_logits, stages))
     }
 }
 
