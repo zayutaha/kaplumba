@@ -162,8 +162,10 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     taps and raw/softcapped logits have zero differing values, from 14 through
     16,384 input tokens. Evidence: `evidence/t6-prefill-default.json`. Remaining
     verification: finite-value checks, decode corpus and 200-token output,
-    R4 bounds, route IDs, pipeline on/off, repeated processes, speed comparison,
-    normal admission, and a sabotage at the corrected branch.
+    R4 bounds, route IDs, pipeline on/off, repeated processes, 16k speed pairs,
+    normal admission, and a sabotage at the corrected branch. Three short
+    context speed pairs are complete; their forced diagnostic evidence shows
+    a `-3.013%` repacked decode median and is not enough to clear R12.
     Depends on T8–T11 because the current normal admission rejects even a 64-token
     request before mapping; do not replace this with a force-loaded acceptance run.
     Amend spec/plan before editing if the proven cause is outside current scope.
@@ -252,7 +254,9 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     Additional result: one rebuilt-CLI greedy prompt produced identical source
     and repacked token IDs for all 200 generated tokens; this is one prompt only
     and the diagnostic load was forced, so the complete T7 acceptance remains
-    open.
+    open. Three interleaved short-context 200-token throughput pairs are also
+    recorded in `evidence/t6-speed-short-three-pairs.json`; normal memory and
+    16k speed gates remain pending.
   - Verify: roles, BOS/EOS, multi-turn, Unicode, reset, top-k ordering, top-p
     boundary, RNG advancement, fixed seeds, pipeline on/off, 200-token outputs,
     and independent template/sampler sabotages.

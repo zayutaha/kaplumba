@@ -1,0 +1,37 @@
+{
+  "test": "short-context-greedy-cli-speed",
+  "prompt_tokens": 31,
+  "generated_tokens": 200,
+  "order": ["source", "repacked", "source", "repacked", "source", "repacked"],
+  "force_load": true,
+  "swap_used_before_mebibytes_rounded": 2227,
+  "swap_used_after_mebibytes_rounded": 2227,
+  "source": {
+    "load_ms": [8.478358, 8.024146, 8.562985],
+    "ttft_ms": [1.424715, 1.421718, 1.429461],
+    "prefill_tokens_per_second": [21.772, 21.810, 21.692],
+    "decode_tokens_per_second": [13.189, 13.177, 12.780],
+    "decode_median": 13.177,
+    "decode_min": 12.780,
+    "decode_max": 13.189,
+    "decode_mad": 0.012
+  },
+  "repacked": {
+    "load_ms": [21.676950, 19.540989, 19.813662],
+    "ttft_ms": [1.421755, 1.429461, 1.425534],
+    "prefill_tokens_per_second": [21.810, 21.692, 21.753],
+    "decode_tokens_per_second": [12.772, 12.780, 12.802],
+    "decode_median": 12.780,
+    "decode_min": 12.772,
+    "decode_max": 12.802,
+    "decode_mad": 0.008
+  },
+  "repacked_decode_median_delta_percent": -3.013,
+  "repacked_prefill_median_delta_percent": 0.129,
+  "notes": [
+    "Three interleaved source/repacked pairs completed and each returned 200 generated tokens.",
+    "Token stream identity was checked in a separate rebuilt-CLI run; both SHA-256 values were be5f1efcd39a5c1359ad4ecb559b3d6e3ddd1f24453fb4d6f6621a7aa9d4c8dd.",
+    "Swap baseline was already nonzero; it did not grow during these six short-context runs.",
+    "This is short-context diagnostic evidence. The 16k speed pair and normal memory acceptance remain open."
+  ]
+}

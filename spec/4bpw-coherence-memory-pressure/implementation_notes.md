@@ -778,6 +778,18 @@ preserve them and stage only the files owned by each task.
   Record: `evidence/t6e-benchmark-forced-pair.json`. The pair verifies the
   benchmark path and suggests similar performance, but is invalid for the
   stable speed/memory gate and is only one pair.
+- Ran three interleaved short-context greedy CLI A/B pairs (31 prompt tokens,
+  200 generated tokens each) after the exact-span fix. Source/repack decode
+  medians were `13.177/12.780 tok/s` (repack `-3.013%`); source range
+  `12.780..13.189`, repack range `12.772..12.802`, MAD `0.012/0.008`.
+  Prefill medians were `21.772/21.800 tok/s`; TTFT medians were
+  `1.424715/1.425534 ms`; load medians `8.478/19.814 s`. Existing swap was
+  roughly 2,227 MiB before and after; no growth was visible at gpuq's rounded
+  MiB resolution. Machine-readable evidence:
+  `evidence/t6-speed-short-three-pairs.json`. Decode's median delta is larger
+  than the two MAD values, while the source range includes the repack median;
+  this short sample does not cleanly establish speed neutrality. The R12 16k
+  A/B set, real-footprint/swap gates, and normal admission remain open.
 - Remaining: rerun the full real-model prefill corpus after the default guard,
   complete K4 200-token CLI/chat/server corpus, measure decode throughput and
   TTFT against the row-major baseline, and finish T9/T11/T12/T14 acceptance.
