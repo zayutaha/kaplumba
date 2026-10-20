@@ -243,6 +243,16 @@ mechanisms rejected unless a new design independently qualifies.
     versus6 serial. Misrouting K finalization through V signs fails the FP16
     comparator at projection1. Model impact is still to be measured.
     Commit: `23ba5cc9` (ledger update pending).
+- [ ] **F12b — Isolate one versus three QKV finalizers**
+  - Files: prior/current release binaries, benchmark evidence, implementation
+    notes.
+  - Intent: determine whether `linear_finalize_simd3` helps the fused QKV path
+    after controlling the run-to-run spread.
+  - Verify: interleave old F11 and new F12a candidate binaries on fixed
+    31/200-token runs, include A/A, compare response text, and retain raw logs.
+    Do not accept forced measurements as production speed.
+  - Status: started after F12a end-to-end screen showed the fused arm slower in
+    all three forced pairs, while fallback A/A varied5.25%.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

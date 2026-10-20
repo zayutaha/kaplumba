@@ -491,6 +491,15 @@ is two dispatches (fused QKV GEMV + fused finalizer) instead of six (three GEMVs
 + three finalizers). Keep the candidate opt-in; remeasure full model only after
 this isolated proof.
 
+### F12b: isolate one versus three finalizer dispatches
+
+Compare F11's three-finalizer fused-QKV build directly against F12a's
+one-finalizer build with interleaved forced 31/200 runs and A/A controls. This
+isolates finalizer grouping from the base GEMV and model. Retain the combined
+finalizer only if paired timings beat the measured A/A spread and response
+identity remains exact; otherwise restore F11's finalizer sequence in the
+experiment path.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |
@@ -559,8 +568,8 @@ and notes and commit it; record its immutable hash in a subsequent ledger update
 | R2 honest bandwidth/attribution | T1, T4, T12, T14 |
 | R3 measured bottleneck/budget | T1, T4, T6, T9, T10 |
 | R4 K4 integer extraction | T2, T5, T6 |
-| R5 exact K4 orchestration | F2, T3, T4a, T4b, F10, F11, F12a |
-| R6 output/behavior identity | T2, T3, T4a, T4b, F10, F11, F12a, T5–T11, T14 |
-| R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, F10, F11, F12a, T5, T7, T8, T11 |
-| R8 repeated valid performance | F2 screen, F10 isolated screen, T1, T4c, F11, F12a, T6, T7, T9, T10, T12, T14 |
-| R9 safe default/integration | T3, F11, F12a, T11–T14 |
+| R5 exact K4 orchestration | F2, T3, T4a, T4b, F10, F11, F12a, F12b |
+| R6 output/behavior identity | T2, T3, T4a, T4b, F10, F11, F12a, F12b, T5–T11, T14 |
+| R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, F10, F11, F12a, F12b, T5, T7, T8, T11 |
+| R8 repeated valid performance | F2 screen, F10 isolated screen, T1, T4c, F11, F12a, F12b, T6, T7, T9, T10, T12, T14 |
+| R9 safe default/integration | T3, F11, F12a, F12b, T11–T14 |
