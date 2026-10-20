@@ -1,0 +1,5 @@
+TABLE entries=65536 bytes=131072 all_initialized_finite=true
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) exact_window=true sabotage=entry
+SABOTAGE one LUT entry state=10570 original=15640 corrupted=16524
+BITS synthetic_128x128 shape=128x128 offset=256 raw=1 final_half=128
+FAIL decode LUT differs: synthetic_128x128, raw=1, half=128

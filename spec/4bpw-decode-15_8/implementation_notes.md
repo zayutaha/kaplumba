@@ -727,3 +727,33 @@ and prefill research files remain untouched.
   `323f1d66e28331764d05a80d71899a1342ea66875c71f0a9bf10975020e0f8e0`.
 - F8 commit: `b2ca0005`.
 
+## 2026-10-20 — F9: exact MCG LUT loses on random state reads
+
+- `research/decode_lut.swift` builds a65,536-entry /131,072-byte fp16 table on
+  GPU by calling the same `decode_state_mcg` used by baseline. Every entry is
+  finite after construction. Candidate clones the exact K4 GEMV, retains the
+  64-bit state window and accumulation order, and replaces only the scalar
+  state decode with `float(lut[state])`.
+- Raw FP32 and finalized FP16 outputs matched on synthetic128x128,592x256,
+ 5376x4096,5376x21504,21504x5376 (packed offset256) and actual layer0 Gate,
+  Down and K. Corrupting only the selected first state entry10570 in the table
+  fails at128x128 with1 raw/128 finalized-half differences. Evidence:
+  `evidence/f9-sabotage-entry.log`.
+- Paired whole-GEMV medians: real Gate baseline0.22324ms/LUT1.14975ms
+  (−80.59%), Down0.22898/1.15118ms (−80.13%), K0.04199/0.22470ms (−81.30%).
+  Large synthetic projections showed the same roughly80% regression. The
+  working set was not timing-limited by the table construction; each projection
+  repeatedly reads random 16-bit entries. LUT rejected, no product change.
+- Reproduce with `swiftc -O spec/4bpw-decode-15_8/research/decode_lut.swift
+  -o /tmp/kaplumba-decode-lut`, then `scripts/gpuq status` and
+  `scripts/gpuq try -- /tmp/kaplumba-decode-lut "$PWD"`. Mutation:
+  `scripts/gpuq try -- env KAPLUMBA_DECODE_LUT_SABOTAGE=entry
+  /tmp/kaplumba-decode-lut "$PWD"` exits1 on the first comparator.
+- Probe SHA256
+  `78477f9c251404a84671111d8c25ad12009f0eb4c0296723d594ca363c613da7`;
+  restored evidence SHA256
+  `e154881be8885eea8ccd195f8983cecfce0d51f97b70ce01a8e5b43d52e5807e`;
+  mutation SHA256
+  `df69c87dbe6ed6bf78db315b3c4f9d2a6339270c90ec08928a3323c1e37024bc`.
+- F9 commit: pending.
+

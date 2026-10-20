@@ -415,6 +415,25 @@ a256-byte input offset. Deliberately adding1.0 to one decoded state caused the
 were slower across the real projections (Gate−1.11%, Down−1.51%, K−9.28%) and
 the large synthetic Gate/K shapes (about−10.4%); reject packed decode.
 
+### F9: screen a compact exact MCG decode table
+
+The K4 loop spends substantial integer work decoding each 16-bit state. Build
+all65,536 results once with the same Metal MCG decoder and store them as
+binary16 (128 KiB). Clone the exact K4 GEMV, preserve the existing64-bit state
+window and accumulation order, and replace only each state decode with a LUT
+read followed by float conversion. The table is small enough to plausibly remain
+cached, but it adds eight indexed reads per lane/window; do not assume those
+reads are free. Require all table entries to be initialized, exact GEMV raw and
+final output equality on synthetic tails/offsets and real Gate/Down/K tensors,
+and a corrupted LUT entry to fail the actual output comparator. Use paired/A/A
+timings. Reject if added lookup cost loses or cannot be resolved against noise.
+No product integration or physical-bandwidth claim in this screen.
+F9 outcome: all65,536 table entries were generated and checked finite; the LUT
+path matched raw/final bits on five synthetic shapes and actual Gate/Down/K.
+Corrupting the selected entry10570 caused1 raw and128 final-half differences.
+Random LUT reads were decisively slower: real Gate−80.59%, Down−80.13%, K−81.30%.
+Reject lookup decoding; the added per-state reads overwhelm any ALU savings.
+
 ## 5. File/module touchpoints
 
 | Path | Current behavior | Intended future work |
