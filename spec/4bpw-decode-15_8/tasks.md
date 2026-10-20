@@ -172,7 +172,7 @@ mechanisms rejected unless a new design independently qualifies.
     Corrupting the first selected entry (state10570) failed the actual output
     comparator (1 raw/128 final-half differences). Table lookup regressed
     real Gate−80.59%, Down−80.13%, K−81.30%; timings are decisively slower.
-    Rejected; no product change. Commit: `b5cde05a`.
+    Rejected; no product change. Commit: `b5cde05a` (ledger `648eb36a`).
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
