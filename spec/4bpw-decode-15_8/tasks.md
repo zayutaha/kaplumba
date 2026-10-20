@@ -242,7 +242,7 @@ mechanisms rejected unless a new design independently qualifies.
   - Outcome: exact raw/final bits pass; encoder reports2 candidate dispatches
     versus6 serial. Misrouting K finalization through V signs fails the FP16
     comparator at projection1. Model impact is still to be measured.
-    Commit: pending.
+    Commit: `23ba5cc9` (ledger update pending).
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

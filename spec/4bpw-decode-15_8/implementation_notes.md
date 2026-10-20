@@ -921,5 +921,5 @@ and prefill research files remain untouched.
   kaplumba-kernels --test fused_k4_qkv_exact -- --nocapture`.
 - This saves two dispatches in the opt-in route but has no model-level speed
   evidence yet. Rebuild and remeasure before making any performance claim.
-- F12a commit: pending.
+- F12a commit: `23ba5cc9`; task/hash ledger update: pending.
 
