@@ -479,3 +479,11 @@ scripts/gpuq try -- env \
 # gemv-fixed, gemv-indexed, gemv-quad, gemv-rotate.
 ```
 
+F4 immutable checkpoint: `57bb53c0`. Final audit: research sources/evidence and
+all four specification documents retained; no engine/kernel/script diff since
+the research checkpoint. No native debug sessions or live GPU owner remain.
+Temporary executables, synthetic traces and downloaded reference PDF/text are
+removed after preserving sources, hashes, text/JSON exports and mutation logs.
+Recreate the temporary directory before reproduction. Unrelated server edits
+and prefill research files remain untouched.
+

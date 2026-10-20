@@ -61,8 +61,8 @@ logs are `../evidence/f2-*`.
 **Decision:** buffer reuse merits an isolated implementation screen using the
 existing32-thread utility geometry. Preserve all preparation/fallback/lifetime
 checks and exactness gates. No product integration or default promotion has
-occurred. This small mechanism does not close the11.54ms target gap. F3 collects
-actual native K4 evidence before choosing further work.
+occurred. This small mechanism does not close the11.54ms target gap. F3/F4
+subsequently collected native evidence and rejected a further exact load change.
 
 ## F3/F4: native diagnosis and rejected load exchange
 

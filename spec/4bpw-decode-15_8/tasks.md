@@ -88,7 +88,7 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
     raw/final synthetic shapes and three real projection fixtures. Seven
     actual wrap/boundary/GEMV mutations fail. Fixed/quad sharing is slower;
     indexed/rotate is neutral on Gate and slower on Down. No qualified speed
-    gain. Preserve F2 reuse as the tested recommendation. Commit: pending.
+    gain. Preserve F2 reuse as the tested recommendation. Commit: `57bb53c0`.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,
