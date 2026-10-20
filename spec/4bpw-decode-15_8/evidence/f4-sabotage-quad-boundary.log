@@ -1,0 +1,4 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) default_math=true sabotage=quad-boundary
+GPU_WORD_BASIS kind=fixed complete_word_pairs=32768 passed=true
+GPU_WORD_BASIS kind=indexed complete_word_pairs=32768 passed=true
+FAIL GPU word basis kind=quad bit=64 lane=4 previous=1 expected=0

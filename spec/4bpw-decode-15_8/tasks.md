@@ -69,20 +69,26 @@ work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
   - Outcome: actual Gate/Down/KV K4 captures and native replay exports retained.
     Instruction limiters77–89%, integer/complex67–79%; captured read rates
     137–178GiB/s are diagnostic, not unprofiled application bandwidth. Sessions
-    terminated; sources/default unchanged. Commit: pending.
+    terminated; sources/default unchanged. Commit: `14006764`.
 
-- [ ] **F4 — Test exact K4 neighbor-word sharing**
+- [x] **F4 — Test exact K4 neighbor-word sharing**
   - Files: isolated Swift/Metal research source/evidence and these documents.
   - Intent: use the proven K4 mapping j1=lane/j0=(lane+31)%32 to load one own
     word per lane and exchange predecessors, retaining the original ulong
     extraction and FP/reduction expressions. Compare uniform fixed SIMD-up with
     explicit lane0 wrap, indexed SIMD, and local quad exchange with direct
-    boundary loads. This is a different K4 mapping from the old K3 experiments.
+    boundary loads, plus uniform rotate-up with built-in wrap. This is a
+    different K4 mapping from the old K3 experiments.
   - Verify: integer loader basis checks, wrap/boundary mutations, compiled raw
     and finalized output bits, clone control, tails/offsets/real weights. Never
     invoke a shuffle only in a branch that excludes a required source lane.
     Time only qualified variants with cold rotating complete kernels, long
     ABBA/A/A. Reject/record compiled arithmetic or speed failures.
+  - Outcome: all four loaders pass32768 GPU word-basis pairs each, twelve
+    raw/final synthetic shapes and three real projection fixtures. Seven
+    actual wrap/boundary/GEMV mutations fail. Fixed/quad sharing is slower;
+    indexed/rotate is neutral on Gate and slower on Down. No qualified speed
+    gain. Preserve F2 reuse as the tested recommendation. Commit: pending.
 
 For each future step: implement only that step, run its focused checks and
 required regressions, demonstrate a mutation failure before claiming coverage,

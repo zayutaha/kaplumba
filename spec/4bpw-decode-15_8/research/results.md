@@ -64,4 +64,19 @@ checks and exactness gates. No product integration or default promotion has
 occurred. This small mechanism does not close the11.54ms target gap. F3 collects
 actual native K4 evidence before choosing further work.
 
-The15.8 tok/s target and full-model quality/memory gates remain open.
+## F3/F4: native diagnosis and rejected load exchange
+
+F3 captured the unchanged K4 Gate, Down and KV PSO; native counters/units and
+compiler statistics are retained in `../evidence/f3-*`. Replays show substantial
+instruction/integer pressure. Replay read rates137–178GiB/s are diagnostic;
+they do not establish whole-model250 decimal GB/s.
+
+F4 tested four defined neighbor-word exchanges while retaining ulong/FP code.
+All pass loader basis, synthetic raw/final and real-weight fixtures. Seven
+actual mutations fail. Cold timings are neutral or slower: even uniform rotate
+is neutral on Gate and3.25% slower on Down. Reject these variants. See
+`../evidence/f4-*` and the complete notes.
+
+The tested recommendation remains F2 reuse, with integration gated by actual
+engine quality/memory and unprofiled application performance. The15.8 tok/s
+target and full-model quality/memory gates remain open.

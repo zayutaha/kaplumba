@@ -1,0 +1,9 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) default_math=true sabotage=gemv-quad
+GPU_WORD_BASIS kind=fixed complete_word_pairs=32768 passed=true
+GPU_WORD_BASIS kind=indexed complete_word_pairs=32768 passed=true
+GPU_WORD_BASIS kind=quad complete_word_pairs=32768 passed=true
+GPU_WORD_BASIS kind=rotate complete_word_pairs=32768 passed=true
+CHECK kind=fixed K=128 N=128 raw=0 half=0
+CHECK kind=indexed K=128 N=128 raw=0 half=0
+CHECK kind=quad K=128 N=128 raw=64 half=2
+FAIL selected candidate GEMV kind=quad K=128 N=128 raw=64

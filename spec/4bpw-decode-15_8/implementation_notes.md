@@ -415,3 +415,67 @@ scripts/gpuq try -- /tmp/kaplumba-4bpw-158-research/native_capture --replay \
 # Terminate that session before capturing/replaying down, then kv.
 ```
 
+F3 immutable checkpoint: `14006764`.
+
+## 2026-10-20 — F4: exact word exchange does not improve K4 speed
+
+- `research/word_sharing.swift` and generated `research/f4-candidates.metal`
+  test fixed SIMD-up with direct lane0 wrap, indexed SIMD, indexed local quad
+  with direct boundary words, and uniform rotate-up. All retain the existing
+  ulong state windows, original FP/K order and original eight-part reduction.
+  Production-default libraries and an unchanged-body clone control are used.
+- Each actual loader passes32768 GPU word-pair basis fixtures, covering1024
+  individual ring bits ×32 lanes, with output sentinel initialization. All
+  four variants match raw FP32 and finalized FP16 on twelve synthetic matrix
+  shapes, including real projection dimensions, K592 tail and256-byte packed
+  offset. Real layer0 Gate/Down/K weights with actual SUH/SVH and synthetic
+  sine inputs match too. This is fixture equality, not production/model coverage.
+- Seven actual final-source mutations exit1. Wrong fixed wrap fails at bit960/
+  lane0; wrong quad boundary at bit64/lane4; rotate delta2 at bit0/lane1.
+  Selected decode corruption in each of the four actual GEMVs changes64 raw
+  outputs at K128/N128 and fails explicitly. Restored full run exits0. Files:
+  `evidence/f4-sabotage-*` and `evidence/f4-word-sharing.log`.
+- Cold sets>=384MiB,8 rotations per timestamp,16 ABBA pairs and8 A/A controls
+  include the entire GEMV. Final-source repeated outcomes (positive=gain):
+
+| Variant | KV K5376/N4096 | Gate K5376/N21504 | Down K21504/N5376 |
+|---|---:|---:|---:|
+| fixed up + wrap load |−16.970%|−9.712%|−13.308%|
+| indexed SIMD |−2.371%|−0.786%|−4.283%|
+| quad + boundary loads |−19.619%|−14.077%|−16.926%|
+| fixed rotate |−0.152%|−0.106%|−3.250%|
+
+- Rotate is unresolved/neutral on KV/Gate and slower on Down. No variant merits
+  integration or a token-rate estimate. Fewer source-level loads did not imply
+  fewer DRAM bytes or faster dispatch. The earlier three-variant exploratory
+  run was superseded by the preserved four-variant restored run; reference-PDF
+  tooling was complete before the final timing run.
+- Primary API verification: downloaded current
+  [Apple MSL specification](https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf),
+  revision2026-06-04, pp220–221/227–228, sections6.10.2/6.10.3. Indexed lane
+  selection may vary, fixed up/rotate uses uniform delta1, and rotate wraps.
+  All lanes execute the exchange before optional direct boundary replacement.
+  Prior K3 mapping/source provenance remains in F3; no K3 mapping was applied
+  to this32-word K4 ring. No AGPL code ported.
+- Source SHA256 `9f66469ec37a553f0ccc49b7c8bcae1ee8a8ad25443aea2954430b5ed905353d`;
+  executable `3025eba6dfe51420efd58714047492a9b40ef84e67caadd9b2a92930460effe6`;
+  generated shaders `26ecbd5986124d4ec33289c7b5cd209385a350711f460ba181c8a2fa7633cf08`.
+- Resulting spec: F2 buffer reuse is the demonstrated small mechanism worth an
+  isolated integration screen, with unchanged32-thread utility geometry first.
+  No mechanism tested here closes the11.5424ms target gap. Full model generation,
+  sampling/memory regressions and15.8 tok/s are still unproven. Product engine,
+  kernels, scripts and defaults have not changed during this research.
+
+```sh
+mkdir -p /tmp/kaplumba-4bpw-158-research
+swiftc -O spec/4bpw-decode-15_8/research/word_sharing.swift \
+  -o /tmp/kaplumba-4bpw-158-research/word_sharing
+scripts/gpuq status
+scripts/gpuq try -- env \
+  KAPLUMBA_WORD_SHADER=/tmp/kaplumba-4bpw-158-research/word-candidates.metal \
+  /tmp/kaplumba-4bpw-158-research/word_sharing "$PWD"
+# Status before each mutation; each selector must exit1, then restore full run.
+# KAPLUMBA_WORD_SABOTAGE selectors: wrap, quad-boundary, rotate-wrap,
+# gemv-fixed, gemv-indexed, gemv-quad, gemv-rotate.
+```
+

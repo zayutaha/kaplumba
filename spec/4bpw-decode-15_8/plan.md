@@ -313,6 +313,10 @@ word using a defined indexed SIMD shuffle, or uniform fixed `simd_shuffle_up`
 with a separate lane0 direct wrap load. A third variant uses local indexed
 quad exchange plus a direct preceding word at each quad boundary. Keep every
 original ulong reconstruction, decode, activation, K order and reduction.
+The current Apple MSL specification (2026-06-04, pp220–221) also defines
+`simd_shuffle_rotate_up` with a uniform delta and built-in wrap. Test this
+fourth spelling to avoid the explicit boundary load/branch. Indexed SIMD/quad
+lane IDs may differ; uniform fixed delta is used for up/rotate operations.
 
 Prior K3 evidence in `spec/decode-20tps-large-gain-research/second_audit.md`
 finds indexed whole-SIMD slower but fixed/local exchange useful on a different
@@ -351,9 +355,11 @@ halving claim follows from reducing source-level duplicated loads.
    they do not complete T1–T14's production integration or full acceptance.
 1. T1–T4 establish reproducibility, sensitive exactness tests, actual PSO capture
    and the remaining budget before kernel work.
-2. T5–T6 qualify native-32 extraction independently.
-3. T7 then T8 qualify Gate/Up launch grouping and rounding-preserving utility
-   fusion separately. Each failed candidate is removed or remains opt-in.
+2. T4a/T4b qualify existing-row reuse independently. Reproduce the actual engine
+   and complete quality/memory/application gates before any promotion.
+3. T5–T9 are conditional research only after a revised hypothesis and evidence;
+   F0's native-32/finalizer and F1/F4's partition/load variants are rejected as
+   tested. Do not spend integration work on their failed forms.
 4. T9/T10 are conditional on measured remaining value. Document a reasoned
    cancellation when the gate is not met; no claim that cancellation meets speed.
 5. T11 runs combined full quality/regression gates; T12 qualifies performance
@@ -388,8 +394,8 @@ and notes and commit it; record its immutable hash in a subsequent ledger update
 | R2 honest bandwidth/attribution | T1, T4, T12, T14 |
 | R3 measured bottleneck/budget | T1, T4, T6, T9, T10 |
 | R4 K4 integer extraction | T2, T5, T6 |
-| R5 exact K4 fusion | T3, T7, T8, T9, T10 |
-| R6 output/behavior identity | T2, T3, T5–T11, T14 |
-| R7 sensitive actual-path coverage | T2, T3, T5, T7, T8, T11 |
-| R8 repeated valid performance | T1, T6, T7, T9, T10, T12, T14 |
+| R5 exact K4 orchestration | F2, T3, T4a, T4b, conditional T7–T10 |
+| R6 output/behavior identity | T2, T3, T4a, T4b, T5–T11, T14 |
+| R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, T5, T7, T8, T11 |
+| R8 repeated valid performance | F2 screen, T1, T4b, T6, T7, T9, T10, T12, T14 |
 | R9 safe default/integration | T3, T11–T14 |

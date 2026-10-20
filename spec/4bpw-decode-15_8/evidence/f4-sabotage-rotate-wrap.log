@@ -1,0 +1,5 @@
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) default_math=true sabotage=rotate-wrap
+GPU_WORD_BASIS kind=fixed complete_word_pairs=32768 passed=true
+GPU_WORD_BASIS kind=indexed complete_word_pairs=32768 passed=true
+GPU_WORD_BASIS kind=quad complete_word_pairs=32768 passed=true
+FAIL GPU word basis kind=rotate bit=0 lane=1 previous=0 expected=1

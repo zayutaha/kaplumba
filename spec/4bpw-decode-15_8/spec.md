@@ -1,6 +1,7 @@
 # Specification: 4 bpw decode at 15.8 tok/s
 
-Status: **draft design; scope confirmed 2026-10-20; feasibility tests authorized**.
+Status: **draft updated from F0–F4 tests; small reuse candidate found;
+15.8 tok/s and full-model acceptance unproven**.
 The user stopped coding and requested a project audit and a new specification.
 The user subsequently requested thorough feasibility tests to decide whether
 the plan is worth implementing. Bounded isolated probes and necessary measured
@@ -94,12 +95,22 @@ Exact launch grouping matches tested outputs, but its measured effect is not
 separable from A/A variability and reverses in a later screen. No speed win or
 15.8 tok/s route has been established.
 
-The user requested continued new feasibility experiments after these failures.
-Next investigate **partitioning the existing eight SIMD partial sums without
-reassociating them**, then performing the same ordered eight-term reduction.
-This differs from the rejected split-K approach that combines partial sums in
-a new floating-point order. Extra partial storage, launch cost and compiled
-identity must all pass measurements before any integration is proposed.
+Continued tests rejected exact partial partitioning (F1) for added cost. F2
+found a concrete existing waste: all60 ordinary K4 layers prepare distinct
+transform rows and then recompute170 QKV and120 MLP transforms per step.
+Binding their correct existing offsets preserves every tested raw/final stage
+bit on real sliding/full projections and MLP tensors with synthetic inputs.
+Two long rotating sliding-QKV screens improve the complete local chain by
+3.21% and2.58%, with16/16 paired wins each; MLP/full-QK effects are smaller.
+Wrong offsets and missing transform/finalizer writes fail deliberately.
+
+**Prioritize validated reuse in an isolated implementation screen.** Utility
+geometry alone is not a repeated benefit. F3 collected actual K4 native
+instruction/limiter evidence; F4's four word-sharing variants preserve tested
+bits but are neutral or slower. Keep rejected arithmetic/partition/load changes
+out of integration. No extra scratch is needed for reuse; actual engine
+lifetime, logits, sampling, memory and end-to-end speed still require proof.
+These local results do not establish a path that closes the11.54ms target gap.
 
 ## Requirements
 
@@ -143,16 +154,24 @@ expressions, K order, reduction, and compile options unchanged initially. Prove
 state extraction independently, compare actual compiled raw/final outputs, and
 measure cold rotating buffers and real-model decode. Source-level removal of
 `ulong` alone is not a speed result.
+F0 has completed the initial numeric investigation and rejected its rewrite.
+Do not implement it unless a revised mechanism preserves the existing compiled
+FP contract. F4 also rejects the tested exact word-sharing alternatives on speed.
 
-### R5 — Qualify exact K4 fusion
+### R5 — Qualify exact K4 orchestration
 
-Investigate Gate/Up first, then QKV/QK or other utility fusion only where R3 finds
-remaining time. Start by grouping independent projection work in one launch;
-retain each projection's accumulation and transformed input. A later K4
-finalizer must reproduce FP16 Gate, FP16 Up, FP16 activation, and down-input
-transform boundaries exactly. Require full-vector input-sign/scale equality
-before sharing a transformed input. K3-only guards remain intact; unsupported
-rate/codebook/layout/offset/shape cases take their established fallback.
+After F0–F4, prioritize binding each already prepared Q/K/V/Gate/Up row at its
+validated offset and skipping repeated transforms. Require proof that the row
+was prepared for that exact projection and remains alive; preserve ordinary
+finalizers, GELU and normalizations. Use no new scratch or arithmetic changes.
+Measure reuse independently from utility geometry or other candidates.
+
+Launch grouping and a new K4 finalizer remain conditional research after the
+failed initial experiments. Any later finalizer must reproduce FP16 Gate, FP16
+Up, FP16 activation and down-input transform boundaries exactly. Require complete
+input-sign/scale vector equality before sharing one row across projections;
+otherwise use their distinct rows. K3-only guards remain intact; unsupported
+rate/codebook/layout/offset/shape/preparation cases use their established fallback.
 
 ### R6 — Preserve the actual numerical and behavioral contract
 
