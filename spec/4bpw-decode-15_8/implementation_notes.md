@@ -9,6 +9,32 @@ do not promote it to default until production bit/coherence, memory, and
 unprofiled A/B gates pass. Continue researching a new candidate if the measured
 whole-model gain is insufficient. No production implementation is claimed yet.
 
+### T4a — validated transformed-input offset API
+
+- Commit `6bcdb7e4` adds
+  `LinearKernels::encode_gemv_with_transformed_offset`; existing
+  `encode_gemv` remains the offset-zero wrapper and is marked inline. The raw
+  fallback is likewise retained at offset zero for existing users.
+- Nonzero offsets are checked for `u16` alignment, checked `in_features*2`
+  and offset addition, buffer extent, packed-weight 4-byte alignment, K4/MCG,
+  column-major layout and the exact opt-in K4 route. The nonzero path explicitly
+  binds the exact PSO so other env-selected GEMVs cannot consume the row.
+  `pretransformed=false` writes its transform at the same checked offset.
+- Focused checks:
+  `cargo test -p kaplumba-kernels transformed_offset_tests --no-fail-fast`
+  passed4/4, covering offset0/nonzero, short/misaligned/overflow, unsupported
+  rate/codebook/layout/route and unaligned packed offsets. The GPU test command
+  was run through `scripts/gpuq try` with the opt-in exact K4 flag:
+  `KAPLUMBA_K4_COLMAJOR_W2_EXACT=1 cargo test -p kaplumba-engine --test rate4_colmajor_bit_exact exact_k4_reads_the_validated_transformed_row_offset -- --exact --test-threads=1 --nocapture`.
+  It passed at128x128. A deliberate mutation binding the GEMV input at byte0
+  instead of the requested256 failed at the bitwise output assertion; the
+  mutation was reverted and the final source passed again. This proves the
+  tested engine test reaches the changed binding. No model was loaded and no
+  end-to-end performance or model-coherence result is claimed.
+- Device status before the final test: no GPU holder, queue0, about0.6GiB
+  top-unused, existing swap1772MiB. This small synthetic test did not load the
+  checkpoint or change model memory admission.
+
 ## 2026-10-20 — Scope confirmation and project audit
 
 The user confirmed ordinary decode, the fixed 31/200-token short benchmark,

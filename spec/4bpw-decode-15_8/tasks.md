@@ -141,7 +141,7 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     Record whether further kernel work has a plausible measured budget.
     Commit: pending.
 
-- [ ] **T4a — Expose validated transformed-input offsets** *(in progress)*
+- [x] **T4a — Expose validated transformed-input offsets**
   - Files: `crates/kernels/src/linear.rs`, focused buffer/route tests, callers
     only as needed for default offset0 behavior.
   - Intent: make an already prepared K4 input row bindable without changing its
@@ -150,8 +150,15 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
   - Verify: offset0/nonzero raw identity, undersized/misaligned/overflowing rows,
     unsupported descriptors and pretransformed=false; corrupt selected offset
     and observe actual output failure. Commit: pending.
+  - Outcome: added a checked offset GEMV entry point while preserving the
+    offset-zero API; nonzero offsets require aligned/bounded K4 MCG column-major
+    weights and the exact opt-in PSO. Transform writes and GEMV reads use that
+    row; all existing callers keep offset zero. Four validation unit tests pass.
+    A 128x128 actual Metal test proves transform-to-offset then exact GEMV is
+    bitwise equal to a row-at-zero control. Forcing the GEMV binding to zero
+    fails that test with a full-output mismatch. Commit: `6bcdb7e4`.
 
-- [ ] **T4b — Consume existing K4 QKV and MLP transform rows**
+- [ ] **T4b — Consume existing K4 QKV and MLP transform rows** *(in progress)*
   - Files: `crates/engine/src/model.rs`, focused production-route and real-model
     coherence tests, specification evidence.
   - Intent: bind the proven per-projection rows and skip repeated transforms
