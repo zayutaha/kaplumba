@@ -197,10 +197,11 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     diagnostic disable flags.
   - Result: predicate test passes; sabotaging the O/post-attention rate guard
     failed on the K4 assertion. Default-path real-model comparison passes
-    bitwise for all 9 generated steps. The initial K3 guard was insufficient:
+    bitwise for all 9 generated steps. Code commit: `5c627797`. The initial
+    K3 guard was insufficient:
     a second dual-transform branch in the generic O path also needed the K3
     support predicate. The recorded evidence includes the passing default path
-    with no diagnostic disable flags. Code commit hash: pending.
+    with no diagnostic disable flags.
 
 - [ ] **T7 — Prove templates and sampled-token coherence**
   - Files: `chat.rs`, `sampler.rs`, CLI/server fixtures; production code only if
