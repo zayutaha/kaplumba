@@ -456,3 +456,15 @@ fn bounded_history_keeps_only_live_tail_and_tracks_baseline_capacity() {
     assert!(error.to_string().contains("source or destination buffer"));
     invalid_encoder.abandon();
 }
+
+#[test]
+fn bounded_history_rejects_multi_token_retract_without_mutating_cursor() {
+    let device = device();
+    let mut cache = GpuKvCache::new_sliding_history(&device, 2, 1, 1).unwrap();
+    cache.advance(8);
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cache.retract(2)));
+    assert!(result.is_err());
+    assert_eq!(cache.next_position(), 8, "rejected retract must be atomic");
+    cache.retract(1);
+    assert_eq!(cache.next_position(), 7);
+}

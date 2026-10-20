@@ -238,11 +238,20 @@ fn estimate_weight_bytes(selection: &TextTensorSelection) -> Result<u64, Admissi
 }
 
 pub fn kv_bytes_for_context(config: &Gemma4Config, context: usize) -> Result<u64, AdmissionError> {
-    kv_bytes_for_context_with_sliding_history(
-        config,
-        context,
-        crate::model::sliding_history_enabled(),
-    )
+    kv_bytes_for_context_with_sliding_history(config, context, configured_sliding_history(config))
+}
+
+fn configured_sliding_history(config: &Gemma4Config) -> bool {
+    sliding_history_for_config(config, crate::model::sliding_history_enabled())
+}
+
+fn sliding_history_for_config(config: &Gemma4Config, requested: bool) -> bool {
+    requested
+        && crate::model::sliding_history_shape_supported(
+            config.num_attention_heads,
+            config.num_key_value_heads,
+            config.head_dim,
+        )
 }
 
 /// Plan steady KV allocation for an explicit sliding-cache layout. The public
@@ -469,7 +478,7 @@ pub fn kv_transition_peak_for_contexts(
     old_context: usize,
     new_context: usize,
 ) -> Result<u64, AdmissionError> {
-    let sliding_history = crate::model::sliding_history_enabled();
+    let sliding_history = configured_sliding_history(config);
     kv_bytes_for_context_with_sliding_history(config, old_context, sliding_history)?
         .checked_add(kv_bytes_for_context_with_sliding_history(
             config,
@@ -483,7 +492,7 @@ fn kv_load_transition_peak(
     config: &Gemma4Config,
     requested_context: usize,
 ) -> Result<u64, AdmissionError> {
-    let sliding_history = crate::model::sliding_history_enabled();
+    let sliding_history = configured_sliding_history(config);
     let growth = kv_growth_transition_peak(config, requested_context, sliding_history)?;
     let reset = kv_initial_bytes(config)?
         .checked_add(kv_bytes_for_context_with_sliding_history(
@@ -659,18 +668,31 @@ mod tests {
     #[test]
     fn context_kv_estimate_is_monotonic_and_overflow_checked() {
         let config = fixture_config();
-        let a = kv_bytes_for_context(&config, 2048).unwrap();
-        let b = kv_bytes_for_context(&config, 4096).unwrap();
-        let c = kv_bytes_for_context(&config, 8192).unwrap();
+        let a = kv_bytes_for_context_with_sliding_history(&config, 2048, false).unwrap();
+        let b = kv_bytes_for_context_with_sliding_history(&config, 4096, false).unwrap();
+        let c = kv_bytes_for_context_with_sliding_history(&config, 8192, false).unwrap();
         assert_eq!((a, b, c), (53_585_452, 72_682_132, 109_982_128));
         assert!(a <= b && b <= c);
-        assert!(kv_bytes_for_context(&config, DEFAULT_CONTEXT_LIMIT + 1).is_err());
+        assert!(
+            kv_bytes_for_context_with_sliding_history(&config, DEFAULT_CONTEXT_LIMIT + 1, false)
+                .is_err()
+        );
         let mut huge = config;
         huge.num_global_key_value_heads = usize::MAX;
         assert!(matches!(
-            kv_bytes_for_context(&huge, 1024),
+            kv_bytes_for_context_with_sliding_history(&huge, 1024, false),
             Err(AdmissionError::Overflow)
         ));
+    }
+
+    #[test]
+    fn admission_selects_history_only_when_requested_and_route_is_supported() {
+        let config = fixture_config();
+        assert!(sliding_history_for_config(&config, true));
+        assert!(!sliding_history_for_config(&config, false));
+        let mut unsupported = config;
+        unsupported.head_dim = 128;
+        assert!(!sliding_history_for_config(&unsupported, true));
     }
 
     #[test]
@@ -719,9 +741,10 @@ mod tests {
             let mut config = base.clone();
             config.layer_types = layer_types;
             let mut prior = 0;
+            let sliding_history = configured_sliding_history(&config);
             for context in [64, 1024, 2048, 4096, 8192] {
                 let steady = kv_bytes_for_context(&config, context).unwrap();
-                let growth = kv_growth_transition_peak(&config, context, false).unwrap();
+                let growth = kv_growth_transition_peak(&config, context, sliding_history).unwrap();
                 let reset = kv_initial_bytes(&config).unwrap() + steady;
                 let expected_peak = growth.max(reset);
                 assert!(growth >= steady, "growth transient below steady state");

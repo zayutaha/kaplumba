@@ -750,9 +750,25 @@ fn env_flag(name: &str) -> bool {
 }
 
 pub(crate) fn sliding_history_enabled() -> bool {
-    std::env::var("KAPLUMBA_SLIDING_HISTORY")
-        .map(|raw| matches!(raw.trim(), "1" | "on" | "true" | "yes"))
-        .unwrap_or(false)
+    sliding_history_value(std::env::var("KAPLUMBA_SLIDING_HISTORY").ok().as_deref())
+}
+
+fn sliding_history_value(value: Option<&str>) -> bool {
+    value
+        .map(|raw| !matches!(raw.trim(), "0" | "off" | "false" | "no"))
+        .unwrap_or(true)
+}
+
+pub(crate) fn sliding_history_shape_supported(
+    q_heads: usize,
+    kv_heads: usize,
+    head_dim: usize,
+) -> bool {
+    kv_heads != 0
+        && q_heads.is_multiple_of(kv_heads)
+        && head_dim == 256
+        && q_heads / kv_heads == 2
+        && attention_qk_for(q_heads / kv_heads, head_dim) == AttentionQk::Scalar
 }
 
 /// Cached `usize` switch, for the measurement aids that take a count. Read once
@@ -1165,16 +1181,9 @@ impl DecoderLayer {
     pub fn new(config: LayerConfig, weights: DecoderLayerWeights) -> Result<Self, ModelError> {
         config.validate()?;
         weights.validate(&config)?;
-        if !config.full_attention && sliding_history_enabled() {
-            let groups = config.q_heads / config.kv_heads;
-            if (config.head_dim, groups) != (256, 2)
-                || attention_qk_for(groups, config.head_dim) != AttentionQk::Scalar
-            {
-                return Err(ModelError::InvalidConfig(
-                    "KAPLUMBA_SLIDING_HISTORY requires scalar 256/2 sliding GQA".to_string(),
-                ));
-            }
-        }
+        let use_sliding_history = !config.full_attention
+            && sliding_history_enabled()
+            && sliding_history_shape_supported(config.q_heads, config.kv_heads, config.head_dim);
         let device = system_device()?;
         // Full-attention caches start at a small capacity and grow on demand
         // (1.25x per rung, `gpu_cache.rs`) up to `max_sequence_len`; allocating
@@ -1218,7 +1227,7 @@ impl DecoderLayer {
                 config.kv_heads,
                 config.head_dim,
             )?
-        } else if sliding_history_enabled() {
+        } else if use_sliding_history {
             GpuKvCache::new_sliding_history(
                 &device,
                 INITIAL_SLIDING_CACHE_CAPACITY,
@@ -5427,6 +5436,14 @@ impl TextModel {
     }
 
     pub fn retract_gpu_caches(&mut self, tokens: usize) {
+        assert!(
+            tokens <= 1
+                || !self
+                    .layers
+                    .iter()
+                    .any(|layer| layer.gpu_cache.uses_sliding_history()),
+            "bounded sliding-history KV cache cannot retract more than one token; overwritten history is unavailable"
+        );
         for layer in &mut self.layers {
             layer.gpu_cache.retract(tokens);
         }
@@ -7449,6 +7466,30 @@ mod sparse_embedding_tests {
         assert!(
             gather_embedding_rows(&source, 0, &good_ids, &destination, 2, usize::MAX, 5).is_err()
         );
+    }
+}
+
+#[cfg(test)]
+mod sliding_history_selection_tests {
+    use super::{sliding_history_shape_supported, sliding_history_value};
+
+    #[test]
+    fn bounded_sliding_history_defaults_on_and_can_be_disabled() {
+        assert!(sliding_history_value(None));
+        assert!(sliding_history_value(Some("1")));
+        assert!(sliding_history_value(Some("true")));
+        assert!(sliding_history_value(Some("yes")));
+        for disabled in ["0", "off", "false", "no"] {
+            assert!(!sliding_history_value(Some(disabled)), "{disabled}");
+        }
+    }
+
+    #[test]
+    fn only_the_verified_sliding_gqa_shape_uses_the_bounded_ring() {
+        assert!(sliding_history_shape_supported(8, 4, 256));
+        assert!(!sliding_history_shape_supported(8, 2, 256));
+        assert!(!sliding_history_shape_supported(8, 4, 128));
+        assert!(!sliding_history_shape_supported(8, 0, 256));
     }
 }
 

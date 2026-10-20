@@ -493,6 +493,10 @@ impl GpuKvCache {
     }
 
     pub fn retract(&mut self, tokens: usize) {
+        assert!(
+            !self.sliding_history || tokens <= 1,
+            "bounded sliding-history KV cache cannot retract more than one token; overwritten history is unavailable"
+        );
         self.next_position = self.next_position.saturating_sub(tokens);
     }
 
