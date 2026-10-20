@@ -1,0 +1,201 @@
+# Tasks: exact 4 bpw decode at 15.8 tok/s
+
+Scope confirmed 2026-10-20. Specification drafting is complete when its documents
+are reviewed for consistency and committed. The user subsequently authorized
+thorough isolated feasibility tests. Product integration tasks remain future
+work, and overall acceptance remains unproven. Follow `plan.md` dependencies.
+
+- [x] **F0 — Test whether the proposed work is worth implementing**
+  - Files: isolated research sources/evidence under this spec and its notes;
+    temporary executables outside the repository. No product integration.
+  - Intent: verify the native-32 extraction identity and actual compiled raw
+    output, test the K4 rounding-preserving finalizer against the actual ordinary
+    chain, demonstrate mutations fail, then measure qualified candidates with
+    rotating buffers and paired controls. Investigate launch grouping only after
+    those gates. Revise the plan using measured value and residual target gap.
+  - Verify: independent CPU ring/MCG checks, GPU raw/final bit equality on real
+    projection shapes/tails/offsets, wrong-state and omitted-half mutations,
+    repeated paired timings/A/A and appropriate real-model evidence if needed
+    and justified. Archive exact source/commands/results; clean up GPU sessions
+    and temporary binaries. Overall15.8 target stays open unless demonstrated.
+  - Outcome: native-32 and fused-finalizer candidates rejected on output bits;
+    launch grouping is exact on tested fixtures but has unresolved/noise-level
+    timing. Sources and raw positive/mutation logs preserved. No product path
+    changed. Commit: pending.
+
+- [ ] **F1 — Test exact partitioning of the existing eight partial sums**
+  - Files: isolated research source/evidence and these documents only.
+  - Intent: partition existing SIMD groups across2/4 threadgroups, preserve
+    every group's K/FP order, store all8 partials and repeat the original ordered
+    reduction. Test smaller barrier/scheduling domains as a new mechanism.
+  - Verify: raw/final equality on real shapes, tails, offsets and real weights;
+    actual partition/reduction mutations fail; time both kernels together on
+    cold rotating buffers with paired/A/A controls. Record bounded8*N*4-byte
+    scratch cost. Reject mismatched or unresolvable variants and continue new
+    research under the user's instruction. Commit: pending.
+
+For each future step: implement only that step, run its focused checks and
+required regressions, demonstrate a mutation failure before claiming coverage,
+restore the mutation, update this checklist/notes immediately, and commit.
+Record immutable implementation hashes in the ledger. A failed experiment is
+recorded as rejected/cancelled with evidence; it does not close the speed gate.
+
+- [ ] **T1 — Retain reproducible baseline evidence**
+  - Files: `scripts/abbench`, existing metric exposure in
+    `crates/engine/src/generate.rs` only if needed, and spec evidence.
+  - Intent: freeze prompt/token counts, source/fallback/exact-candidate arms,
+    build/environment identities, exact byte census, raw logs, cross-arm token
+    IDs, medians/ranges/MAD, A/A and memory validity. Keep old CLI usage working.
+  - Verify: parser fixtures for absent/duplicate/nonfinite metrics, no IDs,
+    within-arm stability with cross-arm mismatch, early EOS, wrong token counts,
+    failed load, exit 75, inherited flags, incomplete pinning and swap growth;
+    mutate one acceptance field and observe rejection. Reproduce at least three
+    serial/interleaved baseline rounds. Commit: pending.
+
+- [ ] **T2 — Complete K4 numeric fixtures and correct coverage accounting**
+  - Files: `crates/engine/tests/rate4_colmajor_bit_exact.rs`, existing CPU EXL3
+    reference utilities, spec evidence/parent notes.
+  - Intent: cover real sliding/full Q/K/V/O, Gate/Up, Down, K8 head, K tails,
+    aligned/subview offsets, wrap and complete output writes. Existing direct
+    K4 row/column raw comparison covers three shapes, not all real projections.
+  - Verify: independent integer ring fixtures and raw-FP32/final-FP16 assertions;
+    selected-kernel decode/store corruption fails with shape/index/bit details;
+    restore and pass. Avoid using tolerance-only microbench output as raw
+    equality evidence. Commit: pending.
+
+- [ ] **T3 — Make production routing and fallbacks observable and sensitive**
+  - Files: `crates/kernels/src/linear.rs`, `crates/engine/tests/` focused route
+    fixtures, `real_4bpw_coherence.rs` where needed.
+  - Intent: prove the actual K4 PSO runs for the descriptor under test; retain
+    K3/K8 and unsupported-layout/codebook/offset fallbacks and exact extents.
+  - Verify: deliberately wrong production selection fails an output test;
+    direct candidate corruption fails through production dispatch; wrong-rate,
+    codebook, query count, offsets and short extents reject/fall back correctly.
+    Route-name assertions alone cannot complete this task. Commit: pending.
+
+- [ ] **T4 — Capture K4 limiters and publish the feasibility budget**
+  - Files: this spec's evidence/notes; a bounded Rust projection harness or
+    existing tests only if required after implementation is authorized.
+  - Intent: capture actual K4 FFN/narrow projections and K8 head PSOs, measure
+    cold streaming control, count real dispatches/buffers, and reconcile the
+    63.2911 ms target with fresh observations. Classify 250 GB/s honestly.
+  - Verify: PSO/shape/offset/stride identity, nonempty finite counters and units,
+    full timing spans, checksum sensitivity, warmup exclusion, no overlapping GPU
+    owner or whole-model trace copy. Instrumented timing stays diagnostic.
+    Record whether further kernel work has a plausible measured budget.
+    Commit: pending.
+
+- [ ] **T5 — Implement an isolated native-32 K4 extractor candidate**
+  - Gate: F0 rejected the tested spelling; do not repeat it unchanged. Recover
+    the required compiled FP contract or propose a new qualified mechanism first.
+  - Files: `crates/kernels/src/linear_repacked.metal`, focused K4 tests.
+  - Intent: replace only integer window extraction using `plan.md`'s K4
+    identity; retain two loads and the existing FP/K/reduction contract.
+    Keep candidate separate and disabled.
+  - Verify: all ring basis bits/lane/state positions and independent MCG half
+    arithmetic; actual GPU raw/final equality on real shapes, tails, signed
+    zeros, rounding-sensitive and real checkpoint activation fixtures. Wrong
+    word/shift/MCG multiplication mutations must fail, then restored checks pass.
+    Record actual PSO instruction/register observations. Commit: pending.
+
+- [ ] **T6 — Route and measure the native-32 candidate**
+  - Files: `crates/kernels/src/linear.rs`, `real_4bpw_coherence.rs` if required,
+    spec evidence/notes.
+  - Intent: expose an explicit candidate control with safe fallback and measure
+    whether native-32 changes cold projection and full-model time.
+  - Verify: production mutation/route identity, source/repack teacher-forced raw
+    logits, 200-token equality, three-pair screen followed by ten paired runs if
+    it qualifies. Reject inexact or noise-level changes; preserve negative data.
+    Commit: pending.
+
+- [ ] **T7 — Qualify K4 Gate/Up launch grouping**
+  - Files: `crates/kernels/src/linear_repacked.metal`, `linear.rs`,
+    `crates/engine/src/model.rs`, focused K4 fusion tests.
+  - Intent: group independent exact Gate/Up GEMVs with distinct input scales and
+    outputs, preserving the verified per-projection FP/reduction order; disabled
+    outside an explicit K4 candidate route.
+  - Verify: raw equality for shared/different complete input vectors, separate
+    buffers/subviews, tails and offsets; wrong tensor, wrong up-input offset and
+    candidate output mutation fail. Check actual route and real-model logits
+    before performance screens; record register/occupancy and combined latency.
+    Commit: pending.
+
+- [ ] **T8 — Qualify the K4 rounding-preserving finalizer**
+  - Gate: F0 rejected the cast-only proposal on half-boundary fixtures; a
+    corrected compiled-arithmetic design is required before integration.
+  - Files: `crates/kernels/src/linear.metal`, `linear.rs`,
+    `crates/engine/src/model.rs`, focused K4 fusion tests.
+  - Intent: combine Gate/Up finalization, GELU and down-input transform while
+    explicitly preserving FP16 Gate, Up, activation and transformed-input values.
+    Reuse existing bounded buffers and retain ordinary fallback.
+  - Verify: stage-by-stage bit equality against the complete ordinary K4 chain,
+    adversarial FP16 boundary values and independent sign/scale vectors; removing
+    each required conversion is a separate failing mutation. Run real-checkpoint
+    teacher-forced comparisons, token identity and paired performance screen.
+    Commit: pending.
+
+- [ ] **T9 — Investigate K4 QKV/QK grouping if the residual budget warrants it**
+  - Files: `linear_repacked.metal`, `linear.rs`, `crates/engine/src/model.rs`,
+    focused QKV tests and spec evidence.
+  - Intent: reduce independent projection launches while retaining K4 arithmetic,
+    separate transformed inputs and full-attention tied K/V behavior.
+  - Verify: raw/final equality, independent vector magnitudes, missing-V/tied-V,
+    full/sliding shapes, offset/tensor mutations, production route, teacher-forced
+    logits, exact tokens and interleaved end-to-end screen. Document cancellation
+    if the measured benefit cannot clear A/A noise. Commit: pending.
+
+- [ ] **T10 — Address only measured residual utility/submission costs**
+  - Files: `crates/engine/src/model.rs`, `crates/kernels/src/{encoder.rs,linear.rs,linear.metal}`
+    only for a measured candidate, focused tests, spec notes.
+  - Intent: select one proven remaining bottleneck at a time; do not re-enable
+    K3 O fusion, change reduction order, or assume larger command buffers win.
+  - Verify: measured upper bound, exact half boundaries and scratch lifetime,
+    mutation-sensitive output/ordering test, EOS/reset/error-path regressions,
+    A/A and paired application benefit. Amend scope/task breakdown before any
+    larger subsystem change. Record cancellation when no candidate qualifies.
+    Commit: pending.
+
+- [ ] **T11 — Qualify combined quality and memory behavior**
+  - Files: existing `crates/engine/tests/` coherence, sampling, reset/memory
+    suites; spec evidence.
+  - Intent: establish the combined candidate's exact source equivalence across
+    the parent corpus, greedy and shipped fixed-seed sampling, reset and 16k.
+  - Verify: independent raw/final tests plus actual-route corruption failure,
+    every captured per-layer/raw/softcap bit, 200-token streams, RNG/stopping,
+    no NaN/Inf, 3 bpw control, full pinning, pressure/headroom, zero swap growth
+    and bounded fixed scratch. Commit: pending.
+
+- [ ] **T12 — Measure the complete candidate against the 15.8 gate**
+  - Files: spec raw evidence and notes; existing benchmark harness.
+  - Intent: run at least ten valid interleaved source/current-best/candidate
+    rounds and an A/A control with unprofiled release binaries.
+  - Verify: median >=15.8, ranges/MAD/paired uncertainty, identical complete IDs,
+    exact completed-forward counts, normal admission and valid per-run memory
+    telemetry; publish observed/unavailable 250 GB/s diagnostic separately.
+    If unmet, keep acceptance and parent T15 open. Commit: pending.
+
+- [ ] **T13 — Promote only the qualified K4 route**
+  - Files: `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`,
+    route/regression tests.
+  - Intent: make the proven K4 cases default without changing K3, K8, unsupported
+    descriptors or admission. Keep a verified diagnostic fallback.
+  - Verify: no flag required, exact actual-path tests, descriptor/fallback
+    boundaries, cold/repeated model initialization and no pipeline builds or new
+    allocation in the timed decode loop. Commit: pending.
+
+- [ ] **T14 — Prove the final default and close only satisfied requirements**
+  - Files: spec evidence and all four handover documents; parent spec links/status.
+  - Intent: record final default-binary performance, exactness, memory and
+    TTFT/prefill/load/reset/short-and-16k/3-bpw regressions.
+  - Verify: ten final interleaved source/default and best/default comparisons
+    with the final executable identity, >=15.8 median, prior quality/memory gates,
+    relevant formatting/check/clippy/tests for touched crates and a mutation-log
+    audit. Update parent R13/T15/T16 only for actually demonstrated criteria;
+    leave unresolved memory/quality/performance tasks open. Commit: pending.
+
+## Specification ledger
+
+- 2026-10-20: user confirmed the proposed scope; project/reference/evidence audit
+  performed; this four-document spec drafted. No implementation, new tests,
+  probes, or model runs during drafting. Documentation commit: recorded in git
+  history; no implementation task is marked done.

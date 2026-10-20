@@ -1,0 +1,4 @@
+CPU_RING comparisons=262144 wrong_neighbor_differences=1536
+ENV device=Apple M4 Pro os=Version 27.0 (Build 26A5425a) math=default sabotage=mcg quick=true
+GPU_MCG states=65536 cpu_differences=65536 mutation_differences=0
+FAIL MCG CPU/GPU bit equality: 65536 differing states

@@ -275,9 +275,13 @@ or chat equivalence.
 
 ### R13 — Short-context 4 bpw decode target
 
+The user raised the target to 15.8 tok/s on 2026-10-20. The focused design and
+feasibility gates are in [the follow-up spec](../4bpw-decode-15_8/spec.md).
+Earlier 15.7-target measurements remain historical evidence.
+
 1. On the fixed 31-token prompt with 200 greedy output tokens, the freshly
    rebuilt release CLI reaches a repacked-checkpoint decode median of at least
-   15.7 tok/s across at least three interleaved source/repack A/B pairs.
+   15.8 tok/s across at least ten interleaved source/repack A/B pairs.
 2. The generated source and repacked token-ID streams are identical for all 200
    tokens in every pair; no quality, sampling, or termination behavior changes
    are accepted to reach the speed target.
@@ -287,7 +291,7 @@ or chat equivalence.
    growth, or another model process; force-load results are labeled diagnostic
    and do not satisfy normal memory acceptance.
 4. This target applies only to the fixed short-context CLI benchmark. The
-   existing short/16k R12 comparisons remain required, but 15.7 tok/s is not a
+   existing short/16k R12 comparisons remain required, but 15.8 tok/s is not a
    16k requirement.
 
 ## Acceptance criteria
@@ -318,11 +322,11 @@ or chat equivalence.
    limit, template behavior, coherent output, and load failure state.
 10. All focused and regression suites pass, all coverage claims have recorded
     sabotage failures, and the 3 bpw control remains correct and unchanged.
-11. R13 reaches a repacked short-context decode median of at least 15.7 tok/s
+11. R13 reaches a repacked short-context decode median of at least 15.8 tok/s
     with exact 200-token source/repack identity and valid interleaved telemetry.
 
 ## Open questions
 
-None. The user confirmed the 15.7 tok/s target applies to the short-context
+None. The user confirmed the revised 15.8 tok/s target applies to the short-context
 benchmark only; existing R12 still requires short/16k performance
 characterization.

@@ -1,0 +1,214 @@
+# Specification: 4 bpw decode at 15.8 tok/s
+
+Status: **draft design; scope confirmed 2026-10-20; feasibility tests authorized**.
+The user stopped coding and requested a project audit and a new specification.
+The user subsequently requested thorough feasibility tests to decide whether
+the plan is worth implementing. Bounded isolated probes and necessary measured
+validation are authorized; product integration remains future work.
+
+## Goal
+
+Reach a median of at least **15.8 tok/s** for ordinary, single-user, one-token
+autoregressive decode of the verified Gxma 4 bpw checkpoint on this 24 GiB,
+20-GPU-core M4 Pro, using the established 31-prompt-token / 200-generated-token
+greedy CLI benchmark. Preserve the source checkpoint's output bits and current
+memory safeguards. Diagnose actual GPU memory bandwidth separately from useful
+weight throughput; **250 decimal GB/s is a diagnostic milestone**, not a
+substitute for the token-rate requirement or a promise that the target is feasible.
+
+This replaces the 15.7 tok/s speed target in
+[the parent spec](../4bpw-coherence-memory-pressure/spec.md), R13/T15. Its memory,
+coherence, sampler, 3 bpw protection, and 16k characterization requirements remain
+in force. This spec does not close those requirements merely by measuring speed.
+
+## Confirmed scope and restrictions
+
+- The speed gate applies to the fixed short CLI benchmark; 16k is characterized
+  for regressions, without a new 15.8 tok/s requirement there.
+- Ordinary decode only: no speculative/multi-token verification, draft model,
+  request batching, reduced vocabulary, skipped layers, or altered termination.
+- No requantization, changed EXL3 values, KV quantization, lower precision,
+  approximate arithmetic, or relaxed equality tolerances. Bit equality includes
+  raw FP32 projection/logit boundaries and FP16 materialization where applicable.
+- Preserve each SIMD accumulator's K visitation, product/addition grouping,
+  reduction order, MCG half addition, and every intermediate FP16 rounding point.
+  Mathematical equivalence is insufficient if compiled output bits differ.
+- No global compiler-math-mode change to make a candidate match a newly changed
+  baseline. No K3 kernel may consume K4 payloads by weakening a dispatch guard.
+- No second model in memory. Use `scripts/gpuq status` and `scripts/gpuq try --`;
+  the engine remains the sole model-lock owner, and exit 75 means GPU busy.
+- No relaxation of admission, pinning, reset, zero-swap, or headroom gates.
+  Force-loaded evidence remains explicitly diagnostic.
+- No retained pool, context-dependent scratch growth, O(L²) attention, extra
+  expanded-weight copy, or new on-disk weight format. Reuse existing bounded
+  scratch; record any fixed allocation change before accepting it.
+- No Python in new project code; Rust and raw Metal remain the engine stack.
+  Read reference checkouts without modifying or importing AGPL code.
+- No unrelated server/frontend edits or staging of existing dirty files.
+
+## Evidence and feasibility budget
+
+The existing three-pair checkpoint reports **13.363 tok/s**, range
+13.363–13.372, with the exact-order K4 route enabled; its fallback arm reports
+12.613, range 12.613–12.652. These are historical measurements to reproduce,
+not fresh acceptance results. See
+[the recorded evidence](../4bpw-coherence-memory-pressure/evidence/t15-exact4-speed.json).
+
+Metadata for the installed checkpoint identifies **410 K4 layer trellises plus
+one K8 row-major head**, totaling **16,052,649,984 B = 16.052650 GB =
+14.950195 GiB** per complete weight pass. This excludes embedding, vision,
+signs/norms, activations, KV, alignment, and page-lock padding. The separately
+reported 16,059,351,040 locked bytes are not the streaming numerator.
+
+| Quantity | Derived value |
+|---|---:|
+| Existing candidate step, 1000 / 13.363 | 74.8335 ms |
+| Required step, 1000 / 15.8 | 63.2911 ms |
+| Required saving | 11.5424 ms / step |
+| Required rate increase | 18.2369% |
+| Useful weight throughput at 13.363 | 214.5116 GB/s |
+| Useful weight throughput at 15.8 | 253.6319 GB/s |
+| One weight pass at 250 GB/s | 64.2106 ms |
+| Weight-only rate at 250 GB/s | 15.5738 steps/s |
+| One weight pass at Apple's 273 GB/s peak | 58.8009 ms |
+| Budget left at that peak | 4.4902 ms |
+
+These are a **one-pass traffic model**, not measurements of DRAM transactions.
+If each trellis byte comes from DRAM once, sustained 250 GB/s cannot deliver
+15.8 steps/s even with zero other work. At 1/2/3/4 ms of additional serial
+non-weight time, the corresponding required weight rates are approximately
+257.70/261.91/266.25/270.74 GB/s. Overlap, cache hits, extra reads, and KV traffic
+must be measured before turning this model into a hardware bound.
+
+No currently qualified candidate demonstrates the required 11.54 ms saving.
+The plan therefore starts with a feasibility gate and retains the hard target
+when a candidate or the entire approach fails.
+
+## Feasibility results and continued research
+
+F0 has tested the first proposals; see [results](research/results.md).
+The native-32 rewrite passes CPU/GPU state equivalence but changes compiled
+projection bits. The fused finalizer passes random and real-weight fixtures yet
+fails three adversarial half-boundary shapes. Both are rejected as written.
+Exact launch grouping matches tested outputs, but its measured effect is not
+separable from A/A variability and reverses in a later screen. No speed win or
+15.8 tok/s route has been established.
+
+The user requested continued new feasibility experiments after these failures.
+Next investigate **partitioning the existing eight SIMD partial sums without
+reassociating them**, then performing the same ordered eight-term reduction.
+This differs from the rejected split-K approach that combines partial sums in
+a new floating-point order. Extra partial storage, launch cost and compiled
+identity must all pass measurements before any integration is proposed.
+
+## Requirements
+
+### R1 — Freeze a reproducible ordinary-decode benchmark
+
+Use exactly this prompt, temperature zero, 200 generated tokens, effective
+context limit 16,384, and the verified repacked checkpoint:
+
+> Write a detailed explanation of why the sky is blue. Continue until the explanation is complete.
+
+Assert 31 prompt tokens and 200 generated tokens without EOS truncation. Count
+actual completed one-row forwards; the first generated token comes from prefill.
+Keep CLI decode timing semantics fixed and report the completed-forward count
+and duration. Archive the build/tree identity, executable and checkpoint digests,
+OS/SDK, flags, actual route frequencies, raw logs, tokens, and memory telemetry.
+
+### R2 — Separate throughput, attribution, and physical bandwidth
+
+Report independently: unprofiled CLI tok/s; useful trellis bytes per completed
+step divided by decode duration; native DRAM read/write counters with units and
+sampling scope; and a standalone cold streaming control if used. State whether
+each diagnostic is observed, below milestone, or unavailable. A cache bandwidth,
+load-count ratio, standalone sweep, or replay counter cannot establish whole-model
+DRAM bandwidth. Do not infer removable time by summing profiler rows.
+
+### R3 — Establish the bottleneck and a measured target budget
+
+Reproduce source, current production fallback, and current exact-order candidate
+under comparable conditions. Capture K4 Gate/Up, Down, Q/K/V/O and K8 head routes
+with actual shapes. Separate integer/complex instruction pressure, memory stalls,
+occupancy/register pressure, reduction/barrier work, and submission overhead.
+Attribute the 11.54 ms gap using calibrated unprofiled measurements. If available
+bandwidth or exact arithmetic rules out a proposed plan, record the failed gate;
+do not replace it with an unmeasured prediction or lower the target.
+
+### R4 — Qualify K4-specific integer extraction
+
+Investigate the fixed K4 ring's native 32-bit state extraction before more generic
+unrolling or shuffle changes. Keep both packed loads, packed layout, floating-point
+expressions, K order, reduction, and compile options unchanged initially. Prove
+state extraction independently, compare actual compiled raw/final outputs, and
+measure cold rotating buffers and real-model decode. Source-level removal of
+`ulong` alone is not a speed result.
+
+### R5 — Qualify exact K4 fusion
+
+Investigate Gate/Up first, then QKV/QK or other utility fusion only where R3 finds
+remaining time. Start by grouping independent projection work in one launch;
+retain each projection's accumulation and transformed input. A later K4
+finalizer must reproduce FP16 Gate, FP16 Up, FP16 activation, and down-input
+transform boundaries exactly. Require full-vector input-sign/scale equality
+before sharing a transformed input. K3-only guards remain intact; unsupported
+rate/codebook/layout/offset/shape cases take their established fallback.
+
+### R6 — Preserve the actual numerical and behavioral contract
+
+Require independent CPU state/MCG checks, actual production-PSO raw FP32 and
+finalized FP16 identity, real checkpoint activations, teacher-forced per-layer
+and raw/softcapped logit identity, and all 200 source/repack generated token IDs.
+Run the parent corpus, fixed-seed shipped sampler, reset, and 16k regressions
+before promotion. Preserve ties, NaN/Inf rejection, stopping rules, and sampler
+RNG consumption. No near-tie waiver or tolerance may excuse a changed bit here.
+
+### R7 — Prove tests reach the candidate
+
+Before claiming coverage, corrupt the candidate's actual state decode or output
+store and observe a diagnostic test failure. Also sabotage production routing
+and an FP16 rounding boundary in fusion tests. Restore each mutation and rerun
+the affected test. A helper-only comparison, route-name assertion, or environment
+setting that bypasses the candidate does not qualify.
+
+### R8 — Use repeated, valid end-to-end evidence
+
+Use at least three interleaved pairs for screening and at least ten for final
+source/candidate and current-best/candidate comparisons; shared multi-arm rounds
+may satisfy both. Include an A/A control, median, min/max, MAD, paired latency
+deltas, and a documented uncertainty estimate. Preserve every raw run and
+excluded-run reason. Reject memory/pinning/swap violations, profiler-enabled
+acceptance runs, contaminated environments, and concurrent GPU work.
+
+### R9 — Integrate without memory or performance regressions
+
+Stage new paths behind explicit candidate controls. Promote a qualified path
+only after R6–R8 pass with normal admission, complete required pinning, zero
+system swap growth and process swap-outs, and the parent's pressure/headroom
+limits. Demonstrate no measured regression beyond A/A noise in 3 bpw, TTFT,
+prefill, short/16k decode, load, reset, or fixed scratch use. Preserve a verified
+fallback and do not silently shrink context to reach the speed gate.
+
+## Acceptance criteria
+
+1. R1's benchmark, route/byte census, build identity, timing definition, and
+   complete per-run evidence are independently reproducible.
+2. R2/R3 report measured limiters and an honest bandwidth account, including
+   whether the 250 GB/s diagnostic milestone was reached and at what scope.
+3. Every promoted candidate satisfies exact R6 comparisons and has the restored
+   mutation-failure evidence required by R7.
+4. The normally admitted repacked candidate reaches a **median >=15.8 tok/s**
+   over R8's final runs, with exact source token identity and valid memory data.
+   A forced or isolated-kernel result cannot satisfy this criterion.
+5. R9's default route, rollback, memory, and regression evidence pass; parent
+   tasks retain their real open/completed states.
+6. If the target is not reached, record what was measured and which mechanism
+   remains unproven. The spec and parent performance task remain incomplete.
+
+## Open questions
+
+None about scope. The user confirmed the summarized short-prompt, ordinary-decode,
+bit-identical scope with bandwidth measured separately, then authorized thorough
+feasibility testing while keeping product integration as future work.
+Performance feasibility and candidate benefit remain engineering hypotheses to
+test, not unresolved user preferences or established guarantees.

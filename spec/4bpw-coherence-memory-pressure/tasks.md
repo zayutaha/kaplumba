@@ -325,24 +325,27 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     1k/2k/8k/16k runs, grow/reset cycles, unsafe 32k rejection, and telemetry
     parser sabotage.
 
-- [ ] **T15 — Reach the 15.7 tok/s short-context 4 bpw target**
+- [ ] **T15 — Reach the 15.8 tok/s short-context 4 bpw target**
   - Files: 4 bpw GEMV/fusion dispatch and Metal kernels only where measurements
     identify a candidate; focused kernel/full-model tests; R13 evidence and
     implementation notes.
-  - Intent: raise repacked 4 bpw decode to at least 15.7 tok/s on the fixed
+  - Intent: raise repacked 4 bpw decode to at least 15.8 tok/s on the fixed
     31-token/200-token greedy CLI benchmark while preserving exact source/repack
     token IDs and all current quality, pinning, and swap safeguards.
   - Verify: route identity, independent kernel/reference parity, full-model
     source/repack token equality, deliberate route/kernel sabotage, and at least
-    three interleaved A/B pairs with median/range/MAD and memory telemetry. Any
+    ten interleaved A/B pairs with median/range/MAD and memory telemetry. Any
     force-loaded result is diagnostic and cannot close normal memory acceptance.
-  - Scope confirmed: 15.7 tok/s applies to the short benchmark only. R12 still
-    requires 16k characterization.
+  - Scope confirmed: the revised 15.8 tok/s applies to the short benchmark only.
+    R12 still requires 16k characterization. Design and tested feasibility are
+    tracked in [the follow-up spec](../4bpw-decode-15_8/spec.md); its research
+    results do not close this performance task.
   - Checkpoint (2026-10-20): exact-order column-major K4 unroll-4 route is
     bit-identical in focused synthetic comparisons and real-checkpoint
     teacher-forced logits, and measures 13.363 tok/s median across three
-    interleaved pairs versus 12.613 fallback. It is still 2.337 tok/s below
-    target, so this task remains open. Checkpoint commit: `76147b9f`. Evidence: `evidence/t15-exact4-*`.
+    interleaved pairs versus 12.613 fallback. It is 2.437 tok/s below the revised
+    target, so this task remains open. Checkpoint commit: `76147b9f`.
+    Evidence: `evidence/t15-exact4-*`.
 
 - [ ] **T16 — Protect performance and close the spec**
   - Files: regression evidence, `tasks.md`, `implementation_notes.md`, and parent

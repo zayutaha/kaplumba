@@ -1,5 +1,19 @@
 # Implementation notes: 4 bpw coherence and memory pressure
 
+## 2026-10-20 — Follow-up 15.8 target and coverage correction
+
+- User stopped product coding and confirmed the short ordinary-decode 15.8
+  tok/s target, bit-identical outputs, unchanged memory safeguards and bandwidth
+  measured separately, then requested thorough feasibility tests. See
+  `spec/4bpw-decode-15_8/`. This raises R13/T15 from15.7 to15.8; historical
+  measurements below remain unchanged. The target remains unmet.
+- Audit correction: the focused raw row/column equality test at
+  `rate4_colmajor_bit_exact.rs:674` currently contains only128x1024,
+  1024x1024 and5376x5376. The two FFN shapes named in the earlier T15 entry
+  were exercised in a different synthetic/CPU-reference benchmark; that entry
+  overstates this specific raw row/column test's coverage. Full real-shape
+  direct coverage and sensitivity are required in the follow-up spec.
+
 ## 2026-10-20 — 15.7 tok/s target and interrupted 16k pair
 
 - User requested a 15.7 tok/s decode target while preserving the existing
