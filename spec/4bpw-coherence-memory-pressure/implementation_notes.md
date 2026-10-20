@@ -1,5 +1,29 @@
 # Implementation notes: 4 bpw coherence and memory pressure
 
+## 2026-10-20 — T12a requested-context cache-capacity clamp
+
+- Root-cause audit found that admission capped cache growth at model/policy
+  maximum while runtime `DecoderLayer::max_sequence_len` was clamped to the
+  requested context. `planned_capacity` could therefore reserve an unreachable
+  final rung (18,212 slots for a 16,384 request). The inspected 60-layer ledger
+  priced this mismatch at 149,822,880 B (142.9 MiB); this is an admission
+  estimate correction, not a physical memory saving or demonstrated swap cause.
+- `admission.rs` now caps steady, initial, growth-transition, and reset KV
+  capacities at `min(model_positions, policy_limit, request_context)`, keeping
+  the geometric ladder but preventing it from exceeding runtime's bound. The
+  new regression covers a 64-token request (including the 2-slot initial
+  sliding cache) and the 16,384-token boundary.
+- Verification: the focused test passes; all admission unit tests pass (11
+  passed, one existing checkpoint-only test ignored). Removing the context cap
+  caused the focused test to fail with `left: 5,425,452, right: 1,573,376` at
+  the short-context steady allocation assertion. Restored and reran: pass.
+  Formatting check passes. Test command:
+  `cargo test -p kaplumba-engine --lib admission::tests:: -- --nocapture`.
+- Correcting this changed legacy-context expected KV totals from
+  `(53,585,452; 72,682,132; 109,982,128)` to
+  `(50,348,032; 67,133,440; 100,704,256)` for 2k/4k/8k fixture contexts;
+  all remaining transition and monotonicity tests pass.
+
 ## Specification baseline — 2026-10-19
 
 No implementation or test execution occurred while writing this specification.

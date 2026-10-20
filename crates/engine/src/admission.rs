@@ -272,10 +272,15 @@ pub fn kv_bytes_for_context_with_sliding_history(
         )));
     }
     let initial_full_cache = configured_initial_full_cache()?;
-    let max_capacity = config.max_position_embeddings.min(MAX_POLICY_CAPACITY);
+    // Runtime cache growth receives the effective model sequence limit, which
+    // is already clamped to the request. A growth rung must not exceed it.
+    let max_capacity = config
+        .max_position_embeddings
+        .min(MAX_POLICY_CAPACITY)
+        .min(context);
     let full_capacity =
         planned_capacity(initial_full_cache.min(max_capacity), context, max_capacity)?;
-    let mut sliding_capacity = INITIAL_SLIDING_CACHE_CAPACITY;
+    let mut sliding_capacity = INITIAL_SLIDING_CACHE_CAPACITY.min(max_capacity);
     let window = config.sliding_window;
     // Model::forward grows the ring only up to one window plus one prefill
     // chunk. Keep the steady-state estimate on that same ladder; using the
@@ -325,12 +330,15 @@ fn configured_initial_full_cache() -> Result<usize, AdmissionError> {
     })
 }
 
-fn kv_initial_bytes(config: &Gemma4Config) -> Result<u64, AdmissionError> {
+fn kv_initial_bytes(config: &Gemma4Config, context: usize) -> Result<u64, AdmissionError> {
+    let max_capacity = config
+        .max_position_embeddings
+        .min(MAX_POLICY_CAPACITY)
+        .min(context);
     kv_bytes_for_capacities(
         config,
-        configured_initial_full_cache()?
-            .min(config.max_position_embeddings.min(MAX_POLICY_CAPACITY)),
-        INITIAL_SLIDING_CACHE_CAPACITY,
+        configured_initial_full_cache()?.min(max_capacity),
+        INITIAL_SLIDING_CACHE_CAPACITY.min(max_capacity),
     )
 }
 
@@ -378,7 +386,10 @@ fn kv_growth_transition_peak(
 ) -> Result<u64, AdmissionError> {
     kv_bytes_for_context_with_sliding_history(config, context, sliding_history)?;
     // Validate context and exact final geometry.
-    let max_capacity = config.max_position_embeddings.min(MAX_POLICY_CAPACITY);
+    let max_capacity = config
+        .max_position_embeddings
+        .min(MAX_POLICY_CAPACITY)
+        .min(context);
     let initial_full = configured_initial_full_cache()?.min(max_capacity);
     let max_sliding_capacity = if sliding_history {
         config.sliding_window.min(max_capacity)
@@ -394,7 +405,7 @@ fn kv_growth_transition_peak(
     for kind in &config.layer_types {
         let capacity = match kind {
             LayerKind::Full => initial_full,
-            LayerKind::Sliding => INITIAL_SLIDING_CACHE_CAPACITY,
+            LayerKind::Sliding => INITIAL_SLIDING_CACHE_CAPACITY.min(max_capacity),
         };
         live_bytes = live_bytes
             .checked_add(kv_layer_bytes(config, *kind, capacity)?)
@@ -494,7 +505,7 @@ fn kv_load_transition_peak(
 ) -> Result<u64, AdmissionError> {
     let sliding_history = configured_sliding_history(config);
     let growth = kv_growth_transition_peak(config, requested_context, sliding_history)?;
-    let reset = kv_initial_bytes(config)?
+    let reset = kv_initial_bytes(config, requested_context)?
         .checked_add(kv_bytes_for_context_with_sliding_history(
             config,
             requested_context,
@@ -671,7 +682,7 @@ mod tests {
         let a = kv_bytes_for_context_with_sliding_history(&config, 2048, false).unwrap();
         let b = kv_bytes_for_context_with_sliding_history(&config, 4096, false).unwrap();
         let c = kv_bytes_for_context_with_sliding_history(&config, 8192, false).unwrap();
-        assert_eq!((a, b, c), (53_585_452, 72_682_132, 109_982_128));
+        assert_eq!((a, b, c), (50_348_032, 67_133_440, 100_704_256));
         assert!(a <= b && b <= c);
         assert!(
             kv_bytes_for_context_with_sliding_history(&config, DEFAULT_CONTEXT_LIMIT + 1, false)
@@ -683,6 +694,51 @@ mod tests {
             kv_bytes_for_context_with_sliding_history(&huge, 1024, false),
             Err(AdmissionError::Overflow)
         ));
+    }
+
+    #[test]
+    fn admission_caps_initial_and_growth_cache_capacity_to_request_context() {
+        let mut config = fixture_config();
+        let full_stream_len = config.num_global_key_value_heads * config.global_head_dim;
+        let sliding_stream_len = config.num_key_value_heads * config.head_dim;
+
+        let small_context = 64;
+        let initial_geometry = cache_allocation_bytes(small_context, full_stream_len).unwrap()
+            + cache_allocation_bytes(INITIAL_SLIDING_CACHE_CAPACITY, sliding_stream_len).unwrap();
+        assert_eq!(
+            kv_initial_bytes(&config, small_context).unwrap(),
+            initial_geometry as u64,
+            "initial allocations cannot exceed the effective sequence bound"
+        );
+        assert_eq!(
+            kv_bytes_for_context_with_sliding_history(&config, small_context, false).unwrap(),
+            (cache_allocation_bytes(small_context, full_stream_len).unwrap()
+                + cache_allocation_bytes(small_context, sliding_stream_len).unwrap())
+                as u64,
+            "a short request must not reserve the default 512/1024-position cache rungs"
+        );
+
+        config.layer_types = vec![LayerKind::Full];
+        let requested_context = 16_384;
+        let steady = cache_allocation_bytes(requested_context, full_stream_len).unwrap() as u64;
+        assert_eq!(
+            kv_bytes_for_context_with_sliding_history(&config, requested_context, false).unwrap(),
+            steady,
+            "the 1.25x ladder's final rung must clamp at requested_context"
+        );
+        let sliding_history = configured_sliding_history(&config);
+        let growth =
+            kv_growth_transition_peak(&config, requested_context, sliding_history).unwrap();
+        assert!(
+            growth >= steady,
+            "replacement overlap must include steady state"
+        );
+        assert_eq!(
+            kv_load_transition_peak(&config, requested_context).unwrap(),
+            growth.max(kv_initial_bytes(&config, requested_context).unwrap() + steady),
+            "load peak must use the same context-clamped geometry for reset"
+        );
+        assert!(kv_bytes_for_context(&config, 32).is_err());
     }
 
     #[test]
@@ -745,7 +801,7 @@ mod tests {
             for context in [64, 1024, 2048, 4096, 8192] {
                 let steady = kv_bytes_for_context(&config, context).unwrap();
                 let growth = kv_growth_transition_peak(&config, context, sliding_history).unwrap();
-                let reset = kv_initial_bytes(&config).unwrap() + steady;
+                let reset = kv_initial_bytes(&config, context).unwrap() + steady;
                 let expected_peak = growth.max(reset);
                 assert!(growth >= steady, "growth transient below steady state");
                 assert!(reset >= steady, "reset overlap below steady state");

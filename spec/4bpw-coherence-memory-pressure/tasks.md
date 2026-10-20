@@ -198,6 +198,24 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     monotonicity, rejection before mapping, executable retry, force values, and
     admission-threshold sabotage.
 
+- [x] **T12a — Clamp full-cache admission to requested context**
+  - Files: `crates/engine/src/admission.rs` and focused admission tests.
+  - Intent: price initial, steady, growth, and reset full-cache allocations at
+    the same `max_sequence_len = min(model_positions, requested_context)` bound
+    used by runtime cache growth. Keep the geometric growth ladder, but cap its
+    final rung at that actual bound.
+  - Verify: for a 16,384-token request whose next ladder rung is larger, assert
+    the estimated full-cache capacity is exactly 16,384; cover an initial cache
+    larger than a small request, transition peak, invalid contexts, and checked
+    overflow. Sabotage the context clamp and observe the focused test fail.
+  - Evidence: root-cause source audit identifies a 149,822,880 B admission
+    overcharge at 16k on the inspected 60-layer layout. This is estimator
+    accuracy, not a demonstrated physical-memory saving or swap cause.
+  - Result: fixed initial, steady, growth and reset geometry; focused sabotage
+    failed on short-context steady allocation (`5,425,452` vs `1,573,376` B),
+    restored test passed. All 11 admission unit tests pass (1 checkpoint-only
+    test ignored). Code commit to be recorded in the following ledger update.
+
 - [ ] **T13 — Complete end-to-end coherence acceptance**
   - Files: acceptance harness/evidence and implementation notes.
   - Intent: prove freshly regenerated repacked output is coherent and equivalent

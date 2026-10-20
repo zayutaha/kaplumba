@@ -236,6 +236,9 @@ valid.
    projection defects.
 6. Introduce model-specific context policy, adaptive placement, embedding/vision
    exclusion, and KV transition accounting so whole-model admission is safe.
+   The admission ladder's full-cache maximum and initial allocation must use the
+   same requested-context clamp passed to runtime cache growth; test context
+   boundaries where the next geometric ladder rung exceeds the request.
 7. Run the serialized full-model comparison through normal admission; localize
    and correct the earliest remaining divergence.
 8. Prove template and sampler parity after logits pass.
