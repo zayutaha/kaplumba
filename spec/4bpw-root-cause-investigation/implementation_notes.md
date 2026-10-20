@@ -177,3 +177,21 @@ It has not been checked against a newly executed admission plan at 16k.
 - No runtime tests were run for these documentation changes.
 - D0 specification/research commit: `27362834`; recorded immediately in the
   following documentation ledger commit.
+
+## 2026-10-20 — I2 checkpoint trust and inspection audit
+
+- Added `evidence/inspection-audit.md` from current source. Main order is
+  `TextModel::load_from_dir` → `inspect_model_dir` → full repack inventory and
+  probes → host admission → device/mapping/weights. The hash scan precedes
+  admission and includes destination files not selected for text inference.
+- `repack_manifest::hash_file` opens files without `F_NOCACHE`; later
+  `ShardReader::open` sets it. This is only a cache-advice difference; no cache,
+  paging, or swap measurement was made.
+- Authenticated destination file identity covers all non-sidecar regular files;
+  selected tensor records and up to eight deterministic probes add descriptor,
+  shape/range, and payload checks. Source-file identity and numerical transform
+  equivalence are not proved by loading the destination.
+- Existing corruption/descriptor unit-test code was inspected, not run. No
+  test coverage claim is made. No trust or production code changed.
+- I2 is complete as a static audit; it does not prove repeated inspection in one
+  normal load or explain physical memory effects.

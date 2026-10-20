@@ -27,7 +27,7 @@ not executed or passing tests unless explicitly recorded with evidence.
     differences; demonstrate that a different binary or checkpoint is identified
     as a different treatment. Do not reuse historical results as current runs.
 
-- [ ] **I2 — Audit checkpoint trust and the complete inspection call graph**
+- [x] **I2 — Audit checkpoint trust and the complete inspection call graph**
   - Files: `evidence/inspection-audit.md`, handover notes; read the repacker,
     manifest, safetensors, model-load, CLI and server paths.
   - Intent: explain layer/head layout resolution, trust checks, file bytes read,
@@ -35,6 +35,8 @@ not executed or passing tests unless explicitly recorded with evidence.
   - Verify: cite current `path:line` call sites and independent manifest/header
     values; record corruption/descriptor failure expectations without weakening
     authentication. No full checkpoint scan is called header-only.
+  - Evidence: `evidence/inspection-audit.md`; source-only audit, no model scan.
+  - Commit: pending separate checklist record commit.
 
 - [ ] **I3 — Capture the smallest reproducible correctness failure**
   - Files: `evidence/runs/<run-id>/`, fixed synthetic corpus, handover notes;
