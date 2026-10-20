@@ -731,6 +731,18 @@ preserve them and stage only the files owned by each task.
   model processes fully locked 16,059,351,040 B with zero evictable pages. The
   test still used `KAPLUMBA_FORCE_LOAD=1` because admission safe-context was 0;
   its result proves decode parity only, not the normal memory policy.
+- After the T6c dispatch fix, reran the complete prefill corpus serially with
+  `KAPLUMBA_FORCE_LOAD=1`, `KAPLUMBA_CONTEXT_LIMIT=16384`, and
+  `scripts/gpuq try -- cargo test --release -p kaplumba-engine --test
+  real_4bpw_coherence source_and_repacked_layer_taps_and_logits_match_serially
+  -- --ignored --nocapture --test-threads=1`. It passed in 805.14 s. All 11
+  inputs (7 short, then 1,024/2,048/8,192/16,384 tokens) have bitwise-equal
+  layer taps, raw logits, and softcapped logits; max absolute error and
+  differing-value counts are zero. Evidence:
+  `spec/4bpw-coherence-memory-pressure/evidence/t6-prefill-default.json`.
+  Both source and repacked weights fully locked 16,059,351,040 B with zero
+  evictable pages. Admission safe-context remained 0, so this is forced
+  coherence evidence only; it does not satisfy T14 or prove speed.
 - Remaining: rerun the full real-model prefill corpus after the default guard,
   complete K4 200-token CLI/chat/server corpus, measure decode throughput and
   TTFT against the row-major baseline, and finish T9/T11/T12/T14 acceptance.

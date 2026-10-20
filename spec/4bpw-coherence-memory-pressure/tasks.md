@@ -158,8 +158,12 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     are K3-only fused decode dispatch for K4 and the post-attention O/norm
     transform. Gate fusions by supported rate/codebook and use ordinary
     per-projection plus separate norm/residual operations for K4.
-  - Verify: complete corpus, finite-value checks, R4 logit bounds, route IDs,
-    pipeline on/off, repeated processes, and a sabotage at the corrected branch.
+  - Verify: the complete 11-prompt prefill corpus now passes bitwise: all layer
+    taps and raw/softcapped logits have zero differing values, from 14 through
+    16,384 input tokens. Evidence: `evidence/t6-prefill-default.json`. Remaining
+    verification: finite-value checks, decode corpus and 200-token output,
+    R4 bounds, route IDs, pipeline on/off, repeated processes, speed comparison,
+    normal admission, and a sabotage at the corrected branch.
     Depends on T8–T11 because the current normal admission rejects even a 64-token
     request before mapping; do not replace this with a force-loaded acceptance run.
     Amend spec/plan before editing if the proven cause is outside current scope.
