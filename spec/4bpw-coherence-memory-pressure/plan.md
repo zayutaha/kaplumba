@@ -309,6 +309,8 @@ run concurrently, and worktrees use separate `CARGO_TARGET_DIR` values.
 - Real 1k/2k/8k/16k runs with `/usr/bin/time -l` and system telemetry.
 - Three or more interleaved A/B pairs for head pinned/unpinned and any proposed
   layer-pin reduction, with short and 16k decode.
+- For R13, at least three interleaved short-context source/repack CLI pairs,
+  with exact token-ID comparison, complete pin census, and swap telemetry.
 - Five grow/reset cycles and an idle interval after each reset.
 - Unsafe 32k and constrained-memory rejection before payload mapping.
 - Interleaved 3 bpw control for correctness, speed, memory, and page-ins.
@@ -348,3 +350,4 @@ Every coverage claim records its deliberate failure in
 | R10 admission/force | T8, T12, T14 |
 | R11 memory acceptance | T14 |
 | R12 performance/3 bpw | T9, T15 |
+| R13 short-context 4 bpw decode target | T15 |

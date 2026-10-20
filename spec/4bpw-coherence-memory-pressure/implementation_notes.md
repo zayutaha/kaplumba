@@ -1,5 +1,32 @@
 # Implementation notes: 4 bpw coherence and memory pressure
 
+## 2026-10-20 — 15.7 tok/s target and interrupted 16k pair
+
+- User requested a 15.7 tok/s decode target while preserving the existing
+  4 bpw quality/coherence guarantees. The target is specified for the established
+  31-token prompt / 200-token greedy CLI benchmark, with three interleaved
+  source/repack pairs and exact token-ID equality. Whether the same absolute
+  threshold applies at 16k is recorded as an open question; R12's existing 16k
+  characterization remains required.
+- Existing verified short-context medians are source `13.177` and repack
+  `12.780 tok/s`; the repack needs about 23% over its median to reach 15.7.
+  Historical 15.7–16 tok/s results elsewhere in the repository describe the
+  3 bpw path and are not evidence for this target.
+- The only opt-in 4 bpw column-major Ishizuki candidate is disabled: its full
+  decode stage comparison diverges at Q after RoPE beyond the R4 logit tolerance,
+  and its earlier projection microbenchmark was slower. Do not enable it as a
+  shortcut to the target.
+- The interleaved 16k sequence was A1/B1/A2; B2 was interrupted and emitted no
+  application metrics. `/usr/bin/time -l` ended with `signal: Invalid argument`;
+  no throughput, memory-footprint, or swap conclusion can be drawn from B2.
+  There was no live model process afterward. The temporary tokenizer example was
+  removed; `/tmp/kaplumba-16k-prompt.txt` remains available.
+- At the start of this follow-up, `scripts/gpuq status` reported 0.3 GiB
+  top-unused and 2,052 MiB swap. Firefox was quit under the user's prior explicit
+  force-load authorization; later `gpuq status` showed 2.2 GiB top-unused and
+  1,972 MiB swap, with Firefox processes visible again. No further model run
+  has been started in this follow-up.
+
 ## 2026-10-20 — T12a requested-context cache-capacity clamp
 
 - Root-cause audit found that admission capped cache growth at model/policy

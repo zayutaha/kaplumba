@@ -273,6 +273,23 @@ or chat equivalence.
 4. The 3 bpw checkpoint remains bit-exact and shows no statistically significant
    performance, memory, swap, or page-in regression.
 
+### R13 — Short-context 4 bpw decode target
+
+1. On the fixed 31-token prompt with 200 greedy output tokens, the freshly
+   rebuilt release CLI reaches a repacked-checkpoint decode median of at least
+   15.7 tok/s across at least three interleaved source/repack A/B pairs.
+2. The generated source and repacked token-ID streams are identical for all 200
+   tokens in every pair; no quality, sampling, or termination behavior changes
+   are accepted to reach the speed target.
+3. Record medians, ranges, and median absolute deviation for both checkpoints,
+   plus per-process swap-outs, selected locked bytes, and system swap delta.
+   Reject a pair with incomplete weight pinning, process swap-outs, system swap
+   growth, or another model process; force-load results are labeled diagnostic
+   and do not satisfy normal memory acceptance.
+4. This target applies to the fixed short-context CLI benchmark. The existing
+   short/16k R12 comparisons remain required; applying 15.7 tok/s at 16k is an
+   open question until the user confirms it.
+
 ## Acceptance criteria
 
 1. A newly regenerated checkpoint passes complete transform/copy validation,
@@ -301,8 +318,11 @@ or chat equivalence.
    limit, template behavior, coherent output, and load failure state.
 10. All focused and regression suites pass, all coverage claims have recorded
     sabotage failures, and the 3 bpw control remains correct and unchanged.
+11. R13 reaches a repacked short-context decode median of at least 15.7 tok/s
+    with exact 200-token source/repack identity and valid interleaved telemetry.
 
 ## Open questions
 
-None. The user selected all recommended options and explicitly confirmed this
-scope before the spec directory was created.
+- Does the new 15.7 tok/s threshold also apply at 16k context, or only to the
+  fixed short-context CLI benchmark? Current working assumption: short context
+  only; existing R12 still requires short/16k performance characterization.

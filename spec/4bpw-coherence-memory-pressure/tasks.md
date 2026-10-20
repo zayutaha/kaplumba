@@ -325,7 +325,22 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     1k/2k/8k/16k runs, grow/reset cycles, unsafe 32k rejection, and telemetry
     parser sabotage.
 
-- [ ] **T15 — Protect performance and close the spec**
+- [ ] **T15 — Reach the 15.7 tok/s short-context 4 bpw target**
+  - Files: 4 bpw GEMV/fusion dispatch and Metal kernels only where measurements
+    identify a candidate; focused kernel/full-model tests; R13 evidence and
+    implementation notes.
+  - Intent: raise repacked 4 bpw decode to at least 15.7 tok/s on the fixed
+    31-token/200-token greedy CLI benchmark while preserving exact source/repack
+    token IDs and all current quality, pinning, and swap safeguards.
+  - Verify: route identity, independent kernel/reference parity, full-model
+    source/repack token equality, deliberate route/kernel sabotage, and at least
+    three interleaved A/B pairs with median/range/MAD and memory telemetry. Any
+    force-loaded result is diagnostic and cannot close normal memory acceptance.
+  - Open scope question: whether the 15.7 threshold also applies at 16k context;
+    current assumption is short context only, while R12 still requires 16k
+    characterization.
+
+- [ ] **T16 — Protect performance and close the spec**
   - Files: regression evidence, `tasks.md`, `implementation_notes.md`, and parent
     spec cross-references.
   - Intent: show no statistically significant decode regression, characterize
