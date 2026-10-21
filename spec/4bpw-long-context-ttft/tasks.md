@@ -507,7 +507,7 @@ candidate fixture evidence is being frozen in T5a.
     the route for full-model A/B only; no default or TTFT claim. The focused
     exactness test passed; full `kaplumba-kernels` suite passed (79 passed,
     5 ignored). Evidence: `evidence/k4-32x64-vs-128x64-cache-distinct.md`.
-    Commit: pending.
+    Commit: `9a176f93`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
