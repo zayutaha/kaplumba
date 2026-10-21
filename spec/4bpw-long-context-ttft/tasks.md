@@ -280,6 +280,15 @@ candidate fixture evidence is being frozen in T5a.
     `evidence/k4-db-results.md`. Expanded fallback tests caught two diagnostic
     ids missing the K4-only gate; adding them made K3/MCG use the baseline.
     Full tile suite after fix: 12 passed, 1 ignored. Commit: `47464697`.
+- [ ] **T5g5 — Measure KCHUNK=32 on the best K4 tile**
+  - Files: forced K4 Metal kernel, Rust dispatch metadata, exactness tests,
+    temporary weighted probe, evidence and implementation notes.
+  - Intent: isolate whether halving KCHUNK/staging helps the 32x64/4SG route;
+    keep two-word K4 decoding and full K order unchanged.
+  - Verify: boundary and eight-shape raw/final bit equality, actual variant and
+    fallback identity, K-chunk transition sabotage, pipeline resources, 10
+    interleaved weighted A/B/A samples at all frozen query counts. Advance only
+    beyond max(5%, A/A spread). No model load/default change. Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

@@ -459,3 +459,8 @@ derived, or unverified.
   ids 9/10 missing from the K4-only gate (variant9 incorrectly dispatched on
   K3/MCG); both now fall back unless rate=4/MCG/colmajor. Full tile suite after
   fix: 12 passed, 1 ignored, 14.02 s. No model was loaded.
+- T5g5 is motivated by the prior K3 `KCHUNK=32` 128x64 experiment in
+  `spec/engine-performance/implementation_notes.md` (−2%), but K4 32x64/4SG
+  stages only 6,656 B total with the shorter chunk and decodes half as many
+  fragment pairs per cycle. Four instead of eight MMA steps per chunk doubles
+  barrier/prefetch cycles; measure directly and retire below the 5% gate.

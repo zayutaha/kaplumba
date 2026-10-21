@@ -134,6 +134,8 @@ Technical questions for the T5 experiments, to be answered by measurement:
   Q=33–51 without losing more to staging or reduced occupancy?
 - Can a fixed 18 KiB ping-pong K4 stage overlap dequantization and MMA enough to
   offset its expected occupancy loss on M4 Pro?
+- Does halving K4 KCHUNK reduce staging pressure enough to offset twice as many
+  K-stage/barrier cycles for the 32x64/4SG candidate?
 - Does specialization plus a smaller tile meet the required approximately
   5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
   simpler two-word K4 decoder?

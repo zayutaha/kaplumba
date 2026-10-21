@@ -151,6 +151,13 @@ Use a bounded sequence, not an unmeasured bundle of changes:
    resources and complete-chain throughput first and retire immediately if
    occupancy or speed regresses. Preserve full-K order and exact K4/MCG
    conversion. No runtime fallback or default change.
+8. **Half-size K chunk:** test the measured 32x64/4SG geometry with
+   `KCHUNK=32`, four MMA steps, half-sized A/B staging, and two weight
+   fragments per SIMD group instead of four. This doubles the number of
+   stage/barrier cycles across K; the prior K3 128x64 result was −2%, so this
+   is a short, isolated K4 check. Keep full K accumulation order, exact K4
+   decoder and output mapping. Retire if weighted gain does not clear
+   max(5%, A/A spread).
 
 No change may split K across groups and sum partials. All groups own disjoint
 output fragments and traverse the full K in baseline order. A full-size control
@@ -171,6 +178,7 @@ historical array-spill problem.
 | E, smaller N | 32x32 | 4; 2x2 | 4 | 5120 B | 2 |
 | F, one weight sweep through Q64 | 64x64 | 8; 4x2 | 8 | 9216 B + 8192 B A | 2 |
 | G, K-chunk overlap | 32x32 | 4; 2x2 | 4 | 2×(5120 B B + 4096 B A) | 2 |
+| H, half K chunk | 32x64 | 4; 2x2 | 8 | 4608 B B + 2048 B A | 4 |
 
 This compares independent-chain count, available groups and dequant work per
 thread. Fewer accumulator registers do not prove faster execution: the repaired
@@ -314,11 +322,11 @@ prefill, private driver knob or relaxed acceptance criterion is a fallback.
 | R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T5b–T5e, T5g1–T5g4, T5h–T5i, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g5, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
 | R8 full rendered workload | T5a, T5h |
-| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g4, T5i |
+| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g5, T5i |
 | R10 bounded memory/overhead | T5c–T5f, T5h–T5i |
 | R11 qualification before default | T5f, T5h–T5i |
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |
