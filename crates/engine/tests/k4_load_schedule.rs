@@ -29,7 +29,7 @@ fn kernel(source: &str, name: &str) -> String {
     panic!("unclosed kernel")
 }
 
-fn scheduled(base: &str, window: usize) -> String {
+fn scheduled(base: &str, window: usize, unroll: usize) -> String {
     let start = base.find("            float v[8];").unwrap();
     let end = start
         + base[start..]
@@ -59,7 +59,7 @@ fn scheduled(base: &str, window: usize) -> String {
         .map(|i| &loads[starts[i]..starts.get(i + 1).copied().unwrap_or(loads.len())])
         .collect();
     let mut replacement = "            float v[8];\n".to_owned();
-    for group in (0..4).step_by(window) {
+    for group in (0..unroll).step_by(window) {
         for block in &blocks[group..group + window] {
             replacement.push_str(block);
         }
@@ -70,7 +70,10 @@ fn scheduled(base: &str, window: usize) -> String {
     }
     let mut result = base.to_owned();
     result.replace_range(start..end, &replacement);
-    result.replacen(NAME, "k4_scheduled", 1)
+    result.replacen(NAME, "k4_scheduled", 1).replace(
+        "tk + 3u * SG < tiles_k; tk += 4u * SG",
+        &format!("tk + {}u * SG < tiles_k; tk += {unroll}u * SG", unroll - 1),
+    )
 }
 
 fn buffer(device: &Device, bytes: usize) -> Buffer {
@@ -175,8 +178,13 @@ fn k4_load_schedule_raw_bits_and_paired_timing() {
         .unwrap_or_else(|_| "1".into())
         .parse()
         .unwrap();
-    assert!([1, 2].contains(&window));
-    let mut candidate = scheduled(&base, window);
+    let unroll: usize = std::env::var("KAPLUMBA_K4_SCHEDULE_UNROLL")
+        .unwrap_or_else(|_| "4".into())
+        .parse()
+        .unwrap();
+    assert!([1, 2, 4].contains(&unroll));
+    assert!([1, 2].contains(&window) && window <= unroll);
+    let mut candidate = scheduled(&base, window, unroll);
     if let Ok(scope) = std::env::var("KAPLUMBA_K4_SCHEDULE_SABOTAGE") {
         let end = if scope == "unroll" {
             candidate.find("        for (; tk <").unwrap()
@@ -202,7 +210,7 @@ fn k4_load_schedule_raw_bits_and_paired_timing() {
     let a = pipeline(NAME);
     let b = pipeline("k4_scheduled");
     println!(
-        "SCHEDULE window={window} max_threads_a={} max_threads_b={}",
+        "SCHEDULE window={window} unroll={unroll} max_threads_a={} max_threads_b={}",
         a.max_total_threads_per_threadgroup(),
         b.max_total_threads_per_threadgroup()
     );
@@ -232,7 +240,7 @@ fn k4_load_schedule_raw_bits_and_paired_timing() {
             );
             if let Some(i) = aa.iter().zip(&bb).position(|(a, b)| a != b) {
                 panic!(
-                    "K4 schedule raw-bit mismatch window={window} K={k} N={n} adversarial={adversarial} row={i} baseline={:08x} candidate={:08x}",
+                    "K4 schedule raw-bit mismatch window={window} unroll={unroll} K={k} N={n} adversarial={adversarial} row={i} baseline={:08x} candidate={:08x}",
                     aa[i], bb[i]
                 );
             }
@@ -253,7 +261,8 @@ fn k4_load_schedule_raw_bits_and_paired_timing() {
         let mut gains = Vec::new();
         let mut aa_gains = Vec::new();
         for pair in 0..16 {
-            let time = |p| execute(&queue, p, &w, &x, &y, k, n, 32);
+            let repetitions = if n == 1024 { 1024 } else { 128 };
+            let time = |p| execute(&queue, p, &w, &x, &y, k, n, repetitions);
             let (ta, tb) = if pair % 2 == 0 {
                 (time(&a), time(&b))
             } else {
@@ -270,7 +279,7 @@ fn k4_load_schedule_raw_bits_and_paired_timing() {
         }
         aa_gains.sort_by(f64::total_cmp);
         println!(
-            "RESULT window={window} K={k} N={n} median_gain_pct={:.4} aa95_abs_pct={:.4} min_gain_pct={:.4} max_gain_pct={:.4}",
+            "RESULT window={window} unroll={unroll} K={k} N={n} median_gain_pct={:.4} aa95_abs_pct={:.4} min_gain_pct={:.4} max_gain_pct={:.4}",
             median(&gains) * 100.0,
             aa_gains[15] * 100.0,
             gains.iter().copied().fold(f64::INFINITY, f64::min) * 100.0,

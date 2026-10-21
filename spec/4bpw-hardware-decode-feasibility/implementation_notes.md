@@ -1,5 +1,23 @@
 # Implementation notes: hardware decode feasibility
 
+## T5b — Unroll-depth screen
+
+- Extended the Rust probe to emit depths1/2/4 while preserving each SG's K
+  visitation and original per-tile expression. Production sources unchanged.
+- Depth1 changed-loop sabotage failed at128/16 row0 (`3edfddc0` vs `3f4adeb8`);
+  depth2 failed at256/32 row0 (`bf77d3be` vs `c1880e55`). Restored runs passed
+  the same18 raw-word cases. Raw `t5b-mutation-u*.log` and `t5b-u*.log` retained.
+- Increased timing batches to128 dispatches for Gate/Down,1024 for narrowKV.
+  Depth1 median gains Gate-1.9381%, Down-9.0107%, narrowKV-6.4352%; A/A extreme
+  absolute apparent gains1.4733%,1.1953%,15.6290%. Depth2 gains-0.5222%,
+  -2.7591%,-8.0264%; A/A1.8354%,1.8209%,16.0887%. No candidate speed claim;
+  reject both and retain depth4. No full model loaded for these probes.
+- Reproduction adds `KAPLUMBA_K4_SCHEDULE_UNROLL=1` (or2) to the T5a command.
+- Before T5b reviewed durable oMLX references `quantized.h:715–790` and
+  `qwen35_verify_qmm.py:25–31,138–167`; those use other formats/FP partitions.
+  No source port. T5a was derived directly from the shipped kernel; reference
+  review happened only before T5b, rather than before the first new probe.
+
 ## T5a — Bounded load-schedule experiment
 
 - Implemented opt-in Rust/Metal test `crates/engine/tests/k4_load_schedule.rs`.

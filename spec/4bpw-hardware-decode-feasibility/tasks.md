@@ -110,12 +110,15 @@ its hash immediately afterward in the ledger.
     integration; no full-model speed/quality acceptance claimed.
   - Commit: `2100a084`.
 
-- [ ] **T5b — Screen K4 unroll depths one and two**
+- [x] **T5b — Screen K4 unroll depths one and two**
   - Files: `crates/engine/tests/k4_load_schedule.rs`, evidence and notes.
   - Intent: reduce live resources while retaining each accumulator's ordered
     FP operations, SG8 partition and original reduction.
   - Verify: raw-bit checks at all existing shapes/input boundaries, actual
     changed-loop mutation failures, restored passes and longer A/B/A/A timings.
+  - Outcome: both depths passed the18 raw-bit cases after mutation failures
+    in their changed loops. Gate/Down median gains were -1.94/-9.01% (depth1)
+    and -0.52/-2.76% (depth2). Reject; original depth4 remains selected.
   - Commit: pending.
 
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
