@@ -366,7 +366,7 @@ candidate fixture evidence is being frozen in T5a.
     `evidence/k4-half2-probe.csv`. CPU exhaustive scalar-vs-half2 enumeration
     was not separately retained; the actual GPU path was checked bitwise on
     random packed states. No model was loaded. Evidence commit: `65e3dcfc`.
-- [ ] **T5g10 — Measure K4 32x128/8SG tile at KCHUNK64**
+- [x] **T5g10 — Measure K4 32x128/8SG tile at KCHUNK64**
   - Files: K4 Metal candidate, dispatch metadata, exactness and fallback tests,
     temporary weighted probe, evidence and implementation notes.
   - Intent: measure the untested midpoint between the exact but slower
@@ -378,6 +378,13 @@ candidate fixture evidence is being frozen in T5a.
     shapes; sabotage a high output fragment; 10-rep GPU-timestamped weighted
     A/B/A at Q=28,29,33,51. Retire unless gain exceeds max(5%, A/A spread).
     No model load or default change.
+  - Result: pipeline resources were 21,504 B static / 32,768 B device limit,
+    with 1,024 max threads (256 launched). GPU exactness passed 22 boundaries,
+    offsets and all eight Q=33 shapes. `sgid >> 2` output-map sabotage failed at
+    Q=1; restored passed. Weighted candidate changes were +3.85%, +3.85%,
+    +1.85%, +2.73%; A/A deltas were 0.93%, 0.54%, 0.54%, 0.79%. Retired and
+    removed. Results: `evidence/k4-32x128-k64-results.md`; no model loaded.
+    Evidence commit: `9c41f5a8`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
