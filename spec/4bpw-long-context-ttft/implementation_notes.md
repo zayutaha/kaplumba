@@ -624,7 +624,15 @@ The Q28/29 exactness fixture and ignored weighted A/B/A probe remain in
 can be reproduced. The benchmark is projection-only and is not an end-to-end
 TTFT claim.
 
-T5g19 rechecks the K4 32x64/4SG winner against the K4 128x64 baseline with new
-packed weights per timed arm. Earlier T5f controls used two rotating weight
-regions; the cache-distinct results will determine whether its large reported
-gain is robust to a less reusable weight set.
+T5g19 rechecked the K4 32x64/4SG route against K4 128x64 with a new packed
+weight buffer for every timed arm. Probe passed at Q28/29/33/34/39/43/51, with
+23.91–59.58% weighted gains and 8.00–15.18% weighted A/A spreads. Each gain
+cleared `max(5%, weighted A/A spread)`. Exact raw/final-bit and dispatch checks
+at Q28/29 across eight shapes passed. Results are in
+`evidence/k4-32x64-vs-128x64-cache-distinct.md`. This is synthetic evidence
+only; route remains unqualified for default use until T5h full-model TTFT,
+exactness and memory gates pass. Verification after adding the probe:
+focused exactness test passed; `scripts/gpuq try -- cargo test -p
+kaplumba-kernels -- --test-threads=1` passed 79 tests with 5 ignored; `cargo
+fmt --all -- --check` and `git diff --check` passed. Machine had 1.5 GiB
+top-unused and 1741 MiB swap, so no model load was attempted.
