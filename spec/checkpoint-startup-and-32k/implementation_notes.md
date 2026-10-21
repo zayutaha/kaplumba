@@ -3,6 +3,24 @@
 Implementation is in progress. T1 is complete and committed; subsequent tasks
 remain open.
 
+## T5a — chat admission policy
+
+- Changed the CLI to call `TextModel::load_from_dir`, which requests ordinary
+  admission. The engine's existing `KAPLUMBA_FORCE_LOAD=1` override remains
+  active through `load_from_dir_with_force_load(..., false)`.
+- User selected this behavior after a 32k prefill run raised system swap from
+  3.64 GB to 4.57 GB. The run was interrupted; no completed 32k runtime result
+  is claimed. User explicitly said not to load the model for this change.
+- Checks: `cargo test -p kaplumba-cli --bin kaplumba --no-run` compiled the CLI;
+  `cargo test -p kaplumba-engine --lib
+  admission::tests::caller_force_load_is_independent_of_environment_value
+  -- --exact` passed. These checks do not load a model.
+- Sensitivity check: temporarily removed the caller-requested force condition;
+  the focused policy test failed at `force_load_enabled_for(None, true)`, then
+  passed after restoring the implementation.
+- Runtime capacity and token identity remain T5b and must only be attempted if
+  normal admission permits the run.
+
 ## Discovery
 
 - CLI prints `loading ...` before `TextModel::load_from_dir_with_force_load`.
@@ -21,8 +39,10 @@ remain open.
 - User selected a persistent identity cache with cold/full hash fallback and
   visible status; accepted the cache's stated limitation for intentional
   same-metadata content replacement; confirmed 32k for all routes and all
-  rates currently grouped as `>=4.0`, with normal admission unchanged and
-  existing forced chat semantics preserved.
+  rates currently grouped as `>=4.0`. After observing swap pressure at 32k,
+  user selected normal admission for chat by default; explicit
+  `KAPLUMBA_FORCE_LOAD=1` remains opt-in. User explicitly prohibited another
+  model load during this change.
 
 ## T1 — persistent verification cache
 

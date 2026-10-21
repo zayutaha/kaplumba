@@ -49,12 +49,23 @@
     `6c008469d71f9521dbb5e67fd5c8ff364316a8c2`. Full admission/runtime proof
     remains T5.
 
-- [ ] **T5 — Verify 32k runtime capacity and close acceptance**
+- [x] **T5a — Route interactive chat through normal admission**
+  - Files: `crates/cli/src/main.rs`, `spec/checkpoint-startup-and-32k/`.
+  - Intent: remove chat's implicit force-load request while preserving the
+    explicit `KAPLUMBA_FORCE_LOAD=1` override in the engine.
+  - Verify: `cargo test -p kaplumba-cli --bin kaplumba --no-run` compiled the
+    CLI; `cargo test -p kaplumba-engine --lib
+    admission::tests::caller_force_load_is_independent_of_environment_value
+    -- --exact` passed. Sabotaging caller-request handling made that test fail.
+    No model was loaded.
+
+- [ ] **T5b — Verify 32k runtime capacity when normal admission allows it**
   - Files: focused KV/admission/CLI tests, model evidence, and implementation
     notes.
-  - Intent: prove context growth can reach 32k under the new default and report
-    actual forced-chat memory/swap behavior and shared-prefix token identity.
-  - Verify: unit boundaries and cache growth/transition; one `scripts/gpuq try`
-    full-model run with `/usr/bin/time -l`, `vm.swapusage`, `top`, exact 200-token
-    short output comparison and a prompt reaching the 32k boundary; cold/warm
-    verification timing; no concurrent model process.
+  - Intent: prove context growth and shared-prefix output only in a later model
+    run when normal admission permits.
+  - Verify: unit boundaries and cache growth/transition; non-model admission
+    tests now. A future `scripts/gpuq try` run, only after admission allows it,
+    records `/usr/bin/time -l`, `vm.swapusage`, `top`, exact 200-token short
+    output comparison, 32k boundary, and cold/warm verification timing. No
+    model load is part of the current user authorization.

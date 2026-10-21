@@ -36,7 +36,7 @@ uses the same effective value.
 | `crates/cli/src/args.rs` | Help text advertises 16k default for >=4 bpw | Advertise 32k and keep option semantics unchanged |
 | `crates/engine/src/{admission.rs,gpu_cache.rs,model.rs}` | Admission and KV capacity are bounded by effective context | Verify 32k estimate, cache transition, and context clamp; change product behavior only if a test proves an existing blocker |
 | `crates/engine/src/{repack_manifest.rs,generate.rs}` tests | Integrity and context policy coverage | Add cache mutation/fallback tests and cross-rate context-boundary cases |
-| `crates/cli/src/main.rs`, `crates/server/src/` tests | CLI/server use effective model limit | Assert 32k is consistently exposed and normal admission remains active |
+| `crates/cli/src/main.rs`, `crates/server/src/` tests | CLI/server use effective model limit; chat currently passes its mode as a force-load request | Keep chat on normal admission by default and assert 32k is consistently exposed |
 | `implementation_notes.md` | Running handover log | Record cold/warm hash timings, cache limitations, context admission, tests, and full-model result |
 
 ## Interfaces and cache format
@@ -65,9 +65,10 @@ uses the same effective value.
    verification mode, bytes, duration, and failure phase.
 4. Change the 4 bpw-and-above default to 32k, update help and focused tests.
 5. Verify admission/KV bounds at 32k and run the required CLI/server checks.
-6. Run one serialized forced model experiment for 32k capacity and compare
-   shared short-prefix token output; record memory/swap and startup cold/warm
-   timings. Update the task log and notes after each committed task.
+6. Run one serialized model experiment for 32k capacity only when normal
+   admission permits; compare shared short-prefix token output and record
+   memory/swap and startup cold/warm timings. Do not force-load to satisfy the
+   experiment. Update the task log and notes after each committed task.
 
 ## Requirement-to-task mapping
 
@@ -89,8 +90,9 @@ uses the same effective value.
   cache hits there and use full hashing.
 - A 32k default increases potential KV usage and may make normal admission reject
   more often. Preserve the guard and provide the existing context override.
-- The 20 GB model run can swap or fail under current host pressure. Serialize it
-  through `scripts/gpuq try`; exit 75 means retry after productive non-GPU work.
-- If 32k fails capacity or allocation, leave the default at the confirmed
-  requested value only if the failure is a system resource limitation; never
-  disable admission silently or change KV precision.
+- The 20 GB model run can swap or fail under current host pressure. Chat must
+  use normal admission; keep the explicit environment override opt-in. Serialize
+  any approved model run through `scripts/gpuq try`; exit 75 means retry after
+  productive non-GPU work.
+- If 32k fails admission, report the estimate and refuse before payload mapping.
+  Keep the 32k default and do not change KV precision or bypass admission.
