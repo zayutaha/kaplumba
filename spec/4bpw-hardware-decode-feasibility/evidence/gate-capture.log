@@ -1,0 +1,2 @@
+CAPTURE role=gate K=5376 N=21504 function=linear_gemv_ishizuki_k4_colmajor_w2_exact_bench groups=1344 threads=256 default_math=true packed_bytes=57802752 output_finite=true checksum=1119907245,1096612486 path=/tmp/kaplumba-hw-feasibility-20261021/gate.gputrace diagnostic_gpu_ms=0.9032917441800237
+DONE model_loaded=false product_changed=false

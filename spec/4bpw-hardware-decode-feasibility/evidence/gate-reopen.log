@@ -1,0 +1,15 @@
+Session 12 created.
+gpudebug -s 12 -c <command> to send commands.
+Trace:     /tmp/kaplumba-hw-feasibility-20261021/gate.gputrace
+Device:    Apple M4 Pro
+Summary:   1 command buffers, 1 encoders, 0 draw calls, 1 dispatches
+Replayer:  loading...
+Anchor:    PID 3531 (codex)
+error: 'performance' is not navigable. No actions available.
+Name         Summary           Actions
+───────────  ────────────────  ───────
+commands     1 command buffer       go
+performance  see 'profile ?'
+api_calls    13 API calls           go
+resources    6 objects              go
+(4 items)

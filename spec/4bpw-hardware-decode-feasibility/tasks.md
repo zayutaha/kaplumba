@@ -28,9 +28,9 @@ its hash immediately afterward in the ledger.
     profiling tools exist; `metal-objdump` unavailable (exit 72). No fresh
     full-model baseline/dispatch assertion is made: reported availability
     0.4–2.1 GiB was below the project's 14 GiB warning threshold.
-  - Commit: pending verification-inventory commit.
+  - Commit: `6cb96bd6`.
 
-- [ ] **T2a — Validate bounded projection capture**
+- [x] **T2a — Validate bounded projection capture**
   - Files: spec evidence/notes; temporary outputs from unchanged existing probes
     and profiling tools, outside product sources.
   - Intent: reproduce native exact-K4 projection observation without loading
@@ -38,7 +38,11 @@ its hash immediately afterward in the ledger.
   - Verify: PSO/source/math/geometry identity, supported nonempty counter exports,
     units and trace scope, observer-effect limits, bounded capture footprint,
     orderly termination and GPU cleanup. Empty/missing exports are failures.
-  - Commit: pending.
+  - Outcome: fresh Gate/Down exact-K4 captures and nonempty native text/JSON
+    exports. Missing-node errors in the first attempt were detected despite
+    process exit zero; separate profile/query calls succeeded. Both sessions
+    terminated. Observations reproduce the old lead; no speedup is measured.
+  - Commit: pending bounded-capture evidence commit.
 
 - [ ] **T2b — Validate a complete normal-decode timeline**
   - Files: spec evidence/notes; existing profiling tools and release CLI.

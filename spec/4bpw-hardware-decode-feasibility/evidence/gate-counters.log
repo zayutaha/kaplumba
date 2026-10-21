@@ -1,0 +1,115 @@
+Name   Function                        Pipeline                        Cost     Invocations  Actions
+─────  ──────────────────────────────  ──────────────────────────────  ───────  ──────────  ───────
+comp0  linear_gemv_ishizuki_k4_col...  @cps0 "MTLComputePipelineSt...  100.00%  1              info
+(1 items)
+Stage        compute
+Cost         100.00%
+Invocations  1
+SIMD groups  10772
+
+-- Compiler --
+Instructions                380
+ALU                         324
+Branch                      7
+Wait                        0
+FP16                        40
+FP32                        51
+INT16                       9
+INT32                       70
+Texture reads               0
+Texture writes              0
+Device loads                21
+Device stores               1
+Device atomics              0
+Threadgroup loads           8
+Threadgroup stores          2
+Threadgroup atomics         0
+Threadgroup memory (bytes)  0
+Temp registers              48
+Uniform registers           24
+Spilled bytes               0
+Name                                Summary  Actions
+──────────────────────────────────  ───────  ───────────
+instruction_throughput_limiter      88.75%   info, fetch
+instruction_throughput_utilization  26.30%   info, fetch
+(2 items)
+Name   Instruction Throughput Limiter
+Value  88.75% Percentage of Peak Performance
+Scope  timeline
+Description
+Measures the time during which shader instructions are attempted to be processed as a percentage of peak shader execution pipeline performance. If the instruction throughput limiter is low, you can push more ALU and non-ALU instructions from the sub-blocks that are not fully limited. As an example if the instruction throughput limiter is less than 100%, but 100% F16 limited but less than 100% limited by F32, Integer and Complex or Integer and Conditional, then there is an opportunity to push ALU instructions from these ALU sub-blocks to execute in parallel
+Name   Instruction Throughput Utilization
+Value  26.30% Percentage of Peak Performance
+Scope  timeline
+Description
+Measures the time during which shader instructions are processed as a percentage of peak shader execution pipeline performance
+Name                             Summary  Actions
+───────────────────────────────  ───────  ───────────
+integer_and_complex_limiter      76.86%   info, fetch
+integer_and_complex_utilization  58.66%   info, fetch
+(2 items)
+Name   Integer and Complex Limiter
+Value  76.86% Percentage of Peak Integer and Complex Performance
+Scope  timeline
+Description
+Measures the time during which Integer and Complex work is attemped to execute as a percentage of peak Integer and Complex performance. A value of 100% indicates Integer and Complex execution pipeline has reached full capacity and cannot process more Integer and Complex instructions in parallel
+Name   Integer and Complex Utilization
+Value  58.66% Percentage of Peak Integer and Complex Performance
+Scope  timeline
+Description
+Measures the time during which Integer and Complex work is executed as a percentage of peak Integer and Complex performance
+Fetched /Users/zayaantaha/coding/kaplumba/spec/4bpw-hardware-decode-feasibility/evidence/gate-integer-limiter.json (2.89 KiB)
+Name              Summary  Actions
+────────────────  ───────  ───────────
+vs_occupancy               info, fetch
+fs_occupancy               info, fetch
+kernel_occupancy  39.75%   info, fetch
+total_occupancy   39.75%   info, fetch
+(4 items)
+Name   Total Occupancy
+Value  39.75% % Shader Core Resources
+Scope  timeline
+Description
+Sum of vertex, fragment and compute occupancy
+Name                      Summary  Actions
+────────────────────────  ───────  ───────────
+occupancy_manager_target  43.40%   info, fetch
+l1_eviction_rate                   info, fetch
+(2 items)
+Name   Occupancy Manager Target
+Value  43.40% % Shader Core Resources
+Scope  timeline
+Description
+The occupancy level which the occupancy throttler is attempting to achieve.
+Name                 Summary  Actions
+───────────────────  ───────  ───────────
+gpu_bandwidth        172.00   info, fetch
+gpu_read_bandwidth   167.38   info, fetch
+gpu_write_bandwidth  4.62     info, fetch
+(3 items)
+Name   GPU Read Bandwidth
+Value  167.38 GiB / Second
+Scope  timeline
+Description
+Measures how much memory, in gigabytes per second, are read by the GPU from a memory external to the GPU (potentially device memory)
+Fetched /Users/zayaantaha/coding/kaplumba/spec/4bpw-hardware-decode-feasibility/evidence/gate-read-bandwidth.json (1.20 KiB)
+Name             Summary  Actions
+───────────────  ───────  ───────────
+mmu_limiter      16.89%   info, fetch
+mmu_utilization  15.17%   info, fetch
+(2 items)
+Name   MMU Limiter
+Value  16.89% Percentage of Peak MMU Performance
+Scope  timeline
+Description
+Measures the time during which GPU is attempting to execute read and write requests through MMU due to last level cache misses as a percentage of peak MMU performance
+Name                          Summary  Actions
+────────────────────────────  ───────  ───────────
+last_level_cache_limiter      22.37%   info, fetch
+last_level_cache_utilization  15.72%   info, fetch
+(2 items)
+Name   Last Level Cache Limiter
+Value  22.37% Percentage of Peak Cache Performance
+Scope  timeline
+Description
+Measures the time during which GPU’s last level cache is attempting to service read and write requests as a percentage of cache’s peak performance

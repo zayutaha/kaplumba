@@ -99,3 +99,92 @@
 - T2 split into bounded projection capture (T2a) and full-model timeline (T2b),
   after amending the plan. The former can be verified now; the latter remains
   a real missing requirement and must not inherit the synthetic results.
+- T1 inventory/plan amendment commit: `6cb96bd6`.
+
+## T2a — Fresh unchanged-K4 capture verification
+
+- Rebuilt the existing `research/native_capture.swift` unchanged. Commands:
+
+  ```sh
+  swiftc -O spec/4bpw-decode-15_8/research/native_capture.swift \
+    -o /tmp/kaplumba-hw-feasibility-20261021/native_capture
+  scripts/gpuq status
+  scripts/gpuq try -- env MTL_CAPTURE_ENABLED=1 \
+    /tmp/kaplumba-hw-feasibility-20261021/native_capture "$PWD" gate \
+    /tmp/kaplumba-hw-feasibility-20261021/gate.gputrace
+  ```
+
+- Gate: K5376/N21504, 1344 groups x256 threads; Down: K21504/N5376, 336x256.
+  Each uses 57,802,752 packed bytes, synthetic values, default math, and exactly
+  `linear_gemv_ishizuki_k4_colmajor_w2_exact_bench`. Both logs report finite
+  outputs and no model load. Boundary checksums match historical F3; this is
+  not a fresh full-output bitwise/model-equivalence claim.
+- Replay through the probe's canonical flock wrapper, never directly alongside
+  a model. It does not start an engine child, so there is no parent/child lock
+  deadlock. Example (use the session ID actually returned):
+
+  ```sh
+  scripts/gpuq status
+  scripts/gpuq try -- /tmp/kaplumba-hw-feasibility-20261021/native_capture \
+    --replay -t /tmp/kaplumba-hw-feasibility-20261021/gate.gputrace \
+    --timeout 60 -c status \
+    -c 'profile run --gpu-state default --exec serial --embed'
+  # After that tool call completes, use a separate invocation:
+  scripts/gpuq try -- /tmp/kaplumba-hw-feasibility-20261021/native_capture \
+    --replay -s SESSION -c 'go /performance/shaders' -c 'info comp0' \
+    -c 'go /performance/timeline/counters/instruction_throughput' \
+    -c 'info instruction_throughput_limiter' \
+    -c 'info instruction_throughput_utilization'
+  # Likewise inspect integer_and_complex, occupancy, occupancy_manager,
+  # bandwidth, mmu, last_level_cache. Use 'fetch COUNTER --out FILE.json'
+  # to retain counter samples/units, then terminate only this session.
+  ```
+
+- Important failed check: collecting profile plus querying all children in the
+  same initial `--oneshot` invocation printed `Profile data collected` but then
+  returned missing-node errors. Its process exit was still zero. Retained
+  `evidence/gate-profile.log` records this failure. Reopening showed no loaded
+  performance tree until a profile was collected in a persistent session and
+  queried in a separate completed tool call. Do not treat exit zero as counter
+  success. `gate-profile-session.log`, `gate-tree.log`, and `gate-counters.log`
+  record the successful sequence. No claim about the debugger's internal cause.
+- Gate persistent session12 and Down session17 collected successfully (7.1s and
+  7.3s). A first one-shot collection took8.5s but its follow-on queries failed.
+  Replay requested `default`; Gate session metadata listed resolved state
+  `medium`. Timings include capture/cache/clock effects and are diagnostic.
+
+| Fresh counter | Gate | Down |
+|---|---:|---:|
+| Instruction limiter |88.75%|85.04%|
+| Instruction utilization |26.30%|26.36%|
+| Integer/complex limiter |76.86%|77.82%|
+| Integer/complex utilization |58.66%|59.55%|
+| Total occupancy |39.75%|33.91%|
+| Occupancy-manager target |43.40%|47.25%|
+| Tool read bandwidth, GiB/s |167.38|174.35|
+| MMU limiter |16.89%|16.69%|
+| Last-level-cache limiter |22.37%|20.89%|
+
+- Both actual PSO compiler records:380 instructions,324 ALU,70 INT32,9 INT16,
+  51 FP32,40 FP16,21 device loads,48 temporary/24 uniform registers,0 reported
+  spilled bytes. This reproduces the historical lead, not a removable-time
+  estimate. Counter description identifies external-to-GPU memory, potentially
+  device memory; do not relabel it as measured full-model DRAM throughput.
+- Parsed all four JSON exports for nonempty samples, finite timestamps/values/
+  averages, and explicit units. Integer arrays contain82/80 samples; bandwidth
+  arrays32/31. This is evidence sanity checking, not kernel coverage testing.
+- Captures were56MiB before profiling and143MiB Gate/118MiB Down after exports
+  by `du -sh`. Those are disk usage, not measured process footprint. The source
+  buffer sizes are bounded per projection; no model resources were duplicated.
+- Sessions12 and17 explicitly terminated; `gpudebug --list-sessions` reports
+  no active sessions. Final `gpuq` status: no live holder, queue0,2.0GiB unused,
+  1654MiB swap. Global swap did not change across these bounded checks. This is
+  not evidence that full-model admission/performance passes.
+- No new source, product edit, default change, test mutation, model load, or
+  candidate benchmark occurred. Complete normal-decode timeline and >=5%
+  candidate qualification remain unavailable. T2a commit pending.
+- Cleanup: automatic command review rejected forced deletion of the task-owned
+  temporary directory. Moved it recoverably to
+  `~/.Trash/kaplumba-hw-feasibility-20261021` instead. No GPU sessions/processes
+  remain. Text exports retain content with trailing whitespace trimmed where
+  required by `git diff --check`; JSON samples are unchanged.

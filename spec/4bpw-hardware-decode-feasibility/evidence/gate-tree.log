@@ -1,0 +1,69 @@
+Profile: loaded (collected)
+Name      Summary         Actions
+────────  ──────────────  ────────
+timeline                  go, info
+encoders  sorted by cost        go
+commands  sorted by cost        go
+shaders                         go
+(4 items)
+Name      Summary         Actions
+────────  ──────────────  ────────
+timeline                  go, info
+encoders  sorted by cost        go
+commands  sorted by cost        go
+shaders                         go
+(4 items)
+Name   Function                        Pipeline                        Cost     Invocations  Actions
+─────  ──────────────────────────────  ──────────────────────────────  ───────  ──────────  ───────
+comp0  linear_gemv_ishizuki_k4_col...  @cps0 "MTLComputePipelineSt...  100.00%  1              info
+(1 items)
+Name   Function                        Pipeline                        Cost     Invocations  Actions
+─────  ──────────────────────────────  ──────────────────────────────  ───────  ──────────  ───────
+comp0  linear_gemv_ishizuki_k4_col...  @cps0 "MTLComputePipelineSt...  100.00%  1              info
+(1 items)
+Name                     Label                    Summary     Actions
+───────────────────────  ───────────────────────  ──────────  ────────
+active_cores             Active Cores             2 counters  go, info
+occupancy                Occupancy                4 counters  go, info
+occupancy_manager        Occupancy Manager        2 counters  go, info
+instruction_throughput   Instruction Throughput   2 counters  go, info
+shader_launch_limiter    Shader Launch Limiter    3 counters  go, info
+bandwidth                Bandwidth                3 counters  go, info
+alu                      ALU                      1 counter   go, info
+f32                      F32                      2 counters  go, info
+f16                      F16                      2 counters  go, info
+integer_and_conditional  Integer and Conditional  2 counters  go, info
+control_flow             Control Flow             2 counters  go, info
+address_generation       Address Generation       2 counters  go, info
+integer_and_complex      Integer and Complex      2 counters  go, info
+texture_read             Texture Read             2 counters  go, info
+texture_filtering        Texture Filtering        1 counter   go, info
+texture_read_cache       Texture Read Cache       2 counters  go, info
+texture_compression      Texture Compression      1 counter   go, info
+texture_write            Texture Write            2 counters  go, info
+mmu                      MMU                      2 counters  go, info
+last_level_cache         Last Level Cache         2 counters  go, info
+(showing 20 of 30 — use list N-M or list --all for more)
+Name                     Label                    Summary     Actions
+───────────────────────  ───────────────────────  ──────────  ────────
+active_cores             Active Cores             2 counters  go, info
+occupancy                Occupancy                4 counters  go, info
+occupancy_manager        Occupancy Manager        2 counters  go, info
+instruction_throughput   Instruction Throughput   2 counters  go, info
+shader_launch_limiter    Shader Launch Limiter    3 counters  go, info
+bandwidth                Bandwidth                3 counters  go, info
+alu                      ALU                      1 counter   go, info
+f32                      F32                      2 counters  go, info
+f16                      F16                      2 counters  go, info
+integer_and_conditional  Integer and Conditional  2 counters  go, info
+control_flow             Control Flow             2 counters  go, info
+address_generation       Address Generation       2 counters  go, info
+integer_and_complex      Integer and Complex      2 counters  go, info
+texture_read             Texture Read             2 counters  go, info
+texture_filtering        Texture Filtering        1 counter   go, info
+texture_read_cache       Texture Read Cache       2 counters  go, info
+texture_compression      Texture Compression      1 counter   go, info
+texture_write            Texture Write            2 counters  go, info
+mmu                      MMU                      2 counters  go, info
+last_level_cache         Last Level Cache         2 counters  go, info
+(showing 20 of 30 — use list N-M or list --all for more)

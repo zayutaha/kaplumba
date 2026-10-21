@@ -1,0 +1,22 @@
+Trace:     /tmp/kaplumba-hw-feasibility-20261021/gate.gputrace
+Device:    Apple M4 Pro
+Summary:   1 command buffers, 1 encoders, 0 draw calls, 1 dispatches
+Replayer:  loading...
+Anchor:    PID 3531 (codex)
+Profile data collected. (8.5s)
+error: 'shaders' has no info. Available actions: go
+error: 'comp0' not found in shaders
+error: 'instruction_throughput' not found in counters
+error: 'instruction_throughput_limiter' not found in shaders
+error: 'instruction_throughput_utilization' not found in shaders
+error: 'integer_and_complex' not found in counters
+error: 'integer_and_complex_limiter' not found in shaders
+error: 'integer_and_complex_utilization' not found in shaders
+error: 'integer_and_complex_limiter' not found in shaders
+error: 'occupancy' not found in counters
+error: 'total_occupancy' not found in shaders
+error: 'occupancy_manager' not found in counters
+error: 'occupancy_manager_target' not found in shaders
+error: 'bandwidth' not found in counters
+error: 'gpu_read_bandwidth' not found in shaders
+error: 'gpu_read_bandwidth' not found in shaders

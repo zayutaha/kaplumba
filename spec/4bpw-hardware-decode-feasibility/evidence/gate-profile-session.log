@@ -1,0 +1,14 @@
+profile — profiling session commands
+
+Usage:
+  profile                        show profile status
+  profile list                   list embedded profiling sessions
+  profile load [N]               load session (default: latest)
+  profile run [options]          collect profiling data from device
+  profile embed                  embed session into trace
+
+Run options:
+  --gpu-state default|low|medium|high
+  --exec overlapping|serial
+  --embed                        embed result in trace
+Profile data collected. (7.1s)
