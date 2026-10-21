@@ -623,6 +623,7 @@ fn load_and_verify_using_cache_dir(
     load_and_verify_using_cache_dir_with_progress_and_hook(root, cache_dir_override, |_| {}, || {})
 }
 
+#[cfg(test)]
 fn load_and_verify_using_cache_dir_with_hook(
     root: &Path,
     cache_dir_override: Option<&Path>,

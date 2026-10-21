@@ -4,6 +4,8 @@ use std::io::{self, Read};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use kaplumba_engine::generate::{DEFAULT_4BPW_CONTEXT_LIMIT, DEFAULT_CONTEXT_LIMIT};
+
 #[derive(Debug)]
 pub enum ArgsError {
     MissingValue(String),
@@ -246,7 +248,7 @@ pub fn help_text() -> String {
          --prompt TEXT              Use TEXT as the user prompt\n  \
          --prompt-file PATH         Read the user prompt from PATH\n  \
          --model PATH               Model directory (default: ~/.kaplumba/models/Gxma/Gxma)\n  \
-         KAPLUMBA_CONTEXT_LIMIT=N   Context ceiling; default 16384 for >=4 bpw, otherwise 32768\n  \
+         KAPLUMBA_CONTEXT_LIMIT=N   Context ceiling; default {DEFAULT_4BPW_CONTEXT_LIMIT} for >=4 bpw, otherwise {DEFAULT_CONTEXT_LIMIT}\n  \
          --max-new-tokens N         Maximum generated tokens (default: {DEFAULT_MAX_NEW_TOKENS})\n  \
          --temperature VALUE        Sampling temperature; 0 selects greedy (default: {DEFAULT_TEMPERATURE})\n  \
          --top-k N                  Keep the top K logits (default: {DEFAULT_TOP_K})\n  \
@@ -406,6 +408,7 @@ mod tests {
     #[test]
     fn help_text_reports_the_actual_defaults() {
         let text = help_text();
+        assert!(text.contains("default 32768 for >=4 bpw, otherwise 32768"));
         assert!(
             text.contains(&format!("(default: {DEFAULT_MAX_NEW_TOKENS})")),
             "help text does not mention the max-new-tokens default of \

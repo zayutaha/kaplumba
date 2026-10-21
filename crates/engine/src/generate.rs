@@ -33,8 +33,9 @@ use kaplumba_kernels::encoder::MetalEncoder;
 /// it is not free, and it is why the cache still starts at 512 positions and
 /// doubles on demand rather than allocating the worst case at load.
 pub const DEFAULT_CONTEXT_LIMIT: usize = 32768;
-/// Default context for 4 bpw checkpoints on the 24 GiB target machine.
-pub const DEFAULT_4BPW_CONTEXT_LIMIT: usize = 16384;
+/// Default context for checkpoints in the existing 4 bpw-and-above policy
+/// category. Admission still decides whether a load at this size is safe.
+pub const DEFAULT_4BPW_CONTEXT_LIMIT: usize = 32768;
 
 /// Select the default from checkpoint metadata, so row-major and repacked
 /// checkpoints with the same quantization use the same policy.
@@ -59,20 +60,25 @@ pub fn configured_context_limit() -> usize {
 
 /// Effective process ceiling for a checkpoint's quantization rate.
 pub fn configured_context_limit_for_bpw(bits: f32) -> usize {
-    let default = default_context_limit_for_bpw(bits);
-    static OVERRIDE: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
-    match *OVERRIDE.get_or_init(|| match std::env::var("KAPLUMBA_CONTEXT_LIMIT") {
-        Ok(raw) => match parse_context_limit(&raw) {
-            Ok(value) => Some(value),
-            Err(error) => {
-                eprintln!("{error}; using model default context ceiling");
-                None
-            }
-        },
-        Err(_) => None,
-    }) {
-        Some(value) => value,
-        None => default,
+    static OVERRIDE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    context_limit_for_override(
+        bits,
+        OVERRIDE
+            .get_or_init(|| std::env::var("KAPLUMBA_CONTEXT_LIMIT").ok())
+            .as_deref(),
+    )
+}
+
+fn context_limit_for_override(bits: f32, raw: Option<&str>) -> usize {
+    let Some(raw) = raw else {
+        return default_context_limit_for_bpw(bits);
+    };
+    match parse_context_limit(raw) {
+        Ok(value) => value,
+        Err(error) => {
+            eprintln!("{error}; using model default context ceiling");
+            default_context_limit_for_bpw(bits)
+        }
     }
 }
 
@@ -1338,7 +1344,8 @@ mod tests {
 
     use super::{
         DEFAULT_4BPW_CONTEXT_LIMIT, DEFAULT_CONTEXT_LIMIT, argmax_logits, argmax_with_margin,
-        default_context_limit_for_bpw, fp16_ulp, model_context_limit, parse_context_limit,
+        context_limit_for_override, default_context_limit_for_bpw, fp16_ulp, model_context_limit,
+        parse_context_limit,
     };
 
     #[test]
@@ -1354,10 +1361,17 @@ mod tests {
     #[test]
     fn model_context_policy_uses_bpw_default_and_shared_override_bounds() {
         assert_eq!(default_context_limit_for_bpw(3.0), 32768);
-        assert_eq!(default_context_limit_for_bpw(4.0), 16384);
-        assert_eq!(default_context_limit_for_bpw(4.5), 16384);
+        assert_eq!(default_context_limit_for_bpw(4.0), 32768);
+        assert_eq!(default_context_limit_for_bpw(4.5), 32768);
+        assert_eq!(default_context_limit_for_bpw(8.0), 32768);
         assert_eq!(model_context_limit(4.0, 262144), DEFAULT_4BPW_CONTEXT_LIMIT);
+        assert_eq!(model_context_limit(4.0, 16384), 16384);
         assert_eq!(model_context_limit(3.0, 16384), 16384);
+        assert_eq!(context_limit_for_override(4.0, Some("16384")), 16384);
+        assert_eq!(context_limit_for_override(4.0, Some("64")), 64);
+        assert_eq!(context_limit_for_override(4.0, Some("32768")), 32768);
+        assert_eq!(context_limit_for_override(4.0, Some("bad")), 32768);
+        assert_eq!(context_limit_for_override(3.0, None), 32768);
         for value in ["64", "16384", "32768"] {
             assert!(parse_context_limit(value).is_ok());
         }

@@ -2,6 +2,11 @@
 
 Status: approved for implementation on 2026-10-21.
 
+This spec supersedes the earlier 16k default policy in
+`spec/4bpw-coherence-memory-pressure` for the shared `bits >= 4.0` context
+default. Its other memory, admission, and performance acceptance criteria are
+unchanged.
+
 ## Goal
 
 Reduce repeated startup delay for verified 4 bpw column-major checkpoints by
