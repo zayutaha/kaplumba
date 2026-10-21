@@ -159,3 +159,80 @@ derived, or unverified.
   and 2,149 MiB after; no full model was loaded. Current top-unused is 1.7 GiB,
   still below the 14 GiB model-load gate.
 - T1d implementation/test commit: `33833ba0`.
+
+## T5r — Specification-only research of K3 history and exact K4 prefill
+
+- User explicitly stopped implementation and requested reasoning/specification
+  first, then called out the prior 3 bpw fix and required <300 ms this time.
+  Amended this existing, previously confirmed spec; no new spec folder opened.
+  No Rust/Metal source, tests, runtime defaults or unrelated dirty files changed.
+- Preserved the earlier diagnostic logs as
+  `evidence/forced-ttft-10turns.log` and
+  `evidence/forced-prefill-profile.log`. These were existing completed runs,
+  not new model loads. TTFT median 1428.5 ms, max 1461 ms; phase prefill median
+  1428.415 ms. Actual 27-row profile projection sum is 1396.736 ms, 97.44% of
+  1433.47 ms total. Eight-token-reply decode figures are not prefill rates or
+  31/200 throughput acceptance. Full details/limits are in the evidence file.
+- Read `spec/small-batch-prefill-mrhs/spec.md:55–95` and notes:106–195.
+  Historical K3 result: 313.2 ms at 14 rows, 405.9/453.4/591.6 ms at
+  20/22/31. Its original absolute target was amended to a relative speedup;
+  that does not satisfy or amend this user's <300 ms goal. Its own follow-on
+  recommendation is small-query MMA. MRHS scalar reduction is not bit-for-bit
+  equivalent to the current K4 MMA route. Do not port its hardcoded K3 extractor
+  by just changing the eligibility guard.
+- Read-only source trace: `linear.rs:5261–5265` rejects K4 from MRHS;
+  `linear.metal:10993` computes 128-row tiles; `linear.rs:5166` fixes y-grid
+  at ceil(Q/128). Literal folded-MCG arm at `linear.metal:11092` is K3 only.
+  Rendered chat batches can exceed 32 despite 15–30 content tokens, so an
+  experiment confined to Q≤32 could miss the actual task. T5a freezes both.
+- Re-read installed repack manifest. Eight unique layer shapes, 410 K4
+  trellises, 14,643,363,840 packed bytes / 29,286,727,680 layer weights.
+  Linear work 58,573,455,360 FLOPs per prompt row. One K8 head has
+  1,409,286,144 packed bytes and remains on the existing last-row GEMV route.
+- Derived latency: a 4x projection improvement with the profiled residual
+  unchanged still yields 385.918 ms. Approximately 5.31x is needed for 300 ms.
+  Proposed 260 ms projection / 40 ms other-work budget is provisional. At
+  32 rows it requires 7.21 TFLOP/s; at 48 unpadded rows 10.81 TFLOP/s.
+  No universal MMA ceiling is claimed. Read the corrected fixture audit at
+  `spec/prefill-12k-20k-exact-research/implementation_notes.md:45–55`:
+  observed fixture rates 7.68 and 7.0–7.46 TFLOP/s; earlier ceiling claims were
+  withdrawn after instrument bugs. Q>32 remains a material feasibility risk.
+- K4 state-extraction derivation: lo=32*l+1012, shift=20,
+  j0=(l+31)&31, j1=l, r=16+4*i≤44. Therefore state i is the low 16 bits of
+  `(((uint64)word[j0]<<32)|word[j1])>>(28-4*i)`. Third word and second window
+  cannot contribute. Only 44 bits span the eight windows. One-word-per-lane
+  load plus a SIMD shuffle is a further candidate, not a proven GPU speedup.
+- Read-only JavaScript arithmetic, entirely in the tool orchestrator and with
+  no filesystem writes, compared the original 64-bit-mask equation and reduced
+  equation on zero, all ones, 64 one-bit word pairs and 65,536 seeded triples
+  (LCG seed 0x9e3779b9, multiplier 1664525, increment 1013904223).
+  All 524,816 state comparisons agreed. This is an integer-algebra check, not
+  a compiled-kernel test, coverage claim, or MCG/FP32 equality demonstration.
+- Read durable references before proposing kernel geometry:
+  `reference/omlx/omlx/custom_kernels/bonsai/csrc/quantized.h:1588–1645`
+  (32x32, four groups, named FP32 fragments and mapping) and
+  `reference/omlx/omlx/patches/qwen35_verify_qmm.py:384–400`
+  (small-query MMA, but split-K sum order disqualifies direct adoption).
+  No code ported; no AGPL source used; references unmodified.
+- Checked primary Apple shader-specialization/occupancy guidance and MPP
+  guide. MPP neural-accelerator guidance targets M5, not this M4 Pro. Added
+  links and scope limits in evidence. Planned Shader Validation is a bounds
+  diagnostic, never a throughput measurement.
+- Proposed finite experiment: isolate K4 two-word decoder at baseline geometry,
+  then 32x64/2-SG (16 chains), 32x64/4-SG (8), 32x32/4-SG (4), optional word
+  sharing and invalid-fragment pruning only after measurements. Preserve full
+  K order, FP16 operand rounding, FP32 accumulators and current finalizer.
+  Require raw FP32/final FP16 bits and actual production dispatch, including
+  fallbacks/offsets/tails; no tolerance-only substitute. Record negative results.
+- No new model load or GPU benchmark in this documentation task. `gpuq status`
+  reports no holder, 0.4 GiB top-unused and 1949 MiB system swap; full-model
+  normal-admission acceptance is still unavailable. No apps were closed.
+- Draft source snapshot `5a6dd98f789b5d0ccd2d8b95611166219641fe31`.
+  Current release binary SHA256
+  `000140f53d644463f349eb8cbe45015741ae7e9720b84c601e86e1dcedafbbe8`.
+  This identifies the binary present during research, not a retroactive identity
+  guarantee for diagnostic logs that did not save their own hash.
+- Documentation review uses `git diff --check`, checked source/reference paths,
+  manifest arithmetic, and inspection that only this spec folder is staged.
+  No code tests added/run for a documentation-only change. T5a–T5i remain
+  unchecked; <300 ms, full-model exactness and safe-memory gates remain unmet.

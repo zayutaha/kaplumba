@@ -88,6 +88,10 @@ Complete one task at a time. Update this checklist and
   - Verify: 10 repeated turns with first-visible-byte timing and phase data,
     plus exact token/logit equality and OS memory telemetry.
   - Gate: full-model measurement waits for safe admission headroom.
+  - Diagnostic only: ten force-loaded turns measured median 1428.5 ms and
+    maximum 1461 ms at 24–26 rendered rows. Existing profile attributes
+    1396.736 ms to projections at 27 rows. Raw logs are under `evidence/`.
+    This does not close normal-admission, exactness, or timing-overhead gates.
 - [ ] **T3 — Remove the measured long-context decode bottleneck**
   - Files: only the cache/attention/encoder modules identified by T1 profiling.
   - Intent: keep 16k/32k decode at the short-context rate without quantization
@@ -100,12 +104,102 @@ Complete one task at a time. Update this checklist and
     A/A controls and OS physical-memory/swap telemetry.
   - Verify: at least 10 samples per context, token identity, range/MAD, footprint,
     swap and pressure records. Do not count force-loaded runs as acceptance.
-- [ ] **T5 — Meet 300 ms warm short-turn TTFT**
-  - Files: only measured TTFT/prefill/streaming hot-path modules; tests/evidence.
-  - Intent: reach median ≤300 ms and max ≤350 ms for 15–30 new tokens while a
-    model and conversation KV are resident.
-  - Verify: 10 repeated turns, phase timing, first visible byte timestamp, exact
-    token/logit comparison, and a sabotage-verified regression test.
+- [x] **T5r — Research prior K3 fix and draft exact K4 prefill design**
+  - Files: this spec's four documents, `evidence/prefill-feasibility.md`, and
+    existing forced-diagnostic logs.
+  - Intent: honor the user's specification-only instruction; study the actual
+    K3 result and negative experiments, derive K4 extraction and a bounded
+    small-query candidate family, and retain the absolute <300 ms target.
+  - Review: checkpoint shape/count census; source-to-production dispatch trace;
+    524,816 read-only integer extraction comparisons; independent latency/FLOP
+    arithmetic and current Apple/reference documentation. No new model run,
+    product code, kernel, probe, test, or default change in this task.
+  - Result: K3 MRHS reached 313–592 ms; current K4 falls back to the 128-row
+    GEMM. Smaller tiles plus specialization are a plausible experiment, not a
+    demonstrated <300 ms result. Larger rendered batches remain an explicit
+    feasibility risk. The commit is recorded after committing the documents.
+
+**T5 implementation is pending.** The tasks below are a future implementation
+plan, not permission to implement while the user's specification-only instruction
+is active. Conditional research arms may be retired with measured reasons in
+their task entry; the absolute TTFT and exactness gates may not be waived.
+
+- [ ] **T5a — Freeze content-token and complete-rendered fixtures**
+  - Files: future `crates/engine/tests/k4_small_prefill_exact.rs`, tokenizer-only
+    fixture evidence, notes.
+  - Intent: use the installed tokenizer/production renderer to freeze 15/20/
+    25/30 content-token prompts, exact first/next-turn IDs and actual row counts;
+    include both sides of 32 and identical starting histories for A/B.
+  - Verify: round-trip fixture IDs and counts; first/next/system-template cases,
+    context-boundary behavior, and an intentionally dropped header token fail.
+    Only tokenizer metadata is needed, not a loaded model.
+- [ ] **T5b — Qualify isolated K4 extraction with baseline geometry**
+  - Files: future `linear_prefill_k4.metal`, `linear.rs`,
+    `crates/kernels/tests/k4_small_prefill.rs`, notes.
+  - Intent: add off-by-default 128x64 K4/MCG two-word extraction control and
+    explicit actual-variant reporting through production `encode_gemm`.
+  - Verify: extracted/staged half bits, raw FP32/final FP16 against baseline,
+    independent CPU reconstruction, legal offsets/ring wrap/fallbacks;
+    lane-zero and dispatch-fallback sabotages must fail. Existing K3/K8 paths
+    retain their selections. Compile errors are failures, not skipped probes.
+- [ ] **T5c — Qualify 32x64/two-group tile**
+  - Files: the T5b kernel/wrapper/tests, focused engine production-entry probe.
+  - Intent: retain sixteen MMA chains per group, reduce padded rows to 32,
+    carry query-tile metadata into the actual grid, and mask tail reads/stores.
+  - Verify: plan's eight-shape/query/offset/bit-equality matrix; raw/output
+    guards and Shader Validation; corrupt K≥32 weights, query tile 1 and a
+    live row beyond 16 and observe failures before restoring each mutation.
+- [ ] **T5d — Compare 32x64/four-group geometry**
+  - Files: same kernel/wrapper/tests; paired shape evidence and notes.
+  - Intent: isolate eight chains per group versus the T5c sixteen-chain shape;
+    do not infer improvement from register count alone.
+  - Verify: actual variant plus exact bits and production shapes; interleaved
+    A/B with a missing fragment mutation, then restore and retest.
+- [ ] **T5e — Compare 32x32/four-group geometry**
+  - Files: same kernel/wrapper/tests; paired shape evidence and notes.
+  - Intent: test twice the N-grid and 5120 B staging, especially N=2048/4096;
+    keep K sum and decoder identical to T5c/T5d.
+  - Verify: dispatch/grid, raw/final bits, tails and offsets; raw overrun and
+    wrong-output-column mutations fail. Measure the possible chain-count loss.
+- [ ] **T5f — Establish weighted, interleaved feasibility**
+  - Files: temporary `crates/engine/examples/k4_prefill_probe.rs`, evidence,
+    implementation notes.
+  - Intent: measure all eight projection shapes with manifest multiplicities,
+    complete chains, actual fixture sizes and bounded rotating weight regions.
+  - Verify: at least 10 paired A/B samples and A/A controls, no timed pipeline
+    creation, equal initial state, median/range/MAD and weighted sum. A useful
+    candidate exceeds max(5%, A/A spread); approximately 260 ms projection time
+    is a planning budget, not an acceptance claim. Record negative arms.
+- [ ] **T5g1 — Measure one-word-per-lane K4 extraction if warranted**
+  - Files: selected experimental kernel and exactness/shape probes, notes.
+  - Intent: share the preceding ring word via SIMD shuffle with lane-zero wrap;
+    compare with the identical geometry's two-word version.
+  - Verify: state/staged/raw/final bits, varied tiles/offsets, wrap sabotage,
+    paired speed and register/resource data. Retire the arm if it loses.
+- [ ] **T5g2 — Reduce only invalid tail-fragment work if warranted**
+  - Files: selected experimental kernel and tail/shape probes, notes.
+  - Intent: skip wholly invalid 8-row fragments without skipping valid K work
+    or barriers. Consider a ≤16-row tile only if measurements justify it.
+  - Verify: Q=7/8/9,15/16/17,31/32/33,39/40/41,47/48,63/64/65;
+    tight input bounds, stale scratch poisoning and live-row/tail sabotages.
+    Measure the extra weight-sweep cost rather than assuming padding savings.
+- [ ] **T5h — Prove <300 ms first-visible latency and exactness**
+  - Files: temporary production-chat A/B probe, machine-readable evidence,
+    notes. Remove temporary hooks after collecting evidence.
+  - Intent: at least ten unprofiled turns in each frozen size/history bucket;
+    complete rendered deltas, resident short/16k/near-32k histories, exact
+    initial logits and generated IDs for greedy and fixed-seed default sampling.
+  - Verify: median <300 ms, maximum ≤350 ms, visible-output timing, full phase
+    diagnostics in separate runs, equal KV/page state and OS memory telemetry.
+    Forced loads remain diagnostic. Any failing bucket keeps T5 incomplete.
+- [ ] **T5i — Enable only a fully qualified route and close T5**
+  - Files: `linear.rs`, eligible route/regression tests, notes and task status.
+  - Intent: enable the measured exact winner after T5h passes, preserve a
+    baseline override, and retain existing ineligible routes.
+  - Verify: default/override dispatch via production, K3 MRHS and K8 head,
+    single-token decode and large-prefill A/A regression controls, existing
+    focused suites and model exactness. A default-route sabotage must fail.
+    This closes T5 only; T3/T4/T6 require their own acceptance evidence.
 - [ ] **T6 — Close integrated acceptance and parent-spec links**
   - Files: tasks, implementation notes, parent spec cross-references/evidence.
   - Intent: prove all user targets together and preserve the 4 bpw parent gates.

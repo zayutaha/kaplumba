@@ -18,12 +18,18 @@ use profiler-instrumented rates as acceptance measurements.
 
 | Path | Current behavior | Intended work |
 |---|---|---|
-| `crates/engine/src/chat.rs` | Retains prior turn KV and records TTFT, but timing starts around turn processing and does not establish a 300 ms bound | Audit TTFT boundary and first visible output; add precise phase telemetry only if a measurable gap requires it |
+| `crates/engine/src/chat.rs` | Retains prior turn KV; T2 measures through the first visible callback and offers phase diagnostics | Use the actual renderer and turn entry point for end-to-end qualification |
 | `crates/cli/src/chat.rs` | Displays per-turn TTFT and decode rate | Make benchmark/output telemetry expose first-visible timing consistently |
 | `crates/engine/src/model.rs` | Runs prefill and pipelined one-token decode; owns layer/KV routing | Attribute prefill/decode and inspect cache preparation/growth only after a measured defect |
 | `crates/engine/src/gpu_cache.rs` | FP16 shared KV buffers grow geometrically and preserve sliding/full cache semantics | Measure capacity, transition overlap, and long-context KV traffic; change only if evidence shows avoidable work or allocation |
 | `crates/engine/src/admission.rs` | Prices cache steady-state and transition peak | Keep estimates aligned with any measured cache behavior; reject unsafe runs rather than hiding paging |
 | `crates/kernels/src/attention.rs` and Metal sources | Selects split decode attention and prefill kernels by shape | Change only the measured bottleneck; preserve exact arithmetic/output |
+| `crates/kernels/src/linear.rs` | K4 small batches fall back to the generic 128-row GEMM | Future opt-in small-query pipeline selection; carry query tile with the selected pipeline and retain fallback controls |
+| `crates/kernels/src/linear.metal` | Generic K4 rate/codebook extraction and 128-row MMA | Preserve baseline as the exact control; correct misleading sub-128-tile comments only when implementing |
+| `crates/kernels/src/linear_prefill_k4.metal` (proposed) | Absent | Future isolated K4-only specialization/geometry experiments, appended to the shared Metal library |
+| `crates/kernels/tests/k4_small_prefill.rs` (proposed) | Absent | Future dispatch, raw/final-bit, tail, offset, fallback and bounds tests |
+| `crates/engine/tests/k4_small_prefill_exact.rs` (proposed) | Absent | Future packer/CPU reference and production-entry/model exactness probes |
+| `crates/engine/examples/k4_prefill_probe.rs` (temporary, proposed) | Absent | Future single-model interleaved projection/TTFT qualification; remove temporary hooks after collecting evidence |
 | `crates/engine/tests/` | Existing focused and model-backed probes | Add regression probes that exercise the production dispatch and can fail when sabotaged |
 | `spec/4bpw-coherence-memory-pressure/` | Owns 4 bpw correctness, memory and 15.8 short-rate acceptance | Cross-link results; do not weaken parent gates |
 
@@ -36,6 +42,9 @@ loop unless its measured cost is below the noise floor.
 
 ## Sequencing
 
+Current user instruction is **documentation only**. The implementation steps
+below describe future work; do not execute them until the user authorizes it.
+
 1. Freeze benchmark definitions and inspect current TTFT, cache, and attention
    paths; repair existing source probes that do not match current code.
 2. Establish TTFT phase accounting and a repeatable no-model test for timing and
@@ -47,8 +56,216 @@ loop unless its measured cost is below the noise floor.
    work and wait for a safe benchmark window; do not force-load for acceptance.
 5. Implement one measured candidate at a time, with exactness and fail-first
    tests, update task/notes, then commit.
-6. Interleave baseline/candidate measurements and close the 300 ms, flat-rate,
+6. Interleave baseline/candidate measurements and close the <300 ms, flat-rate,
    15.8 short-rate, output-equivalence, and no-swap gates.
+
+## T5 design: exact K4 small-query prefill
+
+### Evidence and latency budget
+
+Read `evidence/prefill-feasibility.md` before implementing. Ten diagnostic turns
+have median first-visible TTFT 1428.5 ms. One 27-row GPU profile attributes
+1396.736 ms to seven projection families, approximately 97.4% of TTFT. Host
+tokenization/selection/output costs are below one millisecond in the phase
+diagnostic. The prior K3 MRHS fix reached 313–592 ms and did not satisfy the
+absolute goal. A K4 MRHS port also changes the FP32 reduction order.
+
+Plan against a provisional projection budget of 260 ms plus 40 ms for other
+work. This is a design budget, not a predicted result. A 4x projection speedup
+alone predicts approximately 386 ms when the existing profile residual is
+held fixed; approximately 5.3x is needed. All projection families matter:
+even eliminating the three MLP projections entirely leaves approximately
+492 ms of the profiled total. Profiled attribution must be rechecked without
+instrumentation after selecting a candidate.
+
+### Data flow and routing
+
+```text
+production ChatSession renderer -> complete new-turn IDs -> forward_buffer
+  -> production encode_linear
+     Q=1          -> existing decode GEMV
+     Q=2..32      -> existing MRHS wrapper
+                     K3 eligible: existing MRHS
+                     K4: encode_gemm -> candidate gate or baseline
+     Q=33..64     -> encode_gemm -> candidate gate or baseline
+     Q>64         -> existing large-prefill route
+
+candidate: existing input_rows -> K4 MMA -> existing finalize_rows
+                              packed buffer + original byte offset
+                              existing transformed/raw/output buffers
+```
+
+The provisional candidate range is 2..64 **rendered** rows. T5a must verify it
+covers the frozen 15–30 content-token fixtures; do not assume template overhead
+or change the benchmark to fit the range. Keep first-turn and subsequent-turn
+rendering intact. The candidate gate requires Integer(4), MCG, colmajor mode 1,
+legal buffer offsets and existing dimension/alignment validation. The K8 head
+continues its current last-row decode GEMV. Unsupported rate, layout, device,
+query count or explicit fallback selects the existing path.
+
+Proposed selection metadata includes variant id, pipeline reference, output
+tile width, query tile height, threadgroup threads and staging size. Encode
+grid as ceil(N/output_tile) by ceil(Q/query_tile), not a shared hardcoded 128.
+Validate execution width and maximum threadgroup threads on the **selected**
+pipeline. A test override must traverse this same selection and report the
+actual selected variant after fallback, using the established atomic probe
+pattern. It must not let tests bypass eligibility.
+
+Future experimentation uses one registered opt-in switch,
+`KAPLUMBA_K4_SMALL_PREFILL=1`, and an explicit baseline fallback. Process-cached
+flags cannot implement in-process A/B; use the test variant override for that.
+Keep old variant IDs stable. An unrecognized experimental ID is an error in
+the probe, not permission to silently compare the baseline twice. No external
+API, checkpoint, KV or persisted cache format changes.
+
+### Separate extraction from geometry
+
+Use a bounded sequence, not an unmeasured bundle of changes:
+
+1. **Control A:** current 128x64 generic K4 GEMM, forced through production.
+2. **Control B:** 128x64 with literal K4/MCG extraction and two necessary ring
+   words. Preserve geometry, KCHUNK, fragment order and finalizer. This isolates
+   specialization; it may have a small or zero gain.
+3. **Small tiles:** apply the same two-word decoder to the bounded geometries
+   below. Compare each with A and B across every production projection shape.
+4. **Word sharing:** only after exact small-tile measurements, replace each
+   lane's previous-word load with a SIMD shuffle. Compare against the identical
+   tile with two-word loads. Reject the shuffle if it loses to L1 caching.
+5. **Tail pruning:** if 33–64 rows miss the budget, skip only wholly invalid
+   8-row MMA fragments. Retain valid K work and all required group barriers.
+
+No change may split K across groups and sum partials. All groups own disjoint
+output fragments and traverse the full K in baseline order. A full-size control
+for specialization is a diagnostic variant, not another default to maintain.
+
+### Bounded geometry experiment
+
+Qtile/Ntile describe the output tile, not native matrix instruction dimensions;
+all multiplies remain native 8x8x8 half-input, FP32-accumulator operations.
+KCHUNK remains 64 to isolate the query work. Named accumulators avoid the
+historical array-spill problem.
+
+| Variant | Qtile x Ntile | SIMD groups; layout Q x N | Accumulators per group | Weight staging | Trellis lanes per thread/chunk |
+|---|---|---|---:|---:|---:|
+| A/B control | 128x64 | 8; 8x1 | 16 | 9216 B | 2 |
+| C, preserve chain count | 32x64 | 2; 2x1 | 16 | 9216 B | 8 |
+| D, redistribute work | 32x64 | 4; 2x2 | 8 | 9216 B | 4 |
+| E, smaller N | 32x32 | 4; 2x2 | 4 | 5120 B | 2 |
+
+This compares independent-chain count, available groups and dequant work per
+thread. Fewer accumulator registers do not prove faster execution: the repaired
+native-MMA fixture was sensitive to chain count. More groups do not by
+themselves prove useful occupancy. Inspect chosen-pipeline limits and measured
+performance, especially on the N=2048/4096 projections. Do not launch all
+research variants in production or add a per-turn tuning search.
+
+For a further experiment at Q≤16, a 16x32/two-group tile is allowed only if
+the first measurements show 32-row padding still matters. Do not add it merely
+to complete a parameter sweep. For Q>32, first measure the 32-row two-tile
+cost; then evaluate whole-8-row fragment pruning before adding more families.
+
+### Exact decoding and tail safety
+
+For K4, use the derivation in the evidence file: `j0=(lane+31)&31`, `j1=lane`,
+`W=(word[j0]<<32)|word[j1]`, and state i from `(W>>(28-4*i))&0xffff`.
+The generic third word and second window cannot contribute. Maintain the
+existing MCG multiplier, bit interpretation, half addition, float conversion
+and half staging exactly. Preserve all 16 bits of state; never mask to four
+bits or treat EXL3 as affine int4. A shader test must independently compare
+staged half bits and the actual kernel's results, not just a reimplementation
+of the same decoder formula on the CPU.
+
+Size B staging as `KCHUNK * (Ntile+8)` half elements. Do not repeat the prior
+`Qtile*Ntile` underallocation. Full 8-row A fragments may read device memory
+directly. A partial fragment must mask **each row's read**, using the verified
+lane/fragment map or fixed zero-filled staging. Clamping only the fragment's
+base row does not make its subsequent seven rows valid. Do not read old scratch
+from an invalid row, write a padding row into raw output, or return some threads
+before a barrier. Keep compiler math options and every valid output's sequence
+of native K/8 MMA operations unchanged; geometry changes alone are expected,
+but not assumed, to preserve raw FP32 bits.
+
+### Validation before any default change
+
+First freeze tokenizer-derived 15/20/25/30 content-token fixtures, exact rendered
+IDs, multi-turn transcript and model/binary identities. Include a repeated
+simple prompt and realistic mixed-text prompts; do not use text equality as a
+substitute for generated-token and logit equality. A/A and A/B must begin with
+the same resident KV contents, capacities, page residency and sampling seed.
+Use only one loaded model; serialize variant arms and alternate order.
+
+GPU exactness matrix for the future probe:
+
+- Actual K4/MCG colmajor production entry point and all eight projection
+  shapes from the manifest. Small correctly packed fixtures also compare
+  against the independent EXL3 CPU reference.
+- Q=2,3,7,8,9,15,16,17,23,24,25,27,30,31,32,33,39,40,41,47,48,63,64,
+  plus Q=1,65,127,128,129 fallback controls and zero-query API behavior.
+- Raw FP32 and finalized FP16 bit equality to A, not tolerance-only equality;
+  distinct activation rows, random trellises, sparse/zero inputs, positive and
+  negative zero, finite FP16 boundary values without deliberate overflow,
+  positive/negative signs, row/column routing and packed-prefix/suffix guards.
+  Classify nonfinite-input behavior explicitly; never loosen finite-input
+  exactness after a mismatch.
+- Valid nonzero packed offsets and buffer subregions; canaries in raw **and**
+  final output, guard allocations and shader validation for reads. A write
+  canary alone does not prove no out-of-range read.
+  Give the legacy baseline explicitly initialized padding for its unconditional
+  fragment reads, then test the new candidate separately against tight logical
+  input bounds. Do not certify the new tail path by merely repeating the old
+  baseline's invalid-row scratch reads.
+- K3/MCG, K8 head, other codebooks, fractional rates, other layouts, disabled
+  MMA, absent/limited pipelines and explicit fallback retain current selection.
+  Invalid dimensions/offsets retain existing errors, with no partial encoding.
+- Deliberate mutations: route both arms to A; corrupt lane-zero ring wrap;
+  omit a live row beyond 16; address query tile 1 as tile 0; corrupt a weight
+  after K≥32; overrun raw by one row. Each must produce a diagnosable failure
+  at the actual entry point before claiming that part is covered. Revert
+  mutations and rerun. Metal compilation errors must fail, never skip a test.
+
+Measure after correctness passes: all eight shapes, complete transform/GEMM/
+finalize chains, 10 interleaved pairs per shape/batch and A/A controls, rotating
+packed buffers larger than cache under a bounded allocation. Test production
+weights in one resident model before extrapolating synthetic data. Report
+median/range/MAD, weights requested versus inferred physical DRAM bytes, and
+the sum of `shape_count * chain_time`. Do not label bytes/time as measured DRAM
+bandwidth without hardware counters. Warm pipelines outside the loop equally.
+
+Only candidates beyond max(5%, A/A spread) advance. A weighted projection sum
+above 260 ms is a clear budget warning, not grounds to change the absolute
+target. An estimate below 260 ms permits a full-model A/B, not acceptance.
+Measure unprofiled first-visible TTFT over at least ten turns **in each frozen
+prompt-size/history bucket**; capture profile attribution in separate runs.
+Check short resident history, 16k and near-32k resident history with room for
+the new turn/generation. Record exact starting lengths instead of saying
+32k while exceeding the configured limit. Existing pin/admission policies stay
+in effect; forced-load data remains diagnostic.
+
+Default eligibility requires R2/R5/R6/R8–R12 and K3/K8/decode/large-prefill
+regression controls. It does not assert completion of the separate long-decode
+R3/R4 gates. Preserve a baseline switch for reproducible diagnosis. Do not
+declare 100% completion because one short fixture is below 300 ms.
+
+### References, risks and fallbacks specific to T5
+
+Read the citations and limits in `evidence/prefill-feasibility.md`. The durable
+omlx 32x32 geometry is useful; its K-partitioned variant changes reduction
+order and cannot be copied. Apple M5 tensor guidance is not an M4 accelerator.
+
+The hard cases are Q>32 and long-history attention, not just the original
+27-row profile. A 48-row turn needs 10.81 TFLOP/s for a 260 ms linear budget
+even with no query padding. This exceeds the repaired historical fixture's
+observed rate; that fixture is not an impossibility proof, and 300 ms is not
+yet justified for this case. Measure before predicting. If attention becomes
+the next bottleneck, identify its selected route and preserve online-softmax
+order before proposing another exact change; do not bundle a new attention
+kernel into this projection experiment.
+
+If smaller tiles lose due to insufficient chains/groups, record their negative
+results and retain A. If word sharing loses, retain the two-word decoder. If
+all bounded candidates miss, keep T5 open and extend research with a new
+measured hypothesis. No scalar-FMA port, lower precision, off-clock input
+prefill, private driver knob or relaxed acceptance criterion is a fallback.
 
 ## Risks and fallbacks
 
@@ -74,9 +291,14 @@ loop unless its measured cost is below the noise floor.
 | Requirement | Tasks |
 |---|---|
 | R1 baseline | T1, T4 |
-| R2 TTFT | T2, T5 |
+| R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g2, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
+| R8 full rendered workload | T5a, T5h |
+| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g2, T5i |
+| R10 bounded memory/overhead | T5c–T5f, T5h–T5i |
+| R11 qualification before default | T5f, T5h–T5i |
+| R12 feasibility without target waiver | T5r, T5f, T5h, T6 |

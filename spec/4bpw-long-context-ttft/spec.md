@@ -5,10 +5,19 @@
 For the verified Gxma 4 bpw split-repacked checkpoint on the M4 Pro, preserve
 the short-context decode rate at 16k and 32k context without swapping-induced
 collapse, while bringing first visible output for a typical short interactive
-turn (15–30 newly entered tokens) to at most 300 ms. Keep exact model outputs,
+turn (15–30 newly entered tokens) to less than 300 ms. Keep exact model outputs,
 the existing EXL3 weights and FP16 KV representation, and the current short-
 context 15.8 tok/s acceptance target. Measure full-prompt TTFT separately from
 short-turn TTFT; a 16k or 32k cold prefill is not subject to the 300 ms target.
+
+### Current design status — 2026-10-21
+
+The user requested further reasoning and a specification before implementation,
+and specifically requested review of the prior 3 bpw fix. The T5 design below
+and in `plan.md` is a documentation-only amendment to this already-confirmed
+scope. No new prefill kernel, dispatch change, or default is implemented by it.
+Candidate GPU correctness, speed, and sub-300 ms feasibility remain unproven.
+Research evidence is in `evidence/prefill-feasibility.md`.
 
 ## Non-goals and restrictions
 
@@ -21,6 +30,13 @@ short-turn TTFT; a 16k or 32k cold prefill is not subject to the 300 ms target.
 - No performance claim from forced-load runs; forced runs are diagnostic only.
 - Single model process at a time, through `scripts/gpuq try --`, with current
   telemetry and A/A controls.
+- Preserve each output's existing FP16 operands, FP32 MMA accumulator and
+  ascending K accumulation sequence. No split-K partial-sum reduction or
+  scalar-FMA substitution to obtain a speedup.
+- Do not replace the absolute TTFT goal with a relative speedup criterion.
+  A 313 ms result, including the historical 3 bpw result, fails this target.
+- Do not move input-dependent work before the timer or remove chat-template
+  tokens to improve the reported latency.
 
 ## Requirements
 
@@ -31,7 +47,7 @@ short-turn TTFT; a 16k or 32k cold prefill is not subject to the 300 ms target.
 2. **TTFT accounting.** Define TTFT from completed user submission to first
    visible non-empty output. Report tokenization/render, prefill, first-token
    selection, detokenization, and output/flush costs separately. For 15–30 new
-   tokens with a warm resident model and KV history, median TTFT must be ≤300 ms
+   tokens with a warm resident model and KV history, median TTFT must be <300 ms
    over at least 10 runs, and no run may exceed 350 ms. Model load is excluded.
 3. **No context-related decode drop.** At both 16k and 32k, the median rate for
    generated tokens 33–200 must be statistically indistinguishable from the
@@ -53,16 +69,50 @@ short-turn TTFT; a 16k or 32k cold prefill is not subject to the 300 ms target.
 7. **TTFT/decode decomposition.** Establish whether long-context loss is caused
    by memory pressure, KV attention, cache growth/copy, command submission, or
    sampler/streaming overhead before selecting a production change.
+8. **Real chat batch size.** The 15–30 token range describes user content.
+   Freeze fixtures using the installed tokenizer and production first/next-turn
+   renderers; record content count, complete rendered-delta count, and starting
+   KV position separately. Exercise rendered counts on both sides of 32.
+   Benchmarking only batches that fit a new kernel does not satisfy R2.
+9. **Exact small-query candidate.** Qualify K4/MCG column-major small-query
+   matrix tiles and K4-specific trellis extraction as separate experiments.
+   The existing production dispatcher must reach the selected kernel; tests
+   must check actual dispatch identity, raw FP32 bits, finalized FP16 bits,
+   packed-buffer offsets, tail rows, and bounds. Unqualified shapes retain
+   their current route. Preserve the K8 head and K3 MRHS behavior.
+10. **Bounded memory and overhead.** Reuse existing activation/raw/output
+    buffers. Only fixed threadgroup staging may be added; it must be sized by
+    K-chunk and output columns, never by prompt/context length. Do not build a
+    decoded weight cache. Compile and warm selected pipelines before timing;
+    report initialization cost separately. No per-turn autotuner or extra GPU
+    synchronization on the shipping route.
+11. **Qualification before default.** Use isolated exactness probes, deliberate
+    shader/route mutations, then a model-shape-weighted interleaved benchmark.
+    A candidate must exceed the greater of 5% and measured A/A spread to count
+    as useful. This qualifies further investigation, not R2 completion. Enable
+    a default only after end-to-end exactness, R2 and regression gates pass.
+12. **Honest feasibility.** Treat historical native-MMA fixture rates as
+    observations, not a universal hardware ceiling. Report the difficult
+    rendered 33–64 row cases and long-history attention separately. If a
+    candidate misses 300 ms, record the miss and investigate the remaining
+    work; keep R2 and T5 incomplete.
 
 ## Acceptance criteria
 
-- 15–30 token warm-history chat: median TTFT ≤300 ms over 10 runs, max ≤350 ms.
+- 15–30 content-token warm-history chat, including the complete rendered delta:
+  median TTFT <300 ms over at least 10 runs per frozen prompt-size/history
+  bucket, max ≤350 ms. Record prefill wall time as well as first visible output;
+  a GPU-only duration cannot replace this measurement.
 - 16k and 32k: normal-admission decode rates satisfy R3, with ≥10 interleaved
   runs per context and a stable short-context control.
 - Short 31/200 greedy decode median ≥15.8 tok/s.
 - Exact output and logit criteria in R5 pass; no new swap or failed admission.
 - Focused and regression tests pass, with every changed branch sabotage-tested.
 - `tasks.md` and `implementation_notes.md` contain per-task results and commits.
+- For the prefill candidate: exact raw FP32 and finalized FP16 projection
+  comparisons and full-model logit/token comparisons pass, and K3, K8,
+  single-token decode, and large-prefill controls show no regression beyond
+  their interleaved A/A spread. A failed 300 ms bucket remains a failed gate.
 
 ## Open questions
 
@@ -76,3 +126,19 @@ R3 combined with R4 requires at least 15.484 tok/s. Which threshold should be
 revised if implementation reaches the measured hardware limit: the 15.8 short
 target, or the ≤2% long-context drop? Until this is resolved, these criteria
 cannot jointly be declared complete.
+
+Technical questions for the T5 experiments, to be answered by measurement:
+
+- Which small-query geometry preserves enough independent MMA chains while
+  avoiding the 128-row padding cost on the actual eight projection shapes?
+- Does specialization plus a smaller tile meet the required approximately
+  5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
+  simpler two-word K4 decoder?
+- What are the exact rendered sizes for the frozen 15/20/25/30 content-token
+  fixtures, and can the 33–64 row cases meet the same absolute target?
+- How much does attention over resident 16k/32k history add after the projection
+  bottleneck is removed? The current short-history profile does not answer it.
+
+These are unresolved engineering measurements, not reasons to guess a result
+or change the user's target. No new implementation is authorized by this
+documentation revision alone; the latest user instruction is specification only.

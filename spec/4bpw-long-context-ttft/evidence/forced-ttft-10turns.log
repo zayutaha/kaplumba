@@ -1,0 +1,51 @@
+preparing Gxma-4-bit-split-repacked-verified-20261020 · EXL3 4/8 bpw · MCG · column-major ...
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.00s
+memory admission: available=13854310400 B physical=25769803776 B swap_used=2069102592 B weights=16077993060 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=2181898240 B kv_transition_peak=2301305764 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=16384
+memory admission force override: estimated_peak=24607001404 B available=13854310400 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=16059351040 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 3310 ms
+weight placement: checkpoint=20041212740 B text=18889725668 B vision=1151487072 B vision_tensors=356 vision_shared_pages=0 vision_shared_page_bytes=0 B mapped_embedding=2818572288 B arena=18503396 B pinned=16052649984 B (unique=16059351040 B) residency=16077854436 B alignment_copies=0 B
+kaplumba chat (model loaded in 3310 ms, 16k context). commands: /help /exit (/quit) /reset /history /stats
+> Hello
+[chat-ttft] restore=0.00ms setup=0.34ms prefill=1416.64ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.02ms total=1417.13ms
+! I suggest choosing a soft **
+[ttft: 1417 ms, 15.55 tok/s last turn, 15.55 tok/s session, turn 1: 26 prefill + 8 generated, 33 ctx]
+> Offer
+[chat-ttft] restore=0.00ms setup=0.15ms prefill=1424.55ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.01ms total=1424.84ms
+ to take out their trash cans or
+[ttft: 1425 ms, 15.23 tok/s last turn, 15.39 tok/s session, turn 2: 26 prefill + 8 generated, 66 ctx]
+> Lay
+[chat-ttft] restore=0.00ms setup=0.11ms prefill=1427.90ms first_select=0.14ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.02ms total=1428.18ms
+ out your clothes the night before.
+[ttft: 1428 ms, 15.15 tok/s last turn, 15.31 tok/s session, turn 3: 24 prefill + 8 generated, 97 ctx]
+> Group
+[chat-ttft] restore=0.00ms setup=0.13ms prefill=1433.24ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.01ms total=1433.52ms
+ similar items together into small trays or
+[ttft: 1434 ms, 15.50 tok/s last turn, 15.36 tok/s session, turn 4: 24 prefill + 8 generated, 128 ctx]
+> Black
+[chat-ttft] restore=0.00ms setup=0.08ms prefill=1435.83ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.01ms total=1436.05ms
+ bean tacos
+[ttft: 1436 ms, 13.70 tok/s last turn, 15.20 tok/s session, turn 5: 26 prefill + 3 generated, 157 ctx]
+> Many
+[chat-ttft] restore=0.00ms setup=0.08ms prefill=1421.62ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.01ms total=1421.85ms
+ deep-sea creatures produce their own
+[ttft: 1422 ms, 14.68 tok/s last turn, 15.10 tok/s session, turn 6: 24 prefill + 8 generated, 188 ctx]
+> What
+[chat-ttft] restore=0.00ms setup=0.09ms prefill=1425.79ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.02ms total=1426.03ms
+'s your favorite part about working
+[ttft: 1426 ms, 15.39 tok/s last turn, 15.14 tok/s session, turn 7: 25 prefill + 8 generated, 220 ctx]
+> Five
+[chat-ttft] restore=0.00ms setup=0.09ms prefill=1450.29ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.02ms total=1450.53ms
+ minutes of gentle stretching
+[ttft: 1451 ms, 13.34 tok/s last turn, 14.96 tok/s session, turn 8: 24 prefill + 5 generated, 249 ctx]
+> "
+[chat-ttft] restore=0.00ms setup=0.09ms prefill=1428.93ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.02ms total=1429.17ms
+I was thinking of you today and
+[ttft: 1429 ms, 15.39 tok/s last turn, 15.01 tok/s session, turn 9: 26 prefill + 8 generated, 282 ctx]
+> Turn
+[chat-ttft] restore=0.00ms setup=0.08ms prefill=1460.81ms first_select=0.13ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.01ms total=1461.05ms
+ off the faucet while brushing your teeth
+[ttft: 1461 ms, 15.36 tok/s last turn, 15.05 tok/s session, turn 10: 24 prefill + 8 generated, 313 ctx]
+> 10 turns, 249 prefill + 72 generated tokens in 4.8 s decode
+decode: 15.05 tok/s (session average)

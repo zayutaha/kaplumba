@@ -1,0 +1,105 @@
+preparing Gxma-4-bit-split-repacked-verified-20261020 · EXL3 4/8 bpw · MCG · column-major ...
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.00s
+memory admission: available=14576844800 B physical=25769803776 B swap_used=2094268416 B weights=16077993060 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=2181898240 B kv_transition_peak=2301305764 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=16384
+memory admission force override: estimated_peak=24607001404 B available=14576844800 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=16059351040 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=2 chunks=1 layers=60 boundaries=906 stamps_ingested=906
+sum of per-kernel GPU own_ms = 1407.530 ms   inter-boundary gap = 1.592 ms   wall span = 1424.071 ms
+overhead floor: empty commit 0.0000 ms | one trivial dispatch 0.0069 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  down_proj                       60     359.738      5.9956
+  gate_proj                       60     290.614      4.8436
+  up_proj                         60     290.369      4.8395
+  o_proj                          60     163.753      2.7292
+  q_proj                          60     151.132      2.5189
+  k_proj                          60      74.619      1.2436
+  v_proj                          60      66.151      1.1025
+  head/gemv                        1       5.347      5.3468
+  post_attn_norm_res              60       1.006      0.0168
+  post_ffn_out                    60       0.997      0.0166
+  norm_transform                  60       0.898      0.0150
+  pre_ffn_norm_transform          60       0.867      0.0145
+  kv_norm_rope                    60       0.867      0.0145
+  attention                       60       0.685      0.0114
+  gated_gelu                      60       0.228      0.0038
+  cache_append                    60       0.211      0.0035
+  head/final_norm                  1       0.017      0.0168
+  chunk/embedding                  1       0.011      0.0111
+  head/softcap                     1       0.009      0.0093
+  head/argmax                      1       0.008      0.0083
+  chunk/copy_last_row              1       0.002      0.0023
+  per-layer: 60 layers, sum 1402.135 ms, slowest layer00 35.036 ms, fastest layer27 22.789 ms
+  per-layer totals (slowest first): layer00=35.0 layer11=24.9 layer29=24.9 layer53=24.9 layer41=24.9 layer17=24.9 layer23=24.9 layer35=24.9 layer59=24.9 layer05=24.8 layer47=24.8 layer38=22.9 layer18=22.9 layer36=22.8 layer42=22.8 layer33=22.8 layer24=22.8 layer16=22.8 layer39=22.8 layer40=22.8 layer57=22.8 layer25=22.8 layer26=22.8 layer46=22.8 layer28=22.8 layer01=22.8 layer51=22.8 layer30=22.8 layer44=22.8 layer22=22.8 layer10=22.8 layer12=22.8 layer45=22.8 layer31=22.8 layer50=22.8 layer21=22.8 layer52=22.8 layer20=22.8 layer06=22.8 layer55=22.8 layer02=22.8 layer15=22.8 layer14=22.8 layer54=22.8 layer49=22.8 layer48=22.8 layer56=22.8 layer19=22.8 layer43=22.8 layer09=22.8 layer03=22.8 layer34=22.8 layer08=22.8 layer58=22.8 layer13=22.8 layer04=22.8 layer32=22.8 layer37=22.8 layer07=22.8 layer27=22.8 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    2r/attention                     60       0.685
+    2r/cache_append                  60       0.211
+    2r/down_proj                     60     359.738
+    2r/gate_proj                     60     290.614
+    2r/gated_gelu                    60       0.228
+    2r/k_proj                        60      74.619
+    2r/kv_norm_rope                  60       0.867
+    2r/norm_transform                60       0.898
+    2r/o_proj                        60     163.753
+    2r/post_attn_norm_res            60       1.006
+    2r/post_ffn_out                  60       0.997
+    2r/pre_ffn_norm_transform        60       0.867
+    2r/q_proj                        60     151.132
+    2r/up_proj                       60     290.369
+    2r/v_proj                        60      66.151
+loaded in 2310 ms
+weight placement: checkpoint=20041212740 B text=18889725668 B vision=1151487072 B vision_tensors=356 vision_shared_pages=0 vision_shared_page_bytes=0 B mapped_embedding=2818572288 B arena=18503396 B pinned=16052649984 B (unique=16059351040 B) residency=16077854436 B alignment_copies=0 B
+kaplumba chat (model loaded in 2310 ms, 16k context). commands: /help /exit (/quit) /reset /history /stats
+> 
+=== GPU PROFILE (KAPLUMBA_GPU_PROFILE=1) ===
+tokens=27 chunks=1 layers=60 boundaries=906 stamps_ingested=906
+sum of per-kernel GPU own_ms = 1412.858 ms   inter-boundary gap = 0.921 ms   wall span = 1428.236 ms
+overhead floor: empty commit 0.0001 ms | one trivial dispatch 0.0070 ms (discount rows below this)
+  kernel                       count    total_ms     mean_ms
+  down_proj                       60     359.834      5.9972
+  up_proj                         60     291.098      4.8516
+  gate_proj                       60     290.991      4.8499
+  o_proj                          60     163.786      2.7298
+  q_proj                          60     151.311      2.5218
+  k_proj                          60      73.570      1.2262
+  v_proj                          60      66.146      1.1024
+  head/gemv                        1       5.351      5.3514
+  kv_norm_rope                    60       2.450      0.0408
+  attention                       60       2.202      0.0367
+  post_ffn_out                    60       1.421      0.0237
+  post_attn_norm_res              60       1.196      0.0199
+  gated_gelu                      60       1.031      0.0172
+  pre_ffn_norm_transform          60       1.005      0.0168
+  norm_transform                  60       0.914      0.0152
+  cache_append                    60       0.485      0.0081
+  chunk/embedding                  1       0.032      0.0315
+  head/final_norm                  1       0.016      0.0160
+  head/softcap                     1       0.009      0.0091
+  head/argmax                      1       0.008      0.0079
+  chunk/copy_last_row              1       0.003      0.0025
+  per-layer: 60 layers, sum 1407.440 ms, slowest layer00 33.769 ms, fastest layer44 22.902 ms
+  per-layer totals (slowest first): layer00=33.8 layer59=25.0 layer17=25.0 layer23=25.0 layer05=25.0 layer47=25.0 layer35=25.0 layer41=25.0 layer29=25.0 layer11=25.0 layer53=25.0 layer51=23.0 layer03=23.0 layer06=23.0 layer37=23.0 layer15=23.0 layer24=23.0 layer04=23.0 layer48=23.0 layer27=23.0 layer52=23.0 layer38=22.9 layer21=22.9 layer57=22.9 layer20=22.9 layer08=22.9 layer58=22.9 layer40=22.9 layer18=22.9 layer09=22.9 layer50=22.9 layer46=22.9 layer36=22.9 layer16=22.9 layer26=22.9 layer33=22.9 layer22=22.9 layer49=22.9 layer31=22.9 layer39=22.9 layer25=22.9 layer34=22.9 layer42=22.9 layer43=22.9 layer28=22.9 layer30=22.9 layer19=22.9 layer07=22.9 layer13=22.9 layer32=22.9 layer02=22.9 layer10=22.9 layer56=22.9 layer54=22.9 layer12=22.9 layer14=22.9 layer01=22.9 layer45=22.9 layer55=22.9 layer44=22.9 
+  MEASUREMENT per-chunk (rowcount/kernel, count, total_ms):
+    27r/attention                    60       2.202
+    27r/cache_append                 60       0.485
+    27r/down_proj                    60     359.834
+    27r/gate_proj                    60     290.991
+    27r/gated_gelu                   60       1.031
+    27r/k_proj                       60      73.570
+    27r/kv_norm_rope                 60       2.450
+    27r/norm_transform               60       0.914
+    27r/o_proj                       60     163.786
+    27r/post_attn_norm_res           60       1.196
+    27r/post_ffn_out                 60       1.421
+    27r/pre_ffn_norm_transform       60       1.005
+    27r/q_proj                       60     151.311
+    27r/up_proj                      60     291.098
+    27r/v_proj                       60      66.146
+One
+[chat-ttft] restore=0.00ms setup=0.12ms prefill=1433.22ms first_select=0.12ms detokenize=0.01ms selection_to_visible=0.01ms callback_flush=0.01ms total=1433.47ms
+
+[ttft: 1433 ms, 5652.37 tok/s last turn, 5652.37 tok/s session, turn 1: 27 prefill + 1 generated, 27 ctx]
+> 1 turns, 27 prefill + 1 generated tokens in 0.0 s decode
+decode: 5652.37 tok/s (session average)
