@@ -610,6 +610,15 @@ cache-distinct benchmark method. The earlier T5g14 candidate passed exactness
 but had an inconclusive cache-hot speed result; this is a revalidation, not a
 production-route change.
 
+T5g18 result: direct-A 32x64/4SG was bit-identical on Q=28/29 over all eight
+projection shapes, and an `in_features + 1` activation-stride mutation failed
+at Q=28, K=5376, N=2048. With new packed weights per timed arm, checkpoint-
+weighted gains were only 4.37% and 4.77%, versus weighted shape A/A spreads
+1.95% and 1.35%. Both miss the 5% usefulness floor; removed the clone and
+forced route. The full tile suite after cleanup passed 14/14 (4 ignored). No
+model was loaded; system had about 1.5 GiB top-unused and 1.7 GiB swap. Details
+are in `evidence/k4-direct32-a-cold.md`.
+
 The Q28/29 exactness fixture and ignored weighted A/B/A probe remain in
 `crates/kernels/tests/tile_mma_variants.rs` so the route boundary and result
 can be reproduced. The benchmark is projection-only and is not an end-to-end

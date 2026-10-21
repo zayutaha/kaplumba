@@ -477,7 +477,7 @@ candidate fixture evidence is being frozen in T5a.
     spreads were 1.70%/1.69%. The long-Q synthetic gate passes; no default
     change/model run and T5h remains open. Evidence:
     `evidence/k4-direct-a-cache-distinct.md`. Commit: `2b517781`.
-- [ ] **T5g18 — Recheck 32x64 Direct-A with cache-distinct weights**
+- [x] **T5g18 — Recheck 32x64 Direct-A with cache-distinct weights (retired)**
   - Files: K4 Metal kernel, forced dispatch/pipeline, exactness and weighted
     cache-distinct probes, evidence and implementation notes.
   - Intent: resolve whether the one-use 4 KiB activation stage is worth removing
@@ -486,7 +486,13 @@ candidate fixture evidence is being frozen in T5a.
     dispatch identity, and ten A/B/A samples per shape/Q with unique packed
     weights per arm. Retire and remove if gain does not exceed max(5%, weighted
     A/A spread). No model load/default change.
-  - Spec amendment: pending.
+  - Spec amendment: `861c8951`.
+  - Result: raw/final bits matched at Q=28/29 across all eight shapes; wrong
+    activation row stride failed at Q=28 K=5376 N=2048. Cache-distinct weighted
+    gains were 4.37%/4.77%, with weighted A/A spreads 1.95%/1.35%. Both miss
+    the 5% floor, so the candidate code was removed. Full tile suite after
+    removal: 14 passed, 4 ignored. Evidence: `evidence/k4-direct32-a-cold.md`.
+    Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
