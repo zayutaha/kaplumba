@@ -119,4 +119,4 @@ derived, or unverified.
   remains unmeasured.
 - Reproduction: read-only `jq` checkpoint checks and independent `awk`
   arithmetic are recorded in `evidence/roofline.md`. No GPU/model was loaded.
-- T1c research commit: `e65391bb`.
+- T1c research commit: `e8852711`.

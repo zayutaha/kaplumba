@@ -40,7 +40,7 @@ Complete one task at a time. Update this checklist and
     derive the upper rate bound and compare it with R3/R4.
   - Result: the 15.8 tok/s short target and a ≤2% 32k drop cannot both hold
     under the 273 GB/s roofline; evidence and assumptions are documented.
-    Commit: `e65391bb`.
+    Commit: `e8852711`.
 - [x] **T2a — Measure TTFT through first visible output**
   - Files: `crates/engine/src/chat.rs`, `crates/engine/tests/probe_chat_ttft.rs`.
   - Intent: start timing at turn entry, include cache restoration, and record
