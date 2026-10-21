@@ -5,6 +5,7 @@ remain open.
 
 ## T5a — chat admission policy
 
+- Commit: `dfcdcf03b97950ea1c6868afa34d07c303e38d5b`.
 - Changed the CLI to call `TextModel::load_from_dir`, which requests ordinary
   admission. The engine's existing `KAPLUMBA_FORCE_LOAD=1` override remains
   active through `load_from_dir_with_force_load(..., false)`.

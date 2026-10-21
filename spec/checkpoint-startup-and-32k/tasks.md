@@ -57,7 +57,7 @@
     CLI; `cargo test -p kaplumba-engine --lib
     admission::tests::caller_force_load_is_independent_of_environment_value
     -- --exact` passed. Sabotaging caller-request handling made that test fail.
-    No model was loaded.
+    No model was loaded. Commit: `dfcdcf03b97950ea1c6868afa34d07c303e38d5b`.
 
 - [ ] **T5b — Verify 32k runtime capacity when normal admission allows it**
   - Files: focused KV/admission/CLI tests, model evidence, and implementation
