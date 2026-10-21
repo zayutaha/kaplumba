@@ -73,3 +73,21 @@ remain open.
   repack_manifest::tests::cache_misses_when_manifest_file_inode_is_replaced
   -- --exact`. It failed at `assert!(!replaced.cache_hit)`. Restored exact
   identity equality and reran all 15 focused tests successfully.
+
+## T3 — verification progress and timing
+
+- Commit: `09ae163d8de1e58808a1c951fe96d621a3974c21`.
+- Added a phase callback to the manifest verifier. It reports `FullHash` before
+  reading checkpoint payloads on a miss and `CacheHit` only after complete file
+  identity validation. The safetensors preflight prints phase, then completion
+  mode, payload bytes hashed, and elapsed seconds; on errors it prints elapsed
+  time before returning the manifest error.
+- CLI and server pre-load labels now say `preparing` so the earlier message
+  cannot imply payload loading is underway while manifest verification runs.
+- Output formatter test covers full-hash and cache-hit summaries. Focused cache
+  tests assert the emitted phase for cold and warm verification. Sabotaging the
+  full-hash event to `CacheHit` failed the cold assertion with
+  `[CacheHit]` vs `[FullHash]`; restored and reran the suite (15 cache tests
+  and 1 summary test passed).
+- Real checkpoint cold/warm time and CLI integration output remain to be
+  collected under T5.

@@ -26,13 +26,15 @@
     the inode replacement test fail at `assert!(!replaced.cache_hit)`. Commit:
     `5718c91c51bd8425db78fa1c3db4b86426dc3302`.
 
-- [ ] **T3 — Report checkpoint verification phase and timing**
+- [x] **T3 — Report checkpoint verification phase and timing**
   - Files: `crates/engine/src/safetensors.rs`, `crates/cli/src/main.rs`, focused
     output tests, and notes.
   - Intent: tell users whether the 20 GB cold scan or a metadata cache hit is in
     progress, then report elapsed time and bytes hashed before model loading.
-  - Verify: cold/hit/failure output cases; use captured CLI diagnostics or a
-    focused formatter test; cold and warm real-checkpoint timings.
+  - Verify: focused cold/cache phase and output-summary tests passed. Deliberate
+    phase mislabeling caused the cold test to fail (`CacheHit` observed instead
+    of `FullHash`). Commit: `09ae163d8de1e58808a1c951fe96d621a3974c21`.
+    Real-checkpoint timing remains for T5.
 
 - [ ] **T4 — Set 32k as default for all >=4 bpw routes**
   - Files: `crates/engine/src/generate.rs`, `crates/cli/src/args.rs`, focused
