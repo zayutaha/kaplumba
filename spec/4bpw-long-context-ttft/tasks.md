@@ -241,7 +241,7 @@ candidate fixture evidence is being frozen in T5a.
     test passed. Weighted A/B: +2.7–4.4% at Q=33–39, −4.2–10.9% on other
     fixture sizes; no size clears the 5% benefit gate. Kept forced-only as a
     diagnostic for tile composition. Results: `evidence/k4-tail-results.md`.
-    Commit pending.
+    Implementation/evidence commit: `a76d2f6d`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
