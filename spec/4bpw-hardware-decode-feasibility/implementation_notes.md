@@ -378,3 +378,51 @@
   precision, schedule, route, tail and default remain frozen; exact outputs,
   deliberate candidate corruption, and paired/A/A timings are required before
   assessing any implementation value.
+
+## 2026-10-21 — T5c aligned activation-word experiment
+
+- Added an isolated generated benchmark kernel in
+  `crates/engine/tests/k4_load_schedule.rs`. The candidate reads the two
+  aligned 32-bit words holding four activation halfs, bitcasts to `half2`, and
+  converts the same half values to `float`. Production MSL, route and defaults
+  were not changed. Input offset32 B and `r0=(lane%4)*2` prove word alignment;
+  word indices are `(tk + tile*SG)*8 + lane%4` and `+4`.
+- Exact run command:
+  `scripts/gpuq try -- env KAPLUMBA_K4_ACTWORD_EXACT_ONLY=1 cargo test -p kaplumba-engine --test k4_load_schedule k4_activation_word_raw_bits_and_paired_timing -- --ignored --nocapture`.
+  All18 comparisons passed: nine shapes, ordinary and adversarial half inputs,
+  raw FP32 output words. Shapes include real Gate5376x21504, Down21504x5376,
+  and KV5376x1024.
+- Mutation command adds `KAPLUMBA_K4_ACTWORD_SABOTAGE=1`. It XORs one candidate
+  word only when K>=5376; the selected path failed at real Gate K5376/N21504,
+  row0, baseline `c17fd8de`, candidate `c1ec208c`. Restored full exact/timing
+  test passed. Raw logs are in `evidence/t5c-actword-mutation.log` and both
+  timing session logs.
+- Two saved paired/A/A timing sessions (16 pairs each per shape; positive gain
+  means baseline/candidate-1): Gate medians0.0000% and-0.0792%, versus A/A
+  control spread1.19% and1.77%; Down-0.0722% and+0.0509%, versus1.71% and0.92%;
+  KV-0.5961% and-0.5829%, versus6.75% and16.85%. Candidate is indistinguishable
+  from noise or slower on every real shape; reject. No machine instruction
+  reduction or end-to-end gain is claimed.
+- Full test logs: `evidence/t5c-actword-repeat.log`,
+  `evidence/t5c-actword-session2.log`; selected-path mutation log:
+  `evidence/t5c-actword-mutation.log`. Runs were opt-in Metal probes under
+  `scripts/gpuq try`; no model was loaded. `rustfmt --check` and `git diff
+  --check` passed.
+
+## 2026-10-21 — Installed MLX working-set comparison
+
+- Read-only query reports MLX0.29.3, M4 Pro memory25,769,803,776 B (24GiB),
+  and `max_recommended_working_set_size=24,117,248,000 B` (22.46GiB).
+  `iogpu.wired_limit_mb=23000` equals that recommended size exactly;
+  `vm.user_wire_limit` and `vm.global_user_wire_limit` are19,585,050,869 B
+  (18.24GiB). Full output is in `evidence/mlx-working-set.txt`.
+- Official MLX-LM's `maybe_set_recommended_wired_limit` calls
+  `mx.set_wired_limit(max_recommended_working_set_size)` before generation.
+  Apple's docs describe this as an approximate performance threshold and advise
+  keeping total GPU resources below it; they do not promise swap-free operation.
+- Both18GB decimal (16.76GiB) and18GiB (19.33GB) fall below this host's
+  22.46GiB recommendation. The forced Kaplumba trace's19,174,703,104 B
+  (17.86GiB) Metal allocation also falls below it. This makes an18GB MLX
+  allocation plausible, but does not isolate the prior swap source: the trace
+  had pre-existing swap, unpinned mappings, competing Metal apps, and a
+  high-overhead recorder. No sysctl was changed.

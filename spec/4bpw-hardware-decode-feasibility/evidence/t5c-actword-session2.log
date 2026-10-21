@@ -1,0 +1,287 @@
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1020:13
+     |
+1020 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:774:5
+    |
+767 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+774 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+775 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:574:8
+    |
+291 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+574 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sk2_kernel_name` is never used
+   --> crates/kernels/src/linear.rs:127:4
+    |
+127 | fn sk2_kernel_name(
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:597:5
+    |
+524 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+597 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+598 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 1 suggestion)
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:135:37
+    |
+135 |             let desc: *mut Object = msg_send![class, new];
+    |                                     ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:142:26
+    |
+142 |                 let () = msg_send![desc, setInitialCapacity: initial_capacity];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:147:17
+    |
+147 |                 msg_send![device_ptr, newResidencySetWithDescriptor:desc error:&mut error];
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:148:22
+    |
+148 |             let () = msg_send![desc, release];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:165:26
+    |
+165 |                 let () = msg_send![self.raw, addAllocation: buf_ptr];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:180:26
+    |
+180 |                 let () = msg_send![self.raw, commit];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:188:26
+    |
+188 |                 let () = msg_send![self.raw, requestResidency];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:198:26
+    |
+198 |                 let () = msg_send![self.raw, release];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:220:22
+    |
+220 |             let () = msg_send![q_ptr, addResidencySet: set.raw];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:242:26
+    |
+242 |                 let () = msg_send![q_ptr, removeResidencySet: self.set.raw];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: value assigned to `phase` is never read
+    --> crates/engine/src/model.rs:6437:21
+     |
+6437 |                     phase = std::time::Instant::now();
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+6674 |         mark!(head_ms);
+     |         -------------- in this macro invocation
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+     = note: this warning originates in the macro `mark` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: function `integer_end` is never used
+   --> crates/engine/src/exl3.rs:394:4
+    |
+394 | fn integer_end(index: usize, bits: u8) -> usize {
+    |    ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `host_rng_step` is never used
+    --> crates/engine/src/sampler.rs:1034:4
+     |
+1034 | fn host_rng_step(state: u64) -> (f32, u64) {
+     |    ^^^^^^^^^^^^^
+
+warning: `kaplumba-engine` (lib) generated 13 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/k4_load_schedule.rs (target/debug/deps/k4_load_schedule-c4374727b3f172cc)
+
+running 1 test
+ACTWORD sabotage=false max_threads_a=1024 max_threads_b=1024
+ACTWORD_EXACT K=128 N=16 adversarial=false raw_words=16
+ACTWORD_EXACT K=128 N=16 adversarial=true raw_words=16
+ACTWORD_EXACT K=256 N=32 adversarial=false raw_words=32
+ACTWORD_EXACT K=256 N=32 adversarial=true raw_words=32
+ACTWORD_EXACT K=384 N=48 adversarial=false raw_words=48
+ACTWORD_EXACT K=384 N=48 adversarial=true raw_words=48
+ACTWORD_EXACT K=512 N=256 adversarial=false raw_words=256
+ACTWORD_EXACT K=512 N=256 adversarial=true raw_words=256
+ACTWORD_EXACT K=640 N=64 adversarial=false raw_words=64
+ACTWORD_EXACT K=640 N=64 adversarial=true raw_words=64
+ACTWORD_EXACT K=1024 N=1024 adversarial=false raw_words=1024
+ACTWORD_EXACT K=1024 N=1024 adversarial=true raw_words=1024
+ACTWORD_EXACT K=5376 N=21504 adversarial=false raw_words=21504
+ACTWORD_EXACT K=5376 N=21504 adversarial=true raw_words=21504
+ACTWORD_EXACT K=21504 N=5376 adversarial=false raw_words=5376
+ACTWORD_EXACT K=21504 N=5376 adversarial=true raw_words=5376
+ACTWORD_EXACT K=5376 N=1024 adversarial=false raw_words=1024
+ACTWORD_EXACT K=5376 N=1024 adversarial=true raw_words=1024
+ACTWORD_PAIR K=5376 N=21504 pair=0 a_ms=0.235108 b_ms=0.227493 aa1_ms=0.229506 aa2_ms=0.226960
+ACTWORD_PAIR K=5376 N=21504 pair=1 a_ms=0.228111 b_ms=0.225102 aa1_ms=0.226420 aa2_ms=0.226616
+ACTWORD_PAIR K=5376 N=21504 pair=2 a_ms=0.227713 b_ms=0.225930 aa1_ms=0.225414 aa2_ms=0.224527
+ACTWORD_PAIR K=5376 N=21504 pair=3 a_ms=0.227246 b_ms=0.228589 aa1_ms=0.226804 aa2_ms=0.227147
+ACTWORD_PAIR K=5376 N=21504 pair=4 a_ms=0.225492 b_ms=0.225026 aa1_ms=0.226633 aa2_ms=0.227993
+ACTWORD_PAIR K=5376 N=21504 pair=5 a_ms=0.225503 b_ms=0.226101 aa1_ms=0.228953 aa2_ms=0.224974
+ACTWORD_PAIR K=5376 N=21504 pair=6 a_ms=0.226683 b_ms=0.228604 aa1_ms=0.226802 aa2_ms=0.227239
+ACTWORD_PAIR K=5376 N=21504 pair=7 a_ms=0.225394 b_ms=0.225462 aa1_ms=0.227025 aa2_ms=0.226315
+ACTWORD_PAIR K=5376 N=21504 pair=8 a_ms=0.226444 b_ms=0.228039 aa1_ms=0.225655 aa2_ms=0.225201
+ACTWORD_PAIR K=5376 N=21504 pair=9 a_ms=0.226246 b_ms=0.226866 aa1_ms=0.224555 aa2_ms=0.227323
+ACTWORD_PAIR K=5376 N=21504 pair=10 a_ms=0.225376 b_ms=0.225026 aa1_ms=0.227134 aa2_ms=0.226979
+ACTWORD_PAIR K=5376 N=21504 pair=11 a_ms=0.226602 b_ms=0.227029 aa1_ms=0.228175 aa2_ms=0.225248
+ACTWORD_PAIR K=5376 N=21504 pair=12 a_ms=0.227370 b_ms=0.228724 aa1_ms=0.226245 aa2_ms=0.225647
+ACTWORD_PAIR K=5376 N=21504 pair=13 a_ms=0.226681 b_ms=0.226643 aa1_ms=0.226688 aa2_ms=0.226030
+ACTWORD_PAIR K=5376 N=21504 pair=14 a_ms=0.228553 b_ms=0.226663 aa1_ms=0.226902 aa2_ms=0.226774
+ACTWORD_PAIR K=5376 N=21504 pair=15 a_ms=0.225552 b_ms=0.225841 aa1_ms=0.226260 aa2_ms=0.228032
+ACTWORD_RESULT K=5376 N=21504 median_gain_pct=-0.0792 aa95_abs_pct=1.7687 min_gain_pct=-0.8403 max_gain_pct=3.3476
+ACTWORD_PAIR K=21504 N=5376 pair=0 a_ms=0.247354 b_ms=0.234618 aa1_ms=0.235556 aa2_ms=0.233405
+ACTWORD_PAIR K=21504 N=5376 pair=1 a_ms=0.235041 b_ms=0.235771 aa1_ms=0.234389 aa2_ms=0.236159
+ACTWORD_PAIR K=21504 N=5376 pair=2 a_ms=0.233727 b_ms=0.233895 aa1_ms=0.233840 aa2_ms=0.235321
+ACTWORD_PAIR K=21504 N=5376 pair=3 a_ms=0.234881 b_ms=0.234474 aa1_ms=0.234855 aa2_ms=0.234829
+ACTWORD_PAIR K=21504 N=5376 pair=4 a_ms=0.234940 b_ms=0.235821 aa1_ms=0.234211 aa2_ms=0.234221
+ACTWORD_PAIR K=21504 N=5376 pair=5 a_ms=0.235330 b_ms=0.236277 aa1_ms=0.235214 aa2_ms=0.234745
+ACTWORD_PAIR K=21504 N=5376 pair=6 a_ms=0.235819 b_ms=0.233841 aa1_ms=0.234143 aa2_ms=0.236016
+ACTWORD_PAIR K=21504 N=5376 pair=7 a_ms=0.234764 b_ms=0.233965 aa1_ms=0.235670 aa2_ms=0.233676
+ACTWORD_PAIR K=21504 N=5376 pair=8 a_ms=0.234269 b_ms=0.236266 aa1_ms=0.234569 aa2_ms=0.235798
+ACTWORD_PAIR K=21504 N=5376 pair=9 a_ms=0.237524 b_ms=0.234666 aa1_ms=0.234269 aa2_ms=0.233388
+ACTWORD_PAIR K=21504 N=5376 pair=10 a_ms=0.234631 b_ms=0.235547 aa1_ms=0.233962 aa2_ms=0.235900
+ACTWORD_PAIR K=21504 N=5376 pair=11 a_ms=0.235675 b_ms=0.234773 aa1_ms=0.234931 aa2_ms=0.233817
+ACTWORD_PAIR K=21504 N=5376 pair=12 a_ms=0.233785 b_ms=0.235340 aa1_ms=0.236511 aa2_ms=0.235239
+ACTWORD_PAIR K=21504 N=5376 pair=13 a_ms=0.236037 b_ms=0.235244 aa1_ms=0.233831 aa2_ms=0.235679
+ACTWORD_PAIR K=21504 N=5376 pair=14 a_ms=0.235796 b_ms=0.234372 aa1_ms=0.234589 aa2_ms=0.234620
+ACTWORD_PAIR K=21504 N=5376 pair=15 a_ms=0.234906 b_ms=0.235390 aa1_ms=0.235173 aa2_ms=0.234714
+ACTWORD_RESULT K=21504 N=5376 median_gain_pct=0.0509 aa95_abs_pct=0.9217 min_gain_pct=-0.8453 max_gain_pct=5.4284
+ACTWORD_PAIR K=5376 N=1024 pair=0 a_ms=0.016648 b_ms=0.017312 aa1_ms=0.017303 aa2_ms=0.017606
+ACTWORD_PAIR K=5376 N=1024 pair=1 a_ms=0.015090 b_ms=0.017676 aa1_ms=0.017215 aa2_ms=0.017110
+ACTWORD_PAIR K=5376 N=1024 pair=2 a_ms=0.016731 b_ms=0.017621 aa1_ms=0.017309 aa2_ms=0.017597
+ACTWORD_PAIR K=5376 N=1024 pair=3 a_ms=0.017508 b_ms=0.017440 aa1_ms=0.016976 aa2_ms=0.017430
+ACTWORD_PAIR K=5376 N=1024 pair=4 a_ms=0.017593 b_ms=0.017710 aa1_ms=0.017528 aa2_ms=0.017482
+ACTWORD_PAIR K=5376 N=1024 pair=5 a_ms=0.017647 b_ms=0.017696 aa1_ms=0.017266 aa2_ms=0.014777
+ACTWORD_PAIR K=5376 N=1024 pair=6 a_ms=0.017333 b_ms=0.017422 aa1_ms=0.017734 aa2_ms=0.017206
+ACTWORD_PAIR K=5376 N=1024 pair=7 a_ms=0.016871 b_ms=0.017712 aa1_ms=0.017791 aa2_ms=0.017293
+ACTWORD_PAIR K=5376 N=1024 pair=8 a_ms=0.017558 b_ms=0.017464 aa1_ms=0.017119 aa2_ms=0.017420
+ACTWORD_PAIR K=5376 N=1024 pair=9 a_ms=0.017584 b_ms=0.017618 aa1_ms=0.017466 aa2_ms=0.017602
+ACTWORD_PAIR K=5376 N=1024 pair=10 a_ms=0.017211 b_ms=0.017797 aa1_ms=0.016880 aa2_ms=0.015208
+ACTWORD_PAIR K=5376 N=1024 pair=11 a_ms=0.017135 b_ms=0.017528 aa1_ms=0.017128 aa2_ms=0.017642
+ACTWORD_PAIR K=5376 N=1024 pair=12 a_ms=0.017338 b_ms=0.016643 aa1_ms=0.016610 aa2_ms=0.016738
+ACTWORD_PAIR K=5376 N=1024 pair=13 a_ms=0.017201 b_ms=0.016831 aa1_ms=0.017256 aa2_ms=0.017389
+ACTWORD_PAIR K=5376 N=1024 pair=14 a_ms=0.017138 b_ms=0.017618 aa1_ms=0.017211 aa2_ms=0.017833
+ACTWORD_PAIR K=5376 N=1024 pair=15 a_ms=0.017825 b_ms=0.016788 aa1_ms=0.017316 aa2_ms=0.017526
+ACTWORD_RESULT K=5376 N=1024 median_gain_pct=-0.5829 aa95_abs_pct=16.8466 min_gain_pct=-14.6254 max_gain_pct=6.1745
+test k4_activation_word_raw_bits_and_paired_timing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 8.19s
+

@@ -163,6 +163,33 @@ fn median(values: &[f64]) -> f64 {
     (v[(v.len() - 1) / 2] + v[v.len() / 2]) / 2.0
 }
 
+fn activation_word_loads(base: &str, sabotage: bool) -> String {
+    let marker = "    const uint r0 = (lane % 4u) * 2u;";
+    assert_eq!(base.matches(marker).count(), 1);
+    let mut candidate = base.replace(
+        marker,
+        &format!(
+            "{marker}\n    const device uint *x32 = reinterpret_cast<const device uint *>(x);\n    const uint x_lane = lane % 4u;"
+        ),
+    );
+    for i in 0..4 {
+        let old = format!(
+            "            const device half *xr{i} = x + (tk + {i}u * SG) * 16u + r0;\n            const float p{i}0 = float(xr{i}[0]), p{i}1 = float(xr{i}[1]);\n            const float p{i}2 = float(xr{i}[8]), p{i}3 = float(xr{i}[9]);"
+        );
+        let corrupt = if sabotage && i == 0 {
+            " ^ (shape[0] >= 5376u ? 0x00003c00u : 0u)"
+        } else {
+            ""
+        };
+        let new = format!(
+            "            const uint xw{i}_0 = x32[((tk + {i}u * SG) * 8u) + x_lane]{corrupt};\n            const uint xw{i}_1 = x32[((tk + {i}u * SG) * 8u) + 4u + x_lane];\n            const half2 xp{i}_0 = as_type<half2>(xw{i}_0);\n            const half2 xp{i}_1 = as_type<half2>(xw{i}_1);\n            const float p{i}0 = float(xp{i}_0.x), p{i}1 = float(xp{i}_0.y);\n            const float p{i}2 = float(xp{i}_1.x), p{i}3 = float(xp{i}_1.y);"
+        );
+        assert_eq!(candidate.matches(&old).count(), 1, "load block {i}");
+        candidate = candidate.replacen(&old, &new, 1);
+    }
+    candidate.replacen(NAME, "k4_actword", 1)
+}
+
 #[test]
 #[ignore = "bounded GPU research; run through scripts/gpuq try"]
 fn k4_load_schedule_raw_bits_and_paired_timing() {
@@ -280,6 +307,106 @@ fn k4_load_schedule_raw_bits_and_paired_timing() {
         aa_gains.sort_by(f64::total_cmp);
         println!(
             "RESULT window={window} unroll={unroll} K={k} N={n} median_gain_pct={:.4} aa95_abs_pct={:.4} min_gain_pct={:.4} max_gain_pct={:.4}",
+            median(&gains) * 100.0,
+            aa_gains[15] * 100.0,
+            gains.iter().copied().fold(f64::INFINITY, f64::min) * 100.0,
+            gains.iter().copied().fold(f64::NEG_INFINITY, f64::max) * 100.0
+        );
+    }
+}
+
+#[test]
+#[ignore = "bounded GPU research; run through scripts/gpuq try"]
+fn k4_activation_word_raw_bits_and_paired_timing() {
+    kaplumba_engine::gpu_lock::acquire("K4 activation-word probe").expect("exclusive GPU access");
+    let device = Device::system_default().expect("Metal device required");
+    let queue = device.new_command_queue();
+    let linear = include_str!("../../kernels/src/linear.metal");
+    let base = kernel(
+        include_str!("../../kernels/src/linear_repacked.metal"),
+        NAME,
+    );
+    let sabotage = std::env::var_os("KAPLUMBA_K4_ACTWORD_SABOTAGE").is_some();
+    let candidate = activation_word_loads(&base, sabotage);
+    let preamble = &linear[..linear.find("kernel void ").unwrap()];
+    let source = format!("{preamble}\n{base}\n{candidate}");
+    let library = device
+        .new_library_with_source(&source, &metal::CompileOptions::new())
+        .expect("compile exact baseline and activation-word candidate");
+    let pipeline = |name| {
+        device
+            .new_compute_pipeline_state_with_function(&library.get_function(name, None).unwrap())
+            .unwrap()
+    };
+    let a = pipeline(NAME);
+    let b = pipeline("k4_actword");
+    println!(
+        "ACTWORD sabotage={sabotage} max_threads_a={} max_threads_b={}",
+        a.max_total_threads_per_threadgroup(),
+        b.max_total_threads_per_threadgroup()
+    );
+    for (k, n) in [
+        (128, 16),
+        (256, 32),
+        (384, 48),
+        (512, 256),
+        (640, 64),
+        (1024, 1024),
+        (5376, 21504),
+        (21504, 5376),
+        (5376, 1024),
+    ] {
+        let w = [weights(&device, k, n, (k + n + 17) as u32)];
+        let ya = buffer(&device, n * 4);
+        let yb = buffer(&device, n * 4);
+        for adversarial in [false, true] {
+            let x = input(&device, k, adversarial);
+            execute(&queue, &a, &w, &x, &ya, k, n, 1);
+            execute(&queue, &b, &w, &x, &yb, k, n, 1);
+            let aa = bits(&ya, n);
+            let bb = bits(&yb, n);
+            if let Some(i) = aa.iter().zip(&bb).position(|(a, b)| a != b) {
+                panic!(
+                    "K4 activation-word raw-bit mismatch K={k} N={n} adversarial={adversarial} row={i} baseline={:08x} candidate={:08x}",
+                    aa[i], bb[i]
+                );
+            }
+            println!("ACTWORD_EXACT K={k} N={n} adversarial={adversarial} raw_words={n}");
+        }
+    }
+    if std::env::var_os("KAPLUMBA_K4_ACTWORD_EXACT_ONLY").is_some() {
+        return;
+    }
+    for (k, n) in [(5376, 21504), (21504, 5376), (5376, 1024)] {
+        let w: Vec<_> = (0..4)
+            .map(|i| weights(&device, k, n, 0x7654321 + i * 193))
+            .collect();
+        let x = input(&device, k, false);
+        let y = buffer(&device, n * 4);
+        execute(&queue, &a, &w, &x, &y, k, n, 8);
+        execute(&queue, &b, &w, &x, &y, k, n, 8);
+        let mut gains = Vec::new();
+        let mut aa_gains = Vec::new();
+        for pair in 0..16 {
+            let repetitions = if n == 1024 { 1024 } else { 128 };
+            let time = |p| execute(&queue, p, &w, &x, &y, k, n, repetitions);
+            let (ta, tb) = if pair % 2 == 0 {
+                (time(&a), time(&b))
+            } else {
+                let tb = time(&b);
+                (time(&a), tb)
+            };
+            let c1 = time(&a);
+            let c2 = time(&a);
+            gains.push(ta / tb - 1.0);
+            aa_gains.push((c1 / c2 - 1.0).abs());
+            println!(
+                "ACTWORD_PAIR K={k} N={n} pair={pair} a_ms={ta:.6} b_ms={tb:.6} aa1_ms={c1:.6} aa2_ms={c2:.6}"
+            );
+        }
+        aa_gains.sort_by(f64::total_cmp);
+        println!(
+            "ACTWORD_RESULT K={k} N={n} median_gain_pct={:.4} aa95_abs_pct={:.4} min_gain_pct={:.4} max_gain_pct={:.4}",
             median(&gains) * 100.0,
             aa_gains[15] * 100.0,
             gains.iter().copied().fold(f64::INFINITY, f64::min) * 100.0,

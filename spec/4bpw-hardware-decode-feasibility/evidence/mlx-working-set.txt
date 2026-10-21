@@ -1,0 +1,47 @@
+Installed MLX working-set comparison — 2026-10-21
+
+Read-only runtime query (no model loaded):
+  python3 -c 'import importlib.metadata as m, mlx.core as mx; print("mlx", m.version("mlx")); print("metal", mx.metal.device_info())'
+
+Output:
+  mlx 0.29.3
+  device_name=Apple M4 Pro
+  memory_size=25,769,803,776 B (24 GiB)
+  max_recommended_working_set_size=24,117,248,000 B (22.46 GiB)
+  max_buffer_length=14,302,248,960 B
+  resource_limit=499000
+
+System settings:
+  iogpu.wired_limit_mb=23,000 MiB = 24,117,248,000 B, exactly the queried
+  MLX/Metal recommended working-set size.
+  vm.user_wire_limit=vm.global_user_wire_limit=19,585,050,869 B (18.24 GiB).
+
+Source facts:
+- Apple documents `recommendedMaxWorkingSetSize` as an approximation of how
+  much memory the GPU can allocate without affecting runtime performance, and
+  says to keep total GPU resource/heap footprint below it:
+  https://developer.apple.com/documentation/metal/mtldevice/recommendedmaxworkingsetsize
+- The installed MLX-LM generation helper calls
+  `mx.set_wired_limit(max_recommended_working_set_size)` when available:
+  https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/utils.py
+- MLX's Metal allocator implements the wired limit by resizing its residency
+  sets:
+  https://github.com/ml-explore/mlx/blob/main/mlx/backend/metal/allocator.cpp
+
+Interpretation and limits:
+- 18 GB decimal is 16.76 GiB; 18 GiB is 19.33 GB. Both are below this host's
+  22.46 GiB recommended working-set threshold. This is consistent with an MLX
+  workload operating near18 GB without a swap increase, but does not prove
+  swap-free behavior; Apple's documented threshold is a performance
+  recommendation, not a no-swap guarantee.
+- The forced Kaplumba trace reported 19,174,703,104 B (17.86 GiB) of
+  `MTLDevice.currentAllocatedSize`, also below that threshold. The trace was
+  already under global swap pressure, had unpinned model pages, included other
+  Metal clients, and xctrace itself used up to5.6 GiB RSS. Its global swap delta
+  cannot establish an engine-specific cause.
+- The system wired limit equals the recommended threshold; it is not an
+  independent 23 GB headroom allowance. The per-process user-wire limit is a
+  separate lower ceiling and explains the previous partial `mlock` failure,
+  but does not by itself explain global swap behavior.
+
+No MLX model was loaded and no system setting was changed.

@@ -138,7 +138,7 @@ its hash immediately afterward in the ledger.
     and -0.52/-2.76% (depth2). Reject; original depth4 remains selected.
   - Commit: `d5e62d90`.
 
-- [ ] **T5c — Screen packed aligned K4 activation reads**
+- [x] **T5c — Screen packed aligned K4 activation reads**
   - Files: `crates/engine/tests/k4_load_schedule.rs`, evidence and notes.
   - Intent: replace four candidate-only half loads in the exact K4 unrolled
     loop with two aligned 32-bit loads and bitcast halves, preserving all FP
@@ -152,6 +152,15 @@ its hash immediately afterward in the ledger.
     k4_load_schedule -- --ignored --nocapture` (remove exact-only for timings).
   - Status: planned from the observed high instruction limiter; no local gain
     or machine instruction reduction is assumed.
+  - Outcome: the aligned `uint`/`half2` candidate matched all18 raw-word
+    comparisons (nine shapes, two input families). Candidate-only corruption
+    failed on full Gate K5376/N21504 row0 (`c17fd8de` vs `c1ec208c`); restored
+    candidate passed. Two saved timing sessions found Gate +0.00% / -0.08%,
+    Down -0.07% / +0.05%, and KV -0.60% / -0.58%, all within A/A spread.
+    Reject for integration; no machine instruction count or end-to-end gain is
+    claimed. Raw repeat, second session and mutation logs are saved as
+    `evidence/t5c-actword-repeat.log`, `evidence/t5c-actword-session2.log`,
+    and `evidence/t5c-actword-mutation.log`.
   - Commit: pending.
 
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
