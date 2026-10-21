@@ -260,7 +260,7 @@ candidate fixture evidence is being frozen in T5a.
     Weighted gain peaks at 4.9% for Q=33, below the 5% gate; Q=38–51
     regresses up to 12.8%, and Q=28/29 regresses 34.6%. Retire the 64-row arm;
     32x64/4SG remains the fastest measured candidate. Full table and A/A data:
-    `evidence/k4-wide-results.md`. Code/evidence commit pending.
+    `evidence/k4-wide-results.md`. Commit: `4884b693`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
