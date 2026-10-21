@@ -471,3 +471,15 @@ derived, or unverified.
   stages only 6,656 B total with the shorter chunk and decodes half as many
   fragment pairs per cycle. Four instead of eight MMA steps per chunk doubles
   barrier/prefetch cycles; measure directly and retire below the 5% gate.
+- T5g6 tested a 32x128/8SG K4 tile at KCHUNK=32 (10,752 B fixed staging) to
+  reduce N-grid threadgroups for Q=28/29 and reuse activation staging. Exact
+  raw/final bits passed at 22 Q boundaries and packed offsets; all eight model
+  shapes matched at Q=33. Halving the output-column base made the fail-first
+  test fail raw equality at Q=1; restoring it passed. The 10-rep GPU-timestamped
+  A/B/A probe used preallocated shared input/output buffers and two rotating
+  packed-weight buffers, with both pipelines warmed. Candidate weighted medians
+  were 4.27%, 6.17%, 3.76%, and 5.72% slower at Q=28,29,33,51 respectively;
+  paired baseline A/A deltas were 2.65%, 1.03%, 0.62%, and 0.45%. Retired and
+  removed candidate code. Data: `evidence/k4-wide-n-results.md` and
+  `evidence/k4-wide-n-probe.csv`. This synthetic projection test does not prove
+  full chat TTFT, logits/tokens, or paging behavior; no model was loaded.
