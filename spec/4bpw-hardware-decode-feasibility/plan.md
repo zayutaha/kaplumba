@@ -124,6 +124,21 @@ measured fraction, local comparison, memory cost, numerical invariants, forecast
 range, failure condition, and cost of the next check. Missing local evidence
 means permission to test a hypothesis later, not permission to integrate it.
 
+### Current evidence cards and gate outcome
+
+| Hypothesis | Evidence now | Missing discriminator | Decision |
+|---|---|---|---|
+| Shorter unpacking/live ranges reduce K4 stalls | Fresh limiter/utilization mismatch,48 temporary registers, original unroll4 source | Source/compiled execution cost plus a legal bitwise-identical faster variant | Investigate; no implementation value estimate |
+| Fewer submissions remove decode bubbles | Existing intrusive profiler can change synchronization itself | Ordinary complete-step timeline with runnable work and true gaps | Defer; no removable milliseconds established |
+| Better cache/access scheduling raises useful bandwidth | Fresh bounded read counters with native units | Full-model streaming traffic and measured stalls on critical path | Defer; no250 GB/s or whole-model gain claim |
+| Existing QKV grouping supplies >=5% | Prior6.45% local gain; forced model comparisons unqualified | Region must cover>=78.59% of relevant non-overlapping time at that local factor, or demonstrate a stronger measured mechanism | Does not pass integration gate |
+| Existing transform reuse alone supplies >=5% | Historical forced arm medians13.361/13.409 | Independent valid gain exceeding5% and A/A | Existing evidence insufficient and far below threshold |
+
+The live-range hypothesis must preserve all original FP expressions and their
+order; later load scheduling could also worsen memory-latency hiding. No new
+variant is specified as a guaranteed optimization. There is no measured local
+improvement to insert into the budget for this hypothesis yet.
+
 ## 5. Reuse the negative evidence
 
 | Prior experiment | Recorded outcome | Re-entry requirement |

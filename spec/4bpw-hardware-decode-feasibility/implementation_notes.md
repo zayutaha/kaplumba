@@ -188,3 +188,25 @@
   `~/.Trash/kaplumba-hw-feasibility-20261021` instead. No GPU sessions/processes
   remain. Text exports retain content with trailing whitespace trimmed where
   required by `git diff --check`; JSON samples are unchanged.
+- T2a evidence commit: `14573fe9`.
+
+## T4 — Worth calculation and current decision
+
+- No new implementation has been produced. Source-level inspection suggests a
+  possible live-range/load-scheduling investigation: exact K4 unroll4 loads four
+  state windows and their activation values before consumption. Changing that
+  schedule could reduce resource lifetime or worsen latency hiding. The fresh
+  counters cannot settle this, and earlier load/shuffle rewrites lost. There is
+  no measured candidate improvement for this hypothesis.
+- Rechecked Amdahl calculation: with local factor1.0645, reaching overall1.05
+  requires affected fraction `(1-1/1.05)/(1-1/1.0645)` =0.7858988557. This is not
+  an observed QKV fraction. Prior13.409/13.361 arm-median ratio is1.0035925455,
+  and those runs were forced diagnostics with unresolved noise. Neither passes.
+- T2b/T3 and the valid-model parts of R1/R5–R8 remain open. Do not call absence
+  of evidence proof that the M4 cannot improve. It prevents a recommendation to
+  implement the new hardware-driven optimization now.
+- Current verdict recorded in `spec.md`: insufficient evidence for integration;
+  the next discriminating check is a normal-decode timeline under adequate
+  memory conditions, then measured critical-path savings.5% and15.8 stay open.
+- Documentation and exported counters checked; no new runtime coverage claim,
+  quality claim, or whole-model bandwidth/throughput result. T4 commit pending.

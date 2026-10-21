@@ -162,6 +162,50 @@ Current verdict: **existing evidence justifies a bounded diagnostic investigatio
 no new hardware-driven optimization is yet proven worth product integration.**
 Drafting cannot guarantee an unmeasured speedup.
 
+## Verification verdict — 2026-10-21
+
+The authorized existing-tool checks are complete. The unchanged archived probe
+was rebuilt and captured the current exact K4 shader on synthetic Gate and Down
+projections, without loading a model or modifying source. Successful text/JSON
+exports reproduce the historical instruction/resource lead:
+
+| Fresh diagnostic | Gate | Down |
+|---|---:|---:|
+| Instruction limiter / utilization |88.75% / 26.30%|85.04% / 26.36%|
+| Integer/complex limiter / utilization |76.86% / 58.66%|77.82% / 59.55%|
+| Occupancy |39.75%|33.91%|
+| Compiler temporary registers / reported spills |48 / 0 bytes|48 / 0 bytes|
+| Native GPU read counter |167.38 GiB/s|174.35 GiB/s|
+
+Evidence: [Gate](evidence/gate-counters.log), [Down](evidence/down-counters.log),
+[tool identities](evidence/tool-identities.log), and
+[verification notes](implementation_notes.md).
+
+These numbers demonstrate usable diagnostics. They establish neither a
+specific removable cost nor a candidate speedup. No new arithmetic/scheduling
+variant was created or benchmarked. Missing disassembler output is recorded,
+not replaced with guessed instruction behavior.
+
+The minimum saving at the historical baseline is 3.5635 ms/token. Prior transform
+reuse's forced full-model arm medians imply only about 0.36%, with unresolved
+noise and rejected normal admission. The promising historical 6.45% local QKV
+gain would require that exact affected region to cover at least 78.59% of the
+ordinary non-overlapping decode time to yield 5% overall. That fraction is
+unmeasured; using it as an achieved gain would be invalid. This is a conditional
+Amdahl calculation, not a measured ceiling for QKV or a new candidate.
+
+Reported top-unused availability was 0.4–2.1 GiB during verification, below the
+project's 14 GiB warning threshold; global swap was 1654 MiB. No full-model run
+or admission attempt was made under those conditions. A fresh normal-admission
+baseline, complete ordinary-decode timeline, and candidate/default comparison
+remain unavailable. No old forced speed is accepted as their replacement.
+
+**Implementation decision: insufficient evidence; do not recommend integration.**
+The profiling route is feasible, and the next useful check is a nonempty complete
+decode timeline under adequate memory conditions, followed by an evidence-backed
+time budget. The >=5% gate and 15.8 tok/s target remain unsatisfied. Product
+source, weights, and defaults are unchanged by this investigation.
+
 ## Open questions
 
 None about agreed scope or threshold. Runtime unknowns—fresh baseline, actual

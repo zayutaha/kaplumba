@@ -42,7 +42,7 @@ its hash immediately afterward in the ledger.
     exports. Missing-node errors in the first attempt were detected despite
     process exit zero; separate profile/query calls succeeded. Both sessions
     terminated. Observations reproduce the old lead; no speedup is measured.
-  - Commit: pending bounded-capture evidence commit.
+  - Commit: `14573fe9`.
 
 - [ ] **T2b — Validate a complete normal-decode timeline**
   - Files: spec evidence/notes; existing profiling tools and release CLI.
@@ -61,14 +61,18 @@ its hash immediately afterward in the ledger.
     compiler vs dynamic counts, and causal explanation tied to affected source.
   - Commit: pending.
 
-- [ ] **T4 — Calculate candidate value and issue a feasibility decision**
+- [x] **T4 — Calculate candidate value and issue a feasibility decision**
   - Files: spec evidence, notes, plan and results in `spec.md`.
   - Intent: budget the >=5% whole-step saving, cost possible mechanisms, account
     for failed prior variants and make a bounded go/defer/reject recommendation.
   - Verify: fresh baseline where available; historical arithmetic clearly labeled
     otherwise; no overlap/percentage summation; no qualified implementation
     recommendation from counters alone. Missing evidence is an explicit outcome.
-  - Commit: pending.
+  - Outcome: >=5% requires historical3.5635ms saving; old6.45% local QKV
+    evidence requires>=78.59% affected-time fraction to qualify alone. That
+    fraction/new mechanism saving is unavailable. Existing-tool evidence supports
+    diagnosis, not integration. Verdict: insufficient evidence; no implementation.
+  - Commit: pending decision commit.
 
 - [ ] **T5 — Later: prototype one justified mechanism and prove exactness**
   - Authorization: requires permission for new code; not granted by current task.
