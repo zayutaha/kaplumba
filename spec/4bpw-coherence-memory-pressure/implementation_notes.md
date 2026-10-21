@@ -917,6 +917,7 @@ preserve them and stage only the files owned by each task.
 
 ## T9b — default vocabulary-head pin policy
 
+- Commit: `b1373b86dc182b0697c289144ebbcc2b674b6136`.
 - User selected the first swap-reduction candidate: keep layer trellises pinned
   and leave the vocabulary head unpinned by default. No model load is authorized
   for this task.

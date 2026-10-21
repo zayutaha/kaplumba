@@ -112,7 +112,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     opt-in, legacy opt-out precedence, and global pin disable. Reversing the
     default made it fail at `!vocabulary_head_pin_enabled(true, false, false)`;
     restored test passes. No model was loaded. T9 A/B and swap acceptance remain
-    open. Commit hash recorded after implementation.
+    open. Commit: `b1373b86dc182b0697c289144ebbcc2b674b6136`.
 
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
