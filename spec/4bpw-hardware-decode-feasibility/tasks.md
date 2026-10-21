@@ -1,7 +1,7 @@
 # Tasks: hardware feasibility and implementation decision
 
-Authorization: spec documents plus verification with existing tools/sources.
-New prototypes and product implementation remain unauthorized. The 5% worthwhile
+Authorization: the user explicitly requested implementation on 2026-10-21.
+Rust/Metal prototypes and qualified product changes are authorized. The 5% worthwhile
 threshold and 15.8 tok/s final target were explicitly confirmed on 2026-10-21.
 Unchecked tasks are future work; partial checks must be logged without marking
 their broader acceptance criteria done. Commit each completed step and record
@@ -84,8 +84,8 @@ its hash immediately afterward in the ledger.
     diagnosis, not integration. Verdict: insufficient evidence; no implementation.
   - Commit: `44d94143`.
 
-- [ ] **T5 — Later: prototype one justified mechanism and prove exactness**
-  - Authorization: requires permission for new code; not granted by current task.
+- [ ] **T5 — Prototype one justified mechanism and prove exactness**
+  - Authorization: explicitly granted by the user's implementation request.
   - Files: prospective isolated Rust/Metal research files, focused tests and
     mutation/evidence records; exact files selected after T4 diagnosis.
   - Intent: one mechanism per independent commit, avoiding previously failed
@@ -96,9 +96,18 @@ its hash immediately afterward in the ledger.
     rotating-weight paired/A/A measurements. Reject on any mismatch or no gain.
   - Commit: pending.
 
+- [ ] **T5a — Screen shorter K4 tile live ranges**
+  - Files: `crates/engine/tests/k4_load_schedule.rs`, evidence and notes.
+  - Intent: move independent loads closer to consumption without changing FP
+    expressions, K order, reduction or dispatch geometry.
+  - Verify: compiled raw-bit comparisons at tail/unroll/offset boundaries and
+    real projection dimensions; selected-kernel corruption must fail; restored
+    path must pass. Interleave A/B and A/A on rotating projection buffers.
+  - Commit: pending.
+
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
-  - Authorization: research with an existing qualified candidate is allowed;
-    creation/modification of a candidate still requires T5 authorization.
+  - Authorization: implementation and verification are authorized; retain the
+    full exactness and normal-memory performance requirements.
   - Files: raw spec evidence/notes; isolated candidate/default binaries.
   - Intent: verify complete IDs and per-step logits, then perform two independent
     sessions of >=10 valid interleaved pairs plus A/A, preserving short benchmark

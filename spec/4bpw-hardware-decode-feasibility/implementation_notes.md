@@ -1,5 +1,20 @@
 # Implementation notes: hardware decode feasibility
 
+## 2026-10-21 — Implementation authorization
+
+- User explicitly requested implementation and completion after the diagnostic
+  runs. New Rust/Metal probes and product changes are authorized, subject to
+  existing bitwise, memory and performance gates. Forced diagnostics are allowed.
+- Start T5a with shorter tile live ranges, preserving every FP expression/order.
+  Historical intrusive profiles rank FFN high; fresh counters show 48 temporary
+  registers. Neither establishes removable milliseconds. The bounded local
+  probe tests that causal hypothesis; whole-model integration remains gated.
+- Parallel read-only swap investigator found clean mapped trellis pages were
+  unswapped in older vmmap samples while graphics regions swapped. Latest
+  forced pin failure coincided with most global swap growth; current data cannot
+  attribute it to this process or a specific allocation. No memory-policy change
+  is justified by the MLX comparison alone.
+
 ## 2026-10-21 — Confirmed scope and drafting audit
 
 - User: draft specification only, then verify whether implementation is worth

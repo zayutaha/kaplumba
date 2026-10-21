@@ -157,7 +157,7 @@ sum microbenchmark percentages or recycle a 3 bpw result as 4 bpw evidence.
 
 ## 6. Later candidate verification and integration gate
 
-After authorization for new prototypes, use an isolated Rust/Metal experiment
+Implementation is now authorized. Use an isolated Rust/Metal experiment
 or worktree with its own target, one candidate at a time. First prove actual
 candidate reachability, deliberately corrupt its selected PSO/output and route,
 observe a diagnosable failure, restore, and pass exact raw/final comparisons.
@@ -183,7 +183,7 @@ alone is insufficient. Characterize load/TTFT/prefill/reset/16k and 3 bpw agains
 A/A; any measured regression requires resolution before recommendation.
 
 Integrate only the qualified mechanism, with a fallback and no diagnostic cost
-on the normal path. Actual integration remains outside present authorization.
+on the normal path.
 At >=5% but <15.8, record progress and retain the parent target. At no qualifying
 gain, write the failed hypotheses and next evidence needed rather than inventing
 a replacement performance claim.
@@ -211,10 +211,26 @@ scope, and validation/exclusion reason. Omit secrets from environment records.
 ## Dependencies, risks, and fallbacks
 
 Execute T0 -> T1 -> T2a -> T2b -> T3 -> T4. T4 can reject or defer a mechanism
-early when required evidence is unavailable. T5 needs
-new-prototype authorization and a passing budget. T6 follows exactness; T7 owns
-the final decision and future integration recommendation. Existing-code checks
-may proceed now, but cannot silently count as T5 implementation.
+early when required evidence is unavailable. With the user's implementation
+authorization, T5a may screen a causal scheduling hypothesis while normal-model
+conditions prevent T2b/T3; final integration still requires the full budget and
+T6 gates. T6 follows exactness; T7 owns the final decision.
+
+### T5a: shorten K4 tile live ranges
+
+Add `crates/engine/tests/k4_load_schedule.rs`, a bounded opt-in Rust/Metal probe.
+Extract the shipped exact K4 kernel and change only the order of independent
+weight/activation declarations relative to consumption. Preserve each tile's
+FP expression, accumulation sequence, SG8 geometry and reduction. Compile the
+baseline and candidate with the same default options. Compare raw FP32 words
+on tail/unroll boundaries, offset buffers, adversarial inputs and real projection
+dimensions. Corrupt the selected candidate's decoded state and require a clear
+bit mismatch before claiming sensitivity. Interleave GPU-timed A/B and A/A
+dispatch sequences on rotating weight buffers; report every paired time.
+Reject a candidate on any mismatch or a gain within A/A noise. A local gain
+alone cannot pass T6 or establish whole-model benefit. Extra storage is bounded
+to four copies of one projection (at most 231,211,008 packed bytes), plus inputs,
+outputs and compiled pipelines; no full model is loaded by the probe.
 
 Empty exports, unavailable compiler tools, perturbation, noisy clocks/cache
 state, memory pressure, and changed FP compilation are explicit failure modes.

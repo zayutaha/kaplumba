@@ -1,7 +1,7 @@
 # Specification: hardware evidence for faster exact 4 bpw decode
 
-Status: specification and bounded existing-tool verification recorded;
-implementation unqualified; complete-model diagnosis/acceptance remain open.
+Status: implementation authorized on 2026-10-21; complete-model diagnosis and
+performance/quality acceptance remain open.
 Confirmed 2026-10-21: documentation only, using existing evidence; at least a
 5% measured decode gain is worthwhile; 15.8 tok/s remains the final target.
 
@@ -17,13 +17,13 @@ evidence/rejection decision, with the remaining time budget and next experiment.
 
 ## Authorization and relationship to existing work
 
-This deliverable is the four specification documents and an evidence-based
-verification verdict. After confirming the 5% threshold, the user requested
-verification now while explicitly withholding implementation. Existing tools,
-existing executable probes, existing opt-in candidates, and read-only analysis
-may be used. No new source code, new prototypes, product changes, default changes,
-or system changes are authorized. Record exactly which checks are possible under
-current tool/memory conditions. Future implementation tasks remain unchecked.
+The user subsequently explicitly requested implementation and completion.
+Rust/Metal prototypes, focused tests and qualified product changes are now
+authorized. The original 5% worth gate, bitwise exactness and final 15.8 tok/s
+target remain. Forced loading is explicitly authorized for diagnostic runs;
+record pinning/admission overrides and exclude them from normal-memory acceptance.
+Local causal probes may run before a complete normal-decode timeline when that
+timeline is unavailable; such probes cannot independently justify integration.
 
 This is the hardware-feasibility workstream for
 [4bpw-decode-15_8](../4bpw-decode-15_8/spec.md). It preserves that spec's exactness,
@@ -37,9 +37,8 @@ those experiments out of the primary comparison unless separately qualified.
 
 ## Restrictions
 
-- Documents and verification using existing tools only. New source/prototypes
-  require subsequent authorization. Experiment commands in the plan are proposed
-  until their actual execution and evidence are recorded in the notes.
+- Rust/Metal source changes are authorized. Each mechanism must pass exactness,
+  mutation sensitivity and performance checks before retention or default use.
 - Ordinary single-user, one-token autoregressive decode. No speculation,
   batching, reduced vocabulary, skipped computation, early stopping tricks,
   changed token counting, or substitution of the faster 3 bpw checkpoint.
@@ -58,8 +57,7 @@ those experiments out of the primary comparison unless separately qualified.
   submission, ISA patching, OS/security changes, new runtime dependencies, or
   broad reverse-engineering work are outside this spec. External hardware work
   can inform a hypothesis only after its M4 applicability is established.
-- Changes to the current default remain outside this drafting task. Future
-  product changes keep a fallback and add no always-on tracing, synchronization,
+- Product changes keep a fallback and add no always-on tracing, synchronization,
   allocations, or pipeline compilation in timed decode.
 
 ## Evidence available now
