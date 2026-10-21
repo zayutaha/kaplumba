@@ -57,4 +57,4 @@ derived, or unverified.
   `token 1 must have an active uncommented on_text(&chunk) call BEFORE loop
   begins!`; restored the call and reran all 3 successfully.
 - `git diff --check` passed. No model/GPU allocation occurred in these tests.
-- T1a code/test and task/plan notes are being committed as one step.
+- T1a code/test and task/plan notes: `7719c97c`.

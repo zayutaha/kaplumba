@@ -22,7 +22,7 @@ Complete one task at a time. Update this checklist and
     tests pass. Replacing the actual first-token `on_text(&chunk)` callback with
     a no-op made `test_token_1_streamed_before_decode_loop` fail with its
     intended diagnostic; restored production call and reran 3/3.
-  - Commit: pending.
+  - Commit: `7719c97c`.
 - [ ] **T1b — Freeze runtime baseline when safe admission permits**
   - Files: benchmark fixtures/harness if needed; this spec's evidence and notes.
   - Intent: measure 31/200, 16k and 32k paths and capture OS memory telemetry.
