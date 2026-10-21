@@ -41,6 +41,16 @@ Complete one task at a time. Update this checklist and
   - Result: the 15.8 tok/s short target and a ≤2% 32k drop cannot both hold
     under the 273 GB/s roofline; evidence and assumptions are documented.
     Commit: `e8852711`.
+- [x] **T1d — Exercise 32k full-attention dispatch in the GPU differential probe**
+  - Files: `crates/engine/tests/attention_decode_flash_matches_split.rs`, notes.
+  - Intent: cover the production 32k full-attention shape and detect accidental
+    fallback to the scalar path in the flash comparison.
+  - Verify: run through `scripts/gpuq try`, require finite outputs, ≤5e-3
+    fp16 difference, and nonzero path difference; temporarily bypass flash and
+    confirm the test fails.
+  - Result: 32,768 keys / 13 splits passes; maximum observed fp16 difference
+    is 0.000488. Bypassing the flash dispatch fails with `flash path appears to
+    have been bypassed`; restored route passes. Commit: pending.
 - [x] **T2a — Measure TTFT through first visible output**
   - Files: `crates/engine/src/chat.rs`, `crates/engine/tests/probe_chat_ttft.rs`.
   - Intent: start timing at turn entry, include cache restoration, and record

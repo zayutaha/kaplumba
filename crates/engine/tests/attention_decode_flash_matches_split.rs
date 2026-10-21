@@ -208,6 +208,7 @@ fn decode_flash_matches_scalar_split_on_the_full_shape() {
         (8192, 5),  // ragged with an odd split count
         (24576, 16),
         (24576, 13),
+        (32768, 13), // production 32k full-attention dispatch (one-wave split rule)
         (16384, 64), // ATTENTION_SPLITS_MAX = 64
         (16384, 32),
         // key_count below splits * 64: some splits are EMPTY, which must fall
@@ -241,6 +242,10 @@ fn decode_flash_matches_scalar_split_on_the_full_shape() {
         if nans > 0 {
             panic!("keys={key_count} splits={splits}: {nans} NaNs");
         }
+        assert!(
+            worst_case > 0.0,
+            "keys={key_count} splits={splits}: flash path appears to have been bypassed"
+        );
         println!(
             "{:<34} keys={key_count:<6} splits={splits:<3} worst |flash-scalar| = {worst_case:.6}",
             FULL.name

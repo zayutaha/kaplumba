@@ -75,7 +75,7 @@ loop unless its measured cost is below the noise floor.
 |---|---|
 | R1 baseline | T1, T4 |
 | R2 TTFT | T2, T5 |
-| R3 flat long-context decode | T1, T1c, T3, T4, T6 |
+| R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
 | R5 exactness | T3, T6 |
 | R6 paging | T1, T4, T6 |

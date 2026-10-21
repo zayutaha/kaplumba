@@ -138,3 +138,24 @@ derived, or unverified.
 - Reproduction: read-only `jq` checkpoint checks and independent `awk`
   arithmetic are recorded in `evidence/roofline.md`. No GPU/model was loaded.
 - T1c research commit: `e8852711`.
+
+## T1d — 32k full-attention GPU differential
+
+- Extended `attention_decode_flash_matches_split` with the production
+  32,768-key / 13-split global-attention shape. It compares the explicitly
+  selected flash kernel with the scalar split reference, checks non-NaN output,
+  enforces the existing 5e-3 tolerance, and requires nonzero path difference so
+  routing both arms through scalar cannot pass.
+- Ran via `scripts/gpuq try -- cargo test -p kaplumba-engine --test
+  attention_decode_flash_matches_split
+  decode_flash_matches_scalar_split_on_the_full_shape -- --exact
+  --test-threads=1 --nocapture`. All cases pass; the 32k case's observed max
+  absolute fp16 difference is 0.000488. This is a shape/dispatch correctness
+  test, not model output identity or a throughput measurement.
+- Sabotage: forced the test helper to pass `flash=false` for both arms. The
+  test failed at the first case with `flash path appears to have been bypassed`.
+  Restored the `flash` argument and reran all cases successfully.
+- GPUQ reports no model holder. Swap was 2,165 MiB before the focused GPU tests
+  and 2,149 MiB after; no full model was loaded. Current top-unused is 1.7 GiB,
+  still below the 14 GiB model-load gate.
+- T1d implementation/test commit: pending.
