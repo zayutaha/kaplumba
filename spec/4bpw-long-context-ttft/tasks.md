@@ -523,6 +523,20 @@ candidate fixture evidence is being frozen in T5a.
     return failed with expected variant 7/actual 5; restored selector passed.
     Full kernel suite: 79 passed, 5 ignored. Default remains unchanged.
     Commit: `39da6ebc`.
+- [x] **T5g21 — Q36 one-tile 64x64 comparison**
+  - Files: `crates/kernels/tests/tile_mma_variants.rs`, cache-distinct
+    evidence, tasks and implementation notes.
+  - Intent: determine whether 64x64/8SG Direct-A avoids the second query tile
+    and improves rendered Q=36 over the 32x64/4SG route.
+  - Verify: exact raw/final bits, actual dispatch identity, eight checkpoint
+    shapes, ten unique-weight A/B/A pairs and gain > max(5%, weighted A/A
+    spread). No model load/default change.
+  - Result: exact raw/final bits and dispatch matched at Q36 on all eight
+    shapes. Cache-distinct weighted gain was 23.98% with 6.14% weighted A/A
+    spread (12.94% max shape spread); all shapes improved. Flipping one
+    candidate raw bit made the exactness test fail at Q36 K=5376 N=2048;
+    restored test passed. Full kernel suite passed (82 passed, 6 ignored).
+    Evidence: `evidence/k4-direct-a64-vs-32x64-q36.md`. Commit: pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

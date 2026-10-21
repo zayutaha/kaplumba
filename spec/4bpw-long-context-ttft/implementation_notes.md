@@ -645,3 +645,15 @@ dispatch and K3 fallback. Fail-first mutation to return K4 baseline variant 5
 instead of candidate variant 7 failed with that exact mismatch; restored
 selector passed. Full `kaplumba-kernels` suite passed 79 tests, 5 ignored.
 This selector is temporary and must be removed after T5h evidence collection.
+
+T5g21 compared the exact 64x64/8SG Direct-A route against 32x64/4SG at Q36.
+Cache-distinct checkpoint-weighted timings were 2877.353 ms versus 3785.055
+ms (23.98% gain), with 6.14% weighted A/A spread and 12.94% maximum shape A/A
+median. All eight shapes improved. Q36 raw FP32/finalized FP16 bits and actual
+dispatch matched. Evidence: `evidence/k4-direct-a64-vs-32x64-q36.md`. This
+remains synthetic and off by default. At Q36 it motivates testing a 48-row
+tile: six SIMD groups can map three 16-row blocks and two output halves, so
+only 12 query rows would be padded while still sweeping weights once. The
+exactness assertion was fail-first checked by flipping a raw FP32 bit; it
+failed at Q36 K=5376 N=2048, then passed after restoration. Full kernel suite
+after the new tests passed 82 tests with 6 ignored.
