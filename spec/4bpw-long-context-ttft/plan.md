@@ -347,6 +347,20 @@ pipeline compilation or resource limits. Require exactness, failure injection,
 and a warmed weighted A/B/A probe at Q=28,29,33,51. Retire below the existing
 5%/A-A usefulness gate. It does not by itself prove <300 ms chat TTFT.
 
+### T5g11 — KCHUNK48 on divisible K4 shapes
+
+The best 32x64/4SG tile uses KCHUNK64; KCHUNK32 doubles MMA-loop/barrier
+iterations and was neutral-to-slower. Test KCHUNK48 as a middle point with six
+MMA steps per chunk and smaller fixed staging (9,984 B:
+`48 * 72 * 2 + 32 * 48 * 2`). It does not divide every model K dimension: only dispatch it when
+`in_features % 48 == 0` (the installed shapes K=5,376 and K=21,504); K=8,192
+and 16,384 must fall back unchanged. Keep K order, full accumulation, and the
+existing 32x64 output tile. Test actual selection/fallback at the boundary,
+exact bits, offsets and Q tails, and inject a wrong K increment. Measure all
+eight shapes so fallback cost is included in the shape-weighted total. Retire
+unless the 10-rep GPU-timestamped A/B/A improvement exceeds max(5%, A/A spread).
+No model load or default change; this does not itself prove <300 ms TTFT.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
@@ -374,11 +388,11 @@ and a warmed weighted A/B/A probe at Q=28,29,33,51. Retire below the existing
 | R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T5b–T5e, T5g1–T5g10, T5h–T5i, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g11, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
 | R8 full rendered workload | T5a, T5h |
-| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g10, T5i |
-| R10 bounded memory/overhead | T5c–T5f, T5g10, T5h–T5i |
+| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g11, T5i |
+| R10 bounded memory/overhead | T5c–T5f, T5g10–T5g11, T5h–T5i |
 | R11 qualification before default | T5f, T5h–T5i |
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |
