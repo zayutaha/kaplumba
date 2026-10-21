@@ -36,14 +36,15 @@ loop unless its measured cost is below the noise floor.
 
 ## Sequencing
 
-1. Freeze current benchmark definitions and inspect existing instrumented paths.
+1. Freeze benchmark definitions and inspect current TTFT, cache, and attention
+   paths; repair existing source probes that do not match current code.
 2. Establish TTFT phase accounting and a repeatable no-model test for timing and
-   streaming order.
-3. Capture a valid baseline only when `gpuq status` shows enough available
-   memory; run the model solely through `scripts/gpuq try --`.
-4. Diagnose 16k/32k decode before proposing changes. If the machine cannot meet
-   admission or headroom, continue static/unit/probe work and wait for a safe
-   benchmark window; do not force-load for acceptance.
+   streaming order. This work may proceed before full-model admission is safe.
+3. Diagnose 16k/32k decode and capture an unprofiled baseline only when
+   `gpuq status` shows enough available memory; run the model solely through
+   `scripts/gpuq try --`.
+4. If the machine cannot meet admission or headroom, continue static/unit/probe
+   work and wait for a safe benchmark window; do not force-load for acceptance.
 5. Implement one measured candidate at a time, with exactness and fail-first
    tests, update task/notes, then commit.
 6. Interleave baseline/candidate measurements and close the 300 ms, flat-rate,

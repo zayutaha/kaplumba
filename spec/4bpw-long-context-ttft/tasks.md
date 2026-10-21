@@ -10,12 +10,26 @@ Complete one task at a time. Update this checklist and
   - Result: user confirmed the 16k/32k comparison contexts. Specification commit:
     `2e57dd56`; this checklist records the completed step.
 
-- [ ] **T1 — Freeze benchmark and diagnose current TTFT/decode paths**
+- [x] **T1a — Audit current TTFT/decode code paths and repair the probe**
+  - Files: `chat.rs`, `probe_chat_ttft.rs`, implementation notes.
+  - Intent: verify resident-prefix reuse and first-token ordering; repair the
+    stale source assertion that expected an older sampler condition.
+  - Verify: the focused TTFT probe passes after the assertion is updated, then
+    deliberately remove the actual first-token callback and confirm failure.
+  - Result: the original TTFT probe failed at its sampler-string assertion
+    because production now checks both greedy mode and neutral advanced
+    sampling. Updated the assertion to match the current condition. All 3 probe
+    tests pass. Replacing the actual first-token `on_text(&chunk)` callback with
+    a no-op made `test_token_1_streamed_before_decode_loop` fail with its
+    intended diagnostic; restored production call and reran 3/3.
+  - Commit: pending.
+- [ ] **T1b — Freeze runtime baseline when safe admission permits**
   - Files: benchmark fixtures/harness if needed; this spec's evidence and notes.
-  - Intent: define warm-history TTFT and generated-token timing at 31/200,
-    16k and 32k; inspect context-dependent cache and attention paths.
-  - Verify: instrument/harness unit checks, path/route assertions, and an
-    unprofiled baseline with OS memory telemetry when safe admission permits.
+  - Intent: measure 31/200, 16k and 32k paths and capture OS memory telemetry.
+  - Verify: unprofiled baseline plus route, TTFT, physical-footprint, and swap
+    data. No forced run counts as acceptance.
+  - Current gate: gpuq reports 0.8 GiB top-unused and 2,221 MiB swap; do not
+    model-load until safe headroom returns. T2 static/measurement work proceeds.
 - [ ] **T2 — Correct TTFT phase telemetry and short-turn baseline**
   - Files: `chat.rs`, CLI chat reporting, focused tests only if measurement
     shows timing boundary or output streaming is inaccurate.

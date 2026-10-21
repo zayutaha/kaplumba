@@ -40,7 +40,7 @@ fn test_token_1_streamed_before_decode_loop() {
 
     // 1. Prefill completes before loop
     assert!(
-        before_loop.contains("let mut token = if self.greedy {"),
+        before_loop.contains("let mut token = if self.greedy"),
         "prefill token argmax/sampling must happen before loop"
     );
 

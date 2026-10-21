@@ -43,3 +43,18 @@ derived, or unverified.
 - Pre-existing unrelated worktree changes were present in `crates/cli/src/args.rs`,
   `crates/engine/src/admission.rs`, `scratch/`, and three files under
   `spec/prefill-12k-20k-exact-research/`. They must remain untouched and unstaged.
+
+## T1a — TTFT path audit and probe repair
+
+- The existing integration probe initially failed because it expected the old
+  source spelling `let mut token = if self.greedy {`; current production code
+  correctly includes the advanced-sampler neutral-mode condition. Updated only
+  the source assertion to match the new predicate.
+- `scripts/gpuq try -- cargo test -p kaplumba-engine --test probe_chat_ttft --
+  --nocapture`: 3 passed. Deliberately replacing the actual pre-loop
+  `on_text(&chunk)` call with a no-op caused
+  `test_token_1_streamed_before_decode_loop` to fail with
+  `token 1 must have an active uncommented on_text(&chunk) call BEFORE loop
+  begins!`; restored the call and reran all 3 successfully.
+- `git diff --check` passed. No model/GPU allocation occurred in these tests.
+- T1a code/test and task/plan notes are being committed as one step.
