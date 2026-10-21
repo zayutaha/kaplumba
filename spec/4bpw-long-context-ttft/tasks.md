@@ -476,7 +476,7 @@ candidate fixture evidence is being frozen in T5a.
     spreads were 4.11%/2.99%/4.01%/4.70%/5.27%. Short-route weighted A/A
     spreads were 1.70%/1.69%. The long-Q synthetic gate passes; no default
     change/model run and T5h remains open. Evidence:
-    `evidence/k4-direct-a-cache-distinct.md`. Commit pending.
+    `evidence/k4-direct-a-cache-distinct.md`. Commit: `2b517781`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
