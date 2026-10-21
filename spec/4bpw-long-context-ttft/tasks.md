@@ -562,7 +562,7 @@ candidate fixture evidence is being frozen in T5a.
     Validation passed. The full kernels crate passed 82 tests,
     7 ignored; formatting and diff checks passed. No model was loaded. Candidate
     remains off by default and is not a full-model TTFT result. Evidence:
-    `evidence/k4-direct-a48-vs-direct-a64-q36.md`.
+    `evidence/k4-direct-a48-vs-direct-a64-q36.md`. Commit: `37253097`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
