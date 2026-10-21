@@ -393,6 +393,16 @@ ten interleaved GPU-timestamped A/B/A samples at Q=28 and 29 on fixed fixtures.
 Retire unless checkpoint-weighted gain is greater than max(5%, A/A spread).
 The system must satisfy the normal synthetic GPU gate; do not load the model.
 
+### T5g15 — Check the qualified 64-row Direct-A route at short Q
+
+T5g13 qualified the exact 64x64/8SG Direct-A kernel only for Q=33–51. Test that
+same already-built route at Q=28/29 against the current 32x64/4SG K4 tile. The
+goal is to learn whether its one-pass weight handling helps even when only part
+of its row capacity is occupied. Add a separate fixed-fixture weighted probe;
+do not alter either kernel or production routing. Use ten interleaved
+GPU-timestamped A/B/A samples for each shape and Q, with dispatch identity and
+exact output bits. Keep the result only if gain exceeds max(5%, A/A spread).
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned

@@ -119,6 +119,10 @@ feasibility remain unproven. Research evidence is in
     mutation, and interleaved GPU A/B/A on Q=28/29 against the current 32x64/4SG
     route. A useful synthetic gain does not establish the <300 ms full-model
     target.
+16. **64-row tile short-batch check.** Measure the already exact, forced-only
+    64x64/8SG Direct-A route against the current 32x64/4SG route at Q=28/29.
+    Keep the same checkpoint-weighted and A/A gates, add no default change, and
+    do not claim full-model TTFT from synthetic projection timing.
 
 ## Acceptance criteria
 

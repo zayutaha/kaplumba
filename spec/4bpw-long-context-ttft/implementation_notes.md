@@ -569,3 +569,9 @@ Q29 gains were +5.50% then +5.99%, both within the second run's 6.59% A/A
 spread. The max(5%, A/A spread) gate therefore failed on repeat. Removed this
 candidate and its tests; no default change and no model load. Full run details
 are in `evidence/k4-direct32-a-results.md`.
+
+T5g15 hypothesis: the already qualified 64x64/8SG direct-A kernel may improve
+Q=28/29 by processing the short query batch in one weight sweep. Test it against
+the existing 32x64/4SG kernel using only synthetic weighted fixtures. Do not
+change either kernel or runtime defaults; no model load under current memory
+pressure.
