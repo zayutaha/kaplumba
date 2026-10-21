@@ -522,7 +522,7 @@ candidate fixture evidence is being frozen in T5a.
     shapes and falls back to the existing K3 route. A deliberate baseline
     return failed with expected variant 7/actual 5; restored selector passed.
     Full kernel suite: 79 passed, 5 ignored. Default remains unchanged.
-    Commit: pending.
+    Commit: `39da6ebc`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
