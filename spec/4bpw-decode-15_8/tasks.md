@@ -449,18 +449,20 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     telemetry; publish observed/unavailable 250 GB/s diagnostic separately.
     If unmet, keep acceptance and parent T15 open. Commit: pending.
 
-- [ ] **T13 — Make the exact K4 route default and retain a fallback**
+- [x] **T13 — Make the exact K4 route default and retain a fallback**
   - Files: `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`,
     `crates/engine/tests/rate4_colmajor_bit_exact.rs`, implementation notes.
   - Intent: select exact-order K4 column-major W2 by default, with
     `KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT=1` as the explicit old-fallback control.
     Keep K3/K8/unsupported dispatch and memory admission unchanged; keep QKV
     fusion and transform reuse opt-in.
-  - Verify: default and fallback route identity; focused raw/final GPU equality;
-    production routing boundaries and no pipeline build or allocation added to
-    timed decode. Full-model token identity and traced default CLI performance
-    move to T14, which already owns final-binary qualification.
-    Commit: pending.
+  - Verify: `exact_k4_w2_route_tests` 1/1; default and explicit-fallback route
+    identity plus bitwise GPU equality 2/2 in each mode; production routing
+    boundaries 1/1; env flag tests 2/2; formatting and diff checks pass. The
+    deliberate selector mutation failed with the wrong EXL3 fallback route, as
+    recorded in implementation notes. Full-model token identity and traced CLI
+    speed remain T14 acceptance items.
+  - Commit: `62e336cf`.
 
 - [ ] **T14 — Prove the final default and close only satisfied requirements**
   - Files: spec evidence and all four handover documents; parent spec links/status.

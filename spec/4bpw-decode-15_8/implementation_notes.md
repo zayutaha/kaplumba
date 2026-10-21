@@ -1007,7 +1007,15 @@ and prefill research files remain untouched.
   forced diagnostic conditions, not normal-memory acceptance. It is also not
   accepted as exact-route timing due to shortcut shadowing. The15.8 target and
   normal-admission gate remain open.
-- T13 remains pending actual traced CLI route confirmation and controlled
-  source/repack identity run. User-facing default is wired in source; code/evidence
-  commit and `tasks.md` hash update remain pending.
+- T13 code/evidence commit: `62e336cf`. Follow-up ledger update records T13
+  complete for default dispatch, fallback control, route-boundary checks, and
+  bitwise kernel tests. Actual checkpoint trace, source/repack token identity,
+  and controlled default-speed qualification remain in T14.
+- After the correction, reran `cargo test -p kaplumba-kernels --lib
+  linear::exact_k4_w2_route_tests -- --nocapture` (1/1), both default and
+  `KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT=1` focused route/equality test invocations
+  (2/2 each), `production_route_never_sends_four_bit_column_major_weights_to_row_major_kernel`
+  (1/1), env flag tests (2/2), `cargo fmt --all -- --check`, and `git diff
+  --check`; all passed. Existing compiler warnings are unrelated unused code
+  and Objective-C cfg warnings.
 
