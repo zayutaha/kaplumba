@@ -71,14 +71,14 @@ its hash immediately afterward in the ledger.
     compiler vs dynamic counts, and causal explanation tied to affected source.
   - Commit: pending.
 
-- [ ] **T2c — Forced diagnostic timeline and memory attribution**
+- [x] **T2c — Forced diagnostic timeline and memory attribution**
   - Files: evidence and notes; existing system tools and release CLI.
   - Intent: collect a complete Metal System Trace with normal kernel execution,
     plus OS footprint and vmmap region summaries while loading/generating.
   - Verify: actual nonempty GPU events, model PID attribution, pin/admission
     overrides, observer overhead limits, no duplicate model or captured weights.
     Forced results cannot complete T2b or pass normal-memory speed gates.
-  - Commit: pending.
+  - Commit: `f26d46b0`.
   - 2026-10-21 outcome: completed the fixed31/200 run under an all-process
     Metal System Trace. PID1915 has 959 command-buffer rows and 99 driver-event
     rows. `MTLDevice.currentAllocatedSize` peaked at19,174,703,104 B
@@ -88,8 +88,6 @@ its hash immediately afterward in the ledger.
     were unpinned and safe_context=0; this remains diagnostic only. No per-
     process swap cause or normal-decode timeline is claimed. See
     `evidence/t2c-forced-memory-trace.txt`.
-  - Commit: pending.
-
 - [x] **T4 — Calculate candidate value and issue a feasibility decision**
   - Files: spec evidence, notes, plan and results in `spec.md`.
   - Intent: budget the >=5% whole-step saving, cost possible mechanisms, account
