@@ -447,14 +447,20 @@ candidate fixture evidence is being frozen in T5a.
     +5.50% then +5.99% (A/A spread 4.47%, then 6.59%). Neither repeated result
     exceeded max(5%, A/A spread), so the candidate was removed. Evidence:
     `evidence/k4-direct32-a-results.md`. Commit: `6e25c8ad`.
-- [ ] **T5g15 — Check 64-row Direct-A at Q=28/29**
+- [x] **T5g15 — Check 64-row Direct-A at Q=28/29 (retired)**
   - Files: timing/exactness probe, spec evidence and implementation notes.
   - Intent: measure the existing T5g13 kernel against T5d on the short-batch
     sizes without changing either kernel or runtime defaults.
   - Verify: Q28/29 bit-identical outputs across all eight shapes, selected
     variant identity, and ten weighted GPU-stamped A/B/A pairs. Retire below
     max(5%, A/A spread); no model load/default change.
-  - Spec amendment: pending.
+  - Spec amendment: `4e048405`.
+  - Result: Q28/29 raw FP32 and final FP16 bits matched the 32x64/4SG route
+    across all eight shapes and dispatch identity was correct. Ten weighted
+    A/B/A samples showed -20.66% and -22.72% gains (slower), with A/A spreads
+    12.33% and 6.03%. Candidate removed from short-batch consideration; existing
+    Q33–51 qualification remains. Evidence: `evidence/k4-direct64-short.md`.
+    Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

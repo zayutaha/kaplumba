@@ -575,3 +575,10 @@ Q=28/29 by processing the short query batch in one weight sweep. Test it against
 the existing 32x64/4SG kernel using only synthetic weighted fixtures. Do not
 change either kernel or runtime defaults; no model load under current memory
 pressure.
+
+T5g15 result: the 64x64/8SG direct-A route passed exact raw/final comparisons
+at Q=28/29 over all eight checkpoint shapes against the current 32x64/4SG route.
+Ten GPU-stamped weighted pairs measured candidate regressions of 20.66% and
+22.72%, with maximum shape A/A spreads 12.33% and 6.03%. Retire for short Q;
+T5g13 remains qualified for Q=33–51. No production change or model load. Full
+shape values are in `evidence/k4-direct64-short.md`.
