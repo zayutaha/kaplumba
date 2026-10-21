@@ -236,3 +236,5 @@ derived, or unverified.
   manifest arithmetic, and inspection that only this spec folder is staged.
   No code tests added/run for a documentation-only change. T5a–T5i remain
   unchecked; <300 ms, full-model exactness and safe-memory gates remain unmet.
+- T5r specification/research commit: `758a2c97`. It contains documentation and
+  preserved diagnostic logs only; no implementation. `git diff --check` passed.

@@ -117,7 +117,7 @@ Complete one task at a time. Update this checklist and
   - Result: K3 MRHS reached 313–592 ms; current K4 falls back to the 128-row
     GEMM. Smaller tiles plus specialization are a plausible experiment, not a
     demonstrated <300 ms result. Larger rendered batches remain an explicit
-    feasibility risk. The commit is recorded after committing the documents.
+    feasibility risk. Specification/research commit: `758a2c97`.
 
 **T5 implementation is pending.** The tasks below are a future implementation
 plan, not permission to implement while the user's specification-only instruction
