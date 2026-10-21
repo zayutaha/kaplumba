@@ -935,6 +935,7 @@ preserve them and stage only the files owned by each task.
 
 ## T9c — restore vocabulary-head pinning by default
 
+- Commit: `31395cd1eb4a4d7d4e02264d74c4be0c4fe7d584`.
 - User requested the vocabulary head be pinned again. The default is restored
   to pinning both transformer layer trellises and the vocabulary head;
   `KAPLUMBA_UNPIN_VOCAB_HEAD` remains an explicit A/B-only opt-out.

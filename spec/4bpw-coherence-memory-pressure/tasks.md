@@ -122,7 +122,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Verify: non-model policy test confirms default pin, explicit opt-out, and
     global pin-disable behavior. Reversing the helper made it fail at
     `vocabulary_head_pin_enabled(true, false)`; restored test passed. No model
-    was loaded. Commit hash recorded after implementation.
+    was loaded. Commit: `31395cd1eb4a4d7d4e02264d74c4be0c4fe7d584`.
 
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
