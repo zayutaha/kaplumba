@@ -5,6 +5,12 @@ Scope confirmed 2026-10-20. The user authorized implementation through the
 acceptance remains unproven. Follow `plan.md` dependencies and keep failed
 mechanisms rejected unless a new design independently qualifies.
 
+Scope amendment 2026-10-21: the user directed that the exact-order K4
+column-major W2 route remain enabled by default to restore the current-best CLI
+rate. Keep a `KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT=1` fallback. This does not pass
+the normal-memory or15.8 tok/s acceptance gates; QKV fusion and transform reuse
+remain opt-in.
+
 - [x] **F0 — Test whether the proposed work is worth implementing**
   - Files: isolated research sources/evidence under this spec and its notes;
     temporary executables outside the repository. No product integration.
@@ -443,14 +449,18 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     telemetry; publish observed/unavailable 250 GB/s diagnostic separately.
     If unmet, keep acceptance and parent T15 open. Commit: pending.
 
-- [ ] **T13 — Promote only the qualified K4 route**
+- [ ] **T13 — Make the exact K4 route default and retain a fallback**
   - Files: `crates/kernels/src/linear.rs`, `crates/engine/src/model.rs`,
-    route/regression tests.
-  - Intent: make the proven K4 cases default without changing K3, K8, unsupported
-    descriptors or admission. Keep a verified diagnostic fallback.
-  - Verify: no flag required, exact actual-path tests, descriptor/fallback
-    boundaries, cold/repeated model initialization and no pipeline builds or new
-    allocation in the timed decode loop. Commit: pending.
+    `crates/engine/tests/rate4_colmajor_bit_exact.rs`, implementation notes.
+  - Intent: select exact-order K4 column-major W2 by default, with
+    `KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT=1` as the explicit old-fallback control.
+    Keep K3/K8/unsupported dispatch and memory admission unchanged; keep QKV
+    fusion and transform reuse opt-in.
+  - Verify: default and fallback route identity; focused raw/final GPU equality;
+    actual source/repack 31/200 token identity; no pipeline build or allocation
+    added to timed decode; the fallback's known ~12.6 and default's reproduced
+    ~13.4 are diagnostic under forced load, not normal-memory acceptance.
+    Commit: pending.
 
 - [ ] **T14 — Prove the final default and close only satisfied requirements**
   - Files: spec evidence and all four handover documents; parent spec links/status.

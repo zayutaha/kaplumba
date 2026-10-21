@@ -22,6 +22,17 @@ This replaces the 15.7 tok/s speed target in
 coherence, sampler, 3 bpw protection, and 16k characterization requirements remain
 in force. This spec does not close those requirements merely by measuring speed.
 
+## User steering — restore the exact K4 route by default
+
+The CLI reproduced13.397 tok/s with
+`KAPLUMBA_K4_COLMAJOR_W2_EXACT=1`; the existing fallback measured about12.6
+tok/s. The exact route remains opt-in in the current binary, which explains the
+reported CLI rate. Per the user's instruction, select the bit-exact K4
+column-major W2 kernel by default and provide an explicit fallback switch for
+diagnosis. This default-route change does not relax memory admission or claim
+that the15.8 tok/s acceptance gate passed. Fused-QKV and transform-reuse
+experiments remain opt-in.
+
 ## Confirmed scope and restrictions
 
 - The speed gate applies to the fixed short CLI benchmark; 16k is characterized
@@ -36,6 +47,9 @@ in force. This spec does not close those requirements merely by measuring speed.
   Mathematical equivalence is insufficient if compiled output bits differ.
 - No global compiler-math-mode change to make a candidate match a newly changed
   baseline. No K3 kernel may consume K4 payloads by weakening a dispatch guard.
+- Select the exact-order K4 column-major W2 route by default for eligible
+  tensors. `KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT=1` selects the old fallback for
+  comparison. QKV fusion and transform reuse stay opt-in.
 - No second model in memory. Use `scripts/gpuq status` and `scripts/gpuq try --`;
   the engine remains the sole model-lock owner, and exit 75 means GPU busy.
 - No relaxation of admission, pinning, reset, zero-swap, or headroom gates.
@@ -219,6 +233,20 @@ limits. Demonstrate no measured regression beyond A/A noise in 3 bpw, TTFT,
 prefill, short/16k decode, load, reset, or fixed scratch use. Preserve a verified
 fallback and do not silently shrink context to reach the speed gate.
 
+The user explicitly directed the exact-order K4 GEMV default restoration while
+normal-memory performance qualification remains open. This changes only the
+eligible kernel selection; it does not force model loading, relax admission, or
+promote experimental QKV fusion/transform reuse.
+
+### R10 — Keep the reproduced exact K4 route as the CLI default
+
+For aligned K4/MCG/column-major projections, select the exact-order W2 kernel
+without an enabling environment variable. Preserve an explicit fallback switch
+for controlled A/B. The route must retain raw and finalized bit identity on the
+existing GPU fixtures and the fixed 31/200 CLI stream. Unsupported descriptors,
+K3/K8 routes, memory admission and experimental QKV/transform-reuse flags keep
+their existing behavior.
+
 ## Acceptance criteria
 
 1. R1's benchmark, route/byte census, build identity, timing definition, and
@@ -234,6 +262,9 @@ fallback and do not silently shrink context to reach the speed gate.
    tasks retain their real open/completed states.
 6. If the target is not reached, record what was measured and which mechanism
    remains unproven. The spec and parent performance task remain incomplete.
+7. R10 is proven by default/fallback route identity, focused raw/final bitwise
+   checks and matching fixed-prompt token IDs. This restores the approximately
+   13.36 tok/s candidate route, not the15.8 tok/s target.
 
 ## Open questions
 

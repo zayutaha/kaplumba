@@ -285,13 +285,19 @@ earlier ordinary projection overwrite later prepared rows. Preserve missing-V,
 shared-vector, disabled-preparation, prefill and unsupported-descriptor fallback
 behavior; never set `pretransformed=true` using only vector inequality.
 
-Implementation isolation: T4b's route is opt-in through both
-`KAPLUMBA_K4_COLMAJOR_W2_EXACT=1` and
-`KAPLUMBA_K4_TRANSFORM_REUSE=1`. The latter defaults off. Enable reuse only when
+Implementation isolation: the exact K4 column-major W2 GEMV is default-on;
+`KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT=1` selects the previous fallback for A/B.
+`KAPLUMBA_K4_TRANSFORM_REUSE=1` remains opt-in. Enable reuse only when
 the corresponding producer ran, complete SUH vectors differ, all participating
 projections are K4 MCG column-major with aligned packed offsets, and input
 transform ablation is off. Otherwise retain the existing consumer path. This
-keeps baseline and candidate selectable in one built binary for the 31/200 A/B.
+keeps exact and fallback routes selectable in one built binary for the 31/200
+A/B without enabling the independent transform-reuse experiment.
+
+The user explicitly directed this default-route change even though normal-memory
+performance qualification is still open. This changes only the eligible kernel
+selection; it does not force model loading, relax memory admission, promote the
+experimental QKV fusion/reuse, or close the15.8 tok/s acceptance task.
 
 No extra scratch is required. Projection finalization cannot overwrite the
 prepared input rows; Gate/Up rows expire after their last projection, before
@@ -572,4 +578,5 @@ and notes and commit it; record its immutable hash in a subsequent ledger update
 | R6 output/behavior identity | T2, T3, T4a, T4b, F10, F11, F12a, F12b, T5–T11, T14 |
 | R7 sensitive actual-path coverage | F0–F2, F4, T2, T3, T4a, T4b, F10, F11, F12a, F12b, T5, T7, T8, T11 |
 | R8 repeated valid performance | F2 screen, F10 isolated screen, T1, T4c, F11, F12a, F12b, T6, T7, T9, T10, T12, T14 |
+| R10 default exact K4 selection | T13 |
 | R9 safe default/integration | T3, F11, F12a, F12b, T11–T14 |
