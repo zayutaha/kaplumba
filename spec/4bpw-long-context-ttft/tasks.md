@@ -536,7 +536,7 @@ candidate fixture evidence is being frozen in T5a.
     spread (12.94% max shape spread); all shapes improved. Flipping one
     candidate raw bit made the exactness test fail at Q36 K=5376 N=2048;
     restored test passed. Full kernel suite passed (82 passed, 6 ignored).
-    Evidence: `evidence/k4-direct-a64-vs-32x64-q36.md`. Commit: pending.
+    Evidence: `evidence/k4-direct-a64-vs-32x64-q36.md`. Commit: `47b313fa`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
