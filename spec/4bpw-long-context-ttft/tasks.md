@@ -431,7 +431,7 @@ candidate fixture evidence is being frozen in T5a.
     19.85% at Q=33/34/39/43/51. Worst per-shape A/A median spread was 9.49%.
     Candidate qualifies for longer batches; no model run and no default change.
     Evidence: `evidence/k4-direct-a-results.md`. Commit: `771a93ee`.
-- [ ] **T5g14 — Direct-A 32x64/4SG K4 short-batch feasibility**
+- [x] **T5g14 — Direct-A 32x64/4SG K4 short-batch feasibility (retired)**
   - Files: K4 Metal kernel, variant dispatch/pipeline registration, tile
     exactness/timing probe, spec evidence and implementation notes.
   - Intent: test removing the one-use 4 KiB activation stage from the current
@@ -440,7 +440,13 @@ candidate fixture evidence is being frozen in T5a.
     fail-first row-stride mutation, selected route identity, and ten GPU-stamped
     A/B/A pairs each at Q=28 and 29. Retire below max(5%, A/A spread). No model
     load/default change.
-  - Spec amendment: pending.
+  - Spec amendment: `da66e9d4`.
+  - Result: exact raw/final bits passed across Q tails and all eight shapes;
+    wrong row stride failed at Q=7. Two weighted ten-pair A/B/A runs gave Q28
+    gains +5.67% then -0.66% (A/A spread 3.88%, then 7.07%), and Q29 gains
+    +5.50% then +5.99% (A/A spread 4.47%, then 6.59%). Neither repeated result
+    exceeded max(5%, A/A spread), so the candidate was removed. Evidence:
+    `evidence/k4-direct32-a-results.md`. Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

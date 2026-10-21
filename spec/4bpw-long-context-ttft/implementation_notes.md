@@ -561,3 +561,11 @@ threadgroup stage and one copy barrier. Test the analogous direct simdgroup load
 without changing the staged weight path. Keep forced-only; full-model memory is
 currently unavailable, so use only the synthetic GPU admission path. User
 authorized continued exploration of TTFT improvements on 2026-10-21.
+
+T5g14 result: direct-A 32x64/4SG passed raw/final exactness and fail-first
+row-stride mutation. However, two fixed-fixture weighted ten-pair runs were not
+repeatable: Q28 gains were +5.67% then -0.66% (the second A/A spread was 7.07%);
+Q29 gains were +5.50% then +5.99%, both within the second run's 6.59% A/A
+spread. The max(5%, A/A spread) gate therefore failed on repeat. Removed this
+candidate and its tests; no default change and no model load. Full run details
+are in `evidence/k4-direct32-a-results.md`.
