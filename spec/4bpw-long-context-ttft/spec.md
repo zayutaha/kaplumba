@@ -130,6 +130,8 @@ Technical questions for the T5 experiments, to be answered by measurement:
 
 - Which small-query geometry preserves enough independent MMA chains while
   avoiding the 128-row padding cost on the actual eight projection shapes?
+- Does a 64-row K4 tile eliminate the repeated packed-weight sweep at rendered
+  Q=33–51 without losing more to staging or reduced occupancy?
 - Does specialization plus a smaller tile meet the required approximately
   5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
   simpler two-word K4 decoder?

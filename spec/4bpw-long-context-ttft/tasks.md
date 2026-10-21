@@ -242,6 +242,18 @@ candidate fixture evidence is being frozen in T5a.
     fixture sizes; no size clears the 5% benefit gate. Kept forced-only as a
     diagnostic for tile composition. Results: `evidence/k4-tail-results.md`.
     Implementation/evidence commit: `a76d2f6d`.
+- [ ] **T5g3 — Measure one-pass 64-row K4 tile**
+  - Files: K4 Metal kernel, Rust dispatch metadata, exactness tests, temporary
+    projection probe, evidence and implementation notes.
+  - Intent: avoid the second full weight sweep when rendered Q exceeds 32 by
+    testing a 64x64 tile over eight SIMD groups; include T5g2 invalid-fragment
+    pruning, retaining full-K accumulation order and bounded staging.
+  - Verify: exact raw/final bits, Q=7/8/9, 15/16/17, 28/29, 31/32/33, 39/40/41,
+    43/47/48/51/63/64/65, all eight projection shapes, packed offsets and
+    fallbacks; sabotage a live row and prove failure. Run at least ten
+    interleaved weighted A/B/A controls across all frozen rendered counts.
+    Advance only if gain exceeds max(5%, A/A spread); no model load before the
+    separate safe-memory gate. Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

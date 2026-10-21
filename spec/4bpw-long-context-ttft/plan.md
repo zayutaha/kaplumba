@@ -133,6 +133,14 @@ Use a bounded sequence, not an unmeasured bundle of changes:
    tile with two-word loads. Reject the shuffle if it loses to L1 caching.
 5. **Tail pruning:** if 33–64 rows miss the budget, skip only wholly invalid
    8-row MMA fragments. Retain valid K work and all required group barriers.
+6. **Single-pass 64-row tile:** T5f showed the 32-row grid repeats the packed
+   K4 weight sweep at Q=33–51. Test a 64x64 tile over eight SIMD groups
+   (4 row partitions × 2 output partitions), retaining the same full-K order,
+   two-word decoder, and exact FP32 accumulation. Fuse T5g2's group-uniform
+   invalid-row skips. This should turn those Q batches from two weight sweeps
+   into one; measure whether the wider A staging and eight-group occupancy
+   offset that saving. It is a forced-only candidate until exactness and
+   weighted timing pass.
 
 No change may split K across groups and sum partials. All groups own disjoint
 output fragments and traverse the full K in baseline order. A full-size control
@@ -151,6 +159,7 @@ historical array-spill problem.
 | C, preserve chain count | 32x64 | 2; 2x1 | 16 | 9216 B | 8 |
 | D, redistribute work | 32x64 | 4; 2x2 | 8 | 9216 B | 4 |
 | E, smaller N | 32x32 | 4; 2x2 | 4 | 5120 B | 2 |
+| F, one weight sweep through Q64 | 64x64 | 8; 4x2 | 8 | 9216 B + 8192 B A | 2 |
 
 This compares independent-chain count, available groups and dequant work per
 thread. Fewer accumulator registers do not prove faster execution: the repaired
@@ -294,11 +303,11 @@ prefill, private driver knob or relaxed acceptance criterion is a fallback.
 | R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T5b–T5e, T5g1–T5g2, T5h–T5i, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g3, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
 | R8 full rendered workload | T5a, T5h |
-| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g2, T5i |
+| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g3, T5i |
 | R10 bounded memory/overhead | T5c–T5f, T5h–T5i |
 | R11 qualification before default | T5f, T5h–T5i |
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |

@@ -425,3 +425,10 @@ derived, or unverified.
   41–51 regress 4.2–10.9%; same-arm repeat medians 0.77/0.67%. It misses the
   5% usefulness gate and remains forced-only. The full result and limitations
   are in `evidence/k4-tail-results.md`; probe source was removed after capture.
+- T5g2 data exposes the next structural opportunity: 32x64 uses
+  `ceil(Q/32)` threadgroups, each independently decoding all K4 weights.
+  Therefore Q=33–51 repeats the full packed-weight sweep. T5g3 tests one 64-row
+  tile with eight SIMD groups (4 row × 2 output partitions) so that interval
+  sweeps weights once. The A-stage grows from 4 KiB to 8 KiB; retain full K
+  order and skip only invalid row fragments. This is a measured hypothesis,
+  not an assumed improvement. Design amendment precedes code.
