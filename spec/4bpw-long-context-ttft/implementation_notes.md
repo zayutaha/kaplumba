@@ -583,6 +583,14 @@ Ten GPU-stamped weighted pairs measured candidate regressions of 20.66% and
 T5g13 remains qualified for Q=33–51. No production change or model load. Full
 shape values are in `evidence/k4-direct64-short.md`.
 
+Benchmark validity finding: T5g13 and T5g15 reused one packed buffer for all
+A/B/A samples of a shape. That leaves repeated weights potentially cache-hot,
+unlike the checkpoint's hundreds of distinct tensors (14.6 GB packed). Keep
+their arithmetic/exactness results, but do not use their synthetic speed result
+as final qualification. T5g17 allocates a fresh packed-weight buffer for every
+timed arm and reruns the shape-weighted comparisons. Still no full-model load
+under current memory pressure.
+
 The Q28/29 exactness fixture and ignored weighted A/B/A probe remain in
 `crates/kernels/tests/tile_mma_variants.rs` so the route boundary and result
 can be reproduced. The benchmark is projection-only and is not an end-to-end

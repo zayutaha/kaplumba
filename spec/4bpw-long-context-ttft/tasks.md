@@ -428,8 +428,9 @@ candidate fixture evidence is being frozen in T5a.
     eight K4 projection shapes at Q=33; changing the activation row stride
     failed at Q=7. Ten GPU-timestamped A/B/A pairs per Q, reusing fixed fixtures,
     measured checkpoint-weighted gains of 20.71%, 21.47%, 26.03%, 19.93%, and
-    19.85% at Q=33/34/39/43/51. Worst per-shape A/A median spread was 9.49%.
-    Candidate qualifies for longer batches; no model run and no default change.
+    19.85% at Q=33/34/39/43/51. This first result reused fixed packed buffers
+    and is superseded for speed qualification by T5g17's cache-distinct probe;
+    exactness remains valid. No model run or default change.
     Evidence: `evidence/k4-direct-a-results.md`. Commit: `771a93ee`.
 - [x] **T5g14 — Direct-A 32x64/4SG K4 short-batch feasibility (retired)**
   - Files: K4 Metal kernel, variant dispatch/pipeline registration, tile
@@ -461,6 +462,14 @@ candidate fixture evidence is being frozen in T5a.
     12.33% and 6.03%. Candidate removed from short-batch consideration; existing
     Q33–51 qualification remains. Evidence: `evidence/k4-direct64-short.md`.
     Commit: `60a83e1c`; exactness/timing probe: `05c2a2ae`.
+- [ ] **T5g17 — Revalidate Direct-A with cache-distinct packed weights**
+  - Files: weighted GPU probe, evidence, tasks and implementation notes.
+  - Intent: remove cross-sample packed-weight cache reuse from T5g13/T5g15 timing.
+  - Verify: new packed buffer per timed A/B/A sample, same shapes and weighting;
+    Q28/29 64-vs-32 and Q33/34/39/43/51 64 Direct-A vs tail baseline. Preserve
+    exactness and dispatch identity; require gain > max(5%, A/A spread). No
+    model load/default change. Synthetic results do not close T5h.
+  - Spec amendment: pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

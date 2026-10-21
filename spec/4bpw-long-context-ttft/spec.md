@@ -123,6 +123,12 @@ feasibility remain unproven. Research evidence is in
     64x64/8SG Direct-A route against the current 32x64/4SG route at Q=28/29.
     Keep the same checkpoint-weighted and A/A gates, add no default change, and
     do not claim full-model TTFT from synthetic projection timing.
+17. **Cache-distinct benchmark weights.** Weighted synthetic A/B/A probes must
+    use a distinct packed-weight buffer for every timed sample so repeated
+    samples cannot benchmark one cache-hot tensor. Retain fixed shape, input,
+    Q, multiplicity and interleaved controls; report A/A spread. This improves
+    the synthetic memory-access test but still does not replace full-model
+    acceptance.
 
 ## Acceptance criteria
 

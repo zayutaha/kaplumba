@@ -403,6 +403,19 @@ do not alter either kernel or production routing. Use ten interleaved
 GPU-timestamped A/B/A samples for each shape and Q, with dispatch identity and
 exact output bits. Keep the result only if gain exceeds max(5%, A/A spread).
 
+### T5g17 — Revalidate weighted probes with cache-distinct weights
+
+The existing synthetic weighted probes reuse one packed buffer for all ten
+A/B/A pairs. The checkpoint instead has hundreds of distinct tensors and
+14.6 GB of packed weights, so a repeatedly reused fixture can be cache-hot and
+overstate model-level speed. Rework the Direct-A weighted probes so each timed
+sample gets newly generated, shape-identical packed weights; keep the same
+input, Q, multiplicity, output work, and GPU timestamps. Use distinct weights
+for A, B and A in each pair so the candidate cannot inherit the baseline's
+weight cache. Re-run Q=28/29 against 32x64/4SG and Q=33/34/39/43/51 against the
+64x64 tail kernel. Report every Q and shape-level A/A spread. This remains a
+synthetic cache-distinct result, not full-model bandwidth/TTFT acceptance.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
