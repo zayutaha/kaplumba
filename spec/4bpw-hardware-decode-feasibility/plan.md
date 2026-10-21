@@ -239,6 +239,19 @@ do not install/repair tools, force a model load for acceptance, or lower quality
 to bypass them. If a reliable full-model comparison is unavailable, publish
 insufficient evidence and leave implementation unqualified.
 
+### T5b: reduce unroll depth without changing accumulation
+
+Extend the bounded T5a probe with one- and two-tile loop bodies. Keep SG8, each
+lane's increasing K sequence, each tile's exact FP expression and the original
+reduction. This tests whether fewer simultaneous temporaries improve useful
+occupancy enough to outweigh loop overhead. Compare all prior exactness cases,
+including unroll/tail boundaries, and corrupt the changed loop before any
+coverage claim. Increase timed repetitions to128 (1024 for the narrow shape) to
+reduce fixed command overhead. Local A/B must exceed A/A variation; full-model
+gates remain mandatory. Reference review: oMLX `quantized.h:715–790` bounds
+thread-local loads; `qwen35_verify_qmm.py:25–31,138–167` discusses geometry and
+unrolled load/consume tradeoffs. No code is copied from those different formats.
+
 | Requirement | Tasks |
 |---|---|
 | R1 comparison identity | T1, T6 |

@@ -108,6 +108,14 @@ its hash immediately afterward in the ledger.
     loop failed at K512/N256 row0 for both; restoring passed. Gate/Down median
     gains were 0.05–0.34%, below 3.50–5.34% A/A extremes. Reject both for
     integration; no full-model speed/quality acceptance claimed.
+  - Commit: `2100a084`.
+
+- [ ] **T5b — Screen K4 unroll depths one and two**
+  - Files: `crates/engine/tests/k4_load_schedule.rs`, evidence and notes.
+  - Intent: reduce live resources while retaining each accumulator's ordered
+    FP operations, SG8 partition and original reduction.
+  - Verify: raw-bit checks at all existing shapes/input boundaries, actual
+    changed-loop mutation failures, restored passes and longer A/B/A/A timings.
   - Commit: pending.
 
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
