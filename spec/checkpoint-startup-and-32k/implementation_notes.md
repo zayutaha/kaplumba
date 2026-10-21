@@ -3,6 +3,19 @@
 Implementation is in progress. T1 is complete and committed; subsequent tasks
 remain open.
 
+## T5c — restore forced interactive chat
+
+- User clarified that 32k chat should work even when the admission estimate
+  predicts swap. Restored `arguments.chat` as the CLI's force-load request.
+- This applies to interactive chat at its effective context (32k by default);
+  normal CLI generation and server routes retain admission. The engine's
+  explicit `KAPLUMBA_FORCE_LOAD=1` remains available.
+- Non-model checks: CLI binary test target compiled; the focused engine test
+  for caller/environment force-load semantics passed. No model was loaded.
+- The prior 32k boundary attempt increased swap from 3.64 GB to 4.57 GB and was
+  interrupted. Future forced runtime evidence must record system pressure and
+  swap; it remains pending.
+
 ## T5a — chat admission policy
 
 - Commit: `dfcdcf03b97950ea1c6868afa34d07c303e38d5b`.
@@ -40,10 +53,9 @@ remain open.
 - User selected a persistent identity cache with cold/full hash fallback and
   visible status; accepted the cache's stated limitation for intentional
   same-metadata content replacement; confirmed 32k for all routes and all
-  rates currently grouped as `>=4.0`. After observing swap pressure at 32k,
-  user selected normal admission for chat by default; explicit
-  `KAPLUMBA_FORCE_LOAD=1` remains opt-in. User explicitly prohibited another
-  model load during this change.
+  rates currently grouped as `>=4.0`. User clarified that interactive chat
+  should force-load at 32k even when this causes swap. User explicitly
+  prohibited another model load during the current change.
 
 ## T1 — persistent verification cache
 

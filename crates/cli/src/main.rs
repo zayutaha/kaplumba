@@ -101,9 +101,9 @@ fn run() -> Result<(), String> {
         .unwrap_or("local model");
     eprintln!("preparing {} ...", quantization.display_label(model_name));
     let load_started = Instant::now();
-    // Chat uses the same memory admission estimate as other routes. Users can
-    // explicitly bypass it with KAPLUMBA_FORCE_LOAD=1 when they accept the risk.
-    let mut model = TextModel::load_from_dir(&arguments.model_path)
+    // Interactive chat is an explicit request to load, so it bypasses the
+    // admission estimate by default. At 32k this may cause system swap.
+    let mut model = TextModel::load_from_dir_with_force_load(&arguments.model_path, arguments.chat)
         .map_err(|error| error.to_string())?;
     let load_ms = load_started.elapsed().as_secs_f64() * 1000.0;
     eprintln!("loaded in {load_ms:.0} ms");

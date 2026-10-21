@@ -26,9 +26,10 @@ and server routes.
   pinning plan, or model output quality.
 - Do not quantize KV or reduce the manifest's first-run integrity checks.
 - Do not change 3 bpw's existing 32,768-token default.
-- Do not weaken memory admission for CLI, benchmark, chat, or server loads.
-  Chat uses normal admission by default. Preserve the explicit
-  `KAPLUMBA_FORCE_LOAD=1` override for users who choose to bypass admission.
+- Do not weaken memory admission for normal CLI, benchmark, or server loads.
+  Interactive chat explicitly force-loads by default, including at 32k, even
+  when the estimate predicts swap or otherwise insufficient available memory.
+  Preserve the explicit `KAPLUMBA_FORCE_LOAD=1` override for non-chat routes.
 - Do not raise the hard context ceiling above 32,768 or ignore the checkpoint's
   declared positional limit.
 - Cache write failure is non-fatal after successful full verification; it must
@@ -59,9 +60,9 @@ and server routes.
    and retain the global hard ceiling of 32,768. Prompt plus requested
    generation must still fit the effective context.
 8. Continue to estimate admission using the selected context and existing KV
-   geometry. Every route, including interactive chat, can reject a 32k load
-   before payload mapping when the estimate does not fit. The explicit
-   `KAPLUMBA_FORCE_LOAD=1` override remains available.
+   geometry. Normal routes may reject a 32k load when it does not fit.
+   Interactive chat bypasses that estimate by default so 32k remains usable;
+   the OS may swap or the load may fail under memory pressure.
 
 ## Acceptance criteria
 
@@ -82,10 +83,9 @@ and server routes.
   4.0`, 3 bpw remains 32k, lower environment overrides work, model metadata
   clamps the limit, and admission estimates use the effective context.
 - Existing repack integrity tests, context-boundary tests, and relevant CLI and
-  server checks pass. A normal-admission full-model chat run reaches the 32k
-  context boundary without changing the generated output for shared short
-  prefixes, when host admission allows it. No forced load is required for this
-  acceptance criterion.
+  server checks pass. A forced full-model chat run reaches the 32k context
+  boundary without changing the generated output for shared short prefixes.
+  Record swap and system memory pressure as part of that run.
 - Warm-start timing evidence confirms the cache path avoids reading the
   approximately 20 GB checkpoint payload; no claim is made that the first cold
   hash is eliminated.
@@ -93,5 +93,4 @@ and server routes.
 ## Open questions
 
 None. User confirmed the cache tradeoff and 32k scope on 2026-10-21, then
-selected normal admission for interactive chat after the 32k run increased
-system swap. The explicit force-load environment override remains opt-in.
+clarified that interactive chat must force-load 32k even when it causes swap.

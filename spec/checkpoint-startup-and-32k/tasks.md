@@ -59,13 +59,20 @@
     -- --exact` passed. Sabotaging caller-request handling made that test fail.
     No model was loaded. Commit: `dfcdcf03b97950ea1c6868afa34d07c303e38d5b`.
 
-- [ ] **T5b — Verify 32k runtime capacity when normal admission allows it**
+- [x] **T5c — Restore forced chat loading for 32k**
+  - Files: `crates/cli/src/main.rs`, this spec, and implementation notes.
+  - Intent: honor the user's clarification that interactive 32k chat should
+    proceed even when the admission estimate predicts swap.
+  - Verify: CLI binary test target compiled; focused engine force-load policy
+    test passed. No model was loaded. Commit recorded after completion.
+
+- [ ] **T5b — Verify forced 32k runtime and record swap behavior**
   - Files: focused KV/admission/CLI tests, model evidence, and implementation
     notes.
-  - Intent: prove context growth and shared-prefix output only in a later model
-    run when normal admission permits.
+  - Intent: prove context growth and shared-prefix output and record actual
+    swap/system memory behavior in a later forced chat run.
   - Verify: unit boundaries and cache growth/transition; non-model admission
-    tests now. A future `scripts/gpuq try` run, only after admission allows it,
-    records `/usr/bin/time -l`, `vm.swapusage`, `top`, exact 200-token short
+    tests now. A future `scripts/gpuq try` run records `/usr/bin/time -l`,
+    `vm.swapusage`, `top`, exact 200-token short
     output comparison, 32k boundary, and cold/warm verification timing. No
     model load is part of the current user authorization.
