@@ -469,7 +469,7 @@ candidate fixture evidence is being frozen in T5a.
     Q28/29 64-vs-32 and Q33/34/39/43/51 64 Direct-A vs tail baseline. Preserve
     exactness and dispatch identity; require gain > max(5%, A/A spread). No
     model load/default change. Synthetic results do not close T5h.
-  - Spec amendment: pending.
+  - Spec amendment: `1473a3e2`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
