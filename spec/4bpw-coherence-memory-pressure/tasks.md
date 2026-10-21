@@ -357,7 +357,7 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     focused suites, formatting/check/clippy/tests for touched crates, 3 bpw
     correctness/memory/performance controls, and an audit of all sabotage logs.
 
-- [ ] **T17 — Default interactive chat to forced admission with pinning**
+- [x] **T17 — Default interactive chat to forced admission with pinning**
   - Files: `crates/engine/src/{model.rs,weights.rs}`, `crates/cli/src/main.rs`,
     focused CLI and engine tests, this spec's implementation notes.
   - Intent: make resolved interactive CLI chat bypass only memory admission by
@@ -372,3 +372,8 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Scope amendment: user explicitly requested this behavior on 2026-10-21
     after observing a successful force-loaded pinned chat run. This changes the
     earlier R10.4 diagnostic-only default for interactive CLI chat.
+  - Result: mode wiring, strict-versus-forced partial pin behavior, failure
+    injection, CLI/engine checks, and a real forced `--chat` load passed. The
+    real run pinned the full eligible set; the injected test proved partial
+    continuation and exact accounting while strict mode still failed closed.
+    Code commit: `febd3f70`.

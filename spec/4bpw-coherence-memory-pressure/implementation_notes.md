@@ -913,3 +913,4 @@ preserve them and stage only the files owned by each task.
 - This changes admission and residency policy only; it does not alter weights,
   math, cache representation, or generated token quality. If the OS leaves pages
   unlocked, paging can still lower speed or cause the load/generation to fail.
+- Code/spec commit: `febd3f70`; task ledger closure follows separately.
