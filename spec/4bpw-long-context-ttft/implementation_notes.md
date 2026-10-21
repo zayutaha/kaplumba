@@ -400,3 +400,9 @@ derived, or unverified.
   suite: 10 passed, 1 intentionally ignored, 12.19 s. Commands as T5d, using
   k4_32x32_four_group_tile_preserves_bits_on_query_and_projection_tails.
 - Candidate remains forced-only. No TTFT or speedup claim; T5f timing pending.
+
+- T5d follow-up `8ff46901`: distributed all 16 16x16 fragments uniquely
+  across the four SIMD groups (`t=sgid+4*jw`), removing duplicated K4 decode
+  and staging writes. Tight-input Shader Validation and the complete
+  tile_mma_variants suite passed after the change. Re-measurements use this
+  corrected kernel.

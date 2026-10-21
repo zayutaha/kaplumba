@@ -187,7 +187,7 @@ candidate fixture evidence is being frozen in T5a.
     query/output layout, eight FP32 accumulator chains per group, 4 KiB fixed
     A staging and 9 KiB fixed B staging. Exact raw FP32 and finalized FP16
     bits pass at Q=1/7/15/16/17/31/32/33/39/40/41/63/64/65 and all eight
-    manifest projection shapes. The packed N-fragment +1 mutation failed raw
+    manifest projection shapes. Follow-up `8ff46901` distributes its 16 weight\n    fragments across all four groups, reducing packed extraction from 8 to 4\n    fragments per SIMD group; exactness was rerun after this change. The packed\n    N-fragment +1 mutation failed raw
     equality at Q=1; restored candidate passed. Apple Shader Validation and the
     full MMA variant suite pass (9 passed, 1 intentionally ignored). No model
     or timing benchmark was run; candidate remains forced-test-only pending
