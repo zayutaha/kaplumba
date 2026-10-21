@@ -26,6 +26,20 @@ derived, or unverified.
 - At task start, `scripts/gpuq status`: no model holder, 0.8 GiB top-unused,
   2,221 MiB system swap. No model was loaded. This is below the repository's
   safe benchmark headroom; model A/B remains pending.
+- `crates/engine/src/chat.rs` already streams token 1 before its pipelined decode
+  loop and has `TurnStats::ttft_ms`; `probe_chat_ttft.rs` guards these facts.
+  The current TTFT timer starts after `restore_prefix`, then includes rendering,
+  duplicate user-text encoding, and prefill, but stops immediately after the
+  forward call and before first-token selection/detokenization/callback. Thus
+  the metric is not yet the spec's first-visible-byte boundary.
+- For a new user turn with valid resident KV, `ChatSession` prefills only the
+  rendered delta. If the cache is invalid, it replays all transcript token IDs
+  before starting the TTFT clock. This means current metrics hide potentially
+  expensive restore/replay latency. Static finding; no runtime change yet.
+- Current 4 bpw route defaults to 32,768 tokens. The verified checkpoint's
+  short 31/200 evidence remains below the parent 15.8 tok/s target; this new
+  task does not waive that target.
+- Specification commit `2e57dd56` records the user-confirmed acceptance scope.
 - Pre-existing unrelated worktree changes were present in `crates/cli/src/args.rs`,
   `crates/engine/src/admission.rs`, `scratch/`, and three files under
   `spec/prefill-12k-20k-exact-research/`. They must remain untouched and unstaged.

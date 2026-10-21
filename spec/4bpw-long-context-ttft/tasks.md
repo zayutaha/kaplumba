@@ -3,6 +3,13 @@
 Complete one task at a time. Update this checklist and
 `implementation_notes.md` before committing each completed task.
 
+- [x] **T0 — Confirm scope and define acceptance**
+  - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
+  - Intent: define verified 4 bpw target, short-turn TTFT bound, 16k/32k decode
+    stability, exactness, and memory gates before implementation.
+  - Result: user confirmed the 16k/32k comparison contexts. Specification commit:
+    `2e57dd56`; this checklist records the completed step.
+
 - [ ] **T1 — Freeze benchmark and diagnose current TTFT/decode paths**
   - Files: benchmark fixtures/harness if needed; this spec's evidence and notes.
   - Intent: define warm-history TTFT and generated-token timing at 31/200,
