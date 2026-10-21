@@ -50,7 +50,7 @@ Complete one task at a time. Update this checklist and
     confirm the test fails.
   - Result: 32,768 keys / 13 splits passes; maximum observed fp16 difference
     is 0.000488. Bypassing the flash dispatch fails with `flash path appears to
-    have been bypassed`; restored route passes. Commit: pending.
+    have been bypassed`; restored route passes. Commit: `33833ba0`.
 - [x] **T2a — Measure TTFT through first visible output**
   - Files: `crates/engine/src/chat.rs`, `crates/engine/tests/probe_chat_ttft.rs`.
   - Intent: start timing at turn entry, include cache restoration, and record

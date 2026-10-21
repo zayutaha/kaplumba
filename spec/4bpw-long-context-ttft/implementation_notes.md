@@ -158,4 +158,4 @@ derived, or unverified.
 - GPUQ reports no model holder. Swap was 2,165 MiB before the focused GPU tests
   and 2,149 MiB after; no full model was loaded. Current top-unused is 1.7 GiB,
   still below the 14 GiB model-load gate.
-- T1d implementation/test commit: pending.
+- T1d implementation/test commit: `33833ba0`.
