@@ -499,3 +499,13 @@ derived, or unverified.
   Q=28,29,33,51; paired A/A deltas were 3.54%, 1.64%, 0.80%, 0.79%. No gain
   beyond noise. Retired/removed. Data: `evidence/k4-direct32-results.md`,
   `evidence/k4-direct32-probe.csv`. No model loaded.
+- T5g9 paired the two MCG conversion additions in the existing K4 loop using
+  `half2`. Metal pipeline compilation and exact GPU raw/final comparisons passed
+  22 query boundaries, packed offsets, and all eight Q=33 projection shapes.
+  A wrong paired-state shift failed raw equality at Q=1; restoring it passed.
+  Ten-rep GPU-timestamped weighted A/B/A showed +0.81%, +0.47%, +1.31%, +0.49%
+  candidate changes at Q=28,29,33,51 against 2.07%, 0.85%, 0.57%, 1.10% paired
+  A/A deltas. Retired/removed below the 5% threshold. Data:
+  `evidence/k4-half2-results.md` and `evidence/k4-half2-probe.csv`. No model
+  loaded; measured K4 short-bucket projection time remains around 0.5 s, above
+  the 300 ms chat target.
