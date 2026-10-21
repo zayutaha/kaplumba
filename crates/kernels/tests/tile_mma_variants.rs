@@ -47,9 +47,10 @@ use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
     GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_32X32_4SG,
     GEMM_MMA_VARIANT_K4_32X64_2SG, GEMM_MMA_VARIANT_K4_32X64_4SG,
-    GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE,
-    GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest,
-    clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
+    GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
+    GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE,
+    GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
+    force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Device, MTLResourceOptions};
 
@@ -89,6 +90,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_K4_32X64_4SG => "k4_32x64_4sg",
         GEMM_MMA_VARIANT_K4_32X32_4SG => "k4_32x32_4sg",
         GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL => "k4_32x64_4sg_tail",
+        GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL => "k4_64x64_8sg_tail",
         GEMM_MMA_VARIANT_NONE => "none",
         _ => "auto/unknown",
     }
@@ -305,6 +307,7 @@ fn run_layout_with_offset(
         || variant == GEMM_MMA_VARIANT_K4_32X64_4SG
         || variant == GEMM_MMA_VARIANT_K4_32X32_4SG
         || variant == GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL
+        || variant == GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL
     {
         0
     } else {
@@ -1160,5 +1163,12 @@ fn k4_32x32_four_group_tile_preserves_bits_on_query_and_projection_tails() {
 fn k4_32x64_four_group_tail_skip_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL,
+    );
+}
+
+#[test]
+fn k4_64x64_eight_group_tail_skip_preserves_bits_on_query_and_projection_tails() {
+    assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
+        GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
     );
 }

@@ -432,3 +432,13 @@ derived, or unverified.
   sweeps weights once. The A-stage grows from 4 KiB to 8 KiB; retain full K
   order and skip only invalid row fragments. This is a measured hypothesis,
   not an assumed improvement. Design amendment precedes code.
+- T5g3 variant10 64x64/8SG with 8 KiB A stage passed raw/final bit comparison
+  across the expanded query matrix and all eight shapes at Q33. It removes a
+  repeated Q>32 weight sweep, but adds group/staging overhead: weighted gain is
+  only 4.9% at Q33 (<5% gate), turns negative by Q38, and reaches −12.8% at
+  Q51; Q28/Q29 are −34.6%. Same-arm timing deltas are 0.65/0.62%. Retire the
+  arm. Full measurements: `evidence/k4-wide-results.md` and
+  `evidence/k4-wide-probe.csv`. The 32x64/4SG candidate remains best at 498–871
+  ms and still fails <300 ms. Inverting the candidate's second-fragment guard
+  failed raw equality at Q9; restored guard passed. Full MMA-variant suite:
+  12 passed, 1 intentionally ignored, 14.29 s.
