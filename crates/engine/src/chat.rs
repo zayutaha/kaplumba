@@ -4,20 +4,69 @@ use crate::model::{ModelError, TextModel};
 use crate::sampler::{AdvancedSamplerConfig, Sampler, SamplerConfig, SamplerError};
 use crate::tokenizer::{Detokenizer, GemmaTokenizer, TokenizerError};
 
+#[derive(Default)]
+struct TtftTrace {
+    enabled: bool,
+    restore_ms: f64,
+    setup_ms: f64,
+    prefill_ms: f64,
+    first_token_select_ms: f64,
+    selection_to_visible_ms: f64,
+    callback_ms: f64,
+    selected_at: Option<std::time::Instant>,
+    reported: bool,
+}
+
+impl TtftTrace {
+    fn from_env() -> Self {
+        Self {
+            enabled: std::env::var_os("KAPLUMBA_CHAT_TTFT_PROFILE").as_deref()
+                == Some(std::ffi::OsStr::new("1")),
+            ..Self::default()
+        }
+    }
+
+    fn report(&mut self, ttft_ms: f64) {
+        if self.enabled && !self.reported {
+            eprintln!(
+                "\n[chat-ttft] restore={:.2}ms setup={:.2}ms prefill={:.2}ms first_select={:.2}ms selection_to_visible={:.2}ms callback_flush={:.2}ms total={:.2}ms",
+                self.restore_ms,
+                self.setup_ms,
+                self.prefill_ms,
+                self.first_token_select_ms,
+                self.selection_to_visible_ms,
+                self.callback_ms,
+                ttft_ms,
+            );
+            self.reported = true;
+        }
+    }
+}
+
 fn emit_and_record_ttft<F>(
     on_text: &mut F,
     text: &str,
     turn_started: std::time::Instant,
     first_visible_output: &mut bool,
     ttft_ms: &mut f64,
+    trace: &mut TtftTrace,
 ) -> Result<(), String>
 where
     F: FnMut(&str) -> Result<(), String>,
 {
+    let callback_started = trace.enabled.then(std::time::Instant::now);
     let result = on_text(text);
     if result.is_ok() && !*first_visible_output {
         *ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;
+        if let Some(callback_started) = callback_started {
+            trace.callback_ms = callback_started.elapsed().as_secs_f64() * 1000.0;
+        }
+        if let Some(selected_at) = trace.selected_at.take() {
+            trace.selection_to_visible_ms =
+                selected_at.elapsed().as_secs_f64() * 1000.0 - trace.callback_ms;
+        }
         *first_visible_output = true;
+        trace.report(*ttft_ms);
     }
     result
 }
@@ -779,9 +828,15 @@ impl<'a> ChatSession<'a> {
         C: FnMut() -> bool,
     {
         let turn_started = std::time::Instant::now();
+        let mut ttft_trace = TtftTrace::from_env();
         if !self.cache_valid {
+            let restore_started = ttft_trace.enabled.then(std::time::Instant::now);
             self.restore_prefix()?;
+            if let Some(restore_started) = restore_started {
+                ttft_trace.restore_ms = restore_started.elapsed().as_secs_f64() * 1000.0;
+            }
         }
+        let setup_started = ttft_trace.enabled.then(std::time::Instant::now);
         self.pending_user_text = text.to_string();
         let ids = if self.turns == 0 {
             render_first_turn_with_system(self.tokenizer, self.system_prompt.as_deref(), text)?
@@ -821,8 +876,15 @@ impl<'a> ChatSession<'a> {
         }
         let positions: Vec<u32> = (0..need as u32).map(|i| base as u32 + i).collect();
         let mut logits = Vec::new();
+        let prefill_started = ttft_trace.enabled.then(std::time::Instant::now);
+        if let Some(setup_started) = setup_started {
+            ttft_trace.setup_ms = setup_started.elapsed().as_secs_f64() * 1000.0;
+        }
         self.model
             .forward_buffer_into_vec(&ids, &positions, &mut logits)?;
+        if let Some(prefill_started) = prefill_started {
+            ttft_trace.prefill_ms = prefill_started.elapsed().as_secs_f64() * 1000.0;
+        }
         let mut ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;
         let mut first_visible_output = false;
         let mut detokenizer = Detokenizer::new(self.tokenizer);
@@ -840,6 +902,7 @@ impl<'a> ChatSession<'a> {
                         turn_started,
                         &mut first_visible_output,
                         &mut ttft_ms,
+                        &mut ttft_trace,
                     )
                     .err();
                 }
@@ -946,6 +1009,12 @@ impl<'a> ChatSession<'a> {
                     .collect();
                 self.sampler.sample_with_history(&last, &membership)?
             };
+            if ttft_trace.enabled {
+                ttft_trace.first_token_select_ms = prefill_started
+                    .map(|started| started.elapsed().as_secs_f64() * 1000.0 - ttft_trace.prefill_ms)
+                    .unwrap_or_default();
+                ttft_trace.selected_at = Some(std::time::Instant::now());
+            }
             if device_params.is_some() {
                 // Seed the device sampler from the host sampler's position in
                 // the same sequence, AFTER the host drew the first token.
@@ -1002,6 +1071,7 @@ impl<'a> ChatSession<'a> {
                         turn_started,
                         &mut first_visible_output,
                         &mut ttft_ms,
+                        &mut ttft_trace,
                     ) {
                         self.model.reset_gpu_caches();
                         self.cache_valid = false;
@@ -1170,6 +1240,7 @@ impl<'a> ChatSession<'a> {
                                     turn_started,
                                     &mut first_visible_output,
                                     &mut ttft_ms,
+                                    &mut ttft_trace,
                                 )
                                 .map_err(ChatError::from_output)?;
                             }
@@ -1238,6 +1309,7 @@ impl<'a> ChatSession<'a> {
                         turn_started,
                         &mut first_visible_output,
                         &mut ttft_ms,
+                        &mut ttft_trace,
                     )
                     .err();
                 }
@@ -1287,6 +1359,12 @@ impl<'a> ChatSession<'a> {
                     .collect();
                 self.sampler.sample_with_history(&last, &membership)?
             };
+            if generated.is_empty() && ttft_trace.enabled {
+                ttft_trace.first_token_select_ms = prefill_started
+                    .map(|started| started.elapsed().as_secs_f64() * 1000.0 - ttft_trace.prefill_ms)
+                    .unwrap_or_default();
+                ttft_trace.selected_at = Some(std::time::Instant::now());
+            }
             if self.eos_ids.contains(&token) {
                 break;
             }
@@ -1306,6 +1384,7 @@ impl<'a> ChatSession<'a> {
                         turn_started,
                         &mut first_visible_output,
                         &mut ttft_ms,
+                        &mut ttft_trace,
                     ) {
                         let decode_s = decode_started.elapsed().as_secs_f64();
                         self.model.reset_gpu_caches();
@@ -1344,6 +1423,7 @@ impl<'a> ChatSession<'a> {
                     turn_started,
                     &mut first_visible_output,
                     &mut ttft_ms,
+                    &mut ttft_trace,
                 )
                 .err();
             }
@@ -1460,8 +1540,8 @@ pub fn default_context_limit() -> usize {
 #[cfg(test)]
 mod tests {
     use super::{
-        ChatError, ChatMessage, ChatRole, SessionTotals, TurnStats, emit_and_record_ttft,
-        fits_in_context, maybe_reset_cache, unique_content_ids,
+        ChatError, ChatMessage, ChatRole, SessionTotals, TtftTrace, TurnStats,
+        emit_and_record_ttft, fits_in_context, maybe_reset_cache, unique_content_ids,
     };
 
     #[test]
@@ -1469,6 +1549,7 @@ mod tests {
         let started = std::time::Instant::now();
         let mut emitted = false;
         let mut ttft_ms = 0.0;
+        let mut trace = TtftTrace::default();
         let mut output = String::new();
         let mut callback = |text: &str| {
             std::thread::sleep(std::time::Duration::from_millis(8));
@@ -1476,15 +1557,35 @@ mod tests {
             Ok(())
         };
 
-        emit_and_record_ttft(&mut callback, "first", started, &mut emitted, &mut ttft_ms).unwrap();
+        emit_and_record_ttft(
+            &mut callback,
+            "first",
+            started,
+            &mut emitted,
+            &mut ttft_ms,
+            &mut trace,
+        )
+        .unwrap();
         let first_ttft = ttft_ms;
         assert!(emitted);
         assert!(
             first_ttft >= 7.0,
             "callback time missing from TTFT: {first_ttft}"
         );
-        emit_and_record_ttft(&mut callback, " later", started, &mut emitted, &mut ttft_ms).unwrap();
+        emit_and_record_ttft(
+            &mut callback,
+            " later",
+            started,
+            &mut emitted,
+            &mut ttft_ms,
+            &mut trace,
+        )
+        .unwrap();
         assert_eq!(ttft_ms, first_ttft, "later output must not change TTFT");
+        assert!(
+            !trace.reported,
+            "disabled profile must not emit diagnostics"
+        );
         drop(callback);
         assert_eq!(output, "first later");
     }
@@ -1494,16 +1595,51 @@ mod tests {
         let started = std::time::Instant::now();
         let mut emitted = false;
         let mut ttft_ms = 0.0;
+        let mut trace = TtftTrace::default();
         let error = emit_and_record_ttft(
             &mut |_| Err("flush failed".to_string()),
             "first",
             started,
             &mut emitted,
             &mut ttft_ms,
+            &mut trace,
         );
         assert_eq!(error.unwrap_err(), "flush failed");
         assert!(!emitted);
         assert_eq!(ttft_ms, 0.0);
+    }
+
+    #[test]
+    fn ttft_profile_separates_callback_from_selection_to_visible_delay() {
+        let started = std::time::Instant::now();
+        let mut trace = TtftTrace {
+            enabled: true,
+            selected_at: Some(started),
+            ..TtftTrace::default()
+        };
+        let mut emitted = false;
+        let mut ttft_ms = 0.0;
+        let mut callback = |_: &str| -> Result<(), String> {
+            std::thread::sleep(std::time::Duration::from_millis(8));
+            Ok(())
+        };
+        emit_and_record_ttft(
+            &mut callback,
+            "visible",
+            started,
+            &mut emitted,
+            &mut ttft_ms,
+            &mut trace,
+        )
+        .unwrap();
+        assert!(
+            trace.callback_ms >= 7.0,
+            "flush not timed: {}",
+            trace.callback_ms
+        );
+        assert!(trace.selection_to_visible_ms >= 0.0);
+        assert!(trace.selection_to_visible_ms < ttft_ms);
+        assert!(trace.reported);
     }
 
     #[test]

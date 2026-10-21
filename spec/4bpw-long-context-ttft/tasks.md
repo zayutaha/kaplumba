@@ -38,6 +38,18 @@ Complete one task at a time. Update this checklist and
     the callback-duration assertion; moving timestamp before callback makes it
     fail. No model/GPU allocation is needed.
   - Commit: `dc4c6be5`.
+- [x] **T2c — Add opt-in TTFT phase breakdown**
+  - Files: `crates/engine/src/chat.rs`, focused timing tests, implementation
+    notes.
+  - Intent: under `KAPLUMBA_CHAT_TTFT_PROFILE=1`, report restore, render/setup,
+    prefill, first-token selection, time from selection to visible chunk, flush,
+    and total TTFT. Keep diagnostics off by default.
+  - Verify: no-model helper tests and source/ordering checks; show disabling the
+    profile removes only diagnostics, then measure its overhead in A/A runs.
+    Full-model overhead check waits for safe admission.
+  - Result: added opt-in `KAPLUMBA_CHAT_TTFT_PROFILE=1` phase timing to the
+    engine turn path and tests for the callback timing and profile output gate.
+    Commit: `2c1ecd91`.
 - [ ] **T2b — Measure warm short-turn TTFT**
   - Files: machine-readable evidence and implementation notes.
   - Intent: check whether 15–30 token turns with resident model/KV meet the

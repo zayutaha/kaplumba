@@ -80,3 +80,23 @@ derived, or unverified.
 - No model was loaded. This corrects reported TTFT; it does not accelerate the
   actual prefill computation. 300 ms end-to-end acceptance remains pending.
 - T2a implementation/test commit: `dc4c6be5`.
+
+## T2c — Opt-in TTFT phase breakdown
+
+- Added `KAPLUMBA_CHAT_TTFT_PROFILE=1` diagnostics for prefix restore, render/
+  setup, prefill, first token selection, selection-to-visible delay, callback
+  (including CLI flush), and total first-visible-output TTFT. The option is
+  read once at turn entry. Disabled mode does not call the phase clocks or emit
+  the diagnostic line; the output helper has a single disabled boolean branch.
+- Phase clocks are only used when enabled. TTFT remains recorded on the normal
+  path independent of the profile flag. `selection_to_visible` excludes the
+  callback duration so it reports processing/detokenization delay separately.
+- Tests: full engine library unit suite 211 passed, 4 ignored; TTFT source
+  probes 4/4; `git diff --check` passed. No model was loaded.
+- Sabotage: removed `self.reported = true` from the profile report path. The
+  profile unit test failed as intended (`assertion failed: trace.reported`);
+  restored it and reran the focused tests successfully.
+- Current gate: `scripts/gpuq status` shows no holder, 1.1 GiB top-unused, and
+  2,173 MiB system swap. This is below safe headroom; profile overhead A/A and
+  all 4 bpw latency acceptance remain unmeasured.
+- T2c implementation/test commit: `2c1ecd91`.

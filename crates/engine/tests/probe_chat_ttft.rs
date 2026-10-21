@@ -117,3 +117,31 @@ fn test_ttft_measured_after_first_visible_output() {
         "TTFT must include the first visible output callback"
     );
 }
+
+#[test]
+fn test_ttft_phase_profile_is_opt_in_and_records_required_phases() {
+    let src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("failed to read crates/engine/src/chat.rs");
+    let profile = src
+        .split("impl TtftTrace {")
+        .nth(1)
+        .and_then(|body| body.split("fn emit_and_record_ttft").next())
+        .expect("TTFT trace implementation");
+    assert!(profile.contains("KAPLUMBA_CHAT_TTFT_PROFILE"));
+    assert!(profile.contains("== Some(std::ffi::OsStr::new(\"1\"))"));
+    for phase in [
+        "restore={:.2}ms",
+        "setup={:.2}ms",
+        "prefill={:.2}ms",
+        "first_select={:.2}ms",
+        "selection_to_visible={:.2}ms",
+        "callback_flush={:.2}ms",
+        "total={:.2}ms",
+    ] {
+        assert!(profile.contains(phase), "missing profile phase {phase}");
+    }
+    assert!(
+        profile.contains("if self.enabled && !self.reported"),
+        "profiling output must be gated and emitted at most once per turn"
+    );
+}
