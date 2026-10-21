@@ -393,17 +393,25 @@ candidate fixture evidence is being frozen in T5a.
     or test files; no model or GPU benchmark was run for KCHUNK48.
   - Result: cancelled before implementation; no code/test/benchmark. Plan and
     mapping updated. Commit: `c9621d5a`.
-- [ ] **T5g12 — Forced-only K4 MRHS exactness feasibility**
+- [x] **T5g12 — Retire K4 MRHS m32 after failed speed gate**
   - Files: K4 Metal kernel and wrapper, production-route probe/tests,
     `spec/4bpw-long-context-ttft` evidence and implementation notes.
-  - Intent: evaluate the existing multi-row scalar-FMA approach with K4/MCG
-    column-major weights. Keep it forced-only; never modify default routing.
+  - Intent: evaluate one-output-column/32-query scalar-FMA accumulation with
+    K4/MCG column-major weights, reusing each weight across a complete 32-row
+    turn. Keep it forced-only; never modify default routing.
   - Verify: actual candidate selection through the production entry point;
     raw FP32 and finalized FP16 bit equality across Q tails, offsets and all
     eight projection shapes; sabotage row accumulation and observe failure;
     remove the implementation immediately if exactness fails. Only after
     exactness passes, run paired GPU A/B/A. No model load under the current
     memory gate.
+  - Spec amendment: `25650e6a`.
+  - Result: exact raw FP32/final FP16 equality passed at Q=1/7/31/32/33 on
+    128x128 and Q=1/4 on 5376x2048, including 16-byte packed offsets. Adding
+    1.0 to decoded weights made the fail-first test fail at Q=1; restoring it
+    passed. Ten paired Q28 GPU-timestamped A/B/A samples on 5376x4096 gave
+    median gain -35.0% versus 7.2% A/A spread. Candidate code was removed;
+    no full-model run. Evidence: `evidence/k4-mrhs-results.md`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

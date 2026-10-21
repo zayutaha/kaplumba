@@ -355,20 +355,15 @@ implementation. No KCHUNK48 code, test, or measurement was performed. This
 candidate is closed; use a different class of optimization for subsequent
 work.
 
-### T5g12 — Forced-only K4 MRHS exactness feasibility
+### T5g12 — Retired K4 MRHS after speed gate
 
-Port the existing 3 bpw MRHS structure to the installed K4/MCG column-major
-weights as a forced-only probe. Keep the production MMA and default dispatch
-untouched. Process a small number of rows per SIMD group to bound registers;
-reuse the existing MCG decode sequence and input transform. First validate
-actual dispatch and exact raw FP32 plus finalized FP16 output bits against the
-production GEMM on all eight manifest projection shapes, Q tails and packed
-offset guards. Deliberately sabotage row accumulation and require the actual
-production entry point's candidate route test to fail. If any bit differs,
-remove the candidate and record the mismatch; do not run a model or relax R5.
-If exactness passes, then perform interleaved GPU A/B/A probes. It remains
-forced-only pending full-model logits/tokens and TTFT gates. No model load while
-the GPU memory gate reports under 14 GiB available.
+The forced-only one-output/32-row scalar-FMA candidate passed exact raw and
+finalized output bits on selected boundary and projection shapes, including
+packed offsets. Its fail-first weight mutation failed as expected. A ten-pair
+GPU-timestamped A/B/A probe at Q=28, K=5,376, N=4,096 measured -35.0% median
+gain against 7.2% median A/A variation. Retire and remove it without a
+shape-weighted or model run. The exactness/sabotage/speed evidence is in
+`evidence/k4-mrhs-results.md`; this result does not close the <300 ms goal.
 
 ## Risks and fallbacks
 

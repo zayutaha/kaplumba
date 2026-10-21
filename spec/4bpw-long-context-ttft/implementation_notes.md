@@ -524,11 +524,15 @@ derived, or unverified.
   build, test, or benchmark. `linear.rs`, `linear_prefill_k4.metal`, and
   `tile_mma_variants.rs` contain no KCHUNK48 change. Updated plan/task tracking
   to close the experiment; pivoting to a non-tile-splitting optimization class.
-- T5g12 adds a forced-only K4 MRHS feasibility probe, adapting the existing K3
-  multi-row scalar-FMA structure. The spec allows this algorithm only as a
-  probe; raw FP32 and finalized FP16 outputs must remain bit-identical before
-  any timing or model run. Default routing stays unchanged. This avenue exists
-  because the K4 32x64 candidate's shape-weighted projection time is ~498 ms
-  even at Q=28, whereas profile-based launch/host savings are only a few ms.
-  System memory presently has about 1.5 GiB unused and 1.7 GiB swap used; no
-  model load is safe. Evidence is pending the fail-first exactness probe.
+- T5g12 tested a forced-only one-output/32-row scalar-FMA K4 MRHS kernel. Raw
+  FP32 and finalized FP16 bits matched the production K4 MMA at Q=1/7/31/32/33
+  on 128x128 and Q=1/4 on 5376x2048, with 16-byte packed offsets and guard
+  words. Adding 1.0 to each decoded weight made the production-entry exactness
+  test fail at Q=1; restoring it passed. Ten GPU-stamped A/B/A samples at
+  Q=28,K=5376,N=4096 produced median candidate gain -35.0%, against 7.2% median
+  A/A variation. Removed candidate without a shape-weighted/model run. Full
+  samples and decision: `evidence/k4-mrhs-results.md`. No default dispatch
+  changed. After removal, `cargo test -p kaplumba-kernels --test
+  tile_mma_variants` passed 12/12 with one existing ignored test. `cargo fmt
+  --all -- --check` and `git diff --check` passed. System swap remained about
+  1.7 GiB; no model loaded.
