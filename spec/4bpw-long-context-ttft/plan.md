@@ -332,6 +332,21 @@ all bounded candidates miss, keep T5 open and extend research with a new
 measured hypothesis. No scalar-FMA port, lower precision, off-clock input
 prefill, private driver knob or relaxed acceptance criterion is a fallback.
 
+### T5g10 — 32x128/8SG at KCHUNK64
+
+The 32x128 output tile halves the x-grid versus 32x64, potentially reducing
+threadgroup scheduling while reusing each activation tile across more output
+columns. T5g6 used KCHUNK32 and was 3.76–6.17% slower; T5g7 used KCHUNK128,
+consumed 26,624 B static threadgroup memory, and was 33.43–72.67% slower. The
+intermediate KCHUNK64 setting has not been measured. Its expected stage sizes
+are bounded by `64 * (128 + 8) * 2 + 32 * 64 * 2 = 21,504 B`, below the M4
+32,768 B limit, but pipeline-reported memory and register behavior must decide
+whether it is viable. Keep this off by default. Preserve ascending K and full
+per-output accumulators; do not split K or reassociate reductions. Fail on
+pipeline compilation or resource limits. Require exactness, failure injection,
+and a warmed weighted A/B/A probe at Q=28,29,33,51. Retire below the existing
+5%/A-A usefulness gate. It does not by itself prove <300 ms chat TTFT.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
@@ -359,11 +374,11 @@ prefill, private driver knob or relaxed acceptance criterion is a fallback.
 | R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T5b–T5e, T5g1–T5g5, T5h–T5i, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g10, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
 | R8 full rendered workload | T5a, T5h |
-| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g5, T5i |
-| R10 bounded memory/overhead | T5c–T5f, T5h–T5i |
+| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g10, T5i |
+| R10 bounded memory/overhead | T5c–T5f, T5g10, T5h–T5i |
 | R11 qualification before default | T5f, T5h–T5i |
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |
