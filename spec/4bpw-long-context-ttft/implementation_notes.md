@@ -449,3 +449,13 @@ derived, or unverified.
   18,432 B total crosses the documented ~16 KiB occupancy cliff; the experiment
   is intentionally bounded and must report pipeline resources before further
   work. New task is off-by-default and has no model-load authorization.
+- T5g4 implementation was exact: 22 query sizes, packed offset, all eight
+  shapes at Q33; ping-pong-index sabotage failed at Q1 and the restored
+  candidate passed. Full-chain probe shows 29–51% slower than 32x32 single
+  stage and 46–103% slower than best 32x64/4SG; 0.84/1.10% same-arm controls.
+  18,432 B static threadgroup stages exceed the ~16 KiB occupancy cliff. Retired
+  and removed code. Full table/raw CSV: `evidence/k4-db-results.md`,
+  `evidence/k4-db-probe.csv`. Expanded forced-fallback tests also caught K4
+  ids 9/10 missing from the K4-only gate (variant9 incorrectly dispatched on
+  K3/MCG); both now fall back unless rate=4/MCG/colmajor. Full tile suite after
+  fix: 12 passed, 1 ignored, 14.02 s. No model was loaded.

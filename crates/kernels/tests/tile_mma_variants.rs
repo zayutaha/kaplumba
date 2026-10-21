@@ -627,6 +627,8 @@ fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
         GEMM_MMA_VARIANT_K4_32X64_2SG,
         GEMM_MMA_VARIANT_K4_32X64_4SG,
         GEMM_MMA_VARIANT_K4_32X32_4SG,
+        GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL,
+        GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
     ] {
         for (rate, perm_mode) in [(Exl3Rate::Integer(4), 0), (Exl3Rate::Integer(3), 1)] {
             let packed = packed_words(16 * 16, rate, 911);

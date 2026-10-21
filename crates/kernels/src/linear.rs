@@ -5165,7 +5165,9 @@ impl LinearKernels {
             if (variant == GEMM_MMA_VARIANT_K4_128X64
                 || variant == GEMM_MMA_VARIANT_K4_32X64_2SG
                 || variant == GEMM_MMA_VARIANT_K4_32X64_4SG
-                || variant == GEMM_MMA_VARIANT_K4_32X32_4SG)
+                || variant == GEMM_MMA_VARIANT_K4_32X32_4SG
+                || variant == GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL
+                || variant == GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL)
                 && !k4_eligible
             {
                 variant = GEMM_MMA_VARIANT_128X64;

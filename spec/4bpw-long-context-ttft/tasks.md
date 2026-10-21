@@ -261,7 +261,7 @@ candidate fixture evidence is being frozen in T5a.
     regresses up to 12.8%, and Q=28/29 regresses 34.6%. Retire the 64-row arm;
     32x64/4SG remains the fastest measured candidate. Full table and A/A data:
     `evidence/k4-wide-results.md`. Commit: `4884b693`.
-- [ ] **T5g4 — Test double-buffered K4 chunk pipeline**
+- [x] **T5g4 — Test double-buffered K4 chunk pipeline**
   - Files: experimental K4 Metal kernel, Rust dispatch metadata, exactness
     tests, temporary weighted probe, evidence and implementation notes.
   - Intent: overlap next-chunk K4 decode and activation staging with current
@@ -271,7 +271,15 @@ candidate fixture evidence is being frozen in T5a.
     weighted A/B/A samples at all frozen Q values. Candidate stage size is
     18,432 B; retire if resource/throughput data show the occupancy cliff.
     Advance only beyond max(5%, A/A spread). No model load or default change.
-    Commit pending.
+  - Result: exact raw/final bits passed at 22 Q boundaries, packed offset and
+    all eight shapes at Q=33. Forcing the ping-pong index to stage 0 failed raw
+    equality at Q=1; restored candidate passed. Full-chain weighted timing was
+    29–51% slower than the 32x32 single-stage control and 46–103% slower than
+    32x64/4SG; A/A median absolute deltas 0.84/1.10%. Its 18,432 B staging
+    crosses the occupancy cliff. Retire and remove source. Full table:
+    `evidence/k4-db-results.md`. Expanded fallback tests caught two diagnostic
+    ids missing the K4-only gate; adding them made K3/MCG use the baseline.
+    Full tile suite after fix: 12 passed, 1 ignored. Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
