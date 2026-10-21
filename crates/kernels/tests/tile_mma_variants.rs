@@ -45,9 +45,9 @@ use half::f16;
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
-    GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE,
-    GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
-    force_gemm_mma_variant, last_gemm_mma_variant,
+    GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_128X64,
+    GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels,
+    PrefillEncodeRequest, clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Device, MTLResourceOptions};
 
@@ -82,6 +82,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_4SG => "4sg",
         GEMM_MMA_VARIANT_REGPIPE => "regpipe",
         GEMM_MMA_VARIANT_REGPIPE_K32 => "regpipe_k32",
+        GEMM_MMA_VARIANT_K4_128X64 => "k4_128x64",
         GEMM_MMA_VARIANT_NONE => "none",
         _ => "auto/unknown",
     }
@@ -136,6 +137,59 @@ fn signs(len: usize, modulus: usize) -> Vec<u16> {
         .collect()
 }
 
+fn mcg_state_to_half_bits(state: u16) -> u16 {
+    let mut value = u32::from(state).wrapping_mul(0xCBAC_1FED);
+    value = 0x3b60_3b60 ^ (value & 0x8fff_8fff);
+    let low = f16::from_bits(value as u16);
+    let high = f16::from_bits((value >> 16) as u16);
+    f16::from_f32(f32::from(low) + f32::from(high)).to_bits()
+}
+
+fn generic_k4_state(words: &[u32; 32], lane: usize, index: usize) -> u16 {
+    let lo = (lane * 8 + 1) * 4 + 256 * 4 - 16;
+    let word_index = lo / 32;
+    let shift = lo % 32;
+    let j0 = word_index % 32;
+    let j1 = (j0 + 1) % 32;
+    let j2 = (j1 + 1) % 32;
+    let window = ((u64::from(words[j0]) << 32) | u64::from(words[j1])) << shift
+        | (u64::from(words[j2]) >> (32 - shift));
+    let r = 16 + 4 * index;
+    (window >> (64 - r)) as u16
+}
+
+fn reduced_k4_state(words: &[u32; 32], lane: usize, index: usize) -> u16 {
+    let j0 = (lane + 31) & 31;
+    let window = (u64::from(words[j0]) << 32) | u64::from(words[lane]);
+    ((window >> (28 - 4 * index)) & 0xffff) as u16
+}
+
+#[test]
+fn k4_two_word_states_and_mcg_half_rounding_match_generic_reference() {
+    let mut seed = 0xD1B5_4A32_D192_ED03u64;
+    for _ in 0..8_192 {
+        let mut words = [0u32; 32];
+        for word in &mut words {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            *word = (seed >> 16) as u32;
+        }
+        for lane in 0..32 {
+            for index in 0..8 {
+                let generic = generic_k4_state(&words, lane, index);
+                let reduced = reduced_k4_state(&words, lane, index);
+                assert_eq!(reduced, generic, "lane={lane} index={index}");
+                assert_eq!(
+                    mcg_state_to_half_bits(reduced),
+                    mcg_state_to_half_bits(generic),
+                    "MCG staging lane={lane} index={index}"
+                );
+            }
+        }
+    }
+}
+
 struct Run {
     output: Vec<f32>,
     raw_bits: Vec<u32>,
@@ -187,6 +241,37 @@ fn run_layout(
     rate: Exl3Rate,
     perm_mode: u32,
 ) -> Run {
+    run_layout_with_offset(
+        kernels,
+        variant,
+        packed,
+        input,
+        input_signs,
+        output_signs,
+        queries,
+        in_features,
+        out_features,
+        rate,
+        perm_mode,
+        0,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_layout_with_offset(
+    kernels: &LinearKernels,
+    variant: u8,
+    packed: &[u16],
+    input: &[u16],
+    input_signs: &[u16],
+    output_signs: &[u16],
+    queries: usize,
+    in_features: usize,
+    out_features: usize,
+    rate: Exl3Rate,
+    perm_mode: u32,
+    packed_offset: u64,
+) -> Run {
     // Must be cleared rather than set: the flag DISABLES the path under test.
     unsafe { std::env::remove_var("KAPLUMBA_DISABLE_MMA_PREFILL") };
     force_gemm_mma_variant(variant);
@@ -227,7 +312,7 @@ fn run_layout(
             &mut encoder,
             PrefillEncodeRequest {
                 packed: &packed_buffer,
-                packed_offset: 0,
+                packed_offset,
                 perm_mode,
                 input: &input_buffer,
                 input_signs: &input_sign_buffer,
@@ -373,6 +458,160 @@ fn colmajor_regpipe_dispatches_and_preserves_raw_outputs() {
         );
         assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_128X64);
     }
+}
+
+#[test]
+fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(kernels) = kernels() else { return };
+    let rate = Exl3Rate::Integer(4);
+    for (queries, in_features, out_features) in [
+        (1, 256, 256),
+        (7, 256, 256),
+        (31, 256, 256),
+        (33, 512, 256),
+        (127, 512, 256),
+        (129, 256, 256),
+    ] {
+        let input = activations(queries, in_features);
+        let input_signs = signs(in_features, 3);
+        let output_signs = signs(out_features, 5);
+        let payload = packed_words(
+            (in_features / 16) * (out_features / 16),
+            rate,
+            (queries * 101 + in_features) as u64,
+        );
+        let mut packed = vec![0xA55A; 8];
+        packed.extend_from_slice(&payload);
+        packed.extend_from_slice(&[0x5AA5; 8]);
+        let packed_offset = 8 * size_of::<u16>() as u64;
+        let baseline = run_layout_with_offset(
+            &kernels,
+            GEMM_MMA_VARIANT_128X64,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            1,
+            packed_offset,
+        );
+        let candidate = run_layout_with_offset(
+            &kernels,
+            GEMM_MMA_VARIANT_K4_128X64,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            1,
+            packed_offset,
+        );
+        assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_128X64);
+        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_128X64);
+        assert_eq!(
+            candidate.raw_bits, baseline.raw_bits,
+            "raw FP32 mismatch at Q={queries} K={in_features} N={out_features}"
+        );
+        assert!(
+            candidate
+                .output
+                .iter()
+                .zip(&baseline.output)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "final FP16 mismatch at Q={queries} K={in_features} N={out_features}"
+        );
+    }
+
+    // Cover every K4 projection geometry in the installed manifest, including
+    // both MLP expansions and contractions. Query 33 exercises a live second
+    // 32-row tile while the 128-row MMA threadgroup retains its legacy tail.
+    for (in_features, out_features) in [
+        (5376, 2048),
+        (5376, 4096),
+        (8192, 5376),
+        (16384, 5376),
+        (21504, 5376),
+        (5376, 8192),
+        (5376, 16384),
+        (5376, 21504),
+    ] {
+        let queries = 33;
+        let input = activations(queries, in_features);
+        let input_signs = signs(in_features, 3);
+        let output_signs = signs(out_features, 5);
+        let payload = packed_words(
+            (in_features / 16) * (out_features / 16),
+            rate,
+            (in_features * 17 + out_features) as u64,
+        );
+        let baseline = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_128X64,
+            &payload,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            1,
+        );
+        let candidate = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_K4_128X64,
+            &payload,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            1,
+        );
+        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_128X64);
+        assert_eq!(
+            candidate.raw_bits, baseline.raw_bits,
+            "K={in_features} N={out_features}"
+        );
+        assert!(
+            candidate
+                .output
+                .iter()
+                .zip(&baseline.output)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "final FP16 mismatch K={in_features} N={out_features}"
+        );
+    }
+
+    // The specialization is valid only for the K4/MCG column-major model
+    // layout. Every ineligible request must report the baseline it ran.
+    for (rate, perm_mode) in [(Exl3Rate::Integer(4), 0), (Exl3Rate::Integer(3), 1)] {
+        let packed = packed_words(16 * 16, rate, 911);
+        let fallback = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_K4_128X64,
+            &packed,
+            &activations(7, 256),
+            &signs(256, 3),
+            &signs(256, 5),
+            7,
+            256,
+            256,
+            rate,
+            perm_mode,
+        );
+        assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
+    }
+    clear_gemm_mma_variant();
 }
 
 /// Q1: the id the dispatch reports must be the id that was forced -- after
@@ -585,6 +824,7 @@ fn auto_selection_defaults_to_the_shipped_tile() {
     unsafe {
         std::env::remove_var("KAPLUMBA_DISABLE_MMA_PREFILL");
         std::env::remove_var("KAPLUMBA_MMA_4SG");
+        std::env::remove_var("KAPLUMBA_K4_SMALL_PREFILL");
         std::env::remove_var("KAPLUMBA_REGPIPE_K32");
         std::env::remove_var("KAPLUMBA_REGPIPE");
         std::env::remove_var("KAPLUMBA_MMA_128X64");
@@ -615,6 +855,26 @@ fn auto_selection_defaults_to_the_shipped_tile() {
         "with no override and no flag, the eligible MCG-3bpw arm must dispatch \
          the T4-measured regpipe tile (not the original linear_gemm_mma)"
     );
+
+    let rate = Exl3Rate::Integer(4);
+    let packed = packed_words(16 * 16, rate, 71);
+    let run = run_layout(
+        &kernels,
+        kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO,
+        &packed,
+        &activations(7, 256),
+        &signs(256, 3),
+        &signs(256, 5),
+        7,
+        256,
+        256,
+        rate,
+        1,
+    );
+    assert_eq!(
+        run.dispatched, GEMM_MMA_VARIANT_128X64,
+        "the K4 specialization must remain off by default"
+    );
 }
 
 /// Child-process probe: `run` below is spawned by
@@ -631,14 +891,21 @@ fn probe_env_flag_selection() {
         .expect("T4_EXPECT_VARIANT is a variant id");
 
     let Some(kernels) = kernels() else { return };
-    let (queries, in_features, out_features) = (129, 128, 128);
+    let rate = std::env::var("T4_TEST_RATE")
+        .ok()
+        .and_then(|value| value.parse::<u8>().ok())
+        .unwrap_or(3);
+    let (queries, in_features, out_features, rate, perm_mode) = if rate == 4 {
+        (33, 256, 256, Exl3Rate::Integer(4), 1)
+    } else {
+        (129, 128, 128, Exl3Rate::Integer(3), 0)
+    };
     let input = activations(queries, in_features);
     let input_signs = signs(in_features, 3);
     let output_signs = signs(out_features, 5);
-    let rate = Exl3Rate::Integer(3);
     let tiles = (in_features / 16) * (out_features / 16);
     let packed = packed_words(tiles, rate, 5);
-    let run = run(
+    let run = run_layout(
         &kernels,
         kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO,
         &packed,
@@ -649,6 +916,7 @@ fn probe_env_flag_selection() {
         in_features,
         out_features,
         rate,
+        perm_mode,
     );
     assert_eq!(
         run.dispatched,
@@ -674,12 +942,13 @@ fn env_flags_reach_the_dispatch() {
     let exe = std::env::current_exe().expect("current_exe");
     // (flag, expected variant id) -- the ids, not the names, because the child
     // asserts against the same constants exported from `linear`.
-    let cases: [(&str, u8); 3] = [
-        ("KAPLUMBA_MMA_4SG", GEMM_MMA_VARIANT_4SG),
-        ("KAPLUMBA_REGPIPE_K32", GEMM_MMA_VARIANT_REGPIPE_K32),
-        ("KAPLUMBA_REGPIPE", GEMM_MMA_VARIANT_REGPIPE),
+    let cases: [(&str, u8, u8); 4] = [
+        ("KAPLUMBA_MMA_4SG", GEMM_MMA_VARIANT_4SG, 3),
+        ("KAPLUMBA_REGPIPE_K32", GEMM_MMA_VARIANT_REGPIPE_K32, 3),
+        ("KAPLUMBA_REGPIPE", GEMM_MMA_VARIANT_REGPIPE, 3),
+        ("KAPLUMBA_K4_SMALL_PREFILL", GEMM_MMA_VARIANT_K4_128X64, 4),
     ];
-    for (flag, expected) in cases {
+    for (flag, expected, rate) in cases {
         let mut command = std::process::Command::new(&exe);
         command
             .arg("probe_env_flag_selection")
@@ -688,11 +957,13 @@ fn env_flags_reach_the_dispatch() {
             .arg("--nocapture")
             .arg("--test-threads=1")
             .env("T4_EXPECT_VARIANT", expected.to_string())
+            .env("T4_TEST_RATE", rate.to_string())
             // Strip every variant switch first so an ambient shell export
             // cannot make the child's AUTO arm resolve to something this case
             // did not ask for, then set the one under test.
             .env_remove("KAPLUMBA_DISABLE_MMA_PREFILL")
             .env_remove("KAPLUMBA_MMA_4SG")
+            .env_remove("KAPLUMBA_K4_SMALL_PREFILL")
             .env_remove("KAPLUMBA_REGPIPE_K32")
             .env_remove("KAPLUMBA_REGPIPE")
             .env(flag, "1");

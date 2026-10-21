@@ -80,6 +80,7 @@ define_env_flags! {
     "KAPLUMBA_LEGACY_GEMV",
     "KAPLUMBA_MMA_128X64",
     "KAPLUMBA_MMA_4SG",
+    "KAPLUMBA_K4_SMALL_PREFILL",
     "KAPLUMBA_MLP_1COL_CONTIG4",
     "KAPLUMBA_MLP_PAIRED_1COL",
     "KAPLUMBA_MLP_PAIRED_1COL_SK2",
@@ -200,6 +201,9 @@ pub const GEMM_MMA_VARIANT_4SG: u8 = 2;
 pub const GEMM_MMA_VARIANT_REGPIPE: u8 = 3;
 /// `linear_gemm_mma_regpipe_k32`.
 pub const GEMM_MMA_VARIANT_REGPIPE_K32: u8 = 4;
+/// T5 diagnostic: 128x64 geometry with the reduced K4/MCG ring decoder.
+pub const GEMM_MMA_VARIANT_K4_128X64: u8 = 5;
+const GEMM_MMA_K4_DECODE_FLAG: u32 = 1 << 31;
 
 static GEMM_MMA_VARIANT_FORCED: std::sync::atomic::AtomicU8 =
     std::sync::atomic::AtomicU8::new(GEMM_MMA_VARIANT_AUTO);
@@ -209,10 +213,10 @@ static GEMM_MMA_VARIANT_FORCED: std::sync::atomic::AtomicU8 =
 /// restores env selection.
 ///
 /// Test hook: the env flags above are process-cached, and one test binary
-/// compares variants inside a single `#[test]`. Variants 2, 3 and 4 share the
-/// production eligibility gate (`perm_mode != 1 && rate == Integer(3) &&
-/// codebook == Mcg`) -- forcing them elsewhere falls back to 128X64 rather than
-/// running a kernel on a shape its host gate would never send it.
+/// compares variants inside a single `#[test]`. Variants 2, 3 and 4 use the
+/// folded-MCG 3 bpw gate. Variant 5 uses K4/MCG column-major input. Forcing a
+/// variant outside its gate falls back to 128X64 rather than running a kernel
+/// on a shape its host gate would never send it.
 pub fn force_gemm_mma_variant(variant: u8) {
     GEMM_MMA_VARIANT_FORCED.store(variant, std::sync::atomic::Ordering::Relaxed);
 }
@@ -5083,6 +5087,8 @@ impl LinearKernels {
             let forced = GEMM_MMA_VARIANT_FORCED.load(std::sync::atomic::Ordering::Relaxed);
             let mut variant = if forced != GEMM_MMA_VARIANT_AUTO {
                 forced
+            } else if env_flag("KAPLUMBA_K4_SMALL_PREFILL") {
+                GEMM_MMA_VARIANT_K4_128X64
             } else if env_flag("KAPLUMBA_MMA_4SG") {
                 GEMM_MMA_VARIANT_4SG
             } else if env_flag("KAPLUMBA_REGPIPE_K32") {
@@ -5108,11 +5114,16 @@ impl LinearKernels {
             let research_eligible = rate == Exl3Rate::Integer(3)
                 && codebook == Exl3Codebook::Mcg
                 && (perm_mode != 1 || variant == GEMM_MMA_VARIANT_REGPIPE);
+            let k4_eligible =
+                rate == Exl3Rate::Integer(4) && codebook == Exl3Codebook::Mcg && perm_mode == 1;
             if (variant == GEMM_MMA_VARIANT_REGPIPE
                 || variant == GEMM_MMA_VARIANT_REGPIPE_K32
                 || variant == GEMM_MMA_VARIANT_4SG)
                 && !research_eligible
             {
+                variant = GEMM_MMA_VARIANT_128X64;
+            }
+            if variant == GEMM_MMA_VARIANT_K4_128X64 && !k4_eligible {
                 variant = GEMM_MMA_VARIANT_128X64;
             }
             let max_threads = self.gemm_mma_pipeline.max_total_threads_per_threadgroup();
@@ -5133,6 +5144,14 @@ impl LinearKernels {
                     Some((
                         GEMM_MMA_VARIANT_REGPIPE_K32,
                         &self.gemm_mma_regpipe_k32_pipeline,
+                        (out_features / 64) as u64,
+                        256,
+                    ))
+                }
+                GEMM_MMA_VARIANT_K4_128X64 if out_features % 64 == 0 && max_threads >= 256 => {
+                    Some((
+                        GEMM_MMA_VARIANT_K4_128X64,
+                        &self.gemm_mma_pipeline,
                         (out_features / 64) as u64,
                         256,
                     ))
@@ -5161,7 +5180,13 @@ impl LinearKernels {
                         TensorRef::new(transformed, 0),
                         TensorRef::new(raw, 0),
                     ],
-                    params_bytes(&linear_params),
+                    params_bytes(&{
+                        let mut gemm_params = linear_params;
+                        if dispatched == GEMM_MMA_VARIANT_K4_128X64 {
+                            gemm_params.perm_mode |= GEMM_MMA_K4_DECODE_FLAG;
+                        }
+                        gemm_params
+                    }),
                     grid_x,
                     queries.div_ceil(128) as u64,
                     threads,

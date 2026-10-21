@@ -25,9 +25,9 @@ use profiler-instrumented rates as acceptance measurements.
 | `crates/engine/src/admission.rs` | Prices cache steady-state and transition peak | Keep estimates aligned with any measured cache behavior; reject unsafe runs rather than hiding paging |
 | `crates/kernels/src/attention.rs` and Metal sources | Selects split decode attention and prefill kernels by shape | Change only the measured bottleneck; preserve exact arithmetic/output |
 | `crates/kernels/src/linear.rs` | K4 small batches fall back to the generic 128-row GEMM | Future opt-in small-query pipeline selection; carry query tile with the selected pipeline and retain fallback controls |
-| `crates/kernels/src/linear.metal` | Generic K4 rate/codebook extraction and 128-row MMA | Preserve baseline as the exact control; correct misleading sub-128-tile comments only when implementing |
-| `crates/kernels/src/linear_prefill_k4.metal` (proposed) | Absent | Future isolated K4-only specialization/geometry experiments, appended to the shared Metal library |
-| `crates/kernels/tests/k4_small_prefill.rs` (proposed) | Absent | Future dispatch, raw/final-bit, tail, offset, fallback and bounds tests |
+| `crates/kernels/src/linear.metal` | Generic K4 rate/codebook extraction and 128-row MMA | Preserve baseline as exact control; T5b adds an opt-in two-word K4 decode mode to the existing MMA body. T5c onward add smaller geometries while preserving the same arithmetic |
+| `crates/kernels/tests/tile_mma_variants.rs` | 128x64 and prior T4 variant checks | T5b compares the actual K4 route against baseline, checks production shapes, packed offsets, raw/final bits, fallback and deliberate failure mutations |
+| `crates/kernels/src/linear_prefill_k4.metal` (proposed) | Absent | Retain as a possible home for further isolated shader helpers only if the small-tile work justifies it; T5b avoids duplicating the long MMA body |
 | `crates/engine/tests/k4_small_prefill_exact.rs` (proposed) | Absent | Future packer/CPU reference and production-entry/model exactness probes |
 | `crates/engine/examples/k4_prefill_probe.rs` (temporary, proposed) | Absent | Future single-model interleaved projection/TTFT qualification; remove temporary hooks after collecting evidence |
 | `crates/engine/tests/` | Existing focused and model-backed probes | Add regression probes that exercise the production dispatch and can fail when sabotaged |

@@ -10984,7 +10984,7 @@ kernel void linear_gemv_tiled(
 // the last bit (2.1603336e-3 normalised error against the CPU reference, all
 // of it from the fp16 weights).
 inline uint mma_tile_gbase(uint tk, uint tn, constant LinearParams &params, uint word_count) {
-    uint tile_idx = (params.perm_mode == 1u)
+    uint tile_idx = ((params.perm_mode & 1u) == 1u)
         ? (tn * (params.in_features / 16u) + tk)
         : (tk * params.tile_columns + tn);
     return 2u * tile_idx * word_count;
@@ -11049,7 +11049,7 @@ kernel void linear_gemm_mma(
     acc14.thread_elements()[0] = 0.0f; acc14.thread_elements()[1] = 0.0f;
     acc15.thread_elements()[0] = 0.0f; acc15.thread_elements()[1] = 0.0f;
 
-    // The window a trellis lane reads: three consecutive 32-bit words starting
+    // The generic window reads three consecutive 32-bit words starting
     // at `lo / 32` in the tile, wrapped into the tile's ring. Same arithmetic as
     // exl3_decode8, in variables shared with the dequant below. `gbase` is a
     // USHORT offset because `packed` is a `const device ushort *`, and the word
@@ -11061,15 +11061,22 @@ kernel void linear_gemm_mma(
             const uint w = tid + jw * THREADS;
             const uint t = w / 32u;
             const uint l = w & 31u;
-            const uint lo = (l * 8u + 1u) * ka + 256u * ka - 16u;
-            const uint i0 = lo / 32u;
-            const uint j0 = i0 >= word_count ? i0 - word_count : i0;
-            const uint j1 = j0 + 1u >= word_count ? j0 + 1u - word_count : j0 + 1u;
-            const uint j2 = j1 + 1u >= word_count ? j1 + 1u - word_count : j1 + 1u;
             const uint gbase = mma_tile_gbase(t / NTILES, group.x * NTILES + (t % NTILES), params, word_count);
-            pre[3u * jw + 0u] = trellis_word(packed + gbase, j0);
-            pre[3u * jw + 1u] = trellis_word(packed + gbase, j1);
-            pre[3u * jw + 2u] = trellis_word(packed + gbase, j2);
+            if ((params.perm_mode & 0x80000000u) != 0u) {
+                const uint j0 = (l + 31u) & 31u;
+                pre[3u * jw + 0u] = trellis_word(packed + gbase, j0);
+                pre[3u * jw + 1u] = trellis_word(packed + gbase, l);
+                pre[3u * jw + 2u] = 0u;
+            } else {
+                const uint lo = (l * 8u + 1u) * ka + 256u * ka - 16u;
+                const uint i0 = lo / 32u;
+                const uint j0 = i0 >= word_count ? i0 - word_count : i0;
+                const uint j1 = j0 + 1u >= word_count ? j0 + 1u - word_count : j0 + 1u;
+                const uint j2 = j1 + 1u >= word_count ? j1 + 1u - word_count : j1 + 1u;
+                pre[3u * jw + 0u] = trellis_word(packed + gbase, j0);
+                pre[3u * jw + 1u] = trellis_word(packed + gbase, j1);
+                pre[3u * jw + 2u] = trellis_word(packed + gbase, j2);
+            }
         }
     }
     for (uint kbase = 0; kbase < params.in_features; kbase += KCHUNK) {
@@ -11088,6 +11095,33 @@ kernel void linear_gemm_mma(
                 uint gbase = mma_tile_gbase(kbase / 16u + t / NTILES, group.x * NTILES + (t % NTILES), params, word_count);
                 uint state = fractional_window(packed + gbase, (kk & 15u) * 16u + (n & 15u), fractional_bits);
                 bstage[kk * BSTRIDE + n] = half(decode_state(state, params.codebook));
+            }
+        } else if ((params.perm_mode & 0x80000000u) != 0u) {
+            // Exact K4/MCG decode. Eight 16-bit states span only 44 bits, so
+            // the two ring words are sufficient: word[l-1] supplies the first
+            // 32 bits and word[l] the next 32. `j0` wraps at lane zero.
+            #pragma unroll
+            for (uint jw = 0u; jw < 2u; ++jw) {
+                const uint w = tid + jw * THREADS;
+                const uint t = w / 32u;
+                const uint l = w & 31u;
+                const uint r0 = (l & 3u) * 2u;
+                const uint c0 = l >> 2;
+                const ulong window = (ulong(pre[3u * jw]) << 32) | ulong(pre[3u * jw + 1u]);
+                #pragma unroll
+                for (uint j = 0u; j < 4u; ++j) {
+                    const uint rr = (t / NTILES) * 16u + r0 + (j & 1u) + ((j >> 1u) << 3u);
+                    #pragma unroll
+                    for (uint dc = 0u; dc < 2u; ++dc) {
+                        const uint i = j + 4u * dc;
+                        const uint state = uint((window >> (28u - 4u * i)) & 0xffffu);
+                        uint v = state * 0xCBAC1FEDu;
+                        v = 0x3b603b60u ^ (v & 0x8fff8fffu);
+                        bstage[rr * BSTRIDE + (t % NTILES) * 16u + c0 + dc * 8u] =
+                            half(float(as_type<half>((ushort)v) +
+                                       as_type<half>((ushort)(v >> 16))));
+                    }
+                }
             }
         } else if (ka == 3u && params.codebook == 1u) {
             // 7. `params.rate` and `params.codebook` are runtime values, and the
@@ -11191,15 +11225,22 @@ kernel void linear_gemm_mma(
                 const uint w = tid + jw * THREADS;
                 const uint t = w / 32u;
                 const uint l = w & 31u;
-                const uint lo = (l * 8u + 1u) * ka + 256u * ka - 16u;
-                const uint i0 = lo / 32u;
-                const uint j0 = i0 >= word_count ? i0 - word_count : i0;
-                const uint j1 = j0 + 1u >= word_count ? j0 + 1u - word_count : j0 + 1u;
-                const uint j2 = j1 + 1u >= word_count ? j1 + 1u - word_count : j1 + 1u;
                 const uint gbase = mma_tile_gbase((kbase + KCHUNK) / 16u + t / NTILES, group.x * NTILES + (t % NTILES), params, word_count);
-                pre[3u * jw + 0u] = trellis_word(packed + gbase, j0);
-                pre[3u * jw + 1u] = trellis_word(packed + gbase, j1);
-                pre[3u * jw + 2u] = trellis_word(packed + gbase, j2);
+                if ((params.perm_mode & 0x80000000u) != 0u) {
+                    const uint j0 = (l + 31u) & 31u;
+                    pre[3u * jw + 0u] = trellis_word(packed + gbase, j0);
+                    pre[3u * jw + 1u] = trellis_word(packed + gbase, l);
+                    pre[3u * jw + 2u] = 0u;
+                } else {
+                    const uint lo = (l * 8u + 1u) * ka + 256u * ka - 16u;
+                    const uint i0 = lo / 32u;
+                    const uint j0 = i0 >= word_count ? i0 - word_count : i0;
+                    const uint j1 = j0 + 1u >= word_count ? j0 + 1u - word_count : j0 + 1u;
+                    const uint j2 = j1 + 1u >= word_count ? j1 + 1u - word_count : j1 + 1u;
+                    pre[3u * jw + 0u] = trellis_word(packed + gbase, j0);
+                    pre[3u * jw + 1u] = trellis_word(packed + gbase, j1);
+                    pre[3u * jw + 2u] = trellis_word(packed + gbase, j2);
+                }
             }
         }
 

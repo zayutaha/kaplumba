@@ -140,15 +140,23 @@ candidate fixture evidence is being frozen in T5a.
     tests pass 4/4. Tokenizer-only; no model/GPU load.
   - Result: frozen fixture probe and implementation authorization status.
     Implementation commit: `96e4f1f7`.
-- [ ] **T5b — Qualify isolated K4 extraction with baseline geometry**
-  - Files: future `linear_prefill_k4.metal`, `linear.rs`,
-    `crates/kernels/tests/k4_small_prefill.rs`, notes.
+- [x] **T5b — Qualify isolated K4 extraction with baseline geometry**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`,
+    `crates/kernels/tests/tile_mma_variants.rs`, plan and notes.
   - Intent: add off-by-default 128x64 K4/MCG two-word extraction control and
-    explicit actual-variant reporting through production `encode_gemm`.
-  - Verify: extracted/staged half bits, raw FP32/final FP16 against baseline,
-    independent CPU reconstruction, legal offsets/ring wrap/fallbacks;
-    lane-zero and dispatch-fallback sabotages must fail. Existing K3/K8 paths
-    retain their selections. Compile errors are failures, not skipped probes.
+    explicit actual-variant reporting through production `encode_gemm`. The
+    new decode is gated within the existing MMA kernel to avoid duplicating its
+    long, exact accumulation body; small geometries remain later tasks.
+  - Verify: independent legacy-window CPU reconstruction for 2,097,152 states
+    and their MCG half results; raw FP32/final FP16 against baseline at query
+    tails 1/7/31/33/127/129 and all eight manifest projection shapes; packed
+    offset with prefix/suffix guards, lane-zero ring wrap, and ineligible
+    fallbacks. Corrupt lane-zero wrap and force dispatch fallback; both tests
+    must fail, then restore and rerun. K3/K8 paths retain their selection.
+    Metal compilation errors fail the test rather than skip it.
+  - Result: all exactness, fallback, default-off and opt-in environment tests
+    pass. The two deliberate mutations failed as expected. No model was loaded;
+    no speed claim is made. Commit to be recorded in implementation notes.
 - [ ] **T5c — Qualify 32x64/two-group tile**
   - Files: the T5b kernel/wrapper/tests, focused engine production-entry probe.
   - Intent: retain sixteen MMA chains per group, reduce padded rows to 32,

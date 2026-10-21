@@ -67,6 +67,48 @@ derived, or unverified.
   only load tokenizer metadata. No weights or model/GPU allocation were used.
 - Implementation/task commit: `96e4f1f7`.
 
+## T5b — K4 two-word decoder with the baseline tile
+
+- Added an opt-in K4/MCG column-major variant id (`5`) and
+  `KAPLUMBA_K4_SMALL_PREFILL=1`. Without the env flag or test override, K4
+  remains on the existing baseline; forced requests outside K4/MCG/colmajor
+  report the baseline variant. The test hook reports the route actually
+  dispatched.
+- Implementation divergence from the initial plan: the T5b decoder is a
+  uniform-flagged branch inside `linear_gemm_mma` in `linear.metal`, sharing
+  the existing named MMA accumulators and finalization body. This isolates
+  extraction and two-word prefetch while avoiding a second copy of the long
+  compute/store body. The low bit of `perm_mode` continues to select layout;
+  a high private bit marks the K4 decoder only for this MMA dispatch. Smaller
+  geometries remain separate T5c+ work.
+- K4 extraction loads `word[(lane+31)&31]` and `word[lane]`, then extracts all
+  eight states from the 44-bit window at shifts `28-4*i`. It preserves the
+  existing MCG integer multiply/mask and half add/convert sequence. CPU
+  differential test checks 8,192 seeded rings × 32 lanes × 8 states =
+  2,097,152 states, plus MCG staged half bits, against the original generic
+  3-word window equations.
+- `k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits` checks
+  Q=1/7/31/33/127/129 and all eight manifest projection shapes at Q=33.
+  K/N shapes are 5376×2048, 5376×4096, 8192×5376, 16384×5376,
+  21504×5376, 5376×8192, 5376×16384, and 5376×21504. Every candidate raw
+  FP32 bit and finalized FP16 bit matches forced baseline. The small-Q cases
+  also use a 16-byte nonzero packed offset and prefix/suffix canaries. The
+  candidate dispatch id is asserted beside output comparisons.
+- Default-off is asserted for AUTO K4; an isolated child process proves the
+  env switch selects variant 5; K4 row-major and K3/MCG column-major requests
+  fall back to variant 1. Existing T4/K3 variant tests also pass.
+- Fail-first probes: replacing both `(lane+31)&31` ring indices with `lane`
+  failed the GPU raw FP32 comparison at Q=1. Forcing every K4 request through
+  the fallback failed the dispatch-id assertion (actual 1, expected 5). Both
+  mutations were restored; the full focused test then passed.
+- Commands: `cargo check -p kaplumba-kernels`; `scripts/gpuq try -- cargo test
+  -p kaplumba-kernels --test tile_mma_variants -- --test-threads=1`. Result:
+  7 passed, 1 intentionally ignored, 5.54 s. `scripts/gpuq status` before GPU
+  test showed no holder and 1.8 GiB top-unused. No model instance was loaded.
+- This qualifies decoder correctness and dispatch only. No K4 model output,
+  prefill timing, TTFT, or speed improvement is claimed.
+- Implementation commit: recorded after T5b commit.
+
 ## T1a — TTFT path audit and probe repair
 
 - The existing integration probe initially failed because it expected the old
