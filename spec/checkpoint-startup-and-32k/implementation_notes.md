@@ -1,0 +1,52 @@
+# Implementation notes
+
+Implementation is in progress. T1 is complete and committed; subsequent tasks
+remain open.
+
+## Discovery
+
+- CLI prints `loading ...` before `TextModel::load_from_dir_with_force_load`.
+- Loader acquires the process-wide GPU lock, then `inspect_model_dir` runs.
+- For column-major 4 bpw, `inspect_model_dir` calls
+  `preflight_column_major_manifest`; `repack_manifest::load_and_verify` invokes
+  `inventory_files`, whose `hash_file` reads and BLAKE3-hashes every checkpoint
+  file using an 8 MiB buffer. The installed repacked checkpoint is
+  20,041,212,740 B. This accounts for the silent pre-load delay on an
+  uncontended launch. Lock contention is separately announced and queued.
+- `model_context_limit` and CLI/server consumers already share one helper. The
+  configured hard ceiling is 32,768. `default_context_limit_for_bpw` currently
+  returns 16,384 for every `bits >= 4.0`; `KAPLUMBA_CONTEXT_LIMIT=32768` already
+  opts into 32k. Model metadata declares 262,144 positions, so the 32k global
+  ceiling remains binding.
+- User selected a persistent identity cache with cold/full hash fallback and
+  visible status; accepted the cache's stated limitation for intentional
+  same-metadata content replacement; confirmed 32k for all routes and all
+  rates currently grouped as `>=4.0`, with normal admission unchanged and
+  existing forced chat semantics preserved.
+
+## T1 — persistent verification cache
+
+- Commit: `471bc05f59e4c0ae1aaf7be155e611dbbed0c921`.
+- Added versioned JSON cache records keyed by canonical root + manifest digest.
+  Each record stores sorted manifest file digests and Unix device, inode,
+  size, mtime sec/nsec, and ctime sec/nsec. Warm hits still read and validate
+  the manifest/sidecar and enumerate checkpoint files; payload bytes are not
+  read. Misses hash all files with the existing BLAKE3 path and only cache if
+  the identity snapshot is unchanged during the hash.
+- Cache writes use a unique create-new temporary sibling, `sync_all`, and
+  rename. Unreadable/malformed records and cache write errors do not bypass
+  full verification. No cache root is available if neither `KAPLUMBA_HOME`
+  nor `HOME` is set; this safely disables warm hits.
+- Focused command: `cargo test -p kaplumba-engine --lib
+  repack_manifest::tests::`. Result: 10 passed. The fixture cold pass hashed
+  14 bytes; warm pass hashed 0. Same-size payload mutation was rejected;
+  malformed cache and a cache path blocked by a regular file both performed
+  full verification successfully.
+- Required sabotage: changed the cache version comparison to `u32::MAX`, then
+  ran `cargo test -p kaplumba-engine --lib
+  repack_manifest::tests::verification_cache_hashes_cold_hits_warm_and_rehashes_changed_payload
+  -- --exact`. It failed with `assertion failed: warm.cache_hit`. Restored the
+  comparison and reran all 10 focused tests successfully.
+- Remaining coverage is assigned to T2: added/removed/symlink entries, restored
+  timestamps, file replacement, manifest/cache isolation, and concurrent
+  mutation. No large-checkpoint cold/warm timing has been collected yet.
