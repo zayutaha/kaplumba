@@ -446,7 +446,7 @@ candidate fixture evidence is being frozen in T5a.
     gains +5.67% then -0.66% (A/A spread 3.88%, then 7.07%), and Q29 gains
     +5.50% then +5.99% (A/A spread 4.47%, then 6.59%). Neither repeated result
     exceeded max(5%, A/A spread), so the candidate was removed. Evidence:
-    `evidence/k4-direct32-a-results.md`. Commit pending.
+    `evidence/k4-direct32-a-results.md`. Commit: `6e25c8ad`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
