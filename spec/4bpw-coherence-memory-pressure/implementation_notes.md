@@ -914,3 +914,22 @@ preserve them and stage only the files owned by each task.
   math, cache representation, or generated token quality. If the OS leaves pages
   unlocked, paging can still lower speed or cause the load/generation to fail.
 - Code/spec commit: `febd3f70`; task ledger closure follows separately.
+
+## T9b — default vocabulary-head pin policy
+
+- User selected the first swap-reduction candidate: keep layer trellises pinned
+  and leave the vocabulary head unpinned by default. No model load is authorized
+  for this task.
+- New opt-in `KAPLUMBA_PIN_VOCAB_HEAD=1` restores head pinning for comparison;
+  legacy `KAPLUMBA_UNPIN_VOCAB_HEAD` wins if both are present. Disabling all
+  trellis pinning still disables the head as well.
+- Expected gain is up to 1,409,302,528 B of reclaimable clean file-backed pages.
+  This is a policy estimate, not a measured reduction in swap. Speed and page-in
+  behavior remain unverified until the required interleaved model A/B runs.
+- `cargo test -p kaplumba-engine --lib
+  weights::tests::vocabulary_head_is_unpinned_by_default_and_requires_explicit_opt_in
+  -- --exact` passed without loading a model. Reversing the default made it fail
+  at `!vocabulary_head_pin_enabled(true, false, false)`; restored test passed.
+- `git diff --check` passed. `cargo fmt --check` reports existing formatting
+  differences in unrelated server files and pre-existing sections of
+  `weights.rs`; those unrelated hunks were not included.

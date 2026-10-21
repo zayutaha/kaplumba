@@ -7,9 +7,11 @@
 The CLI passes a force-admission option into the model loader only when the
 resolved mode is interactive chat (`--chat` or its existing implicit terminal
 form). The loader combines that option with the existing literal environment
-override. It still builds and applies the normal residency plan, including full
-weight pinning. Prompt, benchmark, and server paths keep their current admission
-policy. When interactive chat is
+override. It still builds and applies the normal residency plan, keeping layer
+trellises pinned while leaving the vocabulary head unpinned by default. Set
+`KAPLUMBA_PIN_VOCAB_HEAD=1` to opt into head pinning; the existing
+`KAPLUMBA_UNPIN_VOCAB_HEAD` setting takes precedence. Prompt, benchmark, and
+server paths keep their current admission policy. When interactive chat is
 force-loaded, a failed OS page lock leaves the affected bytes evictable but does
 not abort; the complete pin plan is still attempted and the exact shortfall is
 logged. Ordinary loads continue to reject incomplete pinning. No process
@@ -321,7 +323,8 @@ run concurrently, and worktrees use separate `CARGO_TARGET_DIR` values.
   rejection, context selection, KV steady/transition bytes, and reset capacity.
 - Real 1k/2k/8k/16k runs with `/usr/bin/time -l` and system telemetry.
 - Three or more interleaved A/B pairs for head pinned/unpinned and any proposed
-  layer-pin reduction, with short and 16k decode.
+  layer-pin reduction, with short and 16k decode. Current unpinned default is
+  provisional until these measurements are collected.
 - For R13, at least ten interleaved short-context source/repack CLI pairs,
   using the fixed `Write a detailed explanation of why the sky is blue.
   Continue until the explanation is complete.` prompt and 200 greedy tokens,
@@ -341,7 +344,7 @@ Every coverage claim records its deliberate failure in
 | Complete repack validation is slow | Repacking is offline; retain streaming memory bounds and expose progress, never weaken validation |
 | A checkpoint-wide column-major label misdescribes the copied row-major head | Persist the explicit head layout override and reject a mismatched manifest before mapping |
 | Load-time full digests delay startup | Keep hashing streaming and parallel by shard, report verification time separately, and never weaken the trust gate |
-| Unpinning the 1.409 GB head hurts decode or causes page-ins | Keep it in the required pinned set and pursue KV/system headroom; no speed regression is accepted |
+| Unpinning the 1.409 GB head hurts decode or causes page-ins | Revert the default to pinned; keep the explicit comparison switch and pursue KV/system headroom |
 | Layer trellis cannot be reduced without decode collapse | Keep all layer trellises pinned; reject when wire or physical budget cannot support the model |
 | 20% headroom at 16k is physically unattainable | Normal load remains rejected; do not weaken quality, speed, or memory criteria without a spec amendment confirmed by the user |
 | KV shrink adds reset latency | Measure it; reset latency is secondary to released memory and must not affect decode hot path |

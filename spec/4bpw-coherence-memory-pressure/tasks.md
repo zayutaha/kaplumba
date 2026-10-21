@@ -101,6 +101,19 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     restored test, lock-failure regression test, engine check, and diff check
     pass. Commit: `2bb7b3e4`.
 
+- [x] **T9b — Leave vocabulary-head pages reclaimable by default**
+  - Files: `weights.rs`, residency policy tests, this spec and implementation
+    notes.
+  - Intent: keep transformer-layer trellises pinned, default the 1.409 GB head
+    to clean unpinned file-backed pages, and provide
+    `KAPLUMBA_PIN_VOCAB_HEAD=1` for comparison. This may reduce swap pressure;
+    decode/page-in impact remains unmeasured.
+  - Verify: focused non-model policy test covers default-off, literal `=1`
+    opt-in, legacy opt-out precedence, and global pin disable. Reversing the
+    default made it fail at `!vocabulary_head_pin_enabled(true, false, false)`;
+    restored test passes. No model was loaded. T9 A/B and swap acceptance remain
+    open. Commit hash recorded after implementation.
+
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
   - Intent: account and lock layer/head ranges separately, preflight required-hot

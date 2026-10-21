@@ -186,9 +186,12 @@ or chat equivalence.
 2. The required pinned set is selected by measured decode sensitivity. Layer
    trellises remain pinned unless an interleaved test proves a smaller set has no
    statistically significant decode regression or sustained page-in traffic.
-3. The vocabulary head remains clean and file-backed. It is left unpinned only
-   if three interleaved A/B pairs show no meaningful decode loss, no sustained
-   model-file page-ins, and zero swap growth at short and 16k context.
+3. The vocabulary head remains clean and file-backed. It is unpinned by default
+   to reduce wired-memory pressure; `KAPLUMBA_PIN_VOCAB_HEAD=1` restores head
+   pinning for comparison. This is a provisional policy until three interleaved
+   A/B pairs establish decode impact, sustained model-file page-ins, and swap
+   growth at short and 16k context. Revert the default if it violates the
+   existing speed or page-in gates.
 4. The engine must determine whether the required pinned set can be locked
    before accepting the load. It must not attempt an oversized all-weight lock,
    discover a partial `mlock` failure, and silently continue with an unproven
