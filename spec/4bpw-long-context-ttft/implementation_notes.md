@@ -519,3 +519,8 @@ derived, or unverified.
   0.54%, 0.54%, 0.79%. Retired/removed. Data:
   `evidence/k4-32x128-k64-results.md` and
   `evidence/k4-32x128-k64-probe.csv`. No model loaded; <300 ms remains unmet.
+- T5g11 KCHUNK48 was cancelled at user direction before implementation. The
+  candidate code had been briefly drafted locally, then reverted before any
+  build, test, or benchmark. `linear.rs`, `linear_prefill_k4.metal`, and
+  `tile_mma_variants.rs` contain no KCHUNK48 change. Updated plan/task tracking
+  to close the experiment; pivoting to a non-tile-splitting optimization class.

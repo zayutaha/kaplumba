@@ -385,17 +385,14 @@ candidate fixture evidence is being frozen in T5a.
     +1.85%, +2.73%; A/A deltas were 0.93%, 0.54%, 0.54%, 0.79%. Retired and
     removed. Results: `evidence/k4-32x128-k64-results.md`; no model loaded.
     Evidence commit: `9c41f5a8`.
-- [ ] **T5g11 — Measure KCHUNK48 on divisible K4 shapes**
-  - Files: K4 Metal candidate, dispatch metadata, exactness/fallback tests,
-    temporary weighted probe, evidence and implementation notes.
-  - Intent: test six MMA steps per chunk on K=5,376 and 21,504 while retaining
-    the existing 32x64/4SG output tile. Other K dimensions must use the current
-    route because they are not divisible by 48.
-  - Verify: actual variant selection on divisible shapes and fallback on
-    K=8,192/16,384; pipeline resource report; raw/final bit equality across
-    query boundaries, offsets and all eight shapes; wrong K-increment sabotage;
-    10-rep weighted GPU-timestamped A/B/A at Q=28,29,33,51. Retire unless gain
-    exceeds max(5%, A/A spread). No model load/default change.
+- [x] **T5g11 — Cancelled KCHUNK48 experiment**
+  - Files: `plan.md`, `tasks.md`, `implementation_notes.md`.
+  - Intent: close the proposed KCHUNK48 follow-up after user direction to stop
+    further KCHUNK/tile-shape splitting and try a different optimization class.
+  - Verify: confirm no candidate code remains in the production kernel/dispatch
+    or test files; no model or GPU benchmark was run for KCHUNK48.
+  - Result: cancelled before implementation; no code/test/benchmark. Plan and
+    mapping updated. Commit: pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
