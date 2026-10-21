@@ -213,6 +213,8 @@ pub const GEMM_MMA_VARIANT_K4_32X64_2SG: u8 = 6;
 pub const GEMM_MMA_VARIANT_K4_32X64_4SG: u8 = 7;
 /// T5 candidate: K4/MCG 32x32 tile distributed over four SIMD groups.
 pub const GEMM_MMA_VARIANT_K4_32X32_4SG: u8 = 8;
+/// T5g2 candidate: K4/MCG 32x64 tile with empty row fragments skipped.
+pub const GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL: u8 = 9;
 const GEMM_MMA_K4_DECODE_FLAG: u32 = 1 << 31;
 
 static GEMM_MMA_VARIANT_FORCED: std::sync::atomic::AtomicU8 =
@@ -607,6 +609,8 @@ pub struct LinearKernels {
     gemm_mma_k4_32x64_4sg_pipeline: ComputePipelineState,
     /// T5e: 32 query rows x 32 columns on four SIMD groups, with K4/MCG decode.
     gemm_mma_k4_32x32_4sg_pipeline: ComputePipelineState,
+    /// T5g2: T5d tile, with simdgroups skipping wholly invalid 8-row work.
+    gemm_mma_k4_32x64_4sg_tail_pipeline: ComputePipelineState,
     mrhs_repacked_m4: ComputePipelineState,
     mrhs_repacked_m8: ComputePipelineState,
     mrhs_repacked_m16: ComputePipelineState,
@@ -922,6 +926,8 @@ impl LinearKernels {
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x64_4sg")?;
         let gemm_mma_k4_32x32_4sg_pipeline =
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x32_4sg")?;
+        let gemm_mma_k4_32x64_4sg_tail_pipeline =
+            pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x64_4sg_tail")?;
         let mrhs_repacked_m4 = pipeline_audit::build(
             &device,
             &library,
@@ -1012,6 +1018,7 @@ impl LinearKernels {
             gemm_mma_k4_32x64_2sg_pipeline,
             gemm_mma_k4_32x64_4sg_pipeline,
             gemm_mma_k4_32x32_4sg_pipeline,
+            gemm_mma_k4_32x64_4sg_tail_pipeline,
             mrhs_repacked_m4,
             mrhs_repacked_m8,
             mrhs_repacked_m16,
@@ -5231,6 +5238,21 @@ impl LinearKernels {
                         GEMM_MMA_VARIANT_K4_32X32_4SG,
                         &self.gemm_mma_k4_32x32_4sg_pipeline,
                         (out_features / 32) as u64,
+                        32,
+                        128,
+                    ))
+                }
+                GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL
+                    if out_features % 64 == 0
+                        && self
+                            .gemm_mma_k4_32x64_4sg_tail_pipeline
+                            .max_total_threads_per_threadgroup()
+                            >= 128 =>
+                {
+                    Some((
+                        GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL,
+                        &self.gemm_mma_k4_32x64_4sg_tail_pipeline,
+                        (out_features / 64) as u64,
                         32,
                         128,
                     ))

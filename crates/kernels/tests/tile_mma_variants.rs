@@ -46,9 +46,10 @@ use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
     GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_32X32_4SG,
-    GEMM_MMA_VARIANT_K4_32X64_2SG, GEMM_MMA_VARIANT_K4_32X64_4SG, GEMM_MMA_VARIANT_K4_128X64,
-    GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels,
-    PrefillEncodeRequest, clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
+    GEMM_MMA_VARIANT_K4_32X64_2SG, GEMM_MMA_VARIANT_K4_32X64_4SG,
+    GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE,
+    GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest,
+    clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Device, MTLResourceOptions};
 
@@ -87,6 +88,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_K4_32X64_2SG => "k4_32x64_2sg",
         GEMM_MMA_VARIANT_K4_32X64_4SG => "k4_32x64_4sg",
         GEMM_MMA_VARIANT_K4_32X32_4SG => "k4_32x32_4sg",
+        GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL => "k4_32x64_4sg_tail",
         GEMM_MMA_VARIANT_NONE => "none",
         _ => "auto/unknown",
     }
@@ -302,6 +304,7 @@ fn run_layout_with_offset(
     let padded_rows = if variant == GEMM_MMA_VARIANT_K4_32X64_2SG
         || variant == GEMM_MMA_VARIANT_K4_32X64_4SG
         || variant == GEMM_MMA_VARIANT_K4_32X32_4SG
+        || variant == GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL
     {
         0
     } else {
@@ -650,7 +653,9 @@ fn assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(variant:
     let kernels = LinearKernels::new().expect("all K4 candidate pipelines must compile");
     let rate = Exl3Rate::Integer(4);
 
-    for queries in [1usize, 7, 15, 16, 17, 31, 32, 33, 39, 40, 41, 63, 64, 65] {
+    for queries in [
+        1usize, 7, 8, 9, 15, 16, 17, 28, 29, 31, 32, 33, 39, 40, 41, 43, 47, 48, 51, 63, 64, 65,
+    ] {
         let (in_features, out_features) = (256, 256);
         let input = activations(queries, in_features);
         let input_signs = signs(in_features, 3);
@@ -1148,5 +1153,12 @@ fn env_flags_reach_the_dispatch() {
 fn k4_32x32_four_group_tile_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_32X32_4SG,
+    );
+}
+
+#[test]
+fn k4_32x64_four_group_tail_skip_preserves_bits_on_query_and_projection_tails() {
+    assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
+        GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL,
     );
 }

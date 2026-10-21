@@ -417,3 +417,11 @@ derived, or unverified.
 - T5g1 one-word-per-lane shuffle arm was exact under bitwise checks; corrupt
   lane wrap failed as expected. Interleaved four-query weighted runs showed
   2–3% slower than variant7. It was removed; no default route changed.
+- T5g2 tail-skip variant id9 keeps shared-weight staging/barriers unconditional
+  and skips only a whole invalid SIMD-group fragment or its second 8-row MMA
+  chain. Exactness passed the expanded 22-query boundary matrix, offsets, and
+  eight shapes. Predicate inversion failed at Q9 as expected. Weighted probe
+  (`evidence/k4-tail-probe.csv`): +2.7–4.4% only at Q33–39, while 28/29 and
+  41–51 regress 4.2–10.9%; same-arm repeat medians 0.77/0.67%. It misses the
+  5% usefulness gate and remains forced-only. The full result and limitations
+  are in `evidence/k4-tail-results.md`; probe source was removed after capture.

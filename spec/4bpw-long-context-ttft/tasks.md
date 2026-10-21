@@ -228,13 +228,20 @@ candidate fixture evidence is being frozen in T5a.
     slower than the same 32x64/4SG two-word decoder; it was removed. Evidence:
     `evidence/k4-prefill-probe-with-shuffle.csv`. Recorded with T5f in
     commit `1f912cea`.
-- [ ] **T5g2 — Reduce only invalid tail-fragment work if warranted**
+- [x] **T5g2 — Reduce only invalid tail-fragment work if warranted**
   - Files: selected experimental kernel and tail/shape probes, notes.
   - Intent: skip wholly invalid 8-row fragments without skipping valid K work
     or barriers. Consider a ≤16-row tile only if measurements justify it.
   - Verify: Q=7/8/9,15/16/17,31/32/33,39/40/41,47/48,63/64/65;
     tight input bounds, stale scratch poisoning and live-row/tail sabotages.
     Measure the extra weight-sweep cost rather than assuming padding savings.
+  - Result: exact raw/final bits pass for Q=1,7,8,9,15,16,17,28,29,31,32,33,
+    39,40,41,43,47,48,51,63,64,65 and all eight projection shapes at Q=33.
+    Reversing the live-fragment predicate failed exactness at Q=9; restored
+    test passed. Weighted A/B: +2.7–4.4% at Q=33–39, −4.2–10.9% on other
+    fixture sizes; no size clears the 5% benefit gate. Kept forced-only as a
+    diagnostic for tile composition. Results: `evidence/k4-tail-results.md`.
+    Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
