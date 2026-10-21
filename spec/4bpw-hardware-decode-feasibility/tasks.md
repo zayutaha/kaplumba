@@ -15,26 +15,38 @@ its hash immediately afterward in the ledger.
     no performance claim based on hypothetical savings, and documentation diff.
   - Outcome: scope/threshold confirmed; source/evidence paths and arithmetic
     checked; R1–R10 map to T1–T7; no unmeasured optimization qualifies.
-  - Commit: pending initial documentation commit; hash recorded immediately after.
+  - Commit: `61a26335`.
 
-- [ ] **T1 — Establish current comparison and tooling feasibility**
+- [x] **T1 — Establish current comparison and tooling feasibility**
   - Files: spec evidence and notes; existing tools/executables only.
   - Intent: record source/binary/tool identities, flags and current GPU/memory
     state; check actual K4 route and existing counter/export capabilities.
   - Verify: nonempty supported tool output, truthful limits for missing temporary
     probes/tool components; distinguish source inspection from actual model
     dispatch. Do not load a model to bypass failed admission conditions.
-  - Commit: pending.
+  - Outcome: exact source/probe/release identities recorded; native capture and
+    profiling tools exist; `metal-objdump` unavailable (exit 72). No fresh
+    full-model baseline/dispatch assertion is made: reported availability
+    0.4–2.1 GiB was below the project's 14 GiB warning threshold.
+  - Commit: pending verification-inventory commit.
 
-- [ ] **T2 — Validate bounded capture and a complete decode timeline**
+- [ ] **T2a — Validate bounded projection capture**
   - Files: spec evidence/notes; temporary outputs from unchanged existing probes
     and profiling tools, outside product sources.
-  - Intent: reproduce native exact-K4 projection observation; obtain a useful
-    normal-decode timeline if existing tools and memory permit it.
+  - Intent: reproduce native exact-K4 projection observation without loading
+    a model, using the unchanged archived capture probe.
   - Verify: PSO/source/math/geometry identity, supported nonempty counter exports,
     units and trace scope, observer-effect limits, bounded capture footprint,
-    orderly termination and GPU cleanup. Empty/missing exports are failures;
-    model timeline unavailable leaves this task incomplete.
+    orderly termination and GPU cleanup. Empty/missing exports are failures.
+  - Commit: pending.
+
+- [ ] **T2b — Validate a complete normal-decode timeline**
+  - Files: spec evidence/notes; existing profiling tools and release CLI.
+  - Intent: obtain nonempty events for ordinary decode under valid model-memory
+    conditions, and quantify recording perturbation versus unprofiled execution.
+  - Verify: normal admission, actual checkpoint routes, GPU/CPU time correlation,
+    no duplicated model capture resources, complete events and known observer
+    effects. Currently deferred for memory conditions; no timeline claim.
   - Commit: pending.
 
 - [ ] **T3 — Attribute expensive work and competing explanations**

@@ -83,3 +83,19 @@
   unimplemented. This documentation check makes no runtime coverage claim.
 - Use the `caveman-commit` skill only for concise commit-message composition;
   repository AGENTS.md supplies the authorization/requirement to commit steps.
+- T0 documentation commit: `61a26335`.
+
+## T1 — Verification inventory
+
+- Rechecked release/probe/Metal source identities and Xcode/Swift versions;
+  `evidence/tool-identities.log` records output. Release SHA remains unchanged.
+  `xcrun --find metal-objdump` exits 72; exact error in `evidence/disassembler.log`.
+- Current `native_capture.swift` source SHA and rebuilt executable SHA exactly
+  match historical F3. Compiled unchanged outside the repository; no new source.
+- Current availability remained 0.4–2.1 GiB top-unused while global swap was
+  1654 MiB. Do not misstate this as a freshly attempted admission rejection:
+  no full-model load was attempted under that warning. Current actual-checkpoint
+  dispatch and unprofiled 31/200 baseline remain unavailable.
+- T2 split into bounded projection capture (T2a) and full-model timeline (T2b),
+  after amending the plan. The former can be verified now; the latter remains
+  a real missing requirement and must not inherit the synthetic results.

@@ -195,7 +195,8 @@ scope, and validation/exclusion reason. Omit secrets from environment records.
 
 ## Dependencies, risks, and fallbacks
 
-Execute T0 -> T1 -> T2 -> T3 -> T4. T4 can reject or defer a mechanism. T5 needs
+Execute T0 -> T1 -> T2a -> T2b -> T3 -> T4. T4 can reject or defer a mechanism
+early when required evidence is unavailable. T5 needs
 new-prototype authorization and a passing budget. T6 follows exactness; T7 owns
 the final decision and future integration recommendation. Existing-code checks
 may proceed now, but cannot silently count as T5 implementation.
@@ -210,8 +211,8 @@ insufficient evidence and leave implementation unqualified.
 | Requirement | Tasks |
 |---|---|
 | R1 comparison identity | T1, T6 |
-| R2 instrument validation | T1, T2 |
-| R3 complete-step diagnosis | T2, T3 |
+| R2 instrument validation | T1, T2a, T2b |
+| R3 complete-step diagnosis | T2b, T3 |
 | R4 causal mechanism | T3, T4 |
 | R5 time budget | T4 |
 | R6 exactness/reachability | T5, T6 |

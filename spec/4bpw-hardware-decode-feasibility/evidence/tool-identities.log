@@ -1,0 +1,39 @@
+Commands: xcrun xctrace version; xcrun xctrace list templates; swiftc --version;
+shasum -a 256 on the release CLI, unchanged archived probe, three Metal sources,
+and rebuilt temporary probe. All completed with exit 0.
+
+xctrace version 27.1 (27A9275)
+== Standard Templates ==
+Activity Monitor
+Allocations
+Animation Hitches
+App Launch
+Audio System Trace
+CPU Counters
+CPU Profiler
+Core AI
+Data Persistence
+File Activity
+Foundation Models
+Game Memory
+Game Performance
+Game Performance Overview
+Leaks
+Logging
+Metal System Trace
+Network
+Power Profiler
+Processor Trace
+RealityKit Trace
+Swift Concurrency
+SwiftUI
+System Trace
+Time Profiler
+swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+Target: arm64-apple-macosx27.0.0
+ed975284ffece868574c6ca6232b8816810df27291c09043a1b9e7892501cb77  target/release/kaplumba
+f3cc1fac3a47d9cabd9c18a08d34487270ee0a1e37a9e363e1a5f902bf897924  spec/4bpw-decode-15_8/research/native_capture.swift
+c0390649583bf3df7b637725012b876337d17f232c025bd260b41595397c978b  crates/kernels/src/linear.metal
+9e687afc522e536aea381fe36bf49c0153a5348accca85a266acb71fc154f31b  crates/kernels/src/linear_repacked.metal
+806e1ad1e62b583a26289a129a20629142cac61b97c52105daf1b3f603403213  crates/kernels/src/crux3_decode_algebra.metal
+14a68a748ff4c5bc47208c3d2c620ffe7cb8bde18314f3f47a0e6866df23d0f8  /tmp/kaplumba-hw-feasibility-20261021/native_capture
