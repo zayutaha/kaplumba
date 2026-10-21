@@ -1225,10 +1225,51 @@ fn preflight_column_major_manifest(
             "required 4 bpw column-major repack manifest is missing",
         ));
     }
-    let manifest = repack_manifest::load_and_verify(model_dir)
-        .map_err(|error| manifest_error(model_dir, error.to_string()))?;
+    let verification_started = std::time::Instant::now();
+    let verified = repack_manifest::load_and_verify_with_cache_progress(model_dir, |phase| {
+        match phase {
+            repack_manifest::VerificationPhase::FullHash => eprintln!(
+                "checkpoint verification: hashing all payload files (cache miss or changed identity)"
+            ),
+            repack_manifest::VerificationPhase::CacheHit => eprintln!(
+                "checkpoint verification: cached digests accepted after file identity check"
+            ),
+        }
+    })
+    .map_err(|error| {
+        eprintln!(
+            "checkpoint verification failed after {:.2}s",
+            verification_started.elapsed().as_secs_f64()
+        );
+        manifest_error(model_dir, error.to_string())
+    })?;
+    eprintln!(
+        "{}",
+        format_checkpoint_verification_summary(
+            verified.cache_hit,
+            verified.bytes_hashed,
+            verification_started.elapsed()
+        )
+    );
+    let manifest = verified.manifest;
     verify_manifest_descriptor(model_dir, &manifest, expected_format)?;
     Ok(manifest)
+}
+
+fn format_checkpoint_verification_summary(
+    cache_hit: bool,
+    bytes_hashed: u64,
+    elapsed: std::time::Duration,
+) -> String {
+    let mode = if cache_hit {
+        "metadata cache hit"
+    } else {
+        "full BLAKE3 hash"
+    };
+    format!(
+        "checkpoint verification complete: {mode}, hashed {bytes_hashed} payload bytes in {:.2}s",
+        elapsed.as_secs_f64()
+    )
 }
 
 fn verify_manifest_descriptor(
@@ -1458,6 +1499,19 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn formats_full_hash_and_cache_hit_verification_summaries() {
+        let elapsed = std::time::Duration::from_millis(1250);
+        assert_eq!(
+            format_checkpoint_verification_summary(false, 20_000_000_000, elapsed),
+            "checkpoint verification complete: full BLAKE3 hash, hashed 20000000000 payload bytes in 1.25s"
+        );
+        assert_eq!(
+            format_checkpoint_verification_summary(true, 0, elapsed),
+            "checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 1.25s"
+        );
+    }
 
     fn temp_dir(name: &str) -> PathBuf {
         let id = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);

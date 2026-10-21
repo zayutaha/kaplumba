@@ -106,6 +106,12 @@ pub struct VerifiedManifest {
     pub bytes_hashed: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerificationPhase {
+    FullHash,
+    CacheHit,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum ManifestError {
     #[error("manifest I/O error at {path}: {source}")]
@@ -603,16 +609,50 @@ pub fn load_and_verify_with_cache(root: &Path) -> Result<VerifiedManifest, Manif
     load_and_verify_using_cache_dir(root, None)
 }
 
+pub fn load_and_verify_with_cache_progress(
+    root: &Path,
+    on_phase: impl FnMut(VerificationPhase),
+) -> Result<VerifiedManifest, ManifestError> {
+    load_and_verify_using_cache_dir_with_progress(root, None, on_phase)
+}
+
 fn load_and_verify_using_cache_dir(
     root: &Path,
     cache_dir_override: Option<&Path>,
 ) -> Result<VerifiedManifest, ManifestError> {
-    load_and_verify_using_cache_dir_with_hook(root, cache_dir_override, || {})
+    load_and_verify_using_cache_dir_with_progress_and_hook(root, cache_dir_override, |_| {}, || {})
 }
 
 fn load_and_verify_using_cache_dir_with_hook(
     root: &Path,
     cache_dir_override: Option<&Path>,
+    after_hash: impl FnOnce(),
+) -> Result<VerifiedManifest, ManifestError> {
+    load_and_verify_using_cache_dir_with_progress_and_hook(
+        root,
+        cache_dir_override,
+        |_| {},
+        after_hash,
+    )
+}
+
+fn load_and_verify_using_cache_dir_with_progress(
+    root: &Path,
+    cache_dir_override: Option<&Path>,
+    on_phase: impl FnMut(VerificationPhase),
+) -> Result<VerifiedManifest, ManifestError> {
+    load_and_verify_using_cache_dir_with_progress_and_hook(
+        root,
+        cache_dir_override,
+        on_phase,
+        || {},
+    )
+}
+
+fn load_and_verify_using_cache_dir_with_progress_and_hook(
+    root: &Path,
+    cache_dir_override: Option<&Path>,
+    mut on_phase: impl FnMut(VerificationPhase),
     after_hash: impl FnOnce(),
 ) -> Result<VerifiedManifest, ManifestError> {
     let manifest_path = root.join(MANIFEST_FILE);
@@ -658,6 +698,7 @@ fn load_and_verify_using_cache_dir_with_hook(
             && inventory_cached_identities(root, &manifest.destination_files)
                 .is_ok_and(|observed| observed == cache.files)
         {
+            on_phase(VerificationPhase::CacheHit);
             return Ok(VerifiedManifest {
                 manifest,
                 cache_hit: true,
@@ -666,6 +707,7 @@ fn load_and_verify_using_cache_dir_with_hook(
         }
     }
 
+    on_phase(VerificationPhase::FullHash);
     let before = inventory_cached_identities(root, &manifest.destination_files).ok();
     let observed_files = inventory_files(root)?;
     if observed_files != manifest.destination_files {
@@ -852,12 +894,22 @@ mod tests {
         let manifest = fixture_manifest(&root);
         write_manifest(&root, &manifest).unwrap();
 
-        let cold = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        let mut cold_phases = Vec::new();
+        let cold = load_and_verify_using_cache_dir_with_progress(&root, Some(&cache), |phase| {
+            cold_phases.push(phase)
+        })
+        .unwrap();
         assert!(!cold.cache_hit);
         assert_eq!(cold.bytes_hashed, 14);
-        let warm = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        assert_eq!(cold_phases, [VerificationPhase::FullHash]);
+        let mut warm_phases = Vec::new();
+        let warm = load_and_verify_using_cache_dir_with_progress(&root, Some(&cache), |phase| {
+            warm_phases.push(phase)
+        })
+        .unwrap();
         assert!(warm.cache_hit);
         assert_eq!(warm.bytes_hashed, 0);
+        assert_eq!(warm_phases, [VerificationPhase::CacheHit]);
 
         fs::write(root.join("weights.bin"), b"broken payload").unwrap();
         let changed = load_and_verify_using_cache_dir(&root, Some(&cache))

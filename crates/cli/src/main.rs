@@ -99,7 +99,7 @@ fn run() -> Result<(), String> {
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or("local model");
-    eprintln!("loading {} ...", quantization.display_label(model_name));
+    eprintln!("preparing {} ...", quantization.display_label(model_name));
     let load_started = Instant::now();
     // Interactive chat defaults to forced admission because it is an explicit
     // user-facing request to load and chat. The loader still applies its normal

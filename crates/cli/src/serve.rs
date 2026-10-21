@@ -39,7 +39,7 @@ pub fn run(model_path: &Path, port: u16) -> Result<(), String> {
     let store = ChatStore::open(&store_path).map_err(|error| error.to_string())?;
     let load_path = model_path.clone();
     let worker = Arc::new(RunWorker::start(move || {
-        eprintln!("loading {} ...", load_path.display());
+        eprintln!("preparing model {} ...", load_path.display());
         let owner = KaplumbaModelOwner::load(&load_path)?;
         let (executor, status) = owner.into_executor()?;
         eprintln!("model ready");
