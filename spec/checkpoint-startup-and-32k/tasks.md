@@ -36,15 +36,18 @@
     of `FullHash`). Commit: `09ae163d8de1e58808a1c951fe96d621a3974c21`.
     Real-checkpoint timing remains for T5.
 
-- [ ] **T4 — Set 32k as default for all >=4 bpw routes**
+- [x] **T4 — Set 32k as default for all >=4 bpw routes**
   - Files: `crates/engine/src/generate.rs`, `crates/cli/src/args.rs`, focused
     engine/CLI/server policy tests, this spec.
   - Intent: change the existing >=4 bpw default from 16k to 32k while retaining
     the 3 bpw 32k default, lower environment overrides, metadata clamp, and hard
     ceiling.
-  - Verify: exact-rate boundary cases (3, 4, 4.5, 8 bpw), invalid/low/high
-    overrides, help text, all consumers report same limit, and admission uses
-    32k without changing its rules.
+  - Verify: engine policy/override and CLI help tests passed for 3, 4, 4.5,
+    and 8 bpw, lower/high/invalid override parsing, and metadata clamp. CLI and
+    server crates compiled. Deliberately lowered the constant to 16k; the
+    policy test failed (`16384` vs `32768`). Commit:
+    `6c008469d71f9521dbb5e67fd5c8ff364316a8c2`. Full admission/runtime proof
+    remains T5.
 
 - [ ] **T5 — Verify 32k runtime capacity and close acceptance**
   - Files: focused KV/admission/CLI tests, model evidence, and implementation

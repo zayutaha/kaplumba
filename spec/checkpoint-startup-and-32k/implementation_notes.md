@@ -91,3 +91,22 @@ remain open.
   and 1 summary test passed).
 - Real checkpoint cold/warm time and CLI integration output remain to be
   collected under T5.
+
+## T4 — 32k default across shared routes
+
+- Commit: `6c008469d71f9521dbb5e67fd5c8ff364316a8c2`.
+- Changed `DEFAULT_4BPW_CONTEXT_LIMIT` from 16,384 to 32,768. Since all model
+  loading routes call the shared `model_context_limit`, CLI, chat, and server
+  resolve the same effective context. Lower `KAPLUMBA_CONTEXT_LIMIT` values,
+  metadata clamp, and the 32,768 hard ceiling remain active. Normal admission
+  code was not changed.
+- CLI help now formats its defaults from the engine constants.
+- Engine policy tests cover 3/4/4.5/8 bpw, default and metadata clamp, valid
+  lower overrides (64/16,384), 32k, malformed override fallback, and parser
+  min/max. CLI help test confirms both rates advertise 32,768. CLI and server
+  test targets compiled successfully.
+- Required sabotage: set the 4+ bpw constant to 16,384 and ran the focused
+  policy test. It failed with `left: 16384, right: 32768`. Restored 32,768 and
+  reran policy, override-boundary, and help tests successfully.
+- Admission and actual 32k capacity remain to be measured under T5; the prior
+  spec's 16k-default text is superseded only for this default by this spec.
