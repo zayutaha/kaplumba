@@ -542,3 +542,16 @@ derived, or unverified.
   direct global `simdgroup_load` may remove the 8 KiB A stage and copy barrier
   without changing any math. If global A loads are slower or exact guards fail,
   retain T5g3. No model load; test under `scripts/gpuq try --`.
+
+T5g13 result: exact raw FP32 and finalized FP16 bits passed across Q tails and
+all eight K4 projection shapes at Q=33. Fail-first mutation of the direct-A
+row stride failed at Q=7, then the correct stride passed. The fixed-fixture
+weighted probe used ten GPU-stamped A/B/A samples at each Q=33/34/39/43/51 and
+reported weighted baseline/candidate totals (ms): 877.798/696.029,
+814.321/639.493, 860.347/636.356, 891.958/714.178, 961.465/770.578. Gains:
+20.71%, 21.47%, 26.03%, 19.93%, 19.85%. Maximum per-shape A/A median spread
+was 9.49%; all shape-level gains were positive. Candidate is worthwhile for
+longer query batches. This does not address the Q=28/29 short-prompt bottleneck
+or prove <300 ms full-model TTFT. No model was loaded because `gpuq status`
+reported 1.4 GiB top-unused and 1741 MiB swap. See
+`evidence/k4-direct-a-results.md` for commands and shape-level samples.

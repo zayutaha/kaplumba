@@ -423,6 +423,14 @@ candidate fixture evidence is being frozen in T5a.
     activation row-stride mutation; selected variant identity; ten GPU-stamped
     interleaved A/B/A samples at Q=33,34,39,43,51. Retire below max(5%, A/A
     spread). No model load/default change.
+  - Spec amendment: `9d60e273`.
+  - Result: exact raw FP32/final FP16 bit equality passed across Q tails and all
+    eight K4 projection shapes at Q=33; changing the activation row stride
+    failed at Q=7. Ten GPU-timestamped A/B/A pairs per Q, reusing fixed fixtures,
+    measured checkpoint-weighted gains of 20.71%, 21.47%, 26.03%, 19.93%, and
+    19.85% at Q=33/34/39/43/51. Worst per-shape A/A median spread was 9.49%.
+    Candidate qualifies for longer batches; no model run and no default change.
+    Evidence: `evidence/k4-direct-a-results.md`. Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
