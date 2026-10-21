@@ -492,7 +492,7 @@ candidate fixture evidence is being frozen in T5a.
     gains were 4.37%/4.77%, with weighted A/A spreads 1.95%/1.35%. Both miss
     the 5% floor, so the candidate code was removed. Full tile suite after
     removal: 14 passed, 4 ignored. Evidence: `evidence/k4-direct32-a-cold.md`.
-    Commit pending.
+    Commit: `83eac25a`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
