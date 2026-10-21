@@ -55,6 +55,12 @@ its hash immediately afterward in the ledger.
     1654 MiB swap, below the 14 GiB warning threshold. No model was loaded;
     forced profiling would not meet normal-admission acceptance. T2b remains
     open pending valid memory conditions.
+  - 2026-10-21 forced diagnostic: first `KAPLUMBA_FORCE_LOAD=1` run reached
+    weight wiring but failed with `errno=35`, locking 15.38 of 16.06 GB. A
+    second run with `KAPLUMBA_NO_PIN_TRELLIS=1` completed the 31/200 CLI request
+    at 13.573 decode tok/s. It had 0 pinned bytes, 16.06 GB evictable packed
+    weights, and `safe_context=0`; exclude from timeline/performance acceptance.
+    Post-run swap was 4064 MiB versus 4072 MiB before the second attempt.
   - Commit: pending.
 
 - [ ] **T3 — Attribute expensive work and competing explanations**

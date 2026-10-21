@@ -241,3 +241,30 @@
   insufficient evidence: no candidate has passed the 5% gate, and no fresh
   full-model baseline exists. Retry full-model work only when normal admission
   conditions are available and the implementation boundary is clear.
+
+## 2026-10-21 — Forced full-model execution diagnostic
+
+- User explicitly requested a forced load after the normal force override was
+  rejected by required weight wiring. GPU queue was empty before each attempt.
+- Attempt 1 used `KAPLUMBA_FORCE_LOAD=1` with default pinning. Admission reported
+  8.13 GB available, 24.61 GB estimated peak, and safe context 0. Wiring failed:
+  15,379,218,432 of 16,059,351,040 requested bytes locked; 669,106,176 failed;
+  `errno=35` (`Resource temporarily unavailable`). Engine rejected the load.
+- Attempt 2 used the same fixed 31-token prompt / 200-token greedy CLI command,
+  adding `KAPLUMBA_NO_PIN_TRELLIS=1` to bypass the pin requirement. Admission
+  reported 16.67 GB available, estimated peak 24.61 GB, safe context 0, and
+  16,059,351,040 bytes intentionally unpinned/evictable. Checkpoint loaded in
+  20,141 ms; all 200 generated tokens completed. CLI metrics: TTFT 1,418.530 ms,
+  prefill 21.881 tok/s, decode 13.573 tok/s, peak resident pages 619,184,128 B.
+  The RSS-like peak-resident metric excludes Metal footprint and is not a memory
+  acceptance value.
+- Exact command shape: `scripts/gpuq try -- env -u` each non-default K4/profile
+  experiment flag, `KAPLUMBA_FORCE_LOAD=1 KAPLUMBA_NO_PIN_TRELLIS=1`, then
+  `./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020"`
+  with the fixed sky prompt, `--max-new-tokens 200 --temperature 0 --metrics`.
+  No model binary, default, or source was changed.
+- Final `gpuq status`: no live holder, queue 0, 0.7 GiB top-unused, 4064 MiB
+  swap. The second run was an execution/smoke diagnostic only: all packed
+  weights were unpinned, safe context was zero, and no complete Metal System
+  Trace was collected. Its 13.573 tok/s cannot qualify as an ordinary baseline
+  or prove an optimization worthwhile. T2b/T3/T5/T6/T7 remain open.
