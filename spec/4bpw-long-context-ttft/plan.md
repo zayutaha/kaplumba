@@ -456,6 +456,29 @@ checkpoint-weight all eight projection shapes, retain exact raw/final bits and
 actual dispatch checks, and require gain greater than max(5%, weighted A/A
 spread). No model load or default change belongs to this task.
 
+### T5g22 — Q36 48x64/6SG Direct-A experiment
+
+Add a forced-only K4/MCG column-major 48-query x 64-output tile using six
+SIMD-groups. Three SIMD-groups cover the 48 query rows and two output halves
+cover the 64 columns, so each group owns one 16-row x 32-column half while
+activation fragments are loaded directly from the transformed input. Keep the
+existing two-word K4 decode, fixed 64-wide K staging, FP16 operands, FP32
+accumulators, K-chunk accumulation order, finalizer contract, and row guards.
+The candidate must use fixed-size threadgroup storage only; it must not add a
+context-sized buffer or decoded-weight cache.
+
+Register the pipeline and forced variant in the existing variant funnel, but
+do not add an environment selector or change automatic/default dispatch. At
+rendered Q=36, compare the candidate only with the exact 64x64/8SG Direct-A
+route using the existing eight checkpoint projection shapes and multiplicities.
+Require actual dispatch identity, raw FP32 and finalized FP16 bit equality, and
+a deliberate activation row-stride sabotage that fails before restoration. Time
+ten cache-distinct, interleaved A/B/A pairs per shape, with new packed weights
+for every arm, and retain the experiment only if weighted gain exceeds
+max(5%, weighted A/A spread). If the gate fails, remove the candidate kernel,
+pipeline, variant, tests, and evidence rather than leaving a disabled
+experiment behind. No model load or TTFT claim is part of this task.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
