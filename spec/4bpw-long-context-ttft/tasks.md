@@ -176,12 +176,22 @@ candidate fixture evidence is being frozen in T5a.
     the legacy baseline explicit zeroed padding while the candidate still uses
     an exact-sized input allocation. No model was loaded and no performance
     result is claimed. Implementation commit: `86ebc4e1`.
-- [ ] **T5d — Compare 32x64/four-group geometry**
+- [x] **T5d — Compare 32x64/four-group geometry**
   - Files: same kernel/wrapper/tests; paired shape evidence and notes.
   - Intent: isolate eight chains per group versus the T5c sixteen-chain shape;
     do not infer improvement from register count alone.
-  - Verify: actual variant plus exact bits and production shapes; interleaved
-    A/B with a missing fragment mutation, then restore and retest.
+  - Verify: actual variant plus exact bits against the baseline on production
+    shapes; offset one packed fragment, demonstrate failure, restore and retest.
+    Defer interleaved timing to T5f.
+  - Result: variant 7 uses a 32x64 tile over four SIMD groups in a 2x2
+    query/output layout, eight FP32 accumulator chains per group, 4 KiB fixed
+    A staging and 9 KiB fixed B staging. Exact raw FP32 and finalized FP16
+    bits pass at Q=1/7/15/16/17/31/32/33/39/40/41/63/64/65 and all eight
+    manifest projection shapes. The packed N-fragment +1 mutation failed raw
+    equality at Q=1; restored candidate passed. Apple Shader Validation and the
+    full MMA variant suite pass (9 passed, 1 intentionally ignored). No model
+    or timing benchmark was run; candidate remains forced-test-only pending
+    T5f weighted A/B measurements. Implementation commit: `84c7ac71`.
 - [ ] **T5e — Compare 32x32/four-group geometry**
   - Files: same kernel/wrapper/tests; paired shape evidence and notes.
   - Intent: test twice the N-grid and 5120 B staging, especially N=2048/4096;

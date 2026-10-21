@@ -163,6 +163,36 @@ derived, or unverified.
   loaded; no performance or TTFT result is claimed.
 - Implementation/task commit: `86ebc4e1`.
 
+## T5d — 32x64 K4 tile over four SIMD groups
+
+- Added forced-only variant 7 in `linear.rs` and
+  `linear_gemm_mma_k4_32x64_4sg` in `linear_prefill_k4.metal`. Four SIMD groups
+  form a 2x2 layout: two query halves and two output halves. Each group holds
+  eight named FP32 accumulator chains, runs all K chunks in baseline order,
+  and uses two ring words for each K4 state. Fixed staging is 4 KiB for A and
+  `64*72*2 = 9 KiB` for B; no context-sized temporary was added. The route is
+  K4/MCG/column-major only and stays off unless explicitly forced by tests.
+- Exactness helper covers Q=1/7/15/16/17/31/32/33/39/40/41/63/64/65 and all
+  eight manifest projection shapes. Each case checks the actual dispatch id,
+  raw FP32 bits, finalized FP16 bits, packed offset guards and output canary.
+  `MTL_SHADER_VALIDATION=1 MTL_SHADER_VALIDATION_ENABLE_ERROR_REPORTING=1
+  MTL_SHADER_VALIDATION_ABORT_ON_FAULT=1` run passed the complete candidate
+  matrix. Full suite command `scripts/gpuq try -- cargo test -p
+  kaplumba-kernels --test tile_mma_variants -- --test-threads=1`: 9 passed, 1
+  intentionally ignored, 10.36 s.
+- Fail-first fragment check: incrementing the packed N-tile index in the
+  initial ring load caused raw FP32 equality to fail at Q=1; mutation restored
+  and the exactness test passed again. The first candidate draft also exposed
+  aliased B staging: four groups addressed a 32-column stage while covering
+  64 output columns. Expanding the fixed B stage to 64 columns and assigning
+  disjoint 32-column output halves removed the mismatch. A test-only duplicate
+  acquisition of the global serial mutex initially parked the test before
+  pipeline construction; removed the wrapper lock while retaining the helper's
+  lock.
+- No full model load, model-level exact-output check, A/B timing, or TTFT claim
+  was made. T5f owns weighted interleaved measurement; 300 ms remains unmet and
+  unproven. Implementation commit: `84c7ac71`.
+
 ## T1a — TTFT path audit and probe repair
 
 - The existing integration probe initially failed because it expected the old

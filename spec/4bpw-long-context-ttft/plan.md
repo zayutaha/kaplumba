@@ -27,7 +27,7 @@ use profiler-instrumented rates as acceptance measurements.
 | `crates/kernels/src/linear.rs` | K4 small batches fall back to the generic 128-row GEMM | T5b/T5c add explicit experimental variant ids, production selection, query-tile grid metadata, and fallback reporting; all stay off by default |
 | `crates/kernels/src/linear.metal` | Generic K4 rate/codebook extraction and 128-row MMA | Preserve baseline as exact control; T5b adds an opt-in two-word K4 decode mode to the existing MMA body |
 | `crates/kernels/tests/tile_mma_variants.rs` | 128x64 and prior T4 variant checks | T5b compares the actual K4 route against baseline, checks production shapes, packed offsets, raw/final bits, fallback and deliberate failure mutations |
-| `crates/kernels/src/linear_prefill_k4.metal` | K4/MCG-only 32x64/two-SIMD-group candidate; fixed zero-filled activation tail stage | T5c geometry experiment; preserve 16 accumulator chains per group, the full K sum and exact FP16/FP32 arithmetic |
+| `crates/kernels/src/linear_prefill_k4.metal` | K4/MCG-only 32x64/two- and four-SIMD-group candidates; fixed zero-filled activation tail stage | T5c/T5d geometry experiments; preserve the full K sum and exact FP16/FP32 arithmetic |
 | `crates/engine/tests/k4_small_prefill_exact.rs` (proposed) | Absent | Future packer/CPU reference and production-entry/model exactness probes |
 | `crates/engine/examples/k4_prefill_probe.rs` (temporary, proposed) | Absent | Future single-model interleaved projection/TTFT qualification; remove temporary hooks after collecting evidence |
 | `crates/engine/tests/` | Existing focused and model-backed probes | Add regression probes that exercise the production dispatch and can fail when sabotaged |
