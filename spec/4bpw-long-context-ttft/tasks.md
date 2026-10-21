@@ -119,20 +119,27 @@ Complete one task at a time. Update this checklist and
     demonstrated <300 ms result. Larger rendered batches remain an explicit
     feasibility risk. Specification/research commit: `758a2c97`.
 
-**T5 implementation is pending.** The tasks below are a future implementation
-plan, not permission to implement while the user's specification-only instruction
-is active. Conditional research arms may be retired with measured reasons in
-their task entry; the absolute TTFT and exactness gates may not be waived.
+**T5 implementation is authorized.** Conditional research arms may be retired
+with measured reasons in their task entry; the absolute TTFT and exactness gates
+may not be waived. T5a tokenizer-only tests passed: 4/4 existing chat-render
+tests using the installed checkpoint tokenizer; no model was loaded. The
+candidate fixture evidence is being frozen in T5a.
 
-- [ ] **T5a — Freeze content-token and complete-rendered fixtures**
-  - Files: future `crates/engine/tests/k4_small_prefill_exact.rs`, tokenizer-only
-    fixture evidence, notes.
+- [x] **T5a — Freeze content-token and complete-rendered fixtures**
+  - Files: `crates/engine/tests/k4_small_prefill_exact.rs`, this checklist,
+    implementation notes, and authorization/status text in `spec.md`/`plan.md`.
   - Intent: use the installed tokenizer/production renderer to freeze 15/20/
     25/30 content-token prompts, exact first/next-turn IDs and actual row counts;
     include both sides of 32 and identical starting histories for A/B.
-  - Verify: round-trip fixture IDs and counts; first/next/system-template cases,
-    context-boundary behavior, and an intentionally dropped header token fail.
-    Only tokenizer metadata is needed, not a loaded model.
+  - Verify: installed 4 bpw tokenizer gives 15/20/25/30 content IDs; frozen
+    first-turn rows are 28/33/38/43, next-turn deltas 29/34/39/44, and
+    system-template rows 36/41/46/51. Blake3 digests cover every ordered
+    rendered ID. The 32k exact-fit/one-over cases pass for every next-turn
+    delta. Deliberately changing the expected first digest failed at the
+    rendered-token assertion; restoring it passed. Existing `chat_render`
+    tests pass 4/4. Tokenizer-only; no model/GPU load.
+  - Result: frozen fixture probe and implementation authorization status.
+    Commit recorded in implementation notes.
 - [ ] **T5b — Qualify isolated K4 extraction with baseline geometry**
   - Files: future `linear_prefill_k4.metal`, `linear.rs`,
     `crates/kernels/tests/k4_small_prefill.rs`, notes.

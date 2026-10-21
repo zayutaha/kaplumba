@@ -44,6 +44,29 @@ derived, or unverified.
   `crates/engine/src/admission.rs`, `scratch/`, and three files under
   `spec/prefill-12k-20k-exact-research/`. They must remain untouched and unstaged.
 
+## T5a — Frozen rendered chat fixtures
+
+- On 2026-10-21 the user authorized T5 implementation. Updated `spec.md` and
+  `plan.md` to reflect authorization; the original TTFT, exactness, and memory
+  acceptance criteria remain unchanged.
+- Added `crates/engine/tests/k4_small_prefill_exact.rs`. With tokenizer files
+  from `~/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020`, the
+  fixed prompts `hello` repeated 15/20/25/30 times encode to exactly those
+  content-token counts. Complete first-turn / next-turn / system renders have
+  28/29/36, 33/34/41, 38/39/46, and 43/44/51 IDs respectively. The test freezes
+  each full ordered `u32` token sequence by its Blake3 digest and checks the
+  `next[0] == 106` previous-turn terminator.
+- Every next-turn delta passes 32,768 exact-fit context arithmetic and rejects
+  a starting cache advanced by one token. Existing renderer tests pass 4/4.
+- Exact verification commands:
+  `KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" cargo test -p kaplumba-engine --test k4_small_prefill_exact -- --ignored`
+  and the same with `--test chat_render -- --ignored`.
+- Fail-first check: changed the first expected rendered digest's initial `d` to
+  `0`; the test failed at `token_digest(&first)` with actual and expected hashes
+  in the assertion. Restored the expected hash; the test passed. These tests
+  only load tokenizer metadata. No weights or model/GPU allocation were used.
+- Commit: recorded below after T5a's implementation commit.
+
 ## T1a — TTFT path audit and probe repair
 
 - The existing integration probe initially failed because it expected the old

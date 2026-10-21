@@ -12,12 +12,11 @@ short-turn TTFT; a 16k or 32k cold prefill is not subject to the 300 ms target.
 
 ### Current design status — 2026-10-21
 
-The user requested further reasoning and a specification before implementation,
-and specifically requested review of the prior 3 bpw fix. The T5 design below
-and in `plan.md` is a documentation-only amendment to this already-confirmed
-scope. No new prefill kernel, dispatch change, or default is implemented by it.
-Candidate GPU correctness, speed, and sub-300 ms feasibility remain unproven.
-Research evidence is in `evidence/prefill-feasibility.md`.
+The user requested review of the prior 3 bpw fix and then authorized T5
+implementation on 2026-10-21. T5 work may now proceed task by task under the
+acceptance gates below. Candidate GPU correctness, speed, and sub-300 ms
+feasibility remain unproven. Research evidence is in
+`evidence/prefill-feasibility.md`.
 
 ## Non-goals and restrictions
 
@@ -140,5 +139,5 @@ Technical questions for the T5 experiments, to be answered by measurement:
   bottleneck is removed? The current short-history profile does not answer it.
 
 These are unresolved engineering measurements, not reasons to guess a result
-or change the user's target. No new implementation is authorized by this
-documentation revision alone; the latest user instruction is specification only.
+or change the user's target. The user has authorized the T5 implementation, but
+the measurements and all acceptance gates remain mandatory.

@@ -42,8 +42,8 @@ loop unless its measured cost is below the noise floor.
 
 ## Sequencing
 
-Current user instruction is **documentation only**. The implementation steps
-below describe future work; do not execute them until the user authorizes it.
+The user authorized T5 implementation on 2026-10-21. Execute the steps below
+one task at a time, with exactness, benchmark, and memory gates intact.
 
 1. Freeze benchmark definitions and inspect current TTFT, cache, and attention
    paths; repair existing source probes that do not match current code.
