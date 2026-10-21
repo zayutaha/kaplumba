@@ -72,7 +72,7 @@ its hash immediately afterward in the ledger.
     evidence requires>=78.59% affected-time fraction to qualify alone. That
     fraction/new mechanism saving is unavailable. Existing-tool evidence supports
     diagnosis, not integration. Verdict: insufficient evidence; no implementation.
-  - Commit: pending decision commit.
+  - Commit: `44d94143`.
 
 - [ ] **T5 — Later: prototype one justified mechanism and prove exactness**
   - Authorization: requires permission for new code; not granted by current task.
@@ -115,3 +115,6 @@ its hash immediately afterward in the ledger.
   then authorized verification now while withholding implementation. Current
   working-tree server formatting, `scratch/`, and prefill-research files are
   unrelated and excluded from this spec's commits.
+- First verification decision: insufficient evidence for product integration.
+  T0/T1/T2a/T4 are complete. T2b/T3/T5/T6/T7 remain open; the entire research
+  spec and parent performance goal are not marked complete.

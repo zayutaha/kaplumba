@@ -210,3 +210,12 @@
   memory conditions, then measured critical-path savings.5% and15.8 stay open.
 - Documentation and exported counters checked; no new runtime coverage claim,
   quality claim, or whole-model bandwidth/throughput result. T4 commit pending.
+- T4 decision/evidence-budget commit: `44d94143`. Final ledger leaves the actual
+  model timeline, causal-time attribution, prototype, full-model qualification,
+  and final integration recommendation tasks unchecked.
+- Final audit: all changes committed for this work are under this spec folder;
+  `git diff --exit-code c021b0f0..HEAD -- crates scripts` passes. The release
+  executable SHA remains `ed975284...b77`; referenced evidence files exist,
+  JSON sanity checks passed, and documentation whitespace checks pass. Existing
+  unrelated worktree files are untouched. No active native debug sessions or
+  task-owned `/tmp` probe directory remain. No broad test suite was repeated.

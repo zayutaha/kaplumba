@@ -1,6 +1,7 @@
 # Specification: hardware evidence for faster exact 4 bpw decode
 
-Status: drafting and verification using existing tools authorized; implementation pending.
+Status: specification and bounded existing-tool verification recorded;
+implementation unqualified; complete-model diagnosis/acceptance remain open.
 Confirmed 2026-10-21: documentation only, using existing evidence; at least a
 5% measured decode gain is worthwhile; 15.8 tok/s remains the final target.
 
