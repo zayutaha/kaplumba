@@ -346,7 +346,7 @@ candidate fixture evidence is being frozen in T5a.
     Weighted changes were −0.66%, −0.18%, +0.45%, +1.22%; A/A deltas were
     3.54%, 1.64%, 0.80%, 0.79%. Retire/remove. Results:
     `evidence/k4-direct32-results.md`. Commit: `870dd0d8`.
-- [ ] **T5g9 — Measure paired half2 K4 MCG conversion**
+- [x] **T5g9 — Measure paired half2 K4 MCG conversion**
   - Files: K4 Metal candidate, dispatch metadata, CPU conversion tests, GPU
     exactness tests, temporary weighted probe, evidence and implementation
     notes.
@@ -357,6 +357,27 @@ candidate fixture evidence is being frozen in T5a.
     offsets, tails and all eight shapes; sabotage the paired lane/result mapping
     and confirm failure; 10-rep weighted A/B/A at Q=28,29,33,51. Retire unless
     gain exceeds max(5%, A/A spread). No model load or default change.
+  - Result: candidate pipeline compiled; GPU raw/final equality passed 22 query
+    boundaries, packed offsets, and all eight Q=33 shapes. Wrong paired-state
+    shift failed raw equality at Q=1, restored passed. Weighted candidate
+    changes were +0.81%, +0.47%, +1.31%, +0.49% at Q=28,29,33,51 against
+    2.07%, 0.85%, 0.57%, 1.10% A/A deltas. Retired/removed; no candidate or
+    default change remains. Results: `evidence/k4-half2-results.md`, raw rows:
+    `evidence/k4-half2-probe.csv`. CPU exhaustive scalar-vs-half2 enumeration
+    was not separately retained; the actual GPU path was checked bitwise on
+    random packed states. No model was loaded. Evidence commit: `65e3dcfc`.
+- [ ] **T5g10 — Measure K4 32x128/8SG tile at KCHUNK64**
+  - Files: K4 Metal candidate, dispatch metadata, exactness and fallback tests,
+    temporary weighted probe, evidence and implementation notes.
+  - Intent: measure the untested midpoint between the exact but slower
+    32x128/8SG KCHUNK32 and KCHUNK128 candidates. Reuse KCHUNK64 and test whether
+    halving output-column threadgroups improves projection throughput without
+    exceeding the 32 KiB threadgroup-memory limit or spilling accumulators.
+  - Verify: report pipeline static memory/thread limit; actual dispatch and raw
+    FP32/final FP16 equality at query boundaries, offsets, tails, and all eight
+    shapes; sabotage a high output fragment; 10-rep GPU-timestamped weighted
+    A/B/A at Q=28,29,33,51. Retire unless gain exceeds max(5%, A/A spread).
+    No model load or default change.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
