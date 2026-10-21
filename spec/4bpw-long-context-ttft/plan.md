@@ -380,6 +380,19 @@ stride and prove the comparison fails, then restore. Measure ten interleaved
 GPU-timestamped A/B/A samples against T5g3 at Q=33,34,39,43,51; retire unless
 gain exceeds max(5%, A/A spread). No model load or default change in this task.
 
+### T5g14 — Direct activation loads for 32x64/4SG K4
+
+The short Q=28/29 baseline route is 32x64/4SG. Its kernel stages a fixed
+32x64 half activation tile (4 KiB) even though every SIMD group consumes its
+assigned A fragments once. Add a forced-only clone loading the same 8x8
+fragments directly from the already transformed input buffer. Keep the staged
+K4 weights and all arithmetic/order/output mapping unchanged. Validate raw
+FP32/final FP16 bits, query tails, all eight projection shapes, offsets and
+dispatch identity; sabotage row stride and require a diagnosable failure. Run
+ten interleaved GPU-timestamped A/B/A samples at Q=28 and 29 on fixed fixtures.
+Retire unless checkpoint-weighted gain is greater than max(5%, A/A spread).
+The system must satisfy the normal synthetic GPU gate; do not load the model.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned

@@ -431,6 +431,16 @@ candidate fixture evidence is being frozen in T5a.
     19.85% at Q=33/34/39/43/51. Worst per-shape A/A median spread was 9.49%.
     Candidate qualifies for longer batches; no model run and no default change.
     Evidence: `evidence/k4-direct-a-results.md`. Commit: `771a93ee`.
+- [ ] **T5g14 — Direct-A 32x64/4SG K4 short-batch feasibility**
+  - Files: K4 Metal kernel, variant dispatch/pipeline registration, tile
+    exactness/timing probe, spec evidence and implementation notes.
+  - Intent: test removing the one-use 4 KiB activation stage from the current
+    Q=28/29 route, forced-only.
+  - Verify: raw/final exact bits across query tails and all eight shapes,
+    fail-first row-stride mutation, selected route identity, and ten GPU-stamped
+    A/B/A pairs each at Q=28 and 29. Retire below max(5%, A/A spread). No model
+    load/default change.
+  - Spec amendment: pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

@@ -555,3 +555,9 @@ longer query batches. This does not address the Q=28/29 short-prompt bottleneck
 or prove <300 ms full-model TTFT. No model was loaded because `gpuq status`
 reported 1.4 GiB top-unused and 1741 MiB swap. See
 `evidence/k4-direct-a-results.md` for commands and shape-level samples.
+
+T5g14 hypothesis: the Q=28/29 32x64/4SG K4 kernel uses a fixed 4 KiB A
+threadgroup stage and one copy barrier. Test the analogous direct simdgroup load
+without changing the staged weight path. Keep forced-only; full-model memory is
+currently unavailable, so use only the synthetic GPU admission path. User
+authorized continued exploration of TTFT improvements on 2026-10-21.

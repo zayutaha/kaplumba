@@ -111,6 +111,14 @@ feasibility remain unproven. Research evidence is in
     MMA order, output map, and guards bit-for-bit. No additional or
     context-sized scratch; default dispatch remains unchanged unless all
     exactness, speed, full-model and memory gates pass.
+15. **Short-batch Direct-A feasibility.** A forced-only 32x64/4SG K4 candidate
+    may load its one-use activation fragments directly from the existing
+    transformed input buffer. Preserve K4 decode, MMA order, output map and
+    guards bit-for-bit, add no buffer or context-sized scratch, and leave
+    default dispatch unchanged. Qualify with exactness, fail-first row-stride
+    mutation, and interleaved GPU A/B/A on Q=28/29 against the current 32x64/4SG
+    route. A useful synthetic gain does not establish the <300 ms full-model
+    target.
 
 ## Acceptance criteria
 
