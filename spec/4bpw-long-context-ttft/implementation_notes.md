@@ -509,3 +509,13 @@ derived, or unverified.
   `evidence/k4-half2-results.md` and `evidence/k4-half2-probe.csv`. No model
   loaded; measured K4 short-bucket projection time remains around 0.5 s, above
   the 300 ms chat target.
+- T5g10 measured a 32x128/8SG K4 tile at the untested KCHUNK64 setting.
+  Pipeline resources: 21,504 B static threadgroup memory / 32,768 B device
+  limit, 1,024 maximum threads (256 launched). GPU raw/final bits passed 22
+  query boundaries, packed offsets, and eight Q=33 model shapes; changing the
+  output group index from `sgid >> 1` to `sgid >> 2` failed raw equality at Q=1,
+  then passed after restore. Ten-rep weighted A/B/A candidate changes were
+  +3.85%, +3.85%, +1.85%, +2.73% at Q=28,29,33,51; paired A/A deltas 0.93%,
+  0.54%, 0.54%, 0.79%. Retired/removed. Data:
+  `evidence/k4-32x128-k64-results.md` and
+  `evidence/k4-32x128-k64-probe.csv`. No model loaded; <300 ms remains unmet.
