@@ -66,6 +66,13 @@ short-turn TTFT; a 16k or 32k cold prefill is not subject to the 300 ms target.
 
 ## Open questions
 
-None. The user confirmed the 16k and 32k comparison contexts and the 300 ms
+The user confirmed the 16k and 32k comparison contexts and the 300 ms
 short-turn TTFT target. Cold long-prompt TTFT is reported independently because
 the 300 ms target applies to typical short turns with resident history.
+
+The verified model's minimum weight-plus-KV traffic puts the 32k upper bound at
+13.95 tok/s on 273 GB/s rated bandwidth, before auxiliary traffic or compute.
+R3 combined with R4 requires at least 15.484 tok/s. Which threshold should be
+revised if implementation reaches the measured hardware limit: the 15.8 short
+target, or the ≤2% long-context drop? Until this is resolved, these criteria
+cannot jointly be declared complete.

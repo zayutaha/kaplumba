@@ -28,8 +28,19 @@ Complete one task at a time. Update this checklist and
   - Intent: measure 31/200, 16k and 32k paths and capture OS memory telemetry.
   - Verify: unprofiled baseline plus route, TTFT, physical-footprint, and swap
     data. No forced run counts as acceptance.
-  - Current gate: gpuq reports 0.8 GiB top-unused and 2,221 MiB swap; do not
+  - Current gate: latest gpuq status reports 1.1 GiB top-unused and 2,173 MiB
+    system swap; do not
     model-load until safe headroom returns. T2 static/measurement work proceeds.
+- [x] **T1c — Check the 32k decode roofline against confirmed targets**
+  - Files: `evidence/roofline.md`, implementation notes, this checklist.
+  - Intent: calculate the best possible exact K/V read cost from the verified
+    model geometry and Apple’s rated bandwidth before spending time on kernel
+    candidates.
+  - Verify: byte counts cross-check model census and full-attention config;
+    derive the upper rate bound and compare it with R3/R4.
+  - Result: the 15.8 tok/s short target and a ≤2% 32k drop cannot both hold
+    under the 273 GB/s roofline; evidence and assumptions are documented.
+    Commit: `e65391bb`.
 - [x] **T2a — Measure TTFT through first visible output**
   - Files: `crates/engine/src/chat.rs`, `crates/engine/tests/probe_chat_ttft.rs`.
   - Intent: start timing at turn entry, include cache restoration, and record

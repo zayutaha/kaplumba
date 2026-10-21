@@ -99,4 +99,24 @@ derived, or unverified.
 - Current gate: `scripts/gpuq status` shows no holder, 1.1 GiB top-unused, and
   2,173 MiB system swap. This is below safe headroom; profile overhead A/A and
   all 4 bpw latency acceptance remain unmeasured.
-- T2c implementation/test commit: `2c1ecd91`.
+- T2c implementation/test commit: `13f8ff88`.
+
+## T1c — Roofline feasibility check
+
+- Re-read the installed verified checkpoint metadata. A `jq` census confirms
+  411 trellis payloads totaling 16,052,649,984 B. Config confirms 10 global
+  attention layers (4 KV heads × 512 dimensions) and 50 sliding layers
+  (16 KV heads × 256 dimensions, 1,024-token ring). K and V are FP16.
+- Derived minimum traffic per decode token: the packed trellis bytes plus exact
+  full-attention KV reads and the saturated sliding-window KV reads. Auxiliary
+  weight metadata, activations, arithmetic, dispatch, and contention are omitted,
+  so the resulting roofline is optimistic. Rated Apple bandwidth is 273 GB/s.
+- Results: 16.98 tok/s ceiling at context 31; 14.97 at 16,384; 13.95 at 32,768.
+  The confirmed 15.8 short target and R3’s ≤2% 32k drop require ≥15.484 tok/s,
+  which is 11% above the optimistic bandwidth ceiling. Therefore R3+R4 cannot
+  both be met as currently written. Maintaining the current 13.36 short rate at
+  32k is not disproven, but requires about 249.5 GB/s effective bandwidth and
+  remains unmeasured.
+- Reproduction: read-only `jq` checkpoint checks and independent `awk`
+  arithmetic are recorded in `evidence/roofline.md`. No GPU/model was loaded.
+- T1c research commit: `e65391bb`.

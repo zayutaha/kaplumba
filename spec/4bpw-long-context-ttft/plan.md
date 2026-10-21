@@ -58,6 +58,11 @@ loop unless its measured cost is below the noise floor.
 - KV reads and prefill arithmetic necessarily grow with context. A strict flat
   decode rate may be infeasible at current bandwidth; quantify the lower bound
   and continue testing candidates without weakening the user target.
+- The verified checkpoint's minimum weight+KV traffic gives an optimistic
+  13.95 tok/s ceiling at 32k. With the 15.8 short gate, R3's ≤2% drop requires
+  15.484 tok/s. This is a measured-by-census roofline contradiction, not a
+  kernel hypothesis; user must choose a revised threshold before joint
+  acceptance can be claimed.
 - OS swap is global and process counters can miss Metal paging. Capture several
   independent signals and mark attribution limits.
 - 300 ms TTFT may be limited by prefill itself, not host overhead. The target is
@@ -70,8 +75,8 @@ loop unless its measured cost is below the noise floor.
 |---|---|
 | R1 baseline | T1, T4 |
 | R2 TTFT | T2, T5 |
-| R3 flat long-context decode | T1, T3, T4, T6 |
-| R4 short 15.8 rate | T4, T6 |
+| R3 flat long-context decode | T1, T1c, T3, T4, T6 |
+| R4 short 15.8 rate | T1c, T4, T6 |
 | R5 exactness | T3, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
