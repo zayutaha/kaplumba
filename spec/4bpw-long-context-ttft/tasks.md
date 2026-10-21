@@ -294,7 +294,7 @@ candidate fixture evidence is being frozen in T5a.
     at Q=1; restored test passed. Weighted medians show 0–2.9% slower across
     all sizes, versus 0.73/1.01% A/A median absolute deltas. Retire and remove
     K32 code; full tile suite: 12 passed, 1 ignored. Results:
-    `evidence/k4-k32-results.md`. Commit pending.
+    `evidence/k4-k32-results.md`. Commit: `93d78e86`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
