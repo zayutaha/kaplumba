@@ -79,6 +79,16 @@ its hash immediately afterward in the ledger.
     overrides, observer overhead limits, no duplicate model or captured weights.
     Forced results cannot complete T2b or pass normal-memory speed gates.
   - Commit: pending.
+  - 2026-10-21 outcome: completed the fixed31/200 run under an all-process
+    Metal System Trace. PID1915 has 959 command-buffer rows and 99 driver-event
+    rows. `MTLDevice.currentAllocatedSize` peaked at19,174,703,104 B
+    (17.86 GiB); system-wide wired memory peaked at16.58 GiB. `/usr/bin/time`
+    footprint was0.58 GiB and misses the Metal allocation. xctrace consumed up
+    to5.6 GiB RSS while saving and materially perturbed speed/swap. All weights
+    were unpinned and safe_context=0; this remains diagnostic only. No per-
+    process swap cause or normal-decode timeline is claimed. See
+    `evidence/t2c-forced-memory-trace.txt`.
+  - Commit: pending.
 
 - [x] **T4 — Calculate candidate value and issue a feasibility decision**
   - Files: spec evidence, notes, plan and results in `spec.md`.

@@ -337,3 +337,37 @@
   weights were unpinned, safe context was zero, and no complete Metal System
   Trace was collected. Its 13.573 tok/s cannot qualify as an ordinary baseline
   or prove an optimization worthwhile. T2b/T3/T5/T6/T7 remain open.
+
+## 2026-10-21 — T2c forced Metal allocation trace
+
+- Captured one fixed31/200 CLI run with the macOS Metal System Trace. Exported
+  allocation, wired-level, residency, driver-event, command-submission, and GPU
+  execution-point schemas. The complete trace and intermediate XML are
+  temporary under `/tmp/kaplumba-hw-timeline-20261021`; retained summarized
+  evidence is `evidence/t2c-forced-memory-trace.txt`.
+- Model PID1915 had959 Metal command-buffer submission rows and99 driver-event
+  rows. `MTLDevice.currentAllocatedSize` reached19,174,703,104 B (17.86 GiB).
+  System-wide wired memory peaked17,803,935,744 B (16.58 GiB). The latter is
+  not attributable to this process. The residency-set interval schema was
+  empty. GPU execution-point rows lacked a process field, so attribution comes
+  from command submissions and driver events.
+- The forced/unpinned run reports `/usr/bin/time -l` peak footprint
+  623,723,672 B (0.58 GiB), max RSS387,203,072 B, and0 process swaps; `vmmap`
+  reports a virtual mapped-file region about18.7 GiB but near-zero residency in
+  that particular process-region snapshot. These tools account for mapped and
+  Metal-backed memory differently. Neither proves the mapped weights were
+  physically absent nor provides process-attributed swap.
+- `iogpu.wired_limit_mb=23000`; `vm.user_wire_limit` and
+  `vm.global_user_wire_limit` both19,585,050,869 B. The forced trace began with
+  existing global swap. System-wide swap rose about778 MiB during the
+  capture/run, which cannot be assigned to Kaplumba.
+- xctrace's recorder reached5,891,872 KiB RSS while saving its roughly1.3 GB
+  trace, a major observer effect. The traced12.171 tok/s and global swap change
+  are invalid for clean performance or causal swap claims. This completes only
+  T2c's forced diagnostic capture; T2b/T3 and normal-memory gates remain open.
+- Metal allocation is in the same approximate range as the user's cited18 GB
+  MLX observation. This does not reconcile MLX's no-swap result: the Kaplumba
+  run was forced, unpinned, already under system swap pressure, and competed
+  with other Metal clients. Compare workload, Apple's recommended working-set
+  size, wired limits, and OS-wide headroom before proposing any residency-policy
+  change.

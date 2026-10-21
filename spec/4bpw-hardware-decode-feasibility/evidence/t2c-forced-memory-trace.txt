@@ -1,0 +1,54 @@
+T2c forced Metal/memory diagnostic — 2026-10-21
+
+Run identity
+- Release executable SHA-256: ed975284ffece868574c6ca6232b8816810df27291c09043a1b9e7892501cb77
+- Model: Gxma-4-bit-split-repacked-verified-20261020
+- Request: fixed 31-token prompt, greedy, 200 generated tokens, 16k context
+- Admission: KAPLUMBA_FORCE_LOAD=1; KAPLUMBA_NO_PIN_TRELLIS=1
+- Placement: 0 pinned bytes, 16,059,351,040 bytes evictable, safe_context=0
+- This is forced diagnostic evidence; it does not pass normal admission or the
+  performance/swap acceptance gate.
+
+CLI and OS observations
+- Load 31,023 ms; TTFT 1,419.639 ms; prefill 21.850 tok/s; decode 12.171 tok/s.
+- /usr/bin/time -l: peak process footprint 623,723,672 B; max RSS
+  387,203,072 B; 0 process swaps. These values do not include all Metal memory.
+- vmmap during generation: virtual mapped-file region about 18.7 GiB, but its
+  resident/swapped attribution was near zero in that process snapshot. This is
+  not proof the backing pages were absent from physical memory; file-backed
+  shared/Metal attribution is not captured by that one process-region view.
+- Global swap was approximately 3,808 MiB before capture and 4,586 MiB after.
+  This is system-wide and cannot be assigned to Kaplumba.
+- System setting iogpu.wired_limit_mb=23,000 MiB; vm.user_wire_limit and
+  vm.global_user_wire_limit each reported 19,585,050,869 B.
+
+Metal System Trace exports (all-process capture; model PID 1915)
+- metal-application-command-buffer-submissions: 959 rows associated with
+  kaplumba (1915); metal-driver-event-intervals: 99 rows include the process.
+- metal-current-allocated-size: Kaplumba peak 19,174,703,104 B (17.86 GiB).
+  This is MTLDevice.currentAllocatedSize, not physical footprint or a count of
+  DRAM bytes transferred.
+- metal-wired-sysmem-level-interval: system-wide maximum 17,803,935,744 B
+  (16.58 GiB). This is global, not a per-process allocation.
+- The trace's residency-set interval table was empty. GPU execution-point rows
+  exist but carry no process field; process identity comes from command-buffer
+  and driver-event tables.
+- The all-process xctrace recorder consumed up to 5,891,872 KiB RSS while
+  saving the capture, producing a roughly 1.3 GB trace. It materially perturbed
+  the host; the 12.171 tok/s result and swap delta are not comparable to an
+  unprofiled run and do not complete T2b/T3.
+
+Interpretation
+- Process RSS alone understates this Metal workload: the same run reports
+  0.58 GiB OS peak footprint while Metal reports 17.86 GiB allocated. The
+  accounting scopes differ; do not subtract them or treat their sum as usage.
+- Kaplumba's Metal allocation is already near the user's cited 18 GB range.
+  That comparison alone does not explain why another MLX run avoids swap: this
+  capture was forced, ran with all trellis pages unpinned, started with existing
+  global swap, included other Metal clients, and was heavily instrumented.
+- No normal-admission timeline, per-process swap attribution, or causal claim
+  about which pages caused the global swap increase is established.
+
+Trace bundle and raw exports remain in /tmp/kaplumba-hw-timeline-20261021 for
+the active analysis; do not commit them. The filtered numeric observations above
+are the retained evidence.
