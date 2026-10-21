@@ -129,6 +129,11 @@ feasibility remain unproven. Research evidence is in
     Q, multiplicity and interleaved controls; report A/A spread. This improves
     the synthetic memory-access test but still does not replace full-model
     acceptance.
+18. **Cache-distinct short Direct-A check.** Recheck the forced-only 32x64/4SG
+    Direct-A candidate at Q=28/29 using the cache-distinct method in R17. Its
+    earlier repeated-fixture result was too noisy to qualify or reject it.
+    Preserve raw/final bit equality, row-stride failure injection, and the
+    max(5%, A/A spread) gate; no model load/default change.
 
 ## Acceptance criteria
 

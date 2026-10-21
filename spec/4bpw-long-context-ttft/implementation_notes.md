@@ -605,6 +605,11 @@ A/A spread. Long-Q direct-A remains forced-only and synthetic; it does not
 establish <300 ms full-model TTFT. Short-Q remains on the 32x64 route. See
 `evidence/k4-direct-a-cache-distinct.md`.
 
+T5g18 retries the 32x64/4SG direct-A short-batch candidate using the corrected
+cache-distinct benchmark method. The earlier T5g14 candidate passed exactness
+but had an inconclusive cache-hot speed result; this is a revalidation, not a
+production-route change.
+
 The Q28/29 exactness fixture and ignored weighted A/B/A probe remain in
 `crates/kernels/tests/tile_mma_variants.rs` so the route boundary and result
 can be reproduced. The benchmark is projection-only and is not an end-to-end

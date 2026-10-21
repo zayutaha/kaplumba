@@ -416,6 +416,17 @@ weight cache. Re-run Q=28/29 against 32x64/4SG and Q=33/34/39/43/51 against the
 64x64 tail kernel. Report every Q and shape-level A/A spread. This remains a
 synthetic cache-distinct result, not full-model bandwidth/TTFT acceptance.
 
+### T5g18 — Recheck 32x64 Direct-A with cache-distinct weights
+
+T5g14's original repeated-fixture result was inconclusive: one run narrowly
+passed and its repeat fell inside A/A noise. Recreate the forced-only 32x64/4SG
+Direct-A clone and rerun the short batch test using T5g17's unique packed
+weights per timed arm. Require bitwise raw/final equality at Q=28/29 and all
+eight shapes, actual variant identity, and a fail-first row-stride mutation.
+Use ten GPU-timestamped A/B/A samples per shape/Q and checkpoint weighting.
+Delete the code if gain does not exceed max(5%, weighted A/A spread). No model
+load or default change.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
