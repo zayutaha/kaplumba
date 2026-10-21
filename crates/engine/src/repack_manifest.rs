@@ -4,12 +4,15 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 pub const MANIFEST_FILE: &str = "kaplumba-repack-manifest.json";
 pub const MANIFEST_DIGEST_FILE: &str = "kaplumba-repack-manifest.blake3";
 pub const MANIFEST_MAJOR: u16 = 1;
 pub const MANIFEST_MINOR: u16 = 0;
 const HASH_BUFFER_BYTES: usize = 8 * 1024 * 1024;
+const VERIFICATION_CACHE_VERSION: u32 = 1;
+static NEXT_CACHE_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -73,6 +76,34 @@ pub struct RepackManifest {
     pub destination_total_bytes: u64,
     pub tensors: Vec<TensorRelationship>,
     pub totals: BTreeMap<String, TensorTotals>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct VerificationCache {
+    version: u32,
+    checkpoint_root: String,
+    manifest_blake3: String,
+    files: Vec<CachedFileIdentity>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(deny_unknown_fields)]
+struct CachedFileIdentity {
+    file: FileIdentity,
+    dev: u64,
+    ino: u64,
+    mtime_sec: i64,
+    mtime_nsec: i64,
+    ctime_sec: i64,
+    ctime_nsec: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VerifiedManifest {
+    pub manifest: RepackManifest,
+    pub cache_hit: bool,
+    pub bytes_hashed: u64,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -200,6 +231,119 @@ pub fn inventory_files(root: &Path) -> Result<Vec<FileIdentity>, ManifestError> 
     walk_files(root, root, &mut files)?;
     files.sort_by(|left, right| left.path.cmp(&right.path));
     Ok(files)
+}
+
+fn inventory_cached_identities(
+    root: &Path,
+    expected_files: &[FileIdentity],
+) -> Result<Vec<CachedFileIdentity>, ManifestError> {
+    #[cfg(unix)]
+    {
+        let expected: BTreeMap<&str, &FileIdentity> = expected_files
+            .iter()
+            .map(|file| (file.path.as_str(), file))
+            .collect();
+        let mut paths = Vec::new();
+        walk_file_paths(root, root, &mut paths)?;
+        paths.sort_by(|left, right| left.0.cmp(&right.0));
+        let mut observed = Vec::with_capacity(paths.len());
+        for (relative, path) in paths {
+            let Some(file) = expected.get(relative.as_str()) else {
+                return Err(ManifestError::Invalid(format!(
+                    "checkpoint file is not present in manifest: {relative}"
+                )));
+            };
+            let metadata = fs::metadata(&path).map_err(|error| io_error(&path, error))?;
+            let stat = metadata_cache_fields(&metadata);
+            if metadata.len() != file.size_bytes {
+                return Err(ManifestError::Invalid(format!(
+                    "checkpoint file size changed for {relative}: expected {}, observed {}",
+                    file.size_bytes,
+                    metadata.len()
+                )));
+            }
+            observed.push(CachedFileIdentity {
+                file: (*file).clone(),
+                dev: stat.0,
+                ino: stat.1,
+                mtime_sec: stat.2,
+                mtime_nsec: stat.3,
+                ctime_sec: stat.4,
+                ctime_nsec: stat.5,
+            });
+        }
+        if observed.len() != expected_files.len() {
+            return Err(ManifestError::Invalid(format!(
+                "checkpoint file set changed: manifest has {} files, observed {}",
+                expected_files.len(),
+                observed.len()
+            )));
+        }
+        Ok(observed)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (root, expected_files);
+        Err(ManifestError::Invalid(
+            "verification cache requires Unix file identity metadata".into(),
+        ))
+    }
+}
+
+#[cfg(unix)]
+fn metadata_cache_fields(metadata: &fs::Metadata) -> (u64, u64, i64, i64, i64, i64) {
+    use std::os::unix::fs::MetadataExt;
+    (
+        metadata.dev(),
+        metadata.ino(),
+        metadata.mtime(),
+        metadata.mtime_nsec(),
+        metadata.ctime(),
+        metadata.ctime_nsec(),
+    )
+}
+
+fn walk_file_paths(
+    root: &Path,
+    current: &Path,
+    result: &mut Vec<(String, PathBuf)>,
+) -> Result<(), ManifestError> {
+    let entries = fs::read_dir(current).map_err(|error| io_error(current, error))?;
+    let mut entries = entries
+        .map(|entry| entry.map_err(|error| io_error(current, error)))
+        .collect::<Result<Vec<_>, _>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        let file_type = entry.file_type().map_err(|error| io_error(&path, error))?;
+        if file_type.is_symlink() {
+            return Err(ManifestError::Invalid(format!(
+                "symlink is forbidden in checkpoint tree: {}",
+                path.display()
+            )));
+        }
+        if file_type.is_dir() {
+            walk_file_paths(root, &path, result)?;
+        } else if file_type.is_file() {
+            let relative = path
+                .strip_prefix(root)
+                .map_err(|_| ManifestError::Invalid("checkpoint path escaped its root".into()))?;
+            let normalized = normalized_relative_path(relative)?;
+            if normalized == MANIFEST_FILE
+                || normalized == MANIFEST_DIGEST_FILE
+                || normalized == ".kaplumba-owner"
+            {
+                continue;
+            }
+            result.push((normalized, path));
+        } else {
+            return Err(ManifestError::Invalid(format!(
+                "unsupported checkpoint entry: {}",
+                path.display()
+            )));
+        }
+    }
+    Ok(())
 }
 
 pub fn hash_file_range(path: &Path, offset: u64, len: u64) -> Result<String, ManifestError> {
@@ -452,6 +596,17 @@ pub fn write_manifest(root: &Path, manifest: &RepackManifest) -> Result<(), Mani
 }
 
 pub fn load_and_verify(root: &Path) -> Result<RepackManifest, ManifestError> {
+    Ok(load_and_verify_with_cache(root)?.manifest)
+}
+
+pub fn load_and_verify_with_cache(root: &Path) -> Result<VerifiedManifest, ManifestError> {
+    load_and_verify_using_cache_dir(root, None)
+}
+
+fn load_and_verify_using_cache_dir(
+    root: &Path,
+    cache_dir_override: Option<&Path>,
+) -> Result<VerifiedManifest, ManifestError> {
     let manifest_path = root.join(MANIFEST_FILE);
     let digest_path = root.join(MANIFEST_DIGEST_FILE);
     let bytes = fs::read(&manifest_path).map_err(|error| io_error(&manifest_path, error))?;
@@ -474,6 +629,36 @@ pub fn load_and_verify(root: &Path) -> Result<RepackManifest, ManifestError> {
         )));
     }
     validate_manifest(&manifest)?;
+
+    let canonical_root = fs::canonicalize(root).map_err(|error| io_error(root, error))?;
+    let expected_root = canonical_root.to_string_lossy().into_owned();
+    let cache_path = verification_cache_path(&canonical_root, &observed_digest, cache_dir_override);
+    let prior_cache = cache_path.as_ref().and_then(|path| {
+        fs::read(path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<VerificationCache>(&bytes).ok())
+    });
+    if let (Some(cache), Some(_cache_path)) = (&prior_cache, &cache_path) {
+        if cache.version == VERIFICATION_CACHE_VERSION
+            && cache.checkpoint_root == expected_root
+            && cache.manifest_blake3 == observed_digest
+            && cache
+                .files
+                .iter()
+                .map(|entry| &entry.file)
+                .eq(manifest.destination_files.iter())
+            && inventory_cached_identities(root, &manifest.destination_files)
+                .is_ok_and(|observed| observed == cache.files)
+        {
+            return Ok(VerifiedManifest {
+                manifest,
+                cache_hit: true,
+                bytes_hashed: 0,
+            });
+        }
+    }
+
+    let before = inventory_cached_identities(root, &manifest.destination_files).ok();
     let observed_files = inventory_files(root)?;
     if observed_files != manifest.destination_files {
         let count = observed_files.len().max(manifest.destination_files.len());
@@ -491,7 +676,83 @@ pub fn load_and_verify(root: &Path) -> Result<RepackManifest, ManifestError> {
             }
         }
     }
-    Ok(manifest)
+    let bytes_hashed = observed_files
+        .iter()
+        .try_fold(0_u64, |sum, file| sum.checked_add(file.size_bytes))
+        .ok_or_else(|| ManifestError::Invalid("verified byte count overflow".into()))?;
+    let after = inventory_cached_identities(root, &manifest.destination_files)?;
+    if before.as_ref().is_some_and(|before| before != &after) {
+        return Err(ManifestError::Invalid(
+            "checkpoint files changed while their contents were being verified".into(),
+        ));
+    }
+    if let Some(cache_path) = cache_path {
+        let cache = VerificationCache {
+            version: VERIFICATION_CACHE_VERSION,
+            checkpoint_root: expected_root,
+            manifest_blake3: observed_digest,
+            files: after,
+        };
+        if let Err(error) = write_verification_cache(&cache_path, &cache) {
+            eprintln!(
+                "warning: verified checkpoint, but could not save verification cache at {}: {error}",
+                cache_path.display()
+            );
+        }
+    }
+    Ok(VerifiedManifest {
+        manifest,
+        cache_hit: false,
+        bytes_hashed,
+    })
+}
+
+fn verification_cache_path(
+    root: &Path,
+    manifest_digest: &str,
+    cache_dir_override: Option<&Path>,
+) -> Option<PathBuf> {
+    let cache_root = cache_dir_override.map(Path::to_path_buf).or_else(|| {
+        std::env::var_os("KAPLUMBA_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".kaplumba")))
+            .map(|root| root.join("cache/checkpoint-verification"))
+    })?;
+    let mut key = blake3::Hasher::new();
+    key.update(root.as_os_str().to_string_lossy().as_bytes());
+    key.update(&[0]);
+    key.update(manifest_digest.as_bytes());
+    Some(cache_root.join(format!("{}.json", key.finalize().to_hex())))
+}
+
+fn write_verification_cache(path: &Path, cache: &VerificationCache) -> Result<(), ManifestError> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| ManifestError::Invalid("cache path has no parent directory".into()))?;
+    fs::create_dir_all(parent).map_err(|error| io_error(parent, error))?;
+    let bytes = serde_json::to_vec(cache)
+        .map_err(|error| ManifestError::Invalid(format!("verification cache JSON: {error}")))?;
+    let id = NEXT_CACHE_TEMP_ID.fetch_add(1, Ordering::Relaxed);
+    let mut temp_path = path.as_os_str().to_os_string();
+    temp_path.push(format!(".{}.{}.tmp", std::process::id(), id));
+    let temp_path = PathBuf::from(temp_path);
+    let result = (|| {
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp_path)
+            .map_err(|error| io_error(&temp_path, error))?;
+        file.write_all(&bytes)
+            .map_err(|error| io_error(&temp_path, error))?;
+        file.sync_all()
+            .map_err(|error| io_error(&temp_path, error))?;
+        fs::rename(&temp_path, path).map_err(|error| io_error(path, error))?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temp_path);
+    }
+    result
 }
 
 #[cfg(test)]
@@ -572,6 +833,71 @@ mod tests {
         let error = load_and_verify(&root).unwrap_err().to_string();
         assert!(error.contains("weights.bin"), "{error}");
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn verification_cache_hashes_cold_hits_warm_and_rehashes_changed_payload() {
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+
+        let cold = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        assert!(!cold.cache_hit);
+        assert_eq!(cold.bytes_hashed, 14);
+        let warm = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        assert!(warm.cache_hit);
+        assert_eq!(warm.bytes_hashed, 0);
+
+        fs::write(root.join("weights.bin"), b"broken payload").unwrap();
+        let changed = load_and_verify_using_cache_dir(&root, Some(&cache))
+            .unwrap_err()
+            .to_string();
+        assert!(changed.contains("weights.bin"), "{changed}");
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn malformed_verification_cache_falls_back_to_full_hash() {
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+        let canonical_root = fs::canonicalize(&root).unwrap();
+        let digest = blake3::hash(&fs::read(root.join(MANIFEST_FILE)).unwrap())
+            .to_hex()
+            .to_string();
+        let cache_path = verification_cache_path(&canonical_root, &digest, Some(&cache)).unwrap();
+        fs::create_dir_all(cache_path.parent().unwrap()).unwrap();
+        fs::write(&cache_path, b"not json").unwrap();
+
+        let result = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        assert!(!result.cache_hit);
+        assert_eq!(result.bytes_hashed, 14);
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn cache_write_failure_does_not_fail_successful_verification() {
+        let root = temp_dir();
+        let cache = temp_dir();
+        fs::create_dir_all(&root).unwrap();
+        fs::write(&cache, b"cache directory blocked").unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+
+        let result = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        assert!(!result.cache_hit);
+        assert_eq!(result.bytes_hashed, 14);
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_file(cache).unwrap();
     }
 
     #[test]
