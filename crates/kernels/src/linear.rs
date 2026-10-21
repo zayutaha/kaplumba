@@ -12,6 +12,7 @@ use crate::exl3::{Exl3Codebook, Exl3Rate, KernelError};
 use crate::pipeline_audit;
 
 const SOURCE: &str = include_str!("linear.metal");
+const K4_PREFILL_SOURCE: &str = include_str!("linear_prefill_k4.metal");
 
 /// Repacked column-major / fused / split-K GEMV kernels.
 ///
@@ -32,9 +33,12 @@ const REPACKED_SOURCE: &str = include_str!("linear_repacked.metal");
 const CRUX3_SOURCE: &str = include_str!("crux3_decode_algebra.metal");
 
 fn combined_source() -> String {
-    let mut combined =
-        String::with_capacity(SOURCE.len() + REPACKED_SOURCE.len() + CRUX3_SOURCE.len() + 2);
+    let mut combined = String::with_capacity(
+        SOURCE.len() + K4_PREFILL_SOURCE.len() + REPACKED_SOURCE.len() + CRUX3_SOURCE.len() + 3,
+    );
     combined.push_str(SOURCE);
+    combined.push('\n');
+    combined.push_str(K4_PREFILL_SOURCE);
     combined.push('\n');
     combined.push_str(REPACKED_SOURCE);
     combined.push('\n');
@@ -203,6 +207,8 @@ pub const GEMM_MMA_VARIANT_REGPIPE: u8 = 3;
 pub const GEMM_MMA_VARIANT_REGPIPE_K32: u8 = 4;
 /// T5 diagnostic: 128x64 geometry with the reduced K4/MCG ring decoder.
 pub const GEMM_MMA_VARIANT_K4_128X64: u8 = 5;
+/// T5 candidate: K4/MCG 32x64 tile distributed over two SIMD groups.
+pub const GEMM_MMA_VARIANT_K4_32X64_2SG: u8 = 6;
 const GEMM_MMA_K4_DECODE_FLAG: u32 = 1 << 31;
 
 static GEMM_MMA_VARIANT_FORCED: std::sync::atomic::AtomicU8 =
@@ -591,6 +597,8 @@ pub struct LinearKernels {
     /// this re-measures it behind regpipe, which moved the dequant into the
     /// MMA basic block. Selected by `KAPLUMBA_REGPIPE_K32` or the test hook.
     gemm_mma_regpipe_k32_pipeline: ComputePipelineState,
+    /// T5c: 32 query rows x 64 columns on two SIMD groups, with K4/MCG decode.
+    gemm_mma_k4_32x64_2sg_pipeline: ComputePipelineState,
     mrhs_repacked_m4: ComputePipelineState,
     mrhs_repacked_m8: ComputePipelineState,
     mrhs_repacked_m16: ComputePipelineState,
@@ -900,6 +908,8 @@ impl LinearKernels {
             pipeline_audit::build(&device, &library, "linear_gemm_mma_4sg")?;
         let gemm_mma_regpipe_k32_pipeline =
             pipeline_audit::build(&device, &library, "linear_gemm_mma_regpipe_k32")?;
+        let gemm_mma_k4_32x64_2sg_pipeline =
+            pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x64_2sg")?;
         let mrhs_repacked_m4 = pipeline_audit::build(
             &device,
             &library,
@@ -987,6 +997,7 @@ impl LinearKernels {
             gemm_mma_regpipe_pipeline,
             gemm_mma_4sg_pipeline,
             gemm_mma_regpipe_k32_pipeline,
+            gemm_mma_k4_32x64_2sg_pipeline,
             mrhs_repacked_m4,
             mrhs_repacked_m8,
             mrhs_repacked_m16,
@@ -5123,21 +5134,25 @@ impl LinearKernels {
             {
                 variant = GEMM_MMA_VARIANT_128X64;
             }
-            if variant == GEMM_MMA_VARIANT_K4_128X64 && !k4_eligible {
+            if (variant == GEMM_MMA_VARIANT_K4_128X64 || variant == GEMM_MMA_VARIANT_K4_32X64_2SG)
+                && !k4_eligible
+            {
                 variant = GEMM_MMA_VARIANT_128X64;
             }
             let max_threads = self.gemm_mma_pipeline.max_total_threads_per_threadgroup();
-            let selected: Option<(u8, &ComputePipelineState, u64, u64)> = match variant {
+            let selected: Option<(u8, &ComputePipelineState, u64, usize, u64)> = match variant {
                 GEMM_MMA_VARIANT_4SG if out_features % 32 == 0 && max_threads >= 128 => Some((
                     GEMM_MMA_VARIANT_4SG,
                     &self.gemm_mma_4sg_pipeline,
                     (out_features / 32) as u64,
+                    128,
                     128,
                 )),
                 GEMM_MMA_VARIANT_REGPIPE if out_features % 64 == 0 && max_threads >= 256 => Some((
                     GEMM_MMA_VARIANT_REGPIPE,
                     &self.gemm_mma_regpipe_pipeline,
                     (out_features / 64) as u64,
+                    128,
                     256,
                 )),
                 GEMM_MMA_VARIANT_REGPIPE_K32 if out_features % 64 == 0 && max_threads >= 256 => {
@@ -5145,6 +5160,7 @@ impl LinearKernels {
                         GEMM_MMA_VARIANT_REGPIPE_K32,
                         &self.gemm_mma_regpipe_k32_pipeline,
                         (out_features / 64) as u64,
+                        128,
                         256,
                     ))
                 }
@@ -5153,18 +5169,35 @@ impl LinearKernels {
                         GEMM_MMA_VARIANT_K4_128X64,
                         &self.gemm_mma_pipeline,
                         (out_features / 64) as u64,
+                        128,
                         256,
+                    ))
+                }
+                GEMM_MMA_VARIANT_K4_32X64_2SG
+                    if out_features % 64 == 0
+                        && self
+                            .gemm_mma_k4_32x64_2sg_pipeline
+                            .max_total_threads_per_threadgroup()
+                            >= 64 =>
+                {
+                    Some((
+                        GEMM_MMA_VARIANT_K4_32X64_2SG,
+                        &self.gemm_mma_k4_32x64_2sg_pipeline,
+                        (out_features / 64) as u64,
+                        32,
+                        64,
                     ))
                 }
                 _ if out_features % 64 == 0 && max_threads >= 256 => Some((
                     GEMM_MMA_VARIANT_128X64,
                     &self.gemm_mma_pipeline,
                     (out_features / 64) as u64,
+                    128,
                     256,
                 )),
                 _ => None,
             };
-            if let Some((dispatched, gemm, grid_x, threads)) = selected {
+            if let Some((dispatched, gemm, grid_x, query_tile, threads)) = selected {
                 GEMM_MMA_LAST_DISPATCHED.store(dispatched, std::sync::atomic::Ordering::Relaxed);
                 encoder.dispatch_1d(
                     &self.input_rows_pipeline,
@@ -5188,7 +5221,7 @@ impl LinearKernels {
                         gemm_params
                     }),
                     grid_x,
-                    queries.div_ceil(128) as u64,
+                    queries.div_ceil(query_tile) as u64,
                     threads,
                     1,
                 )?;

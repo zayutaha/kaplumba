@@ -156,14 +156,26 @@ candidate fixture evidence is being frozen in T5a.
     Metal compilation errors fail the test rather than skip it.
   - Result: all exactness, fallback, default-off and opt-in environment tests
     pass. The two deliberate mutations failed as expected. No model was loaded;
-    no speed claim is made. Commit to be recorded in implementation notes.
-- [ ] **T5c — Qualify 32x64/two-group tile**
-  - Files: the T5b kernel/wrapper/tests, focused engine production-entry probe.
+    no speed claim is made. Implementation commit: `cb270201`.
+- [x] **T5c — Qualify 32x64/two-group tile**
+  - Files: `linear_prefill_k4.metal`, `linear.rs`,
+    `tile_mma_variants.rs`, plan and notes.
   - Intent: retain sixteen MMA chains per group, reduce padded rows to 32,
-    carry query-tile metadata into the actual grid, and mask tail reads/stores.
-  - Verify: plan's eight-shape/query/offset/bit-equality matrix; raw/output
-    guards and Shader Validation; corrupt K≥32 weights, query tile 1 and a
-    live row beyond 16 and observe failures before restoring each mutation.
+    carry query-tile metadata into the actual grid, and mask each tail row.
+    Add only fixed 4 KiB activation staging (plus the unchanged 9 KiB weight
+    staging), independent of prompt length.
+  - Verify: Q=1/7/15/16/17/31/32/33/39/40/41/63/64/65 plus all eight manifest
+    shapes at Q=33; production dispatch id; raw FP32 and finalized FP16 bits;
+    packed offset and guards; ineligible fallback. Apple Shader Validation on
+    the candidate's exact-sized input. Wrong query-tile stride, K-chunk
+    progression, omitted live rows, output overrun, route fallback, and
+    `query <= queries` input-mask mutations each failed before restoration.
+  - Result: targeted Shader Validation and all focused MMA-variant tests pass;
+    8 passed, 1 intentionally ignored. Shader Validation caught the existing
+    baseline's unconditional A-fragment tail read; test comparison now gives
+    the legacy baseline explicit zeroed padding while the candidate still uses
+    an exact-sized input allocation. No model was loaded and no performance
+    result is claimed. Implementation commit to be recorded in notes.
 - [ ] **T5d — Compare 32x64/four-group geometry**
   - Files: same kernel/wrapper/tests; paired shape evidence and notes.
   - Intent: isolate eight chains per group versus the T5c sixteen-chain shape;

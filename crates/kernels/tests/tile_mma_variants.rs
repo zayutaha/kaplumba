@@ -45,9 +45,10 @@ use half::f16;
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
-    GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_128X64,
-    GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels,
-    PrefillEncodeRequest, clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
+    GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_32X64_2SG,
+    GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE,
+    GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
+    force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Device, MTLResourceOptions};
 
@@ -83,6 +84,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_REGPIPE => "regpipe",
         GEMM_MMA_VARIANT_REGPIPE_K32 => "regpipe_k32",
         GEMM_MMA_VARIANT_K4_128X64 => "k4_128x64",
+        GEMM_MMA_VARIANT_K4_32X64_2SG => "k4_32x64_2sg",
         GEMM_MMA_VARIANT_NONE => "none",
         _ => "auto/unknown",
     }
@@ -292,7 +294,22 @@ fn run_layout_with_offset(
     let input_sign_buffer = halfs(input_signs);
     let output_sign_buffer = halfs(output_signs);
     let canary = out_features;
-    let transformed = scratch(queries * in_features * size_of::<u16>());
+    // The shipped 128-row baseline issues 8x8 activation loads for discarded
+    // tail rows. Give only that legacy route eight initialized padding rows;
+    // the new 32-row candidate receives a tight activation allocation.
+    let padded_rows = if variant == GEMM_MMA_VARIANT_K4_32X64_2SG {
+        0
+    } else {
+        8
+    };
+    let transformed = scratch((queries + padded_rows) * in_features * size_of::<u16>());
+    unsafe {
+        std::ptr::write_bytes(
+            transformed.contents() as *mut u8,
+            0,
+            (queries + padded_rows) * in_features * size_of::<u16>(),
+        );
+    }
     let raw = scratch((queries + 1) * out_features * size_of::<f32>());
     let output = scratch((queries + 1) * out_features * size_of::<u16>());
     unsafe {
@@ -594,22 +611,144 @@ fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
 
     // The specialization is valid only for the K4/MCG column-major model
     // layout. Every ineligible request must report the baseline it ran.
-    for (rate, perm_mode) in [(Exl3Rate::Integer(4), 0), (Exl3Rate::Integer(3), 1)] {
-        let packed = packed_words(16 * 16, rate, 911);
-        let fallback = run_layout(
+    for variant in [GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_K4_32X64_2SG] {
+        for (rate, perm_mode) in [(Exl3Rate::Integer(4), 0), (Exl3Rate::Integer(3), 1)] {
+            let packed = packed_words(16 * 16, rate, 911);
+            let fallback = run_layout(
+                &kernels,
+                variant,
+                &packed,
+                &activations(7, 256),
+                &signs(256, 3),
+                &signs(256, 5),
+                7,
+                256,
+                256,
+                rate,
+                perm_mode,
+            );
+            assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
+        }
+    }
+    clear_gemm_mma_variant();
+}
+
+#[test]
+fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    // Unlike the legacy probes, shader compilation failure is fatal here.
+    let _device = Device::system_default().expect("Metal device required for K4 tile test");
+    let kernels = LinearKernels::new().expect("all K4 candidate pipelines must compile");
+    let rate = Exl3Rate::Integer(4);
+
+    for queries in [1usize, 7, 15, 16, 17, 31, 32, 33, 39, 40, 41, 63, 64, 65] {
+        let (in_features, out_features) = (256, 256);
+        let input = activations(queries, in_features);
+        let input_signs = signs(in_features, 3);
+        let output_signs = signs(out_features, 5);
+        let payload = packed_words(16 * 16, rate, queries as u64 + 303);
+        let mut packed = vec![0xA55A; 16];
+        packed.extend_from_slice(&payload);
+        packed.extend_from_slice(&[0x5AA5; 16]);
+        let baseline = run_layout_with_offset(
             &kernels,
-            GEMM_MMA_VARIANT_K4_128X64,
+            GEMM_MMA_VARIANT_128X64,
             &packed,
-            &activations(7, 256),
-            &signs(256, 3),
-            &signs(256, 5),
-            7,
-            256,
-            256,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
             rate,
-            perm_mode,
+            1,
+            32,
         );
-        assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
+        let candidate = run_layout_with_offset(
+            &kernels,
+            GEMM_MMA_VARIANT_K4_32X64_2SG,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            1,
+            32,
+        );
+        assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_128X64);
+        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_32X64_2SG);
+        assert_eq!(candidate.raw_bits, baseline.raw_bits, "Q={queries}");
+        assert!(
+            candidate
+                .output
+                .iter()
+                .zip(&baseline.output)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "final FP16 mismatch Q={queries}"
+        );
+    }
+
+    for (in_features, out_features) in [
+        (5376, 2048),
+        (5376, 4096),
+        (8192, 5376),
+        (16384, 5376),
+        (21504, 5376),
+        (5376, 8192),
+        (5376, 16384),
+        (5376, 21504),
+    ] {
+        let queries = 33;
+        let input = activations(queries, in_features);
+        let input_signs = signs(in_features, 3);
+        let output_signs = signs(out_features, 5);
+        let packed = packed_words(
+            (in_features / 16) * (out_features / 16),
+            rate,
+            (in_features * 19 + out_features) as u64,
+        );
+        let baseline = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_128X64,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            1,
+        );
+        let candidate = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_K4_32X64_2SG,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            1,
+        );
+        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_32X64_2SG);
+        assert_eq!(
+            candidate.raw_bits, baseline.raw_bits,
+            "K={in_features} N={out_features}"
+        );
+        assert!(
+            candidate
+                .output
+                .iter()
+                .zip(&baseline.output)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "final FP16 mismatch K={in_features} N={out_features}"
+        );
     }
     clear_gemm_mma_variant();
 }

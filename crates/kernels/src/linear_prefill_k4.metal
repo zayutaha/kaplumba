@@ -1,0 +1,183 @@
+kernel void linear_gemm_mma_k4_32x64_2sg(
+    const device ushort *packed [[buffer(0)]],
+    const device half *input [[buffer(1)]],
+    device float *output [[buffer(2)]],
+    constant LinearParams &params [[buffer(3)]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint2 group [[threadgroup_position_in_grid]]) {
+    constexpr uint KCHUNK = 64u;
+    constexpr uint NTILES = 4u;           // 4 output tile columns
+    constexpr uint QTILE = 32u;          // query rows per threadgroup
+    constexpr uint OUTS = 64u;            // output columns per threadgroup
+    constexpr uint BSTRIDE = OUTS + 8u;   // bank-padded weight row stride
+    constexpr uint SGROUPS = 2u;
+    constexpr uint THREADS = SGROUPS * 32u;
+    constexpr uint ROWS_SG = QTILE / SGROUPS;  // 16 query rows per simdgroup
+    const uint sgid = tid / 32u;
+
+    constexpr uint WORD_COUNT = 32u;
+
+    threadgroup half bstage[KCHUNK * BSTRIDE];
+    threadgroup half astage[QTILE * KCHUNK];
+
+    const uint rbase = group.y * QTILE + sgid * ROWS_SG;
+    // Lane -> (row, column) inside an 8x8 simdgroup_matrix, the inverse of the
+    // load layout: element 0 of the lane's pair sits at (fm, fn).
+    const uint lane = tid & 31u;
+    const uint lane_fm = (lane >> 2 & 4u) + (lane >> 1 & 3u);
+    const uint lane_fn = (lane >> 2 & 2u) << 1 | (lane & 1u) << 1;
+
+    // Sixteen named accumulators. An array of chains spills to threadgroup
+    // memory and collapses 15.49 -> 0.74 TFLOPS (mma_peak.rs).
+    simdgroup_float8x8 acc0, acc1, acc2, acc3, acc4, acc5, acc6, acc7;
+    simdgroup_float8x8 acc8, acc9, acc10, acc11, acc12, acc13, acc14, acc15;
+    acc0.thread_elements()[0] = 0.0f; acc0.thread_elements()[1] = 0.0f;
+    acc1.thread_elements()[0] = 0.0f; acc1.thread_elements()[1] = 0.0f;
+    acc2.thread_elements()[0] = 0.0f; acc2.thread_elements()[1] = 0.0f;
+    acc3.thread_elements()[0] = 0.0f; acc3.thread_elements()[1] = 0.0f;
+    acc4.thread_elements()[0] = 0.0f; acc4.thread_elements()[1] = 0.0f;
+    acc5.thread_elements()[0] = 0.0f; acc5.thread_elements()[1] = 0.0f;
+    acc6.thread_elements()[0] = 0.0f; acc6.thread_elements()[1] = 0.0f;
+    acc7.thread_elements()[0] = 0.0f; acc7.thread_elements()[1] = 0.0f;
+    acc8.thread_elements()[0] = 0.0f; acc8.thread_elements()[1] = 0.0f;
+    acc9.thread_elements()[0] = 0.0f; acc9.thread_elements()[1] = 0.0f;
+    acc10.thread_elements()[0] = 0.0f; acc10.thread_elements()[1] = 0.0f;
+    acc11.thread_elements()[0] = 0.0f; acc11.thread_elements()[1] = 0.0f;
+    acc12.thread_elements()[0] = 0.0f; acc12.thread_elements()[1] = 0.0f;
+    acc13.thread_elements()[0] = 0.0f; acc13.thread_elements()[1] = 0.0f;
+    acc14.thread_elements()[0] = 0.0f; acc14.thread_elements()[1] = 0.0f;
+    acc15.thread_elements()[0] = 0.0f; acc15.thread_elements()[1] = 0.0f;
+
+    // Two ring words hold every K4 state; the second window never crosses 64 bits.
+    thread uint pre[16];
+    {
+        #pragma unroll
+        for (uint jw = 0u; jw < 8u; ++jw) {
+            const uint w = tid + jw * THREADS;
+            const uint t = w / 32u;
+            const uint l = w & 31u;
+            const uint gbase = mma_tile_gbase(t / NTILES, group.x * NTILES + (t % NTILES), params, WORD_COUNT);
+            pre[2u * jw + 0u] = trellis_word(packed + gbase, (l + 31u) & 31u);
+            pre[2u * jw + 1u] = trellis_word(packed + gbase, l);
+        }
+    }
+    for (uint kbase = 0; kbase < params.in_features; kbase += KCHUNK) {
+        // Mask each invalid query row before reading from the exact input
+        // buffer; clamping an 8-row fragment's base still permits a later row
+        // in simdgroup_load to cross the logical allocation boundary.
+        for (uint i = tid; i < QTILE * KCHUNK; i += THREADS) {
+            const uint row = i / KCHUNK;
+            const uint kk = i % KCHUNK;
+            const uint query = group.y * QTILE + row;
+            astage[i] = query < params.queries
+                ? input[query * params.in_features + kbase + kk]
+                : half(0.0f);
+        }
+        #pragma unroll
+        for (uint jw = 0u; jw < 8u; ++jw) {
+            const uint w = tid + jw * THREADS;
+            const uint t = w / 32u;
+            const uint l = w & 31u;
+            const uint r0 = (l & 3u) * 2u;
+            const uint c0 = l >> 2;
+            const ulong window = (ulong(pre[2u * jw]) << 32) | ulong(pre[2u * jw + 1u]);
+            #pragma unroll
+            for (uint j = 0u; j < 4u; ++j) {
+                const uint rr = (t / NTILES) * 16u + r0 + (j & 1u) + ((j >> 1u) << 3u);
+                #pragma unroll
+                for (uint dc = 0u; dc < 2u; ++dc) {
+                    const uint i = j + 4u * dc;
+                    const uint state = uint((window >> (28u - 4u * i)) & 0xffffu);
+                    uint v = state * 0xCBAC1FEDu;
+                    v = 0x3b603b60u ^ (v & 0x8fff8fffu);
+                    bstage[rr * BSTRIDE + (t % NTILES) * 16u + c0 + dc * 8u] =
+                        half(float(as_type<half>((ushort)v) +
+                                   as_type<half>((ushort)(v >> 16))));
+                }
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+
+        // Next chunk's trellis words go in flight here, so their latency is
+        // covered by this chunk's multiplies. They are only consumed after the
+        // closing barrier of this iteration.
+        if (kbase + KCHUNK < params.in_features) {
+            #pragma unroll
+            for (uint jw = 0u; jw < 8u; ++jw) {
+                const uint w = tid + jw * THREADS;
+                const uint t = w / 32u;
+                const uint l = w & 31u;
+                const uint gbase = mma_tile_gbase((kbase + KCHUNK) / 16u + t / NTILES, group.x * NTILES + (t % NTILES), params, WORD_COUNT);
+                pre[2u * jw + 0u] = trellis_word(packed + gbase, (l + 31u) & 31u);
+                pre[2u * jw + 1u] = trellis_word(packed + gbase, l);
+            }
+        }
+
+        // Eight MMA steps over a 64k slice: 2 A fragments x 8 B fragments feed
+        // 16 multiplies per step, against 2 x 4 feeding 8 in the 64x32 shape.
+        for (uint step = 0; step < KCHUNK / 8u; ++step) {
+            const uint k8 = step * 8u;
+            simdgroup_half8x8 x0, x1;
+            simdgroup_load(x0, astage + (sgid * ROWS_SG) * KCHUNK + k8, KCHUNK);
+            simdgroup_load(x1, astage + (sgid * ROWS_SG + 8u) * KCHUNK + k8, KCHUNK);
+            simdgroup_half8x8 y0, y1, y2, y3, y4, y5, y6, y7;
+            const threadgroup half *bs = bstage + k8 * BSTRIDE;
+            simdgroup_load(y0, bs + 0u, BSTRIDE);
+            simdgroup_load(y1, bs + 8u, BSTRIDE);
+            simdgroup_load(y2, bs + 16u, BSTRIDE);
+            simdgroup_load(y3, bs + 24u, BSTRIDE);
+            simdgroup_load(y4, bs + 32u, BSTRIDE);
+            simdgroup_load(y5, bs + 40u, BSTRIDE);
+            simdgroup_load(y6, bs + 48u, BSTRIDE);
+            simdgroup_load(y7, bs + 56u, BSTRIDE);
+            simdgroup_multiply_accumulate(acc0, x0, y0, acc0);
+            simdgroup_multiply_accumulate(acc1, x0, y1, acc1);
+            simdgroup_multiply_accumulate(acc2, x0, y2, acc2);
+            simdgroup_multiply_accumulate(acc3, x0, y3, acc3);
+            simdgroup_multiply_accumulate(acc4, x0, y4, acc4);
+            simdgroup_multiply_accumulate(acc5, x0, y5, acc5);
+            simdgroup_multiply_accumulate(acc6, x0, y6, acc6);
+            simdgroup_multiply_accumulate(acc7, x0, y7, acc7);
+            simdgroup_multiply_accumulate(acc8, x1, y0, acc8);
+            simdgroup_multiply_accumulate(acc9, x1, y1, acc9);
+            simdgroup_multiply_accumulate(acc10, x1, y2, acc10);
+            simdgroup_multiply_accumulate(acc11, x1, y3, acc11);
+            simdgroup_multiply_accumulate(acc12, x1, y4, acc12);
+            simdgroup_multiply_accumulate(acc13, x1, y5, acc13);
+            simdgroup_multiply_accumulate(acc14, x1, y6, acc14);
+            simdgroup_multiply_accumulate(acc15, x1, y7, acc15);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+
+    // Row = rbase + 8*rowblock + fm, column = group.x*OUTS + 8*chunk + fn +
+    // element, so every store is row-guarded and a partial query block never
+    // touches another row's output.
+    const uint colbase = group.x * OUTS;
+#define KAPLUMBA_MMA_STORE(acc, rowoffset, chunk)                                  \
+    {                                                                             \
+        const uint r = rbase + (rowoffset) + lane_fm;                              \
+        if (r < params.queries) {                                                 \
+            const uint c = colbase + 8u * (chunk) + lane_fn;                      \
+            output[r * params.out_features + c] = (acc).thread_elements()[0];     \
+            output[r * params.out_features + c + 1u] = (acc).thread_elements()[1]; \
+        }                                                                         \
+    }
+    KAPLUMBA_MMA_STORE(acc0, 0u, 0u);
+    KAPLUMBA_MMA_STORE(acc1, 0u, 1u);
+    KAPLUMBA_MMA_STORE(acc2, 0u, 2u);
+    KAPLUMBA_MMA_STORE(acc3, 0u, 3u);
+    KAPLUMBA_MMA_STORE(acc4, 0u, 4u);
+    KAPLUMBA_MMA_STORE(acc5, 0u, 5u);
+    KAPLUMBA_MMA_STORE(acc6, 0u, 6u);
+    KAPLUMBA_MMA_STORE(acc7, 0u, 7u);
+    KAPLUMBA_MMA_STORE(acc8, 8u, 0u);
+    KAPLUMBA_MMA_STORE(acc9, 8u, 1u);
+    KAPLUMBA_MMA_STORE(acc10, 8u, 2u);
+    KAPLUMBA_MMA_STORE(acc11, 8u, 3u);
+    KAPLUMBA_MMA_STORE(acc12, 8u, 4u);
+    KAPLUMBA_MMA_STORE(acc13, 8u, 5u);
+    KAPLUMBA_MMA_STORE(acc14, 8u, 6u);
+    KAPLUMBA_MMA_STORE(acc15, 8u, 7u);
+#undef KAPLUMBA_MMA_STORE
+}

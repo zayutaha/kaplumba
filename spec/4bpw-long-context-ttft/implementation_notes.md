@@ -107,7 +107,61 @@ derived, or unverified.
   test showed no holder and 1.8 GiB top-unused. No model instance was loaded.
 - This qualifies decoder correctness and dispatch only. No K4 model output,
   prefill timing, TTFT, or speed improvement is claimed.
-- Implementation commit: recorded after T5b commit.
+- Implementation/task commit: `cb270201`.
+
+## T5c — 32x64 K4 tile over two SIMD groups
+
+- Added `linear_gemm_mma_k4_32x64_2sg` in
+  `crates/kernels/src/linear_prefill_k4.metal`, appended to the shared Metal
+  library. Production `encode_gemm` variant 6 dispatches 64 threads, N tiles of
+  64, and `ceil(Q/32)` query groups. Each SIMD group owns 16 query rows and the
+  original 16 named FP32 accumulators. KCHUNK remains 64 and each output retains
+  the baseline sequence of eight native MMA operations per K chunk.
+- The candidate has a fixed `threadgroup half astage[32*64]` (4 KiB) plus the
+  existing `bstage[64*72]` (9 KiB). It masks every logical row before loading
+  exact-sized input memory and writes zero for invalid tail rows. This avoids
+  relying on a clamped base pointer for a later 8-row `simdgroup_load`. K4
+  decode is specialized directly: 8 weights per thread, 2 ring-word reads per
+  weight, the same MCG hash/half-add conversion as T5b, and the same raw/store
+  path. The route is test-override-only and remains disabled by default.
+- Exactness coverage in `tile_mma_variants.rs`: query counts
+  1/7/15/16/17/31/32/33/39/40/41/63/64/65, plus all eight manifest K/N shapes
+  at Q=33; assertions check actual dispatch id, all raw FP32 bits, finalized
+  FP16 bits, packed-buffer offset, prefix/suffix packed canaries, raw/output
+  canary row, and fallback. New pipeline compilation is required with
+  `expect`; shader errors cannot be converted into skipped probe results.
+- Apple Metal Shader Validation (`MTL_SHADER_VALIDATION=1`,
+  `MTL_SHADER_VALIDATION_ENABLE_ERROR_REPORTING=1`,
+  `MTL_SHADER_VALIDATION_ABORT_ON_FAULT=1`) passed the complete T5c candidate
+  shape test with exact-sized candidate input. Apple documents this mode as
+  checking out-of-bounds memory accesses and runtime resource errors:
+  https://developer.apple.com/documentation/xcode/validating-your-apps-metal-shader-usage
+- The first validation attempt exposed an existing baseline behavior: its
+  128-row path clamps each A-fragment base but loads all eight rows, so a
+  comparison at Q=1 read past the 512-byte transformed input. The test harness
+  now allocates and zero-initializes eight extra rows only for legacy routes;
+  the T5c candidate still receives an exact-sized buffer. No production
+  baseline or model input contract changed.
+- Fail-first mutations and observed diagnostics: (1) `group.y*128` instead of
+  `group.y*32` failed raw equality at Q=33; (2) reading each K prefetch from
+  the previous chunk failed raw equality at Q=1; (3) mapping staged rows 16+
+  back to rows 0–15 failed raw equality at Q=17; (4) store guard `r <= queries`
+  overwrote the raw canary row 1; (5) requiring pipeline max threads >=2048
+  resolved to baseline id 1 and failed expected candidate id 6; (6) changing
+  `query < queries` to `query <= queries` made Metal Shader Validation abort
+  with an invalid device load at offset 512 in the candidate. Each mutation
+  was restored and final focused tests passed. A first fallback mutation using
+  threshold 1024 did not fail because Metal reports max threads=1024; using
+  2048 exercised the intended fallback check.
+- Final commands: targeted Shader Validation test via
+  `scripts/gpuq try -- cargo test -p kaplumba-kernels --test tile_mma_variants
+  k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails -- --exact`
+  with the three variables above; then
+  `scripts/gpuq try -- cargo test -p kaplumba-kernels --test tile_mma_variants
+  -- --test-threads=1`. Results: targeted 1/1 passed with no validation error;
+  full suite 8 passed, 1 intentionally ignored, 7.67 s. No model instance was
+  loaded; no performance or TTFT result is claimed.
+- Implementation commit: recorded after T5c commit.
 
 ## T1a — TTFT path audit and probe repair
 
