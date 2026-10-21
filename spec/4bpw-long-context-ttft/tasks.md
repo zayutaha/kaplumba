@@ -216,7 +216,7 @@ candidate fixture evidence is being frozen in T5a.
     is 0.28%. 32x64/4SG improves weighted projection time 32.9–61.8%, but still
     takes 498 ms at Q=28 and 844–871 ms at Q=33–51, so <300 ms fails. 2SG is
     slower than baseline at Q≥33; 32x32/4SG loses to 32x64/4SG. Results:
-    `evidence/k4-prefill-results.md`. Probe removed. Commit pending.
+    `evidence/k4-prefill-results.md`. Probe removed. Commit: `1f912cea`.
 - [x] **T5g1 — Measure one-word-per-lane K4 extraction if warranted**
   - Files: selected experimental kernel and exactness/shape probes, notes.
   - Intent: share the preceding ring word via SIMD shuffle with lane-zero wrap;
@@ -226,7 +226,8 @@ candidate fixture evidence is being frozen in T5a.
   - Result: exactness and lane-zero wrap sabotage passed in the temporary
     variant. Interleaved weighted measurements showed the shuffle arm 2–3%
     slower than the same 32x64/4SG two-word decoder; it was removed. Evidence:
-    `evidence/k4-prefill-probe-with-shuffle.csv`. Commit pending.
+    `evidence/k4-prefill-probe-with-shuffle.csv`. Recorded with T5f in
+    commit `1f912cea`.
 - [ ] **T5g2 — Reduce only invalid tail-fragment work if warranted**
   - Files: selected experimental kernel and tail/shape probes, notes.
   - Intent: skip wholly invalid 8-row fragments without skipping valid K work
