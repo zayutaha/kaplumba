@@ -12,14 +12,19 @@
     warm test failed at `assert!(warm.cache_hit)` as expected. Commit:
     `471bc05f59e4c0ae1aaf7be155e611dbbed0c921`.
 
-- [ ] **T2 — Prove stale-cache and concurrent-change behavior**
+- [x] **T2 — Prove stale-cache and concurrent-change behavior**
   - Files: repack manifest tests and cache implementation only as required by
     observed failures.
   - Intent: cover same-size content edits with restored mtime, ctime/inode
     changes, sidecar/manifest edits, cache path isolation, and mutation during
     the cold hash.
-  - Verify: injected I/O and filesystem mutation tests; no stale cache accepted
-    for ordinary file edits; broken cache still leads to full hash.
+  - Verify: `cargo test -p kaplumba-engine --lib
+    repack_manifest::tests::` passed (15 tests). Covered same-size edits with
+    restored mtime, inode replacement, added/removed/symlinked entries, root
+    isolation, manifest sidecar mismatch, corrupt cache, failed cache writes,
+    and mutation after the cold hash. Sabotaging the identity comparison made
+    the inode replacement test fail at `assert!(!replaced.cache_hit)`. Commit:
+    `5718c91c51bd8425db78fa1c3db4b86426dc3302`.
 
 - [ ] **T3 — Report checkpoint verification phase and timing**
   - Files: `crates/engine/src/safetensors.rs`, `crates/cli/src/main.rs`, focused

@@ -50,3 +50,26 @@ remain open.
 - Remaining coverage is assigned to T2: added/removed/symlink entries, restored
   timestamps, file replacement, manifest/cache isolation, and concurrent
   mutation. No large-checkpoint cold/warm timing has been collected yet.
+
+## T2 — stale cache and mutation checks
+
+- Commit: `5718c91c51bd8425db78fa1c3db4b86426dc3302`.
+- Added fail-closed cases for added/removed/symlinked files, same-size payload
+  edits with original mtime restored (ctime detects the edit), same-content
+  inode replacement (rehashes), and separate cache keys for separate roots.
+  Existing manifest sidecar test covers manifest edits; prior T1 tests cover
+  malformed cache and cache write failure.
+- Added a private post-hash test hook to mutate the checkpoint before the
+  post-hash identity snapshot. A same-size content replacement in this window
+  returns `checkpoint files changed while their contents were being verified`
+  and does not write a cache entry.
+- Focused suite: `cargo test -p kaplumba-engine --lib
+  repack_manifest::tests::` — 15 passed. First race test used a different-size
+  payload and correctly failed earlier with `checkpoint file size changed`;
+  changed it to a same-size payload to directly exercise the before/after
+  identity comparison.
+- Required sabotage: replaced identity equality with an unconditional true,
+  then ran `cargo test -p kaplumba-engine --lib
+  repack_manifest::tests::cache_misses_when_manifest_file_inode_is_replaced
+  -- --exact`. It failed at `assert!(!replaced.cache_hit)`. Restored exact
+  identity equality and reran all 15 focused tests successfully.
