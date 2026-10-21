@@ -136,6 +136,11 @@ Technical questions for the T5 experiments, to be answered by measurement:
   offset its expected occupancy loss on M4 Pro?
 - Does halving K4 KCHUNK reduce staging pressure enough to offset twice as many
   K-stage/barrier cycles for the 32x64/4SG candidate?
+- Can a 32x128/8SG K4 tile reduce threadgroup count and activation reloads for
+  short rendered batches without losing throughput to register pressure or
+  lower scheduling parallelism? The 64-wide K-chunk would exceed the measured
+  staging budget, so first test KCHUNK=32 and retire unless it clears the
+  existing exactness and weighted-speed gates.
 - Does specialization plus a smaller tile meet the required approximately
   5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
   simpler two-word K4 decoder?

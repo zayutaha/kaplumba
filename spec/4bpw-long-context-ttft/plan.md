@@ -158,6 +158,17 @@ Use a bounded sequence, not an unmeasured bundle of changes:
    is a short, isolated K4 check. Keep full K accumulation order, exact K4
    decoder and output mapping. Retire if weighted gain does not clear
    max(5%, A/A spread).
+9. **Wider output tile for short batches:** test an off-by-default 32x128/8SG
+   K4 tile at `KCHUNK=32`. A 64-wide K chunk would require 21,504 B of fixed
+   threadgroup staging (17,408 B B-stage + 4,096 B A-stage), so it is excluded
+   from the first probe. The 32-wide chunk requires 10,752 B (8,704 B B-stage
+   + 2,048 B A-stage). The experiment asks whether halving the number of
+   threadgroups across N and reusing transformed activations over a wider N
+   tile offsets twice as many K-stage cycles and 256-thread groups. Preserve
+   ascending K accumulation, exact K4 MCG conversion, and the existing
+   input/finalize buffers. Probe Q=28/29 and 33/51, all eight manifest shapes,
+   actual dispatch and fallbacks. Retire if exactness fails, resource limits
+   are exceeded, or weighted speed does not clear `max(5%, A/A spread)`.
 
 No change may split K across groups and sum partials. All groups own disjoint
 output fragments and traverse the full K in baseline order. A full-size control
