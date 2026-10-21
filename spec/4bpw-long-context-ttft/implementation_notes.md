@@ -491,3 +491,11 @@ derived, or unverified.
   medians were 70.89%, 72.67%, 33.43% and 47.79% slower at Q=28,29,33,51; A/A
   deltas were 1.48%, 0.41%, 0.67%, 0.82%. Retired and removed. Data:
   `evidence/k4-k128-results.md`, `evidence/k4-k128-probe.csv`. No model loaded.
+- T5g8 replaced the K4 two-word 64-bit window/shift with direct 32-bit shifts
+  and ORs. CPU direct-vs-generic extraction matched 2,097,152 state/lane cases;
+  GPU raw/final bits passed the 22 query boundaries, offsets, and all eight
+  shapes at Q=33. `shift > 16` sabotage failed GPU raw bits at Q=1; restored
+  passed. Weighted medians changed −0.66%, −0.18%, +0.45%, +1.22% at
+  Q=28,29,33,51; paired A/A deltas were 3.54%, 1.64%, 0.80%, 0.79%. No gain
+  beyond noise. Retired/removed. Data: `evidence/k4-direct32-results.md`,
+  `evidence/k4-direct32-probe.csv`. No model loaded.
