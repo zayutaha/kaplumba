@@ -4,6 +4,24 @@ use crate::model::{ModelError, TextModel};
 use crate::sampler::{AdvancedSamplerConfig, Sampler, SamplerConfig, SamplerError};
 use crate::tokenizer::{Detokenizer, GemmaTokenizer, TokenizerError};
 
+fn emit_and_record_ttft<F>(
+    on_text: &mut F,
+    text: &str,
+    turn_started: std::time::Instant,
+    first_visible_output: &mut bool,
+    ttft_ms: &mut f64,
+) -> Result<(), String>
+where
+    F: FnMut(&str) -> Result<(), String>,
+{
+    let result = on_text(text);
+    if result.is_ok() && !*first_visible_output {
+        *ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;
+        *first_visible_output = true;
+    }
+    result
+}
+
 #[derive(Debug, Error)]
 pub enum ChatError {
     #[error(transparent)]
@@ -191,6 +209,8 @@ pub struct TurnStats {
     pub prefill_tokens: usize,
     pub generated_tokens: usize,
     pub decode_tok_s: f64,
+    /// Time from turn entry through the callback that emits the first visible
+    /// text chunk. Includes transcript restoration when a turn must rebuild KV.
     pub ttft_ms: f64,
 }
 
@@ -758,11 +778,11 @@ impl<'a> ChatSession<'a> {
         F: FnMut(&str) -> Result<(), String>,
         C: FnMut() -> bool,
     {
+        let turn_started = std::time::Instant::now();
         if !self.cache_valid {
             self.restore_prefix()?;
         }
         self.pending_user_text = text.to_string();
-        let turn_started = std::time::Instant::now();
         let ids = if self.turns == 0 {
             render_first_turn_with_system(self.tokenizer, self.system_prompt.as_deref(), text)?
         } else {
@@ -803,7 +823,8 @@ impl<'a> ChatSession<'a> {
         let mut logits = Vec::new();
         self.model
             .forward_buffer_into_vec(&ids, &positions, &mut logits)?;
-        let ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;
+        let mut ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;
+        let mut first_visible_output = false;
         let mut detokenizer = Detokenizer::new(self.tokenizer);
         let mut reply = String::new();
         let mut generated: Vec<u32> = Vec::new();
@@ -813,7 +834,14 @@ impl<'a> ChatSession<'a> {
             if let Some(chunk) = detokenizer.finish()? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    output_error = on_text(&chunk).err();
+                    output_error = emit_and_record_ttft(
+                        &mut on_text,
+                        &chunk,
+                        turn_started,
+                        &mut first_visible_output,
+                        &mut ttft_ms,
+                    )
+                    .err();
                 }
             }
             let decode_s = decode_started.elapsed().as_secs_f64();
@@ -968,7 +996,13 @@ impl<'a> ChatSession<'a> {
             if let Some(chunk) = detokenizer.push(token)? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    if let Err(error) = on_text(&chunk) {
+                    if let Err(error) = emit_and_record_ttft(
+                        &mut on_text,
+                        &chunk,
+                        turn_started,
+                        &mut first_visible_output,
+                        &mut ttft_ms,
+                    ) {
                         self.model.reset_gpu_caches();
                         self.cache_valid = false;
                         let mut outcome = self.finish_turn(
@@ -1130,7 +1164,14 @@ impl<'a> ChatSession<'a> {
                         if let Some(chunk) = detokenizer.push(token)? {
                             if !chunk.is_empty() {
                                 reply.push_str(&chunk);
-                                on_text(&chunk).map_err(ChatError::from_output)?;
+                                emit_and_record_ttft(
+                                    &mut on_text,
+                                    &chunk,
+                                    turn_started,
+                                    &mut first_visible_output,
+                                    &mut ttft_ms,
+                                )
+                                .map_err(ChatError::from_output)?;
                             }
                         }
                         Ok(())
@@ -1191,7 +1232,14 @@ impl<'a> ChatSession<'a> {
             if let Some(chunk) = detokenizer.finish()? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    output_error = on_text(&chunk).err();
+                    output_error = emit_and_record_ttft(
+                        &mut on_text,
+                        &chunk,
+                        turn_started,
+                        &mut first_visible_output,
+                        &mut ttft_ms,
+                    )
+                    .err();
                 }
             }
             let status = if stopped || output_error.is_some() {
@@ -1252,7 +1300,13 @@ impl<'a> ChatSession<'a> {
             if let Some(chunk) = detokenizer.push(token)? {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
-                    if let Err(error) = on_text(&chunk) {
+                    if let Err(error) = emit_and_record_ttft(
+                        &mut on_text,
+                        &chunk,
+                        turn_started,
+                        &mut first_visible_output,
+                        &mut ttft_ms,
+                    ) {
                         let decode_s = decode_started.elapsed().as_secs_f64();
                         self.model.reset_gpu_caches();
                         self.cache_valid = false;
@@ -1284,7 +1338,14 @@ impl<'a> ChatSession<'a> {
         if let Some(chunk) = detokenizer.finish()? {
             if !chunk.is_empty() {
                 reply.push_str(&chunk);
-                output_error = on_text(&chunk).err();
+                output_error = emit_and_record_ttft(
+                    &mut on_text,
+                    &chunk,
+                    turn_started,
+                    &mut first_visible_output,
+                    &mut ttft_ms,
+                )
+                .err();
             }
         }
         let status = if stopped || output_error.is_some() {
@@ -1399,9 +1460,51 @@ pub fn default_context_limit() -> usize {
 #[cfg(test)]
 mod tests {
     use super::{
-        ChatError, ChatMessage, ChatRole, SessionTotals, TurnStats, fits_in_context,
-        maybe_reset_cache, unique_content_ids,
+        ChatError, ChatMessage, ChatRole, SessionTotals, TurnStats, emit_and_record_ttft,
+        fits_in_context, maybe_reset_cache, unique_content_ids,
     };
+
+    #[test]
+    fn ttft_includes_first_output_callback_and_only_records_once() {
+        let started = std::time::Instant::now();
+        let mut emitted = false;
+        let mut ttft_ms = 0.0;
+        let mut output = String::new();
+        let mut callback = |text: &str| {
+            std::thread::sleep(std::time::Duration::from_millis(8));
+            output.push_str(text);
+            Ok(())
+        };
+
+        emit_and_record_ttft(&mut callback, "first", started, &mut emitted, &mut ttft_ms).unwrap();
+        let first_ttft = ttft_ms;
+        assert!(emitted);
+        assert!(
+            first_ttft >= 7.0,
+            "callback time missing from TTFT: {first_ttft}"
+        );
+        emit_and_record_ttft(&mut callback, " later", started, &mut emitted, &mut ttft_ms).unwrap();
+        assert_eq!(ttft_ms, first_ttft, "later output must not change TTFT");
+        drop(callback);
+        assert_eq!(output, "first later");
+    }
+
+    #[test]
+    fn failed_first_output_callback_does_not_mark_visible_output() {
+        let started = std::time::Instant::now();
+        let mut emitted = false;
+        let mut ttft_ms = 0.0;
+        let error = emit_and_record_ttft(
+            &mut |_| Err("flush failed".to_string()),
+            "first",
+            started,
+            &mut emitted,
+            &mut ttft_ms,
+        );
+        assert_eq!(error.unwrap_err(), "flush failed");
+        assert!(!emitted);
+        assert_eq!(ttft_ms, 0.0);
+    }
 
     #[test]
     fn context_limit_boundary() {

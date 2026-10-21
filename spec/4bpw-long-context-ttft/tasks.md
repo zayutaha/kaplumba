@@ -30,13 +30,21 @@ Complete one task at a time. Update this checklist and
     data. No forced run counts as acceptance.
   - Current gate: gpuq reports 0.8 GiB top-unused and 2,221 MiB swap; do not
     model-load until safe headroom returns. T2 static/measurement work proceeds.
-- [ ] **T2 — Correct TTFT phase telemetry and short-turn baseline**
-  - Files: `chat.rs`, CLI chat reporting, focused tests only if measurement
-    shows timing boundary or output streaming is inaccurate.
-  - Intent: isolate time through first visible token and distinguish render,
-    prefill, token selection, and output costs.
-  - Verify: focused tests including deliberately delayed first-token emission;
-    warm short-turn measurements against the 300 ms criterion.
+- [x] **T2a — Measure TTFT through first visible output**
+  - Files: `crates/engine/src/chat.rs`, `crates/engine/tests/probe_chat_ttft.rs`.
+  - Intent: start timing at turn entry, include cache restoration, and record
+    after the callback that flushes the first non-empty text chunk.
+  - Verify: chat unit tests and TTFT probe pass; delaying output is detected by
+    the callback-duration assertion; moving timestamp before callback makes it
+    fail. No model/GPU allocation is needed.
+  - Commit: pending.
+- [ ] **T2b — Measure warm short-turn TTFT**
+  - Files: machine-readable evidence and implementation notes.
+  - Intent: check whether 15–30 token turns with resident model/KV meet the
+    300 ms median / 350 ms maximum target.
+  - Verify: 10 repeated turns with first-visible-byte timing and phase data,
+    plus exact token/logit equality and OS memory telemetry.
+  - Gate: full-model measurement waits for safe admission headroom.
 - [ ] **T3 — Remove the measured long-context decode bottleneck**
   - Files: only the cache/attention/encoder modules identified by T1 profiling.
   - Intent: keep 16k/32k decode at the short-context rate without quantization

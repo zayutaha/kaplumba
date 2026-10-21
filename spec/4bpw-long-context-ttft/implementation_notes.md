@@ -58,3 +58,24 @@ derived, or unverified.
   begins!`; restored the call and reran all 3 successfully.
 - `git diff --check` passed. No model/GPU allocation occurred in these tests.
 - T1a code/test and task/plan notes: `7719c97c`.
+
+## T2a — Accurate first-visible-output TTFT
+
+- `ChatSession::turn_controlled` now starts the timer before prefix restoration.
+  On ordinary warm turns the cache is already valid; restored transcripts now
+  correctly include replay time in TTFT instead of hiding it.
+- Added `emit_and_record_ttft`, which records the first successful output
+  callback completion exactly once. The CLI callback prints and flushes stdout,
+  so `TurnStats::ttft_ms` now measures through the first flushed text chunk. If
+  no text is produced (for example immediate EOS), the prefill elapsed time is
+  retained as the best available value.
+- Added unit coverage for output-callback delay, once-only capture, and callback
+  failure. Updated the source probe to check timing starts before restore and
+  that token 1 uses the TTFT recording callback before the decode loop.
+- Verification: `cargo test -p kaplumba-engine --lib chat::tests::` passed;
+  `cargo test -p kaplumba-engine --test probe_chat_ttft` passed (3/3);
+  `git diff --check` passed. Deliberately moving the TTFT timestamp before the
+  callback failed with `callback time missing from TTFT: 0.053833`; restoring
+  the order made the focused test pass. The test measured an 8 ms callback.
+- No model was loaded. This corrects reported TTFT; it does not accelerate the
+  actual prefill computation. 300 ms end-to-end acceptance remains pending.

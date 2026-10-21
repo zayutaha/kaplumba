@@ -3,8 +3,8 @@
 //! Validates:
 //! 1. Immediate Token 1 streaming: Token 1 must be emitted to `on_text` before
 //!    entering the pipelined decode loop and before any decode step wait.
-//! 2. `ttft_ms` timing: Recorded immediately after prefill completion and stored
-//!    in `TurnStats`.
+//! 2. `ttft_ms` timing: Recorded after the first visible output callback returns
+//!    and stored in `TurnStats`.
 
 use kaplumba_engine::chat::TurnStats;
 
@@ -50,11 +50,11 @@ fn test_token_1_streamed_before_decode_loop() {
         !trimmed.starts_with("//")
             && !trimmed.starts_with("/*")
             && !trimmed.starts_with('*')
-            && trimmed.contains("on_text(&chunk)")
+            && trimmed.contains("emit_and_record_ttft(")
     });
     assert!(
         has_active_token1_streaming,
-        "token 1 must have an active uncommented on_text(&chunk) call BEFORE loop begins! \
+        "token 1 must have an active emit_and_record_ttft call BEFORE loop begins! \
          Emitting inside or after the loop introduces a full decode step delay to TTFT."
     );
 
@@ -66,35 +66,54 @@ fn test_token_1_streamed_before_decode_loop() {
 }
 
 #[test]
-fn test_ttft_measured_immediately_after_prefill() {
+fn test_ttft_measured_after_first_visible_output() {
     let src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
         .expect("failed to read crates/engine/src/chat.rs");
 
     let turn_fn = src
-        .split("pub fn turn<F>")
+        .split("pub fn turn_controlled<F, C>")
         .nth(1)
-        .and_then(|body| body.split("if pipelined {").next())
-        .expect("turn function prefix");
+        .and_then(|body| body.split("    fn finish_turn(").next())
+        .expect("controlled turn function");
 
     let turn_start = turn_fn
         .find("let turn_started = std::time::Instant::now();")
         .expect("turn_started timestamp recorded at start of turn");
+    let restore = turn_fn
+        .find("self.restore_prefix()?")
+        .expect("invalid cache must restore before prefill");
 
     let prefill = turn_fn
         .find("forward_buffer_into_vec(&ids, &positions, &mut logits)")
         .expect("prefill forward execution");
 
-    let ttft_calc = turn_fn
-        .find("let ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;")
-        .expect("ttft_ms measured immediately after prefill forward");
+    let first_visible = turn_fn
+        .find("emit_and_record_ttft(")
+        .expect("first visible output must go through the TTFT recorder");
 
     assert!(
-        turn_start < prefill,
-        "turn_started must precede prefill forward"
+        turn_start < restore && restore < prefill,
+        "TTFT must include cache restoration and precede prefill"
     );
 
     assert!(
-        prefill < ttft_calc,
-        "ttft_ms must be calculated after prefill forward"
+        prefill < first_visible,
+        "TTFT must be finalized only after the first visible output"
+    );
+
+    let recorder = src
+        .split("fn emit_and_record_ttft<F>")
+        .nth(1)
+        .and_then(|body| body.split("#[derive(Debug, Error)]").next())
+        .expect("TTFT recorder helper");
+    let callback = recorder
+        .find("let result = on_text(text);")
+        .expect("output callback must run");
+    let recorded = recorder
+        .find("*ttft_ms = turn_started.elapsed()")
+        .expect("TTFT must be recorded");
+    assert!(
+        callback < recorded,
+        "TTFT must include the first visible output callback"
     );
 }
