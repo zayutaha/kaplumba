@@ -1,5 +1,41 @@
 # Implementation notes: hardware decode feasibility
 
+## T5a — Bounded load-schedule experiment
+
+- Implemented opt-in Rust/Metal test `crates/engine/tests/k4_load_schedule.rs`.
+  It compiles the shipped exact K4 body and a generated load-order variant with
+  identical default math options, geometry, FP expressions and reduction. No
+  product shader/route changes. Four rotating buffers of one shape use at most
+  231,211,136 B including padding; exactness uses one buffer at a time.
+- Serial-load and two-tile-load windows each passed raw FP32 equality for K/N
+  128/16,256/32,384/48,512/256,640/64,1024/1024,5376/21504,21504/5376,
+  5376/1024, each with sinusoidal and half-boundary/subnormal/signed-zero inputs.
+  Buffers have 32-byte offsets. These are synthetic weights and real projection
+  dimensions, not real model-weight or per-token-logit qualification.
+- Actual compiled-candidate sabotage XORs decoded state with1. The all-path
+  mutation failed at128/16 row0. More specifically, unroll-only sabotage left
+  the tail-only cases passing and failed at512/256 row0 for both windows:
+  baseline `bd559f00`, corrupt candidate `bfca3894`. Both restored runs passed.
+  Evidence: `t5a-mutation-*.log` and `t5a-restored-*.log`.
+- Interleaved16 A/B pairs and16 A/A controls per shape,32 dispatches per timing,
+  GPU command-buffer timestamps. Window1 median gains: Gate0.1458%, Down0.3357%,
+  narrowKV-0.1577%; A/A largest absolute apparent gains5.3375%,4.1651%,11.5475%.
+  Window2: Gate0.2397%, Down0.0492%, narrowKV4.5633%; respective A/A maxima
+  3.5041%,4.7537%,6.4124%. With16 controls, the reported nearest-rank95th value
+  is the maximum. None demonstrates benefit exceeding control noise. Narrow
+  weights may fit cache; no DRAM-throughput claim is made.
+- Reject these two schedules for product integration. Exact raw output does not
+  substitute for finalizer/model equivalence; no candidate was integrated.
+- Commands: `cargo test -p kaplumba-engine --release --test k4_load_schedule
+  --no-run`; `scripts/gpuq status`; `scripts/gpuq try -- env
+  KAPLUMBA_K4_SCHEDULE_WINDOW=1` (or2) `cargo test -p kaplumba-engine --release
+  --test k4_load_schedule -- --ignored --nocapture`. Set
+  `KAPLUMBA_K4_SCHEDULE_SABOTAGE=unroll KAPLUMBA_K4_SCHEDULE_EXACT_ONLY=1`
+  for mutation failure; unset sabotage for restored runs. Raw logs under
+  `evidence/t5a-*.log`. Pre-existing compiler warnings are retained in logs.
+- First compile found unavailable `CommandBufferRef::error` and missing timing
+  trait import; fixed harness compilation before running GPU checks.
+
 ## 2026-10-21 — Implementation authorization
 
 - User explicitly requested implementation and completion after the diagnostic

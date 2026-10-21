@@ -96,13 +96,18 @@ its hash immediately afterward in the ledger.
     rotating-weight paired/A/A measurements. Reject on any mismatch or no gain.
   - Commit: pending.
 
-- [ ] **T5a — Screen shorter K4 tile live ranges**
+- [x] **T5a — Screen shorter K4 tile live ranges**
   - Files: `crates/engine/tests/k4_load_schedule.rs`, evidence and notes.
   - Intent: move independent loads closer to consumption without changing FP
     expressions, K order, reduction or dispatch geometry.
   - Verify: compiled raw-bit comparisons at tail/unroll/offset boundaries and
     real projection dimensions; selected-kernel corruption must fail; restored
     path must pass. Interleave A/B and A/A on rotating projection buffers.
+  - Outcome: serial and pairwise schedules passed 18 raw-word comparisons
+    (nine shapes, two input families). Corrupting only the changed unrolled
+    loop failed at K512/N256 row0 for both; restoring passed. Gate/Down median
+    gains were 0.05–0.34%, below 3.50–5.34% A/A extremes. Reject both for
+    integration; no full-model speed/quality acceptance claimed.
   - Commit: pending.
 
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
