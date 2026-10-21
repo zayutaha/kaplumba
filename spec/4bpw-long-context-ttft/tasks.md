@@ -460,7 +460,7 @@ candidate fixture evidence is being frozen in T5a.
     A/B/A samples showed -20.66% and -22.72% gains (slower), with A/A spreads
     12.33% and 6.03%. Candidate removed from short-batch consideration; existing
     Q33–51 qualification remains. Evidence: `evidence/k4-direct64-short.md`.
-    Commit: `60a83e1c`; task evidence/probe: pending.
+    Commit: `60a83e1c`; exactness/timing probe: `05c2a2ae`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
