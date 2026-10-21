@@ -582,3 +582,8 @@ Ten GPU-stamped weighted pairs measured candidate regressions of 20.66% and
 22.72%, with maximum shape A/A spreads 12.33% and 6.03%. Retire for short Q;
 T5g13 remains qualified for Q=33–51. No production change or model load. Full
 shape values are in `evidence/k4-direct64-short.md`.
+
+The Q28/29 exactness fixture and ignored weighted A/B/A probe remain in
+`crates/kernels/tests/tile_mma_variants.rs` so the route boundary and result
+can be reproduced. The benchmark is projection-only and is not an end-to-end
+TTFT claim.
