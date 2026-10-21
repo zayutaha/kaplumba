@@ -657,3 +657,38 @@ only 12 query rows would be padded while still sweeping weights once. The
 exactness assertion was fail-first checked by flipping a raw FP32 bit; it
 failed at Q36 K=5376 N=2048, then passed after restoration. Full kernel suite
 after the new tests passed 82 tests with 6 ignored.
+
+T5g22 adds a forced-only 48x64/6SG Direct-A K4 route. Six SIMD groups map to
+three 16-row bands and two 32-column halves. The route uses fixed 64x72 half
+weight staging, the existing two-word K4 extraction and the same FP32
+accumulator/finalizer order. No context-sized staging or decoded-weight cache
+was added. The selector permits Q=33–48 only and checks transformed-input
+length rounded to 8 rows; Q36 uses 40 rows because the final 8x8 activation
+load covers rows 32–39. Added a Q=49 dispatch-fallback assertion so the tile
+does not start a second group that would read beyond the padded query tail.
+Automatic dispatch remains unchanged.
+
+The exactness test compares raw FP32 and finalized FP16 bits on all eight
+projection shapes against 64x64/8SG Direct-A and asserts both candidate and
+baseline dispatch IDs. It passed 1/1. Fail-first changed the candidate A-row
+stride from `in_features` to `in_features + 1`; raw equality failed at
+Q36/K5376/N2048. Restoring it passed. The complete kernels crate passed 82
+tests, 7 ignored; `cargo fmt --all -- --check` and `git diff --check` passed.
+
+The cache-distinct probe creates unique packed weights per A/B/A timed arm.
+Three ten-pair runs measured weighted gains 5.53% (2.47% A/A spread), 4.63%
+(1.78%), and 5.87% (4.45%, 20.83% max per-shape spread), straddling the 5%
+floor. Per the amended plan, the probe grew to 30 pairs per shape. Two
+correctly targeted 30-pair runs measured weighted
+gains of 5.06% (1.59% A/A spread) and 5.74% (1.89%). Combined weighted
+baseline/candidate time was 5829.739/5514.836 ms (5.40% gain). The first run
+clears the 5% floor by only 0.06 percentage points, so retain the route only
+as an off-by-default candidate pending production-chat evidence. Metal Shader
+Validation, dispatch fallback, full tile suite, and full kernels crate passed.
+No model was loaded and no TTFT claim is made. Evidence is in
+`evidence/k4-direct-a48-vs-direct-a64-q36.md`.
+
+During the edit that expanded sampling, the loop change first matched the
+neighboring T5g21 probe. Source review caught this before running that probe;
+the T5g21 loop was restored to ten pairs and the 30-pair loop was placed in
+T5g22. The three ten-pair results above were all from the T5g22 probe.

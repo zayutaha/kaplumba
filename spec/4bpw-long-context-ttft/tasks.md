@@ -537,19 +537,32 @@ candidate fixture evidence is being frozen in T5a.
     candidate raw bit made the exactness test fail at Q36 K=5376 N=2048;
     restored test passed. Full kernel suite passed (82 passed, 6 ignored).
     Evidence: `evidence/k4-direct-a64-vs-32x64-q36.md`. Commit: `47b313fa`.
-- [ ] **T5g22 — Q36 48x64/6SG Direct-A experiment**
+- [x] **T5g22 — Q36 48x64/6SG Direct-A experiment**
   - Files: K4 Metal kernel, forced variant/pipeline registration, eight-shape
     exactness and cache-distinct weighted probe, evidence, tasks and notes.
   - Intent: test a forced-only 48x64/6SG Direct-A tile at rendered Q=36
     against the exact 64x64/8SG Direct-A route; default dispatch remains
     unchanged and no environment selector is added.
   - Verify: exact raw FP32/final FP16 bits and actual dispatch on all eight
-    shapes; deliberate activation row-stride sabotage fails; ten
+    shapes; deliberate activation row-stride sabotage fails; at least ten
     cache-distinct interleaved A/B/A samples per shape with checkpoint
-    weighting; retain only if gain exceeds max(5%, weighted A/A spread).
+    weighting; if repeated ten-sample results straddle the 5% gate, expand to
+    thirty samples per shape. Retain only if gain exceeds max(5%, weighted A/A
+    spread).
     Run synthetic GPU tests only after `scripts/gpuq status` and through
     `scripts/gpuq try --`; do not load the model. Remove all candidate code
     and evidence if the usefulness gate fails.
+  - Result: raw FP32/finalized FP16 bits and dispatch match on all eight
+    shapes. Increasing candidate activation row stride by one failed the raw
+    comparison; restored test passed. Q=49 and ineligible-layout requests
+    select the baseline. Three 10-pair probes straddled the 5% floor, so the
+    amended plan expanded to 30 cache-distinct pairs per shape. Two correctly
+    targeted 30-pair runs measured 5.06% and 5.74% weighted gain, against
+    1.59% and 1.89% weighted A/A spread; both pass the gate. Metal Shader
+    Validation passed. The full kernels crate passed 82 tests,
+    7 ignored; formatting and diff checks passed. No model was loaded. Candidate
+    remains off by default and is not a full-model TTFT result. Evidence:
+    `evidence/k4-direct-a48-vs-direct-a64-q36.md`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

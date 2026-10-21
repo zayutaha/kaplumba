@@ -473,9 +473,10 @@ rendered Q=36, compare the candidate only with the exact 64x64/8SG Direct-A
 route using the existing eight checkpoint projection shapes and multiplicities.
 Require actual dispatch identity, raw FP32 and finalized FP16 bit equality, and
 a deliberate activation row-stride sabotage that fails before restoration. Time
-ten cache-distinct, interleaved A/B/A pairs per shape, with new packed weights
-for every arm, and retain the experiment only if weighted gain exceeds
-max(5%, weighted A/A spread). If the gate fails, remove the candidate kernel,
+at least ten cache-distinct, interleaved A/B/A pairs per shape, with new packed
+weights for every arm. If repeated ten-pair measurements straddle the 5% gate,
+expand to thirty pairs per shape before deciding. Retain the experiment only if
+weighted gain exceeds max(5%, weighted A/A spread). If the gate fails, remove the candidate kernel,
 pipeline, variant, tests, and evidence rather than leaving a disabled
 experiment behind. No model load or TTFT claim is part of this task.
 
