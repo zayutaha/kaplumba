@@ -118,6 +118,12 @@ Keep old variant IDs stable. An unrecognized experimental ID is an error in
 the probe, not permission to silently compare the baseline twice. No external
 API, checkpoint, KV or persisted cache format changes.
 
+For T5h model-level diagnosis only, `KAPLUMBA_K4_32X64_4SG=1` may temporarily
+select the already bit-exact 32x64/4SG route through the production eligibility
+gate. It is lower precedence than the explicit baseline control, only applies
+to K4/MCG/colmajor prefill, and must be removed with its test after collecting
+the A/B evidence. It is not a shipping interface or default.
+
 ### Separate extraction from geometry
 
 Use a bounded sequence, not an unmeasured bundle of changes:
@@ -476,3 +482,4 @@ full-model acceptance remains T5h/T5i.
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |
 | R13 alternative algorithm feasibility | T5g12 |
 | R14 direct-A K4 tile feasibility | T5g13 |
+| R20 temporary model A/B control | T5g20, T5h |

@@ -508,6 +508,21 @@ candidate fixture evidence is being frozen in T5a.
     exactness test passed; full `kaplumba-kernels` suite passed (79 passed,
     5 ignored). Evidence: `evidence/k4-32x64-vs-128x64-cache-distinct.md`.
     Commit: `9a176f93`.
+- [x] **T5g20 — Temporary production A/B selector**
+  - Files: `crates/kernels/src/linear.rs`,
+    `crates/kernels/tests/tile_mma_variants.rs`, this task and implementation
+    notes.
+  - Intent: route the already exact K4 32x64/4SG candidate through the actual
+    production eligibility gate for T5h model diagnostics; default stays on
+    baseline and K3/K8 are untouched.
+  - Verify: subprocess selector test proves candidate dispatch; deliberate
+    wrong-selector mutation fails; full kernel suite passes. Remove this
+    temporary selector and test after T5h evidence collection.
+  - Result: `KAPLUMBA_K4_32X64_4SG=1` selects the candidate on eligible K4
+    shapes and falls back to the existing K3 route. A deliberate baseline
+    return failed with expected variant 7/actual 5; restored selector passed.
+    Full kernel suite: 79 passed, 5 ignored. Default remains unchanged.
+    Commit: pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

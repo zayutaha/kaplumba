@@ -1125,11 +1125,13 @@ fn env_flags_reach_the_dispatch() {
     let exe = std::env::current_exe().expect("current_exe");
     // (flag, expected variant id) -- the ids, not the names, because the child
     // asserts against the same constants exported from `linear`.
-    let cases: [(&str, u8, u8); 4] = [
+    let cases: [(&str, u8, u8); 6] = [
         ("KAPLUMBA_MMA_4SG", GEMM_MMA_VARIANT_4SG, 3),
         ("KAPLUMBA_REGPIPE_K32", GEMM_MMA_VARIANT_REGPIPE_K32, 3),
         ("KAPLUMBA_REGPIPE", GEMM_MMA_VARIANT_REGPIPE, 3),
         ("KAPLUMBA_K4_SMALL_PREFILL", GEMM_MMA_VARIANT_K4_128X64, 4),
+        ("KAPLUMBA_K4_32X64_4SG", GEMM_MMA_VARIANT_K4_32X64_4SG, 4),
+        ("KAPLUMBA_K4_32X64_4SG", GEMM_MMA_VARIANT_128X64, 3),
     ];
     for (flag, expected, rate) in cases {
         let mut command = std::process::Command::new(&exe);
@@ -1147,6 +1149,7 @@ fn env_flags_reach_the_dispatch() {
             .env_remove("KAPLUMBA_DISABLE_MMA_PREFILL")
             .env_remove("KAPLUMBA_MMA_4SG")
             .env_remove("KAPLUMBA_K4_SMALL_PREFILL")
+            .env_remove("KAPLUMBA_K4_32X64_4SG")
             .env_remove("KAPLUMBA_REGPIPE_K32")
             .env_remove("KAPLUMBA_REGPIPE")
             .env(flag, "1");

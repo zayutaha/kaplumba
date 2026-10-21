@@ -139,6 +139,12 @@ feasibility remain unproven. Research evidence is in
     buffer for every timed arm. This determines whether the existing synthetic
     speedup survives a model-sized distinct-weight workload. Preserve exactness,
     actual dispatch identity, checkpoint weighting, and the 5%/A/A gate.
+20. **Temporary model A/B control.** A temporary, off-by-default environment
+    selector may route eligible K4/MCG column-major prefill through the already
+    exact 32x64/4SG candidate for diagnostic model A/B measurements. Baseline
+    remains the default, unsupported shapes fall back, selection is reported,
+    and the selector is removed after evidence collection. It must not alter
+    K3, the K8 head, weights, KV, or arithmetic.
 
 ## Acceptance criteria
 

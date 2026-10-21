@@ -636,3 +636,12 @@ focused exactness test passed; `scripts/gpuq try -- cargo test -p
 kaplumba-kernels -- --test-threads=1` passed 79 tests with 5 ignored; `cargo
 fmt --all -- --check` and `git diff --check` passed. Machine had 1.5 GiB
 top-unused and 1741 MiB swap, so no model load was attempted.
+
+T5g20 adds the temporary off-by-default `KAPLUMBA_K4_32X64_4SG` selector for
+the planned model-level A/B. It goes through production eligibility; K3 stays
+on its original route and `KAPLUMBA_K4_SMALL_PREFILL` retains higher priority
+as the baseline control. The env selector test passed for both K4 candidate
+dispatch and K3 fallback. Fail-first mutation to return K4 baseline variant 5
+instead of candidate variant 7 failed with that exact mismatch; restored
+selector passed. Full `kaplumba-kernels` suite passed 79 tests, 5 ignored.
+This selector is temporary and must be removed after T5h evidence collection.
