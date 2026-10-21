@@ -392,7 +392,7 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: confirm no candidate code remains in the production kernel/dispatch
     or test files; no model or GPU benchmark was run for KCHUNK48.
   - Result: cancelled before implementation; no code/test/benchmark. Plan and
-    mapping updated. Commit: pending.
+    mapping updated. Commit: `c9621d5a`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
