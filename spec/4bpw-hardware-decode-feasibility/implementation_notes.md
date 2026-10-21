@@ -371,3 +371,10 @@
   with other Metal clients. Compare workload, Apple's recommended working-set
   size, wired limits, and OS-wide headroom before proposing any residency-policy
   change.
+- Based on the fresh instruction-limiter counter (88.75% Gate / 85.04% Down
+  with 26.30% / 26.36% utilization), amended the experiment plan with T5c: test
+  two aligned 32-bit reads for the four activation half values in the exact K4
+  loop. This is only a source-level load-count hypothesis. Existing arithmetic,
+  precision, schedule, route, tail and default remain frozen; exact outputs,
+  deliberate candidate corruption, and paired/A/A timings are required before
+  assessing any implementation value.

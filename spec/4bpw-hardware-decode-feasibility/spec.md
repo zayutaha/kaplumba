@@ -161,6 +161,14 @@ Current verdict: **existing evidence justifies a bounded diagnostic investigatio
 no new hardware-driven optimization is yet proven worth product integration.**
 Drafting cannot guarantee an unmeasured speedup.
 
+The user authorized continued implementation experiments on 2026-10-21. T5c is
+an isolated probe of aligned 32-bit activation-word loads in the exact K4 loop,
+motivated by the high instruction limiter seen in fresh native counters. It
+preserves the agreed bit-for-bit/no-quality-loss constraint and does not alter
+the production kernel unless a later, separately qualified integration step
+passes the >=5% whole-step gate. A source-level load reduction is not evidence of
+a compiled instruction reduction or a speed gain.
+
 ## Verification verdict — 2026-10-21
 
 The authorized existing-tool checks are complete. The unchanged archived probe

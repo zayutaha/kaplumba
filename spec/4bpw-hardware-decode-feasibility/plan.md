@@ -252,6 +252,26 @@ gates remain mandatory. Reference review: oMLX `quantized.h:715–790` bounds
 thread-local loads; `qwen35_verify_qmm.py:25–31,138–167` discusses geometry and
 unrolled load/consume tradeoffs. No code is copied from those different formats.
 
+### T5c: pack K4 activation reads into aligned words
+
+The current exact K4 loop loads four adjacent `half` values from two aligned
+pairs per lane. Test reading those pairs as two aligned `uint` words and
+bitcasting each word back to `half2`, then convert the same four halves to
+`float` at the same points. Keep weight decode, multiply/add expressions,
+accumulation order, thread geometry, route, dispatch, and tail loop unchanged.
+Generate only an isolated benchmark kernel from the shipped K4 source; do not
+change the product kernel based on this experiment alone.
+
+Prove alignment and indexing from `r0=(lane%4)*2` and the 32-byte-aligned probe
+input offset. Exercise raw FP32 identity on ordinary and adversarial half inputs
+at all existing shapes, including both full projection shapes. Corrupt one
+candidate-only word load and require the real-shape comparison to fail, then
+restore and pass. Measure paired/A/A command-buffer timings for rotating
+projection buffers and all three real K4 shapes. Reject on any raw-bit mismatch,
+no improvement beyond A/A spread, or no credible route from the local result to
+the >=5% whole-step gate. The hypothesis is fewer load instructions; fewer
+source-level loads alone do not prove fewer machine instructions.
+
 ### T2c: forced diagnostic trace and OS memory regions
 
 The user authorized forced loading. Collect a bounded Metal System Trace with

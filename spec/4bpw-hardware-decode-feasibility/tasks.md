@@ -138,6 +138,22 @@ its hash immediately afterward in the ledger.
     and -0.52/-2.76% (depth2). Reject; original depth4 remains selected.
   - Commit: `d5e62d90`.
 
+- [ ] **T5c — Screen packed aligned K4 activation reads**
+  - Files: `crates/engine/tests/k4_load_schedule.rs`, evidence and notes.
+  - Intent: replace four candidate-only half loads in the exact K4 unrolled
+    loop with two aligned 32-bit loads and bitcast halves, preserving all FP
+    conversions, expressions, order, geometry, product routes and tail code.
+  - Verify: establish aligned indices; run all nine shapes and two input
+    families against raw FP32 words; corrupt a candidate activation word and
+    require the real-shape comparison to fail; restore and pass; then run
+    rotating-buffer paired/A/A timing at Gate, Down and KV shapes. Reject on
+    mismatch or gain within A/A variation. Command: `scripts/gpuq try -- env
+    KAPLUMBA_K4_ACTWORD_EXACT_ONLY=1 cargo test -p kaplumba-engine --test
+    k4_load_schedule -- --ignored --nocapture` (remove exact-only for timings).
+  - Status: planned from the observed high instruction limiter; no local gain
+    or machine instruction reduction is assumed.
+  - Commit: pending.
+
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
   - Authorization: implementation and verification are authorized; retain the
     full exactness and normal-memory performance requirements.
