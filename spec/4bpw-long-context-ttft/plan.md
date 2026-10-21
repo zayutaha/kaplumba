@@ -445,6 +445,17 @@ already covered. Keep the route as a useful candidate only if each target batch
 clears max(5%, weighted A/A spread). This remains synthetic and forced-only;
 full-model acceptance remains T5h/T5i.
 
+### T5g21 — Q36 one-tile 64x64 comparison
+
+The R2 content-token fixtures can render above 32 rows. At Q36 the current
+32x64/4SG candidate launches two query tiles; the already exact 64x64/8SG
+Direct-A candidate can launch one. Its Q28/29 result was slower than 32x64,
+so test only the Q36 case against the 32x64 route before adding it to the
+temporary model selector. Use unique packed weights for every A/B/A arm,
+checkpoint-weight all eight projection shapes, retain exact raw/final bits and
+actual dispatch checks, and require gain greater than max(5%, weighted A/A
+spread). No model load or default change belongs to this task.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
@@ -483,3 +494,5 @@ full-model acceptance remains T5h/T5i.
 | R13 alternative algorithm feasibility | T5g12 |
 | R14 direct-A K4 tile feasibility | T5g13 |
 | R20 temporary model A/B control | T5g20, T5h |
+| R21 Q36 one-tile comparison | T5g21 |
+| R22 Q36 48-row tile feasibility | T5g22 |

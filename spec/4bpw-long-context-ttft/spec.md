@@ -145,6 +145,17 @@ feasibility remain unproven. Research evidence is in
     remains the default, unsupported shapes fall back, selection is reported,
     and the selector is removed after evidence collection. It must not alter
     K3, the K8 head, weights, KV, or arithmetic.
+21. **Q36 one-tile comparison.** Compare the existing exact 64x64/8SG
+    Direct-A route against 32x64/4SG at rendered Q=36 using cache-distinct
+    packed weights and checkpoint-weighted A/B/A timing. Require exact raw and
+    finalized output bits and actual dispatch identity. This is diagnostic
+    only; the short-batch route and default remain unchanged.
+22. **Q36 48-row tile feasibility.** An off-by-default 48x64/6SG Direct-A
+    K4 tile may be tested for rendered Q=36. Keep the full K accumulation order,
+    FP16 weight/activation operands, FP32 accumulators and existing finalizer;
+    use fixed threadgroup staging and no context-sized or decoded-weight cache.
+    Compare against the exact 64x64 Direct-A route using cache-distinct weights.
+    Remove the candidate if it is not faster by more than max(5%, A/A spread).
 
 ## Acceptance criteria
 
