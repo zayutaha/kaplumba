@@ -483,3 +483,11 @@ derived, or unverified.
   removed candidate code. Data: `evidence/k4-wide-n-results.md` and
   `evidence/k4-wide-n-probe.csv`. This synthetic projection test does not prove
   full chat TTFT, logits/tokens, or paging behavior; no model was loaded.
+- T5g7 doubled the best 32x64/4SG K4 KCHUNK to 128. M4 accepts a 32,768 B
+  threadgroup limit; the pipeline uses 26,624 B static staging and supports
+  1,024 threads (launch=128). It matched raw/final bits on 22 query boundaries,
+  packed offsets and all eight model shapes at Q=33. Halving the MMA loop failed
+  raw bits at Q=1, then passed when restored. GPU-timestamped weighted A/B/A
+  medians were 70.89%, 72.67%, 33.43% and 47.79% slower at Q=28,29,33,51; A/A
+  deltas were 1.48%, 0.41%, 0.67%, 0.82%. Retired and removed. Data:
+  `evidence/k4-k128-results.md`, `evidence/k4-k128-probe.csv`. No model loaded.
