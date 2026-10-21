@@ -37,7 +37,7 @@ Complete one task at a time. Update this checklist and
   - Verify: chat unit tests and TTFT probe pass; delaying output is detected by
     the callback-duration assertion; moving timestamp before callback makes it
     fail. No model/GPU allocation is needed.
-  - Commit: pending.
+  - Commit: `dc4c6be5`.
 - [ ] **T2b — Measure warm short-turn TTFT**
   - Files: machine-readable evidence and implementation notes.
   - Intent: check whether 15–30 token turns with resident model/KV meet the

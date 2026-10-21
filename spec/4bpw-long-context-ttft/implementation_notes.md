@@ -79,3 +79,4 @@ derived, or unverified.
   the order made the focused test pass. The test measured an 8 ms callback.
 - No model was loaded. This corrects reported TTFT; it does not accelerate the
   actual prefill computation. 300 ms end-to-end acceptance remains pending.
+- T2a implementation/test commit: `dc4c6be5`.
