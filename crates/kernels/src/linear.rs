@@ -77,7 +77,6 @@ define_env_flags! {
     "KAPLUMBA_FUSED2_CO4",
     "KAPLUMBA_FUSED2_SK2",
     "KAPLUMBA_ISHIZUKI_3WORD",
-    "KAPLUMBA_K4_COLMAJOR_W2_EXACT",
     "KAPLUMBA_LEGACY_GEMV",
     "KAPLUMBA_MMA_128X64",
     "KAPLUMBA_MMA_4SG",
@@ -86,6 +85,7 @@ define_env_flags! {
     "KAPLUMBA_MLP_PAIRED_1COL_SK2",
     "KAPLUMBA_MLP_1COL_SINGLE_DISPATCH",
     "KAPLUMBA_NO_2COL",
+    "KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT",
     "KAPLUMBA_NO_CO_GELU_SK2",
     "KAPLUMBA_NO_FUSED2_2COL",
     "KAPLUMBA_NO_FUSED2_2COL_SK2",
@@ -105,6 +105,23 @@ define_env_flags! {
     "KAPLUMBA_SK2_1COL_INTERLEAVED",
     "KAPLUMBA_SK2_CONTIG4",
     "KAPLUMBA_USE_SK",
+}
+
+#[inline(always)]
+fn exact_k4_w2_route_enabled(
+    rate: Exl3Rate,
+    codebook: Exl3Codebook,
+    perm_mode: u32,
+    packed_offset: u64,
+    own_gemv: bool,
+    fallback: bool,
+) -> bool {
+    rate == Exl3Rate::Integer(4)
+        && codebook == Exl3Codebook::Mcg
+        && perm_mode == 1
+        && packed_offset.is_multiple_of(4)
+        && !own_gemv
+        && !fallback
 }
 
 fn sk2_kernel_name(
@@ -1868,7 +1885,7 @@ impl LinearKernels {
     /// EXL3 measurement is a measurement *of*. There was no way to ask before
     /// this, which is a gap a reader of the notes could easily fall into.
     pub fn ishizuki_gemv_kernel_name(&self, rate: Exl3Rate, packed_offset: u64) -> Option<String> {
-        self.ishizuki_gemv_pipeline(rate, packed_offset, 0)
+        self.ishizuki_gemv_pipeline(rate, packed_offset, 0, Exl3Codebook::Mcg)
             .map(|_| "ishizuki".to_string())
     }
 
@@ -1877,8 +1894,9 @@ impl LinearKernels {
         rate: Exl3Rate,
         packed_offset: u64,
         perm_mode: u32,
+        codebook: Exl3Codebook,
     ) -> Option<&ComputePipelineState> {
-        if env_flag("KAPLUMBA_OWN_GEMV") {
+        if env_flag("KAPLUMBA_OWN_GEMV") || codebook != Exl3Codebook::Mcg {
             return None; // A/B against the pre-port kernel
         }
         let Exl3Rate::Integer(bits) = rate else {
@@ -1887,15 +1905,18 @@ impl LinearKernels {
         if bits < 1 || bits > 8 || packed_offset % 4 != 0 {
             return None;
         }
-        // Exact-order K4 column-major experiment. Keep it opt-in until its
-        // kernel/reference checks, full-model teacher-forced comparison, and
-        // end-to-end speed measurement all pass.
-        if perm_mode == 1
-            && bits == 4
-            && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
-            && let Some(pipeline) = self
-                .ishizuki_gemv_by_name
-                .get("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
+        // Exact-order K4 column-major route is the default. The old fallback
+        // remains available for controlled A/B and diagnostics.
+        if exact_k4_w2_route_enabled(
+            rate,
+            codebook,
+            perm_mode,
+            packed_offset,
+            false,
+            env_flag("KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT"),
+        ) && let Some(pipeline) = self
+            .ishizuki_gemv_by_name
+            .get("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
         {
             return Some(pipeline);
         }
@@ -1967,15 +1988,19 @@ impl LinearKernels {
         in_features: usize,
         out_features: usize,
     ) -> Option<String> {
-        if env_flag("KAPLUMBA_OWN_GEMV") {
+        if env_flag("KAPLUMBA_OWN_GEMV") || codebook != Exl3Codebook::Mcg {
             return self.decode_gemv_kernel_name(rate, packed_offset, codebook);
         }
-        if perm_mode == 1
-            && rate == Exl3Rate::Integer(4)
-            && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
-            && self
-                .ishizuki_gemv_by_name
-                .contains_key("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
+        if exact_k4_w2_route_enabled(
+            rate,
+            codebook,
+            perm_mode,
+            packed_offset,
+            false,
+            env_flag("KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT"),
+        ) && self
+            .ishizuki_gemv_by_name
+            .contains_key("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
         {
             return Some("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench".into());
         }
@@ -2271,7 +2296,7 @@ impl LinearKernels {
         // offset, or a non-`Integer(1..=8)` rate, is the only way this returns
         // `None` for a checkpoint the loader accepted.
         if self
-            .ishizuki_gemv_pipeline(rate, packed_offset, 0)
+            .ishizuki_gemv_pipeline(rate, packed_offset, 0, Exl3Codebook::Mcg)
             .is_some()
         {
             Some("ishizuki")
@@ -2513,17 +2538,16 @@ impl LinearKernels {
                 ));
             }
             validate_transformed_row(transformed.length(), transformed_offset_bytes, in_features)?;
-            let exact_k4_route = rate == Exl3Rate::Integer(4)
-                && codebook == Exl3Codebook::Mcg
-                && perm_mode == 1
-                && packed_offset.is_multiple_of(4)
-                && !env_flag("KAPLUMBA_OWN_GEMV")
-                && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
-                && self
-                    .ishizuki_gemv_pipeline_by_name(
-                        "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench",
-                    )
-                    .is_some();
+            let exact_k4_route = exact_k4_w2_route_enabled(
+                rate,
+                codebook,
+                perm_mode,
+                packed_offset,
+                env_flag("KAPLUMBA_OWN_GEMV"),
+                env_flag("KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT"),
+            ) && self
+                .ishizuki_gemv_pipeline_by_name("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
+                .is_some();
             validate_transformed_route(
                 transformed_offset_bytes,
                 rate,
@@ -2723,6 +2747,35 @@ impl LinearKernels {
                 out_features,
             );
         }
+        // Keep the default exact K4 kernel ahead of the generic 4/2-column
+        // shortcuts below. Otherwise route diagnostics say "exact" while the
+        // encoder returns through a different PSO before reaching this selector.
+        if exact_k4_w2_route_enabled(
+            rate,
+            codebook,
+            perm_mode,
+            packed_offset,
+            env_flag("KAPLUMBA_OWN_GEMV"),
+            env_flag("KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT"),
+        ) {
+            if let Some(pipeline) = self
+                .ishizuki_gemv_by_name
+                .get("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench")
+            {
+                Self::trace_gemv("linear_gemv_ishizuki_k4_colmajor_w2_exact_bench");
+                return self.encode_ishizuki_gemv(
+                    encoder,
+                    pipeline,
+                    packed,
+                    packed_offset,
+                    transformed,
+                    transformed_offset_bytes,
+                    raw,
+                    in_features,
+                    out_features,
+                );
+            }
+        }
         if perm_mode == 1 && out_features % 64 == 0 && env_flag("KAPLUMBA_4COL") {
             if let Exl3Rate::Integer(bits) = rate {
                 let name = format!("linear_gemv_ishizuki_k{bits}_colmajor_4col");
@@ -2774,7 +2827,9 @@ impl LinearKernels {
             }
         }
 
-        if let Some(pipeline) = self.ishizuki_gemv_pipeline(rate, packed_offset, perm_mode) {
+        if let Some(pipeline) =
+            self.ishizuki_gemv_pipeline(rate, packed_offset, perm_mode, codebook)
+        {
             // Trace the name that was *actually selected*, not one reconstructed
             // from the rate: the trace exists to answer "which kernel ran", and a
             // reconstructed name would keep answering the old question correctly
@@ -5957,6 +6012,44 @@ mod sk2_route_tests {
             sk2_kernel_name(3, true, true, true),
             "linear_gemv_ishizuki_k3_colmajor_contig4_sk2"
         );
+    }
+}
+
+#[cfg(test)]
+mod exact_k4_w2_route_tests {
+    use super::exact_k4_w2_route_enabled;
+    use crate::exl3::{Exl3Codebook, Exl3Rate};
+
+    #[test]
+    fn exact_k4_route_requires_supported_descriptor_and_no_fallback() {
+        assert!(exact_k4_w2_route_enabled(
+            Exl3Rate::Integer(4),
+            Exl3Codebook::Mcg,
+            1,
+            0,
+            false,
+            false,
+        ));
+        for (rate, codebook, perm_mode, offset, own_gemv, fallback) in [
+            (Exl3Rate::Integer(3), Exl3Codebook::Mcg, 1, 0, false, false),
+            (
+                Exl3Rate::Integer(4),
+                Exl3Codebook::Plain,
+                1,
+                0,
+                false,
+                false,
+            ),
+            (Exl3Rate::Integer(4), Exl3Codebook::Mcg, 0, 0, false, false),
+            (Exl3Rate::Integer(4), Exl3Codebook::Mcg, 1, 2, false, false),
+            (Exl3Rate::Integer(4), Exl3Codebook::Mcg, 1, 0, true, false),
+            (Exl3Rate::Integer(4), Exl3Codebook::Mcg, 1, 0, false, true),
+        ] {
+            assert!(
+                !exact_k4_w2_route_enabled(rate, codebook, perm_mode, offset, own_gemv, fallback,),
+                "unsupported route selected: {rate:?}/{codebook:?}/perm={perm_mode}/offset={offset}/own={own_gemv}/fallback={fallback}"
+            );
+        }
     }
 }
 

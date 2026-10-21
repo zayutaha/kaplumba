@@ -956,3 +956,58 @@ and prefill research files remain untouched.
   A/A-clean repeated qualification, and the15.8 tok/s target remain open.
 - F12b evidence commit: `e33e2f1c`; status/hash ledger update: pending.
 
+## 2026-10-21 — T13: default exact-order K4 route
+
+- The likely CLI regression cause was the opt-in gate:
+  `KAPLUMBA_K4_COLMAJOR_W2_EXACT` selected the exact-order K4 column-major W2
+  kernel, while the ordinary CLI left it unset. Historical fixed31/200 medians
+  were12.613 tok/s for fallback and13.363 for exact.
+- A release CLI run with the old opt-in flag measured13.397 tok/s on fixed31/200.
+  A no-flag run measured13.663, but this result is **not valid evidence for the
+  exact route**: at that point, a generic two-column shortcut could return
+  before the exact selector. The log is retained as a preliminary timing only:
+  `evidence/t13-default-cli.log`. Its command was:
+  `scripts/gpuq try -- env -u KAPLUMBA_K4_COLMAJOR_W2_EXACT -u
+  KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT KAPLUMBA_FORCE_LOAD=1
+  ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020"
+  --prompt 'Write a detailed explanation of why the sky is blue. Continue
+  until the explanation is complete.' --max-new-tokens 200 --temperature 0
+- After discovering the shortcut shadow, moved exact K4 selection ahead of the
+  generic4/2-column shortcuts. The resulting release binary was rebuilt, but
+  no traced full-model run has yet established which PSO the actual checkpoint
+  used. The user's interactive transcript reports12.42 tok/s for9 generated
+  tokens and12.99 tok/s for113 generated tokens; it has no `KAPLUMBA_TRACE_GEMV`
+  output and is not comparable to the fixed31/200 benchmark. That load reported
+  10,192,764,928B available, `safe_context=0`, and1,702,761,595B swap used.
+  A later status showed only0.1GiB top-unused and3304MiB swap, so do not run
+  another model until memory pressure clears.
+- Focused route identity and direct K4 tests pass: raw FP32 and final FP16 values
+  compare bitwise against row-major on128x1024,1024x1024 and5376x5376 fixtures.
+  The transformed-row offset test passes with no enabling flag. These establish
+  the kernel and selector behavior, not that the full CLI selected that PSO or
+  achieved13.36 tok/s.
+- Added `KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT=1` as an explicit fallback control.
+  Exact selection now requires K4/MCG and column-major descriptors. The route
+  diagnostic exposed that non-MCG tensors could be mislabeled as the exact MCG
+  pipeline; `ishizuki_gemv_pipeline` and route naming now keep those codebooks
+  on their EXL3 path. K3/K8, admission, QKV fusion and transform reuse remain
+  otherwise unchanged; reuse still requires its own opt-in.
+- Focused validation passed: default and explicit-fallback route checks,
+  production route boundaries (including Plain/Mul1 codebooks), exact raw/final
+  K4 equality, validated transformed-row offset, kernel env-flag cache tests
+  (2/2), engine QKV guard tests, `cargo fmt --all -- --check`,
+  `git diff --check`, and `cargo build --release --bin kaplumba`. The route
+  selector test was deliberately inverted: it failed with expected
+  `linear_gemv_ishizuki_k4_colmajor_w2_exact_bench` but got
+  `linear_gemv_exl3_k4_mcg`; restoring the selector made it pass.
+- The preliminary13.663 run used `KAPLUMBA_FORCE_LOAD=1`: memory admission logged
+  `safe_context=0`, estimated peak24,607,001,404B versus14,696,726,528B
+  available. All16,059,351,040 requested bytes were locked; system swap was
+  about1640MiB before and1632MiB after. This restores the previous speed under
+  forced diagnostic conditions, not normal-memory acceptance. It is also not
+  accepted as exact-route timing due to shortcut shadowing. The15.8 target and
+  normal-admission gate remain open.
+- T13 remains pending actual traced CLI route confirmation and controlled
+  source/repack identity run. User-facing default is wired in source; code/evidence
+  commit and `tasks.md` hash update remain pending.
+

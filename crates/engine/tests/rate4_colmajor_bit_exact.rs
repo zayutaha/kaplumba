@@ -769,8 +769,8 @@ fn production_route_never_sends_four_bit_column_major_weights_to_row_major_kerne
 
     let colmajor = route(4, 0, 1, 5376, 8192);
     assert!(
-        colmajor.starts_with("linear_gemv_exl3_k4_mcg"),
-        "4 bpw has no production Ishizuki column-major kernel; got {colmajor}"
+        colmajor == "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench",
+        "eligible 4 bpw column-major weights should use the exact default; got {colmajor}"
     );
     let rowmajor = route(4, 0, 0, 5376, 8192);
     assert!(
@@ -799,21 +799,21 @@ fn production_route_never_sends_four_bit_column_major_weights_to_row_major_kerne
 }
 
 #[test]
-fn k4_colmajor_w2_exact_route_is_selected_only_by_its_flag() {
+fn k4_colmajor_w2_exact_route_is_default_unless_explicitly_disabled() {
     let Some(_device) = Device::system_default() else {
         eprintln!("no Metal device; skipping route identity check");
         return;
     };
     let kernels = LinearKernels::new()
         .expect("LinearKernels::new failed; route identity requires compiled pipelines");
-    let exact_enabled = std::env::var_os("KAPLUMBA_K4_COLMAJOR_W2_EXACT").is_some();
+    let exact_disabled = std::env::var_os("KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT").is_some();
     let route = kernels
         .gemv_dispatch_route_name(Exl3Rate::Integer(4), 0, 1, Exl3Codebook::Mcg, 5376, 8192)
         .expect("column-major K4 route");
-    let expected = if exact_enabled {
-        "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench"
-    } else {
+    let expected = if exact_disabled {
         "linear_gemv_exl3_k4_mcg"
+    } else {
+        "linear_gemv_ishizuki_k4_colmajor_w2_exact_bench"
     };
     assert_eq!(
         route, expected,
@@ -828,8 +828,8 @@ fn exact_k4_reads_the_validated_transformed_row_offset() {
         return;
     };
     assert!(
-        std::env::var_os("KAPLUMBA_K4_COLMAJOR_W2_EXACT").is_some(),
-        "run this isolated test with KAPLUMBA_K4_COLMAJOR_W2_EXACT=1"
+        std::env::var_os("KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT").is_none(),
+        "run this isolated test with the exact K4 route enabled"
     );
     let kernels = LinearKernels::new().expect("compile linear kernels");
     let queue = device.new_command_queue().to_owned();

@@ -4074,7 +4074,7 @@ fn k4_transform_reuse_requested() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| {
         env_flag("KAPLUMBA_K4_TRANSFORM_REUSE")
-            && env_flag("KAPLUMBA_K4_COLMAJOR_W2_EXACT")
+            && !env_flag("KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT")
             && !env_flag("KAPLUMBA_OWN_GEMV")
             && !kaplumba_kernels::ablated("input_transform")
     })

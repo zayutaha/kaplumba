@@ -457,9 +457,9 @@ recorded as rejected/cancelled with evidence; it does not close the speed gate.
     Keep K3/K8/unsupported dispatch and memory admission unchanged; keep QKV
     fusion and transform reuse opt-in.
   - Verify: default and fallback route identity; focused raw/final GPU equality;
-    actual source/repack 31/200 token identity; no pipeline build or allocation
-    added to timed decode; the fallback's known ~12.6 and default's reproduced
-    ~13.4 are diagnostic under forced load, not normal-memory acceptance.
+    production routing boundaries and no pipeline build or allocation added to
+    timed decode. Full-model token identity and traced default CLI performance
+    move to T14, which already owns final-binary qualification.
     Commit: pending.
 
 - [ ] **T14 — Prove the final default and close only satisfied requirements**
