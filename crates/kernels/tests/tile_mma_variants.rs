@@ -46,9 +46,9 @@ use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
     GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_32X64_2SG,
-    GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE,
-    GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
-    force_gemm_mma_variant, last_gemm_mma_variant,
+    GEMM_MMA_VARIANT_K4_32X64_4SG, GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE,
+    GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest,
+    clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Device, MTLResourceOptions};
 
@@ -85,6 +85,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_REGPIPE_K32 => "regpipe_k32",
         GEMM_MMA_VARIANT_K4_128X64 => "k4_128x64",
         GEMM_MMA_VARIANT_K4_32X64_2SG => "k4_32x64_2sg",
+        GEMM_MMA_VARIANT_K4_32X64_4SG => "k4_32x64_4sg",
         GEMM_MMA_VARIANT_NONE => "none",
         _ => "auto/unknown",
     }
@@ -297,11 +298,12 @@ fn run_layout_with_offset(
     // The shipped 128-row baseline issues 8x8 activation loads for discarded
     // tail rows. Give only that legacy route eight initialized padding rows;
     // the new 32-row candidate receives a tight activation allocation.
-    let padded_rows = if variant == GEMM_MMA_VARIANT_K4_32X64_2SG {
-        0
-    } else {
-        8
-    };
+    let padded_rows =
+        if variant == GEMM_MMA_VARIANT_K4_32X64_2SG || variant == GEMM_MMA_VARIANT_K4_32X64_4SG {
+            0
+        } else {
+            8
+        };
     let transformed = scratch((queries + padded_rows) * in_features * size_of::<u16>());
     unsafe {
         std::ptr::write_bytes(
@@ -611,7 +613,11 @@ fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
 
     // The specialization is valid only for the K4/MCG column-major model
     // layout. Every ineligible request must report the baseline it ran.
-    for variant in [GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_K4_32X64_2SG] {
+    for variant in [
+        GEMM_MMA_VARIANT_K4_128X64,
+        GEMM_MMA_VARIANT_K4_32X64_2SG,
+        GEMM_MMA_VARIANT_K4_32X64_4SG,
+    ] {
         for (rate, perm_mode) in [(Exl3Rate::Integer(4), 0), (Exl3Rate::Integer(3), 1)] {
             let packed = packed_words(16 * 16, rate, 911);
             let fallback = run_layout(
@@ -633,8 +639,7 @@ fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
     clear_gemm_mma_variant();
 }
 
-#[test]
-fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
+fn assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(variant: u8) {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     // Unlike the legacy probes, shader compilation failure is fatal here.
     let _device = Device::system_default().expect("Metal device required for K4 tile test");
@@ -666,7 +671,7 @@ fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
         );
         let candidate = run_layout_with_offset(
             &kernels,
-            GEMM_MMA_VARIANT_K4_32X64_2SG,
+            variant,
             &packed,
             &input,
             &input_signs,
@@ -679,7 +684,7 @@ fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
             32,
         );
         assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_128X64);
-        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_32X64_2SG);
+        assert_eq!(candidate.dispatched, variant);
         assert_eq!(candidate.raw_bits, baseline.raw_bits, "Q={queries}");
         assert!(
             candidate
@@ -725,7 +730,7 @@ fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
         );
         let candidate = run_layout(
             &kernels,
-            GEMM_MMA_VARIANT_K4_32X64_2SG,
+            variant,
             &packed,
             &input,
             &input_signs,
@@ -736,7 +741,7 @@ fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
             rate,
             1,
         );
-        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_32X64_2SG);
+        assert_eq!(candidate.dispatched, variant);
         assert_eq!(
             candidate.raw_bits, baseline.raw_bits,
             "K={in_features} N={out_features}"
@@ -751,6 +756,20 @@ fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
         );
     }
     clear_gemm_mma_variant();
+}
+
+#[test]
+fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
+    assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
+        GEMM_MMA_VARIANT_K4_32X64_2SG,
+    );
+}
+
+#[test]
+fn k4_32x64_four_group_tile_preserves_bits_on_query_and_projection_tails() {
+    assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
+        GEMM_MMA_VARIANT_K4_32X64_4SG,
+    );
 }
 
 /// Q1: the id the dispatch reports must be the id that was forced -- after
