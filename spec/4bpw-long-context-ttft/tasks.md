@@ -500,7 +500,7 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: Q28/29 exact raw/final bits on all eight shapes, variant identity,
     and ten cache-distinct weighted A/B/A pairs at Q=28/29/33/34/39/43/51.
     Require gain > max(5%, weighted A/A spread). No model load/default change.
-  - Spec amendment: pending.
+  - Spec amendment: `5f036f20`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
