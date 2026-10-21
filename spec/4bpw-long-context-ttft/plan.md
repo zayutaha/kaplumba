@@ -329,8 +329,9 @@ kernel into this projection experiment.
 If smaller tiles lose due to insufficient chains/groups, record their negative
 results and retain A. If word sharing loses, retain the two-word decoder. If
 all bounded candidates miss, keep T5 open and extend research with a new
-measured hypothesis. No scalar-FMA port, lower precision, off-clock input
-prefill, private driver knob or relaxed acceptance criterion is a fallback.
+measured hypothesis. A forced-only scalar-FMA feasibility candidate is allowed
+under T5g12's exactness gate; lower precision, off-clock input prefill, private
+driver knobs and relaxed acceptance criteria remain excluded.
 
 ### T5g10 — 32x128/8SG at KCHUNK64
 
@@ -353,6 +354,21 @@ The user redirected work away from further KCHUNK/tile-shape splitting before
 implementation. No KCHUNK48 code, test, or measurement was performed. This
 candidate is closed; use a different class of optimization for subsequent
 work.
+
+### T5g12 — Forced-only K4 MRHS exactness feasibility
+
+Port the existing 3 bpw MRHS structure to the installed K4/MCG column-major
+weights as a forced-only probe. Keep the production MMA and default dispatch
+untouched. Process a small number of rows per SIMD group to bound registers;
+reuse the existing MCG decode sequence and input transform. First validate
+actual dispatch and exact raw FP32 plus finalized FP16 output bits against the
+production GEMM on all eight manifest projection shapes, Q tails and packed
+offset guards. Deliberately sabotage row accumulation and require the actual
+production entry point's candidate route test to fail. If any bit differs,
+remove the candidate and record the mismatch; do not run a model or relax R5.
+If exactness passes, then perform interleaved GPU A/B/A probes. It remains
+forced-only pending full-model logits/tokens and TTFT gates. No model load while
+the GPU memory gate reports under 14 GiB available.
 
 ## Risks and fallbacks
 
@@ -381,7 +397,7 @@ work.
 | R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T5b–T5e, T5g1–T5g10, T5h–T5i, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g10, T5g12, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
 | R8 full rendered workload | T5a, T5h |
@@ -389,3 +405,4 @@ work.
 | R10 bounded memory/overhead | T5c–T5f, T5g10, T5h–T5i |
 | R11 qualification before default | T5f, T5h–T5i |
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |
+| R13 alternative algorithm feasibility | T5g12 |

@@ -29,9 +29,12 @@ feasibility remain unproven. Research evidence is in
 - No performance claim from forced-load runs; forced runs are diagnostic only.
 - Single model process at a time, through `scripts/gpuq try --`, with current
   telemetry and A/A controls.
-- Preserve each output's existing FP16 operands, FP32 MMA accumulator and
-  ascending K accumulation sequence. No split-K partial-sum reduction or
-  scalar-FMA substitution to obtain a speedup.
+- Production paths must preserve each output's existing FP16 operands, FP32
+  MMA accumulator and ascending K accumulation sequence. A forced-only K4 MRHS
+  feasibility probe may use scalar FMA to test a different algorithm, but it
+  must pass the unchanged bit-for-bit raw FP32, finalized FP16, logits and
+  token gates before any further consideration. It may not change default
+  routing; any mismatch retires and removes the candidate.
 - Do not replace the absolute TTFT goal with a relative speedup criterion.
   A 313 ms result, including the historical 3 bpw result, fails this target.
 - Do not move input-dependent work before the timer or remove chat-template
@@ -95,6 +98,13 @@ feasibility remain unproven. Research evidence is in
     rendered 33–64 row cases and long-history attention separately. If a
     candidate misses 300 ms, record the miss and investigate the remaining
     work; keep R2 and T5 incomplete.
+13. **Alternative algorithm feasibility.** A K4 multi-row scalar-FMA probe is
+    forced-only and isolated from production defaults. Test actual K4/MCG
+    column-major shapes and dispatch. Require fail-first mutation coverage and
+    bit-for-bit raw FP32/finalized FP16 output equality; do not proceed to a
+    model run unless those gates pass. If exactness fails, delete the probe
+    implementation, record the failure, and continue research without
+    relaxing R5.
 
 ## Acceptance criteria
 
@@ -112,6 +122,9 @@ feasibility remain unproven. Research evidence is in
   comparisons and full-model logit/token comparisons pass, and K3, K8,
   single-token decode, and large-prefill controls show no regression beyond
   their interleaved A/A spread. A failed 300 ms bucket remains a failed gate.
+- A scalar-FMA feasibility candidate is not a shipping change: it must first
+  pass exact projection equality and remains forced-only through all later
+  gates; failure retires it.
 
 ## Open questions
 

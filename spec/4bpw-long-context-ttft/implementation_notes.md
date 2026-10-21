@@ -524,3 +524,11 @@ derived, or unverified.
   build, test, or benchmark. `linear.rs`, `linear_prefill_k4.metal`, and
   `tile_mma_variants.rs` contain no KCHUNK48 change. Updated plan/task tracking
   to close the experiment; pivoting to a non-tile-splitting optimization class.
+- T5g12 adds a forced-only K4 MRHS feasibility probe, adapting the existing K3
+  multi-row scalar-FMA structure. The spec allows this algorithm only as a
+  probe; raw FP32 and finalized FP16 outputs must remain bit-identical before
+  any timing or model run. Default routing stays unchanged. This avenue exists
+  because the K4 32x64 candidate's shape-weighted projection time is ~498 ms
+  even at Q=28, whereas profile-based launch/host savings are only a few ms.
+  System memory presently has about 1.5 GiB unused and 1.7 GiB swap used; no
+  model load is safe. Evidence is pending the fail-first exactness probe.

@@ -393,6 +393,17 @@ candidate fixture evidence is being frozen in T5a.
     or test files; no model or GPU benchmark was run for KCHUNK48.
   - Result: cancelled before implementation; no code/test/benchmark. Plan and
     mapping updated. Commit: `c9621d5a`.
+- [ ] **T5g12 — Forced-only K4 MRHS exactness feasibility**
+  - Files: K4 Metal kernel and wrapper, production-route probe/tests,
+    `spec/4bpw-long-context-ttft` evidence and implementation notes.
+  - Intent: evaluate the existing multi-row scalar-FMA approach with K4/MCG
+    column-major weights. Keep it forced-only; never modify default routing.
+  - Verify: actual candidate selection through the production entry point;
+    raw FP32 and finalized FP16 bit equality across Q tails, offsets and all
+    eight projection shapes; sabotage row accumulation and observe failure;
+    remove the implementation immediately if exactness fails. Only after
+    exactness passes, run paired GPU A/B/A. No model load under the current
+    memory gate.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
