@@ -406,3 +406,14 @@ derived, or unverified.
   and staging writes. Tight-input Shader Validation and the complete
   tile_mma_variants suite passed after the change. Re-measurements use this
   corrected kernel.
+- T5f final full-fixture probe: `evidence/k4-prefill-probe.csv`, 6,720 rows,
+  8 shapes × 12 rendered query counts × 10 reps × 7 samples. Full-chain GPU
+  timing only; initialization 959.277 ms outside timing. A/A position means
+  1311.58/1307.89/1309.66/1309.20 ms, 0.28% range. Variant7 weighted median
+  is 498.2 ms at Q28 and 844–871 ms at Q33–51, 32.9–61.8% faster than baseline.
+  The absolute <300 ms target fails. Variant6 is slower than baseline at Q≥33;
+  variant8 loses to variant7 at all 12 sizes. Full table/ranges/MAD and limits:
+  `evidence/k4-prefill-results.md`. Probe source removed after collection.
+- T5g1 one-word-per-lane shuffle arm was exact under bitwise checks; corrupt
+  lane wrap failed as expected. Interleaved four-query weighted runs showed
+  2–3% slower than variant7. It was removed; no default route changed.
