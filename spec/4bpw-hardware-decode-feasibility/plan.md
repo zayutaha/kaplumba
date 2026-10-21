@@ -1,0 +1,221 @@
+# Plan: measure the hardware mechanism before recommending integration
+
+## Architecture and data flow
+
+```text
+CLI prompt/tokenizer -> prefill -> GPU token -> decode loop -> output metrics
+                                      |
+                         model layers / attention / K8 head
+                                      |
+                    Rust encoders -> Metal PSOs / command buffers
+                                      |
+                 Metal compiler + driver/firmware -> GPU cores/cache/DRAM
+```
+
+Investigate the public Metal boundary and observed execution. Neither replacing
+the driver nor controlling undocumented firmware is a prerequisite. The required
+output is a removable cost in the application's critical path, with evidence.
+
+## 1. Freeze the actual baseline
+
+- Record Git revision, dirty paths, release SHA-256, checkpoint identity,
+  tokenizer, compiler options, OS/Xcode versions, context capacity, and complete
+  relevant environment. An unrelated dirty worktree cannot silently become the
+  baseline for a later rebuild; use an isolated target if building is needed.
+- Verify the default exact K4 branch in the actual encoder, not just the route
+  naming helper. Existing `KAPLUMBA_TRACE_GEMV` reports each distinct PSO once;
+  it cannot certify invocation counts, shapes, offsets, or all 410 matrices.
+- Keep `KAPLUMBA_K4_FUSED_QKV_EXPERIMENT` and `KAPLUMBA_K4_TRANSFORM_REUSE` unset
+  for primary default runs. A comparison enabling either must be its own arm.
+- Run admission and inspect lock status before loading anything. Do not make a
+  model load merely to demonstrate already-known memory pressure. If conditions
+  cannot support a valid run, record unavailable evidence and continue analysis.
+- Obtain fresh fixed-prompt unprofiled measurements. Historical 13.363 and
+  preliminary 13.663 are not substituted for current route-qualified results.
+
+Future fixed benchmark, after an environment audit and a successful admission:
+
+```sh
+scripts/gpuq status
+scripts/gpuq try -- env -u KAPLUMBA_FORCE_LOAD \
+  -u KAPLUMBA_NO_K4_COLMAJOR_W2_EXACT -u KAPLUMBA_OWN_GEMV \
+  -u KAPLUMBA_K4_FUSED_QKV_EXPERIMENT -u KAPLUMBA_K4_TRANSFORM_REUSE \
+  -u KAPLUMBA_GPU_PROFILE -u KAPLUMBA_GPU_PROFILE_DECODE \
+  -u KAPLUMBA_PROFILE_PHASES \
+  ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" \
+  --prompt 'Write a detailed explanation of why the sky is blue. Continue until the explanation is complete.' \
+  --max-new-tokens 200 --temperature 0 --metrics
+```
+
+Audit remaining switches as well; this example does not claim to sanitize every
+possible env flag. Preserve the default 16,384-token capacity in both arms.
+Route tracing is a separate diagnostic run; all timed runs have tracing off.
+
+## 2. Establish trustworthy observation
+
+Start with existing `gpucapture`/`gpudebug` and Instruments tooling, existing
+archived sources, and existing executables. Rebuilding an existing archived
+probe unchanged outside the repository is permitted verification; it creates
+no new source. Record source and executable hashes. New probes are deferred.
+
+Prefer a system trace for complete decode because it need not duplicate every
+weight resource. First confirm exports have actual compute events/counters.
+Prior Instruments captures advertised the requested tracks but exported zero
+rows. A trace directory's existence is insufficient.
+
+Use bounded projection captures for source costs, shader execution history,
+compiler statistics, and native counters. The F3 probe captures the exact K4
+PSO, with at most about 184 MiB of historical trace data, not a whole model.
+Do not capture a full model's resources without first accounting for capture
+RAM/disk cost; duplicating approximately 16 GB of weights would invalidate the
+memory experiment. GPU replay is serialized under the existing lock wrapper.
+
+Important current-source caveat: `model.rs:5545–5558` shows that decode profiling
+can force synchronization and disable deferred sparse embedding behavior.
+`GpuProfile` also stamps command buffers. Therefore profiled gaps and sums cannot
+be subtracted from ordinary decode to predict a gain. Use them to rank regions,
+then test causes under normal execution and quantify observer perturbation.
+
+Full native assembly is optional. Earlier `xcrun metal --version` reported a
+missing component and `metal-objdump` was unavailable; that is historical status.
+Recheck availability without installing anything. Compiler counts, source cost
+annotations, and resource counters can still support a testable mechanism.
+
+## 3. Diagnose the complete step
+
+Build a time ledger with GPU-active intervals, CPU submission, dependency waits,
+sampling/readback, K4 FFN/QKV, K8 head, attention, utility kernels, and residual.
+Count overlaps once. Identify warm-up/first-step separately from steady state.
+
+For the expensive regions, export limiter AND utilization counters, occupancy
+and occupancy-manager target, register counts/spills/residency, supported cache/
+MMU/memory counters, and source-level execution costs. Capture actual shape,
+PSO, packed/transformed offsets, thread geometry, and math options. Treat static
+compiler counts separately from executed instruction measurements.
+
+Decision tree:
+
+| Observation reproduced in relevant work | Candidate to investigate | Required disproof/control |
+|---|---|---|
+| Long integer/dependency cost in dominant K4 code | Address/unpack scheduling or shorter live ranges preserving FP expressions | Compiled behavior differs beneficially; raw bits still match |
+| Resource pressure coincides with occupancy throttling | Reduce live temporaries or tune a legal geometry | Higher occupancy actually lowers whole-chain time |
+| GPU waits on CPU submission with runnable work | Existing command grouping/synchronization options | Gap exists without the intrusive profiler; dependencies remain correct |
+| Significant memory waits / unexpected traffic | Eliminate redundant traffic or alter legal access scheduling | Counter scope/units identified; gain survives streaming weights |
+| K8 head dominates a meaningful interval | Optimize that existing format and route separately | Full vocabulary, logits, output and dispatch guards unchanged |
+
+These are conditional designs. No table row is currently an accepted candidate.
+Do not spend effort forcing a named bottleneck when the timeline contradicts it.
+
+## 4. Quantify whether a mechanism can matter
+
+Let B be measured baseline tok/s, T = 1000/B ms, and C be a measured candidate
+step. Worth requires C <= T/1.05, or saving >= T/21. Target requires
+C <= 1000/15.8. At historical B=13.363, these are 3.5635 ms and 11.5424 ms.
+
+For a non-overlapping affected fraction f improved locally by factor s, estimate
+new time as T*((1-f)+f/s), plus measured integration costs. Example: a region
+covering half of decode needs about 10.53% local speed improvement to yield 5%
+overall. A region taking less than T/21 cannot qualify alone even if eliminated.
+Use a dependency-aware critical-path model where work overlaps.
+
+Every proposal gets an evidence card: affected source/PSO, causal observation,
+measured fraction, local comparison, memory cost, numerical invariants, forecast
+range, failure condition, and cost of the next check. Missing local evidence
+means permission to test a hypothesis later, not permission to integrate it.
+
+## 5. Reuse the negative evidence
+
+| Prior experiment | Recorded outcome | Re-entry requirement |
+|---|---|---|
+| Native-32 extraction / finalizer rewrite | Compiled raw/rounding mismatches | Different mechanism and adversarial raw/half-boundary proof |
+| Partial-sum partitioning | Added cost; no gain above A/A | New scheduling reason supported by current critical path |
+| Neighbor-word SIMD exchange | Neutral or slower | Measured changed compiler behavior, not another equivalent shuffle |
+| Adjacent 64-bit loads | Roughly 2–3% slower | Proven new load/dependency mapping |
+| Packed MCG arithmetic / MCG LUT | Slower; LUT real Gate about 5.15x baseline time | No repeat without a new memory/instruction mechanism |
+| Private weight storage | Unresolved sub-1% effects; duplicate-memory problem | Existing admission budget and independent speed evidence |
+| Transform reuse | Forced full-model median +0.36% in prior screen | New evidence showing a larger affected fraction; alone below 5% |
+| Fused QKV/finalizers | Some local/forced improvements | Valid default comparison under normal admission, not old 7–8 tok/s arms |
+
+Exact numbers/provenance are retained in the parent implementation notes. Do not
+sum microbenchmark percentages or recycle a 3 bpw result as 4 bpw evidence.
+
+## 6. Later candidate verification and integration gate
+
+After authorization for new prototypes, use an isolated Rust/Metal experiment
+or worktree with its own target, one candidate at a time. First prove actual
+candidate reachability, deliberately corrupt its selected PSO/output and route,
+observe a diagnosable failure, restore, and pass exact raw/final comparisons.
+Exercise tile/ring wrap, tails, offsets/alignment, signed zero, half-rounding
+boundaries, real Gate/Down/QKV/head shapes, and unsupported codebooks/rates.
+
+Then verify all generated IDs and per-step logits against unchanged default,
+plus preserved source/repack identity. Test greedy and same-seed sampling with
+sampling behavior unchanged. Compare normal unprofiled rates in at least ten
+paired runs per session for two independent sessions, with A/A controls in each.
+Use whole run/pair units for a seeded paired bootstrap; do not pretend individual
+tokens are independent samples. Publish each session and exclusions separately.
+
+Require both median paired gain >=5% and arm-median ratio >=1.05 in each session,
+95% paired lower gain bound >0, and median gain above the A/A 95th percentile
+of absolute apparent gains. Report medians, ranges, MAD, and all raw runs.
+Failure of a noise gate means unresolved, not a favorable selected subset.
+
+Normal admission, full requested pinning, unchanged context capacity and no swap
+growth are required for speed qualification. OS footprint, memory allocations,
+locked pages, and global swap are separate measures; `peak_resident_pages_bytes`
+alone is insufficient. Characterize load/TTFT/prefill/reset/16k and 3 bpw against
+A/A; any measured regression requires resolution before recommendation.
+
+Integrate only the qualified mechanism, with a fallback and no diagnostic cost
+on the normal path. Actual integration remains outside present authorization.
+At >=5% but <15.8, record progress and retain the parent target. At no qualifying
+gain, write the failed hypotheses and next evidence needed rather than inventing
+a replacement performance claim.
+
+## Touchpoints and interfaces
+
+| Path | Current behavior | Possible later change, contingent on evidence |
+|---|---|---|
+| `crates/kernels/src/linear_repacked.metal:5396` | Exact K4 W2 shader, original K/FP ordering | Isolated scheduling/resource variant preserving arithmetic |
+| `crates/kernels/src/linear.rs:2705` | Actual raw GEMV encoder and route priority | Route identity/guard or qualified candidate selection |
+| `crates/kernels/src/encoder.rs` | Deferred submission, dispatch tally, commit/wait | Only measured submission/dependency optimization |
+| `crates/engine/src/model.rs:1026` | Intrusive per-command-buffer profiling | Existing diagnostics first; no new always-on instrumentation |
+| `crates/engine/src/model.rs:5545` | Profiling can force sparse-decode synchronization | Control observer effects before interpreting gaps |
+| `crates/engine/src/generate.rs:1314` | Counts generated IDs minus first token for decode | Preserve metric definition and actual-forward accounting |
+| `scripts/gpuq`, `crates/engine/src/gpu_lock.rs` | Status/wrapper and engine-owned lock | Reuse unchanged |
+| Current engine exactness/memory tests | Existing routes and scoped assertions | Later selected-path mutations/regressions only if needed |
+
+No public API, model format, on-disk checkpoint, or KV layout change is planned.
+Evidence files are spec-only text/JSON exports; large GPU trace bundles stay in
+temporary storage and are deleted after the relevant records are exported.
+Each run record includes run/session/pair ID, arm, executable/source hashes,
+model, flags, context, counts, admission/pinning/swap, timings, units, trace
+scope, and validation/exclusion reason. Omit secrets from environment records.
+
+## Dependencies, risks, and fallbacks
+
+Execute T0 -> T1 -> T2 -> T3 -> T4. T4 can reject or defer a mechanism. T5 needs
+new-prototype authorization and a passing budget. T6 follows exactness; T7 owns
+the final decision and future integration recommendation. Existing-code checks
+may proceed now, but cannot silently count as T5 implementation.
+
+Empty exports, unavailable compiler tools, perturbation, noisy clocks/cache
+state, memory pressure, and changed FP compilation are explicit failure modes.
+Use available supported counters or archived evidence with their stated scope;
+do not install/repair tools, force a model load for acceptance, or lower quality
+to bypass them. If a reliable full-model comparison is unavailable, publish
+insufficient evidence and leave implementation unqualified.
+
+| Requirement | Tasks |
+|---|---|
+| R1 comparison identity | T1, T6 |
+| R2 instrument validation | T1, T2 |
+| R3 complete-step diagnosis | T2, T3 |
+| R4 causal mechanism | T3, T4 |
+| R5 time budget | T4 |
+| R6 exactness/reachability | T5, T6 |
+| R7 >=5% worthwhile gain | T6, T7 |
+| R8 other metrics/memory | T1, T6, T7 |
+| R9 honest decision | T4, T7 |
+| R10 provenance/reproduction | T0–T7 |
