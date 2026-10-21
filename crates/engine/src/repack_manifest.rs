@@ -607,6 +607,14 @@ fn load_and_verify_using_cache_dir(
     root: &Path,
     cache_dir_override: Option<&Path>,
 ) -> Result<VerifiedManifest, ManifestError> {
+    load_and_verify_using_cache_dir_with_hook(root, cache_dir_override, || {})
+}
+
+fn load_and_verify_using_cache_dir_with_hook(
+    root: &Path,
+    cache_dir_override: Option<&Path>,
+    after_hash: impl FnOnce(),
+) -> Result<VerifiedManifest, ManifestError> {
     let manifest_path = root.join(MANIFEST_FILE);
     let digest_path = root.join(MANIFEST_DIGEST_FILE);
     let bytes = fs::read(&manifest_path).map_err(|error| io_error(&manifest_path, error))?;
@@ -680,6 +688,7 @@ fn load_and_verify_using_cache_dir(
         .iter()
         .try_fold(0_u64, |sum, file| sum.checked_add(file.size_bytes))
         .ok_or_else(|| ManifestError::Invalid("verified byte count overflow".into()))?;
+    after_hash();
     let after = inventory_cached_identities(root, &manifest.destination_files)?;
     if before.as_ref().is_some_and(|before| before != &after) {
         return Err(ManifestError::Invalid(
@@ -898,6 +907,158 @@ mod tests {
 
         fs::remove_dir_all(root).unwrap();
         fs::remove_file(cache).unwrap();
+    }
+
+    #[test]
+    fn cache_misses_when_manifest_file_inode_is_replaced() {
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+        assert!(
+            !load_and_verify_using_cache_dir(&root, Some(&cache))
+                .unwrap()
+                .cache_hit
+        );
+        assert!(
+            load_and_verify_using_cache_dir(&root, Some(&cache))
+                .unwrap()
+                .cache_hit
+        );
+
+        fs::write(root.join("replacement"), b"stable payload").unwrap();
+        fs::rename(root.join("replacement"), root.join("weights.bin")).unwrap();
+        let replaced = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        assert!(!replaced.cache_hit);
+        assert_eq!(replaced.bytes_hashed, 14);
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn same_size_edit_with_restored_mtime_still_misses_by_change_time() {
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+        load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+
+        let payload = root.join("weights.bin");
+        let original_mtime = fs::metadata(&payload).unwrap().modified().unwrap();
+        fs::write(&payload, b"broken payload").unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&payload)
+            .unwrap()
+            .set_times(fs::FileTimes::new().set_modified(original_mtime))
+            .unwrap();
+        let error = load_and_verify_using_cache_dir(&root, Some(&cache))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("weights.bin"), "{error}");
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn cache_rejects_added_removed_and_symlinked_checkpoint_entries() {
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+        load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+
+        fs::write(root.join("extra.bin"), b"extra").unwrap();
+        let added = load_and_verify_using_cache_dir(&root, Some(&cache))
+            .unwrap_err()
+            .to_string();
+        assert!(added.contains("extra.bin"), "{added}");
+        fs::remove_file(root.join("extra.bin")).unwrap();
+
+        fs::remove_file(root.join("weights.bin")).unwrap();
+        let removed = load_and_verify_using_cache_dir(&root, Some(&cache))
+            .unwrap_err()
+            .to_string();
+        assert!(removed.contains("weights.bin"), "{removed}");
+        fs::write(root.join("weights.bin"), b"stable payload").unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink(root.join("weights.bin"), root.join("linked.bin")).unwrap();
+            let linked = load_and_verify_using_cache_dir(&root, Some(&cache))
+                .unwrap_err()
+                .to_string();
+            assert!(linked.contains("symlink is forbidden"), "{linked}");
+        }
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn cache_keys_are_isolated_by_canonical_checkpoint_root() {
+        let root_a = temp_dir();
+        let root_b = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root_a).unwrap();
+        fs::create_dir_all(&root_b).unwrap();
+        let manifest_a = fixture_manifest(&root_a);
+        let manifest_b = fixture_manifest(&root_b);
+        assert_eq!(manifest_a.destination_files, manifest_b.destination_files);
+        write_manifest(&root_a, &manifest_a).unwrap();
+        write_manifest(&root_b, &manifest_b).unwrap();
+        let digest = blake3::hash(&fs::read(root_a.join(MANIFEST_FILE)).unwrap())
+            .to_hex()
+            .to_string();
+        let path_a =
+            verification_cache_path(&fs::canonicalize(&root_a).unwrap(), &digest, Some(&cache))
+                .unwrap();
+        let path_b =
+            verification_cache_path(&fs::canonicalize(&root_b).unwrap(), &digest, Some(&cache))
+                .unwrap();
+        assert_ne!(path_a, path_b);
+
+        for root in [&root_a, &root_b] {
+            let cold = load_and_verify_using_cache_dir(root, Some(&cache)).unwrap();
+            assert!(!cold.cache_hit);
+            assert_eq!(cold.bytes_hashed, 14);
+            assert!(
+                load_and_verify_using_cache_dir(root, Some(&cache))
+                    .unwrap()
+                    .cache_hit
+            );
+        }
+
+        fs::remove_dir_all(root_a).unwrap();
+        fs::remove_dir_all(root_b).unwrap();
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn mutation_after_cold_hash_prevents_cache_acceptance() {
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+
+        let result = load_and_verify_using_cache_dir_with_hook(&root, Some(&cache), || {
+            fs::write(root.join("weights.bin"), b"broken payload").unwrap();
+        });
+        let error = result.unwrap_err().to_string();
+        assert!(
+            error.contains("changed while their contents were being verified"),
+            "{error}"
+        );
+        assert!(!cache.exists());
+
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
