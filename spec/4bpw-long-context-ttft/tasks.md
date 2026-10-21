@@ -139,7 +139,7 @@ candidate fixture evidence is being frozen in T5a.
     rendered-token assertion; restoring it passed. Existing `chat_render`
     tests pass 4/4. Tokenizer-only; no model/GPU load.
   - Result: frozen fixture probe and implementation authorization status.
-    Commit recorded in implementation notes.
+    Implementation commit: `96e4f1f7`.
 - [ ] **T5b — Qualify isolated K4 extraction with baseline geometry**
   - Files: future `linear_prefill_k4.metal`, `linear.rs`,
     `crates/kernels/tests/k4_small_prefill.rs`, notes.

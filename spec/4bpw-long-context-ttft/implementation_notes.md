@@ -65,7 +65,7 @@ derived, or unverified.
   `0`; the test failed at `token_digest(&first)` with actual and expected hashes
   in the assertion. Restored the expected hash; the test passed. These tests
   only load tokenizer metadata. No weights or model/GPU allocation were used.
-- Commit: recorded below after T5a's implementation commit.
+- Implementation/task commit: `96e4f1f7`.
 
 ## T1a — TTFT path audit and probe repair
 
