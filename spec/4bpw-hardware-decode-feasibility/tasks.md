@@ -161,7 +161,7 @@ its hash immediately afterward in the ledger.
     claimed. Raw repeat, second session and mutation logs are saved as
     `evidence/t5c-actword-repeat.log`, `evidence/t5c-actword-session2.log`,
     and `evidence/t5c-actword-mutation.log`.
-  - Commit: pending.
+  - Commit: `e0323c92`.
 
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
   - Authorization: implementation and verification are authorized; retain the
