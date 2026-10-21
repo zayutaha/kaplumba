@@ -132,6 +132,8 @@ Technical questions for the T5 experiments, to be answered by measurement:
   avoiding the 128-row padding cost on the actual eight projection shapes?
 - Does a 64-row K4 tile eliminate the repeated packed-weight sweep at rendered
   Q=33–51 without losing more to staging or reduced occupancy?
+- Can a fixed 18 KiB ping-pong K4 stage overlap dequantization and MMA enough to
+  offset its expected occupancy loss on M4 Pro?
 - Does specialization plus a smaller tile meet the required approximately
   5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
   simpler two-word K4 decoder?

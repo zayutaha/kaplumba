@@ -141,6 +141,16 @@ Use a bounded sequence, not an unmeasured bundle of changes:
    into one; measure whether the wider A staging and eight-group occupancy
    offset that saving. It is a forced-only candidate until exactness and
    weighted timing pass.
+7. **Double-buffered K4 pipeline:** T5g3 shows that simply widening the tile
+   does not remove enough cost. Test the 32x32/4SG geometry with ping-pong
+   activation and weight stages. While one stage feeds the current MMA, decode
+   the next K4 weight chunk and load its activation tile into the other stage;
+   one end-of-chunk threadgroup barrier both releases the old stage and
+   publishes the next. The fixed stages total 18,432 B (2×5,120 B B + 2×4,096 B
+   A), above the documented 16 KiB occupancy cliff, so measure pipeline
+   resources and complete-chain throughput first and retire immediately if
+   occupancy or speed regresses. Preserve full-K order and exact K4/MCG
+   conversion. No runtime fallback or default change.
 
 No change may split K across groups and sum partials. All groups own disjoint
 output fragments and traverse the full K in baseline order. A full-size control
@@ -160,6 +170,7 @@ historical array-spill problem.
 | D, redistribute work | 32x64 | 4; 2x2 | 8 | 9216 B | 4 |
 | E, smaller N | 32x32 | 4; 2x2 | 4 | 5120 B | 2 |
 | F, one weight sweep through Q64 | 64x64 | 8; 4x2 | 8 | 9216 B + 8192 B A | 2 |
+| G, K-chunk overlap | 32x32 | 4; 2x2 | 4 | 2×(5120 B B + 4096 B A) | 2 |
 
 This compares independent-chain count, available groups and dequant work per
 thread. Fewer accumulator registers do not prove faster execution: the repaired
@@ -303,11 +314,11 @@ prefill, private driver knob or relaxed acceptance criterion is a fallback.
 | R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T5b–T5e, T5g1–T5g3, T5h–T5i, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g4, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
 | R8 full rendered workload | T5a, T5h |
-| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g3, T5i |
+| R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g4, T5i |
 | R10 bounded memory/overhead | T5c–T5f, T5h–T5i |
 | R11 qualification before default | T5f, T5h–T5i |
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |

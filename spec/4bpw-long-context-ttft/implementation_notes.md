@@ -442,3 +442,10 @@ derived, or unverified.
   ms and still fails <300 ms. Inverting the candidate's second-fragment guard
   failed raw equality at Q9; restored guard passed. Full MMA-variant suite:
   12 passed, 1 intentionally ignored, 14.29 s.
+- T5g4 follows `spec/engine-performance/implementation_notes.md` §2026-09-29:
+  register-pipelined dequant previously reduced barrier cost ~3.6% and scalar/
+  tensor overlap ~1.8% for K3. K4 32x32 can hold 16 decoded half weights/thread
+  while ping-ponging 5,120 B weight stages and 4,096 B activation stages. The
+  18,432 B total crosses the documented ~16 KiB occupancy cliff; the experiment
+  is intentionally bounded and must report pipeline resources before further
+  work. New task is off-by-default and has no model-load authorization.
