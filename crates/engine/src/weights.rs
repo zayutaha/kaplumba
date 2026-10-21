@@ -77,17 +77,14 @@ pub struct WeightResidencyPlan {
 }
 
 impl WeightResidencyPlan {
-    /// Keep transformer layers wired by default, but leave the vocabulary head
-    /// reclaimable so it does not displace other system pages under pressure.
-    /// Set `KAPLUMBA_PIN_VOCAB_HEAD=1` to opt back in; the legacy
-    /// `KAPLUMBA_UNPIN_VOCAB_HEAD` continues to take precedence.
+    /// Pin layer trellises and the vocabulary head by default. The head can be
+    /// left reclaimable with `KAPLUMBA_UNPIN_VOCAB_HEAD` for A/B measurements.
     pub fn measured_safe_default() -> Self {
         let enabled = pin_trellis();
         Self {
             pin_layer_trellises: enabled,
             pin_vocabulary_head: vocabulary_head_pin_enabled(
                 enabled,
-                pin_head_opt_in(std::env::var("KAPLUMBA_PIN_VOCAB_HEAD").ok().as_deref()),
                 std::env::var_os("KAPLUMBA_UNPIN_VOCAB_HEAD").is_some(),
             ),
         }
@@ -101,16 +98,8 @@ impl WeightResidencyPlan {
     }
 }
 
-fn vocabulary_head_pin_enabled(
-    trellis_pinning: bool,
-    pin_opt_in: bool,
-    unpin_opt_out: bool,
-) -> bool {
-    trellis_pinning && pin_opt_in && !unpin_opt_out
-}
-
-fn pin_head_opt_in(value: Option<&str>) -> bool {
-    value == Some("1")
+fn vocabulary_head_pin_enabled(trellis_pinning: bool, unpin_opt_out: bool) -> bool {
+    trellis_pinning && !unpin_opt_out
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2395,18 +2384,10 @@ mod tests {
     }
 
     #[test]
-    fn vocabulary_head_is_unpinned_by_default_and_requires_explicit_opt_in() {
-        assert!(!vocabulary_head_pin_enabled(true, false, false));
-        assert!(vocabulary_head_pin_enabled(true, true, false));
-        assert!(
-            !vocabulary_head_pin_enabled(true, true, true),
-            "legacy explicit unpin must win if both variables are set"
-        );
-        assert!(!vocabulary_head_pin_enabled(false, true, false));
-        assert!(pin_head_opt_in(Some("1")));
-        assert!(!pin_head_opt_in(Some("0")));
-        assert!(!pin_head_opt_in(Some("true")));
-        assert!(!pin_head_opt_in(None));
+    fn vocabulary_head_is_pinned_by_default_and_can_be_unpinned_explicitly() {
+        assert!(vocabulary_head_pin_enabled(true, false));
+        assert!(!vocabulary_head_pin_enabled(true, true));
+        assert!(!vocabulary_head_pin_enabled(false, false));
     }
 
     #[test]

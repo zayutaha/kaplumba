@@ -915,15 +915,13 @@ preserve them and stage only the files owned by each task.
   unlocked, paging can still lower speed or cause the load/generation to fail.
 - Code/spec commit: `febd3f70`; task ledger closure follows separately.
 
-## T9b — default vocabulary-head pin policy
+## T9b — default vocabulary-head pin policy (superseded by T9c)
 
 - Commit: `b1373b86dc182b0697c289144ebbcc2b674b6136`.
 - User selected the first swap-reduction candidate: keep layer trellises pinned
   and leave the vocabulary head unpinned by default. No model load is authorized
   for this task.
-- New opt-in `KAPLUMBA_PIN_VOCAB_HEAD=1` restores head pinning for comparison;
-  legacy `KAPLUMBA_UNPIN_VOCAB_HEAD` wins if both are present. Disabling all
-  trellis pinning still disables the head as well.
+- This temporary default was superseded by the user's correction in T9c.
 - Expected gain is up to 1,409,302,528 B of reclaimable clean file-backed pages.
   This is a policy estimate, not a measured reduction in swap. Speed and page-in
   behavior remain unverified until the required interleaved model A/B runs.
@@ -934,3 +932,13 @@ preserve them and stage only the files owned by each task.
 - `git diff --check` passed. `cargo fmt --check` reports existing formatting
   differences in unrelated server files and pre-existing sections of
   `weights.rs`; those unrelated hunks were not included.
+
+## T9c — restore vocabulary-head pinning by default
+
+- User requested the vocabulary head be pinned again. The default is restored
+  to pinning both transformer layer trellises and the vocabulary head;
+  `KAPLUMBA_UNPIN_VOCAB_HEAD` remains an explicit A/B-only opt-out.
+- Focused test `weights::tests::vocabulary_head_is_pinned_by_default_and_can_be_unpinned_explicitly`
+  passes. Reversing the helper made it fail at
+  `vocabulary_head_pin_enabled(true, false)`; restored test passed. `git diff
+  --check` passed. No model was loaded. Commit hash follows below.

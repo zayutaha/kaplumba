@@ -114,6 +114,16 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
     restored test passes. No model was loaded. T9 A/B and swap acceptance remain
     open. Commit: `b1373b86dc182b0697c289144ebbcc2b674b6136`.
 
+- [x] **T9c — Restore vocabulary-head pinning by default**
+  - Files: `weights.rs`, residency policy test, this spec and implementation
+    notes.
+  - Intent: follow the user's correction to keep the vocabulary head pinned by
+    default; retain `KAPLUMBA_UNPIN_VOCAB_HEAD` for explicit A/B runs.
+  - Verify: non-model policy test confirms default pin, explicit opt-out, and
+    global pin-disable behavior. Reversing the helper made it fail at
+    `vocabulary_head_pin_enabled(true, false)`; restored test passed. No model
+    was loaded. Commit hash recorded after implementation.
+
 - [ ] **T9 — Build and benchmark the adaptive weight residency plan**
   - Files: `weights.rs`, admission-facing plan types, placement tests/evidence.
   - Intent: account and lock layer/head ranges separately, preflight required-hot
