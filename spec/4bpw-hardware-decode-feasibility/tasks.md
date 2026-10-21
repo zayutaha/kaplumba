@@ -51,6 +51,10 @@ its hash immediately afterward in the ledger.
   - Verify: normal admission, actual checkpoint routes, GPU/CPU time correlation,
     no duplicated model capture resources, complete events and known observer
     effects. Currently deferred for memory conditions; no timeline claim.
+  - 2026-10-21 retry: `gpuq status` reported 0.1–0.2 GiB top-unused and
+    1654 MiB swap, below the 14 GiB warning threshold. No model was loaded;
+    forced profiling would not meet normal-admission acceptance. T2b remains
+    open pending valid memory conditions.
   - Commit: pending.
 
 - [ ] **T3 — Attribute expensive work and competing explanations**

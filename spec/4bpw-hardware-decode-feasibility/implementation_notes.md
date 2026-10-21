@@ -219,3 +219,25 @@
   JSON sanity checks passed, and documentation whitespace checks pass. Existing
   unrelated worktree files are untouched. No active native debug sessions or
   task-owned `/tmp` probe directory remain. No broad test suite was repeated.
+
+## 2026-10-21 — Full-test retry status
+
+- User asked to continue testing the feasibility work. The prior boundary remains
+  documentation/existing-tool verification; no product implementation or new
+  prototype was authorized by this request because the preceding instruction
+  explicitly said not to implement yet.
+- Rechecked `scripts/gpuq status` twice: no active GPU holder, queue 0, only
+  0.1–0.2 GiB top-unused, 8.0 GiB system active pages, and 1654 MiB global
+  swap. This is far below the documented 14 GiB warning threshold. No normal
+  model load, full-decode timeline, or speed run was attempted; forcing one under
+  these conditions would not satisfy R1/R3/R7/R8 and could only add invalid
+  pressure diagnostics.
+- Revalidated saved JSON counter exports with `jq`, ran
+  `git diff --check c021b0f0..HEAD -- spec/4bpw-hardware-decode-feasibility`,
+  and confirmed `git diff --exit-code c021b0f0..HEAD -- crates scripts`.
+  Checks pass. These validate artifact integrity and unchanged product sources,
+  not model behavior or a candidate's quality/performance.
+- T2b/T3/T5/T6/T7 remain open. The implementation-worth verdict is still
+  insufficient evidence: no candidate has passed the 5% gate, and no fresh
+  full-model baseline exists. Retry full-model work only when normal admission
+  conditions are available and the implementation boundary is clear.
