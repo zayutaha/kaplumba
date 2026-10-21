@@ -177,6 +177,15 @@ Use a bounded sequence, not an unmeasured bundle of changes:
     Preserve the full ascending K/MMA order. Run exactness and weighted A/B/A
     at Q=28/29/33/51 over all eight projection shapes; retire below
     `max(5%, A/A spread)`.
+11. **32-bit K4 state extraction:** clone the 32x64/4SG KCHUNK=64 candidate
+    and replace `(ulong(w0) << 32 | w1) >> shift` state extraction with an
+    equivalent 32-bit expression. For shifts 28/24/20, combine `w0 <<
+    (32-shift)` with `w1 >> shift`; for shifts 16/12/8/4/0, use `w1 >> shift`;
+    mask to 16 bits. First prove this identity against the generic EXL3
+    extractor over seeded words and every state/lane, then compare actual GPU
+    raw/final bits, offsets, tails and dispatch. Do not change MCG conversion or
+    K accumulation order. Measure weighted A/B/A at Q=28/29/33/51 over all
+    shapes; retire unless gain clears `max(5%, A/A spread)`.
 
 No change may split K across groups and sum partials. All groups own disjoint
 output fragments and traverse the full K in baseline order. A full-size control

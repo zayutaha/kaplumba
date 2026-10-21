@@ -146,6 +146,9 @@ Technical questions for the T5 experiments, to be answered by measurement:
   threadgroup-memory footprint? The candidate is eligible only if the device
   accepts its pipeline within its memory/thread limits; exact K order and
   output bits must remain unchanged.
+- Can the exact K4 two-word state extraction avoid 64-bit window assembly and
+  shifts by using equivalent 32-bit shifts/ORs? This is an integer-decoder-only
+  change; preserve all 16 extracted state bits and MCG half conversion.
 - Does specialization plus a smaller tile meet the required approximately
   5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
   simpler two-word K4 decoder?

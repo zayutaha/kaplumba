@@ -330,6 +330,16 @@ candidate fixture evidence is being frozen in T5a.
     passed. Weighted medians were 70.89%, 72.67%, 33.43%, and 47.79% slower for
     Q=28,29,33,51; A/A deltas 1.48%, 0.41%, 0.67%, 0.82%. Retire/remove.
     Results: `evidence/k4-k128-results.md`. Commit: `bdd5569e`.
+- [ ] **T5g8 — Measure direct 32-bit K4 state extraction**
+  - Files: K4 Metal candidate, dispatch metadata, arithmetic and GPU exactness
+    tests, temporary weighted probe, evidence and implementation notes.
+  - Intent: remove 64-bit window assembly/shifts from K4 state extraction while
+    preserving each exact 16-bit state, MCG conversion, and full K order.
+  - Verify: generic-vs-32-bit CPU extraction over every lane/state and seeded
+    word pairs; actual dispatch and raw/final GPU bit equality at query
+    boundaries, offsets, tails and all eight shapes; fail-first extraction
+    sabotage; 10-rep weighted interleaved A/B/A at Q=28,29,33,51. Retire unless
+    gain exceeds max(5%, A/A spread). No model load or default change.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
