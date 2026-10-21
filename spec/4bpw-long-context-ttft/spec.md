@@ -105,6 +105,12 @@ feasibility remain unproven. Research evidence is in
     model run unless those gates pass. If exactness fails, delete the probe
     implementation, record the failure, and continue research without
     relaxing R5.
+14. **Direct-A K4 tile feasibility.** A forced-only 64x64/8SG candidate may
+    load each activation fragment directly from the existing transformed input
+    buffer instead of copying it into threadgroup memory. Preserve K4 decode,
+    MMA order, output map, and guards bit-for-bit. No additional or
+    context-sized scratch; default dispatch remains unchanged unless all
+    exactness, speed, full-model and memory gates pass.
 
 ## Acceptance criteria
 

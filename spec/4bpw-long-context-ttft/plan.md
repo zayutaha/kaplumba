@@ -365,6 +365,21 @@ gain against 7.2% median A/A variation. Retire and remove it without a
 shape-weighted or model run. The exactness/sabotage/speed evidence is in
 `evidence/k4-mrhs-results.md`; this result does not close the <300 ms goal.
 
+### T5g13 — Direct activation loads for 64x64/8SG K4
+
+T5g3's 64x64/8SG kernel stages a fixed 8 KiB A tile in addition to its 9 KiB
+weight stage, putting threadgroup use above the measured 16 KiB occupancy
+cliff. Each SIMD group consumes only its own A fragments once. Add a
+forced-only clone that loads those same 8x8 activation fragments directly
+from the already transformed input buffer, removing A staging and its copy
+barrier while retaining the original weight stage, K order, MMA sequence,
+tail guards and output stores. The candidate uses no new buffer or
+context-sized memory. First test exact raw/final equality at query boundaries
+and all model shapes, including Q=33 and Q=51. Inject a wrong activation row
+stride and prove the comparison fails, then restore. Measure ten interleaved
+GPU-timestamped A/B/A samples against T5g3 at Q=33,34,39,43,51; retire unless
+gain exceeds max(5%, A/A spread). No model load or default change in this task.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
@@ -392,12 +407,13 @@ shape-weighted or model run. The exactness/sabotage/speed evidence is in
 | R2 TTFT | T2, T5a–T5i |
 | R3 flat long-context decode | T1, T1c, T1d, T3, T4, T6 |
 | R4 short 15.8 rate | T1c, T4, T6 |
-| R5 exactness | T3, T5b–T5e, T5g1–T5g10, T5g12, T5h–T5i, T6 |
+| R5 exactness | T3, T5b–T5e, T5g1–T5g10, T5g12–T5g13, T5h–T5i, T6 |
 | R6 paging | T1, T4, T6 |
 | R7 root-cause attribution | T1–T3 |
 | R8 full rendered workload | T5a, T5h |
 | R9 actual K4 dispatch/exactness | T5b–T5e, T5g1–T5g10, T5i |
-| R10 bounded memory/overhead | T5c–T5f, T5g10, T5h–T5i |
+| R10 bounded memory/overhead | T5c–T5f, T5g10, T5g13, T5h–T5i |
 | R11 qualification before default | T5f, T5h–T5i |
 | R12 feasibility without target waiver | T5r, T5f, T5h, T6 |
 | R13 alternative algorithm feasibility | T5g12 |
+| R14 direct-A K4 tile feasibility | T5g13 |

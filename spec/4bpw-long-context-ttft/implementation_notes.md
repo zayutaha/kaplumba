@@ -536,3 +536,9 @@ derived, or unverified.
   tile_mma_variants` passed 12/12 with one existing ignored test. `cargo fmt
   --all -- --check` and `git diff --check` passed. System swap remained about
   1.7 GiB; no model loaded.
+- T5g13 hypothesis: T5g3's 64x64/8SG kernel uses 17,408 B threadgroup
+  memory (8,192 B activations + 9,216 B weights), above the observed ~16 KiB
+  occupancy cliff. Its A fragments are consumed once per SIMD group, so a
+  direct global `simdgroup_load` may remove the 8 KiB A stage and copy barrier
+  without changing any math. If global A loads are slower or exact guards fail,
+  retain T5g3. No model load; test under `scripts/gpuq try --`.
