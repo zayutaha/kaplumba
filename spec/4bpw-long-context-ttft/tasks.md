@@ -462,7 +462,7 @@ candidate fixture evidence is being frozen in T5a.
     12.33% and 6.03%. Candidate removed from short-batch consideration; existing
     Q33–51 qualification remains. Evidence: `evidence/k4-direct64-short.md`.
     Commit: `60a83e1c`; exactness/timing probe: `05c2a2ae`.
-- [ ] **T5g17 — Revalidate Direct-A with cache-distinct packed weights**
+- [x] **T5g17 — Revalidate Direct-A with cache-distinct packed weights**
   - Files: weighted GPU probe, evidence, tasks and implementation notes.
   - Intent: remove cross-sample packed-weight cache reuse from T5g13/T5g15 timing.
   - Verify: new packed buffer per timed A/B/A sample, same shapes and weighting;
@@ -470,6 +470,13 @@ candidate fixture evidence is being frozen in T5a.
     exactness and dispatch identity; require gain > max(5%, A/A spread). No
     model load/default change. Synthetic results do not close T5h.
   - Spec amendment: `1473a3e2`.
+  - Result: each A/B/A arm used a newly generated packed buffer. The direct-A
+    route regressed 17.24%/16.81% at Q28/29. At Q33/34/39/43/51 it improved
+    15.50%/13.72%/17.84%/14.25%/17.82%; multiplicity-weighted shape A/A
+    spreads were 4.11%/2.99%/4.01%/4.70%/5.27%. Short-route weighted A/A
+    spreads were 1.70%/1.69%. The long-Q synthetic gate passes; no default
+    change/model run and T5h remains open. Evidence:
+    `evidence/k4-direct-a-cache-distinct.md`. Commit pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

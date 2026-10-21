@@ -1319,8 +1319,8 @@ fn k4_64x64_direct_a_ab_probe_q33_5376x4096() {
 }
 
 #[test]
-#[ignore = "T5g13 full-shape weighted K4 direct-A GPU probe; no model load"]
-fn k4_64x64_direct_a_weighted_ab_probe() {
+#[ignore = "T5g17 cache-distinct full-shape K4 Direct-A probe; no model load"]
+fn k4_64x64_direct_a_cache_distinct_weighted_ab_probe() {
     let _serial = SERIAL.lock().expect("test mutex");
     let Some(kernels) = kernels() else { return };
     let device = Device::system_default().expect("Metal device");
@@ -1339,14 +1339,10 @@ fn k4_64x64_direct_a_weighted_ab_probe() {
     for queries in [33usize, 34, 39, 43, 51] {
         let mut weighted_baseline = 0.0;
         let mut weighted_candidate = 0.0;
+        let mut weighted_aa_spread = 0.0;
         let mut max_aa_median = 0.0f64;
         let mut shape_results = Vec::new();
         for &(in_features, out_features, multiplicity) in &shapes {
-            let packed = packed_words(
-                in_features / 16 * (out_features / 16),
-                rate,
-                (in_features as u64).rotate_left(7) ^ out_features as u64,
-            );
             let input = activations(queries, in_features);
             let input_signs = signs(in_features, 7);
             let output_signs = signs(out_features, 5);
@@ -1357,7 +1353,6 @@ fn k4_64x64_direct_a_weighted_ab_probe() {
                     MTLResourceOptions::StorageModeShared,
                 )
             };
-            let packed_buffer = make_half_buffer(&packed);
             let input_buffer = make_half_buffer(&input);
             let input_sign_buffer = make_half_buffer(&input_signs);
             let output_sign_buffer = make_half_buffer(&output_signs);
@@ -1367,7 +1362,13 @@ fn k4_64x64_direct_a_weighted_ab_probe() {
             let transformed = scratch((queries + 8) * in_features * size_of::<u16>());
             let raw = scratch(queries * out_features * size_of::<f32>());
             let output = scratch(queries * out_features * size_of::<u16>());
-            let time = |variant| {
+            let time = |variant, seed| {
+                let packed = packed_words(
+                    in_features / 16 * (out_features / 16),
+                    rate,
+                    seed ^ (in_features as u64).rotate_left(7) ^ out_features as u64,
+                );
+                let packed_buffer = make_half_buffer(&packed);
                 force_gemm_mma_variant(variant);
                 let mut encoder = MetalEncoder::new(&queue).expect("MetalEncoder");
                 kernels
@@ -1399,15 +1400,16 @@ fn k4_64x64_direct_a_weighted_ab_probe() {
                 assert_eq!(last_gemm_mma_variant(), variant);
                 stamps.iter().map(|stamp| stamp.own_ms).sum::<f64>()
             };
-            let _ = time(GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL);
-            let _ = time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A);
+            let _ = time(GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL, 1);
+            let _ = time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, 2);
             let mut before = Vec::with_capacity(10);
             let mut candidate = Vec::with_capacity(10);
             let mut after = Vec::with_capacity(10);
-            for _ in 0..10 {
-                before.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL));
-                candidate.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A));
-                after.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL));
+            for sample in 0..10u64 {
+                let seed = (queries as u64) << 48 | (in_features as u64) << 24 | sample * 3;
+                before.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL, seed));
+                candidate.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, seed + 1));
+                after.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL, seed + 2));
             }
             let mut baseline_values = before.iter().chain(&after).copied().collect::<Vec<_>>();
             baseline_values.sort_by(f64::total_cmp);
@@ -1423,6 +1425,7 @@ fn k4_64x64_direct_a_weighted_ab_probe() {
             let aa_median = aa_deltas[aa_deltas.len() / 2];
             weighted_baseline += multiplicity as f64 * baseline_median;
             weighted_candidate += multiplicity as f64 * candidate_median;
+            weighted_aa_spread += multiplicity as f64 * aa_median;
             max_aa_median = max_aa_median.max(aa_median);
             shape_results.push((
                 in_features,
@@ -1435,14 +1438,15 @@ fn k4_64x64_direct_a_weighted_ab_probe() {
         }
         let gain = (weighted_baseline - weighted_candidate) / weighted_baseline * 100.0;
         eprintln!(
-            "K4 direct-A weighted Q={queries}: baseline={weighted_baseline:.3} ms candidate={weighted_candidate:.3} ms gain={gain:.2}% max_shape_A/A_median={max_aa_median:.2}% per_shape={shape_results:?}"
+            "K4 direct-A cache-distinct weighted Q={queries}: baseline={weighted_baseline:.3} ms candidate={weighted_candidate:.3} ms gain={gain:.2}% weighted_shape_A/A_spread={:.2}% max_shape_A/A_median={max_aa_median:.2}% per_shape={shape_results:?}",
+            weighted_aa_spread / shapes.iter().map(|shape| shape.2).sum::<usize>() as f64
         );
         force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
     }
 }
 #[test]
-#[ignore = "T5g15 Q28/29 weighted direct-A against 32x64 probe; no model load"]
-fn k4_64x64_direct_a_short_weighted_ab_probe() {
+#[ignore = "T5g17 cache-distinct Q28/29 Direct-A vs 32x64 probe; no model load"]
+fn k4_64x64_direct_a_short_cache_distinct_weighted_ab_probe() {
     let _serial = SERIAL.lock().expect("test mutex");
     let Some(kernels) = kernels() else { return };
     let device = Device::system_default().expect("Metal device");
@@ -1461,14 +1465,10 @@ fn k4_64x64_direct_a_short_weighted_ab_probe() {
     for queries in [28usize, 29] {
         let mut weighted_baseline = 0.0;
         let mut weighted_candidate = 0.0;
+        let mut weighted_aa_spread = 0.0;
         let mut max_aa_median = 0.0f64;
         let mut shape_results = Vec::new();
         for &(in_features, out_features, multiplicity) in &shapes {
-            let packed = packed_words(
-                in_features / 16 * (out_features / 16),
-                rate,
-                (in_features as u64).rotate_left(7) ^ out_features as u64,
-            );
             let input = activations(queries, in_features);
             let input_signs = signs(in_features, 7);
             let output_signs = signs(out_features, 5);
@@ -1479,7 +1479,6 @@ fn k4_64x64_direct_a_short_weighted_ab_probe() {
                     MTLResourceOptions::StorageModeShared,
                 )
             };
-            let packed_buffer = make_half_buffer(&packed);
             let input_buffer = make_half_buffer(&input);
             let input_sign_buffer = make_half_buffer(&input_signs);
             let output_sign_buffer = make_half_buffer(&output_signs);
@@ -1489,7 +1488,13 @@ fn k4_64x64_direct_a_short_weighted_ab_probe() {
             let transformed = scratch((queries + 8) * in_features * size_of::<u16>());
             let raw = scratch(queries * out_features * size_of::<f32>());
             let output = scratch(queries * out_features * size_of::<u16>());
-            let time = |variant| {
+            let time = |variant, seed| {
+                let packed = packed_words(
+                    in_features / 16 * (out_features / 16),
+                    rate,
+                    seed ^ (in_features as u64).rotate_left(7) ^ out_features as u64,
+                );
+                let packed_buffer = make_half_buffer(&packed);
                 force_gemm_mma_variant(variant);
                 let mut encoder = MetalEncoder::new(&queue).expect("MetalEncoder");
                 kernels
@@ -1521,15 +1526,16 @@ fn k4_64x64_direct_a_short_weighted_ab_probe() {
                 assert_eq!(last_gemm_mma_variant(), variant);
                 stamps.iter().map(|stamp| stamp.own_ms).sum::<f64>()
             };
-            let _ = time(GEMM_MMA_VARIANT_K4_32X64_4SG);
-            let _ = time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A);
+            let _ = time(GEMM_MMA_VARIANT_K4_32X64_4SG, 1);
+            let _ = time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, 2);
             let mut before = Vec::with_capacity(10);
             let mut candidate = Vec::with_capacity(10);
             let mut after = Vec::with_capacity(10);
-            for _ in 0..10 {
-                before.push(time(GEMM_MMA_VARIANT_K4_32X64_4SG));
-                candidate.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A));
-                after.push(time(GEMM_MMA_VARIANT_K4_32X64_4SG));
+            for sample in 0..10u64 {
+                let seed = (queries as u64) << 48 | (in_features as u64) << 24 | sample * 3;
+                before.push(time(GEMM_MMA_VARIANT_K4_32X64_4SG, seed));
+                candidate.push(time(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, seed + 1));
+                after.push(time(GEMM_MMA_VARIANT_K4_32X64_4SG, seed + 2));
             }
             let mut baseline_values = before.iter().chain(&after).copied().collect::<Vec<_>>();
             baseline_values.sort_by(f64::total_cmp);
@@ -1545,6 +1551,7 @@ fn k4_64x64_direct_a_short_weighted_ab_probe() {
             let aa_median = aa_deltas[aa_deltas.len() / 2];
             weighted_baseline += multiplicity as f64 * baseline_median;
             weighted_candidate += multiplicity as f64 * candidate_median;
+            weighted_aa_spread += multiplicity as f64 * aa_median;
             max_aa_median = max_aa_median.max(aa_median);
             shape_results.push((
                 in_features,
@@ -1557,7 +1564,8 @@ fn k4_64x64_direct_a_short_weighted_ab_probe() {
         }
         let gain = (weighted_baseline - weighted_candidate) / weighted_baseline * 100.0;
         eprintln!(
-            "K4 direct64-vs-32 weighted Q={queries}: baseline={weighted_baseline:.3} ms candidate={weighted_candidate:.3} ms gain={gain:.2}% max_shape_A/A_median={max_aa_median:.2}% per_shape={shape_results:?}"
+            "K4 direct64-vs-32 cache-distinct weighted Q={queries}: baseline={weighted_baseline:.3} ms candidate={weighted_candidate:.3} ms gain={gain:.2}% weighted_shape_A/A_spread={:.2}% max_shape_A/A_median={max_aa_median:.2}% per_shape={shape_results:?}",
+            weighted_aa_spread / shapes.iter().map(|shape| shape.2).sum::<usize>() as f64
         );
         force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
     }

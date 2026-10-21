@@ -591,6 +591,20 @@ as final qualification. T5g17 allocates a fresh packed-weight buffer for every
 timed arm and reruns the shape-weighted comparisons. Still no full-model load
 under current memory pressure.
 
+T5g17 result: changed both weighted probes to generate a distinct packed K4
+buffer for every A, B and A sample. The eight shapes remained fixed; each
+sample timed `encode_gemm` including transforms/finalization, and GPU timestamps
+excluded CPU fixture generation. Long-Q weighted baseline/candidate totals (ms)
+were Q33 3435.198/2902.905, Q34 3367.618/2905.457, Q39 3554.321/2920.332,
+Q43 3799.849/3258.260, Q51 4136.007/3399.104. Gains were 15.50%, 13.72%,
+17.84%, 14.25%, 17.82%; multiplicity-weighted mean shape A/A medians were
+4.11%, 2.99%, 4.01%, 4.70%, 5.27%. Q28/29 direct64-vs-32 regressed 17.24% and
+16.81%, against weighted A/A means 1.70%/1.69%. Per-shape A/A outliers reached
+29.61% for one Q43 shape; the weighted aggregate gain still exceeded weighted
+A/A spread. Long-Q direct-A remains forced-only and synthetic; it does not
+establish <300 ms full-model TTFT. Short-Q remains on the 32x64 route. See
+`evidence/k4-direct-a-cache-distinct.md`.
+
 The Q28/29 exactness fixture and ignored weighted A/B/A probe remain in
 `crates/kernels/tests/tile_mma_variants.rs` so the route boundary and result
 can be reproduced. The benchmark is projection-only and is not an end-to-end
