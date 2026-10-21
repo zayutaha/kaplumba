@@ -117,7 +117,7 @@ derived, or unverified.
   feed the accumulator.
 - Full-model A/A overhead and 300 ms acceptance remain pending safe memory
   headroom; disabled mode does not call `Instant::now` at detokenizer sites.
-- T2d implementation/test commit: pending.
+- T2d implementation/test commit: `c6c0a74c`.
 
 ## T1c — Roofline feasibility check
 

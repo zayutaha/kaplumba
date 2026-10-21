@@ -70,7 +70,7 @@ Complete one task at a time. Update this checklist and
     safe admission.
   - Result: first-token timing now brackets only argmax/sampling; detokenizer
     push/finish time is accumulated until the first visible chunk. Focused tests,
-    probes, and full engine library suite pass. Commit: pending.
+    probes, and full engine library suite pass. Commit: `c6c0a74c`.
 - [ ] **T2b — Measure warm short-turn TTFT**
   - Files: machine-readable evidence and implementation notes.
   - Intent: check whether 15–30 token turns with resident model/KV meet the
