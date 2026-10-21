@@ -252,6 +252,17 @@ gates remain mandatory. Reference review: oMLX `quantized.h:715–790` bounds
 thread-local loads; `qwen35_verify_qmm.py:25–31,138–167` discusses geometry and
 unrolled load/consume tradeoffs. No code is copied from those different formats.
 
+### T2c: forced diagnostic trace and OS memory regions
+
+The user authorized forced loading. Collect a bounded Metal System Trace with
+all-process capture while a single `gpuq try` CLI run executes the fixed31/200
+request with the explicit force/unpin flags needed for this host. Capture the
+model PID, `/usr/bin/time -l` footprint and `vmmap -summary` during loading and
+generation, plus before/after global swap. Export the trace TOC and actual GPU
+event tables; zero rows cannot count as a timeline. This avoids resource capture
+and does not duplicate model weights. Record instrumentation cost and exclude
+these observations from normal-admission performance acceptance.
+
 | Requirement | Tasks |
 |---|---|
 | R1 comparison identity | T1, T6 |

@@ -71,6 +71,15 @@ its hash immediately afterward in the ledger.
     compiler vs dynamic counts, and causal explanation tied to affected source.
   - Commit: pending.
 
+- [ ] **T2c — Forced diagnostic timeline and memory attribution**
+  - Files: evidence and notes; existing system tools and release CLI.
+  - Intent: collect a complete Metal System Trace with normal kernel execution,
+    plus OS footprint and vmmap region summaries while loading/generating.
+  - Verify: actual nonempty GPU events, model PID attribution, pin/admission
+    overrides, observer overhead limits, no duplicate model or captured weights.
+    Forced results cannot complete T2b or pass normal-memory speed gates.
+  - Commit: pending.
+
 - [x] **T4 — Calculate candidate value and issue a feasibility decision**
   - Files: spec evidence, notes, plan and results in `spec.md`.
   - Intent: budget the >=5% whole-step saving, cost possible mechanisms, account
@@ -119,7 +128,7 @@ its hash immediately afterward in the ledger.
   - Outcome: both depths passed the18 raw-bit cases after mutation failures
     in their changed loops. Gate/Down median gains were -1.94/-9.01% (depth1)
     and -0.52/-2.76% (depth2). Reject; original depth4 remains selected.
-  - Commit: pending.
+  - Commit: `d5e62d90`.
 
 - [ ] **T6 — Later: prove >=5% with complete model comparisons**
   - Authorization: implementation and verification are authorized; retain the
