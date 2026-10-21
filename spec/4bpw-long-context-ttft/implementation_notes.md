@@ -387,3 +387,16 @@ derived, or unverified.
   unchecked; <300 ms, full-model exactness and safe-memory gates remain unmet.
 - T5r specification/research commit: `758a2c97`. It contains documentation and
   preserved diagnostic logs only; no implementation. `git diff --check` passed.
+
+## T5e — 32x32/four-group candidate
+
+- Commit `a0a863a5`: forced variant 8, 128 threads, grid N/32 by ceil(Q/32),
+  four named accumulators per SIMD group, fixed 4096 B A and 5120 B B staging.
+  Two trellis tiles per thread/chunk are distributed across all four groups;
+  K order, FP16 decode and FP32 accumulation remain unchanged.
+- Tight-input Metal Shader Validation passed the shared full query/projection
+  matrix. Mutating the row guard to <= failed raw canary row 1; swapping N
+  output halves failed raw bits at Q=1. Both restored. Full tile_mma_variants
+  suite: 10 passed, 1 intentionally ignored, 12.19 s. Commands as T5d, using
+  k4_32x32_four_group_tile_preserves_bits_on_query_and_projection_tails.
+- Candidate remains forced-only. No TTFT or speedup claim; T5f timing pending.

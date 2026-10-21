@@ -192,12 +192,16 @@ candidate fixture evidence is being frozen in T5a.
     full MMA variant suite pass (9 passed, 1 intentionally ignored). No model
     or timing benchmark was run; candidate remains forced-test-only pending
     T5f weighted A/B measurements. Implementation commit: `84c7ac71`.
-- [ ] **T5e — Compare 32x32/four-group geometry**
+- [x] **T5e — Compare 32x32/four-group geometry**
   - Files: same kernel/wrapper/tests; paired shape evidence and notes.
   - Intent: test twice the N-grid and 5120 B staging, especially N=2048/4096;
     keep K sum and decoder identical to T5c/T5d.
   - Verify: dispatch/grid, raw/final bits, tails and offsets; raw overrun and
-    wrong-output-column mutations fail. Measure the possible chain-count loss.
+    wrong-output-column mutations fail. Measure the possible chain-count loss
+    in T5f. Result: raw/final bits and tight-input Shader Validation pass on
+    query tails and all eight projection shapes. Raw overrun failed the row-1
+    canary; swapping output halves failed raw bits at Q=1. Restored full suite:
+    10 passed, 1 intentionally ignored. Commit: `a0a863a5`.
 - [ ] **T5f — Establish weighted, interleaved feasibility**
   - Files: temporary `crates/engine/examples/k4_prefill_probe.rs`, evidence,
     implementation notes.
