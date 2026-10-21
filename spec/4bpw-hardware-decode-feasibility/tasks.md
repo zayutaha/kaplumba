@@ -61,7 +61,7 @@ its hash immediately afterward in the ledger.
     at 13.573 decode tok/s. It had 0 pinned bytes, 16.06 GB evictable packed
     weights, and `safe_context=0`; exclude from timeline/performance acceptance.
     Post-run swap was 4064 MiB versus 4072 MiB before the second attempt.
-  - Commit: pending.
+  - Progress-note commit: `fe7b99e7`; T2b itself remains open.
 
 - [ ] **T3 — Attribute expensive work and competing explanations**
   - Files: evidence, notes, evidence-backed sections of `plan.md`.
