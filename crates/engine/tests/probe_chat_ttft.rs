@@ -134,12 +134,18 @@ fn test_ttft_phase_profile_is_opt_in_and_records_required_phases() {
         "setup={:.2}ms",
         "prefill={:.2}ms",
         "first_select={:.2}ms",
+        "detokenize={:.2}ms",
         "selection_to_visible={:.2}ms",
         "callback_flush={:.2}ms",
         "total={:.2}ms",
     ] {
         assert!(profile.contains(phase), "missing profile phase {phase}");
     }
+    assert!(src.contains("selection_started.elapsed().as_secs_f64()"));
+    assert!(
+        src.matches("ttft_trace.record_detokenization(").count() >= 6,
+        "every token push/final flush must contribute to detokenization timing"
+    );
     assert!(
         profile.contains("if self.enabled && !self.reported"),
         "profiling output must be gated and emitted at most once per turn"

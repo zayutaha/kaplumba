@@ -53,14 +53,24 @@ Complete one task at a time. Update this checklist and
   - Files: `crates/engine/src/chat.rs`, focused timing tests, implementation
     notes.
   - Intent: under `KAPLUMBA_CHAT_TTFT_PROFILE=1`, report restore, render/setup,
-    prefill, first-token selection, time from selection to visible chunk, flush,
-    and total TTFT. Keep diagnostics off by default.
+    prefill, first-token selection, detokenization, time from selection to
+    visible chunk, flush, and total TTFT. Keep diagnostics off by default.
   - Verify: no-model helper tests and source/ordering checks; show disabling the
     profile removes only diagnostics, then measure its overhead in A/A runs.
     Full-model overhead check waits for safe admission.
   - Result: added opt-in `KAPLUMBA_CHAT_TTFT_PROFILE=1` phase timing to the
     engine turn path and tests for the callback timing and profile output gate.
-    Commit: `2c1ecd91`.
+    Commit: `13f8ff88`.
+- [x] **T2d — Separate first-token selection and detokenization timing**
+  - Files: `crates/engine/src/chat.rs`, `probe_chat_ttft.rs`, task notes.
+  - Intent: ensure profile labels isolate the sampler call and include each
+    detokenizer step through the first non-empty text chunk.
+  - Verify: no-model timing tests, source gate for the detokenization phase, and
+    fail-first sabotage of the phase counter. Full-model overhead A/A waits for
+    safe admission.
+  - Result: first-token timing now brackets only argmax/sampling; detokenizer
+    push/finish time is accumulated until the first visible chunk. Focused tests,
+    probes, and full engine library suite pass. Commit: pending.
 - [ ] **T2b — Measure warm short-turn TTFT**
   - Files: machine-readable evidence and implementation notes.
   - Intent: check whether 15–30 token turns with resident model/KV meet the

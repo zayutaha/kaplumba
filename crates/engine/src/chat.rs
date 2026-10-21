@@ -11,6 +11,7 @@ struct TtftTrace {
     setup_ms: f64,
     prefill_ms: f64,
     first_token_select_ms: f64,
+    detokenization_ms: f64,
     selection_to_visible_ms: f64,
     callback_ms: f64,
     selected_at: Option<std::time::Instant>,
@@ -29,16 +30,30 @@ impl TtftTrace {
     fn report(&mut self, ttft_ms: f64) {
         if self.enabled && !self.reported {
             eprintln!(
-                "\n[chat-ttft] restore={:.2}ms setup={:.2}ms prefill={:.2}ms first_select={:.2}ms selection_to_visible={:.2}ms callback_flush={:.2}ms total={:.2}ms",
+                "\n[chat-ttft] restore={:.2}ms setup={:.2}ms prefill={:.2}ms first_select={:.2}ms detokenize={:.2}ms selection_to_visible={:.2}ms callback_flush={:.2}ms total={:.2}ms",
                 self.restore_ms,
                 self.setup_ms,
                 self.prefill_ms,
                 self.first_token_select_ms,
+                self.detokenization_ms,
                 self.selection_to_visible_ms,
                 self.callback_ms,
                 ttft_ms,
             );
             self.reported = true;
+        }
+    }
+
+    #[inline]
+    fn record_detokenization(
+        &mut self,
+        started: Option<std::time::Instant>,
+        first_visible_output: bool,
+    ) {
+        if !first_visible_output {
+            if let Some(started) = started {
+                self.detokenization_ms += started.elapsed().as_secs_f64() * 1000.0;
+            }
         }
     }
 }
@@ -893,7 +908,10 @@ impl<'a> ChatSession<'a> {
         let decode_started = std::time::Instant::now();
         if cancelled() {
             let mut output_error = None;
-            if let Some(chunk) = detokenizer.finish()? {
+            let detokenize_started = ttft_trace.enabled.then(std::time::Instant::now);
+            let chunk = detokenizer.finish()?;
+            ttft_trace.record_detokenization(detokenize_started, first_visible_output);
+            if let Some(chunk) = chunk {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
                     output_error = emit_and_record_ttft(
@@ -1000,6 +1018,7 @@ impl<'a> ChatSession<'a> {
             // The first generated token comes from the prefill's own argmax,
             // read back with the logits above. It is the only token the host
             // supplies to the model; every later one is staged on the GPU.
+            let selection_started = ttft_trace.enabled.then(std::time::Instant::now);
             let mut token = if self.greedy && self.sampler.advanced_config().is_neutral() {
                 argmax_logits(&logits)
             } else {
@@ -1009,10 +1028,9 @@ impl<'a> ChatSession<'a> {
                     .collect();
                 self.sampler.sample_with_history(&last, &membership)?
             };
-            if ttft_trace.enabled {
-                ttft_trace.first_token_select_ms = prefill_started
-                    .map(|started| started.elapsed().as_secs_f64() * 1000.0 - ttft_trace.prefill_ms)
-                    .unwrap_or_default();
+            if let Some(selection_started) = selection_started {
+                ttft_trace.first_token_select_ms =
+                    selection_started.elapsed().as_secs_f64() * 1000.0;
                 ttft_trace.selected_at = Some(std::time::Instant::now());
             }
             if device_params.is_some() {
@@ -1062,7 +1080,10 @@ impl<'a> ChatSession<'a> {
                 );
                 last_token_instant = now;
             }
-            if let Some(chunk) = detokenizer.push(token)? {
+            let detokenize_started = ttft_trace.enabled.then(std::time::Instant::now);
+            let chunk = detokenizer.push(token)?;
+            ttft_trace.record_detokenization(detokenize_started, first_visible_output);
+            if let Some(chunk) = chunk {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
                     if let Err(error) = emit_and_record_ttft(
@@ -1231,7 +1252,10 @@ impl<'a> ChatSession<'a> {
                             );
                             last_token_instant = now;
                         }
-                        if let Some(chunk) = detokenizer.push(token)? {
+                        let detokenize_started = ttft_trace.enabled.then(std::time::Instant::now);
+                        let chunk = detokenizer.push(token)?;
+                        ttft_trace.record_detokenization(detokenize_started, first_visible_output);
+                        if let Some(chunk) = chunk {
                             if !chunk.is_empty() {
                                 reply.push_str(&chunk);
                                 emit_and_record_ttft(
@@ -1300,7 +1324,10 @@ impl<'a> ChatSession<'a> {
             // per-kernel attribution at all and its rate could only be guessed
             crate::decode_profile::report();
             let mut output_error = None;
-            if let Some(chunk) = detokenizer.finish()? {
+            let detokenize_started = ttft_trace.enabled.then(std::time::Instant::now);
+            let chunk = detokenizer.finish()?;
+            ttft_trace.record_detokenization(detokenize_started, first_visible_output);
+            if let Some(chunk) = chunk {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
                     output_error = emit_and_record_ttft(
@@ -1350,6 +1377,8 @@ impl<'a> ChatSession<'a> {
                 stopped = true;
                 break;
             }
+            let selection_started =
+                (ttft_trace.enabled && generated.is_empty()).then(std::time::Instant::now);
             let token = if self.greedy && self.sampler.advanced_config().is_neutral() {
                 argmax_logits(&logits)
             } else {
@@ -1359,10 +1388,9 @@ impl<'a> ChatSession<'a> {
                     .collect();
                 self.sampler.sample_with_history(&last, &membership)?
             };
-            if generated.is_empty() && ttft_trace.enabled {
-                ttft_trace.first_token_select_ms = prefill_started
-                    .map(|started| started.elapsed().as_secs_f64() * 1000.0 - ttft_trace.prefill_ms)
-                    .unwrap_or_default();
+            if let Some(selection_started) = selection_started {
+                ttft_trace.first_token_select_ms =
+                    selection_started.elapsed().as_secs_f64() * 1000.0;
                 ttft_trace.selected_at = Some(std::time::Instant::now());
             }
             if self.eos_ids.contains(&token) {
@@ -1375,7 +1403,10 @@ impl<'a> ChatSession<'a> {
             {
                 membership.push(token);
             }
-            if let Some(chunk) = detokenizer.push(token)? {
+            let detokenize_started = ttft_trace.enabled.then(std::time::Instant::now);
+            let chunk = detokenizer.push(token)?;
+            ttft_trace.record_detokenization(detokenize_started, first_visible_output);
+            if let Some(chunk) = chunk {
                 if !chunk.is_empty() {
                     reply.push_str(&chunk);
                     if let Err(error) = emit_and_record_ttft(
@@ -1414,7 +1445,10 @@ impl<'a> ChatSession<'a> {
         }
         let decode_s = decode_started.elapsed().as_secs_f64();
         let mut output_error = None;
-        if let Some(chunk) = detokenizer.finish()? {
+        let detokenize_started = ttft_trace.enabled.then(std::time::Instant::now);
+        let chunk = detokenizer.finish()?;
+        ttft_trace.record_detokenization(detokenize_started, first_visible_output);
+        if let Some(chunk) = chunk {
             if !chunk.is_empty() {
                 reply.push_str(&chunk);
                 output_error = emit_and_record_ttft(
@@ -1640,6 +1674,24 @@ mod tests {
         assert!(trace.selection_to_visible_ms >= 0.0);
         assert!(trace.selection_to_visible_ms < ttft_ms);
         assert!(trace.reported);
+    }
+
+    #[test]
+    fn ttft_profile_counts_detokenization_only_until_first_visible_output() {
+        let mut trace = TtftTrace {
+            enabled: true,
+            ..TtftTrace::default()
+        };
+        let started = std::time::Instant::now();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        trace.record_detokenization(Some(started), false);
+        let measured = trace.detokenization_ms;
+        assert!(measured >= 4.0, "detokenization not measured: {measured}");
+
+        let after_visible = std::time::Instant::now();
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        trace.record_detokenization(Some(after_visible), true);
+        assert_eq!(trace.detokenization_ms, measured);
     }
 
     #[test]

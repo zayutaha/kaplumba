@@ -101,6 +101,24 @@ derived, or unverified.
   all 4 bpw latency acceptance remain unmeasured.
 - T2c implementation/test commit: `13f8ff88`.
 
+## T2d — Separate selection and detokenization phases
+
+- Replaced inferred selection timing with a timer immediately around the first
+  argmax/sampler call. This prevents queue setup between prefill and selection
+  from being mislabeled as sampling cost.
+- Added opt-in accumulation around each detokenizer push/finish operation until
+  the first non-empty output callback. The profile line now reports
+  `detokenize` separately from selection-to-callback and callback/flush time.
+- Tests: chat unit tests 11/11; `probe_chat_ttft` 4/4; full engine library suite
+  212 passed, 4 ignored; `git diff --check` passed. No model loaded.
+- Sabotage: removed the detokenization accumulator update. The focused test
+  failed with `detokenization not measured: 0`; restored the update and reran the
+  full suite successfully. Source probe checks all six push/finish callsites
+  feed the accumulator.
+- Full-model A/A overhead and 300 ms acceptance remain pending safe memory
+  headroom; disabled mode does not call `Instant::now` at detokenizer sites.
+- T2d implementation/test commit: pending.
+
 ## T1c — Roofline feasibility check
 
 - Re-read the installed verified checkpoint metadata. A `jq` census confirms
