@@ -244,6 +244,15 @@ or chat equivalence.
    capacity rejection only, prints the failed limits, and never counts as an
    acceptance run.
 5. An override value other than literal `1` has no effect.
+6. By explicit user direction on 2026-10-21, interactive CLI `--chat` (including
+   the implicit interactive-terminal chat mode) requests the same admission
+   override by default. The override bypasses only the pre-load capacity check;
+   the existing full weight-pinning plan remains enabled and every eligible
+   page is still attempted. If the OS refuses some page locks, chat may proceed
+   with the successfully pinned subset and must report the exact unlocked byte
+   count. Normal non-chat loads keep strict complete-pinning behavior. Other CLI
+   modes retain normal admission unless the operator sets
+   `KAPLUMBA_FORCE_LOAD=1`.
 
 ### R11 — Memory acceptance
 

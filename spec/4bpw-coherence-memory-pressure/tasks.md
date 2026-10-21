@@ -356,3 +356,19 @@ commit with `spec/4bpw-coherence-memory-pressure: Tn <summary>`.
   - Verify: at least three interleaved A/B pairs with medians/ranges/MAD, full
     focused suites, formatting/check/clippy/tests for touched crates, 3 bpw
     correctness/memory/performance controls, and an audit of all sabotage logs.
+
+- [ ] **T17 — Default interactive chat to forced admission with pinning**
+  - Files: `crates/engine/src/{model.rs,weights.rs}`, `crates/cli/src/main.rs`,
+    focused CLI and engine tests, this spec's implementation notes.
+  - Intent: make resolved interactive CLI chat bypass only memory admission by
+    default while retaining the ordinary full pin attempt. If macOS denies some
+    locks, forced chat continues with a precise evictable-byte warning; normal
+    loads remain strict. Other modes keep normal admission unless explicitly
+    force-loaded by environment.
+  - Verify: pure policy tests for explicit/implicit chat and non-chat modes;
+    loader precedence tests for literal `1` and other values; forced chat tests
+    prove full-pin success and partial-pin continuation; strict normal-load test
+    still rejects partial pinning; full relevant workspace checks.
+  - Scope amendment: user explicitly requested this behavior on 2026-10-21
+    after observing a successful force-loaded pinned chat run. This changes the
+    earlier R10.4 diagnostic-only default for interactive CLI chat.

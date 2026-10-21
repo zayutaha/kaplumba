@@ -883,3 +883,33 @@ preserve them and stage only the files owned by each task.
   throughput at 16k against the row-major baseline, and finish
   T9/T11/T12/T14 acceptance. The 11-prompt prefill and one 200-token CLI prompt
   are complete; neither closes the fixed output corpus.
+# T17 — Interactive chat forced admission and best-effort pinning (2026-10-21)
+
+- `--chat` now passes a per-call forced-admission option to
+  `TextModel::load_from_dir_with_force_load`; it does not mutate process-wide
+  environment state. The existing terminal-without-prompt path sets
+  `arguments.chat` before model loading, so it receives the same behavior.
+- Admission override does not alter `WeightResidencyPlan`: layer trellises and
+  vocabulary head remain selected for pinning. Forced loads also continue if
+  the OS pin-budget preflight rejects the full requested set. The loader attempts
+  the complete set; if `mlock` leaves a shortfall, forced mode warns with exact
+  evictable bytes and continues. Non-forced loads retain the fail-closed path.
+- First real `--chat` verification had `KAPLUMBA_FORCE_LOAD` unset and reached
+  forced admission, but macOS refused the last 57,819,136 bytes (`errno=35`);
+  before best-effort behavior was added, the loader correctly rejected the
+  incomplete pin. The subsequent forced run, still with the env var unset,
+  loaded in 28,348 ms and pinned all 16,059,351,040 eligible bytes (failed=0,
+  evictable=0). Admission reported `safe_context=0`, requested=16,384, estimated
+  peak=24,607,001,404 B, available=16,526,737,408 B. The process reached the
+  interactive chat prompt and exited on stdin EOF. No app was closed.
+- Failure-injection test `scripts/gpuq try -- cargo test -p kaplumba-engine
+  --lib weights::tests::partial_lock_fails_closed_and_keeps_each_model_warning
+  -- --exact --nocapture` passed. It exercises two strict failures (EPERM and
+  ENOMEM) and a forced partial-lock success with exact one-page locked/one-page
+  evictable accounting. `cargo test -p kaplumba-engine --lib admission::tests`
+  passed 12 tests (one ignored checkpoint-only test); CLI `chat_flag_and_conflicts`
+  passed; `cargo check -p kaplumba-cli`, release build, rustfmt checks, and
+  `git diff --check` passed. Build output contains pre-existing warnings.
+- This changes admission and residency policy only; it does not alter weights,
+  math, cache representation, or generated token quality. If the OS leaves pages
+  unlocked, paging can still lower speed or cause the load/generation to fail.

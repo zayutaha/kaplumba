@@ -71,6 +71,10 @@ pub fn force_load_enabled(value: Option<&str>) -> bool {
     value == Some("1")
 }
 
+pub fn force_load_enabled_for(value: Option<&str>, requested_by_caller: bool) -> bool {
+    requested_by_caller || force_load_enabled(value)
+}
+
 pub fn safe_retry_command(context: usize, executable: &str, model_dir: &str) -> Option<String> {
     (context > 0).then(|| {
         format!(
@@ -666,6 +670,15 @@ mod tests {
             Some("KAPLUMBA_CONTEXT_LIMIT=16384 '/Applications/Kaplumba CLI' --model '/models/O'\\''Brien model'".into())
         );
         assert_eq!(safe_retry_command(0, "/bin/kaplumba", "/model"), None);
+    }
+
+    #[test]
+    fn caller_force_load_is_independent_of_environment_value() {
+        assert!(force_load_enabled_for(None, true));
+        assert!(force_load_enabled_for(Some("0"), true));
+        assert!(force_load_enabled_for(Some("1"), false));
+        assert!(!force_load_enabled_for(None, false));
+        assert!(!force_load_enabled_for(Some("true"), false));
     }
 
     #[test]

@@ -5025,6 +5025,15 @@ impl TextModel {
     }
 
     pub fn load_from_dir(model_dir: &Path) -> Result<Self, ModelError> {
+        Self::load_from_dir_with_force_load(model_dir, false)
+    }
+
+    /// Load a model while optionally bypassing the pre-load capacity check.
+    /// This does not alter the selected weight residency or pinning plan.
+    pub fn load_from_dir_with_force_load(
+        model_dir: &Path,
+        force_load: bool,
+    ) -> Result<Self, ModelError> {
         // Serialise GPU access before anything is mapped. The model needs
         // 11.5-14 GiB; a second concurrent instance pushes the machine into swap
         // and invalidates every measurement taken alongside it. A second process
@@ -5045,8 +5054,9 @@ impl TextModel {
         // Admit the four-bpw hot set and the default context before creating a
         // Metal device or mapping any payload pages. A rejected estimate is
         // safe to retry after the machine has more reclaimable memory.
-        let force_load = crate::admission::force_load_enabled(
+        let force_load = crate::admission::force_load_enabled_for(
             std::env::var("KAPLUMBA_FORCE_LOAD").ok().as_deref(),
+            force_load,
         );
         if metadata.quantization.bits >= 4.0 {
             let host = crate::admission::host_memory_snapshot()?;
@@ -5077,7 +5087,7 @@ impl TextModel {
             );
             if force_load {
                 eprintln!(
-                    "memory admission diagnostic override KAPLUMBA_FORCE_LOAD=1: estimated_peak={} B available={} B reserve={} B safe_context={} tokens; load may cause system swap or fail",
+                    "memory admission force override: estimated_peak={} B available={} B reserve={} B safe_context={} tokens; load may cause system swap or fail",
                     plan.estimated_peak_bytes,
                     plan.available_bytes,
                     plan.reserve_bytes,
@@ -5105,15 +5115,26 @@ impl TextModel {
                     return Err(error.into());
                 }
             }
-            crate::weights::preflight_selected_pins(&metadata.selection, pin_plan)?;
+            if let Err(error) =
+                crate::weights::preflight_selected_pins(&metadata.selection, pin_plan)
+            {
+                if force_load {
+                    eprintln!(
+                        "warning: forced load proceeding despite pin-budget preflight failure: {error}"
+                    );
+                } else {
+                    return Err(error.into());
+                }
+            }
         }
         let context = MetalContext::new()?;
-        let weights = TextWeights::load_dedicated_with_plan(
+        let weights = TextWeights::load_dedicated_with_plan_force(
             model_dir,
             &metadata.selection,
             context,
             crate::metal::resident_limit_bytes(),
             pin_plan,
+            force_load,
         )?;
         // The embedding is offloaded when the loader mapped it instead of copying
         // it, in which case the view is a page-aligned window and its length

@@ -2,6 +2,19 @@
 
 ## Architecture and data flow
 
+### Interactive chat admission policy
+
+The CLI passes a force-admission option into the model loader only when the
+resolved mode is interactive chat (`--chat` or its existing implicit terminal
+form). The loader combines that option with the existing literal environment
+override. It still builds and applies the normal residency plan, including full
+weight pinning. Prompt, benchmark, and server paths keep their current admission
+policy. When interactive chat is
+force-loaded, a failed OS page lock leaves the affected bytes evictable but does
+not abort; the complete pin plan is still attempted and the exact shortfall is
+logged. Ordinary loads continue to reject incomplete pinning. No process
+environment mutation is needed.
+
 ### Checkpoint production and trust
 
 ```text

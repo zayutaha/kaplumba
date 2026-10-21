@@ -908,6 +908,26 @@ impl TextWeights {
         limit_bytes: u64,
         plan: WeightResidencyPlan,
     ) -> Result<Self, WeightError> {
+        Self::load_dedicated_with_plan_force(
+            model_dir,
+            selection,
+            context,
+            limit_bytes,
+            plan,
+            false,
+        )
+    }
+
+    /// Like `load_dedicated_with_plan`, but forced loads may continue if the OS
+    /// refuses some page locks. The complete plan is still attempted.
+    pub fn load_dedicated_with_plan_force(
+        model_dir: &Path,
+        selection: &TextTensorSelection,
+        context: MetalContext,
+        limit_bytes: u64,
+        plan: WeightResidencyPlan,
+        allow_partial_pin: bool,
+    ) -> Result<Self, WeightError> {
         Self::load_internal_with_mlock(
             model_dir,
             selection,
@@ -916,6 +936,7 @@ impl TextWeights {
             DEFAULT_SEGMENT_BYTES,
             true,
             plan,
+            allow_partial_pin,
             &mut system_mlock_range,
         )
     }
@@ -937,6 +958,7 @@ impl TextWeights {
             segment_bytes,
             dedicated,
             plan,
+            false,
             &mut system_mlock_range,
         )
     }
@@ -949,6 +971,7 @@ impl TextWeights {
         segment_bytes: u64,
         dedicated: bool,
         pin_plan: WeightResidencyPlan,
+        allow_partial_pin: bool,
         mlock_range: &mut dyn FnMut(*const std::ffi::c_void, usize) -> io::Result<()>,
     ) -> Result<Self, WeightError> {
         let mut shards = BTreeMap::new();
@@ -1208,7 +1231,7 @@ impl TextWeights {
         // R3 first: the embedding must never be wired, only advised for
         // single-row access. Then R2: wire the trellis.
         weights.advise_embedding_random();
-        weights.pin_trellis_pages(model_dir, pin_plan, mlock_range)?;
+        weights.pin_trellis_pages(model_dir, pin_plan, mlock_range, allow_partial_pin)?;
         Ok(weights)
     }
 
@@ -1269,6 +1292,7 @@ impl TextWeights {
         model_dir: &Path,
         pin_plan: WeightResidencyPlan,
         mlock_range: &mut dyn FnMut(*const std::ffi::c_void, usize) -> io::Result<()>,
+        allow_partial_pin: bool,
     ) -> Result<(), WeightError> {
         // Group the mapped `.trellis` ranges by shard, then merge only ranges
         // that *touch* after the outward rounding: one `LlamaMlock` per merged
@@ -1473,7 +1497,14 @@ impl TextWeights {
             .mlock_summary
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = summary.clone();
-        if summary.locked_page_bytes < summary.requested_page_bytes {
+        let incomplete = summary.locked_page_bytes < summary.requested_page_bytes;
+        if incomplete && allow_partial_pin {
+            eprintln!(
+                "warning: forced load continuing with partial weight pinning; {} bytes remain evictable",
+                summary.evictable_page_bytes
+            );
+            eprintln!("{}", format_mlock_summary(&summary));
+        } else if incomplete {
             eprintln!(
                 "error: {}; rejecting model load because required packed weights are not fully wired",
                 format_mlock_summary(&summary)
@@ -1492,7 +1523,7 @@ impl TextWeights {
                 pinned_bytes as f64 / (1024.0 * 1024.0 * 1024.0)
             );
         }
-        if summary.locked_page_bytes < summary.requested_page_bytes {
+        if incomplete && !allow_partial_pin {
             return Err(WeightError::PinFailed {
                 requested: summary.requested_page_bytes,
                 locked: summary.locked_page_bytes,
@@ -2834,7 +2865,13 @@ mod tests {
         assert_eq!(
             stderr.matches("error: mlock summary").count(),
             2,
-            "each failed load must report its required lock shortfall: {stderr}"
+            "normal failed loads must report their required lock shortfall: {stderr}"
+        );
+        assert_eq!(
+            stderr
+                .matches("warning: forced load continuing with partial weight pinning")
+                .count(),
+            1
         );
         assert!(stderr.contains(&format!("errno={}", libc::EPERM)));
         assert!(stderr.contains(&format!("errno={}", libc::ENOMEM)));
@@ -2896,6 +2933,7 @@ mod tests {
                 pin_layer_trellises: true,
                 pin_vocabulary_head: true,
             },
+            false,
             &mut fail_later,
         );
         assert!(matches!(
@@ -2922,6 +2960,7 @@ mod tests {
                 pin_layer_trellises: true,
                 pin_vocabulary_head: true,
             },
+            false,
             &mut fail_first,
         );
         assert!(matches!(
@@ -2933,6 +2972,35 @@ mod tests {
             }) if requested == 2 * page as u64
                 && failure.contains(&format!("errno={}", libc::ENOMEM))
         ));
+
+        let context = context_or_skip().expect("partial-lock continuation requires Metal");
+        let mut calls = 0;
+        let mut fail_later = |_, _| {
+            calls += 1;
+            if calls == 1 {
+                Ok(())
+            } else {
+                Err(io::Error::from_raw_os_error(libc::EPERM))
+            }
+        };
+        let forced = TextWeights::load_internal_with_mlock(
+            &dir,
+            &selection,
+            context,
+            4 * 1024 * 1024,
+            DEFAULT_SEGMENT_BYTES,
+            true,
+            WeightResidencyPlan {
+                pin_layer_trellises: true,
+                pin_vocabulary_head: true,
+            },
+            true,
+            &mut fail_later,
+        )
+        .expect("forced load continues after a partial OS lock failure");
+        let summary = forced.mlock_summary();
+        assert_eq!(summary.locked_page_bytes, page as u64);
+        assert_eq!(summary.evictable_page_bytes, page as u64);
         fs::remove_dir_all(dir).unwrap();
     }
 
