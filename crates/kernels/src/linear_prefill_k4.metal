@@ -189,9 +189,9 @@ kernel void linear_gemm_mma_k4_32x64_4sg(
     uint tid [[thread_index_in_threadgroup]],
     uint2 group [[threadgroup_position_in_grid]]) {
     constexpr uint KCHUNK = 64u;
-    constexpr uint NTILES = 2u;           // 2 output tile columns per SIMD group
+    constexpr uint NTILES = 4u;           // four 16x16 output fragments
     constexpr uint QTILE = 32u;          // query rows per threadgroup
-    constexpr uint OUTS = 32u;            // output columns per threadgroup
+    constexpr uint OUTS = 32u;            // columns owned by each output half
     constexpr uint BSTRIDE = 72u;        // 64 output columns plus bank padding
     constexpr uint SGROUPS = 4u;
     constexpr uint THREADS = SGROUPS * 32u;
@@ -222,13 +222,13 @@ kernel void linear_gemm_mma_k4_32x64_4sg(
     acc7.thread_elements()[0] = 0.0f; acc7.thread_elements()[1] = 0.0f;
 
     // Two ring words hold every K4 state; the second window never crosses 64 bits.
-    thread uint pre[16];
+    thread uint pre[8];
     {
         #pragma unroll
-        for (uint jw = 0u; jw < 8u; ++jw) {
-            const uint t = jw;
+        for (uint jw = 0u; jw < 4u; ++jw) {
+            const uint t = sgid + jw * SGROUPS;
             const uint l = tid & 31u;
-            const uint gbase = mma_tile_gbase(t / NTILES, group.x * 4u + (sgid >> 1u) * NTILES + (t % NTILES), params, WORD_COUNT);
+            const uint gbase = mma_tile_gbase(t / NTILES, group.x * NTILES + (t % NTILES), params, WORD_COUNT);
             pre[2u * jw + 0u] = trellis_word(packed + gbase, (l + 31u) & 31u);
             pre[2u * jw + 1u] = trellis_word(packed + gbase, l);
         }
@@ -246,8 +246,8 @@ kernel void linear_gemm_mma_k4_32x64_4sg(
                 : half(0.0f);
         }
         #pragma unroll
-        for (uint jw = 0u; jw < 8u; ++jw) {
-            const uint t = jw;
+        for (uint jw = 0u; jw < 4u; ++jw) {
+            const uint t = sgid + jw * SGROUPS;
             const uint l = tid & 31u;
             const uint r0 = (l & 3u) * 2u;
             const uint c0 = l >> 2;
@@ -261,11 +261,9 @@ kernel void linear_gemm_mma_k4_32x64_4sg(
                     const uint state = uint((window >> (28u - 4u * i)) & 0xffffu);
                     uint v = state * 0xCBAC1FEDu;
                     v = 0x3b603b60u ^ (v & 0x8fff8fffu);
-                    if ((sgid & 1u) == 0u) {
-                        bstage[rr * BSTRIDE + (sgid >> 1u) * 32u + (t % NTILES) * 16u + c0 + dc * 8u] =
-                            half(float(as_type<half>((ushort)v) +
-                                       as_type<half>((ushort)(v >> 16))));
-                    }
+                    bstage[rr * BSTRIDE + (t % NTILES) * 16u + c0 + dc * 8u] =
+                        half(float(as_type<half>((ushort)v) +
+                                   as_type<half>((ushort)(v >> 16))));
                 }
             }
         }
@@ -276,10 +274,10 @@ kernel void linear_gemm_mma_k4_32x64_4sg(
         // closing barrier of this iteration.
         if (kbase + KCHUNK < params.in_features) {
             #pragma unroll
-            for (uint jw = 0u; jw < 8u; ++jw) {
-                const uint t = jw;
+            for (uint jw = 0u; jw < 4u; ++jw) {
+                const uint t = sgid + jw * SGROUPS;
                 const uint l = tid & 31u;
-                const uint gbase = mma_tile_gbase((kbase + KCHUNK) / 16u + t / NTILES, group.x * 4u + (sgid >> 1u) * NTILES + (t % NTILES), params, WORD_COUNT);
+                const uint gbase = mma_tile_gbase((kbase + KCHUNK) / 16u + t / NTILES, group.x * NTILES + (t % NTILES), params, WORD_COUNT);
                 pre[2u * jw + 0u] = trellis_word(packed + gbase, (l + 31u) & 31u);
                 pre[2u * jw + 1u] = trellis_word(packed + gbase, l);
             }
