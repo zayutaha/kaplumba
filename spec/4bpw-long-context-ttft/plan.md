@@ -169,6 +169,14 @@ Use a bounded sequence, not an unmeasured bundle of changes:
    input/finalize buffers. Probe Q=28/29 and 33/51, all eight manifest shapes,
    actual dispatch and fallbacks. Retire if exactness fails, resource limits
    are exceeded, or weighted speed does not clear `max(5%, A/A spread)`.
+10. **Double KCHUNK on the winning tile:** test 32x64/4SG at KCHUNK=128. Its
+    fixed B-stage is 18,432 B and A-stage 8,192 B, 26,624 B total. Compare the
+    halved K-iteration/barrier count against the KCHUNK=64 winner. The device's
+    maximum threadgroup memory and selected pipeline thread limit must be
+    recorded before timing; compile/resource failure retires the candidate.
+    Preserve the full ascending K/MMA order. Run exactness and weighted A/B/A
+    at Q=28/29/33/51 over all eight projection shapes; retire below
+    `max(5%, A/A spread)`.
 
 No change may split K across groups and sum partials. All groups own disjoint
 output fragments and traverse the full K in baseline order. A full-size control

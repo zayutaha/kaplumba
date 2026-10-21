@@ -141,6 +141,11 @@ Technical questions for the T5 experiments, to be answered by measurement:
   lower scheduling parallelism? The 64-wide K-chunk would exceed the measured
   staging budget, so first test KCHUNK=32 and retire unless it clears the
   existing exactness and weighted-speed gates.
+- Does doubling the best 32x64/4SG K4 tile's KCHUNK from 64 to 128 reduce
+  barrier and prefetch cycles enough to offset its 26,624 B static
+  threadgroup-memory footprint? The candidate is eligible only if the device
+  accepts its pipeline within its memory/thread limits; exact K order and
+  output bits must remain unchanged.
 - Does specialization plus a smaller tile meet the required approximately
   5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
   simpler two-word K4 decoder?

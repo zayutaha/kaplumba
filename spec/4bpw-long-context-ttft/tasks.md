@@ -312,6 +312,18 @@ candidate fixture evidence is being frozen in T5a.
     4.27%, 6.17%, 3.76%, and 5.72% slower at Q=28,29,33,51; A/A spread was
     2.65%, 1.03%, 0.62%, and 0.45%. Retire and remove the candidate. Results:
     `evidence/k4-wide-n-results.md`. Commit: `c7f33c04`.
+- [ ] **T5g7 — Measure KCHUNK=128 on the best K4 tile**
+  - Files: forced K4 Metal kernel, Rust pipeline/dispatch metadata, exactness and
+    fallback tests, temporary weighted probe, evidence and implementation
+    notes.
+  - Intent: halve K-loop iterations/barriers on 32x64/4SG while preserving
+    KCHUNK=64 as the baseline and keeping the candidate off by default.
+  - Verify: report device threadgroup-memory limit and selected pipeline's
+    static staging/maximum threads; raw/final bit equality at query boundaries,
+    all eight shapes, packed offsets and fallback routes; sabotage the actual
+    K-stage path and confirm failure; interleaved weighted A/B/A at Q=28,29,33,
+    51. Retire on resource failure, any mismatch, or gain below max(5%, A/A
+    spread). No model load or default change.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
