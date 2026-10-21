@@ -161,7 +161,7 @@ derived, or unverified.
   -- --test-threads=1`. Results: targeted 1/1 passed with no validation error;
   full suite 8 passed, 1 intentionally ignored, 7.67 s. No model instance was
   loaded; no performance or TTFT result is claimed.
-- Implementation commit: recorded after T5c commit.
+- Implementation/task commit: `86ebc4e1`.
 
 ## T1a — TTFT path audit and probe repair
 

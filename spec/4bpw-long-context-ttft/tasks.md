@@ -175,7 +175,7 @@ candidate fixture evidence is being frozen in T5a.
     baseline's unconditional A-fragment tail read; test comparison now gives
     the legacy baseline explicit zeroed padding while the candidate still uses
     an exact-sized input allocation. No model was loaded and no performance
-    result is claimed. Implementation commit to be recorded in notes.
+    result is claimed. Implementation commit: `86ebc4e1`.
 - [ ] **T5d — Compare 32x64/four-group geometry**
   - Files: same kernel/wrapper/tests; paired shape evidence and notes.
   - Intent: isolate eight chains per group versus the T5c sixteen-chain shape;
