@@ -346,6 +346,17 @@ candidate fixture evidence is being frozen in T5a.
     Weighted changes were −0.66%, −0.18%, +0.45%, +1.22%; A/A deltas were
     3.54%, 1.64%, 0.80%, 0.79%. Retire/remove. Results:
     `evidence/k4-direct32-results.md`. Commit: `870dd0d8`.
+- [ ] **T5g9 — Measure paired half2 K4 MCG conversion**
+  - Files: K4 Metal candidate, dispatch metadata, CPU conversion tests, GPU
+    exactness tests, temporary weighted probe, evidence and implementation
+    notes.
+  - Intent: process the two states already paired by the K4 loop with one
+    elementwise half2 add, preserving scalar MCG conversion bits and K order.
+  - Verify: scalar-vs-half2 FP16 equality for all 65,536 states and random
+    pairs; actual dispatch, raw/final GPU bit equality at query boundaries,
+    offsets, tails and all eight shapes; sabotage the paired lane/result mapping
+    and confirm failure; 10-rep weighted A/B/A at Q=28,29,33,51. Retire unless
+    gain exceeds max(5%, A/A spread). No model load or default change.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

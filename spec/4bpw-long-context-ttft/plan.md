@@ -186,6 +186,15 @@ Use a bounded sequence, not an unmeasured bundle of changes:
     raw/final bits, offsets, tails and dispatch. Do not change MCG conversion or
     K accumulation order. Measure weighted A/B/A at Q=28/29/33/51 over all
     shapes; retire unless gain clears `max(5%, A/A spread)`.
+12. **Paired K4 MCG conversion:** clone the 32x64/4SG KCHUNK=64 candidate and
+    decode the two states `j` and `j+4` together. Apply the exact integer
+    multiplier/mask to both, reinterpret as four half values, then add the low
+    pair and high pair with one elementwise `half2` operation. Store the two
+    results into the same K row at their existing output-column positions.
+    First compare each output half bit with the scalar MCG conversion over all
+    65,536 states and random state pairs; then compare raw/final GPU bits at all
+    query boundaries, packed offsets and all model shapes. Measure weighted
+    A/B/A at Q=28/29/33/51; retire unless gain clears `max(5%, A/A spread)`.
 
 No change may split K across groups and sum partials. All groups own disjoint
 output fragments and traverse the full K in baseline order. A full-size control

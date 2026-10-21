@@ -149,6 +149,9 @@ Technical questions for the T5 experiments, to be answered by measurement:
 - Can the exact K4 two-word state extraction avoid 64-bit window assembly and
   shifts by using equivalent 32-bit shifts/ORs? This is an integer-decoder-only
   change; preserve all 16 extracted state bits and MCG half conversion.
+- Can the two K4 states produced together be converted with one elementwise
+  `half2` addition instead of two scalar half additions, preserving each
+  output's FP16 bits and the full MMA accumulation order?
 - Does specialization plus a smaller tile meet the required approximately
   5.3x projection improvement? Do one-word-per-lane shuffles help beyond a
   simpler two-word K4 decoder?
