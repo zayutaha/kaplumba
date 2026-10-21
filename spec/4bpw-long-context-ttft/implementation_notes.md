@@ -623,3 +623,8 @@ The Q28/29 exactness fixture and ignored weighted A/B/A probe remain in
 `crates/kernels/tests/tile_mma_variants.rs` so the route boundary and result
 can be reproduced. The benchmark is projection-only and is not an end-to-end
 TTFT claim.
+
+T5g19 rechecks the K4 32x64/4SG winner against the K4 128x64 baseline with new
+packed weights per timed arm. Earlier T5f controls used two rotating weight
+regions; the cache-distinct results will determine whether its large reported
+gain is robust to a less reusable weight set.

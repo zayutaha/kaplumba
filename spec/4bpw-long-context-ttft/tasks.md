@@ -493,6 +493,14 @@ candidate fixture evidence is being frozen in T5a.
     the 5% floor, so the candidate code was removed. Full tile suite after
     removal: 14 passed, 4 ignored. Evidence: `evidence/k4-direct32-a-cold.md`.
     Commit: `83eac25a`.
+- [ ] **T5g19 — Cache-distinct 32x64 route vs K4 baseline**
+  - Files: forced exactness/timing probes, evidence and implementation notes.
+  - Intent: determine whether the best short-Q K4 tile's measured gain over
+    128x64 survives distinct weight buffers per timed arm.
+  - Verify: Q28/29 exact raw/final bits on all eight shapes, variant identity,
+    and ten cache-distinct weighted A/B/A pairs at Q=28/29/33/34/39/43/51.
+    Require gain > max(5%, weighted A/A spread). No model load/default change.
+  - Spec amendment: pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

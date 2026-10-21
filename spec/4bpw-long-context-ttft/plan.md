@@ -427,6 +427,18 @@ Use ten GPU-timestamped A/B/A samples per shape/Q and checkpoint weighting.
 Delete the code if gain does not exceed max(5%, weighted A/A spread). No model
 load or default change.
 
+### T5g19 — Cache-distinct comparison of 32x64/4SG against K4 baseline
+
+T5f found a large 32x64/4SG gain against K4 128x64 using two rotating weight
+regions. T5g17 showed that reusing one packed buffer can materially change
+absolute timings. Revalidate the 32x64 route directly against K4 128x64 with
+new packed weights for every A/B/A arm. Cover Q=28/29/33/34/39/43/51 and all
+eight projection shapes with checkpoint multiplicity. Assert actual variant
+identity. Add exact raw/final comparisons at Q=28/29 for every shape if not
+already covered. Keep the route as a useful candidate only if each target batch
+clears max(5%, weighted A/A spread). This remains synthetic and forced-only;
+full-model acceptance remains T5h/T5i.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned

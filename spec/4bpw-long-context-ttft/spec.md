@@ -134,6 +134,11 @@ feasibility remain unproven. Research evidence is in
     earlier repeated-fixture result was too noisy to qualify or reject it.
     Preserve raw/final bit equality, row-stride failure injection, and the
     max(5%, A/A spread) gate; no model load/default change.
+19. **Cache-distinct baseline-route comparison.** Revalidate the best 32x64/4SG
+    K4 route directly against the K4 128x64 baseline using a new packed-weight
+    buffer for every timed arm. This determines whether the existing synthetic
+    speedup survives a model-sized distinct-weight workload. Preserve exactness,
+    actual dispatch identity, checkpoint weighting, and the 5%/A/A gate.
 
 ## Acceptance criteria
 
