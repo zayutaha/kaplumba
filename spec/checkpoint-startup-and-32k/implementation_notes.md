@@ -5,6 +5,7 @@ remain open.
 
 ## T5c — restore forced interactive chat
 
+- Commit: `28dd24e7c2a511ec2605e66da6e53ac68fa1fcdb`.
 - User clarified that 32k chat should work even when the admission estimate
   predicts swap. Restored `arguments.chat` as the CLI's force-load request.
 - This applies to interactive chat at its effective context (32k by default);

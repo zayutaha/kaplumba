@@ -64,7 +64,8 @@
   - Intent: honor the user's clarification that interactive 32k chat should
     proceed even when the admission estimate predicts swap.
   - Verify: CLI binary test target compiled; focused engine force-load policy
-    test passed. No model was loaded. Commit recorded after completion.
+    test passed. No model was loaded. Commit:
+    `28dd24e7c2a511ec2605e66da6e53ac68fa1fcdb`.
 
 - [ ] **T5b — Verify forced 32k runtime and record swap behavior**
   - Files: focused KV/admission/CLI tests, model evidence, and implementation
