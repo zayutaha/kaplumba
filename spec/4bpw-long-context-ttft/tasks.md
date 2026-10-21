@@ -413,7 +413,7 @@ candidate fixture evidence is being frozen in T5a.
     median gain -35.0% versus 7.2% A/A spread. Candidate code was removed;
     no full-model run. Evidence: `evidence/k4-mrhs-results.md`. Commit:
     `31c24aa5`.
-- [ ] **T5g13 — Direct-A 64x64/8SG K4 tile feasibility**
+- [x] **T5g13 — Direct-A 64x64/8SG K4 tile feasibility**
   - Files: K4 Metal kernel, variant dispatch/pipeline registration, tile
     exactness/timing probe, spec evidence and implementation notes.
   - Intent: remove the one-use 8 KiB activation stage from T5g3's 64x64/8SG
@@ -430,7 +430,7 @@ candidate fixture evidence is being frozen in T5a.
     measured checkpoint-weighted gains of 20.71%, 21.47%, 26.03%, 19.93%, and
     19.85% at Q=33/34/39/43/51. Worst per-shape A/A median spread was 9.49%.
     Candidate qualifies for longer batches; no model run and no default change.
-    Evidence: `evidence/k4-direct-a-results.md`. Commit pending.
+    Evidence: `evidence/k4-direct-a-results.md`. Commit: `771a93ee`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
