@@ -411,7 +411,8 @@ candidate fixture evidence is being frozen in T5a.
     1.0 to decoded weights made the fail-first test fail at Q=1; restoring it
     passed. Ten paired Q28 GPU-timestamped A/B/A samples on 5376x4096 gave
     median gain -35.0% versus 7.2% A/A spread. Candidate code was removed;
-    no full-model run. Evidence: `evidence/k4-mrhs-results.md`.
+    no full-model run. Evidence: `evidence/k4-mrhs-results.md`. Commit:
+    `31c24aa5`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
