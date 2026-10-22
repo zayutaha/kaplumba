@@ -1,9 +1,12 @@
 # Tasks
 
-- [ ] **T1 — Prototype forced-only small-M K4 native MMA**
+- [x] **T1 — Prototype forced-only small-M K4 native MMA**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, tests.
   - Intent: preserve native MMA and exact arithmetic while assigning disjoint output fragments to SIMD groups for short query batches.
   - Verify: pipeline compiles; selector is off by default, shape/Q-gated, and falls back outside the tested domain. Record resource usage and do not add a model-sized buffer.
+  - Result: added forced-only variant 22, K4/MCG-gated and limited to Q≤32
+    with N divisible by 32. Pipeline construction and the existing K4 decode
+    exactness test passed (1/1); no buffer was added. Commit: pending.
 - [ ] **T2 — Prove exactness, bounds, and actual dispatch**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, candidate kernel if corrections are needed.
   - Intent: validate all eight checkpoint projection shapes, query tile boundaries, packed offsets, guards, output bounds, raw/final bits, and production dispatch.
