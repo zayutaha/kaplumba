@@ -538,3 +538,53 @@ successfully.
 T2 source files: `crates/engine/src/admission.rs`,
 `crates/engine/src/model.rs`, `crates/cli/src/main.rs`. Tests used the normal
 Rust test harness and did not instantiate the checkpoint.
+
+## 2026-10-22 — T3a lifecycle instruments (`8093722b`)
+
+Corrected two proof defects in the older memory tests. Mach `free_count`
+includes speculative pages, while inactive/purgeable/speculative and other
+classes must not be folded into an additive system supply. The test now reports
+them independently and does not compare one child process's peak footprint to
+that invented supply. `ru_maxrss`/`phys_footprint` parser checks remain
+process-local instrument checks only. The 100 ms external lifecycle trace is
+the source for system pressure, wire/compressor deltas and swap observations.
+
+Added opt-in `KAPLUMBA_LOAD_TRACE=1` cumulative phase records in
+`model.rs`: GPU lock acquisition, checkpoint inspection/verification, memory
+admission/pin preflight, payload mapping/copy/pinning, layer graph construction
+and validation, warmup, and ready. No normal output changes when the flag is
+unset. Existing layer trace markers remain available. A new frozen-binary run
+is still required to validate marker output and associate phase durations with
+the current implementation.
+
+Replaced the `footprint`/`memory_pressure` parser in
+`probe_shared_weights_footprint.rs`, which silently converted missing and
+unknown observations to zero and used an unconditional sabotage panic. The
+probe now reads the published `host_statistics64` wire counter directly around
+a touched 64 MiB shared Metal buffer. Normal run observed `delta=0 pages` and
+passed (background tolerance 256 pages). With `KAPLUMBA_SABOTAGE_WIRED_WEIGHTS=1`,
+real `mlock` changed the host counter by 4,093 pages; the ordinary assertion
+failed with `unexpectedly increased ... delta=4093 ... tolerance 256`. After the
+mutation run, the normal probe passed again. This is an OS-observed page change,
+not a synthetic panic.
+
+Validation:
+
+- `cargo test -p kaplumba-engine --test memory_proof -- --test-threads=1` —
+  4 passed, 1 ignored (full checkpoint proof; see T3b).
+- `cargo test -p kaplumba-engine --test probe_shared_weights_footprint --no-run`
+  — pass.
+- `cargo test -p kaplumba-engine --test probe_shared_weights_footprint --
+  --exact --nocapture --test-threads=1` — pass, observed zero wired-page delta.
+- Same probe with `KAPLUMBA_SABOTAGE_WIRED_WEIGHTS=1` — expected failure in the
+  ordinary OS-counter assertion at +4,093 pages; reran the unsabotaged test and
+  it passed.
+- Archived trace validator passes on
+  `evidence/chat-load.csv`/`admission.csv` and the real loader log. Its lock
+  mutation fails at requested/locked/failed reconciliation; its omitted-pressure
+  mutation fails at observed OS warning pressure. Source:
+  `evidence/validate_evidence.rb.txt` (the original temporary path was cleared).
+- No new full-model run: GPUQ reported 1.3 GiB top-unused, below the 14 GiB
+  model-load threshold. T3b remains open. The archived diagnostic predates T1/T2
+  and its prebuilt binary was not tied to every source file, so it is historical
+  evidence, not current acceptance evidence.

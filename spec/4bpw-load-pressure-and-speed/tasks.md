@@ -6,7 +6,7 @@ and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
-T3a–T3b and T4–T18 remain future work.
+T3a is complete. T3b and T4–T18 remain future work.
 
 Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
@@ -41,7 +41,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   corresponding normal assertion fail. **Dependency:** T1.
   **Commit:** `d0c1ff42`.
 
-- [ ] **T3a — Make lifecycle instruments mutation-sensitive.** Files:
+- [x] **T3a — Make lifecycle instruments mutation-sensitive.** Files:
   `crates/engine/tests/memory_proof.rs`,
   `crates/engine/tests/probe_shared_weights_footprint.rs`,
   `crates/engine/src/model.rs`. Remove the overlapping vm_stat/footprint
@@ -49,7 +49,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   timings, and prove the actual wired-page assertion fails after a real 64 MiB
   `mlock` mutation. Test parser failures, normal host counters, probe success,
   mutation failure and restored success. **Dependency:** T1–T2. **Commit:**
-  unassigned.
+  `8093722b`.
 
 - [ ] **T3b — Measure the complete loading lifecycle.** Files: this spec's
   `evidence/` and `implementation_notes.md`; code changes only if T3a markers
