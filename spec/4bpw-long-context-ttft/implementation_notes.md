@@ -1204,6 +1204,15 @@ iterations and threadgroup barriers. It retains the same MMA arithmetic and
 output mapping. Exactness and two noise-adjusted weighted runs determine if
 the larger working set pays off.
 
+## T5g52 results — K4 MRHS retired on raw-bit mismatch
+
+The forced production-entry route selected candidate variant 28, but its raw
+FP32 outputs differed from shipped 32x64/4SG at the first tested Q14 shape
+(K=5376, N=2048). This violates R13's bit-for-bit requirement. The candidate
+kernel, pipeline, selector, and test arm were removed immediately; per the
+spec, no finalized-output check, timing, or model run followed. No default
+routing changed. Evidence: `evidence/k4-mrhs-m16-exactness-failure.log`.
+
 ## T5g51 results — KCHUNK128 on the chat tile rejected
 
 KCHUNK128 was raw/final bit-exact at Q14/Q16 across all eight shapes with
@@ -1212,3 +1221,15 @@ packed-offset guards. Fail-first dispatch sabotage was caught (28 vs expected
 −52.381%/−55.017%. The 32x64/4SG clone loses despite testing the actual chat
 geometry. The kernel, pipeline, selector, and probe were removed. No model was
 loaded.
+
+## T5g52 planning — forced-only K4 MRHS exactness probe
+
+The existing small-batch MRHS path for 3 bpw reuses each decoded weight across
+multiple query rows and reached 313 ms at Q14, but the 4 bpw spec forbids
+loosening arithmetic parity. Requirement R13 explicitly allows an isolated K4
+scalar-FMA feasibility probe only if raw FP32 and finalized FP16 bits remain
+identical, with no model run before those checks pass. T5g52 maps each lane's
+K4 trellis states to two 8-column outputs, accumulates up to 16 rows, and
+reduces across lanes/groups. It is selectable only through the forced variant
+test hook; no model/default routing changes. Exactness mismatch means immediate
+removal and no speed benchmark.
