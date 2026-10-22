@@ -73,7 +73,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   `scripts/gpuq status` free-memory warning; still check GPUQ status and use
   `scripts/gpuq try` to protect single-instance execution. Report pressure and
   swap as outcomes, not as preconditions or assumed passes. **Dependency:** T3b.
-  **Commit:** `PENDING`.
+  **Commit:** `0278c345`.
 
 - [ ] **T4 — Guard hot/cold placement through first execution.** Files:
   `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` (inline tests).
