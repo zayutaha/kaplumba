@@ -670,6 +670,18 @@ change.
 Outcome: variant 10 lost about 70% at Q24 and was not retained for this query
 size. Its Q24 bit-exactness coverage remains; see T5g37 evidence.
 
+### T5g38 — Evaluate Direct-A on the exact 24x64/6SG tile
+
+The current exact Q24 tile stages 24x64 FP16 activations into threadgroup
+memory. Add a forced-only clone that loads each 8-row fragment directly from
+the existing transformed input, reusing the Direct-A pattern already present
+in exact K4 kernels. Keep the six-group 3-row-by-2-column ownership, KCHUNK64,
+K4 extraction, FP16 operands, FP32 accumulation order, B staging and output
+map. Compare with 24x64/6SG at Q24. Prove raw/final exactness, offset/guards,
+output bounds and fail-first dispatch; then use two weighted rotating-buffer
+ten-sample A/B/A runs. Require `max(5%, weighted A/A spread)`. No new buffers,
+default routing or model load.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

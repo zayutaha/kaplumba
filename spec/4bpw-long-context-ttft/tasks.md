@@ -763,6 +763,15 @@ candidate fixture evidence is being frozen in T5a.
     18 passed, 11 ignored; formatting passed. Evidence:
     `evidence/k4-64x64-tail-q24-{fail-first,run1,run2,clean-suite}.log`.
   - Commit: `5729015c`.
+- [ ] **T5g38 — Evaluate Direct-A on 24x64/6SG**
+  - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
+    plan and implementation notes.
+  - Intent: compare a forced-only Direct-A clone with the staged 24x64/6SG
+    route at Q24; remove threadgroup activation staging without changing the
+    K4 arithmetic or output partition.
+  - Verify: raw/final bits, guarded offset, bounds, actual dispatch, fail-first
+    route mutation, two weighted rotating-buffer A/B/A runs and
+    `max(5%, weighted A/A spread)`. No model load/default change.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
