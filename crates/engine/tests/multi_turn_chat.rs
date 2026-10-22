@@ -762,6 +762,87 @@ fn interactive_prefill_reports_actual_cap_without_changing_production_cap() {
 }
 
 #[test]
+fn deferred_decode_cap_is_confined_to_the_staged_sparse_path() {
+    let model_src = std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("model.rs");
+    let public_forward = model_src
+        .split("pub fn forward_step_pipelined(")
+        .nth(1)
+        .and_then(|tail| {
+            tail.split("fn forward_step_pipelined_with_deferred_cap")
+                .next()
+        })
+        .expect("public pipelined decode entry point");
+    assert!(public_forward.contains("pick, None"));
+    assert!(
+        !model_src.contains("KAPLUMBA_DEFERRED_SPARSE_DISPATCHES_PER_BUFFER"),
+        "the rejected cap override must not remain in production"
+    );
+    let forward = model_src
+        .split("fn forward_step_pipelined_with_deferred_cap(")
+        .nth(1)
+        .and_then(|tail| tail.split("/// Stage the exact raw embedding row").next())
+        .expect("deferred decode implementation");
+    let defer = forward
+        .split("if defer_sparse_embedding {")
+        .nth(1)
+        .and_then(|tail| tail.split("if let Some(t) = token").next())
+        .expect("sparse deferred branch");
+    assert!(defer.contains("encoder.defer_submissions()"));
+    assert!(
+        defer.contains("deferred_cap_override.unwrap_or(")
+            || defer.contains("deferred_cap_override\n                    .unwrap_or(")
+    );
+    assert!(defer.contains("DEFERRED_SPARSE_DISPATCHES_PER_BUFFER"));
+
+    assert!(forward.contains("encoder.abandon()"));
+    let stage_src = model_src
+        .split("pub fn stage_pipelined_embedding_row(")
+        .nth(1)
+        .expect("stage row implementation");
+    let gather = stage_src
+        .find("gather_embedding_rows(")
+        .expect("stage exact raw row");
+    let mark = stage_src
+        .find("encoder.mark_deferred_inputs_staged()")
+        .expect("authorize deferred submission only after staging");
+    assert!(gather < mark);
+}
+
+#[test]
+fn deferred_decode_cancel_and_output_failure_keep_kv_lifecycle_safe() {
+    let chat_src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("chat.rs");
+    let pipeline = chat_src
+        .split("let mut stopped = false;")
+        .nth(1)
+        .and_then(|tail| tail.split("// The last forward is skipped").next())
+        .expect("pipelined chat path");
+    let cancel = pipeline
+        .rfind("if cancelled() {")
+        .and_then(|start| {
+            pipeline[start..]
+                .split("let mut pending:")
+                .next()
+                .map(|body| &pipeline[start..start + body.len()])
+        })
+        .expect("pipelined cancellation branch");
+    assert!(cancel.contains("wait_and_measure_decode(&in_flight"));
+    assert!(cancel.contains("stopped = true;"));
+
+    let output_failure = pipeline
+        .split("if let Err(error) = output_result {")
+        .nth(1)
+        .and_then(|tail| tail.split("// If step == 0").next())
+        .expect("pipelined output-failure cleanup");
+    assert!(output_failure.contains("wait_and_measure_decode(&enc"));
+    assert!(output_failure.contains("self.model.retract_gpu_caches(1)"));
+    assert!(output_failure.contains("self.model.reset_gpu_caches()"));
+    assert!(output_failure.contains("self.cache_valid = false"));
+    assert!(output_failure.contains("outcome.output_error = Some(message)"));
+}
+
+#[test]
 fn cli_sparse_row_is_staged_after_wait_and_before_submit() {
     let src = std::fs::read_to_string(format!("{}/src/generate.rs", env!("CARGO_MANIFEST_DIR")))
         .expect("generate.rs");

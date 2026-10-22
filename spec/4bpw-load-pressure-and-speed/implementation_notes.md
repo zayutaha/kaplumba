@@ -1051,3 +1051,33 @@ raw logs, limitations, and observed mutation failure diagnostics are in
 `evidence/t11/summary.md`. Route mutation failed with the expected compile
 type mismatch; cap setter mutation failed the reachability assertion. Ordinary
 test verification passed. No performance candidate is retained.
+
+## T12 — Deferred decode submission
+
+Temporarily added `KAPLUMBA_DEFERRED_SPARSE_DISPATCHES_PER_BUFFER` (bounded
+1–500, default 500) only to the sparse deferred decode step, then removed it
+after A/B/A showed no robust gain. Current interactive code continues to set
+500 for deferred buffers. The private per-call cap parameter remains so the
+checkpoint-backed test can compare the exact route without runtime state.
+
+The ignored full-checkpoint test compared every materialized logit for five
+decode steps at caps 500/250/500; all bits matched. The interactive seeded
+sampled replies also matched on both the 24-token prompt and 7,213-token
+history. Short rates were 13.85/14.04/14.02 tok/s; long first-turn rates were
+12.78/12.90/12.82 tok/s and the 19-token follow-up rates 12.39/12.40/12.38
+tok/s. One candidate observation was insufficient given known run variation
+and the failed T9 memory gate. Cap 250 increased buffer count from 163 to 283
+on short turns, 159 to 279 on long first turns, and 91 to 143 on the long
+follow-up. Therefore no default change was retained. Complete data, commands,
+output and memory caveats are in `evidence/t12/summary.md`. The temporary
+candidate binary was rebuilt away before its hash was captured; timeline output
+confirms each cap, but the original executable hash is an explicit evidence
+limitation.
+
+Five deferred Metal lifecycle tests passed. Mutation moved submission before
+the staging check; the existing status assertion failed because a rolled
+buffer was no longer `NotEnqueued`. Cap-selection mutation and production
+wrapper mutation each failed the focused source-path assertion. A new source
+contract check covers cancellation waits and output-error cache reset; removing
+the cancellation wait made that assertion fail. Existing compiler warnings
+remain unrelated.

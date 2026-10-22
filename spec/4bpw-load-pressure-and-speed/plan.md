@@ -393,6 +393,20 @@ diagnostic telemetry. Keep only an internal test parameter for the ignored
 full-model bit-exact logit comparison. Future cap tuning needs a new measured
 mechanism and qualification.
 
+**T12 deferred-decode cap experiment:** the default sparse decode path batches
+up to 500 dispatches per deferred command buffer and submits its buffers only
+after the next embedding row is staged. A temporary bounded 1–500 override
+compared 250 against 500 in fresh processes. The deferred-input staging gate,
+queue order, pending-buffer limit, cache rollback, and EOS/cancel/reset behavior
+were fixed. Greedy per-step logits matched bit for bit across 500/250/500; the
+seeded sampled responses also matched. Short decode rates were 13.85/14.04/
+14.02 tok/s for 500/250/500; 7.2k-history first-turn rates were 12.78/12.90/
+12.82 tok/s and the 19-token follow-up rates 12.39/12.40/12.38 tok/s. The
+single B observation is too small to separate from known host/run variability,
+and cap 250 increased command buffers by 120 in both primary turns. Remove the
+production override and retain 500; do not increase the pending limit or batch
+across token-staging boundaries.
+
 | Requirement | Tasks |
 |---|---|
 | R1 | T1, T3a, T3b, T3c, T4, T9 |

@@ -9,7 +9,7 @@ T1–T2 are implemented; their commit hashes are recorded below.
 T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
 complete (`62b6cc66`); T5 is complete (`3855b729`); T6 (`b25d176b`),
 T7 (`92743ff6`), T8 (`53772000`), and T9 (`cfbaea0d`) are complete. T10 is
-complete; T11 is complete and T12–T18 remain.
+complete; T11–T12 are complete and T13–T18 remain.
 The user authorized T3c's forced load despite the host free-memory estimate and
 has now directed that OS memory reports never gate interactive chat loading;
 GPUQ serialization and measurement remain mandatory.
@@ -191,15 +191,21 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   remove the production override and retain the existing cap-50 behavior plus
   telemetry. **Dependency:** T10. **Implementation commit:** `c31a8f6e`.
 
-- [ ] **T12 — Qualify deferred decode submission.** Files:
+- [x] **T12 — Qualify deferred decode submission.** Files:
   `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs`, focused engine
-  lifecycle tests as needed. Compare the effective deferred cap with one bounded
-  alternative independently of prefill. Preserve the rule that no pending
+  lifecycle tests as needed, and `evidence/t12/`. Temporarily compare the
+  default 500 dispatches with a bounded 250-dispatch deferred-buffer cap,
+  independently of prefill. Preserve the rule that no pending
   buffer submits before its exact embedding row is staged. Test all buffer-roll
   boundaries, full queue, staging failure, EOS/cancel/discard, reset and output
-  error; mutate premature submission and require failure. Run greedy/sampled
-  exactness and short/long-history interleaved decode measurements.
-  **Dependency:** T10. **Commit:** unassigned.
+  error; mutate premature submission and require failure. Greedy per-step
+  logits matched exactly across 500/250/500; seeded sampled replies matched.
+  The cap-250 decode-rate differences were smaller than known run variability
+  and it added 120 command buffers on primary turns, so remove the override
+  and preserve the 500 default plus lifecycle guards. Evidence and mutation
+  failures: `evidence/t12/summary.md`. **Dependency:** T10.
+  **Implementation commit:** pending; record the hash in the immediate
+  checklist commit.
 
 - [ ] **T13 — Qualify existing short-query K4 candidates.** Files:
   `crates/kernels/src/linear.rs`,

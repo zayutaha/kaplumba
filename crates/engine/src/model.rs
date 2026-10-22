@@ -5698,6 +5698,21 @@ impl TextModel {
         step_idx: u32,
         pick: HeadPick,
     ) -> Result<(), ModelError> {
+        self.forward_step_pipelined_with_deferred_cap(
+            encoder, position, token, slot, step_idx, pick, None,
+        )
+    }
+
+    fn forward_step_pipelined_with_deferred_cap(
+        &mut self,
+        encoder: &mut MetalEncoder,
+        position: u32,
+        token: Option<u32>,
+        slot: usize,
+        step_idx: u32,
+        pick: HeadPick,
+        deferred_cap_override: Option<u32>,
+    ) -> Result<(), ModelError> {
         let slot = slot % 2;
         let next_slot = 1 - slot;
         self.scratch.active_slot = slot;
@@ -5722,7 +5737,8 @@ impl TextModel {
         if defer_sparse_embedding {
             encoder.defer_submissions();
             encoder.set_max_dispatches(
-                kaplumba_kernels::encoder::DEFERRED_SPARSE_DISPATCHES_PER_BUFFER,
+                deferred_cap_override
+                    .unwrap_or(kaplumba_kernels::encoder::DEFERRED_SPARSE_DISPATCHES_PER_BUFFER),
             );
         }
         if let Some(t) = token {
@@ -8642,6 +8658,78 @@ mod chat_prefill_dispatch_cap_tests {
             "cap 100 changed a materialized logit"
         );
         assert_eq!(results[0], results[2], "repeated cap 50 was not bit stable");
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod deferred_sparse_dispatch_cap_tests {
+    use super::{HeadPick, ModelError, TextModel};
+    use kaplumba_kernels::encoder::MetalEncoder;
+
+    fn argmax_half(logits: &[u16]) -> u32 {
+        logits
+            .iter()
+            .enumerate()
+            .max_by(|(left_i, left), (right_i, right)| {
+                let left = half::f16::from_bits(**left).to_f32();
+                let right = half::f16::from_bits(**right).to_f32();
+                left.total_cmp(&right).then_with(|| right_i.cmp(left_i))
+            })
+            .map(|(index, _)| index as u32)
+            .expect("non-empty logits")
+    }
+
+    #[test]
+    #[ignore = "loads Gxma checkpoint and compares deferred decode logits across caps"]
+    fn deferred_decode_caps_preserve_every_step_logit_bit() -> Result<(), ModelError> {
+        let model_dir = std::env::var_os("KAPLUMBA_TEST_MODEL")
+            .expect("KAPLUMBA_TEST_MODEL must name the verified Gxma checkpoint");
+        let model_dir = std::path::PathBuf::from(model_dir);
+        let tokenizer = crate::tokenizer::GemmaTokenizer::from_model_dir(&model_dir)
+            .expect("checkpoint tokenizer");
+        let tokens = tokenizer
+            .encode_prompt("Explain how rainbows form in one paragraph.")
+            .expect("chat prompt tokens");
+        let positions: Vec<u32> = (0..tokens.len() as u32).collect();
+        let mut model = TextModel::load_from_dir_with_force_load(&model_dir, true)?;
+        let mut results = Vec::new();
+
+        for cap in [500, 250, 500] {
+            model.reset_caches()?;
+            let mut prompt_logits = Vec::new();
+            model.forward_buffer_into_vec(&tokens, &positions, &mut prompt_logits)?;
+            let mut next_token = argmax_half(&prompt_logits);
+            let mut step_logits = Vec::new();
+
+            for step in 0..5usize {
+                let queue = model.forward_queue.clone();
+                let mut encoder = MetalEncoder::new(&queue)?;
+                model.forward_step_pipelined_with_deferred_cap(
+                    &mut encoder,
+                    positions.len() as u32 + step as u32,
+                    (step == 0).then_some(next_token),
+                    step % 2,
+                    step as u32,
+                    HeadPick::Argmax,
+                    Some(cap),
+                )?;
+                if model.pipelined_embedding_row_pending() {
+                    model.stage_pipelined_embedding_row(&mut encoder, step % 2)?;
+                }
+                encoder.commit_terminal()?;
+                encoder.wait();
+                step_logits.push(model.last_logits());
+                next_token = model.read_host_token(step);
+            }
+            results.push(step_logits);
+        }
+
+        assert_eq!(results[0], results[1], "cap 250 changed a decode logit bit");
+        assert_eq!(
+            results[0], results[2],
+            "repeated cap 500 was not bit stable"
+        );
         Ok(())
     }
 }
