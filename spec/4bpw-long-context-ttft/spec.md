@@ -221,6 +221,14 @@ feasibility remain unproven. Research evidence is in
     load or default change. The two runs lost 3.2–3.3%, so the temporary probe
     was removed and the normal route remains selected. Evidence:
     `evidence/k4-tail-skip-q24.md`.
+32. **Evaluate an exact 24-row K4 tile.** At Q24, test a forced-only 24x64
+    tile mapped to six SIMD groups (three 8-row groups × two 32-column groups),
+    avoiding the current 8-row padded tail without an in-kernel skip branch.
+    Preserve K4 extraction, MCG conversion, K accumulation, FP32 output and
+    finalization bit-for-bit. Compare against 32x64/4SG across all eight
+    checkpoint shapes using two rotating buffers and two ten-sample weighted
+    A/B/A runs. Keep only if both clear `max(5%, weighted A/A spread)`; no model
+    load/default change and no claim of sub-300 ms full-model TTFT.
 
 ## Acceptance criteria
 

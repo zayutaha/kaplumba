@@ -582,6 +582,17 @@ forced-only unless both runs clear `max(5%, weighted A/A)`. No model or default
 change. Result: the tail-skip route lost 3.2–3.3% in both runs, so the
 temporary probe was removed; see `evidence/k4-tail-skip-q24.md`.
 
+### T5g32 — Evaluate a 24-row K4 tile
+
+At Q24, the current 32-row tile executes eight padded rows. Test a separate
+24x64/6SG tile: map three 8-row query fragments across three SIMD-group rows
+and divide the 64 output columns across two SIMD-group columns. Keep the full
+K4 decode and FP32 accumulation sequence, plus existing activation/weight
+staging and finalizer. Validate production dispatch and exact raw/final output
+bits at Q24 across eight checkpoint shapes and offset/guard cases, then run
+two weighted rotating-buffer A/B/A sweeps. Remove if it misses
+`max(5%, weighted A/A)`; automatic selection remains unchanged.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
