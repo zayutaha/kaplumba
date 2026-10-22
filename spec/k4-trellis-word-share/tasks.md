@@ -1,9 +1,10 @@
 # Tasks
 
-- [ ] **T1 — Add a forced-only one-word K4 decode clone**
+- [x] **T1 — Add a forced-only one-word K4 decode clone**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`.
   - Intent: replace two lane-local packed-word loads with one load plus a wrap-safe SIMD shuffle.
   - Verify: Metal pipeline compiles; K4/MCG and shape/query gates restrict the candidate; production route remains unchanged.
+  - Result: added forced-only variant 23, gated to K4/MCG, Q≤32 and N%64=0. Pipeline construction passed through the focused Metal test; no default route or buffer changed. Commit: pending.
 - [ ] **T2 — Prove output bits and dispatch**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence.
   - Intent: compare raw/final outputs on all eight model shapes and query boundaries with packed offsets/guards.

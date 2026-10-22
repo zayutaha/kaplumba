@@ -228,6 +228,8 @@ pub const GEMM_MMA_VARIANT_K4_16X64_4SG: u8 = 14;
 pub const GEMM_MMA_VARIANT_K4_24X64_6SG: u8 = 16;
 /// T5g34: forced-only K4 16x64 tile over eight SIMD groups.
 pub const GEMM_MMA_VARIANT_K4_16X64_8SG: u8 = 17;
+/// T5g41: forced-only K4 32x64 tile using a SIMD shuffle for K4 word sharing.
+pub const GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE: u8 = 23;
 /// T5g38: forced-only exact-row 24x64 K4 tile loading activations directly.
 pub const GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A: u8 = 20;
 const GEMM_MMA_K4_DECODE_FLAG: u32 = 1 << 31;
@@ -622,6 +624,8 @@ pub struct LinearKernels {
     gemm_mma_k4_32x64_2sg_pipeline: ComputePipelineState,
     /// T5d: 32 query rows x 64 columns on four SIMD groups, with K4/MCG decode.
     gemm_mma_k4_32x64_4sg_pipeline: ComputePipelineState,
+    /// T5g41: 32x64/4SG K4 decode with one packed-word load plus shuffle.
+    gemm_mma_k4_32x64_4sg_word_share_pipeline: ComputePipelineState,
     /// T5e: 32 query rows x 32 columns on four SIMD groups, with K4/MCG decode.
     gemm_mma_k4_32x32_4sg_pipeline: ComputePipelineState,
     /// T5g26: 16 query rows x 64 columns on four SIMD groups.
@@ -951,6 +955,8 @@ impl LinearKernels {
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x64_2sg")?;
         let gemm_mma_k4_32x64_4sg_pipeline =
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x64_4sg")?;
+        let gemm_mma_k4_32x64_4sg_word_share_pipeline =
+            pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x64_4sg_word_share")?;
         let gemm_mma_k4_32x32_4sg_pipeline =
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x32_4sg")?;
         let gemm_mma_k4_16x64_4sg_pipeline =
@@ -1058,6 +1064,7 @@ impl LinearKernels {
             gemm_mma_regpipe_k32_pipeline,
             gemm_mma_k4_32x64_2sg_pipeline,
             gemm_mma_k4_32x64_4sg_pipeline,
+            gemm_mma_k4_32x64_4sg_word_share_pipeline,
             gemm_mma_k4_32x32_4sg_pipeline,
             gemm_mma_k4_16x64_4sg_pipeline,
             gemm_mma_k4_16x64_8sg_pipeline,
@@ -5208,6 +5215,7 @@ impl LinearKernels {
             if (variant == GEMM_MMA_VARIANT_K4_128X64
                 || variant == GEMM_MMA_VARIANT_K4_32X64_2SG
                 || variant == GEMM_MMA_VARIANT_K4_32X64_4SG
+                || variant == GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE
                 || variant == GEMM_MMA_VARIANT_K4_32X32_4SG
                 || variant == GEMM_MMA_VARIANT_K4_16X64_4SG
                 || variant == GEMM_MMA_VARIANT_K4_16X64_8SG
@@ -5280,6 +5288,22 @@ impl LinearKernels {
                     Some((
                         GEMM_MMA_VARIANT_K4_32X64_4SG,
                         &self.gemm_mma_k4_32x64_4sg_pipeline,
+                        (out_features / 64) as u64,
+                        32,
+                        128,
+                    ))
+                }
+                GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE
+                    if queries <= 32
+                        && out_features % 64 == 0
+                        && self
+                            .gemm_mma_k4_32x64_4sg_word_share_pipeline
+                            .max_total_threads_per_threadgroup()
+                            >= 128 =>
+                {
+                    Some((
+                        GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE,
+                        &self.gemm_mma_k4_32x64_4sg_word_share_pipeline,
                         (out_features / 64) as u64,
                         32,
                         128,
