@@ -762,6 +762,7 @@ candidate fixture evidence is being frozen in T5a.
     Removed the timing probe; retained Q24 exactness coverage. Full suite:
     18 passed, 11 ignored; formatting passed. Evidence:
     `evidence/k4-64x64-tail-q24-{fail-first,run1,run2,clean-suite}.log`.
+  - Commit: `5729015c`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
