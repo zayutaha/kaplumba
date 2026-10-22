@@ -880,3 +880,22 @@ hot A/B/A runs with two rotating buffers and ten samples/shape measured
 forced-only synthetic result: no model loaded, no full TTFT claim/default
 change; candidate projection totals 510–522 ms. Evidence:
 `evidence/k4-24x64-q24*`.
+
+## T5g33 results — 48x64 Direct-A frozen-query sweep rejected
+
+Measured the existing exact 48x64/6SG Direct-A path against 64x64/8SG
+Direct-A at Q33/Q34/Q36/Q38/Q39/Q41/Q43/Q44/Q46 across all eight projection
+shapes, with two rotating packed-weight buffers, offset/guards, raw/final-bit
+checks and ten interleaved samples per shape. Both weighted runs were
+noise-adjusted independently. No Q passed `max(5%, weighted A/A spread)` in
+both runs. Run 1's only passes were Q34 (+15.048%, A/A 11.937%), Q39 (+7.490%,
+A/A 6.775%) and Q46 (+11.156%, A/A 7.902%); none repeated in run 2. Q51
+correctly fell back. Fail-first disabling the 48-row selector failed at the
+first dispatch assertion with observed variant 1, expected 13. The probe is
+kept ignored for reproducibility; no automatic/default routing changed. Full
+tile suite: 18 passed, 11 ignored; `cargo fmt --all -- --check` passed. No
+model load was attempted because available memory was below the repository's
+model-load safety threshold. Even the synthetic candidate chain was >600 ms,
+so it cannot demonstrate <300 ms end-to-end TTFT. Evidence:
+`evidence/k4-direct-a48-frozen-run1.log`, `evidence/k4-direct-a48-frozen-run2.log`,
+`evidence/k4-direct-a48-fail-first.log`, `evidence/k4-direct-a48-suite.log`.

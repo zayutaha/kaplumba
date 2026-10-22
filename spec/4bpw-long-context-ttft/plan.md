@@ -607,6 +607,10 @@ buffers and two A/B/A runs at each Q. At Q51, assert the 48-row route falls
 back. Preserve exact raw/final output checks and fail-first dispatch coverage.
 No default change/model load; reject any Q that misses `max(5%, weighted A/A)`.
 
+Outcome: no tested Q passed the threshold in both independent runs. Keep the
+route unpromoted; see `implementation_notes.md` T5g33 and the raw evidence
+files. Its synthetic projection chain remains far above the 300 ms target.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
