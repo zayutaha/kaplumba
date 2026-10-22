@@ -1111,3 +1111,12 @@ and −20.647%; Q16 −26.465% and −26.420%. Removed kernel, pipeline, selecto
 and probe. Clean suite: 18 passed, 13 ignored in 31.41 s. No model loaded.
 Evidence: `evidence/k4-16x128-16sg-{exactness,fail-first,run1,run2,
 clean-suite}.log`.
+
+## T5g47 planning — wider B staging padding
+
+T5g45's BSTRIDE64 showed mixed results: Q16 briefly crossed 300 ms, but did
+not clear the gain gate twice; Q14 improved only ~5% and remained ~396 ms.
+T5g47 tests BSTRIDE80, which rotates successive rows farther across banks than
+BSTRIDE72 but adds 1 KiB to the B stage. The unchanged K4 decode/MMA arithmetic
+makes exactness an invariant; only a repeatable speed gain under the target
+latency advances it.

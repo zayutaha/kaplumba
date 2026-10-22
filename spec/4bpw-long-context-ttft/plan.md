@@ -836,3 +836,15 @@ shapes with offset/guards and fail-first dispatch; then two weighted A/B/A runs
 against variant 17. Advance only if every run clears max(5%, A/A) and both Q
 projection totals are <300 ms. Otherwise remove it. No model load/default
 change.
+
+### T5g47 — Test 80-half padded B staging on the short tile
+
+T5g45 showed that BSTRIDE64 only gives an inconsistent small win and worsens
+bank layout. Test BSTRIDE80 to increase row-bank rotation while keeping the
+same logical 64-half data. It costs 1 KiB more staging than current BSTRIDE72;
+measure whether conflict reduction repays that footprint. Clone the qualified
+16x64/8SG KCHUNK64 kernel, change only BSTRIDE, and preserve decode/MMA/output
+order. Prove exactness and guards Q14/Q16 across all eight shapes, fail-first
+dispatch, then two weighted A/B/A runs against variant17. Keep only if every
+run clears max(5%, A/A) and both query totals are <300 ms. No model/default
+change.
