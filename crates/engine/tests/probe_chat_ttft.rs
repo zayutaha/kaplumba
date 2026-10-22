@@ -60,7 +60,7 @@ fn test_token_1_streamed_before_decode_loop() {
 
     // 3. Pipelined loop waits on previous step
     assert!(
-        in_loop.contains("previous.wait()"),
+        in_loop.contains("wait_and_measure_decode(&previous"),
         "loop must contain previous.wait() for step pipelining"
     );
 }

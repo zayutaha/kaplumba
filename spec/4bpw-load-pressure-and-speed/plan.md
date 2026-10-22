@@ -310,8 +310,9 @@ or documented after a decision; unsupported shapes retain the qualified route.
 | Path | Current behavior | Intended change if authorized and evidence warrants it |
 |---|---|---|
 | `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` | Shared tensor views, hot-page locking, arena-only `TextWeights::resident_bytes` used by model allocation reports | Accurate unique backing census; use registered unique backing in model allocation reports; protect cold exclusion and full hot locks |
-| `crates/engine/src/admission.rs`, `crates/engine/src/model.rs` | Admission sums vm_stat free, inactive, and purgeable counters; reports one requested-context peak; forced chat still requires successful host counters | Use parsed `top` unused supply for admission; report independent vm_stat page classes without adding overlaps; report startup and requested-context peaks; let forced load continue with a clear warning if host counters cannot be read |
+| `crates/engine/src/admission.rs`, `crates/engine/src/model.rs` | Admission sums vm_stat free, inactive, and purgeable counters; reports one requested-context peak; forced chat still requires successful host counters | Use parsed `top` unused supply for diagnostics; report independent vm_stat page classes without adding overlaps; report startup and requested-context peaks; forced interactive chat proceeds with a clear warning if host counters cannot be read |
 | `crates/cli/src/main.rs` | Chat forces load; prints a partial placement summary | Print the full mapped/locked/copied/registered census and preserve interactive continuation |
+| `crates/server/src/worker.rs` | Server worker loads through the non-forced `load_from_dir` path | Use the forced load path for interactive server chat, matching CLI behavior; memory estimates remain warnings |
 | `crates/engine/src/repack_manifest.rs` | Cached identities, full/probe hashing with 8 MiB buffer | Only a demonstrated bounded read/cache improvement |
 | `crates/engine/src/model.rs` | Fixed scratch, sparse staging, deferred decode, warmup | Phase observations, proven scratch aliases, actual submission reachability |
 | `crates/engine/src/gpu_cache.rs` | Bounded history, sequential growth, old/new replacement | Preserve semantics; reduce only a measured lifetime/migration cost |
@@ -325,7 +326,8 @@ or documented after a decision; unsupported shapes retain the qualified route.
 
 T1–T4 establish trustworthy demand/supply/phase evidence and protect the
 placement contract. T5–T8 test bounded memory reductions. T9 makes the physical
-fit decision. T10 establishes a valid speed attribution; T11–T17 qualify bounded
+fit decision. T10 establishes a valid speed attribution; T10b makes forced
+loading consistent across CLI/server chat; T11–T17 qualify bounded
 submission/linear/attention work. T18 integrates only individually qualified
 changes and records the final memory/speed verdict. Every implementation task
 requires its own tests, immediate checklist/notes update, and commit.
@@ -336,17 +338,54 @@ proves the Metal wired-page probe against a real 64 MiB `mlock` mutation.
 **T3b** hardens the archived evidence validator so it verifies phase names and
 order, OS sampling, lock reconciliation and raw run identity. **T3c** runs the
 updated frozen binary through the actual checkpoint lifecycle with an external
-100 ms OS sampler and confirms every phase plus lock/swap observations. Per the
-user's explicit instruction, T3c bypasses the host free-memory admission estimate
-for this measured forced load. It still uses GPUQ's single-run path and records
-pressure and swap without treating a successful load as a memory pass. T4 and
-later memory acceptance remain dependent on its evidence.
+100 ms OS sampler and confirms every phase plus lock/swap observations. T3c
+bypassed the host free-memory estimate for this measured forced load. The user's
+later clarification makes this the interactive chat policy across CLI and
+server; OS estimates and counter failures are warnings, not gates. The load
+still uses GPUQ's single-run path and records pressure and swap without treating
+successful loading as a memory pass. T4 and later memory acceptance remain
+dependent on its evidence.
+
+**T10 attribution design:** add a separate `KAPLUMBA_DECODE_TIMELINE=1`
+observation path to `ChatSession::turn_controlled` that leaves
+`KAPLUMBA_DECODE_PROFILE` off. The default interactive CLI and server chat share
+this entry point. It must not change the chat pipeline predicate or sparse
+embedding's deferred-submission gate. The existing command buffers complete at
+natural barriers; the encoder may read Metal GPU timestamps only after those
+waits, without creating stamped buffers or adding waits. Keep host encode time,
+GPU execution time, existing wait time, dispatch/buffer counts, effective cap,
+generated output count, and forward submissions as separate fields because
+pipelined host/GPU work overlaps. Count any EOS lookahead forward that was
+submitted but produced no returned token. Use the existing GEMV route trace and
+K4/K8 kernel attribution in separate diagnostic processes; they perturb the
+ordinary route and must not be presented as its stopwatch. Since T9 did not
+meet memory acceptance, label all resulting performance diagnostics
+pressure-limited.
+
+T10 touches `crates/engine/src/chat.rs` and
+`crates/engine/src/decode_profile.rs` in addition to
+`crates/kernels/src/encoder.rs`: chat owns the production turn/token lifecycle,
+and command-buffer timestamps are owned by the encoder. Its focused tests must
+prove no coarse mode forces synchronous execution, the timeline counter/parser
+is bounded, EOS lookahead is counted separately from emitted tokens, and the
+encoder can summarize only already-completed buffers. Existing route and
+per-kernel probes are used without altering K4/K8 dispatch logic.
+
+**T10b force-load clarification:** the user clarified that OS memory reports
+must not gate interactive chat loading. The CLI already passes `force_load`
+for `--chat`; the server worker currently calls the non-forced loader and can
+reject based on the host admission estimate. Change only the server worker to
+use `load_from_dir_with_force_load(..., true)`, preserving diagnostics,
+partial-lock warnings, and actual OS/allocation errors. Add a focused test that
+the server's interactive loader requests force mode and that host-counter or
+admission-estimate failure does not turn this into a refusal. Keep the memory
+fit verdict and lock-failure reporting unchanged.
 
 | Requirement | Tasks |
 |---|---|
 | R1 | T1, T3a, T3b, T3c, T4, T9 |
 | R2 | T1, T2, T3a, T3b, T3c, T9, T18 |
-| R3 | T1, T2, T4, T9, T18 |
+| R3 | T1, T2, T4, T9, T10b, T18 |
 | R4 | T3a, T3b, T3c, T4, T5, T6, T7, T8, T9 |
 | R5 | T4, T6, T7, T8, T9, T18 |
 | R6 | T10, T12, T14, T16, T17, T18 |

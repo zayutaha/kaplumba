@@ -1,8 +1,8 @@
 use std::ffi::c_void;
 
 use metal::{
-    Buffer, CommandBuffer, CommandQueue, ComputeCommandEncoder, ComputePipelineState,
-    MTLCommandBufferStatus, MTLSize,
+    Buffer, CommandBuffer, CommandBufferRef, CommandQueue, ComputeCommandEncoder,
+    ComputePipelineState, MTLCommandBufferStatus, MTLSize,
 };
 
 use crate::exl3::KernelError;
@@ -99,6 +99,9 @@ pub struct MetalEncoder<'q> {
     /// buffer releases its resources).
     stamped: Vec<(String, CommandBuffer)>,
     max_dispatches: u32,
+    gpu_timing_enabled: bool,
+    completed_gpu_timing: GpuExecutionSummary,
+    internal_wait_ms: f64,
 }
 
 /// `MTLCommandBuffer` GPU timestamps, which metal-rs 0.33 does not bind even
@@ -172,6 +175,66 @@ pub struct GpuStamp {
     /// i.e. how far the host ran ahead of (or behind) the GPU. 0.0 for the
     /// first buffer, which has no predecessor.
     pub gap_ms: f64,
+}
+
+/// Coarse GPU-clock totals for one encoder's command buffers. Timestamps are
+/// read only after the caller's existing wait; requesting this summary never
+/// submits, waits, or creates another command buffer.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct GpuExecutionSummary {
+    pub buffers_completed: usize,
+    pub buffers_without_timing: usize,
+    pub own_ms: f64,
+    pub first_start_s: Option<f64>,
+    pub last_end_s: Option<f64>,
+}
+
+impl GpuExecutionSummary {
+    fn include(&mut self, buffer: &CommandBufferRef) {
+        if buffer.status() != MTLCommandBufferStatus::Completed {
+            self.buffers_without_timing += 1;
+            return;
+        }
+        let start_s = buffer.gpu_start_time();
+        let end_s = buffer.gpu_end_time();
+        if !(start_s.is_finite() && end_s.is_finite() && start_s > 0.0 && end_s > start_s) {
+            self.buffers_without_timing += 1;
+            return;
+        }
+        self.buffers_completed += 1;
+        self.own_ms += (end_s - start_s) * 1e3;
+        self.first_start_s = Some(
+            self.first_start_s
+                .map_or(start_s, |value| value.min(start_s)),
+        );
+        self.last_end_s = Some(self.last_end_s.map_or(end_s, |value| value.max(end_s)));
+    }
+
+    pub fn merge(&mut self, other: Self) {
+        self.buffers_completed += other.buffers_completed;
+        self.buffers_without_timing += other.buffers_without_timing;
+        self.own_ms += other.own_ms;
+        if let Some(start_s) = other.first_start_s {
+            self.first_start_s = Some(
+                self.first_start_s
+                    .map_or(start_s, |value| value.min(start_s)),
+            );
+        }
+        if let Some(end_s) = other.last_end_s {
+            self.last_end_s = Some(self.last_end_s.map_or(end_s, |value| value.max(end_s)));
+        }
+    }
+
+    pub fn span_ms(self) -> Option<f64> {
+        self.last_end_s
+            .zip(self.first_start_s)
+            .map(|(end, start)| (end - start) * 1e3)
+    }
+
+    /// Includes gaps between command buffers; this is not GPU execution time.
+    pub fn gap_ms(self) -> Option<f64> {
+        self.span_ms().map(|span| (span - self.own_ms).max(0.0))
+    }
 }
 
 /// Report a non-`Completed` command buffer with the label it carries.
@@ -305,7 +368,39 @@ impl<'q> MetalEncoder<'q> {
             command_buffers: 1,
             stamped: Vec::new(),
             max_dispatches: max_dispatches_per_buffer(),
+            gpu_timing_enabled: false,
+            completed_gpu_timing: GpuExecutionSummary::default(),
+            internal_wait_ms: 0.0,
         })
+    }
+
+    /// Enable timestamp reads for buffers that complete at existing natural
+    /// waits. This does not change command-buffer submission or wait behavior.
+    pub fn enable_gpu_timing(&mut self) {
+        self.gpu_timing_enabled = true;
+    }
+
+    /// Return the effective dispatch cap after caller-specific overrides.
+    pub fn dispatch_limit_per_buffer(&self) -> u32 {
+        self.max_dispatches
+    }
+
+    /// Time spent in encoder-owned barriers, measured only when GPU timing was
+    /// explicitly enabled for diagnostics.
+    pub fn internal_wait_ms(&self) -> f64 {
+        self.internal_wait_ms
+    }
+
+    /// Summarize completed buffers after the caller's normal `wait`.
+    pub fn gpu_execution_summary(&self) -> Option<GpuExecutionSummary> {
+        if !self.gpu_timing_enabled {
+            return None;
+        }
+        let mut summary = self.completed_gpu_timing;
+        for buffer in &self.in_flight {
+            summary.include(buffer);
+        }
+        Some(summary)
     }
 
     /// Override the dispatch limit before rolling to a new command buffer.
@@ -646,6 +741,9 @@ impl<'q> MetalEncoder<'q> {
             if self.in_flight.len() > max_in_flight() {
                 let oldest = self.in_flight.remove(0);
                 oldest.wait_until_completed();
+                if self.gpu_timing_enabled {
+                    self.completed_gpu_timing.include(&oldest);
+                }
             }
         }
         self.rearm();
@@ -704,14 +802,24 @@ impl<'q> MetalEncoder<'q> {
     /// empty command buffer on the same queue and waiting for it retires all
     /// earlier committed work in queue order.
     pub fn flush_and_wait_queue(&mut self) -> Result<(), KernelError> {
+        let started = self.gpu_timing_enabled.then(std::time::Instant::now);
         self.ensure_deferred_inputs_staged()?;
         self.end();
         self.submit_deferred();
         self.command_buffer.commit();
         for buffer in std::mem::take(&mut self.in_flight) {
             buffer.wait_until_completed();
+            if self.gpu_timing_enabled {
+                self.completed_gpu_timing.include(&buffer);
+            }
         }
         self.command_buffer.wait_until_completed();
+        if self.gpu_timing_enabled {
+            self.completed_gpu_timing.include(&self.command_buffer);
+            if let Some(started) = started {
+                self.internal_wait_ms += started.elapsed().as_secs_f64() * 1e3;
+            }
+        }
         if self.command_buffer.status() != MTLCommandBufferStatus::Completed {
             return Err(command_failed(&self.command_buffer));
         }
@@ -1194,6 +1302,46 @@ kernel void mark(device uint* out [[buffer(0)]],
             );
         }
         encoder.abandon();
+    }
+
+    #[test]
+    fn opt_in_gpu_summary_reads_completed_rolls_without_changing_the_route() {
+        let Some((_device, queue, pipeline, out)) = burn_context() else {
+            return;
+        };
+        let mut encoder = MetalEncoder::new(&queue).expect("encoder");
+        assert_eq!(encoder.gpu_execution_summary(), None);
+        encoder.enable_gpu_timing();
+        encoder.defer_submissions();
+        encoder.set_max_dispatches(1);
+        for _ in 0..9 {
+            burn(&mut encoder, &pipeline, &out, CHEAP_ITERS);
+        }
+        let expected_buffers = encoder.command_buffers_created();
+        assert_eq!(encoder.dispatches_encoded(), 9);
+        assert_eq!(encoder.deferred.len(), 9);
+        assert!(
+            encoder
+                .deferred
+                .iter()
+                .all(|buffer| { buffer.status() == MTLCommandBufferStatus::NotEnqueued })
+        );
+        encoder.mark_deferred_inputs_staged().expect("stage marker");
+        encoder.commit_terminal().expect("terminal commit");
+        encoder.wait();
+
+        let summary = encoder
+            .gpu_execution_summary()
+            .expect("opt-in timing summary");
+        assert_eq!(
+            summary.buffers_completed + summary.buffers_without_timing,
+            expected_buffers,
+            "every submitted buffer must be accounted for, including rolls retired by existing back-pressure"
+        );
+        assert!(summary.buffers_completed > 0);
+        assert!(summary.own_ms > 0.0);
+        assert!(summary.span_ms().unwrap() >= summary.own_ms);
+        assert!(summary.gap_ms().unwrap() >= 0.0);
     }
 
     #[test]

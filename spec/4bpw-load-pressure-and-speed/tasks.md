@@ -8,9 +8,10 @@ Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
 T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
 complete (`62b6cc66`); T5 is complete (`3855b729`); T6 (`b25d176b`),
-T7 (`92743ff6`), T8 (`53772000`), and T9 (`cfbaea0d`) are complete. T10–T18
-remain future work.
-The user authorized T3c's forced load despite the host free-memory estimate;
+T7 (`92743ff6`), T8 (`53772000`), and T9 (`cfbaea0d`) are complete. T10 is
+in progress; T10b and T11–T18 remain.
+The user authorized T3c's forced load despite the host free-memory estimate and
+has now directed that OS memory reports never gate interactive chat loading;
 GPUQ serialization and measurement remain mandatory.
 
 Execute one task at a time. For each task,
@@ -148,15 +149,32 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   enough to pass. Full evidence and instrumentation caveat are in `evidence/t9/`.
   **Commit:** `cfbaea0d`.
 
-- [ ] **T10 — Attribute actual default chat execution.** Files:
-  `crates/engine/src/model.rs`, `crates/engine/src/decode_profile.rs`, and
-  evidence/notes. Obtain a bounded coarse timeline without disabling deferred
-  sparse submission. Record actual K4/K8 PSOs, effective caps, buffer/dispatch
-  counts, CPU encoding, GPU execution, waits and page events; collect per-kernel
-  attribution separately. Validate route/measurement mutations, profiler
-  perturbation, token/forward counts and EOS lookahead accounting. If T9 fails,
-  label performance diagnostics as pressure-limited and keep release gates open.
-  **Dependency:** T9 verdict. **Commit:** unassigned.
+- [x] **T10 — Attribute actual default chat execution.** Files:
+  `crates/engine/src/chat.rs`,
+  `crates/engine/src/decode_profile.rs`, `crates/kernels/src/encoder.rs`,
+  focused tests, and evidence/notes. Add a bounded `KAPLUMBA_DECODE_TIMELINE=1`
+  report to the shared interactive CLI/server `ChatSession` path; it observes
+  already-completed command buffers and does not add GPU
+  boundaries/waits or disable the default deferred sparse route. Record effective
+  caps, buffer/dispatch counts, CPU encode time, GPU execution, existing wait
+  time, generated tokens and submitted forwards separately. Trace actual K4/K8
+  PSOs and collect per-kernel attribution in separate diagnostic runs. Test the
+  normal route is still reachable, measurement and route mutations are detected,
+  profiler perturbation is disclosed, and EOS lookahead forwards do not inflate
+  generated-token counts. T9 failed, so performance diagnostics stay
+  pressure-limited. A/B/A output was identical; default timeline route remained
+  pipelined and reported 31 submitted forwards for 32 emitted tokens.
+  Full tests, separate GEMV/kernel diagnostics and mutation failures are in
+  `evidence/t10/summary.md`. **Dependency:** T9 verdict. **Commit:** pending.
+
+- [ ] **T10b — Force server chat loading past OS memory estimates.** Files:
+  `crates/server/src/worker.rs` and focused server/engine tests. The CLI already
+  forces interactive chat loading; switch the server worker from
+  `load_from_dir` to `load_from_dir_with_force_load(..., true)`. Preserve host
+  diagnostics, partial-lock warnings, and real OS/allocation errors. Test that
+  the server path requests force mode and host admission failure cannot reject
+  the interactive load; mutate the force argument and prove the test fails.
+  **Dependency:** T2. **Commit:** unassigned.
 
 - [ ] **T11 — Qualify chat prefill submission.** Files:
   `crates/engine/src/model.rs`, focused engine chat/encoder tests.

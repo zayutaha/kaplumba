@@ -930,7 +930,10 @@ fn reading_a_staged_token_requires_waiting_on_its_encoder_first() {
     // test fail on the comment. Both filters are load-bearing.
     let wait_at = turn
         .lines()
-        .position(|line| !line.trim_start().starts_with("//") && line.trim() == "previous.wait();")
+        .position(|line| {
+            !line.trim_start().starts_with("//")
+                && line.contains("wait_and_measure_decode(&previous")
+        })
         .expect("chat.rs must wait on the previous encoder");
     let read_at = turn
         .lines()

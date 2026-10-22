@@ -67,7 +67,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
-use kaplumba_kernels::encoder::{GpuStamp, MetalEncoder};
+use kaplumba_kernels::encoder::{GpuExecutionSummary, GpuStamp, MetalEncoder};
 
 use crate::model::ModelError;
 
@@ -80,6 +80,231 @@ pub enum Mode {
     Step,
     /// Every kernel boundary; the attribution.
     Kernel,
+}
+
+/// Bounded observer for the ordinary interactive chat route. Unlike the
+/// stamped `step`/`kernel` profilers, this reads timestamps only after the
+/// route's existing waits and never selects a different submission path.
+#[derive(Debug, Default)]
+pub struct CoarseDecodeTimeline {
+    enabled: bool,
+    pub route_perturbed: bool,
+    pub route_pipelined: bool,
+    pub prefill_tokens: usize,
+    pub prefill_ms: f64,
+    pub forwards_encoded: usize,
+    pub forwards_submitted: usize,
+    pub forwards_discarded: usize,
+    pub eos_lookahead_submitted: usize,
+    pub eos_lookahead_discarded: usize,
+    pub generated_tokens: usize,
+    pub stopped_on_eos: bool,
+    pub command_buffers_created: usize,
+    pub dispatches: usize,
+    pub dispatch_cap_min: Option<u32>,
+    pub dispatch_cap_max: Option<u32>,
+    pub host_encode_ms: f64,
+    pub host_wait_ms: f64,
+    pub gpu: GpuExecutionSummary,
+}
+
+fn route_perturbed(mode: Mode, configured: impl IntoIterator<Item = bool>) -> bool {
+    mode != Mode::Off || configured.into_iter().any(|set| set)
+}
+
+fn is_route_override_key(key: &str) -> bool {
+    // The 32x64 four-SIMD-group tile is the normal interactive chat default,
+    // set by the CLI before ChatSession is constructed. Other K4/K8 flags are
+    // opt-in diagnostics or experiments and can change route selection.
+    (key.starts_with("KAPLUMBA_K4_")
+        && !matches!(key, "KAPLUMBA_K4_SMALL_PREFILL" | "KAPLUMBA_K4_32X64_4SG"))
+        || key.starts_with("KAPLUMBA_K8_")
+        || matches!(
+            key,
+            "KAPLUMBA_OWN_GEMV" | "KAPLUMBA_REPACKED_GEMV" | "KAPLUMBA_LEGACY_GEMV"
+        )
+}
+
+impl CoarseDecodeTimeline {
+    pub fn from_env() -> Self {
+        let enabled = std::env::var("KAPLUMBA_DECODE_TIMELINE")
+            .map(|value| value.trim() == "1")
+            .unwrap_or(false);
+        if !enabled {
+            return Self::default();
+        }
+        let route_perturbed = route_perturbed(
+            active_mode(),
+            [
+                "KAPLUMBA_NO_PIPELINE",
+                "KAPLUMBA_GPU_PROFILE",
+                "KAPLUMBA_GPU_PROFILE_DECODE",
+                "KAPLUMBA_PROFILE_PHASES",
+                "KAPLUMBA_TOKEN_TIMING",
+                "KAPLUMBA_MAX_IN_FLIGHT",
+                "KAPLUMBA_MAX_DISPATCHES_PER_BUFFER",
+                "KAPLUMBA_DECODE_MAX_DISPATCHES_PER_BUFFER",
+                "KAPLUMBA_K4_SIMD_ROWS",
+                "KAPLUMBA_K4_FUSED_QKV_EXPERIMENT",
+                "KAPLUMBA_TRACE_GEMV",
+            ]
+            .map(|name| std::env::var_os(name).is_some())
+            .into_iter()
+            .chain(std::iter::once(std::env::vars_os().any(|(key, _)| {
+                let Some(key) = key.to_str() else {
+                    return false;
+                };
+                is_route_override_key(key)
+            }))),
+        );
+        Self {
+            enabled,
+            route_perturbed,
+            ..Self::default()
+        }
+    }
+
+    pub fn enabled(&self) -> bool {
+        self.enabled
+    }
+
+    pub fn set_route(&mut self, pipelined: bool) {
+        if self.enabled {
+            self.route_pipelined = pipelined;
+        }
+    }
+
+    pub fn record_prefill(&mut self, tokens: usize, elapsed_ms: f64) {
+        if self.enabled {
+            self.prefill_tokens = tokens;
+            self.prefill_ms = elapsed_ms;
+        }
+    }
+
+    pub fn record_encoded_forward(
+        &mut self,
+        dispatches: usize,
+        buffers: usize,
+        dispatch_cap: u32,
+        elapsed_ms: f64,
+        internal_wait_ms: f64,
+    ) {
+        if !self.enabled {
+            return;
+        }
+        self.forwards_encoded += 1;
+        self.dispatches += dispatches;
+        self.command_buffers_created += buffers;
+        self.host_encode_ms += (elapsed_ms - internal_wait_ms).max(0.0);
+        self.host_wait_ms += internal_wait_ms;
+        self.dispatch_cap_min = Some(
+            self.dispatch_cap_min
+                .map_or(dispatch_cap, |v| v.min(dispatch_cap)),
+        );
+        self.dispatch_cap_max = Some(
+            self.dispatch_cap_max
+                .map_or(dispatch_cap, |v| v.max(dispatch_cap)),
+        );
+    }
+
+    pub fn record_submitted_forward(&mut self) {
+        if self.enabled {
+            self.forwards_submitted += 1;
+        }
+    }
+
+    pub fn record_discarded_forward(&mut self) {
+        if self.enabled {
+            self.forwards_discarded += 1;
+        }
+    }
+
+    pub fn record_eos_lookahead_submitted(&mut self) {
+        if self.enabled {
+            self.eos_lookahead_submitted += 1;
+        }
+    }
+
+    pub fn record_eos_lookahead_discarded(&mut self) {
+        if self.enabled {
+            self.eos_lookahead_discarded += 1;
+            self.forwards_discarded += 1;
+        }
+    }
+
+    pub fn record_output_token(&mut self) {
+        if self.enabled {
+            self.generated_tokens += 1;
+        }
+    }
+
+    pub fn record_eos(&mut self) {
+        if self.enabled {
+            self.stopped_on_eos = true;
+        }
+    }
+
+    pub fn record_wait(&mut self, elapsed_ms: f64, gpu: Option<GpuExecutionSummary>) {
+        if !self.enabled {
+            return;
+        }
+        self.host_wait_ms += elapsed_ms;
+        if let Some(gpu) = gpu {
+            self.gpu.merge(gpu);
+        }
+    }
+
+    pub fn render(&self) -> String {
+        if !self.enabled {
+            return String::new();
+        }
+        let cap =
+            |value: Option<u32>| value.map_or_else(|| "unavailable".to_string(), |v| v.to_string());
+        format!(
+            concat!(
+                "\n=== DECODE TIMELINE (KAPLUMBA_DECODE_TIMELINE=1) ===\n",
+                "dt_memory_gate=unmet_t9_pressure_limited dt_route={} dt_route_perturbed={}\n",
+                "dt_prefill_tokens={} dt_prefill_ms={:.3}\n",
+                "dt_generated_tokens={} dt_stopped_on_eos={} dt_forwards_encoded={}\n",
+                "dt_forwards_submitted={} dt_forwards_discarded={}\n",
+                "dt_eos_lookahead_submitted={} dt_eos_lookahead_discarded={}\n",
+                "dt_command_buffers_created={} dt_dispatches={} dt_dispatch_cap_min={} dt_dispatch_cap_max={}\n",
+                "dt_host_encode_ms={:.3} dt_host_wait_ms={:.3}\n",
+                "dt_gpu_buffers_completed={} dt_gpu_buffers_without_timing={} dt_gpu_own_ms={:.3}\n",
+                "dt_gpu_span_ms={} dt_gpu_gap_ms={} instrumentation=read_existing_completion_timestamps\n",
+            ),
+            if self.route_pipelined {
+                "pipelined"
+            } else {
+                "barrier"
+            },
+            self.route_perturbed,
+            self.prefill_tokens,
+            self.prefill_ms,
+            self.generated_tokens,
+            self.stopped_on_eos,
+            self.forwards_encoded,
+            self.forwards_submitted,
+            self.forwards_discarded,
+            self.eos_lookahead_submitted,
+            self.eos_lookahead_discarded,
+            self.command_buffers_created,
+            self.dispatches,
+            cap(self.dispatch_cap_min),
+            cap(self.dispatch_cap_max),
+            self.host_encode_ms,
+            self.host_wait_ms,
+            self.gpu.buffers_completed,
+            self.gpu.buffers_without_timing,
+            self.gpu.own_ms,
+            self.gpu
+                .span_ms()
+                .map_or_else(|| "unavailable".to_string(), |v| format!("{v:.3}")),
+            self.gpu
+                .gap_ms()
+                .map_or_else(|| "unavailable".to_string(), |v| format!("{v:.3}")),
+        )
+    }
 }
 
 /// Per-step samples retained for the median/quartiles. A 8192-token decode
@@ -607,6 +832,70 @@ pub fn report() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn coarse_timeline_separates_eos_lookahead_from_output_tokens() {
+        let mut timeline = CoarseDecodeTimeline {
+            enabled: true,
+            route_pipelined: true,
+            ..CoarseDecodeTimeline::default()
+        };
+        timeline.record_encoded_forward(400, 2, 500, 2.5, 0.0);
+        timeline.record_encoded_forward(400, 2, 500, 2.4, 0.0);
+        timeline.record_submitted_forward();
+        timeline.record_submitted_forward();
+        timeline.record_output_token();
+        timeline.record_eos_lookahead_discarded();
+        timeline.record_eos();
+
+        let report = timeline.render();
+        assert!(report.contains("dt_generated_tokens=1 dt_stopped_on_eos=true"));
+        assert!(report.contains("dt_forwards_encoded=2"));
+        assert!(report.contains("dt_forwards_submitted=2 dt_forwards_discarded=1"));
+        assert!(report.contains("dt_eos_lookahead_submitted=0 dt_eos_lookahead_discarded=1"));
+        assert!(
+            report.contains("dt_dispatches=800 dt_dispatch_cap_min=500 dt_dispatch_cap_max=500")
+        );
+    }
+
+    #[test]
+    fn coarse_timeline_splits_encoder_backpressure_from_encode_time() {
+        let mut timeline = CoarseDecodeTimeline {
+            enabled: true,
+            ..CoarseDecodeTimeline::default()
+        };
+        timeline.record_encoded_forward(10, 2, 50, 9.0, 4.0);
+        timeline.record_wait(6.0, None);
+        assert_eq!(timeline.host_encode_ms, 5.0);
+        assert_eq!(timeline.host_wait_ms, 10.0);
+        let report = timeline.render();
+        assert!(report.contains("dt_host_encode_ms=5.000 dt_host_wait_ms=10.000"));
+    }
+
+    #[test]
+    fn timeline_route_perturbation_gate_detects_sync_and_route_overrides() {
+        assert!(!route_perturbed(Mode::Off, [false, false, false]));
+        assert!(route_perturbed(Mode::Step, [false]));
+        assert!(route_perturbed(Mode::Kernel, [false]));
+        assert!(route_perturbed(Mode::Off, [false, true, false]));
+        assert!(!is_route_override_key("KAPLUMBA_K4_32X64_4SG"));
+        assert!(!is_route_override_key("KAPLUMBA_K4_SMALL_PREFILL"));
+        assert!(is_route_override_key("KAPLUMBA_K4_SIMD_ROWS"));
+        assert!(is_route_override_key("KAPLUMBA_K8_EXPERIMENT"));
+        assert!(is_route_override_key("KAPLUMBA_REPACKED_GEMV"));
+    }
+
+    #[test]
+    fn disabled_coarse_timeline_is_a_no_op() {
+        let mut timeline = CoarseDecodeTimeline::default();
+        timeline.record_encoded_forward(1, 1, 50, 1.0, 0.0);
+        timeline.record_submitted_forward();
+        timeline.record_output_token();
+        assert!(timeline.render().is_empty());
+        assert_eq!(timeline.forwards_encoded, 0);
+        assert_eq!(timeline.forwards_submitted, 0);
+        assert_eq!(timeline.generated_tokens, 0);
+    }
 
     fn stamp(start_s: f64, end_s: f64) -> GpuStamp {
         GpuStamp {

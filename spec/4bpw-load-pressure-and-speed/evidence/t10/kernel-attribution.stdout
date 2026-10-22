@@ -1,0 +1,5 @@
+kaplumba chat (model loaded in 1600 ms, 32k context). commands: /help /exit (/quit) /reset /history /stats
+> 1,
+[ttft: 536 ms, 21.62 tok/s last turn, 21.62 tok/s session, turn 1: 24 prefill + 2 generated, 25 ctx]
+> 1 turns, 24 prefill + 2 generated tokens in 0.1 s decode
+decode: 21.62 tok/s (session average)

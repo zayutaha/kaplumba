@@ -971,3 +971,42 @@ CARGO_TARGET_DIR=/private/tmp/kaplumba-target-baseline cargo clean
 CARGO_TARGET_DIR=/private/tmp/kaplumba-target-baseline cargo test --release -p kaplumba-engine --test t9_memory_matrix --no-run
 KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" scripts/gpuq try -- /usr/bin/time -l <t9-matrix-binary> --ignored --exact memory_matrix --nocapture --test-threads=1
 ```
+
+## T10 — Default chat decode attribution
+
+Added `KAPLUMBA_DECODE_TIMELINE=1` to `ChatSession::turn_controlled` and the
+shared `MetalEncoder` without changing the default pipeline predicate,
+submission gate, or any arithmetic. The observer reads GPU timestamps only
+after existing natural waits and counts encode, submissions, outputs, waits,
+dispatches and buffer caps independently. A/B/A check (ordinary desktop open,
+32 generated tokens, seed 42) had identical streamed output; TTFT was
+503/506/504 ms and decode was 14.05/14.08/14.07 tok/s. These are an observer
+check, not a gain; T9's pressure/swap acceptance failed, so they remain
+pressure-limited.
+
+Corrected route-label classification: CLI sets `KAPLUMBA_K4_32X64_4SG` as the
+normal chat default. It is not an experimental route override. The timeline
+reported `pipelined`, `route_perturbed=false`, 31 submissions for 32 emitted
+tokens, 163 buffers, 58,559 dispatches, 172.430 ms host encode, 2,097.883 ms
+existing waits, and a 2,271.678 ms GPU span. A separate actual GEMV trace found
+`linear_gemv_ishizuki_k<unknown>` and
+`linear_gemv_ishizuki_k4_colmajor_w2_exact_bench`. The separate per-kernel
+profiler showed largest decode shares in down/up/gate projections and output
+projection, but its synchronous profiling boundaries invalidate wall rate.
+Raw logs, host samples, model/binary identity and commands are under
+`evidence/t10/summary.md`.
+
+Coverage was mutation-tested. Removing the default-tile exemption failed the
+route classifier assertion; adding the timeline flag to the pipeline selector
+failed the chat source/route assertion with a diagnostic. Both changes were
+restored and normal tests passed. The Metal encoder unit test also confirms
+timestamp reads do not submit or wait. `cargo fmt`, decode-profile unit tests,
+the deferred encoder Metal test, full `multi_turn_chat`, TTFT probe tests,
+staged-row host-operation test, and release CLI build passed. Existing compiler
+warnings remain unrelated.
+
+User scope update, 2026-10-22: host memory reports are warnings/evidence and
+must never gate interactive chat load attempts. CLI chat already uses the force
+path; server worker still uses `load_from_dir` and can refuse at admission. This
+discrepancy is isolated as T10b, with product changes deferred until T10's
+commit. Server force behavior must keep partial-lock and OS errors visible.

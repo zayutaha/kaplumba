@@ -620,7 +620,7 @@ fn the_pipelined_chat_loop_encodes_before_it_waits_and_commits_after() {
         .find("forward_step_pipelined(")
         .expect("the pipelined loop must encode a step");
     let wait = pipelined
-        .find("previous.wait()")
+        .find("wait_and_measure_decode(&previous")
         .expect("the pipelined loop must wait on the previous encoder");
     let stage = pipelined
         .find("stage_pipelined_embedding_row(&mut enc")
@@ -681,6 +681,40 @@ fn the_pipelined_chat_loop_encodes_before_it_waits_and_commits_after() {
     assert!(
         defer < forward && wait_guard < queue_wait,
         "sparse decode must defer work without an unconditional nested queue wait"
+    );
+}
+
+#[test]
+fn coarse_timeline_observation_does_not_select_a_sync_or_barrier_route() {
+    let chat_src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("chat.rs");
+    let predicate = chat_src
+        .split("let pipelined =")
+        .nth(1)
+        .and_then(|tail| tail.split('{').next())
+        .expect("chat pipeline selector");
+    assert!(predicate.contains("KAPLUMBA_NO_PIPELINE"));
+    assert!(
+        !predicate.contains("DECODE_TIMELINE"),
+        "the diagnostic flag must not disable the default pipelined chat path"
+    );
+    assert!(chat_src.contains("enc.enable_gpu_timing()"));
+
+    let model_src = std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("model.rs");
+    let forward = model_src
+        .split("pub fn forward_step_pipelined(")
+        .nth(1)
+        .and_then(|tail| tail.split("pub fn stage_pipelined_embedding_row").next())
+        .expect("pipelined forward body");
+    let sync_gate = forward
+        .split("let profiling_forces_sync =")
+        .nth(1)
+        .and_then(|tail| tail.split(';').next())
+        .expect("sparse submission sync gate");
+    assert!(
+        !sync_gate.contains("DECODE_TIMELINE"),
+        "the coarse observer must not disable deferred sparse embedding submission"
     );
 }
 
@@ -759,14 +793,14 @@ fn a_staged_token_is_read_after_its_encoder_is_waited_on() {
         .expect("pipelined decode loop");
 
     let wait = pipelined
-        .find("previous.wait()")
+        .find("wait_and_measure_decode(&previous")
         .expect("wait on the previous encoder");
     let read = pipelined
         .find("read_host_token(step - 1)")
         .expect("read of the staged token");
     assert!(
         wait < read,
-        "read_host_token at offset {read} precedes previous.wait() at offset {wait}. \
+        "read_host_token at offset {read} precedes the natural wait at offset {wait}. \
          read_host_token is a raw contents() read of GPU-written memory with no \
          synchronisation of its own; this ordering was a shipped bug."
     );

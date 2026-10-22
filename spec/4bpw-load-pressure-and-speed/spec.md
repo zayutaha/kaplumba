@@ -14,7 +14,9 @@ Explain and reduce the memory pressure caused by loading the existing Gxma
 4-bit model on the 24 GiB M4 Pro, with the user's ordinary desktop applications
 open, then improve ordinary decode and prefill using measured, bitwise exact
 changes. Qualify conversations up to **20,000 total tokens**, including replies.
-Keep actual hot-weight locking and warning-and-continue interactive loading.
+Keep actual hot-weight locking and always attempt interactive loading regardless
+of host-reported memory availability; use OS memory observations as warnings
+and evidence, not as a load gate.
 Distinguish new swapping, compression, temporary loading peaks, and the minimum
 resident working set; disclose any configuration that cannot physically meet
 the green-pressure target under these constraints.
@@ -30,12 +32,14 @@ The user confirmed the following after the AGENTS.md clarification interview:
   decode and prefill gains. There is no newly promised absolute tok/s target.
 - The supported test boundary is 20,000 total conversation tokens. Ordinary
   desktop use is the acceptance workload; a quiet-machine control is separate.
-- Retain real locks for hot weights. Retain forced interactive loading with a
-  warning when memory is insufficient.
+- Retain real locks for hot weights. Always attempt interactive CLI and server
+  chat loading regardless of OS-reported memory availability or admission
+  estimate. Keep warning and memory diagnostics; do not refuse based on them.
 - Preserve bit-for-bit logits and same-seed output. Ordinary autoregressive
   decoding only; no speculation or KV quantization.
-- Deliver `spec.md`, `plan.md`, `tasks.md`, and investigation notes; diagnostic
-  code is allowed, product changes are not.
+- The initially requested deliverable was the four spec documents only. The
+  user later explicitly authorized implementation; follow the ordered tasks
+  below, committing each independently.
 
 The installed primary diagnostic checkpoint is
 `~/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020`: EXL3 K4/MCG
@@ -94,9 +98,11 @@ overhead. It cannot guarantee green pressure under arbitrary desktop demand.
 Consequently, fixing an accounting bug or shaving a small scratch allocation
 cannot alone prove that this workload fits. A measured physical deficit must
 remain explicit; loading successfully is not the memory acceptance criterion.
-The user authorized the T3c diagnostic to bypass the host-memory admission
-estimate. This authorizes the one measured forced load, not a claim that the
-workload meets the green-pressure or no-new-swap acceptance target.
+The user initially authorized T3c to bypass the host-memory admission estimate,
+then clarified that interactive chat should always force the load. OS memory
+estimates and failed counter collection are diagnostic only and do not gate the
+attempt. This does not claim that the workload meets the green-pressure or
+no-new-swap acceptance target.
 
 ## Requirements
 
@@ -111,9 +117,10 @@ workload meets the green-pressure or no-new-swap acceptance target.
    accounting, unique locked pages, and allocations. Neither `ru_maxrss`,
    charged `phys_footprint`, Metal allocation size, nor arena size alone is a
    complete physical-memory budget. Never add overlapping counters/aliases.
-3. **R3 — Preserve loading and locking semantics.** Continue interactive loading
-   with a clear warning, retain successful locks through model lifetime, and
-   report requested/locked/failed/evictable bytes accurately. A failed lock must
+3. **R3 — Preserve loading and locking semantics.** Always attempt interactive
+   CLI and server loading regardless of OS memory estimates, with a clear
+   warning; retain successful locks through model lifetime, and report
+   requested/locked/failed/evictable bytes accurately. A failed lock must
    remain visible. Memory qualification requires the entire selected hot set
    actually locked; warning-and-continue behavior must still work on shortage.
 4. **R4 — Reduce evidenced overhead first.** Measure verification cache effects,
@@ -128,6 +135,8 @@ workload meets the green-pressure or no-new-swap acceptance target.
 6. **R6 — Improve the actual decode route.** Attribute unprofiled ordinary chat
    decode before selecting experiments. Verify sparse-row staging, deferred
    submission, effective command-buffer limits, K4 layer and K8 head routing.
+   T10's opt-in coarse timeline must observe existing command-buffer completions
+   without adding boundaries, waits, or disabling deferred sparse submission.
    Rank submission changes and existing exact QKV/transform candidates before
    another unbounded kernel search. Record speed with and without long history.
 7. **R7 — Improve actual prefill and TTFT.** Benchmark short rendered chat turns

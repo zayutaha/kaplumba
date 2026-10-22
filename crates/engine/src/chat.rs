@@ -358,6 +358,24 @@ fn argmax_logits(logits: &[u16]) -> u32 {
     best as u32
 }
 
+fn wait_and_measure_decode(
+    encoder: &kaplumba_kernels::encoder::MetalEncoder<'_>,
+    timeline: &mut crate::decode_profile::CoarseDecodeTimeline,
+    measure_wall: bool,
+) -> f64 {
+    if !timeline.enabled() && !measure_wall {
+        encoder.wait();
+        return 0.0;
+    }
+    let started = std::time::Instant::now();
+    encoder.wait();
+    let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+    if timeline.enabled() {
+        timeline.record_wait(elapsed_ms, encoder.gpu_execution_summary());
+    }
+    elapsed_ms
+}
+
 /// One conversation: owns the turn counter and the transcript, borrows the
 /// model and tokenizer. The GPU KV cache persists across turns — that is the
 /// whole feature — so `turn` only ever prefills the new turn's tokens at their
@@ -843,6 +861,7 @@ impl<'a> ChatSession<'a> {
         C: FnMut() -> bool,
     {
         let turn_started = std::time::Instant::now();
+        let mut decode_timeline = crate::decode_profile::CoarseDecodeTimeline::from_env();
         let mut ttft_trace = TtftTrace::from_env();
         if !self.cache_valid {
             let restore_started = ttft_trace.enabled.then(std::time::Instant::now);
@@ -891,14 +910,19 @@ impl<'a> ChatSession<'a> {
         }
         let positions: Vec<u32> = (0..need as u32).map(|i| base as u32 + i).collect();
         let mut logits = Vec::new();
-        let prefill_started = ttft_trace.enabled.then(std::time::Instant::now);
+        let prefill_started =
+            (ttft_trace.enabled || decode_timeline.enabled()).then(std::time::Instant::now);
         if let Some(setup_started) = setup_started {
             ttft_trace.setup_ms = setup_started.elapsed().as_secs_f64() * 1000.0;
         }
         self.model
             .forward_buffer_into_vec(&ids, &positions, &mut logits)?;
         if let Some(prefill_started) = prefill_started {
-            ttft_trace.prefill_ms = prefill_started.elapsed().as_secs_f64() * 1000.0;
+            let prefill_ms = prefill_started.elapsed().as_secs_f64() * 1000.0;
+            if ttft_trace.enabled {
+                ttft_trace.prefill_ms = prefill_ms;
+            }
+            decode_timeline.record_prefill(need, prefill_ms);
         }
         let mut ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;
         let mut first_visible_output = false;
@@ -989,6 +1013,7 @@ impl<'a> ChatSession<'a> {
         };
         let pipelined = (self.greedy || device_params.is_some())
             && std::env::var_os("KAPLUMBA_NO_PIPELINE").is_none();
+        decode_timeline.set_route(pipelined);
 
         if pipelined {
             let queue = self.model.forward_queue().clone();
@@ -1049,6 +1074,10 @@ impl<'a> ChatSession<'a> {
             let mut stopped = false;
 
             if self.eos_ids.contains(&token) {
+                decode_timeline.record_eos();
+                if decode_timeline.enabled() {
+                    eprint!("{}", decode_timeline.render());
+                }
                 let decode_s = decode_started.elapsed().as_secs_f64();
                 return Ok(self.finish_turn(
                     TurnStatus::Completed,
@@ -1061,6 +1090,7 @@ impl<'a> ChatSession<'a> {
                 ));
             }
             generated.push(token);
+            decode_timeline.record_output_token();
             if membership_enabled
                 && !self.tokenizer.is_special_id(token)
                 && !self.tokenizer.is_media_id(token)
@@ -1114,14 +1144,14 @@ impl<'a> ChatSession<'a> {
             loop {
                 if cancelled() {
                     if let Some(in_flight) = prev.take() {
-                        in_flight.wait();
+                        wait_and_measure_decode(&in_flight, &mut decode_timeline, false);
                     }
                     stopped = true;
                     break;
                 }
                 if generated.len() >= self.max_new_tokens {
                     if let Some(enc) = prev.take() {
-                        enc.wait();
+                        wait_and_measure_decode(&enc, &mut decode_timeline, false);
                     }
                     break;
                 }
@@ -1137,6 +1167,9 @@ impl<'a> ChatSession<'a> {
                     enc.set_max_dispatches(
                         kaplumba_kernels::encoder::decode_max_dispatches_per_buffer(),
                     );
+                    if decode_timeline.enabled() {
+                        enc.enable_gpu_timing();
+                    }
                     self.model
                         .forward_step_pipelined(
                             &mut enc,
@@ -1163,19 +1196,30 @@ impl<'a> ChatSession<'a> {
                     pending = Some(enc);
                 }
                 let encode_ms = encode_started.elapsed().as_secs_f64() * 1000.0;
+                if let Some(enc) = pending.as_ref()
+                    && decode_timeline.enabled()
+                {
+                    decode_timeline.record_encoded_forward(
+                        enc.dispatches_encoded(),
+                        enc.command_buffers_created(),
+                        enc.dispatch_limit_per_buffer(),
+                        encode_ms,
+                        enc.internal_wait_ms(),
+                    );
+                }
 
                 if step > 0 {
                     let previous = prev
                         .take()
                         .expect("step > 0 implies a previous encoder is in flight");
-                    let wait_started = std::time::Instant::now();
-                    previous.wait();
+                    let wait_ms =
+                        wait_and_measure_decode(&previous, &mut decode_timeline, show_token_timing);
                     token = self.model.read_host_token(step - 1);
-                    let wait_ms = wait_started.elapsed().as_secs_f64() * 1000.0;
                     if show_token_timing {
                         eprintln!("[step] step={step} encode={encode_ms:.2}ms wait={wait_ms:.2}ms");
                     }
                     if self.eos_ids.contains(&token) {
+                        decode_timeline.record_eos();
                         // `pending` is dropped WITHOUT being committed, and
                         // `MetalEncoder::Drop` only ends the encoder -- it never
                         // commits, so the GPU never executes the step it encodes.
@@ -1200,12 +1244,15 @@ impl<'a> ChatSession<'a> {
                                 self.model
                                     .discard_pipelined_embedding_row(step % 2)
                                     .map_err(ModelError::from)?;
+                                decode_timeline.record_eos_lookahead_discarded();
                             } else if let Some(enc) = pending.as_mut() {
                                 // A diagnostic/full-embedding forward can have
                                 // rolled and submitted buffers before EOS is
                                 // known. Retire them before retracting host KV.
                                 enc.commit_terminal().map_err(ModelError::from)?;
-                                enc.wait();
+                                decode_timeline.record_submitted_forward();
+                                decode_timeline.record_eos_lookahead_submitted();
+                                wait_and_measure_decode(enc, &mut decode_timeline, false);
                             }
                             self.model.retract_gpu_caches(1);
                         }
@@ -1229,11 +1276,13 @@ impl<'a> ChatSession<'a> {
                             self.model.retract_gpu_caches(1);
                             return Err(ModelError::from(error).into());
                         }
+                        decode_timeline.record_submitted_forward();
                         prev = Some(enc);
                     }
 
                     let output_result = (|| -> Result<(), ChatError> {
                         generated.push(token);
+                        decode_timeline.record_output_token();
                         if membership_enabled
                             && !self.tokenizer.is_special_id(token)
                             && !self.tokenizer.is_media_id(token)
@@ -1273,7 +1322,7 @@ impl<'a> ChatSession<'a> {
                     })();
                     if let Err(error) = output_result {
                         if let Some(enc) = prev.take() {
-                            enc.wait();
+                            wait_and_measure_decode(&enc, &mut decode_timeline, false);
                             self.model.retract_gpu_caches(1);
                         }
                         if let ChatError::Output(message) = error {
@@ -1308,6 +1357,7 @@ impl<'a> ChatSession<'a> {
                         self.model.retract_gpu_caches(1);
                         return Err(ModelError::from(error).into());
                     }
+                    decode_timeline.record_submitted_forward();
                     prev = Some(enc);
                 }
                 step += 1;
@@ -1317,12 +1367,15 @@ impl<'a> ChatSession<'a> {
             // advances past what the next turn's `base` believes and every later
             // position is wrong.
             if let Some(pending) = prev.take() {
-                pending.wait();
+                wait_and_measure_decode(&pending, &mut decode_timeline, false);
             }
             let decode_s = decode_started.elapsed().as_secs_f64();
             // Chat never reported the decode profile, so `--chat` had no
             // per-kernel attribution at all and its rate could only be guessed
             crate::decode_profile::report();
+            if decode_timeline.enabled() {
+                eprint!("{}", decode_timeline.render());
+            }
             let mut output_error = None;
             let detokenize_started = ttft_trace.enabled.then(std::time::Instant::now);
             let chunk = detokenizer.finish()?;
@@ -1394,9 +1447,11 @@ impl<'a> ChatSession<'a> {
                 ttft_trace.selected_at = Some(std::time::Instant::now());
             }
             if self.eos_ids.contains(&token) {
+                decode_timeline.record_eos();
                 break;
             }
             generated.push(token);
+            decode_timeline.record_output_token();
             if membership_enabled
                 && !self.tokenizer.is_special_id(token)
                 && !self.tokenizer.is_media_id(token)
@@ -1469,6 +1524,9 @@ impl<'a> ChatSession<'a> {
         } else {
             TurnStatus::Completed
         };
+        if decode_timeline.enabled() {
+            eprint!("{}", decode_timeline.render());
+        }
         let mut outcome = self.finish_turn(
             status,
             need,
