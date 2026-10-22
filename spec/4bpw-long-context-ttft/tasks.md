@@ -697,6 +697,16 @@ candidate fixture evidence is being frozen in T5a.
     formatting passed. Evidence: `evidence/k4-direct-a48-frozen-run{1,2}.log`,
     `evidence/k4-direct-a48-fail-first.log`, `evidence/k4-direct-a48-suite.log`.
   - Commit: `38140f9a`.
+- [ ] **T5g34 — Evaluate 16x64/8SG accumulation distribution**
+  - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
+    plan and implementation notes.
+  - Intent: compare a forced-only 16x64/8SG layout with T5g26's exact 16x64/4SG
+    route at Q14/Q16; reduce per-group accumulator count without changing
+    arithmetic, K order, output shape or scratch footprint.
+  - Verify: exact raw/final bits across eight shapes, query tails, packed
+    offsets/guards, dispatch identity, fail-first selector mutation, rotating
+    weights, two weighted A/B/A runs, and the `max(5%, weighted A/A)` gate at
+    both Q values. No model load/default routing change.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

@@ -611,6 +611,21 @@ Outcome: no tested Q passed the threshold in both independent runs. Keep the
 route unpromoted; see `implementation_notes.md` T5g33 and the raw evidence
 files. Its synthetic projection chain remains far above the 300 ms target.
 
+### T5g34 — Evaluate 16x64/8SG accumulation distribution
+
+T5g26's exact 16x64/4SG route reduced the weighted Q14 projection chain to
+389.890 ms. That remains above the <300 ms TTFT budget before non-GEMM work, so
+evaluate a forced-only 16x64/8SG layout. Split each 64-column tile into eight
+8-column SIMD-group outputs, each computing two 8-row query fragments. This
+reduces per-group accumulators while doubling groups; keep output geometry,
+KCHUNK64, K ordering, K4 extraction, FP16 operands, FP32 accumulation, and
+finalization unchanged. First prove raw/final exactness across all eight shapes,
+query tails, packed offsets and bounds; then measure Q14/Q16 with rotating
+weights and two weighted A/B/A runs. Do not add automatic routing. Keep only if
+both Q values exceed `max(5%, weighted A/A spread)` in both runs. Since the
+existing 16x64/4SG synthetic chain remains above target, a successful candidate
+still requires later end-to-end T5h proof.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
