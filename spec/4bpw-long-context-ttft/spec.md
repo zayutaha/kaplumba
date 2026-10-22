@@ -193,6 +193,13 @@ feasibility remain unproven. Research evidence is in
     failure-injection evidence and two weighted timing runs. Remove its kernel,
     pipeline, selector and probe because it was 65–76% slower than KCHUNK64 at
     both Q14 and Q16.
+29. **Measure the exact 16x64 tile at ordinary rendered turn sizes.** Permit
+    forced-only dispatch through Q32, then compare Q24/Q28/Q32 with the exact
+    32x64/4SG chat route across all eight checkpoint projection shapes. Preserve
+    K order, raw/final bits, actual dispatch identity, two rotating weight
+    buffers and ten interleaved A/B/A samples. Keep it forced-only unless every
+    tested Q clears `max(5%, weighted A/A spread)`; a synthetic gain does not
+    establish sub-300 ms end-to-end TTFT. No model load or default change.
 
 ## Acceptance criteria
 

@@ -540,6 +540,17 @@ synthetic A/B/A runs measured it 65–76% slower than KCHUNK64. Remove the
 kernel, pipeline, selector and tests; preserve timing and failure evidence in
 `evidence/k4-16x64-k128-*`. No model was loaded and no default changed.
 
+### T5g29 — Measure 16x64 at ordinary rendered query sizes
+
+The candidate kernel masks tail rows and grids query blocks in 16-row units,
+but its host selector currently limits it to Q≤16. Widen only the forced
+variant's eligibility to Q≤32, leaving automatic selection unchanged. Extend
+the production-entry exactness and weighted hot-protocol A/B/A probe to Q24,
+Q28 and Q32, using the same eight checkpoint shapes, rotating packed buffers,
+raw/final bit checks and dispatch assertions as T5g26. Reject/keep the
+forced-only candidate by the `max(5%, weighted A/A)` gate at every Q. This
+does not authorize default routing or claim full-model TTFT.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
@@ -606,3 +617,4 @@ default dispatch change, or TTFT acceptance claim belongs to this task.
 | R23 hot-protocol short-query feasibility | T5g23 |
 | R24 interactive chat short-K4 route | T5g24 |
 | R25 16-row K4 first-turn tile | T5g25 |
+| R26 16-row K4 ordinary-turn query sizes | T5g29 |
