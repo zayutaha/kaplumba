@@ -844,4 +844,4 @@ candidate fixture evidence is being frozen in T5a.
   - Intent: remove the per-tile activation copy and barrier from the best short-query candidate without changing any arithmetic.
   - Verify: exact raw/final outputs, guards, and fail-first dispatch at Q14/Q16 across all eight shapes; two weighted A/B/A trials versus variant 17; every run clears max(5%, weighted A/A), and both weighted projections are <300 ms. Retire on any miss. No model/default change.
   - Result: exact raw/final bits passed across all shapes and Q14/Q16, including packed offsets and guards; fail-first dispatch failed as expected (observed 23, expected 22). Direct-A lost 25.041–26.431% at Q14 and 22.180–22.859% at Q16 in two trials. Removed kernel/dispatch/probe. Clean suite: 18 passed, 13 ignored. No model loaded. Evidence: `evidence/k4-16x64-8sg-direct-a-{exactness,fail-first,run1,run2,clean-suite}.log`.
-  - Commit: pending.
+  - Commit: `24acbf95`.
