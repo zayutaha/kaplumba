@@ -891,3 +891,10 @@ candidate fixture evidence is being frozen in T5a.
   - Result: raw/final exactness passed and fail-first caught variant 28 vs expected 27. Both runs regressed sharply: Q14 −39.100%/−40.991%; Q16 −52.381%/−55.017%. Candidate removed. Clean suite: 18 passed, 13 ignored. No model loaded.
   - Evidence: `evidence/k4-32x64-k128-{exactness,fail-first,run1,run2,clean-suite}.log`.
   - Commit: `b3760b62` (evidence and implementation notes).
+- [x] **T5g52 — Test forced-only K4 MRHS scalar-FMA exactness**
+  - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
+  - Intent: test the 3 bpw MRHS weight-reuse idea against K4/MCG column-major tiles without changing default routing.
+  - Verify: production-entry dispatch identity and raw FP32/final FP16 bit equality at Q14/Q16 over all eight shapes with packed guards; fail-first selector mutation. If any exactness gate fails, remove candidate immediately without model/timing run. If exact, continue weighted timing only after correctness.
+  - Result: production entry dispatched variant 28, then raw FP32 bit equality failed at Q14, K=5376, N=2048. Per R13, candidate was removed immediately; no final-output, timing, or model run was performed. Clean suite: 18 passed, 13 ignored. No default route changed.
+  - Evidence: `evidence/k4-mrhs-m16-{exactness-failure,clean-suite}.log`.
+  - Commit: `f6c096c0` (evidence and implementation notes).
