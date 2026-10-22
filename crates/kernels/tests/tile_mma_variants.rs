@@ -44,11 +44,11 @@ use kaplumba_kernels::linear::{
     GEMM_MMA_VARIANT_K4_16X64_8SG, GEMM_MMA_VARIANT_K4_24X64_6SG,
     GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A, GEMM_MMA_VARIANT_K4_32X32_4SG,
     GEMM_MMA_VARIANT_K4_32X64_2SG, GEMM_MMA_VARIANT_K4_32X64_4SG,
-    GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE,
-    GEMM_MMA_VARIANT_K4_48X64_6SG_DIRECT_A, GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A,
-    GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL, GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE,
-    GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest,
-    clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
+    GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_48X64_6SG_DIRECT_A,
+    GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
+    GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE,
+    GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
+    force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 use std::ffi::c_void;
@@ -85,7 +85,6 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_K4_128X64 => "k4_128x64",
         GEMM_MMA_VARIANT_K4_32X64_2SG => "k4_32x64_2sg",
         GEMM_MMA_VARIANT_K4_32X64_4SG => "k4_32x64_4sg",
-        GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE => "k4_32x64_4sg_word_share",
         GEMM_MMA_VARIANT_K4_32X32_4SG => "k4_32x32_4sg",
         GEMM_MMA_VARIANT_K4_16X64_4SG => "k4_16x64_4sg",
         GEMM_MMA_VARIANT_K4_16X64_8SG => "k4_16x64_8sg",
@@ -939,113 +938,6 @@ fn k4_16x64_small_group_tiles_preserve_bits_at_q14_q16() {
         1,
     );
     assert_eq!(fallback_8sg.dispatched, GEMM_MMA_VARIANT_128X64);
-    clear_gemm_mma_variant();
-}
-
-#[test]
-fn k4_32x64_word_share_preserves_bits_on_checkpoint_shapes() {
-    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(kernels) = kernels() else { return };
-    let shapes = [
-        (5376usize, 2048usize),
-        (5376, 4096),
-        (8192, 5376),
-        (16384, 5376),
-        (21504, 5376),
-        (5376, 8192),
-        (5376, 16384),
-        (5376, 21504),
-    ];
-    let rate = Exl3Rate::Integer(4);
-    for queries in [14usize, 16, 24, 26, 28, 29, 32] {
-        for &(in_features, out_features) in &shapes {
-            let input = activations(queries, in_features);
-            let input_signs = signs(in_features, 7);
-            let output_signs = signs(out_features, 5);
-            let payload = packed_words(
-                in_features / 16 * (out_features / 16),
-                rate,
-                (in_features as u64).rotate_left(11)
-                    ^ out_features as u64
-                    ^ (queries as u64).rotate_left(17),
-            );
-            let mut packed = vec![0xA55A; 16];
-            packed.extend_from_slice(&payload);
-            packed.extend_from_slice(&[0x5AA5; 16]);
-            let baseline = run_layout_with_offset(
-                &kernels,
-                GEMM_MMA_VARIANT_K4_32X64_4SG,
-                &packed,
-                &input,
-                &input_signs,
-                &output_signs,
-                queries,
-                in_features,
-                out_features,
-                rate,
-                1,
-                32,
-            );
-            let candidate = run_layout_with_offset(
-                &kernels,
-                GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE,
-                &packed,
-                &input,
-                &input_signs,
-                &output_signs,
-                queries,
-                in_features,
-                out_features,
-                rate,
-                1,
-                32,
-            );
-            assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
-            assert_eq!(
-                candidate.dispatched,
-                GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE
-            );
-            assert_eq!(
-                candidate.raw_bits, baseline.raw_bits,
-                "raw Q={queries} K={in_features} N={out_features}"
-            );
-            assert_eq!(
-                candidate.output, baseline.output,
-                "final Q={queries} K={in_features} N={out_features}"
-            );
-        }
-    }
-    let in_features = 256usize;
-    let out_features = 256usize;
-    let fallback = run_layout(
-        &kernels,
-        GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE,
-        &packed_words(16 * 16, rate, 0x41_33),
-        &activations(33, in_features),
-        &signs(in_features, 7),
-        &signs(out_features, 5),
-        33,
-        in_features,
-        out_features,
-        rate,
-        1,
-    );
-    assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
-    let ineligible_rate = Exl3Rate::Integer(3);
-    let fallback = run_layout(
-        &kernels,
-        GEMM_MMA_VARIANT_K4_32X64_4SG_WORD_SHARE,
-        &packed_words(16 * 16, ineligible_rate, 0x41_03),
-        &activations(14, in_features),
-        &signs(in_features, 7),
-        &signs(out_features, 5),
-        14,
-        in_features,
-        out_features,
-        ineligible_rate,
-        1,
-    );
-    assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
     clear_gemm_mma_variant();
 }
 

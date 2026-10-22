@@ -30,3 +30,19 @@ candidate test failed with `left: 1, right: 23`, then passed after restoration.
 The full tile suite passed 19 tests with 12 ignored in 38.43 s. Logs:
 `evidence/fail-first.log`, `evidence/exactness.log`, and
 `evidence/clean-suite.log`. No model was loaded.
+
+## T3 results — SIMD word sharing rejected
+
+Two separate weighted short-query A/B/A trials measured all eight checkpoint
+projection shapes at Q=14,16,24,26,28,29,32. Q14–29 lost in both trials,
+between 0.8% and 5.4%. Q32 gained 0.14% and 3.36%, below weighted A/A spread
+of 8.90% and 9.91%. The candidate therefore failed the predeclared 5%/noise
+gate. Remove variant 23, its pipeline, dispatch, kernel and candidate-specific
+tests; retain the complete logs in `evidence/run1.log` and `run2.log`.
+
+After cleanup, `scripts/gpuq try -- cargo test -p kaplumba-kernels --test
+tile_mma_variants -- --nocapture` passed 18 tests with 12 ignored in 30.88 s.
+No full model run was attempted: `scripts/gpuq status` showed 0.8 GiB
+top-unused and 4237 MiB swap. The parent T5g8 (direct 32-bit extraction) and
+T5g9 (paired half2 MCG conversion) were already measured and also failed their
+gates, so neither is a valid new experiment.

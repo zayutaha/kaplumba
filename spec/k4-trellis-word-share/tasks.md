@@ -4,7 +4,7 @@
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`.
   - Intent: replace two lane-local packed-word loads with one load plus a wrap-safe SIMD shuffle.
   - Verify: Metal pipeline compiles; K4/MCG and shape/query gates restrict the candidate; production route remains unchanged.
-  - Result: added forced-only variant 23, gated to K4/MCG, Q≤32 and N%64=0. Pipeline construction passed through the focused Metal test; no default route or buffer changed. Commit: pending.
+  - Result: added forced-only variant 23, gated to K4/MCG, Q≤32 and N%64=0. Pipeline construction passed through the focused Metal test; no default route or buffer changed. Commit: `8bcc9dc4`.
 - [x] **T2 — Prove output bits and dispatch**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence.
   - Intent: compare raw/final outputs on all eight model shapes and query boundaries with packed offsets/guards.
@@ -12,11 +12,14 @@
   - Result: raw/final bits matched for all eight projection shapes at Q=14,16,24,26,28,29,32 with packed offset and canaries. Q33 and K3 fall back. Fail-first mutation failed with observed variant 1, expected 23. Full tile suite: 19 passed, 12 ignored.
   - Evidence: `evidence/fail-first.log`, `evidence/exactness.log`, `evidence/clean-suite.log`.
   - Commit: `c4db7bd3`.
-- [ ] **T3 — Run two weighted A/B/A speed trials**
+- [x] **T3 — Run two weighted A/B/A speed trials**
   - Files: ignored timing probe, evidence and notes; remove candidate source if gate fails.
   - Intent: compare with 32x64/4SG at Q=14,16,24,26,28,29,32.
   - Verify: report per-shape medians/range/MAD, weighted totals and A/A spread; every Q must clear `max(5%, A/A)` in both runs.
-- [ ] **T4 — End-to-end test if T3 passes and memory is healthy**
+  - Result: two independent weighted trials failed the gate at Q14–29 (candidate −0.8% to −5.4%). Q32 gained 0.14% and 3.36%, below A/A spread of 8.90% and 9.91%. Removed candidate kernel, dispatch, exactness/timing probe. Clean suite: 18 passed, 12 ignored. No model loaded because `gpuq status` showed 0.8 GiB top-unused and 4.2 GiB swap. Results: `evidence/results.md`; raw trials: `evidence/run1.log`, `evidence/run2.log`; cleanup suite: `evidence/cleanup-suite.log`.
+  - Commit: pending.
+- [x] **T4 — End-to-end test if T3 passes and memory is healthy**
   - Files: evidence and notes; no default-route change.
   - Intent: measure whether the exact kernel advances the parent TTFT goal.
   - Verify: normal admission only, exact output IDs, at least 10 runs per applicable frozen fixture, full TTFT reporting; do not claim completion from synthetic timing.
+  - Result: not run; T3 failed its mandatory performance gate, and current memory state is unsafe for model loading.

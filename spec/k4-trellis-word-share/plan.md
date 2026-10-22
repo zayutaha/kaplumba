@@ -36,3 +36,10 @@ Existing source already uses `simd_shuffle` for cross-lane reads (`crates/kernel
 | Exact bits, offsets, tails, fail-first dispatch | T2 |
 | Two-run weighted performance gate and cleanup | T3 |
 | Full-model qualification only when safe | T4 |
+
+## Outcome
+
+T3 failed its two-trial weighted performance gate, so T4 was not run. The
+forced candidate and its tests were removed. The parent plan's T5g8 direct
+32-bit extraction and T5g9 paired half2 conversion are already completed and
+rejected; do not repeat them as follow-up experiments.
