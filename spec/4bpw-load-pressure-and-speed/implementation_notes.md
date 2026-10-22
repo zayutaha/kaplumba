@@ -1246,3 +1246,11 @@ Implementation commit: `b4037f75`.
 - Reviewed all T10–T17 outcomes. T14 (+0.99% decode), T15 (+8.50% 19,872-token prefill but 57,819,136 B unlocked), T16 (no bit-exact attention candidate), and T17 (no remaining exact decode mechanism) do not meet promotion gates.
 - No production route/default is promoted. Existing opt-in/test-only routes remain as-is; T16's two attention names are diagnostic labels only. No shader arithmetic or product selector change is included in final integration.
 - T18a implementation commit: `39c18f9f`.
+
+# T18b final focused regressions
+
+- `cargo test --release -p kaplumba-engine --lib admission::tests:: -- --test-threads=1`: 15 passed, 1 ignored (header-only installed-checkpoint estimate), 0 failed.
+- `cargo test --release -p kaplumba-cli --bin kaplumba -- --test-threads=1`: 25 passed.
+- `cargo test --release -p kaplumba-server --lib -- --test-threads=1`: 36 passed, including `interactive_server_model_load_forces_past_memory_admission`.
+- `cargo test --release -p kaplumba-engine --test k4_long_history_attention_profile --no-run`: compiled. The serialized force-loaded T16 run is preserved in `evidence/t16/profile.log`.
+- `ruby spec/4bpw-load-pressure-and-speed/evidence/validate_evidence_test.rb.txt`: clean fixture accepted; six named mutations rejected. `ruby .../validate_evidence.rb.txt .../evidence` reports consistency verified and warns that the root historical trace lacks T3a phase markers and is not T3c acceptance proof.

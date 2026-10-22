@@ -277,12 +277,15 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   spec before any scope change. **Dependency:** T10–T17.
   **Decision:** no route/default promotion; only diagnostic attribution labels
   are retained. **Implementation commit:** `39c18f9f`; checklist record follows.
-- [ ] **T18b — Run final focused regressions.** Files: engine admission tests,
+- [x] **T18b — Run final focused regressions.** Files: engine admission tests,
   CLI tests and the new T16 profile harness. Re-run force-warning/admission
   parser and CLI policy tests; compile the ignored profile harness without
   starting another model, and rerun the archived evidence-validator mutation
   tests. Confirm the serialized T16 full-model profile, exactness evidence,
-  profile labels, source hashes and test results remain available.
+  profile labels, source hashes and test results remain available. Engine
+  admission: 15 passed/1 ignored; CLI: 25 passed; server: 36 passed; profile
+  harness compiled; validator fixtures and archived trace validation passed
+  with the historical-evidence warning.
   **Dependency:** T18a. **Commit:** unassigned.
 - [ ] **T18c — Record final acceptance verdict.** Files: `spec.md`, `plan.md`,
   `tasks.md`, `implementation_notes.md`, final evidence index. Mark each AC
