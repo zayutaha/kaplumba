@@ -920,3 +920,19 @@ attention and chat work. No model load/default route change. Full tile suite:
 18 passed, 11 ignored in 29.72 s; formatting and diff checks passed. Evidence:
 `evidence/k4-16x64-8sg-run1.log`, `evidence/k4-16x64-8sg-run2.log`,
 `evidence/k4-16x64-8sg-fail-first.log`, `evidence/k4-16x64-8sg-suite.log`.
+
+## T5g35 results — KCHUNK32 rejected
+
+Copied the exact T5g34 16x64/8SG kernel with KCHUNK32, halving fixed A/B
+threadgroup staging while doubling K-loop iterations/barriers and trellis
+prefetches. Raw/final bits matched KCHUNK64 at Q14/Q16 across all eight shapes
+with packed offset 32, guard words and query-tail checks. Fail-first selector
+restriction failed with observed fallback 1 vs expected variant 18. Both
+rotating-buffer ten-sample weighted A/B/A runs lost: Q14 -5.338%/-5.376%, Q16
+-2.653%/-7.292%. Removed experimental kernel, pipeline, selector, exactness
+arm and timing probe; retained logs. Full tile suite after cleanup: 18 passed,
+11 ignored in 30.12 s; formatting and diff checks passed. No model load/default
+change. Evidence: `evidence/k4-16x64-8sg-k32-fail-first.log`,
+`evidence/k4-16x64-8sg-k32-run1.log`,
+`evidence/k4-16x64-8sg-k32-run2.log`,
+`evidence/k4-16x64-8sg-k32-clean-suite.log`.

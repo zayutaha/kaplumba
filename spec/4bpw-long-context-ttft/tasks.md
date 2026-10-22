@@ -717,7 +717,7 @@ candidate fixture evidence is being frozen in T5a.
     `evidence/k4-16x64-8sg-fail-first.log`,
     `evidence/k4-16x64-8sg-suite.log`.
   - Commit: `1b5dac80`.
-- [ ] **T5g35 — Evaluate KCHUNK32 on 16x64/8SG**
+- [x] **T5g35 — Evaluate KCHUNK32 on 16x64/8SG**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     plan and implementation notes.
   - Intent: compare forced-only KCHUNK32 with T5g34's 16x64/8SG KCHUNK64 route
@@ -726,6 +726,12 @@ candidate fixture evidence is being frozen in T5a.
     guards, actual dispatch, fail-first selector mutation, rotating buffers,
     two weighted A/B/A runs and the `max(5%, weighted A/A)` gate. No model load
     or default routing change.
+  - Result: exactness passed at Q14/Q16; selector sabotage failed with
+    observed fallback 1, expected 18. KCHUNK32 lost at both sizes in both runs:
+    Q14 -5.338%/-5.376%; Q16 -2.653%/-7.292%. Removed kernel, pipeline,
+    selector and probe. Full tile suite after cleanup: 18 passed, 11 ignored;
+    formatting and diff checks passed. Evidence:
+    `evidence/k4-16x64-8sg-k32-{fail-first,run1,run2,clean-suite}.log`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

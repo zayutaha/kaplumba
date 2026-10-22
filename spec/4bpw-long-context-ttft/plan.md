@@ -637,6 +637,10 @@ tail rows, then two rotating-buffer weighted A/B/A runs against 16x64/8SG
 KCHUNK64. Keep forced-only only if both Q values pass `max(5%, weighted A/A
 spread)` in both runs. No default routing or model load.
 
+Outcome: KCHUNK32 lost 5.3% at Q14 in both runs and 2.7–7.3% at Q16. The
+experimental kernel and dispatch were removed; retain KCHUNK64. See T5g35 in
+`implementation_notes.md` and its evidence files.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
