@@ -1254,3 +1254,4 @@ Implementation commit: `b4037f75`.
 - `cargo test --release -p kaplumba-server --lib -- --test-threads=1`: 36 passed, including `interactive_server_model_load_forces_past_memory_admission`.
 - `cargo test --release -p kaplumba-engine --test k4_long_history_attention_profile --no-run`: compiled. The serialized force-loaded T16 run is preserved in `evidence/t16/profile.log`.
 - `ruby spec/4bpw-load-pressure-and-speed/evidence/validate_evidence_test.rb.txt`: clean fixture accepted; six named mutations rejected. `ruby .../validate_evidence.rb.txt .../evidence` reports consistency verified and warns that the root historical trace lacks T3a phase markers and is not T3c acceptance proof.
+- T18b validation commit: `06abc67b`.

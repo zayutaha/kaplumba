@@ -286,7 +286,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   admission: 15 passed/1 ignored; CLI: 25 passed; server: 36 passed; profile
   harness compiled; validator fixtures and archived trace validation passed
   with the historical-evidence warning.
-  **Dependency:** T18a. **Commit:** unassigned.
+  **Dependency:** T18a. **Implementation commit:** `06abc67b`; checklist record follows.
 - [ ] **T18c — Record final acceptance verdict.** Files: `spec.md`, `plan.md`,
   `tasks.md`, `implementation_notes.md`, final evidence index. Mark each AC
   pass/fail/unmeasured from existing evidence. AC1 remains unmet where valid
