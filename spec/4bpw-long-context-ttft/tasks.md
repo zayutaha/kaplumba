@@ -792,7 +792,7 @@ candidate fixture evidence is being frozen in T5a.
     (A/A spreads 4.030% and 7.036%). Candidate removed. Post-cleanup tile suite:
     18 passed, 12 ignored. Evidence:
     `evidence/k4-24x64-direct-a-k128-{fail-first,run1,run2,clean-suite}.log`.
-  - Commit: pending evidence commit.
+  - Commit: `7596229d`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
