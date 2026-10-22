@@ -1194,3 +1194,21 @@ weighted runs measured Q14 gains +2.738%/+3.977% and Q16 gains
 +3.411%/+3.084%; all were below the 5% gate. Candidate weighted projections
 were 527.749–542.301 ms at Q14 and 459.693–462.844 ms at Q16. The kernel,
 pipeline, selector and probe were removed. No model was loaded.
+
+## T5g51 planning — KCHUNK128 on the chat tile
+
+T5g28 and T5g43 rejected KCHUNK128 on 16x64/4SG and 16x64/8SG respectively.
+T5g51 tests the larger 32x64/4SG tile that the CLI chat path currently uses.
+The candidate doubles A/B staging and trellis prefetch slots but halves loop
+iterations and threadgroup barriers. It retains the same MMA arithmetic and
+output mapping. Exactness and two noise-adjusted weighted runs determine if
+the larger working set pays off.
+
+## T5g51 results — KCHUNK128 on the chat tile rejected
+
+KCHUNK128 was raw/final bit-exact at Q14/Q16 across all eight shapes with
+packed-offset guards. Fail-first dispatch sabotage was caught (28 vs expected
+27). The two weighted runs regressed sharply: Q14 −39.100%/−40.991%; Q16
+−52.381%/−55.017%. The 32x64/4SG clone loses despite testing the actual chat
+geometry. The kernel, pipeline, selector, and probe were removed. No model was
+loaded.
