@@ -1008,3 +1008,16 @@ currently forces 32x64/4SG variant 7 for chat. T5g42 directly compares those
 existing exact kernels with the production-entry hot protocol before deciding
 whether variant 17 merits model-level qualification. Current memory pressure
 precludes a model run.
+
+## T5g42 results — 16x64/8SG versus current chat route
+
+Compared exact variant 17 (16x64/8SG) directly against chat's variant 7
+(32x64/4SG) with the hot weighted production-entry protocol. Q14 gains were
++35.839% and +34.146%; Q16 gains were +34.766% and +35.319%. Weighted A/A
+spreads were 1.975–3.347%. All measured raw FP32/final FP16 outputs matched.
+Candidate weighted projection totals ranged 309.782–416.518 ms, still outside
+the full 300 ms first-visible budget before attention/chat work. It remains
+forced-only pending model-level A/B; no model load was safe with only 0.6 GiB
+top-unused and 4213 MiB swap. The complete focused suite passed 18 tests,
+13 ignored, in 28.93 s. Evidence is in
+`evidence/k4-chat-vs-16x64-8sg-{results,run1,run2,suite}.log/md`.

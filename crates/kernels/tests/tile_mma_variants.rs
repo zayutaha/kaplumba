@@ -1382,6 +1382,122 @@ fn k4_16x64_eight_group_q14_q16_probe() {
     }
     clear_gemm_mma_variant();
 }
+
+#[test]
+#[ignore = "T5g42 16x64/8SG vs chat 32x64/4SG A/B/A probe; no model load"]
+fn k4_16x64_eight_group_vs_chat_route_probe() {
+    let _guard = SERIAL.lock().expect("test mutex");
+    let Some(kernels) = kernels() else { return };
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let shapes = [
+        (5376usize, 2048usize, 10usize),
+        (5376, 4096, 100),
+        (8192, 5376, 50),
+        (16384, 5376, 10),
+        (21504, 5376, 60),
+        (5376, 8192, 50),
+        (5376, 16384, 10),
+        (5376, 21504, 120),
+    ];
+    let rate = Exl3Rate::Integer(4);
+    let median = |values: &mut Vec<f64>| {
+        values.sort_by(f64::total_cmp);
+        let middle = values.len() / 2;
+        if values.len() % 2 == 0 {
+            (values[middle - 1] + values[middle]) * 0.5
+        } else {
+            values[middle]
+        }
+    };
+    let make_weight_buffer = |values: &[u16]| {
+        device.new_buffer_with_data(
+            values.as_ptr() as *const c_void,
+            size_of_val(values) as u64,
+            MTLResourceOptions::StorageModeShared,
+        )
+    };
+    for queries in [14usize, 16] {
+        let mut weighted_base = 0.0;
+        let mut weighted_candidate = 0.0;
+        let mut weighted_aa = 0.0;
+        let total_weight = shapes.iter().map(|shape| shape.2).sum::<usize>() as f64;
+        for &(in_features, out_features, multiplicity) in &shapes {
+            let input = activations(queries, in_features);
+            let input_signs = signs(in_features, 7);
+            let output_signs = signs(out_features, 5);
+            let packed = packed_words(
+                in_features / 16 * (out_features / 16),
+                rate,
+                (in_features as u64).rotate_left(13) ^ out_features as u64,
+            );
+            let packed_a = make_weight_buffer(&packed);
+            let packed_b = make_weight_buffer(&packed);
+            drop(packed);
+            let run = |variant, weights: &Buffer| {
+                run_layout_with_weight_buffer(
+                    &kernels,
+                    variant,
+                    &device,
+                    &queue,
+                    weights,
+                    &input,
+                    &input_signs,
+                    &output_signs,
+                    queries,
+                    in_features,
+                    out_features,
+                    rate,
+                    1,
+                    0,
+                )
+            };
+            let mut base_times = Vec::with_capacity(10);
+            let mut candidate_times = Vec::with_capacity(10);
+            let mut aa = Vec::with_capacity(10);
+            for sample in 0..10 {
+                let (slot, other) = if sample % 2 == 0 {
+                    (&packed_a, &packed_b)
+                } else {
+                    (&packed_b, &packed_a)
+                };
+                let before = run(GEMM_MMA_VARIANT_K4_32X64_4SG, slot);
+                let candidate = run(GEMM_MMA_VARIANT_K4_16X64_8SG, other);
+                let after = run(GEMM_MMA_VARIANT_K4_32X64_4SG, other);
+                assert_eq!(before.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
+                assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_16X64_8SG);
+                assert_eq!(after.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
+                assert_eq!(before.raw_bits, candidate.raw_bits);
+                assert_eq!(before.output, candidate.output);
+                assert_eq!(after.raw_bits, candidate.raw_bits);
+                assert_eq!(after.output, candidate.output);
+                let base_pair = (before.gpu_ms + after.gpu_ms) * 0.5;
+                base_times.push(base_pair);
+                candidate_times.push(candidate.gpu_ms);
+                aa.push((before.gpu_ms - after.gpu_ms).abs() / base_pair * 100.0);
+                eprintln!(
+                    "T5g42,q={queries},k={in_features},n={out_features},mult={multiplicity},sample={sample},base_ms={:.6},candidate_ms={:.6},after_ms={:.6}",
+                    before.gpu_ms, candidate.gpu_ms, after.gpu_ms
+                );
+            }
+            let base_ms = median(&mut base_times);
+            let candidate_ms = median(&mut candidate_times);
+            let aa_pct = median(&mut aa);
+            weighted_base += multiplicity as f64 * base_ms;
+            weighted_candidate += multiplicity as f64 * candidate_ms;
+            weighted_aa += multiplicity as f64 * aa_pct;
+            eprintln!(
+                "T5g42-shape,q={queries},k={in_features},n={out_features},mult={multiplicity},base_ms={base_ms:.6},candidate_ms={candidate_ms:.6},aa_pct={aa_pct:.3}"
+            );
+        }
+        eprintln!(
+            "T5g42-total,q={queries},base_ms={weighted_base:.3},candidate_ms={weighted_candidate:.3},gain_pct={:.3},weighted_aa_pct={:.3}",
+            (weighted_base - weighted_candidate) / weighted_base * 100.0,
+            weighted_aa / total_weight
+        );
+    }
+    clear_gemm_mma_variant();
+}
 /// Q1: the id the dispatch reports must be the id that was forced -- after
 /// the eligibility gate, so a forced regpipe on an ineligible rate reports
 /// `128x64`, which is what ran.
