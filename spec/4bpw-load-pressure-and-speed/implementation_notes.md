@@ -493,3 +493,48 @@ Validation commands and results:
 T1 implementation commit: `b598bf87` (`spec/4bpw-load-pressure-and-speed: T1
 unique hot backing census`). The task checklist was updated with this hash in a
 follow-up documentation commit.
+
+## 2026-10-22 — T2 calibrated memory supply (`d0c1ff42`)
+
+Admission now uses the parsed `top -l 1 -n 0` PhysMem `unused` amount as its
+supply estimate. The previous vm_stat sum of free + inactive + purgeable was
+removed because these are distinct/overlapping classifications rather than a
+valid reclaimable-memory sum. vm_stat page size, free, speculative, inactive,
+purgeable, file-backed, anonymous and compressor amounts are retained as
+separate diagnostics; startup demand (weight backing + initial KV + reserve) is
+reported separately from requested-context/transition peak. `top` scaled values
+are parsed with checked integer arithmetic for K/M/G/T. Malformed or unavailable
+host snapshots still reject ordinary loads; forced interactive loads continue
+with an explicit unreliable-forecast warning. With a valid snapshot, existing
+forced low-supply warnings and partial-lock behavior remain intact.
+
+Primary-source check: XNU `vm_statistics.h` says Mach `free_count` includes
+speculative pages, while macOS `vm_stat` text subtracts them; do not subtract
+speculative twice. XNU documents that memorystatus/pressure available-memory
+metrics are distinct from raw VM page classifications, so the implementation
+does not synthesize an undocumented macOS availability formula from them:
+[vm_statistics.h](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/vm_statistics.h),
+[memorystatus_notify.md](https://github.com/apple-oss-distributions/xnu/blob/main/doc/vm/memorystatus_notify.md),
+[memorystatus.md](https://github.com/apple-oss-distributions/xnu/blob/main/doc/vm/memorystatus.md).
+
+Validation:
+
+- `cargo test -p kaplumba-engine --lib admission::tests:: -- --test-threads=1` —
+  14 passed, 1 ignored (checkpoint-header integration requires model path).
+- `cargo test -p kaplumba-cli --bin kaplumba` — 25 passed.
+- Mutation proof: changed the M multiplier from 1024² to 1024³; the unit parser
+test failed with expected 580,911,104 and observed 594,852,970,496. Restored and
+reran the suite successfully.
+- Mutation proof: removed caller-requested force propagation; the force-policy
+test failed at `force_load_enabled_for(None, true)`. Restored and reran the suite
+successfully.
+- `rustfmt --edition 2024` on the three touched Rust files; staged diff passed
+  `git diff --cached --check`.
+- No full model run: `scripts/gpuq status` reported 0.3 GiB top-unused and
+  1,901 MiB existing swap, below the repository's 14 GiB pre-load threshold.
+  The T2 actual-full-model/forced-snapshot check remains part of later lifecycle
+  acceptance; no model instance was started.
+
+T2 source files: `crates/engine/src/admission.rs`,
+`crates/engine/src/model.rs`, `crates/cli/src/main.rs`. Tests used the normal
+Rust test harness and did not instantiate the checkpoint.

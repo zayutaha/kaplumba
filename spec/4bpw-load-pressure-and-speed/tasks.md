@@ -5,8 +5,8 @@ unchecked until individually completed and committed. Implementation evidence
 and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
-T1 is implemented; its commit hash will be added immediately after the commit.
-T2–T18 remain future work.
+T1–T2 are implemented; their commit hashes are recorded below.
+T3–T18 remain future work.
 
 Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
@@ -27,7 +27,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   deduplication and hot-page inclusion; the normal accounting assertion must
   fail. **Dependency:** none. **Commit:** `b598bf87`.
 
-- [ ] **T2 — Calibrate supply and warning predictions.** Files:
+- [x] **T2 — Calibrate supply and warning predictions.** Files:
   `crates/engine/src/admission.rs`, `crates/engine/src/model.rs`,
   `crates/cli/src/main.rs`, and focused CLI regression tests if required. Use
   the system's parsed `top` unused supply for admission, report vm_stat page
@@ -39,7 +39,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   missing/malformed counters, overflow, context boundaries and forced partial
   locking. Mutate a supply unit and force-policy propagation; observe the
   corresponding normal assertion fail. **Dependency:** T1.
-  **Commit:** unassigned.
+  **Commit:** `d0c1ff42`.
 
 - [ ] **T3 — Measure the complete loading lifecycle.** Files:
   `crates/engine/tests/memory_proof.rs`,
