@@ -1177,3 +1177,20 @@ group hold the 2x accumulator set of a 32x128/4SG design. Treat this as a
 forced-only tile. Exact arithmetic and the same noise-adjusted projection gate
 decide whether the added shared-memory footprint pays off. No model load or
 default change.
+
+## T5g50 planning — BSTRIDE64 on the current chat tile
+
+T5g45 tested BSTRIDE64 on the 16x64/8SG candidate, not on the 32x64/4SG chat
+kernel. T5g50 checks the same 64-half contiguous B rows on the current chat
+geometry. This saves 512 bytes of threadgroup storage per group and may change
+bank behavior. The edit preserves the existing K4 decode and MMA schedule;
+exactness plus the weighted gate decides whether the smaller stage helps.
+
+## T5g50 results — BSTRIDE64 on the chat tile rejected
+
+BSTRIDE64 preserved outputs at Q14/Q16 over the eight shapes with the packed
+offset/guard test. Fail-first dispatch was caught (27 vs expected 26). The two
+weighted runs measured Q14 gains +2.738%/+3.977% and Q16 gains
++3.411%/+3.084%; all were below the 5% gate. Candidate weighted projections
+were 527.749–542.301 ms at Q14 and 459.693–462.844 ms at Q16. The kernel,
+pipeline, selector and probe were removed. No model was loaded.
