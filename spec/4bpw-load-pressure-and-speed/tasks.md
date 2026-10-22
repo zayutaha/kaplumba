@@ -25,7 +25,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   Test shared rounded pages, head/layer overlap, aliases, arena-only/partial-lock
   cases, zero/overflow ranges, and actual checkpoint totals. Mutate interval
   deduplication and hot-page inclusion; the normal accounting assertion must
-  fail. **Dependency:** none. **Commit:** pending T1 implementation commit.
+  fail. **Dependency:** none. **Commit:** `b598bf87`.
 
 - [ ] **T2 — Calibrate supply and warning predictions.** Files:
   `crates/engine/src/admission.rs`, `crates/cli/src/main.rs` and focused CLI

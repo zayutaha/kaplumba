@@ -490,5 +490,6 @@ Validation commands and results:
   the source for actual process lock totals; T3/T9 will re-run OS observations
   when a valid model trial is available.
 
-The initial T1 implementation commit and follow-up task-hash update are recorded
-below after commit.
+T1 implementation commit: `b598bf87` (`spec/4bpw-load-pressure-and-speed: T1
+unique hot backing census`). The task checklist was updated with this hash in a
+follow-up documentation commit.
