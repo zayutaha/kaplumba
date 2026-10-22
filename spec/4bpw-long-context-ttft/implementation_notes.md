@@ -936,3 +936,18 @@ change. Evidence: `evidence/k4-16x64-8sg-k32-fail-first.log`,
 `evidence/k4-16x64-8sg-k32-run1.log`,
 `evidence/k4-16x64-8sg-k32-run2.log`,
 `evidence/k4-16x64-8sg-k32-clean-suite.log`.
+
+## T5g36 results — 24x64/8SG tile rejected
+
+Tested an exact-row 24x64 tile with eight SIMD groups, one 8-column fragment
+per group and three 8-row activation fragments. It preserved KCHUNK64, K4
+decode, FP16 operands, FP32 accumulator order and fixed staging. Raw/final bits
+matched the 24x64/6SG route across all eight projection shapes with packed
+offset 32 and guards; Q25 fell back. Fail-first dispatch failed with observed
+fallback 1 vs expected variant 19. Two weighted ten-sample rotating-buffer
+A/B/A runs against 24x64/6SG measured -1.401% (A/A 4.657%) and +1.890% (A/A
+6.569%), below the noise-adjusted gate. Removed kernel, pipeline, variant and
+probe. Full tile suite after cleanup: 18 passed, 11 ignored in 30.12 s. No
+model load/default change. Evidence: `evidence/k4-24x64-8sg-fail-first.log`,
+`evidence/k4-24x64-8sg-run1.log`, `evidence/k4-24x64-8sg-run2.log`,
+`evidence/k4-24x64-8sg-clean-suite.log`.

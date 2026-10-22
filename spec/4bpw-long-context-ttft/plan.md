@@ -653,6 +653,9 @@ offset/guards and output bounds; performance requires two weighted rotating
 buffer A/B/A runs and `max(5%, weighted A/A spread)`. Forced-only; no model load
 or default change.
 
+Outcome: the 8SG route did not beat the existing 6SG tile beyond A/A noise and
+was removed. Keep the 6SG Q24 route; see T5g36 notes and evidence.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

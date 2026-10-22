@@ -733,7 +733,7 @@ candidate fixture evidence is being frozen in T5a.
     formatting and diff checks passed. Evidence:
     `evidence/k4-16x64-8sg-k32-{fail-first,run1,run2,clean-suite}.log`.
   - Commit: `2772321d`.
-- [ ] **T5g36 — Evaluate 24x64/8SG exact-row tile**
+- [x] **T5g36 — Evaluate 24x64/8SG exact-row tile**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     plan and implementation notes.
   - Intent: compare a forced-only 24x64/8SG tile with T5g32's exact 24x64/6SG
@@ -742,6 +742,12 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: raw/final bits, packed offsets/guards, output bounds, actual
     dispatch, fail-first mutation, two weighted rotating-buffer A/B/A runs and
     the `max(5%, weighted A/A)` gate. No model load/default routing change.
+  - Result: exactness passed across eight shapes with offset/guards; Q25
+    fallback passed. Fail-first dispatch failed with observed 1, expected 19.
+    Two weighted runs measured -1.401% (A/A 4.657%) and +1.890% (A/A 6.569%),
+    so the candidate did not qualify and was removed. Full suite after cleanup:
+    18 passed, 11 ignored. Evidence: `evidence/k4-24x64-8sg-{fail-first,run1,
+    run2,clean-suite}.log`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
