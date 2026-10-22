@@ -644,3 +644,5 @@ passed; all six sabotaged fixtures failed for their named assertions and the
 valid fixture passed. `git diff --check -- spec/4bpw-load-pressure-and-speed`
 passed. T3c remains pending; next steps are freeze identity, rebuild the
 instrumented release binary, capture idle control, then one forced GPUQ trial.
+The spec/plan/task authorization and validator correction were committed in
+`2b319aa5`; the checklist records this correction commit.

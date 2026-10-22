@@ -61,7 +61,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   missing phase, reordered phase, failed OS status, changed identity, and lock
   count mutations; preserve the pre-T3 trace as historical only.
   **Dependency:** T3a. **Commit:** `59112baf`; forced-load evidence-gate
-  correction: `PENDING`.
+  correction: `2b319aa5`.
 
 - [ ] **T3c — Measure the complete loading lifecycle.** Files: this spec's
   `evidence/` and `implementation_notes.md`; code changes only if T3a/T3b prove
