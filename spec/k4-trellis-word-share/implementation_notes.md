@@ -1,0 +1,10 @@
+# Implementation notes
+
+## Initial rationale
+
+- Parent TTFT profile attributes 1,396.736 ms of a 1,433.47 ms first-visible turn to the seven projection families; the prefill kernels dominate.
+- T5g40's smaller tile helped only Q14/Q16 and regressed Q24–32. This experiment preserves the measured 32x64/4SG geometry and changes only packed K4 word delivery.
+- `linear_gemm_mma_k4_32x64_4sg` loads words at lanes `(lane+31)&31` and `lane` in both initial prefetch and next-chunk prefetch. K4 extraction only uses those two words. A shuffle can replace the neighbor load without changing the state formula.
+- `simd_shuffle` is already used in `crates/kernels/src/attention.metal:1376` and `crates/kernels/src/linear_repacked.metal:370–372`.
+- Apple primary references: [Creating threads and threadgroups](https://developer.apple.com/documentation/metal/creating-threads-and-threadgroups) documents SIMD-group execution; [Apple Metal Tech Talk 10876](https://developer.apple.com/videos/play/tech-talks/10876/) introduces SIMD shuffle/fill.
+- `scripts/gpuq status` on 2026-10-22 reported <1 GiB top-unused and ~4.2 GiB swap. No model load is allowed in this state.
