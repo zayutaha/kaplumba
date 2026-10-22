@@ -581,7 +581,7 @@ candidate fixture evidence is being frozen in T5a.
     IDs matched across eight shapes. Deliberate route sabotage failed with
     expected/actual variants 7/5; restored sweep passed (1/1). Larger Q results
     varied between runs and do not qualify a larger-query default. Evidence:
-    `evidence/k4-hot-q-sweep.md` and `.log`.
+    `evidence/k4-hot-q-sweep.md` and `.log`. Commit: `32cebac8`.
 - [x] **T5g24 — Select the short K4 tile for interactive CLI chat**
   - Files: `crates/cli/src/main.rs`, this spec's plan/tasks/notes, and chat
     route evidence.
@@ -597,7 +597,7 @@ candidate fixture evidence is being frozen in T5a.
     default `--chat` returned the same first-turn text at 932 ms TTFT (Q14).
     The helper unit test passed and preserves `KAPLUMBA_K4_SMALL_PREFILL` as
     the explicit baseline override. This does not satisfy T5h. Evidence:
-    `evidence/k4-hot-q-sweep.md`.
+    `evidence/k4-hot-q-sweep.md`. Commit: `32cebac8`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
