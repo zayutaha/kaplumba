@@ -7,7 +7,9 @@ evidence and any deferred validation are recorded in `implementation_notes.md`.
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
 T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
-complete (`62b6cc66`); T5 is complete (`3855b729`). T6–T18 remain future work.
+complete (`62b6cc66`); T5 is complete (`3855b729`); T6 (`b25d176b`),
+T7 (`92743ff6`), T8 (`53772000`), and T9 (`cfbaea0d`) are complete. T10–T18
+remain future work.
 The user authorized T3c's forced load despite the host free-memory estimate;
 GPUQ serialization and measurement remain mandatory.
 
@@ -144,7 +146,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   baseline; pressure reached 6%. Candidate first load also left 57,819,136 B
   hot pages evictable. Retained scratch alias saved 111,411,200 B at 20k, not
   enough to pass. Full evidence and instrumentation caveat are in `evidence/t9/`.
-  **Commit:** pending.
+  **Commit:** `cfbaea0d`.
 
 - [ ] **T10 — Attribute actual default chat execution.** Files:
   `crates/engine/src/model.rs`, `crates/engine/src/decode_profile.rs`, and
