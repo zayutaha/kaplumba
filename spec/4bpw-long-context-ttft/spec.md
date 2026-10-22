@@ -189,6 +189,12 @@ feasibility remain unproven. Research evidence is in
     Q14/Q16 bitwise results, initial indexing failure and two negative weighted
     A/B/A runs. Remove its kernel, pipeline, selector and tests because it was
     slower than the measured 16x64/4SG route at both query counts.
+28. **Evaluate KCHUNK=128 on the 16x64 tile.** Compare with the measured
+    16x64/KCHUNK64 route at Q14/Q16 across all eight projection shapes. Keep
+    full K order and exact outputs; require actual dispatch and the
+    `max(5%, weighted A/A spread)` gate. Retain the candidate only if both Q
+    counts pass. Otherwise remove its kernel/pipeline/selector/tests and retain
+    negative results. No model load or default change is part of this test.
 
 ## Acceptance criteria
 

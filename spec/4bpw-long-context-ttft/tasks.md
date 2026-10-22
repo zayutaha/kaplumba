@@ -618,6 +618,14 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: median <300 ms, maximum ≤350 ms, visible-output timing, full phase
     diagnostics in separate runs, equal KV/page state and OS memory telemetry.
     Forced loads remain diagnostic. Any failing bucket keeps T5 incomplete.
+- [ ] **T5g28 — Evaluate KCHUNK128 on 16x64**
+  - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
+    implementation notes.
+  - Intent: compare forced-only 16x64/KCHUNK128 with 16x64/KCHUNK64 at Q14/Q16
+    while preserving accumulation order.
+  - Verify: pipeline resource limit, all eight exact shapes with offsets/tails,
+    weighted A/B/A repetitions, dispatch identity, fail-first mutation and
+    speed gate. No model load; remove if it loses.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

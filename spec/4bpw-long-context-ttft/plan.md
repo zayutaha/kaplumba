@@ -530,6 +530,21 @@ the candidate 3.1–3.6% slower at both Q values, so remove its kernel, pipeline
 selector and test. Retain raw timing and failure evidence under
 `evidence/k4-16x128-*`. No model was loaded and no default changed.
 
+### T5g28 — Evaluate KCHUNK128 on the 16x64 tile
+
+The 16x64/KCHUNK64 route is the best current synthetic short-query candidate,
+but its 64-wide K loop still pays one pair of staging barriers per chunk. Test
+a forced-only KCHUNK128 variant against it at Q14/Q16. The fixed staging is
+128x72 half weights plus 16x128 half activations, 22,528 B total; below the M4
+32 KiB threadgroup limit but above the previously observed ~16 KiB occupancy
+cliff. Pipeline resource reporting and measured timing decide the result.
+Preserve all K terms in ascending order and the same FP32 accumulator sequence.
+Require bit equality on all eight projection shapes, offset/tail guards, actual
+dispatch identity, and two weighted ten-sample A/B/A runs with rotating
+identical buffers. Keep the route forced-only and remove it if either Q misses
+`max(5%, weighted A/A spread)`. No model load or default selection is part of
+this experiment.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
