@@ -809,3 +809,16 @@ fail-first dispatch for Q14/Q16 over all eight shapes; then two weighted
 interleaved A/B/A trials versus variant 17. Advance only when every run clears
 max(5%, A/A) and both weighted Q projection totals are below 300 ms. Otherwise
 remove the candidate. No model load/default change.
+
+### T5g45 — Test a compact 64-half B staging stride on the short tile
+
+The qualified 16x64/8SG kernel uses BSTRIDE72 (9,216 bytes of decoded-weight
+staging), although the logical width is 64 halves. Test a forced-only clone with
+BSTRIDE64 (8,192 bytes) to see whether the smaller threadgroup footprint
+improves occupancy enough to outweigh any bank-conflict cost. All element
+values, K4 decode, MMA ordering and output mapping remain bit-identical; only
+staging addresses/row stride change. Prove exact outputs and guards at Q14/Q16
+across all eight shapes, fail-first dispatch, then two weighted A/B/A trials
+against variant 17. Advance only if both runs clear max(5%, A/A) and both Q
+projection totals are below 300 ms; otherwise remove it. No model load/default
+change.

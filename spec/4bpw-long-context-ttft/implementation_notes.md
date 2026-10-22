@@ -1071,3 +1071,12 @@ loads of the same activation fragments can cut short-Q work, following exact
 Direct-A patterns already validated at 24x64 and 64x64. Shared activations are
 re-read by eight SIMD groups, so cache behavior may erase the savings. Exact
 output and <300 ms weighted projection gates remain mandatory.
+
+## T5g45 planning — compact B staging stride
+
+The qualified 16x64/8SG kernel stages a logical 64-half B row with BSTRIDE72,
+for 9,216 bytes total. T5g45 tests BSTRIDE64 (8,192 bytes) to reduce
+threadgroup footprint, while preserving decoded half values and MMA order.
+Because padding is intended to avoid bank conflicts, performance may regress;
+exactness should be invariant. The hard gate is <300 ms weighted projection at
+both Q14/Q16 in two noise-adjusted trials.
