@@ -435,3 +435,12 @@ checklist. Re-ran the raw-evidence consistency checker and Ruby syntax checks.
 The product source/test suite was not changed or rebuilt for those checks.
 Pre-existing tracked diff SHA-256 before staging this folder:
 `62b6013e8a7c9181f29e268af00a5963e1eea3fb62f172f0182579f14fed9650`.
+
+D0 research/specification commit: `e52ca221` (`docs: add
+spec/4bpw-load-pressure-and-speed D0`), containing only this new spec folder.
+Staged whitespace checks passed. Rechecked the pre-existing tracked diff after
+that commit: identical SHA-256 to the value above. Archived diagnostic sources
+and observations were compared byte-for-byte with the tested originals before
+removing the owned temporary directory, copied binary and compiled probes.
+Final GPU status: no live holder, queue zero. Product implementation and T1–T18
+remain untouched; this completion is the requested specification delivery.

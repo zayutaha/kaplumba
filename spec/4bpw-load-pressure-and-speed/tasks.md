@@ -4,6 +4,9 @@
 request. All boxes intentionally remain unchecked.** The completed research is
 recorded in `implementation_notes.md`; it does not close the gates below.
 
+Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
+The T1–T18 checkboxes below are future implementation, with no assigned hashes.
+
 Execute one task at a time after an implementation instruction. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
 cases, demonstrate mutation sensitivity before making a coverage claim, update
