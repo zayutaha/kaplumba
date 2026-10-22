@@ -7,9 +7,9 @@ evidence and any deferred validation are recorded in `implementation_notes.md`.
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
 T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
-complete (`62b6cc66`); T5 is complete (`PENDING`). T6–T18 remain future work. The user authorized
-T3c's forced load despite the host free-memory estimate; GPUQ serialization and
-measurement remain mandatory.
+complete (`62b6cc66`); T5 is complete (`3855b729`). T6–T18 remain future work.
+The user authorized T3c's forced load despite the host free-memory estimate;
+GPUQ serialization and measurement remain mandatory.
 
 Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
@@ -96,7 +96,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   truncated files, cache hits/misses, identity changes/races, permissions, and
   I/O failure; mutate a payload/check to prove detection. Record cache state,
   bytes read, pressure, load time and any negative result. **Dependency:** T3–T4.
-  **Commit:** `PENDING`.
+  **Commit:** `3855b729`.
 
 - [ ] **T6 — Test linear/attention scratch reuse.** Files:
   `crates/engine/src/model.rs` and its inline scratch tests. First document
