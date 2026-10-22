@@ -1,9 +1,9 @@
 # Gxma 4-bit loading pressure, decode, and prefill
 
 Status: implementation authorized by the user on 2026-10-22. T1, T2 and T3a–T3b
-are complete; the updated full-model lifecycle trial (T3c) is gated on
-sufficient memory headroom. Task states and commit hashes are tracked in
-`tasks.md`.
+are complete. The user explicitly authorized a forced full-model lifecycle trial
+despite low host-reported free memory. Task states and commit hashes are tracked
+in `tasks.md`.
 
 Related documents: [technical plan](plan.md), [future tasks](tasks.md),
 [research and evidence](implementation_notes.md).
@@ -94,6 +94,9 @@ overhead. It cannot guarantee green pressure under arbitrary desktop demand.
 Consequently, fixing an accounting bug or shaving a small scratch allocation
 cannot alone prove that this workload fits. A measured physical deficit must
 remain explicit; loading successfully is not the memory acceptance criterion.
+The user authorized the T3c diagnostic to bypass the host-memory admission
+estimate. This authorizes the one measured forced load, not a claim that the
+workload meets the green-pressure or no-new-swap acceptance target.
 
 ## Requirements
 

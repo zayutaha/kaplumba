@@ -328,9 +328,11 @@ proves the Metal wired-page probe against a real 64 MiB `mlock` mutation.
 **T3b** hardens the archived evidence validator so it verifies phase names and
 order, OS sampling, lock reconciliation and raw run identity. **T3c** runs the
 updated frozen binary through the actual checkpoint lifecycle with an external
-100 ms OS sampler and confirms every phase plus lock/swap observations. T3c may
-run only when `scripts/gpuq status` permits the 4-bit load; T4 and later memory
-acceptance remain dependent on its evidence.
+100 ms OS sampler and confirms every phase plus lock/swap observations. Per the
+user's explicit instruction, T3c bypasses the host free-memory admission estimate
+for this measured forced load. It still uses GPUQ's single-run path and records
+pressure and swap without treating a successful load as a memory pass. T4 and
+later memory acceptance remain dependent on its evidence.
 
 | Requirement | Tasks |
 |---|---|

@@ -6,7 +6,9 @@ and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
-T3a–T3b are complete. T3c and T4–T18 remain future work.
+T3a–T3b are complete. T3c and T4–T18 remain future work. The user authorized
+T3c's forced load despite the host free-memory estimate; GPUQ serialization and
+measurement remain mandatory.
 
 Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
@@ -58,15 +60,19 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   source/binary/checkpoint identities alongside lock reconciliation. Test
   missing phase, reordered phase, failed OS status, changed identity, and lock
   count mutations; preserve the pre-T3 trace as historical only.
-  **Dependency:** T3a. **Commit:** `59112baf`.
+  **Dependency:** T3a. **Commit:** `59112baf`; forced-load evidence-gate
+  correction: `PENDING`.
 
 - [ ] **T3c — Measure the complete loading lifecycle.** Files: this spec's
   `evidence/` and `implementation_notes.md`; code changes only if T3a/T3b prove
   insufficient. Run the updated frozen binary against the checkpoint with the
   ordinary desktop open and external 100 ms OS sampling. Capture verification,
   admission, pinning, construction, warmup, ready and unload with idle controls.
-  Preserve raw traces and source/binary/checkpoint identity. Run only when
-  `scripts/gpuq status` permits the model load. **Dependency:** T3b.
+  Preserve raw traces and source/binary/checkpoint identity. Follow the user's
+  explicit authorization to force this single measured load despite the
+  `scripts/gpuq status` free-memory warning; still check GPUQ status and use
+  `scripts/gpuq try` to protect single-instance execution. Report pressure and
+  swap as outcomes, not as preconditions or assumed passes. **Dependency:** T3b.
   **Commit:** unassigned.
 
 - [ ] **T4 — Guard hot/cold placement through first execution.** Files:

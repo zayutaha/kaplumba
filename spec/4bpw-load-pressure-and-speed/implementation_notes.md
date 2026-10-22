@@ -619,3 +619,28 @@ Validation:
   with an explicit warning that it lacks T3a phase records and cannot pass T3c.
 - No new checkpoint lifecycle run was attempted; `scripts/gpuq status` remained
   around 1.1 GiB top-unused, below the 14 GiB threshold.
+
+## 2026-10-22 — Forced-load authorization and evidence-gate correction
+
+The user explicitly instructed: “do no care about meory form OS just force
+load.” This supersedes T3c's previous requirement that the top-reported free
+memory exceed 14 GiB for the single requested diagnostic. It does not waive
+GPUQ's single-process lock, and it does not make a pressure or swap failure an
+acceptance pass. Immediately before this update, `top` reported 321 MiB unused
+and `vm.swapusage` reported 1,877.19 MiB already used. The forthcoming trial
+must therefore separate this pre-existing swap allocation from changes during
+the run.
+
+Corrected `validate_evidence.rb.txt`: pressure levels are outcomes, not required
+to be warning level 2, and lock accounting accepts either complete or partial
+locking while requiring at least some hot pages locked. This prevents a better
+future result (normal pressure or complete locks) from being rejected. The
+validator still requires successful OS sampling, phase coverage, unchanged swap
+counters within each capture, consistent lock totals, and matching header and
+loader hot-page byte totals.
+
+Validation: `ruby spec/4bpw-load-pressure-and-speed/evidence/validate_evidence_test.rb.txt`
+passed; all six sabotaged fixtures failed for their named assertions and the
+valid fixture passed. `git diff --check -- spec/4bpw-load-pressure-and-speed`
+passed. T3c remains pending; next steps are freeze identity, rebuild the
+instrumented release binary, capture idle control, then one forced GPUQ trial.

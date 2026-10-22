@@ -74,19 +74,19 @@ required = %w[elapsed_s phase host_rc wired_pages compressor_pages swapouts_page
   insist(set.map { |r| Integer(r.fetch('swapouts_pages')) }.uniq.length == 1, 'new swap-outs observed')
   insist(set.map { |r| Integer(r.fetch('swap_used_bytes')) }.uniq.length == 1, 'swap-used changed during observation')
 end
-rows.each { |r| r['pressure'] = '1' } if mutation == 'omit-warning'
-insist(rows.any? { |r| Integer(r['phase']) == 1 && Integer(r['pressure']) == 2 }, 'observed OS warning pressure missing')
-insist(control.all? { |r| Integer(r['pressure']) == 1 }, 'admission control was not at normal pressure')
+insist(rows.any? { |r| Integer(r['phase']) == 1 }, 'load-phase OS samples missing')
+insist(control.any? { |r| Integer(r['phase']) == 0 }, 'idle control OS samples missing')
 line = logs.lines.find { |l| l.start_with?('mlock summary model=') }
 insist(line, 'missing actual loader mlock summary')
 fields = line.scan(/(\w+)=([0-9]+)/).to_h.transform_values(&:to_i)
 fields['locked_page_bytes'] -= 16384 if mutation == 'bad-lock-accounting'
 insist(fields.fetch('locked_page_bytes') + fields.fetch('failed_page_bytes') == fields.fetch('requested_page_bytes'), 'requested/locked/failed byte reconciliation failed')
-insist(fields.fetch('failed_page_bytes') > 0, 'partial-lock observation missing')
+insist(fields.fetch('locked_page_bytes') > 0, 'no hot pages were locked')
 hot = header.fetch('page_union_bytes').values.sum
 insist(hot == fields.fetch('requested_page_bytes'), 'header/loader hot-page union differs')
 insist(header.fetch('misaligned_packed_bytes').empty?, 'checkpoint alignment premise changed')
 insist(logs.include?('alignment_copies=0 B'), 'loader alignment-copy observation missing')
 insist(logs.include?('arena=18503396 B'), 'loader copied-arena observation missing')
 insist(logs.include?('requested_context=20000'), '20k context selection missing')
-puts "evidence consistency verified: control normal; load warning; partial locks; unchanged swap counters; header/loader byte totals agree"
+pressure_values = rows.map { |r| Integer(r['pressure']) }.uniq.sort
+puts "evidence consistency verified: load OS pressure levels #{pressure_values.join(',')}; idle OS samples; lock totals reconcile; unchanged swap counters; header/loader byte totals agree"
