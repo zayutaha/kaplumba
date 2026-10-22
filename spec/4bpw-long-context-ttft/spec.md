@@ -50,8 +50,9 @@ feasibility remain unproven. Research evidence is in
 2. **TTFT accounting.** Define TTFT from completed user submission to first
    visible non-empty output. Report tokenization/render, prefill, first-token
    selection, detokenization, and output/flush costs separately. For 15–30 new
-   tokens with a warm resident model and KV history, each of at least 10
-   interactive-terminal runs must have TTFT ≤400 ms. Model load is excluded.
+   tokens with a warm resident model and KV history, collect at least 10
+   interactive-terminal runs per frozen prompt/history bucket. The median TTFT
+   must be ≤400 ms and the maximum must be ≤450 ms. Model load is excluded.
 3. **No context-related decode drop.** At both 16k and 32k, the median rate for
    generated tokens 33–200 must be statistically indistinguishable from the
    short-context 33–200 rate under interleaved A/A controls. Report all samples,
@@ -245,9 +246,10 @@ feasibility remain unproven. Research evidence is in
 ## Acceptance criteria
 
 - 15–30 content-token warm-history chat, including the complete rendered delta:
-  each of at least 10 interactive-terminal runs per frozen prompt-size/history
-  bucket has TTFT ≤400 ms. Record prefill wall time as well as first visible output;
-  a GPU-only duration cannot replace this measurement.
+  at least 10 interactive-terminal runs per frozen prompt-size/history bucket
+  have median TTFT ≤400 ms and maximum TTFT ≤450 ms. Record prefill wall time
+  as well as first visible output; a GPU-only duration cannot replace this
+  measurement.
 - 16k and 32k: normal-admission decode rates satisfy R3, with ≥10 interleaved
   runs per context and a stable short-context control.
 - Short 31/200 greedy decode median ≥15.8 tok/s.
@@ -261,6 +263,14 @@ feasibility remain unproven. Research evidence is in
 - A scalar-FMA feasibility candidate is not a shipping change: it must first
   pass exact projection equality and remains forced-only through all later
   gates; failure retires it.
+- **SIMD row-transform feasibility.** A forced-only multi-row wrapper may adapt
+  the existing SIMD-group Hadamard transform kernels for K4 prefill input and
+  finalization. Preserve each row's sign indexing, butterfly operation order,
+  FP32 intermediate operations, and FP16 stores bit-for-bit. Add no
+  context-sized scratch. Require production-entry dispatch, exact raw/final
+  output, guards, boundary coverage, fail-first mutations, and weighted speed
+  measurement before any model-level run. Keep the default route unchanged
+  unless full-model TTFT and regression gates pass.
 
 ## Open questions
 

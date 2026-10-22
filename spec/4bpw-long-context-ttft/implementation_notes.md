@@ -1298,3 +1298,44 @@ process, confirmed `gpu: none`, and reran the queued environment test and tile
 probe with no model holder. Discard any output from the interrupted attempt.
 Release build for T5g54 completed successfully with `cargo build -p
 kaplumba-cli --release`.
+
+## T5g54 — Candidate TTY and command-buffer diagnostics (2026-10-22)
+
+The user selected a 10-run acceptance rule: median TTFT ≤400 ms and maximum
+≤450 ms. `spec.md` and the T5g54 plan/checklist were updated accordingly.
+
+With the release binary and explicit `KAPLUMBA_K4_16X64_8SG=1`, the same first
+turn (`hlo`, 15 rendered rows, 9 generated tokens) measured:
+
+| `KAPLUMBA_MAX_DISPATCHES_PER_BUFFER` | TTFT | Memory note |
+|---:|---:|---|
+| unset/default 50 | 638 ms | forced admission; partial pin; ~526 MB evictable |
+| 100 | 657 ms | forced admission; partial pin; ~452 MB evictable |
+| 200 | 613 ms | forced admission; all eligible pages pinned |
+| 400 | 651 ms | forced admission; ~58 MB evictable |
+
+All model runs used `scripts/gpuq try --` and a TTY. System swap varied from
+about 3.7–4.6 GB; none is an acceptance sample. A `tf?` second turn at batch
+100 measured 1132 ms and generated 89 tokens, so it is not a matched short
+output comparison. The batch sweep shows no stable improvement; do not change
+the default. It is unnecessary to pursue larger batches as the primary TTFT
+optimization.
+
+T5g54 remains open: no 10-sample baseline/candidate comparison, output-logit
+comparison, or normal-admission result has been completed. The observed 613 ms
+best sample is still 213 ms over the new median target and 163 ms over the
+maximum. Current route remains unchanged.
+
+### T5g55 design note — multi-row SIMD transforms
+
+`linear_input_rows` and `linear_finalize_rows` currently each process one
+128-element vector serially in a thread-local `float[128]`. The Metal library
+already has `linear_input_transform` and `linear_finalize_simd`, using
+`transform_simd` (four values per SIMD lane and XOR shuffles). Their current
+dispatch is for one vector. A multi-row adaptation can map one SIMD group to a
+single (query, 128-value block), with query stride applied to input/output and
+sign indices remaining block-local. It can reuse existing buffers and leave
+MMA untouched. Before coding, compare `transform_simd`'s operation ordering
+against `transform_vector`; it must preserve the current FP32 bit pattern, not
+merely approximate the same Walsh-Hadamard transform. The K4 candidate must
+remain opt-in until raw/final exactness and weighted speed tests pass.

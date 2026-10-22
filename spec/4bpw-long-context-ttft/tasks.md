@@ -912,7 +912,7 @@ candidate fixture evidence is being frozen in T5a.
     exactness probe passed. The first env-dispatch run caught an unregistered
     switch with a clear panic; the flag was registered and the rerun passed.
     No model loaded and no default changed.
-  - Commit: `49247792` (code); notes/status commit pending.
+  - Commit: `49247792` (code), `676e7017` (notes/status).
 - [ ] **T5g54 — Qualify 16x64/8SG on the actual interactive TTY path**
   - Files: this spec's evidence and implementation notes; release binary.
   - Intent: find out whether variant 17 brings the user's bare interactive
@@ -920,7 +920,23 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: use `scripts/gpuq try --`; capture at least 10 unprofiled TTY TTFT
     samples for both current route and candidate using the same 15–16 rendered
     rows, plus decode and memory/swap telemetry. Compare token IDs/logits.
-    Separate diagnostic phase profiles from acceptance runs. All 10 candidate
-    samples must be ≤400 ms; forced-load runs are diagnostic only. No default
-    change in this task.
-  - Status: planned.
+    Separate diagnostic phase profiles from acceptance runs. At least 10
+    candidate samples must have median ≤400 ms and max ≤450 ms; forced-load
+    runs are diagnostic only. No default change in this task.
+  - Diagnostic result so far: candidate 16x64/8SG at Q15 produced 638 ms
+    (dispatch batch 50), 657 ms (100), 613 ms (200), and 651 ms (400) for
+    `hlo`, with forced admission/partial pinning or elevated system swap. This
+    does not qualify. The 100/200/400 sweep shows no stable batching win.
+    Full 10-sample comparison remains open.
+- [ ] **T5g55 — Qualify SIMD-group row transforms for K4 prefill**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`,
+    `crates/kernels/tests/tile_mma_variants.rs`, plan and implementation notes.
+  - Intent: adapt existing SIMD-group 128-value input/final transforms to
+    multiple K4 prefill rows, behind an off-by-default selector, preserving
+    every operation and output bit.
+  - Verify: production route and fallback identity; exact raw FP32/final FP16
+    bits at Q=1/7/14/15/16/17/31/32 over all eight shapes, offsets and guards;
+    fail-first query stride, sign base and shuffle-lane mutations; cache-distinct
+    weighted A/B/A. Do not load the model unless exactness and speed pass.
+    No default change before TTY, output, and regression acceptance.
+  - Status: spec/plan amended; not implemented.

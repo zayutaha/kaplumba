@@ -877,8 +877,9 @@ the normal default unchanged during the experiment.
 T5g53 adds and tests only the explicit route selector; it does not load the
 model or change default dispatch. T5g54 uses that selector for the full-model
 TTY A/B. Record binary/model identity, rendered row counts, full phase traces,
-and memory/swap state. The candidate advances only if all 10 TTY TTFT samples
-are ≤400 ms and exact model logits/token IDs match. If it misses, retain the
+and memory/swap state. The candidate advances only if at least 10 TTY samples
+have median TTFT ≤400 ms, maximum ≤450 ms, and exact model logits/token IDs
+match. If it misses, retain the
 route only as an experiment while testing another measured optimization; do
 not claim success or change the default.
 
@@ -890,5 +891,29 @@ as the chat default. Capture at least 10 samples per route, unprofiled TTFT and
 decode values, plus separate opt-in phase profiles. Confirm model identity,
 rendered row counts, output token identity, and normal system telemetry. Forced
 load remains diagnostic and cannot qualify the target. Promote the candidate
-only in a separate task if all 10 candidate TTFT samples are ≤400 ms and exact
-model outputs match; otherwise continue research with the measured profile.
+only in a separate task if candidate median TTFT is ≤400 ms, maximum is
+≤450 ms, and exact model outputs match; otherwise continue research with the
+measured profile.
+
+### T5g55 — SIMD-group row transforms for K4 prefill
+
+The K4 `encode_gemm` path dispatches `linear_input_rows` and
+`linear_finalize_rows` around every MMA projection. Both kernels execute a
+128-value butterfly in one thread; `linear.metal` already contains SIMD-group
+implementations (`linear_input_transform` and `linear_finalize_simd`) that
+distribute the same four values per lane and use shuffle-based butterflies.
+T5g55 first confirms exact operation order, then adds query-row-aware variants
+behind an off-by-default K4 selector. For each gid, derive query and 128-value
+block independently: activation signs remain indexed within the feature block;
+output signs remain indexed within the output block. Use fixed one-row SIMD
+groups and existing transformed/raw/output buffers. Do not alter the GEMM,
+K4 extraction, accumulation, or arithmetic precision.
+
+Verification is exact raw FP32 and finalized FP16 bits for Q=1/7/14/15/16/17/31/32,
+all eight projection shapes, nonzero offsets and canaries; actual production
+dispatch and fallback identity; mutations to query stride, sign base, and
+shuffle lane must each fail. Then run cache-distinct weighted A/B/A projection
+trials against the existing exact transform path. Retire the arm if it does not
+clear max(5%, A/A spread). Only after that gate may TTY TTFT trials run. No
+default change until the 10-sample median/max, exact-logit, and regression gates
+pass.
