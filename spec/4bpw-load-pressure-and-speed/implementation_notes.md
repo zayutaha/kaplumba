@@ -1169,5 +1169,5 @@ snapshots showed around 0.6–1.0 GiB top-unused and 3.19–3.20 GiB swap. No sw
 increase was visible across the recorded snapshots, but process-level swap was
 not measured. These forced low-headroom timings are diagnostics only. The
 release build passed. Focused exactness and speed evidence, invocation and
-limits are summarized in `evidence/t14/summary.md`. Commit `T14-HASH` records
-the task.
+limits are summarized in `evidence/t14/summary.md`. Implementation commit:
+`4a32ad89`.

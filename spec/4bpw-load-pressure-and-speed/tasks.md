@@ -232,7 +232,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   −0.13%. Preserve the existing opt-in route and do not change defaults.
   These are forced diagnostics (`safe_context=0`), not memory acceptance.
   Evidence: `evidence/t14/summary.md`. **Dependency:** T10, T12.
-  **Implementation commit:** pending.
+  **Implementation commit:** `4a32ad89`.
 
 - [ ] **T15 — Decide one long-query K4 GEMM mechanism.** Files:
   `crates/kernels/src/linear_prefill_k4.metal`,
