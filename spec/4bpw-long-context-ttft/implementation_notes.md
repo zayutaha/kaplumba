@@ -809,3 +809,15 @@ A/B/A runs measured candidate regressions of 3.597%/3.322% and
 The kernel, pipeline, variant, exactness test and probe were removed; raw
 corrected timings remain in `evidence/k4-16x128-q14*.log`. No model was loaded
 and no default changed.
+
+## T5g28 results — KCHUNK128 on 16x64 rejected
+
+The forced-only KCHUNK128 version compiled with 22,528 B static threadgroup
+staging. It matched raw/final bits at Q14/Q16 across all eight checkpoint
+projection shapes with packed offset 32 and guard words; Q17 fell back to the
+128x64 baseline. Fail-first changed the reported selected variant and failed
+the actual production-entry identity assertion (observed 14 versus expected
+15). Two weighted hot-protocol A/B/A runs showed large losses: Q14 was
+66.544%/64.958% slower and Q16 was 76.162%/72.017% slower. Remove the kernel,
+pipeline, selector and tests; retain evidence in `evidence/k4-16x64-k128-*`.
+No model was loaded and no default changed.
