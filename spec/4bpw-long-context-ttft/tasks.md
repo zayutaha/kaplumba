@@ -626,7 +626,7 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: exactness passed at Q14/Q16 over all eight shapes with offset/guard;
     dispatch mutation failed as expected. Two A/B/A runs lost by 65–76%.
     Candidate removed. Evidence: `evidence/k4-16x64-k128-*`.
-  - Commit: pending.
+  - Commit: `c77390ec`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
