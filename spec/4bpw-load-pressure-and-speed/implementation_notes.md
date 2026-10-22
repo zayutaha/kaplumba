@@ -646,3 +646,52 @@ passed. T3c remains pending; next steps are freeze identity, rebuild the
 instrumented release binary, capture idle control, then one forced GPUQ trial.
 The spec/plan/task authorization and validator correction were committed in
 `2b319aa5`; the checklist records this correction commit.
+
+## 2026-10-22 — T3c forced checkpoint lifecycle capture
+
+Frozen release binary identity: `target/release/kaplumba`, SHA-256
+`abdc481cf0754a5f39c46c5fd20030425e6418e1a9914327a6728ec0a9996960`. The
+source commit is `fe2677a5cf10541928d706d7784836e11b209596`; the exact pre-run
+tracked source diff is archived as `evidence/t3c/source.patch` with SHA-256
+`d32a61fb4c6f9c80811949af0d77927621f965b2b493513af6e32b83eb18203d`. Checkpoint
+manifest SHA-256 is
+`bc1f12507843e63a2c0b6fd5c27829cf1a77922e0e6a397da78e61298d35ef46`. Full
+identity is in `evidence/t3c/run_identity.json`.
+
+Run command (GPU serialized):
+
+```sh
+printf '/exit\n' | scripts/gpuq try -- env KAPLUMBA_LOAD_TRACE=1 KAPLUMBA_LOAD_PROFILE=1 KAPLUMBA_CONTEXT_LIMIT=20000 /private/tmp/kaplumba-memwatch "$PWD/spec/4bpw-load-pressure-and-speed/evidence/t3c/chat-load.csv" - ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" --chat
+```
+
+The user-authorized forced chat bypassed the admission estimate while ordinary
+desktop applications remained open. Control pressure was 1. Load samples
+included pressure levels 1 and 2; host wired pages peaked at 18.44 GiB and the
+compressor at 2.89 GiB. At admission, top-unused supply was 457,179,136 B and
+the 20k requested-context plan calculated `safe_context=0`; the loader emitted
+the expected force warning. It nevertheless completed in 11.727 s. Cumulative
+phase durations: verification 109 ms, admission/preflight 166 ms, mapping/copy/
+pinning 10,392 ms, graph construction 434 ms, warmup 622 ms. The memory-mapping
+phase dominates; it read 10.41 GiB from disk during the sampled run.
+
+The loader locked all 16,059,351,040 requested unique hot-page bytes, with
+`failed_page_bytes=0`; mapped placement reported 18,503,396 B arena and zero
+alignment copies. The process unloaded cleanly. Swap usage was 1,968,373,760 B
+(1,877.19 MiB) before and after; system swap-out pages did not change during the
+capture. Thus the run reproduced warning pressure but not new swap growth. It
+does not establish memory fit at 20k: no 20k prefill or sustained conversation
+was run.
+
+Monitor limitation: the per-process `proc_pid_rusage` readings peaked at only
+0.51 GiB despite the 16.06 GB locked pages, so they are not credible as total
+model footprint in this capture. The host-wide wired/compressor counters and
+loader lock totals are the valid memory observations here; do not cite the
+per-process value as a footprint.
+
+Validation: release build `CARGO_BUILD_JOBS=1 cargo build --release -p
+kaplumba-cli` passed (existing warnings only). The clean 6.3 s idle-control
+capture and forced load both have successful OS counter return codes. The
+`require-phases` validator passed against the raw T3c files, including phase
+order, source/binary/checkpoint hashes, lock reconciliation, and swap-counter
+stability. No quality/speed claim was made because this load-and-exit path
+generated no tokens.

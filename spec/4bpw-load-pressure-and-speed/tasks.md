@@ -63,7 +63,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   **Dependency:** T3a. **Commit:** `59112baf`; forced-load evidence-gate
   correction: `2b319aa5`.
 
-- [ ] **T3c — Measure the complete loading lifecycle.** Files: this spec's
+- [x] **T3c — Measure the complete loading lifecycle.** Files: this spec's
   `evidence/` and `implementation_notes.md`; code changes only if T3a/T3b prove
   insufficient. Run the updated frozen binary against the checkpoint with the
   ordinary desktop open and external 100 ms OS sampling. Capture verification,
@@ -73,7 +73,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   `scripts/gpuq status` free-memory warning; still check GPUQ status and use
   `scripts/gpuq try` to protect single-instance execution. Report pressure and
   swap as outcomes, not as preconditions or assumed passes. **Dependency:** T3b.
-  **Commit:** unassigned.
+  **Commit:** `PENDING`.
 
 - [ ] **T4 — Guard hot/cold placement through first execution.** Files:
   `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` (inline tests).

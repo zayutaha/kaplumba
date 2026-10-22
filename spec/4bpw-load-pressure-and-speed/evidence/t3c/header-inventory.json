@@ -1,0 +1,59 @@
+{
+  "model": "Gxma-4-bit-split-repacked-verified-20261020",
+  "page_bytes": 16384,
+  "quantization": {
+    "bits": 4.0,
+    "codebook": "mcg",
+    "head_bits": 8,
+    "layout": "colmajor",
+    "quant_method": "exl3"
+  },
+  "shards": [
+    {
+      "name": "model-embed.safetensors",
+      "bytes": 2818572416,
+      "header_bytes": 120
+    },
+    {
+      "name": "model-head.safetensors",
+      "bytes": 1409821632,
+      "header_bytes": 376
+    },
+    {
+      "name": "model-text-00001-of-00002.safetensors",
+      "bytes": 7330822468,
+      "header_bytes": 128632
+    },
+    {
+      "name": "model-text-00002-of-00002.safetensors",
+      "bytes": 7330795008,
+      "header_bytes": 128376
+    },
+    {
+      "name": "model-vision.safetensors",
+      "bytes": 1151539008,
+      "header_bytes": 49336
+    }
+  ],
+  "bytes": {
+    "file_bytes": 20041550532,
+    "embedding": 2818572288,
+    "other": 18503396,
+    "head_trellis": 1409286144,
+    "layer_trellis": 14643363840,
+    "vision": 1151487072
+  },
+  "counts": {
+    "embedding": 1,
+    "other": 1654,
+    "head_trellis": 1,
+    "layer_trellis": 410,
+    "vision": 356
+  },
+  "misaligned_packed_bytes": {
+  },
+  "page_union_bytes": {
+    "head_trellis": 1409302528,
+    "layer_trellis": 14650048512
+  }
+}
