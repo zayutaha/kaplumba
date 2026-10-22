@@ -20,37 +20,18 @@
 //! against whichever checkpoint was run last. The resident/mapped partition is
 //! asserted where it belongs now, in `weight_residency.rs`, as a relationship.
 //!
-//! What belongs here is the *system* claim, which is the one the swap cliff
-//! actually turned on and which nothing was checking: **this configuration has to
-//! fit in the memory this box had free.** So supply is *measured* before the
-//! model is loaded, and the footprint is compared against it.
-//!
-//! That makes the result desktop-dependent, deliberately. A red here means the
-//! process footprint exceeded what the kernel could hand out without
-//! reclaiming -- i.e. that run was already in compressor-and-swap territory,
-//! which is the 4 bpw / 16k failure mode, and not a flaky assertion about a
-//! constant. Supply is free + inactive + purgeable + speculative pages: the
-//! reclaimable-and-fast set, excluding wired and compressor pages, which are not
-//! available to anyone. `Pages free` alone is not used, because on this box it
-//! read 1.47 GiB while `top` read 14 GiB unused (see `scripts/gpuq` and
-//! AGENTS.md §10.3).
+//! System pressure and swap are measured in the preserved 100 ms lifecycle
+//! trace, not inferred by adding overlapping vm_stat page classifications or by
+//! comparing a process peak footprint with an estimated system supply.
+//! Process footprint remains useful, but it is not a complete physical-memory
+//! budget for shared file mappings and Metal resources.
 
 use kaplumba_engine::metrics::measure_rss;
 use kaplumba_engine::model::TextModel;
 
-/// Sanity ceiling, *not* a budget. 18 GiB on a 24 GiB box leaves 6 GiB for the
-/// desktop, the compressor and a second model -- and two concurrent instances
-/// were measured swapping 3.9 GiB and collapsing to ~1.4 tok/s
-/// (`gpu_lock.rs:1-9`). The real budget is the measured supply below; this
-/// number only catches "something is wildly wrong".
+/// Sanity ceiling, not a budget. This only catches a grossly unexpected process
+/// footprint; system pressure and swap are decided from their direct OS traces.
 const CEILING: u64 = 18 * 1_073_741_824;
-
-/// Ratio of supply at which the run is close enough to the swap cliff to say so.
-/// 0.92 is where the two measured anchors put the cliff
-/// (`spec/memory-swap-cliff/implementation_notes.md` §1.5: 3 bpw reached
-/// 0.80 of supply and fit, 4 bpw 1.03 and thrashed). Printed, not asserted: the
-/// hard assertion is against all of supply.
-const CLIFF_RATIO: f64 = 0.92;
 
 fn gib(bytes: u64) -> f64 {
     bytes as f64 / 1_073_741_824.0
@@ -82,21 +63,10 @@ struct HostMemory {
 }
 
 impl HostMemory {
-    /// What the kernel can hand out without compressing or swapping: untouched
-    /// free pages plus everything it can drop and re-fault cheaply. Wired and
-    /// compressor pages are excluded -- they are nobody else's to have.
-    ///
-    /// The same four counters `scripts/gpuq`'s `vm_stat` fallback sums, so this
-    /// tool and that one report the same number for the same box.
-    ///
-    /// **Known imprecision:** `speculative_count` and `purgeable_count` are not
-    /// provably disjoint from `inactive_count` from user space, so this may
-    /// over-count by up to the speculative total -- 0.877 GiB on an idle box
-    /// here, which is measured, not assumed. That makes the footprint check
-    /// below optimistic by at most that much; getting it exactly right needs a
-    /// kernel-internal counter, and a guess is worse than a stated bound.
+    /// Mach free_count includes speculative pages. Keep it as one observation;
+    /// do not combine with overlapping classifications to invent supply.
     fn supply_bytes(&self) -> u64 {
-        (self.free + self.inactive + self.purgeable + self.speculative) * self.page_size
+        self.free * self.page_size
     }
 }
 
@@ -189,33 +159,15 @@ fn the_supply_probe_reports_this_box_sane_numbers() {
         "implausible page size {}",
         host.page_size,
     );
-    // Only these four are disjoint page classes, so only these four may be
-    // summed and compared with the box. `speculative`, `purgeable` and
-    // `compressor` overlap with inactive/active -- summing all seven exceeds
-    // hw.memsize on a real box (measured 24.258 GiB against 24.000 GiB, of which
-    // 0.877 GiB was speculative), which is exactly what the first version of
-    // this assertion did and what caught it.
-    let core = (host.free + host.active + host.inactive + host.wired) * host.page_size;
     let memsize = sysctl_u64(c"hw.memsize");
     assert!(
-        core > 0 && core <= memsize,
-        "free+active+inactive+wired is {core} bytes against hw.memsize {memsize}: \
-         the counters are not being read correctly",
-    );
-    // Supply is drawn from inactive and free, so it cannot exceed the box
-    // either -- and this is the bound that fails if wired ever leaks into
-    // "available", which is the corruption that makes an admission check lie.
-    assert!(
-        host.supply_bytes() + host.wired * host.page_size <= memsize,
-        "supply {:.2} GiB + wired {:.2} GiB exceeds hw.memsize {:.2} GiB: wired \
-         pages have leaked into supply",
-        gib(host.supply_bytes()),
-        gib(host.wired * host.page_size),
-        gib(memsize),
+        host.free > 0 && host.supply_bytes() <= memsize,
+        "Mach free_count {} pages at {} bytes/page is not a plausible component of hw.memsize {memsize}",
+        host.free,
+        host.page_size,
     );
     println!(
-        "MEM host: supply {:.2} GiB  wired {:.2} GiB  compressor {:.2} GiB \
-         (active {:.2} GiB)",
+        "MEM independent host counters: Mach_free_including_speculative {:.2} GiB  wired {:.2} GiB  compressor {:.2} GiB  active {:.2} GiB",
         gib(host.supply_bytes()),
         gib(host.wired * host.page_size),
         gib(host.compressor * host.page_size),
@@ -272,66 +224,17 @@ fn check_instrument_gap(footprint: u64, maxrss: u64) {
     );
 }
 
-/// The claim the swap cliff turned on, as a predicate: the run must fit in what
-/// the box had free.
-fn check_fits_in_supply(footprint: u64, supply: u64) {
-    assert!(
-        footprint <= supply,
-        "phys_footprint {:.2} GiB exceeds the {:.2} GiB this box had free at load \
-         -- this run was already in compressor-and-swap territory",
-        gib(footprint),
-        gib(supply),
-    );
-}
-
-/// Both predicates, on the numbers this repository has actually recorded.
-///
-/// The two anchors are from `spec/resident-memory-12gib/implementation_notes.md`
-/// and the task brief: 3 bpw at 2500 tokens peaked at 12,867,037,000 B and fit;
-/// 4 bpw peaked at 16,028,184,360 B and thrashed at ~10-12 GB of compressor.
-/// Supply figures are the two independent estimates in
-/// `spec/memory-swap-cliff/implementation_notes.md` §1.4: 17.03 GiB from the
-/// `mtp-40tps` snapshot, ~14.5 GiB back-solved from the 4 bpw observation.
-///
-/// So the predicates are checked against the history rather than against a
-/// constant: `check_fits_in_supply` must accept the run that worked and reject
-/// the run that swapped, on the supply figure of the day.
 #[test]
-fn the_predicates_reproduce_the_recorded_cliff() {
-    const THREE_BPW: u64 = 12_867_037_000;
-    const FOUR_BPW: u64 = 16_028_184_360;
-    let quiet = (17.03 * 1_073_741_824.0) as u64;
-    let loaded = (14.5 * 1_073_741_824.0) as u64;
-
-    // 3 bpw fits on both supply estimates.
-    check_fits_in_supply(THREE_BPW, quiet);
-    check_fits_in_supply(THREE_BPW, loaded);
-    // 4 bpw fits on a quiet desktop and does not on the loaded one -- which is
-    // exactly the ambiguity the notes record, and the reason a fixed threshold
-    // could never express this.
-    check_fits_in_supply(FOUR_BPW, quiet);
-    assert!(
-        std::panic::catch_unwind(|| check_fits_in_supply(FOUR_BPW, loaded)).is_err(),
-        "the 4 bpw footprint must be rejected against the loaded-desktop supply"
-    );
-    // And the ceiling still rejects the genuinely absurd.
+fn the_instrument_gap_predicate_rejects_invalid_numbers() {
     assert!(
         std::panic::catch_unwind(|| check_instrument_gap(1, 2)).is_err(),
         "a footprint below ru_maxrss must be rejected"
     );
-    check_instrument_gap(THREE_BPW, 6_691_717_120);
+    check_instrument_gap(12_555_691_320, 6_691_717_120);
 }
 
-/// `supply_bytes` on a synthetic host, where every wrong formula gives a
-/// different answer.
-///
-/// On a box with free memory the real-data bound (`supply + wired <= hw.memsize`)
-/// cannot fail, so it is not what proves the definition: folding `wired` -- or
-/// `active`, or `compressor` -- into "available" is the corruption that matters,
-/// because wired is unswappable and compressor pages are already lost. Those
-/// three are deliberately large here so any of them shows up.
 #[test]
-fn supply_is_the_reclaimable_set_and_nothing_else() {
+fn mach_free_floor_does_not_add_overlapping_page_classes() {
     let host = HostMemory {
         page_size: 16_384,
         free: 10,
@@ -344,10 +247,8 @@ fn supply_is_the_reclaimable_set_and_nothing_else() {
     };
     assert_eq!(
         host.supply_bytes(),
-        (10 + 30 + 5 + 1) * 16_384,
-        "supply must be free + inactive + purgeable + speculative, and must not \
-         include active (in use), wired (unswappable) or compressor (already \
-         compressed)",
+        10 * 16_384,
+        "Mach free_count already includes speculative pages; other classifications stay separate",
     );
 }
 
@@ -356,14 +257,18 @@ fn supply_is_the_reclaimable_set_and_nothing_else() {
 fn resident_memory_proof() {
     let path = model_path();
 
-    // 0. What the box has, before this process asks for anything. Measured first
-    //    on purpose: once the model is resident, "supply" no longer describes
-    //    what a load could have had.
+    // 0. Record independent host counters before this process asks for anything.
     let host = host_memory();
-    let supply = host.supply_bytes();
     println!(
-        "MEM host_supply        = {:>8.2} GiB  (free+inactive+purgeable+speculative)",
-        gib(supply)
+        "MEM host counters (independent): Mach free={} active={} inactive={} purgeable={} speculative={} wired={} compressor={} pages of {} B",
+        host.free,
+        host.active,
+        host.inactive,
+        host.purgeable,
+        host.speculative,
+        host.wired,
+        host.compressor,
+        host.page_size,
     );
     println!(
         "MEM host_wired         = {:>8.2} GiB   host_compressor = {:.2} GiB   \
@@ -441,27 +346,11 @@ fn resident_memory_proof() {
         "MEM metal_hidden       = {:>8.2} GiB   (footprint - ru_maxrss, one process)",
         gib(footprint.saturating_sub(child_maxrss))
     );
-    println!(
-        "MEM of_supply          = {:>8.2}   footprint {:.2} GiB of {:.2} GiB free",
-        footprint as f64 / supply.max(1) as f64,
-        gib(footprint),
-        gib(supply)
-    );
 
     // The claim this file exists for, now measured in one process rather than
     // across two: ru_maxrss misses the Metal pages.
     check_instrument_gap(footprint, child_maxrss);
 
-    // The claim the swap cliff turned on: the run fits in what the box had.
-    check_fits_in_supply(footprint, supply);
-    if footprint as f64 > supply as f64 * CLIFF_RATIO {
-        println!(
-            "MEM note: {:.0}% of supply -- close to the {:.0}% where the two \
-             measured anchors crossed into swapping",
-            100.0 * footprint as f64 / supply as f64,
-            100.0 * CLIFF_RATIO
-        );
-    }
     assert!(
         footprint < CEILING,
         "footprint {:.2} GiB exceeds the {:.2} GiB sanity ceiling",

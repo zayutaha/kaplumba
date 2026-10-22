@@ -954,6 +954,24 @@ fn env_flag(name: &str) -> bool {
     value
 }
 
+fn trace_load_phase(
+    enabled: bool,
+    phase: &str,
+    load_started: std::time::Instant,
+    phase_started: &mut std::time::Instant,
+) {
+    if !enabled {
+        return;
+    }
+    let now = std::time::Instant::now();
+    eprintln!(
+        "load phase: {phase} phase_ms={} total_ms={}",
+        now.duration_since(*phase_started).as_millis(),
+        now.duration_since(load_started).as_millis(),
+    );
+    *phase_started = now;
+}
+
 pub(crate) fn sliding_history_enabled() -> bool {
     sliding_history_value(std::env::var("KAPLUMBA_SLIDING_HISTORY").ok().as_deref())
 }
@@ -5034,12 +5052,21 @@ impl TextModel {
         model_dir: &Path,
         force_load: bool,
     ) -> Result<Self, ModelError> {
+        let load_started = std::time::Instant::now();
+        let mut load_phase_started = load_started;
+        let trace_load = env_flag("KAPLUMBA_LOAD_TRACE");
         // Serialise GPU access before anything is mapped. The model needs
         // 11.5-14 GiB; a second concurrent instance pushes the machine into swap
         // and invalidates every measurement taken alongside it. A second process
         // waits here rather than failing, so a fleet of agents queues up.
         crate::gpu_lock::acquire(&format!("load {}", model_dir.display()))
             .map_err(|error| ModelError::GpuBusy(error.to_string()))?;
+        trace_load_phase(
+            trace_load,
+            "gpu_lock_acquired",
+            load_started,
+            &mut load_phase_started,
+        );
         let metadata = inspect_model_dir(model_dir)
             .map_err(|error| ModelError::Checkpoint(error.to_string()))?;
         metadata
@@ -5049,6 +5076,12 @@ impl TextModel {
         let requested_context = crate::generate::model_context_limit(
             metadata.quantization.bits,
             metadata.config.max_position_embeddings,
+        );
+        trace_load_phase(
+            trace_load,
+            "checkpoint_inspection_and_verification",
+            load_started,
+            &mut load_phase_started,
         );
         let pin_plan = crate::weights::WeightResidencyPlan::measured_safe_default();
         // Admit the four-bpw hot set and the default context before creating a
@@ -5144,6 +5177,12 @@ impl TextModel {
                 }
             }
         }
+        trace_load_phase(
+            trace_load,
+            "memory_admission_and_pin_preflight",
+            load_started,
+            &mut load_phase_started,
+        );
         let context = MetalContext::new()?;
         let weights = TextWeights::load_dedicated_with_plan_force(
             model_dir,
@@ -5153,6 +5192,12 @@ impl TextModel {
             pin_plan,
             force_load,
         )?;
+        trace_load_phase(
+            trace_load,
+            "payload_mapping_copy_and_pinning",
+            load_started,
+            &mut load_phase_started,
+        );
         // The embedding is offloaded when the loader mapped it instead of copying
         // it, in which case the view is a page-aligned window and its length
         // exceeds the tensor, so the real byte length is passed separately.
@@ -5339,7 +5384,25 @@ impl TextModel {
             Some(weights),
         )?;
         model.validate_current_graph()?;
+        trace_load_phase(
+            trace_load,
+            "layer_graph_construction_and_validation",
+            load_started,
+            &mut load_phase_started,
+        );
         model.warmup_decode()?;
+        trace_load_phase(
+            trace_load,
+            "warmup",
+            load_started,
+            &mut load_phase_started,
+        );
+        trace_load_phase(
+            trace_load,
+            "ready",
+            load_started,
+            &mut load_phase_started,
+        );
         Ok(model)
     }
 
