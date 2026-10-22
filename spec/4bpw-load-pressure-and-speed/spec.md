@@ -1,7 +1,7 @@
 # Gxma 4-bit loading pressure, decode, and prefill
 
-Status: researched specification only, 2026-10-22. Product implementation is
-not authorized by this request. Future implementation tasks remain unchecked.
+Status: implementation authorized by the user on 2026-10-22. T1 is in progress;
+remaining task states and commit hashes are tracked in `tasks.md`.
 
 Related documents: [technical plan](plan.md), [future tasks](tasks.md),
 [research and evidence](implementation_notes.md).
@@ -43,8 +43,8 @@ the name “4-bit” alone does not establish identical loading behavior.
 
 ## Non-goals and restrictions
 
-- Do not implement product changes during this drafting task. Future work
-  requires a subsequent implementation instruction.
+- Implement only the ordered, individually committed changes in `tasks.md`;
+  retain every quality, memory, lifecycle, and measurement restriction below.
 - Do not substitute the 3-bit checkpoint, requantize weights, change the
   vocabulary, prune computation, or introduce another model.
 - Do not remove hot layer/head locks, silently accept partial locking as a
@@ -153,10 +153,8 @@ remain explicit; loading successfully is not the memory acceptance criterion.
 
 ## Acceptance criteria
 
-For this spec-only delivery: all four documents exist; agreed scope and source
-provenance are recorded; the fresh loading observation is reproducible; every
-requirement maps to ordered future tasks; proposed changes have byte/time
-budgets and rejection conditions; product code and existing work are untouched.
+The specification/research delivery is complete. Product implementation is now
+authorized and is complete only under the criteria below.
 
 For future implementation:
 

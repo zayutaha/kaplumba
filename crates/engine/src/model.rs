@@ -7012,9 +7012,8 @@ impl TextModel {
     /// kernel's `phys_footprint` happens to charge at any instant.
     pub fn allocated_bytes(&self) -> u64 {
         let weights = self
-            ._checkpoint_weights
-            .as_ref()
-            .map_or(0, TextWeights::resident_bytes);
+            .weight_placement_census()
+            .map_or(0, |census| census.registered_unique_bytes);
         let kv: usize = self
             .layers
             .iter()
@@ -7026,9 +7025,8 @@ impl TextModel {
     /// Per-component breakdown of [`Self::allocated_bytes`].
     pub fn allocation_breakdown(&self) -> (u64, u64, u64) {
         let weights = self
-            ._checkpoint_weights
-            .as_ref()
-            .map_or(0, TextWeights::resident_bytes);
+            .weight_placement_census()
+            .map_or(0, |census| census.registered_unique_bytes);
         let kv: u64 = self
             .layers
             .iter()

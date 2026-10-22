@@ -1,8 +1,9 @@
 # Technical plan
 
-This is a future implementation plan. Only specification/research artifacts
-were changed for the present request. Read the fresh evidence and limits in
-[implementation_notes.md](implementation_notes.md) before starting T1.
+Implementation was authorized by the user on 2026-10-22. Execute one task at a
+time in `tasks.md`, preserve the user's pre-existing working tree, and update
+the task and handover records before each task commit. Read the fresh evidence
+and limits in [implementation_notes.md](implementation_notes.md) before T1.
 
 ## Architecture and data flow
 
@@ -300,7 +301,7 @@ or documented after a decision; unsupported shapes retain the qualified route.
 
 | Path | Current behavior | Intended change if authorized and evidence warrants it |
 |---|---|---|
-| `crates/engine/src/weights.rs` | Shared tensor views, hot-page locking, arena-only `resident_bytes` | Accurate unique backing census; protect cold exclusion and full hot locks |
+| `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` | Shared tensor views, hot-page locking, arena-only `TextWeights::resident_bytes` used by model allocation reports | Accurate unique backing census; use registered unique backing in model allocation reports; protect cold exclusion and full hot locks |
 | `crates/engine/src/admission.rs` | Simplified textual supply sum; fixed reserves and exact KV geometry | Defensible supply/prediction reporting; calibrate without changing force policy |
 | `crates/cli/src/main.rs` | Chat forces load; prints placement | Clear comparable warning/placement observations; preserve continuation |
 | `crates/engine/src/repack_manifest.rs` | Cached identities, full/probe hashing with 8 MiB buffer | Only a demonstrated bounded read/cache improvement |

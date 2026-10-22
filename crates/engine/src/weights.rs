@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io;
 use std::os::fd::AsRawFd;
@@ -829,6 +829,9 @@ pub struct TextWeights {
     /// [`Self::shards`] keeps alive for exactly as long as these buffers can be
     /// touched.
     zero_copy_views: Mutex<Vec<Buffer>>,
+    /// Views also used by a packed hot tensor. A buffer can alias a cold tensor
+    /// on the same backing page; in that case it must remain GPU-registered.
+    zero_copy_hot_views: Mutex<BTreeSet<usize>>,
     /// What [`Self::pin_trellis_pages`] actually wired: `(tensor name, bytes)`
     /// for every `.trellis` range a [`LlamaMlock`] locked successfully. Probes
     /// assert from this set that `embed_tokens` is never wired (R3) and that the
@@ -853,9 +856,29 @@ pub struct WeightPlacementCensus {
     pub vision_shared_page_count: u64,
     pub vision_bytes_on_shared_pages: u64,
     pub mapped_embedding_bytes: u64,
+    /// Unique page-rounded source bytes exposed as zero-copy packed hot views.
+    pub mapped_hot_page_bytes: u64,
+    /// Unique page-rounded source bytes exposed only through cold mapped views.
+    pub mapped_cold_page_bytes: u64,
+    /// Pages shared by a hot and cold tensor range; overlaps `mapped_hot_page_bytes`
+    /// and `mapped_cold_page_bytes` and is provided to make their sum auditable.
+    pub mapped_hot_cold_overlap_bytes: u64,
+    /// Unique page-rounded source pages covered by selected mapped tensor ranges.
+    pub mapped_tensor_page_bytes: u64,
+    /// Virtual address space mapped for retained shard files, including untouched
+    /// tensor ranges. This is not a claim that every page is resident.
+    pub mapped_file_bytes: u64,
     pub arena_bytes: u64,
+    /// Payload bytes copied into Metal arena spans, excluding unused segment slack.
+    pub copied_payload_bytes: u64,
+    /// Sum of tensor source bytes successfully covered by locks; overlapping
+    /// tensor byte windows may be counted more than once.
     pub pinned_bytes: u64,
+    /// Unique page-rounded bytes successfully held by POSIX locks.
     pub pinned_unique_bytes: u64,
+    /// Metal arena capacity plus unique mapped backing registered for GPU residency.
+    pub registered_unique_bytes: u64,
+    /// Compatibility alias for `registered_unique_bytes`.
     pub residency_bytes: u64,
     pub alignment_copy_bytes: u64,
 }
@@ -1230,6 +1253,7 @@ impl TextWeights {
             vision_bytes_on_shared_pages: vision_page_overlap.vision_bytes_on_shared_pages,
             shards,
             zero_copy_views: Mutex::new(Vec::new()),
+            zero_copy_hot_views: Mutex::new(BTreeSet::new()),
             pinned: Mutex::new(Vec::new()),
             pinned_unique_bytes: Mutex::new(0),
             mlock_summary: Mutex::new(MlockSummary::default()),
@@ -1624,20 +1648,110 @@ impl TextWeights {
             })
             .map(|tensor| tensor.source_len)
             .sum();
+        let mut mapped_ranges: BTreeMap<String, Vec<(usize, usize)>> = BTreeMap::new();
+        let mut hot_ranges: BTreeMap<String, Vec<(usize, usize)>> = BTreeMap::new();
+        let mut cold_ranges: BTreeMap<String, Vec<(usize, usize)>> = BTreeMap::new();
+        let mut copied_payload_bytes = 0_u64;
+        for tensor in self.tensors.values() {
+            if tensor.spans.is_empty() {
+                if tensor.source_len == 0 {
+                    continue;
+                }
+                let start = usize::try_from(tensor.start)
+                    .expect("validated mapped tensor offset fits usize");
+                let end =
+                    usize::try_from(tensor.end).expect("validated mapped tensor end fits usize");
+                let Some((start, end)) = page_rounded_mapping_range(
+                    0,
+                    self.shards[&tensor.shard].length,
+                    start,
+                    end,
+                    page_size(),
+                )
+                .expect("loaded mapped tensor range was validated") else {
+                    continue;
+                };
+                mapped_ranges
+                    .entry(tensor.shard.clone())
+                    .or_default()
+                    .push((start, end));
+                let is_hot = weight_pin_class(&tensor.name).is_some()
+                    && tensor.storage == WeightStorage::PackedExl3
+                    && tensor.start.is_multiple_of(EXL3_PACKED_ALIGNMENT as u64);
+                if is_hot {
+                    hot_ranges
+                        .entry(tensor.shard.clone())
+                        .or_default()
+                        .push((start, end));
+                } else {
+                    cold_ranges
+                        .entry(tensor.shard.clone())
+                        .or_default()
+                        .push((start, end));
+                }
+            } else {
+                copied_payload_bytes = copied_payload_bytes
+                    .checked_add(
+                        tensor
+                            .byte_len()
+                            .expect("loaded tensor span total fits u64"),
+                    )
+                    .expect("loaded copied payload total fits u64");
+            }
+        }
+        let sum_merged = |ranges: &BTreeMap<String, Vec<(usize, usize)>>| -> u64 {
+            ranges.values().fold(0_u64, |total, ranges| {
+                total
+                    .checked_add(unique_page_bytes(ranges).expect("validated census ranges"))
+                    .expect("mapped page totals fit u64")
+            })
+        };
+        let mapped_hot_page_bytes = sum_merged(&hot_ranges);
+        let mapped_cold_page_bytes = sum_merged(&cold_ranges);
+        let mapped_tensor_page_bytes = sum_merged(&mapped_ranges);
+        let mapped_hot_cold_overlap_bytes = mapped_hot_page_bytes
+            .checked_add(mapped_cold_page_bytes)
+            .expect("mapped page categories fit u64")
+            .saturating_sub(mapped_tensor_page_bytes);
+        let mapped_file_bytes = self.shards.values().fold(0_u64, |total, shard| {
+            total
+                .checked_add(shard.length_u64)
+                .expect("mapped shard lengths fit u64")
+        });
+
         let views = self
             .zero_copy_views
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let residency_bytes = views
+        let hot_views = self
+            .zero_copy_hot_views
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let registered_ranges = views
             .iter()
             .filter(|view| {
-                !excluded_residency_views
-                    .iter()
-                    .any(|excluded| excluded.as_ptr() == view.as_ptr())
+                !excluded_residency_views.iter().any(|excluded| {
+                    excluded.as_ptr() == view.as_ptr()
+                        && !hot_views.contains(&(view.as_ptr() as usize))
+                })
             })
-            .fold(self.arena.capacity_bytes(), |bytes, view| {
-                bytes.saturating_add(view.length())
-            });
+            .map(|view| {
+                let start = view.contents() as usize;
+                let length =
+                    usize::try_from(view.length()).expect("Metal view length fits address space");
+                let end = start
+                    .checked_add(length)
+                    .expect("Metal view address range does not overflow");
+                (start, end)
+            })
+            .collect::<Vec<_>>();
+        let registered_mapped_bytes = unique_page_bytes(&registered_ranges)
+            .expect("registered Metal view address ranges are valid");
+        let registered_unique_bytes = self
+            .arena
+            .capacity_bytes()
+            .checked_add(registered_mapped_bytes)
+            .expect("registered weight backing fits u64");
         WeightPlacementCensus {
             checkpoint_bytes: self.all_checkpoint_bytes,
             selected_text_bytes: self.selected_text_bytes,
@@ -1648,14 +1762,23 @@ impl TextWeights {
             vision_shared_page_count: self.vision_shared_page_count,
             vision_bytes_on_shared_pages: self.vision_bytes_on_shared_pages,
             mapped_embedding_bytes,
+            mapped_hot_page_bytes,
+            mapped_cold_page_bytes,
+            mapped_hot_cold_overlap_bytes,
+            mapped_tensor_page_bytes,
+            mapped_file_bytes,
             arena_bytes: self.arena.capacity_bytes(),
+            copied_payload_bytes,
             pinned_bytes: self.pinned_bytes(),
             pinned_unique_bytes: self.pinned_unique_bytes(),
-            residency_bytes,
+            registered_unique_bytes,
+            residency_bytes: registered_unique_bytes,
             alignment_copy_bytes,
         }
     }
 
+    /// Capacity of the Metal arena only. Use [`Self::placement_census`] for
+    /// registered mapped backing and total model weight residency.
     pub fn resident_bytes(&self) -> u64 {
         self.arena.capacity_bytes()
     }
@@ -1694,7 +1817,11 @@ impl TextWeights {
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         let included = views.as_slice();
-        let included = residency_views_excluding(included, excluded);
+        let hot_views = self
+            .zero_copy_hot_views
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let included = residency_views_excluding(included, excluded, &hot_views);
         self.arena.create_residency_set_with(queue, &included)
     }
 
@@ -1834,6 +1961,15 @@ impl TextWeights {
                 views.push(buffer.clone());
             }
         }
+        if weight_pin_class(&tensor.name).is_some()
+            && tensor.storage == WeightStorage::PackedExl3
+            && tensor.start.is_multiple_of(EXL3_PACKED_ALIGNMENT as u64)
+        {
+            self.zero_copy_hot_views
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .insert(buffer.as_ptr() as usize);
+        }
         Ok(Some((buffer, offset)))
     }
 
@@ -1902,10 +2038,17 @@ impl TextWeights {
     }
 }
 
-fn residency_views_excluding(views: &[Buffer], excluded: &[&Buffer]) -> Vec<Buffer> {
+fn residency_views_excluding(
+    views: &[Buffer],
+    excluded: &[&Buffer],
+    hot_views: &BTreeSet<usize>,
+) -> Vec<Buffer> {
     views
         .iter()
-        .filter(|view| !excluded.iter().any(|item| item.as_ptr() == view.as_ptr()))
+        .filter(|view| {
+            !excluded.iter().any(|item| item.as_ptr() == view.as_ptr())
+                || hot_views.contains(&(view.as_ptr() as usize))
+        })
         .cloned()
         .collect()
 }
@@ -2456,6 +2599,64 @@ mod tests {
     }
 
     #[test]
+    fn placement_census_deduplicates_hot_alias_with_cold_page_overlap() {
+        let Some(context) = context_or_skip() else {
+            return;
+        };
+        let dir = temp_dir("placement-overlap");
+        let selection = selection_for(
+            &dir,
+            vec![
+                ("lm_head.trellis", DType::I16, vec![64], vec![0; 128]),
+                (
+                    "model.language_model.layers.0.q_proj.trellis",
+                    DType::I16,
+                    vec![64],
+                    vec![0; 128],
+                ),
+                (
+                    "model.language_model.embed_tokens.weight",
+                    DType::BF16,
+                    vec![64],
+                    vec![0; 128],
+                ),
+            ],
+        );
+        let weights =
+            TextWeights::load_with_segment_size(&dir, &selection, context, 1024 * 1024, 64)
+                .unwrap();
+        let head = weights
+            .raw_zero_copy_tensor_buffer("lm_head.trellis")
+            .unwrap()
+            .unwrap()
+            .0;
+        let layer = weights
+            .raw_zero_copy_tensor_buffer("model.language_model.layers.0.q_proj.trellis")
+            .unwrap()
+            .unwrap()
+            .0;
+        let embedding = weights
+            .raw_zero_copy_tensor_buffer("model.language_model.embed_tokens.weight")
+            .unwrap()
+            .unwrap()
+            .0;
+        let census = weights.placement_census(&[&embedding]);
+        let page = page_size() as u64;
+        assert_eq!(census.mapped_hot_page_bytes, page);
+        assert_eq!(census.mapped_cold_page_bytes, page);
+        assert_eq!(census.mapped_hot_cold_overlap_bytes, page);
+        assert_eq!(census.mapped_tensor_page_bytes, page);
+        assert_eq!(
+            census.registered_unique_bytes,
+            census.arena_bytes + page,
+            "head and layer views share one registered source page"
+        );
+        assert_eq!(head.as_ptr(), layer.as_ptr());
+        drop(weights);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn required_pin_budget_uses_the_tightest_limit_and_allows_exact_fit() {
         let limits = MlockLimits {
             process_bytes: 8_192,
@@ -2553,12 +2754,23 @@ mod tests {
         let embedding = device.new_buffer(64, MTLResourceOptions::StorageModeShared);
         let packed_b = device.new_buffer(32, MTLResourceOptions::StorageModeShared);
         let views = vec![packed_a.clone(), embedding.clone(), packed_b.clone()];
-        let included = residency_views_excluding(&views, &[&embedding]);
+        let included = residency_views_excluding(&views, &[&embedding], &BTreeSet::new());
         let included_ptrs = included.iter().map(|b| b.as_ptr()).collect::<Vec<_>>();
         assert_eq!(included.len(), 2);
         assert!(included_ptrs.contains(&packed_a.as_ptr()));
         assert!(included_ptrs.contains(&packed_b.as_ptr()));
         assert!(!included_ptrs.contains(&embedding.as_ptr()));
+
+        let hot_alias = [embedding.as_ptr() as usize].into_iter().collect();
+        let included = residency_views_excluding(&views, &[&embedding], &hot_alias);
+        let included_ptrs = included
+            .iter()
+            .map(|buffer| buffer.as_ptr())
+            .collect::<Vec<_>>();
+        assert!(
+            included_ptrs.contains(&embedding.as_ptr()),
+            "a page shared with a hot tensor must stay in the GPU residency set"
+        );
     }
 
     fn write_shard(path: &Path, entries: Vec<(&str, DType, Vec<usize>, Vec<u8>)>) {
@@ -2586,7 +2798,10 @@ mod tests {
                 }),
             );
         }
-        let header_bytes = serde_json::to_vec(&serde_json::Value::Object(header)).unwrap();
+        let mut header_bytes = serde_json::to_vec(&serde_json::Value::Object(header)).unwrap();
+        while !header_bytes.len().is_multiple_of(8) {
+            header_bytes.push(b' ');
+        }
         let mut file = fs::File::create(path).unwrap();
         use std::io::Write;
         file.write_all(&(header_bytes.len() as u64).to_le_bytes())

@@ -424,8 +424,9 @@ its coverage. No existing product test suite was run because product code was
 unchanged and several relevant ignored checks are known to describe old policy.
 
 Documentation/evidence consistency, local-link checks, whitespace verification,
-commit identity and cleanup are recorded below as they complete. All T1–T18
-implementation checkboxes stay open until implementation is separately requested.
+commit identity and cleanup are recorded below as they complete. Implementation
+was subsequently authorized by the user on 2026-10-22; task status is maintained
+in `tasks.md`.
 
 ### Documentation audit
 
@@ -442,5 +443,52 @@ Staged whitespace checks passed. Rechecked the pre-existing tracked diff after
 that commit: identical SHA-256 to the value above. Archived diagnostic sources
 and observations were compared byte-for-byte with the tested originals before
 removing the owned temporary directory, copied binary and compiled probes.
-Final GPU status: no live holder, queue zero. Product implementation and T1–T18
-remain untouched; this completion is the requested specification delivery.
+Final GPU status at D0: no live holder, queue zero. No product implementation
+was performed during D0. T1 implementation began after explicit user
+authorization; subsequent entries record implementation results.
+
+## 2026-10-22 — T1 unique hot-backing census
+
+Implemented `WeightPlacementCensus` fields for page-rounded mapped hot/cold
+tensor ranges, their overlap, the full retained shard-map address space, copied
+payload, arena capacity, unique successful lock pages, and unique mapped backing
+passed to the GPU residency set. The source interval union is grouped by shard;
+Metal mapped views are unioned by their `contents()` address ranges so aliases do
+not inflate the registered-byte total. `TextModel::allocated_bytes()` and
+`allocation_breakdown()` now report registered unique weight backing instead of
+only the arena. `TextWeights::resident_bytes()` remains as a documented arena
+capacity accessor for legacy callers.
+
+Cold embedding views remain excluded from GPU residency. When a cold view shares
+the same Metal page-view object with a packed hot tensor, the resource is marked
+hot and stays registered; the census reports the hot/cold page overlap instead
+of silently dropping the hot page. This case is covered by a small real Metal
+fixture.
+
+Replaced `weight_residency.rs` checks that incorrectly rejected mapped layer and
+head trellises and assumed the allocation breakdown equaled arena capacity. New
+checkpoint-header assertions use the recorded Gxma 4-bit totals: 20,041,212,740
+payload bytes, 18,889,725,668 text bytes, 2,818,572,288 embedding bytes, and
+16,059,351,040 selected unique hot pages.
+
+Validation commands and results:
+
+- `cargo test -p kaplumba-engine --lib weights::tests:: -- --test-threads=1` —
+  32 passed, 1 ignored.
+- `cargo test -p kaplumba-engine --test weight_residency --no-run` — passed.
+- `cargo test -p kaplumba-engine --test weight_residency -- --test-threads=1` —
+  1 passed, 5 ignored.
+- With `KAPLUMBA_TEST_MODEL` set to the installed Gxma 4-bit directory,
+  `cargo test -p kaplumba-engine --test weight_residency gxma4_checkpoint_header_census_matches_the_recorded_page_totals -- --ignored --exact` — passed without loading the model.
+- Deliberately disabled interval merging, then ran
+  `weights::tests::placement_census_deduplicates_hot_alias_with_cold_page_overlap`.
+  It failed in the real lock accounting path with `PinFailed: requested 32768,
+  locked 16384`; restoring interval merging returned the test to passing.
+- The full model census test is present and compiles but was not run: immediately
+  before the trial `scripts/gpuq status` showed only 1.0 GiB top-unused, below
+  the repository's 14 GiB load threshold. Existing D0 live measurements remain
+  the source for actual process lock totals; T3/T9 will re-run OS observations
+  when a valid model trial is available.
+
+The initial T1 implementation commit and follow-up task-hash update are recorded
+below after commit.

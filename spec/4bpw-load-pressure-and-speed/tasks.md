@@ -1,29 +1,31 @@
-# Future implementation tasks
+# Implementation tasks
 
-**No product implementation has been performed or authorized by this spec-only
-request. All boxes intentionally remain unchecked.** The completed research is
-recorded in `implementation_notes.md`; it does not close the gates below.
+**Implementation authorized 2026-10-22.** T1 is implemented; later tasks stay
+unchecked until individually completed and committed. Implementation evidence
+and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
-The T1–T18 checkboxes below are future implementation, with no assigned hashes.
+T1 is implemented; its commit hash will be added immediately after the commit.
+T2–T18 remain future work.
 
-Execute one task at a time after an implementation instruction. For each task,
+Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
 cases, demonstrate mutation sensitivity before making a coverage claim, update
 this checklist and the notes immediately, and commit separately with
 `spec/4bpw-load-pressure-and-speed: Tn ...`. Record its implementation commit hash
 beside the checkbox. A negative experiment can complete its decision task when
 the result is preserved and the candidate is removed; it does not pass the
-memory/speed acceptance criteria. All commit fields below are unassigned.
+memory/speed acceptance criteria. Each completed task lists its commit hash.
 
-- [ ] **T1 — Account for unique hot backing.** Files:
+- [x] **T1 — Account for unique hot backing.** Files:
   `crates/engine/src/weights.rs` (census and inline tests),
-  `crates/engine/tests/weight_residency.rs`. Add an explicit mapped-hot/locked/
-  copied/cold/registered ledger and retire stale arena-residency assumptions.
+  `crates/engine/src/model.rs`, `crates/engine/tests/weight_residency.rs`.
+  Add an explicit mapped-hot/locked/copied/cold/registered ledger and retire
+  stale arena-residency assumptions in model allocation reports.
   Test shared rounded pages, head/layer overlap, aliases, arena-only/partial-lock
   cases, zero/overflow ranges, and actual checkpoint totals. Mutate interval
   deduplication and hot-page inclusion; the normal accounting assertion must
-  fail. **Dependency:** none. **Commit:** unassigned.
+  fail. **Dependency:** none. **Commit:** pending T1 implementation commit.
 
 - [ ] **T2 — Calibrate supply and warning predictions.** Files:
   `crates/engine/src/admission.rs`, `crates/cli/src/main.rs` and focused CLI
