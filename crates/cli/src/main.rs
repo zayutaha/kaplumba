@@ -123,7 +123,7 @@ fn run() -> Result<(), String> {
     eprintln!("loaded in {load_ms:.0} ms");
     if let Some(census) = model.weight_placement_census() {
         eprintln!(
-            "weight placement: checkpoint={} B text={} B vision={} B vision_tensors={} vision_shared_pages={} vision_shared_page_bytes={} B mapped_embedding={} B arena={} B pinned={} B (unique={} B) residency={} B alignment_copies={} B",
+            "weight placement: checkpoint={} B text={} B vision={} B vision_tensors={} vision_shared_pages={} vision_shared_page_bytes={} B mapped_embedding={} B mapped_hot_pages={} B mapped_cold_pages={} B mapped_hot_cold_overlap={} B mapped_tensor_pages={} B mapped_file={} B copied_payload={} B arena={} B pinned={} B (unique={} B) registered_unique={} B residency={} B alignment_copies={} B",
             census.checkpoint_bytes,
             census.selected_text_bytes,
             census.vision_bytes,
@@ -131,9 +131,16 @@ fn run() -> Result<(), String> {
             census.vision_shared_page_count,
             census.vision_bytes_on_shared_pages,
             census.mapped_embedding_bytes,
+            census.mapped_hot_page_bytes,
+            census.mapped_cold_page_bytes,
+            census.mapped_hot_cold_overlap_bytes,
+            census.mapped_tensor_page_bytes,
+            census.mapped_file_bytes,
+            census.copied_payload_bytes,
             census.arena_bytes,
             census.pinned_bytes,
             census.pinned_unique_bytes,
+            census.registered_unique_bytes,
             census.residency_bytes,
             census.alignment_copy_bytes,
         );

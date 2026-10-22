@@ -28,14 +28,17 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   fail. **Dependency:** none. **Commit:** `b598bf87`.
 
 - [ ] **T2 — Calibrate supply and warning predictions.** Files:
-  `crates/engine/src/admission.rs`, `crates/cli/src/main.rs` and focused CLI
-  regression tests if required. Expose defensible supply classes/bounds and
-  separate startup demand from requested-context forecasts. Preserve interactive
-  warning-and-continue. Test Mach versus textual speculative-page semantics,
-  inactive anonymous pages, overlapping counters, K/M/G/T units, existing swap,
+  `crates/engine/src/admission.rs`, `crates/engine/src/model.rs`,
+  `crates/cli/src/main.rs`, and focused CLI regression tests if required. Use
+  the system's parsed `top` unused supply for admission, report vm_stat page
+  classes separately without summing overlapping pools, and expose startup
+  demand separately from requested-context forecasts. If host counters are
+  unavailable, preserve forced warning-and-continue while normal loading fails
+  closed. Test Mach versus textual speculative-page semantics, inactive
+  anonymous pages, overlapping counters, K/M/G/T units, existing swap,
   missing/malformed counters, overflow, context boundaries and forced partial
-  locking. Mutate a supply counter/unit and force-policy propagation; observe
-  the corresponding normal assertion fail. **Dependency:** T1.
+  locking. Mutate a supply unit and force-policy propagation; observe the
+  corresponding normal assertion fail. **Dependency:** T1.
   **Commit:** unassigned.
 
 - [ ] **T3 — Measure the complete loading lifecycle.** Files:

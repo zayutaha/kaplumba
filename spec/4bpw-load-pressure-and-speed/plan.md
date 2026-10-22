@@ -302,8 +302,8 @@ or documented after a decision; unsupported shapes retain the qualified route.
 | Path | Current behavior | Intended change if authorized and evidence warrants it |
 |---|---|---|
 | `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` | Shared tensor views, hot-page locking, arena-only `TextWeights::resident_bytes` used by model allocation reports | Accurate unique backing census; use registered unique backing in model allocation reports; protect cold exclusion and full hot locks |
-| `crates/engine/src/admission.rs` | Simplified textual supply sum; fixed reserves and exact KV geometry | Defensible supply/prediction reporting; calibrate without changing force policy |
-| `crates/cli/src/main.rs` | Chat forces load; prints placement | Clear comparable warning/placement observations; preserve continuation |
+| `crates/engine/src/admission.rs`, `crates/engine/src/model.rs` | Admission sums vm_stat free, inactive, and purgeable counters; reports one requested-context peak; forced chat still requires successful host counters | Use parsed `top` unused supply for admission; report independent vm_stat page classes without adding overlaps; report startup and requested-context peaks; let forced load continue with a clear warning if host counters cannot be read |
+| `crates/cli/src/main.rs` | Chat forces load; prints a partial placement summary | Print the full mapped/locked/copied/registered census and preserve interactive continuation |
 | `crates/engine/src/repack_manifest.rs` | Cached identities, full/probe hashing with 8 MiB buffer | Only a demonstrated bounded read/cache improvement |
 | `crates/engine/src/model.rs` | Fixed scratch, sparse staging, deferred decode, warmup | Phase observations, proven scratch aliases, actual submission reachability |
 | `crates/engine/src/gpu_cache.rs` | Bounded history, sequential growth, old/new replacement | Preserve semantics; reduce only a measured lifetime/migration cost |

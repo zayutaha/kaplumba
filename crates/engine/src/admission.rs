@@ -45,7 +45,19 @@ pub enum AdmissionError {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HostMemorySnapshot {
+    /// `top`'s OS-reported `unused` amount, used as the primary admission supply.
+    /// This is an estimate, not a guarantee about future reclaimability.
     pub available_bytes: u64,
+    /// vm_stat's displayed Pages free counter, a free-only supply floor.
+    /// Speculative pages have already been subtracted and must not be subtracted
+    /// again.
+    pub free_bytes: u64,
+    pub speculative_bytes: u64,
+    pub inactive_bytes: u64,
+    pub purgeable_bytes: u64,
+    pub file_backed_bytes: u64,
+    pub anonymous_bytes: u64,
+    pub compressor_bytes: u64,
     pub swap_used_bytes: u64,
     pub physical_memory_bytes: u64,
 }
@@ -53,6 +65,9 @@ pub struct HostMemorySnapshot {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdmissionPlan {
     pub requested_context: usize,
+    /// Expected startup demand: packed/copy weight backing, initial KV, and
+    /// fixed reserve. This excludes future context-cache growth.
+    pub startup_demand_bytes: u64,
     pub estimated_weight_bytes: u64,
     pub selected_layer_pin_bytes: u64,
     pub selected_head_pin_bytes: u64,
@@ -67,12 +82,37 @@ pub struct AdmissionPlan {
     pub safe_context_limit: usize,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HostSnapshotDecision {
+    pub snapshot: Option<HostMemorySnapshot>,
+    pub warning: Option<String>,
+}
+
 pub fn force_load_enabled(value: Option<&str>) -> bool {
     value == Some("1")
 }
 
 pub fn force_load_enabled_for(value: Option<&str>, requested_by_caller: bool) -> bool {
     requested_by_caller || force_load_enabled(value)
+}
+
+/// A forced interactive request can proceed with a warning if OS supply
+/// counters cannot be read. Non-forced loading still fails closed.
+pub fn host_snapshot_for_load(
+    force_load: bool,
+    snapshot: Result<HostMemorySnapshot, AdmissionError>,
+) -> Result<HostSnapshotDecision, AdmissionError> {
+    match snapshot {
+        Ok(snapshot) => Ok(HostSnapshotDecision {
+            snapshot: Some(snapshot),
+            warning: None,
+        }),
+        Err(error) if force_load => Ok(HostSnapshotDecision {
+            snapshot: None,
+            warning: Some(error.to_string()),
+        }),
+        Err(error) => Err(error),
+    }
 }
 
 pub fn safe_retry_command(context: usize, executable: &str, model_dir: &str) -> Option<String> {
@@ -104,20 +144,16 @@ impl AdmissionPlan {
     }
 }
 
-/// Read available clean/reclaimable supply and current swap from macOS tools.
-/// Active, wired, and compressor pages are excluded from available supply.
+/// Read the OS unused estimate plus independent vm_stat page classes and swap.
+/// The page classes are diagnostic and deliberately not summed: active and
+/// inactive pages may be anonymous, purgeable can overlap other views, and
+/// vm_stat's textual free count already excludes speculative pages.
 pub fn host_memory_snapshot() -> Result<HostMemorySnapshot, AdmissionError> {
     let vm_stat = output("vm_stat")?;
     let page_size_bytes = parse_vm_page_size(&vm_stat)?;
-    let available_pages = ["Pages free:", "Pages inactive:", "Pages purgeable:"]
-        .into_iter()
-        .try_fold(0_u64, |sum, label| {
-            sum.checked_add(parse_vm_pages(&vm_stat, label)?)
-                .ok_or(AdmissionError::Overflow)
-        })?;
-    let available_bytes = available_pages
-        .checked_mul(page_size_bytes)
-        .ok_or(AdmissionError::Overflow)?;
+    let pages = parse_vm_stat_pages(&vm_stat)?;
+    let top = output("top -l 1 -n 0")?;
+    let available_bytes = parse_top_unused(&top)?;
     let swap = output("sysctl -n vm.swapusage")?;
     let swap_used_bytes = parse_swap_used(&swap)?;
     let physical_memory = output("sysctl -n hw.memsize")?;
@@ -127,6 +163,13 @@ pub fn host_memory_snapshot() -> Result<HostMemorySnapshot, AdmissionError> {
     }
     Ok(HostMemorySnapshot {
         available_bytes,
+        free_bytes: pages_bytes(pages.free, page_size_bytes)?,
+        speculative_bytes: pages_bytes(pages.speculative, page_size_bytes)?,
+        inactive_bytes: pages_bytes(pages.inactive, page_size_bytes)?,
+        purgeable_bytes: pages_bytes(pages.purgeable, page_size_bytes)?,
+        file_backed_bytes: pages_bytes(pages.file_backed, page_size_bytes)?,
+        anonymous_bytes: pages_bytes(pages.anonymous, page_size_bytes)?,
+        compressor_bytes: pages_bytes(pages.compressor, page_size_bytes)?,
         swap_used_bytes,
         physical_memory_bytes,
     })
@@ -165,6 +208,11 @@ pub fn estimate(
         .checked_add(physical_headroom_bytes)
         .ok_or(AdmissionError::Overflow)?;
     let kv_bytes = kv_bytes_for_context(config, requested_context)?;
+    let initial_kv_bytes = kv_initial_bytes(config, requested_context)?;
+    let startup_demand_bytes = estimated_weight_bytes
+        .checked_add(initial_kv_bytes)
+        .and_then(|bytes| bytes.checked_add(reserve_bytes))
+        .ok_or(AdmissionError::Overflow)?;
     let kv_transition_peak_bytes = kv_load_transition_peak(config, requested_context)?;
     let estimated_peak_bytes = estimated_weight_bytes
         .checked_add(kv_transition_peak_bytes)
@@ -179,6 +227,7 @@ pub fn estimate(
     )?;
     Ok(AdmissionPlan {
         requested_context,
+        startup_demand_bytes,
         estimated_weight_bytes,
         selected_layer_pin_bytes,
         selected_head_pin_bytes,
@@ -598,6 +647,51 @@ fn parse_vm_pages(text: &str, label: &str) -> Result<u64, AdmissionError> {
         .ok_or_else(|| AdmissionError::Host(format!("vm_stat is missing {label}")))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct VmStatPages {
+    free: u64,
+    speculative: u64,
+    inactive: u64,
+    purgeable: u64,
+    file_backed: u64,
+    anonymous: u64,
+    compressor: u64,
+}
+
+fn parse_vm_stat_pages(text: &str) -> Result<VmStatPages, AdmissionError> {
+    Ok(VmStatPages {
+        free: parse_vm_pages(text, "Pages free:")?,
+        speculative: parse_vm_pages(text, "Pages speculative:")?,
+        inactive: parse_vm_pages(text, "Pages inactive:")?,
+        purgeable: parse_vm_pages(text, "Pages purgeable:")?,
+        file_backed: parse_vm_pages(text, "File-backed pages:")?,
+        anonymous: parse_vm_pages(text, "Anonymous pages:")?,
+        compressor: parse_vm_pages(text, "Pages occupied by compressor:")?,
+    })
+}
+
+fn pages_bytes(pages: u64, page_size: u64) -> Result<u64, AdmissionError> {
+    pages.checked_mul(page_size).ok_or(AdmissionError::Overflow)
+}
+
+fn parse_top_unused(text: &str) -> Result<u64, AdmissionError> {
+    let token = text
+        .lines()
+        .find_map(|line| {
+            let (_, memory) = line.split_once("PhysMem:")?;
+            let unused = memory.split(',').next_back()?.trim();
+            unused
+                .strip_suffix('.')
+                .unwrap_or(unused)
+                .strip_suffix("unused")
+                .map(str::trim)
+                .and_then(|field| field.split_whitespace().next())
+        })
+        .ok_or_else(|| AdmissionError::Host("top did not report PhysMem unused".into()))?;
+    parse_scaled_bytes(token)
+        .ok_or_else(|| AdmissionError::Host("top reported malformed unused memory".into()))
+}
+
 fn parse_swap_used(text: &str) -> Result<u64, AdmissionError> {
     let mib = text
         .split_whitespace()
@@ -610,20 +704,34 @@ fn parse_swap_used(text: &str) -> Result<u64, AdmissionError> {
 }
 
 fn parse_scaled_bytes(value: &str) -> Option<u64> {
-    let (number, unit) = value.split_at(value.len().checked_sub(1)?);
-    let multiplier = match unit.to_ascii_uppercase().as_str() {
-        "K" => 1024.0,
-        "M" => 1024.0 * 1024.0,
-        "G" => 1024.0 * 1024.0 * 1024.0,
-        "T" => 1024.0 * 1024.0 * 1024.0 * 1024.0,
+    let unit = value.chars().last()?.to_ascii_uppercase();
+    let number = &value[..value.len().checked_sub(unit.len_utf8())?];
+    let multiplier = match unit {
+        'K' => 1024_u128,
+        'M' => 1024_u128.pow(2),
+        'G' => 1024_u128.pow(3),
+        'T' => 1024_u128.pow(4),
         _ => return None,
     };
-    let amount: f64 = number.parse().ok()?;
-    if !amount.is_finite() || amount < 0.0 {
+    let (whole, fraction, scale) = match number.split_once('.') {
+        Some((whole, fraction)) if !fraction.is_empty() => {
+            let scale = 10_u128.checked_pow(u32::try_from(fraction.len()).ok()?)?;
+            (
+                whole.parse::<u128>().ok()?,
+                fraction.parse::<u128>().ok()?,
+                scale,
+            )
+        }
+        Some(_) => return None,
+        None => (number.parse::<u128>().ok()?, 0, 1),
+    };
+    if number.is_empty() || number.starts_with('+') || number.starts_with('-') {
         return None;
     }
-    let bytes = amount * multiplier;
-    (bytes <= u64::MAX as f64).then_some(bytes.round() as u64)
+    let numerator = whole.checked_mul(scale)?.checked_add(fraction)?;
+    let scaled = numerator.checked_mul(multiplier)?;
+    let rounded = scaled.checked_add(scale / 2)?.checked_div(scale)?;
+    u64::try_from(rounded).ok()
 }
 
 #[cfg(test)]
@@ -635,14 +743,23 @@ mod tests {
 
     #[test]
     fn parses_vm_statistics_and_swap_with_units() {
-        let vm = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 10.\nPages inactive: 20.\nPages purgeable: 3.\n";
+        let vm = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 10.\nPages inactive: 20.\nPages speculative: 3.\nPages purgeable: 3.\nFile-backed pages: 8.\nAnonymous pages: 12.\nPages occupied by compressor: 4.\n";
         let page = parse_vm_page_size(vm).unwrap();
-        let supply = ["Pages free:", "Pages inactive:", "Pages purgeable:"]
-            .into_iter()
-            .map(|label| parse_vm_pages(vm, label).unwrap())
-            .sum::<u64>()
-            * page;
-        assert_eq!(supply, 33 * 16384);
+        let pages = parse_vm_stat_pages(vm).unwrap();
+        assert_eq!(pages.free, 10, "vm_stat already removed speculative pages");
+        assert_eq!(pages.speculative, 3, "do not subtract this a second time");
+        assert_eq!(pages.inactive, 20, "inactive may include anonymous pages");
+        assert_eq!(pages.purgeable, 3, "report separately; do not add overlaps");
+        assert_eq!(pages.file_backed, 8);
+        assert_eq!(pages.anonymous, 12);
+        assert_eq!(pages.compressor, 4);
+        assert_eq!(pages_bytes(pages.free, page).unwrap(), 10 * 16384);
+        assert_eq!(
+            parse_top_unused("PhysMem: 20G used (8G wired, 2G compressor), 1.5G unused.\n")
+                .unwrap(),
+            1_610_612_736,
+            "admission supply comes from top's unused field, not a sum of page classes"
+        );
         assert_eq!(
             parse_swap_used("total = 6144.00M used = 42.50M free = 1M").unwrap(),
             44_564_480

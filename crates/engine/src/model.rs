@@ -5059,42 +5059,55 @@ impl TextModel {
             force_load,
         );
         if metadata.quantization.bits >= 4.0 {
-            let host = crate::admission::host_memory_snapshot()?;
-            let plan = crate::admission::estimate(
-                &metadata.config,
-                &metadata.selection,
-                requested_context,
-                host.available_bytes,
-                host.physical_memory_bytes,
-                pin_plan,
+            let host = crate::admission::host_snapshot_for_load(
+                force_load,
+                crate::admission::host_memory_snapshot(),
             )?;
-            eprintln!(
-                "memory admission: available={} B physical={} B swap_used={} B weights={} B selected_layer_pin={} B selected_head_pin={} B pin_layers={} pin_head={} kv={} B kv_transition_peak={} B reserves={} B headroom={} B safe_context={} requested_context={}",
-                host.available_bytes,
-                host.physical_memory_bytes,
-                host.swap_used_bytes,
-                plan.estimated_weight_bytes,
-                plan.selected_layer_pin_bytes,
-                plan.selected_head_pin_bytes,
-                plan.pin_layer_trellises,
-                plan.pin_vocabulary_head,
-                plan.estimated_kv_bytes,
-                plan.kv_transition_peak_bytes,
-                plan.reserve_bytes,
-                plan.physical_headroom_bytes,
-                plan.safe_context_limit,
-                plan.requested_context,
-            );
-            if force_load {
+            if let Some(host) = host.snapshot {
+                let plan = crate::admission::estimate(
+                    &metadata.config,
+                    &metadata.selection,
+                    requested_context,
+                    host.available_bytes,
+                    host.physical_memory_bytes,
+                    pin_plan,
+                )?;
                 eprintln!(
-                    "memory admission force override: estimated_peak={} B available={} B reserve={} B safe_context={} tokens; load may cause system swap or fail",
+                    "memory admission: supply_top_unused={} B vm_free={} B vm_speculative={} B vm_inactive={} B vm_purgeable={} B vm_file_backed={} B vm_anonymous={} B vm_compressor={} B physical={} B swap_used={} B weights={} B startup_demand={} B requested_peak={} B selected_layer_pin={} B selected_head_pin={} B pin_layers={} pin_head={} kv={} B kv_transition_peak={} B reserves={} B headroom={} B safe_context={} requested_context={}",
+                    host.available_bytes,
+                    host.free_bytes,
+                    host.speculative_bytes,
+                    host.inactive_bytes,
+                    host.purgeable_bytes,
+                    host.file_backed_bytes,
+                    host.anonymous_bytes,
+                    host.compressor_bytes,
+                    host.physical_memory_bytes,
+                    host.swap_used_bytes,
+                    plan.estimated_weight_bytes,
+                    plan.startup_demand_bytes,
                     plan.estimated_peak_bytes,
-                    plan.available_bytes,
+                    plan.selected_layer_pin_bytes,
+                    plan.selected_head_pin_bytes,
+                    plan.pin_layer_trellises,
+                    plan.pin_vocabulary_head,
+                    plan.estimated_kv_bytes,
+                    plan.kv_transition_peak_bytes,
                     plan.reserve_bytes,
+                    plan.physical_headroom_bytes,
                     plan.safe_context_limit,
+                    plan.requested_context,
                 );
-            } else {
-                if let Err(error) = plan.check() {
+                if force_load {
+                    eprintln!(
+                        "memory admission force override: startup_demand={} B requested_context_peak={} B supply_top_unused={} B reserve={} B safe_context={} tokens; load may cause system swap or fail",
+                        plan.startup_demand_bytes,
+                        plan.estimated_peak_bytes,
+                        plan.available_bytes,
+                        plan.reserve_bytes,
+                        plan.safe_context_limit,
+                    );
+                } else if let Err(error) = plan.check() {
                     if plan.safe_context_limit > 0 {
                         let executable = std::env::current_exe()
                             .ok()
@@ -5114,6 +5127,10 @@ impl TextModel {
                     }
                     return Err(error.into());
                 }
+            } else if let Some(reason) = host.warning {
+                eprintln!(
+                    "warning: {reason}; forced load proceeding without a reliable memory-supply forecast"
+                );
             }
             if let Err(error) =
                 crate::weights::preflight_selected_pins(&metadata.selection, pin_plan)
