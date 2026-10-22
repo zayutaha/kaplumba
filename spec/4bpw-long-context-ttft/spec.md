@@ -185,6 +185,12 @@ feasibility remain unproven. Research evidence is in
     if both query counts clear `max(5%, weighted A/A spread)`; otherwise remove
     it and retain the negative evidence. No full-model run is part of the
     synthetic speed gate.
+27. **Evaluate a 16x128/eight-group K4 tile.** Compare it with the measured
+    16x64/4SG route at Q14/Q16 across the same eight weighted projection
+    shapes. Preserve exact K order and output bits; require actual dispatch,
+    packed-offset/tail correctness, and the same `max(5%, weighted A/A)` gate.
+    Keep the route forced-only and remove it with evidence if it loses. No
+    model load or automatic routing change is part of this kernel experiment.
 
 ## Acceptance criteria
 

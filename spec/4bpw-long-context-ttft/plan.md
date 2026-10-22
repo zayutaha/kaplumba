@@ -519,6 +519,21 @@ dispatch assertions and raw/final bit comparisons. A candidate that misses
 No model load or default change is part of this experiment; a synthetic win
 would only justify a later full-chat A/B.
 
+### T5g27 — Evaluate 16x128 output reuse
+
+T5g26's 16x64/4SG tile clears the synthetic gate, but its projection total
+remains above 300 ms. Test one forced-only 16x128/eight-SIMD-group route,
+compared directly with 16x64/4SG. Each group owns one 16-column slice from the
+same 16 query rows; preserve the K4 decoder, full K traversal, accumulation
+order and finalizer. Fixed staging is 64x136 half weights plus a 16x64 half
+activation tile (19,456 B total), below the M4 32 KiB threadgroup limit;
+pipeline-reported resource limits and compile status remain authoritative.
+At Q14/Q16, run exactness on all eight projection shapes and a cache-hot,
+checkpoint-weighted A/B/A probe with ten samples per shape and two rotating
+identical packed buffers. Keep it only if both query counts clear
+`max(5%, weighted A/A spread)`. This is synthetic evidence only; no model
+load, default change, or sub-300 ms claim follows from this experiment.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
