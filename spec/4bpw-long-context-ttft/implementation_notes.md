@@ -1047,3 +1047,12 @@ splitting the work across eight SIMD groups (two accumulator fragments/group)
 avoids that spill while reducing loop/barrier overhead. Hard advancement gate:
 exact output, >max(5%, A/A) speedup, and <300 ms weighted projections at both
 Q14/Q16 in both trials. No model load while memory is pressured.
+
+## T5g44 planning — Direct-A on 16x64/8SG
+
+T5g42's 16x64/8SG candidate has 11.3 KiB of threadgroup staging (9 KiB B,
+2 KiB A) and a barrier after each A/B stage. T5g44 tests whether direct global
+loads of the same activation fragments can cut short-Q work, following exact
+Direct-A patterns already validated at 24x64 and 64x64. Shared activations are
+re-read by eight SIMD groups, so cache behavior may erase the savings. Exact
+output and <300 ms weighted projection gates remain mandatory.

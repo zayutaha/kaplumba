@@ -796,3 +796,16 @@ prove raw/final output equality and tails/offsets, then run two weighted
 interleaved A/B/A trials against the qualified KCHUNK64 16x64/8SG route. Advance
 only if both runs clear max(5%, A/A spread) and both Q projection totals are
 below 300 ms. Otherwise remove the candidate. No model load/default change.
+
+### T5g44 — Remove activation staging from the 16x64/8SG short tile
+
+T5g42's 16x64/8SG route is the best measured short-query candidate. Test a
+forced-only Direct-A clone that removes its fixed 16x64 activation threadgroup
+stage and copy barrier, loading the same two 8x8 activation fragments directly
+from transformed input for each K step. Keep the 9 KiB decoded B stage, exact
+K4/MCG conversion, FP16 operands, FP32 accumulation order, row mapping and
+output stores unchanged. First prove raw/final bits, offsets, row guards, and
+fail-first dispatch for Q14/Q16 over all eight shapes; then two weighted
+interleaved A/B/A trials versus variant 17. Advance only when every run clears
+max(5%, A/A) and both weighted Q projection totals are below 300 ms. Otherwise
+remove the candidate. No model load/default change.
