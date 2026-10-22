@@ -1,0 +1,351 @@
+# Technical plan
+
+This is a future implementation plan. Only specification/research artifacts
+were changed for the present request. Read the fresh evidence and limits in
+[implementation_notes.md](implementation_notes.md) before starting T1.
+
+## Architecture and data flow
+
+Current interactive startup:
+
+```text
+bare TTY --model / --chat
+  -> chat=true -> load_from_dir_with_force_load(..., true)
+  -> engine GPU lock
+  -> inspect_model_dir
+       manifest identity cache or full hashes + deterministic payload probes
+  -> admission estimate for the configured context, warning/continue
+  -> shared read-only shard mmap; small copied arena
+  -> mlock selected merged trellis page ranges, including K8 head
+  -> per-tensor no-copy Metal views; construct 60 layers and initial KV
+  -> residency set excludes full embedding view
+  -> prefill/decode/pipelined warmups and cache resets
+  -> ready; subsequent prefill grows fixed-bound scratch and KV
+```
+
+The intended architecture retains this numerical/residency path. Add accurate
+startup/lifecycle observations outside timed token work, eliminate only measured
+avoidable demand, and qualify speed experiments after the memory state is
+understood. Warning-and-continue remains the interactive policy. An insufficient
+memory verdict must describe the unmet target rather than silently changing
+the user-selected configuration.
+
+## 1. Freeze the comparison and measure demand
+
+Build a fresh baseline from a frozen source snapshot in its own target directory.
+The supplied diagnostic binary was copied from the existing release target; its
+hash is archived, but its correspondence to every dirty source file was not
+established. Never treat that binary as a reproducible future source build.
+
+Record physical RAM, OS/SDK/toolchain, checkpoint manifest, all applicable env
+flags, actual context and token counts, desktop memory state, pipeline IDs, and
+binary/source hashes. Do not alter OS settings, close desktop applications, or
+reset global caches to manufacture a passing primary run. A cold-cache claim
+requires demonstrated coldness; a new process alone is not a cold file cache.
+
+Extend the existing placement census with a typed working-set breakdown rather
+than relabeling arena bytes as model memory:
+
+```text
+mapped_hot_unique_page_bytes    # union over selected hot file pages
+locked_hot_unique_page_bytes   # successful subset, not another allocation
+failed_hot_page_bytes
+arena_owned_bytes              # copied physical backing, counted once
+other_owned_model_bytes        # signs/norms/fixed CPU/device state
+kv_owned_bytes / kv_transition_peak_bytes
+scratch_owned_bytes / scratch_transition_peak_bytes
+cold_mapped_bytes              # address-space description, not hot demand
+metal_registered_bytes         # registration/alias ledger, not added again
+```
+
+Backing identity and byte intervals must deduplicate cloned buffers and rounded
+page overlap. A mapped view and its POSIX lock and Metal residency registration
+refer to the same backing. Keep logical allocation, required physical working
+set, and observed OS accounting as distinct quantities. Include failed lock
+ranges in required demand even when they are missing from successful-lock totals.
+
+Use public, installed SDK definitions in external diagnostic helpers for
+`host_statistics64`, `proc_pid_rusage`, and, if necessary, `task_info`. Do not
+guess a Rust `task_vm_info` layout. OS tools and an external sampler are adequate
+for qualification; no new always-on process sampler is required in the engine.
+
+Repair obsolete memory tests before trusting their results. In particular,
+`probe_shared_weights_footprint.rs` currently never asserts its global wire
+counter and its sabotage branch panics because the flag is present. Its
+`mapped file` parser can also return zero when it recognizes no line. That is
+not proof of unwired Metal execution. Ignored `weight_residency.rs` assertions
+also describe an older arena-resident layer/head policy. Test the requested
+shared, mapped, actually locked production path instead.
+
+## 2. Correct supply interpretation and warnings
+
+`host_memory_snapshot()` currently adds textual `Pages free`, `Pages inactive`,
+and `Pages purgeable`; inactive pages are not all clean, purgeable pages are not
+an independent partition, and active clean file pages can also be reclaimable.
+Return raw classes and defensible supply bounds/uncertainty. Cross-check the
+installed implementation before changing a formula:
+
+- Mach `free_count` already includes speculative pages.
+- Apple's `vm_stat` subtracts speculative pages when printing `Pages free`.
+- Mach file-backed counts describe pageable external pages; they must not be
+  added to inactive pages as independent pools.
+
+Primary source details and links are in the notes. Do not transfer a formula
+between `vm_stat` text and Mach counters without accounting for that difference.
+Neither a generous upper bound nor “20% headroom” guarantees green pressure.
+
+Calibrate startup demand and the requested-context forecast separately. The
+existing estimate adds a fixed 1 GiB driver/scratch allowance and 20% of total
+physical RAM to weights and KV transition peak. It predicts 24,933,226,792 B at
+20k, and 26,063,660,092 B at 32k; the latter exceeds the whole 24 GiB machine
+before considering its available supply. Keep reserves explicit and compare
+measured peaks with predictions. Do not merely lower a guard constant until a
+benchmark is admitted.
+
+Warnings should state the requested context, estimated demand and uncertainty,
+and actual locking shortfall. The CLI must continue loading when requested,
+including partial locking on real OS failure, while clearly marking that state
+as outside successful memory qualification. Preserve the server/one-shot
+callers' existing policy unless a separately specified change is needed.
+
+## 3. Reduce avoidable memory in bounded steps
+
+### Cold data and verification
+
+The shared mmap, tensor-rounded Metal views, sparse embedding row staging, and
+embedding residency exclusion are already implemented. Add a real-loader audit
+that they remain effective through warmup and first execution. The new census
+must catch full-shard/full-embedding GPU exposure and unreported realignment
+copies. Do not reintroduce whole-table `useResource`/residency for CPU staging.
+
+Cold manifest verification streams through an 8 MiB buffer today; it does not
+allocate a model-sized `Vec`. However, hashing all files before admission can
+populate cache with cold embedding/vision data, and warm-cache verification
+still reads deterministic tensor probes. Compare cache-hit and full-hash phases
+separately. A bounded no-cache/read-ahead policy is an experiment only: keep all
+digests, probes, identity checks, validation order/security properties and
+failure detection; reject it if it slows loading or affects hot mapped pages.
+
+Measure temporary pipeline/compiler/metadata lifetime before changing it. The
+model-free warm-cache probe built 267 PSOs with approximately 21 MB charged
+footprint, with and without an outer autorelease pool. That does not explain a
+multi-GiB loading shortage. Existing command-buffer creation already uses a
+local autorelease pool. Cold compiler-service peak remains unmeasured; observe
+it before creating a pipeline-lifetime task. Never move compilation into decode.
+
+### Scratch liveness
+
+The current 1024-row forward scratch owns 476,401,432 B. Establish a complete
+read/write/in-flight liveness table first. Two bounded experiments are:
+
+1. Alias `attn_pass_state` with `raw` only if no attention path or pending
+   command retains one when the other is written. Their declared lengths imply
+   up to 67,371,008 B saved at 1024 rows. Guard offset/alignment and tracked
+   hazards; retain the same attention and linear arithmetic.
+2. Let `gated_gelu` produce the activation in a dead gate/up allocation only
+   after proving its per-element read/write contract. The declared maximum
+   saving is 44,040,192 B. Preserve the checkpoint's distinct gate/up transforms.
+
+These are upper bounds from buffer sizes, not measured savings or two unrelated
+gains to assume additive. Even their combined ~106 MiB would be much smaller
+than the locked weight floor. Update census deduplication when buffers alias.
+Keep the 1024-row chunk; reducing it to make memory graphs improve must undergo
+separate speed/exactness approval rather than hiding a pp/s regression.
+
+### KV growth, reset, and failure
+
+Bounded sliding history is already on by default for this model's supported
+shape and saves 839,065,600 B compared with the legacy layout after 2k. Protect
+that result; do not count it as a newly obtained saving.
+
+At 20k the current estimator reports 2,478,265,600 B steady KV and
+2,627,531,152 B transition peak. This is **149,265,552 B extra**, not an
+entire-model doubling. Growth already migrates layers sequentially. Measure
+actual allocation lifetimes and queue completion before changing growth.
+Target only demonstrated old/new overlap, migration, or reset churn; no
+preallocation of the full context at startup and no retained KV pool.
+
+For all memory changes, cover lock failure, allocation failure, invalid input,
+EOF/page boundaries, cancellation/EOS, output failure, reset, and unload. Clear
+pending sparse-embedding/deferred state before releasing resources. A bounded
+retry of `EAGAIN` may be considered only after a demonstrated transient resource
+has been released; blind retries cannot solve an over-capacity working set.
+
+## 4. Decide whether the requested desktop envelope fits
+
+For the primary checkpoint, use the following initial ledger. It needs actual
+runtime corroboration; it is not an OS peak measurement:
+
+| 20k component | Bytes | Interpretation |
+|---|---:|---|
+| Unique hot file pages | 16,059,351,040 | Required locked layer/head backing |
+| Small copied arena | 18,503,396 | Logical payload; device page granularity adds overhead |
+| KV | 2,478,265,600 | Existing default bounded-history geometry |
+| Maximum forward scratch | 476,401,432 | Existing 1024-row bound |
+| Subtotal | 19,032,521,468 | 17.73 GiB; excludes remaining model/driver overhead |
+| RAM minus subtotal | 6,737,282,308 | 6.27 GiB for OS, desktop and remaining overhead |
+
+Measure OS/other-app demand as a non-overlapping system budget, including
+compression and other GPU clients. Per-process RSS totals are not that budget.
+Apps merely remaining open does not make their future page accesses free.
+State the observed workload and bounds, not a universal promise for every app
+configuration. If measured avoidable demand cannot close the deficit, leave the
+green-pressure target unmet and quantify it. Continue independent exact speed
+research, without disguising a pressure-limited rate as a qualified baseline.
+
+## 5. Rank speed work from the actual route
+
+Capture unprofiled wall/CPU submission and coarse GPU command-buffer intervals
+for the ordinary path first. Per-kernel attribution is a separate diagnostic.
+`KAPLUMBA_GPU_PROFILE_DECODE` and decode-profile modes disable deferred sparse
+embedding, so their submission behavior is not the default steady-state route.
+Avoid a multi-GB Instruments capture; a prior recorder itself used ~5.6 GiB RSS.
+
+| Priority | Candidate / metric | Existing evidence and bounded experiment | Rejection condition |
+|---|---|---|---|
+| 1 | Physical fit; load, TTFT, sustained tg/s | Eliminate evidenced cold exposure/transition demand, then remeasure both loading and long decode | Partial pins, warning pressure, or new paging still fails the memory target |
+| 2 | Caller-specific command submission; TTFT/tg/s | Count effective limits/buffers first; interleave matched chat prefill caps, then separately test deferred decode caps | No route change, no critical-path saving, stale input/EOS work submitted, or increased memory |
+| 3 | Existing K4 small-query tiles and SIMD row transforms; short TTFT/pp/s | Reuse opt-in candidates from `4bpw-long-context-ttft`; qualify rendered row boundaries and full model | Any bit mismatch; local gain that disappears in application A/B |
+| 4 | Existing exact QKV/finalizer/transform grouping; tg/s | Requalify `4bpw-decode-15_8` opt-in route on actual SUH vectors and missing-V full layers | Unproved transform sharing, extra buffer costs, or no net whole-step gain |
+| 5 | K4 long-query GEMM; pp/s | Profile K4 at 1k/2k/8k/16k/20k; test one exact tile/load-schedule change at a time with fixed staging | Compiler reassociation, register/occupancy regression, or no application benefit |
+| 6 | Long-history attention; pp/s/tg/s | Profile full/sliding separately; preserve per-output reduction order and bounded online-softmax state | Changed raw/logit bits or growing scratch |
+| 7 | Further decode instruction/resource scheduling; tg/s | Recover the actual affected-time budget and compiled-resource evidence before a new K4 variant | Limiter percentages alone, under-noise results, or failed fast-math identity |
+
+Submission details that a future benchmark must verify:
+
+- Ordinary `ChatSession::turn` calls `forward_buffer_into_vec`; its multi-token
+  encoder currently inherits `KAPLUMBA_MAX_DISPATCHES_PER_BUFFER` (50 by
+  default). It does not call the one-shot greedy prefill encoder in
+  `generate.rs`.
+- One-shot greedy generation explicitly selects
+  `KAPLUMBA_PREFILL_MAX_DISPATCHES` (1024 by default). That override cannot be
+  assumed to affect ordinary chat prefill.
+- Steady sparse decode with a GPU-produced token enables deferred submission
+  and overrides the requested decode cap with
+  `DEFERRED_SPARSE_DISPATCHES_PER_BUFFER=500`. The first/profiled step differs.
+- Count buffers/dispatches actually used, not comments' old estimates. Do not
+  increase batching indiscriminately: earlier small-buffer rolling improved
+  CPU/GPU overlap, while deferred work has its own resource-lifetime constraint.
+
+The recent notes' 6.31% SIMD-row weighted synthetic result and 563–578 ms forced
+short-turn diagnostics are leads, not an accepted gain. Existing QKV forced
+screens also lack a clean application qualification. The K3 REGPIPE prefill
+improvement and the already enabled 8k attention crossover are not new K4 work.
+
+Do not repeat rejected exact-MCG LUT, packed half2 arithmetic, activation-word
+loads, private-storage duplicate, or known losing tile experiments without a
+new falsifiable mechanism. Preserve the current compiler math contract: an
+unchanged source expression can still acquire different output bits after
+load scheduling. High instruction-limiter percentages are not ALU utilization
+or evidence of removable time.
+
+## 6. Qualification protocol
+
+Use the same frozen production route and exact weights in A and B. Fresh
+processes are necessary for env settings cached in `OnceLock`; in-process
+overrides must traverse the same production selector. Record actual dispatch
+identity, effective caps, complete rendered prompt count, starting KV position,
+and generated-token/forward counts. Restore the baseline after every failed
+prototype before another experiment.
+
+Tests before timing:
+
+- Kernel/loader fixtures with nonzero offsets, guards, tails, adversarial values,
+  first/last token IDs, per-layer shape differences, and allocation/lock failures.
+- Raw FP32 and materialized FP16 equality; then every sampler-input row and all
+  IDs for greedy and shipped sampled settings with fixed seeds. Compare more
+  than decoded text. Include long history and reset/continuation cases.
+- Deliberate selected-shader, route, alias-offset/lifetime, and report/parser
+  mutations as appropriate. A forced panic on a sabotage flag is insufficient;
+  the normal assertion must detect the changed behavior/data. Record the actual
+  failing message, restore, and rerun before claiming coverage.
+
+Application measurements:
+
+| Workload | Measurement |
+|---|---|
+| Cold/warm load -> ready -> unload | 100 ms or better raw OS sampling, phase markers, pin ledger, OS process accounting; loader time separate from TTFT |
+| Short first/subsequent turn | Real CLI chat/TTY first-visible TTFT, rendered rows near 8/16/24/32/64 boundaries, with empty and 8k/16k/near-20k history |
+| Cold prompts 1k/2k/8k/16k | Empty KV/prefix state; end-to-end pp/s and first-visible TTFT |
+| Near 20k prompt | Reserve reply space explicitly, e.g. 19,872 total rendered prompt tokens + 128 generated slots; report exact actual counts |
+| Decode at short/8k/16k/near-20k history | At least 128 generated tokens where the fixture permits; count completed forwards, EOS and any discarded lookahead correctly |
+| Growth and lifecycle | Boundary-crossing and reset/cancel/EOS/output-failure loops; process exit releases wires and GPU lock |
+
+For each proposed default, use at least ten valid interleaved pairs across two
+independent sessions for its primary application workload, with A/A controls.
+Characterize every context in the table with at least three interleaved pairs;
+increase repetitions when spread prevents a conclusion. Report paired median,
+range/MAD and 95% paired confidence interval. Accept only a positive interval
+and a gain larger than A/A apparent-gain noise. Report all required regressions,
+even where another metric improves. Do not sum overlapping candidate savings.
+
+Memory qualification requires actual complete locks, normal pressure, and no
+new swap activity under the user's forced-warning chat policy. Admission's
+Boolean is diagnostic, not a substitute for physical evidence. Conversely, a
+passed warning estimate does not waive failed locks or OS pressure. A noisy or
+background-paging run is not silently discarded as a candidate success; retain
+its exclusion and repeat against the matched control.
+
+## Interfaces and persisted formats
+
+Reuse `WeightPlacementCensus`, admission diagnostics, existing context override,
+pipeline audit, and existing opt-in kernel selectors. New census fields should
+be explicit about logical bytes, unique backing, and observations. Diagnostic
+phase/counter output is opt-in except the existing concise load/warning report.
+No per-token polling, dynamic autotuner, scheduler, checkpoint rewrite, or
+persisted format is proposed. Temporary experimental selectors must be removed
+or documented after a decision; unsupported shapes retain the qualified route.
+
+## File/module touchpoints
+
+| Path | Current behavior | Intended change if authorized and evidence warrants it |
+|---|---|---|
+| `crates/engine/src/weights.rs` | Shared tensor views, hot-page locking, arena-only `resident_bytes` | Accurate unique backing census; protect cold exclusion and full hot locks |
+| `crates/engine/src/admission.rs` | Simplified textual supply sum; fixed reserves and exact KV geometry | Defensible supply/prediction reporting; calibrate without changing force policy |
+| `crates/cli/src/main.rs` | Chat forces load; prints placement | Clear comparable warning/placement observations; preserve continuation |
+| `crates/engine/src/repack_manifest.rs` | Cached identities, full/probe hashing with 8 MiB buffer | Only a demonstrated bounded read/cache improvement |
+| `crates/engine/src/model.rs` | Fixed scratch, sparse staging, deferred decode, warmup | Phase observations, proven scratch aliases, actual submission reachability |
+| `crates/engine/src/gpu_cache.rs` | Bounded history, sequential growth, old/new replacement | Preserve semantics; reduce only a measured lifetime/migration cost |
+| `crates/engine/src/chat.rs`, `generate.rs` | Distinct chat and one-shot prefill/decode callers | Explicit matched submission experiments; correct route-specific measurements |
+| `crates/kernels/src/encoder.rs` | General 50, deferred 500, local autorelease pools | Count/qualify actual batching and pending-work ownership |
+| `crates/kernels/src/linear.rs`, `linear_prefill_k4.metal`, `linear.metal` | Exact K4 route and opt-in candidates | Qualify existing candidates; one bounded new mechanism only after attribution |
+| `crates/kernels/src/attention.rs` and relevant Metal source | Online-softmax full/sliding paths | Only an attributed, exactly equivalent schedule change |
+| Focused engine/kernel tests | Mixture of current and stale ignored memory checks | Production reachability, mutation-sensitive assertions and lifecycle tests |
+
+## Sequencing, dependencies and requirement mapping
+
+T1–T4 establish trustworthy demand/supply/phase evidence and protect the
+placement contract. T5–T8 test bounded memory reductions. T9 makes the physical
+fit decision. T10 establishes a valid speed attribution; T11–T17 qualify bounded
+submission/linear/attention work. T18 integrates only individually qualified
+changes and records the final memory/speed verdict. Every implementation task
+requires its own tests, immediate checklist/notes update, and commit.
+
+| Requirement | Tasks |
+|---|---|
+| R1 | T1, T3, T4, T9 |
+| R2 | T1, T2, T3, T9, T18 |
+| R3 | T1, T2, T4, T9, T18 |
+| R4 | T3, T4, T5, T6, T7, T8, T9 |
+| R5 | T4, T6, T7, T8, T9, T18 |
+| R6 | T10, T12, T14, T16, T17, T18 |
+| R7 | T10, T11, T13, T15, T16, T18 |
+| R8 | Every task that changes behavior; T4, T10–T18 |
+| R9 | T9–T18 |
+| R10 | T2, T3, T9, T18 |
+
+## Risks and fallbacks
+
+- **Insufficient physical capacity:** no byte-accounting or batching patch can
+  remove the hot-weight floor. Record the deficit and unmet acceptance while
+  retaining forced-warning behavior. Do not waive a user constraint implicitly.
+- **Global observer/background effects:** use the small SDK sampler and idle
+  controls; retain raw failures. Avoid memory-heavy capture as acceptance data.
+- **Alias/lifetime races:** require queue ownership, guards and mutation proof;
+  keep independent buffers as the fallback if the bound or exactness fails.
+- **Fast-math/compiler changes:** identical source-level formulas are
+  insufficient. Retain the qualified shader when raw equality fails.
+- **Wrong path measured:** explicitly inspect dispatch/cap selection and
+  selected-path failure injection. Never infer a route from an env flag alone.
+- **Overlapping existing work:** do not overwrite current TTFT/kernel changes
+  or mark their historical gates passed. Re-freeze the baseline after any merge.

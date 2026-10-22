@@ -1,0 +1,27 @@
+SNAPSHOT stage=start time_s=1125791.952124 task_rc=0 footprint_bytes=1999328 resident_bytes=6488064 compressed_bytes=0 host_rc=0 wired_pages=225015 compressor_pages=142233 swapouts_pages=191330300
+DEVICE recommended_bytes=24117248000 allocated_bytes=81920
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.01s
+SNAPSHOT stage=metadata time_s=1125792.059434 task_rc=0 footprint_bytes=22610496 resident_bytes=30949376 compressed_bytes=0 host_rc=0 wired_pages=225054 compressor_pages=142223 swapouts_pages=191330300
+BUDGET context=1024 weights=16077993060 kv=922992640 transition=966594960 reserve=6227702580 estimated_peak=23272290600 layer_pins=14650048512 head_pins=1409302528
+BUDGET context=2048 weights=16077993060 kv=1006919680 transition=1050522000 reserve=6227702580 estimated_peak=23356217640 layer_pins=14650048512 head_pins=1409302528
+BUDGET context=8192 weights=16077993060 kv=1510481920 transition=1571615884 reserve=6227702580 estimated_peak=23877311524 layer_pins=14650048512 head_pins=1409302528
+BUDGET context=16384 weights=16077993060 kv=2181898240 transition=2301305764 reserve=6227702580 estimated_peak=24607001404 layer_pins=14650048512 head_pins=1409302528
+BUDGET context=20000 weights=16077993060 kv=2478265600 transition=2627531152 reserve=6227702580 estimated_peak=24933226792 layer_pins=14650048512 head_pins=1409302528
+BUDGET context=32768 weights=16077993060 kv=3524730880 transition=3757964452 reserve=6227702580 estimated_peak=26063660092 layer_pins=14650048512 head_pins=1409302528
+KV_COMPARE context=1024 history=922992640 legacy=922992640
+KV_COMPARE context=2048 history=1006919680 legacy=1845985280
+KV_COMPARE context=8192 history=1510481920 legacy=2349547520
+KV_COMPARE context=16384 history=2181898240 legacy=3020963840
+KV_COMPARE context=20000 history=2478265600 legacy=3317331200
+SCRATCH tokens=2 owned_bytes=7640360 metal_allocated_bytes=7979008
+SNAPSHOT stage=scratch-created time_s=1125792.060800 task_rc=0 footprint_bytes=22790720 resident_bytes=31145984 compressed_bytes=0 host_rc=0 wired_pages=225054 compressor_pages=142223 swapouts_pages=191330300
+SNAPSHOT stage=scratch-dropped time_s=1125792.060855 task_rc=0 footprint_bytes=22790720 resident_bytes=31145984 compressed_bytes=0 host_rc=0 wired_pages=225054 compressor_pages=142223 swapouts_pages=191330300
+SCRATCH tokens=16 owned_bytes=13197208 metal_allocated_bytes=13467648
+SNAPSHOT stage=scratch-created time_s=1125792.061030 task_rc=0 footprint_bytes=22807104 resident_bytes=31162368 compressed_bytes=0 host_rc=0 wired_pages=225054 compressor_pages=142223 swapouts_pages=191330300
+SNAPSHOT stage=scratch-dropped time_s=1125792.061065 task_rc=0 footprint_bytes=22807104 resident_bytes=31162368 compressed_bytes=0 host_rc=0 wired_pages=225054 compressor_pages=142223 swapouts_pages=191330300
+SCRATCH tokens=1024 owned_bytes=476401432 metal_allocated_bytes=476610560
+SNAPSHOT stage=scratch-created time_s=1125792.061246 task_rc=0 footprint_bytes=22807104 resident_bytes=31162368 compressed_bytes=0 host_rc=0 wired_pages=225069 compressor_pages=142223 swapouts_pages=191330300
+SNAPSHOT stage=scratch-dropped time_s=1125792.061285 task_rc=0 footprint_bytes=22807104 resident_bytes=31162368 compressed_bytes=0 host_rc=0 wired_pages=225063 compressor_pages=142223 swapouts_pages=191330300
+SNAPSHOT stage=end time_s=1125792.061569 task_rc=0 footprint_bytes=22807104 resident_bytes=31162368 compressed_bytes=0 host_rc=0 wired_pages=225063 compressor_pages=142223 swapouts_pages=191330300
+DEVICE final_allocated_bytes=81920

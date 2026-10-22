@@ -1,0 +1,51 @@
+require 'json'
+path = ARGV.fetch(0)
+page = 16384
+sums = Hash.new(0)
+counts = Hash.new(0)
+misaligned = Hash.new(0)
+ranges = Hash.new { |h, k| h[k] = [] }
+shards = []
+Dir.glob(File.join(path, '*.safetensors')).sort.each do |shard|
+  File.open(shard, 'rb') do |f|
+    header_bytes = f.read(8).unpack1('Q<')
+    header = JSON.parse(f.read(header_bytes))
+    sums['file_bytes'] += File.size(shard)
+    shards << { name: File.basename(shard), bytes: File.size(shard), header_bytes: header_bytes }
+    header.each do |name, info|
+      next if name == '__metadata__'
+      first, last = info.fetch('data_offsets')
+      len = last - first
+      absolute = 8 + header_bytes + first
+      kind = if ['model.vision_tower.', 'model.embed_vision.', 'vision_tower.', 'embed_vision.', 'model.vision_model.', 'vision_model.', 'model.visual.', 'visual.'].any? { |p| name.start_with?(p) }
+        'vision'
+      elsif name.end_with?('embed_tokens.weight')
+        'embedding'
+      elsif name.end_with?('.trellis')
+        name.include?('lm_head') ? 'head_trellis' : 'layer_trellis'
+      else
+        'other'
+      end
+      sums[kind] += len
+      counts[kind] += 1
+      if name.end_with?('.trellis') && kind != 'vision'
+        misaligned[kind] += len unless absolute % 4 == 0
+        ranges[[File.basename(shard), kind]] << [absolute / page * page, ((absolute + len + page - 1) / page) * page]
+      end
+    end
+  end
+end
+unions = Hash.new(0)
+ranges.each do |(_, kind), intervals|
+  merged = []
+  intervals.sort.each do |first, last|
+    if !merged.empty? && first <= merged.last[1]
+      merged.last[1] = [last, merged.last[1]].max
+    else
+      merged << [first, last]
+    end
+  end
+  unions[kind] += merged.sum { |first, last| last - first }
+end
+quant = JSON.parse(File.read(File.join(path, 'quantization_config.json')))
+puts JSON.pretty_generate(model: File.basename(path), page_bytes: page, quantization: quant.select { |k, _| %w[bits head_bits layout codebook quant_method].include?(k) }, shards: shards, bytes: sums, counts: counts, misaligned_packed_bytes: misaligned, page_union_bytes: unions)

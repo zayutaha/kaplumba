@@ -1,0 +1,39 @@
+capture_after_diagnostics=2026-10-22T12:41:09Z
+ProductName:		macOS
+ProductVersion:		27.0
+BuildVersion:		26A5425a
+Darwin 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 22:03:09 PDT 2026; root:xnu-13432.1.9~3/RELEASE_ARM64_T6041
+27.0
+rustc 1.95.0-nightly (c04308580 2026-02-18)
+binary: rustc
+commit-hash: c043085801b7a884054add21a94882216df5971c
+commit-date: 2026-02-18
+host: aarch64-apple-darwin
+release: 1.95.0-nightly
+LLVM version: 22.1.0
+hw.memsize: 25769803776
+hw.pagesize: 16384
+vm.user_wire_limit: 19585050869
+vm.global_user_wire_limit: 19585050869
+iogpu.wired_limit_mb: 23000
+c2b86f2de3d57b5e4bde6129a1b4e8b8476c42b8
+ M crates/cli/src/args.rs
+ M crates/engine/src/admission.rs
+ M crates/kernels/src/linear.metal
+ M crates/kernels/src/linear.rs
+ M crates/kernels/src/linear_prefill_k4.metal
+ M crates/kernels/tests/tile_mma_variants.rs
+ M crates/server/src/api.rs
+ M crates/server/src/assets.rs
+ M crates/server/src/worker.rs
+ M spec/4bpw-long-context-ttft/implementation_notes.md
+ M spec/4bpw-long-context-ttft/tasks.md
+?? scratch/
+?? spec/4bpw-load-pressure-and-speed/
+?? spec/prefill-12k-20k-exact-research/evidence/model_ab.txt
+?? spec/prefill-12k-20k-exact-research/evidence/model_checked.txt
+?? spec/prefill-12k-20k-exact-research/results.md
+e7e8bfbd06c03f729dcd0f902e0ffa9bef0345ca82a517c1f6c9ace540350745  /private/tmp/kaplumba-load-speed-research.DMsJxm/kaplumba-baseline
+16d3b3f48d6f33fd26001dfd4eb097d1df05e1d6ab43f2121431110cf90f5eb3  target/release/deps/libkaplumba_engine-66d30c7b74c97394.rlib
+6f0ab4437c09021e1dd3432a5fe94a9e2917f43d9a0e508f38beb55b5234be60  target/release/deps/libkaplumba_kernels-d70f2f760a87f5bf.rlib
+18f6b267e72b070a217fcb8d88b90795408cbfc33714a5c321a13573882610e2  target/release/deps/libmetal-d22e33f0cbce8b3f.rlib

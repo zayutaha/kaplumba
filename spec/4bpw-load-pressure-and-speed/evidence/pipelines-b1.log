@@ -1,0 +1,8 @@
+SNAPSHOT stage=start time_s=1125888.219223 task_rc=0 footprint_bytes=1999328 resident_bytes=6488064 compressed_bytes=0 host_rc=0 wired_pages=224653 compressor_pages=132246 swapouts_pages=191330300
+DEVICE recommended_bytes=24117248000 allocated_bytes=81920
+SNAPSHOT stage=element-pipelines time_s=1125888.239042 task_rc=0 footprint_bytes=10994360 resident_bytes=19922944 compressed_bytes=0 host_rc=0 wired_pages=224674 compressor_pages=132246 swapouts_pages=191330300
+SNAPSHOT stage=linear-pipelines time_s=1125888.247150 task_rc=0 footprint_bytes=20300472 resident_bytes=35160064 compressed_bytes=0 host_rc=0 wired_pages=224677 compressor_pages=132246 swapouts_pages=191330300
+SNAPSHOT stage=attention-pipelines time_s=1125888.248698 task_rc=0 footprint_bytes=21070520 resident_bytes=37076992 compressed_bytes=0 host_rc=0 wired_pages=224680 compressor_pages=132246 swapouts_pages=191330300
+PIPELINE_AUDIT PIPELINE-AUDIT builds=267 build_ms=6.1 distinct=251 armed=no slowest=embedding_scaled:1670us,rms_norm_weighted:47us,linear_gemv_exl3_k3_mcg_r8:29us,linear_gemm_mma_k4_32x64_2sg:28us,linear_gemv_ishizuki_k3_fused2_co4:28us
+SNAPSHOT stage=end time_s=1125888.248946 task_rc=0 footprint_bytes=21103288 resident_bytes=37126144 compressed_bytes=0 host_rc=0 wired_pages=224680 compressor_pages=132246 swapouts_pages=191330300
+DEVICE final_allocated_bytes=1785856

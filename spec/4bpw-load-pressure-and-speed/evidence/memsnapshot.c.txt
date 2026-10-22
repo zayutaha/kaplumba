@@ -1,0 +1,11 @@
+#include <mach/mach.h>
+#include <time.h>
+#include <stdio.h>
+void snapshot(const char *stage){
+ task_vm_info_data_t t={0};mach_msg_type_number_t n=TASK_VM_INFO_COUNT;
+ kern_return_t rc=task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&t,&n);
+ vm_statistics64_data_t v={0};mach_msg_type_number_t vn=HOST_VM_INFO64_COUNT;
+ kern_return_t hrc=host_statistics64(mach_host_self(),HOST_VM_INFO64,(host_info64_t)&v,&vn);
+ struct timespec ts;clock_gettime(CLOCK_MONOTONIC,&ts);
+ printf("SNAPSHOT stage=%s time_s=%.6f task_rc=%d footprint_bytes=%llu resident_bytes=%llu compressed_bytes=%llu host_rc=%d wired_pages=%u compressor_pages=%u swapouts_pages=%llu\n",stage,ts.tv_sec+ts.tv_nsec*1e-9,rc,(unsigned long long)t.phys_footprint,(unsigned long long)t.resident_size,(unsigned long long)t.compressed,hrc,v.wire_count,v.compressor_page_count,(unsigned long long)v.swapouts);fflush(stdout);
+}

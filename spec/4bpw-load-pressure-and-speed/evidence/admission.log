@@ -1,0 +1,25 @@
+preparing Gxma-4-bit-split-repacked-verified-20261020 · EXL3 4/8 bpw · MCG · column-major ...
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.01s
+memory admission: available=10819371008 B physical=25769803776 B swap_used=2035485245 B weights=16077993060 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=2478265600 B kv_transition_peak=2627531152 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=20000
+no context fits the current memory supply; free memory or close other workloads, then retry
+model load rejected before payload mapping: requested context 20000; estimated peak 24933226792 bytes; available reclaimable supply 10819371008 bytes; reserves 6227702580 bytes; largest admitted context is 0 tokens
+        0.63 real         0.06 user         0.03 sys
+            27869184  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                2365  page reclaims
+                   3  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 981  voluntary context switches
+                 153  involuntary context switches
+           774748424  instructions retired
+           301437527  cycles elapsed
+            22331896  peak memory footprint
+memwatch child_status=256 elapsed_s=6.970

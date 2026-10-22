@@ -1,0 +1,200 @@
+# Future implementation tasks
+
+**No product implementation has been performed or authorized by this spec-only
+request. All boxes intentionally remain unchecked.** The completed research is
+recorded in `implementation_notes.md`; it does not close the gates below.
+
+Execute one task at a time after an implementation instruction. For each task,
+amend the spec/plan before any scope change, run relevant regression and failure
+cases, demonstrate mutation sensitivity before making a coverage claim, update
+this checklist and the notes immediately, and commit separately with
+`spec/4bpw-load-pressure-and-speed: Tn ...`. Record its implementation commit hash
+beside the checkbox. A negative experiment can complete its decision task when
+the result is preserved and the candidate is removed; it does not pass the
+memory/speed acceptance criteria. All commit fields below are unassigned.
+
+- [ ] **T1 — Account for unique hot backing.** Files:
+  `crates/engine/src/weights.rs` (census and inline tests),
+  `crates/engine/tests/weight_residency.rs`. Add an explicit mapped-hot/locked/
+  copied/cold/registered ledger and retire stale arena-residency assumptions.
+  Test shared rounded pages, head/layer overlap, aliases, arena-only/partial-lock
+  cases, zero/overflow ranges, and actual checkpoint totals. Mutate interval
+  deduplication and hot-page inclusion; the normal accounting assertion must
+  fail. **Dependency:** none. **Commit:** unassigned.
+
+- [ ] **T2 — Calibrate supply and warning predictions.** Files:
+  `crates/engine/src/admission.rs`, `crates/cli/src/main.rs` and focused CLI
+  regression tests if required. Expose defensible supply classes/bounds and
+  separate startup demand from requested-context forecasts. Preserve interactive
+  warning-and-continue. Test Mach versus textual speculative-page semantics,
+  inactive anonymous pages, overlapping counters, K/M/G/T units, existing swap,
+  missing/malformed counters, overflow, context boundaries and forced partial
+  locking. Mutate a supply counter/unit and force-policy propagation; observe
+  the corresponding normal assertion fail. **Dependency:** T1.
+  **Commit:** unassigned.
+
+- [ ] **T3 — Measure the complete loading lifecycle.** Files:
+  `crates/engine/tests/memory_proof.rs`,
+  `crates/engine/tests/probe_shared_weights_footprint.rs`; opt-in phase markers
+  in `crates/engine/src/model.rs` only if external evidence is insufficient.
+  Replace vacuous/parser-default assertions with recognized OS observations and
+  real loader/Metal evidence. Capture verification, pinning, construction,
+  warmup, ready and unload with idle controls and foreground desktop unchanged.
+  Test missing/failed observations, introduced duplicate/cold residency, real
+  lock shortfall, and an actual changed-page mutation; a sabotage-flag panic
+  alone is not validation. Preserve raw traces. **Dependency:** T1–T2.
+  **Commit:** unassigned.
+
+- [ ] **T4 — Guard hot/cold placement through first execution.** Files:
+  `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` (inline tests).
+  Protect tensor-sized shared views, sparse CPU embedding reads, full embedding
+  residency exclusion, no vision bulk wiring and complete hot locks. Correct
+  only a reproduced regression; retain a negative diagnosis if placement is
+  already correct. Test EOF/partial pages, nonzero offsets, duplicate/first/last
+  IDs, misaligned-copy reporting, full-loader GPU reads, warmup, reset, and
+  failure/unload. Mutate full-shard exposure and embedding exclusion and observe
+  the real contract assertion fail. **Dependency:** T3.
+  **Commit:** unassigned.
+
+- [ ] **T5 — Decide bounded verification I/O policy.** Files:
+  `crates/engine/src/repack_manifest.rs` (implementation and inline tests).
+  Compare existing cached/full-hash loading with one bounded read/cache policy;
+  retain it only for demonstrated loading/pressure benefit. Keep every digest,
+  deterministic probe and file-identity/invalidation check. Test corrupted and
+  truncated files, cache hits/misses, identity changes/races, permissions, and
+  I/O failure; mutate a payload/check to prove detection. Record cache state,
+  bytes read, pressure, load time and any negative result. **Dependency:** T3–T4.
+  **Commit:** unassigned.
+
+- [ ] **T6 — Test linear/attention scratch reuse.** Files:
+  `crates/engine/src/model.rs` and its inline scratch tests. First document
+  actual lifetimes; then test sharing the `raw`/`attn_pass_state` backing only
+  for qualified paths. Keep unrelated/unsupported paths on separate buffers.
+  Update byte census to deduplicate aliases. Test chunk/query tails, all layer
+  shapes, normal and diagnostic tap paths, pending GPU work, repeated turns,
+  cancellation and injected bad alias offset/lifetime. Compare every required
+  intermediate/logit bit and OS peak; preserve separate buffers if it loses.
+  **Dependency:** T1, T3–T4. **Commit:** unassigned.
+
+- [ ] **T7 — Test one pointwise activation alias.** Files:
+  `crates/engine/src/model.rs` and focused element/scratch tests. Prove the
+  existing `gated_gelu` read/write contract, then test using a dead gate/up
+  allocation for its output with unchanged arithmetic. Preserve tap/debug
+  behavior and distinct SUH transforms. Test alias overlap, canaries, all
+  output widths/tails, repeated prefill/decode, and deliberate wrong-source
+  mutation. Measure actual savings and all exactness boundaries; reject unsafe
+  or under-noise results. **Dependency:** T6. **Commit:** unassigned.
+
+- [ ] **T8 — Decide KV transition/lifecycle reduction.** Files:
+  `crates/engine/src/gpu_cache.rs`, `crates/engine/tests/memory_proof.rs`.
+  Measure current per-layer replacement/reset lifetimes, protect default
+  bounded sliding history, and change only a reproduced migration/overlap cost.
+  If no avoidable cost exists, record that decision without introducing an
+  allocator/pool. Test the full growth ladder through 20k, 1023/1024/1025,
+  chunk-plus-window boundaries, positions/tails, queue drainage, allocation
+  rollback, EOS/cancel/output failure and reset. Mutate migration order or
+  history source and observe exactness/lifecycle failure. **Dependency:** T3–T4.
+  **Commit:** unassigned.
+
+- [ ] **T9 — Publish the memory fit verdict.** Files:
+  this spec's `evidence/`, `implementation_notes.md`, and acceptance status in
+  `spec.md`. Re-run frozen baseline and retained memory candidates under the
+  ordinary-desktop workload for load/ready, 1k/2k/8k/16k/near-20k inference,
+  reset and unload/reload, including desktop page reactivation. Verify complete
+  locks, normal pressure, swap-out deltas, peak/transition accounting and
+  remaining capacity. Keep forced-warning semantics. Record either measured
+  AC1–AC3 evidence or the exact unmet conditions/byte deficit; no silent waiver.
+  **Dependency:** T1–T8 decisions. **Commit:** unassigned.
+
+- [ ] **T10 — Attribute actual default chat execution.** Files:
+  `crates/engine/src/model.rs`, `crates/engine/src/decode_profile.rs`, and
+  evidence/notes. Obtain a bounded coarse timeline without disabling deferred
+  sparse submission. Record actual K4/K8 PSOs, effective caps, buffer/dispatch
+  counts, CPU encoding, GPU execution, waits and page events; collect per-kernel
+  attribution separately. Validate route/measurement mutations, profiler
+  perturbation, token/forward counts and EOS lookahead accounting. If T9 fails,
+  label performance diagnostics as pressure-limited and keep release gates open.
+  **Dependency:** T9 verdict. **Commit:** unassigned.
+
+- [ ] **T11 — Qualify chat prefill submission.** Files:
+  `crates/engine/src/model.rs`, focused engine chat/encoder tests.
+  Sweep one caller-specific chat prefill cap through its actual production
+  entry point, keeping one-shot behavior and scratch fixed. Test first and
+  subsequent turns around rendered tile boundaries and at long history; prove
+  effective-cap reachability. Run full bit comparisons, deliberate routing/input
+  staging mutation and interleaved TTFT/pp/s A/B/A controls. Retain only a real
+  net gain with bounded pending resources. **Dependency:** T10.
+  **Commit:** unassigned.
+
+- [ ] **T12 — Qualify deferred decode submission.** Files:
+  `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs`, focused engine
+  lifecycle tests as needed. Compare the effective deferred cap with one bounded
+  alternative independently of prefill. Preserve the rule that no pending
+  buffer submits before its exact embedding row is staged. Test all buffer-roll
+  boundaries, full queue, staging failure, EOS/cancel/discard, reset and output
+  error; mutate premature submission and require failure. Run greedy/sampled
+  exactness and short/long-history interleaved decode measurements.
+  **Dependency:** T10. **Commit:** unassigned.
+
+- [ ] **T13 — Qualify existing short-query K4 candidates.** Files:
+  `crates/kernels/src/linear.rs`,
+  `crates/kernels/tests/tile_mma_variants.rs`; change existing shader files only
+  after amending the bounded experiment. Reuse the current small-tile/SIMD-row
+  candidates one at a time; do not overwrite uncommitted TTFT work. Test actual
+  selection, real shapes, raw/final bits, offsets, guards and row tails,
+  including 14–17, 24, 31–33 and 63–65 rows. Mutate the actual selector and
+  arithmetic path; then run full-model same-seed/logit checks and interleaved
+  first-visible TTFT. **Dependency:** T10–T11. **Commit:** unassigned.
+
+- [ ] **T14 — Qualify existing exact QKV grouping.** Files:
+  `crates/engine/src/model.rs`, focused `crates/engine/tests/` QKV tests;
+  existing `crates/kernels/src/linear.rs` route only if required. Compare the
+  opt-in transform/QKV/finalizer grouping with the strongest qualified baseline.
+  Test complete SUH magnitudes, distinct input transforms, missing-V full
+  layers, offsets, arbitrary valid checkpoint inputs and fixed scratch costs.
+  Mutate transform selection/route; compare every logit/ID for greedy/sampled
+  short and long decode, then interleave application timing. A forced noisy old
+  screen is not acceptance. **Dependency:** T10, T12. **Commit:** unassigned.
+
+- [ ] **T15 — Decide one long-query K4 GEMM mechanism.** Files:
+  `crates/kernels/src/linear_prefill_k4.metal`,
+  `crates/kernels/tests/tile_mma_variants.rs`; dispatcher changes are a separate
+  small follow-up if the probe qualifies. After profiling K4 long prompts,
+  specify one tile or load-schedule change with exact K order and a fixed byte
+  budget. Test real shapes, all K/tail boundaries, raw/final equality and actual
+  corrupted-candidate detection. Measure full 1k/2k/8k/16k/near-20k pp/s and TTFT;
+  reject local-only or numerically different gains. **Dependency:** T10–T11.
+  **Commit:** unassigned.
+
+- [ ] **T16 — Decide one long-history attention mechanism.** Files:
+  `crates/kernels/src/attention.rs`, the specifically attributed attention
+  Metal file and focused attention tests. Name the affected full/sliding path,
+  fixed state size, preserved reduction order and time budget before writing.
+  Test causal/window boundaries, ring wrap, physical versus logical capacity,
+  masks/tails, 1k–20k history and deliberate selected-kernel corruption.
+  Compare every required bit and application pp/s/tg/s; do not claim the
+  already shipped 8k crossover as a new change. **Dependency:** T10, T15.
+  **Commit:** unassigned.
+
+- [ ] **T17 — Decide one further exact K4 decode mechanism.** Files:
+  a named kernel in `crates/kernels/src/linear.metal` plus its focused test
+  harness, selected by amending this plan after T10. Require a measured affected
+  time budget and new mechanism before writing it. Preserve compiled raw-bit
+  identity; deliberately corrupt the candidate and route before timing. Record
+  cache-distinct shape-weighted and application A/B with A/A controls; remove a
+  failed candidate. Do not repeat the rejected load/LUT/arithmetic experiments
+  without new evidence. **Dependency:** T10, T12, T14.
+  **Commit:** unassigned.
+
+- [ ] **T18 — Integrate only qualified changes and close the verdict.** Files:
+  production selector files for retained candidates, focused regression tests,
+  and this spec's four documents/evidence. Before integration, expand this item
+  into one checkbox per selected default and one final qualification checkbox;
+  each names its actual files and gets its own small commit. Remove rejected
+  temporary selectors/harnesses. Re-freeze and
+  run the complete exactness, lifecycle, ordinary-desktop memory and repeated
+  performance matrices after combination. Record medians/spread/uncertainty,
+  mutation failures, all hashes and remaining unmet criteria. All individual
+  decisions must be recorded; an unresolved AC1 or unproved speed gain stays
+  open rather than becoming a successful full-spec completion.
+  **Dependency:** T9–T17 decisions. **Commit:** unassigned.

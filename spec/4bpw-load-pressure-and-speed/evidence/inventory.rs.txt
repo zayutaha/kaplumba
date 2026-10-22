@@ -1,0 +1,35 @@
+use kaplumba_engine::{admission,model::ForwardScratch,safetensors::inspect_model_dir,weights::WeightResidencyPlan};
+use kaplumba_kernels::{attention::{AttentionKernels,decode_partial_elements,prefill_pass_state_elements_widest},elements::ElementKernels,linear::LinearKernels,pipeline_audit};
+use std::{ffi::CString,path::Path};
+unsafe extern "C"{fn snapshot(stage:*const std::ffi::c_char);}
+fn mark(stage:&str){let c=CString::new(stage).unwrap();unsafe{snapshot(c.as_ptr());}}
+fn main(){
+ let args:Vec<String>=std::env::args().collect();
+ kaplumba_engine::gpu_lock::acquire("load-speed research model-free probe").unwrap();
+ mark("start");let device=metal::Device::system_default().unwrap();
+ println!("DEVICE recommended_bytes={} allocated_bytes={}",device.recommended_max_working_set_size(),device.current_allocated_size());
+ let body=||{
+  if args[1]=="pipelines" {
+   ElementKernels::shared().unwrap();mark("element-pipelines");
+   LinearKernels::shared().unwrap();mark("linear-pipelines");
+   let attn=AttentionKernels::new().unwrap();mark("attention-pipelines");
+   println!("PIPELINE_AUDIT {}",pipeline_audit::audit_line());std::hint::black_box(attn);
+  } else {
+   let m=inspect_model_dir(Path::new(&args[2])).unwrap();mark("metadata");
+   for context in [1024,2048,8192,16384,20000,32768]{
+    let p=admission::estimate(&m.config,&m.selection,context,25769803776,25769803776,WeightResidencyPlan{pin_layer_trellises:true,pin_vocabulary_head:true}).unwrap();
+    println!("BUDGET context={} weights={} kv={} transition={} reserve={} estimated_peak={} layer_pins={} head_pins={}",context,p.estimated_weight_bytes,p.estimated_kv_bytes,p.kv_transition_peak_bytes,p.reserve_bytes,p.estimated_peak_bytes,p.selected_layer_pin_bytes,p.selected_head_pin_bytes);
+   }
+   for context in [1024,2048,8192,16384,20000]{
+    println!("KV_COMPARE context={} history={} legacy={}",context,admission::kv_bytes_for_context_with_sliding_history(&m.config,context,true).unwrap(),admission::kv_bytes_for_context_with_sliding_history(&m.config,context,false).unwrap());
+   }
+   for tokens in [2,16,1024]{
+    let pass=prefill_pass_state_elements_widest([(32,256),(32,512)],tokens);
+    let s=ForwardScratch::new(tokens,5376,16384,4096,21504,262144,decode_partial_elements(32,512),pass).unwrap();
+    println!("SCRATCH tokens={} owned_bytes={} metal_allocated_bytes={}",tokens,s.resident_bytes(),device.current_allocated_size());mark("scratch-created");drop(s);mark("scratch-dropped");
+   }
+  }
+ };
+ if args.get(3).is_some_and(|a|a=="pool"){metal::objc::rc::autoreleasepool(body);}else{body();}
+ mark("end");println!("DEVICE final_allocated_bytes={}",device.current_allocated_size());
+}

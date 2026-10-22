@@ -1,0 +1,4 @@
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+#include <stdio.h>
+int main(void){@autoreleasepool{id<MTLDevice> d=MTLCreateSystemDefaultDevice();if(!d)return 2;printf("device=%s unified=%d recommended_bytes=%llu allocated_bytes=%lu max_buffer_bytes=%lu\n",d.name.UTF8String,d.hasUnifiedMemory,(unsigned long long)d.recommendedMaxWorkingSetSize,(unsigned long)d.currentAllocatedSize,(unsigned long)d.maxBufferLength);}return 0;}

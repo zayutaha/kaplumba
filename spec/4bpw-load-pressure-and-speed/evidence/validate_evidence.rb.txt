@@ -1,0 +1,37 @@
+require 'csv'
+require 'json'
+def insist(ok, message)
+  raise message unless ok
+end
+root = ARGV.fetch(0)
+mutation = ARGV[1]
+header = JSON.parse(File.read(File.join(root, 'header-inventory.json')))
+logs = File.read(File.join(root, 'chat-load.log'))
+rows = CSV.read(File.join(root, 'chat-load.csv'), headers: true).map(&:to_h)
+control = CSV.read(File.join(root, 'admission.csv'), headers: true).map(&:to_h)
+required = %w[elapsed_s phase host_rc wired_pages compressor_pages swapouts_pages pressure_rc pressure swap_rc swap_used_bytes]
+[rows, control].each do |set|
+  insist(!set.empty?, 'empty observation file')
+  required.each { |key| insist(set.first.key?(key), "missing counter #{key}") }
+  insist(set.each_cons(2).all? { |a,b| a['elapsed_s'].to_f <= b['elapsed_s'].to_f }, 'nonmonotonic sample clock')
+  insist(set.all? { |r| %w[host_rc pressure_rc swap_rc].all? { |k| Integer(r.fetch(k)) == 0 } }, 'OS observation failed')
+  insist([0,1,2].all? { |p| set.any? { |r| Integer(r.fetch('phase')) == p } }, 'missing idle/load/after phase')
+  insist(set.map { |r| Integer(r.fetch('swapouts_pages')) }.uniq.length == 1, 'new swap-outs observed')
+  insist(set.map { |r| Integer(r.fetch('swap_used_bytes')) }.uniq.length == 1, 'swap-used changed during observation')
+end
+rows.each { |r| r['pressure'] = '1' } if mutation == 'omit-warning'
+insist(rows.any? { |r| Integer(r['phase']) == 1 && Integer(r['pressure']) == 2 }, 'observed OS warning pressure missing')
+insist(control.all? { |r| Integer(r['pressure']) == 1 }, 'admission control was not at normal pressure')
+line = logs.lines.find { |l| l.start_with?('mlock summary model=') }
+insist(line, 'missing actual loader mlock summary')
+fields = line.scan(/(\w+)=([0-9]+)/).to_h.transform_values(&:to_i)
+fields['locked_page_bytes'] -= 16384 if mutation == 'bad-lock-accounting'
+insist(fields.fetch('locked_page_bytes') + fields.fetch('failed_page_bytes') == fields.fetch('requested_page_bytes'), 'requested/locked/failed byte reconciliation failed')
+insist(fields.fetch('failed_page_bytes') > 0, 'partial-lock observation missing')
+hot = header.fetch('page_union_bytes').values.sum
+insist(hot == fields.fetch('requested_page_bytes'), 'header/loader hot-page union differs')
+insist(header.fetch('misaligned_packed_bytes').empty?, 'checkpoint alignment premise changed')
+insist(logs.include?('alignment_copies=0 B'), 'loader alignment-copy observation missing')
+insist(logs.include?('arena=18503396 B'), 'loader copied-arena observation missing')
+insist(logs.include?('requested_context=20000'), '20k context selection missing')
+puts "evidence consistency verified: control normal; load warning; partial locks; unchanged swap counters; header/loader byte totals agree"

@@ -1,0 +1,437 @@
+# Research and handover log
+
+## 2026-10-22 — Scope and authorization
+
+User requested investigation and specifications only for 4-bit loading pressure
+and decode/prefill improvement; diagnostic code was explicitly allowed.
+Completed the AGENTS.md interview and received explicit scope confirmation
+before creating this folder. Confirmed 20,000 total conversation tokens,
+ordinary desktop applications remaining open, memory first, actual hot-weight
+locks retained, forced chat loading with a warning, exact logits/same-seed
+output, no speculation and no KV quantization. User subsequently reiterated
+no quality loss and thorough decode/prefill research; the exactness requirement
+was reaffirmed without relaxation.
+
+No engine, kernel, CLI, server, test, model, reference checkout, OS setting or
+existing spec was edited. All diagnostic sources/executables were created
+outside the repository; their readable sources and raw observations are
+archived here as research evidence. No model/GUI process was killed or left
+running. No model download, Python harness or shared-target rebuild occurred.
+
+## Baseline identity and environment
+
+- Branch at investigation start: `stepwise-clean-3724c01`.
+- Source HEAD: `c2b86f2de3d57b5e4bde6129a1b4e8b8476c42b8`.
+- Pre-existing dirty files: CLI args, admission tests, linear shaders/dispatcher/
+  tests, server files, and the existing `4bpw-long-context-ttft` notes/checklist;
+  also unrelated untracked `scratch/` and `prefill-12k-20k-exact-research` files.
+  Preserved them. See [environment.log](evidence/environment.log).
+- The existing release CLI was copied to
+  `/private/tmp/kaplumba-load-speed-research.DMsJxm/kaplumba-baseline` before use.
+  SHA-256: `e7e8bfbd06c03f729dcd0f902e0ffa9bef0345ca82a517c1f6c9ace540350745`.
+  Its build time was 2026-10-22 17:08 local. Exact correspondence to every dirty
+  source file was not established; this is an identified diagnostic binary,
+  not a new reproducible source-build baseline.
+- Model: `~/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020`.
+  EXL3 4 bpw MCG column-major layers / 8 bpw head. Manifest/config hashes and
+  manifest BLAKE3 identity are in
+  [checkpoint-identity.log](evidence/checkpoint-identity.log).
+- M4 Pro, 20 GPU cores, 25,769,803,776 B = 24 GiB RAM, 16,384 B pages.
+  macOS 27.0 build 26A5425a, Darwin 27.0.0, installed macOS SDK 27.0.
+  `rustc 1.95.0-nightly (c04308580 2026-02-18)` / LLVM 22.1.0.
+- Actual Metal query: recommended working set 24,117,248,000 B (22.46 GiB),
+  max buffer 14,302,248,960 B, initial allocated size 81,920 B; see
+  [device.log](evidence/device.log). `iogpu.wired_limit_mb=23000`; POSIX user and
+  global user wire limits each 19,585,050,869 B. These are different limits and
+  neither a recommended working set nor a wire limit guarantees desktop fit.
+- No inherited `KAPLUMBA_*`, `MTL_*` or `AGX_*` setting was found in the initial
+  shell. Diagnostic env changes are listed below. `gpuq status` preceded each
+  model run; engine locking serialized all model and model-free Rust probes.
+
+## Fresh checkpoint byte ledger
+
+Read only safetensors headers using system Ruby/JSON. The classifier matches
+the current text/vision prefix boundary. Source:
+[header_inventory.rb.txt](evidence/header_inventory.rb.txt); output:
+[header-inventory.json](evidence/header-inventory.json).
+
+| Item | Bytes |
+|---|---:|
+| All shard files including headers | 20,041,550,532 |
+| All tensor payload, as loader reports | 20,041,212,740 |
+| Selected text payload | 18,889,725,668 |
+| Excluded vision payload | 1,151,487,072 |
+| Cold BF16 embedding | 2,818,572,288 |
+| 410 layer trellis payloads | 14,643,363,840 |
+| K8 head trellis payload | 1,409,286,144 |
+| All hot trellis payload | 16,052,649,984 |
+| Other selected tensors / copied arena payload | 18,503,396 |
+| Unique page-rounded layer lock ranges | 14,650,048,512 |
+| Unique page-rounded head lock ranges | 1,409,302,528 |
+| Required unique hot lock set | 16,059,351,040 |
+| Misaligned selected packed payload | 0 |
+
+The checkpoint has separate embed, head, two text and vision shard files.
+The hot-page increase over packed payload is only 6,701,056 B. The header and
+live loader census agree; neither suggests a second model-sized weight copy.
+“15 GB” describes the hot packed set approximately; the disk files, logical
+text selection, registered Metal sizes and physical working set are distinct.
+
+## Fresh live observation: pressure during load, no new swapping
+
+Instrumentation: an external C sampler compiled against installed public SDK
+headers, [memwatch.c.txt](evidence/memwatch.c.txt). It records Mach host counters,
+native `vm.swapusage`, the OS pressure level and official `proc_pid_rusage` for
+the timed child. Sampling period is 100 ms with three seconds idle before and
+after. Host counters may be cached/rate-limited and activity can occur between
+samples; maxima are observed maxima, not continuous true peaks. The pressure
+counter is an OS observation; no Activity Monitor screenshot/color was captured.
+
+Two serialized commands used the same copied CLI, checkpoint and
+`KAPLUMBA_CONTEXT_LIMIT=20000`:
+
+1. Normal one-shot load, prompt `Explain why the sky is blue.`, one greedy
+   token. Admission rejected it before payload mapping. It was an intentional
+   control and exited 1. See [admission.log](evidence/admission.log) and
+   [admission.csv](evidence/admission.csv).
+2. Ordinary `--chat`, with only `/exit` on stdin. Added
+   `KAPLUMBA_LOAD_PROFILE=1 KAPLUMBA_LOAD_TRACE=1` for startup labels. No user
+   prompt, conversation prefill or generated reply occurred. Model warmup still
+   ran. Chat itself requested forced loading, with no no-pin/resident-arena
+   override. It loaded, warned about partial locking, then exited normally.
+   See [chat-load.log](evidence/chat-load.log) and
+   [chat-load.csv](evidence/chat-load.csv).
+
+Both used `scripts/gpuq try --` and `/usr/bin/time -l`. No overlapping holder was
+observed; no heavy Instruments recorder or benchmark process was running.
+Firefox, Codex, terminal and other normal desktop processes remained open.
+
+| Observation | Before chat load | During chat load | After model exit |
+|---|---:|---:|---:|
+| OS pressure level | 1 | maximum 2 | 1 |
+| System wired pages | 223,931 | maximum 1,215,411 | 224,335 |
+| System wired GiB | 3.42 | maximum 18.55 | 3.42 |
+| Compressor pages | 65,792 | maximum 172,311 | 166,642 |
+| Compressor GiB | 1.00 | maximum 2.63 | 2.54 |
+| Global Swapouts | 191,330,300 | unchanged | unchanged |
+| Native swap-used bytes | 2,035,482,624 | unchanged | unchanged |
+
+Compressor growth at the observed maximum was 1,745,207,296 B = 1.63 GiB.
+Warning pressure was sampled from elapsed 16.18 to 18.06 seconds, within the
+load/warmup process interval (including the three-second idle lead-in).
+The wire maximum occurred at 17.02 seconds. The admission-only control stayed
+at pressure 1 and also had no swap-out/usage movement.
+
+Actual loader results:
+
+```text
+requested_page_bytes   16,059,351,040
+locked_page_bytes      15,885,893,632
+failed_page_bytes         173,457,408
+evictable_page_bytes      173,457,408
+failure                errno=35 EAGAIN / Resource temporarily unavailable
+arena_bytes                18,503,396
+alignment_copies                    0
+registered_weight_bytes 16,077,854,436
+mapped_embedding_bytes   2,818,572,288
+alloc_ms                            3
+read_and_convert_ms                24
+load_ms                        14,354
+time_real_s                     15.04
+```
+
+The requested locks exceed completed locks by 165.42 MiB. CLI warning-and-
+continue works as selected by the user; this run cannot pass complete-residency
+or green-pressure acceptance. The copied arena time does not price pinning,
+layer construction or warmup. The CLI's `19k context` display is integer
+formatting of the selected 20,000-token limit, not evidence of a smaller limit.
+
+`/usr/bin/time -l` reported only **618,279,128 B charged peak footprint** for
+this process while the sampled process RSS reached 16,282,370,048 B and the
+system wire maximum approached 20 GB decimal. Clean shared hot-weight backing
+is not fully represented by that charge. Conversely, RSS and registered Metal
+resource totals also cannot be blindly added to the lock set. This is a concrete
+reason not to judge this model against charged footprint or arena bytes alone.
+`time`'s `0 swaps` field is not the new-swap proof; the independent global
+Swapouts and swap-usage observations establish the narrower no-new-swap result.
+
+Interpretation: startup removes about 15 GiB of hot pages from the pageable
+pool while desktop/system demand remains. Compression and warning pressure
+appear without a long KV cache. This is consistent with displacement of other
+pageable memory, not evidence that successfully locked clean weights themselves
+swapped. The exact split among background applications is unmeasured; global
+counters cannot attribute each compressed page to a particular process.
+New swap growth was **not reproduced**. Longer inference/desktop reactivation
+may cause it, but that remains a qualification task rather than an asserted
+measurement.
+
+## Current allocation geometry and small negative probes
+
+A temporary Rust executable linked the same latest prebuilt release engine/
+kernel rlibs, and called the real public admission/scratch constructors without
+loading weights. Its C self-snapshot helper used SDK `task_vm_info_data_t`, not
+a guessed Rust layout. Sources: [inventory.rs.txt](evidence/inventory.rs.txt),
+[memsnapshot.c.txt](evidence/memsnapshot.c.txt). Full output:
+[inventory.log](evidence/inventory.log).
+
+| Context | Default bounded-history KV B | Legacy KV B | Current estimate B, including reserves |
+|---:|---:|---:|---:|
+| 1,024 | 922,992,640 | 922,992,640 | 23,272,290,600 |
+| 2,048 | 1,006,919,680 | 1,845,985,280 | 23,356,217,640 |
+| 8,192 | 1,510,481,920 | 2,349,547,520 | 23,877,311,524 |
+| 16,384 | 2,181,898,240 | 3,020,963,840 | 24,607,001,404 |
+| 20,000 | 2,478,265,600 | 3,317,331,200 | 24,933,226,792 |
+
+At 20k, transition peak is 2,627,531,152 B. At the current 32k default, KV is
+3,524,730,880 B and the full estimate is 26,063,660,092 B, exceeding total
+physical RAM. The live 20k admission control saw about 10.82 GB of its defined
+reclaimable supply and returned `safe_context=0`. That guard result alone is
+not proof of the physical peak; it includes a 6,227,702,580 B reserve (1 GiB plus
+20% of physical RAM) and uses an imperfect supply formula.
+
+Scratch owned-buffer lengths: 7,640,360 B at 2 rows, 13,197,208 B at 16 rows,
+476,401,432 B at 1024 rows. Dropping each returned the Metal allocation query to
+baseline. This only verifies constructor buffer sizes/lifetime in a model-free
+probe; these untouched allocations are not a measured real prefill resident
+peak. The 20k working-set subtotal in the plan is arithmetic, not a full-model
+20k measurement. Bounded sliding history already saves 839,065,600 B over the
+legacy layout; neither is a new optimization from this research.
+
+Warm-cache pipeline-only probe:
+
+| Probe | Built PSOs / distinct names | End charged footprint B | Metal allocated B |
+|---|---:|---:|---:|
+| Existing construction | 267 / 251 | 21,136,056 | 1,785,856 |
+| Outer autorelease pool | 267 / 251 | 21,103,288 | 1,785,856 |
+
+Logs: [pipelines-a1.log](evidence/pipelines-a1.log),
+[pipelines-b1.log](evidence/pipelines-b1.log). A single warm-cache A/B with a
+32 KiB footprint difference does not explain multi-GiB pressure or establish a
+pool speedup. Build times differed with cache state; do not compare them as
+performance. A cold compiler-service peak remains unmeasured. Existing encoder
+creation already drains a local autorelease pool (`encoder.rs:356`).
+
+## Source findings that constrain future work
+
+Paths/lines refer to the investigation working tree; recheck after any merge.
+
+- `crates/cli/src/main.rs:80` auto-enters chat on a bare terminal command;
+  `:120` passes `arguments.chat` as force-load. `crates/server/src/worker.rs:441`
+  uses the non-forced loader. These are distinct policies, and the user chose
+  to retain forced chat loading with a warning.
+- `crates/engine/src/model.rs:5034` acquires the engine GPU lock before
+  inspection. `:5067` applies the admission/pin preflight for >=4 bpw.
+  `:5131` loads weights; `:5325` calls warmup. Startup includes real GPU forwards
+  and cache resets (`:5372`), not just file reads.
+- `crates/engine/src/weights.rs:1095` maps trellises by default;
+  `:2196` uses read-only `MAP_SHARED`; `:2231` page-rounds individual tensor
+  resources. `:1241` pins the selected hot pages; `:80` includes the head.
+  `model.rs:4906` forces sparse embedding for checkpoint models and excludes
+  its full view from the residency set. Earlier private-map/full-shard/full-
+  embedding bugs are already addressed in this tree.
+- `weights.rs:1659` returns only arena capacity from `resident_bytes`;
+  `model.rs:7013` uses it in `allocated_bytes`/breakdown. That is allocation
+  bookkeeping, not the required 16 GB mapped hot set. Correct the budget
+  interpretation/census, not the physical truth to match an old test.
+- `admission.rs:115` sums textual free/inactive/purgeable counters; `:173`
+  adds 20% physical headroom and a fixed 1 GiB allowance. Both demand policy
+  and supply uncertainty must remain explicit.
+- `model.rs:957` enables bounded sliding history by default for supported
+  shapes; this checkpoint's 32 query / 16 KV / dim256 sliding layers qualify.
+  `gpu_cache.rs:22` starts full KV at 512 and sliding KV at 2. Growth/reset
+  is sequential by layer; historical comments about multi-GB whole-model
+  doubling are not a measurement of the current implementation.
+- `model.rs:4381` owns the fixed scratch; `:6953` grows it on demand.
+  `raw`/attention-pass lifetime reuse and a pointwise activation alias are
+  bounded candidates, with at most ~106 MiB combined declared savings before
+  proving safety. They cannot remove a multiple-GiB physical deficit alone.
+- **Chat prefill route:** `chat.rs:899` calls `forward_buffer_into_vec`;
+  `model.rs:5983` creates its encoder and changes its cap only for Q=1. Ordinary
+  chat Q>1 therefore inherits the general 50 default. The explicit 1024
+  prefill override is in one-shot `generate.rs:1037`. Recent TTFT notes that
+  infer this override controls ordinary `ChatSession` prefill are not supported
+  by the current call graph. Verify actual counters instead of repeating that
+  assumption.
+- **Deferred decode route:** `model.rs:5566` makes profiling disable deferral;
+  `:5582` changes normal deferred sparse decode's cap to the constant 500.
+  Thus setting a decode env cap or profiling a step does not prove the same
+  buffer schedule ran in normal steady state. `encoder.rs:229`'s old “~360
+  dispatches” comment also needs actual dispatch-count corroboration.
+- `crates/engine/tests/probe_shared_weights_footprint.rs:83` collects a global
+  wire value but never asserts it; `:100` panics solely because a sabotage flag
+  was present. Its parser can produce zero for unrecognized output. This does
+  not prove execution-time unwiring. Some ignored `weight_residency.rs` tests
+  require the obsolete arena layer/head policy. No fresh product-test coverage
+  claim was made from these tests and none was changed in this drafting task.
+
+## Decode and prefill research triage
+
+Read the following existing evidence before spending more GPU time. Historical
+results retain their own limitations; they are not this session's baseline:
+
+- `spec/4bpw-long-context-ttft/evidence/forced-prefill-profile.log:57`: 27 rendered
+  rows, ~1.43 s total, ~97.4% in projection families on the older K4 route.
+  This motivates small-query GEMM/row work; it does not diagnose current
+  long-query prefill. The latest notes record 6.31% weighted synthetic SIMD-row
+  gain and forced 563–578 ms short-turn diagnostics with other candidates;
+  full-model/memory qualification remains open.
+- `spec/4bpw-decode-15_8/implementation_notes.md:760`: exact QKV grouping is
+  an existing opt-in candidate. `:866` and `:926` record forced noisy screens,
+  not an accepted 15.8 tok/s result. Actual SUH magnitudes and missing-V full
+  layers must be respected; equal signs alone cannot justify transform reuse.
+- `spec/4bpw-hardware-decode-feasibility/spec.md`: current K4 captures show
+  high instruction-limiter percentages, ~34–40% occupancy and no reported
+  spills on sampled projections. A limiter is not ALU utilization or a
+  removable fraction. Its notes reject the two-word activation-load rewrite
+  as neutral/slower and record a memory-heavy trace recorder.
+- `spec/4bpw-decode-15_8/implementation_notes.md:591,661,693,730`: exact word
+  exchange, private-storage duplication, packed MCG arithmetic and MCG LUT
+  experiments were rejected. Do not present them as untested easy wins.
+- `spec/decode-20tps-large-gain-research/second_audit.md`: fast/strict compiler
+  choices and even source load rescheduling changed raw FP bits. Its positive
+  quad-sharing fixture concerns a different K3 fused family; it is not a K4
+  speed result. No strict-math baseline substitution is permitted here.
+- `spec/prefill-12k-20k-exact-research/results.md`: the ~4% long-prompt result
+  is for **Gxma-repacked K3**, with sparse repetitions at 16k/20k. Do not call
+  that a measured K4 optimization or transfer its tok/s into this spec.
+
+Concrete ordering: remove demonstrated physical overhead; measure ordinary
+submission behavior; qualify existing exact K4 small-row/transform/grouping
+candidates; then choose one long-query GEMM or long-history attention change
+from a measured critical-path budget. There is no claimed new application
+speedup in this drafting task. Full 20k inference and a fresh valid speed
+baseline were not run.
+
+## Read-only reference and primary-source provenance
+
+Verified checkouts exist; none was changed or ported during this work:
+
+- `reference/llama.cpp` @ `3d65c90d04d337e88f2b1f7f0061f40a5324e662`:
+  `src/llama-mmap.cpp:482–520` shared mapping with bounded lazy/prefetch ranges,
+  `:694–735` real lock/warning behavior. These support preserving clean shared
+  backing and explicit cold ranges. Its wire-limit suggestion is not adopted.
+- `reference/omlx` @ `3f2d07e8dff257119329e0a2e9821df81182f05d`:
+  `omlx/patches/qwen35_verify_qmm.py:373–470` small-row simdgroup tile morphology;
+  `omlx/custom_kernels/bonsai/csrc/quantized.h:1–65` quantized vector operations.
+  This checkout uses other quantization arithmetic; it is not an exact EXL3
+  implementation to copy. Any tile scheduling idea still needs local raw-bit
+  and application A/B checks.
+- `/tmp/kaplumba-refs/exllamav3` @
+  `a3bfbfd0d3c0cea67815146a19fcd2bb3f84709a`:
+  `exllamav3/exllamav3_ext/quant/codebook.cuh:54–84` MCG half-add behavior.
+  This informs the exact rounding boundary; CUDA-specific staging is not
+  evidence of M4 speed. The path is temporary and must be rechecked later.
+- [Apple Activity Monitor memory guide](https://support.apple.com/guide/activity-monitor/view-memory-usage-actmntr1004/mac):
+  pressure incorporates several system factors; swap-used is a separate
+  observation. It supports the distinction in the user's clarified symptom.
+- [Apple recommended working set](https://developer.apple.com/documentation/metal/mtldevice/recommendedmaxworkingsetsize):
+  an approximate performance threshold, not a system-wide no-swap guarantee.
+- [Apple residency-set documentation](https://developer.apple.com/documentation/metal/simplifying-gpu-resource-management-with-residency-sets):
+  resource residency is distinct from logical allocation and POSIX lock policy.
+- [Apple XNU VM statistics](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/mach/vm_statistics.h):
+  raw Mach free includes speculative pages. [Apple's vm_stat source](https://github.com/apple-oss-distributions/system_cmds/blob/main/vm_stat/vm_stat.c#L126)
+  subtracts speculative pages for the textual free field.
+  [XNU host implementation](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/host.c#L816)
+  computes the external counter from pageable external queues. Do not add
+  inactive/external/speculative counters as independent available pools.
+
+External sources were checked on 2026-10-22. The installed SDK is the authority
+for diagnostic struct layouts on this macOS version. A generic reference proves
+a possible technique, not correctness, quality, green pressure or speed here.
+
+## Reproduction commands
+
+The retained `*.txt` sources are diagnostic source text, not product code or
+new runtime dependencies. Copy to a new temporary directory before compiling.
+
+```sh
+kaplumba_research_tmp=$(mktemp -d /private/tmp/kaplumba-load-speed-repro.XXXXXX)
+kaplumba_research_model="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020"
+cp spec/4bpw-load-pressure-and-speed/evidence/memwatch.c.txt "$kaplumba_research_tmp/memwatch.c"
+xcrun clang -O2 -Wall -Wextra "$kaplumba_research_tmp/memwatch.c" -o "$kaplumba_research_tmp/memwatch"
+cp target/release/kaplumba "$kaplumba_research_tmp/kaplumba-baseline"
+shasum -a 256 "$kaplumba_research_tmp/kaplumba-baseline"
+
+scripts/gpuq status
+scripts/gpuq try -- env KAPLUMBA_CONTEXT_LIMIT=20000 \
+  "$kaplumba_research_tmp/memwatch" "$kaplumba_research_tmp/admission.csv" -- \
+  /usr/bin/time -l "$kaplumba_research_tmp/kaplumba-baseline" \
+  --model "$kaplumba_research_model" --prompt 'Explain why the sky is blue.' \
+  --max-new-tokens 1 --temperature 0 --metrics \
+  > "$kaplumba_research_tmp/admission.log" 2>&1
+# Exit 1 was the observed admission-control outcome, not a GPU-busy outcome.
+
+scripts/gpuq status
+scripts/gpuq try -- env KAPLUMBA_CONTEXT_LIMIT=20000 \
+  KAPLUMBA_LOAD_PROFILE=1 KAPLUMBA_LOAD_TRACE=1 \
+  "$kaplumba_research_tmp/memwatch" "$kaplumba_research_tmp/chat-load.csv" -- \
+  /usr/bin/time -l "$kaplumba_research_tmp/kaplumba-baseline" \
+  --model "$kaplumba_research_model" --chat --max-new-tokens 1 \
+  --temperature 0 --metrics > "$kaplumba_research_tmp/chat-load.log" 2>&1 <<'INPUT'
+/exit
+INPUT
+# Exit 75 means GPU busy: do independent work and retry, never start another model.
+
+cp spec/4bpw-load-pressure-and-speed/evidence/header_inventory.rb.txt "$kaplumba_research_tmp/header_inventory.rb"
+ruby "$kaplumba_research_tmp/header_inventory.rb" "$kaplumba_research_model"
+```
+
+Original model-free Rust build (the exact rlibs are hashed in environment.log):
+
+```sh
+kaplumba_research_tmp=/private/tmp/kaplumba-load-speed-research.DMsJxm
+xcrun clang -O2 -Wall -Wextra -c "$kaplumba_research_tmp/memsnapshot.c" \
+  -o "$kaplumba_research_tmp/memsnapshot.o"
+rustc --edition=2024 -C opt-level=2 -L dependency=target/release/deps \
+  --extern kaplumba_engine=target/release/deps/libkaplumba_engine-66d30c7b74c97394.rlib \
+  --extern kaplumba_kernels=target/release/deps/libkaplumba_kernels-d70f2f760a87f5bf.rlib \
+  --extern metal=target/release/deps/libmetal-d22e33f0cbce8b3f.rlib \
+  -C link-arg="$kaplumba_research_tmp/memsnapshot.o" \
+  "$kaplumba_research_tmp/inventory.rs" -o "$kaplumba_research_tmp/inventory"
+scripts/gpuq status
+scripts/gpuq try -- "$kaplumba_research_tmp/inventory" inventory "$kaplumba_research_model"
+scripts/gpuq status
+scripts/gpuq try -- "$kaplumba_research_tmp/inventory" pipelines unused
+scripts/gpuq status
+scripts/gpuq try -- "$kaplumba_research_tmp/inventory" pipelines unused pool
+```
+
+The original temporary directory is not a durable artifact. To rebuild later,
+copy archived source text and use newly frozen matching rlibs/a separate Cargo
+target if a build is necessary. Stale rlibs coexist in `target/release/deps`:
+linking the other Metal artifact produced a colliding `StableCrateId`; the
+listed `d22e...` artifact matches this engine/kernel pair. The pipeline-audit
+API is `audit_line()`, not the stale documentation's `snapshot()`.
+
+## Evidence validation and remaining gates
+
+The independent Ruby consistency checker recognized all required columns and
+successful OS observations, checked monotonic phase sampling, unchanged swap
+counters, load-warning versus normal control, partial-lock reconciliation and
+header/loader agreement. Source and output are retained in `evidence/`.
+Two changed-record controls failed through its ordinary assertions:
+
+- Replacing recorded warning levels with normal failed with
+  `observed OS warning pressure missing`.
+- Removing one page from the successful-lock count failed with
+  `requested/locked/failed byte reconciliation failed`.
+
+Restored records passed again. These mutations validate the research reader's
+sensitivity only. They are not engine/kernel sabotage tests, product test
+coverage, a full 20k fit result, or proof of any speed improvement. Future
+implementation must mutate the actual selected product path before claiming
+its coverage. No existing product test suite was run because product code was
+unchanged and several relevant ignored checks are known to describe old policy.
+
+Documentation/evidence consistency, local-link checks, whitespace verification,
+commit identity and cleanup are recorded below as they complete. All T1–T18
+implementation checkboxes stay open until implementation is separately requested.
+
+### Documentation audit
+
+Verified the four required documents and their required sections, every local
+Markdown link, R1–R10 requirement mapping, and the ordered unchecked T1–T18
+checklist. Re-ran the raw-evidence consistency checker and Ruby syntax checks.
+The product source/test suite was not changed or rebuilt for those checks.
+Pre-existing tracked diff SHA-256 before staging this folder:
+`62b6013e8a7c9181f29e268af00a5963e1eea3fb62f172f0182579f14fed9650`.

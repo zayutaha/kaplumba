@@ -1,0 +1,33 @@
+#include <mach/mach.h>
+#include <sys/sysctl.h>
+#include <sys/wait.h>
+#include <sys/resource.h>
+#include <libproc.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <time.h>
+#include <errno.h>
+static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec*1e-9;}
+static void sample(FILE *out,double start,int phase,pid_t child){
+ vm_statistics64_data_t vm={0};mach_msg_type_number_t n=HOST_VM_INFO64_COUNT;
+ kern_return_t kr=host_statistics64(mach_host_self(),HOST_VM_INFO64,(host_info64_t)&vm,&n);
+ unsigned pressure=0;size_t plen=sizeof pressure;int prc=sysctlbyname("kern.memorystatus_vm_pressure_level",&pressure,&plen,NULL,0);
+ struct xsw_usage swap={0};size_t slen=sizeof swap;int src=sysctlbyname("vm.swapusage",&swap,&slen,NULL,0);
+ pid_t model=child;pid_t descendants[16]={0};if(child>0){int used=proc_listchildpids(child,descendants,sizeof descendants);if(used>0 && descendants[0]>0)model=descendants[0];}
+ struct rusage_info_v4 ri={0};int rrc=model>0?proc_pid_rusage(model,RUSAGE_INFO_V4,(rusage_info_t *)&ri):-1;
+ fprintf(out,"%.6f,%d,%d,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%llu,%llu,%llu,%llu,%llu,%d,%u,%d,%llu,%d,%llu,%llu,%llu,%llu\n",now()-start,phase,model,kr,vm.free_count,vm.active_count,vm.inactive_count,vm.wire_count,vm.purgeable_count,vm.speculative_count,vm.external_page_count,vm.internal_page_count,vm.compressor_page_count,(unsigned long long)vm.total_uncompressed_pages_in_compressor,(unsigned long long)vm.swapins,(unsigned long long)vm.swapouts,(unsigned long long)vm.pageins,(unsigned long long)vm.pageouts,prc,pressure,src,(unsigned long long)swap.xsu_used,rrc,(unsigned long long)ri.ri_phys_footprint,(unsigned long long)ri.ri_resident_size,(unsigned long long)ri.ri_diskio_bytesread,(unsigned long long)ri.ri_diskio_byteswritten);
+ fflush(out);
+}
+int main(int argc,char **argv){
+ if(argc<4 || argv[2][0]!='-')return 2;
+ FILE *out=fopen(argv[1],"w");if(!out){perror("csv");return 3;}
+ fprintf(out,"elapsed_s,phase,pid,host_rc,free_pages,active_pages,inactive_pages,wired_pages,purgeable_pages,speculative_pages,file_pages,anonymous_pages,compressor_pages,uncompressed_pages,swapins_pages,swapouts_pages,pageins,pageouts,pressure_rc,pressure,swap_rc,swap_used_bytes,process_rc,process_footprint_bytes,process_resident_bytes,disk_read_bytes,disk_write_bytes\n");
+ double start=now();for(int i=0;i<30;i++){sample(out,start,0,0);usleep(100000);}
+ pid_t child=fork();if(child<0)return 4;if(child==0){setpgid(0,0);execvp(argv[3],&argv[3]);perror("exec");_exit(127);}
+ int status=0;double began=now();for(;;){sample(out,start,1,child);pid_t rc=waitpid(child,&status,WNOHANG);if(rc==child)break;if(rc<0){perror("waitpid");return 5;}if(now()-began>120){kill(-child,SIGTERM);waitpid(child,&status,0);fprintf(stderr,"diagnostic timeout after 120 seconds\n");break;}usleep(100000);}
+ for(int i=0;i<30;i++){sample(out,start,2,0);usleep(100000);}fclose(out);
+ fprintf(stderr,"memwatch child_status=%d elapsed_s=%.3f\n",status,now()-start);
+ return WIFEXITED(status)?WEXITSTATUS(status):128+(WIFSIGNALED(status)?WTERMSIG(status):0);
+}
