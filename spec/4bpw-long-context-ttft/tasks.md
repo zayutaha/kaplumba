@@ -832,4 +832,4 @@ candidate fixture evidence is being frozen in T5a.
   - Intent: determine whether the exact T5g34 variant 17 beats the current chat T5g24 32x64/4SG variant 7 at Q14/Q16.
   - Verify: two independent ten-sample weighted A/B/A runs over all eight checkpoint shapes, explicit dispatch and raw/final bit equality, gain above max(5%, weighted A/A) at both queries in both runs; no model load/default change.
   - Result: Q14 gains +35.839%/+34.146%; Q16 +34.766%/+35.319%. Weighted A/A spreads were 2.830%/1.975% at Q14 and 3.347%/2.829% at Q16. All per-sample raw/final output bits matched. Full focused suite passed 18 tests, 13 ignored. Candidate remains forced-only; no model load because top-unused was 0.6 GiB and swap 4213 MiB. Evidence: `evidence/k4-chat-vs-16x64-8sg-{run1,run2,suite}.log`.
-  - Commit: pending.
+  - Commit: `287a09e9`.
