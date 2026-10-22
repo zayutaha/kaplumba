@@ -626,6 +626,17 @@ both Q values exceed `max(5%, weighted A/A spread)` in both runs. Since the
 existing 16x64/4SG synthetic chain remains above target, a successful candidate
 still requires later end-to-end T5h proof.
 
+### T5g35 — Evaluate KCHUNK32 on the 16x64/8SG route
+
+T5g34's Q16 projection chain is 307–318 ms. Reuse the same eight-group
+16x64 layout with KCHUNK32 to test lower fixed shared-memory staging against
+the extra barriers and trellis-prefetch iterations. Preserve ascending K
+accumulation order and every operand/conversion bit. Require exact raw/final
+outputs at Q14/Q16 across all checkpoint shapes with packed offset/guards and
+tail rows, then two rotating-buffer weighted A/B/A runs against 16x64/8SG
+KCHUNK64. Keep forced-only only if both Q values pass `max(5%, weighted A/A
+spread)` in both runs. No default routing or model load.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

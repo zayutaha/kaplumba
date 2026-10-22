@@ -717,6 +717,15 @@ candidate fixture evidence is being frozen in T5a.
     `evidence/k4-16x64-8sg-fail-first.log`,
     `evidence/k4-16x64-8sg-suite.log`.
   - Commit: `1b5dac80`.
+- [ ] **T5g35 — Evaluate KCHUNK32 on 16x64/8SG**
+  - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
+    plan and implementation notes.
+  - Intent: compare forced-only KCHUNK32 with T5g34's 16x64/8SG KCHUNK64 route
+    at Q14/Q16; retain K accumulation order and all arithmetic exactly.
+  - Verify: raw/final bits across eight shapes, query tails, packed offset and
+    guards, actual dispatch, fail-first selector mutation, rotating buffers,
+    two weighted A/B/A runs and the `max(5%, weighted A/A)` gate. No model load
+    or default routing change.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
