@@ -1,0 +1,34 @@
+
+running 1 test
+test memory_matrix ... T9 ready weights=16077854436 kv=43602320 scratch=7422760 model_allocated=16128879516
+T9 context=1024 prefill_ms=11607.307
+T9 after_prefill weights=16077854436 kv=941515600 scratch=364639504 model_allocated=17384009540
+T9 context=1024 final_decode_ms=91.984
+T9 after_decode weights=16077854436 kv=941515600 scratch=364639504 model_allocated=17384009540
+T9 after_reset weights=16077854436 kv=43602320 scratch=364639504 model_allocated=16486096260
+T9 context=2048 prefill_ms=24442.456
+T9 after_prefill weights=16077854436 kv=1039293880 scratch=364990232 model_allocated=17482138548
+T9 context=2048 final_decode_ms=80.301
+T9 after_decode weights=16077854436 kv=1039293880 scratch=364990232 model_allocated=17482138548
+T9 after_reset weights=16077854436 kv=43602320 scratch=364990232 model_allocated=16486446988
+T9 context=8192 prefill_ms=108406.459
+T9 after_prefill weights=16077854436 kv=1603260640 scratch=364990232 model_allocated=18046105308
+T9 context=8192 final_decode_ms=156.493
+T9 after_decode weights=16077854436 kv=1603260640 scratch=364990232 model_allocated=18046105308
+T9 after_reset weights=16077854436 kv=43602320 scratch=364990232 model_allocated=16486446988
+T9 context=16384 prefill_ms=237542.591
+T9 after_prefill weights=16077854436 kv=2331721120 scratch=364990232 model_allocated=18774565788
+T9 context=16384 final_decode_ms=250.680
+T9 after_decode weights=16077854436 kv=2331721120 scratch=364990232 model_allocated=18774565788
+T9 after_reset weights=16077854436 kv=43602320 scratch=364990232 model_allocated=16486446988
+T9 context=20000 prefill_ms=302161.648
+T9 after_prefill weights=16077854436 kv=2704885000 scratch=364990232 model_allocated=19147729668
+T9 context=20000 final_decode_ms=282.825
+T9 after_decode weights=16077854436 kv=2704885000 scratch=364990232 model_allocated=19147729668
+T9 after_reset weights=16077854436 kv=43602320 scratch=364990232 model_allocated=16486446988
+T9 reload_ready weights=16077854436 kv=43602320 scratch=7422760 model_allocated=16128879516
+T9 reload_warmup weights=16077854436 kv=43602320 scratch=7422760 model_allocated=16128879516
+T9 reload_reset weights=16077854436 kv=43602320 scratch=7422760 model_allocated=16128879516
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 693.85s

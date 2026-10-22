@@ -197,3 +197,14 @@ does not claim completion of older performance specs.
 None about user scope. Achievable memory savings, the desktop fit envelope,
 cold-verification peak, and exact end-to-end speed gains are explicit future
 investigation outputs, not assumed results.
+
+## Measured status (T9, 2026-10-22)
+
+The first complete current-candidate and frozen-baseline 20k desktop runs are
+preserved in `evidence/t9/`. Both forced matrices completed through reset and
+reload, but both caused new system swap-outs and reached 6% reported free-memory
+pressure. The candidate's first load also left 57,819,136 B of selected hot
+pages evictable. AC1 is unmet; candidate AC2 is unmet. The candidate reduced
+measured model allocations by 111,411,200 B, but that does not establish 20k
+memory fit or a throughput gain. See the evidence summary for exact commands,
+timings and OS measurements.

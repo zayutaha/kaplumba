@@ -1,0 +1,55 @@
+use kaplumba_engine::model::TextModel;
+use std::io::Write;
+use std::time::Instant;
+
+fn report(model: &TextModel, label: &str) {
+    let (weights, kv, scratch) = model.allocation_breakdown();
+    println!(
+        "T9 {label} weights={weights} kv={kv} scratch={scratch} model_allocated={}",
+        model.allocated_bytes()
+    );
+    std::io::stdout().flush().unwrap();
+}
+
+#[test]
+#[ignore = "forced 4-bit Gxma 20k context memory matrix"]
+fn memory_matrix() {
+    let root = std::path::PathBuf::from(
+        std::env::var_os("KAPLUMBA_TEST_MODEL").expect("set checkpoint path"),
+    );
+    let mut model = TextModel::load_from_dir_with_force_load(&root, true).unwrap();
+    report(&model, "ready");
+
+    for context in [1_024usize, 2_048, 8_192, 16_384, 20_000] {
+        let prompt_len = context - 1;
+        let token_ids = vec![1_u32; prompt_len];
+        let positions = (0..prompt_len)
+            .map(|position| position as u32)
+            .collect::<Vec<_>>();
+        let started = Instant::now();
+        let _ = model.forward_buffer(&token_ids, &positions).unwrap();
+        println!(
+            "T9 context={context} prefill_ms={:.3}",
+            started.elapsed().as_secs_f64() * 1e3
+        );
+        report(&model, "after_prefill");
+
+        let started = Instant::now();
+        let _ = model.forward_buffer(&[2], &[(context - 1) as u32]).unwrap();
+        println!(
+            "T9 context={context} final_decode_ms={:.3}",
+            started.elapsed().as_secs_f64() * 1e3
+        );
+        report(&model, "after_decode");
+        model.reset_caches().unwrap();
+        report(&model, "after_reset");
+    }
+
+    drop(model);
+    let mut reloaded = TextModel::load_from_dir_with_force_load(&root, true).unwrap();
+    report(&reloaded, "reload_ready");
+    reloaded.warmup_decode().unwrap();
+    report(&reloaded, "reload_warmup");
+    reloaded.reset_caches().unwrap();
+    report(&reloaded, "reload_reset");
+}

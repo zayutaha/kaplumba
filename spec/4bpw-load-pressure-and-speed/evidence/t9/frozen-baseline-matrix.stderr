@@ -1,0 +1,28 @@
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.01s
+memory admission: supply_top_unused=1682964480 B vm_free=1457291264 B vm_speculative=223412224 B vm_inactive=15227109376 B vm_purgeable=13910016 B vm_file_backed=17967136768 B vm_anonymous=1989836800 B vm_compressor=380649472 B physical=25769803776 B swap_used=3618698691 B weights=16077993060 B startup_demand=22349297960 B requested_peak=26063660092 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=3524730880 B kv_transition_peak=3757964452 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=32768
+memory admission force override: startup_demand=22349297960 B requested_context_peak=26063660092 B supply_top_unused=1682964480 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=16059351040 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.01s
+memory admission: supply_top_unused=3310354432 B vm_free=3302064128 B vm_speculative=7454720 B vm_inactive=15636004864 B vm_purgeable=8159232 B vm_file_backed=16734879744 B vm_anonymous=750714880 B vm_compressor=893026304 B physical=25769803776 B swap_used=3747149251 B weights=16077993060 B startup_demand=22349297960 B requested_peak=26063660092 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=3524730880 B kv_transition_peak=3757964452 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=32768
+memory admission force override: startup_demand=22349297960 B requested_context_peak=26063660092 B supply_top_unused=3310354432 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=16059351040 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+      694.93 real         1.16 user        10.75 sys
+         17065836544  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             3310000  page reclaims
+                 619  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2959  voluntary context switches
+               42025  involuntary context switches
+         82962686746  instructions retired
+         41152337215  cycles elapsed
+          3548051184  peak memory footprint

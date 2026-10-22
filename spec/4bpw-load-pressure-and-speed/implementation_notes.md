@@ -929,3 +929,45 @@ cargo test -q -p kaplumba-engine --lib gpu_cache::tests -- --test-threads=1
 cargo test -q -p kaplumba-engine --lib admission::tests::load_transition_simulates_growth_order_and_reset_overlap -- --test-threads=1
 cargo test -q -p kaplumba-engine --lib admission::tests::cache_transition_peak_charges_both_buffer_generations -- --test-threads=1
 ```
+
+## T9 — Forced 20k memory fit verdict
+
+Ran the five-context forced matrix against the current retained candidate and
+the frozen pre-T6/T7 baseline with normal desktop applications open. Both runs
+completed the 1k/2k/8k/16k/20k prefill + final-token decode sequence, reset at
+each boundary, then unloaded/reloaded, warmed and reset. They were serialized
+through `scripts/gpuq try --`. The first attempted frozen build was accidentally
+compiled from the main checkout; it was discarded. The baseline target was
+cleaned, rebuilt from worktree commit `fe2677a5cf10541928d706d7784836e11b209596`,
+and binary identity differs from candidate. Raw traces and test source are in
+`evidence/t9/`; exact measured status is in `evidence/t9/summary.md`.
+
+Both runs warned `safe_context=0` and force-continued. At first load, candidate
+locked 16,001,531,904 of 16,059,351,040 selected bytes (57,819,136 B failed,
+errno 35); baseline locked all selected bytes. Both reloads locked all selected
+bytes. System swap-outs increased 18,048 pages (73,924,608 B) during candidate
+sampling and 24,736 pages (101,318,656 B) during frozen-baseline sampling.
+Global free-memory pressure reached 6%; compressor pages peaked above 160k.
+The full matrix completed, but both are AC1 failures, and the candidate first
+load is an AC2 failure.
+
+At 20k, candidate allocation was 19,147,729,668 B with 364,990,232 B fixed
+scratch; frozen allocation was 19,259,140,868 B with 476,401,432 B scratch.
+The 111,411,200 B reduction is the retained T6/T7 aliasing and is not a fit or
+speed pass. Candidate/frozen prefill times (ms) were 11,607/11,606 (1k),
+24,442/24,475 (2k), 108,406/108,504 (8k), 237,543/237,776 (16k), and
+302,162/302,414 (20k). Non-interleaved single observations under differing
+host states do not establish a speed gain.
+
+`/usr/bin/time -l` reported 3.49/3.55 GB peak footprint while max RSS was
+about 17 GB and model allocation was about 19 GB. This does not reconcile with
+the 16.06 GB hot-lock census; do not use these peak-footprint values as valid
+process phys-footprint measurements. The independent host swap/pressure samples
+still establish AC1 failure. T10 performance diagnostics must remain labeled
+pressure-limited until a valid memory-fit run is achieved.
+
+```text
+CARGO_TARGET_DIR=/private/tmp/kaplumba-target-baseline cargo clean
+CARGO_TARGET_DIR=/private/tmp/kaplumba-target-baseline cargo test --release -p kaplumba-engine --test t9_memory_matrix --no-run
+KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" scripts/gpuq try -- /usr/bin/time -l <t9-matrix-binary> --ignored --exact memory_matrix --nocapture --test-threads=1
+```

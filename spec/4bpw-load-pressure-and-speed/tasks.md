@@ -131,7 +131,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   Decision: no avoidable per-layer overlap found; retained behavior and added
   migration/rollback coverage. **Commit:** `53772000`.
 
-- [ ] **T9 — Publish the memory fit verdict.** Files:
+- [x] **T9 — Publish the memory fit verdict.** Files:
   this spec's `evidence/`, `implementation_notes.md`, and acceptance status in
   `spec.md`. Re-run frozen baseline and retained memory candidates under the
   ordinary-desktop workload for load/ready, 1k/2k/8k/16k/near-20k inference,
@@ -139,7 +139,12 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   locks, normal pressure, swap-out deltas, peak/transition accounting and
   remaining capacity. Keep forced-warning semantics. Record either measured
   AC1–AC3 evidence or the exact unmet conditions/byte deficit; no silent waiver.
-  **Dependency:** T1–T8 decisions. **Commit:** unassigned.
+  **Dependency:** T1–T8 decisions. Both forced matrices completed but AC1
+  failed: swap-outs rose by 73,924,608 B candidate / 101,318,656 B frozen
+  baseline; pressure reached 6%. Candidate first load also left 57,819,136 B
+  hot pages evictable. Retained scratch alias saved 111,411,200 B at 20k, not
+  enough to pass. Full evidence and instrumentation caveat are in `evidence/t9/`.
+  **Commit:** pending.
 
 - [ ] **T10 — Attribute actual default chat execution.** Files:
   `crates/engine/src/model.rs`, `crates/engine/src/decode_profile.rs`, and
