@@ -848,3 +848,16 @@ order. Prove exactness and guards Q14/Q16 across all eight shapes, fail-first
 dispatch, then two weighted A/B/A runs against variant17. Keep only if every
 run clears max(5%, A/A) and both query totals are <300 ms. No model/default
 change.
+
+### T5g48 — Test packed ushort-pair trellis loads
+
+The shared `trellis_word` helper forms each 32-bit word with two scalar ushort
+loads. Test a forced-only 16x64/8SG clone that reads the same adjacent ushort
+pair through Metal's packed two-ushort vector type, then reconstructs the same
+uint bits. The packed type must be alignment-safe at 2-byte addresses: checkpoint
+tensors can begin at offset 2 mod 4, so do not cast to `uint*`. Preserve K4
+state extraction, conversion, staging and MMA order. Test nonzero offsets of
+2 and 32 bytes with guard words, exact raw/final outputs at Q14/Q16 across all
+eight shapes, and fail-first dispatch. Then run two weighted A/B/A trials
+against variant17. Keep only if every run clears max(5%, A/A) and both Q totals
+are <300 ms. No model load/default change.

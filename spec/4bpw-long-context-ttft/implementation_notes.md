@@ -1130,3 +1130,13 @@ T5g47 tests BSTRIDE80, which rotates successive rows farther across banks than
 BSTRIDE72 but adds 1 KiB to the B stage. The unchanged K4 decode/MMA arithmetic
 makes exactness an invariant; only a repeatable speed gain under the target
 latency advances it.
+
+## T5g48 planning — packed ushort-pair word fetch
+
+`trellis_word` currently loads `packed[index*2]` and `[index*2+1]` separately,
+then combines them. A packed two-ushort MSL value may express this as one
+aligned-to-2-byte pair access. A `uint*` cast is explicitly unsafe: checkpoint
+tensors can start at offset 2 mod 4 and the existing code comment documents
+corruption from that assumption. Exact tests must therefore exercise a 2-byte
+base offset in addition to the usual 32-byte guard offset. Performance gate is
+unchanged; no default/model change.
