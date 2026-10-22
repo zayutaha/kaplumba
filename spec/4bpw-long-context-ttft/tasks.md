@@ -655,7 +655,7 @@ candidate fixture evidence is being frozen in T5a.
     as expected. Candidate was 5.8–9.3% slower in both weighted runs. Removed
     kernel, pipeline, selector and test; post-cleanup tile suite passed 17/17
     with 9 ignored. Evidence: `evidence/k4-register-b-results.md`. Commit:
-    pending.
+    `fc71956e`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
