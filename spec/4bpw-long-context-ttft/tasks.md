@@ -608,7 +608,7 @@ candidate fixture evidence is being frozen in T5a.
     bits, dispatch identity, and fail-first mutation. Candidate lost at both Q
     values; kernel/pipeline/variant/probe removed. Full evidence is retained in
     `evidence/k4-16x32-q14.log` and `evidence/k4-16x32-fail-first.log`.
-  - Commit: pending.
+  - Commit: `cba83305`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.
