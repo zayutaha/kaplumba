@@ -851,7 +851,9 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: exact raw/final outputs and guards Q14/Q16 over all eight shapes; fail-first dispatch; two weighted A/B/A trials versus variant17; each run clears max(5%, weighted A/A) and both Q totals <300 ms. Retire on miss. No model/default change.
   - Result: exact raw/final bits passed Q14/Q16 across eight shapes with offsets/guards; fail-first dispatch failed as expected (24 vs 23). Q14 gains were +4.754% (A/A 3.949%) and +5.661% (A/A 5.964%); Q16 +6.925% (A/A 5.699%) and +4.079% (A/A 4.146%). Only Q16 totals fell below 300 ms (287.802/293.735 ms); both Q14 totals remained ~396 ms. Gate failed; removed candidate. Clean suite: 18 passed, 13 ignored. Evidence: `evidence/k4-16x64-8sg-b64-{exactness,fail-first,run1,run2,clean-suite}.log`.
   - Commit: `be01d8ef`.
-- [ ] **T5g46 — Test 16x128/16SG K4 tile for short queries**
+- [x] **T5g46 — Test 16x128/16SG K4 tile for short queries**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
   - Intent: double N tile width while retaining two MMA accumulators per SIMD group by using 16 groups.
   - Verify: exact outputs/guards and fail-first dispatch Q14/Q16 over eight shapes; two weighted A/B/A trials vs variant17; each clears max(5%, A/A) and projections <300 ms at both Q. Remove on miss; no model/default change.
+  - Result: exact raw/final bits passed across Q14/Q16 and eight shapes with offsets/guards; fail-first caught variant 25 vs 24. Weighted gains were −21.316%/−20.647% at Q14 and −26.465%/−26.420% at Q16. Removed candidate kernel/dispatch/probe. Clean suite: 18 passed, 13 ignored. No model loaded. Evidence: `evidence/k4-16x128-16sg-{exactness,fail-first,run1,run2,clean-suite}.log`.
+  - Commit: pending.

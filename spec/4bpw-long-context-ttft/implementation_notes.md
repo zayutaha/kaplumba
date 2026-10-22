@@ -1101,3 +1101,13 @@ fragment and two row accumulators, matching the accumulator count of the
 qualified 16x64/8SG candidate. Its 17.4 KiB B stage plus 2 KiB A stage may
 reduce occupancy; the exact weighted gate decides. Model dimensions are all
 multiples of 128.
+
+## T5g46 results — 16x128/16SG tile rejected
+
+Variant 24 was raw/final bit-exact with 16x64/8SG at Q14/Q16 across all eight
+projection shapes and packed guards. Fail-first dispatch sabotage was caught
+(variant 25 vs 24). It lost decisively in both weighted trials: Q14 −21.316%
+and −20.647%; Q16 −26.465% and −26.420%. Removed kernel, pipeline, selector
+and probe. Clean suite: 18 passed, 13 ignored in 31.41 s. No model loaded.
+Evidence: `evidence/k4-16x128-16sg-{exactness,fail-first,run1,run2,
+clean-suite}.log`.
