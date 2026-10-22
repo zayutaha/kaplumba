@@ -627,7 +627,7 @@ candidate fixture evidence is being frozen in T5a.
     passed at Q14/16 with offset/guards; two A/B/A runs lost by 3.1–3.6% at
     both Q values. Kernel/pipeline/selector/test removed. Evidence:
     `evidence/k4-16x128-results.md` and `evidence/k4-16x128-q14*.log`.
-  - Commit: pending.
+  - Commit: `8d60313a`.
 - [x] **T5g26 — Evaluate a wider 16-row K4 tile**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`,
     `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`,
