@@ -18,6 +18,18 @@ use kaplumba_engine::model::TextModel;
 use kaplumba_engine::sampler::SamplerConfig;
 use kaplumba_engine::tokenizer::GemmaTokenizer;
 
+/// Pick the measured small-tile K4 prefill route only for interactive CLI chat.
+/// This runs before model construction and before the kernel's first-read
+/// environment switch is observed. The explicit baseline override has priority.
+fn configure_chat_prefill_variant(chat: bool) {
+    if !chat || env::var_os("KAPLUMBA_K4_SMALL_PREFILL").is_some() {
+        return;
+    }
+    // SAFETY: called during single-threaded CLI startup, before model loading
+    // creates worker threads or any kernel reads this process-wide switch.
+    unsafe { env::set_var("KAPLUMBA_K4_32X64_4SG", "1") };
+}
+
 fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
@@ -77,6 +89,7 @@ fn run() -> Result<(), String> {
     {
         arguments.chat = true;
     }
+    configure_chat_prefill_variant(arguments.chat);
 
     let prompt = if arguments.benchmark || arguments.chat {
         String::new()
@@ -194,4 +207,56 @@ fn run() -> Result<(), String> {
         println!("{}", report::format_metrics(&result, metrics));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsString;
+    use std::sync::Mutex;
+
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn small_k4_prefill_is_chat_only_and_respects_baseline_override() {
+        let _lock = ENV_LOCK.lock().expect("environment test lock");
+        let original_candidate = std::env::var_os("KAPLUMBA_K4_32X64_4SG");
+        let original_baseline = std::env::var_os("KAPLUMBA_K4_SMALL_PREFILL");
+        unsafe {
+            std::env::remove_var("KAPLUMBA_K4_32X64_4SG");
+            std::env::remove_var("KAPLUMBA_K4_SMALL_PREFILL");
+        }
+
+        super::configure_chat_prefill_variant(false);
+        assert!(std::env::var_os("KAPLUMBA_K4_32X64_4SG").is_none());
+
+        super::configure_chat_prefill_variant(true);
+        assert_eq!(
+            std::env::var_os("KAPLUMBA_K4_32X64_4SG"),
+            Some(OsString::from("1"))
+        );
+
+        unsafe {
+            std::env::remove_var("KAPLUMBA_K4_32X64_4SG");
+            std::env::set_var("KAPLUMBA_K4_SMALL_PREFILL", "1");
+        }
+        super::configure_chat_prefill_variant(true);
+        assert!(std::env::var_os("KAPLUMBA_K4_32X64_4SG").is_none());
+        assert_eq!(
+            std::env::var_os("KAPLUMBA_K4_SMALL_PREFILL"),
+            Some(OsString::from("1"))
+        );
+
+        unsafe {
+            if let Some(value) = original_candidate {
+                std::env::set_var("KAPLUMBA_K4_32X64_4SG", value);
+            } else {
+                std::env::remove_var("KAPLUMBA_K4_32X64_4SG");
+            }
+            if let Some(value) = original_baseline {
+                std::env::set_var("KAPLUMBA_K4_SMALL_PREFILL", value);
+            } else {
+                std::env::remove_var("KAPLUMBA_K4_SMALL_PREFILL");
+            }
+        }
+    }
 }

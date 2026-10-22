@@ -53,7 +53,7 @@ use kaplumba_kernels::linear::{
     GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
     force_gemm_mma_variant, last_gemm_mma_variant,
 };
-use metal::{Device, MTLResourceOptions};
+use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 
 /// See the module doc: the override and the counter are global.
 static SERIAL: Mutex<()> = Mutex::new(());
@@ -284,12 +284,52 @@ fn run_layout_with_offset(
     perm_mode: u32,
     packed_offset: u64,
 ) -> Run {
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let packed_buffer = device.new_buffer_with_data(
+        packed.as_ptr() as *const c_void,
+        size_of_val(packed) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    run_layout_with_weight_buffer(
+        kernels,
+        variant,
+        &device,
+        &queue,
+        &packed_buffer,
+        input,
+        input_signs,
+        output_signs,
+        queries,
+        in_features,
+        out_features,
+        rate,
+        perm_mode,
+        packed_offset,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_layout_with_weight_buffer(
+    kernels: &LinearKernels,
+    variant: u8,
+    device: &Device,
+    queue: &CommandQueue,
+    packed_buffer: &Buffer,
+    input: &[u16],
+    input_signs: &[u16],
+    output_signs: &[u16],
+    queries: usize,
+    in_features: usize,
+    out_features: usize,
+    rate: Exl3Rate,
+    perm_mode: u32,
+    packed_offset: u64,
+) -> Run {
     // Must be cleared rather than set: the flag DISABLES the path under test.
     unsafe { std::env::remove_var("KAPLUMBA_DISABLE_MMA_PREFILL") };
     force_gemm_mma_variant(variant);
 
-    let device = Device::system_default().expect("Metal device");
-    let queue = device.new_command_queue();
     let halfs = |values: &[u16]| {
         device.new_buffer_with_data(
             values.as_ptr() as *const c_void,
@@ -299,7 +339,6 @@ fn run_layout_with_offset(
     };
     let scratch =
         |bytes: usize| device.new_buffer(bytes as u64, MTLResourceOptions::StorageModeShared);
-    let packed_buffer = halfs(packed);
     let input_buffer = halfs(input);
     let input_sign_buffer = halfs(input_signs);
     let output_sign_buffer = halfs(output_signs);
@@ -338,12 +377,12 @@ fn run_layout_with_offset(
         }
         std::ptr::write_bytes(raw.contents() as *mut f32, 0, queries * out_features);
     }
-    let mut encoder = MetalEncoder::new(&queue).expect("Metal encoder");
+    let mut encoder = MetalEncoder::new(queue).expect("Metal encoder");
     kernels
         .encode_gemm(
             &mut encoder,
             PrefillEncodeRequest {
-                packed: &packed_buffer,
+                packed: packed_buffer,
                 packed_offset,
                 perm_mode,
                 input: &input_buffer,
@@ -2132,5 +2171,258 @@ fn k4_direct_a48_vs_direct_a64_cache_distinct_q36_probe() {
         "K4 Direct-A48-vs-Direct-A64 cache-distinct weighted Q=36: baseline={weighted_baseline:.3} ms candidate={weighted_candidate:.3} ms gain={gain:.2}% weighted_shape_A/A_spread={:.2}% max_shape_A/A_median={max_aa_median:.2}% per_shape={shape_results:?}",
         weighted_aa_spread / shapes.iter().map(|shape| shape.2).sum::<usize>() as f64
     );
+    force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
+}
+
+#[test]
+#[ignore = "T5g23 model-like hot K4 Q sweep; no model load"]
+fn k4_hot_model_like_short_query_sweep() {
+    let _serial = SERIAL.lock().expect("test mutex");
+    let Some(kernels) = kernels() else { return };
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let shapes = [
+        (5376usize, 2048usize, 10usize),
+        (5376, 4096, 100),
+        (8192, 5376, 50),
+        (16384, 5376, 10),
+        (21504, 5376, 60),
+        (5376, 8192, 50),
+        (5376, 16384, 10),
+        (5376, 21504, 120),
+    ];
+    // Q=14 is the observed first-turn `--chat` prefill for `hi` on this model.
+    let query_counts = [14usize, 16, 20, 24, 26, 28, 29, 32, 33, 36, 48, 49, 64];
+    let rate = Exl3Rate::Integer(4);
+    let median = |values: &mut Vec<f64>| {
+        values.sort_by(f64::total_cmp);
+        let middle = values.len() / 2;
+        if values.len() % 2 == 0 {
+            (values[middle - 1] + values[middle]) * 0.5
+        } else {
+            values[middle]
+        }
+    };
+    let stats = |values: &[f64]| {
+        let mut sorted = values.to_vec();
+        let center = median(&mut sorted);
+        let range = sorted[sorted.len() - 1] - sorted[0];
+        let mut deviations = values
+            .iter()
+            .map(|value| (value - center).abs())
+            .collect::<Vec<_>>();
+        let mad = median(&mut deviations);
+        (center, range, mad)
+    };
+    let make_weight_buffer = |values: &[u16]| {
+        device.new_buffer_with_data(
+            values.as_ptr() as *const c_void,
+            size_of_val(values) as u64,
+            MTLResourceOptions::StorageModeShared,
+        )
+    };
+
+    for &queries in &query_counts {
+        let mut weighted_128 = 0.0;
+        let mut weighted_32 = 0.0;
+        let mut weighted_128_aa = 0.0;
+        let mut weighted_32_direct = 0.0;
+        let mut weighted_64 = 0.0;
+        let mut weighted_32_aa = 0.0;
+        let mut max_aa = 0.0f64;
+        for &(in_features, out_features, multiplicity) in &shapes {
+            let input_all = activations(64, in_features);
+            let input_signs = signs(in_features, 7);
+            let output_signs = signs(out_features, 5);
+            let packed = packed_words(
+                in_features / 16 * (out_features / 16),
+                rate,
+                (in_features as u64).rotate_left(13) ^ out_features as u64,
+            );
+            // Two resident, identical regions preserve exact A/B inputs while
+            // preventing each timed arm from allocating a new packed buffer.
+            let packed_a = make_weight_buffer(&packed);
+            let packed_b = make_weight_buffer(&packed);
+            drop(packed);
+            let input = &input_all[..queries * in_features];
+            let run = |variant, packed_buffer: &Buffer| {
+                run_layout_with_weight_buffer(
+                    &kernels,
+                    variant,
+                    &device,
+                    &queue,
+                    packed_buffer,
+                    input,
+                    &input_signs,
+                    &output_signs,
+                    queries,
+                    in_features,
+                    out_features,
+                    rate,
+                    1,
+                    0,
+                )
+            };
+
+            let baseline_128 = GEMM_MMA_VARIANT_K4_128X64;
+            let candidate_32 = GEMM_MMA_VARIANT_K4_32X64_4SG;
+            let before = run(baseline_128, &packed_a);
+            let candidate = run(candidate_32, &packed_b);
+            let after = run(baseline_128, &packed_b);
+            assert_eq!(before.dispatched, baseline_128);
+            assert_eq!(candidate.dispatched, candidate_32);
+            assert_eq!(after.dispatched, baseline_128);
+            assert_eq!(
+                before.raw_bits, candidate.raw_bits,
+                "Q={queries} K={in_features} N={out_features}: 32x64 raw mismatch"
+            );
+            assert_eq!(
+                before.output, candidate.output,
+                "Q={queries} K={in_features} N={out_features}: 32x64 finalized mismatch"
+            );
+            if queries >= 33 {
+                let direct64 = run(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, &packed_a);
+                assert_eq!(direct64.dispatched, GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A);
+                assert_eq!(
+                    before.raw_bits, direct64.raw_bits,
+                    "Q={queries} K={in_features} N={out_features}: Direct-A64 raw mismatch"
+                );
+                assert_eq!(
+                    before.output, direct64.output,
+                    "Q={queries} K={in_features} N={out_features}: Direct-A64 finalized mismatch"
+                );
+            }
+
+            let mut base_pair = Vec::with_capacity(10);
+            let mut candidate_32_times = Vec::with_capacity(10);
+            let mut base_aa = Vec::with_capacity(10);
+            for sample in 0..10 {
+                let slot = if sample % 2 == 0 {
+                    &packed_a
+                } else {
+                    &packed_b
+                };
+                let other_slot = if sample % 2 == 0 {
+                    &packed_b
+                } else {
+                    &packed_a
+                };
+                let before = run(baseline_128, slot);
+                let candidate = run(candidate_32, other_slot);
+                let after = run(baseline_128, other_slot);
+                assert_eq!(before.dispatched, baseline_128);
+                assert_eq!(candidate.dispatched, candidate_32);
+                assert_eq!(after.dispatched, baseline_128);
+                assert_eq!(
+                    before.raw_bits, candidate.raw_bits,
+                    "Q={queries} K={in_features} N={out_features} sample={sample}: 32x64 raw mismatch"
+                );
+                assert_eq!(
+                    before.output, candidate.output,
+                    "Q={queries} K={in_features} N={out_features} sample={sample}: 32x64 finalized mismatch"
+                );
+                base_pair.push((before.gpu_ms + after.gpu_ms) * 0.5);
+                candidate_32_times.push(candidate.gpu_ms);
+                base_aa.push(
+                    (before.gpu_ms - after.gpu_ms).abs() / ((before.gpu_ms + after.gpu_ms) * 0.5)
+                        * 100.0,
+                );
+                eprintln!(
+                    "T5g23,q={queries},k={in_features},n={out_features},mult={multiplicity},sample={sample},route=128-vs-32,before_ms={:.6},candidate_ms={:.6},after_ms={:.6},rows128={},rows32={}",
+                    before.gpu_ms,
+                    candidate.gpu_ms,
+                    after.gpu_ms,
+                    queries.div_ceil(128) * 128,
+                    queries.div_ceil(32) * 32
+                );
+            }
+            let (baseline_128_ms, baseline_128_range, baseline_128_mad) = stats(&base_pair);
+            let (candidate_32_ms, candidate_32_range, candidate_32_mad) =
+                stats(&candidate_32_times);
+            let (base_aa_pct, base_aa_range, base_aa_mad) = stats(&base_aa);
+            weighted_128 += multiplicity as f64 * baseline_128_ms;
+            weighted_32 += multiplicity as f64 * candidate_32_ms;
+            weighted_128_aa += multiplicity as f64 * base_aa_pct;
+            max_aa = max_aa.max(base_aa_pct);
+
+            if queries >= 33 {
+                let mut before_times = Vec::with_capacity(10);
+                let mut candidate_64_times = Vec::with_capacity(10);
+                let mut aa_32 = Vec::with_capacity(10);
+                for sample in 0..10 {
+                    let slot = if sample % 2 == 0 {
+                        &packed_a
+                    } else {
+                        &packed_b
+                    };
+                    let other_slot = if sample % 2 == 0 {
+                        &packed_b
+                    } else {
+                        &packed_a
+                    };
+                    let before = run(candidate_32, slot);
+                    let candidate = run(GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, other_slot);
+                    let after = run(candidate_32, other_slot);
+                    assert_eq!(before.dispatched, candidate_32);
+                    assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A);
+                    assert_eq!(after.dispatched, candidate_32);
+                    assert_eq!(
+                        before.raw_bits, candidate.raw_bits,
+                        "Q={queries} K={in_features} N={out_features} sample={sample}: Direct-A64 raw mismatch"
+                    );
+                    assert_eq!(
+                        before.output, candidate.output,
+                        "Q={queries} K={in_features} N={out_features} sample={sample}: Direct-A64 finalized mismatch"
+                    );
+                    before_times.push((before.gpu_ms + after.gpu_ms) * 0.5);
+                    candidate_64_times.push(candidate.gpu_ms);
+                    aa_32.push(
+                        (before.gpu_ms - after.gpu_ms).abs()
+                            / ((before.gpu_ms + after.gpu_ms) * 0.5)
+                            * 100.0,
+                    );
+                    eprintln!(
+                        "T5g23,q={queries},k={in_features},n={out_features},mult={multiplicity},sample={sample},route=32-vs-64,before_ms={:.6},candidate_ms={:.6},after_ms={:.6},rows32={},rows64={}",
+                        before.gpu_ms,
+                        candidate.gpu_ms,
+                        after.gpu_ms,
+                        queries.div_ceil(32) * 32,
+                        queries.div_ceil(64) * 64
+                    );
+                }
+                let (baseline_32_ms, baseline_32_range, baseline_32_mad) = stats(&before_times);
+                let (candidate_64_ms, candidate_64_range, candidate_64_mad) =
+                    stats(&candidate_64_times);
+                let (aa_32_pct, aa_32_range, aa_32_mad) = stats(&aa_32);
+                weighted_32_direct += multiplicity as f64 * baseline_32_ms;
+                weighted_64 += multiplicity as f64 * candidate_64_ms;
+                weighted_32_aa += multiplicity as f64 * aa_32_pct;
+                max_aa = max_aa.max(aa_32_pct);
+                eprintln!(
+                    "T5g23-shape,q={queries},k={in_features},n={out_features},mult={multiplicity},route=32-vs-64,baseline32_ms={baseline_32_ms:.6},baseline32_range_ms={baseline_32_range:.6},baseline32_mad_ms={baseline_32_mad:.6},candidate64_ms={candidate_64_ms:.6},candidate64_range_ms={candidate_64_range:.6},candidate64_mad_ms={candidate_64_mad:.6},aa_pct={aa_32_pct:.3},aa_range_pct={aa_32_range:.3},aa_mad_pct={aa_32_mad:.3}"
+                );
+            }
+            eprintln!(
+                "T5g23-shape,q={queries},k={in_features},n={out_features},mult={multiplicity},route=128-vs-32,baseline128_ms={baseline_128_ms:.6},baseline128_range_ms={baseline_128_range:.6},baseline128_mad_ms={baseline_128_mad:.6},candidate32_ms={candidate_32_ms:.6},candidate32_range_ms={candidate_32_range:.6},candidate32_mad_ms={candidate_32_mad:.6},aa_pct={base_aa_pct:.3},aa_range_pct={base_aa_range:.3},aa_mad_pct={base_aa_mad:.3}"
+            );
+        }
+        let weight_count = shapes.iter().map(|shape| shape.2).sum::<usize>() as f64;
+        eprintln!(
+            "T5g23-total,q={queries},route=128-vs-32,baseline128_ms={weighted_128:.3},candidate32_ms={weighted_32:.3},gain_pct={:.3},weighted_aa_pct={:.3},max_shape_aa_pct={max_aa:.3},rows128={},rows32={}",
+            (weighted_128 - weighted_32) / weighted_128 * 100.0,
+            weighted_128_aa / weight_count,
+            queries.div_ceil(128) * 128,
+            queries.div_ceil(32) * 32
+        );
+        if queries >= 33 {
+            eprintln!(
+                "T5g23-total,q={queries},route=32-vs-64,baseline32_ms={weighted_32_direct:.3},candidate64_ms={weighted_64:.3},gain_pct={:.3},weighted_aa_pct={:.3},rows32={},rows64={}",
+                (weighted_32_direct - weighted_64) / weighted_32_direct * 100.0,
+                weighted_32_aa / weight_count,
+                queries.div_ceil(32) * 32,
+                queries.div_ceil(64) * 64
+            );
+        }
+    }
     force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
 }

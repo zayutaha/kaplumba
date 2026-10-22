@@ -563,6 +563,41 @@ candidate fixture evidence is being frozen in T5a.
     7 ignored; formatting and diff checks passed. No model was loaded. Candidate
     remains off by default and is not a full-model TTFT result. Evidence:
     `evidence/k4-direct-a48-vs-direct-a64-q36.md`. Commit: `37253097`.
+- [x] **T5g23 — Hot-protocol short-query sweep**
+  - Files: test-only weighted probe, machine-readable results, evidence,
+    implementation notes, and this checklist.
+  - Intent: measure the already exact K4 variants in the T5f hot protocol at
+    actual short-turn row counts and tile boundaries. Do not add a dense FP16
+    arm because its 4x weight traffic changes the memory regime. No model load,
+    new kernel, default dispatch change, or full-chat TTFT claim.
+  - Verify: Q=14/16/20/24/26/28/29/32/33/36/48/49/64 across all eight shapes;
+    two rotating packed buffers per shape; ten interleaved A/B/A samples plus
+    A/A controls; per-shape median/range/MAD, checkpoint-weighted totals,
+    computed-row accounting, actual dispatch identity, exact raw/final bits,
+    and a fail-first route mutation. Use `scripts/gpuq status` and
+    `scripts/gpuq try --`.
+  - Result: Q14–32 weighted gains were 58.93–64.16%, with 1.04–2.36%
+    weighted A/A spread in the restored run; all raw/final bits and dispatch
+    IDs matched across eight shapes. Deliberate route sabotage failed with
+    expected/actual variants 7/5; restored sweep passed (1/1). Larger Q results
+    varied between runs and do not qualify a larger-query default. Evidence:
+    `evidence/k4-hot-q-sweep.md` and `.log`.
+- [x] **T5g24 — Select the short K4 tile for interactive CLI chat**
+  - Files: `crates/cli/src/main.rs`, this spec's plan/tasks/notes, and chat
+    route evidence.
+  - Intent: enable the already bit-exact K4 32x64/4SG route for `--chat` and
+    bare interactive chat; preserve the explicit baseline override and all
+    eligibility gates. One-shot CLI, server, K3/K8, and single-token decode
+    remain on their existing route.
+  - Verify: unit test for chat-only activation and baseline precedence; clean
+    build/format; forced-default `--chat` smoke with coherent output; use
+    `scripts/gpuq status` and `scripts/gpuq try --`. This does not satisfy the
+    separate <300 ms T5h acceptance.
+  - Result: rebuilt the release CLI; with both kernel selectors unset,
+    default `--chat` returned the same first-turn text at 932 ms TTFT (Q14).
+    The helper unit test passed and preserves `KAPLUMBA_K4_SMALL_PREFILL` as
+    the explicit baseline override. This does not satisfy T5h. Evidence:
+    `evidence/k4-hot-q-sweep.md`.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

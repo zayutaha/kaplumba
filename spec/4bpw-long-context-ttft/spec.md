@@ -156,6 +156,22 @@ feasibility remain unproven. Research evidence is in
     use fixed threadgroup staging and no context-sized or decoded-weight cache.
     Compare against the exact 64x64 Direct-A route using cache-distinct weights.
     Remove the candidate if it is not faster by more than max(5%, A/A spread).
+23. **Hot-protocol short-query feasibility.** Measure the complete production
+    K4 chain with existing exact tiles, using the model-like rotating-weight
+    protocol, at rendered row counts that include the actual 24–26-row turns
+    and both sides of tile boundaries, including Q=14 observed in a real
+    `--chat` first turn. Report checkpoint-weighted timings and
+    A/A variation. Keep packed K4 bytes and the full decode/transform/GEMM/
+    finalize work; a dense FP16 comparison is excluded because its fourfold
+    weight traffic changes the memory regime. Do not load the model, change
+    default dispatch, or treat synthetic timings as full-chat acceptance.
+24. **Use the measured short K4 route in interactive CLI chat.** For `--chat`
+    (including bare interactive `--model` mode), select the already bit-exact
+    K4 32x64/4SG route for eligible MCG column-major prefill. Preserve the
+    explicit `KAPLUMBA_K4_SMALL_PREFILL` baseline override and existing kernel
+    eligibility/fallback gates. Do not change one-shot CLI, server, K3/K8,
+    single-token decode, weights, KV, or arithmetic. This scoped improvement
+    does not claim the separate <300 ms TTFT acceptance.
 
 ## Acceptance criteria
 

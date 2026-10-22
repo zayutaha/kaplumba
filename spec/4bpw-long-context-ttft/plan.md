@@ -480,6 +480,45 @@ weighted gain exceeds max(5%, weighted A/A spread). If the gate fails, remove th
 pipeline, variant, tests, and evidence rather than leaving a disabled
 experiment behind. No model load or TTFT claim is part of this task.
 
+### T5g24 — Select the short K4 tile for interactive CLI chat
+
+`KAPLUMBA_K4_32X64_4SG` is already registered in the production K4
+eligibility gate. `env_flag` caches its first read, so the CLI must set it
+after explicit/implicit chat mode is resolved and before model construction or
+any kernel dispatch. Only set it for `arguments.chat`, and leave an existing
+`KAPLUMBA_K4_SMALL_PREFILL` baseline override in place; that switch has higher
+selection precedence. This avoids changing one-shot CLI and server traffic.
+
+Keep the change in `crates/cli/src/main.rs`: add a startup helper plus a unit
+test for chat-only activation and explicit-baseline precedence. Existing kernel
+tests prove eligibility, actual variant identity, and exact raw/final bits at
+Q14–64. Run the default `--chat` command through `scripts/gpuq try` and verify
+the candidate answer remains coherent. The formal <300 ms and multi-history
+acceptance remains T5h; this task does not close it.
+
+### T5g23 — Hot-protocol short-query sweep
+
+The existing T5f hot probe is the closest synthetic protocol to the model
+profile; its two rotating packed-weight regions produce 0.28% weighted A/A
+spread, and its 128x64 baseline is within 7.1% of the forced full-model
+projection profile. The later cache-distinct probe is useful for cross-buffer
+robustness but is about 4x slower than the hot probe at the same Q, so it must
+not be combined arithmetically with T5f. A dense FP16 MMA control would use four
+times the packed weight bytes and change the memory regime; do not use it as the
+next decision test.
+
+Restore the hot-protocol probe and measure exact existing K4 variants on all
+eight projection shapes at Q=14,16,20,24,26,28,29,32,33,36,48,49,64. Q=14 is
+the first-turn row count observed in the actual `--chat` smoke run. Retain two
+rotating, fixed packed-weight buffers per shape and run interleaved A/B/A with
+ten samples and A/A controls. Compare 32x64/4SG with 128x64 at Q≤32; at Q≥33,
+compare 32x64/4SG and 64x64/8SG Direct-A, retaining 128x64 as a control at the
+tile boundaries. Report per-shape medians, range, MAD, checkpoint-weighted
+totals, actual computed rows, and the model-like versus cache-distinct timing
+difference. Do not call the residual a measured fixed cost unless a fit across
+multiple tile counts supports that interpretation. No model load, new kernel,
+default dispatch change, or TTFT acceptance claim belongs to this task.
+
 ## Risks and fallbacks
 
 - 32k may not pass normal admission on a 24 GiB host with the current pinned
@@ -520,3 +559,5 @@ experiment behind. No model load or TTFT claim is part of this task.
 | R20 temporary model A/B control | T5g20, T5h |
 | R21 Q36 one-tile comparison | T5g21 |
 | R22 Q36 48-row tile feasibility | T5g22 |
+| R23 hot-protocol short-query feasibility | T5g23 |
+| R24 interactive chat short-K4 route | T5g24 |

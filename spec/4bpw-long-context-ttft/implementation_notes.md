@@ -692,3 +692,67 @@ During the edit that expanded sampling, the loop change first matched the
 neighboring T5g21 probe. Source review caught this before running that probe;
 the T5g21 loop was restored to ten pairs and the 30-pair loop was placed in
 T5g22. The three ten-pair results above were all from the T5g22 probe.
+
+## T5g23 planning — hot-protocol short-query sweep
+
+OpenCode M3.1 and DeepSeek independently reviewed the existing evidence.
+Corrections: the T5f hot protocol's 32x64/4SG route is about 2.6x faster than
+the 128x64 baseline at Q=28/29 and about 1.5x at Q=33–51; both remain above
+300 ms. T5g22's Q36 48x64 result is a 5.06–5.74% gain over Direct-A64, not a
+full-chain speedup. None is an end-to-end TTFT result. DeepSeek identified that
+a dense FP16 MMA control would expand packed weights to 4x the bytes and
+confound compute with a different memory regime; the proposed test was
+replaced before implementation.
+
+T5f's two rotating packed-weight buffers give 0.28% weighted A/A spread, and
+its 128x64 synthetic baseline is within 7.1% of the forced full-model
+projection profile. Cache-distinct probes are about 4x slower at the same Q and
+must not be arithmetically mixed with T5f. T5g23 now restores the hot protocol
+and measures the existing exact routes at the actual 24–26-row turns and
+through tile boundaries. It is a model-free diagnostic only. No model was
+loaded and no implementation or performance result is claimed yet.
+
+## T5g23 results and T5g24 chat wiring
+
+T5g23 restores the hot protocol and measures existing exact routes at actual
+short chat row counts and tile boundaries. The final restored run passed all
+Q14/16/20/24/26/28/29/32/33/36/48/49/64 points across all eight checkpoint
+shapes, with ten A/B/A samples each. Q14–32 gains were 58.93–64.16%; weighted
+A/A was 1.04–2.36%. A first run produced materially different Q64 results, so
+Q≥33 is not used to qualify a long-query default. Full raw output:
+`evidence/k4-hot-q-sweep.log`; summary: `evidence/k4-hot-q-sweep.md`.
+
+Fail-first changed the Q14 candidate arm to force the baseline variant; the
+test failed at the dispatch assertion with expected/actual variant IDs 7/5.
+The mutation was reverted and the clean full sweep passed (1 test, 48.53 s).
+No model was loaded during the synthetic sweep.
+
+T5g24 wires the measured route into interactive CLI chat only. `env_flag`
+uses a first-read `OnceLock`, so `configure_chat_prefill_variant` runs after
+explicit/implicit chat mode selection but before model construction. It sets
+`KAPLUMBA_K4_32X64_4SG` unless `KAPLUMBA_K4_SMALL_PREFILL` requests the
+baseline. The latter retains higher selection precedence. One-shot CLI and
+server return paths are unaffected.
+
+After `cargo build -p kaplumba-cli --release`, the smoke command ran with both
+kernel selectors explicitly unset:
+
+```sh
+scripts/gpuq try -- env -u KAPLUMBA_K4_SMALL_PREFILL \
+  -u KAPLUMBA_K4_32X64_4SG ./target/release/kaplumba \
+  --model "$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" \
+  --chat
+```
+
+The default chat route returned “Hello! How can I help you today?” at 932 ms
+TTFT (14 prefill + 9 generated tokens, 13.55 tok/s). An earlier baseline
+turn with the same prompt returned the same text at 1807 ms; this is a
+diagnostic single-run comparison, not the T5h ten-run acceptance. The measured
+route improves short-turn TTFT but does not reach 300 ms. Forced load left
+about 501 MB of eligible weights evictable; this memory pressure limits
+interpretation of the end-to-end timing.
+
+The T5g24 startup helper test passed (1/1), `cargo build -p kaplumba-cli
+--release` passed, and formatting/diff checks passed. A preceding test command
+used `--exact` without the module-qualified test name and ran 0 tests; it was
+rerun without `--exact` and passed 1/1. T5h remains open.
