@@ -837,3 +837,20 @@ Restored Q≤16 eligibility and removed the Q24/Q28/Q32 test/probe. No model was
 loaded and no default changed. Raw logs and summary are in
 `evidence/k4-16x64-q24-q28-q32*`. The <300 ms end-to-end TTFT criterion remains
 unmet.
+
+## T5g30 results — register-resident K4 B fragments rejected
+
+Added a forced 32x64/4SG K4 candidate that builds `simdgroup_half8x8` B
+fragments from packed K4 states via `simd_shuffle`, avoiding the decoded shared
+B tile. This used the Metal fragment-element construction pattern shown in
+`reference/omlx/omlx/custom_kernels/glm_moe_dsa/csrc/kernels/mma_dsa_indexer_score.h:184-195`;
+that reference still stages its input and was consulted for the register API,
+not as a performance proof. Candidate raw/final outputs were bit-identical at
+Q24/Q28/Q32 across all eight checkpoint shapes with packed offset and guards.
+Restricting the selector to Q≤16 failed dispatch identity (observed 1, expected
+15). Two weighted hot A/B/A runs showed losses of 8.656%/6.746% at Q24,
+5.845%/6.709% at Q28 and 9.279%/9.213% at Q32; A/A spread ranged 4.533–6.913%.
+Removed kernel, pipeline, selector and exactness/probe code. Post-cleanup tile
+suite: 17 passed, 0 failed, 9 ignored in 28.63 s; formatting passed. No model
+load/default change. Raw results: `evidence/k4-register-b-*`. TTFT <300 ms
+remains unproven.

@@ -209,7 +209,9 @@ feasibility remain unproven. Research evidence is in
     Compare at Q24/Q28/Q32 over all eight checkpoint shapes. Keep it only if
     raw/final exactness passes and both weighted runs clear `max(5%, weighted
     A/A spread)` at each Q. No default routing, extra model-sized copy,
-    quantization, or model load.
+    quantization, or model load. This experiment passed exactness but lost by
+    5.8–9.3% in both weighted timing runs; its kernel, selector and tests were
+    removed. See `evidence/k4-register-b-results.md`.
 
 ## Acceptance criteria
 

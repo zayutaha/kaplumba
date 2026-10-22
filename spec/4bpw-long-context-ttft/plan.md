@@ -567,6 +567,9 @@ demonstrates per-lane matrix-fragment construction via `thread_elements`; it
 does not establish performance for EXL3 and is not copied as a kernel.
 Reject and remove the candidate if exactness fails or measured gain does not
 clear `max(5%, weighted A/A)` twice at every Q. No model run/default change.
+Result: exactness passed, but the candidate lost 5.8–9.3% at all three queries
+in both runs. The code and tests were removed; evidence is in
+`evidence/k4-register-b-results.md`.
 
 ### T5g23 — Hot-protocol short-query sweep
 
