@@ -177,6 +177,14 @@ feasibility remain unproven. Research evidence is in
     experimental kernel, pipeline, variant, and probe because the weighted
     candidate was slower than 32x64/4SG at both query counts. Do not route chat
     through it.
+26. **Evaluate a 16x64/four-group K4 tile.** At Q14/Q16 compare a forced-only
+    16x64/4SG tile with the exact 32x64/4SG chat route across the eight
+    checkpoint projection shapes. Keep full K order, K4 state extraction,
+    MCG conversion and output accumulation/finalization order. Require raw and
+    final bit equality and actual dispatch identity. Keep the candidate only
+    if both query counts clear `max(5%, weighted A/A spread)`; otherwise remove
+    it and retain the negative evidence. No full-model run is part of the
+    synthetic speed gate.
 
 ## Acceptance criteria
 

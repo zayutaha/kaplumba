@@ -505,6 +505,20 @@ timings and fail-first evidence under `evidence/k4-16x32-*`. Do not route chat
 through it. This negative kernel result does not close the separate 300 ms
 end-to-end TTFT requirement.
 
+### T5g26 — Evaluate a wider 16-row tile
+
+The 16x32/two-group tile retained exactness but lost at Q14 and Q16. Test a
+16x64/four-group geometry to retain Q14's smaller row padding while matching
+the production route's 64-column output span. Reuse the K4 decoder, complete
+K loop and MCG/FP32 accumulation sequence; only the work distribution and
+fixed staging geometry may differ. Force it only through the production
+selector. Compare with 32x64/4SG on Q14/Q16, all eight projection shapes, with
+ten interleaved A/B/A samples, rotating identical packed-weight buffers,
+dispatch assertions and raw/final bit comparisons. A candidate that misses
+`max(5%, weighted A/A spread)` at either Q is removed with evidence preserved.
+No model load or default change is part of this experiment; a synthetic win
+would only justify a later full-chat A/B.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

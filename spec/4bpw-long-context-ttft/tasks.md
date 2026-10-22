@@ -618,6 +618,15 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: median <300 ms, maximum ≤350 ms, visible-output timing, full phase
     diagnostics in separate runs, equal KV/page state and OS memory telemetry.
     Forced loads remain diagnostic. Any failing bucket keeps T5 incomplete.
+- [ ] **T5g26 — Evaluate a wider 16-row K4 tile**
+  - Files: `crates/kernels/src/linear_prefill_k4.metal`,
+    `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`,
+    evidence and implementation notes.
+  - Intent: compare forced-only 16x64/4SG with the current 32x64/4SG route at
+    Q14/16; keep exactness and K accumulation order unchanged.
+  - Verify: eight shapes, ten interleaved A/B/A samples, rotating weights,
+    raw/final bits, dispatch identity, fail-first mutation and the 5%/A-A gate.
+    No model load; remove the candidate if it loses.
 - [ ] **T5i — Enable only a fully qualified route and close T5**
   - Files: `linear.rs`, eligible route/regression tests, notes and task status.
   - Intent: enable the measured exact winner after T5h passes, preserve a
