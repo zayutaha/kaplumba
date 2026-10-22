@@ -1022,6 +1022,22 @@ top-unused and 4213 MiB swap. The complete focused suite passed 18 tests,
 13 ignored, in 28.93 s. Evidence is in
 `evidence/k4-chat-vs-16x64-8sg-{results,run1,run2,suite}.log/md`.
 
+## T5g43 results — KCHUNK128 on 16x64/8SG rejected
+
+The first exactness attempt failed because the cloned two-segment packed-word
+prefetch only filled 64 of the 128 K positions. Expanding initial/decode/next
+prefetch loops to four segments fixed it. The corrected variant matched raw
+and final bits for Q14/Q16 across all eight shapes with packed offset/guards.
+Dispatch fail-first changed the reported ID and failed `left: 22, right: 21`.
+
+Two weighted A/B/A trials against the exact KCHUNK64 variant rejected the
+candidate: Q14/Q16 changed −18.394%/−19.378% in run 1 and −20.349%/−20.852%
+in run 2; A/A spreads were 2.939%/6.804% and 3.837%/5.087%. Candidate
+projection totals were 373.7–503.6 ms, missing the <300 ms gate. Removed
+candidate source/dispatch/test. Clean suite: 18 passed, 13 ignored in 30.35 s.
+No model load. Logs: `evidence/k4-16x64-8sg-k128-{exactness,fail-first,
+run1,run2,clean-suite}.log`.
+
 ## T5g43 planning — KCHUNK128 on 16x64/8SG
 
 T5g42 selected 16x64/8SG as a strong forced-only short-turn candidate, but its

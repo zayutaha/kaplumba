@@ -833,7 +833,9 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: two independent ten-sample weighted A/B/A runs over all eight checkpoint shapes, explicit dispatch and raw/final bit equality, gain above max(5%, weighted A/A) at both queries in both runs; no model load/default change.
   - Result: Q14 gains +35.839%/+34.146%; Q16 +34.766%/+35.319%. Weighted A/A spreads were 2.830%/1.975% at Q14 and 3.347%/2.829% at Q16. All per-sample raw/final output bits matched. Full focused suite passed 18 tests, 13 ignored. Candidate remains forced-only; no model load because top-unused was 0.6 GiB and swap 4213 MiB. Evidence: `evidence/k4-chat-vs-16x64-8sg-{run1,run2,suite}.log`.
   - Commit: `287a09e9`.
-- [ ] **T5g43 — Test KCHUNK128 on 16x64/8SG**
+- [x] **T5g43 — Test KCHUNK128 on 16x64/8SG**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
   - Intent: reduce K-loop overhead on the exact 16x64/8SG winner enough to cross the 300 ms projection budget.
   - Verify: exact raw/final bits and tails/offsets over eight shapes; fail-first dispatch; two weighted A/B/A trials versus variant 17 at Q14/Q16; every run clears max(5%, weighted A/A) and projection total is <300 ms. Retire on any miss. No model/default change.
+  - Result: after correcting prefetch coverage from two to four 16-value segments per group, raw/final bits matched at Q14/Q16 across all eight shapes; fail-first dispatch sabotage failed as expected (observed ID 22 vs 21). Candidate lost 18.394%/19.378% in trial 1 and 20.349%/20.852% in trial 2 at Q14/Q16, so it missed both speed and <300 ms gates. Removed kernel/dispatch/probes. Clean suite: 18 passed, 13 ignored. Evidence: `evidence/k4-16x64-8sg-k128-{exactness,fail-first,run1,run2,clean-suite}.log`.
+  - Commit: pending.
