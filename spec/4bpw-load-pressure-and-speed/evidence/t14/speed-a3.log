@@ -1,0 +1,17 @@
+preparing Gxma-4-bit-split-repacked-verified-20261020 · EXL3 4/8 bpw · MCG · column-major ...
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.00s
+memory admission: supply_top_unused=1091567616 B vm_free=1086029824 B vm_speculative=8454144 B vm_inactive=14034780160 B vm_purgeable=12419072 B vm_file_backed=17497817088 B vm_anonymous=2299232256 B vm_compressor=863813632 B physical=25769803776 B swap_used=3352884675 B weights=16077993060 B startup_demand=22349297960 B requested_peak=24607001404 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=2181898240 B kv_transition_peak=2301305764 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=16384
+memory admission force override: startup_demand=22349297960 B requested_context_peak=24607001404 B supply_top_unused=1091567616 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=16059351040 failed_page_bytes=0 evictable_page_bytes=0 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=none
+loaded in 2545 ms
+weight placement: checkpoint=20041212740 B text=18889725668 B vision=1151487072 B vision_tensors=356 vision_shared_pages=0 vision_shared_page_bytes=0 B mapped_embedding=2818572288 B mapped_hot_pages=16059351040 B mapped_cold_pages=2818588672 B mapped_hot_cold_overlap=0 B mapped_tensor_pages=18877939712 B mapped_file=18890011524 B copied_payload=18503396 B arena=18503396 B pinned=16052649984 B (unique=16059351040 B) registered_unique=16077854436 B residency=16077854436 B alignment_copies=0 B
+The sky looks blue because of a phenomenon called **Rayleigh scattering**.  
+
+When sunlight enters Earth's atmosphere, it collides with gas molecules and small particles. Sunlight is made up of all the colors of the rainbow, but different colors travel in different waves:
+
+1. **Short waves** (blue and violet light) are scattered in all directions by the atmosphere more easily than other colors.  
+2. **Long waves** (red and orange light) pass straight through without scattering as much.  
+
+Because the blue light is scattered everywhere across the sky, our eyes perceive it as blue when we look up.
+prompt_tokens=23 generated_tokens=127 stopped_on_eos=true load_ms=2544.796 ttft_ms=1421.331 prefill_tok_s=16.226 decode_tok_s=13.563 peak_resident_pages_bytes=16699768832

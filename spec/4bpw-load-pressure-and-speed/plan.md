@@ -248,6 +248,15 @@ own real-checkpoint logit comparison. Existing QKV forced screens also lack a
 clean application qualification. The K3 REGPIPE prefill improvement and the
 already enabled 8k attention crossover are not new K4 work.
 
+T14 subsequently passed a full-checkpoint exactness comparison for the opt-in
+fused-QKV route, including traced confirmation that the kernel dispatched.
+Three forced release A/B/A pairs showed a 0.99% median decode gain with
+0.18% baseline A/A range; prefill and TTFT differences were below 0.2%. The
+decode signal is under the 5% retention threshold, so keep the route opt-in.
+This forced low-headroom screen is diagnostic and does not qualify the route
+for a default or close the memory gate. Raw logits, CLI logs and the comparator
+failure check are in `evidence/t14/`.
+
 Do not repeat rejected exact-MCG LUT, packed half2 arithmetic, activation-word
 loads, private-storage duplicate, or known losing tile experiments without a
 new falsifiable mechanism. Preserve the current compiler math contract: an

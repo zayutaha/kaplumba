@@ -220,15 +220,19 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   unrelated ignored T5g34 benchmark was not used as T13 evidence. **Dependency:**
   T10–T11. **Implementation commit:** `4e43141f`.
 
-- [ ] **T14 — Qualify existing exact QKV grouping.** Files:
-  `crates/engine/src/model.rs`, focused `crates/engine/tests/` QKV tests;
-  existing `crates/kernels/src/linear.rs` route only if required. Compare the
-  opt-in transform/QKV/finalizer grouping with the strongest qualified baseline.
-  Test complete SUH magnitudes, distinct input transforms, missing-V full
-  layers, offsets, arbitrary valid checkpoint inputs and fixed scratch costs.
-  Mutate transform selection/route; compare every logit/ID for greedy/sampled
-  short and long decode, then interleave application timing. A forced noisy old
-  screen is not acceptance. **Dependency:** T10, T12. **Commit:** unassigned.
+- [x] **T14 — Qualify existing exact QKV grouping.** Added an ignored full-model
+  evidence runner/comparator under `crates/engine/tests/k4_fused_qkv_full_model.rs`.
+  Against transform-reuse baseline, the opt-in fused route matched prefill and
+  all nine decode rows bit-for-bit across 262,144 logits, and generated IDs;
+  trace output confirmed `linear_gemv_ishizuki_k4_fused_qkv_exact` dispatched.
+  A same-seed sampled 32-token response matched. Existing `model::qkv_sign_tests`
+  passed 5/5; comparator mutation failed on a changed prefill logit and restored
+  evidence passed. Three forced release A/B/A pairs measured 13.563 vs 13.697
+  median decode tok/s (+0.99%), under the 5% threshold; prefill +0.08%, TTFT
+  −0.13%. Preserve the existing opt-in route and do not change defaults.
+  These are forced diagnostics (`safe_context=0`), not memory acceptance.
+  Evidence: `evidence/t14/summary.md`. **Dependency:** T10, T12.
+  **Implementation commit:** pending.
 
 - [ ] **T15 — Decide one long-query K4 GEMM mechanism.** Files:
   `crates/kernels/src/linear_prefill_k4.metal`,

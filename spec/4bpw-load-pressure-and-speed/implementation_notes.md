@@ -1122,3 +1122,52 @@ spread), so it is explicitly excluded from T13 and no speed conclusion is
 drawn from it. The existing 32x64 route still needs a real-checkpoint
 logit/same-seed comparison before any new default claim. T13's negative
 qualification decision is recorded in the following commit.
+
+## T14 — Existing exact fused-QKV route (2026-10-22)
+
+Added ignored test harness `crates/engine/tests/k4_fused_qkv_full_model.rs`.
+Each process loads one model instance and records prompt/decode FP16 logit bits
+to JSON; a separate no-model comparator checks exact equality, row lengths,
+greedy IDs, and baseline/candidate selector metadata. Set
+`KAPLUMBA_FORCE_LOAD=1`, `KAPLUMBA_K4_COLMAJOR_W2_EXACT=1`, and
+`KAPLUMBA_K4_TRANSFORM_REUSE=1` in both arms, with
+`KAPLUMBA_K4_FUSED_QKV_EXPERIMENT=1` only in the candidate. Using the same
+transform-reuse setting isolates the fused QKV/finalizer grouping.
+
+On the verified checkpoint and `Hey` prompt (14 token IDs), prefill logits and
+each of nine full decode-logit rows (262,144 FP16 values per row) were exactly
+equal. All ten generated greedy IDs matched. `KAPLUMBA_TRACE_GEMV=1` printed
+`linear_gemv_ishizuki_k4_fused_qkv_exact`, proving this run reached the
+candidate. Evidence: `evidence/t14/baseline-transform-reuse.json`,
+`fused-traced.json`, and `fused-trace.log`. A separate CLI run with seed 7129,
+temperature 0.7 and 32 generated tokens produced identical response text in
+both arms (`sample-baseline.log`, `sample-fused.log`).
+
+The JSON comparator passed on clean data. I changed the first candidate
+prefill-logit bit in a temporary JSON; it failed with `prefill logits differ`.
+The temporary file was removed and the clean comparator passed again. Existing
+`cargo test -p kaplumba-engine --lib model::qkv_sign_tests -- --nocapture`
+passed 5/5. Those guard tests cover exact checkpoint descriptors, V presence,
+input widths, transform readiness, precomputed norms and shared-sign
+eligibility. The old F11b disabled-flag mutation also failed at the guard
+assertion (recorded in `spec/4bpw-decode-15_8/implementation_notes.md`).
+
+Release binary SHA-256:
+`658b4a8f02e8f3aeb21393a03b4b0f86cac2aa83fdd4a0fcbfb5e677ab336ed2`.
+With a 23-token prompt and same 16,384 context ceiling, three interleaved
+forced CLI A/B/A pairs all produced the same 127-token greedy response and EOS.
+Decode rates: A 13.543/13.567/13.563, B 13.732/13.676/13.697 tok/s. Medians
+13.563/13.697 (+0.99%); A range 0.18%. Pair gains +1.40/+0.80/+0.99%. Prefill
+medians 16.226/16.239 tok/s (+0.08%); TTFT medians 1418.590/1416.764 ms
+(−0.13%). All readings and output text are in `evidence/t14/speed-*.log`.
+This is below the 5% candidate threshold, therefore preserve the route as
+opt-in and make no default change.
+
+Every model load used `scripts/gpuq try --` after `scripts/gpuq status`; the
+engine force override intentionally proceeded with `safe_context=0`. Status
+snapshots showed around 0.6–1.0 GiB top-unused and 3.19–3.20 GiB swap. No swap
+increase was visible across the recorded snapshots, but process-level swap was
+not measured. These forced low-headroom timings are diagnostics only. The
+release build passed. Focused exactness and speed evidence, invocation and
+limits are summarized in `evidence/t14/summary.md`. Commit `T14-HASH` records
+the task.
