@@ -143,10 +143,14 @@ it before creating a pipeline-lifetime task. Never move compilation into decode.
 The current 1024-row forward scratch owns 476,401,432 B. Establish a complete
 read/write/in-flight liveness table first. Two bounded experiments are:
 
-1. Alias `attn_pass_state` with `raw` only if no attention path or pending
-   command retains one when the other is written. Their declared lengths imply
-   up to 67,371,008 B saved at 1024 rows. Guard offset/alignment and tracked
-   hazards; retain the same attention and linear arithmetic.
+1. Alias `attn_pass_state` with `raw` when the attention state fits in the raw
+   accumulator allocation. Confirm the per-layer lifetime: Q/K/V linears finish
+   before attention state writes; the pass chain consumes its state before the
+   post-attention/MLP linears reuse raw. Keep tracked Metal hazards, preserve a
+   distinct allocation when shapes do not fit, and count aliased buffers once.
+   The Gxma 1024-row state buffer is 67,371,008 B; that is the maximum potential
+   saving. Compare the production multi-pass attention result bit-for-bit after
+   a raw write before and after the pass chain.
 2. Let `gated_gelu` produce the activation in a dead gate/up allocation only
    after proving its per-element read/write contract. The declared maximum
    saving is 44,040,192 B. Preserve the checkpoint's distinct gate/up transforms.

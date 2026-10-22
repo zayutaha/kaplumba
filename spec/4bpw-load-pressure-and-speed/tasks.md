@@ -99,13 +99,15 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   **Commit:** `3855b729`.
 
 - [ ] **T6 — Test linear/attention scratch reuse.** Files:
-  `crates/engine/src/model.rs` and its inline scratch tests. First document
-  actual lifetimes; then test sharing the `raw`/`attn_pass_state` backing only
-  for qualified paths. Keep unrelated/unsupported paths on separate buffers.
-  Update byte census to deduplicate aliases. Test chunk/query tails, all layer
-  shapes, normal and diagnostic tap paths, pending GPU work, repeated turns,
-  cancellation and injected bad alias offset/lifetime. Compare every required
-  intermediate/logit bit and OS peak; preserve separate buffers if it loses.
+  `crates/engine/src/model.rs` and its inline scratch tests;
+  `crates/engine/tests/attention_prefill_pass_bit_exact.rs` (kernel-level alias
+  comparison). First document actual lifetimes; then share the `raw` backing
+  with `attn_pass_state` only when the raw allocation is large enough. Preserve
+  a distinct state buffer for other shapes, and update the byte census to
+  deduplicate aliases. Test pass-chain output bits with raw writes before and
+  after attention, canary boundaries, fallback sizing, chunk/query tails,
+  diagnostic tap paths and tracked queue ordering. Compare production scratch
+  bytes and a loaded-model warmup; retain separate buffers if it loses.
   **Dependency:** T1, T3–T4. **Commit:** unassigned.
 
 - [ ] **T7 — Test one pointwise activation alias.** Files:
