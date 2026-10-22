@@ -551,6 +551,23 @@ raw/final bit checks and dispatch assertions as T5g26. Reject/keep the
 forced-only candidate by the `max(5%, weighted A/A)` gate at every Q. This
 does not authorize default routing or claim full-model TTFT.
 
+### T5g30 — Test register-resident K4 weight fragments
+
+Add a separate forced-only 32x64/4SG K4 candidate. For each matrix-fragment
+lane, derive the K4 state lane from the fragment's K and N coordinates, obtain
+the existing trellis words via SIMD shuffles, apply the existing MCG bit
+conversion, and assign the resulting half values to `simdgroup_half8x8`'s
+`thread_elements`. Remove only the candidate's decoded-weight threadgroup
+tile; retain the current A activation stage, K loop, fragment count, multiply
+order and output mapping. Compare Q24/Q28/Q32 with the existing 32x64/4SG route
+using production `encode_gemm`, all eight checkpoint shapes, rotating weights,
+exact raw/final bits and A/B/A timing. The reference
+`reference/omlx/omlx/custom_kernels/glm_moe_dsa/csrc/kernels/mma_dsa_indexer_score.h`
+demonstrates per-lane matrix-fragment construction via `thread_elements`; it
+does not establish performance for EXL3 and is not copied as a kernel.
+Reject and remove the candidate if exactness fails or measured gain does not
+clear `max(5%, weighted A/A)` twice at every Q. No model run/default change.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

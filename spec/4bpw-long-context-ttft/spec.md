@@ -200,6 +200,16 @@ feasibility remain unproven. Research evidence is in
     buffers and ten interleaved A/B/A samples. Keep it forced-only unless every
     tested Q clears `max(5%, weighted A/A spread)`; a synthetic gain does not
     establish sub-300 ms end-to-end TTFT. No model load or default change.
+30. **Test register-resident K4 weight fragments.** Add a forced-only 32x64/4SG
+    candidate that constructs the same FP16 weight operands directly in each
+    SIMD group's matrix-fragment registers from the packed K4 states, using
+    lane shuffles as needed, instead of materializing the 64x64 decoded weight
+    tile in threadgroup memory. Preserve packed offsets, K4 extraction, MCG
+    conversion, MMA order, FP32 accumulation, finalization and output bits.
+    Compare at Q24/Q28/Q32 over all eight checkpoint shapes. Keep it only if
+    raw/final exactness passes and both weighted runs clear `max(5%, weighted
+    A/A spread)` at each Q. No default routing, extra model-sized copy,
+    quantization, or model load.
 
 ## Acceptance criteria
 

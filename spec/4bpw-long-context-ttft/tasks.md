@@ -642,6 +642,15 @@ candidate fixture evidence is being frozen in T5a.
     +1.8%/-8.1% (Q32), each within or below A/A spread. Removed the temporary
     widened eligibility and probe. Evidence:
     `evidence/k4-16x64-q24-q28-q32.md`. Commit: `30b97954`.
+- [ ] **T5g30 — Test register-resident K4 weight fragments**
+  - Files: `crates/kernels/src/linear_prefill_k4.metal`,
+    `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`,
+    evidence and implementation notes.
+  - Intent: forced-only 32x64/4SG candidate; decode exact K4/MCG FP16 operands
+    into SIMD matrix-fragment registers rather than a 9 KiB shared B tile.
+  - Verify: Q24/Q28/Q32 exact raw/final bits over eight projection shapes,
+    actual dispatch and failure injection, then two rotating-buffer weighted
+    A/B/A runs clearing `max(5%, weighted A/A)` at each Q. Remove if it fails.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
