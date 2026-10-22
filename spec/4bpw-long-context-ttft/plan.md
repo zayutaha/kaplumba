@@ -571,6 +571,16 @@ Result: exactness passed, but the candidate lost 5.8–9.3% at all three queries
 in both runs. The code and tests were removed; evidence is in
 `evidence/k4-register-b-results.md`.
 
+### T5g31 — Measure existing tail-skip route at Q24
+
+The exact 32x64/4SG tail-skip kernel can avoid its second 8-row activation
+fragment when Q=24, while Q28/Q32 have no wholly invalid 8-row fragment. Use
+the existing production-entry route and test only Q24 against 32x64/4SG, across
+the eight checkpoint shapes with rotating packed buffers, ten A/B/A samples per
+shape and exact raw/final checks. Repeat the weighted run once. Keep it
+forced-only unless both runs clear `max(5%, weighted A/A)`. No model or default
+change.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

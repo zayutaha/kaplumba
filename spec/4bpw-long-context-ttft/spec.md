@@ -212,6 +212,13 @@ feasibility remain unproven. Research evidence is in
     quantization, or model load. This experiment passed exactness but lost by
     5.8–9.3% in both weighted timing runs; its kernel, selector and tests were
     removed. See `evidence/k4-register-b-results.md`.
+31. **Measure short-query tail skipping at Q24.** The existing exact 32x64/4SG
+    tail-skip kernel can skip one wholly invalid 8-row fragment when Q=24.
+    Compare it with the normal 32x64/4SG route using the eight checkpoint
+    shapes, exact raw/final outputs, actual dispatch identity, two rotating
+    weight buffers and two ten-sample weighted A/B/A runs. Keep this forced-only
+    candidate only if both runs clear `max(5%, weighted A/A spread)`; no model
+    load or default change.
 
 ## Acceptance criteria
 
