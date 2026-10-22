@@ -117,8 +117,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   behavior and distinct SUH transforms. Test alias overlap, canaries, all
   output widths/tails, repeated prefill/decode, and deliberate wrong-source
   mutation. Measure actual savings and all exactness boundaries; reject unsafe
-  or under-noise results. **Dependency:** T6. Implemented and verified; commit
-  hash is recorded in the immediately following checklist-only commit.
+  or under-noise results. **Dependency:** T6. **Commit:** `92743ff6`.
 
 - [ ] **T8 — Decide KV transition/lifecycle reduction.** Files:
   `crates/engine/src/gpu_cache.rs`, `crates/engine/tests/memory_proof.rs`.
