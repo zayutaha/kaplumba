@@ -217,3 +217,23 @@ pages evictable. AC1 is unmet; candidate AC2 is unmet. The candidate reduced
 measured model allocations by 111,411,200 B, but that does not establish 20k
 memory fit or a throughput gain. See the evidence summary for exact commands,
 timings and OS measurements.
+
+## Final implementation verdict (2026-10-23)
+
+T1–T18 are complete as implementation, measurement, or evidence-backed
+no-promotion decisions. Forced interactive loading remains the chosen behavior:
+the host estimate warns, but does not gate the load. T16 verified one
+19,872-token prefill plus one decode forward can complete with all
+16,059,351,040 eligible hot-weight bytes pinned. T9 remains the ordinary-desktop
+acceptance matrix and failed AC1: it observed new swap-outs of 73,924,608 B
+(candidate) and 101,318,656 B (baseline), 6% pressure, and a requested 20k peak
+293,856,316 B above physical memory before reserve. AC2 is inconsistent across
+runs: the T9 candidate's first load left 57,819,136 B unlocked, while the T9
+baseline and T16 profile run locked all eligible bytes. AC3's hot-backing,
+alias, and host-supply accounting is implemented; a reliable Metal-inclusive
+process footprint peak remains unmeasured. AC4 is unmet: no speed candidate is
+promoted. T15 Direct-A measured an exact 8.50% long-prefill gain but left
+57,819,136 B unlocked; exact decode candidates were below noise, and other
+attention alternatives violated bit identity or lost throughput. AC5's
+mutation evidence, commands, and task commits are recorded. This is not a claim
+that the original swap or speed problem is fixed.

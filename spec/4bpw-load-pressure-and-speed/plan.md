@@ -333,9 +333,13 @@ experiments opt-in/test-only, and keep T16's labels diagnostic-only. Run the
 focused admission/CLI regression suite and harness checks, then publish an
 AC-by-AC verdict from recorded evidence. Force-load behavior is intentional,
 but does not convert swap growth, pressure, or partial pinning into a memory
-pass. AC1 remains unmet by T9's ordinary-desktop matrix; AC4 has no promoted
-speed change. Do not imply a speed or memory fix where measurements do not
-support one.
+pass. Current verdict: AC1 fails (T9 swap-outs/6% pressure and a 293,856,316 B
+20k peak deficit before reserve); AC2 is inconsistent (T9 observed one partial
+hot-page lock, while T16's later baseline run locked all eligible pages); AC3's
+backing/alias accounting and supply uncertainty are implemented, but a reliable
+process footprint peak remains unmeasured; AC4 has no promoted speed change;
+AC5's evidence and per-task commits are complete. Do not imply a speed or
+memory fix where measurements do not support one.
 
 Use the same frozen production route and exact weights in A and B. Fresh
 processes are necessary for env settings cached in `OnceLock`; in-process

@@ -1255,3 +1255,10 @@ Implementation commit: `b4037f75`.
 - `cargo test --release -p kaplumba-engine --test k4_long_history_attention_profile --no-run`: compiled. The serialized force-loaded T16 run is preserved in `evidence/t16/profile.log`.
 - `ruby spec/4bpw-load-pressure-and-speed/evidence/validate_evidence_test.rb.txt`: clean fixture accepted; six named mutations rejected. `ruby .../validate_evidence.rb.txt .../evidence` reports consistency verified and warns that the root historical trace lacks T3a phase markers and is not T3c acceptance proof.
 - T18b validation commit: `06abc67b`.
+
+# T18c final verdict
+
+- No production speed candidate is promoted. AC1 fails from the T9 desktop matrix; 20k requested peak was 293,856,316 B above physical memory before reserve and both candidate/baseline runs produced new swap-outs and 6% pressure. The user-selected force-load policy remains warning-and-continue.
+- AC2 is inconsistent across observations: a T9 candidate load left 57,819,136 B unlocked, while its baseline and the later T16 run locked all 16,059,351,040 eligible bytes. AC3 accounting/supply diagnostics are implemented but a reliable Metal-inclusive process peak remains unmeasured. AC4 has no promoted gain; AC5 evidence/commits are complete.
+- T18 focused tests are captured under `evidence/t18/`; the serialized T16 run is under `evidence/t16/`. Do not present the T15 8.50% prefill result as a retained product gain; it failed the hot-lock gate.
+- This concludes the tasks and documents the unmet product outcome. It is not evidence that the original swap or speed issue is fixed.

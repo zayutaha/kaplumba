@@ -287,11 +287,12 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   harness compiled; validator fixtures and archived trace validation passed
   with the historical-evidence warning.
   **Dependency:** T18a. **Implementation commit:** `06abc67b`; checklist record follows.
-- [ ] **T18c — Record final acceptance verdict.** Files: `spec.md`, `plan.md`,
+- [x] **T18c — Record final acceptance verdict.** Files: `spec.md`, `plan.md`,
   `tasks.md`, `implementation_notes.md`, final evidence index. Mark each AC
   pass/fail/unmeasured from existing evidence. AC1 remains unmet where valid
   ordinary-desktop trials increased swap/pressure; force-loading is the chosen
   behavior, not proof of memory fit. AC4 has no promoted speed change; retain
   measured-but-unqualified gains as research only. Close all decisions and
   report the remaining constraints without claiming the end-to-end goal was
-  met. **Dependency:** T18b. **Commit:** unassigned.
+  met. Final statuses: AC1 fail, AC2 inconsistent, AC3 partial, AC4 fail,
+  AC5 pass. **Dependency:** T18b. **Commit:** unassigned.
