@@ -1,0 +1,325 @@
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1020:13
+     |
+1020 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:774:5
+    |
+767 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+774 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+775 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:574:8
+    |
+291 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+574 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sk2_kernel_name` is never used
+   --> crates/kernels/src/linear.rs:133:4
+    |
+133 | fn sk2_kernel_name(
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:636:5
+    |
+549 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+636 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+637 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running tests/tile_mma_variants.rs (target/debug/deps/tile_mma_variants-f5dc240744553c59)
+
+running 1 test
+T5g29,q=24,k=5376,n=2048,mult=10,sample=0,base_ms=1.974292,candidate_ms=1.497917,after_ms=1.927333
+T5g29,q=24,k=5376,n=2048,mult=10,sample=1,base_ms=1.953750,candidate_ms=1.482792,after_ms=1.933750
+T5g29,q=24,k=5376,n=2048,mult=10,sample=2,base_ms=1.929000,candidate_ms=1.497500,after_ms=1.916958
+T5g29,q=24,k=5376,n=2048,mult=10,sample=3,base_ms=1.986500,candidate_ms=1.489333,after_ms=1.918958
+T5g29,q=24,k=5376,n=2048,mult=10,sample=4,base_ms=1.906917,candidate_ms=1.657458,after_ms=1.928208
+T5g29,q=24,k=5376,n=2048,mult=10,sample=5,base_ms=1.911375,candidate_ms=1.473917,after_ms=1.958667
+T5g29,q=24,k=5376,n=2048,mult=10,sample=6,base_ms=1.914500,candidate_ms=1.493125,after_ms=1.911500
+T5g29,q=24,k=5376,n=2048,mult=10,sample=7,base_ms=1.917875,candidate_ms=1.495959,after_ms=1.945541
+T5g29,q=24,k=5376,n=2048,mult=10,sample=8,base_ms=1.915209,candidate_ms=1.477459,after_ms=1.917250
+T5g29,q=24,k=5376,n=2048,mult=10,sample=9,base_ms=1.928709,candidate_ms=1.493042,after_ms=1.920000
+T5g29-shape,q=24,k=5376,n=2048,mult=10,base_ms=1.928031,candidate_ms=1.493083,aa_pct=1.070
+T5g29,q=24,k=5376,n=4096,mult=100,sample=0,base_ms=2.147417,candidate_ms=2.204458,after_ms=2.160875
+T5g29,q=24,k=5376,n=4096,mult=100,sample=1,base_ms=2.163375,candidate_ms=2.198375,after_ms=2.185417
+T5g29,q=24,k=5376,n=4096,mult=100,sample=2,base_ms=1.811125,candidate_ms=1.228250,after_ms=1.203375
+T5g29,q=24,k=5376,n=4096,mult=100,sample=3,base_ms=1.248833,candidate_ms=0.957625,after_ms=0.937792
+T5g29,q=24,k=5376,n=4096,mult=100,sample=4,base_ms=1.027333,candidate_ms=0.829041,after_ms=0.827709
+T5g29,q=24,k=5376,n=4096,mult=100,sample=5,base_ms=0.827125,candidate_ms=0.718417,after_ms=0.708958
+T5g29,q=24,k=5376,n=4096,mult=100,sample=6,base_ms=0.720042,candidate_ms=0.715750,after_ms=0.691750
+T5g29,q=24,k=5376,n=4096,mult=100,sample=7,base_ms=0.709083,candidate_ms=0.705875,after_ms=0.714125
+T5g29,q=24,k=5376,n=4096,mult=100,sample=8,base_ms=0.751500,candidate_ms=0.659583,after_ms=0.646125
+T5g29,q=24,k=5376,n=4096,mult=100,sample=9,base_ms=0.589375,candidate_ms=0.648083,after_ms=0.596625
+T5g29-shape,q=24,k=5376,n=4096,mult=100,base_ms=0.847781,candidate_ms=0.773729,aa_pct=9.544
+T5g29,q=24,k=8192,n=5376,mult=50,sample=0,base_ms=3.744958,candidate_ms=3.979125,after_ms=3.789333
+T5g29,q=24,k=8192,n=5376,mult=50,sample=1,base_ms=1.237000,candidate_ms=1.134875,after_ms=1.112375
+T5g29,q=24,k=8192,n=5376,mult=50,sample=2,base_ms=1.115792,candidate_ms=0.920125,after_ms=0.863625
+T5g29,q=24,k=8192,n=5376,mult=50,sample=3,base_ms=0.857167,candidate_ms=0.920875,after_ms=0.869000
+T5g29,q=24,k=8192,n=5376,mult=50,sample=4,base_ms=0.874000,candidate_ms=0.919750,after_ms=0.877250
+T5g29,q=24,k=8192,n=5376,mult=50,sample=5,base_ms=0.863125,candidate_ms=1.003667,after_ms=0.878500
+T5g29,q=24,k=8192,n=5376,mult=50,sample=6,base_ms=0.876000,candidate_ms=0.916500,after_ms=0.873417
+T5g29,q=24,k=8192,n=5376,mult=50,sample=7,base_ms=0.886250,candidate_ms=0.925708,after_ms=0.861875
+T5g29,q=24,k=8192,n=5376,mult=50,sample=8,base_ms=0.869083,candidate_ms=0.930750,after_ms=0.843875
+T5g29,q=24,k=8192,n=5376,mult=50,sample=9,base_ms=0.871750,candidate_ms=0.948333,after_ms=0.827667
+T5g29-shape,q=24,k=8192,n=5376,mult=50,base_ms=0.874385,candidate_ms=0.928229,aa_pct=2.277
+T5g29,q=24,k=16384,n=5376,mult=10,sample=0,base_ms=7.591000,candidate_ms=7.796500,after_ms=1.712875
+T5g29,q=24,k=16384,n=5376,mult=10,sample=1,base_ms=1.688625,candidate_ms=1.776500,after_ms=1.678583
+T5g29,q=24,k=16384,n=5376,mult=10,sample=2,base_ms=1.745625,candidate_ms=1.849917,after_ms=1.674959
+T5g29,q=24,k=16384,n=5376,mult=10,sample=3,base_ms=1.661875,candidate_ms=1.709500,after_ms=1.678542
+T5g29,q=24,k=16384,n=5376,mult=10,sample=4,base_ms=1.739250,candidate_ms=1.955250,after_ms=1.695292
+T5g29,q=24,k=16384,n=5376,mult=10,sample=5,base_ms=1.706875,candidate_ms=1.956000,after_ms=1.699250
+T5g29,q=24,k=16384,n=5376,mult=10,sample=6,base_ms=1.706500,candidate_ms=1.799750,after_ms=1.707667
+T5g29,q=24,k=16384,n=5376,mult=10,sample=7,base_ms=1.663292,candidate_ms=1.786875,after_ms=1.658000
+T5g29,q=24,k=16384,n=5376,mult=10,sample=8,base_ms=1.625208,candidate_ms=1.746708,after_ms=1.574500
+T5g29,q=24,k=16384,n=5376,mult=10,sample=9,base_ms=1.673417,candidate_ms=1.786250,after_ms=1.654083
+T5g29-shape,q=24,k=16384,n=5376,mult=10,base_ms=1.693333,candidate_ms=1.793312,aa_pct=1.080
+T5g29,q=24,k=21504,n=5376,mult=60,sample=0,base_ms=9.656250,candidate_ms=5.341417,after_ms=2.709917
+T5g29,q=24,k=21504,n=5376,mult=60,sample=1,base_ms=2.719500,candidate_ms=2.247250,after_ms=2.286042
+T5g29,q=24,k=21504,n=5376,mult=60,sample=2,base_ms=2.169000,candidate_ms=2.335375,after_ms=2.211208
+T5g29,q=24,k=21504,n=5376,mult=60,sample=3,base_ms=2.218958,candidate_ms=2.304500,after_ms=2.222083
+T5g29,q=24,k=21504,n=5376,mult=60,sample=4,base_ms=2.223333,candidate_ms=2.311792,after_ms=2.257250
+T5g29,q=24,k=21504,n=5376,mult=60,sample=5,base_ms=2.178708,candidate_ms=2.447625,after_ms=2.175625
+T5g29,q=24,k=21504,n=5376,mult=60,sample=6,base_ms=2.113375,candidate_ms=2.418500,after_ms=2.211500
+T5g29,q=24,k=21504,n=5376,mult=60,sample=7,base_ms=2.218458,candidate_ms=2.270625,after_ms=2.086917
+T5g29,q=24,k=21504,n=5376,mult=60,sample=8,base_ms=2.175792,candidate_ms=2.390250,after_ms=2.210500
+T5g29,q=24,k=21504,n=5376,mult=60,sample=9,base_ms=2.117917,candidate_ms=2.380000,after_ms=2.169125
+T5g29-shape,q=24,k=21504,n=5376,mult=60,base_ms=2.191625,candidate_ms=2.357688,aa_pct=2.158
+T5g29,q=24,k=5376,n=8192,mult=50,sample=0,base_ms=1.588250,candidate_ms=1.476000,after_ms=1.464750
+T5g29,q=24,k=5376,n=8192,mult=50,sample=1,base_ms=1.660375,candidate_ms=1.371542,after_ms=1.446000
+T5g29,q=24,k=5376,n=8192,mult=50,sample=2,base_ms=1.669417,candidate_ms=1.582125,after_ms=1.474625
+T5g29,q=24,k=5376,n=8192,mult=50,sample=3,base_ms=0.943583,candidate_ms=0.857375,after_ms=0.935583
+T5g29,q=24,k=5376,n=8192,mult=50,sample=4,base_ms=0.900125,candidate_ms=0.907875,after_ms=1.020375
+T5g29,q=24,k=5376,n=8192,mult=50,sample=5,base_ms=0.940750,candidate_ms=0.845708,after_ms=0.954125
+T5g29,q=24,k=5376,n=8192,mult=50,sample=6,base_ms=0.954917,candidate_ms=0.831500,after_ms=0.957667
+T5g29,q=24,k=5376,n=8192,mult=50,sample=7,base_ms=0.903417,candidate_ms=0.815917,after_ms=0.941250
+T5g29,q=24,k=5376,n=8192,mult=50,sample=8,base_ms=0.906833,candidate_ms=0.804000,after_ms=0.952625
+T5g29,q=24,k=5376,n=8192,mult=50,sample=9,base_ms=0.906042,candidate_ms=0.852875,after_ms=0.934833
+T5g29-shape,q=24,k=5376,n=8192,mult=50,base_ms=0.951865,candidate_ms=0.855125,aa_pct=4.514
+T5g29,q=24,k=5376,n=16384,mult=10,sample=0,base_ms=5.776000,candidate_ms=6.305750,after_ms=4.340167
+T5g29,q=24,k=5376,n=16384,mult=10,sample=1,base_ms=1.337167,candidate_ms=1.422500,after_ms=1.441750
+T5g29,q=24,k=5376,n=16384,mult=10,sample=2,base_ms=1.343875,candidate_ms=1.393375,after_ms=1.426250
+T5g29,q=24,k=5376,n=16384,mult=10,sample=3,base_ms=1.351875,candidate_ms=1.431375,after_ms=1.484750
+T5g29,q=24,k=5376,n=16384,mult=10,sample=4,base_ms=1.342708,candidate_ms=1.436208,after_ms=1.432000
+T5g29,q=24,k=5376,n=16384,mult=10,sample=5,base_ms=1.642750,candidate_ms=1.421958,after_ms=1.458833
+T5g29,q=24,k=5376,n=16384,mult=10,sample=6,base_ms=1.429875,candidate_ms=1.358833,after_ms=1.422625
+T5g29,q=24,k=5376,n=16384,mult=10,sample=7,base_ms=1.360125,candidate_ms=1.453500,after_ms=1.363292
+T5g29,q=24,k=5376,n=16384,mult=10,sample=8,base_ms=1.498792,candidate_ms=1.589458,after_ms=1.560250
+T5g29,q=24,k=5376,n=16384,mult=10,sample=9,base_ms=1.471333,candidate_ms=1.559500,after_ms=1.454458
+T5g29-shape,q=24,k=5376,n=16384,mult=10,base_ms=1.422281,candidate_ms=1.433792,aa_pct=6.192
+T5g29,q=24,k=5376,n=21504,mult=120,sample=0,base_ms=7.100125,candidate_ms=8.032125,after_ms=1.626250
+T5g29,q=24,k=5376,n=21504,mult=120,sample=1,base_ms=1.686333,candidate_ms=1.853250,after_ms=1.638125
+T5g29,q=24,k=5376,n=21504,mult=120,sample=2,base_ms=1.678000,candidate_ms=1.935458,after_ms=1.580875
+T5g29,q=24,k=5376,n=21504,mult=120,sample=3,base_ms=1.588000,candidate_ms=1.778750,after_ms=1.664000
+T5g29,q=24,k=5376,n=21504,mult=120,sample=4,base_ms=1.564917,candidate_ms=1.787125,after_ms=1.715458
+T5g29,q=24,k=5376,n=21504,mult=120,sample=5,base_ms=2.148375,candidate_ms=1.788750,after_ms=1.663583
+T5g29,q=24,k=5376,n=21504,mult=120,sample=6,base_ms=1.661750,candidate_ms=1.793500,after_ms=1.830333
+T5g29,q=24,k=5376,n=21504,mult=120,sample=7,base_ms=1.742583,candidate_ms=1.825125,after_ms=1.562833
+T5g29,q=24,k=5376,n=21504,mult=120,sample=8,base_ms=1.864125,candidate_ms=1.842333,after_ms=1.801583
+T5g29,q=24,k=5376,n=21504,mult=120,sample=9,base_ms=1.653458,candidate_ms=1.731458,after_ms=1.617042
+T5g29-shape,q=24,k=5376,n=21504,mult=120,base_ms=1.657469,candidate_ms=1.809312,aa_pct=7.569
+T5g29-total,q=24,base_ms=556.921,candidate_ms=572.321,gain_pct=-2.765,weighted_aa_pct=5.891
+T5g29,q=28,k=5376,n=2048,mult=10,sample=0,base_ms=1.990125,candidate_ms=1.532625,after_ms=2.020083
+T5g29,q=28,k=5376,n=2048,mult=10,sample=1,base_ms=1.994500,candidate_ms=1.605167,after_ms=1.807625
+T5g29,q=28,k=5376,n=2048,mult=10,sample=2,base_ms=0.443750,candidate_ms=0.340125,after_ms=0.470500
+T5g29,q=28,k=5376,n=2048,mult=10,sample=3,base_ms=0.438917,candidate_ms=0.338792,after_ms=0.438042
+T5g29,q=28,k=5376,n=2048,mult=10,sample=4,base_ms=0.452375,candidate_ms=0.375667,after_ms=0.460875
+T5g29,q=28,k=5376,n=2048,mult=10,sample=5,base_ms=0.457750,candidate_ms=0.352833,after_ms=0.456417
+T5g29,q=28,k=5376,n=2048,mult=10,sample=6,base_ms=0.472000,candidate_ms=0.357375,after_ms=0.486458
+T5g29,q=28,k=5376,n=2048,mult=10,sample=7,base_ms=0.437000,candidate_ms=0.365000,after_ms=0.471917
+T5g29,q=28,k=5376,n=2048,mult=10,sample=8,base_ms=0.444250,candidate_ms=0.342792,after_ms=0.447750
+T5g29,q=28,k=5376,n=2048,mult=10,sample=9,base_ms=0.451458,candidate_ms=0.353917,after_ms=0.475625
+T5g29-shape,q=28,k=5376,n=2048,mult=10,base_ms=0.457104,candidate_ms=0.355646,aa_pct=2.439
+T5g29,q=28,k=5376,n=4096,mult=100,sample=0,base_ms=2.221208,candidate_ms=2.202250,after_ms=2.192125
+T5g29,q=28,k=5376,n=4096,mult=100,sample=1,base_ms=2.203750,candidate_ms=2.189625,after_ms=0.535708
+T5g29,q=28,k=5376,n=4096,mult=100,sample=2,base_ms=0.557250,candidate_ms=0.484375,after_ms=0.519750
+T5g29,q=28,k=5376,n=4096,mult=100,sample=3,base_ms=0.562125,candidate_ms=0.523583,after_ms=0.554625
+T5g29,q=28,k=5376,n=4096,mult=100,sample=4,base_ms=0.515333,candidate_ms=0.480125,after_ms=0.517125
+T5g29,q=28,k=5376,n=4096,mult=100,sample=5,base_ms=0.563750,candidate_ms=0.476250,after_ms=0.524625
+T5g29,q=28,k=5376,n=4096,mult=100,sample=6,base_ms=0.536208,candidate_ms=0.480875,after_ms=0.521125
+T5g29,q=28,k=5376,n=4096,mult=100,sample=7,base_ms=0.516708,candidate_ms=0.478375,after_ms=0.520000
+T5g29,q=28,k=5376,n=4096,mult=100,sample=8,base_ms=0.518000,candidate_ms=0.477500,after_ms=0.518833
+T5g29,q=28,k=5376,n=4096,mult=100,sample=9,base_ms=0.551500,candidate_ms=0.482000,after_ms=0.520000
+T5g29-shape,q=28,k=5376,n=4096,mult=100,base_ms=0.537125,candidate_ms=0.481437,aa_pct=2.098
+T5g29,q=28,k=8192,n=5376,mult=50,sample=0,base_ms=3.884500,candidate_ms=3.969958,after_ms=4.042708
+T5g29,q=28,k=8192,n=5376,mult=50,sample=1,base_ms=0.897292,candidate_ms=0.971750,after_ms=0.840125
+T5g29,q=28,k=8192,n=5376,mult=50,sample=2,base_ms=0.854000,candidate_ms=0.952333,after_ms=0.889750
+T5g29,q=28,k=8192,n=5376,mult=50,sample=3,base_ms=0.823042,candidate_ms=0.956792,after_ms=0.854500
+T5g29,q=28,k=8192,n=5376,mult=50,sample=4,base_ms=0.908458,candidate_ms=0.995167,after_ms=0.886375
+T5g29,q=28,k=8192,n=5376,mult=50,sample=5,base_ms=0.888625,candidate_ms=0.918000,after_ms=0.842750
+T5g29,q=28,k=8192,n=5376,mult=50,sample=6,base_ms=0.896375,candidate_ms=0.971708,after_ms=0.880000
+T5g29,q=28,k=8192,n=5376,mult=50,sample=7,base_ms=0.903292,candidate_ms=0.904083,after_ms=0.901875
+T5g29,q=28,k=8192,n=5376,mult=50,sample=8,base_ms=0.893917,candidate_ms=0.887667,after_ms=0.848625
+T5g29,q=28,k=8192,n=5376,mult=50,sample=9,base_ms=0.857125,candidate_ms=0.972250,after_ms=0.840958
+T5g29-shape,q=28,k=8192,n=5376,mult=50,base_ms=0.871573,candidate_ms=0.964250,aa_pct=3.871
+T5g29,q=28,k=16384,n=5376,mult=10,sample=0,base_ms=7.795833,candidate_ms=6.187000,after_ms=1.695542
+T5g29,q=28,k=16384,n=5376,mult=10,sample=1,base_ms=1.677500,candidate_ms=1.850042,after_ms=1.686500
+T5g29,q=28,k=16384,n=5376,mult=10,sample=2,base_ms=1.690833,candidate_ms=1.844375,after_ms=1.616375
+T5g29,q=28,k=16384,n=5376,mult=10,sample=3,base_ms=1.611541,candidate_ms=1.838042,after_ms=1.659167
+T5g29,q=28,k=16384,n=5376,mult=10,sample=4,base_ms=1.592500,candidate_ms=1.770250,after_ms=1.614542
+T5g29,q=28,k=16384,n=5376,mult=10,sample=5,base_ms=1.757917,candidate_ms=1.786833,after_ms=1.691833
+T5g29,q=28,k=16384,n=5376,mult=10,sample=6,base_ms=1.770042,candidate_ms=1.814667,after_ms=1.606042
+T5g29,q=28,k=16384,n=5376,mult=10,sample=7,base_ms=1.693791,candidate_ms=1.758750,after_ms=1.650917
+T5g29,q=28,k=16384,n=5376,mult=10,sample=8,base_ms=1.729875,candidate_ms=1.778500,after_ms=1.662167
+T5g29,q=28,k=16384,n=5376,mult=10,sample=9,base_ms=1.704708,candidate_ms=1.779708,after_ms=1.691625
+T5g29-shape,q=28,k=16384,n=5376,mult=10,base_ms=1.685021,candidate_ms=1.800750,aa_pct=3.372
+T5g29,q=28,k=21504,n=5376,mult=60,sample=0,base_ms=10.033292,candidate_ms=7.337292,after_ms=2.122000
+T5g29,q=28,k=21504,n=5376,mult=60,sample=1,base_ms=2.087417,candidate_ms=2.321042,after_ms=2.112500
+T5g29,q=28,k=21504,n=5376,mult=60,sample=2,base_ms=2.244625,candidate_ms=2.327208,after_ms=2.075125
+T5g29,q=28,k=21504,n=5376,mult=60,sample=3,base_ms=2.161625,candidate_ms=2.285833,after_ms=2.455208
+T5g29,q=28,k=21504,n=5376,mult=60,sample=4,base_ms=2.068083,candidate_ms=2.522500,after_ms=2.127125
+T5g29,q=28,k=21504,n=5376,mult=60,sample=5,base_ms=2.131583,candidate_ms=2.561250,after_ms=2.180750
+T5g29,q=28,k=21504,n=5376,mult=60,sample=6,base_ms=2.136792,candidate_ms=2.291750,after_ms=2.107375
+T5g29,q=28,k=21504,n=5376,mult=60,sample=7,base_ms=2.113875,candidate_ms=2.299583,after_ms=2.119000
+T5g29,q=28,k=21504,n=5376,mult=60,sample=8,base_ms=2.170375,candidate_ms=2.377458,after_ms=2.127625
+T5g29,q=28,k=21504,n=5376,mult=60,sample=9,base_ms=2.203500,candidate_ms=2.382750,after_ms=2.065000
+T5g29-shape,q=28,k=21504,n=5376,mult=60,base_ms=2.141625,candidate_ms=2.352333,aa_pct=2.547
+T5g29,q=28,k=5376,n=8192,mult=50,sample=0,base_ms=3.972625,candidate_ms=3.970583,after_ms=3.919750
+T5g29,q=28,k=5376,n=8192,mult=50,sample=1,base_ms=2.055375,candidate_ms=0.882000,after_ms=0.998167
+T5g29,q=28,k=5376,n=8192,mult=50,sample=2,base_ms=1.067500,candidate_ms=0.897500,after_ms=0.965000
+T5g29,q=28,k=5376,n=8192,mult=50,sample=3,base_ms=1.080750,candidate_ms=0.889000,after_ms=0.962875
+T5g29,q=28,k=5376,n=8192,mult=50,sample=4,base_ms=0.968500,candidate_ms=0.856042,after_ms=0.933458
+T5g29,q=28,k=5376,n=8192,mult=50,sample=5,base_ms=1.042375,candidate_ms=0.872125,after_ms=0.927875
+T5g29,q=28,k=5376,n=8192,mult=50,sample=6,base_ms=1.026583,candidate_ms=0.840375,after_ms=1.011000
+T5g29,q=28,k=5376,n=8192,mult=50,sample=7,base_ms=0.945375,candidate_ms=0.871000,after_ms=0.959125
+T5g29,q=28,k=5376,n=8192,mult=50,sample=8,base_ms=0.938208,candidate_ms=0.819000,after_ms=1.015333
+T5g29,q=28,k=5376,n=8192,mult=50,sample=9,base_ms=1.027625,candidate_ms=1.024708,after_ms=1.138000
+T5g29-shape,q=28,k=5376,n=8192,mult=50,base_ms=1.017521,candidate_ms=0.877062,aa_pct=8.991
+T5g29,q=28,k=5376,n=16384,mult=10,sample=0,base_ms=6.358750,candidate_ms=2.040000,after_ms=2.129625
+T5g29,q=28,k=5376,n=16384,mult=10,sample=1,base_ms=2.041500,candidate_ms=1.678333,after_ms=1.651875
+T5g29,q=28,k=5376,n=16384,mult=10,sample=2,base_ms=1.569917,candidate_ms=1.463000,after_ms=1.572875
+T5g29,q=28,k=5376,n=16384,mult=10,sample=3,base_ms=1.569125,candidate_ms=1.488208,after_ms=1.529500
+T5g29,q=28,k=5376,n=16384,mult=10,sample=4,base_ms=1.538000,candidate_ms=1.519292,after_ms=1.508292
+T5g29,q=28,k=5376,n=16384,mult=10,sample=5,base_ms=1.694000,candidate_ms=1.582250,after_ms=1.475333
+T5g29,q=28,k=5376,n=16384,mult=10,sample=6,base_ms=1.419083,candidate_ms=1.365125,after_ms=1.514333
+T5g29,q=28,k=5376,n=16384,mult=10,sample=7,base_ms=1.544250,candidate_ms=1.841833,after_ms=1.587000
+T5g29,q=28,k=5376,n=16384,mult=10,sample=8,base_ms=1.526500,candidate_ms=1.437083,after_ms=1.522958
+T5g29,q=28,k=5376,n=16384,mult=10,sample=9,base_ms=1.450000,candidate_ms=1.486250,after_ms=1.752958
+T5g29-shape,q=28,k=5376,n=16384,mult=10,base_ms=1.568510,candidate_ms=1.503750,aa_pct=4.612
+T5g29,q=28,k=5376,n=21504,mult=120,sample=0,base_ms=7.189625,candidate_ms=4.388292,after_ms=1.597875
+T5g29,q=28,k=5376,n=21504,mult=120,sample=1,base_ms=1.626250,candidate_ms=1.727500,after_ms=2.098625
+T5g29,q=28,k=5376,n=21504,mult=120,sample=2,base_ms=2.357833,candidate_ms=2.150125,after_ms=1.726250
+T5g29,q=28,k=5376,n=21504,mult=120,sample=3,base_ms=1.622750,candidate_ms=1.821958,after_ms=1.724292
+T5g29,q=28,k=5376,n=21504,mult=120,sample=4,base_ms=1.782459,candidate_ms=2.024500,after_ms=1.945792
+T5g29,q=28,k=5376,n=21504,mult=120,sample=5,base_ms=1.814833,candidate_ms=2.384042,after_ms=2.163583
+T5g29,q=28,k=5376,n=21504,mult=120,sample=6,base_ms=2.165625,candidate_ms=1.815000,after_ms=1.681833
+T5g29,q=28,k=5376,n=21504,mult=120,sample=7,base_ms=1.703500,candidate_ms=1.812750,after_ms=1.669625
+T5g29,q=28,k=5376,n=21504,mult=120,sample=8,base_ms=1.764250,candidate_ms=1.796750,after_ms=2.557167
+T5g29,q=28,k=5376,n=21504,mult=120,sample=9,base_ms=1.681750,candidate_ms=1.830625,after_ms=1.622917
+T5g29-shape,q=28,k=5376,n=21504,mult=120,base_ms=1.893927,candidate_ms=1.826292,aa_pct=21.340
+T5g29-total,q=28,base_ms=541.042,candidate_ms=537.106,gain_pct=0.728,weighted_aa_pct=8.953
+T5g29,q=32,k=5376,n=2048,mult=10,sample=0,base_ms=2.061958,candidate_ms=1.581917,after_ms=2.127583
+T5g29,q=32,k=5376,n=2048,mult=10,sample=1,base_ms=2.050208,candidate_ms=1.597333,after_ms=2.041625
+T5g29,q=32,k=5376,n=2048,mult=10,sample=2,base_ms=2.055125,candidate_ms=1.590000,after_ms=0.466000
+T5g29,q=32,k=5376,n=2048,mult=10,sample=3,base_ms=0.472875,candidate_ms=0.355000,after_ms=0.458708
+T5g29,q=32,k=5376,n=2048,mult=10,sample=4,base_ms=0.489750,candidate_ms=0.376500,after_ms=0.476917
+T5g29,q=32,k=5376,n=2048,mult=10,sample=5,base_ms=0.463750,candidate_ms=0.362625,after_ms=0.459417
+T5g29,q=32,k=5376,n=2048,mult=10,sample=6,base_ms=0.493125,candidate_ms=0.362792,after_ms=0.490292
+T5g29,q=32,k=5376,n=2048,mult=10,sample=7,base_ms=0.471750,candidate_ms=0.356875,after_ms=0.465458
+T5g29,q=32,k=5376,n=2048,mult=10,sample=8,base_ms=0.444500,candidate_ms=0.352708,after_ms=0.447375
+T5g29,q=32,k=5376,n=2048,mult=10,sample=9,base_ms=0.454250,candidate_ms=0.391000,after_ms=0.453167
+T5g29-shape,q=32,k=5376,n=2048,mult=10,base_ms=0.475969,candidate_ms=0.369646,aa_pct=1.141
+T5g29,q=32,k=5376,n=4096,mult=100,sample=0,base_ms=2.256875,candidate_ms=2.309500,after_ms=2.274250
+T5g29,q=32,k=5376,n=4096,mult=100,sample=1,base_ms=2.281833,candidate_ms=2.225625,after_ms=0.633750
+T5g29,q=32,k=5376,n=4096,mult=100,sample=2,base_ms=0.648000,candidate_ms=0.610917,after_ms=0.660833
+T5g29,q=32,k=5376,n=4096,mult=100,sample=3,base_ms=0.593250,candidate_ms=0.543375,after_ms=0.577125
+T5g29,q=32,k=5376,n=4096,mult=100,sample=4,base_ms=0.548667,candidate_ms=0.542000,after_ms=0.545125
+T5g29,q=32,k=5376,n=4096,mult=100,sample=5,base_ms=0.557917,candidate_ms=0.496292,after_ms=0.552917
+T5g29,q=32,k=5376,n=4096,mult=100,sample=6,base_ms=0.564875,candidate_ms=0.510667,after_ms=0.557750
+T5g29,q=32,k=5376,n=4096,mult=100,sample=7,base_ms=0.545125,candidate_ms=0.496250,after_ms=0.605125
+T5g29,q=32,k=5376,n=4096,mult=100,sample=8,base_ms=0.547792,candidate_ms=0.522792,after_ms=0.557167
+T5g29,q=32,k=5376,n=4096,mult=100,sample=9,base_ms=0.566875,candidate_ms=0.534208,after_ms=0.581375
+T5g29-shape,q=32,k=5376,n=4096,mult=100,base_ms=0.574625,candidate_ms=0.538104,aa_pct=1.829
+T5g29,q=32,k=8192,n=5376,mult=50,sample=0,base_ms=3.974625,candidate_ms=4.048708,after_ms=4.077458
+T5g29,q=32,k=8192,n=5376,mult=50,sample=1,base_ms=2.873125,candidate_ms=1.037875,after_ms=0.901875
+T5g29,q=32,k=8192,n=5376,mult=50,sample=2,base_ms=0.901500,candidate_ms=1.014500,after_ms=0.936375
+T5g29,q=32,k=8192,n=5376,mult=50,sample=3,base_ms=0.961583,candidate_ms=1.018958,after_ms=0.894042
+T5g29,q=32,k=8192,n=5376,mult=50,sample=4,base_ms=0.871667,candidate_ms=0.998417,after_ms=0.891250
+T5g29,q=32,k=8192,n=5376,mult=50,sample=5,base_ms=0.902000,candidate_ms=1.014333,after_ms=0.894875
+T5g29,q=32,k=8192,n=5376,mult=50,sample=6,base_ms=0.888542,candidate_ms=1.021958,after_ms=0.895375
+T5g29,q=32,k=8192,n=5376,mult=50,sample=7,base_ms=0.922167,candidate_ms=1.000000,after_ms=0.883042
+T5g29,q=32,k=8192,n=5376,mult=50,sample=8,base_ms=0.862500,candidate_ms=1.019250,after_ms=0.904125
+T5g29,q=32,k=8192,n=5376,mult=50,sample=9,base_ms=0.849208,candidate_ms=0.936625,after_ms=0.863875
+T5g29-shape,q=32,k=8192,n=5376,mult=50,base_ms=0.900521,candidate_ms=1.016729,aa_pct=3.175
+T5g29,q=32,k=16384,n=5376,mult=10,sample=0,base_ms=8.052000,candidate_ms=2.601292,after_ms=2.255375
+T5g29,q=32,k=16384,n=5376,mult=10,sample=1,base_ms=2.140834,candidate_ms=1.975208,after_ms=1.773875
+T5g29,q=32,k=16384,n=5376,mult=10,sample=2,base_ms=1.695458,candidate_ms=1.898625,after_ms=1.756833
+T5g29,q=32,k=16384,n=5376,mult=10,sample=3,base_ms=1.719000,candidate_ms=1.930250,after_ms=1.915458
+T5g29,q=32,k=16384,n=5376,mult=10,sample=4,base_ms=1.695208,candidate_ms=2.088167,after_ms=1.700750
+T5g29,q=32,k=16384,n=5376,mult=10,sample=5,base_ms=1.691958,candidate_ms=1.968125,after_ms=1.724875
+T5g29,q=32,k=16384,n=5376,mult=10,sample=6,base_ms=1.743000,candidate_ms=1.884250,after_ms=1.723500
+T5g29,q=32,k=16384,n=5376,mult=10,sample=7,base_ms=1.708750,candidate_ms=2.054042,after_ms=1.738000
+T5g29,q=32,k=16384,n=5376,mult=10,sample=8,base_ms=1.739667,candidate_ms=2.017958,after_ms=1.693250
+T5g29,q=32,k=16384,n=5376,mult=10,sample=9,base_ms=1.786125,candidate_ms=1.986250,after_ms=1.779625
+T5g29-shape,q=32,k=16384,n=5376,mult=10,base_ms=1.729698,candidate_ms=1.980729,aa_pct=2.315
+T5g29,q=32,k=21504,n=5376,mult=60,sample=0,base_ms=10.560875,candidate_ms=4.559542,after_ms=2.681625
+T5g29,q=32,k=21504,n=5376,mult=60,sample=1,base_ms=2.341042,candidate_ms=2.682750,after_ms=2.253750
+T5g29,q=32,k=21504,n=5376,mult=60,sample=2,base_ms=2.343958,candidate_ms=2.642000,after_ms=2.241875
+T5g29,q=32,k=21504,n=5376,mult=60,sample=3,base_ms=2.228375,candidate_ms=2.502583,after_ms=2.285042
+T5g29,q=32,k=21504,n=5376,mult=60,sample=4,base_ms=2.265000,candidate_ms=2.557750,after_ms=2.291708
+T5g29,q=32,k=21504,n=5376,mult=60,sample=5,base_ms=2.194167,candidate_ms=2.448458,after_ms=2.344250
+T5g29,q=32,k=21504,n=5376,mult=60,sample=6,base_ms=2.427917,candidate_ms=2.542042,after_ms=2.555083
+T5g29,q=32,k=21504,n=5376,mult=60,sample=7,base_ms=2.262208,candidate_ms=2.624875,after_ms=2.265750
+T5g29,q=32,k=21504,n=5376,mult=60,sample=8,base_ms=2.252667,candidate_ms=2.505500,after_ms=2.317458
+T5g29,q=32,k=21504,n=5376,mult=60,sample=9,base_ms=2.338417,candidate_ms=2.551375,after_ms=2.177875
+T5g29-shape,q=32,k=21504,n=5376,mult=60,base_ms=2.281708,candidate_ms=2.554563,aa_pct=4.126
+T5g29,q=32,k=5376,n=8192,mult=50,sample=0,base_ms=4.422833,candidate_ms=3.771125,after_ms=4.246750
+T5g29,q=32,k=5376,n=8192,mult=50,sample=1,base_ms=1.074417,candidate_ms=0.786875,after_ms=1.011000
+T5g29,q=32,k=5376,n=8192,mult=50,sample=2,base_ms=1.051750,candidate_ms=0.862875,after_ms=1.009667
+T5g29,q=32,k=5376,n=8192,mult=50,sample=3,base_ms=1.117042,candidate_ms=0.907750,after_ms=0.990625
+T5g29,q=32,k=5376,n=8192,mult=50,sample=4,base_ms=1.065500,candidate_ms=0.849083,after_ms=1.045042
+T5g29,q=32,k=5376,n=8192,mult=50,sample=5,base_ms=0.981625,candidate_ms=0.845458,after_ms=0.974125
+T5g29,q=32,k=5376,n=8192,mult=50,sample=6,base_ms=1.009125,candidate_ms=0.915792,after_ms=1.051792
+T5g29,q=32,k=5376,n=8192,mult=50,sample=7,base_ms=0.987042,candidate_ms=0.900791,after_ms=1.049833
+T5g29,q=32,k=5376,n=8192,mult=50,sample=8,base_ms=1.010500,candidate_ms=0.853375,after_ms=0.995625
+T5g29,q=32,k=5376,n=8192,mult=50,sample=9,base_ms=1.102125,candidate_ms=0.898208,after_ms=0.985000
+T5g29-shape,q=32,k=5376,n=8192,mult=50,base_ms=1.036708,candidate_ms=0.880542,aa_pct=4.112
+T5g29,q=32,k=5376,n=16384,mult=10,sample=0,base_ms=6.214208,candidate_ms=6.333542,after_ms=2.186500
+T5g29,q=32,k=5376,n=16384,mult=10,sample=1,base_ms=1.560042,candidate_ms=1.416667,after_ms=1.536917
+T5g29,q=32,k=5376,n=16384,mult=10,sample=2,base_ms=1.542125,candidate_ms=1.587333,after_ms=1.647000
+T5g29,q=32,k=5376,n=16384,mult=10,sample=3,base_ms=1.588917,candidate_ms=1.406959,after_ms=1.790250
+T5g29,q=32,k=5376,n=16384,mult=10,sample=4,base_ms=1.753000,candidate_ms=1.582542,after_ms=1.538750
+T5g29,q=32,k=5376,n=16384,mult=10,sample=5,base_ms=1.571250,candidate_ms=1.438000,after_ms=1.616583
+T5g29,q=32,k=5376,n=16384,mult=10,sample=6,base_ms=1.490000,candidate_ms=1.476250,after_ms=1.695625
+T5g29,q=32,k=5376,n=16384,mult=10,sample=7,base_ms=1.842125,candidate_ms=1.529542,after_ms=1.595625
+T5g29,q=32,k=5376,n=16384,mult=10,sample=8,base_ms=1.725625,candidate_ms=1.589792,after_ms=1.784125
+T5g29,q=32,k=5376,n=16384,mult=10,sample=9,base_ms=1.586542,candidate_ms=1.427875,after_ms=1.744375
+T5g29-shape,q=32,k=5376,n=16384,mult=10,base_ms=1.655667,candidate_ms=1.502896,aa_pct=10.697
+T5g29,q=32,k=5376,n=21504,mult=120,sample=0,base_ms=7.352917,candidate_ms=7.861500,after_ms=2.097583
+T5g29,q=32,k=5376,n=21504,mult=120,sample=1,base_ms=1.638792,candidate_ms=2.543292,after_ms=2.215375
+T5g29,q=32,k=5376,n=21504,mult=120,sample=2,base_ms=1.833333,candidate_ms=1.880958,after_ms=1.654417
+T5g29,q=32,k=5376,n=21504,mult=120,sample=3,base_ms=3.186125,candidate_ms=3.455875,after_ms=2.058292
+T5g29,q=32,k=5376,n=21504,mult=120,sample=4,base_ms=1.788750,candidate_ms=2.091375,after_ms=2.254167
+T5g29,q=32,k=5376,n=21504,mult=120,sample=5,base_ms=2.207667,candidate_ms=1.905208,after_ms=1.764500
+T5g29,q=32,k=5376,n=21504,mult=120,sample=6,base_ms=1.936333,candidate_ms=2.507542,after_ms=2.445250
+T5g29,q=32,k=5376,n=21504,mult=120,sample=7,base_ms=1.924208,candidate_ms=1.874208,after_ms=2.398042
+T5g29,q=32,k=5376,n=21504,mult=120,sample=8,base_ms=1.959000,candidate_ms=1.907042,after_ms=1.779750
+T5g29,q=32,k=5376,n=21504,mult=120,sample=9,base_ms=1.701209,candidate_ms=2.867792,after_ms=1.799708
+T5g29-shape,q=32,k=5376,n=21504,mult=120,base_ms=2.003771,candidate_ms=2.299458,aa_pct=22.669
+T5g29-total,q=32,base_ms=570.292,candidate_ms=616.415,gain_pct=-8.088,weighted_aa_pct=8.918
+test k4_16x64_four_group_q24_q28_q32_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 7.79s
+

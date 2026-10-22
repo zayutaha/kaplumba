@@ -821,3 +821,19 @@ the actual production-entry identity assertion (observed 14 versus expected
 66.544%/64.958% slower and Q16 was 76.162%/72.017% slower. Remove the kernel,
 pipeline, selector and tests; retain evidence in `evidence/k4-16x64-k128-*`.
 No model was loaded and no default changed.
+
+## T5g29 results — 16x64 at Q24/Q28/Q32 rejected
+
+Temporarily widened only the forced 16x64/4SG selector from Q≤16 to Q≤32 and
+extended exactness/timing probes to ordinary rendered turn sizes. At Q24/Q28/Q32
+the candidate matched raw and finalized output bits over all eight checkpoint
+projection shapes; Q33 fell back. Two weighted hot-protocol A/B/A runs used
+rotating packed buffers and ten samples per shape. Gains were -3.947%/-2.765%
+at Q24, -2.061%/+0.728% at Q28, and +1.840%/-8.088% at Q32. A/A spreads were
+4.797–8.953%, so no candidate gain qualified. The first Q28 baseline result was
+an outlier (906.694 ms); the repeat was 541.042 ms. A fail-first selector
+restriction caused the test to fail with observed variant 1 vs expected 14.
+Restored Q≤16 eligibility and removed the Q24/Q28/Q32 test/probe. No model was
+loaded and no default changed. Raw logs and summary are in
+`evidence/k4-16x64-q24-q28-q32*`. The <300 ms end-to-end TTFT criterion remains
+unmet.

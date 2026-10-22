@@ -636,6 +636,12 @@ candidate fixture evidence is being frozen in T5a.
     shapes, rotating packed buffers, ten interleaved A/B/A samples, fail-first
     route assertion, and the `max(5%, weighted A/A)` gate at every Q.
     No model load or default change.
+  - Result: exactness passed at Q24/Q28/Q32; Q33 fell back, and deliberate
+    selector restriction failed at the expected dispatch assertion. Two runs
+    showed candidate gains of -3.9%/-2.8% (Q24), -2.1%/+0.7% (Q28), and
+    +1.8%/-8.1% (Q32), each within or below A/A spread. Removed the temporary
+    widened eligibility and probe. Evidence:
+    `evidence/k4-16x64-q24-q28-q32.md`. Commit: pending.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
