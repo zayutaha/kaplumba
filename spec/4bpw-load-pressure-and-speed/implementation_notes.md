@@ -1224,3 +1224,11 @@ failure evidence are in `evidence/t15/summary.md` and `evidence/t15/`. Release
 test executable SHA-256 is
 `0a620d2a0291215c3319796877b2d6983b1ffd08e9ad32d61bd0b49b63f405c4`.
 Implementation commit: `b4037f75`.
+# T16 long-history attention profile
+
+- Added `crates/engine/tests/k4_long_history_attention_profile.rs`; it force-loads the installed Gxma 4-bit checkpoint, prefills 19,872 tokens, clears the process profile accumulator, and runs one token at position 19,872 with `KAPLUMBA_DECODE_PROFILE=kernel`, warmup 0.
+- `DecoderLayer::run_attention` now stamps the diagnostic label `full_attention` or `sliding_attention` from `LayerConfig.full_attention`. This changes attribution text only; dispatches, math, and selectors are untouched. The Gxma config has full layers 5, 11, …, 59 (10 layers) and 50 sliding layers with a 1,024-token window.
+- Clean forced release run passed: one profile step, 88.665 ms stamped own time; full attention 8.572 ms / 9.67%; sliding attention 6.515 ms / 7.35%; combined 15.087 ms / 17.02%. Kernel-profile span was 217.726 ms and is instrumentation-distorted, not a decode rate. Both paths merit exactness-preserving mechanism research; no shader candidate or throughput claim yet.
+- All eligible weight pages pinned on clean run: 16,059,351,040/16,059,351,040 bytes. The admission gate reported `safe_context=0`; explicit force load completed as requested. The earlier unreset profile recorded two steps and 10.04% combined attention share; not used for the result.
+- Command and complete output: `evidence/t16/profile.log`; extracted results and limitations: `evidence/t16/summary.md`. Run uses `scripts/gpuq try --`; do not launch another model concurrently.
+- Candidate screen: `crates/engine/tests/attention_decode_flash_matches_split.rs` allows 5e-3 FP16 error because MMA changes summation order, so it cannot meet bit-identical logits. `spec/decode-18tps-sustained/implementation_notes.md` reports the query-head single-pass path is 8.2x slower than split-combine at 1,024 keys and fewer split-KV workgroups were slower at long history. No exact, supported attention mechanism is available to implement without new evidence; preserve the current route.

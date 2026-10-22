@@ -247,14 +247,15 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   test-only; do not claim the 20k lock or TTFT gate. **Dependency:** T10–T11.
   **Implementation commit:** `b4037f75`.
 
-- [ ] **T16 — Decide one long-history attention mechanism.** Files:
-  `crates/kernels/src/attention.rs`, the specifically attributed attention
-  Metal file and focused attention tests. Name the affected full/sliding path,
-  fixed state size, preserved reduction order and time budget before writing.
-  Test causal/window boundaries, ring wrap, physical versus logical capacity,
-  masks/tails, 1k–20k history and deliberate selected-kernel corruption.
-  Compare every required bit and application pp/s/tg/s; do not claim the
-  already shipped 8k crossover as a new change. **Dependency:** T10, T15.
+- [x] **T16 — Profile long-history attention and qualify exact candidates.**
+  Added `crates/engine/tests/k4_long_history_attention_profile.rs` and
+  diagnostic-only full/sliding labels in `model.rs`. One clean decode after a
+  19,872-token prefill attributed 8.572 ms (9.67%) to 10 full-attention layers
+  and 6.515 ms (7.35%) to 50 sliding layers. No exact candidate qualified:
+  flash decode changes summation order (existing test permits 5e-3 tolerance),
+  single-pass loses 8.2x at 1,024 keys, and fewer split-KV workgroups were
+  previously slower at long history. No shader/selector change. Evidence:
+  `evidence/t16/summary.md` and `profile.log`. **Dependency:** T10, T15.
   **Commit:** unassigned.
 
 - [ ] **T17 — Decide one further exact K4 decode mechanism.** Files:

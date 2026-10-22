@@ -292,6 +292,24 @@ IDs at all five lengths; tok/s gains were 11.04%, 10.41%, 9.57%, 8.84%, and
 or default changes. This completes the research decision; it does not pass the
 physical-fit/lock gate. See `evidence/t15/summary.md`.
 
+### T16 attention work budget before any shader edit
+
+Profile one ordinary K4 decode step after a 19,872-token prefill using the
+existing `KAPLUMBA_DECODE_PROFILE=kernel` path and zero warmup. The clean
+single-step result attributed 8.572 ms (9.67%) to full attention and 6.515 ms
+(7.35%) to sliding attention, 17.02% combined of 88.665 ms stamped kernel-own
+time. The profiler wall/span is instrumentation-distorted, not an unprofiled
+rate. No exact candidate was justified: the decode-flash alternative changes
+summation order and its existing test accepts 5e-3 FP16 tolerance, which fails
+the bit-identical-logit restriction; the measured single-pass attention
+alternative is beneficial only at 64 keys and is 8.2x slower than split
+attention at 1,024 keys; and previous M4 measurements found fewer split-KV
+workgroups slower at long history. Keep both production attention paths
+unchanged pending a new exact mechanism. The diagnostic labels distinguish
+full and sliding layers from the checkpoint config without changing math or
+routing. Prefill attention stays online-softmax O(L) and must never materialize
+an O(L²) score matrix.
+
 Use the same frozen production route and exact weights in A and B. Fresh
 processes are necessary for env settings cached in `OnceLock`; in-process
 overrides must traverse the same production selector. Record actual dispatch

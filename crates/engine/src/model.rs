@@ -2568,7 +2568,15 @@ impl DecoderLayer {
                     .encode_online_attention(encoder, attention_request)?;
             }
         }
-        profile.stamp(encoder, &format!("{}attention", prefix()))?;
+        // Preserve the checkpoint attention kind in attribution-only reports so
+        // long-history profiles can separate the 10 full layers from 50 sliding
+        // layers without inferring type from timing or dispatch counts.
+        let attention_label = if self.config.full_attention {
+            "full_attention"
+        } else {
+            "sliding_attention"
+        };
+        profile.stamp(encoder, &format!("{}{attention_label}", prefix()))?;
         timer.lap("attention");
 
         if sliding_history {
