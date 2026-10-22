@@ -684,7 +684,7 @@ candidate fixture evidence is being frozen in T5a.
 - [ ] **T5g33 — Measure 48x64 Direct-A at frozen prompt sizes**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence and notes.
   - Intent: compare existing exact 48x64/6SG Direct-A with 64x64/8SG Direct-A
-    at Q33/Q34/Q38/Q39/Q41/Q43/Q44/Q46/Q51; no default change.
+    at Q33/Q34/Q36/Q38/Q39/Q41/Q43/Q44/Q46; verify Q51 falls back; no default.
   - Verify: all eight checkpoint shapes, raw/final bits, packed guards,
     dispatch identity, fail-first mutation, rotating buffers and two ten-sample
     weighted A/B/A runs. Retain only query sizes clearing

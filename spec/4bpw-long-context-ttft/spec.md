@@ -233,8 +233,9 @@ feasibility remain unproven. Research evidence is in
     510–522 ms for synthetic projections; it remains forced-only pending a
     safe full-model A/B. See `evidence/k4-24x64-q24.md`.
 33. **Measure the existing 48x64/6SG Direct-A route at frozen prompt sizes.**
-    Compare it with the exact 64x64/8SG Direct-A route at Q33/Q34/Q38/Q39/Q41/
-    Q43/Q44/Q46/Q51 over the eight checkpoint shapes. Keep the complete K4
+    Compare it with the exact 64x64/8SG Direct-A route at Q33/Q34/Q36/Q38/Q39/
+    Q41/Q43/Q44/Q46 over the eight checkpoint shapes. At Q51, confirm it falls
+    back since the 48-row selector is ineligible. Keep the complete K4
     accumulation and finalization, use rotating packed buffers, verify raw and
     final bits and dispatch identity, and run two ten-sample weighted A/B/A
     sweeps. The candidate remains forced-only unless each relevant query clears
