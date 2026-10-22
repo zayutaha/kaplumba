@@ -40,8 +40,8 @@ use half::f16;
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
-    GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_16X64_4SG,
-    GEMM_MMA_VARIANT_K4_16X64_8SG, GEMM_MMA_VARIANT_K4_24X64_6SG,
+    GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_8X32_4SG,
+    GEMM_MMA_VARIANT_K4_16X64_4SG, GEMM_MMA_VARIANT_K4_16X64_8SG, GEMM_MMA_VARIANT_K4_24X64_6SG,
     GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A, GEMM_MMA_VARIANT_K4_32X32_4SG,
     GEMM_MMA_VARIANT_K4_32X64_2SG, GEMM_MMA_VARIANT_K4_32X64_4SG,
     GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_48X64_6SG_DIRECT_A,
@@ -88,6 +88,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_K4_32X32_4SG => "k4_32x32_4sg",
         GEMM_MMA_VARIANT_K4_16X64_4SG => "k4_16x64_4sg",
         GEMM_MMA_VARIANT_K4_16X64_8SG => "k4_16x64_8sg",
+        GEMM_MMA_VARIANT_K4_8X32_4SG => "k4_8x32_4sg",
         GEMM_MMA_VARIANT_K4_24X64_6SG => "k4_24x64_6sg",
         GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A => "k4_24x64_6sg_direct_a",
         GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL => "k4_32x64_4sg_tail",
@@ -938,6 +939,96 @@ fn k4_16x64_small_group_tiles_preserve_bits_at_q14_q16() {
         1,
     );
     assert_eq!(fallback_8sg.dispatched, GEMM_MMA_VARIANT_128X64);
+    clear_gemm_mma_variant();
+}
+
+#[test]
+fn k4_8x32_four_group_tile_preserves_bits_on_short_query_shapes() {
+    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(kernels) = kernels() else { return };
+    let shapes = [
+        (5376usize, 2048usize),
+        (5376, 4096),
+        (8192, 5376),
+        (16384, 5376),
+        (21504, 5376),
+        (5376, 8192),
+        (5376, 16384),
+        (5376, 21504),
+    ];
+    let rate = Exl3Rate::Integer(4);
+    for queries in [1usize, 7, 8, 9, 14, 16, 24, 25, 31, 32] {
+        for &(in_features, out_features) in &shapes {
+            let input = activations(queries, in_features);
+            let input_signs = signs(in_features, 7);
+            let output_signs = signs(out_features, 5);
+            let payload = packed_words(
+                in_features / 16 * (out_features / 16),
+                rate,
+                (in_features as u64).rotate_left(9)
+                    ^ out_features as u64
+                    ^ (queries as u64).rotate_left(21),
+            );
+            let mut packed = vec![0xA55A; 16];
+            packed.extend_from_slice(&payload);
+            packed.extend_from_slice(&[0x5AA5; 16]);
+            let baseline = run_layout_with_offset(
+                &kernels,
+                GEMM_MMA_VARIANT_K4_32X64_4SG,
+                &packed,
+                &input,
+                &input_signs,
+                &output_signs,
+                queries,
+                in_features,
+                out_features,
+                rate,
+                1,
+                32,
+            );
+            assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
+            let candidate = run_layout_with_offset(
+                &kernels,
+                GEMM_MMA_VARIANT_K4_8X32_4SG,
+                &packed,
+                &input,
+                &input_signs,
+                &output_signs,
+                queries,
+                in_features,
+                out_features,
+                rate,
+                1,
+                32,
+            );
+            assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_8X32_4SG);
+            assert_eq!(
+                candidate.raw_bits, baseline.raw_bits,
+                "raw Q={queries} K={in_features} N={out_features}"
+            );
+            assert_eq!(
+                candidate.output, baseline.output,
+                "final Q={queries} K={in_features} N={out_features}"
+            );
+        }
+    }
+    let queries = 33usize;
+    let in_features = 256usize;
+    let out_features = 256usize;
+    let fallback = run_layout(
+        &kernels,
+        GEMM_MMA_VARIANT_K4_8X32_4SG,
+        &packed_words(in_features / 16 * (out_features / 16), rate, 0x8_32_33),
+        &activations(queries, in_features),
+        &signs(in_features, 7),
+        &signs(out_features, 5),
+        queries,
+        in_features,
+        out_features,
+        rate,
+        1,
+    );
+    assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
     clear_gemm_mma_variant();
 }
 #[test]

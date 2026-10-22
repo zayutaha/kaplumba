@@ -20,3 +20,16 @@ kaplumba-kernels --test tile_mma_variants
 k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits -- --exact
 --nocapture` passed 1/1 and constructed all pipelines including the candidate.
 Candidate-specific correctness, dispatch sabotage, and timing remain pending.
+
+## T2 correctness and dispatch
+
+Candidate exactness test compares the 8x32 route against 32x64/4SG at
+Q=1,7,8,9,14,16,24,25,31,32 for all eight installed checkpoint K/N shapes.
+Raw FP32 and finalized FP16 bits match; packed data starts at byte offset 32,
+the harness checks output canaries, and Q33 forced candidate selection falls
+back to variant 1. A fail-first mutation changed the candidate's selected
+variant ID to baseline; the test failed at its actual dispatch assertion with
+`left: 1, right: 22`. After reverting, exactness passed again. The entire
+non-ignored `tile_mma_variants` suite passed: 19 passed, 12 ignored, 41.94 s.
+Logs: `evidence/fail-first.log`, `evidence/exactness.log`. T3 weighted timing
+remains pending.

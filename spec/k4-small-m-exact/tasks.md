@@ -7,10 +7,16 @@
   - Result: added forced-only variant 22, K4/MCG-gated and limited to Q≤32
     with N divisible by 32. Pipeline construction and the existing K4 decode
     exactness test passed (1/1); no buffer was added. Commit: pending.
-- [ ] **T2 — Prove exactness, bounds, and actual dispatch**
+- [x] **T2 — Prove exactness, bounds, and actual dispatch**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, candidate kernel if corrections are needed.
   - Intent: validate all eight checkpoint projection shapes, query tile boundaries, packed offsets, guards, output bounds, raw/final bits, and production dispatch.
   - Verify: run fail-first mutation and clean test suite through `scripts/gpuq try --`; record the diagnosable failure and restored pass.
+  - Result: raw FP32 and finalized FP16 bits matched across all eight checkpoint
+    shapes at Q=1,7,8,9,14,16,24,25,31,32 with packed offset 32 and canary
+    guards; Q33 fell back. Fail-first selector mutation failed with observed
+    variant 1, expected 22. Full tile suite: 19 passed, 12 ignored. Evidence:
+    `evidence/fail-first.log`, `evidence/exactness.log`.
+  - Commit: pending.
 - [ ] **T3 — Measure weighted short-query performance**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence, task notes.
   - Intent: compare with 32x64/4SG over Q=14,16,24,26,28,29,32 using two independent weighted rotating-buffer A/B/A runs.
