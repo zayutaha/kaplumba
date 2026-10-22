@@ -1010,30 +1010,35 @@ fn k4_24x64_six_group_tile_preserves_bits_at_q24() {
             1,
             32,
         );
-        let candidate = run_layout_with_offset(
-            &kernels,
-            GEMM_MMA_VARIANT_K4_24X64_6SG,
-            &packed,
-            &input,
-            &input_signs,
-            &output_signs,
-            queries,
-            in_features,
-            out_features,
-            rate,
-            1,
-            32,
-        );
         assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
-        assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_24X64_6SG);
-        assert_eq!(
-            candidate.raw_bits, baseline.raw_bits,
-            "raw mismatch K={in_features} N={out_features}"
-        );
-        assert_eq!(
-            candidate.output, baseline.output,
-            "final mismatch K={in_features} N={out_features}"
-        );
+        for variant in [
+            GEMM_MMA_VARIANT_K4_24X64_6SG,
+            GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
+        ] {
+            let candidate = run_layout_with_offset(
+                &kernels,
+                variant,
+                &packed,
+                &input,
+                &input_signs,
+                &output_signs,
+                queries,
+                in_features,
+                out_features,
+                rate,
+                1,
+                32,
+            );
+            assert_eq!(candidate.dispatched, variant);
+            assert_eq!(
+                candidate.raw_bits, baseline.raw_bits,
+                "variant={variant} raw mismatch K={in_features} N={out_features}"
+            );
+            assert_eq!(
+                candidate.output, baseline.output,
+                "variant={variant} final mismatch K={in_features} N={out_features}"
+            );
+        }
     }
     let fallback = run_layout(
         &kernels,

@@ -667,6 +667,9 @@ offset/guards, output bounds, rotating weights and two weighted ten-sample
 A/B/A runs. Require `max(5%, weighted A/A spread)`; no model load/default
 change.
 
+Outcome: variant 10 lost about 70% at Q24 and was not retained for this query
+size. Its Q24 bit-exactness coverage remains; see T5g37 evidence.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

@@ -749,13 +749,19 @@ candidate fixture evidence is being frozen in T5a.
     18 passed, 11 ignored. Evidence: `evidence/k4-24x64-8sg-{fail-first,run1,
     run2,clean-suite}.log`.
   - Commit: `bc994ada`.
-- [ ] **T5g37 — Recheck 64x64 tail at Q24**
+- [x] **T5g37 — Recheck 64x64 tail at Q24**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence and notes.
   - Intent: compare the existing exact 64x64/8SG tail route with 24x64/6SG at
     Q24; test whether one sweep plus empty-row skips reduces first-turn work.
   - Verify: exact raw/final bits, offset/guards, bounds, actual dispatch,
     fail-first route mutation, two weighted rotating-buffer A/B/A runs, and
     the `max(5%, weighted A/A)` gate. No model load/default change.
+  - Result: exact raw/final bits passed at Q24 across all eight shapes with
+    offset/guards; fail-first mutation failed with observed fallback 1, expected
+    variant 10. Two weighted runs lost 69.381% and 70.915% (A/A 4.185%/6.373%).
+    Removed the timing probe; retained Q24 exactness coverage. Full suite:
+    18 passed, 11 ignored; formatting passed. Evidence:
+    `evidence/k4-64x64-tail-q24-{fail-first,run1,run2,clean-suite}.log`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

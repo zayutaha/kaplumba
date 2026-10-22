@@ -951,3 +951,18 @@ probe. Full tile suite after cleanup: 18 passed, 11 ignored in 30.12 s. No
 model load/default change. Evidence: `evidence/k4-24x64-8sg-fail-first.log`,
 `evidence/k4-24x64-8sg-run1.log`, `evidence/k4-24x64-8sg-run2.log`,
 `evidence/k4-24x64-8sg-clean-suite.log`.
+
+## T5g37 results — 64x64 tail route rejected at Q24
+
+Compared existing exact 64x64/8SG tail variant 10 against 24x64/6SG at Q24.
+Raw/final bits matched across all eight projection shapes with packed offset 32
+and guards. Restricting the route to Q<=16 failed dispatch with fallback 1 vs
+expected 10. Two weighted ten-sample rotating-buffer A/B/A runs were decisive
+losses: -69.381% (A/A 4.185%) and -70.915% (A/A 6.373%). The ignored timing
+probe was removed; Q24 exactness coverage remains in the 24x64 correctness test.
+Full suite after cleanup: 18 passed, 11 ignored in 29.47 s; formatting passed.
+No model load/default change. Evidence:
+`evidence/k4-64x64-tail-q24-fail-first.log`,
+`evidence/k4-64x64-tail-q24-run1.log`,
+`evidence/k4-64x64-tail-q24-run2.log`,
+`evidence/k4-64x64-tail-q24-clean-suite.log`.
