@@ -165,7 +165,8 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   pressure-limited. A/B/A output was identical; default timeline route remained
   pipelined and reported 31 submitted forwards for 32 emitted tokens.
   Full tests, separate GEMV/kernel diagnostics and mutation failures are in
-  `evidence/t10/summary.md`. **Dependency:** T9 verdict. **Commit:** pending.
+  `evidence/t10/summary.md`. **Dependency:** T9 verdict. **Commit:**
+  `549a4ae7`.
 
 - [ ] **T10b — Force server chat loading past OS memory estimates.** Files:
   `crates/server/src/worker.rs` and focused server/engine tests. The CLI already

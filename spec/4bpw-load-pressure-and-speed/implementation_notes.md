@@ -1010,3 +1010,4 @@ must never gate interactive chat load attempts. CLI chat already uses the force
 path; server worker still uses `load_from_dir` and can refuse at admission. This
 discrepancy is isolated as T10b, with product changes deferred until T10's
 commit. Server force behavior must keep partial-lock and OS errors visible.
+T10 implementation/evidence commit: `549a4ae7`.
