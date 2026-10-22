@@ -38,3 +38,9 @@ Data flow remains: existing transformed activation buffer + packed EXL3 K4 bytes
 | Exact bits, bounds, offsets, tails, fail-first dispatch | T2 |
 | Weighted synthetic performance gate and candidate removal/retention | T3 |
 | Full-model TTFT qualification when safe | T4 |
+
+## Outcome
+
+T5g40's 8x32/4SG candidate was exact and improved Q14/Q16, but lost decisively
+for Q24–32. It was removed with its selector and tests. See
+`evidence/results.md`. The under-300 ms parent TTFT goal remains unmet.
