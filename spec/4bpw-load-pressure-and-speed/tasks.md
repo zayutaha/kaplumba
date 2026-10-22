@@ -189,8 +189,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   long history; prove route/cap mutation sensitivity and full-model exact
   logits. Short and 7.2k-history A/B/A showed no gain beyond A/A noise, so
   remove the production override and retain the existing cap-50 behavior plus
-  telemetry. **Dependency:** T10. **Implementation commit:** pending; the
-  immediately following checklist-record commit will add its hash.
+  telemetry. **Dependency:** T10. **Implementation commit:** `c31a8f6e`.
 
 - [ ] **T12 — Qualify deferred decode submission.** Files:
   `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs`, focused engine
