@@ -667,7 +667,7 @@ candidate fixture evidence is being frozen in T5a.
     5.5–6.3% A/A spread. The deliberate fallback mutation failed as expected.
     Removed the temporary probe; full suite passed 17/17 (9 ignored). Evidence:
     `evidence/k4-tail-skip-q24.md`. Commit: `2cb56d7e`.
-- [ ] **T5g32 — Evaluate a 24-row K4 tile**
+- [x] **T5g32 — Evaluate a 24-row K4 tile**
   - Files: K4 Metal kernel, `linear.rs`, tile-variant tests, evidence and notes.
   - Intent: forced-only 24x64/6SG tile for exact Q24 row coverage; leave normal
     dispatch unchanged.
@@ -675,6 +675,11 @@ candidate fixture evidence is being frozen in T5a.
     and guards, actual dispatch and fail-first mutation, then two ten-sample
     weighted rotating-buffer A/B/A runs. Retire unless both clear
     `max(5%, weighted A/A)`.
+  - Result: exactness passed at Q24 across all eight shapes; Q25 fell back and
+    deliberate selector restriction failed with observed/expected variants
+    1/16. Two weighted runs gained 13.85%/14.02% against 4.79%/3.77% A/A.
+    Full tile suite passed 18/18 (10 ignored). Candidate remains forced-only;
+    no model-level result. Evidence: `evidence/k4-24x64-q24.md`. Commit: pending.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

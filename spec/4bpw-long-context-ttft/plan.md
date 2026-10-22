@@ -592,6 +592,9 @@ staging and finalizer. Validate production dispatch and exact raw/final output
 bits at Q24 across eight checkpoint shapes and offset/guard cases, then run
 two weighted rotating-buffer A/B/A sweeps. Remove if it misses
 `max(5%, weighted A/A)`; automatic selection remains unchanged.
+Result: exactness passed across all eight shapes; two weighted runs gained
+13.846% and 14.018% (A/A 4.791% and 3.771%). Keep the candidate forced-only;
+no model-level TTFT is proven. Evidence: `evidence/k4-24x64-q24.md`.
 
 ### T5g23 — Hot-protocol short-query sweep
 

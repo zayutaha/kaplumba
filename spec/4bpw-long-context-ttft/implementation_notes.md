@@ -866,3 +866,17 @@ observed variant 1 versus expected 9. The temporary probe was removed; no
 production code/default changed. Full tile suite passed 17/17, 9 ignored, in
 27.66 s; formatting passed. No model load. Evidence:
 `evidence/k4-tail-skip-q24*`.
+
+## T5g32 results — exact-row 24x64/6SG tile
+
+Added forced-only `linear_gemm_mma_k4_24x64_6sg`: six SIMD groups cover
+three 8-row fragments by two 32-column fragments. The tile computes Q24 exactly
+in one weight sweep. Raw/final bits matched standard 32x64/4SG over all eight
+checkpoint shapes with packed offset/guards; Q25 fell back. Selector sabotage
+made exactness fail with observed variant 1 versus expected 16. Two weighted
+hot A/B/A runs with two rotating buffers and ten samples/shape measured
+13.846% and 14.018% gains; weighted A/A was 4.791% and 3.771%. Full tile suite:
+18 passed, 0 failed, 10 ignored in 29.52 s; formatting passed. This remains a
+forced-only synthetic result: no model loaded, no full TTFT claim/default
+change; candidate projection totals 510–522 ms. Evidence:
+`evidence/k4-24x64-q24*`.

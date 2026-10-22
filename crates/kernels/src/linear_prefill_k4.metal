@@ -181,6 +181,111 @@ kernel void linear_gemm_mma_k4_32x64_2sg(
     KAPLUMBA_MMA_STORE(acc15, 8u, 7u);
 #undef KAPLUMBA_MMA_STORE
 }
+// Forced-only T5g32 tile for exactly 24 live query rows: six SIMD groups cover
+// three 8-row fragments by two 32-column fragments.
+kernel void linear_gemm_mma_k4_24x64_6sg(
+    const device ushort *packed [[buffer(0)]],
+    const device half *input [[buffer(1)]],
+    device float *output [[buffer(2)]],
+    constant LinearParams &params [[buffer(3)]],
+    uint tid [[thread_index_in_threadgroup]],
+    uint2 group [[threadgroup_position_in_grid]]) {
+    constexpr uint KCHUNK = 64u;
+    constexpr uint QTILE = 24u;
+    constexpr uint OUTS = 32u;
+    constexpr uint BSTRIDE = 72u;
+    constexpr uint NTILES = 4u;
+    constexpr uint SGROUPS = 6u;
+    constexpr uint THREADS = SGROUPS * 32u;
+    constexpr uint WORD_COUNT = 32u;
+    const uint sgid = tid / 32u;
+    const uint lane = tid & 31u;
+    const uint lane_fm = (lane >> 2 & 4u) + (lane >> 1 & 3u);
+    const uint lane_fn = (lane >> 2 & 2u) << 1 | (lane & 1u) << 1;
+    const uint row_group = sgid >> 1u;
+    const uint n_group = sgid & 1u;
+
+    threadgroup half bstage[KCHUNK * BSTRIDE];
+    threadgroup half astage[QTILE * KCHUNK];
+    simdgroup_float8x8 acc0, acc1, acc2, acc3;
+    acc0.thread_elements()[0] = 0.0f; acc0.thread_elements()[1] = 0.0f;
+    acc1.thread_elements()[0] = 0.0f; acc1.thread_elements()[1] = 0.0f;
+    acc2.thread_elements()[0] = 0.0f; acc2.thread_elements()[1] = 0.0f;
+    acc3.thread_elements()[0] = 0.0f; acc3.thread_elements()[1] = 0.0f;
+
+    for (uint kbase = 0u; kbase < params.in_features; kbase += KCHUNK) {
+        for (uint i = tid; i < QTILE * KCHUNK; i += THREADS) {
+            const uint row = i / KCHUNK;
+            const uint kk = i % KCHUNK;
+            const uint query = group.y * QTILE + row;
+            astage[i] = query < params.queries
+                ? input[query * params.in_features + kbase + kk]
+                : half(0.0f);
+        }
+        // There are four K16 x four N16 packed tiles per KCHUNK. Assign those
+        // 16 independent decode jobs cyclically across the six SIMD groups.
+        for (uint task = sgid; task < (KCHUNK / 16u) * NTILES; task += SGROUPS) {
+            const uint kt = task / NTILES;
+            const uint nt = task % NTILES;
+            const uint gbase = mma_tile_gbase(kbase / 16u + kt,
+                group.x * NTILES + nt, params, WORD_COUNT);
+            const uint prev = trellis_word(packed + gbase, (lane + 31u) & 31u);
+            const uint cur = trellis_word(packed + gbase, lane);
+            const ulong window = (ulong(prev) << 32) | ulong(cur);
+            const uint r0 = (lane & 3u) * 2u;
+            const uint c0 = lane >> 2u;
+            #pragma unroll
+            for (uint j = 0u; j < 4u; ++j) {
+                const uint rr = kt * 16u + r0 + (j & 1u) + ((j >> 1u) << 3u);
+                #pragma unroll
+                for (uint dc = 0u; dc < 2u; ++dc) {
+                    const uint i = j + 4u * dc;
+                    const uint state = uint((window >> (28u - 4u * i)) & 0xffffu);
+                    uint v = state * 0xCBAC1FEDu;
+                    v = 0x3b603b60u ^ (v & 0x8fff8fffu);
+                    bstage[rr * BSTRIDE + nt * 16u + c0 + dc * 8u] =
+                        half(float(as_type<half>((ushort)v) +
+                                   as_type<half>((ushort)(v >> 16))));
+                }
+            }
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        for (uint step = 0u; step < KCHUNK / 8u; ++step) {
+            const uint k8 = step * 8u;
+            simdgroup_half8x8 x, y0, y1, y2, y3;
+            simdgroup_load(x, astage + row_group * 8u * KCHUNK + k8, KCHUNK);
+            const threadgroup half *bs = bstage + k8 * BSTRIDE;
+            const uint nbase = n_group * OUTS;
+            simdgroup_load(y0, bs + nbase + 0u, BSTRIDE);
+            simdgroup_load(y1, bs + nbase + 8u, BSTRIDE);
+            simdgroup_load(y2, bs + nbase + 16u, BSTRIDE);
+            simdgroup_load(y3, bs + nbase + 24u, BSTRIDE);
+            simdgroup_multiply_accumulate(acc0, x, y0, acc0);
+            simdgroup_multiply_accumulate(acc1, x, y1, acc1);
+            simdgroup_multiply_accumulate(acc2, x, y2, acc2);
+            simdgroup_multiply_accumulate(acc3, x, y3, acc3);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+
+    const uint rbase = group.y * QTILE + row_group * 8u;
+    const uint cbase = group.x * 64u + n_group * OUTS;
+#define KAPLUMBA_MMA_STORE_24X64(acc, chunk)                                      \
+    {                                                                             \
+        const uint r = rbase + lane_fm;                                            \
+        if (r < params.queries) {                                                 \
+            const uint c = cbase + 8u * (chunk) + lane_fn;                       \
+            output[r * params.out_features + c] = (acc).thread_elements()[0];     \
+            output[r * params.out_features + c + 1u] = (acc).thread_elements()[1]; \
+        }                                                                         \
+    }
+    KAPLUMBA_MMA_STORE_24X64(acc0, 0u);
+    KAPLUMBA_MMA_STORE_24X64(acc1, 1u);
+    KAPLUMBA_MMA_STORE_24X64(acc2, 2u);
+    KAPLUMBA_MMA_STORE_24X64(acc3, 3u);
+#undef KAPLUMBA_MMA_STORE_24X64
+}
+
 kernel void linear_gemm_mma_k4_32x64_4sg(
     const device ushort *packed [[buffer(0)]],
     const device half *input [[buffer(1)]],

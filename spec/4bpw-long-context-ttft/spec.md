@@ -228,7 +228,10 @@ feasibility remain unproven. Research evidence is in
     finalization bit-for-bit. Compare against 32x64/4SG across all eight
     checkpoint shapes using two rotating buffers and two ten-sample weighted
     A/B/A runs. Keep only if both clear `max(5%, weighted A/A spread)`; no model
-    load/default change and no claim of sub-300 ms full-model TTFT.
+    load/default change and no claim of sub-300 ms full-model TTFT. It passed
+    exactness and two weighted runs (+13.85%, +14.02%) but still takes
+    510–522 ms for synthetic projections; it remains forced-only pending a
+    safe full-model A/B. See `evidence/k4-24x64-q24.md`.
 
 ## Acceptance criteria
 
