@@ -999,3 +999,12 @@ Removed the candidate kernel, dispatch route, timing probe, and correctness
 probe; retained logs. The cleaned tile suite passed 18 tests with 12 ignored.
 No model load/default change. Evidence:
 `evidence/k4-24x64-direct-a-k128-{fail-first,run1,run2,clean-suite}.log`.
+
+## T5g42 planning — compare the existing 8SG tile with chat route
+
+T5g34's 16x64/8SG variant 17 passed its forced-only synthetic gate against
+16x64/4SG at Q14/Q16, but that is not the interactive chat route. T5g24
+currently forces 32x64/4SG variant 7 for chat. T5g42 directly compares those
+existing exact kernels with the production-entry hot protocol before deciding
+whether variant 17 merits model-level qualification. Current memory pressure
+precludes a model run.

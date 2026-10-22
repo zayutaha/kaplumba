@@ -770,3 +770,15 @@ default dispatch change, or TTFT acceptance claim belongs to this task.
 | R24 interactive chat short-K4 route | T5g24 |
 | R25 16-row K4 first-turn tile | T5g25 |
 | R26 16-row K4 ordinary-turn query sizes | T5g29 |
+
+### T5g42 — Compare the qualified 16x64/8SG short tile with chat's current route
+
+T5g34 qualified forced-only variant 17 (16x64/8SG) against 16x64/4SG at Q14
+and Q16, but chat currently selects T5g24's 32x64/4SG variant 7. Compare
+variant 17 directly with variant 7 under the existing hot weighted protocol,
+with two packed weight buffers and ten interleaved A/B/A samples on all eight
+projection shapes. Preserve K4/MCG, exact output, and explicit dispatch checks.
+Require at least 5% gain beyond weighted A/A in both independent runs at both
+Q values. If it passes, retain only as forced-only pending a safe end-to-end
+model test; if it fails, remove the probe. No default routing change or model
+load under unsafe memory conditions.

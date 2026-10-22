@@ -827,3 +827,7 @@ candidate fixture evidence is being frozen in T5a.
   - Intent: prove all user targets together and preserve the 4 bpw parent gates.
   - Verify: short ≥15.8 tok/s, 16k/32k decode stability, TTFT, exactness, normal
     admission and no new swap, focused regression suite, and clean diff.
+- [ ] **T5g42 — Compare the short 16x64/8SG candidate against chat's current route**
+  - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence, implementation notes.
+  - Intent: determine whether the exact T5g34 variant 17 beats the current chat T5g24 32x64/4SG variant 7 at Q14/Q16.
+  - Verify: two independent ten-sample weighted A/B/A runs over all eight checkpoint shapes, explicit dispatch and raw/final bit equality, gain above max(5%, weighted A/A) at both queries in both runs; no model load/default change.
