@@ -1239,3 +1239,4 @@ Implementation commit: `b4037f75`.
 - T16's clean profile puts 43.545 ms (49.1% of stamped own time) in down/up/gate; q/o use another 14.102 ms. This is an attribution budget, not a stopwatch.
 - Existing exactness/speed screens close the current K4 candidates: SIMD rows changed 176,844 full-model logits (T13); fused QKV was bit-exact but +0.99% decode (T14); PV pipeline was +1.0% within A/B/A spread; Direct-A affects prefill and left 57,819,136 B unlocked at 19,872 tokens (T15).
 - No new mechanism with bit-identical logits, locked hot weights, and a plausible >5% application decode gain was identified. No kernel source or production route changed. See `evidence/t17/summary.md`.
+- T17 implementation/evidence commit: `c56917a3`.

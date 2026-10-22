@@ -266,7 +266,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   Direct-A is prefill-only and left 57,819,136 B of hot weights unlocked.
   Preserve the production decode route and do not write an unqualified shader.
   Evidence: `evidence/t17/summary.md`. **Dependency:** T10, T12, T14–T16.
-  **Commit:** unassigned.
+  **Implementation commit:** `c56917a3`; checklist record follows.
 
 - [ ] **T18 — Integrate only qualified changes and close the verdict.** Files:
   production selector files for retained candidates, focused regression tests,
