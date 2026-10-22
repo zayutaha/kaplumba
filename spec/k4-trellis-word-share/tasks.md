@@ -17,7 +17,7 @@
   - Intent: compare with 32x64/4SG at Q=14,16,24,26,28,29,32.
   - Verify: report per-shape medians/range/MAD, weighted totals and A/A spread; every Q must clear `max(5%, A/A)` in both runs.
   - Result: two independent weighted trials failed the gate at Q14–29 (candidate −0.8% to −5.4%). Q32 gained 0.14% and 3.36%, below A/A spread of 8.90% and 9.91%. Removed candidate kernel, dispatch, exactness/timing probe. Clean suite: 18 passed, 12 ignored. No model loaded because `gpuq status` showed 0.8 GiB top-unused and 4.2 GiB swap. Results: `evidence/results.md`; raw trials: `evidence/run1.log`, `evidence/run2.log`; cleanup suite: `evidence/cleanup-suite.log`.
-  - Commit: pending.
+  - Commit: .
 - [x] **T4 — End-to-end test if T3 passes and memory is healthy**
   - Files: evidence and notes; no default-route change.
   - Intent: measure whether the exact kernel advances the parent TTFT goal.
