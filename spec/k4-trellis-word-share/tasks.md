@@ -11,7 +11,7 @@
   - Verify: fail-first mutation fails at candidate dispatch identity, clean candidate test passes, full focused tile suite passes.
   - Result: raw/final bits matched for all eight projection shapes at Q=14,16,24,26,28,29,32 with packed offset and canaries. Q33 and K3 fall back. Fail-first mutation failed with observed variant 1, expected 23. Full tile suite: 19 passed, 12 ignored.
   - Evidence: `evidence/fail-first.log`, `evidence/exactness.log`, `evidence/clean-suite.log`.
-  - Commit: pending.
+  - Commit: `c4db7bd3`.
 - [ ] **T3 — Run two weighted A/B/A speed trials**
   - Files: ignored timing probe, evidence and notes; remove candidate source if gate fails.
   - Intent: compare with 32x64/4SG at Q=14,16,24,26,28,29,32.
