@@ -771,3 +771,25 @@ baseline dispatch failed with expected variant 14 versus observed 7. The
 mutation was restored. Kernel/pipeline/variant/probe were removed; raw logs
 and a concise result table remain in `evidence/k4-16x32-*`. No model was
 loaded. The 300 ms end-to-end TTFT requirement remains open.
+
+## T5g26 results — 16x64 K4 tile
+
+Added a forced-only 16x64/four-SIMD-group K4 tile. Each SIMD group owns a
+separate 16-column slice while all groups cover the same 16 query rows. The
+candidate preserves the K4 decoder, K order, MCG half conversion, FP32
+accumulator and finalizer. Exact raw/final bits passed at Q14/Q16 for all eight
+checkpoint projection shapes with packed offset 32 and guard words. Q17 falls
+back to the existing 128x64 baseline. Fail-first selector mutation failed at
+actual dispatch identity (observed variant 7, expected 14); a wrong output
+column mapping separately failed raw bits at Q14. Both were restored.
+
+Two hot model-like weighted A/B/A runs used two rotating identical packed
+buffers, ten samples per shape and the checkpoint multiplicities. Q14 gains
+were 27.950% and 27.435%; Q16 gains were 27.759% and 31.280%. Weighted A/A
+spreads ranged 2.552–3.282%. Candidate projection totals were 327–390 ms,
+still above the full 300 ms TTFT budget before other work. This is synthetic
+hot-cache evidence only. Full tile variant tests passed 17/17, 9 ignored, in
+27.63 s. No full model was loaded; status before tests showed <1 GiB top-unused
+and ~4.6 GiB system swap. The candidate remains forced-only pending full-chat
+A/B and exact-token/memory acceptance. Raw timing and fail-first evidence:
+`evidence/k4-16x64-*`.
