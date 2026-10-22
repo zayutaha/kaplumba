@@ -748,6 +748,7 @@ candidate fixture evidence is being frozen in T5a.
     so the candidate did not qualify and was removed. Full suite after cleanup:
     18 passed, 11 ignored. Evidence: `evidence/k4-24x64-8sg-{fail-first,run1,
     run2,clean-suite}.log`.
+  - Commit: `bc994ada`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
