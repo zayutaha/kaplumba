@@ -256,7 +256,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   single-pass loses 8.2x at 1,024 keys, and fewer split-KV workgroups were
   previously slower at long history. No shader/selector change. Evidence:
   `evidence/t16/summary.md` and `profile.log`. **Dependency:** T10, T15.
-  **Commit:** unassigned.
+  **Implementation commit:** `dc162095`; checklist record follows.
 
 - [ ] **T17 — Decide one further exact K4 decode mechanism.** Files:
   a named kernel in `crates/kernels/src/linear.metal` plus its focused test
