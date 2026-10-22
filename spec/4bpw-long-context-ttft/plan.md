@@ -579,7 +579,8 @@ the existing production-entry route and test only Q24 against 32x64/4SG, across
 the eight checkpoint shapes with rotating packed buffers, ten A/B/A samples per
 shape and exact raw/final checks. Repeat the weighted run once. Keep it
 forced-only unless both runs clear `max(5%, weighted A/A)`. No model or default
-change.
+change. Result: the tail-skip route lost 3.2–3.3% in both runs, so the
+temporary probe was removed; see `evidence/k4-tail-skip-q24.md`.
 
 ### T5g23 — Hot-protocol short-query sweep
 

@@ -656,13 +656,17 @@ candidate fixture evidence is being frozen in T5a.
     kernel, pipeline, selector and test; post-cleanup tile suite passed 17/17
     with 9 ignored. Evidence: `evidence/k4-register-b-results.md`. Commit:
     `fc71956e`.
-- [ ] **T5g31 — Measure tail skipping at Q24**
+- [x] **T5g31 — Measure tail skipping at Q24**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence and notes.
   - Intent: compare existing exact forced-only 32x64/4SG tail-skip with
     32x64/4SG at Q24, where it can skip a wholly invalid 8-row fragment.
   - Verify: all eight checkpoint shapes, rotating weights, exact raw/final
     bits, actual dispatch, fail-first selection mutation and two ten-sample
     weighted A/B/A runs clearing `max(5%, weighted A/A)`. No model/default.
+  - Result: exact outputs/dispatch passed; both runs lost 3.2–3.3%, within the
+    5.5–6.3% A/A spread. The deliberate fallback mutation failed as expected.
+    Removed the temporary probe; full suite passed 17/17 (9 ignored). Evidence:
+    `evidence/k4-tail-skip-q24.md`. Commit: pending.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

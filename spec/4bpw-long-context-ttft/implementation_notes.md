@@ -854,3 +854,15 @@ Removed kernel, pipeline, selector and exactness/probe code. Post-cleanup tile
 suite: 17 passed, 0 failed, 9 ignored in 28.63 s; formatting passed. No model
 load/default change. Raw results: `evidence/k4-register-b-*`. TTFT <300 ms
 remains unproven.
+
+## T5g31 results — Q24 tail-skip route rejected
+
+Measured the existing exact 32x64/4SG tail-skip kernel against the standard
+32x64/4SG route at Q24 over all eight checkpoint projection shapes. Two
+weighted hot A/B/A runs used rotating packed buffers and ten samples per shape.
+The candidate lost 3.227% and 3.290%; weighted A/A spreads were 6.317% and
+5.512%. Fail-first made the tail selector ineligible and the probe failed with
+observed variant 1 versus expected 9. The temporary probe was removed; no
+production code/default changed. Full tile suite passed 17/17, 9 ignored, in
+27.66 s; formatting passed. No model load. Evidence:
+`evidence/k4-tail-skip-q24*`.

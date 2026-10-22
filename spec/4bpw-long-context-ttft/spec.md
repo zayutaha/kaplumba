@@ -218,7 +218,9 @@ feasibility remain unproven. Research evidence is in
     shapes, exact raw/final outputs, actual dispatch identity, two rotating
     weight buffers and two ten-sample weighted A/B/A runs. Keep this forced-only
     candidate only if both runs clear `max(5%, weighted A/A spread)`; no model
-    load or default change.
+    load or default change. The two runs lost 3.2–3.3%, so the temporary probe
+    was removed and the normal route remains selected. Evidence:
+    `evidence/k4-tail-skip-q24.md`.
 
 ## Acceptance criteria
 
