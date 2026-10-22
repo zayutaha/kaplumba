@@ -863,7 +863,10 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: exact output/guards and fail-first dispatch Q14/Q16 across eight shapes; two weighted A/B/A runs versus variant17; every run clears max(5%, A/A) and both projection totals <300 ms. Remove on miss. No model/default change.
   - Result: exactness and fail-first passed (observed 25 vs expected 24). Q14 gains +3.771%/+3.575%, projection totals 401.851/407.106 ms; Q16 gains +4.008%/+4.177%, totals 305.376/303.915 ms. A/A spreads: 2.790%/5.004% at Q14 and 5.330%/3.826% at Q16. Candidate missed the gain and 300 ms gates; removed kernel/dispatch/probe. Clean suite: 18 passed, 13 ignored. Evidence: `evidence/k4-16x64-8sg-b80-{exactness,fail-first,run1,run2,clean-suite}.log`.
   - Commit: `fd9de4bc`.
-- [ ] **T5g48 — Test alignment-safe packed ushort-pair K4 loads**
+- [x] **T5g48 — Test alignment-safe packed ushort-pair K4 loads**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
   - Intent: combine each trellis word's two adjacent 16-bit loads into one packed pair load without assuming 4-byte tensor alignment.
-  - Verify: exact raw/final outputs at Q14/Q16 across all eight shapes, 2-byte and 32-byte offsets plus guards; fail-first dispatch; two weighted A/B/A trials vs variant17; all runs clear max(5%, A/A) and both totals <300 ms. Remove on miss; no model/default change.
+  - Verify: exact raw/final outputs at Q14/Q16 across all eight shapes, 2-byte and 32-byte offsets plus guards; fail-first dispatch; weighted A/B/A trial vs variant17; all runs clear max(5%, A/A) and both totals <300 ms. Remove on miss; no model/default change.
+  - Result: exactness passed, including the 2-byte offset, and fail-first dispatch caught variant 24 vs expected 23. First weighted run gained only +0.822% at Q14 (415.776 ms) and +1.490% at Q16 (305.831 ms), below the 5%/noise gate; A/A spreads were 6.913% and 5.992%. Candidate removed without a second trial. Clean focused suite result recorded in evidence. No model loaded.
+  - Evidence: `evidence/k4-16x64-packed-word-{exactness,fail-first,run1,clean-suite}.log`.
+  - Commit: `fa5238f3` (evidence and implementation notes).
