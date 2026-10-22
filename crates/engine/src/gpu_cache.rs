@@ -783,6 +783,106 @@ mod tests {
     }
 
     #[test]
+    fn full_cache_growth_migrates_every_live_position_through_20k() {
+        let Some(device) = Device::system_default() else {
+            return;
+        };
+        let mut cache = GpuKvCache::new(&device, INITIAL_FULL_CACHE_CAPACITY, 1, 2).unwrap();
+        let max_capacity = 20_000;
+        for position in 0..max_capacity {
+            cache
+                .ensure_capacity(&device, position + 1, max_capacity)
+                .unwrap();
+            assert!(cache.capacity() >= position + 1);
+            let slot = cache.reserve(position, 1, true).unwrap();
+            let key = [position as u16, !(position as u16)];
+            let value = [
+                (position as u16).wrapping_mul(7),
+                (position as u16) ^ 0x5a5a,
+            ];
+            unsafe {
+                let key_dst = (cache.keys.contents() as *mut u16).add(slot * 2);
+                let value_dst = (cache.values.contents() as *mut u16).add(slot * 2);
+                key_dst.copy_from_nonoverlapping(key.as_ptr(), key.len());
+                value_dst.copy_from_nonoverlapping(value.as_ptr(), value.len());
+                *((cache.positions.contents() as *mut u32).add(slot)) = position as u32;
+            }
+            cache.advance(1);
+        }
+
+        let (keys, values, positions) = cache.read_to_host();
+        assert_eq!(cache.next_position(), max_capacity);
+        assert_eq!(cache.capacity(), max_capacity);
+        for position in 0..max_capacity {
+            assert_eq!(positions[position], position as u32, "position {position}");
+            assert_eq!(
+                &keys[position * 2..position * 2 + 2],
+                &[position as u16, !(position as u16)],
+                "key migration at position {position}"
+            );
+            assert_eq!(
+                &values[position * 2..position * 2 + 2],
+                &[
+                    (position as u16).wrapping_mul(7),
+                    (position as u16) ^ 0x5a5a
+                ],
+                "value migration at position {position}"
+            );
+        }
+        cache
+            .reset_to_capacity(&device, INITIAL_FULL_CACHE_CAPACITY)
+            .unwrap();
+        assert_eq!(cache.capacity(), INITIAL_FULL_CACHE_CAPACITY);
+        assert_eq!(cache.next_position(), 0);
+        assert_eq!(
+            cache.read_to_host().2,
+            vec![EMPTY_POSITION; INITIAL_FULL_CACHE_CAPACITY]
+        );
+    }
+
+    #[test]
+    fn failed_sliding_migration_keeps_the_old_generation_unchanged() {
+        let Some(device) = Device::system_default() else {
+            return;
+        };
+        let mut cache = GpuKvCache::new(&device, 4, 1, 2).unwrap();
+        cache.next_position = 5;
+        unsafe {
+            for slot in 0..cache.capacity {
+                let key_dst = (cache.keys.contents() as *mut u16).add(slot * 2);
+                let value_dst = (cache.values.contents() as *mut u16).add(slot * 2);
+                *key_dst = slot as u16 + 10;
+                *key_dst.add(1) = slot as u16 + 20;
+                *value_dst = slot as u16 + 30;
+                *value_dst.add(1) = slot as u16 + 40;
+                *((cache.positions.contents() as *mut u32).add(slot)) =
+                    if slot == 0 { 4 } else { slot as u32 };
+            }
+            *((cache.positions.contents() as *mut u32).add(2)) = 999;
+        }
+        let before = cache.read_to_host();
+        assert_eq!(
+            cache.ensure_sliding_capacity(&device, 4, 2, 8),
+            Err(GpuCacheError::SlidingPositionMismatch {
+                slot: 2,
+                expected: 2,
+                got: 999,
+            })
+        );
+        assert_eq!(
+            cache.capacity(),
+            4,
+            "failed replacement must keep old capacity"
+        );
+        assert_eq!(cache.next_position(), 5);
+        assert_eq!(
+            cache.read_to_host(),
+            before,
+            "failed migration changed old KV"
+        );
+    }
+
+    #[test]
     fn reset_queue_barrier_waits_for_prior_gpu_work() {
         let Some(device) = Device::system_default() else {
             return;

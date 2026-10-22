@@ -887,3 +887,45 @@ The borrow checker initially rejected holding a reference into `self.scratch`
 across the layer loop's mutable spin-scratch setup. The selected output is now
 a cloned `Buffer` handle, preserving Metal resource identity without borrowing
 `self` for the loop's duration.
+
+## T8 — KV transition and lifecycle decision
+
+No production transition bug or avoidable generation overlap reproduced, so no
+pool, allocator or cache-replacement behavior was added. Full-cache growth
+allocates a new generation, copies the live prefix, initializes sentinel tails,
+and swaps only after the copy. Sliding growth validates and migrates only the
+live window, and commits the replacement only after every position matches.
+`TextModel` drains the queue before growth/reset; reset replaces caches one
+layer at a time. The admission simulator follows those layer boundaries and
+charges both generations at each replacement rather than assuming a whole
+model-wide duplicate cache.
+
+Added a device-buffer full-cache test using a 2-element stream through 20,000
+positions, crossing 1023/1024/1025 and every growth rung. It validates every
+key, value and absolute position after migration, then resets to baseline and
+checks empty sentinels. Added a sliding migration failure test which corrupts a
+live slot and verifies the old capacity, position cursor and full K/V/position
+contents survive unchanged. Existing tests exercise queue drainage before
+replacement, repeated reset, sliding window/chunk edges and physical wrap.
+
+The full Gxma admission evidence gives 2,478,265,600 B steady KV at 20k and a
+2,627,531,152 B modeled load transition peak (149,265,552 B / 142.3 MiB extra).
+This is the necessary simultaneous old/new storage while a live cache is
+migrated, not evidence of a leak. EOS, output callback failure and cancellation
+do not themselves invoke KV replacement; buffers remain owned by the model
+until its explicit reset/unload. The model-free lifecycle tests prove that the
+reset transition drops grown storage back to baseline. A sustained 20k model
+run remains T9 acceptance work.
+
+Mutation evidence: shortening the full-cache K/V prefix copy failed at position
+511 with an all-zero key; publishing the sliding target capacity before
+validating the live positions failed rollback (`capacity 7`, expected `4`).
+Both mutations were reverted, and all 12 `gpu_cache` unit tests passed. The two
+admission transition tests also passed. Logs and exact test source changes are
+in `evidence/t8/transition-audit.txt` and the two mutation logs.
+
+```text
+cargo test -q -p kaplumba-engine --lib gpu_cache::tests -- --test-threads=1
+cargo test -q -p kaplumba-engine --lib admission::tests::load_transition_simulates_growth_order_and_reset_overlap -- --test-threads=1
+cargo test -q -p kaplumba-engine --lib admission::tests::cache_transition_peak_charges_both_buffer_generations -- --test-threads=1
+```

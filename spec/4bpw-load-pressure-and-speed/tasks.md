@@ -119,7 +119,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   mutation. Measure actual savings and all exactness boundaries; reject unsafe
   or under-noise results. **Dependency:** T6. **Commit:** `92743ff6`.
 
-- [ ] **T8 — Decide KV transition/lifecycle reduction.** Files:
+- [x] **T8 — Decide KV transition/lifecycle reduction.** Files:
   `crates/engine/src/gpu_cache.rs`, `crates/engine/tests/memory_proof.rs`.
   Measure current per-layer replacement/reset lifetimes, protect default
   bounded sliding history, and change only a reproduced migration/overlap cost.
@@ -128,7 +128,9 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   chunk-plus-window boundaries, positions/tails, queue drainage, allocation
   rollback, EOS/cancel/output failure and reset. Mutate migration order or
   history source and observe exactness/lifecycle failure. **Dependency:** T3–T4.
-  **Commit:** unassigned.
+  Decision: no avoidable per-layer overlap found; retained behavior and added
+  migration/rollback coverage. Commit hash is recorded in the immediately
+  following checklist-only commit.
 
 - [ ] **T9 — Publish the memory fit verdict.** Files:
   this spec's `evidence/`, `implementation_notes.md`, and acceptance status in

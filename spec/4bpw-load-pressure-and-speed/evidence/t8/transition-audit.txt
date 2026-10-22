@@ -1,0 +1,13 @@
+Result: no production allocation or transition defect reproduced; no allocator or pool added.
+
+Existing lifecycle from source inspection:
+- Full cache growth creates the three target buffers, copies the live K/V prefix and positions, fills the position tail with EMPTY_POSITION, then swaps all three fields. The old generation drops on assignment.
+- Sliding cache growth creates one target generation, initializes all positions empty, validates and migrates only live-window slots, and swaps fields only after every slot validates. A mismatch drops the new generation and leaves the old one intact.
+- TextModel drains its forward queue before sliding-cache growth and before reset. reset_to_capacity is called one layer at a time; each old cache generation drops as that layer is replaced.
+- Preload admission simulates layer-ordered growth and charges old+new bytes at each actual replacement. It reports Gxma 20k steady KV=2,478,265,600 B and load transition peak=2,627,531,152 B, a 149,265,552 B (142.3 MiB) transient delta.
+
+Added GPU-buffer tests with a 2-element stream through every position to 20,000. They exercise 1023/1024/1025 and all growth rungs, then verify every K/V/position and reset-to-baseline sentinels. Sliding mismatch rollback verifies old capacity, next position, K/V and position contents stay unchanged. Existing tests cover queue drainage, reset repetition, sentinel tails, sliding wrap/window/chunk boundaries and ladder arithmetic.
+
+Validation: all 12 gpu_cache unit tests passed; admission transition simulation and old/new generation accounting passed. Mutating full-cache live K/V copy length failed at position 511 (expected key data, got zero). Mutating the sliding error path to publish the new capacity before validation failed the rollback test (capacity 7 vs expected 4). Both mutations were reverted and the entire gpu_cache suite passed again.
+
+Generation EOS, caller cancellation and output callback failure do not invoke a distinct KV replacement path: the cache lifetime remains owned by TextModel until explicit reset/unload, so they do not change this transition audit. No measurement suggests a pool or in-place allocator would reduce the required overlap without changing storage semantics; these remain out of scope under AGENTS.md §8. This task makes no claim that sustained 20k inference is memory-safe; T9 performs that test.
