@@ -782,3 +782,17 @@ Require at least 5% gain beyond weighted A/A in both independent runs at both
 Q values. If it passes, retain only as forced-only pending a safe end-to-end
 model test; if it fails, remove the probe. No default routing change or model
 load under unsafe memory conditions.
+
+### T5g43 — Test KCHUNK128 on the qualified 16x64/8SG tile
+
+T5g42's 16x64/8SG route is exact and materially faster than chat's current
+route, but its projection chain is 310–417 ms. Test whether doubling KCHUNK from
+64 to 128 reduces loop/barrier and prefetch overhead enough to push both Q14
+and Q16 below 300 ms. The 8SG layout halves per-group accumulator count versus
+the already-tested 16x64/4SG KCHUNK128 kernel, so its known spill regression
+may not transfer. Add a forced-only clone; keep K accumulation order, K4/MCG
+conversion, FP16 operands, FP32 accumulators and output mapping bit-exact. First
+prove raw/final output equality and tails/offsets, then run two weighted
+interleaved A/B/A trials against the qualified KCHUNK64 16x64/8SG route. Advance
+only if both runs clear max(5%, A/A spread) and both Q projection totals are
+below 300 ms. Otherwise remove the candidate. No model load/default change.

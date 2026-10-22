@@ -1021,3 +1021,13 @@ forced-only pending model-level A/B; no model load was safe with only 0.6 GiB
 top-unused and 4213 MiB swap. The complete focused suite passed 18 tests,
 13 ignored, in 28.93 s. Evidence is in
 `evidence/k4-chat-vs-16x64-8sg-{results,run1,run2,suite}.log/md`.
+
+## T5g43 planning — KCHUNK128 on 16x64/8SG
+
+T5g42 selected 16x64/8SG as a strong forced-only short-turn candidate, but its
+projection chain remains 309.8–416.5 ms. T5g28's KCHUNK128 on 16x64/4SG lost
+65–76%, likely due to the larger register footprint. T5g43 tests whether
+splitting the work across eight SIMD groups (two accumulator fragments/group)
+avoids that spill while reducing loop/barrier overhead. Hard advancement gate:
+exact output, >max(5%, A/A) speedup, and <300 ms weighted projections at both
+Q14/Q16 in both trials. No model load while memory is pressured.
