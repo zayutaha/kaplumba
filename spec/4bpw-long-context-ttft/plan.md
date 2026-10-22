@@ -697,6 +697,12 @@ shapes with packed offset/guards, then two weighted rotating-buffer A/B/A runs
 against T5g38. Keep only if gain exceeds `max(5%, weighted A/A spread)` in both
 runs. No default routing/model load.
 
+Outcome: exactness passed, but weighted speed regressed 6.165% and 3.406%
+with A/A spreads of 4.030% and 7.036%. Remove the KCHUNK128 candidate; retain
+T5g38's KCHUNK64 Direct-A path. Full tile suite after cleanup: 18 passed,
+12 ignored. Evidence: `evidence/k4-24x64-direct-a-k128-{fail-first,run1,
+run2,clean-suite}.log`.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

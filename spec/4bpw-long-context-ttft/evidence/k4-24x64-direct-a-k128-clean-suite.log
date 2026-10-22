@@ -1,0 +1,88 @@
+   Compiling kaplumba-kernels v0.1.0 (/Users/zayaantaha/coding/kaplumba/crates/kernels)
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1020:13
+     |
+1020 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:774:5
+    |
+767 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+774 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+775 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:574:8
+    |
+291 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+574 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sk2_kernel_name` is never used
+   --> crates/kernels/src/linear.rs:133:4
+    |
+133 | fn sk2_kernel_name(
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:648:5
+    |
+555 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+648 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+649 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.99s
+     Running tests/tile_mma_variants.rs (target/debug/deps/tile_mma_variants-f5dc240744553c59)
+
+running 30 tests
+test k4_16x64_eight_group_q14_q16_probe ... ignored, T5g34 model-like 16x64 8SG vs 4SG A/B/A probe; no model load
+test k4_24x64_direct_a_q24_probe ... ignored, T5g38 Q24 24x64 Direct-A vs staged 6SG weighted A/B/A probe; no model load
+test k4_24x64_six_group_q24_probe ... ignored, T5g32 Q24 24x64/6SG weighted A/B/A probe; no model load
+test k4_32x64_vs_k4_128x64_cache_distinct_weighted_ab_probe ... ignored, T5g19 cache-distinct 32x64 vs 128x64 probe; no model load
+test k4_64x64_direct_a_ab_probe_q33_5376x4096 ... ignored, T5g13 isolated direct-A GPU timing probe; no model load
+test k4_64x64_direct_a_cache_distinct_weighted_ab_probe ... ignored, T5g17 cache-distinct full-shape K4 Direct-A probe; no model load
+test k4_64x64_direct_a_short_cache_distinct_weighted_ab_probe ... ignored, T5g17 cache-distinct Q28/29 Direct-A vs 32x64 probe; no model load
+test auto_selection_defaults_to_the_shipped_tile ... ok
+test k4_direct_a48_frozen_query_sweep ... ignored, T5g33 48x64 Direct-A frozen-query A/B/A sweep; no model load
+test k4_direct_a48_vs_direct_a64_cache_distinct_q36_probe ... ignored, T5g22 cache-distinct Q36 48x64/6SG Direct-A vs 64x64/8SG Direct-A; no model load
+test k4_32x32_four_group_tile_preserves_bits_on_query_and_projection_tails ... ok
+test k4_direct_a64_vs_k4_32x64_cache_distinct_q36_probe ... ignored, T5g21 cache-distinct Q36 64x64 Direct-A vs 32x64 probe; no model load
+test k4_hot_model_like_short_query_sweep ... ignored, T5g23 model-like hot K4 Q sweep; no model load
+test k4_32x64_four_group_matches_k4_baseline_short_batch_shapes ... ok
+test k4_two_word_states_and_mcg_half_rounding_match_generic_reference ... ok
+test probe_env_flag_selection ... ignored, re-exec probe: needs T4_EXPECT_VARIANT and a fresh process
+test k4_32x64_four_group_tail_skip_preserves_bits_on_query_and_projection_tails ... ok
+test k4_32x64_four_group_tile_preserves_bits_on_query_and_projection_tails ... ok
+test k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails ... ok
+test k4_64x64_direct_a_preserves_bits_on_query_and_projection_tails ... ok
+test k4_64x64_eight_group_tail_skip_preserves_bits_on_query_and_projection_tails ... ok
+test forced_variant_is_what_dispatches ... ok
+test colmajor_regpipe_dispatches_and_preserves_raw_outputs ... ok
+test k4_64x64_direct_a_matches_short_batch_shapes ... ok
+test k4_16x64_small_group_tiles_preserve_bits_at_q14_q16 ... ok
+test k4_24x64_six_group_tile_preserves_bits_at_q24 ... ok
+test env_flags_reach_the_dispatch ... ok
+test k4_direct_a64_matches_k4_32x64_at_q36 ... ok
+test k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits ... ok
+test variants_match_the_baseline ... ok
+
+test result: ok. 18 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 31.41s
+

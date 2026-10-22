@@ -780,7 +780,7 @@ candidate fixture evidence is being frozen in T5a.
     above 300 ms. Evidence: `evidence/k4-24x64-direct-a-{fail-first,run1,
     run2,suite}.log`.
   - Commit: `de222189`.
-- [ ] **T5g39 — Evaluate KCHUNK128 on Q24 Direct-A**
+- [x] **T5g39 — Evaluate KCHUNK128 on Q24 Direct-A**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     plan and implementation notes.
   - Intent: compare forced-only KCHUNK128 against T5g38's Direct-A KCHUNK64
@@ -788,6 +788,11 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: exact raw/final bits, bounds, packed offset/guards, dispatch,
     fail-first mutation, two weighted rotating-buffer A/B/A runs and the
     `max(5%, weighted A/A)` gate. No default routing/model load.
+  - Result: exactness passed; weighted speed regressed 6.165% and 3.406%
+    (A/A spreads 4.030% and 7.036%). Candidate removed. Post-cleanup tile suite:
+    18 passed, 12 ignored. Evidence:
+    `evidence/k4-24x64-direct-a-k128-{fail-first,run1,run2,clean-suite}.log`.
+  - Commit: pending evidence commit.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

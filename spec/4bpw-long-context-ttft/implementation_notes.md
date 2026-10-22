@@ -987,3 +987,15 @@ formatting passed. No model load/default change. Evidence:
 `evidence/k4-24x64-direct-a-run1.log`,
 `evidence/k4-24x64-direct-a-run2.log`,
 `evidence/k4-24x64-direct-a-suite.log`.
+
+## T5g39 results — Q24 Direct-A KCHUNK128 rejected
+
+Tested a forced-only KCHUNK128 clone of T5g38. Exact raw/final output and
+packed-offset/guard checks passed across the eight checkpoint shapes at Q24;
+Q23/Q25 dispatch fell back. A fail-first selector mutation was caught (observed
+variant 1, expected 21). Two weighted ten-sample rotating-buffer A/B/A runs
+lost 6.165% and 3.406%, with weighted A/A spreads of 4.030% and 7.036%.
+Removed the candidate kernel, dispatch route, timing probe, and correctness
+probe; retained logs. The cleaned tile suite passed 18 tests with 12 ignored.
+No model load/default change. Evidence:
+`evidence/k4-24x64-direct-a-k128-{fail-first,run1,run2,clean-suite}.log`.

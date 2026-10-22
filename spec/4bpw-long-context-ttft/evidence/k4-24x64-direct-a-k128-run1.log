@@ -1,0 +1,68 @@
+   Compiling kaplumba-kernels v0.1.0 (/Users/zayaantaha/coding/kaplumba/crates/kernels)
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1020:13
+     |
+1020 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:774:5
+    |
+767 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+774 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+775 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:574:8
+    |
+291 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+574 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sk2_kernel_name` is never used
+   --> crates/kernels/src/linear.rs:133:4
+    |
+133 | fn sk2_kernel_name(
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:652:5
+    |
+557 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+652 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+653 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+     Running tests/tile_mma_variants.rs (target/debug/deps/tile_mma_variants-f5dc240744553c59)
+
+running 1 test
+T5g39-shape,q=24,k=5376,n=2048,mult=10,base_ms=1.244927,candidate_ms=1.226271,aa_pct=0.751
+T5g39-shape,q=24,k=5376,n=4096,mult=100,base_ms=0.943052,candidate_ms=0.979833,aa_pct=2.804
+T5g39-shape,q=24,k=8192,n=5376,mult=50,base_ms=0.695573,candidate_ms=0.815354,aa_pct=5.312
+T5g39-shape,q=24,k=16384,n=5376,mult=10,base_ms=1.305719,candidate_ms=1.481625,aa_pct=1.673
+T5g39-shape,q=24,k=21504,n=5376,mult=60,base_ms=1.676635,candidate_ms=1.854646,aa_pct=0.870
+T5g39-shape,q=24,k=5376,n=8192,mult=50,base_ms=0.632844,candidate_ms=0.692479,aa_pct=6.475
+T5g39-shape,q=24,k=5376,n=16384,mult=10,base_ms=1.106573,candidate_ms=1.151292,aa_pct=5.846
+T5g39-shape,q=24,k=5376,n=21504,mult=120,base_ms=1.483094,candidate_ms=1.516313,aa_pct=5.397
+T5g39-total,q=24,base_ms=475.868,candidate_ms=505.203,gain_pct=-6.165,weighted_aa_pct=4.030
+test k4_24x64_direct_a_k128_q24_probe ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 3.89s
+
