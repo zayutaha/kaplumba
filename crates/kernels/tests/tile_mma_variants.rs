@@ -36,17 +36,13 @@
 //! `forced_variant_is_what_dispatches` fail on the identity assert; breaking
 //! the 4sg store mapping makes `variants_match_the_baseline` fail on the
 //! first shape.
-
-use std::ffi::c_void;
-use std::mem::{size_of, size_of_val};
-use std::sync::Mutex;
-
 use half::f16;
 use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
     GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_16X64_4SG,
-    GEMM_MMA_VARIANT_K4_16X64_8SG, GEMM_MMA_VARIANT_K4_24X64_6SG, GEMM_MMA_VARIANT_K4_32X32_4SG,
+    GEMM_MMA_VARIANT_K4_16X64_8SG, GEMM_MMA_VARIANT_K4_24X64_6SG,
+    GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A, GEMM_MMA_VARIANT_K4_32X32_4SG,
     GEMM_MMA_VARIANT_K4_32X64_2SG, GEMM_MMA_VARIANT_K4_32X64_4SG,
     GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_48X64_6SG_DIRECT_A,
     GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
@@ -55,10 +51,11 @@ use kaplumba_kernels::linear::{
     force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
-
+use std::ffi::c_void;
+use std::mem::{size_of, size_of_val};
+use std::sync::Mutex;
 /// See the module doc: the override and the counter are global.
 static SERIAL: Mutex<()> = Mutex::new(());
-
 /// The shape class under test. `validate_encode` demands multiples of 128 for
 /// both dimensions, so 4sg (`out % 32`), regpipe (`out % 64`) and baseline
 /// (`out % 64`) all qualify on every row here. The query counts straddle the
@@ -70,7 +67,6 @@ const SHAPES: [(usize, usize, usize); 5] = [
     (127, 256, 384),
     (255, 128, 512),
 ];
-
 /// Every variant id the dispatch can resolve to. `AUTO` is deliberately
 /// absent: it is the *selection* mode, not a kernel, and forcing it would
 /// silently re-test whatever the ambient environment says.
@@ -80,7 +76,6 @@ const VARIANTS: [u8; 4] = [
     GEMM_MMA_VARIANT_REGPIPE,
     GEMM_MMA_VARIANT_REGPIPE_K32,
 ];
-
 fn variant_name(variant: u8) -> &'static str {
     match variant {
         GEMM_MMA_VARIANT_128X64 => "128x64",
@@ -94,6 +89,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_K4_16X64_4SG => "k4_16x64_4sg",
         GEMM_MMA_VARIANT_K4_16X64_8SG => "k4_16x64_8sg",
         GEMM_MMA_VARIANT_K4_24X64_6SG => "k4_24x64_6sg",
+        GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A => "k4_24x64_6sg_direct_a",
         GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL => "k4_32x64_4sg_tail",
         GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL => "k4_64x64_8sg_tail",
         GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A => "k4_64x64_8sg_direct_a",
@@ -102,7 +98,6 @@ fn variant_name(variant: u8) -> &'static str {
         _ => "auto/unknown",
     }
 }
-
 fn kernels() -> Option<LinearKernels> {
     if metal::Device::system_default().is_none() {
         eprintln!("no Metal device; skipping");
@@ -116,7 +111,6 @@ fn kernels() -> Option<LinearKernels> {
         }
     }
 }
-
 /// Deterministic pseudo-random packed words. Not valid EXL3 output -- the
 /// engine-side test owns the real packers -- but a complete, non-degenerate
 /// input to a kernel that performs no validation on these bytes.
@@ -131,7 +125,6 @@ fn packed_words(tiles: usize, rate: Exl3Rate, seed: u64) -> Vec<u16> {
         })
         .collect()
 }
-
 fn activations(queries: usize, in_features: usize) -> Vec<u16> {
     let mut state = 0x2545_F491_4F6C_DD1D_u64;
     (0..queries * in_features)
@@ -145,13 +138,11 @@ fn activations(queries: usize, in_features: usize) -> Vec<u16> {
         })
         .collect()
 }
-
 fn signs(len: usize, modulus: usize) -> Vec<u16> {
     (0..len)
         .map(|index| f16::from_f32(if index % modulus == 0 { -1.0 } else { 1.0 }).to_bits())
         .collect()
 }
-
 fn mcg_state_to_half_bits(state: u16) -> u16 {
     let mut value = u32::from(state).wrapping_mul(0xCBAC_1FED);
     value = 0x3b60_3b60 ^ (value & 0x8fff_8fff);
@@ -159,7 +150,6 @@ fn mcg_state_to_half_bits(state: u16) -> u16 {
     let high = f16::from_bits((value >> 16) as u16);
     f16::from_f32(f32::from(low) + f32::from(high)).to_bits()
 }
-
 fn generic_k4_state(words: &[u32; 32], lane: usize, index: usize) -> u16 {
     let lo = (lane * 8 + 1) * 4 + 256 * 4 - 16;
     let word_index = lo / 32;
@@ -172,13 +162,11 @@ fn generic_k4_state(words: &[u32; 32], lane: usize, index: usize) -> u16 {
     let r = 16 + 4 * index;
     (window >> (64 - r)) as u16
 }
-
 fn reduced_k4_state(words: &[u32; 32], lane: usize, index: usize) -> u16 {
     let j0 = (lane + 31) & 31;
     let window = (u64::from(words[j0]) << 32) | u64::from(words[lane]);
     ((window >> (28 - 4 * index)) & 0xffff) as u16
 }
-
 #[test]
 fn k4_two_word_states_and_mcg_half_rounding_match_generic_reference() {
     let mut seed = 0xD1B5_4A32_D192_ED03u64;
@@ -204,14 +192,12 @@ fn k4_two_word_states_and_mcg_half_rounding_match_generic_reference() {
         }
     }
 }
-
 struct Run {
     output: Vec<f32>,
     raw_bits: Vec<u32>,
     dispatched: u8,
     gpu_ms: f64,
 }
-
 /// One `encode_gemm` call under a forced variant, with the canary-row guard
 /// that `linear_metal::mma_gemm_rows` established: a tile that stores rows it
 /// does not own writes past the end of `raw`/`output`, and reading back only
@@ -243,7 +229,6 @@ fn run(
         0,
     )
 }
-
 fn run_layout(
     kernels: &LinearKernels,
     variant: u8,
@@ -272,7 +257,6 @@ fn run_layout(
         0,
     )
 }
-
 #[allow(clippy::too_many_arguments)]
 fn run_layout_with_offset(
     kernels: &LinearKernels,
@@ -312,7 +296,6 @@ fn run_layout_with_offset(
         packed_offset,
     )
 }
-
 #[allow(clippy::too_many_arguments)]
 fn run_layout_with_weight_buffer(
     kernels: &LinearKernels,
@@ -333,7 +316,6 @@ fn run_layout_with_weight_buffer(
     // Must be cleared rather than set: the flag DISABLES the path under test.
     unsafe { std::env::remove_var("KAPLUMBA_DISABLE_MMA_PREFILL") };
     force_gemm_mma_variant(variant);
-
     let halfs = |values: &[u16]| {
         device.new_buffer_with_data(
             values.as_ptr() as *const c_void,
@@ -356,6 +338,7 @@ fn run_layout_with_weight_buffer(
         || variant == GEMM_MMA_VARIANT_K4_16X64_4SG
         || variant == GEMM_MMA_VARIANT_K4_16X64_8SG
         || variant == GEMM_MMA_VARIANT_K4_24X64_6SG
+        || variant == GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A
         || variant == GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL
         || variant == GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL
     {
@@ -451,7 +434,6 @@ fn run_layout_with_weight_buffer(
         gpu_ms,
     }
 }
-
 #[test]
 fn colmajor_regpipe_dispatches_and_preserves_raw_outputs() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -546,7 +528,6 @@ fn colmajor_regpipe_dispatches_and_preserves_raw_outputs() {
         assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_128X64);
     }
 }
-
 #[test]
 fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -615,7 +596,6 @@ fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
             "final FP16 mismatch at Q={queries} K={in_features} N={out_features}"
         );
     }
-
     // Cover every K4 projection geometry in the installed manifest, including
     // both MLP expansions and contractions. Query 33 exercises a live second
     // 32-row tile while the 128-row MMA threadgroup retains its legacy tail.
@@ -678,7 +658,6 @@ fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
             "final FP16 mismatch K={in_features} N={out_features}"
         );
     }
-
     // The specialization is valid only for the K4/MCG column-major model
     // layout. Every ineligible request must report the baseline it ran.
     for variant in [
@@ -724,14 +703,12 @@ fn k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits() {
     assert_eq!(q49_fallback.dispatched, GEMM_MMA_VARIANT_128X64);
     clear_gemm_mma_variant();
 }
-
 fn assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(variant: u8) {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     // Unlike the legacy probes, shader compilation failure is fatal here.
     let _device = Device::system_default().expect("Metal device required for K4 tile test");
     let kernels = LinearKernels::new().expect("all K4 candidate pipelines must compile");
     let rate = Exl3Rate::Integer(4);
-
     for queries in [
         1usize, 7, 8, 9, 15, 16, 17, 28, 29, 31, 32, 33, 39, 40, 41, 43, 47, 48, 51, 63, 64, 65,
     ] {
@@ -783,7 +760,6 @@ fn assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(variant:
             "final FP16 mismatch Q={queries}"
         );
     }
-
     for (in_features, out_features) in [
         (5376, 2048),
         (5376, 4096),
@@ -845,21 +821,18 @@ fn assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(variant:
     }
     clear_gemm_mma_variant();
 }
-
 #[test]
 fn k4_32x64_two_group_tile_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_32X64_2SG,
     );
 }
-
 #[test]
 fn k4_32x64_four_group_tile_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_32X64_4SG,
     );
 }
-
 #[test]
 fn k4_16x64_small_group_tiles_preserve_bits_at_q14_q16() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -967,7 +940,6 @@ fn k4_16x64_small_group_tiles_preserve_bits_at_q14_q16() {
     assert_eq!(fallback_8sg.dispatched, GEMM_MMA_VARIANT_128X64);
     clear_gemm_mma_variant();
 }
-
 #[test]
 fn k4_24x64_six_group_tile_preserves_bits_at_q24() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -1014,6 +986,7 @@ fn k4_24x64_six_group_tile_preserves_bits_at_q24() {
         for variant in [
             GEMM_MMA_VARIANT_K4_24X64_6SG,
             GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
+            GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A,
         ] {
             let candidate = run_layout_with_offset(
                 &kernels,
@@ -1054,9 +1027,24 @@ fn k4_24x64_six_group_tile_preserves_bits_at_q24() {
         1,
     );
     assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
+    for queries in [23usize, 25] {
+        let fallback_direct_a = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A,
+            &packed_words(16 * 16, rate, 0x24_00 + queries as u64),
+            &activations(queries, 256),
+            &signs(256, 7),
+            &signs(256, 5),
+            queries,
+            256,
+            256,
+            rate,
+            1,
+        );
+        assert_eq!(fallback_direct_a.dispatched, GEMM_MMA_VARIANT_128X64);
+    }
     clear_gemm_mma_variant();
 }
-
 #[test]
 #[ignore = "T5g32 Q24 24x64/6SG weighted A/B/A probe; no model load"]
 fn k4_24x64_six_group_q24_probe() {
@@ -1167,6 +1155,116 @@ fn k4_24x64_six_group_q24_probe() {
     );
     clear_gemm_mma_variant();
 }
+#[test]
+#[ignore = "T5g38 Q24 24x64 Direct-A vs staged 6SG weighted A/B/A probe; no model load"]
+fn k4_24x64_direct_a_q24_probe() {
+    let _guard = SERIAL.lock().expect("test mutex");
+    let Some(kernels) = kernels() else { return };
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let shapes = [
+        (5376usize, 2048usize, 10usize),
+        (5376, 4096, 100),
+        (8192, 5376, 50),
+        (16384, 5376, 10),
+        (21504, 5376, 60),
+        (5376, 8192, 50),
+        (5376, 16384, 10),
+        (5376, 21504, 120),
+    ];
+    let queries = 24usize;
+    let rate = Exl3Rate::Integer(4);
+    let median = |values: &mut Vec<f64>| {
+        values.sort_by(f64::total_cmp);
+        let middle = values.len() / 2;
+        if values.len() % 2 == 0 {
+            (values[middle - 1] + values[middle]) * 0.5
+        } else {
+            values[middle]
+        }
+    };
+    let make_weight_buffer = |values: &[u16]| {
+        device.new_buffer_with_data(
+            values.as_ptr() as *const c_void,
+            size_of_val(values) as u64,
+            MTLResourceOptions::StorageModeShared,
+        )
+    };
+    let mut weighted_base = 0.0;
+    let mut weighted_candidate = 0.0;
+    let mut weighted_aa = 0.0;
+    let total_weight = shapes.iter().map(|shape| shape.2).sum::<usize>() as f64;
+    for &(in_features, out_features, multiplicity) in &shapes {
+        let input = activations(queries, in_features);
+        let input_signs = signs(in_features, 7);
+        let output_signs = signs(out_features, 5);
+        let packed = packed_words(
+            in_features / 16 * (out_features / 16),
+            rate,
+            (in_features as u64).rotate_left(29) ^ out_features as u64,
+        );
+        let packed_a = make_weight_buffer(&packed);
+        let packed_b = make_weight_buffer(&packed);
+        drop(packed);
+        let run = |variant, weights: &Buffer| {
+            run_layout_with_weight_buffer(
+                &kernels,
+                variant,
+                &device,
+                &queue,
+                weights,
+                &input,
+                &input_signs,
+                &output_signs,
+                queries,
+                in_features,
+                out_features,
+                rate,
+                1,
+                0,
+            )
+        };
+        let mut base_times = Vec::with_capacity(10);
+        let mut candidate_times = Vec::with_capacity(10);
+        let mut aa = Vec::with_capacity(10);
+        for sample in 0..10 {
+            let (slot, other) = if sample % 2 == 0 {
+                (&packed_a, &packed_b)
+            } else {
+                (&packed_b, &packed_a)
+            };
+            let before = run(GEMM_MMA_VARIANT_K4_24X64_6SG, slot);
+            let candidate = run(GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A, other);
+            let after = run(GEMM_MMA_VARIANT_K4_24X64_6SG, other);
+            assert_eq!(before.dispatched, GEMM_MMA_VARIANT_K4_24X64_6SG);
+            assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_24X64_6SG_DIRECT_A);
+            assert_eq!(after.dispatched, GEMM_MMA_VARIANT_K4_24X64_6SG);
+            assert_eq!(before.raw_bits, candidate.raw_bits);
+            assert_eq!(before.output, candidate.output);
+            assert_eq!(after.raw_bits, candidate.raw_bits);
+            assert_eq!(after.output, candidate.output);
+            let base_pair = (before.gpu_ms + after.gpu_ms) * 0.5;
+            base_times.push(base_pair);
+            candidate_times.push(candidate.gpu_ms);
+            aa.push((before.gpu_ms - after.gpu_ms).abs() / base_pair * 100.0);
+        }
+        let base_ms = median(&mut base_times);
+        let candidate_ms = median(&mut candidate_times);
+        let aa_pct = median(&mut aa);
+        weighted_base += multiplicity as f64 * base_ms;
+        weighted_candidate += multiplicity as f64 * candidate_ms;
+        weighted_aa += multiplicity as f64 * aa_pct;
+        eprintln!(
+            "T5g38-shape,q={queries},k={in_features},n={out_features},mult={multiplicity},base_ms={base_ms:.6},candidate_ms={candidate_ms:.6},aa_pct={aa_pct:.3}"
+        );
+    }
+    eprintln!(
+        "T5g38-total,q={queries},base_ms={weighted_base:.3},candidate_ms={weighted_candidate:.3},gain_pct={:.3},weighted_aa_pct={:.3}",
+        (weighted_base - weighted_candidate) / weighted_base * 100.0,
+        weighted_aa / total_weight
+    );
+    clear_gemm_mma_variant();
+}
 
 #[test]
 #[ignore = "T5g34 model-like 16x64 8SG vs 4SG A/B/A probe; no model load"]
@@ -1202,7 +1300,6 @@ fn k4_16x64_eight_group_q14_q16_probe() {
             MTLResourceOptions::StorageModeShared,
         )
     };
-
     for queries in [14usize, 16] {
         let mut weighted_base = 0.0;
         let mut weighted_candidate = 0.0;
@@ -1284,7 +1381,6 @@ fn k4_16x64_eight_group_q14_q16_probe() {
     }
     clear_gemm_mma_variant();
 }
-
 /// Q1: the id the dispatch reports must be the id that was forced -- after
 /// the eligibility gate, so a forced regpipe on an ineligible rate reports
 /// `128x64`, which is what ran.
@@ -1292,12 +1388,10 @@ fn k4_16x64_eight_group_q14_q16_probe() {
 fn forced_variant_is_what_dispatches() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let Some(kernels) = kernels() else { return };
-
     let (queries, in_features, out_features) = (129, 128, 128);
     let input = activations(queries, in_features);
     let input_signs = signs(in_features, 3);
     let output_signs = signs(out_features, 5);
-
     // Eligible rate: every variant must dispatch itself.
     let eligible_rate = Exl3Rate::Integer(3);
     let tiles = (in_features / 16) * (out_features / 16);
@@ -1323,7 +1417,6 @@ fn forced_variant_is_what_dispatches() {
             variant_name(run.dispatched)
         );
     }
-
     // Ineligible rate: the research host gate (`perm_mode != 1 && rate ==
     // Integer(3) && codebook == Mcg`) excludes anything but 3 bpw, so all
     // three research variants -- 4sg included, whose body carries only the
@@ -1360,17 +1453,14 @@ fn forced_variant_is_what_dispatches() {
             variant_name(expected)
         );
     }
-
     clear_gemm_mma_variant();
 }
-
 /// Q2: every variant against the forced baseline, on random packed bytes
 /// where the arithmetic is the only thing that can differ.
 #[test]
 fn variants_match_the_baseline() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let Some(kernels) = kernels() else { return };
-
     // 3 bpw keeps every variant in its eligible arm, so what is measured here
     // is the arithmetic and not the fallback. A second pass at 2 bpw covers
     // all three research variants' host gate (the folded-MCG arm is 3 bpw
@@ -1408,7 +1498,6 @@ fn variants_match_the_baseline() {
                 peak > 0.0,
                 "[{rate:?}] degenerate baseline output on {queries}x{in_features}x{out_features}"
             );
-
             for variant in VARIANTS {
                 let candidate = run(
                     &kernels,
@@ -1477,10 +1566,8 @@ fn variants_match_the_baseline() {
             }
         }
     }
-
     clear_gemm_mma_variant();
 }
-
 /// The default (nothing forced, no flag set) must be the shipped 128x64 tile.
 /// Without this, a change that made `AUTO` resolve to a research variant would
 /// ship behind flags nobody set.
@@ -1501,7 +1588,6 @@ fn auto_selection_defaults_to_the_shipped_tile() {
         std::env::remove_var("KAPLUMBA_MMA_128X64");
     };
     clear_gemm_mma_variant();
-
     let (queries, in_features, out_features) = (129, 128, 128);
     let input = activations(queries, in_features);
     let input_signs = signs(in_features, 3);
@@ -1526,7 +1612,6 @@ fn auto_selection_defaults_to_the_shipped_tile() {
         "with no override and no flag, the eligible MCG-3bpw arm must dispatch \
          the T4-measured regpipe tile (not the original linear_gemm_mma)"
     );
-
     let rate = Exl3Rate::Integer(4);
     let packed = packed_words(16 * 16, rate, 71);
     let run = run_layout(
@@ -1547,7 +1632,6 @@ fn auto_selection_defaults_to_the_shipped_tile() {
         "the K4 specialization must remain off by default"
     );
 }
-
 /// Child-process probe: `run` below is spawned by
 /// `env_flags_reach_the_dispatch`, with `T4_EXPECT_VARIANT` set. Ignored so
 /// the normal `cargo test` run does not execute it with no expectation.
@@ -1560,7 +1644,6 @@ fn probe_env_flag_selection() {
         .expect("probe must be run with T4_EXPECT_VARIANT")
         .parse()
         .expect("T4_EXPECT_VARIANT is a variant id");
-
     let Some(kernels) = kernels() else { return };
     let rate = std::env::var("T4_TEST_RATE")
         .ok()
@@ -1599,7 +1682,6 @@ fn probe_env_flag_selection() {
         expected
     );
 }
-
 /// Q3: `env_flag` memoises on first read, so the only honest way to check the
 /// env arm of the resolution is a process that has never read it. This
 /// re-execs this very binary as that process.
@@ -1655,35 +1737,30 @@ fn env_flags_reach_the_dispatch() {
         );
     }
 }
-
 #[test]
 fn k4_32x32_four_group_tile_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_32X32_4SG,
     );
 }
-
 #[test]
 fn k4_32x64_four_group_tail_skip_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL,
     );
 }
-
 #[test]
 fn k4_64x64_eight_group_tail_skip_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
     );
 }
-
 #[test]
 fn k4_64x64_direct_a_preserves_bits_on_query_and_projection_tails() {
     assert_k4_32x64_variant_preserves_bits_on_query_and_projection_tails(
         GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A,
     );
 }
-
 #[test]
 fn k4_64x64_direct_a_matches_short_batch_shapes() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -1752,7 +1829,6 @@ fn k4_64x64_direct_a_matches_short_batch_shapes() {
         }
     }
 }
-
 #[test]
 fn k4_32x64_four_group_matches_k4_baseline_short_batch_shapes() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -1821,7 +1897,6 @@ fn k4_32x64_four_group_matches_k4_baseline_short_batch_shapes() {
         }
     }
 }
-
 #[test]
 #[ignore = "T5g13 isolated direct-A GPU timing probe; no model load"]
 fn k4_64x64_direct_a_ab_probe_q33_5376x4096() {
@@ -1877,7 +1952,6 @@ fn k4_64x64_direct_a_ab_probe_q33_5376x4096() {
         aa_deltas[aa_deltas.len() / 2],
     );
 }
-
 #[test]
 #[ignore = "T5g17 cache-distinct full-shape K4 Direct-A probe; no model load"]
 fn k4_64x64_direct_a_cache_distinct_weighted_ab_probe() {
@@ -2256,7 +2330,6 @@ fn k4_32x64_vs_k4_128x64_cache_distinct_weighted_ab_probe() {
         force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
     }
 }
-
 #[test]
 fn k4_direct_a64_matches_k4_32x64_at_q36() {
     let _guard = SERIAL.lock().expect("test mutex");
@@ -2353,7 +2426,6 @@ fn k4_direct_a64_matches_k4_32x64_at_q36() {
         );
     }
 }
-
 #[test]
 #[ignore = "T5g21 cache-distinct Q36 64x64 Direct-A vs 32x64 probe; no model load"]
 fn k4_direct_a64_vs_k4_32x64_cache_distinct_q36_probe() {
@@ -2478,7 +2550,6 @@ fn k4_direct_a64_vs_k4_32x64_cache_distinct_q36_probe() {
     );
     force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
 }
-
 #[test]
 #[ignore = "T5g33 48x64 Direct-A frozen-query A/B/A sweep; no model load"]
 fn k4_direct_a48_frozen_query_sweep() {
@@ -2516,7 +2587,6 @@ fn k4_direct_a48_frozen_query_sweep() {
             MTLResourceOptions::StorageModeShared,
         )
     };
-
     for queries in [33usize, 34, 36, 38, 39, 41, 43, 44, 46] {
         let mut weighted_base = 0.0;
         let mut weighted_candidate = 0.0;
@@ -2610,7 +2680,6 @@ fn k4_direct_a48_frozen_query_sweep() {
     assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
     clear_gemm_mma_variant();
 }
-
 #[test]
 #[ignore = "T5g22 cache-distinct Q36 48x64/6SG Direct-A vs 64x64/8SG Direct-A; no model load"]
 fn k4_direct_a48_vs_direct_a64_cache_distinct_q36_probe() {
@@ -2737,7 +2806,6 @@ fn k4_direct_a48_vs_direct_a64_cache_distinct_q36_probe() {
     );
     force_gemm_mma_variant(kaplumba_kernels::linear::GEMM_MMA_VARIANT_AUTO);
 }
-
 #[test]
 #[ignore = "T5g23 model-like hot K4 Q sweep; no model load"]
 fn k4_hot_model_like_short_query_sweep() {
@@ -2785,7 +2853,6 @@ fn k4_hot_model_like_short_query_sweep() {
             MTLResourceOptions::StorageModeShared,
         )
     };
-
     for &queries in &query_counts {
         let mut weighted_128 = 0.0;
         let mut weighted_32 = 0.0;
@@ -2827,7 +2894,6 @@ fn k4_hot_model_like_short_query_sweep() {
                     0,
                 )
             };
-
             let baseline_128 = GEMM_MMA_VARIANT_K4_128X64;
             let candidate_32 = GEMM_MMA_VARIANT_K4_32X64_4SG;
             let before = run(baseline_128, &packed_a);
@@ -2856,7 +2922,6 @@ fn k4_hot_model_like_short_query_sweep() {
                     "Q={queries} K={in_features} N={out_features}: Direct-A64 finalized mismatch"
                 );
             }
-
             let mut base_pair = Vec::with_capacity(10);
             let mut candidate_32_times = Vec::with_capacity(10);
             let mut base_aa = Vec::with_capacity(10);
@@ -2908,7 +2973,6 @@ fn k4_hot_model_like_short_query_sweep() {
             weighted_32 += multiplicity as f64 * candidate_32_ms;
             weighted_128_aa += multiplicity as f64 * base_aa_pct;
             max_aa = max_aa.max(base_aa_pct);
-
             if queries >= 33 {
                 let mut before_times = Vec::with_capacity(10);
                 let mut candidate_64_times = Vec::with_capacity(10);

@@ -682,6 +682,10 @@ output bounds and fail-first dispatch; then use two weighted rotating-buffer
 ten-sample A/B/A runs. Require `max(5%, weighted A/A spread)`. No new buffers,
 default routing or model load.
 
+Outcome: the Direct-A variant passed exactness and both noise-adjusted speed
+runs (+8.6–9.0%). Keep it forced-only; its projection chain remains about
+483 ms and does not prove sub-300 ms TTFT. See T5g38 evidence.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model

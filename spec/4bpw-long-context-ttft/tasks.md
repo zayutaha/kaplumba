@@ -763,7 +763,7 @@ candidate fixture evidence is being frozen in T5a.
     18 passed, 11 ignored; formatting passed. Evidence:
     `evidence/k4-64x64-tail-q24-{fail-first,run1,run2,clean-suite}.log`.
   - Commit: `5729015c`.
-- [ ] **T5g38 — Evaluate Direct-A on 24x64/6SG**
+- [x] **T5g38 — Evaluate Direct-A on 24x64/6SG**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     plan and implementation notes.
   - Intent: compare a forced-only Direct-A clone with the staged 24x64/6SG
@@ -772,6 +772,13 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: raw/final bits, guarded offset, bounds, actual dispatch, fail-first
     route mutation, two weighted rotating-buffer A/B/A runs and
     `max(5%, weighted A/A spread)`. No model load/default change.
+  - Result: exactness passed at Q24 over all eight shapes with offset/guards;
+    Q23/Q25 fell back. Fail-first route mutation failed with observed fallback
+    1, expected 20. Two weighted runs gained 8.998%/8.551% against A/A
+    4.891%/6.640%. Full tile suite: 18 passed, 12 ignored; formatting passed.
+    Keep forced-only. Candidate chain is 482.712/482.981 ms, so TTFT remains
+    above 300 ms. Evidence: `evidence/k4-24x64-direct-a-{fail-first,run1,
+    run2,suite}.log`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

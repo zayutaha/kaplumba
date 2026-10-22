@@ -966,3 +966,24 @@ No model load/default change. Evidence:
 `evidence/k4-64x64-tail-q24-run1.log`,
 `evidence/k4-64x64-tail-q24-run2.log`,
 `evidence/k4-64x64-tail-q24-clean-suite.log`.
+
+## T5g38 results — Q24 24x64/6SG Direct-A candidate
+
+Added forced-only `linear_gemm_mma_k4_24x64_6sg_direct_a` (variant 20), a clone
+of the exact 24x64/6SG kernel that removes the 3 KiB activation threadgroup
+stage and loads each 8-row fragment directly from the existing transformed
+input. B staging, six-group ownership, KCHUNK64, packed K4 decode, FP16
+operands, FP32 accumulation and stores remain unchanged. Raw/final bits matched
+the staged route across all eight checkpoint shapes at Q24 with packed offset
+32 and guards. Forced Q23/Q25 fell back; failing the Q24 selector made dispatch
+assertion fail with observed variant 1 vs expected 20.
+
+Two weighted ten-sample rotating-buffer A/B/A runs against staged 24x64/6SG
+gained 8.998% and 8.551%, with weighted A/A spreads 4.891% and 6.640%. Keep
+forced-only; projection chain is 482.712/482.981 ms, still above 300 ms before
+attention/chat work. Full tile suite: 18 passed, 12 ignored in 29.78 s;
+formatting passed. No model load/default change. Evidence:
+`evidence/k4-24x64-direct-a-fail-first.log`,
+`evidence/k4-24x64-direct-a-run1.log`,
+`evidence/k4-24x64-direct-a-run2.log`,
+`evidence/k4-24x64-direct-a-suite.log`.
