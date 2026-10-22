@@ -129,8 +129,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   rollback, EOS/cancel/output failure and reset. Mutate migration order or
   history source and observe exactness/lifecycle failure. **Dependency:** T3–T4.
   Decision: no avoidable per-layer overlap found; retained behavior and added
-  migration/rollback coverage. Commit hash is recorded in the immediately
-  following checklist-only commit.
+  migration/rollback coverage. **Commit:** `53772000`.
 
 - [ ] **T9 — Publish the memory fit verdict.** Files:
   this spec's `evidence/`, `implementation_notes.md`, and acceptance status in
