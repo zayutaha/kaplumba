@@ -627,7 +627,7 @@ candidate fixture evidence is being frozen in T5a.
     dispatch mutation failed as expected. Two A/B/A runs lost by 65–76%.
     Candidate removed. Evidence: `evidence/k4-16x64-k128-*`.
   - Commit: `c77390ec`.
-- [ ] **T5g29 — Measure 16x64 at ordinary rendered query sizes**
+- [x] **T5g29 — Measure 16x64 at ordinary rendered query sizes**
   - Files: `crates/kernels/src/linear.rs`,
     `crates/kernels/tests/tile_mma_variants.rs`, test evidence, notes.
   - Intent: expose the existing forced-only tile through Q32 and measure
