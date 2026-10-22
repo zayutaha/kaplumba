@@ -1171,3 +1171,53 @@ not measured. These forced low-headroom timings are diagnostics only. The
 release build passed. Focused exactness and speed evidence, invocation and
 limits are summarized in `evidence/t14/summary.md`. Implementation commit:
 `4a32ad89`.
+
+## T15 — Existing K4 64x64 Direct-A long-prefill screen (2026-10-23)
+
+Amended the plan before implementation to test one existing mechanism only:
+K4 64x64/8SG Direct-A (variant 12) against the current 32x64/4SG route (variant
+7). The claim is removal of activation threadgroup staging/copy work without
+altering weight decode or MMA order. No shader/dispatcher/default changed.
+Added ignored release harness `crates/engine/tests/k4_direct_a_long_prefill.rs`.
+It forces the route through the public `force_gemm_mma_variant` hook, asserts
+`last_gemm_mma_variant`, runs `TextModel::forward_buffer_into_vec`, saves exact
+FP16 sampler-input logits and token IDs, and measures only the model forward.
+
+Each A/B/A sample used a fresh release test process, the verified 4-bit model,
+the same tokenizer fixture (repeated “The sky appears blue…” sentence), empty
+cache, a 20k context ceiling, and force load. Query lengths were 1,024, 2,048,
+8,192, 16,000, and 19,872. The last length reserves 128 tokens inside the
+20,000 total-token boundary. All model runs used `scripts/gpuq try --` after
+`scripts/gpuq status`, one process at a time. Full logits matched exactly and
+route IDs were 7/12 at every length. The release comparator passed at each
+length; corrupting the candidate evidence's dispatch ID to 7 failed with
+`left: Number(7), right: 12`. The existing focused kernel test
+`k4_64x64_direct_a_preserves_bits_on_query_and_projection_tails` passed on all
+eight projection shapes. Earlier T5g13 Direct-A row-stride sabotage failed its
+raw bit check before restoration (see `4bpw-long-context-ttft` notes).
+
+Median-of-A times and exact per-run throughput, derived from the saved
+`elapsed_ms` values:
+
+| Query | A median (ms) | B (ms) | A/B/A tok/s | Throughput gain | A/A drift |
+|---:|---:|---:|---:|---:|---:|
+| 1,024 | 14,479.11 | 13,039.36 | 70.69/78.53/70.76 | +11.04% | −0.10% |
+| 2,048 | 30,147.84 | 27,304.48 | 67.92/75.01/67.95 | +10.41% | −0.05% |
+| 8,192 | 131,058.72 | 119,615.63 | 62.57/68.49/62.44 | +9.57% | +0.20% |
+| 16,000 | 275,200.83 | 252,858.68 | 58.13/63.28/58.15 | +8.84% | −0.05% |
+| 19,872 | 354,217.35 | 326,473.98 | 56.12/60.87/56.08 | +8.50% | +0.06% |
+
+Near-20k B warned `mlock` could not lock 57,819,136 B (errno 35), leaving that
+share of hot weights evictable. The preceding and following A arms locked all
+16,059,351,040 B. GPUQ snapshots during the long series ranged about 3.1–4.0
+GiB system swap. This is an intermittent candidate load that violates the
+hot-lock requirement and makes near-20k B a forced diagnostic, regardless of
+the exact arithmetic and measured rate. Do not expose a product selector or
+claim a 20k fit/TTFT benefit until full locks and interactive-chat qualification
+hold reliably. Shorter runs had no captured per-process swap counter.
+
+The candidate exceeds the 5% throughput threshold at all tested lengths and
+baseline A/A drift is below 0.20%, so the mechanism is worth retaining as an
+existing test-only research path. This completes T15's mechanism decision, not
+the memory acceptance gate. Raw records, commands, precise invocation and
+failure evidence are in `evidence/t15/summary.md` and `evidence/t15/`.

@@ -234,15 +234,18 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   Evidence: `evidence/t14/summary.md`. **Dependency:** T10, T12.
   **Implementation commit:** `4a32ad89`.
 
-- [ ] **T15 — Decide one long-query K4 GEMM mechanism.** Files:
-  `crates/kernels/src/linear_prefill_k4.metal`,
-  `crates/kernels/tests/tile_mma_variants.rs`; dispatcher changes are a separate
-  small follow-up if the probe qualifies. After profiling K4 long prompts,
-  specify one tile or load-schedule change with exact K order and a fixed byte
-  budget. Test real shapes, all K/tail boundaries, raw/final equality and actual
-  corrupted-candidate detection. Measure full 1k/2k/8k/16k/near-20k pp/s and TTFT;
-  reject local-only or numerically different gains. **Dependency:** T10–T11.
-  **Commit:** unassigned.
+- [x] **T15 — Qualify the existing K4 64x64 Direct-A long-query mechanism.**
+  Added a full-model release harness/comparator in
+  `crates/engine/tests/k4_direct_a_long_prefill.rs`; no kernel, dispatcher or
+  product default changed. Variant 12 was selected and full FP16 logit vectors
+  matched variant 7 exactly at 1,024/2,048/8,192/16,000/19,872 prefill tokens.
+  Forced A/B/A throughput gains were 11.04/10.41/9.57/8.84/8.50%, with baseline
+  A/A drift ≤0.20%; actual per-run times and logits are in
+  `evidence/t15/summary.md` and `release-*.json`. Route-ID mutation failed the
+  comparator, and the existing kernel tail/exactness probe passed. The
+  19,872-token candidate left 57,819,136 B unlocked, so keep the route
+  test-only; do not claim the 20k lock or TTFT gate. **Dependency:** T10–T11.
+  **Implementation commit:** pending.
 
 - [ ] **T16 — Decide one long-history attention mechanism.** Files:
   `crates/kernels/src/attention.rs`, the specifically attributed attention

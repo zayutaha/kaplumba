@@ -266,6 +266,32 @@ or evidence of removable time.
 
 ## 6. Qualification protocol
 
+### T15 bounded K4 long-query experiment
+
+Profile evidence from T9 already spans 1k–20k K4 prefills but is pressure-
+limited. For the next single mechanism, compare the current K4 32x64/4SG tile
+with the existing exact K4 64x64/8SG Direct-A tile (variant 12) at query counts
+above 64. Its falsifiable claim is that loading one-use activation fragments
+directly from the existing transformed-input buffer removes the fixed A staging
+copy/barrier while preserving each projection's K traversal and MMA order.
+Reuse current buffers only; no prompt-sized scratch, decoded-weight cache,
+shader math changes, or runtime default change. Prior cache-distinct synthetic
+Q33–51 probes showed 13.7–17.8% gains, but do not establish long-prompt benefit.
+
+First compare full-model 1k-prefill logits/dispatch identity. Any mismatch or
+fallback rejects the candidate before timing. If exact and selected, measure
+same-binary forced A/B/A prefill at 1k and 2k; continue to 8k/16k/near-20k only
+if the small-context signal clears max(5%, A/A spread). All measurements remain
+diagnostic while forced memory acceptance fails. Do not add dispatcher/default
+changes unless exactness and application speed qualify.
+
+T15 result: the optimized full-model harness confirmed exact logits and route
+IDs at all five lengths; tok/s gains were 11.04%, 10.41%, 9.57%, 8.84%, and
+8.50%, with baseline A/A drift at or below 0.20%. The near-20k candidate left
+57,819,136 B unlocked, so the mechanism remains test-only and no product route
+or default changes. This completes the research decision; it does not pass the
+physical-fit/lock gate. See `evidence/t15/summary.md`.
+
 Use the same frozen production route and exact weights in A and B. Fresh
 processes are necessary for env settings cached in `OnceLock`; in-process
 overrides must traverse the same production selector. Record actual dispatch
