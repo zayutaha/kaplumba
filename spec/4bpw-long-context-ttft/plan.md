@@ -686,6 +686,17 @@ Outcome: the Direct-A variant passed exactness and both noise-adjusted speed
 runs (+8.6–9.0%). Keep it forced-only; its projection chain remains about
 483 ms and does not prove sub-300 ms TTFT. See T5g38 evidence.
 
+### T5g39 — Evaluate KCHUNK128 on Q24 Direct-A
+
+Test a forced-only clone of T5g38 with KCHUNK128. Direct-A removes activation
+staging, so the doubled B stage remains about 9 KiB fixed; fewer K-loop
+barriers could help this shape even though KCHUNK128 lost on 16x64/4SG in
+T5g28. Preserve ascending K accumulation, K4 decode, FP16 operands, FP32
+accumulators and output mapping. Prove Q24 exactness and output bounds over all
+shapes with packed offset/guards, then two weighted rotating-buffer A/B/A runs
+against T5g38. Keep only if gain exceeds `max(5%, weighted A/A spread)` in both
+runs. No default routing/model load.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
