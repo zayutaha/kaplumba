@@ -6,7 +6,7 @@ and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
-T3a is complete. T3b–T3c and T4–T18 remain future work.
+T3a–T3b are complete. T3c and T4–T18 remain future work.
 
 Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
@@ -51,14 +51,14 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   mutation failure and restored success. **Dependency:** T1–T2. **Commit:**
   `8093722b`.
 
-- [ ] **T3b — Harden the lifecycle evidence validator.** Files: this spec's
+- [x] **T3b — Harden the lifecycle evidence validator.** Files: this spec's
   `evidence/validate_evidence.rb.txt` and focused evidence fixtures. Require
   each new load-phase marker exactly once and in order, check cumulative times,
   require successful OS observations and idle/load/after sampling, and verify
   source/binary/checkpoint identities alongside lock reconciliation. Test
   missing phase, reordered phase, failed OS status, changed identity, and lock
   count mutations; preserve the pre-T3 trace as historical only.
-  **Dependency:** T3a. **Commit:** unassigned.
+  **Dependency:** T3a. **Commit:** `59112baf`.
 
 - [ ] **T3c — Measure the complete loading lifecycle.** Files: this spec's
   `evidence/` and `implementation_notes.md`; code changes only if T3a/T3b prove

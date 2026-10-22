@@ -1,9 +1,9 @@
 # Gxma 4-bit loading pressure, decode, and prefill
 
-Status: implementation authorized by the user on 2026-10-22. T1, T2 and T3a are
-complete; the evidence-validator work is T3b, and the updated full-model
-lifecycle trial (T3c) is gated on sufficient memory headroom. Task states and
-commit hashes are tracked in `tasks.md`.
+Status: implementation authorized by the user on 2026-10-22. T1, T2 and T3a–T3b
+are complete; the updated full-model lifecycle trial (T3c) is gated on
+sufficient memory headroom. Task states and commit hashes are tracked in
+`tasks.md`.
 
 Related documents: [technical plan](plan.md), [future tasks](tasks.md),
 [research and evidence](implementation_notes.md).

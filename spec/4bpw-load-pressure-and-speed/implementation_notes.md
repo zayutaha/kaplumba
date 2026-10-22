@@ -588,3 +588,34 @@ Validation:
   model-load threshold. T3b remains open. The archived diagnostic predates T1/T2
   and its prebuilt binary was not tied to every source file, so it is historical
   evidence, not current acceptance evidence.
+
+## 2026-10-22 — T3b lifecycle evidence validator (`59112baf`)
+
+`evidence/validate_evidence.rb.txt` now parses the exact seven cumulative load
+markers emitted by T3a and rejects missing, repeated, reordered, or nonmonotonic
+phases. `require-phases` mode also validates a `run_identity.json` record: source
+repository/commit, saved source-diff path and SHA-256, binary path and actual
+SHA-256, checkpoint manifest path/hash, model path, and UTC capture time. It
+checks the source commit exists in the stated repository, hashes the saved diff
+and binary, and verifies the installed manifest against both recorded hashes.
+The historical-evidence mode still checks the archived D0 trace, but warns that
+a trace without T3a phase markers is not T3c acceptance evidence.
+
+Added `evidence/validate_evidence_test.rb.txt`, which builds a temporary fixture
+and invokes the real validator. Valid phase/OS/identity/lock data is accepted;
+mutations to missing phase, phase order, OS return code, source commit, binary
+hash, and lock accounting each fail at their corresponding assertion. The test
+uses the system Ruby 2.6-compatible APIs and does not alter the archived CSV or
+log.
+
+Validation:
+
+- `ruby -c` on both validator files — syntax OK.
+- `ruby spec/4bpw-load-pressure-and-speed/evidence/validate_evidence_test.rb.txt`
+  — passed; all six failure mutations were detected and the clean fixture was
+  accepted.
+- `ruby spec/4bpw-load-pressure-and-speed/evidence/validate_evidence.rb.txt
+  spec/4bpw-load-pressure-and-speed/evidence` — historical trace checks passed
+  with an explicit warning that it lacks T3a phase records and cannot pass T3c.
+- No new checkpoint lifecycle run was attempted; `scripts/gpuq status` remained
+  around 1.1 GiB top-unused, below the 14 GiB threshold.
