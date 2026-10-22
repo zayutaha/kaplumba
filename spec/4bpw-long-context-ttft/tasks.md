@@ -857,7 +857,9 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: exact outputs/guards and fail-first dispatch Q14/Q16 over eight shapes; two weighted A/B/A trials vs variant17; each clears max(5%, A/A) and projections <300 ms at both Q. Remove on miss; no model/default change.
   - Result: exact raw/final bits passed across Q14/Q16 and eight shapes with offsets/guards; fail-first caught variant 25 vs 24. Weighted gains were −21.316%/−20.647% at Q14 and −26.465%/−26.420% at Q16. Removed candidate kernel/dispatch/probe. Clean suite: 18 passed, 13 ignored. No model loaded. Evidence: `evidence/k4-16x128-16sg-{exactness,fail-first,run1,run2,clean-suite}.log`.
   - Commit: `d7d1dee7`.
-- [ ] **T5g47 — Test BSTRIDE80 on 16x64/8SG**
+- [x] **T5g47 — Test BSTRIDE80 on 16x64/8SG**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
   - Intent: test whether more shared-memory bank rotation improves weight staging enough to offset 1 KiB extra threadgroup memory.
   - Verify: exact output/guards and fail-first dispatch Q14/Q16 across eight shapes; two weighted A/B/A runs versus variant17; every run clears max(5%, A/A) and both projection totals <300 ms. Remove on miss. No model/default change.
+  - Result: exactness and fail-first passed (observed 25 vs expected 24). Q14 gains +3.771%/+3.575%, projection totals 401.851/407.106 ms; Q16 gains +4.008%/+4.177%, totals 305.376/303.915 ms. A/A spreads: 2.790%/5.004% at Q14 and 5.330%/3.826% at Q16. Candidate missed the gain and 300 ms gates; removed kernel/dispatch/probe. Clean suite: 18 passed, 13 ignored. Evidence: `evidence/k4-16x64-8sg-b80-{exactness,fail-first,run1,run2,clean-suite}.log`.
+  - Commit: pending.

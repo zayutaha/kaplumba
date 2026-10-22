@@ -1093,6 +1093,16 @@ Because padding is intended to avoid bank conflicts, performance may regress;
 exactness should be invariant. The hard gate is <300 ms weighted projection at
 both Q14/Q16 in two noise-adjusted trials.
 
+## T5g47 results — BSTRIDE80 rejected
+
+BSTRIDE80 was exact at Q14/Q16 across all eight shapes with packed offsets and
+guards. Fail-first dispatch mutation failed with observed variant 25 vs 24.
+Weighted gains were +3.771%/+3.575% at Q14 and +4.008%/+4.177% at Q16, below
+the 5%/noise gate. Projection totals stayed 401.851–407.106 ms at Q14 and
+303.915–305.376 ms at Q16. Removed candidate. Clean suite passed 18 tests,
+13 ignored, in 31.40 s. No model loaded. Evidence:
+`evidence/k4-16x64-8sg-b80-{exactness,fail-first,run1,run2,clean-suite}.log`.
+
 ## T5g46 planning — 16x128/16SG tile
 
 T5g27's 16x128/8SG candidate doubled each group's accumulator set and lost
