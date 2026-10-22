@@ -77,7 +77,8 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   **Commit:** `0278c345`.
 
 - [ ] **T4 — Guard hot/cold placement through first execution.** Files:
-  `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` (inline tests).
+  `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` (inline tests),
+  `crates/engine/tests/weight_residency.rs` (checkpoint-backed assertions).
   Protect tensor-sized shared views, sparse CPU embedding reads, full embedding
   residency exclusion, no vision bulk wiring and complete hot locks. Correct
   only a reproduced regression; retain a negative diagnosis if placement is

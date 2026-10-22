@@ -75,8 +75,11 @@ Repair obsolete memory tests before trusting their results. In particular,
 counter and its sabotage branch panics because the flag is present. Its
 `mapped file` parser can also return zero when it recognizes no line. That is
 not proof of unwired Metal execution. Ignored `weight_residency.rs` assertions
-also describe an older arena-resident layer/head policy. Test the requested
-shared, mapped, actually locked production path instead.
+also describe an older arena-resident layer/head policy. Update those
+checkpoint-backed expectations to the current mapped/locked path, including an
+exact registered-bytes assertion that fails if the sparse embedding enters GPU
+residency. Keep the synthetic `no_copy_view` boundary test as the actual guard
+against wrapping an entire shard in a Metal resource.
 
 ## 2. Correct supply interpretation and warnings
 
