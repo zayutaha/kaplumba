@@ -696,6 +696,7 @@ candidate fixture evidence is being frozen in T5a.
     default change or model load. Full tile suite 18 passed, 11 ignored;
     formatting passed. Evidence: `evidence/k4-direct-a48-frozen-run{1,2}.log`,
     `evidence/k4-direct-a48-fail-first.log`, `evidence/k4-direct-a48-suite.log`.
+  - Commit: `38140f9a`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
