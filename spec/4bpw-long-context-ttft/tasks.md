@@ -666,7 +666,7 @@ candidate fixture evidence is being frozen in T5a.
   - Result: exact outputs/dispatch passed; both runs lost 3.2–3.3%, within the
     5.5–6.3% A/A spread. The deliberate fallback mutation failed as expected.
     Removed the temporary probe; full suite passed 17/17 (9 ignored). Evidence:
-    `evidence/k4-tail-skip-q24.md`. Commit: pending.
+    `evidence/k4-tail-skip-q24.md`. Commit: `2cb56d7e`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
