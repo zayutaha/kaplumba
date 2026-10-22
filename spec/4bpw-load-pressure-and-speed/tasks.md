@@ -276,7 +276,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   and retain T16's diagnostic labels. No product selector change. Update this
   spec before any scope change. **Dependency:** T10–T17.
   **Decision:** no route/default promotion; only diagnostic attribution labels
-  are retained. **Commit:** unassigned.
+  are retained. **Implementation commit:** `39c18f9f`; checklist record follows.
 - [ ] **T18b — Run final focused regressions.** Files: engine admission tests,
   CLI tests and the new T16 profile harness. Re-run force-warning/admission
   parser and CLI policy tests; compile the ignored profile harness without

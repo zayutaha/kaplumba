@@ -1245,3 +1245,4 @@ Implementation commit: `b4037f75`.
 
 - Reviewed all T10–T17 outcomes. T14 (+0.99% decode), T15 (+8.50% 19,872-token prefill but 57,819,136 B unlocked), T16 (no bit-exact attention candidate), and T17 (no remaining exact decode mechanism) do not meet promotion gates.
 - No production route/default is promoted. Existing opt-in/test-only routes remain as-is; T16's two attention names are diagnostic labels only. No shader arithmetic or product selector change is included in final integration.
+- T18a implementation commit: `39c18f9f`.
