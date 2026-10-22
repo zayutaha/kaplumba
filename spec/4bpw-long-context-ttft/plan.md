@@ -641,6 +641,18 @@ Outcome: KCHUNK32 lost 5.3% at Q14 in both runs and 2.7–7.3% at Q16. The
 experimental kernel and dispatch were removed; retain KCHUNK64. See T5g35 in
 `implementation_notes.md` and its evidence files.
 
+### T5g36 — Evaluate a 24x64/8SG exact-row tile
+
+The real first-turn rendered batch commonly reaches Q24–Q28. T5g32's exact
+24x64/6SG tile cut the Q24 weighted projection chain to 510–522 ms. Rebalance
+the same exact-row tile across eight SIMD groups, each owning one 8-column
+fragment and three 8-row query fragments. Keep the K4 decode, KCHUNK64, ascending
+K accumulation, FP16 operands, FP32 accumulators, output map, and fixed staging.
+Compare against the existing 24x64/6SG route at Q24. Exactness includes packed
+offset/guards and output bounds; performance requires two weighted rotating
+buffer A/B/A runs and `max(5%, weighted A/A spread)`. Forced-only; no model load
+or default change.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
