@@ -861,3 +861,24 @@ state extraction, conversion, staging and MMA order. Test nonzero offsets of
 eight shapes, and fail-first dispatch. Then run two weighted A/B/A trials
 against variant17. Keep only if every run clears max(5%, A/A) and both Q totals
 are <300 ms. No model load/default change.
+
+### T5g53 — Interactive-terminal A/B of exact 16x64/8SG route
+
+The current `--chat` route is exact 32x64/4SG. TTY phase traces show 786–839 ms
+prefill at 15–16 rendered rows, while the kernel profile attributes ~486 ms to
+linear projections and ~1.3 ms to attention. Existing T5g42 probes show the
+exact 16x64/8SG route reduces weighted Q14/Q16 projection time by ~35% versus
+the chat route. Add an explicit off-by-default `KAPLUMBA_K4_16X64_8SG=1`
+selector, preserving `KAPLUMBA_K4_SMALL_PREFILL` as the baseline override and
+all current K4 eligibility/fallback checks. It is eligible only for chat
+prefills of at most 16 rows; other row counts use the current chat route. Keep
+the normal default unchanged during the experiment.
+
+First run CLI startup and production-entry dispatch tests, retaining the
+existing bit-exact/fail-first K4 tile evidence. Then compare the default and
+candidate on the same 15–16-row interactive TTY prompts. Record binary/model
+identity, rendered row counts, full phase traces, and memory/swap state. The
+candidate advances only if all 10 TTY TTFT samples are ≤400 ms and exact model
+logits/token IDs match. If it misses, retain the route only as an experiment
+while testing another measured optimization; do not claim success or change
+the default.

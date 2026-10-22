@@ -5,16 +5,16 @@
 For the verified Gxma 4 bpw split-repacked checkpoint on the M4 Pro, preserve
 the short-context decode rate at 16k and 32k context without swapping-induced
 collapse, while bringing first visible output for a typical short interactive
-turn (15–30 newly entered tokens) to less than 300 ms. Keep exact model outputs,
+turn (15–30 newly entered tokens) to 400 ms or less. Keep exact model outputs,
 the existing EXL3 weights and FP16 KV representation, and the current short-
 context 15.8 tok/s acceptance target. Measure full-prompt TTFT separately from
-short-turn TTFT; a 16k or 32k cold prefill is not subject to the 300 ms target.
+short-turn TTFT; a 16k or 32k cold prefill is not subject to the 400 ms target.
 
 ### Current design status — 2026-10-21
 
 The user requested review of the prior 3 bpw fix and then authorized T5
 implementation on 2026-10-21. T5 work may now proceed task by task under the
-acceptance gates below. Candidate GPU correctness, speed, and sub-300 ms
+acceptance gates below. Candidate GPU correctness, speed, and sub-400 ms
 feasibility remain unproven. Research evidence is in
 `evidence/prefill-feasibility.md`.
 
@@ -36,7 +36,8 @@ feasibility remain unproven. Research evidence is in
   token gates before any further consideration. It may not change default
   routing; any mismatch retires and removes the candidate.
 - Do not replace the absolute TTFT goal with a relative speedup criterion.
-  A 313 ms result, including the historical 3 bpw result, fails this target.
+  A historical 313 ms result on a 3 bpw model does not establish this 4 bpw
+  target.
 - Do not move input-dependent work before the timer or remove chat-template
   tokens to improve the reported latency.
 
@@ -49,8 +50,8 @@ feasibility remain unproven. Research evidence is in
 2. **TTFT accounting.** Define TTFT from completed user submission to first
    visible non-empty output. Report tokenization/render, prefill, first-token
    selection, detokenization, and output/flush costs separately. For 15–30 new
-   tokens with a warm resident model and KV history, median TTFT must be <300 ms
-   over at least 10 runs, and no run may exceed 350 ms. Model load is excluded.
+   tokens with a warm resident model and KV history, each of at least 10
+   interactive-terminal runs must have TTFT ≤400 ms. Model load is excluded.
 3. **No context-related decode drop.** At both 16k and 32k, the median rate for
    generated tokens 33–200 must be statistically indistinguishable from the
    short-context 33–200 rate under interleaved A/A controls. Report all samples,
@@ -96,7 +97,7 @@ feasibility remain unproven. Research evidence is in
 12. **Honest feasibility.** Treat historical native-MMA fixture rates as
     observations, not a universal hardware ceiling. Report the difficult
     rendered 33–64 row cases and long-history attention separately. If a
-    candidate misses 300 ms, record the miss and investigate the remaining
+    candidate misses 400 ms, record the miss and investigate the remaining
     work; keep R2 and T5 incomplete.
 13. **Alternative algorithm feasibility.** A K4 multi-row scalar-FMA probe is
     forced-only and isolated from production defaults. Test actual K4/MCG
@@ -117,7 +118,7 @@ feasibility remain unproven. Research evidence is in
     guards bit-for-bit, add no buffer or context-sized scratch, and leave
     default dispatch unchanged. Qualify with exactness, fail-first row-stride
     mutation, and interleaved GPU A/B/A on Q=28/29 against the current 32x64/4SG
-    route. A useful synthetic gain does not establish the <300 ms full-model
+    route. A useful synthetic gain does not establish the ≤400 ms full-model
     target.
 16. **64-row tile short-batch check.** Measure the already exact, forced-only
     64x64/8SG Direct-A route against the current 32x64/4SG route at Q=28/29.
@@ -171,7 +172,7 @@ feasibility remain unproven. Research evidence is in
     explicit `KAPLUMBA_K4_SMALL_PREFILL` baseline override and existing kernel
     eligibility/fallback gates. Do not change one-shot CLI, server, K3/K8,
     single-token decode, weights, KV, or arithmetic. This scoped improvement
-    does not claim the separate <300 ms TTFT acceptance.
+    does not claim the separate ≤400 ms TTFT acceptance.
 25. **Reject the 16-row K4 tile for first-turn chat.** Preserve its Q14/Q16
     exactness and dispatch-failure evidence and measurements. Remove the
     experimental kernel, pipeline, variant, and probe because the weighted
@@ -199,7 +200,7 @@ feasibility remain unproven. Research evidence is in
     K order, raw/final bits, actual dispatch identity, two rotating weight
     buffers and ten interleaved A/B/A samples. Keep it forced-only unless every
     tested Q clears `max(5%, weighted A/A spread)`; a synthetic gain does not
-    establish sub-300 ms end-to-end TTFT. No model load or default change.
+    establish ≤400 ms end-to-end TTFT. No model load or default change.
 30. **Test register-resident K4 weight fragments.** Add a forced-only 32x64/4SG
     candidate that constructs the same FP16 weight operands directly in each
     SIMD group's matrix-fragment registers from the packed K4 states, using
@@ -228,7 +229,7 @@ feasibility remain unproven. Research evidence is in
     finalization bit-for-bit. Compare against 32x64/4SG across all eight
     checkpoint shapes using two rotating buffers and two ten-sample weighted
     A/B/A runs. Keep only if both clear `max(5%, weighted A/A spread)`; no model
-    load/default change and no claim of sub-300 ms full-model TTFT. It passed
+    load/default change and no claim of ≤400 ms full-model TTFT. It passed
     exactness and two weighted runs (+13.85%, +14.02%) but still takes
     510–522 ms for synthetic projections; it remains forced-only pending a
     safe full-model A/B. See `evidence/k4-24x64-q24.md`.
@@ -244,8 +245,8 @@ feasibility remain unproven. Research evidence is in
 ## Acceptance criteria
 
 - 15–30 content-token warm-history chat, including the complete rendered delta:
-  median TTFT <300 ms over at least 10 runs per frozen prompt-size/history
-  bucket, max ≤350 ms. Record prefill wall time as well as first visible output;
+  each of at least 10 interactive-terminal runs per frozen prompt-size/history
+  bucket has TTFT ≤400 ms. Record prefill wall time as well as first visible output;
   a GPU-only duration cannot replace this measurement.
 - 16k and 32k: normal-admission decode rates satisfy R3, with ≥10 interleaved
   runs per context and a stable short-context control.
@@ -256,16 +257,18 @@ feasibility remain unproven. Research evidence is in
 - For the prefill candidate: exact raw FP32 and finalized FP16 projection
   comparisons and full-model logit/token comparisons pass, and K3, K8,
   single-token decode, and large-prefill controls show no regression beyond
-  their interleaved A/A spread. A failed 300 ms bucket remains a failed gate.
+  their interleaved A/A spread. A failed 400 ms bucket remains a failed gate.
 - A scalar-FMA feasibility candidate is not a shipping change: it must first
   pass exact projection equality and remains forced-only through all later
   gates; failure retires it.
 
 ## Open questions
 
-The user confirmed the 16k and 32k comparison contexts and the 300 ms
-short-turn TTFT target. Cold long-prompt TTFT is reported independently because
-the 300 ms target applies to typical short turns with resident history.
+The user confirmed the 16k and 32k comparison contexts, then changed the
+short-turn TTFT target to 400 ms or less. Verification uses interactive-terminal
+chat because that is the path in the user's CLI transcript. Cold long-prompt
+TTFT is reported independently because the 400 ms target applies to typical
+short turns with resident history.
 
 The verified model's minimum weight-plus-KV traffic puts the 32k upper bound at
 13.95 tok/s on 273 GB/s rated bandwidth, before auxiliary traffic or compute.
