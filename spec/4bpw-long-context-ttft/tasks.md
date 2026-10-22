@@ -850,4 +850,4 @@ candidate fixture evidence is being frozen in T5a.
   - Intent: reduce threadgroup B staging from 9,216 to 8,192 bytes with no arithmetic change.
   - Verify: exact raw/final outputs and guards Q14/Q16 over all eight shapes; fail-first dispatch; two weighted A/B/A trials versus variant17; each run clears max(5%, weighted A/A) and both Q totals <300 ms. Retire on miss. No model/default change.
   - Result: exact raw/final bits passed Q14/Q16 across eight shapes with offsets/guards; fail-first dispatch failed as expected (24 vs 23). Q14 gains were +4.754% (A/A 3.949%) and +5.661% (A/A 5.964%); Q16 +6.925% (A/A 5.699%) and +4.079% (A/A 4.146%). Only Q16 totals fell below 300 ms (287.802/293.735 ms); both Q14 totals remained ~396 ms. Gate failed; removed candidate. Clean suite: 18 passed, 13 ignored. Evidence: `evidence/k4-16x64-8sg-b64-{exactness,fail-first,run1,run2,clean-suite}.log`.
-  - Commit: pending.
+  - Commit: `be01d8ef`.
