@@ -84,7 +84,7 @@ fn test_ttft_measured_after_first_visible_output() {
         .expect("invalid cache must restore before prefill");
 
     let prefill = turn_fn
-        .find("forward_buffer_into_vec(&ids, &positions, &mut logits)")
+        .find("forward_chat_prefill_into_vec(&ids, &positions, &mut logits)")
         .expect("prefill forward execution");
 
     let first_visible = turn_fn

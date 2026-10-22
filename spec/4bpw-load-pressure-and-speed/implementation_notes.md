@@ -1029,3 +1029,25 @@ insufficient-estimate test failed after mutating the helper to always check the
 plan. The server-path test failed after changing the force argument to `false`.
 Both mutations were restored; pass and fail logs are in `evidence/t10b/`.
 No model/GPU load was part of this task. Implementation commit: `a0456a30`.
+
+## T11 — Chat prefill submission
+
+Added an interactive-chat prefill entry point that reports the encoder's
+actual buffer count, dispatch count, and effective cap to the existing opt-in
+timeline. The one-shot forward method retains its prior return type and
+behavior. A temporary production cap override was used to compare cap 25/50/
+100/200/500 for short prompts and cap 50/100/50 at 7,214-token history. The
+cap-100 observations did not beat A/A spread, so the production override was
+removed before completion; ordinary chat uses the established 50-dispatch
+default. The internal cap parameter remains private for the checkpoint-backed
+exact-logit test.
+
+The ignored full-checkpoint test compared all materialized FP16 logits for
+cap 50/100/50 and passed exactly. It was run via GPUQ after status showed
+0.9 GiB top-unused and 3,238 MiB swap; all 16,059,351,040 eligible hot bytes
+locked. This proves the cap comparison did not change logits for the tested
+prompt. It does not qualify memory fit or speed. Measurements, exact command,
+raw logs, limitations, and observed mutation failure diagnostics are in
+`evidence/t11/summary.md`. Route mutation failed with the expected compile
+type mismatch; cap setter mutation failed the reachability assertion. Ordinary
+test verification passed. No performance candidate is retained.

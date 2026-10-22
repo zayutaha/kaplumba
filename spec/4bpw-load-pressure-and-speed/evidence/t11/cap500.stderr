@@ -1,0 +1,38 @@
+preparing Gxma-4-bit-split-repacked-verified-20261020 · EXL3 4/8 bpw · MCG · column-major ...
+checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.00s
+memory admission: supply_top_unused=787480576 B vm_free=764887040 B vm_speculative=17661952 B vm_inactive=13898612736 B vm_purgeable=12419072 B vm_file_backed=17914789888 B vm_anonymous=2004893696 B vm_compressor=793034752 B physical=25769803776 B swap_used=3403216323 B weights=16077993060 B startup_demand=22349297960 B requested_peak=26063660092 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=3524730880 B kv_transition_peak=3757964452 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=32768
+memory admission force override: startup_demand=22349297960 B requested_context_peak=26063660092 B supply_top_unused=787480576 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+warning: forced load continuing with partial weight pinning; 115638272 bytes remain evictable
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=15943712768 failed_page_bytes=115638272 evictable_page_bytes=115638272 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=errno=35: Resource temporarily unavailable (os error 35)
+loaded in 1543 ms
+weight placement: checkpoint=20041212740 B text=18889725668 B vision=1151487072 B vision_tensors=356 vision_shared_pages=0 vision_shared_page_bytes=0 B mapped_embedding=2818572288 B mapped_hot_pages=16059351040 B mapped_cold_pages=2818588672 B mapped_hot_cold_overlap=0 B mapped_tensor_pages=18877939712 B mapped_file=18890011524 B copied_payload=18503396 B arena=18503396 B pinned=15937044480 B (unique=15943712768 B) registered_unique=16077854436 B residency=16077854436 B alignment_copies=0 B
+
+=== DECODE TIMELINE (KAPLUMBA_DECODE_TIMELINE=1) ===
+dt_memory_gate=unmet_t9_pressure_limited dt_route=pipelined dt_route_perturbed=false
+dt_prefill_tokens=24 dt_prefill_ms=504.280 dt_prefill_buffers=6 dt_prefill_dispatches=2149 dt_prefill_dispatch_cap=500
+dt_generated_tokens=32 dt_stopped_on_eos=false dt_forwards_encoded=31
+dt_forwards_submitted=31 dt_forwards_discarded=0
+dt_eos_lookahead_submitted=0 dt_eos_lookahead_discarded=0
+dt_command_buffers_created=163 dt_dispatches=58559 dt_dispatch_cap_min=50 dt_dispatch_cap_max=500
+dt_host_encode_ms=159.094 dt_host_wait_ms=2109.973
+dt_gpu_buffers_completed=162 dt_gpu_buffers_without_timing=1 dt_gpu_own_ms=2231.507
+dt_gpu_span_ms=2270.493 dt_gpu_gap_ms=38.986 instrumentation=read_existing_completion_timestamps
+        4.99 real         0.45 user         1.20 sys
+         16518053888  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1028588  page reclaims
+                   6  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 853  voluntary context switches
+               11673  involuntary context switches
+         17485024675  instructions retired
+          6261825685  cycles elapsed
+           694104400  peak memory footprint

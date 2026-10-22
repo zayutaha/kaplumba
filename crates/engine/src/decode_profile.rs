@@ -69,7 +69,7 @@ use std::sync::{Mutex, OnceLock};
 
 use kaplumba_kernels::encoder::{GpuExecutionSummary, GpuStamp, MetalEncoder};
 
-use crate::model::ModelError;
+use crate::model::{ModelError, PrefillDispatchStats};
 
 /// Which measurement the caller asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,6 +92,9 @@ pub struct CoarseDecodeTimeline {
     pub route_pipelined: bool,
     pub prefill_tokens: usize,
     pub prefill_ms: f64,
+    pub prefill_command_buffers: usize,
+    pub prefill_dispatches: usize,
+    pub prefill_dispatch_cap: Option<u32>,
     pub forwards_encoded: usize,
     pub forwards_submitted: usize,
     pub forwards_discarded: usize,
@@ -174,10 +177,18 @@ impl CoarseDecodeTimeline {
         }
     }
 
-    pub fn record_prefill(&mut self, tokens: usize, elapsed_ms: f64) {
+    pub(crate) fn record_prefill(
+        &mut self,
+        tokens: usize,
+        elapsed_ms: f64,
+        stats: PrefillDispatchStats,
+    ) {
         if self.enabled {
             self.prefill_tokens = tokens;
             self.prefill_ms = elapsed_ms;
+            self.prefill_command_buffers = stats.command_buffers;
+            self.prefill_dispatches = stats.dispatches;
+            self.prefill_dispatch_cap = Some(stats.dispatch_cap);
         }
     }
 
@@ -264,7 +275,7 @@ impl CoarseDecodeTimeline {
             concat!(
                 "\n=== DECODE TIMELINE (KAPLUMBA_DECODE_TIMELINE=1) ===\n",
                 "dt_memory_gate=unmet_t9_pressure_limited dt_route={} dt_route_perturbed={}\n",
-                "dt_prefill_tokens={} dt_prefill_ms={:.3}\n",
+                "dt_prefill_tokens={} dt_prefill_ms={:.3} dt_prefill_buffers={} dt_prefill_dispatches={} dt_prefill_dispatch_cap={}\n",
                 "dt_generated_tokens={} dt_stopped_on_eos={} dt_forwards_encoded={}\n",
                 "dt_forwards_submitted={} dt_forwards_discarded={}\n",
                 "dt_eos_lookahead_submitted={} dt_eos_lookahead_discarded={}\n",
@@ -281,6 +292,9 @@ impl CoarseDecodeTimeline {
             self.route_perturbed,
             self.prefill_tokens,
             self.prefill_ms,
+            self.prefill_command_buffers,
+            self.prefill_dispatches,
+            cap(self.prefill_dispatch_cap),
             self.generated_tokens,
             self.stopped_on_eos,
             self.forwards_encoded,
@@ -856,6 +870,26 @@ mod tests {
         assert!(
             report.contains("dt_dispatches=800 dt_dispatch_cap_min=500 dt_dispatch_cap_max=500")
         );
+    }
+
+    #[test]
+    fn coarse_timeline_reports_effective_prefill_cap_and_work() {
+        let mut timeline = CoarseDecodeTimeline {
+            enabled: true,
+            ..CoarseDecodeTimeline::default()
+        };
+        timeline.record_prefill(
+            64,
+            123.0,
+            PrefillDispatchStats {
+                command_buffers: 9,
+                dispatches: 401,
+                dispatch_cap: 50,
+            },
+        );
+        assert!(timeline.render().contains(
+            "dt_prefill_tokens=64 dt_prefill_ms=123.000 dt_prefill_buffers=9 dt_prefill_dispatches=401 dt_prefill_dispatch_cap=50"
+        ));
     }
 
     #[test]

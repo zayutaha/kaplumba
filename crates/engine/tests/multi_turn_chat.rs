@@ -719,6 +719,49 @@ fn coarse_timeline_observation_does_not_select_a_sync_or_barrier_route() {
 }
 
 #[test]
+fn interactive_prefill_reports_actual_cap_without_changing_production_cap() {
+    let chat_src = std::fs::read_to_string(format!("{}/src/chat.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("chat.rs");
+    let prefill = chat_src
+        .split("let prefill_started =")
+        .nth(1)
+        .and_then(|tail| tail.split("let mut ttft_ms").next())
+        .expect("interactive chat prefill call");
+    assert!(prefill.contains("forward_chat_prefill_into_vec"));
+
+    let model_src = std::fs::read_to_string(format!("{}/src/model.rs", env!("CARGO_MANIFEST_DIR")))
+        .expect("model.rs");
+    let chat_prefill = model_src
+        .split("pub(crate) fn forward_chat_prefill_into_vec(")
+        .nth(1)
+        .and_then(|tail| {
+            tail.split("fn forward_buffer_into_vec_with_chat_prefill_cap")
+                .next()
+        })
+        .expect("chat-specific prefill entry point");
+    assert!(chat_prefill.contains("positions, out, true, None"));
+    let shared_forward = model_src
+        .split("fn forward_buffer_into_vec_with_chat_prefill_cap(")
+        .nth(1)
+        .and_then(|tail| {
+            tail.split("/// One forward step, committed and waited")
+                .next()
+        })
+        .expect("shared chat-prefill implementation");
+    assert!(shared_forward.contains("encoder.set_max_dispatches(cap)"));
+    assert!(shared_forward.contains("encoder.dispatch_limit_per_buffer()"));
+    assert!(shared_forward.contains("if let Some(cap) = prefill_cap"));
+
+    let generate_src =
+        std::fs::read_to_string(format!("{}/src/generate.rs", env!("CARGO_MANIFEST_DIR")))
+            .expect("generate.rs");
+    assert!(
+        generate_src.contains("forward_buffer_into_vec"),
+        "one-shot generation retains its existing prefill entry point"
+    );
+}
+
+#[test]
 fn cli_sparse_row_is_staged_after_wait_and_before_submit() {
     let src = std::fs::read_to_string(format!("{}/src/generate.rs", env!("CARGO_MANIFEST_DIR")))
         .expect("generate.rs");

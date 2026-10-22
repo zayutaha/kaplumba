@@ -9,7 +9,7 @@ T1–T2 are implemented; their commit hashes are recorded below.
 T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
 complete (`62b6cc66`); T5 is complete (`3855b729`); T6 (`b25d176b`),
 T7 (`92743ff6`), T8 (`53772000`), and T9 (`cfbaea0d`) are complete. T10 is
-in progress; T10b and T11–T18 remain.
+complete; T11 is complete and T12–T18 remain.
 The user authorized T3c's forced load despite the host free-memory estimate and
 has now directed that OS memory reports never gate interactive chat loading;
 GPUQ serialization and measurement remain mandatory.
@@ -180,15 +180,17 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   **Dependency:** T2. Passes and mutation failures are recorded in
   `evidence/t10b/summary.md`. **Commit:** `a0456a30`.
 
-- [ ] **T11 — Qualify chat prefill submission.** Files:
-  `crates/engine/src/model.rs`, focused engine chat/encoder tests.
-  Sweep one caller-specific chat prefill cap through its actual production
-  entry point, keeping one-shot behavior and scratch fixed. Test first and
-  subsequent turns around rendered tile boundaries and at long history; prove
-  effective-cap reachability. Run full bit comparisons, deliberate routing/input
-  staging mutation and interleaved TTFT/pp/s A/B/A controls. Retain only a real
-  net gain with bounded pending resources. **Dependency:** T10.
-  **Commit:** unassigned.
+- [x] **T11 — Qualify chat prefill submission.** Files:
+  `crates/engine/src/chat.rs`, `crates/engine/src/model.rs`,
+  `crates/engine/src/decode_profile.rs`, focused engine tests, and
+  `evidence/t11/`. Compare bounded caps through interactive chat only and
+  report actual cap plus prefill dispatch/buffer counts in the opt-in timeline.
+  Keep one-shot behavior and scratch fixed. Test first/subsequent turns and
+  long history; prove route/cap mutation sensitivity and full-model exact
+  logits. Short and 7.2k-history A/B/A showed no gain beyond A/A noise, so
+  remove the production override and retain the existing cap-50 behavior plus
+  telemetry. **Dependency:** T10. **Implementation commit:** pending; the
+  immediately following checklist-record commit will add its hash.
 
 - [ ] **T12 — Qualify deferred decode submission.** Files:
   `crates/kernels/src/encoder.rs`, `crates/engine/src/model.rs`, focused engine

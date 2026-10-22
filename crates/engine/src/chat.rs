@@ -915,14 +915,15 @@ impl<'a> ChatSession<'a> {
         if let Some(setup_started) = setup_started {
             ttft_trace.setup_ms = setup_started.elapsed().as_secs_f64() * 1000.0;
         }
-        self.model
-            .forward_buffer_into_vec(&ids, &positions, &mut logits)?;
+        let prefill_dispatch_stats =
+            self.model
+                .forward_chat_prefill_into_vec(&ids, &positions, &mut logits)?;
         if let Some(prefill_started) = prefill_started {
             let prefill_ms = prefill_started.elapsed().as_secs_f64() * 1000.0;
             if ttft_trace.enabled {
                 ttft_trace.prefill_ms = prefill_ms;
             }
-            decode_timeline.record_prefill(need, prefill_ms);
+            decode_timeline.record_prefill(need, prefill_ms, prefill_dispatch_stats);
         }
         let mut ttft_ms = turn_started.elapsed().as_secs_f64() * 1000.0;
         let mut first_visible_output = false;

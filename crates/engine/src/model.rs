@@ -378,6 +378,13 @@ pub fn prefill_chunk() -> usize {
     })
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct PrefillDispatchStats {
+    pub command_buffers: usize,
+    pub dispatches: usize,
+    pub dispatch_cap: u32,
+}
+
 /// Decode command buffers created, decode dispatches encoded, and decode steps
 /// run, since the process started.
 ///
@@ -6106,6 +6113,29 @@ impl TextModel {
         positions: &[u32],
         out: &mut Vec<u16>,
     ) -> Result<(), ModelError> {
+        self.forward_buffer_into_vec_with_chat_prefill_cap(token_ids, positions, out, false, None)
+            .map(|_| ())
+    }
+
+    /// Interactive chat prompt prefill. The returned counters describe the
+    /// actual encoder route used; cap tuning remains an internal test only.
+    pub(crate) fn forward_chat_prefill_into_vec(
+        &mut self,
+        token_ids: &[u32],
+        positions: &[u32],
+        out: &mut Vec<u16>,
+    ) -> Result<PrefillDispatchStats, ModelError> {
+        self.forward_buffer_into_vec_with_chat_prefill_cap(token_ids, positions, out, true, None)
+    }
+
+    fn forward_buffer_into_vec_with_chat_prefill_cap(
+        &mut self,
+        token_ids: &[u32],
+        positions: &[u32],
+        out: &mut Vec<u16>,
+        chat_prefill: bool,
+        prefill_cap: Option<u32>,
+    ) -> Result<PrefillDispatchStats, ModelError> {
         // Validate before creating the encoder: an early return would drop a
         // command encoder that was never ended, which Metal asserts on.
         if token_ids.len() != positions.len() || token_ids.is_empty() {
@@ -6115,11 +6145,14 @@ impl TextModel {
         }
         let queue = self.forward_queue.clone();
         let mut encoder = MetalEncoder::new(&queue)?;
+        if let Some(cap) = prefill_cap {
+            encoder.set_max_dispatches(cap);
+        }
         // `KAPLUMBA_DECODE_PROFILE=step` brackets a single-token forward with
         // two stamped boundaries so its GPU-timeline duration can be read. Only
         // a one-token forward is a decode step; a prefill is timed by its caller
         // and must not be able to enter a decode total.
-        let decode_step = token_ids.len() == 1;
+        let decode_step = token_ids.len() == 1 && !chat_prefill;
         if decode_step {
             encoder
                 .set_max_dispatches(kaplumba_kernels::encoder::decode_max_dispatches_per_buffer());
@@ -6133,6 +6166,11 @@ impl TextModel {
             encoder.abandon();
             return Err(error);
         }
+        let stats = PrefillDispatchStats {
+            command_buffers: encoder.command_buffers_created(),
+            dispatches: encoder.dispatches_encoded(),
+            dispatch_cap: encoder.dispatch_limit_per_buffer(),
+        };
         // Read the tally BEFORE `commit_and_wait`, which consumes the encoder.
         if decode_step {
             record_decode_step_tallies(&encoder);
@@ -6148,7 +6186,7 @@ impl TextModel {
         unsafe {
             std::ptr::copy_nonoverlapping(logits, out.as_mut_ptr(), self.vocab_size);
         }
-        Ok(())
+        Ok(stats)
     }
 
     /// One forward step, committed and waited, returning the logits.
@@ -8561,5 +8599,49 @@ mod packed_len_bytes_tests {
                 .to_string()
                 .contains("packed tensor byte length overflows")
         );
+    }
+}
+
+#[cfg(test)]
+mod chat_prefill_dispatch_cap_tests {
+    use super::{ModelError, TextModel};
+
+    #[test]
+    #[ignore = "loads Gxma checkpoint and compares full prefill logits across caps"]
+    fn chat_prefill_dispatch_caps_preserve_every_logit_bit() -> Result<(), ModelError> {
+        let model_dir = std::env::var_os("KAPLUMBA_TEST_MODEL")
+            .expect("KAPLUMBA_TEST_MODEL must name the verified Gxma checkpoint");
+        let model_dir = std::path::PathBuf::from(model_dir);
+        let tokenizer = crate::tokenizer::GemmaTokenizer::from_model_dir(&model_dir)
+            .expect("checkpoint tokenizer");
+        let tokens = tokenizer
+            .encode_prompt("Explain how rainbows form in one paragraph.")
+            .expect("chat prompt tokens");
+        let positions: Vec<u32> = (0..tokens.len() as u32).collect();
+        let mut model = TextModel::load_from_dir_with_force_load(&model_dir, true)?;
+        let mut output = Vec::new();
+
+        let mut results = Vec::new();
+        for cap in [50, 100, 50] {
+            model.reset_caches()?;
+            let stats = model.forward_buffer_into_vec_with_chat_prefill_cap(
+                &tokens,
+                &positions,
+                &mut output,
+                true,
+                Some(cap),
+            )?;
+            assert_eq!(stats.dispatch_cap, cap);
+            assert!(stats.command_buffers > 1);
+            assert_eq!(output.len(), model.vocab_size());
+            results.push(output.clone());
+        }
+
+        assert_eq!(
+            results[0], results[1],
+            "cap 100 changed a materialized logit"
+        );
+        assert_eq!(results[0], results[2], "repeated cap 50 was not bit stable");
+        Ok(())
     }
 }

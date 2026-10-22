@@ -382,6 +382,17 @@ Keep the existing host-counter warning path, partial-lock warning, and actual
 OS/allocation errors. The memory-fit verdict and lock-failure reporting do not
 change.
 
+**T11 chat-prefill cap experiment:** compare bounded 1–500 buffer caps only
+through the interactive chat prefill path; one-shot generation and decode caps
+remain unchanged. Return actual prefill cap/dispatch/buffer counts to the
+opt-in timeline without adding waits. Short and 7.2k-history A/B/A runs found
+no gain beyond A/A noise (short TTFT: 510/504/501 ms at cap 50/100/50; long
+first-turn TTFT: 114650/114540/114531 ms; second turn: 588/585/588 ms). Remove
+the production runtime override; retain the existing cap-50 behavior and
+diagnostic telemetry. Keep only an internal test parameter for the ignored
+full-model bit-exact logit comparison. Future cap tuning needs a new measured
+mechanism and qualification.
+
 | Requirement | Tasks |
 |---|---|
 | R1 | T1, T3a, T3b, T3c, T4, T9 |
