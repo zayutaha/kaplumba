@@ -85,6 +85,7 @@ define_env_flags! {
     "KAPLUMBA_MMA_128X64",
     "KAPLUMBA_MMA_4SG",
     "KAPLUMBA_K4_SMALL_PREFILL",
+    "KAPLUMBA_K4_16X64_8SG",
     "KAPLUMBA_K4_32X64_4SG",
     "KAPLUMBA_MLP_1COL_CONTIG4",
     "KAPLUMBA_MLP_PAIRED_1COL",
@@ -5169,6 +5170,11 @@ impl LinearKernels {
                 forced
             } else if env_flag("KAPLUMBA_K4_SMALL_PREFILL") {
                 GEMM_MMA_VARIANT_K4_128X64
+            } else if queries <= 16 && env_flag("KAPLUMBA_K4_16X64_8SG") {
+                // T5g53 diagnostic route for the short interactive-chat batch.
+                // The CLI also installs the 32x64/4SG flag so larger turns
+                // retain the current chat fallback.
+                GEMM_MMA_VARIANT_K4_16X64_8SG
             } else if env_flag("KAPLUMBA_K4_32X64_4SG") {
                 GEMM_MMA_VARIANT_K4_32X64_4SG
             } else if env_flag("KAPLUMBA_MMA_4SG") {

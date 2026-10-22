@@ -20,7 +20,8 @@ use kaplumba_engine::tokenizer::GemmaTokenizer;
 
 /// Pick the measured small-tile K4 prefill route only for interactive CLI chat.
 /// This runs before model construction and before the kernel's first-read
-/// environment switch is observed. The explicit baseline override has priority.
+/// environment switch is observed. Explicit baseline/candidate switches have
+/// priority over the default route.
 fn configure_chat_prefill_variant(chat: bool) {
     if !chat || env::var_os("KAPLUMBA_K4_SMALL_PREFILL").is_some() {
         return;
@@ -220,9 +221,11 @@ mod tests {
     fn small_k4_prefill_is_chat_only_and_respects_baseline_override() {
         let _lock = ENV_LOCK.lock().expect("environment test lock");
         let original_candidate = std::env::var_os("KAPLUMBA_K4_32X64_4SG");
+        let original_short_candidate = std::env::var_os("KAPLUMBA_K4_16X64_8SG");
         let original_baseline = std::env::var_os("KAPLUMBA_K4_SMALL_PREFILL");
         unsafe {
             std::env::remove_var("KAPLUMBA_K4_32X64_4SG");
+            std::env::remove_var("KAPLUMBA_K4_16X64_8SG");
             std::env::remove_var("KAPLUMBA_K4_SMALL_PREFILL");
         }
 
@@ -247,10 +250,31 @@ mod tests {
         );
 
         unsafe {
+            std::env::remove_var("KAPLUMBA_K4_SMALL_PREFILL");
+            std::env::remove_var("KAPLUMBA_K4_32X64_4SG");
+            std::env::set_var("KAPLUMBA_K4_16X64_8SG", "1");
+        }
+        super::configure_chat_prefill_variant(true);
+        assert_eq!(
+            std::env::var_os("KAPLUMBA_K4_16X64_8SG"),
+            Some(OsString::from("1"))
+        );
+        assert_eq!(
+            std::env::var_os("KAPLUMBA_K4_32X64_4SG"),
+            Some(OsString::from("1")),
+            "candidate rows above 16 must retain the chat fallback"
+        );
+
+        unsafe {
             if let Some(value) = original_candidate {
                 std::env::set_var("KAPLUMBA_K4_32X64_4SG", value);
             } else {
                 std::env::remove_var("KAPLUMBA_K4_32X64_4SG");
+            }
+            if let Some(value) = original_short_candidate {
+                std::env::set_var("KAPLUMBA_K4_16X64_8SG", value);
+            } else {
+                std::env::remove_var("KAPLUMBA_K4_16X64_8SG");
             }
             if let Some(value) = original_baseline {
                 std::env::set_var("KAPLUMBA_K4_SMALL_PREFILL", value);

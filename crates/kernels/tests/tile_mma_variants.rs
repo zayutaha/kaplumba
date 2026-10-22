@@ -1766,10 +1766,14 @@ fn probe_env_flag_selection() {
         .ok()
         .and_then(|value| value.parse::<u8>().ok())
         .unwrap_or(3);
+    let queries = std::env::var("T4_TEST_QUERIES")
+        .expect("probe must be run with T4_TEST_QUERIES")
+        .parse::<usize>()
+        .expect("T4_TEST_QUERIES is a row count");
     let (queries, in_features, out_features, rate, perm_mode) = if rate == 4 {
-        (33, 256, 256, Exl3Rate::Integer(4), 1)
+        (queries, 256, 256, Exl3Rate::Integer(4), 1)
     } else {
-        (129, 128, 128, Exl3Rate::Integer(3), 0)
+        (queries, 128, 128, Exl3Rate::Integer(3), 0)
     };
     let input = activations(queries, in_features);
     let input_signs = signs(in_features, 3);
@@ -1798,6 +1802,24 @@ fn probe_env_flag_selection() {
         variant_name(expected),
         expected
     );
+    if rate == Exl3Rate::Integer(4) && expected == GEMM_MMA_VARIANT_K4_16X64_8SG {
+        let baseline = run_layout(
+            &kernels,
+            GEMM_MMA_VARIANT_K4_32X64_4SG,
+            &packed,
+            &input,
+            &input_signs,
+            &output_signs,
+            queries,
+            in_features,
+            out_features,
+            rate,
+            perm_mode,
+        );
+        assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
+        assert_eq!(run.raw_bits, baseline.raw_bits, "env-selected raw output");
+        assert_eq!(run.output, baseline.output, "env-selected finalized output");
+    }
 }
 /// Q3: `env_flag` memoises on first read, so the only honest way to check the
 /// env arm of the resolution is a process that has never read it. This
@@ -1812,15 +1834,53 @@ fn env_flags_reach_the_dispatch() {
     let exe = std::env::current_exe().expect("current_exe");
     // (flag, expected variant id) -- the ids, not the names, because the child
     // asserts against the same constants exported from `linear`.
-    let cases: [(&str, u8, u8); 6] = [
-        ("KAPLUMBA_MMA_4SG", GEMM_MMA_VARIANT_4SG, 3),
-        ("KAPLUMBA_REGPIPE_K32", GEMM_MMA_VARIANT_REGPIPE_K32, 3),
-        ("KAPLUMBA_REGPIPE", GEMM_MMA_VARIANT_REGPIPE, 3),
-        ("KAPLUMBA_K4_SMALL_PREFILL", GEMM_MMA_VARIANT_K4_128X64, 4),
-        ("KAPLUMBA_K4_32X64_4SG", GEMM_MMA_VARIANT_K4_32X64_4SG, 4),
-        ("KAPLUMBA_K4_32X64_4SG", GEMM_MMA_VARIANT_128X64, 3),
+    let cases: [(&str, u8, u8, usize, bool); 8] = [
+        ("KAPLUMBA_MMA_4SG", GEMM_MMA_VARIANT_4SG, 3, 129, false),
+        (
+            "KAPLUMBA_REGPIPE_K32",
+            GEMM_MMA_VARIANT_REGPIPE_K32,
+            3,
+            129,
+            false,
+        ),
+        ("KAPLUMBA_REGPIPE", GEMM_MMA_VARIANT_REGPIPE, 3, 129, false),
+        (
+            "KAPLUMBA_K4_SMALL_PREFILL",
+            GEMM_MMA_VARIANT_K4_128X64,
+            4,
+            33,
+            false,
+        ),
+        (
+            "KAPLUMBA_K4_16X64_8SG",
+            GEMM_MMA_VARIANT_K4_16X64_8SG,
+            4,
+            15,
+            false,
+        ),
+        (
+            "KAPLUMBA_K4_16X64_8SG",
+            GEMM_MMA_VARIANT_K4_32X64_4SG,
+            4,
+            17,
+            true,
+        ),
+        (
+            "KAPLUMBA_K4_32X64_4SG",
+            GEMM_MMA_VARIANT_K4_32X64_4SG,
+            4,
+            33,
+            false,
+        ),
+        (
+            "KAPLUMBA_K4_32X64_4SG",
+            GEMM_MMA_VARIANT_128X64,
+            3,
+            129,
+            false,
+        ),
     ];
-    for (flag, expected, rate) in cases {
+    for (flag, expected, rate, queries, chat_fallback) in cases {
         let mut command = std::process::Command::new(&exe);
         command
             .arg("probe_env_flag_selection")
@@ -1830,16 +1890,21 @@ fn env_flags_reach_the_dispatch() {
             .arg("--test-threads=1")
             .env("T4_EXPECT_VARIANT", expected.to_string())
             .env("T4_TEST_RATE", rate.to_string())
+            .env("T4_TEST_QUERIES", queries.to_string())
             // Strip every variant switch first so an ambient shell export
             // cannot make the child's AUTO arm resolve to something this case
             // did not ask for, then set the one under test.
             .env_remove("KAPLUMBA_DISABLE_MMA_PREFILL")
             .env_remove("KAPLUMBA_MMA_4SG")
             .env_remove("KAPLUMBA_K4_SMALL_PREFILL")
+            .env_remove("KAPLUMBA_K4_16X64_8SG")
             .env_remove("KAPLUMBA_K4_32X64_4SG")
             .env_remove("KAPLUMBA_REGPIPE_K32")
-            .env_remove("KAPLUMBA_REGPIPE")
-            .env(flag, "1");
+            .env_remove("KAPLUMBA_REGPIPE");
+        if chat_fallback {
+            command.env("KAPLUMBA_K4_32X64_4SG", "1");
+        }
+        command.env(flag, "1");
         let output = command.output().expect("spawn probe");
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
