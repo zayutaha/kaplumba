@@ -845,7 +845,9 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: exact raw/final outputs, guards, and fail-first dispatch at Q14/Q16 across all eight shapes; two weighted A/B/A trials versus variant 17; every run clears max(5%, weighted A/A), and both weighted projections are <300 ms. Retire on any miss. No model/default change.
   - Result: exact raw/final bits passed across all shapes and Q14/Q16, including packed offsets and guards; fail-first dispatch failed as expected (observed 23, expected 22). Direct-A lost 25.041–26.431% at Q14 and 22.180–22.859% at Q16 in two trials. Removed kernel/dispatch/probe. Clean suite: 18 passed, 13 ignored. No model loaded. Evidence: `evidence/k4-16x64-8sg-direct-a-{exactness,fail-first,run1,run2,clean-suite}.log`.
   - Commit: `24acbf95`.
-- [ ] **T5g45 — Test compact B staging on the 16x64/8SG tile**
+- [x] **T5g45 — Test compact B staging on the 16x64/8SG tile**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
   - Intent: reduce threadgroup B staging from 9,216 to 8,192 bytes with no arithmetic change.
   - Verify: exact raw/final outputs and guards Q14/Q16 over all eight shapes; fail-first dispatch; two weighted A/B/A trials versus variant17; each run clears max(5%, weighted A/A) and both Q totals <300 ms. Retire on miss. No model/default change.
+  - Result: exact raw/final bits passed Q14/Q16 across eight shapes with offsets/guards; fail-first dispatch failed as expected (24 vs 23). Q14 gains were +4.754% (A/A 3.949%) and +5.661% (A/A 5.964%); Q16 +6.925% (A/A 5.699%) and +4.079% (A/A 4.146%). Only Q16 totals fell below 300 ms (287.802/293.735 ms); both Q14 totals remained ~396 ms. Gate failed; removed candidate. Clean suite: 18 passed, 13 ignored. Evidence: `evidence/k4-16x64-8sg-b64-{exactness,fail-first,run1,run2,clean-suite}.log`.
+  - Commit: pending.

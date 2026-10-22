@@ -1053,6 +1053,18 @@ across eight SIMD groups cost substantially more than the small A-stage.
 Evidence: `evidence/k4-16x64-8sg-direct-a-{exactness,fail-first,run1,run2,
 clean-suite}.log`.
 
+## T5g45 results — compact B staging stride rejected
+
+BSTRIDE64 preserved all raw/final bits at Q14/Q16 across the eight projection
+shapes with offsets/guards. Fail-first dispatch mutation was caught (observed
+variant 24, expected 23). Q14 gains were +4.754% (A/A 3.949%) and +5.661%
+(A/A 5.964%); Q16 gains were +6.925% (A/A 5.699%) and +4.079% (A/A 4.146%).
+Only Q16 projections fell below 300 ms (287.802/293.735 ms); Q14 remained
+395.530–398.598 ms. Both queries failed the repeatable gain gate, and Q14
+missed latency by ~96 ms. Removed clone/dispatch/probe. Clean suite passed 18
+tests, 13 ignored, in 31.13 s. No model loaded. Evidence:
+`evidence/k4-16x64-8sg-b64-{exactness,fail-first,run1,run2,clean-suite}.log`.
+
 ## T5g43 planning — KCHUNK128 on 16x64/8SG
 
 T5g42 selected 16x64/8SG as a strong forced-only short-turn candidate, but its
