@@ -46,12 +46,13 @@ use kaplumba_kernels::encoder::MetalEncoder;
 use kaplumba_kernels::exl3::{Exl3Codebook, Exl3Rate};
 use kaplumba_kernels::linear::{
     GEMM_MMA_VARIANT_4SG, GEMM_MMA_VARIANT_128X64, GEMM_MMA_VARIANT_K4_16X64_4SG,
-    GEMM_MMA_VARIANT_K4_24X64_6SG, GEMM_MMA_VARIANT_K4_32X32_4SG, GEMM_MMA_VARIANT_K4_32X64_2SG,
-    GEMM_MMA_VARIANT_K4_32X64_4SG, GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL,
-    GEMM_MMA_VARIANT_K4_48X64_6SG_DIRECT_A, GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A,
-    GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL, GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE,
-    GEMM_MMA_VARIANT_REGPIPE, GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest,
-    clear_gemm_mma_variant, force_gemm_mma_variant, last_gemm_mma_variant,
+    GEMM_MMA_VARIANT_K4_16X64_8SG, GEMM_MMA_VARIANT_K4_24X64_6SG, GEMM_MMA_VARIANT_K4_32X32_4SG,
+    GEMM_MMA_VARIANT_K4_32X64_2SG, GEMM_MMA_VARIANT_K4_32X64_4SG,
+    GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL, GEMM_MMA_VARIANT_K4_48X64_6SG_DIRECT_A,
+    GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
+    GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE,
+    GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
+    force_gemm_mma_variant, last_gemm_mma_variant,
 };
 use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
 
@@ -91,6 +92,7 @@ fn variant_name(variant: u8) -> &'static str {
         GEMM_MMA_VARIANT_K4_32X64_4SG => "k4_32x64_4sg",
         GEMM_MMA_VARIANT_K4_32X32_4SG => "k4_32x32_4sg",
         GEMM_MMA_VARIANT_K4_16X64_4SG => "k4_16x64_4sg",
+        GEMM_MMA_VARIANT_K4_16X64_8SG => "k4_16x64_8sg",
         GEMM_MMA_VARIANT_K4_24X64_6SG => "k4_24x64_6sg",
         GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL => "k4_32x64_4sg_tail",
         GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL => "k4_64x64_8sg_tail",
@@ -352,6 +354,7 @@ fn run_layout_with_weight_buffer(
         || variant == GEMM_MMA_VARIANT_K4_32X64_4SG
         || variant == GEMM_MMA_VARIANT_K4_32X32_4SG
         || variant == GEMM_MMA_VARIANT_K4_16X64_4SG
+        || variant == GEMM_MMA_VARIANT_K4_16X64_8SG
         || variant == GEMM_MMA_VARIANT_K4_24X64_6SG
         || variant == GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL
         || variant == GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL
@@ -858,7 +861,7 @@ fn k4_32x64_four_group_tile_preserves_bits_on_query_and_projection_tails() {
 }
 
 #[test]
-fn k4_16x64_four_group_tile_preserves_bits_at_q14_q16() {
+fn k4_16x64_small_group_tiles_preserve_bits_at_q14_q16() {
     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let Some(kernels) = kernels() else { return };
     let shapes = [
@@ -899,30 +902,32 @@ fn k4_16x64_four_group_tile_preserves_bits_at_q14_q16() {
                 1,
                 32,
             );
-            let candidate = run_layout_with_offset(
-                &kernels,
-                GEMM_MMA_VARIANT_K4_16X64_4SG,
-                &packed,
-                &input,
-                &input_signs,
-                &output_signs,
-                queries,
-                in_features,
-                out_features,
-                rate,
-                1,
-                32,
-            );
             assert_eq!(baseline.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
-            assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_16X64_4SG);
-            assert_eq!(
-                candidate.raw_bits, baseline.raw_bits,
-                "Q={queries} K={in_features} N={out_features}"
-            );
-            assert_eq!(
-                candidate.output, baseline.output,
-                "Q={queries} K={in_features} N={out_features}"
-            );
+            for variant in [GEMM_MMA_VARIANT_K4_16X64_4SG, GEMM_MMA_VARIANT_K4_16X64_8SG] {
+                let candidate = run_layout_with_offset(
+                    &kernels,
+                    variant,
+                    &packed,
+                    &input,
+                    &input_signs,
+                    &output_signs,
+                    queries,
+                    in_features,
+                    out_features,
+                    rate,
+                    1,
+                    32,
+                );
+                assert_eq!(candidate.dispatched, variant);
+                assert_eq!(
+                    candidate.raw_bits, baseline.raw_bits,
+                    "variant={variant} Q={queries} K={in_features} N={out_features}"
+                );
+                assert_eq!(
+                    candidate.output, baseline.output,
+                    "variant={variant} Q={queries} K={in_features} N={out_features}"
+                );
+            }
         }
     }
     let queries = 17usize;
@@ -946,6 +951,20 @@ fn k4_16x64_four_group_tile_preserves_bits_at_q14_q16() {
         1,
     );
     assert_eq!(fallback.dispatched, GEMM_MMA_VARIANT_128X64);
+    let fallback_8sg = run_layout(
+        &kernels,
+        GEMM_MMA_VARIANT_K4_16X64_8SG,
+        &packed,
+        &input,
+        &input_signs,
+        &output_signs,
+        queries,
+        in_features,
+        out_features,
+        rate,
+        1,
+    );
+    assert_eq!(fallback_8sg.dispatched, GEMM_MMA_VARIANT_128X64);
     clear_gemm_mma_variant();
 }
 
@@ -1145,8 +1164,8 @@ fn k4_24x64_six_group_q24_probe() {
 }
 
 #[test]
-#[ignore = "T5g26 model-like 16x64 K4 short-query A/B/A probe; no model load"]
-fn k4_16x64_four_group_q14_q16_probe() {
+#[ignore = "T5g34 model-like 16x64 8SG vs 4SG A/B/A probe; no model load"]
+fn k4_16x64_eight_group_q14_q16_probe() {
     let _guard = SERIAL.lock().expect("test mutex");
     let Some(kernels) = kernels() else { return };
     let device = Device::system_default().expect("Metal device");
@@ -1223,12 +1242,12 @@ fn k4_16x64_four_group_q14_q16_probe() {
                 } else {
                     (&packed_b, &packed_a)
                 };
-                let before = run(GEMM_MMA_VARIANT_K4_32X64_4SG, slot);
-                let candidate = run(GEMM_MMA_VARIANT_K4_16X64_4SG, other);
-                let after = run(GEMM_MMA_VARIANT_K4_32X64_4SG, other);
-                assert_eq!(before.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
-                assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_16X64_4SG);
-                assert_eq!(after.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
+                let before = run(GEMM_MMA_VARIANT_K4_16X64_4SG, slot);
+                let candidate = run(GEMM_MMA_VARIANT_K4_16X64_8SG, other);
+                let after = run(GEMM_MMA_VARIANT_K4_16X64_4SG, other);
+                assert_eq!(before.dispatched, GEMM_MMA_VARIANT_K4_16X64_4SG);
+                assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_16X64_8SG);
+                assert_eq!(after.dispatched, GEMM_MMA_VARIANT_K4_16X64_4SG);
                 assert_eq!(before.raw_bits, candidate.raw_bits);
                 assert_eq!(before.output, candidate.output);
                 assert_eq!(after.raw_bits, candidate.raw_bits);
@@ -1238,7 +1257,7 @@ fn k4_16x64_four_group_q14_q16_probe() {
                 candidate_times.push(candidate.gpu_ms);
                 aa.push((before.gpu_ms - after.gpu_ms).abs() / base_pair * 100.0);
                 eprintln!(
-                    "T5g26,q={queries},k={in_features},n={out_features},mult={multiplicity},sample={sample},base_ms={:.6},candidate_ms={:.6},after_ms={:.6}",
+                    "T5g34,q={queries},k={in_features},n={out_features},mult={multiplicity},sample={sample},base_ms={:.6},candidate_ms={:.6},after_ms={:.6}",
                     before.gpu_ms, candidate.gpu_ms, after.gpu_ms
                 );
             }
@@ -1249,11 +1268,11 @@ fn k4_16x64_four_group_q14_q16_probe() {
             weighted_candidate += multiplicity as f64 * candidate_ms;
             weighted_aa += multiplicity as f64 * aa_pct;
             eprintln!(
-                "T5g26-shape,q={queries},k={in_features},n={out_features},mult={multiplicity},base_ms={base_ms:.6},candidate_ms={candidate_ms:.6},aa_pct={aa_pct:.3}"
+                "T5g34-shape,q={queries},k={in_features},n={out_features},mult={multiplicity},base_ms={base_ms:.6},candidate_ms={candidate_ms:.6},aa_pct={aa_pct:.3}"
             );
         }
         eprintln!(
-            "T5g26-total,q={queries},base_ms={weighted_base:.3},candidate_ms={weighted_candidate:.3},gain_pct={:.3},weighted_aa_pct={:.3}",
+            "T5g34-total,q={queries},base_ms={weighted_base:.3},candidate_ms={weighted_candidate:.3},gain_pct={:.3},weighted_aa_pct={:.3}",
             (weighted_base - weighted_candidate) / weighted_base * 100.0,
             weighted_aa / total_weight
         );

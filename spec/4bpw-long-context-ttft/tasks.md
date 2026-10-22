@@ -697,7 +697,7 @@ candidate fixture evidence is being frozen in T5a.
     formatting passed. Evidence: `evidence/k4-direct-a48-frozen-run{1,2}.log`,
     `evidence/k4-direct-a48-fail-first.log`, `evidence/k4-direct-a48-suite.log`.
   - Commit: `38140f9a`.
-- [ ] **T5g34 — Evaluate 16x64/8SG accumulation distribution**
+- [x] **T5g34 — Evaluate 16x64/8SG accumulation distribution**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     plan and implementation notes.
   - Intent: compare a forced-only 16x64/8SG layout with T5g26's exact 16x64/4SG
@@ -707,6 +707,15 @@ candidate fixture evidence is being frozen in T5a.
     offsets/guards, dispatch identity, fail-first selector mutation, rotating
     weights, two weighted A/B/A runs, and the `max(5%, weighted A/A)` gate at
     both Q values. No model load/default routing change.
+  - Result: exactness passed at Q14/Q16; Q17 fell back. Fail-first mutation
+    failed as intended (observed 1, expected 17). Two weighted runs gained
+    5.997%/7.624% at Q14 (A/A 5.949%/4.957%) and 6.054%/10.857% at Q16
+    (A/A 5.593%/4.710%). Full suite: 18 passed, 11 ignored; formatting and
+    diff checks passed. Keep forced-only; weighted projection chain remains
+    416–428 ms at Q14 and 307–318 ms at Q16, so <300 ms TTFT is not achieved.
+    Evidence: `evidence/k4-16x64-8sg-{run1,run2}.log`,
+    `evidence/k4-16x64-8sg-fail-first.log`,
+    `evidence/k4-16x64-8sg-suite.log`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

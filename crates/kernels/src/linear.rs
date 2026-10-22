@@ -226,6 +226,8 @@ pub const GEMM_MMA_VARIANT_K4_48X64_6SG_DIRECT_A: u8 = 13;
 pub const GEMM_MMA_VARIANT_K4_16X64_4SG: u8 = 14;
 /// T5g32: forced-only 24x64 K4 tile over six SIMD groups.
 pub const GEMM_MMA_VARIANT_K4_24X64_6SG: u8 = 16;
+/// T5g34: forced-only K4 16x64 tile over eight SIMD groups.
+pub const GEMM_MMA_VARIANT_K4_16X64_8SG: u8 = 17;
 const GEMM_MMA_K4_DECODE_FLAG: u32 = 1 << 31;
 
 static GEMM_MMA_VARIANT_FORCED: std::sync::atomic::AtomicU8 =
@@ -622,6 +624,8 @@ pub struct LinearKernels {
     gemm_mma_k4_32x32_4sg_pipeline: ComputePipelineState,
     /// T5g26: 16 query rows x 64 columns on four SIMD groups.
     gemm_mma_k4_16x64_4sg_pipeline: ComputePipelineState,
+    /// T5g34: 16 query rows x 64 columns across eight SIMD groups.
+    gemm_mma_k4_16x64_8sg_pipeline: ComputePipelineState,
     /// T5g32: exact 24-row Q24 tile.
     gemm_mma_k4_24x64_6sg_pipeline: ComputePipelineState,
     /// T5g2: T5d tile, with simdgroups skipping wholly invalid 8-row work.
@@ -947,6 +951,8 @@ impl LinearKernels {
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_32x32_4sg")?;
         let gemm_mma_k4_16x64_4sg_pipeline =
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_16x64_4sg")?;
+        let gemm_mma_k4_16x64_8sg_pipeline =
+            pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_16x64_8sg")?;
         let gemm_mma_k4_24x64_6sg_pipeline =
             pipeline_audit::build(&device, &library, "linear_gemm_mma_k4_24x64_6sg")?;
         let gemm_mma_k4_32x64_4sg_tail_pipeline =
@@ -1048,6 +1054,7 @@ impl LinearKernels {
             gemm_mma_k4_32x64_4sg_pipeline,
             gemm_mma_k4_32x32_4sg_pipeline,
             gemm_mma_k4_16x64_4sg_pipeline,
+            gemm_mma_k4_16x64_8sg_pipeline,
             gemm_mma_k4_24x64_6sg_pipeline,
             gemm_mma_k4_32x64_4sg_tail_pipeline,
             gemm_mma_k4_64x64_8sg_tail_pipeline,
@@ -5196,6 +5203,7 @@ impl LinearKernels {
                 || variant == GEMM_MMA_VARIANT_K4_32X64_4SG
                 || variant == GEMM_MMA_VARIANT_K4_32X32_4SG
                 || variant == GEMM_MMA_VARIANT_K4_16X64_4SG
+                || variant == GEMM_MMA_VARIANT_K4_16X64_8SG
                 || variant == GEMM_MMA_VARIANT_K4_24X64_6SG
                 || variant == GEMM_MMA_VARIANT_K4_32X64_4SG_TAIL
                 || variant == GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL
@@ -5298,6 +5306,22 @@ impl LinearKernels {
                         (out_features / 64) as u64,
                         16,
                         128,
+                    ))
+                }
+                GEMM_MMA_VARIANT_K4_16X64_8SG
+                    if queries <= 16
+                        && out_features % 64 == 0
+                        && self
+                            .gemm_mma_k4_16x64_8sg_pipeline
+                            .max_total_threads_per_threadgroup()
+                            >= 256 =>
+                {
+                    Some((
+                        GEMM_MMA_VARIANT_K4_16X64_8SG,
+                        &self.gemm_mma_k4_16x64_8sg_pipeline,
+                        (out_features / 64) as u64,
+                        16,
+                        256,
                     ))
                 }
                 GEMM_MMA_VARIANT_K4_24X64_6SG

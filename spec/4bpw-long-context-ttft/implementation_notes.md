@@ -899,3 +899,24 @@ model-load safety threshold. Even the synthetic candidate chain was >600 ms,
 so it cannot demonstrate <300 ms end-to-end TTFT. Evidence:
 `evidence/k4-direct-a48-frozen-run1.log`, `evidence/k4-direct-a48-frozen-run2.log`,
 `evidence/k4-direct-a48-fail-first.log`, `evidence/k4-direct-a48-suite.log`.
+
+## T5g34 results — 16x64/8SG short-query candidate
+
+Added forced-only `linear_gemm_mma_k4_16x64_8sg` (variant 17). Eight SIMD
+groups each cover one 8-column fragment and two 8-row query fragments, cutting
+the per-group accumulator set from four matrices to two while preserving the
+16x64 output tile. It retains KCHUNK64, the packed K4/MCG extraction, FP16
+operands, FP32 accumulation order, fixed staging and finalizer. Exact raw and
+final outputs matched 16x64/4SG at Q14/Q16 over all eight checkpoint shapes;
+packed offset 32 and guard words were exercised, and Q17 fell back. Restricting
+the selector to Q<=8 failed with observed fallback 1 versus expected 17.
+
+Two weighted ten-sample A/B/A runs against 16x64/4SG using rotating packed
+buffers: Q14 gains +5.997%/+7.624% against weighted A/A 5.949%/4.957%; Q16
+gains +6.054%/+10.857% against A/A 5.593%/4.710%. Retain the candidate
+forced-only. Weighted projection chain is 416.000–427.977 ms at Q14 and
+307.178–317.572 ms at Q16, still above the absolute <300 ms TTFT target before
+attention and chat work. No model load/default route change. Full tile suite:
+18 passed, 11 ignored in 29.72 s; formatting and diff checks passed. Evidence:
+`evidence/k4-16x64-8sg-run1.log`, `evidence/k4-16x64-8sg-run2.log`,
+`evidence/k4-16x64-8sg-fail-first.log`, `evidence/k4-16x64-8sg-suite.log`.
