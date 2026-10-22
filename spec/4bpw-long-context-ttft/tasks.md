@@ -681,6 +681,14 @@ candidate fixture evidence is being frozen in T5a.
     Full tile suite passed 18/18 (10 ignored). Candidate remains forced-only;
     no model-level result. Evidence: `evidence/k4-24x64-q24.md`. Commit:
     `ecd7ccb5`.
+- [ ] **T5g33 — Measure 48x64 Direct-A at frozen prompt sizes**
+  - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence and notes.
+  - Intent: compare existing exact 48x64/6SG Direct-A with 64x64/8SG Direct-A
+    at Q33/Q34/Q38/Q39/Q41/Q43/Q44/Q46/Q51; no default change.
+  - Verify: all eight checkpoint shapes, raw/final bits, packed guards,
+    dispatch identity, fail-first mutation, rotating buffers and two ten-sample
+    weighted A/B/A runs. Retain only query sizes clearing
+    `max(5%, weighted A/A)`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.

@@ -596,6 +596,17 @@ Result: exactness passed across all eight shapes; two weighted runs gained
 13.846% and 14.018% (A/A 4.791% and 3.771%). Keep the candidate forced-only;
 no model-level TTFT is proven. Evidence: `evidence/k4-24x64-q24.md`.
 
+### T5g33 — Measure 48x64 Direct-A on frozen rendered queries
+
+The frozen 15/20/25/30 content-token fixtures render to Q28/33/38/43 without
+system text and Q36/41/46/51 with system text; next-turn deltas are Q29/34/39/44.
+The existing exact 48x64/6SG Direct-A tile may beat 64x64/8SG Direct-A by
+avoiding padded rows while retaining one packed-weight sweep. Compare Q33/Q34/
+Q38/Q39/Q41/Q43/Q44/Q46/Q51 on the checkpoint shapes, with rotating packed
+buffers and two A/B/A runs at each Q. Preserve exact raw/final output checks
+and fail-first dispatch coverage. No default change/model load; reject any Q
+that misses `max(5%, weighted A/A)`.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
