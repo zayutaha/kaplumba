@@ -779,6 +779,7 @@ candidate fixture evidence is being frozen in T5a.
     Keep forced-only. Candidate chain is 482.712/482.981 ms, so TTFT remains
     above 300 ms. Evidence: `evidence/k4-24x64-direct-a-{fail-first,run1,
     run2,suite}.log`.
+  - Commit: `de222189`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
