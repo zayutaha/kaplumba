@@ -884,3 +884,10 @@ candidate fixture evidence is being frozen in T5a.
   - Result: raw/final exactness and fail-first passed (sabotage observed 27 vs expected 26). Gains were +2.738%/+3.977% at Q14 and +3.411%/+3.084% at Q16, below threshold. Candidate projections remained 527.749–542.301 ms (Q14) and 459.693–462.844 ms (Q16). Candidate removed. Clean suite: 18 passed, 13 ignored. No model loaded.
   - Evidence: `evidence/k4-32x64-b64-{exactness,fail-first,run1,run2,clean-suite}.log`.
   - Commit: `96e13bd4` (evidence and implementation notes).
+- [x] **T5g51 — Test KCHUNK128 on the chat 32x64/4SG tile**
+  - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
+  - Intent: halve prefetch/barrier phases per projection by processing 128 K values per staged chunk on the actual chat route.
+  - Verify: raw/final exactness and fail-first dispatch at Q14/Q16 over all eight shapes with packed guards; two weighted A/B/A runs versus variant 7; every run clears max(5%, A/A) and both projection totals <300 ms. Remove on miss; no model/default change.
+  - Result: raw/final exactness passed and fail-first caught variant 28 vs expected 27. Both runs regressed sharply: Q14 −39.100%/−40.991%; Q16 −52.381%/−55.017%. Candidate removed. Clean suite: 18 passed, 13 ignored. No model loaded.
+  - Evidence: `evidence/k4-32x64-k128-{exactness,fail-first,run1,run2,clean-suite}.log`.
+  - Commit: `b3760b62` (evidence and implementation notes).
