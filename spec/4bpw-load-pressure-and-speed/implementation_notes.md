@@ -1220,4 +1220,7 @@ The candidate exceeds the 5% throughput threshold at all tested lengths and
 baseline A/A drift is below 0.20%, so the mechanism is worth retaining as an
 existing test-only research path. This completes T15's mechanism decision, not
 the memory acceptance gate. Raw records, commands, precise invocation and
-failure evidence are in `evidence/t15/summary.md` and `evidence/t15/`.
+failure evidence are in `evidence/t15/summary.md` and `evidence/t15/`. Release
+test executable SHA-256 is
+`0a620d2a0291215c3319796877b2d6983b1ffd08e9ad32d61bd0b49b63f405c4`.
+Implementation commit: `b4037f75`.

@@ -245,7 +245,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   comparator, and the existing kernel tail/exactness probe passed. The
   19,872-token candidate left 57,819,136 B unlocked, so keep the route
   test-only; do not claim the 20k lock or TTFT gate. **Dependency:** T10–T11.
-  **Implementation commit:** pending.
+  **Implementation commit:** `b4037f75`.
 
 - [ ] **T16 — Decide one long-history attention mechanism.** Files:
   `crates/kernels/src/attention.rs`, the specifically attributed attention
