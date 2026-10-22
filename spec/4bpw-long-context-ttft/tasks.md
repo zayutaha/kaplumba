@@ -870,3 +870,10 @@ candidate fixture evidence is being frozen in T5a.
   - Result: exactness passed, including the 2-byte offset, and fail-first dispatch caught variant 24 vs expected 23. First weighted run gained only +0.822% at Q14 (415.776 ms) and +1.490% at Q16 (305.831 ms), below the 5%/noise gate; A/A spreads were 6.913% and 5.992%. Candidate removed without a second trial. Clean focused suite result recorded in evidence. No model loaded.
   - Evidence: `evidence/k4-16x64-packed-word-{exactness,fail-first,run1,clean-suite}.log`.
   - Commit: `fa5238f3` (evidence and implementation notes).
+- [x] **T5g49 — Test 32x128/8SG K4 prefill tile**
+  - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
+  - Intent: double output width while distributing one 16-column fragment per SIMD group, reducing per-group accumulator pressure and output tiles per projection.
+  - Verify: raw/final exactness and fail-first dispatch at Q14/Q16 over all eight shapes with packed guards; two weighted A/B/A runs versus variant 7; every run clears max(5%, A/A), both weighted projection totals <300 ms. Remove on miss; no model/default change.
+  - Result: exact raw/final outputs and fail-first dispatch passed (sabotage observed 26 vs expected 25). Candidate lost in both trials: Q14 −8.107%/−7.498%; Q16 −7.795%/−7.399%. Projection totals 473–597 ms; candidate removed. Clean suite: 18 passed, 13 ignored. No model loaded.
+  - Evidence: `evidence/k4-32x128-8sg-{exactness,fail-first,run,clean-suite}.log`.
+  - Commit: `190e703b` (evidence and implementation notes).
