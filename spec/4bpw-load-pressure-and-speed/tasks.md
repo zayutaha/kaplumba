@@ -108,8 +108,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   after attention, canary boundaries, fallback sizing, chunk/query tails,
   diagnostic tap paths and tracked queue ordering. Compare production scratch
   bytes and a loaded-model warmup; retain separate buffers if it loses.
-  **Dependency:** T1, T3–T4. Implemented and verified; commit hash is recorded
-  in the immediately following checklist-only commit.
+  **Dependency:** T1, T3–T4. **Commit:** `b25d176b`.
 
 - [ ] **T7 — Test one pointwise activation alias.** Files:
   `crates/engine/src/model.rs` and focused element/scratch tests. Prove the
