@@ -656,6 +656,17 @@ or default change.
 Outcome: the 8SG route did not beat the existing 6SG tile beyond A/A noise and
 was removed. Keep the 6SG Q24 route; see T5g36 notes and evidence.
 
+### T5g37 — Recheck the 64x64 tail route at Q24
+
+The exact 64x64/8SG tail kernel uses one K4 weight sweep and skips SIMD-group
+row fragments with no live queries. At Q24 it has three live 8-row fragments
+per output half, matching the 24-row work of the 24x64/6SG route while avoiding
+an extra A staging buffer. Compare the existing variant 10 against 24x64/6SG
+at Q24 over all checkpoint shapes. Keep arithmetic/dispatch exactness, packed
+offset/guards, output bounds, rotating weights and two weighted ten-sample
+A/B/A runs. Require `max(5%, weighted A/A spread)`; no model load/default
+change.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
