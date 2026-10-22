@@ -1688,6 +1688,7 @@ impl DecoderLayer {
         output: &Buffer,
         tokens: usize,
         scratch: &ForwardScratch,
+        activated_output: &Buffer,
         prev_layer: Option<&DecoderLayer>,
         next_layer: Option<&DecoderLayer>,
         encoder: &mut MetalEncoder,
@@ -3202,7 +3203,7 @@ impl DecoderLayer {
                         self.weights.up_proj.out_features,
                         up_out_signs,
                         down_input_signs,
-                        &scratch.activated,
+                        activated_output,
                         &scratch.transformed,
                         self.weights.gate_proj.in_features,
                         stride_x,
@@ -3241,7 +3242,7 @@ impl DecoderLayer {
             profile.stamp(encoder, &format!("{}gate_up_gelu", prefix()))?;
             timer.lap("gate_up_gelu");
             let down_input = if use_fused_mlp {
-                &scratch.activated
+                activated_output
             } else {
                 &scratch.transformed
             };
@@ -3458,7 +3459,7 @@ impl DecoderLayer {
                 encoder,
                 &scratch.gate,
                 &scratch.up,
-                &scratch.activated,
+                activated_output,
                 inter_elements,
             )?;
             profile.stamp(encoder, &format!("{}gated_gelu", prefix()))?;
@@ -3466,7 +3467,7 @@ impl DecoderLayer {
             self.encode_linear(
                 encoder,
                 &self.weights.down_proj,
-                &scratch.activated,
+                activated_output,
                 &scratch.proj,
                 tokens,
                 scratch,
@@ -4471,6 +4472,9 @@ impl ForwardScratch {
             (HOST_TOKEN_SLOTS * std::mem::size_of::<u32>()) as u64,
             options,
         );
+        // Gated GELU is pointwise: each thread reads gate[i] and up[i] before
+        // writing output[i], so a dead gate allocation can hold the result.
+        let gate = u16_elements(max_tokens, inter)?;
         Ok(Self {
             max_tokens,
             hidden_a: u16_elements(max_tokens, hidden)?,
@@ -4491,9 +4495,9 @@ impl ForwardScratch {
             // than a near miss.
             attended: u16_elements(max_tokens, q_max)?,
             proj: u16_elements(max_tokens, hidden)?,
-            gate: u16_elements(max_tokens, inter)?,
+            gate: gate.clone(),
             up: u16_elements(max_tokens, inter)?,
-            activated: u16_elements(max_tokens, inter)?,
+            activated: gate,
             raw: raw.clone(),
             raw_b,
             raw_c,
@@ -4646,7 +4650,8 @@ mod forward_scratch_accounting_tests {
         // Shape-derived total for the 2-row fixture, including fixed sampler
         // and host-token buffers. A buffer omitted from all_buffers() makes
         // this assertion fail even if the census is internally self-consistent.
-        assert_eq!(scratch.resident_bytes(), 165_538);
+        assert_eq!(scratch.resident_bytes(), 165_518);
+        assert_eq!(scratch.gate.contents(), scratch.activated.contents());
         let buffers = scratch.all_buffers();
         assert_eq!(
             scratch.resident_bytes(),
@@ -6420,6 +6425,19 @@ impl TextModel {
             )));
         }
         self.ensure_scratch(tokens)?;
+        // Stage taps expose both the raw gate projection and its activated
+        // value. Keep a diagnostic-only destination for that path; ordinary
+        // inference writes the activation in place over the now-dead gate.
+        let tapped_activation = if stage_taps.is_some() {
+            Some(system_device()?.new_buffer(
+                self.scratch.activated.length(),
+                metal::MTLResourceOptions::StorageModeShared,
+            ))
+        } else {
+            None
+        };
+        let activated_output = tapped_activation
+            .unwrap_or_else(|| self.scratch.activated.clone());
         if gpu.enabled() {
             // Price the boundary before the real work, on the same queue, so the
             // table can say what a sub-microsecond row is actually made of.
@@ -6685,6 +6703,7 @@ impl TextModel {
                 output,
                 tokens,
                 &self.scratch,
+                &activated_output,
                 prev_layer,
                 next_layer,
                 encoder,
@@ -6721,7 +6740,7 @@ impl TextModel {
                         (&self.scratch.gate, layer.weights.gate_proj.out_features),
                         (&self.scratch.up, layer.weights.up_proj.out_features),
                         (
-                            &self.scratch.activated,
+                            &activated_output,
                             layer.weights.gate_proj.out_features,
                         ),
                         (output, hidden),

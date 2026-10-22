@@ -110,14 +110,15 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   bytes and a loaded-model warmup; retain separate buffers if it loses.
   **Dependency:** T1, T3–T4. **Commit:** `b25d176b`.
 
-- [ ] **T7 — Test one pointwise activation alias.** Files:
+- [x] **T7 — Test one pointwise activation alias.** Files:
   `crates/engine/src/model.rs` and focused element/scratch tests. Prove the
   existing `gated_gelu` read/write contract, then test using a dead gate/up
   allocation for its output with unchanged arithmetic. Preserve tap/debug
   behavior and distinct SUH transforms. Test alias overlap, canaries, all
   output widths/tails, repeated prefill/decode, and deliberate wrong-source
   mutation. Measure actual savings and all exactness boundaries; reject unsafe
-  or under-noise results. **Dependency:** T6. **Commit:** unassigned.
+  or under-noise results. **Dependency:** T6. Implemented and verified; commit
+  hash is recorded in the immediately following checklist-only commit.
 
 - [ ] **T8 — Decide KV transition/lifecycle reduction.** Files:
   `crates/engine/src/gpu_cache.rs`, `crates/engine/tests/memory_proof.rs`.

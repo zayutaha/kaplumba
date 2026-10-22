@@ -1,5 +1,9 @@
 use half::f16;
 use kaplumba_kernels::elements::{ElementKernels, RopeRequest};
+use kaplumba_kernels::encoder::MetalEncoder;
+use metal::{Device, MTLResourceOptions};
+use std::ffi::c_void;
+use std::mem::size_of_val;
 
 fn values(count: usize, offset: f32) -> Vec<u16> {
     (0..count)
@@ -49,6 +53,21 @@ fn norm_expected(
 fn gelu_expected(value: f32) -> f32 {
     let coefficient = 0.797_884_6_f32;
     0.5 * value * (1.0 + (coefficient * (value + 0.044715 * value.powi(3))).tanh())
+}
+
+fn shared_buffer(device: &Device, values: &[u16]) -> metal::Buffer {
+    device.new_buffer_with_data(
+        values.as_ptr() as *const c_void,
+        size_of_val(values) as u64,
+        MTLResourceOptions::StorageModeShared,
+    )
+}
+
+fn read_buffer(buffer: &metal::Buffer, count: usize) -> Vec<u16> {
+    let values = buffer.contents() as *const u16;
+    (0..count)
+        .map(|index| unsafe { *values.add(index) })
+        .collect()
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -176,6 +195,50 @@ fn element_residual_activation_and_softcap_match_cpu() {
         .collect::<Vec<_>>();
     let actual_softcap = kernels.softcap(&logits, softcap).unwrap();
     assert_close(&actual_softcap, &expected_softcap, 2e-3, "softcap");
+}
+
+#[test]
+fn gated_gelu_can_write_over_its_dead_gate_input_exactly() {
+    let device = Device::system_default().expect("Metal device");
+    let queue = device.new_command_queue();
+    let kernels = ElementKernels::shared().expect("element kernels");
+    let sentinel = 0x3555_u16;
+    for count in [1, 63, 64, 65, 1023, 1024, 1025] {
+        let gate_values = values(count, 0.23)
+            .into_iter()
+            .chain([sentinel; 4])
+            .collect::<Vec<_>>();
+        let up_values = values(count, 1.71)
+            .into_iter()
+            .chain([sentinel; 4])
+            .collect::<Vec<_>>();
+        let gate = shared_buffer(&device, &gate_values);
+        let up = shared_buffer(&device, &up_values);
+        let reference = shared_buffer(&device, &vec![sentinel; count + 4]);
+        let mut encoder = MetalEncoder::new(&queue).expect("encoder");
+        kernels
+            .encode_gated_gelu(&mut encoder, &gate, &up, &reference, count)
+            .expect("out-of-place reference");
+        kernels
+            .encode_gated_gelu(&mut encoder, &gate, &up, &gate, count)
+            .expect("in-place gate reuse");
+        encoder.commit_and_wait().expect("gated GELU wait");
+        assert_eq!(
+            &read_buffer(&gate, count)[..],
+            &read_buffer(&reference, count)[..],
+            "in-place output differs at width {count}"
+        );
+        assert_eq!(
+            &read_buffer(&gate, count + 4)[count..],
+            &[sentinel; 4],
+            "in-place dispatch crossed its tail at width {count}"
+        );
+        assert_eq!(
+            &read_buffer(&reference, count + 4)[count..],
+            &[sentinel; 4],
+            "reference dispatch crossed its tail at width {count}"
+        );
+    }
 }
 
 #[test]

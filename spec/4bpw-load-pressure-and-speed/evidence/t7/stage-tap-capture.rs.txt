@@ -1,0 +1,41 @@
+use kaplumba_engine::model::TextModel;
+use kaplumba_kernels::elements::ElementKernels;
+
+#[test]
+fn forced_gxma_load_preserves_stage_taps_and_logits_for_prefill_and_decode() {
+    let root = std::path::PathBuf::from(
+        std::env::var_os("KAPLUMBA_TEST_MODEL").expect("set checkpoint path"),
+    );
+    let mut model = TextModel::load_from_dir_with_force_load(&root, true).unwrap();
+    for (token_ids, positions) in [(&[1_u32, 2][..], &[0_u32, 1][..]), (&[1][..], &[0][..])] {
+        let (_, _, tapped_logits, stages) =
+            model.forward_with_layer_taps(token_ids, positions).unwrap();
+        let stage = |name: &str| {
+            stages
+                .iter()
+                .find(|(stage, _)| stage == name)
+                .unwrap_or_else(|| panic!("missing {name} stage"))
+                .1
+                .as_slice()
+        };
+        let gate = stage("gate");
+        let up = stage("up");
+        let activated = stage("activated");
+        assert_eq!(gate.len(), up.len());
+        assert_eq!(
+            ElementKernels::shared()
+                .unwrap()
+                .gated_gelu(gate, up)
+                .unwrap(),
+            activated,
+            "stage taps must retain raw gate/up and activated output"
+        );
+        model.reset_caches().unwrap();
+        assert_eq!(
+            model.forward_buffer(token_ids, positions).unwrap(),
+            tapped_logits,
+            "ordinary in-place path must preserve every same-seed logit bit"
+        );
+        model.reset_caches().unwrap();
+    }
+}

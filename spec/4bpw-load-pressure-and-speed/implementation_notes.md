@@ -833,3 +833,57 @@ cargo test -q -p kaplumba-engine --lib forward_scratch_accounting_tests -- --tes
 cargo test --release -q -p kaplumba-engine --test attention_prefill_pass_bit_exact -- --test-threads=1
 KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" scripts/gpuq try -- cargo test --release -p kaplumba-engine --test weight_residency model_census_matches_the_gxma4_checkpoint_and_allocation_report -- --ignored --exact --test-threads=1
 ```
+
+## T7 — Reuse the dead gate allocation for gated GELU
+
+The `gated_gelu` Metal kernel has one thread per element. Each thread reads
+`gate[i]` and `up[i]`, computes the same tanh GELU and multiply as before, then
+writes only `output[i]`; no thread reads another index. Therefore `output ==
+gate` is safe with unchanged arithmetic. `ForwardScratch::activated` now clones
+the gate buffer, so unique-buffer accounting removes one fp16 allocation.
+After activation, the down projection consumes that aliased buffer while gate
+and up are dead. The fused gate/up/decode route already writes activated output
+directly and remains numerically unchanged.
+
+The stage-tap API publishes both raw gate and activated values. When taps are
+requested, `forward_chunk_pick` allocates one temporary activation destination
+and passes it through the layer, preserving both diagnostic values and their
+existing order. Ordinary inference uses the alias; the diagnostic allocation
+is absent from the normal path. The vector-based stage trace continues using
+its prior separate outputs. Distinct transform buffers are not aliased.
+
+Added an in-place/out-of-place Metal comparison for widths 1, 63, 64, 65, 1023,
+1024 and 1025. It compares all output bits and checks four trailing canary
+elements for both outputs. The deliberate wrong-source mutation changed the
+kernel to read `output[i]` instead of `gate[i]`; the first width failed with
+actual 11258 versus reference 12457. The mutation was reverted, then all six
+`elements_metal` integration tests passed, including the new boundary test.
+The six scratch-accounting tests also passed; their shape-derived unique
+resource total now reflects one fp16 buffer for gate/activated.
+
+For the installed Gxma 4-bit shape (intermediate width 21,504), the eliminated
+allocation is exactly `rows * 21,504 * 2`: 43,008 B at decode's one row and
+44,040,192 B (42 MiB) at the fixed 1024-row prefill chunk. This is an allocation
+reduction, not an asserted throughput gain. No kernel dispatch or arithmetic
+was removed, so speed remains to be measured in T10–T18. A forced Gxma test
+loaded the real checkpoint, ran both a two-token prefill and a one-token decode
+through the tapped separate-output path, reset caches, then reran the same
+inputs through ordinary in-place inference. Both capped-logit vectors matched
+bit-for-bit; tapped activation also matched the reference element kernel for
+the captured raw gate/up values. Raw test source and run details are in
+`evidence/t7/`. The test harness's extra warmup call initially failed because
+the diagnostic forward had advanced cache positions; removing that redundant
+call produced the successful exactness run.
+
+Validation:
+
+```text
+cargo test -q -p kaplumba-engine --lib forward_scratch_accounting_tests -- --test-threads=1
+cargo test -q -p kaplumba-engine --test elements_metal -- --test-threads=1
+KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" scripts/gpuq try -- cargo test --release -p kaplumba-engine --test t7_stage_tap_capture -- --nocapture --test-threads=1
+```
+
+The borrow checker initially rejected holding a reference into `self.scratch`
+across the layer loop's mutable spin-scratch setup. The selected output is now
+a cloned `Buffer` handle, preserving Metal resource identity without borrowing
+`self` for the loop's duration.

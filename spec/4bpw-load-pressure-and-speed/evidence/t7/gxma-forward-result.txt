@@ -1,0 +1,6 @@
+Checkpoint: ~/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020
+Command: KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" scripts/gpuq try -- cargo test --release -p kaplumba-engine --test t7_stage_tap_capture -- --nocapture --test-threads=1
+GPUQ before run: 0.1 GiB top-unused; 1925 MiB existing swap; no live holder.
+Forced load: safe_context=0 at requested_context=32768; 16,001,531,904 B locked of 16,059,351,040 B; 57,819,136 B evictable (errno 35).
+Validation exercised a two-token prefill and one-token decode. For each, the diagnostic tapped activation equaled ElementKernels::gated_gelu(raw_gate, raw_up) bit-for-bit. After a cache reset, ordinary in-place inference with the same tokens/positions produced exactly the same capped logits as the separate-output diagnostic path.
+Result: 1/1 passed, 6.21 s after load. This establishes exact logits and stage-tap behavior for these production paths; broad 20k and performance matrices remain later tasks.
