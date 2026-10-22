@@ -738,3 +738,52 @@ Validation: targeted Metal unit tests passed; `cargo test -p kaplumba-engine
 --test weight_residency --no-run` passed; the checkpoint header census passed;
 the full model integration passed (1/1, 8.05 s). Existing compiler warnings
 remain. No user kernel/server/CLI changes were modified.
+
+## 2026-10-22 — T5 bounded checkpoint verification reads
+
+Decision: retain full BLAKE3 verification, deterministic probes, metadata
+identity/race checks, and the 8 MiB bounded streaming buffer. On macOS,
+`hash_file` now requests `F_NOCACHE` on its read descriptor, matching the
+existing `ShardReader::open` policy. The cache-hit path is unchanged: it checks
+the manifest digest and file identities and hashes no payload bytes. `F_NOCACHE`
+is advisory; failure does not skip hashing or weaken validation.
+
+Measured A/B/A/B against hard links to the installed checkpoint (20,074,492,107
+payload bytes hashed), with no global cache clearing. An ephemeral Rust example
+is archived at `evidence/t5/verify_probe.rs`; it invokes the real public verifier
+and reports phase, bytes hashed and wall time. Each full-hash trial had a fresh
+isolated `KAPLUMBA_HOME` cache, so all four exercised the FullHash path. Results:
+
+- Normal buffered reads: 14.249 s and 15.314 s (median 14.782 s, 1.065 s spread).
+- `F_NOCACHE`: 10.151 s and 9.803 s (median 9.977 s, 0.348 s spread), 32.5%
+  lower median full-hash time. Both cache-hit controls hashed zero bytes and
+  completed in 10–11 ms.
+- Across the corresponding paired captures, host file-backed pages peaked at
+  15.66–15.75 GiB for normal reads and 15.34–15.37 GiB with `F_NOCACHE` (about
+  0.35 GiB lower). Pressure remained level 1, swap-used did not change, and
+  swap-out pages did not increase. Compressor peaks were approximately 2.27–2.30
+  GiB. The same checkpoint pages were already warm from prior activity; these
+  are warm-cache results, not a cold-cache claim.
+
+The 2026-10-22 T3c run separately reported an identity-cache hit in 0.01 s,
+before model mapping. Full verification can add roughly 10–15 s when its
+identity cache is absent, but the actual T3c load was dominated by 10.392 s of
+weight mapping/copy/pinning. This change improves the verified cold-path read
+without altering the full-hash contract; it does not explain or eliminate the
+later hot-weight pressure.
+
+Expanded inline tests for truncated payload and unreadable payload failures.
+Existing tests cover cache miss/hit, malformed cache, cache write failure,
+inode replacement, same-size edits with restored mtime, added/removed/symlinked
+entries, canonical-root isolation, in-hash mutation races, sidecar mismatch,
+schema/totals errors, and payload corruption. Sabotaged the real
+`observed_files != manifest.destination_files` gate: the changed-payload test
+then failed because verification accepted the corrupted payload; restored the
+gate and reran the suite. Exact failure is archived at
+`evidence/t5/payload-check-mutation.log`.
+
+Validation: `cargo test -q -p kaplumba-engine --lib repack_manifest::tests --
+--test-threads=1` — 17 passed. `git diff --check` passed. Temporary linked
+checkpoint directories, isolated caches and benchmark harness source under
+`crates/engine/examples` were removed after capture; only the minimal harness
+source and raw OS samples/logs remain under `evidence/t5/`.

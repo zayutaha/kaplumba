@@ -123,12 +123,13 @@ must catch full-shard/full-embedding GPU exposure and unreported realignment
 copies. Do not reintroduce whole-table `useResource`/residency for CPU staging.
 
 Cold manifest verification streams through an 8 MiB buffer today; it does not
-allocate a model-sized `Vec`. However, hashing all files before admission can
-populate cache with cold embedding/vision data, and warm-cache verification
-still reads deterministic tensor probes. Compare cache-hit and full-hash phases
-separately. A bounded no-cache/read-ahead policy is an experiment only: keep all
-digests, probes, identity checks, validation order/security properties and
-failure detection; reject it if it slows loading or affects hot mapped pages.
+allocate a model-sized `Vec`. Hash reads request macOS `F_NOCACHE` after the
+T5 A/B showed a faster full verification and slightly lower file-page peak on
+the checkpoint. Cache-hit verification remains metadata-only and hashes zero
+payload bytes. Keep all digests, deterministic probes, identity checks,
+validation order/security properties and failure detection. These timings came
+from a warm-cache, hard-linked checkpoint; they do not represent a cold-cache
+first-load result.
 
 Measure temporary pipeline/compiler/metadata lifetime before changing it. The
 model-free warm-cache probe built 267 PSOs with approximately 21 MB charged

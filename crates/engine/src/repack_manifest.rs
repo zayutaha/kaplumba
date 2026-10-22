@@ -3,6 +3,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
+#[cfg(target_os = "macos")]
+use std::os::fd::AsRawFd;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -166,6 +168,10 @@ pub fn normalized_relative_path(path: &Path) -> Result<String, ManifestError> {
 
 fn hash_file(path: &Path) -> Result<(u64, String), ManifestError> {
     let mut file = File::open(path).map_err(|error| io_error(path, error))?;
+    #[cfg(target_os = "macos")]
+    unsafe {
+        libc::fcntl(file.as_raw_fd(), libc::F_NOCACHE, 1);
+    }
     let mut buffer = vec![0; HASH_BUFFER_BYTES];
     let mut hasher = blake3::Hasher::new();
     let mut size = 0u64;
@@ -920,6 +926,67 @@ mod tests {
 
         fs::remove_dir_all(root).unwrap();
         fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[test]
+    fn truncated_payload_misses_cache_and_fails_full_hash() {
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+        let first = load_and_verify_using_cache_dir(&root, Some(&cache)).unwrap();
+        assert!(!first.cache_hit);
+        assert!(
+            load_and_verify_using_cache_dir(&root, Some(&cache))
+                .unwrap()
+                .cache_hit
+        );
+
+        fs::write(root.join("weights.bin"), b"short").unwrap();
+        let error = load_and_verify_using_cache_dir(&root, Some(&cache))
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("weights.bin"), "{error}");
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(cache).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unreadable_payload_fails_verification_without_accepting_cache() {
+        use std::os::unix::fs::PermissionsExt;
+
+        if unsafe { libc::geteuid() } == 0 {
+            eprintln!("skip permission check when tests run as root");
+            return;
+        }
+        let root = temp_dir();
+        let cache = temp_dir().with_extension("cache");
+        fs::create_dir_all(&root).unwrap();
+        let manifest = fixture_manifest(&root);
+        write_manifest(&root, &manifest).unwrap();
+        let payload = root.join("weights.bin");
+        let mut permissions = fs::metadata(&payload).unwrap().permissions();
+        let original_mode = permissions.mode();
+        permissions.set_mode(original_mode & !0o444);
+        fs::set_permissions(&payload, permissions).unwrap();
+
+        let result = load_and_verify_using_cache_dir(&root, Some(&cache));
+        let mut permissions = fs::metadata(&payload).unwrap().permissions();
+        permissions.set_mode(original_mode);
+        fs::set_permissions(&payload, permissions).unwrap();
+        let error = result.unwrap_err().to_string();
+        assert!(
+            error.contains("Permission denied") || error.contains("os error 13"),
+            "{error}"
+        );
+
+        fs::remove_dir_all(root).unwrap();
+        if cache.exists() {
+            fs::remove_dir_all(cache).unwrap();
+        }
     }
 
     #[test]

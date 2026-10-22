@@ -1,13 +1,13 @@
 # Implementation tasks
 
-**Implementation authorized 2026-10-22.** T1 is implemented; later tasks stay
-unchecked until individually completed and committed. Implementation evidence
-and any deferred validation are recorded in `implementation_notes.md`.
+**Implementation authorized 2026-10-22.** T1–T5 are implemented; later tasks
+stay unchecked until individually completed and committed. Implementation
+evidence and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
 T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
-complete (`62b6cc66`). T5–T18 remain future work. The user authorized
+complete (`62b6cc66`); T5 is complete (`PENDING`). T6–T18 remain future work. The user authorized
 T3c's forced load despite the host free-memory estimate; GPUQ serialization and
 measurement remain mandatory.
 
@@ -88,7 +88,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   the real contract assertion fail. **Dependency:** T3c.
   **Commit:** `62b6cc66`.
 
-- [ ] **T5 — Decide bounded verification I/O policy.** Files:
+- [x] **T5 — Decide bounded verification I/O policy.** Files:
   `crates/engine/src/repack_manifest.rs` (implementation and inline tests).
   Compare existing cached/full-hash loading with one bounded read/cache policy;
   retain it only for demonstrated loading/pressure benefit. Keep every digest,
@@ -96,7 +96,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   truncated files, cache hits/misses, identity changes/races, permissions, and
   I/O failure; mutate a payload/check to prove detection. Record cache state,
   bytes read, pressure, load time and any negative result. **Dependency:** T3–T4.
-  **Commit:** unassigned.
+  **Commit:** `PENDING`.
 
 - [ ] **T6 — Test linear/attention scratch reuse.** Files:
   `crates/engine/src/model.rs` and its inline scratch tests. First document
