@@ -1233,3 +1233,9 @@ Implementation commit: `b4037f75`.
 - Command and complete output: `evidence/t16/profile.log`; extracted results and limitations: `evidence/t16/summary.md`. Run uses `scripts/gpuq try --`; do not launch another model concurrently.
 - Candidate screen: `crates/engine/tests/attention_decode_flash_matches_split.rs` allows 5e-3 FP16 error because MMA changes summation order, so it cannot meet bit-identical logits. `spec/decode-18tps-sustained/implementation_notes.md` reports the query-head single-pass path is 8.2x slower than split-combine at 1,024 keys and fewer split-KV workgroups were slower at long history. No exact, supported attention mechanism is available to implement without new evidence; preserve the current route.
 - T16 implementation/evidence commit: `dc162095`.
+
+# T17 exact decode candidate audit
+
+- T16's clean profile puts 43.545 ms (49.1% of stamped own time) in down/up/gate; q/o use another 14.102 ms. This is an attribution budget, not a stopwatch.
+- Existing exactness/speed screens close the current K4 candidates: SIMD rows changed 176,844 full-model logits (T13); fused QKV was bit-exact but +0.99% decode (T14); PV pipeline was +1.0% within A/B/A spread; Direct-A affects prefill and left 57,819,136 B unlocked at 19,872 tokens (T15).
+- No new mechanism with bit-identical logits, locked hot weights, and a plausible >5% application decode gain was identified. No kernel source or production route changed. See `evidence/t17/summary.md`.

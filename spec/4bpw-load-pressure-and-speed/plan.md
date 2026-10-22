@@ -310,6 +310,19 @@ full and sliding layers from the checkpoint config without changing math or
 routing. Prefill attention stays online-softmax O(L) and must never materialize
 an O(L²) score matrix.
 
+### T17 exact K4 decode candidate audit
+
+Use the clean T16 attribution as the current work budget: down/up/gate
+projections account for 43.545 ms (49.1% of stamped kernel-own time); q/o
+projections account for another 14.102 ms. Do not start a kernel until one new
+mechanism is identified for these measured shapes. Existing results close the
+current candidates: SIMD-row changes 176,844 full-model logits; fused QKV is
+bit-exact but only +0.99% decode; PV pipeline was +1.0% with overlapping A/B/A
+noise; Direct-A is prefill-only and left 57,819,136 B of hot weights unlocked
+on its 19,872-token candidate run. The exactness and hot-weight-lock
+requirements therefore leave no decode candidate to promote. T17 records this
+no-go unless fresh measurements produce a new falsifiable exact mechanism.
+
 Use the same frozen production route and exact weights in A and B. Fresh
 processes are necessary for env settings cached in `OnceLock`; in-process
 overrides must traverse the same production selector. Record actual dispatch

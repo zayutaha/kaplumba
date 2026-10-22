@@ -258,14 +258,14 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   `evidence/t16/summary.md` and `profile.log`. **Dependency:** T10, T15.
   **Implementation commit:** `dc162095`; checklist record follows.
 
-- [ ] **T17 — Decide one further exact K4 decode mechanism.** Files:
-  a named kernel in `crates/kernels/src/linear.metal` plus its focused test
-  harness, selected by amending this plan after T10. Require a measured affected
-  time budget and new mechanism before writing it. Preserve compiled raw-bit
-  identity; deliberately corrupt the candidate and route before timing. Record
-  cache-distinct shape-weighted and application A/B with A/A controls; remove a
-  failed candidate. Do not repeat the rejected load/LUT/arithmetic experiments
-  without new evidence. **Dependency:** T10, T12, T14.
+- [x] **T17 — Audit the remaining exact K4 decode candidates.** No new
+  `linear.metal` mechanism met the measured work budget and exactness gates.
+  Down/up/gate projections account for 43.545 ms (49.1%) of the clean T16
+  stamped own time. The SIMD-row candidate changed 176,844 full-model logits;
+  fused QKV was exact but +0.99%; PV pipeline was +1.0% within A/B/A spread;
+  Direct-A is prefill-only and left 57,819,136 B of hot weights unlocked.
+  Preserve the production decode route and do not write an unqualified shader.
+  Evidence: `evidence/t17/summary.md`. **Dependency:** T10, T12, T14–T16.
   **Commit:** unassigned.
 
 - [ ] **T18 — Integrate only qualified changes and close the verdict.** Files:
