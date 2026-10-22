@@ -689,7 +689,7 @@ runs (+8.6–9.0%). Keep it forced-only; its projection chain remains about
 ### T5g39 — Evaluate KCHUNK128 on Q24 Direct-A
 
 Test a forced-only clone of T5g38 with KCHUNK128. Direct-A removes activation
-staging, so the doubled B stage remains about 9 KiB fixed; fewer K-loop
+staging, so the doubled B stage is about 18 KiB fixed; fewer K-loop
 barriers could help this shape even though KCHUNK128 lost on 16x64/4SG in
 T5g28. Preserve ascending K accumulation, K4 decode, FP16 operands, FP32
 accumulators and output mapping. Prove Q24 exactness and output bounds over all
