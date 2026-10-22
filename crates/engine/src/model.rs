@@ -4353,8 +4353,9 @@ pub struct ForwardScratch {
     /// OQ9: prefill key-range-pass row state, one fp32 `(m, s, O[head_dim])` row
     /// per (query, q head) of a chunk. Sized from `max_tokens`, which is at most
     /// `PREFILL_CHUNK` and never the prompt length, so it is fixed-size and
-    /// context-independent like every other buffer here (AGENTS.md §8). Private
-    /// storage: only the attention kernels read or write it.
+    /// context-independent like every other buffer here (AGENTS.md §8). It
+    /// aliases `raw` when its requested elements fit; otherwise it has a
+    /// separate allocation. Only attention kernels read or write this region.
     pub attn_pass_state: Buffer,
     /// Device-side argmax keys: 4 words (one u32 per 65,536 elements).
     pub argmax_keys: Buffer,
@@ -4413,6 +4414,13 @@ impl ForwardScratch {
                 "forward scratch dimensions must be non-zero".to_string(),
             ));
         }
+        let raw_elements = max_tokens
+            .checked_mul(inter)
+            .ok_or_else(|| ModelError::InvalidConfig("scratch shape overflows".to_string()))?
+            .max(vocab);
+        let raw_bytes = raw_elements
+            .checked_mul(std::mem::size_of::<f32>())
+            .ok_or_else(|| ModelError::InvalidConfig("scratch shape overflows".to_string()))?;
         let device = system_device()?;
         // Tracked (default): scratch buffers (normed, attended, raw, hidden_a/b)
         // are written by one dispatch and read by the next within the same
@@ -4437,8 +4445,7 @@ impl ForwardScratch {
         };
         // The vocabulary head writes one f32 accumulator per output feature, so
         // the shared accumulator must cover a full single-row head pass.
-        let raw_elements = (max_tokens * inter).max(vocab);
-        let raw = device.new_buffer((raw_elements * std::mem::size_of::<f32>()) as u64, options);
+        let raw = device.new_buffer(raw_bytes as u64, options);
         // Auxiliary accumulators are consumed only by one-row fused GEMV
         // routes. Split-K2 stores one N-wide partial for each of two K splits;
         // non-split fallbacks use only N. Keep them independent of prefill rows.
@@ -4487,7 +4494,7 @@ impl ForwardScratch {
             gate: u16_elements(max_tokens, inter)?,
             up: u16_elements(max_tokens, inter)?,
             activated: u16_elements(max_tokens, inter)?,
-            raw,
+            raw: raw.clone(),
             raw_b,
             raw_c,
             transformed: u16_elements(max_tokens, inter)?,
@@ -4512,13 +4519,15 @@ impl ForwardScratch {
             // replacement is fixed-size and independent of context length, per
             // AGENTS.md §8; 1.05 MB at 16 splits x 32 heads x 512 dims.
             attn_partials: f32_elements(1, attn_partials)?,
-            // OQ9: prefill key-range-pass row state, one fp32 (m, s, O) row per
-            // (query, q head) of a chunk. Sized from `max_tokens` -- which is at
-            // most PREFILL_CHUNK, never the prompt length -- so it is fixed-size
-            // and context-independent like every other buffer here. Private
-            // storage: only the attention kernels touch it. 64.3 MiB at
-            // 1024 x 32 x 514 f32.
-            attn_pass_state: f32_elements(1, attn_pass_state)?,
+            // OQ9 state is last used by attention before the post-attention and
+            // MLP linears reuse `raw`. Both are tracked resources, so the same
+            // allocation is safe when it covers the full state shape. Preserve
+            // a separate buffer for unusual shapes where it does not fit.
+            attn_pass_state: if attn_pass_state <= raw_elements {
+                raw.clone()
+            } else {
+                f32_elements(1, attn_pass_state)?
+            },
             argmax_keys: device.new_buffer((vocab.div_ceil(65536) * 4).max(16) as u64, options),
             sample_candidates: device.new_buffer(
                 (SAMPLE_CANDIDATES * std::mem::size_of::<u64>()) as u64,
@@ -4547,9 +4556,16 @@ impl ForwardScratch {
     }
 
     pub fn resident_bytes(&self) -> u64 {
-        self.all_buffers()
+        let buffers = self.all_buffers();
+        buffers
             .iter()
-            .map(|buffer| buffer.length())
+            .enumerate()
+            .filter(|(index, buffer)| {
+                !buffers[..*index]
+                    .iter()
+                    .any(|previous| previous.contents() == buffer.contents())
+            })
+            .map(|(_, buffer)| buffer.length())
             .sum()
     }
 
@@ -4630,15 +4646,49 @@ mod forward_scratch_accounting_tests {
         // Shape-derived total for the 2-row fixture, including fixed sampler
         // and host-token buffers. A buffer omitted from all_buffers() makes
         // this assertion fail even if the census is internally self-consistent.
-        assert_eq!(scratch.resident_bytes(), 165_566);
+        assert_eq!(scratch.resident_bytes(), 165_538);
+        let buffers = scratch.all_buffers();
         assert_eq!(
             scratch.resident_bytes(),
-            scratch
-                .all_buffers()
+            buffers
                 .iter()
-                .map(|buffer| buffer.length())
+                .enumerate()
+                .filter(|(index, buffer)| {
+                    !buffers[..*index]
+                        .iter()
+                        .any(|previous| previous.contents() == buffer.contents())
+                })
+                .map(|(_, buffer)| buffer.length())
                 .sum::<u64>()
         );
+    }
+
+    #[test]
+    fn attention_state_aliases_raw_at_capacity_and_falls_back_above_it() {
+        let exact_fit = ForwardScratch::new(1, 3, 4, 2, 4, 7, 6, 7).unwrap();
+        assert_eq!(exact_fit.raw.length(), 7 * 4);
+        assert_eq!(
+            exact_fit.raw.contents(),
+            exact_fit.attn_pass_state.contents(),
+            "exact capacity fit must use one tracked resource"
+        );
+
+        let one_float_too_large = ForwardScratch::new(1, 3, 4, 2, 4, 7, 6, 8).unwrap();
+        assert_ne!(
+            one_float_too_large.raw.contents(),
+            one_float_too_large.attn_pass_state.contents(),
+            "state that exceeds raw capacity must keep a separate resource"
+        );
+        assert_eq!(one_float_too_large.attn_pass_state.length(), 8 * 4);
+    }
+
+    #[test]
+    fn forward_scratch_rejects_zero_and_overflow_shapes_before_allocating() {
+        assert!(ForwardScratch::new(0, 3, 4, 2, 5, 8, 6, 7).is_err());
+        assert!(ForwardScratch::new(1, 0, 4, 2, 5, 8, 6, 7).is_err());
+        assert!(ForwardScratch::new(1, 3, 4, 2, 5, 0, 6, 7).is_err());
+        assert!(ForwardScratch::new(usize::MAX, 3, 4, 2, 2, 8, 6, 7).is_err());
+        assert!(ForwardScratch::new(1, 3, 4, 2, 1, usize::MAX, 6, 7).is_err());
     }
 
     #[test]

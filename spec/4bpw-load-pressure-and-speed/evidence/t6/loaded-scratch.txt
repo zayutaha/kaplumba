@@ -1,0 +1,10 @@
+Checkpoint: ~/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020
+Command: KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" scripts/gpuq try -- cargo test --release -p kaplumba-engine --test t6_scratch_capture -- --nocapture --test-threads=1
+GPUQ before run: 0.1 GiB top-unused; 1861 MiB swap; no live holder.
+Admission: forced override; safe_context=0 at requested_context=32768; swap_used=1951599165 B.
+Pinning: requested=16059351040 B; locked=16001531904 B; failed/evictable=57819136 B (errno 35).
+Loaded production scratch_resident_bytes=7508776 B.
+Old separate attention state at 1024 rows=1024*32*514*4=67371008 B.
+Exact production scratch reduction=67371008 B (64.25 MiB); the state fits inside raw, which remains the larger allocation.
+Warmup + reset completed; scratch bytes remained 7508776 B.
+Result: 1/1 passed, 4.92 s after load. Test source preserved in scratch-capture.rs.txt and removed from crates/engine/tests after capture.

@@ -1,0 +1,14 @@
+use kaplumba_engine::model::TextModel;
+
+#[test]
+fn capture_loaded_gxma_scratch_and_warmup() {
+    let root = std::env::var_os("KAPLUMBA_TEST_MODEL").expect("set checkpoint path");
+    let root = std::path::PathBuf::from(root);
+    let mut model = TextModel::load_from_dir_with_force_load(&root, true).unwrap();
+    let scratch_bytes = model.scratch_resident_bytes();
+    println!("T6 scratch_resident_bytes={scratch_bytes}");
+    println!("T6 previous_separate_state_bytes={}", 1024u64 * 32 * 514 * 4);
+    model.warmup_decode().unwrap();
+    model.reset_caches().unwrap();
+    assert_eq!(model.scratch_resident_bytes(), scratch_bytes);
+}

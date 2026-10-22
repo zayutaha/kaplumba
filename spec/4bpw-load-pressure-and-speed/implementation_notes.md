@@ -787,3 +787,49 @@ Validation: `cargo test -q -p kaplumba-engine --lib repack_manifest::tests --
 checkpoint directories, isolated caches and benchmark harness source under
 `crates/engine/examples` were removed after capture; only the minimal harness
 source and raw OS samples/logs remain under `evidence/t5/`.
+
+## T6 — Share raw scratch with online-attention pass state
+
+Lifetime review: `raw` receives Q/K/V projection results before attention,
+then online-attention pass state is read/written during attention, then
+post-attention and MLP linear work reuses `raw`. These dispatches are ordered on
+the tracked forward queue. No earlier QKV read remains live after the state
+write, and no later raw write begins before attention consumes the state. The
+alias is therefore valid for the existing command order. Diagnostic output
+buffers and the multi-pass state remain distinct when raw is too small; the
+state falls back to its own tracked buffer. The fixed-size scratch rule remains
+unchanged.
+
+`ForwardScratch::new` now checks raw shape multiplication before allocation,
+aliases `attn_pass_state` when its element count fits in raw, and accounts
+unique Metal resource identities once. Inline tests cover exact-fit aliasing,
+one-float overflow fallback, zero/overflow dimensions and unique census bytes.
+The deliberate `<` versus `<=` boundary mutation failed at the expected
+resource-identity assertion (`evidence/t6/alias-boundary-mutation.log`), then
+was reverted. The updated scratch accounting tests passed 6/6.
+
+The attention pass-bit test writes raw before and after the pass chain, compares
+every output bit to the one-dispatch reference, and checks a canary tail. The
+whole integration file passed 18/18 in release. This confirms no arithmetic
+change at the attention kernel boundary. Source is in
+`crates/engine/tests/attention_prefill_pass_bit_exact.rs`.
+
+The forced checkpoint run used `scripts/gpuq try`; at start it reported 0.1 GiB
+unused and 1861 MiB existing swap. The model loaded and `warmup_decode` plus
+reset completed. It locked 16,001,531,904 of 16,059,351,040 requested bytes;
+57,819,136 bytes remained evictable (`errno=35`). A temporary capture test
+reported production scratch at 7,508,776 B and verified the same value after
+warmup/reset. The prior separate state allocation for 1024 rows was
+67,371,008 B (`1024*32*514*4`), all removed because production raw capacity is
+larger; this is an exact 64.25 MiB scratch reduction, not an OS footprint
+measurement. The temporary test was removed; its source and run record are in
+`evidence/t6/`. T6 does not claim that the machine's overall memory-pressure or
+20k-context acceptance is resolved.
+
+Validation commands:
+
+```text
+cargo test -q -p kaplumba-engine --lib forward_scratch_accounting_tests -- --test-threads=1
+cargo test --release -q -p kaplumba-engine --test attention_prefill_pass_bit_exact -- --test-threads=1
+KAPLUMBA_TEST_MODEL="$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020" scripts/gpuq try -- cargo test --release -p kaplumba-engine --test weight_residency model_census_matches_the_gxma4_checkpoint_and_allocation_report -- --ignored --exact --test-threads=1
+```

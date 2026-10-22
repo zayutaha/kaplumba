@@ -42,6 +42,7 @@
 
 use half::f16;
 use kaplumba_kernels::attention::{self, AttentionEncodeRequest, AttentionKernels, AttentionQk};
+use kaplumba_kernels::elements::ElementKernels;
 use kaplumba_kernels::encoder::MetalEncoder;
 
 /// **F3 (2026-10-05): the OQ9 pass chain now ships OFF**
@@ -778,6 +779,103 @@ fn the_state_buffer_is_fixed_size_and_context_independent() {
     assert_eq!(
         attention::prefill_pass_state_elements(1024, 32, 512) * 4,
         67_371_008
+    );
+}
+
+#[test]
+fn raw_accumulator_can_back_attention_state_across_ordered_raw_writes() {
+    enable_passes();
+    let fx = Fixture::new();
+    let case = fx.case(2, 100, 0);
+    let state_bytes = attention::prefill_pass_state_elements(2, Q_HEADS, HEAD_DIM) * 4;
+    let raw_elements = (case.queries_count * 21_504).max(262_144);
+    let raw_bytes = raw_elements * 4;
+    assert!(raw_bytes >= state_bytes);
+    let raw = fx
+        .device
+        .new_buffer(raw_bytes as u64, MTLResourceOptions::StorageModeShared);
+    let before_values = vec![0xA5A5_u16; raw_bytes / 2];
+    let after_values = vec![0x5A5A_u16; raw_bytes / 2];
+    let before = fx.u16(&before_values);
+    let after = fx.u16(&after_values);
+    let out_alias = fx.device.new_buffer(
+        (case.queries_count * Q_HEADS * HEAD_DIM * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+
+    {
+        let mut encoder = fx.encoder();
+        fx.kernels
+            .encode_online_attention_qk_block(
+                &mut encoder,
+                case.request(&case.out_single),
+                AttentionQk::Flash,
+                1,
+            )
+            .expect("one-dispatch reference");
+        encoder.commit_and_wait().expect("reference wait");
+    }
+
+    let elements = ElementKernels::shared().expect("element kernels");
+    let mut encoder = fx.encoder();
+    elements
+        .encode_copy(&mut encoder, &before, &raw, raw_bytes / 2)
+        .expect("QKV-like write into raw before attention");
+    let dispatched = fx
+        .kernels
+        .encode_online_attention_passes_explicit(
+            &mut encoder,
+            case.request(&out_alias),
+            1,
+            &raw,
+            31,
+        )
+        .expect("multi-pass attention with raw as its state");
+    assert!(dispatched, "fixture must execute the multi-pass path");
+    elements
+        .encode_copy(&mut encoder, &after, &raw, raw_bytes / 2)
+        .expect("MLP-like reuse of raw after attention");
+    encoder.commit_and_wait().expect("aliased raw/attention wait");
+    assert_eq!(
+        fx.read_u16(&case.out_single),
+        fx.read_u16(&out_alias),
+        "raw writes before/after attention must preserve every output bit"
+    );
+
+    let canary = fx
+        .device
+        .new_buffer(raw_bytes as u64, MTLResourceOptions::StorageModeShared);
+    unsafe {
+        std::ptr::write_bytes(canary.contents() as *mut u8, 0xA5, raw_bytes);
+    }
+    let out_canary = fx.device.new_buffer(
+        (case.queries_count * Q_HEADS * HEAD_DIM * 2) as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    let mut encoder = fx.encoder();
+    let dispatched = fx
+        .kernels
+        .encode_online_attention_passes_explicit(
+            &mut encoder,
+            case.request(&out_canary),
+            1,
+            &canary,
+            31,
+        )
+        .expect("multi-pass attention with canary tail");
+    assert!(dispatched, "canary fixture must execute the multi-pass path");
+    encoder.commit_and_wait().expect("canary wait");
+    let tail = unsafe {
+        std::slice::from_raw_parts(
+            (canary.contents() as *const u8).add(state_bytes),
+            raw_bytes - state_bytes,
+        )
+    };
+    assert!(tail.iter().all(|byte| *byte == 0xA5), "attention wrote past its state");
+    assert_eq!(
+        fx.read_u16(&case.out_single),
+        fx.read_u16(&out_canary),
+        "canary-backed alias must preserve every output bit"
     );
 }
 

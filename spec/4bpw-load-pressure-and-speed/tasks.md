@@ -98,7 +98,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   bytes read, pressure, load time and any negative result. **Dependency:** T3–T4.
   **Commit:** `3855b729`.
 
-- [ ] **T6 — Test linear/attention scratch reuse.** Files:
+- [x] **T6 — Test linear/attention scratch reuse.** Files:
   `crates/engine/src/model.rs` and its inline scratch tests;
   `crates/engine/tests/attention_prefill_pass_bit_exact.rs` (kernel-level alias
   comparison). First document actual lifetimes; then share the `raw` backing
@@ -108,7 +108,8 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   after attention, canary boundaries, fallback sizing, chunk/query tails,
   diagnostic tap paths and tracked queue ordering. Compare production scratch
   bytes and a loaded-model warmup; retain separate buffers if it loses.
-  **Dependency:** T1, T3–T4. **Commit:** unassigned.
+  **Dependency:** T1, T3–T4. Implemented and verified; commit hash is recorded
+  in the immediately following checklist-only commit.
 
 - [ ] **T7 — Test one pointwise activation alias.** Files:
   `crates/engine/src/model.rs` and focused element/scratch tests. Prove the
