@@ -716,6 +716,7 @@ candidate fixture evidence is being frozen in T5a.
     Evidence: `evidence/k4-16x64-8sg-{run1,run2}.log`,
     `evidence/k4-16x64-8sg-fail-first.log`,
     `evidence/k4-16x64-8sg-suite.log`.
+  - Commit: `1b5dac80`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
