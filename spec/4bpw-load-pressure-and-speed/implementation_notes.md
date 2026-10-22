@@ -1262,3 +1262,4 @@ Implementation commit: `b4037f75`.
 - AC2 is inconsistent across observations: a T9 candidate load left 57,819,136 B unlocked, while its baseline and the later T16 run locked all 16,059,351,040 eligible bytes. AC3 accounting/supply diagnostics are implemented but a reliable Metal-inclusive process peak remains unmeasured. AC4 has no promoted gain; AC5 evidence/commits are complete.
 - T18 focused tests are captured under `evidence/t18/`; the serialized T16 run is under `evidence/t16/`. Do not present the T15 8.50% prefill result as a retained product gain; it failed the hot-lock gate.
 - This concludes the tasks and documents the unmet product outcome. It is not evidence that the original swap or speed issue is fixed.
+- T18c final verdict/evidence commit: `bb17203a`.

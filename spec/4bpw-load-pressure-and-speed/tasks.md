@@ -295,4 +295,5 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   measured-but-unqualified gains as research only. Close all decisions and
   report the remaining constraints without claiming the end-to-end goal was
   met. Final statuses: AC1 fail, AC2 inconsistent, AC3 partial, AC4 fail,
-  AC5 pass. **Dependency:** T18b. **Commit:** unassigned.
+  AC5 pass. **Dependency:** T18b. **Implementation commit:** `bb17203a`;
+  checklist record follows.
