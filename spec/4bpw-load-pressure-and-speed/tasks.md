@@ -204,8 +204,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   and it added 120 command buffers on primary turns, so remove the override
   and preserve the 500 default plus lifecycle guards. Evidence and mutation
   failures: `evidence/t12/summary.md`. **Dependency:** T10.
-  **Implementation commit:** pending; record the hash in the immediate
-  checklist commit.
+  **Implementation commit:** `160b772e`.
 
 - [ ] **T13 — Qualify existing short-query K4 candidates.** Files:
   `crates/kernels/src/linear.rs`,
