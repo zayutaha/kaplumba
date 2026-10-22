@@ -618,14 +618,16 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: median <300 ms, maximum ≤350 ms, visible-output timing, full phase
     diagnostics in separate runs, equal KV/page state and OS memory telemetry.
     Forced loads remain diagnostic. Any failing bucket keeps T5 incomplete.
-- [ ] **T5g27 — Evaluate 16x128 output reuse**
+- [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
   - Intent: compare forced-only 16x128/8SG with the measured 16x64/4SG route at
-    Q14/16 without changing arithmetic order or default selection.
-  - Verify: pipeline resource limits, eight-shape exactness with offset/tails,
-    ten weighted A/B/A samples, dispatch identity, fail-first mutation and the
-    5%/A-A gate. No model load; remove a losing route.
+    Q14/16 and remove it if it misses the speed gate.
+  - Verify: after fixing a K-fragment indexing error, corrected exactness
+    passed at Q14/16 with offset/guards; two A/B/A runs lost by 3.1–3.6% at
+    both Q values. Kernel/pipeline/selector/test removed. Evidence:
+    `evidence/k4-16x128-results.md` and `evidence/k4-16x128-q14*.log`.
+  - Commit: pending.
 - [x] **T5g26 — Evaluate a wider 16-row K4 tile**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`,
     `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`,

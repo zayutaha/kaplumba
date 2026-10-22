@@ -519,20 +519,16 @@ dispatch assertions and raw/final bit comparisons. A candidate that misses
 No model load or default change is part of this experiment; a synthetic win
 would only justify a later full-chat A/B.
 
-### T5g27 — Evaluate 16x128 output reuse
+### T5g27 — Reject 16x128 output reuse
 
-T5g26's 16x64/4SG tile clears the synthetic gate, but its projection total
-remains above 300 ms. Test one forced-only 16x128/eight-SIMD-group route,
-compared directly with 16x64/4SG. Each group owns one 16-column slice from the
-same 16 query rows; preserve the K4 decoder, full K traversal, accumulation
-order and finalizer. Fixed staging is 64x136 half weights plus a 16x64 half
-activation tile (19,456 B total), below the M4 32 KiB threadgroup limit;
-pipeline-reported resource limits and compile status remain authoritative.
-At Q14/Q16, run exactness on all eight projection shapes and a cache-hot,
-checkpoint-weighted A/B/A probe with ten samples per shape and two rotating
-identical packed buffers. Keep it only if both query counts clear
-`max(5%, weighted A/A spread)`. This is synthetic evidence only; no model
-load, default change, or sub-300 ms claim follows from this experiment.
+The corrected forced-only 16x128/eight-group tile matched 16x64/4SG bitwise
+at Q14/Q16 on all eight projection shapes with packed offset and guard words.
+The first exactness run caught a K-stage indexing error: the tile iterated
+eight K fragments where a 64-wide K chunk has four. After correcting the loop,
+the exactness matrix passed. Two weighted synthetic A/B/A runs then measured
+the candidate 3.1–3.6% slower at both Q values, so remove its kernel, pipeline,
+selector and test. Retain raw timing and failure evidence under
+`evidence/k4-16x128-*`. No model was loaded and no default changed.
 
 ### T5g23 — Hot-protocol short-query sweep
 

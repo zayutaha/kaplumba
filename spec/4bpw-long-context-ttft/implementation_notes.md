@@ -793,3 +793,19 @@ hot-cache evidence only. Full tile variant tests passed 17/17, 9 ignored, in
 and ~4.6 GiB system swap. The candidate remains forced-only pending full-chat
 A/B and exact-token/memory acceptance. Raw timing and fail-first evidence:
 `evidence/k4-16x64-*`.
+
+## T5g27 results — 16x128 tile rejected
+
+The forced-only 16x128/eight-SIMD-group candidate was compared with T5g26's
+16x64/4SG route at Q14/Q16 across the eight checkpoint projection shapes.
+The first exactness run caught an indexing bug: the code iterated eight K
+fragments into a shared tile sized for four fragments per 64-wide chunk. The
+K-fragment loop was corrected to four; the corrected candidate then matched
+raw FP32 and finalized FP16 bits at both queries with packed offset 32 and guard
+words, and Q17 fell back to the existing 128x64 route. Two weighted hot-protocol
+A/B/A runs measured candidate regressions of 3.597%/3.322% and
+3.410%/3.127% at Q14/Q16, respectively. A/A spreads were 3.808%/5.502% and
+7.130%/4.877%. Candidate failed the `max(5%, A/A)` speed gate in every case.
+The kernel, pipeline, variant, exactness test and probe were removed; raw
+corrected timings remain in `evidence/k4-16x128-q14*.log`. No model was loaded
+and no default changed.
