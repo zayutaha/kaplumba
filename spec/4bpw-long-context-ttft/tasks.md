@@ -732,6 +732,7 @@ candidate fixture evidence is being frozen in T5a.
     selector and probe. Full tile suite after cleanup: 18 passed, 11 ignored;
     formatting and diff checks passed. Evidence:
     `evidence/k4-16x64-8sg-k32-{fail-first,run1,run2,clean-suite}.log`.
+  - Commit: `2772321d`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
