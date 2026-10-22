@@ -1153,3 +1153,27 @@ Fail-first selector sabotage was detected (observed variant 24 vs expected
 misses the strict <300 ms gate, so the candidate was removed without spending
 another GPU trial. No model was loaded. Focused-suite evidence is in
 `evidence/k4-16x64-packed-word-{exactness,fail-first,run1,clean-suite}.log`.
+
+## T5g49 results — 32x128/8SG rejected
+
+The candidate preserved raw/final output bits at Q14/Q16 across all eight
+shapes and packed guards. The fail-first dispatch mutation was caught as 26
+versus expected 25. Two weighted A/B/A trials both regressed: Q14 −8.107% and
+−7.498%; Q16 −7.795% and −7.399%. Totals were 473.407–596.639 ms, so the
+candidate missed both the speedup and <300 ms gates. The tile, pipeline,
+selector and probe were removed. No model was loaded. Initial fail-first
+testing also caught a temporary test false positive caused by a Metal compile
+failure being skipped by an existing helper; the probe was changed to panic
+if kernels are unavailable before the successful exactness and sabotage runs.
+
+## T5g49 planning — 32x128/8SG tile
+
+T5g42's 16x64/8SG route cleared the per-projection gain gate but still exceeded
+the <300 ms weighted target; T5g48 showed packed global loads are not the
+limiting cost. T5g49 tests doubling output width to 128 while using eight
+SIMD groups, with one 16-column fragment per group and two 8-row accumulators.
+This doubles per-threadgroup output work and B staging, but avoids making each
+group hold the 2x accumulator set of a 32x128/4SG design. Treat this as a
+forced-only tile. Exact arithmetic and the same noise-adjusted projection gate
+decide whether the added shared-memory footprint pays off. No model load or
+default change.
