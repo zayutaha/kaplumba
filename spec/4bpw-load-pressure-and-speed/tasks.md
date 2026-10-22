@@ -6,8 +6,8 @@ and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
-T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`). T4–T18
-remain future work. The user authorized
+T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
+complete (`62b6cc66`). T5–T18 remain future work. The user authorized
 T3c's forced load despite the host free-memory estimate; GPUQ serialization and
 measurement remain mandatory.
 
@@ -86,7 +86,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   IDs, misaligned-copy reporting, full-loader GPU reads, warmup, reset, and
   failure/unload. Mutate full-shard exposure and embedding exclusion and observe
   the real contract assertion fail. **Dependency:** T3c.
-  **Commit:** `PENDING`.
+  **Commit:** `62b6cc66`.
 
 - [ ] **T5 — Decide bounded verification I/O policy.** Files:
   `crates/engine/src/repack_manifest.rs` (implementation and inline tests).
