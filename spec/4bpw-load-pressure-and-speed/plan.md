@@ -322,18 +322,26 @@ submission/linear/attention work. T18 integrates only individually qualified
 changes and records the final memory/speed verdict. Every implementation task
 requires its own tests, immediate checklist/notes update, and commit.
 
+T3 is split into two independently verifiable gates. **T3a** repairs the
+process-footprint/supply proof, adds opt-in cumulative load-phase timings, and
+proves the Metal wired-page probe against a real 64 MiB `mlock` mutation.
+**T3b** runs the updated frozen binary through the actual checkpoint lifecycle
+with an external 100 ms OS sampler and confirms every phase plus lock/swap
+observations. T3b may run only when `scripts/gpuq status` permits the 4-bit load;
+T4 and later memory acceptance remain dependent on its evidence.
+
 | Requirement | Tasks |
 |---|---|
-| R1 | T1, T3, T4, T9 |
-| R2 | T1, T2, T3, T9, T18 |
+| R1 | T1, T3a, T3b, T4, T9 |
+| R2 | T1, T2, T3a, T3b, T9, T18 |
 | R3 | T1, T2, T4, T9, T18 |
-| R4 | T3, T4, T5, T6, T7, T8, T9 |
+| R4 | T3a, T3b, T4, T5, T6, T7, T8, T9 |
 | R5 | T4, T6, T7, T8, T9, T18 |
 | R6 | T10, T12, T14, T16, T17, T18 |
 | R7 | T10, T11, T13, T15, T16, T18 |
 | R8 | Every task that changes behavior; T4, T10–T18 |
 | R9 | T9–T18 |
-| R10 | T2, T3, T9, T18 |
+| R10 | T2, T3a, T3b, T9, T18 |
 
 ## Risks and fallbacks
 

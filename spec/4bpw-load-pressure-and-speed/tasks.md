@@ -6,7 +6,7 @@ and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
-T3–T18 remain future work.
+T3a–T3b and T4–T18 remain future work.
 
 Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
@@ -41,17 +41,25 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   corresponding normal assertion fail. **Dependency:** T1.
   **Commit:** `d0c1ff42`.
 
-- [ ] **T3 — Measure the complete loading lifecycle.** Files:
+- [ ] **T3a — Make lifecycle instruments mutation-sensitive.** Files:
   `crates/engine/tests/memory_proof.rs`,
-  `crates/engine/tests/probe_shared_weights_footprint.rs`; opt-in phase markers
-  in `crates/engine/src/model.rs` only if external evidence is insufficient.
-  Replace vacuous/parser-default assertions with recognized OS observations and
-  real loader/Metal evidence. Capture verification, pinning, construction,
-  warmup, ready and unload with idle controls and foreground desktop unchanged.
-  Test missing/failed observations, introduced duplicate/cold residency, real
-  lock shortfall, and an actual changed-page mutation; a sabotage-flag panic
-  alone is not validation. Preserve raw traces. **Dependency:** T1–T2.
-  **Commit:** unassigned.
+  `crates/engine/tests/probe_shared_weights_footprint.rs`,
+  `crates/engine/src/model.rs`. Remove the overlapping vm_stat/footprint
+  comparison; use direct OS page observations, add opt-in cumulative load-phase
+  timings, and prove the actual wired-page assertion fails after a real 64 MiB
+  `mlock` mutation. Test parser failures, normal host counters, probe success,
+  mutation failure and restored success. **Dependency:** T1–T2. **Commit:**
+  unassigned.
+
+- [ ] **T3b — Measure the complete loading lifecycle.** Files: this spec's
+  `evidence/` and `implementation_notes.md`; code changes only if T3a markers
+  prove insufficient. Run the updated frozen binary against the checkpoint
+  with the ordinary desktop open and external 100 ms OS sampling. Capture
+  verification, admission, pinning, construction, warmup, ready and unload with
+  idle controls. Validate missing/failed OS observations, real lock shortfall,
+  and phase ordering; preserve raw traces and source/binary/checkpoint identity.
+  Run only when `scripts/gpuq status` permits the model load. **Dependency:**
+  T3a. **Commit:** unassigned.
 
 - [ ] **T4 — Guard hot/cold placement through first execution.** Files:
   `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` (inline tests).
@@ -61,7 +69,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   already correct. Test EOF/partial pages, nonzero offsets, duplicate/first/last
   IDs, misaligned-copy reporting, full-loader GPU reads, warmup, reset, and
   failure/unload. Mutate full-shard exposure and embedding exclusion and observe
-  the real contract assertion fail. **Dependency:** T3.
+  the real contract assertion fail. **Dependency:** T3b.
   **Commit:** unassigned.
 
 - [ ] **T5 — Decide bounded verification I/O policy.** Files:
