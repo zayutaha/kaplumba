@@ -1092,3 +1092,12 @@ threadgroup footprint, while preserving decoded half values and MMA order.
 Because padding is intended to avoid bank conflicts, performance may regress;
 exactness should be invariant. The hard gate is <300 ms weighted projection at
 both Q14/Q16 in two noise-adjusted trials.
+
+## T5g46 planning — 16x128/16SG tile
+
+T5g27's 16x128/8SG candidate doubled each group's accumulator set and lost
+3.1–3.6%. T5g46 tests the same N width with 16 groups, each owning one 8-column
+fragment and two row accumulators, matching the accumulator count of the
+qualified 16x64/8SG candidate. Its 17.4 KiB B stage plus 2 KiB A stage may
+reduce occupancy; the exact weighted gate decides. Model dimensions are all
+multiples of 128.

@@ -822,3 +822,17 @@ across all eight shapes, fail-first dispatch, then two weighted A/B/A trials
 against variant 17. Advance only if both runs clear max(5%, A/A) and both Q
 projection totals are below 300 ms; otherwise remove it. No model load/default
 change.
+
+### T5g46 — Test 16x128/16SG short-query layout
+
+T5g42's 16x64/8SG route is the best exact short-query tile but remains above
+300 ms at Q14. Test a forced-only 16x128 tile using 16 SIMD groups, one 8x8
+output fragment per group, and two accumulator fragments per group. Unlike
+T5g27's 16x128/8SG kernel, this keeps per-group accumulator count at two while
+doubling output columns per threadgroup. All model N dimensions are divisible
+by 128. Preserve KCHUNK64, K4/MCG conversion, FP16 operands, FP32 accumulation
+order and output bounds. Prove exact raw/final bits at Q14/Q16 across all eight
+shapes with offset/guards and fail-first dispatch; then two weighted A/B/A runs
+against variant 17. Advance only if every run clears max(5%, A/A) and both Q
+projection totals are <300 ms. Otherwise remove it. No model load/default
+change.
