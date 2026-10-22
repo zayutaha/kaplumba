@@ -178,7 +178,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   OS/allocation errors. Test the server argument and forced/non-forced estimate
   cases; sabotage the force argument and helper to prove both tests fail.
   **Dependency:** T2. Passes and mutation failures are recorded in
-  `evidence/t10b/summary.md`. **Commit:** pending.
+  `evidence/t10b/summary.md`. **Commit:** `a0456a30`.
 
 - [ ] **T11 — Qualify chat prefill submission.** Files:
   `crates/engine/src/model.rs`, focused engine chat/encoder tests.

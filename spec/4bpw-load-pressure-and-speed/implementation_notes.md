@@ -1028,4 +1028,4 @@ or malformed OS counters warn only for forced requests.
 insufficient-estimate test failed after mutating the helper to always check the
 plan. The server-path test failed after changing the force argument to `false`.
 Both mutations were restored; pass and fail logs are in `evidence/t10b/`.
-No model/GPU load was part of this task. Implementation commit: pending.
+No model/GPU load was part of this task. Implementation commit: `a0456a30`.
