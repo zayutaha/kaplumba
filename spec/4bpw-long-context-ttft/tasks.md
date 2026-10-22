@@ -877,3 +877,10 @@ candidate fixture evidence is being frozen in T5a.
   - Result: exact raw/final outputs and fail-first dispatch passed (sabotage observed 26 vs expected 25). Candidate lost in both trials: Q14 −8.107%/−7.498%; Q16 −7.795%/−7.399%. Projection totals 473–597 ms; candidate removed. Clean suite: 18 passed, 13 ignored. No model loaded.
   - Evidence: `evidence/k4-32x128-8sg-{exactness,fail-first,run,clean-suite}.log`.
   - Commit: `190e703b` (evidence and implementation notes).
+- [x] **T5g50 — Test BSTRIDE64 on the chat 32x64/4SG tile**
+  - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
+  - Intent: reduce the chat kernel's B staging footprint from 4.5 KiB to 4 KiB while keeping the same tiling and exact arithmetic.
+  - Verify: raw/final exactness, packed-offset guards, and fail-first dispatch at Q14/Q16 across all eight shapes; two weighted A/B/A runs versus variant 7; every run clears max(5%, A/A) and both projection totals <300 ms. Remove on miss; no model/default change.
+  - Result: raw/final exactness and fail-first passed (sabotage observed 27 vs expected 26). Gains were +2.738%/+3.977% at Q14 and +3.411%/+3.084% at Q16, below threshold. Candidate projections remained 527.749–542.301 ms (Q14) and 459.693–462.844 ms (Q16). Candidate removed. Clean suite: 18 passed, 13 ignored. No model loaded.
+  - Evidence: `evidence/k4-32x64-b64-{exactness,fail-first,run1,run2,clean-suite}.log`.
+  - Commit: `96e13bd4` (evidence and implementation notes).
