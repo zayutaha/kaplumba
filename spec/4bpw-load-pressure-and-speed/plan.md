@@ -323,6 +323,20 @@ on its 19,872-token candidate run. The exactness and hot-weight-lock
 requirements therefore leave no decode candidate to promote. T17 records this
 no-go unless fresh measurements produce a new falsifiable exact mechanism.
 
+### T18 final integration and acceptance
+
+No performance candidate remains eligible for production promotion: T14 fused
+QKV is below the measured 5% threshold; T15 Direct-A fails hot-page pinning on
+its 19,872-token run; T16 has no exact attention candidate; T17 finds no new
+exact decode candidate. Preserve production routes and defaults, keep existing
+experiments opt-in/test-only, and keep T16's labels diagnostic-only. Run the
+focused admission/CLI regression suite and harness checks, then publish an
+AC-by-AC verdict from recorded evidence. Force-load behavior is intentional,
+but does not convert swap growth, pressure, or partial pinning into a memory
+pass. AC1 remains unmet by T9's ordinary-desktop matrix; AC4 has no promoted
+speed change. Do not imply a speed or memory fix where measurements do not
+support one.
+
 Use the same frozen production route and exact weights in A and B. Fresh
 processes are necessary for env settings cached in `OnceLock`; in-process
 overrides must traverse the same production selector. Record actual dispatch

@@ -1,7 +1,7 @@
 # Implementation tasks
 
-**Implementation authorized 2026-10-22.** T1–T5 are implemented; later tasks
-stay unchecked until individually completed and committed. Implementation
+**Implementation authorized 2026-10-22.** T1–T17 are individually completed
+and committed; T18 is the final integration and verdict task. Implementation
 evidence and any deferred validation are recorded in `implementation_notes.md`.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
@@ -10,9 +10,10 @@ T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
 complete (`62b6cc66`); T5 is complete (`3855b729`); T6 (`b25d176b`),
 T7 (`92743ff6`), T8 (`53772000`), and T9 (`cfbaea0d`) are complete. T10 is
 complete; T11–T12 are complete and T13–T18 remain.
-The user authorized T3c's forced load despite the host free-memory estimate and
+The user authorized forced loading despite the host free-memory estimate and
 has now directed that OS memory reports never gate interactive chat loading;
-GPUQ serialization and measurement remain mandatory.
+GPUQ serialization and measurement remain mandatory. This does not turn swap,
+pinning failures, or pressure into successful acceptance results.
 
 Execute one task at a time. For each task,
 amend the spec/plan before any scope change, run relevant regression and failure
@@ -268,15 +269,26 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   Evidence: `evidence/t17/summary.md`. **Dependency:** T10, T12, T14–T16.
   **Implementation commit:** `c56917a3`; checklist record follows.
 
-- [ ] **T18 — Integrate only qualified changes and close the verdict.** Files:
-  production selector files for retained candidates, focused regression tests,
-  and this spec's four documents/evidence. Before integration, expand this item
-  into one checkbox per selected default and one final qualification checkbox;
-  each names its actual files and gets its own small commit. Remove rejected
-  temporary selectors/harnesses. Re-freeze and
-  run the complete exactness, lifecycle, ordinary-desktop memory and repeated
-  performance matrices after combination. Record medians/spread/uncertainty,
-  mutation failures, all hashes and remaining unmet criteria. All individual
-  decisions must be recorded; an unresolved AC1 or unproved speed gain stays
-  open rather than becoming a successful full-spec completion.
-  **Dependency:** T9–T17 decisions. **Commit:** unassigned.
+- [x] **T18a — Freeze integration scope.** Review T10–T17 and select only
+  changes that meet exactness, repeatable speed and hot-weight pinning. Current
+  result: no decode/prefill speed candidate qualifies for promotion; retain
+  production defaults, keep qualified experimental routes opt-in/test-only,
+  and retain T16's diagnostic labels. No product selector change. Update this
+  spec before any scope change. **Dependency:** T10–T17.
+  **Decision:** no route/default promotion; only diagnostic attribution labels
+  are retained. **Commit:** unassigned.
+- [ ] **T18b — Run final focused regressions.** Files: engine admission tests,
+  CLI tests and the new T16 profile harness. Re-run force-warning/admission
+  parser and CLI policy tests; compile the ignored profile harness without
+  starting another model, and rerun the archived evidence-validator mutation
+  tests. Confirm the serialized T16 full-model profile, exactness evidence,
+  profile labels, source hashes and test results remain available.
+  **Dependency:** T18a. **Commit:** unassigned.
+- [ ] **T18c — Record final acceptance verdict.** Files: `spec.md`, `plan.md`,
+  `tasks.md`, `implementation_notes.md`, final evidence index. Mark each AC
+  pass/fail/unmeasured from existing evidence. AC1 remains unmet where valid
+  ordinary-desktop trials increased swap/pressure; force-loading is the chosen
+  behavior, not proof of memory fit. AC4 has no promoted speed change; retain
+  measured-but-unqualified gains as research only. Close all decisions and
+  report the remaining constraints without claiming the end-to-end goal was
+  met. **Dependency:** T18b. **Commit:** unassigned.
