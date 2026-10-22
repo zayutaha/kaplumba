@@ -1,19 +1,74 @@
 require 'csv'
+require 'digest'
 require 'json'
+require 'open3'
+require 'time'
 def insist(ok, message)
   raise message unless ok
 end
 root = ARGV.fetch(0)
 mutation = ARGV[1]
+require_phases = ARGV[2] == 'require-phases'
 header = JSON.parse(File.read(File.join(root, 'header-inventory.json')))
 logs = File.read(File.join(root, 'chat-load.log'))
 rows = CSV.read(File.join(root, 'chat-load.csv'), headers: true).map(&:to_h)
 control = CSV.read(File.join(root, 'admission.csv'), headers: true).map(&:to_h)
+required_phases = %w[
+  gpu_lock_acquired
+  checkpoint_inspection_and_verification
+  memory_admission_and_pin_preflight
+  payload_mapping_copy_and_pinning
+  layer_graph_construction_and_validation
+  warmup
+  ready
+]
+phase_records = logs.lines.map do |line|
+  match = line.match(/\Aload phase: ([a-z_]+) phase_ms=(\d+) total_ms=(\d+)\s*\z/)
+  match && [match[1], Integer(match[2]), Integer(match[3])]
+end.compact
+phase_records.pop if mutation == 'missing-load-phase' && !phase_records.empty?
+phase_records[0], phase_records[1] = phase_records[1], phase_records[0] if mutation == 'reordered-load-phase' && phase_records.length > 1
+if require_phases || !phase_records.empty?
+  insist(!phase_records.empty?, 'missing load phase records')
+  insist(phase_records.map(&:first) == required_phases, 'missing, repeated, or out-of-order load phase')
+  insist(phase_records.each_cons(2).all? { |a,b| a[2] <= b[2] }, 'nonmonotonic cumulative load phase time')
+  insist(phase_records.all? { |name, phase_ms, total_ms| !name.empty? && phase_ms >= 0 && total_ms >= phase_ms }, 'invalid load phase timing')
+end
+unless require_phases || !phase_records.empty?
+  warn 'historical lifecycle trace has no T3a load-phase markers; it is not T3c acceptance evidence'
+end
+if require_phases
+  identity = JSON.parse(File.read(File.join(root, 'run_identity.json')))
+  %w[source_repository source_commit source_diff_path source_diff_sha256 binary_path binary_sha256 checkpoint_manifest_sha256 model_path captured_at_utc].each do |key|
+    insist(identity[key].is_a?(String) && !identity[key].empty?, "missing run identity #{key}")
+  end
+  source_commit = identity.fetch('source_commit')
+  source_commit = '0' * 40 if mutation == 'changed-source-identity'
+  insist(source_commit.match?(/\A[0-9a-f]{40}\z/), 'invalid source commit identity')
+  _git_out, _git_err, git_status = Open3.capture3('git', '-C', identity.fetch('source_repository'), 'cat-file', '-e', "#{source_commit}^{commit}")
+  insist(git_status.success?, 'source commit identity is not present in the recorded repository')
+  insist(identity.fetch('source_diff_sha256').match?(/\A[0-9a-f]{64}\z/), 'invalid source diff SHA-256 identity')
+  insist(File.file?(identity.fetch('source_diff_path')), 'run identity source diff is missing')
+  insist(Digest::SHA256.file(identity.fetch('source_diff_path')).hexdigest == identity.fetch('source_diff_sha256'), 'run identity source diff SHA-256 mismatch')
+  Time.iso8601(identity.fetch('captured_at_utc'))
+  insist(identity.fetch('binary_sha256').match?(/\A[0-9a-f]{64}\z/), 'invalid binary SHA-256 identity')
+  insist(identity.fetch('checkpoint_manifest_sha256').match?(/\A[0-9a-f]{64}\z/), 'invalid checkpoint manifest SHA-256 identity')
+  manifest_hash = File.readlines(File.join(root, 'checkpoint-identity.log')).first.split.first
+  insist(identity.fetch('checkpoint_manifest_sha256') == manifest_hash, 'run identity checkpoint manifest differs from checkpoint inventory')
+  manifest_path = File.join(identity.fetch('model_path'), 'kaplumba-repack-manifest.json')
+  insist(File.file?(manifest_path), 'run identity checkpoint manifest is missing')
+  insist(Digest::SHA256.file(manifest_path).hexdigest == identity.fetch('checkpoint_manifest_sha256'), 'checkpoint manifest SHA-256 mismatch')
+  binary_hash = identity.fetch('binary_sha256')
+  binary_hash = '0' * 64 if mutation == 'changed-binary-identity'
+  insist(File.file?(identity.fetch('binary_path')), 'run identity binary path is missing')
+  insist(Digest::SHA256.file(identity.fetch('binary_path')).hexdigest == binary_hash, 'run identity binary SHA-256 mismatch')
+end
 required = %w[elapsed_s phase host_rc wired_pages compressor_pages swapouts_pages pressure_rc pressure swap_rc swap_used_bytes]
 [rows, control].each do |set|
   insist(!set.empty?, 'empty observation file')
   required.each { |key| insist(set.first.key?(key), "missing counter #{key}") }
   insist(set.each_cons(2).all? { |a,b| a['elapsed_s'].to_f <= b['elapsed_s'].to_f }, 'nonmonotonic sample clock')
+  set.first['host_rc'] = '1' if mutation == 'failed-os-observation' && set.equal?(rows)
   insist(set.all? { |r| %w[host_rc pressure_rc swap_rc].all? { |k| Integer(r.fetch(k)) == 0 } }, 'OS observation failed')
   insist([0,1,2].all? { |p| set.any? { |r| Integer(r.fetch('phase')) == p } }, 'missing idle/load/after phase')
   insist(set.map { |r| Integer(r.fetch('swapouts_pages')) }.uniq.length == 1, 'new swap-outs observed')

@@ -1,0 +1,77 @@
+require 'digest'
+require 'fileutils'
+require 'json'
+require 'open3'
+require 'rbconfig'
+require 'tempfile'
+require 'time'
+
+validator = File.expand_path('validate_evidence.rb.txt', __dir__)
+evidence = __dir__
+Tempfile.create('kaplumba-lifecycle-validator') do |tmp|
+  root = "#{tmp.path}.d"
+  FileUtils.mkdir_p(root)
+  %w[header-inventory.json chat-load.csv admission.csv].each do |name|
+    FileUtils.cp(File.join(evidence, name), File.join(root, name))
+  end
+  model = File.join(root, 'fixture-model')
+  FileUtils.mkdir_p(model)
+  manifest = File.join(model, 'kaplumba-repack-manifest.json')
+  File.write(manifest, "fixture checkpoint manifest\n")
+  manifest_hash = Digest::SHA256.file(manifest).hexdigest
+  File.write(File.join(root, 'checkpoint-identity.log'), "#{manifest_hash}  #{manifest}\n")
+  diff = File.join(root, 'source.patch')
+  File.write(diff, "fixture source diff\n")
+  binary = RbConfig.ruby
+  source_repository = File.expand_path('../../..', __dir__)
+  source_commit, git_error, git_status = Open3.capture3('git', '-C', source_repository, 'rev-parse', 'HEAD')
+  abort "could not resolve fixture source commit: #{git_error}" unless git_status.success?
+  identity = {
+    'source_repository' => source_repository,
+    'source_commit' => source_commit.strip,
+    'source_diff_path' => diff,
+    'source_diff_sha256' => Digest::SHA256.file(diff).hexdigest,
+    'binary_path' => binary,
+    'binary_sha256' => Digest::SHA256.file(binary).hexdigest,
+    'checkpoint_manifest_sha256' => manifest_hash,
+    'model_path' => model,
+    'captured_at_utc' => Time.now.utc.iso8601
+  }
+  File.write(File.join(root, 'run_identity.json'), JSON.pretty_generate(identity))
+  phases = %w[
+    gpu_lock_acquired
+    checkpoint_inspection_and_verification
+    memory_admission_and_pin_preflight
+    payload_mapping_copy_and_pinning
+    layer_graph_construction_and_validation
+    warmup
+    ready
+  ]
+  phase_log = phases.each_with_index.map do |name, i|
+    "load phase: #{name} phase_ms=#{i + 1} total_ms=#{(i + 1) * 10}\n"
+  end.join
+  log = File.read(File.join(evidence, 'chat-load.log'))
+  File.write(File.join(root, 'chat-load.log'), log + phase_log)
+
+  run = lambda do |mutation = ''|
+    Open3.capture3(RbConfig.ruby, validator, root, mutation, 'require-phases')
+  end
+  out, err, status = run.call
+  abort "valid fixture rejected: #{out}#{err}" unless status.success?
+
+  {
+    'missing-load-phase' => 'missing, repeated, or out-of-order load phase',
+    'reordered-load-phase' => 'missing, repeated, or out-of-order load phase',
+    'failed-os-observation' => 'OS observation failed',
+    'changed-source-identity' => 'source commit identity is not present',
+    'changed-binary-identity' => 'binary SHA-256 mismatch',
+    'bad-lock-accounting' => 'requested/locked/failed byte reconciliation failed'
+  }.each do |mutation, message|
+    _out, failure, failed_status = run.call(mutation)
+    abort "mutation #{mutation} unexpectedly passed" if failed_status.success?
+    abort "mutation #{mutation} failed for the wrong reason: #{failure}" unless failure.include?(message)
+  end
+
+  puts 'validator fixtures passed: valid trace accepted; missing/reordered phase, failed OS sample, changed binary identity, and lock mutation rejected'
+  FileUtils.remove_entry(root)
+end
