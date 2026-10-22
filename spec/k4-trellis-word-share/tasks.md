@@ -5,10 +5,13 @@
   - Intent: replace two lane-local packed-word loads with one load plus a wrap-safe SIMD shuffle.
   - Verify: Metal pipeline compiles; K4/MCG and shape/query gates restrict the candidate; production route remains unchanged.
   - Result: added forced-only variant 23, gated to K4/MCG, Q≤32 and N%64=0. Pipeline construction passed through the focused Metal test; no default route or buffer changed. Commit: pending.
-- [ ] **T2 — Prove output bits and dispatch**
+- [x] **T2 — Prove output bits and dispatch**
   - Files: `crates/kernels/tests/tile_mma_variants.rs`, evidence.
   - Intent: compare raw/final outputs on all eight model shapes and query boundaries with packed offsets/guards.
   - Verify: fail-first mutation fails at candidate dispatch identity, clean candidate test passes, full focused tile suite passes.
+  - Result: raw/final bits matched for all eight projection shapes at Q=14,16,24,26,28,29,32 with packed offset and canaries. Q33 and K3 fall back. Fail-first mutation failed with observed variant 1, expected 23. Full tile suite: 19 passed, 12 ignored.
+  - Evidence: `evidence/fail-first.log`, `evidence/exactness.log`, `evidence/clean-suite.log`.
+  - Commit: pending.
 - [ ] **T3 — Run two weighted A/B/A speed trials**
   - Files: ignored timing probe, evidence and notes; remove candidate source if gate fails.
   - Intent: compare with 32x64/4SG at Q=14,16,24,26,28,29,32.

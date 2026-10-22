@@ -18,5 +18,15 @@ staging, MMA sequence, and stores are unchanged. The variant is forced-only,
 K4/MCG-gated, Q≤32, and N%64=0. Pipeline construction passed via
 `scripts/gpuq try -- cargo test -p kaplumba-kernels --test tile_mma_variants
 k4_specialized_decode_dispatches_and_preserves_raw_and_final_bits -- --exact
---nocapture` (1 passed); this test constructs all pipelines. Candidate-specific
-exactness/dispatch and timing remain pending. No model was loaded.
+--nocapture` (1 passed); this test constructs all pipelines.
+
+## T2 exactness and dispatch
+
+Candidate raw FP32 and finalized FP16 bits matched 32x64/4SG for all eight
+checkpoint projection shapes at Q=14,16,24,26,28,29,32, with packed offset
+32 and output canaries. Forced Q33 and K3 requests fell back to variant 1. A
+fail-first mutation changed the selected candidate identity to baseline; the
+candidate test failed with `left: 1, right: 23`, then passed after restoration.
+The full tile suite passed 19 tests with 12 ignored in 38.43 s. Logs:
+`evidence/fail-first.log`, `evidence/exactness.log`, and
+`evidence/clean-suite.log`. No model was loaded.
