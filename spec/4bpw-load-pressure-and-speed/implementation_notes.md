@@ -1011,3 +1011,21 @@ path; server worker still uses `load_from_dir` and can refuse at admission. This
 discrepancy is isolated as T10b, with product changes deferred until T10's
 commit. Server force behavior must keep partial-lock and OS errors visible.
 T10 implementation/evidence commit: `549a4ae7`.
+
+## T10b — Force server chat past OS admission estimates
+
+`KaplumbaModelOwner::load` in `crates/server/src/worker.rs` used the normal
+non-forced loader while CLI chat passed `force_load=true`. The server now uses
+the forced loader. `crates/engine/src/admission.rs` adds
+`admission_check_for_load(force, plan)`, used by `model.rs`, so forced requests
+log but bypass an insufficient estimate and normal requests still fail before
+mapping. Actual loader errors continue to propagate. Existing
+`host_counter_failures_only_become_advisory_for_forced_load` confirms missing
+or malformed OS counters warn only for forced requests.
+
+`cargo test -p kaplumba-engine --lib admission::tests` and
+`cargo test -p kaplumba-server --lib` passed (36 server tests). The new
+insufficient-estimate test failed after mutating the helper to always check the
+plan. The server-path test failed after changing the force argument to `false`.
+Both mutations were restored; pass and fail logs are in `evidence/t10b/`.
+No model/GPU load was part of this task. Implementation commit: pending.

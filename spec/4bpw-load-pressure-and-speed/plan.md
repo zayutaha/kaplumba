@@ -374,12 +374,13 @@ per-kernel probes are used without altering K4/K8 dispatch logic.
 **T10b force-load clarification:** the user clarified that OS memory reports
 must not gate interactive chat loading. The CLI already passes `force_load`
 for `--chat`; the server worker currently calls the non-forced loader and can
-reject based on the host admission estimate. Change only the server worker to
-use `load_from_dir_with_force_load(..., true)`, preserving diagnostics,
-partial-lock warnings, and actual OS/allocation errors. Add a focused test that
-the server's interactive loader requests force mode and that host-counter or
-admission-estimate failure does not turn this into a refusal. Keep the memory
-fit verdict and lock-failure reporting unchanged.
+reject based on the host admission estimate. The server must call
+`load_from_dir_with_force_load(..., true)`. Route plan validation through a
+small `admission_check_for_load(force, plan)` helper so tests can prove that an
+insufficient estimate is advisory under force and still rejects normal loads.
+Keep the existing host-counter warning path, partial-lock warning, and actual
+OS/allocation errors. The memory-fit verdict and lock-failure reporting do not
+change.
 
 | Requirement | Tasks |
 |---|---|

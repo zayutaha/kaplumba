@@ -5195,7 +5195,8 @@ impl TextModel {
                         plan.reserve_bytes,
                         plan.safe_context_limit,
                     );
-                } else if let Err(error) = plan.check() {
+                }
+                if let Err(error) = crate::admission::admission_check_for_load(force_load, &plan) {
                     if plan.safe_context_limit > 0 {
                         let executable = std::env::current_exe()
                             .ok()

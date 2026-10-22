@@ -168,14 +168,17 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   `evidence/t10/summary.md`. **Dependency:** T9 verdict. **Commit:**
   `549a4ae7`.
 
-- [ ] **T10b — Force server chat loading past OS memory estimates.** Files:
-  `crates/server/src/worker.rs` and focused server/engine tests. The CLI already
+- [x] **T10b — Force server chat loading past OS memory estimates.** Files:
+  `crates/server/src/worker.rs`, `crates/engine/src/admission.rs`,
+  `crates/engine/src/model.rs`, and focused server/engine tests. The CLI already
   forces interactive chat loading; switch the server worker from
-  `load_from_dir` to `load_from_dir_with_force_load(..., true)`. Preserve host
-  diagnostics, partial-lock warnings, and real OS/allocation errors. Test that
-  the server path requests force mode and host admission failure cannot reject
-  the interactive load; mutate the force argument and prove the test fails.
-  **Dependency:** T2. **Commit:** unassigned.
+  `load_from_dir` to `load_from_dir_with_force_load(..., true)`. Route plan
+  validation through a testable helper that skips insufficient estimates only
+  for forced loads. Preserve host diagnostics, partial-lock warnings, and real
+  OS/allocation errors. Test the server argument and forced/non-forced estimate
+  cases; sabotage the force argument and helper to prove both tests fail.
+  **Dependency:** T2. Passes and mutation failures are recorded in
+  `evidence/t10b/summary.md`. **Commit:** pending.
 
 - [ ] **T11 — Qualify chat prefill submission.** Files:
   `crates/engine/src/model.rs`, focused engine chat/encoder tests.

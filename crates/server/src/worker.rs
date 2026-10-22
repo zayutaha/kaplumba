@@ -436,8 +436,12 @@ pub struct KaplumbaModelOwner {
 impl KaplumbaModelOwner {
     pub fn load(model_path: impl AsRef<Path>) -> Result<Self, String> {
         let model_path = model_path.as_ref().to_path_buf();
-        let model = kaplumba_engine::model::TextModel::load_from_dir(&model_path)
-            .map_err(|error| error.to_string())?;
+        // Interactive server chat must make the same forced load attempt as
+        // CLI chat. OS memory estimates remain diagnostic warnings; genuine
+        // checkpoint, Metal, allocation, and tokenizer errors still surface.
+        let model =
+            kaplumba_engine::model::TextModel::load_from_dir_with_force_load(&model_path, true)
+                .map_err(|error| error.to_string())?;
         let tokenizer = kaplumba_engine::tokenizer::GemmaTokenizer::from_model_dir(&model_path)
             .map_err(|error| error.to_string())?;
         Ok(Self {
@@ -821,6 +825,30 @@ mod tests {
     use kaplumba_chat_protocol::ModelState;
     use std::sync::mpsc;
     use std::time::Duration;
+
+    #[test]
+    fn interactive_server_model_load_forces_past_memory_admission() {
+        let source = include_str!("worker.rs");
+        let load = source
+            .split("pub fn load(model_path: impl AsRef<Path>)")
+            .nth(1)
+            .and_then(|tail| tail.split("pub fn into_executor").next())
+            .expect("KaplumbaModelOwner::load implementation");
+        let force_call = load
+            .find("TextModel::load_from_dir_with_force_load")
+            .map(|start| &load[start..])
+            .expect("forced model-loader call");
+        let call = force_call.split(".map_err").next().unwrap_or(force_call);
+        let compact_call: String = call.chars().filter(|char| !char.is_whitespace()).collect();
+        assert!(
+            compact_call.contains("(&model_path,true)"),
+            "interactive server loading must force the engine's warning-and-continue path"
+        );
+        assert!(
+            load.contains(".map_err(|error| error.to_string())?"),
+            "force mode must still propagate actual model-load failures"
+        );
+    }
 
     fn model_status(state: ModelState) -> ModelStatus {
         ModelStatus {

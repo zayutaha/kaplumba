@@ -144,6 +144,20 @@ impl AdmissionPlan {
     }
 }
 
+/// Apply the admission estimate only when the caller has not explicitly
+/// requested a forced interactive load. The estimate remains observable to the
+/// caller for warnings even when it cannot reject the load.
+pub fn admission_check_for_load(
+    force_load: bool,
+    plan: &AdmissionPlan,
+) -> Result<(), AdmissionError> {
+    if force_load {
+        Ok(())
+    } else {
+        plan.check().map(|_| ())
+    }
+}
+
 /// Read the OS unused estimate plus independent vm_stat page classes and swap.
 /// The page classes are diagnostic and deliberately not summed: active and
 /// inactive pages may be anonymous, purgeable can overlap other views, and
@@ -977,6 +991,35 @@ mod tests {
             .check(),
             Ok(_)
         ));
+    }
+
+    #[test]
+    fn forced_load_ignores_an_insufficient_estimate_but_normal_load_rejects() {
+        let plan = AdmissionPlan {
+            requested_context: 20_000,
+            startup_demand_bytes: 250,
+            estimated_weight_bytes: 100,
+            selected_layer_pin_bytes: 0,
+            selected_head_pin_bytes: 0,
+            pin_layer_trellises: true,
+            pin_vocabulary_head: true,
+            estimated_kv_bytes: 200,
+            kv_transition_peak_bytes: 200,
+            reserve_bytes: 50,
+            physical_headroom_bytes: 25,
+            estimated_peak_bytes: 350,
+            available_bytes: 300,
+            safe_context_limit: 0,
+        };
+
+        assert!(matches!(
+            admission_check_for_load(false, &plan),
+            Err(AdmissionError::Insufficient {
+                requested_context: 20_000,
+                ..
+            })
+        ));
+        assert!(admission_check_for_load(true, &plan).is_ok());
     }
 
     #[test]
