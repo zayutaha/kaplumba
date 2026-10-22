@@ -172,6 +172,11 @@ feasibility remain unproven. Research evidence is in
     eligibility/fallback gates. Do not change one-shot CLI, server, K3/K8,
     single-token decode, weights, KV, or arithmetic. This scoped improvement
     does not claim the separate <300 ms TTFT acceptance.
+25. **Reject the 16-row K4 tile for first-turn chat.** Preserve its Q14/Q16
+    exactness and dispatch-failure evidence and measurements. Remove the
+    experimental kernel, pipeline, variant, and probe because the weighted
+    candidate was slower than 32x64/4SG at both query counts. Do not route chat
+    through it.
 
 ## Acceptance criteria
 

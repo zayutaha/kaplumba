@@ -598,6 +598,17 @@ candidate fixture evidence is being frozen in T5a.
     The helper unit test passed and preserves `KAPLUMBA_K4_SMALL_PREFILL` as
     the explicit baseline override. This does not satisfy T5h. Evidence:
     `evidence/k4-hot-q-sweep.md`. Commit: `32cebac8`.
+- [x] **T5g25 — Reject a 16-row K4 tile at first-turn Q**
+  - Files: `crates/kernels/src/linear_prefill_k4.metal`,
+    `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`,
+    evidence, implementation notes, and this checklist.
+  - Intent: test a forced-only 16x32/two-SIMD-group K4 tile at Q14/16 against
+    the exact 32x64/4SG route; remove it if it fails the speed gate.
+  - Verify: all eight shapes, ten interleaved A/B/A samples, exact raw/final
+    bits, dispatch identity, and fail-first mutation. Candidate lost at both Q
+    values; kernel/pipeline/variant/probe removed. Full evidence is retained in
+    `evidence/k4-16x32-q14.log` and `evidence/k4-16x32-fail-first.log`.
+  - Commit: pending.
 - [ ] **T5h — Prove <300 ms first-visible latency and exactness**
   - Files: temporary production-chat A/B probe, machine-readable evidence,
     notes. Remove temporary hooks after collecting evidence.

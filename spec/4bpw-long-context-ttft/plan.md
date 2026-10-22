@@ -496,6 +496,15 @@ Q14–64. Run the default `--chat` command through `scripts/gpuq try` and verify
 the candidate answer remains coherent. The formal <300 ms and multi-history
 acceptance remains T5h; this task does not close it.
 
+### T5g25 — Reject the 16-row K4 first-turn tile
+
+The forced-only 16x32/two-SIMD-group experiment preserved raw and final output
+bits and dispatched the intended variant, but lost to 32x64/4SG at both Q14
+and Q16. Remove the candidate kernel, pipeline, variant, and probe; retain raw
+timings and fail-first evidence under `evidence/k4-16x32-*`. Do not route chat
+through it. This negative kernel result does not close the separate 300 ms
+end-to-end TTFT requirement.
+
 ### T5g23 — Hot-protocol short-query sweep
 
 The existing T5f hot probe is the closest synthetic protocol to the model
@@ -561,3 +570,4 @@ default dispatch change, or TTFT acceptance claim belongs to this task.
 | R22 Q36 48-row tile feasibility | T5g22 |
 | R23 hot-protocol short-query feasibility | T5g23 |
 | R24 interactive chat short-K4 route | T5g24 |
+| R25 16-row K4 first-turn tile | T5g25 |

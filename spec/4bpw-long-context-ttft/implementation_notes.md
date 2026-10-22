@@ -756,3 +756,18 @@ The T5g24 startup helper test passed (1/1), `cargo build -p kaplumba-cli
 --release` passed, and formatting/diff checks passed. A preceding test command
 used `--exact` without the module-qualified test name and ran 0 tests; it was
 rerun without `--exact` and passed 1/1. T5h remains open.
+
+## T5g25 results — 16x32 tile rejected
+
+The forced 16x32/two-SIMD-group K4 route was benchmarked against the exact
+32x64/4SG route at Q14 and Q16 over all eight checkpoint projection shapes,
+with ten interleaved A/B/A samples per shape and rotating identical packed
+weight buffers. Raw and finalized output bits matched, and dispatch assertions
+identified the intended variant. Two full runs both showed slower candidates:
+Q14 gains were -4.060% and -6.348% (A/A 1.872% and 2.661%); Q16 gains were
+-15.136% and -13.964% (A/A 3.096% and 1.663%). The candidate clearly fails the
+`max(5%, A/A)` gate. A dispatch mutation replacing candidate warmup with
+baseline dispatch failed with expected variant 14 versus observed 7. The
+mutation was restored. Kernel/pipeline/variant/probe were removed; raw logs
+and a concise result table remain in `evidence/k4-16x32-*`. No model was
+loaded. The 300 ms end-to-end TTFT requirement remains open.
