@@ -839,7 +839,9 @@ candidate fixture evidence is being frozen in T5a.
   - Verify: exact raw/final bits and tails/offsets over eight shapes; fail-first dispatch; two weighted A/B/A trials versus variant 17 at Q14/Q16; every run clears max(5%, weighted A/A) and projection total is <300 ms. Retire on any miss. No model/default change.
   - Result: after correcting prefetch coverage from two to four 16-value segments per group, raw/final bits matched at Q14/Q16 across all eight shapes; fail-first dispatch sabotage failed as expected (observed ID 22 vs 21). Candidate lost 18.394%/19.378% in trial 1 and 20.349%/20.852% in trial 2 at Q14/Q16, so it missed both speed and <300 ms gates. Removed kernel/dispatch/probes. Clean suite: 18 passed, 13 ignored. Evidence: `evidence/k4-16x64-8sg-k128-{exactness,fail-first,run1,run2,clean-suite}.log`.
   - Commit: `ea91f73c`.
-- [ ] **T5g44 — Test Direct-A loading on the 16x64/8SG short tile**
+- [x] **T5g44 — Test Direct-A loading on the 16x64/8SG short tile**
   - Files: `crates/kernels/src/linear_prefill_k4.metal`, `crates/kernels/src/linear.rs`, `crates/kernels/tests/tile_mma_variants.rs`, evidence and implementation notes.
   - Intent: remove the per-tile activation copy and barrier from the best short-query candidate without changing any arithmetic.
   - Verify: exact raw/final outputs, guards, and fail-first dispatch at Q14/Q16 across all eight shapes; two weighted A/B/A trials versus variant 17; every run clears max(5%, weighted A/A), and both weighted projections are <300 ms. Retire on any miss. No model/default change.
+  - Result: exact raw/final bits passed across all shapes and Q14/Q16, including packed offsets and guards; fail-first dispatch failed as expected (observed 23, expected 22). Direct-A lost 25.041–26.431% at Q14 and 22.180–22.859% at Q16 in two trials. Removed kernel/dispatch/probe. Clean suite: 18 passed, 13 ignored. No model loaded. Evidence: `evidence/k4-16x64-8sg-direct-a-{exactness,fail-first,run1,run2,clean-suite}.log`.
+  - Commit: pending.

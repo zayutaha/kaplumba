@@ -1038,6 +1038,21 @@ candidate source/dispatch/test. Clean suite: 18 passed, 13 ignored in 30.35 s.
 No model load. Logs: `evidence/k4-16x64-8sg-k128-{exactness,fail-first,
 run1,run2,clean-suite}.log`.
 
+## T5g44 results — Direct-A on 16x64/8SG rejected
+
+The clone replaced the 2 KiB activation threadgroup stage with bounds-checked
+per-lane reads into the existing 8x8 fragment elements. Raw/final bits passed
+at Q14/Q16 across all eight shapes with packed offsets and guards. Fail-first
+dispatch mutation failed with observed variant 23 versus expected 22.
+
+Both weighted trials regressed: Q14 −26.431%/−25.041% (A/A 5.832%/4.857%);
+Q16 −22.859%/−22.180% (A/A 6.246%/7.070%). Candidate projection totals were
+381.351–535.606 ms. Removed kernel, dispatch and probe. Clean suite passed 18
+tests with 13 ignored in 30.52 s. No model loaded. The repeated scalar loads
+across eight SIMD groups cost substantially more than the small A-stage.
+Evidence: `evidence/k4-16x64-8sg-direct-a-{exactness,fail-first,run1,run2,
+clean-suite}.log`.
+
 ## T5g43 planning — KCHUNK128 on 16x64/8SG
 
 T5g42 selected 16x64/8SG as a strong forced-only short-turn candidate, but its
