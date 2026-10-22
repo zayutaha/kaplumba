@@ -218,7 +218,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   route tail/bit test still passes; its separate full-application qualification
   remains open and no speed gain is claimed. A subsequent accidentally selected
   unrelated ignored T5g34 benchmark was not used as T13 evidence. **Dependency:**
-  T10–T11. **Commit:** pending.
+  T10–T11. **Implementation commit:** `4e43141f`.
 
 - [ ] **T14 — Qualify existing exact QKV grouping.** Files:
   `crates/engine/src/model.rs`, focused `crates/engine/tests/` QKV tests;
