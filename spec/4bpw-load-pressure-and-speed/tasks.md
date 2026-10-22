@@ -206,15 +206,19 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   failures: `evidence/t12/summary.md`. **Dependency:** T10.
   **Implementation commit:** `160b772e`.
 
-- [ ] **T13 — Qualify existing short-query K4 candidates.** Files:
-  `crates/kernels/src/linear.rs`,
-  `crates/kernels/tests/tile_mma_variants.rs`; change existing shader files only
-  after amending the bounded experiment. Reuse the current small-tile/SIMD-row
-  candidates one at a time; do not overwrite uncommitted TTFT work. Test actual
-  selection, real shapes, raw/final bits, offsets, guards and row tails,
-  including 14–17, 24, 31–33 and 63–65 rows. Mutate the actual selector and
-  arithmetic path; then run full-model same-seed/logit checks and interleaved
-  first-visible TTFT. **Dependency:** T10–T11. **Commit:** unassigned.
+- [x] **T13 — Qualify short-query K4 candidates; reject the SIMD-row path.**
+  Reused the existing opt-in K4 SIMD-row implementation and boundary probes;
+  synthetic exactness covered all eight checkpoint shapes and query counts
+  1, 7, 14–17, 24, 31–33, and 63–65, with raw/final bit checks and guards.
+  Deliberate input-lane, row-stride, sign-index, and finalizer mutations failed
+  those probes. The full-checkpoint A/B/A test then found 176,844/262,144
+  vocabulary logits changed under SIMD rows; baseline A/A had zero differences.
+  Removed the unqualified route and its hooks/tests before any more timing, and
+  preserved its patch and failure log under `evidence/t13/`. Existing 32x64
+  route tail/bit test still passes; its separate full-application qualification
+  remains open and no speed gain is claimed. A subsequent accidentally selected
+  unrelated ignored T5g34 benchmark was not used as T13 evidence. **Dependency:**
+  T10–T11. **Commit:** pending.
 
 - [ ] **T14 — Qualify existing exact QKV grouping.** Files:
   `crates/engine/src/model.rs`, focused `crates/engine/tests/` QKV tests;

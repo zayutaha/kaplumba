@@ -237,9 +237,16 @@ Submission details that a future benchmark must verify:
   CPU/GPU overlap, while deferred work has its own resource-lifetime constraint.
 
 The recent notes' 6.31% SIMD-row weighted synthetic result and 563–578 ms forced
-short-turn diagnostics are leads, not an accepted gain. Existing QKV forced
-screens also lack a clean application qualification. The K3 REGPIPE prefill
-improvement and the already enabled 8k attention crossover are not new K4 work.
+short-turn diagnostics are leads, not an accepted gain. The T13 full-checkpoint
+prefill comparison subsequently found 176,844 of 262,144 vocabulary logits
+changed when the SIMD-row transform was enabled, while baseline A/A was exact.
+This candidate violates the bit-for-bit requirement and must be removed before
+further speed timing; its exact dirty patch and failing run are archived under
+`evidence/t13/`. The existing 32x64 chat tile remains a separate candidate and
+must not inherit the SIMD-row failure or be called fully qualified without its
+own real-checkpoint logit comparison. Existing QKV forced screens also lack a
+clean application qualification. The K3 REGPIPE prefill improvement and the
+already enabled 8k attention crossover are not new K4 work.
 
 Do not repeat rejected exact-MCG LUT, packed half2 arithmetic, activation-word
 loads, private-storage duplicate, or known losing tile experiments without a

@@ -1,0 +1,589 @@
+diff --git a/crates/kernels/src/linear.metal b/crates/kernels/src/linear.metal
+index 1dc30695..474cc126 100644
+--- a/crates/kernels/src/linear.metal
++++ b/crates/kernels/src/linear.metal
+@@ -10784,6 +10784,38 @@ kernel void linear_input_rows(
+     }
+ }
+ 
++// K4 small-query experiment: transform every query row with the same
++// simdgroup butterfly as linear_input_transform. One complete simdgroup owns
++// one 128-element block, so shuffle_xor always sees 32 active lanes. Signs are
++// shared across query rows and therefore indexed within the feature block.
++kernel void linear_input_rows_simd(
++    const device half *input [[buffer(0)]],
++    const device half *input_signs [[buffer(1)]],
++    device half *output [[buffer(2)]],
++    constant PrefillRowParams &params [[buffer(3)]],
++    uint gid [[thread_position_in_grid]]) {
++    const uint blocks_per_row = params.in_features / 128u;
++    const uint groups_per_row = blocks_per_row * 32u;
++    const uint total = params.queries * groups_per_row;
++    if (gid >= total) {
++        return;
++    }
++    const uint query = gid / groups_per_row;
++    const uint lane = gid & 31u;
++    const uint block = (gid % groups_per_row) / 32u;
++    const uint sign_base = block * 128u + lane;
++    const uint base = query * params.in_features + sign_base;
++    float v0 = float(input[base]) * float(input_signs[sign_base]);
++    float v1 = float(input[base + 32u]) * float(input_signs[sign_base + 32u]);
++    float v2 = float(input[base + 64u]) * float(input_signs[sign_base + 64u]);
++    float v3 = float(input[base + 96u]) * float(input_signs[sign_base + 96u]);
++    transform_simd(v0, v1, v2, v3, lane);
++    output[base] = half(v0);
++    output[base + 32u] = half(v1);
++    output[base + 64u] = half(v2);
++    output[base + 96u] = half(v3);
++}
++
+ // exl3_code_at's index arithmetic, reading the 16x16 tile out of threadgroup
+ // memory instead of global. Kept adjacent so the two stay in step.
+ static inline uint exl3_code_at_tg(
+@@ -12053,6 +12085,37 @@ kernel void linear_finalize_rows(
+     }
+ }
+ 
++// Multi-row counterpart to linear_finalize_simd for the K4 small-query probe.
++// Each complete simdgroup owns one 128-value output block; signs are shared
++// across query rows and remain indexed within that output block.
++kernel void linear_finalize_rows_simd(
++    const device float *input [[buffer(0)]],
++    const device half *output_signs [[buffer(1)]],
++    device half *output [[buffer(2)]],
++    constant PrefillRowParams &params [[buffer(3)]],
++    uint gid [[thread_position_in_grid]]) {
++    const uint blocks_per_row = params.out_features / 128u;
++    const uint groups_per_row = blocks_per_row * 32u;
++    const uint total = params.queries * groups_per_row;
++    if (gid >= total) {
++        return;
++    }
++    const uint query = gid / groups_per_row;
++    const uint lane = gid & 31u;
++    const uint block = (gid % groups_per_row) / 32u;
++    const uint sign_base = block * 128u + lane;
++    const uint base = query * params.out_features + sign_base;
++    float v0 = input[base];
++    float v1 = input[base + 32u];
++    float v2 = input[base + 64u];
++    float v3 = input[base + 96u];
++    transform_simd(v0, v1, v2, v3, lane);
++    output[base] = half(v0 * float(output_signs[sign_base]));
++    output[base + 32u] = half(v1 * float(output_signs[sign_base + 32u]));
++    output[base + 64u] = half(v2 * float(output_signs[sign_base + 64u]));
++    output[base + 96u] = half(v3 * float(output_signs[sign_base + 96u]));
++}
++
+ // ---------------------------------------------------------------------------
+ // Specialised single-query decode kernels, one per integer bit rate.
+ //
+diff --git a/crates/kernels/src/linear.rs b/crates/kernels/src/linear.rs
+index 4657a1ab..970bbdf2 100644
+--- a/crates/kernels/src/linear.rs
++++ b/crates/kernels/src/linear.rs
+@@ -85,6 +85,7 @@ define_env_flags! {
+     "KAPLUMBA_MMA_128X64",
+     "KAPLUMBA_MMA_4SG",
+     "KAPLUMBA_K4_SMALL_PREFILL",
++    "KAPLUMBA_K4_SIMD_ROWS",
+     "KAPLUMBA_K4_16X64_8SG",
+     "KAPLUMBA_K4_32X64_4SG",
+     "KAPLUMBA_MLP_1COL_CONTIG4",
+@@ -235,6 +236,23 @@ const GEMM_MMA_K4_DECODE_FLAG: u32 = 1 << 31;
+ 
+ static GEMM_MMA_VARIANT_FORCED: std::sync::atomic::AtomicU8 =
+     std::sync::atomic::AtomicU8::new(GEMM_MMA_VARIANT_AUTO);
++static K4_SIMD_ROWS_OVERRIDE: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(-1);
++static K4_SIMD_ROWS_LAST_DISPATCHED: std::sync::atomic::AtomicBool =
++    std::sync::atomic::AtomicBool::new(false);
++
++/// Test hook: force the experimental K4 input-row transform on/off, or restore
++/// the process environment selector with `None`.
++pub fn force_k4_simd_rows(enabled: Option<bool>) {
++    K4_SIMD_ROWS_OVERRIDE.store(
++        enabled.map_or(-1, i8::from),
++        std::sync::atomic::Ordering::Relaxed,
++    );
++}
++
++/// Whether the last `encode_gemm` used the multi-row SIMD input transform.
++pub fn last_k4_simd_rows_dispatched() -> bool {
++    K4_SIMD_ROWS_LAST_DISPATCHED.load(std::sync::atomic::Ordering::Relaxed)
++}
+ 
+ /// Force the GEMM-MMA prefill variant for subsequent [`LinearKernels::encode_gemm`]
+ /// calls in this process, overriding the env flags. `GEMM_MMA_VARIANT_AUTO`
+@@ -590,6 +608,8 @@ pub struct LinearKernels {
+     pub cross_layer_multi_pipeline: ComputePipelineState,
+     pub cross_layer_multi_sk4_pipeline: ComputePipelineState,
+     input_rows_pipeline: ComputePipelineState,
++    input_rows_simd_pipeline: ComputePipelineState,
++    finalize_rows_simd_pipeline: ComputePipelineState,
+     gemv_tiled_pipeline: ComputePipelineState,
+     /// Tensor-core prefill GEMM (`linear_gemm_mma`): dequantize the EXL3 weights
+     /// of a 64-wide k chunk to threadgroup halfs, then run 128 queries x 64
+@@ -940,6 +960,10 @@ impl LinearKernels {
+             "finalize_post_ffn_and_next_input_norm_qkv_multi_transform_sk4",
+         )?;
+         let input_rows_pipeline = pipeline_audit::build(&device, &library, "linear_input_rows")?;
++        let input_rows_simd_pipeline =
++            pipeline_audit::build(&device, &library, "linear_input_rows_simd")?;
++        let finalize_rows_simd_pipeline =
++            pipeline_audit::build(&device, &library, "linear_finalize_rows_simd")?;
+         let gemv_tiled_pipeline = pipeline_audit::build(&device, &library, "linear_gemv_tiled")?;
+         let gemm_mma_pipeline = pipeline_audit::build(&device, &library, "linear_gemm_mma")?;
+         let gemm_mma_regpipe_pipeline =
+@@ -1052,6 +1076,8 @@ impl LinearKernels {
+             cross_layer_multi_pipeline,
+             cross_layer_multi_sk4_pipeline,
+             input_rows_pipeline,
++            input_rows_simd_pipeline,
++            finalize_rows_simd_pipeline,
+             gemv_tiled_pipeline,
+             gemm_mma_pipeline,
+             gemm_mma_regpipe_pipeline,
+@@ -5121,6 +5147,16 @@ impl LinearKernels {
+             queries: to_u32(queries, "query count")?,
+             perm_mode,
+         };
++        let simd_rows_override = K4_SIMD_ROWS_OVERRIDE.load(std::sync::atomic::Ordering::Relaxed);
++        let use_k4_simd_rows = rate == Exl3Rate::Integer(4)
++            && codebook == Exl3Codebook::Mcg
++            && perm_mode == 1
++            && if simd_rows_override < 0 {
++                env_flag("KAPLUMBA_K4_SIMD_ROWS")
++            } else {
++                simd_rows_override != 0
++            };
++        K4_SIMD_ROWS_LAST_DISPATCHED.store(use_k4_simd_rows, std::sync::atomic::Ordering::Relaxed);
+         // Tensor-core path: the mma kernel reads the signed+transformed input
+         // and STORES (not accumulates) every output block as f32, so it skips
+         // the raw zeroing the tiled kernel needs. Output signs are still
+@@ -5450,13 +5486,23 @@ impl LinearKernels {
+             };
+             if let Some((dispatched, gemm, grid_x, query_tile, threads)) = selected {
+                 GEMM_MMA_LAST_DISPATCHED.store(dispatched, std::sync::atomic::Ordering::Relaxed);
+-                encoder.dispatch_1d(
+-                    &self.input_rows_pipeline,
+-                    &[Some(input), Some(input_signs), Some(transformed)],
+-                    params_bytes(&row_params),
+-                    (input_elements / 128) as u64,
+-                    64,
+-                )?;
++                if use_k4_simd_rows {
++                    encoder.dispatch_1d(
++                        &self.input_rows_simd_pipeline,
++                        &[Some(input), Some(input_signs), Some(transformed)],
++                        params_bytes(&row_params),
++                        (input_elements / 128 * 32) as u64,
++                        32,
++                    )?;
++                } else {
++                    encoder.dispatch_1d(
++                        &self.input_rows_pipeline,
++                        &[Some(input), Some(input_signs), Some(transformed)],
++                        params_bytes(&row_params),
++                        (input_elements / 128) as u64,
++                        64,
++                    )?;
++                }
+                 encoder.dispatch_2d(
+                     gemm,
+                     &[
+@@ -5476,6 +5522,15 @@ impl LinearKernels {
+                     threads,
+                     1,
+                 )?;
++                if use_k4_simd_rows {
++                    return encoder.dispatch_1d(
++                        &self.finalize_rows_simd_pipeline,
++                        &[Some(raw), Some(output_signs), Some(output)],
++                        params_bytes(&row_params),
++                        (output_elements / 128 * 32) as u64,
++                        32,
++                    );
++                }
+                 return encoder.dispatch_1d(
+                     &self.finalize_rows_pipeline,
+                     &[Some(raw), Some(output_signs), Some(output)],
+@@ -5485,13 +5540,23 @@ impl LinearKernels {
+                 );
+             }
+         }
+-        encoder.dispatch_1d(
+-            &self.input_rows_pipeline,
+-            &[Some(input), Some(input_signs), Some(transformed)],
+-            params_bytes(&row_params),
+-            (input_elements / 128) as u64,
+-            64,
+-        )?;
++        if use_k4_simd_rows {
++            encoder.dispatch_1d(
++                &self.input_rows_simd_pipeline,
++                &[Some(input), Some(input_signs), Some(transformed)],
++                params_bytes(&row_params),
++                (input_elements / 128 * 32) as u64,
++                32,
++            )?;
++        } else {
++            encoder.dispatch_1d(
++                &self.input_rows_pipeline,
++                &[Some(input), Some(input_signs), Some(transformed)],
++                params_bytes(&row_params),
++                (input_elements / 128) as u64,
++                64,
++            )?;
++        }
+         encoder.dispatch_2d(
+             &self.gemv_tiled_pipeline,
+             &[
+@@ -5505,13 +5570,23 @@ impl LinearKernels {
+             16,
+             16,
+         )?;
+-        encoder.dispatch_1d(
+-            &self.finalize_rows_pipeline,
+-            &[Some(raw), Some(output_signs), Some(output)],
+-            params_bytes(&row_params),
+-            (output_elements / 128) as u64,
+-            64,
+-        )
++        if use_k4_simd_rows {
++            encoder.dispatch_1d(
++                &self.finalize_rows_simd_pipeline,
++                &[Some(raw), Some(output_signs), Some(output)],
++                params_bytes(&row_params),
++                (output_elements / 128 * 32) as u64,
++                32,
++            )
++        } else {
++            encoder.dispatch_1d(
++                &self.finalize_rows_pipeline,
++                &[Some(raw), Some(output_signs), Some(output)],
++                params_bytes(&row_params),
++                (output_elements / 128) as u64,
++                64,
++            )
++        }
+     }
+ 
+     pub fn mrhs_repacked_pipeline(&self, queries: usize) -> &ComputePipelineState {
+diff --git a/crates/kernels/tests/tile_mma_variants.rs b/crates/kernels/tests/tile_mma_variants.rs
+index 88133933..a4d0f77a 100644
+--- a/crates/kernels/tests/tile_mma_variants.rs
++++ b/crates/kernels/tests/tile_mma_variants.rs
+@@ -48,7 +48,8 @@ use kaplumba_kernels::linear::{
+     GEMM_MMA_VARIANT_K4_64X64_8SG_DIRECT_A, GEMM_MMA_VARIANT_K4_64X64_8SG_TAIL,
+     GEMM_MMA_VARIANT_K4_128X64, GEMM_MMA_VARIANT_NONE, GEMM_MMA_VARIANT_REGPIPE,
+     GEMM_MMA_VARIANT_REGPIPE_K32, LinearKernels, PrefillEncodeRequest, clear_gemm_mma_variant,
+-    force_gemm_mma_variant, last_gemm_mma_variant,
++    force_gemm_mma_variant, force_k4_simd_rows, last_gemm_mma_variant,
++    last_k4_simd_rows_dispatched,
+ };
+ use metal::{Buffer, CommandQueue, Device, MTLResourceOptions};
+ use std::ffi::c_void;
+@@ -941,6 +942,257 @@ fn k4_16x64_small_group_tiles_preserve_bits_at_q14_q16() {
+     clear_gemm_mma_variant();
+ }
+ 
++#[test]
++fn k4_simd_row_input_transform_matches_baseline_bits() {
++    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
++    let Some(kernels) = kernels() else { return };
++    let shapes = [
++        (5376usize, 2048usize),
++        (5376, 4096),
++        (8192, 5376),
++        (16384, 5376),
++        (21504, 5376),
++        (5376, 8192),
++        (5376, 16384),
++        (5376, 21504),
++    ];
++    let rate = Exl3Rate::Integer(4);
++    for queries in [1usize, 7, 14, 15, 16, 17, 31, 32] {
++        for &(in_features, out_features) in &shapes {
++            let input = activations(queries, in_features);
++            let input_signs = signs(in_features, 7);
++            let output_signs = signs(out_features, 5);
++            let payload = packed_words(
++                in_features / 16 * (out_features / 16),
++                rate,
++                (in_features as u64).rotate_left(11) ^ out_features as u64 ^ queries as u64,
++            );
++            let mut packed = vec![0xA55A; 16];
++            packed.extend_from_slice(&payload);
++            packed.extend_from_slice(&[0x5AA5; 16]);
++            force_k4_simd_rows(Some(false));
++            let baseline = run_layout_with_offset(
++                &kernels,
++                GEMM_MMA_VARIANT_K4_32X64_4SG,
++                &packed,
++                &input,
++                &input_signs,
++                &output_signs,
++                queries,
++                in_features,
++                out_features,
++                rate,
++                1,
++                32,
++            );
++            assert!(!last_k4_simd_rows_dispatched());
++            force_k4_simd_rows(Some(true));
++            let candidate = run_layout_with_offset(
++                &kernels,
++                GEMM_MMA_VARIANT_K4_32X64_4SG,
++                &packed,
++                &input,
++                &input_signs,
++                &output_signs,
++                queries,
++                in_features,
++                out_features,
++                rate,
++                1,
++                32,
++            );
++            assert!(last_k4_simd_rows_dispatched());
++            assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
++            assert_eq!(
++                candidate.raw_bits, baseline.raw_bits,
++                "raw FP32 mismatch Q={queries} K={in_features} N={out_features}"
++            );
++            assert_eq!(
++                candidate.output, baseline.output,
++                "final FP16 mismatch Q={queries} K={in_features} N={out_features}"
++            );
++        }
++    }
++    force_k4_simd_rows(None);
++    clear_gemm_mma_variant();
++}
++
++#[test]
++fn k4_simd_rows_preserve_extra_rendered_query_boundaries() {
++    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
++    let Some(kernels) = kernels() else { return };
++    let shapes = [
++        (5376usize, 2048usize),
++        (5376, 4096),
++        (8192, 5376),
++        (16384, 5376),
++        (21504, 5376),
++        (5376, 8192),
++        (5376, 16384),
++        (5376, 21504),
++    ];
++    let rate = Exl3Rate::Integer(4);
++    for queries in [24usize, 33, 63, 64, 65] {
++        for &(in_features, out_features) in &shapes {
++            let input = activations(queries, in_features);
++            let input_signs = signs(in_features, 7);
++            let output_signs = signs(out_features, 5);
++            let payload = packed_words(
++                in_features / 16 * (out_features / 16),
++                rate,
++                0x5a_0000 ^ ((queries as u64) << 16) ^ in_features as u64 ^ out_features as u64,
++            );
++            let mut packed = vec![0xA55A; 16];
++            packed.extend_from_slice(&payload);
++            packed.extend_from_slice(&[0x5AA5; 16]);
++
++            force_k4_simd_rows(Some(false));
++            let baseline = run_layout_with_offset(
++                &kernels,
++                GEMM_MMA_VARIANT_K4_32X64_4SG,
++                &packed,
++                &input,
++                &input_signs,
++                &output_signs,
++                queries,
++                in_features,
++                out_features,
++                rate,
++                1,
++                32,
++            );
++            assert!(!last_k4_simd_rows_dispatched());
++
++            force_k4_simd_rows(Some(true));
++            let candidate = run_layout_with_offset(
++                &kernels,
++                GEMM_MMA_VARIANT_K4_32X64_4SG,
++                &packed,
++                &input,
++                &input_signs,
++                &output_signs,
++                queries,
++                in_features,
++                out_features,
++                rate,
++                1,
++                32,
++            );
++            assert!(last_k4_simd_rows_dispatched());
++            assert_eq!(candidate.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
++            assert_eq!(
++                candidate.raw_bits, baseline.raw_bits,
++                "raw FP32 mismatch Q={queries} K={in_features} N={out_features}"
++            );
++            assert_eq!(
++                candidate.output, baseline.output,
++                "final FP16 mismatch Q={queries} K={in_features} N={out_features}"
++            );
++        }
++    }
++    force_k4_simd_rows(None);
++    clear_gemm_mma_variant();
++}
++
++#[test]
++#[ignore = "T5g55 cache-distinct weighted K4 SIMD-row A/B/A measurement; no model load"]
++fn k4_simd_row_transform_weighted_probe() {
++    let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
++    let Some(kernels) = kernels() else { return };
++    let device = Device::system_default().expect("Metal device");
++    let queue = device.new_command_queue();
++    let shapes = [
++        (5376usize, 2048usize, 10usize),
++        (5376, 4096, 100),
++        (8192, 5376, 50),
++        (16384, 5376, 10),
++        (21504, 5376, 60),
++        (5376, 8192, 50),
++        (5376, 16384, 10),
++        (5376, 21504, 120),
++    ];
++    let queries = 15usize;
++    let rate = Exl3Rate::Integer(4);
++    let median = |values: &mut Vec<f64>| {
++        values.sort_by(f64::total_cmp);
++        let middle = values.len() / 2;
++        if values.len() % 2 == 0 {
++            (values[middle - 1] + values[middle]) * 0.5
++        } else {
++            values[middle]
++        }
++    };
++    let mut weighted_baseline = 0.0;
++    let mut weighted_candidate = 0.0;
++    let mut weighted_aa = 0.0;
++    let total_weight = shapes.iter().map(|shape| shape.2).sum::<usize>() as f64;
++    for (shape_index, &(in_features, out_features, multiplicity)) in shapes.iter().enumerate() {
++        let input = activations(queries, in_features);
++        let input_signs = signs(in_features, 7);
++        let output_signs = signs(out_features, 5);
++        let mut baseline_pairs = Vec::with_capacity(10);
++        let mut candidate_times = Vec::with_capacity(10);
++        let mut aa_spreads = Vec::with_capacity(10);
++        for sample in 0..10usize {
++            let run = |simd_rows: bool, arm: u64| {
++                let packed = packed_words(
++                    in_features / 16 * (out_features / 16),
++                    rate,
++                    0x55_0000 + (shape_index as u64) * 1000 + sample as u64 * 3 + arm,
++                );
++                let weights = device.new_buffer_with_data(
++                    packed.as_ptr() as *const c_void,
++                    size_of_val(&packed) as u64,
++                    MTLResourceOptions::StorageModeShared,
++                );
++                force_k4_simd_rows(Some(simd_rows));
++                let result = run_layout_with_weight_buffer(
++                    &kernels,
++                    GEMM_MMA_VARIANT_K4_32X64_4SG,
++                    &device,
++                    &queue,
++                    &weights,
++                    &input,
++                    &input_signs,
++                    &output_signs,
++                    queries,
++                    in_features,
++                    out_features,
++                    rate,
++                    1,
++                    0,
++                );
++                assert_eq!(result.dispatched, GEMM_MMA_VARIANT_K4_32X64_4SG);
++                assert_eq!(last_k4_simd_rows_dispatched(), simd_rows);
++                result.gpu_ms
++            };
++            let before = run(false, 0);
++            let candidate = run(true, 1);
++            let after = run(false, 2);
++            let baseline_pair = (before + after) * 0.5;
++            baseline_pairs.push(baseline_pair);
++            candidate_times.push(candidate);
++            aa_spreads.push((before - after).abs() / baseline_pair * 100.0);
++        }
++        let baseline_ms = median(&mut baseline_pairs);
++        let candidate_ms = median(&mut candidate_times);
++        let aa_pct = median(&mut aa_spreads);
++        weighted_baseline += multiplicity as f64 * baseline_ms;
++        weighted_candidate += multiplicity as f64 * candidate_ms;
++        weighted_aa += multiplicity as f64 * aa_pct;
++        eprintln!(
++            "T5g55-shape,q={queries},k={in_features},n={out_features},mult={multiplicity},baseline_ms={baseline_ms:.6},candidate_ms={candidate_ms:.6},aa_pct={aa_pct:.3}"
++        );
++    }
++    eprintln!(
++        "T5g55-total,q={queries},baseline_ms={weighted_baseline:.3},candidate_ms={weighted_candidate:.3},gain_pct={:.3},weighted_aa_pct={:.3}",
++        (weighted_baseline - weighted_candidate) / weighted_baseline * 100.0,
++        weighted_aa / total_weight
++    );
++    force_k4_simd_rows(None);
++    clear_gemm_mma_variant();
++}
++
+ #[test]
+ fn k4_24x64_six_group_tile_preserves_bits_at_q24() {
+     let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+@@ -1820,6 +2072,13 @@ fn probe_env_flag_selection() {
+         assert_eq!(run.raw_bits, baseline.raw_bits, "env-selected raw output");
+         assert_eq!(run.output, baseline.output, "env-selected finalized output");
+     }
++    if rate == Exl3Rate::Integer(4) {
++        assert_eq!(
++            last_k4_simd_rows_dispatched(),
++            std::env::var_os("KAPLUMBA_K4_SIMD_ROWS").is_some(),
++            "K4 SIMD row-transform selector did not reach production encode_gemm"
++        );
++    }
+ }
+ /// Q3: `env_flag` memoises on first read, so the only honest way to check the
+ /// env arm of the resolution is a process that has never read it. This
+@@ -1834,7 +2093,7 @@ fn env_flags_reach_the_dispatch() {
+     let exe = std::env::current_exe().expect("current_exe");
+     // (flag, expected variant id) -- the ids, not the names, because the child
+     // asserts against the same constants exported from `linear`.
+-    let cases: [(&str, u8, u8, usize, bool); 8] = [
++    let cases: [(&str, u8, u8, usize, bool); 9] = [
+         ("KAPLUMBA_MMA_4SG", GEMM_MMA_VARIANT_4SG, 3, 129, false),
+         (
+             "KAPLUMBA_REGPIPE_K32",
+@@ -1879,6 +2138,13 @@ fn env_flags_reach_the_dispatch() {
+             129,
+             false,
+         ),
++        (
++            "KAPLUMBA_K4_SIMD_ROWS",
++            GEMM_MMA_VARIANT_K4_32X64_4SG,
++            4,
++            15,
++            true,
++        ),
+     ];
+     for (flag, expected, rate, queries, chat_fallback) in cases {
+         let mut command = std::process::Command::new(&exe);
+@@ -1899,6 +2165,7 @@ fn env_flags_reach_the_dispatch() {
+             .env_remove("KAPLUMBA_K4_SMALL_PREFILL")
+             .env_remove("KAPLUMBA_K4_16X64_8SG")
+             .env_remove("KAPLUMBA_K4_32X64_4SG")
++            .env_remove("KAPLUMBA_K4_SIMD_ROWS")
+             .env_remove("KAPLUMBA_REGPIPE_K32")
+             .env_remove("KAPLUMBA_REGPIPE");
+         if chat_fallback {

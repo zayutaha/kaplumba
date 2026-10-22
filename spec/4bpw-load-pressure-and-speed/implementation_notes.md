@@ -1081,3 +1081,44 @@ wrapper mutation each failed the focused source-path assertion. A new source
 contract check covers cancellation waits and output-error cache reset; removing
 the cancellation wait made that assertion fail. Existing compiler warnings
 remain unrelated.
+
+## T13 — K4 short-query SIMD-row candidate rejected (2026-10-22)
+
+The existing dirty `KAPLUMBA_K4_SIMD_ROWS` experiment had shown a 6.31%
+shape-weighted synthetic Q15 gain, but the required real-checkpoint gate failed.
+An ignored engine integration test forced the current K4 32x64/4SG route in
+baseline/candidate/baseline prefill order on the verified checkpoint and
+compared every FP16 vocabulary logit. The candidate differed at 176,844 of
+262,144 logits; baseline A/A differed at zero. First differences included
+small one-or-two-half-ULP changes. The run passed through `scripts/gpuq try --`
+after `gpuq status`; all required hot-weight bytes were locked. Raw failure:
+`evidence/t13/full-model-simd-ab.log`; pre-run queue/pressure/swap state:
+`evidence/t13/full-model-simd-ab.status`.
+
+Before the full-model gate, the isolated candidate probes had passed synthetic
+raw-FP32/final-FP16 equality over all eight checkpoint projection shapes and
+Q=1, 7, 14–17, 24, 31–33, 63–65, with prefixed/suffixed weight guards and
+output canaries. Mutation checks for SIMD input lane, row stride, sign index,
+finalizer lane and selector reachability failed as expected. This demonstrates
+why synthetic equality is not enough: a real model activation path exposed
+rounding differences missed by the probe. The failing candidate was not timed
+further.
+
+Removed only the SIMD-row implementation, pipelines, dispatch selector, and
+candidate tests from the working tree. The full exact dirty patch is retained
+as `evidence/t13/rejected-k4-simd-candidate.patch` so the experiment remains
+reviewable/recoverable. Existing K4 32x64 route was left intact; its focused
+synthetic tail/exactness test passed:
+
+```sh
+scripts/gpuq try -- cargo test -p kaplumba-kernels --test tile_mma_variants \
+  k4_32x64_four_group_tile_preserves_bits_on_query_and_projection_tails \
+  -- --exact --nocapture --test-threads=1
+```
+
+I initially mistyped a different ignored test name and ran its old T5g34 Q14/Q16
+synthetic benchmark. Its output was noisy (cache transitions and high A/A
+spread), so it is explicitly excluded from T13 and no speed conclusion is
+drawn from it. The existing 32x64 route still needs a real-checkpoint
+logit/same-seed comparison before any new default claim. T13's negative
+qualification decision is recorded in the following commit.
