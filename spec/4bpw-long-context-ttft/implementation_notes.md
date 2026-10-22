@@ -1140,3 +1140,16 @@ tensors can start at offset 2 mod 4 and the existing code comment documents
 corruption from that assumption. Exact tests must therefore exercise a 2-byte
 base offset in addition to the usual 32-byte guard offset. Performance gate is
 unchanged; no default/model change.
+
+## T5g48 results — packed ushort-pair loads rejected
+
+The packed `packed_ushort2` clone was raw/final bit-exact at Q14/Q16 over all
+eight shapes with 32-byte and 34-byte payload offsets plus guard words. The
+34-byte payload start exercises the checkpoint's possible 2-mod-4 alignment.
+Fail-first selector sabotage was detected (observed variant 24 vs expected
+23). The first weighted A/B/A run measured Q14 baseline/candidate projection
+419.221/415.776 ms (+0.822%) with 6.913% A/A spread; Q16
+310.459/305.831 ms (+1.490%) with 5.992% spread. This is within noise and
+misses the strict <300 ms gate, so the candidate was removed without spending
+another GPU trial. No model was loaded. Focused-suite evidence is in
+`evidence/k4-16x64-packed-word-{exactness,fail-first,run1,clean-suite}.log`.
