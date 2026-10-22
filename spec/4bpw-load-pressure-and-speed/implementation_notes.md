@@ -695,3 +695,46 @@ capture and forced load both have successful OS counter return codes. The
 order, source/binary/checkpoint hashes, lock reconciliation, and swap-counter
 stability. No quality/speed claim was made because this load-and-exit path
 generated no tokens.
+
+## 2026-10-22 — T4 hot/cold placement through first execution
+
+Production placement code already satisfied the reviewed invariants, so no
+engine behavior was changed. Strengthened the ignored Gxma checkpoint
+integration assertion in `crates/engine/tests/weight_residency.rs`: on the full
+model path, registered unique bytes must equal arena capacity plus the exact
+16,059,351,040 B hot-page union. This detects a sparse embedding or unrelated
+cold mapping entering GPU residency. The test also explicitly calls
+`reset_caches()`, `warmup_decode()`, and `reset_caches()` again and checks that
+the placement census is unchanged.
+
+Mutation-sensitive results (raw test logs in `evidence/t4/`):
+
+- Normal `no_copy_views_exclude_unrelated_pages_and_check_boundaries` passed.
+  Replacing the tensor's rounded view with a whole-shard view failed the real
+  assertion: 49,159 B exposed, expected 16,384 B (`full-shard-exposure-mutation.log`).
+- Normal `sparse_residency_filter_excludes_only_the_selected_view` passed.
+  Inverting the exclusion predicate failed its asserted view count, with the
+  embedding included and only one of two non-embedding views left
+  (`embedding-exclusion-mutation.log`). Both mutations were reverted, and both
+  normal tests passed again afterwards.
+- The checkpoint-backed `model_census_matches_the_gxma4_checkpoint_and_allocation_report`
+  test passed through `scripts/gpuq try`. Its full model load, built-in warmup,
+  explicit warmup/reset cycle, exact registered-byte assertion and test-scope
+  unload all succeeded. The new exact condition is therefore exercised against
+  the actual model's GPU residency census, not only the helper fixture.
+- Unit checks passed for EOF and partial-page boundaries, nonzero/misaligned
+  offsets, view reuse/disjoint ranges, EXL3 aligned-vs-realigned lock selection,
+  embedding zero-copy/unpinned bytes, and bit-identical BF16/FP16 embedding
+  gathers with duplicate, first, and last vocabulary-row IDs.
+- A separate `embedding_is_cold_and_excluded_from_gpu_registration` diagnostic
+  load failed before the census: at 0.3 GiB top-unused, `mlock` locked
+  15,943,712,768 of 16,059,351,040 B and correctly rejected the remaining
+  115,638,272 B. This was an environment-limited fixture run, not a placement
+  assertion failure. The full force-loaded model test immediately before it had
+  passed; the fail-closed lock result is preserved in
+  `evidence/t4/embedding-placement.log`.
+
+Validation: targeted Metal unit tests passed; `cargo test -p kaplumba-engine
+--test weight_residency --no-run` passed; the checkpoint header census passed;
+the full model integration passed (1/1, 8.05 s). Existing compiler warnings
+remain. No user kernel/server/CLI changes were modified.

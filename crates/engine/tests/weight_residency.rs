@@ -133,7 +133,7 @@ fn child_resident_weights_are_in_the_arena() {
 #[test]
 #[ignore = "loads one model; requires gpuq and KAPLUMBA_TEST_MODEL"]
 fn model_census_matches_the_gxma4_checkpoint_and_allocation_report() {
-    let model = TextModel::load_from_dir_with_force_load(&model_path(), true).unwrap();
+    let mut model = TextModel::load_from_dir_with_force_load(&model_path(), true).unwrap();
     let census = model.weight_placement_census().unwrap();
     let (reported_weights, _, _) = model.allocation_breakdown();
     assert_eq!(census.selected_text_bytes, GXMA4_TEXT_BYTES);
@@ -147,6 +147,19 @@ fn model_census_matches_the_gxma4_checkpoint_and_allocation_report() {
     );
     assert_eq!(census.registered_unique_bytes, reported_weights);
     assert_eq!(census.residency_bytes, reported_weights);
+    assert_eq!(
+        census.registered_unique_bytes,
+        census.arena_bytes + GXMA4_HOT_PAGE_BYTES,
+        "the sparse embedding must not enter model GPU residency"
+    );
     assert!(census.copied_payload_bytes <= census.arena_bytes);
     assert!(census.arena_bytes > 0);
+    model.reset_caches().unwrap();
+    model.warmup_decode().unwrap();
+    model.reset_caches().unwrap();
+    assert_eq!(
+        model.weight_placement_census().unwrap().registered_unique_bytes,
+        census.registered_unique_bytes,
+        "warmup/reset must preserve mapped hot/cold placement"
+    );
 }

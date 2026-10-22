@@ -76,7 +76,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   swap as outcomes, not as preconditions or assumed passes. **Dependency:** T3b.
   **Commit:** `0278c345`.
 
-- [ ] **T4 — Guard hot/cold placement through first execution.** Files:
+- [x] **T4 — Guard hot/cold placement through first execution.** Files:
   `crates/engine/src/weights.rs`, `crates/engine/src/model.rs` (inline tests),
   `crates/engine/tests/weight_residency.rs` (checkpoint-backed assertions).
   Protect tensor-sized shared views, sparse CPU embedding reads, full embedding
@@ -86,7 +86,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   IDs, misaligned-copy reporting, full-loader GPU reads, warmup, reset, and
   failure/unload. Mutate full-shard exposure and embedding exclusion and observe
   the real contract assertion fail. **Dependency:** T3c.
-  **Commit:** unassigned.
+  **Commit:** `PENDING`.
 
 - [ ] **T5 — Decide bounded verification I/O policy.** Files:
   `crates/engine/src/repack_manifest.rs` (implementation and inline tests).
