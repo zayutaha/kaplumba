@@ -679,7 +679,8 @@ candidate fixture evidence is being frozen in T5a.
     deliberate selector restriction failed with observed/expected variants
     1/16. Two weighted runs gained 13.85%/14.02% against 4.79%/3.77% A/A.
     Full tile suite passed 18/18 (10 ignored). Candidate remains forced-only;
-    no model-level result. Evidence: `evidence/k4-24x64-q24.md`. Commit: pending.
+    no model-level result. Evidence: `evidence/k4-24x64-q24.md`. Commit:
+    `ecd7ccb5`.
 - [x] **T5g27 — Reject 16x128 output reuse**
   - Files: K4 Metal kernel, `linear.rs`, `tile_mma_variants.rs`, evidence,
     implementation notes.
