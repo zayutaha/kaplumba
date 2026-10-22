@@ -1271,3 +1271,30 @@ projection time by 34.1–35.8% and Q16 by 34.8–35.3%. T5g53 will expose it on
 through an opt-in interactive-chat selector and measure the real terminal path;
 no default change is allowed until exact output and the 10-sample 400 ms gate
 pass.
+
+## T5g53 — Explicit 16x64/8SG chat selector
+
+Added `KAPLUMBA_K4_16X64_8SG=1` to the registered linear dispatch switches.
+The CLI keeps setting `KAPLUMBA_K4_32X64_4SG=1` for chat, so Q>16 stays on
+variant 7; for Q≤16 the explicit variant-17 flag takes priority. The existing
+`KAPLUMBA_K4_SMALL_PREFILL` branch remains first and retains its baseline
+override behavior. The normal CLI default is unchanged.
+
+Verification:
+
+- `cargo fmt --check` passed after formatting.
+- `cargo test -p kaplumba-cli small_k4_prefill_is_chat_only_and_respects_baseline_override -- --nocapture`: 1 passed.
+- `scripts/gpuq try -- cargo test -p kaplumba-kernels --test tile_mma_variants env_flags_reach_the_dispatch -- --nocapture --test-threads=1`: 1 passed. Fresh child processes proved env dispatch; Q15 selected variant 17 and matched variant 7's raw FP32 and finalized FP16 outputs; Q17 selected variant 7 fallback.
+- The first run failed with `unregistered linear dispatch switch: KAPLUMBA_K4_16X64_8SG`; that demonstrated the new env branch was reachable and fail-first. Registering the switch fixed it, and the rerun passed.
+- `scripts/gpuq try -- cargo test -p kaplumba-kernels --test tile_mma_variants k4_16x64_eight_group_q14_q16_probe -- --exact --ignored --nocapture --test-threads=1`: 1 passed, including existing all-eight-shape Q14/Q16 exactness/offset/guard coverage and weighted projection probes.
+
+No model loaded. No CLI default changed. Next: T5g54 release-build A/B on the
+actual TTY path; do not count GPU-profiled runs toward the 400 ms gate.
+
+T5g53 source/tests committed as `49247792`. During verification, `gpuq status`
+revealed a prior profiler CLI still waiting at its prompt (PID 40808). I
+interrupted the overlapping test attempt, sent SIGINT to that diagnostic
+process, confirmed `gpu: none`, and reran the queued environment test and tile
+probe with no model holder. Discard any output from the interrupted attempt.
+Release build for T5g54 completed successfully with `cargo build -p
+kaplumba-cli --release`.

@@ -874,11 +874,21 @@ all current K4 eligibility/fallback checks. It is eligible only for chat
 prefills of at most 16 rows; other row counts use the current chat route. Keep
 the normal default unchanged during the experiment.
 
-First run CLI startup and production-entry dispatch tests, retaining the
-existing bit-exact/fail-first K4 tile evidence. Then compare the default and
-candidate on the same 15–16-row interactive TTY prompts. Record binary/model
-identity, rendered row counts, full phase traces, and memory/swap state. The
-candidate advances only if all 10 TTY TTFT samples are ≤400 ms and exact model
-logits/token IDs match. If it misses, retain the route only as an experiment
-while testing another measured optimization; do not claim success or change
-the default.
+T5g53 adds and tests only the explicit route selector; it does not load the
+model or change default dispatch. T5g54 uses that selector for the full-model
+TTY A/B. Record binary/model identity, rendered row counts, full phase traces,
+and memory/swap state. The candidate advances only if all 10 TTY TTFT samples
+are ≤400 ms and exact model logits/token IDs match. If it misses, retain the
+route only as an experiment while testing another measured optimization; do
+not claim success or change the default.
+
+### T5g54 — Full-model TTY qualification of the 16x64/8SG route
+
+Build the release CLI and use the same interactive-terminal prompts for
+baseline and `KAPLUMBA_K4_16X64_8SG=1` candidate runs. Keep the baseline route
+as the chat default. Capture at least 10 samples per route, unprofiled TTFT and
+decode values, plus separate opt-in phase profiles. Confirm model identity,
+rendered row counts, output token identity, and normal system telemetry. Forced
+load remains diagnostic and cannot qualify the target. Promote the candidate
+only in a separate task if all 10 candidate TTFT samples are ≤400 ms and exact
+model outputs match; otherwise continue research with the measured profile.

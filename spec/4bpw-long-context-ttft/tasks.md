@@ -898,18 +898,29 @@ candidate fixture evidence is being frozen in T5a.
   - Result: production entry dispatched variant 28, then raw FP32 bit equality failed at Q14, K=5376, N=2048. Per R13, candidate was removed immediately; no final-output, timing, or model run was performed. Clean suite: 18 passed, 13 ignored. No default route changed.
   - Evidence: `evidence/k4-mrhs-m16-{exactness-failure,clean-suite}.log`.
   - Commit: `f6c096c0` (evidence and implementation notes).
-- [ ] **T5g53 — Add an off-by-default 16x64/8SG interactive-chat selector**
-  - Files: `crates/cli/src/main.rs`, `crates/kernels/src/linear.rs`, this spec's
-    implementation notes and evidence.
-  - Intent: expose the already bit-exact T5g42 variant 17 for a controlled
-    interactive-TTY test at rendered query counts ≤16, leaving the current
-    default unchanged.
-  - Verify: CLI startup tests prove chat-only behavior and preserve explicit
-    baseline/candidate overrides; production-entry kernel tests prove variant
-    17 dispatch, raw/final bit equality, packed guards, and fail-first behavior.
-    Build the release CLI. Run the same 15–16-row TTY prompts with default and
-    candidate routes, then compare exact logits/token IDs and record all TTFT,
-    phase, and memory samples. Candidate is useful only if all 10 TTY TTFT
-    samples are ≤400 ms; otherwise keep investigating without enabling it by
-    default.
-  - Status: planned; no code changes yet.
+- [x] **T5g53 — Add an off-by-default 16x64/8SG chat selector**
+  - Files: `crates/cli/src/main.rs`, `crates/kernels/src/linear.rs`,
+    `crates/kernels/tests/tile_mma_variants.rs`, implementation notes.
+  - Intent: expose the already bit-exact T5g42 variant 17 for explicit chat
+    testing at rendered query counts ≤16, leaving default routing unchanged.
+  - Verify: CLI tests preserve the chat fallback and explicit baseline;
+    production-entry child-process tests prove variant 17 selection at Q15,
+    variant 7 fallback at Q17, raw/final equality and fail-first behavior. Run
+    the existing eight-shape Q14/Q16 exactness and offset/guard probe.
+  - Result: CLI route test passed; env dispatch and Q15 raw/final parity passed;
+    Q17 correctly fell back to variant 7; the existing eight-shape Q14/Q16
+    exactness probe passed. The first env-dispatch run caught an unregistered
+    switch with a clear panic; the flag was registered and the rerun passed.
+    No model loaded and no default changed.
+  - Commit: `49247792` (code); notes/status commit pending.
+- [ ] **T5g54 — Qualify 16x64/8SG on the actual interactive TTY path**
+  - Files: this spec's evidence and implementation notes; release binary.
+  - Intent: find out whether variant 17 brings the user's bare interactive
+    `--model` path to ≤400 ms while preserving output exactly.
+  - Verify: use `scripts/gpuq try --`; capture at least 10 unprofiled TTY TTFT
+    samples for both current route and candidate using the same 15–16 rendered
+    rows, plus decode and memory/swap telemetry. Compare token IDs/logits.
+    Separate diagnostic phase profiles from acceptance runs. All 10 candidate
+    samples must be ≤400 ms; forced-load runs are diagnostic only. No default
+    change in this task.
+  - Status: planned.
