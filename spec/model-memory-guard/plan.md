@@ -1,8 +1,8 @@
 # Plan: model process memory guard
 
-Status: proposed design; no code, tests or benchmarks have been added or run.
-The admission-policy open question in [spec.md](spec.md) must be resolved before
-implementation changes that policy.
+Status: proposed design; no product code, tests or benchmarks have been added or
+run. The host-memory admission forecast remains a separate pre-load policy; the
+live guard never consults it, and force-load cannot disable the guard.
 
 ## Architecture and data flow
 
@@ -199,7 +199,7 @@ no GPU lock. Use a separate worktree/target for later implementation.
 | Cancellation cannot complete during a GPU wait | Supervisor escalates after grace; do not wait indefinitely for cleanup |
 | PID/group signalling could reach an unrelated process | Block kill-path acceptance until ownership/reaping/group proof passes |
 | Watchdog dies or cannot be shipped/resolved | Fail closed; no model execution without enforcement |
-| Existing system admission still rejects before loading | Resolve the open policy question; guard itself does not use host usage |
+| Existing system admission still rejects before loading | Keep policies separate; use only the existing explicit force-load path for an authorized over-limit guard test |
 | Supervisor changes chat terminal or signal behavior | Preserve and verify PTY/interrupt cases before normal CLI integration ships |
 | Shared CLI/server/model process crosses cap | Count the full process; no guessed subtraction of app overhead |
 

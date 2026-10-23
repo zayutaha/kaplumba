@@ -11,10 +11,9 @@
 - 18 GiB uses the prior agreed binary unit: 18 * 2^30 = 19,327,352,832 bytes.
   Full process footprint includes co-located app overhead; do not invent
   tensor-only accounting by subtracting a startup baseline.
-- Open policy question: whether the new guard also replaces the existing
-  host-memory admission check. Draft leaves that policy unchanged and makes
-  the new guard's decision independent of host consumption. Resolve before
-  changing admission behavior. The guard must remain active under force-load.
+- Policy resolved for this work: add the process guard alongside existing
+  host-memory admission; do not remove or weaken admission. Guard decisions use
+  only model-process usage and stay active under the existing force-load path.
 - Timing/packaging choices are proposals: 100 ms polling, 250 ms maximum sample
   age, 500 ms cleanup grace, external Rust supervisor with a controlled model
   child group. These numbers are not implementation measurements.

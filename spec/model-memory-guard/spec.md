@@ -53,7 +53,9 @@ would require a separate allocation-control design and is not claimed here.
 1. No Qwen implementation, weight conversion/download, model execution, or
    product changes in this documentation delivery.
 2. No host `top`/`vm_stat`/free-memory/swap threshold in the new guard's decision.
-   Resolving the existing host admission policy is the open question below.
+   Existing host admission remains a separate pre-load check and is not replaced
+   or weakened. A deliberate test may use the existing explicit force-load path;
+   that path never disables the live guard.
 3. No `ru_maxrss`, virtual size, `MTLDevice.currentAllocatedSize`, or tensor-size
    estimate as a substitute for process footprint. No guessed `task_info`
    layouts, raw field offsets, or unsupported OS-memory-limit changes.
@@ -152,10 +154,8 @@ would require a separate allocation-control design and is not claimed here.
 
 ## Open questions
 
-1. Does the user intend to replace the existing host-memory admission check, or
-   add this guard alongside it? This draft defines the new guard independently
-   and does not authorize removing the existing admission policy. The policy
-   must be settled before implementation touches admission behavior.
+None. This guard is added alongside the existing host-memory admission check.
+The policies are independent; this work does not change the latter.
 
 ## Primary references
 

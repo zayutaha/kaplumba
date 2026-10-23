@@ -1,8 +1,9 @@
 # Tasks: model process memory guard
 
-Current delivery is **specification only**. Every T task below is future work;
-no product edits or runtime tests are authorized by this draft request. Resolve
-the open admission-policy question before that policy is changed.
+The D0 request was documentation only. The user has now authorized
+implementation and Gemma 31B validation. The new guard is additive to the
+existing host-memory admission check; force-load cannot bypass the live cap.
+Every task below is future implementation work until checked and committed.
 
 For later implementation: one independently verifiable step at a time; record
 real-path mutation failures before coverage claims, restore the mutation, run
@@ -14,22 +15,25 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
 - [x] **D0 — Draft and review the guard documents.**
   - Files: `spec.md`, `plan.md`, this file, `implementation_notes.md`.
   - Intent: record confirmed process scope, 18 GiB cap, abort/exit action,
-    fail-closed policy, proposed architecture and the open admission question.
+    fail-closed policy, proposed architecture and admission interaction.
   - Verify: required sections, R1-R10 mapping, task references, Markdown links,
     byte arithmetic, no completed implementation/evidence claim, docs-only diff.
   - Outcome: four documents drafted; consistency/link/reference/cap-arithmetic
     and staged whitespace checks passed. Only these documents are staged;
-    product code unchanged. The open policy question is explicitly recorded.
+    product code unchanged. Admission interaction was clarified in T0.
   - Commit: `c5682747` (`spec/model-memory-guard: D0 draft process guard`).
 
-- [ ] **T0 — Resolve policy and freeze the implementation baseline.**
+- [x] **T0 — Resolve policy and freeze the implementation baseline.**
   - Files: these documents; future `evidence/provenance.json`.
-  - Intent: settle whether host admission is retained/replaced, confirm proposed
+  - Intent: retain host admission as a separate forecast, confirm proposed
     defaults, record worktree/source/toolchain/macOS/libc identities, and audit
     production loader/child-spawn entrypoints. No product change in this step.
   - Verify: no hidden policy decision, explicit model-PID set and launch modes,
     all integration paths named; distinguish draft proposals from measurements.
-  - Depends on: D0 and later implementation authorization. Commit: pending.
+  - Outcome: live guard remains independent from host usage; existing
+    force-load may enter the stress test but cannot bypass the live cap. Audited
+    current loader, CLI, server owner and GPU lock. No product code changed.
+  - Depends on: D0. Commit: recorded in the immediate T0 ledger follow-up.
 
 - [ ] **T1 — Implement and validate the macOS process sampler.**
   - Files: proposed guard crate Cargo file, `platform.rs`, sampler tests;
