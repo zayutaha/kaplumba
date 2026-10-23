@@ -74,6 +74,12 @@
   the pinned `bfloat16` branch to `Float16` made the pinned-config assertion fail
   (`left: Float16`, `right: BFloat16`); restored and reran the suite successfully.
   No model was loaded. Follow-up commit: pending.
+- T2c scheduling split: the pinned non-thinking template can be rendered without
+  the model tokenizer. `tasks.md` now separates a pure text renderer/media guard
+  (T2c0) from the checkpoint-tokenizer encoding, ID, and streaming checks (T2c),
+  which remain gated on T1b and the user-provided snapshot. This keeps an
+  independently testable CLI boundary without claiming real tokenizer parity.
+  Documentation amendment commit: pending.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger

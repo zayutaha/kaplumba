@@ -103,10 +103,20 @@ recorded and do not satisfy the feature's acceptance.
     Depends on T2a; no full expert-bank materialization.
   - Commit: pending.
 
-- [ ] **T2c — Add Qwen non-thinking template/tokenizer streaming.**
+- [ ] **T2c0 — Add the isolated text-only non-thinking prompt renderer.**
+  - Files: new `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
+  - Intent: render the pinned Qwen user-turn and non-thinking assistant prefix;
+    reject empty text and obvious media markers before tokenization.
+  - Verify: exact template string, Unicode/newline preservation, empty input and
+    image/audio/video rejection. This stage makes no tokenizer-ID claim and can
+    proceed without T1b or checkpoint files.
+  - Commit: pending.
+
+- [ ] **T2c — Add Qwen checkpoint tokenizer encoding and streaming decode.**
   - Files: new `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
   - Intent: pinned template, `enable_thinking=false`, correct generation prefix,
-    Unicode/stream decoding, EOS and unsupported-media rejection.
+    verified checkpoint token IDs, Unicode stream decoding, EOS and
+    unsupported-media rejection.
   - Verify: token fixtures, empty/multi-turn/Unicode messages, special IDs,
     partial UTF-8 boundaries and non-thinking template mutation. Depends on T1b/T2a.
   - Commit: pending.
