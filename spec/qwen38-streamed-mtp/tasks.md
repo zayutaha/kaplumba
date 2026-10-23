@@ -14,14 +14,17 @@ recorded and do not satisfy the feature's acceptance.
 
 ## Current delivery
 
-- [ ] **D1r — Review and reconcile the active implementation handoff.**
+- [x] **D1r — Review and reconcile the active implementation handoff.**
   - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
   - Intent: replace stale D1-only statements with current implementation status;
     document the no-n-gram diagnostic boundary and current feasibility blocker.
   - Verify: requirement/settings remain consistent, implemented modules/statuses
     match the ledger, no diagnostic can pass exact-model acceptance, and
     `git diff --check` passes. No model/test run is claimed.
-  - Commit: pending.
+  - Outcome: reconciled implemented modules and task dependencies; documented
+    the no-n-gram diagnostic boundary and current model/backend/memory blockers.
+    `git diff --check` passed. No model or product test was run.
+  - Commit: `6ca23283` (`spec/qwen38-streamed-mtp: reconcile handoff`).
 
 - [x] **D1 — Draft and validate the confirmed handoff.**
   - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md` here.
