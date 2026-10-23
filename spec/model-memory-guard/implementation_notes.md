@@ -161,3 +161,28 @@
   path remains unrelated to the 18 GiB guard decision and does not disable it.
 - No Gemma run has occurred. Continue to serialize model loads with `gpuq` and
   explicitly confirm the one-model process status before testing.
+
+## T3 — In-process monitor runtime
+
+- Added `crates/memory-guard/src/runtime.rs`. `start_guard` samples the current
+  PID synchronously before starting a monitor thread; invalid/stale/over-limit
+  initial telemetry prevents execution. The thread polls at 100 ms and applies
+  the tested policy. A `GuardLease` exposes sticky status and safe-point checks;
+  drop acknowledges unload and joins the monitor. If grace expires without a
+  fresh under-cap post-unload sample, the monitor sends SIGKILL to its own PID.
+- Subprocess integration test configures cap as its measured baseline +2 MiB,
+  starts the actual monitor, touches 128 MiB, and asserts child termination by
+  SIGKILL while the parent remains alive. Command:
+  `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-memory-guard -- --test-threads=1`;
+  result 20 passed. `cargo fmt --package kaplumba-memory-guard` and
+  `git diff --check` passed.
+- Active kill-path mutation changed the actual self-signal from SIGKILL to
+  SIGTERM. The subprocess test failed with `signal: 15 (SIGTERM)` where signal 9
+  was required; restored and all 20 tests passed serially.
+- One parallel test-suite run failed `lifetime_peak_bytes >= current_bytes`
+  while the Metal fixture was allocating in parallel in the same test process.
+  The exact test in isolation passed and a serial full run passed. This assertion
+  may be sensitive to concurrently changing process footprint; avoid parallel
+  execution for guard tests until the sampler test contract is revisited.
+- No production engine/CLI/server call site is attached yet; that is T5-T8.
+  No model/GPU load occurred during T3.

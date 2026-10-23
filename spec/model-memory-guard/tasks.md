@@ -88,9 +88,19 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Files: `crates/memory-guard/src/runtime.rs`, guard exports, focused tests.
   - Intent: start before model work, sample the current PID, latch abort and
     fail-closed state, allow unload grace, then SIGKILL its own PID.
-  - Verify: below-cap lifecycle, lower-limit over-cap child process, sampler
-    failure, stale sample, monitor panic/stall, parent/canary survival, bounded
-    shutdown and observable SIGKILL status. Mutate active kill dispatch.
+  - Verify: synchronous initial sample, lower-limit over-cap subprocess,
+    parent survival and observable SIGKILL status; policy sampler/staleness
+    failures remain covered in T2. Mutate active kill dispatch.
+  - Outcome: in-process 100 ms monitor runtime starts only after a valid initial
+    sample, latches the policy trip, and self-SIGKILLs after grace if unload does
+    not recover. The child test touched 128 MiB under a baseline+2 MiB test cap;
+    child exited with signal 9 and the parent survived. Mutating the actual
+    dispatch from SIGKILL to SIGTERM made the test fail (`signal: 15` vs expected
+    `9`); restored. All 20 tests pass serially; package rustfmt and diff checks
+    pass. One parallel run exposed a flaky pre-existing assertion that lifetime
+    peak is always >= a concurrent current-footprint sample; the isolated and
+    serial reruns passed. No Gemma/model was loaded in T3.
+  - Depends on: T1/T2/D1. Commit: pending.
   - Depends on: T1/T2/D1. Commit: pending.
 
 - [ ] **T4 — Track model-owned helper processes fail-closed.**

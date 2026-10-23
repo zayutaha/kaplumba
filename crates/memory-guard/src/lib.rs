@@ -6,8 +6,10 @@
 
 mod platform;
 mod policy;
+mod runtime;
 
 pub use platform::{FootprintSample, ProcessIdentity, sample_process};
 pub use policy::{
     Decision, GuardPolicy, HARD_LIMIT_BYTES, PolicyConfig, PolicyError, ProcessSample, StopReason,
 };
+pub use runtime::{GuardLease, GuardRuntimeError, GuardStatus, start_guard};
