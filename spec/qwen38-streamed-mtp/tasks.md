@@ -104,7 +104,7 @@ recorded and do not satisfy the feature's acceptance.
     Depends on T2a; no full expert-bank materialization.
   - Commit: pending.
 
-- [ ] **T2c0 — Add the isolated text-only non-thinking prompt renderer.**
+- [x] **T2c0 — Add the isolated text-only non-thinking prompt renderer.**
   - Files: new `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
   - Intent: render the upstream Qwen user-turn and non-thinking assistant prefix;
     reject empty text and obvious media markers before tokenization.
@@ -120,7 +120,7 @@ recorded and do not satisfy the feature's acceptance.
     restored and reran all four tests. No checkpoint or GPU was loaded.
   - Commit: `94f0e4af` (`spec/qwen38-streamed-mtp: T2c0 prompt renderer`).
 
-- [ ] **T2c1 — Add the tokenizer loader and streaming interface.**
+- [x] **T2c1 — Add the tokenizer loader and streaming interface.**
   - Files: `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
   - Intent: load `tokenizer.json`, encode the non-thinking text prompt, expose
     special/media IDs, and stream decoded output through a callback.

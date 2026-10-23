@@ -107,6 +107,11 @@
   dropped configured IDs failed the loader assertion; restored. Integration
   suite 4/4 and unit suite 4/4 pass. Real checkpoint token IDs remain unverified.
   Task commit: `61179324b22d3bd03601f3684ccc11cd65f01606`.
+- Post-commit focused regression: Qwen config (6 integration tests), CPU
+  sampling (8), renderer integration (4), tokenizer unit tests (4), Gemma
+  sampler tests (7), and the Qwen GPU presence test (1) all passed. No model
+  process was started; the user's destination still had no files at the last
+  read-only inventory check.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
