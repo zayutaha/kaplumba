@@ -23,8 +23,15 @@ pub enum QwenLayerType {
     FullAttention,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QwenActivationDType {
+    Float16,
+    BFloat16,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Qwen38Config {
+    pub activation_dtype: QwenActivationDType,
     pub hidden_size: usize,
     pub num_hidden_layers: usize,
     pub layer_types: Vec<QwenLayerType>,
@@ -102,6 +109,11 @@ impl Qwen38Config {
         }
 
         let text = raw.text_config;
+        let activation_dtype = match text.dtype.as_str() {
+            "float16" => QwenActivationDType::Float16,
+            "bfloat16" => QwenActivationDType::BFloat16,
+            other => return invalid(format!("unsupported activation dtype {other}")),
+        };
         let layer_types = parse_layer_types(&text.layer_types)?;
         let mtp_layer_types = parse_layer_types(&text.mtp.layer_types)?;
         if text.num_hidden_layers != 48
@@ -193,6 +205,7 @@ impl Qwen38Config {
         }
 
         Ok(Self {
+            activation_dtype,
             hidden_size: text.hidden_size,
             num_hidden_layers: text.num_hidden_layers,
             layer_types,
@@ -257,6 +270,7 @@ struct RawConfig {
 #[derive(Deserialize)]
 struct RawTextConfig {
     model_type: String,
+    dtype: String,
     hidden_size: usize,
     num_hidden_layers: usize,
     layer_types: Vec<String>,

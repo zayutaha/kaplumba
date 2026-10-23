@@ -67,6 +67,13 @@
   guard made the minimal `{"model_type":"gemma4"}` rejection test fail; the
   guard was restored and both suites passed. No model or GPU was loaded.
   Task commit: `3c5911ac` (`spec/qwen38-streamed-mtp: T2a Qwen config boundary`).
+- T2a dtype follow-up: the exact fixture declares `text_config.dtype=bfloat16`.
+  `Qwen38Config` now exposes `QwenActivationDType` and rejects unsupported dtype
+  strings, so kernel setup cannot silently assume fp16. The parser suite is now
+  6/6; Gemma config unit tests remain 7/7 and rustfmt passes. Deliberately mapping
+  the pinned `bfloat16` branch to `Float16` made the pinned-config assertion fail
+  (`left: Float16`, `right: BFloat16`); restored and reran the suite successfully.
+  No model was loaded. Follow-up commit: pending.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger

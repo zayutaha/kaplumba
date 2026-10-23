@@ -86,11 +86,13 @@ recorded and do not satisfy the feature's acceptance.
     2.05 as model-average metadata only. The fixture is the exact upstream
     `config.json`, pinned by SHA-256 in `implementation_notes.md`.
   - Verify: `rustfmt --edition 2024 --check` on the touched Rust files;
-    `cargo test -p kaplumba-engine --test qwen38_config` (5 passed);
+    `cargo test -p kaplumba-engine --test qwen38_config` (6 passed);
     `cargo test -p kaplumba-engine --lib config::tests` (7 passed). Inverting
     the root model-type guard made the minimal Gemma-rejection case fail; the
     guard was restored and both suites passed.
   - Commit: `3c5911ac` (`spec/qwen38-streamed-mtp: T2a Qwen config boundary`).
+  - Follow-up: activation dtype is now explicit (`bfloat16` for this checkpoint);
+    the parser rejects other formats until implemented. Commit: pending.
 
 - [ ] **T2b — Build immutable Qwen tensor and byte-budget descriptors.**
   - Files: new `qwen38/weights.rs`; low-level safetensors reuse if necessary.

@@ -1,4 +1,6 @@
-use kaplumba_engine::qwen38::config::{Qwen38Config, Qwen38ConfigError, QwenLayerType};
+use kaplumba_engine::qwen38::config::{
+    Qwen38Config, Qwen38ConfigError, QwenActivationDType, QwenLayerType,
+};
 
 const PINNED_CONFIG: &[u8] = include_bytes!("fixtures/qwen38_config.json");
 
@@ -14,6 +16,7 @@ fn parse_value(value: &serde_json::Value) -> Result<Qwen38Config, Qwen38ConfigEr
 fn accepts_the_pinned_qwen38_config_and_keeps_average_bits_as_metadata() {
     let config = Qwen38Config::from_json(PINNED_CONFIG).expect("pinned Qwen config");
     assert_eq!(config.hidden_size, 2560);
+    assert_eq!(config.activation_dtype, QwenActivationDType::BFloat16);
     assert_eq!(config.hc_count, 4);
     assert_eq!(config.hc_lowrank, 320);
     assert_eq!(config.num_hidden_layers, 48);
@@ -40,6 +43,16 @@ fn accepts_the_pinned_qwen38_config_and_keeps_average_bits_as_metadata() {
     assert_eq!(config.quantization_average_bits, 2.05);
     assert_eq!(config.quantization_head_bits, 4);
     assert_eq!(config.quantization_codebook, "mul1");
+}
+
+#[test]
+fn rejects_unimplemented_activation_dtypes() {
+    let mut config = fixture_value();
+    config["text_config"]["dtype"] = "float8_e4m3fn".into();
+    assert!(matches!(
+        parse_value(&config),
+        Err(Qwen38ConfigError::Invalid(message)) if message.contains("activation dtype")
+    ));
 }
 
 #[test]
