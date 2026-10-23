@@ -23,7 +23,8 @@ recorded and do not satisfy the feature's acceptance.
   - Outcome: four documents validated; 36 unique task IDs and all 12 requirement
     mappings checked; relative links, numeric bounds, corrected sampling profile
     and future-task status checked. No product code or runtime acceptance claim.
-  - Commit: this documentation commit; hash recorded immediately afterward.
+  - Commit: `2a426d7ecaf5c59bae9f470b57f4a33e80565ece`; this ledger follow-up
+    records the resulting documentation commit.
 
 - [ ] **D2 — Complete and verify the immutable model download.**
   - Files: model directory outside the repository; this ledger and notes for the

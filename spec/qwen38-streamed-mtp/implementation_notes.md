@@ -18,8 +18,9 @@
   implement; the user assigns that work separately.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
-  recorded immediately afterward. D2 remains incomplete until all 23 source
-  files are downloaded and verified.
+  `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
+  follow-up). D2 remains incomplete until all 23 source files are downloaded and
+  verified.
 
 ## Checkpoint identities and actual header inventory
 
