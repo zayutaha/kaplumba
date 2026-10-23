@@ -2,8 +2,11 @@
 
 Implementation is authorized against this plan. The initial delivery changed
 documents only; the user has since authorized product work. The user is handling
-the pinned checkpoint download. Tasks that require its local bytes or GPU access
-must wait for a verified snapshot; independent CPU and fixture work can proceed.
+the pinned checkpoint download. The expected destination was empty at the
+2026-10-23 review, so tasks that need checkpoint bytes or GPU execution remain
+blocked until a verified snapshot is found. The Qwen module currently contains
+only config, tokenizer, scalar-reference and sampling primitives; it cannot yet
+load or run this model. Independent CPU and fixture work can proceed.
 
 ## Architecture and data flow
 
@@ -46,17 +49,17 @@ New paths below are proposed, not existing files or implemented interfaces.
 |---|---|---|
 | `crates/engine/src/config.rs` | Gemma dimensions/layer types; summary-rate gate | Preserve Gemma; separate Qwen parsing in `qwen38/config.rs` |
 | `crates/engine/src/safetensors.rs` | Generic headers/index plus Gemma graph inspection | Reuse low-level readers; Qwen selection/validation in its backend |
-| `crates/engine/src/qwen38/mod.rs`, `config.rs`, `weights.rs` | Absent | Config, exact tensor descriptors, loader, session ownership |
-| `crates/engine/src/qwen38/tokenizer.rs` | Absent; current tokenizer is Gemma-specific | Qwen template, non-thinking mode, special IDs and stream decoding |
-| `crates/engine/src/qwen38/reference.rs`, `crates/engine/tests/qwen38_reference.rs` | Absent | Independent Rust scalar math and frozen semantic fixtures |
+| `crates/engine/src/qwen38/mod.rs`, `config.rs` | Present; isolated config parser | Keep architecture gate separate; add exact tensor descriptors and loading in `weights.rs` |
+| `crates/engine/src/qwen38/tokenizer.rs` | Present; non-thinking renderer and generic tokenizer boundary | Verify template/token IDs and stream behavior against the pinned local snapshot |
+| `crates/engine/src/qwen38/reference.rs`, `crates/engine/tests/qwen38_reference.rs` | Present; synthetic four-stream HC scalar oracle | Extend with checkpoint-backed EXL3 and component fixtures |
 | `crates/engine/src/qwen38/hyper_connection.rs`, `gdn.rs`, `qsa.rs`, `ple.rs`, `moe.rs` | Absent | Qwen block encoders/state, independent fixtures, bounded scratch |
 | `crates/engine/src/qwen38/model.rs`, `prefill.rs` | Absent | Ordinary serial target and chunked online prefill |
 | `crates/engine/src/qwen38/expert_store.rs`, `expert_cache.rs`, `expert_io.rs` | Absent | Lossless record store, budgeted slots, bounded direct I/O |
-| `crates/engine/src/qwen38/mtp.rs`, `sampling.rs` | Absent | Native head, exact verification/rollback, presence-aware sampling |
+| `crates/engine/src/qwen38/mtp.rs`, `sampling.rs`, `speculative.rs` | CPU sampling and explicit-distribution accept/correct reference present; no native MTP | Add native head, verify, state rollback and live target-distribution integration |
 | `crates/engine/src/lib.rs` | Exports Gemma engine modules | Export new Qwen module without changing existing entry points |
 | `crates/engine/src/sampler.rs` | Temperature/top-k/top-p; advanced min-p/repetition, no presence field | Reuse primitives from the isolated Qwen sampling module without changing Gemma defaults |
 | `crates/kernels/src/linear.rs`, `linear.metal` | Integer MUL1 decode exists; specialized MRHS is K3/MCG | Qualify small-row MUL1 K2/K4 weight reuse separately |
-| `crates/kernels/src/qwen_sampling.rs`, `qwen_sampling.metal` | Absent | Qwen-only presence-aware top-k and reply-local membership kernels; constructed only by Qwen |
+| `crates/kernels/src/qwen_sampling.rs`, `qwen_sampling.metal` | Present; explicit Qwen-only presence-aware sampler kernels | Keep construction isolated to Qwen; integrate with target and MTP verify rows |
 | `crates/kernels/src/qwen38.rs`, `qwen38.metal` | Absent | HC, GDN, QSA, routing/slot lookup, selected-expert reductions |
 | `crates/kernels/src/lib.rs`, `encoder.rs` | Shared Metal device/encoder, bounded submissions | Expose Qwen kernels; narrow safe encoder additions only if measured |
 | `crates/cli/src/args.rs`, `main.rs` | Gemma selection/generation; no presence CLI control | Explicit Qwen selection/profile/budget/MTP controls; preserve Gemma defaults |
@@ -218,19 +221,16 @@ format or a predictor used to train on the qualification prompts.
 
 ## Sequencing, dependencies and time budget
 
-The sampling CPU contract (T3a) is independent and may proceed using synthetic
-logits/token IDs while D2 is pending. The isolated config boundary (T2a) is also
-independent because it uses the pinned public config metadata; tensor inventory
-and runtime admission remain gated on D2/T1/T2b. The pure upstream Qwen
-non-thinking renderer (T2c0) and generic tokenizer loader/API (T2c1) can be
-tested with synthetic data independently from the checkpoint tokenizer;
-checkpoint token IDs and fixture parity (T2c) still depend on T1b and the
-complete local snapshot. The scalar HC oracle (T1c0) can also be frozen against
-the local Apache-2.0 Qwen reference and synthetic BF16 values; checkpoint-backed
-semantics remain T1c after D2. Exact speculative accept/correct sampling
-(T3c0) can be validated independently using synthetic distributions; live
-proposal and rollback integration remains T6c. Remaining work follows
-`D2 -> T1 -> T2b/T2c/T1c -> T3b/T4 -> T5 -> T6 -> T7/T8/T9 -> T10` in `tasks.md`.
+The completed independent tasks are T1c0, T2a, T2c0/T2c1, T3a/T3b/T3c0;
+their commits and limits are recorded in `tasks.md`. The remaining checkpoint-
+gated graph starts with D2, then T1a/T1b and T1c/T2b/T2c. Do not mistake the
+existing scalar/tokenizer/sampler pieces for a runnable backend. The completed
+synthetic sampling, config, renderer, and HC tasks required no snapshot; real
+token IDs, tensor inventory, and checkpoint semantics do. The task-level graph
+is authoritative. At a high level: `D2 -> T1a -> T1b`; `D2 -> T1c/T2b/T2c`;
+`T1c/T2b -> T4a -> T4b/T4c/T4d/T4e -> T5a/T5b -> T5c -> T6 -> T7/T8/T9 -> T10`.
+T3b feeds T5a/T5c and T6c; T2c is required by T5c. T3a/T3b/T3c0 and T2c0/T2c1
+are already complete.
 Only independent CPU work may overlap a model run; all model instances are
 serialized. Implement one checklist task at a time, verify, update notes/status
 immediately and commit. Use explicit file ownership if later authorized agents
@@ -256,6 +256,9 @@ If a measured mechanism fails, retain its evidence, restore the qualified path,
 revise the design/tasks and try another exact mechanism within this scope. Do
 not mark the feature complete on a negative feasibility result. Broader changes
 need a spec amendment and user agreement if they change the confirmed contract.
+A no-n-gram run, if technically supported, is an explicitly non-acceptance
+diagnostic only: skipping the table or PLE changes model behavior, so it cannot
+stand in for the pinned checkpoint or its speed requirement.
 
 ## Risks and fallbacks
 

@@ -86,12 +86,12 @@
   can be validated with a synthetic tokenizer while D2 is pending; checkpoint
   token-ID parity remains T2c and still requires T1b plus the user's snapshot.
   This is an implementation sequencing change only; text-only CLI scope is
-  unchanged. Amendment commit: pending.
-- T1c is split: T1c0 will add only a scalar HC oracle using synthetic BF16 data
+  unchanged. Amendment commit: `b7724a88`.
+- T1c is split: T1c0 adds only a scalar HC oracle using synthetic BF16 data
   and the checked-in Apache-2.0 reference; T1c remains responsible for real
   tensor and whole-model semantics after the complete snapshot. Amendment commit:
   `2b8581373b310c91b295c64a9896865f698f19e7`.
-- T6c is split: T3c0 will implement and test only the explicit-distribution CPU
+- T6c is split: T3c0 implements and tests only the explicit-distribution CPU
   accept/correct reference; proposal generation, speculative state history, and
   rollback integration remain gated on the native MTP tasks. Amendment commit:
   `5f438a9f45a4dd2134a3108d074e8b1feca7abb9`.
@@ -307,13 +307,17 @@ Useful measured results and negative evidence to inherit honestly:
 - With yield 2.3, the total allowed round time is 65.714 ms for 35 tokens/s and
   57.5 ms for 40. Actual round accounting must include presence transforms and
   rejected proposal work, plus any exposed I/O/host waits.
-- No new tests, runtime tests, mutation controls, semantic fixtures, speed
-  benchmarks or memory acceptance have been run by this documentation delivery.
-  D1 document checks are recorded after validation; no test-coverage claim is made.
-- Next owner: verify D2 completion, obtain implementation authorization, create
-  isolated worktree/target, then T1a. CPU inspection can continue while the
-  download runs; model loads/benchmarking must wait for verified acquisition and
-  the GPU queue. Do not start with cache policy and assume target/MTP correctness.
+- At the original D1 documentation-only checkpoint, no live model, speed or
+  memory acceptance run had occurred. Later CPU/kernel tests and mutation checks
+  are recorded above; none make Qwen runnable or establish throughput.
+- Current handoff: implementation is authorized, but the expected model
+  destination was empty at the 2026-10-23 check, and no downloader was active.
+  `scripts/gpuq status` reported 0.4 GiB top-unused and warned below the 14 GiB
+  load reserve. No model process was started. The current Qwen code has no weight
+  loader, forward path, or CLI dispatch, so even a snapshot at another path could
+  not yet be benchmarked by this branch. Resume with D2 and backend tasks; run a
+  no-n-gram comparison only as a labeled non-acceptance diagnostic after a
+  supported behavior exists. Do not stage unrelated dirty files.
 
 ## D1 document validation
 
@@ -323,6 +327,21 @@ relative Markdown links, final newlines, 16/18 GiB byte caps, expert/MTP byte
 arithmetic, 16k generation headroom, non-thinking profile/presence settings and
 absence of completed future implementation tasks. `git diff --check` passed.
 These are document/inventory checks, not runtime tests or test-coverage evidence.
+
+## 2026-10-23 — Active handoff review
+
+- Reconciled the plan's file-state table with the already committed Qwen config,
+  tokenizer, HC reference, sampler and speculative-sampling code. Those pieces
+  do not constitute a loader, forward path, or CLI backend.
+- Added a no-n-gram diagnostic boundary: skipping the table/PLE is not exact
+  checkpoint behavior and cannot count toward speed acceptance. A diagnostic is
+  conditional on an explicit supported mode; no silent zero-row fallback.
+- Current environment check: expected model directory is empty, no Qwen download
+  process is active, and `scripts/gpuq status` reports 0.4 GiB unused. No model
+  load was attempted. A no-ngram performance test cannot run yet because there
+  are no local checkpoint files, no runnable Qwen backend, and insufficient
+  currently reported free memory for a safe load.
+- `D1r` updates documentation only; no product code or test suite was changed.
 
 ## Exact validation / acquisition commands used
 

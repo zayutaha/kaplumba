@@ -209,6 +209,12 @@ disabling MTP to obtain a passing score is not acceptance.
 - State MTP engagement, proposals, accepted drafts, emitted tokens, rounds,
   fallback rounds, and complete round times. Report cold-cache startup separately
   from ordinary sustained decode; include cold/warm prefill in memory acceptance.
+- For a no-n-gram diagnostic, run it only after a supported,
+  explicit missing-table behavior is defined. Label it as a diagnostic whose
+  outputs are not equivalent to the pinned checkpoint unless upstream semantics
+  prove otherwise. Do not silently substitute zero rows, skip PLE, or use its
+  speed to satisfy any acceptance cell. Compare with the normal n-gram-on path
+  only when both runs use the same binary, prompt, memory budget and cache policy.
 
 ### Correctness and resource proof
 
@@ -221,9 +227,10 @@ disabling MTP to obtain a passing score is not acceptance.
 - Peak footprint and swap/residency proof pass at both lengths in both modes,
   including prefill, MTP rollback and sustained/reset/cancel runs. Report whether
   16 GiB fits; 18 GiB remains the hard cap.
-- Relevant Gemma regressions pass. No production source changes are part of
-  this documentation-only delivery. Final feature completion requires all
-  implementation tasks and R1-R12, not merely this draft or a negative pilot.
+- Relevant Gemma regressions pass. Spec review/documentation edits do not count
+  as implementation completion. Final feature completion requires all
+  implementation tasks and R1-R12, not merely a negative pilot or a no-n-gram
+  diagnostic.
 
 ## Open questions
 

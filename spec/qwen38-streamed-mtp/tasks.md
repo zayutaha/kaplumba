@@ -14,6 +14,15 @@ recorded and do not satisfy the feature's acceptance.
 
 ## Current delivery
 
+- [ ] **D1r — Review and reconcile the active implementation handoff.**
+  - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
+  - Intent: replace stale D1-only statements with current implementation status;
+    document the no-n-gram diagnostic boundary and current feasibility blocker.
+  - Verify: requirement/settings remain consistent, implemented modules/statuses
+    match the ledger, no diagnostic can pass exact-model acceptance, and
+    `git diff --check` passes. No model/test run is claimed.
+  - Commit: pending.
+
 - [x] **D1 — Draft and validate the confirmed handoff.**
   - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md` here.
   - Intent: freeze the corrected non-thinking profile, 12-cell speed matrix,
@@ -30,7 +39,7 @@ recorded and do not satisfy the feature's acceptance.
 - [ ] **D2 — Verify the user-provided immutable model download.**
   - Files: model directory outside the repository; this ledger and notes for the
     receipt/status. No project downloader or product source change.
-  - Intent: acquire all 23 files / 62,815,131,785 bytes at revision
+  - Intent: verify all 23 files / 62,815,131,785 bytes at revision
     `65c895314393431c09050b2e04e250836b3a6eb4`, including the n-gram table and MTP patch.
   - Verify: all final sizes and upstream SHA-256/Git blob identities, no `.part`
     files, manifest completion timestamp, and a final independent inventory.
@@ -116,7 +125,9 @@ recorded and do not satisfy the feature's acceptance.
   - Intent: native MUL1 K2/K3/K4 shapes/signs/scales/layout, source ranges,
     target/MTP/patch separation, overflow-safe unique backing ledger.
   - Verify: actual headers/quant metadata; malformed ranges/rates/patches,
-    alignment, stale index total, duplicate IDs, omitted vision/n-gram residency.
+    alignment, stale index total, duplicate IDs, omitted vision residency.
+    Keep the n-gram table source-backed and fetch bounded rows; never load the
+    full table as resident memory. Include row-read scratch in the memory ledger.
     Depends on T2a; no full expert-bank materialization.
   - Commit: pending.
 
@@ -463,3 +474,13 @@ recorded and do not satisfy the feature's acceptance.
     complete, R1-R12 demonstrated, no unverified throughput/coverage claim or
     dangling implementation artifact. Depends on T10c.
   - Commit: pending.
+
+## Optional no-n-gram diagnostic
+
+- This is not an acceptance task and cannot satisfy R3/R9/R10. After a runnable
+  serial backend exists, determine from pinned semantics whether omitting the
+  n-gram table has a defined behavior. If and only if an explicit diagnostic
+  mode can be implemented without changing the normal path, compare one fixed
+  prompt with the n-gram-on run and record semantic deviation, speed, memory,
+  and errors. Do not add a silent zero-row or skip-PLE fallback. If no supported
+  behavior exists, record “not runnable without n-gram table” and stop there.
