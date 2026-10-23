@@ -1,0 +1,24 @@
+diff --git a/crates/engine/src/admission.rs b/crates/engine/src/admission.rs
+index df4b9e30..4f1bfc01 100644
+--- a/crates/engine/src/admission.rs
++++ b/crates/engine/src/admission.rs
+@@ -962,6 +962,7 @@ mod tests {
+     #[test]
+     fn admission_reports_largest_context_and_rejects_before_load() {
+         let plan = AdmissionPlan {
++            startup_demand_bytes: 0,
+             requested_context: 8192,
+             estimated_weight_bytes: 100,
+             selected_layer_pin_bytes: 0,
+diff --git a/crates/engine/src/model.rs b/crates/engine/src/model.rs
+index de063f27..017f4fbb 100644
+--- a/crates/engine/src/model.rs
++++ b/crates/engine/src/model.rs
+@@ -8741,3 +8741,7 @@ mod deferred_sparse_dispatch_cap_tests {
+         Ok(())
+     }
+ }
++
++#[cfg(test)]
++#[path = "model_preflight.rs"]
++mod model_preflight;

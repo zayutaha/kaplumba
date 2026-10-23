@@ -1,0 +1,151 @@
+{
+  "kind": "PF2 alias feasibility",
+  "locks": {
+    "eligible": 16059351040,
+    "evictable": 261570560,
+    "failed": 261570560,
+    "failure": "errno=35: Resource temporarily unavailable (os error 35)",
+    "locked": 15797780480,
+    "requested": 16059351040
+  },
+  "observations": [
+    {
+      "page_size": "16384\n",
+      "phase": "before_load",
+      "pressure": "1\n",
+      "swap": "total = 5120.00M  used = 3701.56M  free = 1418.44M  (encrypted)\n",
+      "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     5974.\nPages active:                                 346615.\nPages inactive:                               863062.\nPages speculative:                              7400.\nPages throttled:                                   0.\nPages wired down:                             229959.\nPages purgeable:                                1141.\n\"Translation faults\":                     9225586152.\nPages copy-on-write:                       950374338.\nPages zero filled:                        3551543322.\nPages reactivated:                        1182465824.\nPages purged:                               56149788.\nFile-backed pages:                           1057278.\nAnonymous pages:                              159799.\nPages stored in compressor:                   161100.\nPages occupied by compressor:                  76934.\nDecompressions:                           1474159356.\nCompressions:                             1599620357.\nPageins:                                  1064490777.\nPageouts:                                     735364.\nSwapins:                                   171324463.\nSwapouts:                                  191838611.\n"
+    },
+    {
+      "page_size": "16384\n",
+      "phase": "after_load",
+      "pressure": "1\n",
+      "swap": "total = 5120.00M  used = 3653.56M  free = 1466.44M  (encrypted)\n",
+      "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                    11628.\nPages active:                                 109276.\nPages inactive:                               107431.\nPages speculative:                               768.\nPages throttled:                                   0.\nPages wired down:                            1215809.\nPages purgeable:                                7644.\n\"Translation faults\":                     9226616560.\nPages copy-on-write:                       950375962.\nPages zero filled:                        3551606281.\nPages reactivated:                        1182758028.\nPages purged:                               56150036.\nFile-backed pages:                             54311.\nAnonymous pages:                              163164.\nPages stored in compressor:                   181793.\nPages occupied by compressor:                  85032.\nDecompressions:                           1474163066.\nCompressions:                             1599660743.\nPageins:                                  1064505646.\nPageouts:                                     735372.\nSwapins:                                   171327578.\nSwapouts:                                  191838611.\n"
+    },
+    {
+      "page_size": "16384\n",
+      "phase": "after_query_6",
+      "pressure": "1\n",
+      "swap": "total = 5120.00M  used = 3645.56M  free = 1474.44M  (encrypted)\n",
+      "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     6297.\nPages active:                                  74730.\nPages inactive:                                74882.\nPages speculative:                              2978.\nPages throttled:                                   0.\nPages wired down:                            1248229.\nPages purgeable:                                6205.\n\"Translation faults\":                     9226733365.\nPages copy-on-write:                       950380247.\nPages zero filled:                        3551666932.\nPages reactivated:                        1182832857.\nPages purged:                               56151265.\nFile-backed pages:                             60219.\nAnonymous pages:                               92371.\nPages stored in compressor:                   249930.\nPages occupied by compressor:                 122828.\nDecompressions:                           1474208318.\nCompressions:                             1599773178.\nPageins:                                  1064522980.\nPageouts:                                     735483.\nSwapins:                                   171328173.\nSwapouts:                                  191838611.\n"
+    },
+    {
+      "page_size": "16384\n",
+      "phase": "after_query_1024",
+      "pressure": "2\n",
+      "swap": "total = 5120.00M  used = 3817.38M  free = 1302.62M  (encrypted)\n",
+      "vm_stat": "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                                     5443.\nPages active:                                  53637.\nPages inactive:                                47875.\nPages speculative:                              4593.\nPages throttled:                                   0.\nPages wired down:                            1300947.\nPages purgeable:                                   2.\n\"Translation faults\":                     9227471335.\nPages copy-on-write:                       950412469.\nPages zero filled:                        3552158232.\nPages reactivated:                        1183157982.\nPages purged:                               56284099.\nFile-backed pages:                             50789.\nAnonymous pages:                               55316.\nPages stored in compressor:                   240404.\nPages occupied by compressor:                 117449.\nDecompressions:                           1474594859.\nCompressions:                             1600214699.\nPageins:                                  1064613657.\nPageouts:                                     735909.\nSwapins:                                   171343968.\nSwapouts:                                  191865483.\n"
+    }
+  ],
+  "results": [
+    {
+      "alias_seconds": 0.75345675,
+      "baseline_seconds": 0.871750084,
+      "chat_alias": {
+        "decode_tok_s": 15.402242807212774,
+        "generated_tokens": 8,
+        "ids": [
+          8291,
+          563,
+          614,
+          15569,
+          529,
+          121707,
+          19389,
+          528
+        ],
+        "prefill_tokens": 20,
+        "reply": "Here is an explanation of Rayleigh scattering in",
+        "ttft_ms": 491.992375,
+        "visible_ms": 491.992417
+      },
+      "chat_baseline": {
+        "decode_tok_s": 15.029542444367209,
+        "generated_tokens": 8,
+        "ids": [
+          8291,
+          563,
+          614,
+          15569,
+          529,
+          121707,
+          19389,
+          528
+        ],
+        "prefill_tokens": 20,
+        "reply": "Here is an explanation of Rayleigh scattering in",
+        "ttft_ms": 505.00058299999995,
+        "visible_ms": 505.00075
+      },
+      "different_bits": 0,
+      "ids": [
+        100,
+        236749,
+        236770,
+        236767,
+        1852
+      ],
+      "logits_per_row": 262144,
+      "query_tokens": 6,
+      "restored_seconds": 0.764552583,
+      "rows_compared": 5,
+      "scratch_after": 297881368,
+      "scratch_before": 364990232
+    },
+    {
+      "alias_seconds": 14.899692416,
+      "baseline_seconds": 14.967283875,
+      "chat_alias": {
+        "decode_tok_s": 15.069619277013278,
+        "generated_tokens": 8,
+        "ids": [
+          8291,
+          563,
+          614,
+          15569,
+          529,
+          121707,
+          19389,
+          528
+        ],
+        "prefill_tokens": 20,
+        "reply": "Here is an explanation of Rayleigh scattering in",
+        "ttft_ms": 498.074834,
+        "visible_ms": 498.074917
+      },
+      "chat_baseline": {
+        "decode_tok_s": 15.14393242966649,
+        "generated_tokens": 8,
+        "ids": [
+          8291,
+          563,
+          614,
+          15569,
+          529,
+          121707,
+          19389,
+          528
+        ],
+        "prefill_tokens": 20,
+        "reply": "Here is an explanation of Rayleigh scattering in",
+        "ttft_ms": 497.839625,
+        "visible_ms": 498.054167
+      },
+      "different_bits": 0,
+      "ids": [
+        42085,
+        3217,
+        506,
+        7217,
+        7412
+      ],
+      "logits_per_row": 262144,
+      "query_tokens": 1024,
+      "restored_seconds": 14.894056917,
+      "rows_compared": 5,
+      "scratch_after": 297881368,
+      "scratch_before": 364990232
+    }
+  ]
+}

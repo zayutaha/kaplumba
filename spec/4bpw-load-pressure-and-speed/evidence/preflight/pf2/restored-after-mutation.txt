@@ -1,0 +1,19 @@
+
+running 1 test
+test model::model_preflight::alias_screen ... checkpoint verification: cached digests accepted after file identity check
+checkpoint verification complete: metadata cache hit, hashed 0 payload bytes in 0.00s
+memory admission: supply_top_unused=101711872 B vm_free=86949888 B vm_speculative=8290304 B vm_inactive=14058749952 B vm_purgeable=11321344 B vm_file_backed=16934207488 B vm_anonymous=3017162752 B vm_compressor=1260355584 B physical=25769803776 B swap_used=3881366979 B weights=16077993060 B startup_demand=22349297960 B requested_peak=24933226792 B selected_layer_pin=14650048512 B selected_head_pin=1409302528 B pin_layers=true pin_head=true kv=2478265600 B kv_transition_peak=2627531152 B reserves=6227702580 B headroom=5153960756 B safe_context=0 requested_context=20000
+memory admission force override: startup_demand=22349297960 B requested_context_peak=24933226792 B supply_top_unused=101711872 B reserve=6227702580 B safe_context=0 tokens; load may cause system swap or fail
+warning: forced load continuing with partial weight pinning; 261570560 bytes remain evictable
+mlock summary model=/Users/zayaantaha/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020 eligible_page_bytes=16059351040 requested_page_bytes=16059351040 attempted_page_bytes=16059351040 locked_page_bytes=15797780480 failed_page_bytes=261570560 evictable_page_bytes=261570560 disabled_page_bytes=0 excluded_tensor_bytes=0 copied_tensor_bytes=0 failure=errno=35: Resource temporarily unavailable (os error 35)
+PF_LOCK {"eligible":16059351040,"evictable":261570560,"failed":261570560,"failure":"errno=35: Resource temporarily unavailable (os error 35)","locked":15797780480,"requested":16059351040}
+PF_SCRATCH aliases=false bytes=364990232 q=5971361792 gate=5916311552 attended=6131122176 up=6175686656
+PF_SCRATCH aliases=true bytes=297881368 q=5916311552 gate=5916311552 attended=6175686656 up=6175686656
+PF_SCRATCH aliases=false bytes=364990232 q=6131122176 gate=5916311552 attended=6263767040 up=6175686656
+PF_SCRATCH aliases=false bytes=364990232 q=6131122176 gate=5916311552 attended=6263767040 up=6175686656
+PF_SCRATCH aliases=true bytes=297881368 q=5916311552 gate=5916311552 attended=6175686656 up=6175686656
+PF_SCRATCH aliases=false bytes=364990232 q=6130548736 gate=5916311552 attended=6263767040 up=6175686656
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 231 filtered out; finished in 53.88s
+

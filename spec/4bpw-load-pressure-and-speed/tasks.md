@@ -316,13 +316,18 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   failed. Measured combined saving 293,728,264 B (not an OS footprint proof).
   Commit: `8c3eabaa`.
 
-- [ ] **PF2 — Screen alias exactness on the actual model.** Files: a test-only
+- [x] **PF2 — Screen alias exactness on the actual model.** Files: a test-only
   model unit fixture under this spec's probes directory, temporary worktree
   module attachment, evidence/preflight/pf2 and notes. One forced model load,
   baseline/alias/restored baseline, short and 1k prompts, repeated decode and
   seeded chat. Compare all logit bits in process and token output; assert real
   alias identities and lock ledger. Unsafe alias mutation must fail. No product
   change is merged. Record validity limits and commit the probe/evidence.
+  Final deliberate MLP gate/up overlap changed 262,119/262,144 logits and
+  failed; restored rerun passed. Exactness passed for 6 and 1,024-token inputs.
+  Benefit measured as 67,108,864 B scratch per 1,024 rows. Speed evidence is
+  inconclusive; actual hot weights remained partially unlocked. Commit:
+  recorded immediately after this step below.
 
 - [ ] **PF3 — Screen Direct-A prefill and visible TTFT.** Files: a probe fixture
   under this spec, evidence/preflight/pf3 and notes. Switch existing variants in

@@ -1543,3 +1543,54 @@ expression in the disposable worktree failed `actual key allocation length`
 Logs: `evidence/preflight/pf1/{allocation-mutation,alias-mutation,restored}.txt`.
 Verdict: allocation benefit confirmed; pursue the model exactness screen.
 These savings arise after context/scratch growth, not initial weight locking.
+
+### PF2 — scratch alias model screen (2026-10-23)
+
+Probe source: `probes/model_preflight.rs`, attached only in the disposable
+worktree as a child of model.rs. `evidence/preflight/pf2/worktree-attachment.patch`
+records the module attachment and an unrelated existing admission unit-fixture
+compile repair (`startup_demand_bytes: 0`); neither changes product execution.
+Build: same dedicated target as PF1, `cargo test -p kaplumba-engine --release
+--lib model_preflight::alias_screen --no-run`. Baseline binary SHA256 before
+mutation fixture refinement:
+`630de5a4a82480b244e3dfc33383ecd9fc1b230c8f1a7c7a9fdb3efa830833e9`.
+Run through `scripts/gpuq status` / `scripts/gpuq try --`, setting
+`KAPLUMBA_TEST_MODEL=$HOME/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020`,
+`KAPLUMBA_CONTEXT_LIMIT=20000`, `KAPLUMBA_PREFLIGHT_OUT=<absolute report.json>`,
+then the generated `kaplumba_engine-436afe351551d1b0` unit binary with
+`model::model_preflight::alias_screen --ignored --exact --nocapture --test-threads=1`.
+
+One model per process; baseline → alias → restored baseline, 6- and 1024-token
+prompts. Each arm compares the prefill final row plus four decode final rows,
+262,144 FP16 logits per row, in process; CPU sampling seed 314159 is repeated.
+All compared bits and sampled IDs matched. Ordinary ChatSession seed 314159,
+8 output IDs, also matched in both layouts (20-token chat prompt). Scratch
+364,990,232 → 297,881,368 B confirmed on the loaded model. No stage taps used;
+tap-preservation, long context, cancellation/errors and production fallback
+remain unqualified. Correctness passed; execution-time spread was larger than
+the observed sub-1% alias difference, so no speed gain is claimed.
+
+Real unsafe alias mutation overlaps MLP gate/up buffers; the actual GPU math
+changed 262,119 of 262,144 final logits on row 0, failing the normal equality
+assertion with `alias versus baseline`. An earlier Q/attended overlap did NOT
+change the tested outputs; retained as `inconclusive-q-attended-overlap.txt`,
+not a successful sabotage. The decisive gate/up corruption is under a test-only
+environment switch in the fixture, disabled in all normal runs.
+
+Memory caveat: first forced load requested 16,059,351,040 hot page bytes,
+locked 15,841,837,056; 217,513,984 evictable (errno 35). Native page size
+16,384. Pressure 1 before → 2 after load. Swapouts rose 191,654,151 →
+191,677,319 at load (+23,168 pages = 379,584,512 B), then 191,804,903 after
+both prompt cases (total +150,752 pages = 2,469,920,768 B). These are system
+counters, not process-attributed swap, and the desktop was not closed. Second
+restored run: 261,570,560 bytes stayed evictable; no swapout increment during
+load, then +26,872 pages (440,270,848 B) during the 1,024-token prompt and
+pressure changed 1 → 2. `/usr/bin/time` from the first run reported footprint
+1,607,922,216 B even while resident pages reached 15,936,389,120 B: do NOT use
+this anomalous result to claim total model backing or a successful memory
+budget. Keep both raw fields; mapped/Metal accounting requires the future
+phase-specific ledger.
+
+Verdict: alias lifetime approach merits production investigation after this
+bounded exactness screen; no full-context or swap-free claim. Restored rerun,
+mutation failure, and raw evidence are preserved in the PF2 evidence directory.
