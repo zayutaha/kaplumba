@@ -82,7 +82,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     task sequence and acceptance with the new model PID and future child rules.
   - Outcome: child/group IDs and `kill(pid, 0)` probes succeeded, while
     `kill(-pgid, SIGKILL)` returned EPERM. Process-group route rejected.
-    Commit: pending.
+    Commit: `1f6c13b9` (`spec/model-memory-guard: D1 in-process enforcement design`).
 
 - [ ] **T3 — Implement monitor runtime and self-termination.**
   - Files: `crates/memory-guard/src/runtime.rs`, guard exports, focused tests.
