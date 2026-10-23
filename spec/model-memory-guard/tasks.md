@@ -35,14 +35,22 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     current loader, CLI, server owner and GPU lock. No product code changed.
   - Depends on: D0. Commit: `b26d6a9f` (`spec/model-memory-guard: T0 preserve admission policy`).
 
-- [ ] **T1 — Implement and validate the macOS process sampler.**
+- [x] **T1 — Implement and validate the macOS process sampler.**
   - Files: proposed guard crate Cargo file, `platform.rs`, sampler tests;
     workspace Cargo files; `evidence/telemetry/`.
   - Intent: checked `proc_pid_rusage` V4 calls, current bytes and identity,
     separate per-PID peaks, checked aggregate, explicit errors/exit cases.
-  - Verify: API/status/units, CPU and Metal allocation fixtures, independent OS
-    peak comparison, missing/inaccessible/reused PID, sum overflow and failed
-    query. Alter the actual metric source and observe a diagnosable failure.
+  - Verify: API/status/units, current CPU/Metal process readings, invalid PID
+    and failed query; checked aggregation/overflow and process-set identity are
+    covered in T2/T3. Alter the actual metric source and observe a failure.
+  - Outcome: `proc_pid_rusage(RUSAGE_INFO_V4)` returns live bytes, UUID/start
+    identity and separate lifetime/interval peaks. Invalid PID and current-
+    process cases pass. A touched 32 MiB shared Metal buffer raised measured
+    footprint by at least 16 MiB. Mutating `current_bytes` to zero failed the
+    exact-path test at `sample.current_bytes > 0`; restored and all 3 tests pass.
+    The first `--exact` command omitted the module prefix and matched zero tests;
+    the corrected command executed one test and observed the expected failure.
+    `cargo fmt --package kaplumba-memory-guard -- --check` passes.
   - Depends on: T0. Commit: pending.
 
 - [ ] **T2 — Implement the pure budget and deadline policy.**

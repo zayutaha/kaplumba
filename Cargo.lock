@@ -1080,6 +1080,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kaplumba-memory-guard"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "metal",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "kaplumba-server"
 version = "0.1.0"
 dependencies = [

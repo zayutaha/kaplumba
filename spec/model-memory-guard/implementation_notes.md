@@ -68,6 +68,25 @@
   swap/OOM when other apps fill the machine; host consumption is outside its
   trigger by user request.
 
+## T1 — Live macOS sampler
+
+- Added workspace package `kaplumba-memory-guard`; `platform::sample_process`
+  calls the existing libc `proc_pid_rusage` binding with V4, validates PID and
+  UUID/start-time identity, and returns current bytes plus distinct per-process
+  lifetime/interval peaks. Non-macOS and query failures return errors, never 0.
+- Tests: current PID identity/positive bytes/lifetime>=current; invalid PID and
+  kernel-rejected PID; 32 MiB touched shared Metal buffer must increase process
+  footprint by >=16 MiB. Command:
+  `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-memory-guard`.
+  Result: 3 passed. `cargo fmt --package kaplumba-memory-guard -- --check` passed.
+- Active-path mutation changed `current_bytes` from `ri_phys_footprint` to 0.
+  Exact test failed with `assertion failed: sample.current_bytes > 0`; restored
+  and reran all three tests successfully. A first exact filter omitted the Rust
+  module path, ran zero tests, and was discarded; use the full test name when
+  invoking `--exact`.
+- This validates live CPU and touched Metal charging on this OS. It does not
+  validate cross-process totals, watchdog timing, or actual model memory.
+
 ## Implementation hazards to carry forward
 
 - Do not release/reap root identity before killing its dedicated group. A raw

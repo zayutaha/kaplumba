@@ -1,0 +1,12 @@
+[package]
+name = "kaplumba-memory-guard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libc = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+metal = { workspace = true }
