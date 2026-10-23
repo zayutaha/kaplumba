@@ -1,10 +1,12 @@
 # Gxma 4-bit: physical fit and exact decode/prefill improvements
 
-Status: **specification amendment; implementation stopped at the user's request
-on 2026-10-23**. The earlier implementation goal is paused. This amendment
+Status: **test-only feasibility work authorized on 2026-10-23**. Product
+implementation remains stopped. The earlier implementation goal is paused. This amendment
 supersedes the T18 completion verdict and the unstarted T19–T20 continuation.
-It authorizes documentation/research only. Future implementation tasks remain
-unchecked until the user requests implementation again.
+The user subsequently requested small tests before deciding whether the methods
+are worth implementing. That authorizes isolated diagnostic/test code and
+serialized forced model probes, not production/default changes. Future product
+tasks remain unchecked until implementation is requested again.
 
 Related: [plan](plan.md), [tasks](tasks.md),
 [research and historical evidence](implementation_notes.md).
@@ -38,7 +40,9 @@ and rejected experiments do not constitute achievement of this product goal.
 - Keep one model instance, the engine-owned GPU lock, scripts/gpuq serialization,
   bounded online-softmax attention, fixed scratch, and Rust/raw Metal product
   code. No O(L²) scores, context-sized activation scratch or retained pool.
-- This amendment implements no product code and runs no new full-model tests.
+- The D1 amendment ran no new full-model tests. The subsequent PF1–PF4
+  feasibility phase may use diagnostic code and small full-model probes.
+  It implements no production feature or default change.
   Existing user changes and other specifications remain outside this edit.
 - The primary implementation path keeps separate FP16 K/V arrays. A proposed
   lossless shared-projection representation is optional pending the user's
@@ -175,3 +179,19 @@ future applications consuming all remaining RAM.
 All other user constraints are already confirmed. Whether the proposed savings
 suffice and whether the speed leads survive qualification are explicit evidence
 obligations, not silently assumed answers.
+
+## Pre-implementation feasibility screen
+
+Before product work, use PF1–PF4 to check real cache/scratch buffer lengths,
+exact output from a test-only scratch-sharing prototype, Direct-A short/1k
+prefill and visible TTFT, and default/reuse/reuse+fusion ordinary decode.
+Use a separate worktree/target for private test access or deliberate mutations;
+preserve the main tree's product sources and defaults. Capture actual route
+selection, selected-path mutation failures, A/A controls, timings, locks and
+OS counters. Do not load a second model or run the full multi-length 20k
+acceptance matrix merely to screen a method.
+
+Publish a per-method verdict: proceed to implementation qualification, reject,
+or insufficient evidence. Buffer savings and short exactness screens cannot
+prove startup/20k no-swap behavior, and small timing screens are not product
+promotion. Optional compact-KV production scope remains unapproved.

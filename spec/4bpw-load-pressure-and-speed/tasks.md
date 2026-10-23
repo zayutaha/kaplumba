@@ -1,9 +1,11 @@
 # Task ledger — implementation stopped, amendment 2026-10-23
 
-The user requested documentation/research only on 2026-10-23. T1–T18 below
+The user requested documentation/research only, then explicitly authorized
+small PF1–PF4 feasibility tests on 2026-10-23. Product implementation remains
+stopped. T1–T18 below
 are historical implementation/experiment records; their checked boxes do not
 mean the memory or speed goals passed. The old T19–T20 continuation is
-superseded by the future tasks at the end of this file. No future code task
+superseded by the future tasks at the end of this file. No future product task
 begins unless the user requests implementation again. The implementation goal
 remains paused. See the amended spec/plan for current acceptance criteria.
 
@@ -302,6 +304,38 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   checklist record follows.
 
 ## Amended future tasks — all implementation pending
+
+- [ ] **PF1 — Probe real capacity and scratch savings.** Files: a new ignored
+  crates/engine/tests/load_speed_memory_preflight.rs, evidence/preflight/pf1,
+  and notes. Use real Metal buffers without model weights; walk both context
+  ceilings at full KV geometry, check actual byte lengths and migrated content,
+  then measure 1024-row scratch before/after test-only Q/gate and attended/up
+  aliases. Deliberately alter the actual allocation/alias route and require a
+  diagnosable failure. Restore, rerun, record savings and commit separately.
+
+- [ ] **PF2 — Screen alias exactness on the actual model.** Files: a test-only
+  model unit fixture under this spec's probes directory, temporary worktree
+  module attachment, evidence/preflight/pf2 and notes. One forced model load,
+  baseline/alias/restored baseline, short and 1k prompts, repeated decode and
+  seeded chat. Compare all logit bits in process and token output; assert real
+  alias identities and lock ledger. Unsafe alias mutation must fail. No product
+  change is merged. Record validity limits and commit the probe/evidence.
+
+- [ ] **PF3 — Screen Direct-A prefill and visible TTFT.** Files: a probe fixture
+  under this spec, evidence/preflight/pf3 and notes. Switch existing variants in
+  one pinned model; run matched short/256/1024 prefill and ordinary chat with
+  A/B and A/A controls, full logit comparisons and actual route-ID checks.
+  Deliberately break the selected route/kernel and require failure, then restore
+  before timing. Keep defaults unchanged; record a proceed/reject/uncertain
+  verdict, not product promotion. Commit independently.
+
+- [ ] **PF4 — Screen default-relative ordinary decode.** Files: a new ignored
+  chat/decode probe, evidence/preflight/pf4 and notes. Run fresh serialized
+  D0/D1/D2/D0 processes using actual flags; repeated chat timings plus exact
+  per-step logit/seeded-output comparisons. Test selected-path failure
+  sensitivity, retain A/A drift and lock/OS observations, and revise the spec's
+  recommendation from measured effect/spread. Clean temporary worktrees and
+  targets. These screens do not waive AC1–AC5 or implement product defaults.
 
 - [x] **D1 — Deliver the researched amendment.** Files: these four spec
   documents only. Correct the reserve/pressure/context evidence, rank source-

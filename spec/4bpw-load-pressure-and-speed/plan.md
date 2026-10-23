@@ -1,6 +1,8 @@
 # Technical plan — amended 2026-10-23
 
-This is a design and future task plan. Implementation is stopped. Historical
+This is a design and future task plan. Product implementation is stopped;
+the user's later instruction authorizes the bounded PF1–PF4 feasibility tests.
+Historical
 T1–T18 code/evidence remains available; failed acceptance is not waived. See
 [spec](spec.md) for current requirements and [notes](implementation_notes.md)
 for source references, calculations and evidence corrections.
@@ -298,3 +300,37 @@ research can continue after an honest memory verdict, but does not pass AC1.
 
 The optional shared-projection design has no active implementation task until
 its scope question is answered. It cannot be used to mark a memory task done.
+
+## 9. Bounded feasibility probes authorized after D1
+
+PF1 uses real Metal buffers for one full-attention cache at the real 4x512
+geometry, grows it through the 20k ladder under both ceilings, checks buffer
+lengths and live-prefix/position preservation, and measures current versus
+shared scratch ownership at the actual 1024-row dimensions. These probes load
+no checkpoint. Verify that a changed production allocation or alias selection
+causes a diagnostic failure; restore immediately.
+
+PF2 uses a test-only unit fixture with private model access in an isolated
+worktree. Load one frozen checkpoint with force, request/record all hot locks,
+compare normal scratch with Q=gate/attended=up and a restored baseline. Short
+prompts, a 1k prompt, repeated decode and seeded ordinary chat exercise actual
+forward/deferred routes. Store exact logit digests and compare complete vectors
+in process. A deliberately unsafe alias must fail. Diagnostic stage taps remain
+on separate scratch; this prototype does not implement their final policy.
+
+PF3 reuses the existing forced GEMM variant hook to screen current 32x64/4SG
+versus 64x64 Direct-A with the same loaded model, fixed reset/preparation, A/A
+controls, short/256/1024-row forward and actual chat TTFT. Confirm actual route
+IDs and full output bits. Separate profiling/route-sabotage runs from timings.
+
+PF4 uses actual product flags in fresh serialized processes for D0, D1 and D2,
+with repeated ordinary chat decode, seeded output and per-step exact logit
+records, plus a repeated D0 control for drift. Memoized flags are never flipped
+mid-process. Stop short of declaring a small noisy gain qualified; report its
+spread and default-relative effect. Pin failures make speed results diagnostic
+only. Do not run a concurrent compiler/model or use profiled token rates.
+
+Keep probe source and reproduction commands under this spec and new test files,
+archive raw observations, remove temporary worktrees/binaries, and update the
+recommendation from the results. PF work refines R1/R3/R4/R6–R10 evidence; it
+does not complete the separate AC1–AC5 product qualification tasks.
