@@ -5,5 +5,9 @@
 //! tasks.
 
 mod platform;
+mod policy;
 
 pub use platform::{FootprintSample, ProcessIdentity, sample_process};
+pub use policy::{
+    Decision, GuardPolicy, HARD_LIMIT_BYTES, PolicyConfig, PolicyError, ProcessSample, StopReason,
+};

@@ -53,7 +53,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     `cargo fmt --package kaplumba-memory-guard -- --check` passes.
   - Depends on: T0. Commit: `821124f3` (`spec/model-memory-guard: T1 live footprint sampler`).
 
-- [ ] **T2 — Implement the pure budget and deadline policy.**
+- [x] **T2 — Implement the pure budget and deadline policy.**
   - Files: proposed `policy.rs`, clock/sample interfaces and focused tests.
   - Intent: fixed 18 GiB maximum, strict greater-than comparison, latched abort,
     recovery grace, cleanup confirmation, stale data and fail-closed decisions.
@@ -61,6 +61,14 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     recovery without cleanup, ignored cancellation, exact deadline boundaries,
     clock errors, no duplicate trip, host-usage independence. Mutate comparison
     and stale-reading handling on the active path and observe failures.
+  - Outcome: policy enforces strict `>`, rejects invalid caps/zero samples,
+    checked-sums current bytes only, rejects duplicate/empty/overflowed sets,
+    latches stale/failed/clock errors, and requires unload plus a later fresh
+    under-limit sample before recovery. Tests cover exact cap/deadline, delayed
+    reads, failure escalation, unload recovery, no auto-resume and arithmetic.
+    Mutating `>` to `>=` failed the equality case; mutating gap `>` to `>=`
+    failed the exact-deadline case. Both restored; all 19 tests pass.
+    `cargo fmt --package kaplumba-memory-guard -- --check` passes.
   - Depends on: T1. Commit: pending.
 
 - [ ] **T3 — Establish supervisor and process-group ownership.**

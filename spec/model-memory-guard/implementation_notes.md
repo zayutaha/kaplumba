@@ -87,6 +87,22 @@
 - This validates live CPU and touched Metal charging on this OS. It does not
   validate cross-process totals, watchdog timing, or actual model memory.
 
+## T2 — Budget and deadline policy
+
+- Added `GuardPolicy`, bounded `PolicyConfig` (production hard ceiling cannot
+  be raised), unique-PID checked current-footprint aggregate, and monotonic
+  sample/trip/unload/recovery states. Host memory is not an input.
+- Recovery only occurs after explicit unload and a later under-limit sample
+  newer than unload. Breach latches; lower readings alone never resume work.
+  Stale delivery and excess complete-sample gaps trip even if the new reading
+  is currently under limit. Initial telemetry failure refuses model loading.
+- Focused command: `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-memory-guard`;
+  result 19 passed. Package rustfmt check passed.
+- Mutations: changed the active monitoring limit comparison `>` to `>=`; the
+  equality test failed with `AbortAndUnload` vs `Continue`. Changed max gap `>`
+  to `>=`; exact-250-ms test failed with `StaleSample` vs `Continue`. Restored
+  both; all 19 tests passed. No model/GPU load occurred in T2.
+
 ## Implementation hazards to carry forward
 
 - Do not release/reap root identity before killing its dedicated group. A raw
