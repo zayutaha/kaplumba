@@ -75,7 +75,7 @@ recorded and do not satisfy the feature's acceptance.
     injection logits made the saturated negative-gate check fail (0 versus
     `2.7739588e-11`); restored and reran all five tests. Source formulas are
     cited in implementation notes. No model was loaded.
-  - Commit: pending.
+  - Commit: `0e2e02e1` (`spec/qwen38-streamed-mtp: T1c0 HC reference`).
 
 - [ ] **T1c — Establish checkpoint-backed independent semantic fixtures.**
   - Files: new `qwen38/reference.rs`, `tests/qwen38_reference.rs`, fixture data.

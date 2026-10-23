@@ -100,7 +100,8 @@
   four distinct streams and synthetic BF16 values; they do not claim real
   checkpoint equivalence. All 5 tests pass. Removing division by stream count
   from the injection gate caused a diagnosed failure (`0` vs
-  `2.7739588e-11`); restored. Task commit: pending.
+  `2.7739588e-11`); restored. Task commit:
+  `0e2e02e17360bba1f6c6ae4658c3a12c96e3070d`.
 - T2c0 renderer: `qwen38/tokenizer.rs` currently exposes only a pure text
   renderer. Its non-thinking prefix matches the upstream Qwen3.8 template at
   <https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/21a7c3ca68484a9987d62fd51b78130d9b9a11f8/chat_template.jinja>;
