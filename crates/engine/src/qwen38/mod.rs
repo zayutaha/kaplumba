@@ -4,5 +4,6 @@
 //! change the existing Gemma sampler defaults.
 
 pub mod config;
+pub mod reference;
 pub mod sampling;
 pub mod tokenizer;

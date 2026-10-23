@@ -90,7 +90,17 @@
 - T1c is split: T1c0 will add only a scalar HC oracle using synthetic BF16 data
   and the checked-in Apache-2.0 reference; T1c remains responsible for real
   tensor and whole-model semantics after the complete snapshot. Amendment commit:
-  pending.
+  `2b8581373b310c91b295c64a9896865f698f19e7`.
+- T1c0 reference: `qwen38/reference.rs` implements per-stream centered RMS
+  scaling, BF16 residual writes, `2*sigmoid(logit/hc_count)`, and gated stream
+  mean. Formula comparison sources in Apache-2.0 `reference/omlx`:
+  `omlx/patches/mlx_vlm_qwen4_exp_compat/vendor/mlx_vlm/models/qwen4_exp/language.py:1074-1091`
+  (grouped RMS, centered scale and BF16 output), `:1766-1850` (mix, gates,
+  stream collapse), and `:3029-3031` (residual write). The Rust fixtures use
+  four distinct streams and synthetic BF16 values; they do not claim real
+  checkpoint equivalence. All 5 tests pass. Removing division by stream count
+  from the injection gate caused a diagnosed failure (`0` vs
+  `2.7739588e-11`); restored. Task commit: pending.
 - T2c0 renderer: `qwen38/tokenizer.rs` currently exposes only a pure text
   renderer. Its non-thinking prefix matches the upstream Qwen3.8 template at
   <https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/21a7c3ca68484a9987d62fd51b78130d9b9a11f8/chat_template.jinja>;

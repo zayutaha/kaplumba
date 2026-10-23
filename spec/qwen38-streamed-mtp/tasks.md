@@ -61,13 +61,20 @@ recorded and do not satisfy the feature's acceptance.
     Depends on T1a; use standalone CPU tokenization before runtime integration.
   - Commit: pending.
 
-- [ ] **T1c0 — Establish the synthetic four-stream HC scalar oracle.**
+- [x] **T1c0 — Establish the synthetic four-stream HC scalar oracle.**
   - Files: new `qwen38/reference.rs`, `tests/qwen38_reference.rs`.
   - Intent: encode grouped RMS normalization, residual writes, sigmoid injection
     weights and stream collapse for synthetic BF16 values.
   - Verify: distinct per-stream fixtures, zero/large gates, invalid geometry,
     BF16 boundaries and direct formula fixtures. This is a scalar oracle only;
     real tensor semantics remain gated on T1c/D2.
+  - Outcome: added independent BF16 grouped RMS, stream residual-write, sigmoid
+    injection-weight, and gated stream-collapse reference operations.
+  - Verify: rustfmt passed; `cargo test -p kaplumba-engine --test
+    qwen38_reference` (5 passed). Removing the configured `/ stream_count` from
+    injection logits made the saturated negative-gate check fail (0 versus
+    `2.7739588e-11`); restored and reran all five tests. Source formulas are
+    cited in implementation notes. No model was loaded.
   - Commit: pending.
 
 - [ ] **T1c — Establish checkpoint-backed independent semantic fixtures.**
