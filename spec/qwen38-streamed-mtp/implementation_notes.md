@@ -91,6 +91,10 @@
   and the checked-in Apache-2.0 reference; T1c remains responsible for real
   tensor and whole-model semantics after the complete snapshot. Amendment commit:
   `2b8581373b310c91b295c64a9896865f698f19e7`.
+- T6c is split: T3c0 will implement and test only the explicit-distribution CPU
+  accept/correct reference; proposal generation, speculative state history, and
+  rollback integration remain gated on the native MTP tasks. Amendment commit:
+  pending.
 - T1c0 reference: `qwen38/reference.rs` implements per-stream centered RMS
   scaling, BF16 residual writes, `2*sigmoid(logit/hc_count)`, and gated stream
   mean. Formula comparison sources in Apache-2.0 `reference/omlx`:

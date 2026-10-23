@@ -227,7 +227,9 @@ tested with synthetic data independently from the checkpoint tokenizer;
 checkpoint token IDs and fixture parity (T2c) still depend on T1b and the
 complete local snapshot. The scalar HC oracle (T1c0) can also be frozen against
 the local Apache-2.0 Qwen reference and synthetic BF16 values; checkpoint-backed
-semantics remain T1c after D2. Remaining work follows
+semantics remain T1c after D2. Exact speculative accept/correct sampling
+(T3c0) can be validated independently using synthetic distributions; live
+proposal and rollback integration remains T6c. Remaining work follows
 `D2 -> T1 -> T2b/T2c/T1c -> T3b/T4 -> T5 -> T6 -> T7/T8/T9 -> T10` in `tasks.md`.
 Only independent CPU work may overlap a model run; all model instances are
 serialized. Implement one checklist task at a time, verify, update notes/status

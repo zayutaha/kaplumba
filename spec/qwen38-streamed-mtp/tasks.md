@@ -204,6 +204,15 @@ recorded and do not satisfy the feature's acceptance.
     all mutations were restored and the final test passed.
   - Commit: `6d5716b9` (`spec/qwen38-streamed-mtp: T3b GPU presence sampler`).
 
+- [ ] **T3c0 — Add the isolated exact speculative-sampling reference.**
+  - Files: new `qwen38/speculative.rs`, `tests/qwen38_speculative.rs`.
+  - Intent: accept proposals with `min(1,p/q)` and draw exact rejection residual
+    `max(p-q,0)` from explicit target/proposal distributions.
+  - Verify: enumerated small distributions, identical/disjoint support, greedy
+    point masses, draw boundaries, invalid/duplicate/non-normalized rows and
+    zero residual. CPU reference only; native MTP integration remains T6c.
+  - Commit: pending.
+
 ## T4 — Correct single-position Qwen primitives
 
 - [ ] **T4a — Encode four-stream hyper-connections and final mixer.**
