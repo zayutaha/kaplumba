@@ -66,6 +66,7 @@
   unit tests passed; rustfmt check passed. Inverting the active root model-type
   guard made the minimal `{"model_type":"gemma4"}` rejection test fail; the
   guard was restored and both suites passed. No model or GPU was loaded.
+  Task commit: `3c5911ac` (`spec/qwen38-streamed-mtp: T2a Qwen config boundary`).
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger

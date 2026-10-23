@@ -90,7 +90,7 @@ recorded and do not satisfy the feature's acceptance.
     `cargo test -p kaplumba-engine --lib config::tests` (7 passed). Inverting
     the root model-type guard made the minimal Gemma-rejection case fail; the
     guard was restored and both suites passed.
-  - Commit: pending hash follow-up.
+  - Commit: `3c5911ac` (`spec/qwen38-streamed-mtp: T2a Qwen config boundary`).
 
 - [ ] **T2b — Build immutable Qwen tensor and byte-budget descriptors.**
   - Files: new `qwen38/weights.rs`; low-level safetensors reuse if necessary.
