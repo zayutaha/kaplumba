@@ -172,7 +172,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     `TextModel::load_from_dir*`, `new`, or `from_metal_parts*`, each guarded.
     Checkpoint loader has one private constructor handoff with the same lease;
     no other Gemma loader exists. GPU lock stays inside the engine loader.
-  - Depends on: T5-T7. Commit: pending.
+  - Depends on: T5-T7. Commit: `adb02011` (`spec/model-memory-guard: T8 audit loader entrypoints`).
 
 - [ ] **T9 — Qualify enforcement and failure sensitivity end to end.**
   - Files: guard/engine subprocess integration tests and `evidence/faults/`.
