@@ -111,7 +111,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Verify: child-only breach, registration failure, normal exit vs query error,
     duplicate/reused identity, capacity and no orphan after self-kill. Mutate
     child inclusion and fail-closed behavior; tests must fail before restoring.
-  - Depends on: T3. Commit: pending.
+  - Depends on: T3. Commit: `dac38223` (`spec/model-memory-guard: T5 guard engine inference`).
 
 - [x] **T5 — Attach engine loading and inference to the guard lease.**
   - Files: engine Cargo dependency, `model.rs`, `generate.rs`.
