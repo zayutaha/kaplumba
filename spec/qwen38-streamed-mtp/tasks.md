@@ -204,13 +204,20 @@ recorded and do not satisfy the feature's acceptance.
     all mutations were restored and the final test passed.
   - Commit: `6d5716b9` (`spec/qwen38-streamed-mtp: T3b GPU presence sampler`).
 
-- [ ] **T3c0 — Add the isolated exact speculative-sampling reference.**
+- [x] **T3c0 — Add the isolated exact speculative-sampling reference.**
   - Files: new `qwen38/speculative.rs`, `tests/qwen38_speculative.rs`.
   - Intent: accept proposals with `min(1,p/q)` and draw exact rejection residual
     `max(p-q,0)` from explicit target/proposal distributions.
   - Verify: enumerated small distributions, identical/disjoint support, greedy
     point masses, draw boundaries, invalid/duplicate/non-normalized rows and
     zero residual. CPU reference only; native MTP integration remains T6c.
+  - Outcome: added sparse-distribution validation, `min(1,p/q)` proposal
+    acceptance, and normalized positive `p-q` rejection correction.
+  - Verify: rustfmt passed; `cargo test -p kaplumba-engine --test
+    qwen38_speculative` (4 passed). Reversing the residual to `q-p` made the
+    correction fixture return token 20 instead of target token 10; restored and
+    reran all four tests. Live proposal, RNG, presence-history, and rollback
+    integration remain T6c.
   - Commit: pending.
 
 ## T4 — Correct single-position Qwen primitives

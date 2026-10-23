@@ -94,7 +94,16 @@
 - T6c is split: T3c0 will implement and test only the explicit-distribution CPU
   accept/correct reference; proposal generation, speculative state history, and
   rollback integration remain gated on the native MTP tasks. Amendment commit:
-  pending.
+  `5f438a9f45a4dd2134a3108d074e8b1feca7abb9`.
+- T3c0 speculative sampling reference: `qwen38/speculative.rs` accepts with
+  `min(1,p(y)/q(y))`, then on rejection samples the normalized positive
+  `max(p-q,0)` residual. It takes explicit draws so deterministic fixtures can
+  check thresholds and correction without coupling to a particular RNG stream.
+  Sparse rows are checked for duplicate IDs, invalid masses, normalization and
+  proposal support. Four tests cover threshold, correction, point-mass greedy,
+  identical distributions and malformed inputs. Reversing residual subtraction
+  made the first correction return 20 instead of 10; restored. No model or GPU
+  was loaded. Task commit: pending.
 - T1c0 reference: `qwen38/reference.rs` implements per-stream centered RMS
   scaling, BF16 residual writes, `2*sigmoid(logit/hc_count)`, and gated stream
   mean. Formula comparison sources in Apache-2.0 `reference/omlx`:

@@ -6,4 +6,5 @@
 pub mod config;
 pub mod reference;
 pub mod sampling;
+pub mod speculative;
 pub mod tokenizer;
