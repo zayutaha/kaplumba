@@ -51,7 +51,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     The first `--exact` command omitted the module prefix and matched zero tests;
     the corrected command executed one test and observed the expected failure.
     `cargo fmt --package kaplumba-memory-guard -- --check` passes.
-  - Depends on: T0. Commit: pending.
+  - Depends on: T0. Commit: `821124f3` (`spec/model-memory-guard: T1 live footprint sampler`).
 
 - [ ] **T2 — Implement the pure budget and deadline policy.**
   - Files: proposed `policy.rs`, clock/sample interfaces and focused tests.
