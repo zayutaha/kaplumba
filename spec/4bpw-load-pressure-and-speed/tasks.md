@@ -305,13 +305,16 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
 
 ## Amended future tasks — all implementation pending
 
-- [ ] **PF1 — Probe real capacity and scratch savings.** Files: a new ignored
+- [x] **PF1 — Probe real capacity and scratch savings.** Files: a new ignored
   crates/engine/tests/load_speed_memory_preflight.rs, evidence/preflight/pf1,
   and notes. Use real Metal buffers without model weights; walk both context
   ceilings at full KV geometry, check actual byte lengths and migrated content,
   then measure 1024-row scratch before/after test-only Q/gate and attended/up
   aliases. Deliberately alter the actual allocation/alias route and require a
   diagnosable failure. Restore, rerun, record savings and commit separately.
+  Passed actual allocation/migration/reset checks; both real-route mutations
+  failed. Measured combined saving 293,728,264 B (not an OS footprint proof).
+  Commit: recorded immediately after this step below.
 
 - [ ] **PF2 — Screen alias exactness on the actual model.** Files: a test-only
   model unit fixture under this spec's probes directory, temporary worktree

@@ -1,0 +1,17 @@
+
+running 1 test
+test actual_capacity_and_scratch_savings ... 
+thread 'actual_capacity_and_scratch_savings' (31151829) panicked at crates/engine/tests/load_speed_memory_preflight.rs:75:5:
+assertion `left == right` failed: Q must share gate owner
+  left: 0x11d200000
+ right: 0x112380000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    actual_capacity_and_scratch_savings
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+

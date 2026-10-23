@@ -1,0 +1,7 @@
+
+running 1 test
+test actual_capacity_and_scratch_savings ... PF1 p32_one_full_bytes=186581940 p20_one_full_bytes=163920000 ten_full_saving=226619400 scratch_before=364990232 scratch_after=297881368 scratch_saving=67108864 combined_saving=293728264
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+

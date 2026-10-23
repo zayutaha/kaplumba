@@ -1509,3 +1509,37 @@ D1 amendment documentation commit: 0921fe75. The checklist now records that
 commit; only the documentation/research deliverable is complete. AC1–AC5 and
 all future implementation/qualification tasks remain pending. The implementation
 goal remains paused.
+
+### PF1 — bounded real Metal allocation screen (2026-10-23)
+
+Source: detached worktree at `8f3d2097`, dedicated target
+`/private/tmp/kaplumba-preflight-target-20261023`; only the new ignored probe
+was added. No checkpoint loaded and no product policy changed. Exact command:
+
+```sh
+CARGO_TARGET_DIR=/private/tmp/kaplumba-preflight-target-20261023 cargo test -p kaplumba-engine --release --test load_speed_memory_preflight --no-run
+scripts/gpuq status
+scripts/gpuq try -- /private/tmp/kaplumba-preflight-target-20261023/release/deps/load_speed_memory_preflight-410fa59e4ab1c746 --ignored --nocapture --test-threads=1
+```
+
+Actual `MTLBuffer.length()` totals for one full cache: P32 at 20k live positions
+186,581,940 B (22,765 physical slots); P20 163,920,000 B (20,000 slots).
+Ten such layers save 226,619,400 B. Every migrated K/V element and position was
+checked on every 1024-row growth; empty tails, rejected 20,001 growth retaining
+the owner, and reset to 512 passed. This is one cache measured then multiplied
+by ten, not a full-model OS memory measurement.
+
+1024-row Gxma scratch: 364,990,232 → 297,881,368 unique allocated bytes after
+Q=gate and attended=up; actual identities remain disjoint between attention
+input/output. Saving 67,108,864 B; combined 293,728,264 B = 280.1211 MiB.
+Probe calls the actual `decode_partial_elements(32,512)` helper; an initial
+16-split stand-in understated unrelated scratch by 3,158,016 B, corrected
+before the final run. This says nothing yet about safe buffer lifetimes.
+
+Mutation sensitivity: doubling the actual `ensure_capacity` `new_bytes`
+expression in the disposable worktree failed `actual key allocation length`
+(10,240,000 vs 5,120,000). Restored it. Aliasing Q to up instead of gate failed
+`Q must share gate owner`. Restored, rebuilt and reran successfully (0.60 s).
+Logs: `evidence/preflight/pf1/{allocation-mutation,alias-mutation,restored}.txt`.
+Verdict: allocation benefit confirmed; pursue the model exactness screen.
+These savings arise after context/scratch growth, not initial weight locking.
