@@ -69,7 +69,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     Mutating `>` to `>=` failed the equality case; mutating gap `>` to `>=`
     failed the exact-deadline case. Both restored; all 19 tests pass.
     `cargo fmt --package kaplumba-memory-guard -- --check` passes.
-  - Depends on: T1. Commit: pending.
+  - Depends on: T1. Commit: `800191e0` (`spec/model-memory-guard: T2 budget policy`).
 
 - [ ] **T3 — Establish supervisor and process-group ownership.**
   - Files: proposed supervisor executable/bootstrap, process ownership module,
