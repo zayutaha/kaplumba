@@ -586,6 +586,11 @@ impl<'a> ChatSession<'a> {
         self.context_limit
     }
 
+    /// True after the model process guard latches an abort/fatal condition.
+    pub fn memory_guard_stopped(&self) -> bool {
+        self.model.memory_guard_stopped()
+    }
+
     pub fn system_prompt(&self) -> Option<&str> {
         self.system_prompt.as_deref()
     }

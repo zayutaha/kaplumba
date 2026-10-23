@@ -121,7 +121,12 @@ pub fn run(
                 // because early turns are short and unrepresentative.
                 print_turn_rate(&session);
             }
-            Err(error) => println!("error: {error}"),
+            Err(error) => {
+                println!("error: {error}");
+                if session.memory_guard_stopped() {
+                    return Err(error.to_string());
+                }
+            }
         }
     }
     // Session summary, on every exit path: `/exit`, `/quit`, and Ctrl-D all

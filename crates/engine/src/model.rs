@@ -7443,6 +7443,11 @@ impl TextModel {
         check_guard_lease(&self._memory_guard)
     }
 
+    /// Whether the live memory guard has latched an abort/fatal stop.
+    pub fn memory_guard_stopped(&self) -> bool {
+        self._memory_guard.check().is_err()
+    }
+
     pub fn vocab_size(&self) -> usize {
         self.vocab_size
     }

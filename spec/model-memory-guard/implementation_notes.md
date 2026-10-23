@@ -207,3 +207,16 @@
   test). Existing compiler warnings are unrelated kernel/objc dead-code and
   cfg warnings. No model was loaded. The actual Gemma loader/generation path is
   reserved for the requested force-load trial and T9.
+
+## T6 — CLI guard failure behavior
+
+- One-shot generation already returns a `GenerationError` wrapping the engine's
+  distinct `MemoryGuardAborted` text; `run()` unwinds and drops the model before
+  `main` formats the error. Interactive chat previously treated all turn errors
+  as recoverable. Added `ChatSession::memory_guard_stopped` and now returns the
+  trip error from chat after printing it once, so the caller drops the model
+  rather than accepting another turn.
+- Validation: `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-cli`;
+  25 passed. No model or GPU load occurred. The first run caught a duplicated
+  temporary `memory_guard_stopped` method during editing; removed the duplicate
+  and reran the package tests successfully.

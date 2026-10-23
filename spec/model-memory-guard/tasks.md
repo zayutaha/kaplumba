@@ -128,13 +128,18 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     for the Gemma/T9 runs; no model was loaded for this task.
   - Depends on: T3. Commit: pending.
 
-- [ ] **T6 — Integrate CLI guard status and exit reporting.**
+- [x] **T6 — Integrate CLI guard status and exit reporting.**
   - Files: CLI startup/chat/serve/report and CLI/PTY tests.
   - Intent: ordinary CLI invocation starts the guard before model work and
     reports cap/abort outcome while preserving existing IO/signal behavior.
   - Verify: one-shot/chat/benchmark/serve, piped input, PTY, Ctrl-C, GPU busy
     75, distinct budget/monitor errors and normal output identity. No runtime
     option raises/disables the cap.
+  - Outcome: one-shot generation already propagates engine guard errors through
+    `main`; interactive chat now exits on a guard trip instead of prompting
+    again. Session exposes the trip state without violating its model borrow.
+    `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-cli`
+    passed 25 tests. No model run occurred.
   - Depends on: T5. Commit: pending.
 
 - [ ] **T7 — Integrate server model-owner failure/unload lifecycle.**
