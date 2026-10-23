@@ -119,13 +119,23 @@ recorded and do not satisfy the feature's acceptance.
     `cargo test -p kaplumba-engine --lib sampler::tests` (7 passed).
   - Commit: `61b373ff` (`spec/qwen38-streamed-mtp: T3a presence sampler`).
 
-- [ ] **T3b — Encode the same sampling transforms and history on GPU.**
+- [x] **T3b — Encode the same sampling transforms and history on GPU.**
   - Files: `qwen38/sampling.rs`, new Qwen sampling Metal kernels/bindings.
   - Intent: bounded membership state and .7/.80/20/1.5 transforms without a
     full-logit host round trip in normal generation.
   - Verify: GPU/CPU transformed logits/distributions, membership reset and prefix
     boundaries; deliberately alter the active presence branch. Depends on T3a.
-  - Commit: pending.
+  - Outcome: added lazily constructed Qwen-only Metal kernels for presence-aware
+    top-k, reply-local bitmap clear, and token membership update. The Metal test
+    matches the CPU top-k order and sampled token for a seeded fp16 fixture and
+    confirms reset, generated-prefix seeding, and post-draw membership update.
+    The Qwen pipelines are not built by Gemma's shared `ElementKernels` setup.
+  - Verify: `rustfmt --edition 2024 --check` on the touched Rust files;
+    `cargo test -p kaplumba-kernels --test qwen_sampling_presence` (1 GPU test
+    passed). Inverting presence subtraction, breaking bitmap update, and breaking
+    bitmap clear each made the active test fail with a ranked-token/bitmap diff;
+    all mutations were restored and the final test passed.
+  - Commit: pending hash follow-up.
 
 ## T4 — Correct single-position Qwen primitives
 

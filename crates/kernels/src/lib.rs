@@ -4,6 +4,7 @@ pub mod encoder;
 pub mod exl3;
 pub mod linear;
 pub mod pipeline_audit;
+pub mod qwen_sampling;
 pub mod sweep;
 
 /// Is the element kernel named `role` ablated out by `KAPLUMBA_ABLATE`?
