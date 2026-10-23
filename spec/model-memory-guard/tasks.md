@@ -140,7 +140,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     again. Session exposes the trip state without violating its model borrow.
     `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-cli`
     passed 25 tests. No model run occurred.
-  - Depends on: T5. Commit: pending.
+  - Depends on: T5. Commit: `a854e7ac` (`spec/model-memory-guard: T6 exit CLI on guard trip`).
 
 - [ ] **T7 — Integrate server model-owner failure/unload lifecycle.**
   - Files: server `worker.rs` and existing status/error bridges as required;
