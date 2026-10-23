@@ -61,7 +61,16 @@ recorded and do not satisfy the feature's acceptance.
     Depends on T1a; use standalone CPU tokenization before runtime integration.
   - Commit: pending.
 
-- [ ] **T1c — Establish independent Rust semantic fixtures.**
+- [ ] **T1c0 — Establish the synthetic four-stream HC scalar oracle.**
+  - Files: new `qwen38/reference.rs`, `tests/qwen38_reference.rs`.
+  - Intent: encode grouped RMS normalization, residual writes, sigmoid injection
+    weights and stream collapse for synthetic BF16 values.
+  - Verify: distinct per-stream fixtures, zero/large gates, invalid geometry,
+    BF16 boundaries and direct formula fixtures. This is a scalar oracle only;
+    real tensor semantics remain gated on T1c/D2.
+  - Commit: pending.
+
+- [ ] **T1c — Establish checkpoint-backed independent semantic fixtures.**
   - Files: new `qwen38/reference.rs`, `tests/qwen38_reference.rs`, fixture data.
   - Intent: independent EXL3 decode and HC/GDN/QSA/PLE/MoE/head fixtures, correct
     native MTP stream/position semantics and patch identity before optimization.
