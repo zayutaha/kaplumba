@@ -302,9 +302,11 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
 
 - [ ] **T19 — Reassess the 20k memory floor and remaining app-owned savings.**
   Files: `crates/engine/src/model.rs`, `crates/engine/src/gpu_cache.rs`,
-  `crates/engine/src/weights.rs`, and new `evidence/t19/` plus the evidence
-  index/notes. Audit the current dirty tree before building; freeze source and
-  binary identities. Replay 20k with `KAPLUMBA_CONTEXT_LIMIT=20000`, then
+  `crates/engine/src/weights.rs`, a reproducible ignored
+  `crates/engine/tests/k4_memory_context_matrix.rs` harness, and new
+  `evidence/t19/` plus the evidence index/notes. Audit the current dirty tree
+  before building; freeze source and binary identities. Replay 20k with
+  `KAPLUMBA_CONTEXT_LIMIT=20000`, then
   compare against the existing default-32,768 T9 matrix. Trace all live
   CPU/Metal allocations at load, ready, 20k prefill, decode, reset and unload,
   and compare exact full-cache capacities, unique mapped/locked pages, KV,
