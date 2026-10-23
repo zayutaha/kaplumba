@@ -1,9 +1,9 @@
 # Qwen3.8 Flash Next: exact streamed EXL3 and native MTP
 
-Status: draft handoff, 2026-10-23. This turn authorizes model acquisition and
-these documents only. No engine, kernel, CLI, server, or UI implementation is
-authorized by this handoff. Implementation and all performance acceptance remain
-pending for the next agent.
+Status: implementation authorized, 2026-10-23. The initial handoff covered model
+acquisition and documentation only. The user has since authorized implementation
+against this spec. Engine, kernel, and text-only CLI work may proceed; server/UI
+work remains out of scope. Performance acceptance remains pending.
 
 ## Goal
 
@@ -25,9 +25,14 @@ chosen checkpoint's computation and existing Gemma behavior.
 - The user reviewed the proposed scope and replaced its thinking-mode settings
   with **Instruct / non-thinking mode** and exactly the parameters below. That
   correction supersedes the earlier proposed temperature=1/top_p=.95 profile.
-- The final instruction was: "just download the model + draft spec I'll get
-  some other agent to impl it". Future tasks below are a plan, not completed or
-  currently authorized implementation work.
+- The initial instruction was: "just download the model + draft spec I'll get
+  some other agent to impl it". The user subsequently authorized implementation
+  in this agent session. The task ledger below is now active implementation work.
+- The user asked implementation to proceed while the model downloads. The earlier
+  partial download was deleted at the user's request; model acquisition is now
+  user-managed and is not a prerequisite for CPU-only and fixture-driven tasks.
+  Any task requiring actual checkpoint bytes or GPU execution must wait until the
+  user-provided download is complete and verified.
 - Qwen and its native MTP are an explicitly requested new workstream. Historical
   Gemma-specific bans on MTP in other specs do not prohibit this workstream and
   are not lifted for Gemma. All standing no-quality-loss, no-KV-quantization,

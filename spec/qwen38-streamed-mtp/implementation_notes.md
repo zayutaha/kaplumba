@@ -12,10 +12,10 @@
 - User reviewed the summary and explicitly replaced thinking-mode defaults with
   Instruct/non-thinking: temperature=.7, top_p=.80, top_k=20, min_p=0,
   presence_penalty=1.5, repetition_penalty=1.0. This correction is binding.
-- Final authorization: "just download the model + draft spec I'll get some
-  other agent to impl it". No product implementation or GPU/model execution
-  occurred in this drafting turn. Do not treat this ledger as authorization to
-  implement; the user assigns that work separately.
+- Initial authorization was limited to download and documentation. The user has
+  now authorized implementation in this session. Implementation must follow the
+  task ledger, preserve Gemma, and stay text-only CLI. The user handles model
+  acquisition; do not restart the deleted transfer or overlap their download.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
@@ -93,46 +93,15 @@ settings; do not inherit defaults by accident.
   for the complete snapshot plus an 8 GiB reserve. This agent deleted no models
   or user data. Recheck before any future derived expert sidecar: the remaining
   space after this download may not hold another roughly 31 GB copy.
-- A three-file resumable curl transfer sustained only around 1-2 MB/s combined.
-  Sixteen HTTP byte ranges did not establish a speed improvement; the connection
-  remains the limiting observation. Do not call the download complete or promise
-  an imminent finish. At this rate it takes many hours.
-- Current worker is detached with parent PID 1, **PID 82714 at launch**. It uses
-  256 MiB ranges, validates each HTTP `Content-Range` before positional writes,
-  persists received offsets/completed ranges, retries interrupted transfers,
-  checks free space, and SHA-256-verifies each complete file before atomic rename.
-  Helpers/logs/state reside in the model directory, not in the Git repository.
-- `.part` files are sparse files with their **final logical sizes** reserved.
-  `ls -lh` does not measure progress; use the JSON state/actual allocated blocks.
-  Source file names appear only after full-file verification. Completed snapshot
-  receipt requires `completedAt` and all 23 verified entries.
-
-Check the running worker without starting a second writer:
-
-```sh
-MODEL_DIR="$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4"
-cat "$MODEL_DIR/kaplumba-download.pid"
-cat "$MODEL_DIR/kaplumba-download-state.json"
-tail -10 "$MODEL_DIR/kaplumba-download.log"
-```
-
-If and only if the recorded worker is no longer running, resume in the
-foreground (interruptions preserve the source and range state):
-
-```sh
-node "$MODEL_DIR/kaplumba-download.mjs"
-```
-
-Do not run a second downloader against the same `.part` files. The PID is a
-launch observation, not a permanent assertion that the worker is alive. Check
-the command/path and progress timestamp before resuming. If the source manifest
-or range state is corrupted, preserve it for diagnosis rather than blindly
-trusting the final logical file size.
-
-At the last pre-validation observation (2026-10-23 02:45:15 UTC), 926,188,024
-bytes were present (1.47%), 17/23 upstream files had verified, and all six large
-files were still incomplete. This is an acquisition inventory, not test coverage.
-The live JSON is authoritative for later progress; D2 stays unchecked.
+- The detached 16-range transfer (PID 82714) reached 5,033,213,589 bytes
+  (8.01%) at 2026-10-23 03:06:15 UTC. The user then explicitly requested its
+  deletion. I stopped the process and removed the dedicated partial model
+  directory, including range state and helper scripts. No model files remain from
+  that transfer. D2 is pending until the user-provided snapshot is verified.
+- The user can download to the pinned destination listed above. Do not start a
+  second writer or inspect `.part` sizes as progress. Verify the pinned source
+  revision, every file hash and size, and absence of partial files before any
+  task that needs actual checkpoint bytes. No GPU/model run has been made.
 
 ## Existing repository and reference constraints
 
@@ -140,8 +109,9 @@ Initial repository HEAD: `894a27d4` (`docs: record speed probe limits`). Existin
 unrelated modifications included CLI args, engine admission/model, attention and
 weight-residency tests, K4 prefill shader, server API/assets/worker, and the
 4bpw-long-context-ttft ledger. `scratch/` and prefill research results were
-already untracked. Do not stage/revert these. The next agent needs an isolated
-worktree and its own `CARGO_TARGET_DIR` before implementation.
+already untracked. Do not stage/revert these. Keep commits scoped to this spec's
+task; do not stage unrelated changes. Give any isolated build a task-specific
+`CARGO_TARGET_DIR`.
 
 Observed environment: Darwin 27.0.0 arm64 T6041; Xcode 27.1 / 27A9275; user target
 is 24 GiB unified memory, M4 Pro 20 GPU cores. System curl is 8.7.1. No model was

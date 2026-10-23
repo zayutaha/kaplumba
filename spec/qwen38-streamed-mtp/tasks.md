@@ -1,8 +1,9 @@
 # Task ledger: Qwen38 streamed native MTP
 
-Current authorization: documentation + pinned model download only. The user will
-assign implementation to another agent. D1/D2 are delivery tasks; all T tasks
-are future implementation and remain unchecked until implemented and verified.
+Current authorization: implementation of this spec is authorized. The user is
+handling model acquisition; the partial download previously started here was
+deleted at the user's request. D1 is complete, D2 remains pending until a full
+verified snapshot is available, and T tasks are active implementation work.
 
 After every task: run its focused checks and relevant regressions, deliberately
 sabotage the actual branch before claiming test coverage, restore it, immediately
@@ -26,7 +27,7 @@ recorded and do not satisfy the feature's acceptance.
   - Commit: `2a426d7ecaf5c59bae9f470b57f4a33e80565ece`; this ledger follow-up
     records the resulting documentation commit.
 
-- [ ] **D2 — Complete and verify the immutable model download.**
+- [ ] **D2 — Verify the user-provided immutable model download.**
   - Files: model directory outside the repository; this ledger and notes for the
     receipt/status. No project downloader or product source change.
   - Intent: acquire all 23 files / 62,815,131,785 bytes at revision
@@ -35,8 +36,8 @@ recorded and do not satisfy the feature's acceptance.
     files, manifest completion timestamp, and a final independent inventory.
     Confirm the verifier diagnoses an intentionally wrong expected digest on a
     small fixture before claiming its corruption coverage. Do not load a model.
-  - Progress: detached resumable transfer started; large files are incomplete.
-    Exact status/resume instructions are in `implementation_notes.md`.
+  - Progress: the partial transfer was deleted at the user's request. The user
+    is handling acquisition; verify the destination only after they finish.
   - Commit: pending; background transfer initiation is not download completion.
 
 ## T1 — Provenance, workloads and independent semantics

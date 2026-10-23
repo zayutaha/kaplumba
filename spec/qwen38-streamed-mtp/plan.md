@@ -1,7 +1,9 @@
 # Plan: Qwen backend, exact expert streaming, and native MTP on M4 Pro
 
-This is a future implementation plan. The current delivery changes documents
-only and downloads the pinned snapshot; no product implementation has begun.
+Implementation is authorized against this plan. The initial delivery changed
+documents only; the user has since authorized product work. The user is handling
+the pinned checkpoint download. Tasks that require its local bytes or GPU access
+must wait for a verified snapshot; independent CPU and fixture work can proceed.
 
 ## Architecture and data flow
 
