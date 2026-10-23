@@ -100,7 +100,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     pass. One parallel run exposed a flaky pre-existing assertion that lifetime
     peak is always >= a concurrent current-footprint sample; the isolated and
     serial reruns passed. No Gemma/model was loaded in T3.
-  - Depends on: T1/T2/D1. Commit: pending.
+  - Depends on: T1/T2/D1. Commit: `8c160359` (`spec/model-memory-guard: T3 in-process monitor runtime`).
   - Depends on: T1/T2/D1. Commit: pending.
 
 - [ ] **T4 — Track model-owned helper processes fail-closed.**
