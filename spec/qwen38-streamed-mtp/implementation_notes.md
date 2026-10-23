@@ -50,6 +50,13 @@
   ones retained an extra ranked token. Each mutation was restored and the final
   test passed. No checkpoint was loaded; no throughput claim is made.
   Task commit: `6d5716b9` (`spec/qwen38-streamed-mtp: T3b GPU presence sampler`).
+- T2a can proceed without the shard download. The pinned upstream `config.json`
+  was read directly from revision `65c895314393431c09050b2e04e250836b3a6eb4`;
+  SHA-256: `d4a35225fc5236c8a2d64d01fd273f2f41192be5ff43e5c50ef1ef50e28ccda2`.
+  It identifies `qwen4_exp` / `qwen4_exp_text`, 48 layers (36 linear-attention,
+  12 full-attention), hc_count=4, hidden=2560, hc_lowrank=320, vocab=248320,
+  and MUL1 EXL3 summary bits=2.05/head_bits=4. T2a uses only these config fields;
+  actual tensor shapes, offsets and rates remain T2b after the full snapshot.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger

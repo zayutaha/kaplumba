@@ -72,12 +72,14 @@ recorded and do not satisfy the feature's acceptance.
 
 ## T2 — Qwen metadata and tokenizer boundary
 
-- [ ] **T2a — Add Qwen-specific configuration and tensor selection.**
-  - Files: new `qwen38/mod.rs`, `qwen38/config.rs`; `lib.rs` export.
+- [ ] **T2a — Add the Qwen-specific configuration boundary.**
+  - Files: new `qwen38/config.rs`; `lib.rs` export; pinned config fixture/tests.
   - Intent: validate `qwen4_exp` geometry/layer types/token IDs separately from
-    Gemma; read summary 2.05 as metadata, not a module kernel rate.
-  - Verify: actual config plus malformed/missing/mismatched geometry, unsupported
-    models and accidental Gemma admission. Depends on T1a/T1c.
+    Gemma; read summary 2.05 as metadata, not a module kernel rate. This metadata
+    task is independent of model shard acquisition and T1 tensor semantics.
+  - Verify: pinned config fixture plus malformed/missing/mismatched geometry,
+    unsupported models and accidental Gemma admission. The full immutable
+    revision is pinned here; T2b verifies its tensor inventory after D2.
   - Commit: pending.
 
 - [ ] **T2b — Build immutable Qwen tensor and byte-budget descriptors.**
