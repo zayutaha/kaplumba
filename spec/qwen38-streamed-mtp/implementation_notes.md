@@ -16,6 +16,10 @@
   now authorized implementation in this session. Implementation must follow the
   task ledger, preserve Gemma, and stay text-only CLI. The user handles model
   acquisition; do not restart the deleted transfer or overlap their download.
+- Scope amendment was committed as `4d4db3ea` (`spec/qwen38-streamed-mtp:
+  authorize implementation`). The pinned model directory was absent when checked.
+  To make useful progress without the model, T3a's synthetic-input CPU semantics
+  are explicitly independent of D2/T1/T2; no model or throughput claim is made.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger

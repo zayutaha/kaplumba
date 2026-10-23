@@ -105,7 +105,9 @@ recorded and do not satisfy the feature's acceptance.
     penalized argmax, filtering order, validation, explicit RNG/proposal contract.
   - Verify: prompt-only token, first/repeated occurrence, penalty once versus
     frequency, ties, invalid/NaN settings, full support, neutral parameters and
-    unmodified Gemma defaults. Depends on T1c/T2c.
+    unmodified Gemma defaults. CPU semantics use synthetic logits and token IDs,
+    so this task can proceed before D2/T1/T2; tokenizer and target integration
+    remain later tasks.
   - Commit: pending.
 
 - [ ] **T3b — Encode the same sampling transforms and history on GPU.**

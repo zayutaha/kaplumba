@@ -217,11 +217,12 @@ format or a predictor used to train on the qualification prompts.
 
 ## Sequencing, dependencies and time budget
 
-`D1/D2 -> T1 -> T2 -> T3/T4 -> T5 -> T6 -> T7/T8/T9 -> T10` in `tasks.md`.
-Only independent CPU work may overlap a model run; all model instances are
-serialized. Implement one checklist task at a time, verify, update notes/status
-immediately and commit. Use explicit file ownership if later authorized agents
-work in parallel. No parallel agents are part of this drafting turn.
+The sampling CPU contract (T3a) is independent and may proceed using synthetic
+logits/token IDs while D2 is pending. Other work follows `D2 -> T1 -> T2 ->
+T3b/T4 -> T5 -> T6 -> T7/T8/T9 -> T10` in `tasks.md`. Only independent CPU work
+may overlap a model run; all model instances are serialized. Implement one
+checklist task at a time, verify, update notes/status immediately and commit.
+Use explicit file ownership if later authorized agents work in parallel.
 
 The first decisive evidence is serial correctness plus a real M4 native-MTP
 round cost/yield inventory. Replay with recorded real routes/state can isolate
