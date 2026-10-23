@@ -220,3 +220,20 @@
   25 passed. No model or GPU load occurred. The first run caught a duplicated
   temporary `memory_guard_stopped` method during editing; removed the duplicate
   and reran the package tests successfully.
+
+## T7 — Server owner unload after guard trip
+
+- Added a default `EngineExecutor::stop_worker_after_current_run` hook. The
+  model owner now uses `recv_timeout(50 ms)` while idle and checks the hook after
+  validation and execution. `KaplumbaChatExecutor` reports its `TextModel`
+  guard state. On trip, the worker records `model memory guard stopped the
+  worker; reload required`, rejects later requests, exits its owner loop and
+  drops the executor/model on the correct thread. A trip during active inference
+  is surfaced as a run error before owner teardown.
+- Added a fake executor test that latches stop while idle and verifies executor
+  Drop, status change and later submit rejection. Focused test passed; full
+  `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-server`
+  passed 37 tests. No Gemma/model load occurred.
+- The one server owner now wakes at most every 50 ms while idle to observe guard
+  state. During a run there is no extra per-token worker polling; engine safe
+  points check the guard directly.

@@ -13,7 +13,9 @@ use kaplumba_engine::config::{load_config, load_generation_config, load_quantiza
 use kaplumba_engine::sampler::{AdvancedSamplerConfig, SamplerConfig};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvError, SyncSender, TryRecvError, TrySendError};
+use std::sync::mpsc::{
+    self, Receiver, RecvError, RecvTimeoutError, SyncSender, TryRecvError, TrySendError,
+};
 use std::sync::{Arc, Mutex, RwLock};
 use std::thread::{self, JoinHandle};
 use thiserror::Error;
@@ -57,6 +59,12 @@ pub trait EngineExecutor<Request, Event, Response>: 'static {
     /// fields before the caller commits durable run admission.
     fn validate(&mut self, _request: &mut Request) -> Result<(), WorkerError> {
         Ok(())
+    }
+
+    /// Return true when the owner thread must drop this executor after the
+    /// current run, for example after the memory guard requests model unload.
+    fn stop_worker_after_current_run(&self) -> bool {
+        false
     }
 
     fn execute(
@@ -161,12 +169,39 @@ where
                     }
                 };
 
-                while let Ok(message) = receiver.recv() {
+                loop {
+                    let message = match receiver.recv_timeout(std::time::Duration::from_millis(50))
+                    {
+                        Ok(message) => message,
+                        Err(RecvTimeoutError::Timeout) => {
+                            if executor.stop_worker_after_current_run() {
+                                if let Ok(mut state) = status_for_thread.0.write() {
+                                    *state = Err(
+                                        "model memory guard stopped the worker; reload required"
+                                            .into(),
+                                    );
+                                }
+                                break;
+                            }
+                            continue;
+                        }
+                        Err(RecvTimeoutError::Disconnected) => break,
+                    };
                     match message {
                         Message::Shutdown => break,
                         Message::Validate(mut request, reply) => {
                             let result = executor.validate(&mut request).map(|()| request);
+                            let stop_worker = executor.stop_worker_after_current_run();
                             let _ = reply.send(result);
+                            if stop_worker {
+                                if let Ok(mut state) = status_for_thread.0.write() {
+                                    *state = Err(
+                                        "model memory guard stopped the worker; reload required"
+                                            .into(),
+                                    );
+                                }
+                                break;
+                            }
                         }
                         Message::Run(run) => {
                             let result = if run.cancelled.load(Ordering::Acquire) {
@@ -185,11 +220,21 @@ where
                                 };
                                 executor.execute(run.request, &run.cancelled, &mut emit)
                             };
+                            let stop_worker = executor.stop_worker_after_current_run();
                             let _ = run.done.send(result);
                             if let Ok(mut cancel) = cancel_for_thread.lock() {
                                 *cancel = None;
                             }
                             active_for_thread.store(false, Ordering::Release);
+                            if stop_worker {
+                                if let Ok(mut state) = status_for_thread.0.write() {
+                                    *state = Err(
+                                        "model memory guard stopped the worker; reload required"
+                                            .into(),
+                                    );
+                                }
+                                break;
+                            }
                         }
                         Message::Swap(new_factory, reply) => {
                             drop(executor);
@@ -530,6 +575,10 @@ fn can_reuse_chat_cache(
 impl EngineExecutor<EngineRunRequest, kaplumba_chat_protocol::WorkerEvent, RunSummary>
     for KaplumbaChatExecutor
 {
+    fn stop_worker_after_current_run(&self) -> bool {
+        self.model.memory_guard_stopped()
+    }
+
     fn validate(&mut self, request: &mut EngineRunRequest) -> Result<(), WorkerError> {
         let messages = &mut request.chat.messages;
         if messages.len() < 2 || messages.len() % 2 != 0 {
@@ -1015,6 +1064,32 @@ mod tests {
         })
     }
 
+    struct GuardStopExecutor {
+        stop: Arc<AtomicBool>,
+        dropped: Arc<AtomicBool>,
+    }
+
+    impl Drop for GuardStopExecutor {
+        fn drop(&mut self) {
+            self.dropped.store(true, Ordering::Release);
+        }
+    }
+
+    impl EngineExecutor<(), (), ()> for GuardStopExecutor {
+        fn stop_worker_after_current_run(&self) -> bool {
+            self.stop.load(Ordering::Acquire)
+        }
+
+        fn execute(
+            &mut self,
+            (): (),
+            _cancelled: &AtomicBool,
+            _emit: &mut dyn FnMut(()) -> Result<(), WorkerError>,
+        ) -> Result<(), WorkerError> {
+            Ok(())
+        }
+    }
+
     fn wait_for_status<Request: Send + 'static, Event: Send + 'static, Response: Send + 'static>(
         worker: &EngineWorker<Request, Event, Response>,
     ) {
@@ -1037,6 +1112,43 @@ mod tests {
         let run = worker.submit(()).unwrap();
         assert_eq!(run.recv_event().unwrap(), 7);
         assert_ne!(run.finish().unwrap(), caller);
+        worker.shutdown();
+    }
+
+    #[test]
+    fn idle_guard_trip_drops_executor_and_marks_worker_unavailable() {
+        let stop = Arc::new(AtomicBool::new(false));
+        let dropped = Arc::new(AtomicBool::new(false));
+        let stop_for_factory = stop.clone();
+        let dropped_for_factory = dropped.clone();
+        let worker = EngineWorker::<(), (), ()>::start(move || {
+            Ok((
+                Box::new(GuardStopExecutor {
+                    stop: stop_for_factory,
+                    dropped: dropped_for_factory,
+                }),
+                model_status(ModelState::Ready),
+            ))
+        });
+        wait_for_status(&worker);
+        stop.store(true, Ordering::Release);
+
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        loop {
+            if dropped.load(Ordering::Acquire) {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "executor was not unloaded"
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            worker.status().snapshot().unwrap_err(),
+            "model memory guard stopped the worker; reload required"
+        );
+        assert!(matches!(worker.submit(()), Err(WorkerError::Model(_))));
         worker.shutdown();
     }
 

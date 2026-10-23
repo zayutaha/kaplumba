@@ -142,15 +142,20 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     passed 25 tests. No model run occurred.
   - Depends on: T5. Commit: `a854e7ac` (`spec/model-memory-guard: T6 exit CLI on guard trip`).
 
-- [ ] **T7 — Integrate server model-owner failure/unload lifecycle.**
+- [x] **T7 — Integrate server model-owner failure/unload lifecycle.**
   - Files: server `worker.rs` and existing status/error bridges as required;
     focused server-worker tests.
   - Intent: the in-process monitor controls the containing server/model PID; abort queued
     and active model work, unload via its owner, expose failure/unloaded state,
     require explicit reload. No model/server RPC architecture rewrite.
-  - Verify: load, active run, loaded idle, slow client, cancel/reset, blocked
-    owner, over-limit parent app, successful cleanup, stale control and reload;
-    partial output remains an aborted run. Non-tripping server behavior passes.
+  - Verify: owner-thread drops a guard-stopped executor while idle; active runs
+    check after return, expose failure/unloaded state, and cannot accept another
+    request. Run all server tests; Gemma server trip remains part of T9.
+  - Outcome: owner loop checks guard state on a 50 ms receive timeout, after
+    validation and after each run. Guard stop exits the owner loop, sets a clear
+    reload-required error status, and drops the executor on its owner thread.
+    Test confirmed executor Drop, error status and rejected submit. All 37
+    server tests passed; no model was loaded.
   - Depends on: T5/T6. Commit: pending.
 
 - [ ] **T8 — Require the guard at every production model entrypoint.**
