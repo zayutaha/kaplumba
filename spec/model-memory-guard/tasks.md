@@ -33,7 +33,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Outcome: live guard remains independent from host usage; existing
     force-load may enter the stress test but cannot bypass the live cap. Audited
     current loader, CLI, server owner and GPU lock. No product code changed.
-  - Depends on: D0. Commit: recorded in the immediate T0 ledger follow-up.
+  - Depends on: D0. Commit: `b26d6a9f` (`spec/model-memory-guard: T0 preserve admission policy`).
 
 - [ ] **T1 — Implement and validate the macOS process sampler.**
   - Files: proposed guard crate Cargo file, `platform.rs`, sampler tests;
