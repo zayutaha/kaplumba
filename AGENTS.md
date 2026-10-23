@@ -164,8 +164,8 @@ one**, not the agent one:
 
 - **Only ONE agent may load the model at a time.** Two concurrent model
   instances exceed physical memory and invalidate every benchmark (AGENTS.md
-  §10). Every agent that runs the binary must go through `scripts/gpuq try --`
-  and treat exit **75** as "GPU busy, do the non-GPU work, retry later".
+  §10). Run the binary directly; do not gate it on `gpuq` availability or wrap
+  it in `scripts/gpuq`. The engine's own lock serializes model processes.
   Compute-bound work (writing kernels, reading code, editing, unit tests that
   do not load the model) is **not** restricted — run as many of those as
   useful.
@@ -253,13 +253,11 @@ and a collapse to ~1.4 tok/s (`crates/engine/src/weights.rs:1217`). It also
 invalidates every benchmark, because two instances fight for bandwidth and page
 residency.
 
-### 10.1 Use `scripts/gpuq`, and do not block by default
+### 10.1 Load directly; do not gate on `gpuq`
 
-| command | behaviour | when to use it |
-|---|---|---|
-| `scripts/gpuq status` | instant; prints holder, queue depth, and available memory for visibility | before anything that will load the model |
-| `scripts/gpuq try -- <cmd>` | runs the command; **the engine** decides. Exits **75** immediately if the GPU is busy | **the default.** Do analysis, then retry |
-| `scripts/gpuq run -- <cmd>` | same, but the engine blocks until free (use only when there is nothing else to do) | deliberate queueing |
+`gpuq status` may be used for diagnostics, but its available-memory reading is
+not a load gate. Start model processes directly, without `gpuq try` or `gpuq run`;
+the engine's lock is the only model-process serialization mechanism.
 
 **`gpuq` takes no lock, and never may.** The engine is the sole lock owner
 (`crates/engine/src/gpu_lock.rs`, called from `load_from_dir`). An earlier
@@ -270,19 +268,18 @@ parent. It presented as "gpuq try -- kaplumba hangs forever while gpuq try --
 echo works", because `echo` does not lock and `kaplumba` does. If you are
 tempted to add a lock here, do not.
 
-**Never sit in a 30-minute blocking call.** A `run` that blocks for twenty
-minutes has wasted twenty minutes: it cannot report, and it cannot do the work
-that would have been useful meanwhile. Prefer `try` in a loop around
-*productive* work, not around `sleep`.
+**Never wait on a `gpuq` queue.** Launch directly; if another process owns the
+engine lock, the engine returns exit 75. Continue non-model work and retry the
+model run later.
 
 ### 10.2 The rules
 
-1. **Check `gpuq status` before every model run.** Available-memory warnings do
-   not block model loading: always use the force-load path, regardless of host
-   memory or swap. The live per-process 18 GiB memory guard remains mandatory
-   and cannot be disabled. `gpuq` still serializes model runs; use `try` and
-   treat exit 75 as GPU busy. The status memory figure reads `top`, not
-   `vm_stat` (see §10.3).
+1. **Load directly, regardless of available-memory readings.** Do not check
+   `gpuq status` as a prerequisite and do not wrap the run in `gpuq`. Always
+   use the force-load path regardless of host memory or swap. The live
+   per-process 18 GiB memory guard remains mandatory and cannot be disabled.
+   The engine lock serializes model runs; treat its exit 75 as busy. The
+   `gpuq` status memory figure reads `top`, not `vm_stat` (see §10.3).
 2. **One model process at a time, always.** The engine enforces this with a
    kernel `flock`, so it holds even when `gpuq` is bypassed — a stray direct run
    from a worktree is exactly the case that once held 11 GiB invisibly. A second
