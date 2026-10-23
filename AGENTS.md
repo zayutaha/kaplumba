@@ -257,7 +257,7 @@ residency.
 
 | command | behaviour | when to use it |
 |---|---|---|
-| `scripts/gpuq status` | instant; prints holder, queue depth, available memory, and warns below the ~14 GiB a load needs | before anything that will load the model |
+| `scripts/gpuq status` | instant; prints holder, queue depth, and available memory for visibility | before anything that will load the model |
 | `scripts/gpuq try -- <cmd>` | runs the command; **the engine** decides. Exits **75** immediately if the GPU is busy | **the default.** Do analysis, then retry |
 | `scripts/gpuq run -- <cmd>` | same, but the engine blocks until free (use only when there is nothing else to do) | deliberate queueing |
 
@@ -277,8 +277,12 @@ that would have been useful meanwhile. Prefer `try` in a loop around
 
 ### 10.2 The rules
 
-1. **Check `gpuq status` before every model run.** Only act on its warning if it
-   reports under 14 GiB *available*; it reads `top`, not `vm_stat` (see §10.3).
+1. **Check `gpuq status` before every model run.** Available-memory warnings do
+   not block model loading: always use the force-load path, regardless of host
+   memory or swap. The live per-process 18 GiB memory guard remains mandatory
+   and cannot be disabled. `gpuq` still serializes model runs; use `try` and
+   treat exit 75 as GPU busy. The status memory figure reads `top`, not
+   `vm_stat` (see §10.3).
 2. **One model process at a time, always.** The engine enforces this with a
    kernel `flock`, so it holds even when `gpuq` is bypassed — a stray direct run
    from a worktree is exactly the case that once held 11 GiB invisibly. A second
