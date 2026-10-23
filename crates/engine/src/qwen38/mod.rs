@@ -1,0 +1,6 @@
+//! Isolated Qwen3.8-Flash-Next support.
+//!
+//! This backend deliberately does not widen Gemma-specific model validation or
+//! change the existing Gemma sampler defaults.
+
+pub mod sampling;

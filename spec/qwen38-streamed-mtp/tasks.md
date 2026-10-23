@@ -99,7 +99,7 @@ recorded and do not satisfy the feature's acceptance.
 
 ## T3 — Requested sampling, including presence penalty
 
-- [ ] **T3a — Define the isolated Qwen sampling profile and CPU semantics.**
+- [x] **T3a — Define the isolated Qwen sampling profile and CPU semantics.**
   - Files: new `qwen38/sampling.rs`, `tests/qwen38_sampling.rs`.
   - Intent: exact Instruct defaults, presence on generated tokens only, greedy
     penalized argmax, filtering order, validation, explicit RNG/proposal contract.
@@ -108,7 +108,16 @@ recorded and do not satisfy the feature's acceptance.
     unmodified Gemma defaults. CPU semantics use synthetic logits and token IDs,
     so this task can proceed before D2/T1/T2; tokenizer and target integration
     remain later tasks.
-  - Commit: pending.
+  - Outcome: added an isolated Qwen profile/sampler, one-time generated-prefix
+    presence subtraction, greedy point mass, and normalized filtered target
+    distribution. Eight integration cases cover settings, ties, support,
+    repetition, invalid inputs and fixed-seed replay. The test failed as expected
+    when the active membership branch was deliberately inverted; observed output
+    was `[1.0, 2.0, -1.0]` instead of `[2.5, 2.0, -2.5]`.
+  - Verify: `rustfmt --edition 2024 --check` on the four touched Rust files;
+    `cargo test -p kaplumba-engine --test qwen38_sampling` (8 passed);
+    `cargo test -p kaplumba-engine --lib sampler::tests` (7 passed).
+  - Commit: pending hash follow-up.
 
 - [ ] **T3b — Encode the same sampling transforms and history on GPU.**
   - Files: `qwen38/sampling.rs`, new Qwen sampling Metal kernels/bindings.

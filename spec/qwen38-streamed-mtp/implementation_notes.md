@@ -20,6 +20,18 @@
   authorize implementation`). The pinned model directory was absent when checked.
   To make useful progress without the model, T3a's synthetic-input CPU semantics
   are explicitly independent of D2/T1/T2; no model or throughput claim is made.
+- T3a adds `crates/engine/src/qwen38/sampling.rs`, exported through
+  `qwen38/mod.rs`. It wraps existing sampler primitives to keep the Qwen defaults
+  separate from Gemma, applies presence subtraction once per distinct generated
+  token before temperature/filtering, and exposes both target distributions and
+  seeded draws for later MTP work. Callers must pass generated reply history only;
+  prompt IDs are excluded by the API contract. Greedy uses temperature 0 after
+  penalties and returns a point mass. No GPU or checkpoint was needed.
+- T3a verification: 8/8 focused integration tests passed; 7 existing sampler
+  unit tests passed. Before reporting coverage, inverting the membership branch
+  caused `presence_is_once_per_generated_token_and_does_not_include_prompt_history`
+  to fail with `[1.0, 2.0, -1.0]` vs expected `[2.5, 2.0, -2.5]`; the branch was
+  restored and the full focused suite passed again. Rustfmt check passed.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
