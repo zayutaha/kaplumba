@@ -254,3 +254,12 @@ demand or irreducible model state, report that constraint precisely rather
 than claiming a swap fix. Independently, requalify the existing exact Direct-A
 long-prefill route under complete hot locks and actual chat/TTFT timing before
 considering a production default. No approximate arithmetic is authorized.
+
+The installed 4-bpw default context ceiling is 32,768 tokens. A 20,000-token
+acceptance run must explicitly set `KAPLUMBA_CONTEXT_LIMIT=20000` before
+loading; this keeps the existing default intact while making the requested
+capacity visible to admission and KV growth. Compare that configuration with
+the 32,768 default to determine whether the earlier 20k matrix paid for a
+larger KV capacity than the stated workload. This only affects KV after
+prefill/growth and cannot be presented as a fix for startup pressure caused by
+the locked weights and desktop workload.

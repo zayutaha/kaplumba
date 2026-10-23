@@ -304,10 +304,13 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   Files: `crates/engine/src/model.rs`, `crates/engine/src/gpu_cache.rs`,
   `crates/engine/src/weights.rs`, and new `evidence/t19/` plus the evidence
   index/notes. Audit the current dirty tree before building; freeze source and
-  binary identities. Trace all live CPU/Metal allocations at load, ready, 20k
-  prefill, decode, reset and unload, and compare unique mapped/locked pages,
-  KV, scratch and transition allocations with independent OS pressure and swap
-  deltas. Identify and implement only a remaining app-owned reduction that
+  binary identities. Replay 20k with `KAPLUMBA_CONTEXT_LIMIT=20000`, then
+  compare against the existing default-32,768 T9 matrix. Trace all live
+  CPU/Metal allocations at load, ready, 20k prefill, decode, reset and unload,
+  and compare exact full-cache capacities, unique mapped/locked pages, KV,
+  scratch and transition allocations with independent OS pressure and swap
+  deltas. Distinguish startup weight pressure (unchanged by context) from
+  long-turn KV. Identify and implement only a remaining app-owned reduction that
   preserves 20k semantics, FP16 KV, exact logits and full hot locks. If none is
   feasible, record a source-backed lower bound and desktop demand with AC1
   explicitly unmet. Tests: existing allocation/lifecycle regressions plus any

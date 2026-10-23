@@ -530,14 +530,20 @@ across token-staging boundaries.
 ## 6. Follow-up after T18
 
 The user reopened the workstream after T18. Do not reinterpret the earlier
-no-promotion verdict as completion of the product objective. First determine
-whether there is an app-owned memory reduction left after the existing 111 MB
-scratch alias change, with the 20k FP16-KV and complete hot-page lock
-requirements unchanged. Use the existing allocation ledger and compare it with
-independent OS pressure/swap observations; avoid treating process footprint or
-`top` unused as a standalone physical-fit proof. If there is no remaining
-app-owned reduction large enough to affect the measured deficit, record the
-irreducible model floor and actual ordinary-desktop envelope as the result.
+no-promotion verdict as completion of the product objective. The current 4-bpw
+default context is 32,768 tokens, while this request's acceptance workload is
+20,000 total tokens. First replay the memory matrix with an explicit
+`KAPLUMBA_CONTEXT_LIMIT=20000`; compare exact cache capacities and measured
+KV bytes against the prior default-32,768 run. This must not change the product
+default. Distinguish this context-dependent KV effect from startup pressure:
+the interactive load pins the selected hot weights before the prompt and the
+context limit cannot reduce that startup floor. Continue the audit of remaining
+app-owned memory after the existing 111 MB scratch alias change, with FP16 KV
+and complete hot-page locks unchanged. Use the allocation ledger and
+independent OS pressure/swap observations; do not treat process footprint or
+`top` unused as a standalone physical-fit proof. If no remaining app-owned
+reduction closes the measured desktop deficit, record the model floor and
+desktop demand as the result.
 
 After that baseline, requalify the existing K4 64x64/8SG Direct-A prefill
 route. It already preserves final FP16 logits and showed 8.5% forward gain at
@@ -551,9 +557,10 @@ evidence and do not promote it.
 
 New follow-up task mapping:
 
-- R1–R5, R10 / AC1–AC3: T19 memory-floor reassessment and any measured,
-  app-owned reduction; if no reduction is feasible, update the quantified
-  infeasibility verdict without relaxing constraints.
+- R1–R5, R10 / AC1–AC3: T19 compares explicit 20k and default 32k cache
+  capacity, rechecks the memory floor, and implements any measured app-owned
+  reduction; if none closes the deficit, update the quantified infeasibility
+  verdict without relaxing constraints.
 - R7–R9 / AC4: T20 Direct-A chat/TTFT qualification, with exact output,
   complete locks, and interleaved controls; promote only if the full gates pass.
 - R8 / AC5: both tasks retain mutation-sensitive evidence, commands, and a
