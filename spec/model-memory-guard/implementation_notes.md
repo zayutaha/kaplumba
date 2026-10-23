@@ -1,0 +1,105 @@
+# Handover: model process memory guard
+
+## 2026-10-23 — Authorization and decisions
+
+- User requested a guard before continuing Qwen implementation: monitor the
+  model's memory, ignore how much the OS consumes, stop/kill on exceeding 18 GiB.
+- User then narrowed the immediate task to drafting the spec, and reiterated
+  “just the spec no code”. No implementation or model run is part of this work.
+- Interview answers: model PID plus model-owned children; abort generation then
+  exit if still over limit; fail closed if live footprint cannot be measured.
+- 18 GiB uses the prior agreed binary unit: 18 * 2^30 = 19,327,352,832 bytes.
+  Full process footprint includes co-located app overhead; do not invent
+  tensor-only accounting by subtracting a startup baseline.
+- Open policy question: whether the new guard also replaces the existing
+  host-memory admission check. Draft leaves that policy unchanged and makes
+  the new guard's decision independent of host consumption. Resolve before
+  changing admission behavior. The guard must remain active under force-load.
+- Timing/packaging choices are proposals: 100 ms polling, 250 ms maximum sample
+  age, 500 ms cleanup grace, external Rust supervisor with a controlled model
+  child group. These numbers are not implementation measurements.
+
+## Existing source facts and constraints
+
+- Baseline HEAD at drafting: `fc88137fb013f85ad767a458e224f840c94a8ac6`.
+- Existing unrelated dirty files: CLI args; engine admission/model; attention
+  prefill and weight-residency tests; K4 prefill shader; server API/assets/worker;
+  `spec/4bpw-long-context-ttft` notes/tasks. `scratch/` and prefill research files
+  are untracked. Preserve all; future work needs an isolated worktree/target.
+- `crates/engine/src/model.rs:5115-5134`: production loader enters the engine's
+  GPU lock before inspection; `:5160-5221` uses host admission/force-load for
+  >=4 bpw; actual mappings/Metal creation occur afterward. This is a pre-load
+  forecast, not the requested continuous process-footprint enforcement.
+- `crates/engine/src/admission.rs:150-159`: force-load bypasses forecast checks.
+  A live model cap must not inherit that bypass. No admission changes made.
+- `crates/cli/src/main.rs:34-51`: CLI preserves busy exit 75; `:120` loads model
+  into the containing process. Keep the GPU scheduling outcome distinct.
+- `crates/server/src/worker.rs:1-5`: model/Metal are non-Send owner-thread state.
+  Server model state currently shares the containing app PID, so its whole
+  process footprint counts unless a separate architecture is later requested.
+- `crates/engine/src/chat.rs:856-934`: chat exposes cancellation checks; other
+  load/generate/chunk paths must be audited before claiming continuous abort.
+- `crates/engine/src/gpu_lock.rs:25-30`: kernel releases flock on FD/process
+  death. Supervisor must not take the same lock around the child; an earlier
+  wrapper lock deadlocked the engine. Preserve existing one-model enforcement.
+- `crates/engine/src/metrics.rs:93-103,135-155`: existing `measure_rss` uses
+  `ru_maxrss`; comments document prior incorrect `task_info` layout attempts.
+  Neither is the live footprint source for this guard.
+- `Cargo.lock:1123-1124`: libc version 0.2.189. Local source
+  `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.189/src/unix/bsd/apple/mod.rs:1065-1104`
+  defines `rusage_info_v4`, including current footprint, process start time,
+  lifetime max and interval max. `:4007` defines `RUSAGE_INFO_V4`; `:5023`
+  declares `proc_pid_rusage`. Bindings being present is not a runtime proof;
+  SDK compatibility, linking and CPU/Metal charging remain T1 validation.
+
+## Primary source and measurement decisions
+
+- [Apple WWDC22, current and peak footprint](https://developer.apple.com/videos/play/wwdc2022/10106/?time=427)
+  demonstrates `proc_pid_rusage` for a PID and physical-footprint fields. Prefer
+  this supported interface with an explicitly matching versioned libc struct;
+  do not revive guessed Mach task-info offsets.
+- [Apple rusage_info_v4](https://developer.apple.com/documentation/kernel/rusage_info_v4)
+  lists `ri_phys_footprint`, process timestamps and lifetime/interval peak fields.
+- Process sums are conservative charges and samples are sequential. Do not sum
+  lifetime peaks as though they happened simultaneously, or compare a complete
+  tree sum to `/usr/bin/time -l` for only its root. Validate the single-PID peak
+  independently and verify owned-child enforcement separately.
+- Polling cannot guarantee never exceeding a byte threshold. Record observed
+  overshoot/sample gaps. A process-local cap also cannot guarantee no system
+  swap/OOM when other apps fill the machine; host consumption is outside its
+  trigger by user request.
+
+## Implementation hazards to carry forward
+
+- Do not release/reap root identity before killing its dedicated group. A raw
+  PID check followed by a signal can race PID reuse; validate ownership and
+  macOS group semantics before trusting forced termination.
+- A supervisor needs correct interactive terminal and signal forwarding. No
+  group kill may include the invoking shell. Worker helpers must not detach or
+  escape registration/group membership.
+- Measurement or logging must not stall enforcement. Bound IPC/records; keep
+  kill independent of stderr, client buffers and owner-thread GPU waits.
+- A dropped watchdog must stop model execution. A worker/control flag without
+  a live handshake cannot serve as a production bypass.
+- A recovered lower sample alone does not mean work can resume. The request
+  stays aborted; require safe unload and explicit reload. Model owner performs
+  Metal teardown; watchdog threads/processes never drop non-Send objects.
+- Full-model tests are last. First exercise actual paths with small allocations
+  and a lower ceiling, including deliberate corruption of metric/child/kill
+  branches. Do not fill this 24 GiB machine to test an 18 GiB boundary.
+- The user's Qwen files are in Downloads and its n-gram download is ongoing.
+  No weights/downloads are moved, opened for inference or altered by this draft.
+
+## Current validation and next step
+
+- Files created in required order: `spec.md`, `plan.md`, `tasks.md`, then this
+  file. Current work is documentation only; future runtime/evidence paths in
+  the plan do not exist yet and no implementation task is complete.
+- Document consistency checks passed for required sections, local links,
+  R1-R10 mapping, D0/T0-T11 references, final newlines and exact cap arithmetic.
+  Staged `git diff --cached --check` passed; only these four documents are staged.
+  These are document checks only; no runtime/mutation/coverage evidence exists.
+- Next: review the draft and resolve the host-admission policy. Implement only
+  after later authorization, then follow T0-T11 and update the ledger/notes per
+  task. Future executable commands are added as real interfaces land; no
+  fabricated current build/benchmark command is claimed here.
