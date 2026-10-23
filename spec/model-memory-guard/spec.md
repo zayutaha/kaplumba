@@ -1,40 +1,43 @@
 # Model process memory guard
 
-Status: draft, 2026-10-23. This delivery contains specifications only.
-Implementation and runtime validation are pending. This guard is to precede
-further Qwen backend implementation and model runs.
+Status: implementation in progress, 2026-10-23. The user authorized runtime
+implementation and Gemma 31B validation. The external process-group design was
+rejected after macOS returned EPERM for group-directed SIGKILL; see the notes.
+The revised design uses an in-process monitor thread.
 
 ## Goal
 
-Continuously monitor memory charged to the model process and its model-owned
-children on this macOS M4 Pro. If their combined measured footprint exceeds
-18 GiB, abort the active load/generation, release model resources, and terminate
-the model process tree if it remains over the limit. Stop model execution when
-reliable measurement is unavailable. The guard's decisions depend on the model
-processes' usage, regardless of how much memory macOS and unrelated apps consume.
+Continuously monitor memory charged to the model process on this macOS M4 Pro.
+If its measured footprint exceeds 18 GiB, abort active model work, release model
+resources, and terminate the model process if it remains over the limit. Stop
+model execution when reliable measurement is unavailable. Decisions depend on
+the model process's usage, regardless of unrelated system or app memory.
 
 ## Confirmed choices
 
 - Budget: 18 GiB = **19,327,352,832 bytes**, continuing the agreed binary units.
-- Account for the model PID **plus model-owned children**.
+- Measure the model PID. Current Gemma inference owns no helper processes; any
+  future model-memory helper must be registered and included before use, or
+  model execution fails closed.
 - On a breach: **abort generation, then exit if still over the limit**.
 - On measurement failure: **fail closed and stop model execution**.
-- Current authorization: **draft the spec only; no product code**.
+- Current authorization: implement the guard and validate against Gemma 31B,
+  including a deliberate >18 GiB large-context run. Host admission may be
+  force-loaded for this test; the live process cap remains active.
 
 ## Memory definition and limits of enforcement
 
 The model PID is the process containing the backend. Count its complete
 OS-reported `phys_footprint`, including allocator, tokenizer, KV, scratch and
-Metal memory charged to that PID. Add the current `phys_footprint` of every
-model-owned helper/descendant. Do not subtract a startup baseline or estimate
+Metal memory charged to that PID. Do not subtract a startup baseline or estimate
 which allocations belong to individual tensors. If server code shares the
-model PID, its allocations necessarily count too.
+model PID, its allocations necessarily count too. Current Gemma inference has
+no model-owned helper; future helpers that can hold model memory must be tracked
+through owned child handles and included, or fail closed before allocation.
 
-Model-owned means an explicitly registered process running inference or holding
-model state/weights on the backend's behalf. The browser downloading weights,
-shell, other agents, and unrelated apps are outside the set. The proposed
-supervisor is a parent of the model PID, performs no inference, and is reported
-separately. It must have a small, bounded working set.
+The browser downloading weights, shell, other agents, and unrelated apps are
+outside the set. The monitor thread runs inside the model PID and owns no Metal
+objects. Model-owner threads release model resources after abort.
 
 The sum is a conservative sum of per-process charges, not a deduplicated account
 of shared physical pages. Do not add file sizes, virtual mappings, global page
@@ -80,10 +83,10 @@ would require a separate allocation-control design and is not claimed here.
    units, return status and accounting for CPU and Metal allocations. Preserve
    distinctions between current usage, sampled aggregate maximum and per-PID
    lifetime peaks; lifetime peaks must not be summed as a concurrent total.
-3. **R3 — Complete owned-process set.** Register helpers before they allocate
-   model memory, include descendants, and track process identity through exit.
-   Missing registration, aggregate overflow or unresolved identity is an error,
-   not a zero-byte observation. Model helpers may not escape the supervised set.
+3. **R3 — Complete owned-process set.** Current Gemma runs in one process.
+   Register any future helper before it allocates model memory, include its
+   current footprint and track identity through exit. Missing registration,
+   aggregate overflow or unresolved identity is an error, not zero usage.
 4. **R4 — Independent continuous monitoring.** Arm before checkpoint inspection,
    mappings or Metal/model allocation. Continue through load, prefill, decode,
    idle loaded sessions, cancellation, unloading and partial-load cleanup.
@@ -94,9 +97,10 @@ would require a separate allocation-control design and is not claimed here.
    model work, and requests cancellation/unload on the model owner. Drain/drop
    resources safely where possible. Clear memory-trip status only through an
    explicit fresh model load after cleanup; do not resume the interrupted work.
-6. **R6 — Enforce termination.** After the bounded recovery grace, kill the
-   model process and its owned children if usage is still over the cap, a valid
-   recovery sample is unavailable, or cleanup/control cannot be confirmed.
+6. **R6 — Enforce termination.** After the bounded recovery grace, send SIGKILL
+   to the model process itself if usage is still over the cap, a valid recovery
+   sample is unavailable, or cleanup/control cannot be confirmed. Registered
+   model-memory helpers must be terminated through owned child handles.
    Ignore neither a blocked owner nor an ignored cancellation. If cleanup is
    confirmed and usage is within budget, the containing app may stay alive with
    the model unloaded; the request still fails with a memory-limit reason.
@@ -105,8 +109,8 @@ would require a separate allocation-control design and is not claimed here.
    or watchdog death stops model execution and escalates if necessary. Positive
    proof that a process exited is handled as lifecycle completion, not silently
    treating an arbitrary read failure as zero usage.
-8. **R8 — Bounded cost and deadlines.** Use monotonic deadlines, bounded IPC,
-   bounded records and no per-token shell commands or log writes. Proposed
+8. **R8 — Bounded cost and deadlines.** Use monotonic deadlines, bounded
+   in-memory state and no per-token shell commands or log writes. Proposed
    timing values are in the plan. Report actual sample gaps, cancellation and
    termination latency; do not claim hard realtime behavior from macOS.
 9. **R9 — Observable outcome.** Report effective cap, PID identities, current
@@ -130,27 +134,29 @@ would require a separate allocation-control design and is not claimed here.
   and direction against the OS. For one PID, compare the API lifetime peak with
   `/usr/bin/time -l` `peak memory footprint`; never compare aggregate usage to
   `time`'s root-only result. No 18 GiB allocation is required to test enforcement.
-- A small, lower-cap supervised process is observed below the cap, then crosses
+- A small, lower-cap guarded process is observed below the cap, then crosses
   it through touched allocations. Cooperative cleanup aborts its work; refusal
-  to clean up causes forced termination. Repeat with an owned child creating
-  the breach and with a blocked root. All owned processes are gone after a kill.
+  to clean up causes self-SIGKILL. A parent and unrelated canary remain alive.
+  Any future owned child that can hold model memory is counted or rejected.
 - A transient over-limit sample still aborts the request even if the next sample
   is lower. Recovery requires confirmed model unload; it never resumes the reply.
   Unsampled spikes are reported as a limitation, not claimed as prevented.
 - Initial read failure refuses load. Mid-run metric failure, child-registration
-  failure and watchdog death stop execution. Normal child exit is diagnosed
+  failure and monitor-thread death stop execution. Normal child exit is diagnosed
   separately. Broken/blocked stderr cannot prevent an enforced termination.
-- Process-group/identity controls never signal the shell, an unrelated canary,
-  another model job, or a replacement process with a reused numeric PID.
+- The self-termination path kills only the guarded process; its parent and an
+  unrelated canary remain alive. No PID lookup/signal race exists.
+- Deliberate Gemma stress under the existing force-load path exceeds 18 GiB,
+  the active guard emits its breach outcome and the model process exits by
+  SIGKILL; the test driver survives. This is a user-requested stress trial and
+  may be limited by external system OOM before the process guard reacts.
 - Grace and sampling targets pass under representative load with raw monotonic
   traces. Quantify sample overhead and representative non-tripping TTFT,
   prefill and decode A/B results; unexplained material regression stays open.
 - Only one model is ever loaded in model validation, using `scripts/gpuq status`
   and `scripts/gpuq try --`. Normal and forced exits release the engine's lock;
   subsequent loading is possible without stale watchdogs or owned children.
-- This draft is complete when all four documents exist, map requirements to
-  tasks and clearly distinguish proposals from evidence. Feature acceptance
-  remains pending until the future implementation checklist passes.
+- Feature acceptance remains pending until the implementation checklist passes.
 
 ## Open questions
 

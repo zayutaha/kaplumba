@@ -1,9 +1,12 @@
 # Tasks: model process memory guard
 
-The D0 request was documentation only. The user has now authorized
-implementation and Gemma 31B validation. The new guard is additive to the
-existing host-memory admission check; force-load cannot bypass the live cap.
-Every task below is future implementation work until checked and committed.
+The user has authorized implementation and Gemma 31B validation, including an
+over-18-GiB stress run through force-load. The guard is additive to host-memory
+admission; force-load cannot bypass the live cap. An external process-group
+supervisor experiment failed with macOS EPERM and was discarded; the amended
+in-process monitor design supersedes it.
+Tasks T1-T2 are complete; D1 records an implementation-design amendment. The
+remaining checklist is active implementation work.
 
 For later implementation: one independently verifiable step at a time; record
 real-path mutation failures before coverage claims, restore the mutation, run
@@ -71,27 +74,33 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     `cargo fmt --package kaplumba-memory-guard -- --check` passes.
   - Depends on: T1. Commit: `800191e0` (`spec/model-memory-guard: T2 budget policy`).
 
-- [ ] **T3 — Establish supervisor and process-group ownership.**
-  - Files: proposed supervisor executable/bootstrap, process ownership module,
-    small sleeping/allocating fixture binaries and lifecycle tests.
-  - Intent: supervisor owns a parked model child in a dedicated group; validate
-    identity before releasing bootstrap; keep root unreaped through cleanup.
-  - Verify: normal exit, failed exec/bootstrap, parent/worker crash, spawn race,
-    correct group identity, no signal to shell/unrelated canary, no PID/group
-    reuse kill. Verify ownership before enabling any escalation path.
-  - Depends on: T1/T2. Commit: pending.
+- [x] **D1 — Amend enforcement design after failed group signaling.**
+  - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
+  - Intent: replace external supervisor/process-group signaling with an
+    in-process monitor, atomic cancellation and self-SIGKILL enforcement.
+  - Verify: capture EPERM from the actual macOS group-signal test; align R3-R10,
+    task sequence and acceptance with the new model PID and future child rules.
+  - Outcome: child/group IDs and `kill(pid, 0)` probes succeeded, while
+    `kill(-pgid, SIGKILL)` returned EPERM. Process-group route rejected.
+    Commit: pending.
 
-- [ ] **T4 — Add bounded control, child registration and escalation.**
-  - Files: proposed `protocol.rs`, supervisor loop/control listener, owned-helper
-    registry, subprocess fault fixtures and tests.
-  - Intent: private versioned attachment, acknowledged helper registration,
-    sampled sums, independent abort/unload and SIGKILL deadline, worker response
-    to supervisor death, safe group cleanup and bounded diagnostics.
-  - Verify: oversized/stale/malformed messages, wrong identity, child-only
-    breach, registry capacity, unregistered/escaped child, child exit vs failed
-    query, ignored abort, blocked root, full log pipe, watchdog death and no
-    orphans. Mutate child accounting, fail-closed and kill dispatch branches;
-    each test must fail before restoration. Use small lower-cap processes.
+- [ ] **T3 — Implement monitor runtime and self-termination.**
+  - Files: `crates/memory-guard/src/runtime.rs`, guard exports, focused tests.
+  - Intent: start before model work, sample the current PID, latch abort and
+    fail-closed state, allow unload grace, then SIGKILL its own PID.
+  - Verify: below-cap lifecycle, lower-limit over-cap child process, sampler
+    failure, stale sample, monitor panic/stall, parent/canary survival, bounded
+    shutdown and observable SIGKILL status. Mutate active kill dispatch.
+  - Depends on: T1/T2/D1. Commit: pending.
+
+- [ ] **T4 — Track model-owned helper processes fail-closed.**
+  - Files: guard child registry/wrapper and child-process fixtures.
+  - Intent: any future helper holding model memory is registered through an
+    owned `Child` handle before allocation and included in aggregate footprint;
+    unsupported/detached helpers are rejected. Current Gemma has no helper.
+  - Verify: child-only breach, registration failure, normal exit vs query error,
+    duplicate/reused identity, capacity and no orphan after self-kill. Mutate
+    child inclusion and fail-closed behavior; tests must fail before restoring.
   - Depends on: T3. Commit: pending.
 
 - [ ] **T5 — Add engine guard leases and model-owner cancellation hooks.**
@@ -105,21 +114,19 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     model state released before `Unloaded`. Record this stage as partial only.
   - Depends on: T4. Commit: pending.
 
-- [ ] **T6 — Integrate automatic CLI supervision and exit reporting.**
-  - Files: CLI startup/chat/serve/report, guard binary packaging/resolution,
-    narrow metrics additions and CLI/PTY tests.
-  - Intent: ordinary CLI invocation starts the guard before model work, carries
-    stdin/stdout/stderr and signals correctly, and reports cap/abort outcome.
-  - Verify: one-shot/chat/benchmark/serve launch, piped input, interactive PTY,
-    Ctrl-C, signal forwarding, child signal status, missing/mismatched helper,
-    failed handshake, GPU busy 75, distinct budget/monitor errors and normal
-    output identity. No runtime option raises/disables the cap.
+- [ ] **T6 — Integrate CLI guard status and exit reporting.**
+  - Files: CLI startup/chat/serve/report and CLI/PTY tests.
+  - Intent: ordinary CLI invocation starts the guard before model work and
+    reports cap/abort outcome while preserving existing IO/signal behavior.
+  - Verify: one-shot/chat/benchmark/serve, piped input, PTY, Ctrl-C, GPU busy
+    75, distinct budget/monitor errors and normal output identity. No runtime
+    option raises/disables the cap.
   - Depends on: T5. Commit: pending.
 
 - [ ] **T7 — Integrate server model-owner failure/unload lifecycle.**
   - Files: server `worker.rs` and existing status/error bridges as required;
     focused server-worker tests.
-  - Intent: supervisor controls the containing server/model PID; abort queued
+  - Intent: the in-process monitor controls the containing server/model PID; abort queued
     and active model work, unload via its owner, expose failure/unloaded state,
     require explicit reload. No model/server RPC architecture rewrite.
   - Verify: load, active run, loaded idle, slow client, cancel/reset, blocked
@@ -148,15 +155,15 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     must fail with recorded messages. No coverage claim from a bypassed route.
   - Depends on: T8. Commit: pending.
 
-- [ ] **T10 — Measure watchdog overhead and one-model lifecycle.**
+- [ ] **T10 — Measure monitor overhead and Gemma lifecycle.**
   - Files: bounded measurement harness, `evidence/performance/`, notes.
-  - Intent: quantify cadence/staleness, recovery/kill latency, supervisor
-    footprint/CPU/IPC and non-tripping load/TTFT/prefill/decode cost. Validate
-    one Gemma model lifecycle without deliberately allocating 18+ GiB.
+  - Intent: quantify cadence/staleness, recovery/kill latency, monitor
+    footprint/CPU and non-tripping load/TTFT/prefill/decode cost. Then
+    force-load Gemma with a very large context, exceed 18 GiB, and verify the
+    active guard kills the model process.
   - Verify: interleaved controlled A/B where safe, raw traces, medians/spread,
-    guard active on shipped runs, GPU queue/single model, lock recovery and no
-    quality change. Diagnostic A may use an explicitly isolated test build;
-    no production bypass ships. Resolve material regressions before acceptance.
+    guard active on all runs, GPU queue/single model, lock recovery and no
+    quality change. Record any system-pressure limitation; do not weaken guard.
   - Depends on: T9. Commit: pending.
 
 - [ ] **T11 — Finish packaging, compatibility and implementation handoff.**
@@ -165,7 +172,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Intent: publish actual commands/status meanings, complete R1-R10 evidence,
     retain failures/limitations, remove temporary fixtures/worktrees and mark
     the Qwen implementation prerequisite satisfied only after acceptance.
-  - Verify: relevant Gemma/CLI/server/GPU-lock regressions pass, installed helper
-    discovery works, open questions closed, no absolute peak guarantee or
+  - Verify: relevant Gemma/CLI/server/GPU-lock regressions pass, monitor
+    lifecycle works, open questions closed, no absolute peak guarantee or
     unobserved test-coverage claim. Every implementation task is committed.
   - Depends on: T10. Commit: pending.

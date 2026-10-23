@@ -4,8 +4,10 @@
 
 - User requested a guard before continuing Qwen implementation: monitor the
   model's memory, ignore how much the OS consumes, stop/kill on exceeding 18 GiB.
-- User then narrowed the immediate task to drafting the spec, and reiterated
-  “just the spec no code”. No implementation or model run is part of this work.
+- User initially narrowed the immediate task to drafting the spec, then
+  authorized implementation and testing on Gemma 31B, including a context large
+  enough to cross 18 GiB. They clarified “force load the model”; force-load may
+  bypass existing host admission for this stress test, never the live guard.
 - Interview answers: model PID plus model-owned children; abort generation then
   exit if still over limit; fail closed if live footprint cannot be measured.
 - 18 GiB uses the prior agreed binary unit: 18 * 2^30 = 19,327,352,832 bytes.
@@ -133,7 +135,29 @@
   R1-R10 mapping, D0/T0-T11 references, final newlines and exact cap arithmetic.
   Staged `git diff --cached --check` passed; only these four documents are staged.
   These are document checks only; no runtime/mutation/coverage evidence exists.
-- Next: review the draft and resolve the host-admission policy. Implement only
-  after later authorization, then follow T0-T11 and update the ledger/notes per
-  task. Future executable commands are added as real interfaces land; no
-  fabricated current build/benchmark command is claimed here.
+- This section records the original draft baseline. D1 below amends the design
+  and records implementation authorization; subsequent notes supersede the
+  original “draft only” status above.
+
+## D1 — Reject external process-group supervisor
+
+- The first uncommitted T3 experiment spawned a model worker in a dedicated
+  process group and used `kill(-pgid, SIGKILL)`. On macOS, the fixture printed
+  valid-looking identity diagnostics: supervisor PID 24445, own pgrp 24419,
+  child PID/pgrp 24450, UID/EUID 501, `kill(-pgid, 0)` and `kill(pid, 0)` both
+  succeeded. The actual `kill(-pgid, SIGKILL)` returned EPERM. All three group
+  signaling/wait tests failed with `Operation not permitted`.
+- Because process-group signaling cannot be relied on in this environment,
+  discard the external supervisor executable/bootstrap, group ownership and
+  terminal handoff. Do not use this path for model loading or claim safe kill.
+- Revised architecture: in-process monitor thread samples its own process,
+  latches abort/fail-closed state, requests owner-thread unload, then SIGKILLs
+  its own PID after grace if still over limit or if telemetry/cleanup cannot be
+  confirmed. `TextModel`'s lease is the final field so it is released after
+  model fields. Any future model-memory helper must be owned by a `Child` handle
+  and added to aggregate sampling before allocation; current Gemma does not
+  launch such a helper.
+- User explicitly asked to force-load Gemma for the >18 GiB test. The force-load
+  path remains unrelated to the 18 GiB guard decision and does not disable it.
+- No Gemma run has occurred. Continue to serialize model loads with `gpuq` and
+  explicitly confirm the one-model process status before testing.
