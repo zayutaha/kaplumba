@@ -237,3 +237,20 @@ promoted. T15 Direct-A measured an exact 8.50% long-prefill gain but left
 attention alternatives violated bit identity or lost throughput. AC5's
 mutation evidence, commands, and task commits are recorded. This is not a claim
 that the original swap or speed problem is fixed.
+
+## Follow-up continuation (2026-10-23)
+
+The user reopened this workstream and authorized continued implementation
+after the T18 no-promotion verdict. T1–T18 remain completed history; follow-up
+tasks in `tasks.md` must meet the same exactness, full hot-weight locking,
+20,000-token, and ordinary-desktop constraints. The user's instruction to
+force loading means host estimates never reject interactive chat; it does not
+waive the no-new-swap criterion or make a partially locked speed run valid.
+
+The follow-up first establishes whether app-owned memory can be lowered without
+changing the 20k token budget, FP16 KV, hot-weight locks, or bounded
+online-softmax design. If remaining physical pressure comes from OS/desktop
+demand or irreducible model state, report that constraint precisely rather
+than claiming a swap fix. Independently, requalify the existing exact Direct-A
+long-prefill route under complete hot locks and actual chat/TTFT timing before
+considering a production default. No approximate arithmetic is authorized.

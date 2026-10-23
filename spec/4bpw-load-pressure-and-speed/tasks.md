@@ -297,3 +297,32 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   met. Final statuses: AC1 fail, AC2 inconsistent, AC3 partial, AC4 fail,
   AC5 pass. **Dependency:** T18b. **Implementation commit:** `bb17203a`;
   checklist record follows.
+
+## Follow-up tasks (user reopened the goal on 2026-10-23)
+
+- [ ] **T19 — Reassess the 20k memory floor and remaining app-owned savings.**
+  Files: `crates/engine/src/model.rs`, `crates/engine/src/gpu_cache.rs`,
+  `crates/engine/src/weights.rs`, and new `evidence/t19/` plus the evidence
+  index/notes. Audit the current dirty tree before building; freeze source and
+  binary identities. Trace all live CPU/Metal allocations at load, ready, 20k
+  prefill, decode, reset and unload, and compare unique mapped/locked pages,
+  KV, scratch and transition allocations with independent OS pressure and swap
+  deltas. Identify and implement only a remaining app-owned reduction that
+  preserves 20k semantics, FP16 KV, exact logits and full hot locks. If none is
+  feasible, record a source-backed lower bound and desktop demand with AC1
+  explicitly unmet. Tests: existing allocation/lifecycle regressions plus any
+  focused boundary/rollback case for a changed allocation; deliberate mutation
+  must fail the new accounting/evidence assertion. **Dependency:** T1–T9.
+
+- [ ] **T20 — Requalify exact Direct-A in ordinary chat near 20k.** Files:
+  `crates/kernels/src/linear.rs` only if promotion is justified,
+  `crates/engine/tests/k4_direct_a_long_prefill.rs`, focused chat/linear tests,
+  and `evidence/t20/` plus notes. First verify the checkpoint, binary and
+  route identity; extend the existing full-logit harness to capture the
+  ordinary chat first-visible TTFT boundary and verify every selected hot page
+  remains locked after load, prefill and decode. Interleave A/A/B trials at
+  short and near-20k contexts with generated-ID and same-seed checks. Test
+  route selection and route-mutation failure. Promote the existing route only
+  if exactness, full-lock, no-new-swap, repeatable application speed and
+  non-regression gates pass; otherwise leave it test-only and record the
+  specific failed gate. **Dependency:** T10, T15, T19.

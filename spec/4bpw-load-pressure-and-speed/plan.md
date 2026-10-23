@@ -526,3 +526,35 @@ across token-staging boundaries.
   selected-path failure injection. Never infer a route from an env flag alone.
 - **Overlapping existing work:** do not overwrite current TTFT/kernel changes
   or mark their historical gates passed. Re-freeze the baseline after any merge.
+
+## 6. Follow-up after T18
+
+The user reopened the workstream after T18. Do not reinterpret the earlier
+no-promotion verdict as completion of the product objective. First determine
+whether there is an app-owned memory reduction left after the existing 111 MB
+scratch alias change, with the 20k FP16-KV and complete hot-page lock
+requirements unchanged. Use the existing allocation ledger and compare it with
+independent OS pressure/swap observations; avoid treating process footprint or
+`top` unused as a standalone physical-fit proof. If there is no remaining
+app-owned reduction large enough to affect the measured deficit, record the
+irreducible model floor and actual ordinary-desktop envelope as the result.
+
+After that baseline, requalify the existing K4 64x64/8SG Direct-A prefill
+route. It already preserves final FP16 logits and showed 8.5% forward gain at
+19,872 tokens, but the longest candidate left 57.8 MB of selected hot pages
+unlocked and the harness excludes chat setup and first-visible TTFT. Extend the
+existing harness and comparator rather than modifying shader math. The
+candidate may be selected in production only if near-20k ordinary-chat TTFT and
+repeated A/B evidence all pass with every eligible hot page locked and without
+new swap-outs. If load pressure invalidates a trial, retain it as diagnostic
+evidence and do not promote it.
+
+New follow-up task mapping:
+
+- R1–R5, R10 / AC1–AC3: T19 memory-floor reassessment and any measured,
+  app-owned reduction; if no reduction is feasible, update the quantified
+  infeasibility verdict without relaxing constraints.
+- R7–R9 / AC4: T20 Direct-A chat/TTFT qualification, with exact output,
+  complete locks, and interleaved controls; promote only if the full gates pass.
+- R8 / AC5: both tasks retain mutation-sensitive evidence, commands, and a
+  separate task commit.
