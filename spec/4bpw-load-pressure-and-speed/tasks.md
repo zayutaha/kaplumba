@@ -314,7 +314,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   diagnosable failure. Restore, rerun, record savings and commit separately.
   Passed actual allocation/migration/reset checks; both real-route mutations
   failed. Measured combined saving 293,728,264 B (not an OS footprint proof).
-  Commit: recorded immediately after this step below.
+  Commit: `8c3eabaa`.
 
 - [ ] **PF2 — Screen alias exactness on the actual model.** Files: a test-only
   model unit fixture under this spec's probes directory, temporary worktree
