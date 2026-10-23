@@ -182,6 +182,12 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Verify: low-cap real processes and fake-clock boundaries; real-dispatch
     sabotage of metric source, child inclusion, abort delivery and kill path
     must fail with recorded messages. No coverage claim from a bypassed route.
+  - Partial outcome (2026-10-23): hardened the synchronous initial sample so
+    zero/invalid readings are rejected by the actual initial policy before the
+    monitor starts; above-cap initial readings retain their distinct error.
+    Added invalid, over-limit, and normal lease-drop tests. The serial guard
+    package suite passed 23 tests. T9 remains open for packaged-path failure
+    injection, stale telemetry/watchdog and child-registration coverage.
   - Depends on: T8. Commit: pending.
 
 - [ ] **T10 — Measure monitor overhead and Gemma lifecycle.**
@@ -193,6 +199,19 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Verify: interleaved controlled A/B where safe, raw traces, medians/spread,
     guard active on all runs, GPU queue/single model, lock recovery and no
     quality change. Record any system-pressure limitation; do not weaken guard.
+  - Partial outcome (2026-10-23): after the user changed the repository GPU
+    instruction to require force-load regardless of host memory, ran the
+    guarded release CLI with `KAPLUMBA_FORCE_LOAD=1` and a 5,100-repeat prompt
+    (173,400 bytes; near the 32,768-token context limit). Checkpoint verification
+    hashed 20,074,492,107 payload bytes; model load completed in 38.116 s.
+    The process later exited with signal 9 / shell status 137 during prefill.
+    `vmmap -summary` shortly beforehand showed 17.4 GiB total resident; `ps`
+    showed 15.6 GiB RSS. The CLI emitted no guard reason before termination and
+    macOS unified logs had no matching process/memorystatus event, so this run
+    does **not** prove whether the guard or OS killed it or that the sampled
+    footprint exceeded 18 GiB. GPU lock was released. Host swap afterward was
+    2,276 MiB. Keep T10 pending until a guarded model run records the guard's
+    measured breach reason/value or an external sampler distinguishes OS kill.
   - Depends on: T9. Commit: pending.
 
 - [ ] **T11 — Finish packaging, compatibility and implementation handoff.**

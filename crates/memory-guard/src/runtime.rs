@@ -76,6 +76,8 @@ pub enum GuardRuntimeError {
     InitialSample(String),
     #[error("initial model process footprint {observed} exceeds cap {limit}")]
     InitialOverLimit { observed: u64, limit: u64 },
+    #[error("initial model process footprint is invalid: {0}")]
+    InitialInvalid(String),
     #[error("invalid guard policy: {0}")]
     Policy(#[from] crate::PolicyError),
     #[error("could not start model memory monitor thread: {0}")]
@@ -140,12 +142,7 @@ pub fn start_guard(config: PolicyConfig) -> Result<GuardLease, GuardRuntimeError
     let pid = std::process::id();
     let initial =
         sample_process(pid).map_err(|error| GuardRuntimeError::InitialSample(error.to_string()))?;
-    if initial.current_bytes > config.limit_bytes {
-        return Err(GuardRuntimeError::InitialOverLimit {
-            observed: initial.current_bytes,
-            limit: config.limit_bytes,
-        });
-    }
+    validate_initial_sample(config, initial)?;
     let initial_bytes = initial.current_bytes;
     let shared = Arc::new(Shared::new(initial_bytes));
     let monitor_shared = Arc::clone(&shared);
@@ -168,6 +165,27 @@ pub fn start_guard(config: PolicyConfig) -> Result<GuardLease, GuardRuntimeError
         shared,
         monitor: Some(monitor),
     })
+}
+
+fn validate_initial_sample(
+    config: PolicyConfig,
+    initial: FootprintSample,
+) -> Result<(), GuardRuntimeError> {
+    if initial.current_bytes > config.limit_bytes {
+        return Err(GuardRuntimeError::InitialOverLimit {
+            observed: initial.current_bytes,
+            limit: config.limit_bytes,
+        });
+    }
+    let sample = ProcessSample::from_members(Duration::ZERO, &[initial])
+        .map_err(|error| GuardRuntimeError::InitialInvalid(error.to_string()))?;
+    let mut policy = GuardPolicy::new(config)?;
+    match policy.observe(Duration::ZERO, Ok(sample)) {
+        Decision::Armed => Ok(()),
+        other => Err(GuardRuntimeError::InitialInvalid(format!(
+            "initial policy returned {other:?}"
+        ))),
+    }
 }
 
 fn monitor_loop(shared: Arc<Shared>, config: PolicyConfig, initial: FootprintSample) {
@@ -254,6 +272,41 @@ mod tests {
     use std::os::unix::process::ExitStatusExt;
     use std::process::Command;
 
+    fn footprint(current_bytes: u64) -> FootprintSample {
+        FootprintSample {
+            identity: crate::ProcessIdentity {
+                pid: std::process::id(),
+                uuid: [7; 16],
+                start_abstime: 1,
+            },
+            current_bytes,
+            lifetime_peak_bytes: current_bytes,
+            interval_peak_bytes: current_bytes,
+        }
+    }
+
+    #[test]
+    fn invalid_initial_footprint_refuses_guard_before_monitor_starts() {
+        let error = validate_initial_sample(PolicyConfig::PRODUCTION, footprint(0)).unwrap_err();
+        assert!(matches!(error, GuardRuntimeError::InitialInvalid(_)));
+    }
+
+    #[test]
+    fn initially_over_limit_footprint_refuses_guard_before_monitor_starts() {
+        let config = PolicyConfig {
+            limit_bytes: 1,
+            ..PolicyConfig::PRODUCTION
+        };
+        let error = validate_initial_sample(config, footprint(2)).unwrap_err();
+        assert!(matches!(
+            error,
+            GuardRuntimeError::InitialOverLimit {
+                observed: 2,
+                limit: 1
+            }
+        ));
+    }
+
     #[test]
     fn monitor_self_kill_does_not_kill_parent() {
         const CHILD: &str = "KAPLUMBA_GUARD_SELF_KILL_CHILD";
@@ -289,6 +342,14 @@ mod tests {
             Some(libc::SIGKILL),
             "child status: {status}"
         );
+        assert_eq!(unsafe { libc::kill(libc::getpid(), 0) }, 0);
+    }
+
+    #[test]
+    fn dropping_an_armed_guard_stops_monitor_without_terminating_process() {
+        let lease = start_guard(PolicyConfig::PRODUCTION).unwrap();
+        assert!(matches!(lease.status(), GuardStatus::Armed { .. }));
+        drop(lease);
         assert_eq!(unsafe { libc::kill(libc::getpid(), 0) }, 0);
     }
 }

@@ -247,3 +247,46 @@
   and hands it through the private guarded constructor. No separate Gemma model
   loader was found. Force-load changes only host admission. No Qwen backend exists
   yet; its future loader must follow this contract.
+
+## 2026-10-23 — Force-load Gemma stress attempt
+
+- User explicitly changed the repository GPU operating rule: low host available
+  memory and swap must not block model loading; always use the engine's
+  force-load path. The mandatory per-process 18 GiB guard remains enabled. Updated
+  `AGENTS.md` §10.1/§10.2 accordingly. This is an agent workflow rule; it does
+  not change the CLI's default host-admission behavior.
+- Ran one process through `scripts/gpuq try -- env KAPLUMBA_FORCE_LOAD=1` using
+  `/tmp/kaplumba-memory-guard-target/release/kaplumba`, model
+  `~/.kaplumba/models/Gxma-4-bit-split-repacked-verified-20261020`, prompt
+  `/tmp/kaplumba-guard-over18.txt` (5,100 repetitions of
+  `Explain the theory of relativity. `; 173,400 bytes), one generated token,
+  greedy mode. Force admission reported a 32,768-token requested context,
+  22.35 GB startup demand and 26.06 GB requested peak; it logged that load may
+  cause swap/fail. Checkpoint verification hashed 20,074,492,107 payload bytes;
+  model load completed in 38.116 s.
+- The model process ran for ~3m42s after startup and exited with shell status
+  137 (SIGKILL) during long prefill. `ps` showed ~15.6 GiB RSS at 1m42s;
+  `vmmap -summary` at ~3m42s showed 17.4 GiB total resident, including ~1.5 GiB
+  dirty and ~985 MiB swapped. Since the runtime does not emit its final sampled
+  footprint/reason before self-SIGKILL, status 137 alone cannot distinguish the
+  guard from a system OOM kill; no matching entry appeared in the queried
+  unified logs. Therefore the requested >18 GiB guard proof is unresolved, not
+  passed. `gpuq status` confirmed the model lock was released; after exit the
+  machine had 2.5 GiB top-unused and 2,276 MiB swap.
+- To make this proof decisive, add a minimal pre-kill diagnostic containing
+  decision reason and the last sampled `phys_footprint`, then rerun only with
+  an external process sampler or that diagnostic. Do not infer the guard fired
+  from SIGKILL alone. The high-pressure attempt caused paging and confirms the
+  force-load override works; no speed result was produced.
+
+## T9 — Initial metric validation refinement
+
+- Added `validate_initial_sample` in `crates/memory-guard/src/runtime.rs` so
+  synchronous startup applies the same nonzero/identity/aggregate policy checks
+  as later monitor samples before spawning the monitor thread. An initial
+  reading above the cap still returns `InitialOverLimit` with observed/limit
+  bytes. Added tests for invalid zero footprint, initial over-limit, and
+  dropping an armed guard without terminating its process.
+- Validation: `cargo test -p kaplumba-memory-guard -- --test-threads=1` passed
+  23 tests. This closes the initial-sample gap only; T9's remaining fault-path
+  and packaged integration work is still pending.
