@@ -92,7 +92,8 @@ recorded and do not satisfy the feature's acceptance.
     guard was restored and both suites passed.
   - Commit: `3c5911ac` (`spec/qwen38-streamed-mtp: T2a Qwen config boundary`).
   - Follow-up: activation dtype is now explicit (`bfloat16` for this checkpoint);
-    the parser rejects other formats until implemented. Commit: pending.
+    the parser rejects other formats until implemented. Commit:
+    `cc36f085` (`spec/qwen38-streamed-mtp: T2a activation dtype`).
 
 - [ ] **T2b — Build immutable Qwen tensor and byte-budget descriptors.**
   - Files: new `qwen38/weights.rs`; low-level safetensors reuse if necessary.
@@ -105,11 +106,18 @@ recorded and do not satisfy the feature's acceptance.
 
 - [ ] **T2c0 — Add the isolated text-only non-thinking prompt renderer.**
   - Files: new `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
-  - Intent: render the pinned Qwen user-turn and non-thinking assistant prefix;
+  - Intent: render the upstream Qwen user-turn and non-thinking assistant prefix;
     reject empty text and obvious media markers before tokenization.
   - Verify: exact template string, Unicode/newline preservation, empty input and
     image/audio/video rejection. This stage makes no tokenizer-ID claim and can
     proceed without T1b or checkpoint files.
+  - Outcome: added the pure Instruct renderer with the upstream non-thinking
+    `<think>\n\n</think>\n\n` generation prefix, template trimming, and text-only
+    media-marker rejection. The actual checkpoint tokenizer IDs remain untested.
+  - Verify: `rustfmt --edition 2024 --check` on the three touched Rust files;
+    `cargo test -p kaplumba-engine --test qwen38_tokenizer` (4 passed). Removing
+    the empty line inside the non-thinking block made the exact prompt test fail;
+    restored and reran all four tests. No checkpoint or GPU was loaded.
   - Commit: pending.
 
 - [ ] **T2c — Add Qwen checkpoint tokenizer encoding and streaming decode.**

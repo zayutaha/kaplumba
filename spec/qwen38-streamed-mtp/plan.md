@@ -221,8 +221,8 @@ format or a predictor used to train on the qualification prompts.
 The sampling CPU contract (T3a) is independent and may proceed using synthetic
 logits/token IDs while D2 is pending. The isolated config boundary (T2a) is also
 independent because it uses the pinned public config metadata; tensor inventory
-and runtime admission remain gated on D2/T1/T2b. The pure Qwen non-thinking
-renderer (T2c0) can be tested independently from the checkpoint tokenizer;
+and runtime admission remain gated on D2/T1/T2b. The pure upstream Qwen
+non-thinking renderer (T2c0) can be tested independently from the checkpoint tokenizer;
 encoding, template token IDs and stream decoding (T2c) still depend on T1b and
 the complete local snapshot. Remaining work follows
 `D2 -> T1 -> T2b/T2c -> T3b/T4 -> T5 -> T6 -> T7/T8/T9 -> T10` in `tasks.md`.

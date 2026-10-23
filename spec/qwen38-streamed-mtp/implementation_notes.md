@@ -73,13 +73,25 @@
   6/6; Gemma config unit tests remain 7/7 and rustfmt passes. Deliberately mapping
   the pinned `bfloat16` branch to `Float16` made the pinned-config assertion fail
   (`left: Float16`, `right: BFloat16`); restored and reran the suite successfully.
-  No model was loaded. Follow-up commit: pending.
+  No model was loaded. Follow-up commit:
+  `cc36f08590f573d40d7f8170d6f53f2f837a91c7`.
 - T2c scheduling split: the pinned non-thinking template can be rendered without
   the model tokenizer. `tasks.md` now separates a pure text renderer/media guard
   (T2c0) from the checkpoint-tokenizer encoding, ID, and streaming checks (T2c),
   which remain gated on T1b and the user-provided snapshot. This keeps an
   independently testable CLI boundary without claiming real tokenizer parity.
-  Documentation amendment commit: pending.
+  Documentation amendment commit:
+  `5fb44310df29901f40075d2ce313f6f3c07dfa30`.
+- T2c0 renderer: `qwen38/tokenizer.rs` currently exposes only a pure text
+  renderer. Its non-thinking prefix matches the upstream Qwen3.8 template at
+  <https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/21a7c3ca68484a9987d62fd51b78130d9b9a11f8/chat_template.jinja>;
+  the exact EXL3 checkpoint's tokenizer/template IDs are still pending the
+  user's complete local snapshot. Rendering trims outer whitespace as the
+  template does, keeps internal Unicode/newlines, and rejects known vision,
+  image, audio, and video markers. Four synthetic renderer tests pass. Changing
+  the empty line in the non-thinking block caused the exact-string test to fail;
+  it was restored. No checkpoint was loaded.
+  Task commit: pending.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
