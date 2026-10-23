@@ -237,3 +237,13 @@
 - The one server owner now wakes at most every 50 ms while idle to observe guard
   state. During a run there is no extra per-token worker polling; engine safe
   points check the guard directly.
+
+## T8 — Production loader entrypoint audit
+
+- Repo-wide search `rg -n 'TextModel::(load_from_dir|from_metal_parts|new\\()|Self::from_metal_parts_with_len|load_from_dir_with_force_load' crates --glob '*.rs'`
+  found the CLI, server owner, engine examples/tests, and the loader's own
+  constructors. All public routes use guarded `load_from_dir*`, `new`, or
+  `from_metal_parts*`; the checkpoint path starts one lease before the GPU lock
+  and hands it through the private guarded constructor. No separate Gemma model
+  loader was found. Force-load changes only host admission. No Qwen backend exists
+  yet; its future loader must follow this contract.

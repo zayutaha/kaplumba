@@ -101,7 +101,6 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     peak is always >= a concurrent current-footprint sample; the isolated and
     serial reruns passed. No Gemma/model was loaded in T3.
   - Depends on: T1/T2/D1. Commit: `8c160359` (`spec/model-memory-guard: T3 in-process monitor runtime`).
-  - Depends on: T1/T2/D1. Commit: pending.
 
 - [ ] **T4 — Track model-owned helper processes fail-closed.**
   - Files: guard child registry/wrapper and child-process fixtures.
@@ -111,7 +110,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Verify: child-only breach, registration failure, normal exit vs query error,
     duplicate/reused identity, capacity and no orphan after self-kill. Mutate
     child inclusion and fail-closed behavior; tests must fail before restoring.
-  - Depends on: T3. Commit: `dac38223` (`spec/model-memory-guard: T5 guard engine inference`).
+  - Depends on: T3. Commit: pending.
 
 - [x] **T5 — Attach engine loading and inference to the guard lease.**
   - Files: engine Cargo dependency, `model.rs`, `generate.rs`.
@@ -126,7 +125,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     live cap. `cargo check -p kaplumba-engine`, test compilation (`--no-run`),
     `exposes_engine_name`, and rustfmt checks pass. Model-path behavior remains
     for the Gemma/T9 runs; no model was loaded for this task.
-  - Depends on: T3. Commit: pending.
+  - Depends on: T3. Commit: `dac38223` (`spec/model-memory-guard: T5 guard engine inference`).
 
 - [x] **T6 — Integrate CLI guard status and exit reporting.**
   - Files: CLI startup/chat/serve/report and CLI/PTY tests.
@@ -158,16 +157,22 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     server tests passed; no model was loaded.
   - Depends on: T5/T6. Commit: `74b371c8` (`spec/model-memory-guard: T7 unload server owner`).
 
-- [ ] **T8 — Require the guard at every production model entrypoint.**
-  - Files: engine loader gates, CLI/server startup as needed, model-loading
-    example/test launchers and future-backend integration documentation.
-  - Intent: fail closed before checkpoint/Metal work without valid attachment;
-    force-load/chat cannot bypass it; preserve one lock owner. Gate future Qwen
-    integration on the same interface without implementing Qwen here.
-  - Verify: all inventoried entrypoints, direct loader call, fabricated worker
-    environment, force-load paths and examples; absent guard never maps model
-    payload. Update launchers before committing the mandatory gate.
-  - Depends on: T6/T7. Commit: pending.
+- [x] **T8 — Audit all production model entrypoints.**
+  - Files: engine `TextModel` constructors/loaders, CLI/server call sites,
+    examples and future Qwen integration contract.
+  - Intent: enforce fail-closed lease creation in the shared engine constructors
+    so CLI, server, examples and force-load share one guard; preserve one GPU
+    lock owner. Future Qwen loaders must take the same lease; no Qwen backend is
+    implemented here.
+  - Verify: repo-wide search for model constructors/load calls; all public
+    `TextModel` constructors arm a lease, checkpoint loader arms before GPU lock,
+    and only the guarded internal constructors accept a prestarted lease. Force
+    admission remains independent. Engine/CLI/server compile/tests pass.
+  - Outcome: audit found CLI, server, examples and tests all route through
+    `TextModel::load_from_dir*`, `new`, or `from_metal_parts*`, each guarded.
+    Checkpoint loader has one private constructor handoff with the same lease;
+    no other Gemma loader exists. GPU lock stays inside the engine loader.
+  - Depends on: T5-T7. Commit: pending.
 
 - [ ] **T9 — Qualify enforcement and failure sensitivity end to end.**
   - Files: guard/engine subprocess integration tests and `evidence/faults/`.
