@@ -72,7 +72,7 @@ recorded and do not satisfy the feature's acceptance.
 
 ## T2 — Qwen metadata and tokenizer boundary
 
-- [ ] **T2a — Add the Qwen-specific configuration boundary.**
+- [x] **T2a — Add the Qwen-specific configuration boundary.**
   - Files: new `qwen38/config.rs`; `lib.rs` export; pinned config fixture/tests.
   - Intent: validate `qwen4_exp` geometry/layer types/token IDs separately from
     Gemma; read summary 2.05 as metadata, not a module kernel rate. This metadata
@@ -80,7 +80,17 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: pinned config fixture plus malformed/missing/mismatched geometry,
     unsupported models and accidental Gemma admission. The full immutable
     revision is pinned here; T2b verifies its tensor inventory after D2.
-  - Commit: pending.
+  - Outcome: added a separate Qwen config parser for the pinned `qwen4_exp`
+    architecture, fixed layer cadence, HC/GDN/QSA/MoE/PLE/MTP geometry, token
+    IDs and EXL3 summary. It preserves Gemma's existing config gate and labels
+    2.05 as model-average metadata only. The fixture is the exact upstream
+    `config.json`, pinned by SHA-256 in `implementation_notes.md`.
+  - Verify: `rustfmt --edition 2024 --check` on the touched Rust files;
+    `cargo test -p kaplumba-engine --test qwen38_config` (5 passed);
+    `cargo test -p kaplumba-engine --lib config::tests` (7 passed). Inverting
+    the root model-type guard made the minimal Gemma-rejection case fail; the
+    guard was restored and both suites passed.
+  - Commit: pending hash follow-up.
 
 - [ ] **T2b — Build immutable Qwen tensor and byte-budget descriptors.**
   - Files: new `qwen38/weights.rs`; low-level safetensors reuse if necessary.

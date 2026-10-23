@@ -57,6 +57,15 @@
   12 full-attention), hc_count=4, hidden=2560, hc_lowrank=320, vocab=248320,
   and MUL1 EXL3 summary bits=2.05/head_bits=4. T2a uses only these config fields;
   actual tensor shapes, offsets and rates remain T2b after the full snapshot.
+- T2a implementation is in `crates/engine/src/qwen38/config.rs`; it rejects
+  unsupported model types before parsing Qwen-specific fields, then checks the
+  pinned 48-layer cadence and Qwen geometry. The exact upstream config is checked
+  in as `crates/engine/tests/fixtures/qwen38_config.json`, and its tests check
+  the expected geometry. It does not stand in for the shard tensor index.
+- T2a verification: 5/5 parser integration tests and 7/7 existing Gemma config
+  unit tests passed; rustfmt check passed. Inverting the active root model-type
+  guard made the minimal `{"model_type":"gemma4"}` rejection test fail; the
+  guard was restored and both suites passed. No model or GPU was loaded.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
