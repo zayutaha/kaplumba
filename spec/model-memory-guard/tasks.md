@@ -20,7 +20,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
   - Outcome: four documents drafted; consistency/link/reference/cap-arithmetic
     and staged whitespace checks passed. Only these documents are staged;
     product code unchanged. The open policy question is explicitly recorded.
-  - Commit: recorded in the immediate ledger follow-up after the draft commit.
+  - Commit: `c5682747` (`spec/model-memory-guard: D0 draft process guard`).
 
 - [ ] **T0 — Resolve policy and freeze the implementation baseline.**
   - Files: these documents; future `evidence/provenance.json`.
