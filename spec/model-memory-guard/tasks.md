@@ -156,7 +156,7 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     reload-required error status, and drops the executor on its owner thread.
     Test confirmed executor Drop, error status and rejected submit. All 37
     server tests passed; no model was loaded.
-  - Depends on: T5/T6. Commit: pending.
+  - Depends on: T5/T6. Commit: `74b371c8` (`spec/model-memory-guard: T7 unload server owner`).
 
 - [ ] **T8 — Require the guard at every production model entrypoint.**
   - Files: engine loader gates, CLI/server startup as needed, model-loading
