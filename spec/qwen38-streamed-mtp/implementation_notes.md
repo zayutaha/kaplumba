@@ -103,7 +103,7 @@
   proposal support. Four tests cover threshold, correction, point-mass greedy,
   identical distributions and malformed inputs. Reversing residual subtraction
   made the first correction return 20 instead of 10; restored. No model or GPU
-  was loaded. Task commit: pending.
+  was loaded. Task commit: `182978a7cac48f3c22ba5388c381acbad44b336c`.
 - T1c0 reference: `qwen38/reference.rs` implements per-stream centered RMS
   scaling, BF16 residual writes, `2*sigmoid(logit/hc_count)`, and gated stream
   mean. Formula comparison sources in Apache-2.0 `reference/omlx`:

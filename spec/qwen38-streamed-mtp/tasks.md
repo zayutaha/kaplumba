@@ -218,7 +218,7 @@ recorded and do not satisfy the feature's acceptance.
     correction fixture return token 20 instead of target token 10; restored and
     reran all four tests. Live proposal, RNG, presence-history, and rollback
     integration remain T6c.
-  - Commit: pending.
+  - Commit: `182978a7` (`spec/qwen38-streamed-mtp: T3c0 exact sampler`).
 
 ## T4 — Correct single-position Qwen primitives
 
