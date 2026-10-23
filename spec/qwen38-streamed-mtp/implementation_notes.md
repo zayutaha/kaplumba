@@ -82,6 +82,11 @@
   independently testable CLI boundary without claiming real tokenizer parity.
   Documentation amendment commit:
   `5fb44310df29901f40075d2ce313f6f3c07dfa30`.
+- T2c was split again: a generic local `tokenizer.json` loader/encode/decode API
+  can be validated with a synthetic tokenizer while D2 is pending; checkpoint
+  token-ID parity remains T2c and still requires T1b plus the user's snapshot.
+  This is an implementation sequencing change only; text-only CLI scope is
+  unchanged. Amendment commit: pending.
 - T2c0 renderer: `qwen38/tokenizer.rs` currently exposes only a pure text
   renderer. Its non-thinking prefix matches the upstream Qwen3.8 template at
   <https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/21a7c3ca68484a9987d62fd51b78130d9b9a11f8/chat_template.jinja>;

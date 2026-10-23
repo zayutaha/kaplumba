@@ -120,7 +120,16 @@ recorded and do not satisfy the feature's acceptance.
     restored and reran all four tests. No checkpoint or GPU was loaded.
   - Commit: `94f0e4af` (`spec/qwen38-streamed-mtp: T2c0 prompt renderer`).
 
-- [ ] **T2c — Add Qwen checkpoint tokenizer encoding and streaming decode.**
+- [ ] **T2c1 — Add the tokenizer loader and streaming interface.**
+  - Files: `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
+  - Intent: load `tokenizer.json`, encode the non-thinking text prompt, expose
+    special/media IDs, and stream decoded output through a callback.
+  - Verify: synthetic tokenizer fixture for prompt markers, media-ID rejection,
+    Unicode output, unknown IDs and stream completion. This validates the API,
+    not the checkpoint's numeric token mapping; independent of T1b.
+  - Commit: pending.
+
+- [ ] **T2c — Verify the tokenizer against the Qwen checkpoint.**
   - Files: new `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
   - Intent: pinned template, `enable_thinking=false`, correct generation prefix,
     verified checkpoint token IDs, Unicode stream decoding, EOS and
