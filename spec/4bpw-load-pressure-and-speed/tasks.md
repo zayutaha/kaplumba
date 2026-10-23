@@ -327,7 +327,7 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   failed; restored rerun passed. Exactness passed for 6 and 1,024-token inputs.
   Benefit measured as 67,108,864 B scratch per 1,024 rows. Speed evidence is
   inconclusive; actual hot weights remained partially unlocked. Commit:
-  recorded immediately after this step below.
+  Commit: `f16af6ff`.
 
 - [ ] **PF3 — Screen Direct-A prefill and visible TTFT.** Files: a probe fixture
   under this spec, evidence/preflight/pf3 and notes. Switch existing variants in
