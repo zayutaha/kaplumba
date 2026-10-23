@@ -1,0 +1,246 @@
+# Handover: Qwen38 streamed native MTP
+
+## 2026-10-23 — Scope and current delivery
+
+- User requested feasibility for the linked 2.05 bpw checkpoint on this 24 GiB
+  unified-memory M4 Pro, initially budgeting 16 GiB and then allowing 18 GiB.
+- User set a 35-40 tokens/s MTP objective for general prose/reasoning at 8k-16k.
+- Clarification answers: >=35 hard minimum / 40 target, greedy AND sampled speed
+  floor, <=18 GiB complete peak / 16 preferred, text-only CLI first, preserve
+  Gemma, keep searching after failed exact mechanisms, measure TTFT/prefill with
+  no numeric floor.
+- User reviewed the summary and explicitly replaced thinking-mode defaults with
+  Instruct/non-thinking: temperature=.7, top_p=.80, top_k=20, min_p=0,
+  presence_penalty=1.5, repetition_penalty=1.0. This correction is binding.
+- Final authorization: "just download the model + draft spec I'll get some
+  other agent to impl it". No product implementation or GPU/model execution
+  occurred in this drafting turn. Do not treat this ledger as authorization to
+  implement; the user assigns that work separately.
+- Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
+  D1 document validation passed before the documentation commit; its hash is
+  recorded immediately afterward. D2 remains incomplete until all 23 source
+  files are downloaded and verified.
+
+## Checkpoint identities and actual header inventory
+
+Source: `turboderp/Qwen3.8-Flash-Next-exl3`, branch `2.05bpw_h4_ng4`, immutable
+commit `65c895314393431c09050b2e04e250836b3a6eb4`.
+
+Destination:
+`/Users/zayaantaha/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4`.
+Full upstream snapshot: 23 files, 62,815,131,785 bytes (58.50 GiB). No model
+weights were downloaded into the repository or `reference/`.
+
+The initial feasibility investigation fetched only the JSON headers of all five
+model shards via HTTP Range, not their tensor payloads. Header lengths and sizes:
+
+| Shard | File bytes | JSON header bytes (not the 8-byte prefix) |
+|---|---:|---:|
+| 00001 | 8,336,836,652 | 8,189,220 |
+| 00002 | 8,397,310,276 | 9,880,388 |
+| 00003 | 8,397,310,276 | 9,880,388 |
+| 00004 | 8,397,310,276 | 9,880,388 |
+| 00005 | 2,880,152,226 | 2,456,550 |
+| Total | 36,408,919,706 | 40,286,934 |
+
+Including five 8-byte prefixes, payload total is **36,368,632,732 bytes**.
+The index's `metadata.total_size` is **36,434,312,092**, overstating actual shard
+payload by **65,679,360 bytes**. Allocate from validated tensor ranges; do not
+treat that aggregate index field as authoritative or silently alter the source.
+
+All 48 target expert layers have 638,982,144 bytes each. One native expert is
+1,248,012 bytes (3 x 409,600 packed bytes + 19,200 sign bytes + 12 marker bytes).
+All routed experts total 30,671,142,912 bytes. Top-10 x 48 layers is 480 expert
+instances and 599,045,760 bytes per target position, before cross-row reuse.
+
+Other groups: backbone 2,957,383,648 B; output head 318,351,364 B; token embedding
+1,271,398,400 B; MTP 700,846,632 B in the model shards; vision 449,509,776 B.
+The n-gram file is separately 26,240,152,672 B.
+
+The separate 13,128,048-byte MTP patch contains 13,127,680 payload bytes:
+
+```text
+mtp.hyper_connection_mixer.hc_norm.weight                 F16 [10240]
+mtp.hyper_connection_mixer.input_mix_weight_down.weight   F16 [320,10240]
+mtp.hyper_connection_mixer.input_mix_weight_up.weight     F16 [10240,320]
+```
+
+These names are absent from the main model index. The target final mixer is
+under `model.language_model.hyper_connection_mixer.*`. Preserve the patch and
+resolve native head readout semantics explicitly in T6a; copying the target's
+mixer without evidence is not a valid shortcut. Complete MTP + patch payload is
+713,974,312 B, about 0.665 GiB, slightly above the initial analysis's 0.653 GiB
+estimate that omitted the patch. No live MTP result is implied by either number.
+
+Pinned `generation_config.json` says temperature=1/top_k=20/top_p=.95; this is
+**not** the requested benchmark profile. The user explicitly chose the model
+card's non-thinking profile instead. `README.md:341-343,584-587` records those
+recommended profiles. Pass the chosen values explicitly and record effective
+settings; do not inherit defaults by accident.
+
+## Acquisition process and handoff commands
+
+- `~/.local/bin/hf` exists but is broken: its interpreter
+  `~/.hf-cli/venv/bin/python` is missing. No environment repair or Python
+  installation was made. Acquisition uses existing Node + system curl outside
+  the repository.
+- Metadata queried from the immutable Hugging Face model API with `blobs=true`.
+  Small files are verified by Git blob SHA-1 when available; LFS files by their
+  upstream SHA-256. Every verified file also gets a local SHA-256 in the receipt.
+- Initial available space changed from 45 GiB to 83 GiB while other work was
+  active. Rechecked before downloading: 89,053,974,528 bytes available, enough
+  for the complete snapshot plus an 8 GiB reserve. This agent deleted no models
+  or user data. Recheck before any future derived expert sidecar: the remaining
+  space after this download may not hold another roughly 31 GB copy.
+- A three-file resumable curl transfer sustained only around 1-2 MB/s combined.
+  Sixteen HTTP byte ranges did not establish a speed improvement; the connection
+  remains the limiting observation. Do not call the download complete or promise
+  an imminent finish. At this rate it takes many hours.
+- Current worker is detached with parent PID 1, **PID 82714 at launch**. It uses
+  256 MiB ranges, validates each HTTP `Content-Range` before positional writes,
+  persists received offsets/completed ranges, retries interrupted transfers,
+  checks free space, and SHA-256-verifies each complete file before atomic rename.
+  Helpers/logs/state reside in the model directory, not in the Git repository.
+- `.part` files are sparse files with their **final logical sizes** reserved.
+  `ls -lh` does not measure progress; use the JSON state/actual allocated blocks.
+  Source file names appear only after full-file verification. Completed snapshot
+  receipt requires `completedAt` and all 23 verified entries.
+
+Check the running worker without starting a second writer:
+
+```sh
+MODEL_DIR="$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4"
+cat "$MODEL_DIR/kaplumba-download.pid"
+cat "$MODEL_DIR/kaplumba-download-state.json"
+tail -10 "$MODEL_DIR/kaplumba-download.log"
+```
+
+If and only if the recorded worker is no longer running, resume in the
+foreground (interruptions preserve the source and range state):
+
+```sh
+node "$MODEL_DIR/kaplumba-download.mjs"
+```
+
+Do not run a second downloader against the same `.part` files. The PID is a
+launch observation, not a permanent assertion that the worker is alive. Check
+the command/path and progress timestamp before resuming. If the source manifest
+or range state is corrupted, preserve it for diagnosis rather than blindly
+trusting the final logical file size.
+
+At the last pre-validation observation (2026-10-23 02:45:15 UTC), 926,188,024
+bytes were present (1.47%), 17/23 upstream files had verified, and all six large
+files were still incomplete. This is an acquisition inventory, not test coverage.
+The live JSON is authoritative for later progress; D2 stays unchecked.
+
+## Existing repository and reference constraints
+
+Initial repository HEAD: `894a27d4` (`docs: record speed probe limits`). Existing
+unrelated modifications included CLI args, engine admission/model, attention and
+weight-residency tests, K4 prefill shader, server API/assets/worker, and the
+4bpw-long-context-ttft ledger. `scratch/` and prefill research results were
+already untracked. Do not stage/revert these. The next agent needs an isolated
+worktree and its own `CARGO_TARGET_DIR` before implementation.
+
+Observed environment: Darwin 27.0.0 arm64 T6041; Xcode 27.1 / 27A9275; user target
+is 24 GiB unified memory, M4 Pro 20 GPU cores. System curl is 8.7.1. No model was
+loaded and no GPU benchmark was run in this delivery.
+
+Important existing boundaries:
+
+- `crates/engine/src/config.rs:174-184`: Gemma-specific model-type gate;
+  `:243-246`: explicit MoE refusal. Add a separate backend, do not erase gates.
+- `crates/engine/src/config.rs:764-769`: supported average-rate gate rejects
+  2.05. A Qwen parser must distinguish average bpw from actual module rates.
+- `crates/kernels/src/linear.rs:5570-5576`: specialized MRHS falls back unless
+  rate=K3 and codebook=MCG. This checkpoint uses MUL1/K2/K4, so dispatch reuse
+  alone cannot deliver a fast small-row verifier.
+- `crates/engine/src/sampler.rs:43-53`: advanced settings include min-p and
+  repetition penalty; no presence penalty implementation was found in this
+  sampler/CLI path. Presence=1.5 is new required behavior, including greedy and
+  speculative row-prefix/rollback handling. Preserve Gemma's neutral defaults.
+- `crates/engine/src/tokenizer.rs:36`: tokenizer/template assumptions are Gemma-
+  specific. Use pinned Qwen rendering, not Gemma turn markers.
+- `crates/engine/src/safetensors.rs:302,497,1158`: low-level header/index readers
+  exist, but `inspect_model_dir` is tied to the current architecture.
+- CLI metric formatting also lives in `crates/cli/src/report.rs`; inspect it
+  before assigning metric changes to `main.rs`/engine metrics.
+- `crates/kernels/src/encoder.rs:25-39`: grouped GPU dispatch infrastructure is
+  reusable; avoid introducing unconditional per-layer CPU waits for cache hits.
+
+Read-only reference checkouts verified present:
+
+| Checkout | Observed revision | Relevant source / limitation |
+|---|---|---|
+| `reference/exllamav3` | `3a513ac9f91aae777f317ca2341b8e445b62c64e` | `exllamav3/modules/arch_specific/qwen4_exp_mtp.py:13-23`: four-stream tap; head wiring is described as empirical, not an official semantic proof |
+| `reference/omlx` | `3f2d07e8dff257119329e0a2e9821df81182f05d` | `docs/MoE_Expert_Offload.md:147-166`: positioned reads vs page-faulting gathers; different model/M5 synthetic benchmark |
+| `scratch/sushi` | `70dc0e807e4113179389377253fe8270d5a3333b` | `docs/engine-expert-streaming.md:124-139`: GPU cache-map/deferred successor path and rollback ownership |
+| `/tmp/kaplumba-refs/strata-qwen-feasibility` | `011c9e600a93bbc9fd451c563501b5831c32bbca` | `metal/src/engine/stream.h:4-15`: unchanged expert bytes, shared arena, 48-segment host handshake; `stream.cpp:149-159`: record-sized prefetch policy experiments |
+
+`/tmp` checkouts are ephemeral; verify existence/revision before citing or
+porting. Check licenses before copying code. Do not modify `reference/` or
+vendor AGPL code without the required separate user approval.
+
+Useful measured results and negative evidence to inherit honestly:
+
+- Strata's M4 Pro 48 GB community report is about 26 tokens/s at a different
+  quant/workload, not a 24 GB / exact-checkpoint / non-thinking-profile result.
+  Source: https://github.com/Niko1221/Strata/pull/3012.
+- `scratch/sushi/docs/qwen4-perf.md:275-295`: exact streamed M1 Max results about
+  17-20 tokens/s; one warm prompt, kv8 and 20 GiB budget. Not our memory/quality
+  acceptance. Its GPU-map/deferred scheduling improvement is a port candidate.
+- `scratch/sushi/docs/qwen4-perf.md:370-389`: M2 Max additional verify row costs
+  about 47% of a serial forward; MTP gain around 1.1-1.35x. Prose/story can be
+  much slower than code. Do not assume two accepted tokens means double speed.
+- `scratch/sushi/docs/qwen4-perf.md:395-404`: vectorized affine reader improved a
+  microbenchmark but lost 2-4% end to end; grouped Qwen expert GEMV lost about
+  0.8-1.3%. Do not rebrand those generic ideas as assured wins.
+- Current upstream Sushi docs are newer than the local checkout; record the
+  exact source revision if using the newer prepared-HC/GDN-replay results.
+- Regolith's public 24 GB M5 numbers use M5-specific cooperative tensors and
+  cache-aware altered routing. They do not prove exact target speed on M4.
+- SpecPrefetch (`https://arxiv.org/abs/2607.24787`) separates transfer prediction
+  from execution routing. Evaluate only its exact-routing variant here; its
+  published gain is not a Qwen38/M4 guarantee.
+
+## Measurements, proof boundaries and next owner
+
+- All byte counts above are source/header observations; resident allocations,
+  real cache hit rates, MTP yield and complete round latency remain unmeasured.
+- 50 ms non-I/O / 2.3 emitted tokens / 3 evaluated positions / 3 GB/s SSD were
+  illustrative assumptions. They are not a validated M4 forecast.
+- With yield 2.3, the total allowed round time is 65.714 ms for 35 tokens/s and
+  57.5 ms for 40. Actual round accounting must include presence transforms and
+  rejected proposal work, plus any exposed I/O/host waits.
+- No new tests, runtime tests, mutation controls, semantic fixtures, speed
+  benchmarks or memory acceptance have been run by this documentation delivery.
+  D1 document checks are recorded after validation; no test-coverage claim is made.
+- Next owner: verify D2 completion, obtain implementation authorization, create
+  isolated worktree/target, then T1a. CPU inspection can continue while the
+  download runs; model loads/benchmarking must wait for verified acquisition and
+  the GPU queue. Do not start with cache policy and assume target/MTP correctness.
+
+## D1 document validation
+
+Validated all four document files, required specification/plan sections, 36
+unique task identifiers, R1-R12 presence/mappings, referenced task identifiers,
+relative Markdown links, final newlines, 16/18 GiB byte caps, expert/MTP byte
+arithmetic, 16k generation headroom, non-thinking profile/presence settings and
+absence of completed future implementation tasks. `git diff --check` passed.
+These are document/inventory checks, not runtime tests or test-coverage evidence.
+
+## Exact validation / acquisition commands used
+
+```sh
+git status --short
+df -h "$HOME/.kaplumba/models"
+node --check /tmp/kaplumba-qwen-ranged-download.mjs
+```
+
+Acquisition metadata endpoint:
+`https://huggingface.co/api/models/turboderp/Qwen3.8-Flash-Next-exl3/revision/65c895314393431c09050b2e04e250836b3a6eb4?blobs=true`.
+The durable helper in the model directory supersedes the temporary scripts.
+Its final stdout/log must say `complete:true` and the receipt must contain
+`completedAt` before D2 can be marked done. Future build/test/benchmark commands
+are deliberately not fabricated for interfaces that have not been implemented;
+the relevant T tasks must add exact executable commands as they land.
