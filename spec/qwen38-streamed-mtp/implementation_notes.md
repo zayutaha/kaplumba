@@ -31,7 +31,8 @@
   unit tests passed. Before reporting coverage, inverting the membership branch
   caused `presence_is_once_per_generated_token_and_does_not_include_prompt_history`
   to fail with `[1.0, 2.0, -1.0]` vs expected `[2.5, 2.0, -2.5]`; the branch was
-  restored and the full focused suite passed again. Rustfmt check passed.
+  restored and the full focused suite passed again. Rustfmt check passed. Task
+  commit: `61b373ff` (`spec/qwen38-streamed-mtp: T3a presence sampler`).
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger

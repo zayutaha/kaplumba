@@ -117,7 +117,7 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: `rustfmt --edition 2024 --check` on the four touched Rust files;
     `cargo test -p kaplumba-engine --test qwen38_sampling` (8 passed);
     `cargo test -p kaplumba-engine --lib sampler::tests` (7 passed).
-  - Commit: pending hash follow-up.
+  - Commit: `61b373ff` (`spec/qwen38-streamed-mtp: T3a presence sampler`).
 
 - [ ] **T3b — Encode the same sampling transforms and history on GPU.**
   - Files: `qwen38/sampling.rs`, new Qwen sampling Metal kernels/bindings.
