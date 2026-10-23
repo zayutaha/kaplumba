@@ -1,5 +1,10 @@
 # Research and handover log
 
+Current scope: documentation/research only, per the user's 2026-10-23 stop-coding
+instruction. The D1 amendment at the end of this log corrects historical
+reserve, context-capacity, pressure and speed-gate interpretations. Read it
+before treating any earlier completion/infeasibility statement as current.
+
 ## 2026-10-22 — Scope and authorization
 
 User requested investigation and specifications only for 4-bit loading pressure
@@ -1263,3 +1268,239 @@ Implementation commit: `b4037f75`.
 - T18 focused tests are captured under `evidence/t18/`; the serialized T16 run is under `evidence/t16/`. Do not present the T15 8.50% prefill result as a retained product gain; it failed the hot-lock gate.
 - This concludes the tasks and documents the unmet product outcome. It is not evidence that the original swap or speed issue is fixed.
 - T18c final verdict/evidence commit: `bb17203a`.
+
+## D1 — Research amendment after user stopped implementation (2026-10-23)
+
+### Authorization, cleanup and status
+
+- User: stop coding; create or amend a spec and find a credible route to the
+  actual goals. Reused the existing confirmed scope and spec folder; no new
+  folder was opened. The implementation goal was already paused and remains so.
+- Earlier continuation commits e78180a0, 47da5d0b and 4b83a895 only refined docs.
+  The copied, unrun crates/engine/tests/k4_memory_context_matrix.rs was byte-
+  compared with the archived T9 harness, then removed. It was never compiled,
+  run or committed. No product-source change was made by this amendment.
+- Existing dirty CLI, admission, model formatting, tests, shaders, server files,
+  long-context spec and unrelated scratch/research files were preserved. No
+  model loaded; no GPU benchmark, test coverage or new speed result is claimed.
+- Current spec/plan replace the active conclusions; tasks preserve T1–T18
+  history but leave new product tasks unchecked. A failed experiment cannot
+  close the product goal. Implementation requires a subsequent user request.
+
+### Corrections to prior conclusions
+
+1. **The 293,856,316 B deficit was not a physical-fit measurement.** T9 stderr
+   explicitly records requested_context=32768, estimated_peak=26,063,660,092 B,
+   reserve=6,227,702,580 B and physical=25,769,803,776 B. admission.rs:213–238
+   includes the reserve in estimated_peak: 1 GiB driver/scratch allowance plus
+   20% of physical RAM. Subtracting it leaves 19,835,957,512 B, not a model
+   demand above RAM. The prior wording '20k peak above physical before reserve'
+   is withdrawn. This does not prove fit: process/driver/desktop working sets
+   were not all measured independently.
+2. **T9 used a 32k allocation ceiling for a 20k token workload.** Its harness
+   loads without a separate override. The saved admission lines confirm 32768.
+   Full KV capacity at the last step can be recovered exactly:
+   (2,704,885,000 - 839,065,600) / (10 x 8,196) = 22,765 slots.
+   generate.rs:35–81, model.rs:5146 and model.rs:5336 show the existing process
+   override and its propagation to full-cache max_sequence_len. An explicit
+   20k ceiling clamps the final capacity to 20,000 and calculates 226,619,400 B
+   less steady KV. No new default or smaller conversation is required.
+3. **Low free counts are not a pressure-state proof.** This research queried
+   kern.memorystatus_vm_pressure_level and received 1. The installed SDK's
+   dispatch/source.h:254–256 defines normal=1, warning=2, critical=4. XNU's
+   sysctl handler returns converted dispatch flags, not the internal 0/1/2/3
+   enum. Therefore earlier commentary calling the current machine severely
+   pressured solely from 0.2 GiB top-unused was too strong. A single normal
+   observation does not establish pressure during a future model load.
+4. **T9 swap bytes have unqualified page-size provenance.** The saved raw
+   deltas are 18,048 candidate and 24,736 baseline. Historical summaries
+   multiplied these by 4096. The current vm_stat header reports 16384 B pages;
+   at that size the conversions would be 295,698,432 and 405,274,624 B.
+   The T9 TSV does not preserve a page-size header, so preserve raw deltas and
+   do not silently rewrite its history to an unverified unit. XNU increments
+   vm_statistics_swapouts by swapped compressed-segment size >> PAGE_SHIFT;
+   it is swap traffic, not original uncompressed app-byte volume or a measured
+   physical deficit. Future traces must retain their own page-size provenance.
+5. **memory_pressure -Q free percentage is not a color/critical level.** T9's
+   6% is a sampled free percentage. It cannot independently prove a critical
+   notification or Activity Monitor's graph color. Positive raw swap-out
+   deltas still show swap activity and fail the no-new-swap target for those
+   trials, subject to background attribution.
+6. **The 5% speed gate was not the user's requested target.** The confirmed
+   goal was best repeatable measured gains. Current R8 therefore accepts a
+   smaller gain when application A/A controls and a paired confidence interval
+   support it. T14's +0.99% remains unqualified for the broader workload; it
+   is not automatically promoted by removing this arbitrary gate.
+
+Primary sources used for these corrections (read-only, 2026-10-23):
+
+- [XNU pressure sysctl conversion](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/kern/kern_memorystatus_notify.c#L1652-L1778).
+  This supports distinguishing internal pressure enums from dispatch flags.
+- Installed SDK:
+  /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/dispatch/source.h:254.
+- [Apple pressure subsystem description](https://github.com/apple-oss-distributions/xnu/blob/main/doc/vm/memorystatus_notify.md).
+  Its internal-level table must not be applied directly to the converted sysctl.
+- [XNU swap-out accounting](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_compressor_backing_store.c#L1353)
+  and [vm_stat source](https://github.com/apple-oss-distributions/system_cmds/blob/main/vm_stat/vm_stat.c).
+- [Apple recommended GPU working-set size](https://developer.apple.com/documentation/metal/mtldevice/recommendedmaxworkingsetsize).
+  This is a performance recommendation, not a swap-free guarantee or load gate.
+
+### Primary memory path: two quantified, separate changes
+
+The full layer stream is 4 heads x 512 = 2048 FP16 elements, so each key/value
+position plus u32 position marker costs 2048 x 4 + 4 = 8196 B. The 50 sliding
+layers each use 16 x 256 = 4096 elements and a 1024-slot physical history,
+so their total is 50 x 1024 x (4096 x 4 + 4) = 839,065,600 B. Current shared
+history was already implemented and is not credited as a new saving.
+
+| Calculated steady subtotal | Bytes | Difference from T9 |
+|---|---:|---:|
+| T9: 32k ceiling, 20k workload | 19,147,729,668 | 0 |
+| Explicit 20k ceiling | 18,921,110,268 | -226,619,400 |
+| Plus Q/gate and attended/up sharing | 18,854,001,404 | -293,728,264 |
+| Plus optional exact shared-projection cache | 18,246,001,404 | -901,728,264 |
+
+Each subtotal includes 16,077,854,436 B registered hot/arena backing and current
+364,990,232 B scratch before the proposed new aliases. It excludes unaccounted
+CPU/driver/OS/desktop demand. Arithmetic is not a new runtime or peak measurement.
+The last row requires an unapproved, unproven design and cannot be counted as
+achieved or required for the primary path.
+
+For a retained 32k ceiling, a distinct optional growth policy rounds full-cache
+capacity to 1024-slot quanta after 8k instead of 1.25x. At 20k this gives 20,480
+slots, total KV 2,517,606,400 B and saving 187,278,600 B versus T9. This saving
+is an alternative to the explicit 20k-cap saving, not additive. Prefix copies,
+old/new peak, growth latency and admission simulation must match. Sliding
+logical capacity/order must not change. Sources: gpu_cache.rs:291, :600–696;
+model.rs:2398–2445; admission.rs:399–550.
+
+Scratch source audit: ForwardScratch::new currently allocates Q/attended at
+max_tokens x q_max and gate/up at max_tokens x intermediate. Gxma's dimensions
+are 16384 and 21504. Q is consumed by attention before gate is produced;
+attended is consumed by O projection before up is produced. Same-object tracked
+buffer reuse can therefore plausibly remove two Q-width allocations, totaling
+2 x 1024 x 16384 x 2 = 67,108,864 B. This is a lifetime hypothesis, not tested
+alias safety. The independent phase ordering is visible in model.rs:1697–2445,
+:3440–3498 and the allocations at :4398–4552.
+
+A critical exception was found: stage_taps copies Q and attended only after
+DecoderLayer::forward_buffer completes (model.rs:6776–6818). Naive aliases
+would destroy diagnostic values. The future task must preserve these via
+separate diagnostic scratch or earlier tap capture without copies on the normal
+path. Existing T7 separate activation capture is also retained. This is why a
+simple buffer-clone edit is not yet an implemented/qualified fix.
+
+[Apple's memory-footprint guidance](https://developer.apple.com/documentation/metal/reducing-the-memory-footprint-of-metal-apps)
+supports reusing backing for nonoverlapping lifetimes. The proposed first step
+uses the same existing tracked buffer objects; it does not adopt heap aliasing
+with undefined old-resource use or add a retained transient pool.
+
+Startup caveat: these KV and large-prefill scratch savings mostly arise after
+prefill begins. They cannot explain away load-only pressure from 16,059,351,040 B
+of required hot locks. T21 must diagnose that phase separately. Existing F_NOCACHE
+verification, sparse embeddings and small copied arena are not new fixes.
+No bound on arbitrary desktop applications can guarantee green pressure.
+
+### Prefill: exploit measured evidence, repair the experiment design
+
+- T15's measured long-prefill Direct-A gains remain the best lead: 11.04%,
+  10.41%, 9.57%, 8.84%, 8.50% at 1024/2048/8192/16000/19872 tokens; baseline
+  A/A drift at most 0.20%. It compares forced variant 7 with 12, final FP16
+  logit vectors. It does not qualify all later decode rows or visible TTFT.
+- The candidate's failed 57,819,136 B lock occurred at load, before its GEMM
+  variant executed. It invalidates that sample's lock qualification, but is
+  not evidence of candidate-caused allocation growth. Source: weights.rs:1265
+  and :1325–1549; model.rs:5238 onward loads weights before kernel execution.
+- Repeated fresh processes needlessly made B vulnerable to a different host
+  lock state. Existing force_gemm_mma_variant supports switching kernels within
+  one fully pinned model. Fresh caches, equal capacity preparation and explicit
+  resets are still required; OS counters cover the whole session.
+- CLI current chat route is 32x64/4SG (main.rs:25), whereas general AUTO may
+  fall back to the generic tile (linear.rs:5168–5228). A server result must
+  establish its own selected route. Do not call a forced variant-7 baseline
+  universally shipped across callers.
+- Existing reference/omlx/omlx/patches/qwen35_verify_qmm.py:17–55 explicitly
+  warns its alternate numerics can diverge; its tile/dispatch ideas are not an
+  exactness proof for EXL3 K4. The durable bonsai quantized.h source was inspected
+  for layout context only. No reference code was modified or ported.
+
+### Decode: qualify the actual unused combination
+
+- Current exact K4 W2 is already default (linear.rs:1989–2008). The positive
+  historical KAPLUMBA_K4_COLMAJOR_W2_EXACT flag is not a new production gain.
+- Transform reuse is still opt-in (model.rs:4107–4115). F2 has exact local
+  evidence for correct complete SUH-vector offsets; synthetic/local rates
+  do not prove model throughput.
+- T14 measured fusion with reuse enabled in both arms. Its 13.563 versus
+  13.697 tok/s medians (+0.99%) therefore compare D2/D1. Actual shipped D0,
+  D1 reuse only, and D2 reuse+exact fusion still need a three-arm comparison.
+- Missing-V full layers are excluded from the fused-QKV predicate
+  (model.rs:4070–4093). Keep that fallback; do not generalize by model name.
+- Preserve the previously measured negative screens: changed-order attention,
+  SIMD rows (176,844 changed model logits), native32/finalizer rewrites,
+  neighboring-word exchanges, and activation-word loads. Read
+  spec/4bpw-decode-15_8/research/results.md and
+  spec/4bpw-hardware-decode-feasibility/implementation_notes.md before new kernels.
+- [Apple's occupancy discussion](https://developer.apple.com/documentation/xcode/finding-your-metal-apps-gpu-occupancy)
+  explains why launch/layout changes require measured resource evidence; it
+  does not predict a token-rate gain. T16 own-time shares are not throughput.
+
+### Optional exact shared-projection representation: mechanism and limits
+
+The user was asked whether this optional design may enter a future spec scope.
+No answer yet at drafting time; it is excluded from the primary required path.
+The question does not relax exact output or authorize coding.
+
+Local raw-K-to-V copy is explicit at model.rs:2244–2252. Full attention has
+4 KV heads of 512 dimensions and proportional RoPE factor 0.25. The FP16 K
+and V buffers are not themselves equal: V has unweighted RMSNorm; K has
+weighted RMSNorm followed by partially applied RoPE. Aliasing them is wrong.
+Primary model confirmation:
+[Transformers Gemma4TextAttention](https://github.com/huggingface/transformers/blob/main/src/transformers/models/gemma4/modular_gemma4.py#L909-L1007),
+which reuses the projection before distinct K/V norms and K rotation.
+
+A potentially exact representation stores the original FP16 projection, the
+original rotated K lanes and separate FP32 inverse RMS values from the actual
+K/V producer kernels. Per head it is 1024 + 256 + 8 = 1288 B versus 2048 B.
+Saving at exact 20k: (2048 - 1288) x 4 x 10 x 20000 = 608,000,000 B.
+Keeping two factors is conservative: identical logical RMS expressions in
+separate compiled producer paths must not be assumed bit-identical.
+
+At read, reconstruct V with the original FP16-rounded multiply and nonrotated
+K with the original weighted expression; read rotated K directly, including
+both halves (0..63 and 256..319). Preserve the original attention accumulation
+order and tiled FP16 rounding. Do not compute from rounded V alone or assume
+K=V after normalization. Sources: elements.metal:1080–1120, :1187–1250 and
+:1308–1366. Prefill and decode can use different norm reduction PSOs, so the
+stored factors must come from each real producer, not a recomputed reduction.
+
+This design has not been implemented, mutation-tested or timed. Compiler
+reassociation may prevent bit identity even with the same source expression.
+Reconstruction also adds arithmetic; reduced storage is not a demonstrated
+bandwidth or decode gain. Reject it if any bit or integrated speed gate fails.
+There is no new approximate/quantized fallback. No context-sized decode scratch
+or second materialized K/V set is permitted.
+
+### Documentation verification and remaining obligations
+
+- Read existing source, manifest/config, T9/T14/T15/T16 evidence and failed
+  experiment records. Browsed the primary Apple/XNU and Transformers sources
+  linked above. No new kernel or benchmark code was written for this research.
+- Recomputed the table scalars in transient JavaScript. Checked the full KV
+  capacity inference (22765), exact 20k and bounded-slack alternatives, alias
+  sizes and optional 608 MB mechanism. These are design calculations only.
+- Future tasks require actual producer/selector sabotage. A saved JSON route-ID
+  mutation proves the reader only and must not be promoted to route coverage.
+- The spec remains a researched path, not proof the original load/speed problems
+  are fixed. Startup fit, combined alias safety, normal-pressure 20k, production
+  Direct-A TTFT and default-relative decode gains remain explicitly pending.
+
+D1 document checks: a transient Ruby validator read the installed config and raw
+T9 stdout/stderr, recovered full capacity 22,765, and checked every numeric row
+above, all R1–R12/task mappings, local Markdown links, pending implementation
+checkboxes, paused/stopped wording, and removal of the unrun copied harness.
+It passed. This is document validation, not engine test coverage. The additional
+check `git diff --check` passed. No compilation, kernel mutation or model run
+was necessary for the documentation deliverable; all future behavior checks
+remain pending. The optional KV question remains unanswered and outside the
+primary implementation scope. Documentation commit and checklist record follow.

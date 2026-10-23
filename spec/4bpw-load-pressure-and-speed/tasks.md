@@ -1,15 +1,18 @@
-# Implementation tasks
+# Task ledger — implementation stopped, amendment 2026-10-23
 
-**Implementation authorized 2026-10-22.** T1–T17 are individually completed
-and committed; T18 is the final integration and verdict task. Implementation
-evidence and any deferred validation are recorded in `implementation_notes.md`.
+The user requested documentation/research only on 2026-10-23. T1–T18 below
+are historical implementation/experiment records; their checked boxes do not
+mean the memory or speed goals passed. The old T19–T20 continuation is
+superseded by the future tasks at the end of this file. No future code task
+begins unless the user requests implementation again. The implementation goal
+remains paused. See the amended spec/plan for current acceptance criteria.
 
 Drafting/research deliverable **D0 is complete**, committed as `e52ca221`.
 T1–T2 are implemented; their commit hashes are recorded below.
 T3a–T3c are complete (`T3c`: `0278c345`; checklist record: `c46ce8b0`); T4 is
 complete (`62b6cc66`); T5 is complete (`3855b729`); T6 (`b25d176b`),
 T7 (`92743ff6`), T8 (`53772000`), and T9 (`cfbaea0d`) are complete. T10 is
-complete; T11–T12 are complete and T13–T18 remain.
+complete; T11–T18 are recorded below, including their failed product gates.
 The user authorized forced loading despite the host free-memory estimate and
 has now directed that OS memory reports never gate interactive chat loading;
 GPUQ serialization and measurement remain mandatory. This does not turn swap,
@@ -298,36 +301,113 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   AC5 pass. **Dependency:** T18b. **Implementation commit:** `bb17203a`;
   checklist record follows.
 
-## Follow-up tasks (user reopened the goal on 2026-10-23)
+## Amended future tasks — all implementation pending
 
-- [ ] **T19 — Reassess the 20k memory floor and remaining app-owned savings.**
-  Files: `crates/engine/src/model.rs`, `crates/engine/src/gpu_cache.rs`,
-  `crates/engine/src/weights.rs`, a reproducible ignored
-  `crates/engine/tests/k4_memory_context_matrix.rs` harness, and new
-  `evidence/t19/` plus the evidence index/notes. Audit the current dirty tree
-  before building; freeze source and binary identities. Replay 20k with
-  `KAPLUMBA_CONTEXT_LIMIT=20000`, then
-  compare against the existing default-32,768 T9 matrix. Trace all live
-  CPU/Metal allocations at load, ready, 20k prefill, decode, reset and unload,
-  and compare exact full-cache capacities, unique mapped/locked pages, KV,
-  scratch and transition allocations with independent OS pressure and swap
-  deltas. Distinguish startup weight pressure (unchanged by context) from
-  long-turn KV. Identify and implement only a remaining app-owned reduction that
-  preserves 20k semantics, FP16 KV, exact logits and full hot locks. If none is
-  feasible, record a source-backed lower bound and desktop demand with AC1
-  explicitly unmet. Tests: existing allocation/lifecycle regressions plus any
-  focused boundary/rollback case for a changed allocation; deliberate mutation
-  must fail the new accounting/evidence assertion. **Dependency:** T1–T9.
+- [ ] **D1 — Deliver the researched amendment.** Files: these four spec
+  documents only. Correct the reserve/pressure/context evidence, rank source-
+  backed memory candidates and existing measured speed leads, preserve all
+  quality constraints, and separate historical experiment closure from product
+  success. Validate arithmetic, local references, requirement mapping, document
+  consistency and diff whitespace. No product tests or model runs are claimed.
+  Record the documentation commit after validation.
 
-- [ ] **T20 — Requalify exact Direct-A in ordinary chat near 20k.** Files:
-  `crates/kernels/src/linear.rs` only if promotion is justified,
-  `crates/engine/tests/k4_direct_a_long_prefill.rs`, focused chat/linear tests,
-  and `evidence/t20/` plus notes. First verify the checkpoint, binary and
-  route identity; extend the existing full-logit harness to capture the
-  ordinary chat first-visible TTFT boundary and verify every selected hot page
-  remains locked after load, prefill and decode. Interleave A/A/B trials at
-  short and near-20k contexts with generated-ID and same-seed checks. Test
-  route selection and route-mutation failure. Promote the existing route only
-  if exactness, full-lock, no-new-swap, repeatable application speed and
-  non-regression gates pass; otherwise leave it test-only and record the
-  specific failed gate. **Dependency:** T10, T15, T19.
+- [ ] **T19a — Repair and freeze the baseline instruments.** Files: focused
+  memory evidence harness under crates/engine/tests, external SDK sampler if
+  needed, evidence/t19a, and notes. Record source/binary/checkpoint identities,
+  actual caller routes, context and page size; sample pressure state, raw
+  swap-out deltas, compression, lock results and backing/lifetime ledger.
+  Test unsupported counters, 1/2/4 pressure flags versus internal enum values,
+  4K/16K conversion, overlapping accounting and force-warning behavior. Sabotage
+  units, state decoding and a phase marker; each relevant assertion must fail.
+  No always-on token telemetry or guessed task_info FFI. Dependency: D1 and
+  renewed implementation instruction. Commit/status immediately after pass.
+
+- [ ] **T19b — Measure explicit 20k versus default-32k capacity.** Files:
+  memory/context harness, evidence/t19b and notes. Use one fresh process per
+  ceiling with the same source, IDs and desktop envelope. Confirm actual full
+  capacities 20,000 versus T9's 22,765 at 20k, allocation/transition bytes, full
+  locks and phase-specific OS behavior. Preserve the 32k product default. Test
+  total-token limits, final growth rung, reset/reload and override propagation;
+  mutate a ceiling/capacity assertion and require failure. Record measured
+  savings separately from the 226,619,400 B calculation. Dependency: T19a.
+
+- [ ] **T20a — Share Q/gate and attended/up storage.** Files:
+  crates/engine/src/model.rs, scratch/attention/linear lifecycle tests and
+  evidence/t20a. Reuse the same tracked buffers where intermediate width covers
+  Q width. Preserve independent diagnostic taps and unsupported-shape fallback.
+  Check unique bytes, size/tail bounds, stage taps, full-model prefill/decode
+  logits, seeded output and queued/cancel/reset/error paths. Sabotage an early
+  overwrite and a tap-preservation branch, restore and rerun. Expected saving
+  is 67,108,864 B at 1024 rows; retain only after runtime confirmation and no
+  speed regression. Dependency: T19b. Separate task commit required.
+
+- [ ] **T20b — Bound full-cache slack if P32 still needs it.** Files:
+  crates/engine/src/gpu_cache.rs, crates/engine/src/admission.rs, growth tests
+  and evidence/t20b. Compare current 1.25x growth with 1024-slot rounding after
+  8k, capped by the unchanged requested ceiling. Keep sliding capacities and
+  logical traversal untouched: use a full-specific helper instead of changing
+  the shared full/sliding helper. Verify rung boundaries ±1, full live-prefix and
+  positions, overflow, max cap, rollback/reset, migration/peak bytes and real
+  latency. Mutation of copied prefix or capacity target must fail. Expected
+  P32 saving at 20k is 187,278,600 B, not additive to P20's saving. May be
+  recorded unnecessary if explicit P20 plus T20a meets the requested workload;
+  that decision cannot waive AC1. Dependency: T19b, T20a.
+
+- [ ] **T21 — Resolve any remaining load-only pressure cause.** Files:
+  load-phase evidence, weights/model diagnostics only if needed, and notes.
+  Identify each failing lock range/errno, live owner, cold compiler/helper peak
+  and wire-limit state. Confirm whether the pressure precedes KV/scratch growth.
+  Do not change locking or invent a temporary allocation without evidence.
+  If one avoidable owner is found, amend the plan with a small named-file fix
+  and its failure/quality test before implementing it. Any infeasibility verdict
+  leaves startup AC1 open. Dependency: T19a; diagnose startup before the
+  long-context candidates.
+
+- [ ] **T22a — Qualify Direct-A through real chat.** Files:
+  crates/engine/tests/k4_direct_a_long_prefill.rs, focused chat/dispatch probes
+  and evidence/t22a. Use one fully pinned model and explicit route switching;
+  compare current caller default with variant 12 after identical reset/prep.
+  Capture all logits/IDs, greedy and seeded turns, short/tail queries and long
+  cold prompts through 19,872 + 128 budget. Mutate the actual shader and
+  selector, not just saved JSON. Run unprofiled TTFT/pp/s A/B and A/A with
+  pressure/swap evidence and confidence intervals. Dependency: T19a, T20a.
+
+- [ ] **T22b — Promote only the qualified prefill selector.** Files:
+  crates/kernels/src/linear.rs and CLI/server selection only where necessary;
+  focused route tests and evidence/t22b. Centralize eligible K4 policy and retain
+  measured short-query and all unsupported fallbacks. Compile/warm outside timed
+  token work. Prove production-route mutation failure; rerun first/subsequent
+  CLI/server TTFT, exact outputs and memory. If T22a fails, this stays pending
+  and the prefill product goal stays unmet. Dependency: T22a and AC2 evidence.
+
+- [ ] **T23a — Compare shipped decode, reuse, and reuse+fusion.** Files:
+  crates/engine/tests/k4_fused_qkv_full_model.rs, scoped diagnostic route control
+  in model.rs only if needed, and evidence/t23a. Use D0/D1/D2 as defined in the
+  plan; prove actual prepared-row offsets/PSOs and missing-V fallback. Compare
+  raw/final bits, every logit row, IDs and seeded sampling, plus ordinary decode
+  at short, 8k, 16k and near-20k history. Sabotage transform offsets and the
+  production selector and require diagnostic failures. Timing uses paired and
+  A/A controls with complete locks. No 5% cutoff. Dependency: T19a, T20a.
+
+- [ ] **T23b — Promote a reliably faster exact decode combination.** Files:
+  model.rs route policy, focused tests and evidence/t23b. Select only a D1/D2
+  combination proven faster than actual D0 beyond noise with a positive paired
+  interval. Remove temporary switches; preserve 3-bpw, shapes/signs and all
+  lifecycle fallbacks. Re-run ordinary chat/one-shot, prefill and memory for
+  regression. A rejected screen does not complete this product task.
+  Dependency: T23a and AC2 evidence.
+
+- [ ] **T24 — Pass integrated acceptance in the recorded desktop envelope.**
+  Files: evidence/t24 and the four documents, plus any integration fix only
+  after a named small task is specified. Test the retained memory+prefill+
+  decode combination at load, 1k/2k/8k/16k/20k, repeated turns, desktop
+  reactivation, growth/window/chunk boundaries, reset/unload/reload, EOS/cancel/
+  output failure and lock/allocation rollback. Preserve full locks, exact output,
+  normal pressure and zero new swap, with both speed gains. This task and the
+  product goal remain incomplete if any AC fails; failed-experiment bookkeeping
+  is not completion. Dependency: all applicable retained tasks, AC1–AC5.
+
+The optional exact shared-projection KV design has no implementation task until
+the user answers its scope question. Predicted savings never count as completed
+work. Each future task updates this file and implementation_notes.md immediately
+and gets its own commit/hash, following AGENTS.md.
