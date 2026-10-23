@@ -1594,3 +1594,30 @@ phase-specific ledger.
 Verdict: alias lifetime approach merits production investigation after this
 bounded exactness screen; no full-context or swap-free claim. Restored rerun,
 mutation failure, and raw evidence are preserved in the PF2 evidence directory.
+
+### PF3 attempt and speed-candidate assessment (2026-10-23)
+
+A disposable probe `direct_a_chat_screen` compiled successfully in the PF2
+worktree, adding alternating A/A/B/A/B/A routes for 256- and 1,024-token
+forwards plus actual chat. It loaded the verified checkpoint through GPUQ with
+490,127,360 B of eligible hot pages evictable (errno 35; 15,569,223,680 B
+locked) and host swap already at 3,193,113,149 B. No forward timing line was
+reached after 2 minutes; `sample` showed the test thread waiting for a Metal
+command buffer in `MetalEncoder::tick` during `encode_rms_norm`. Terminated the
+probe and preserved the sampler under `evidence/preflight/pf3/`. Swap then read
+3,462 MiB. This is a failed feasibility attempt, not evidence that Direct-A is
+slow or incorrect. PF3 remains unchecked and no route default changed.
+
+Use existing T15 only within its gate: Direct-A (variant 12) had exact logits
+and 8.50–11.04% faster isolated forward at 1,024–19,872 tokens, with very small
+A/A drift. However the 19,872-token candidate left 57,819,136 B of hot weights
+unlocked, and no chat-visible TTFT/production default proof exists. Therefore it
+is a strong isolated prefill lead and not currently worth promoting under the
+required full-hot-lock/normal-desktop constraint.
+
+T14 decode evidence is bit-exact and its D2 fused+reuse arm measured +0.99% over
+D1 reuse-only, with A/A drift around 0.18%; D0 shipped defaults were not in that
+comparison. That is too little evidence for a decode default change. No extra
+full checkpoint loads were made after the stalled PF3 run. PF4 remains
+unchecked; the shipped-default comparison and reliable interval are still
+required before any decode implementation claim.

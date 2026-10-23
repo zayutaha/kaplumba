@@ -335,7 +335,12 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   A/B and A/A controls, full logit comparisons and actual route-ID checks.
   Deliberately break the selected route/kernel and require failure, then restore
   before timing. Keep defaults unchanged; record a proceed/reject/uncertain
-  verdict, not product promotion. Commit independently.
+  verdict, not product promotion. Commit independently. **Attempt incomplete:**
+  after a forced load with 490,127,360 B eligible weight pages evictable, first
+  256-token forward remained inside `MetalEncoder::tick` waiting for a command
+  buffer after two minutes. Host swap was 3.4 GiB; terminated before any timing
+  sample. Historical T15 did measure exact logits and forward speed but lost
+  57,819,136 B hot-lock qualification at 19,872 tokens. Keep PF3 unchecked.
 
 - [ ] **PF4 — Screen default-relative ordinary decode.** Files: a new ignored
   chat/decode probe, evidence/preflight/pf4 and notes. Run fresh serialized
@@ -344,6 +349,9 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
   sensitivity, retain A/A drift and lock/OS observations, and revise the spec's
   recommendation from measured effect/spread. Clean temporary worktrees and
   targets. These screens do not waive AC1–AC5 or implement product defaults.
+  **Not run:** PF3 stalled under observed system pressure. Historical T14's
+  +0.99% compares fused+reuse against reuse-only, not shipped D0; treat decode
+  promotion as unproven and leave PF4 unchecked.
 
 - [x] **D1 — Deliver the researched amendment.** Files: these four spec
   documents only. Correct the reserve/pressure/context evidence, rank source-
