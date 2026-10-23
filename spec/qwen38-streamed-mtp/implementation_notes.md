@@ -91,7 +91,7 @@
   image, audio, and video markers. Four synthetic renderer tests pass. Changing
   the empty line in the non-thinking block caused the exact-string test to fail;
   it was restored. No checkpoint was loaded.
-  Task commit: pending.
+  Task commit: `94f0e4af82c9f0b8e5b79bd5625bbdf75f70e16a`.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger

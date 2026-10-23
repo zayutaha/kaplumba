@@ -118,7 +118,7 @@ recorded and do not satisfy the feature's acceptance.
     `cargo test -p kaplumba-engine --test qwen38_tokenizer` (4 passed). Removing
     the empty line inside the non-thinking block made the exact prompt test fail;
     restored and reran all four tests. No checkpoint or GPU was loaded.
-  - Commit: pending.
+  - Commit: `94f0e4af` (`spec/qwen38-streamed-mtp: T2c0 prompt renderer`).
 
 - [ ] **T2c — Add Qwen checkpoint tokenizer encoding and streaming decode.**
   - Files: new `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.
