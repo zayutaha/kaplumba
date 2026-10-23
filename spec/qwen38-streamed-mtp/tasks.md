@@ -136,7 +136,7 @@ recorded and do not satisfy the feature's acceptance.
     file-backed loader test fail on `loaded.is_media_id(image_id)`; restored and
     reran the suites. These tests use a synthetic tokenizer; real token IDs
     remain gated on T2c/D2.
-  - Commit: pending.
+  - Commit: `61179324` (`spec/qwen38-streamed-mtp: T2c1 tokenizer boundary`).
 
 - [ ] **T2c — Verify the tokenizer against the Qwen checkpoint.**
   - Files: new `qwen38/tokenizer.rs`, `tests/qwen38_tokenizer.rs`.

@@ -106,7 +106,7 @@
   tokens, media IDs, Unicode, stream completion and unknown IDs. A mutation that
   dropped configured IDs failed the loader assertion; restored. Integration
   suite 4/4 and unit suite 4/4 pass. Real checkpoint token IDs remain unverified.
-  Task commit: pending.
+  Task commit: `61179324b22d3bd03601f3684ccc11cd65f01606`.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
