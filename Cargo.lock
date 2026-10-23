@@ -1059,6 +1059,7 @@ dependencies = [
  "blake3",
  "half",
  "kaplumba-kernels",
+ "kaplumba-memory-guard",
  "libc",
  "metal",
  "objc",

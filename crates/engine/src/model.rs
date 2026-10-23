@@ -16,6 +16,7 @@ use kaplumba_kernels::linear::{
     PrefillRequest,
 };
 use kaplumba_kernels::pipeline_audit;
+use kaplumba_memory_guard::{GuardLease, GuardRuntimeError, PolicyConfig, start_guard};
 
 use crate::config::{
     Exl3Codebook as MetadataCodebook, Exl3Layout, Exl3ModuleDescriptor, QuantizationConfig,
@@ -473,6 +474,17 @@ pub enum ModelError {
     Weights(#[from] WeightError),
     #[error(transparent)]
     Metal(#[from] MetalError),
+    #[error(transparent)]
+    MemoryGuard(#[from] GuardRuntimeError),
+    #[error("model memory guard stopped execution: {0}")]
+    MemoryGuardAborted(String),
+}
+
+fn check_guard_lease(guard: &GuardLease) -> Result<(), ModelError> {
+    match guard.check() {
+        Ok(()) => Ok(()),
+        Err(status) => Err(ModelError::MemoryGuardAborted(format!("{status:?}"))),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -4797,6 +4809,8 @@ pub struct TextModel {
     /// context length (AGENTS.md §8).
     spin_scratch: Option<Buffer>,
     _residency_set: Option<crate::metal::ResidencyRegistration>,
+    /// Must remain last so all model/Metal fields release before unload ack.
+    _memory_guard: GuardLease,
 }
 
 fn sparse_embedding_required(has_embedding_view: bool, has_checkpoint_weights: bool) -> bool {
@@ -4921,6 +4935,7 @@ impl TextModel {
             ));
         }
         lm_head.validate()?;
+        let memory_guard = start_guard(PolicyConfig::PRODUCTION)?;
         Self::finish_construction(
             embedding,
             None,
@@ -4933,6 +4948,7 @@ impl TextModel {
             lm_head,
             final_softcap,
             None,
+            memory_guard,
         )
     }
 
@@ -4951,6 +4967,7 @@ impl TextModel {
         mut lm_head: QuantizedLinear,
         final_softcap: f32,
         checkpoint_weights: Option<TextWeights>,
+        memory_guard: GuardLease,
     ) -> Result<Self, ModelError> {
         let device = system_device()?;
         upload_sign_buffers(&mut lm_head)?;
@@ -5031,6 +5048,7 @@ impl TextModel {
             scratch_tokens: 1,
             spin_scratch: None,
             _residency_set: residency_set,
+            _memory_guard: memory_guard,
         })
     }
 
@@ -5068,6 +5086,34 @@ impl TextModel {
         lm_head: QuantizedLinear,
         final_softcap: f32,
         checkpoint_weights: Option<TextWeights>,
+    ) -> Result<Self, ModelError> {
+        let memory_guard = start_guard(PolicyConfig::PRODUCTION)?;
+        Self::from_metal_parts_with_len_and_guard(
+            embedding_buffer,
+            embedding_bytes,
+            embedding_offset,
+            embedding_is_bf16,
+            layers,
+            final_norm,
+            lm_head,
+            final_softcap,
+            checkpoint_weights,
+            memory_guard,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn from_metal_parts_with_len_and_guard(
+        embedding_buffer: Buffer,
+        embedding_bytes: u64,
+        embedding_offset: u64,
+        embedding_is_bf16: bool,
+        layers: Vec<DecoderLayer>,
+        final_norm: Vec<u16>,
+        lm_head: QuantizedLinear,
+        final_softcap: f32,
+        checkpoint_weights: Option<TextWeights>,
+        memory_guard: GuardLease,
     ) -> Result<Self, ModelError> {
         if layers.is_empty() || !final_softcap.is_finite() || final_softcap <= 0.0 {
             return Err(ModelError::InvalidConfig(
@@ -5109,6 +5155,7 @@ impl TextModel {
             lm_head,
             final_softcap,
             checkpoint_weights,
+            memory_guard,
         )
     }
 
@@ -5122,6 +5169,9 @@ impl TextModel {
         model_dir: &Path,
         force_load: bool,
     ) -> Result<Self, ModelError> {
+        // Arm before the GPU lock, checkpoint inspection, mappings, or Metal
+        // allocations. Force-load only affects host admission, never this cap.
+        let memory_guard = start_guard(PolicyConfig::PRODUCTION)?;
         let load_started = std::time::Instant::now();
         let mut load_phase_started = load_started;
         let trace_load = env_flag("KAPLUMBA_LOAD_TRACE");
@@ -5254,7 +5304,9 @@ impl TextModel {
             load_started,
             &mut load_phase_started,
         );
+        check_guard_lease(&memory_guard)?;
         let context = MetalContext::new()?;
+        check_guard_lease(&memory_guard)?;
         let weights = TextWeights::load_dedicated_with_plan_force(
             model_dir,
             &metadata.selection,
@@ -5298,6 +5350,7 @@ impl TextModel {
         // about buffer sizes rather than about the bitrate.
         let mut layers = Vec::with_capacity(metadata.config.num_hidden_layers);
         for index in 0..metadata.config.num_hidden_layers {
+            check_guard_lease(&memory_guard)?;
             let full = metadata.config.layer_types[index].is_full();
             let head_dim = if full {
                 metadata.config.global_head_dim
@@ -5443,7 +5496,7 @@ impl TextModel {
             metadata.config.hidden_size,
             metadata.config.vocab_size,
         )?;
-        let mut model = Self::from_metal_parts_with_len(
+        let mut model = Self::from_metal_parts_with_len_and_guard(
             embedding_buffer,
             embedding_bytes,
             embedding_offset,
@@ -5453,6 +5506,7 @@ impl TextModel {
             lm_head,
             metadata.config.final_logit_softcapping,
             Some(weights),
+            memory_guard,
         )?;
         model.validate_current_graph()?;
         trace_load_phase(
@@ -5721,6 +5775,7 @@ impl TextModel {
         pick: HeadPick,
         deferred_cap_override: Option<u32>,
     ) -> Result<(), ModelError> {
+        self.check_memory_guard()?;
         let slot = slot % 2;
         let next_slot = 1 - slot;
         self.scratch.active_slot = slot;
@@ -6283,6 +6338,7 @@ impl TextModel {
         layer_taps: Option<&Buffer>,
         stage_taps: Option<&Buffer>,
     ) -> Result<(), ModelError> {
+        self.check_memory_guard()?;
         if token_ids.len() != positions.len() || token_ids.is_empty() {
             return Err(ModelError::InvalidInput(
                 "model token and position counts must match and be non-empty".to_string(),
@@ -6356,6 +6412,10 @@ impl TextModel {
                 .peekable();
             let mut outcome = Ok(());
             while let Some((chunk_ids, chunk_positions)) = chunks.next() {
+                if let Err(error) = self.check_memory_guard() {
+                    outcome = Err(error);
+                    break;
+                }
                 gpu.chunks += 1;
                 gpu.chunk_rows = chunk_ids.len();
                 let last = chunks.peek().is_none();
@@ -7379,6 +7439,10 @@ impl TextModel {
         }
     }
 
+    pub(crate) fn check_memory_guard(&self) -> Result<(), ModelError> {
+        check_guard_lease(&self._memory_guard)
+    }
+
     pub fn vocab_size(&self) -> usize {
         self.vocab_size
     }
@@ -7535,6 +7599,7 @@ impl TextModel {
         token_ids: &[u32],
         positions: &[u32],
     ) -> Result<Vec<u16>, ModelError> {
+        self.check_memory_guard()?;
         if token_ids.len() != positions.len() || token_ids.is_empty() {
             return Err(ModelError::InvalidInput(
                 "model token and position counts must match and be non-empty".to_string(),
@@ -7552,6 +7617,7 @@ impl TextModel {
         let mut chunk_start = 0usize;
         let mut position_base = 0u32;
         while chunk_start < tokens {
+            self.check_memory_guard()?;
             let end = (chunk_start + PREFILL_CHUNK).min(tokens);
             let is_last = end == tokens;
             let ids = &token_ids[chunk_start..end];

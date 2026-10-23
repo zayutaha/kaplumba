@@ -8,6 +8,7 @@ license.workspace = true
 blake3 = { workspace = true }
 half = { workspace = true }
 kaplumba-kernels = { path = "../kernels" }
+kaplumba-memory-guard = { path = "../memory-guard" }
 libc = { workspace = true }
 metal = { workspace = true }
 objc = { workspace = true }

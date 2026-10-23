@@ -206,6 +206,7 @@ where
     F: FnMut(&str) -> Result<(), String>,
 {
     config.validate()?;
+    model.check_memory_guard()?;
     ensure_agx_relax_ctxstore_timeout();
     let request_started = Instant::now();
     let prompt_ids = tokenizer.encode_prompt(prompt)?;
@@ -249,6 +250,7 @@ where
     let mut text = String::new();
     let mut stopped_on_eos = false;
     for step in 0..config.max_new_tokens {
+        model.check_memory_guard()?;
         let vocab_size = model.vocab_size();
         let last_logits = logits[logits_offset..logits_offset + vocab_size]
             .iter()
@@ -323,6 +325,7 @@ where
     F: FnMut(&str) -> Result<(), String>,
 {
     config.validate()?;
+    model.check_memory_guard()?;
     ensure_agx_relax_ctxstore_timeout();
     let request_started = Instant::now();
     let prompt_ids = tokenizer.encode_prompt(prompt)?;
@@ -408,6 +411,7 @@ where
     // passes its tests, and never fires.
     let load_mark = kaplumba_kernels::pipeline_audit::armed_mark().unwrap_or(0);
     for step in 0..config.max_new_tokens {
+        model.check_memory_guard()?;
         let token = if greedy {
             argmax_logits(&logits)
         } else {
@@ -1030,6 +1034,7 @@ where
     let load_mark = kaplumba_kernels::pipeline_audit::armed_mark().unwrap_or(0);
 
     let result = (|| -> Result<(), GenerationError> {
+        model.check_memory_guard()?;
         model.reset_gpu_caches();
         let prefill_started = Instant::now();
         let positions: Vec<u32> = (0..prompt_len as u32).collect();
@@ -1116,6 +1121,7 @@ where
                     let mut step_start = Instant::now();
 
                     for step_idx in 1..total_to_generate {
+                        model.check_memory_guard()?;
                         let slot = step_idx % 2;
                         let pos = u32::try_from(prompt_len + step_idx).map_err(|_| {
                             GenerationError::ContextExceeded {
@@ -1215,6 +1221,7 @@ where
             }
         } else {
             loop {
+                model.check_memory_guard()?;
                 if generated_ids.is_empty() {
                     ttft_duration = request_started.elapsed();
                 }

@@ -186,3 +186,24 @@
   execution for guard tests until the sampler test contract is revisited.
 - No production engine/CLI/server call site is attached yet; that is T5-T8.
   No model/GPU load occurred during T3.
+
+## T5 — Engine loader and generation lease integration
+
+- Added the `kaplumba-memory-guard` engine dependency. `load_from_dir_with_force_load`
+  now arms a production 18 GiB lease before GPU-lock acquisition, checkpoint
+  inspection, mappings and Metal allocations. The force-load option only changes
+  existing host admission; it does not change the guard config.
+- Passed the same lease through construction into the final `TextModel` field.
+  Rust drops model fields before this last field; `GuardLease::drop` therefore
+  acknowledges unload after Metal/model state is released. Public constructors
+  also arm a lease; the production loader uses an internal constructor to avoid
+  a duplicate monitor.
+- Added guard checks at loader stages and before direct forwards, subsequent
+  prefill chunks, pipelined decode steps, hidden-state chunks, and generation
+  loops. Monitor enforcement itself remains independent of these safe points.
+- Validation: `cargo fmt --package kaplumba-engine -- --check` passed;
+  `CARGO_TARGET_DIR=/tmp/kaplumba-memory-guard-target cargo test -p kaplumba-engine --no-run`
+  compiled all engine test targets; focused `exposes_engine_name` passed (one
+  test). Existing compiler warnings are unrelated kernel/objc dead-code and
+  cfg warnings. No model was loaded. The actual Gemma loader/generation path is
+  reserved for the requested force-load trial and T9.

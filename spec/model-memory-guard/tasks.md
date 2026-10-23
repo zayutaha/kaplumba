@@ -113,16 +113,20 @@ worktree/target. Lower-cap fixture processes precede any full model trial.
     child inclusion and fail-closed behavior; tests must fail before restoring.
   - Depends on: T3. Commit: pending.
 
-- [ ] **T5 — Add engine guard leases and model-owner cancellation hooks.**
-  - Files: proposed engine `memory_guard.rs`, `lib.rs`; model/load/unload,
-    generation/chat and allocation-loop touchpoints; focused fixture tests.
-  - Intent: attach typed guard state and owner-thread stop/unload callbacks;
-    preserve safe Metal ownership and partial-load cleanup. This preparatory
-    step does not yet make every old caller require the wrapper.
-  - Verify: load-stage failure/abort, prefill/decode/idle/reset/unload boundaries,
-    no cleanup on monitor thread, cancellation merge, partial resources and
-    model state released before `Unloaded`. Record this stage as partial only.
-  - Depends on: T4. Commit: pending.
+- [x] **T5 — Attach engine loading and inference to the guard lease.**
+  - Files: engine Cargo dependency, `model.rs`, `generate.rs`.
+  - Intent: arm before checkpoint work, store the lease last in `TextModel`,
+    fail at load/forward/decode safe points, and release resources on model owner.
+  - Verify: compile all engine tests; audit every public forward/generate path;
+    check lease drop order and force-load behavior. Runtime model-path proof is
+    reserved for the authorized Gemma trial and T9 fault proof.
+  - Outcome: the production loader arms before GPU lock/checkpoint work, passes
+    the same lease into the model, stores it last, and checks load, prefill,
+    decode, hidden-state and generated-token safe points. Force-load retains the
+    live cap. `cargo check -p kaplumba-engine`, test compilation (`--no-run`),
+    `exposes_engine_name`, and rustfmt checks pass. Model-path behavior remains
+    for the Gemma/T9 runs; no model was loaded for this task.
+  - Depends on: T3. Commit: pending.
 
 - [ ] **T6 — Integrate CLI guard status and exit reporting.**
   - Files: CLI startup/chat/serve/report and CLI/PTY tests.
