@@ -1504,3 +1504,8 @@ check `git diff --check` passed. No compilation, kernel mutation or model run
 was necessary for the documentation deliverable; all future behavior checks
 remain pending. The optional KV question remains unanswered and outside the
 primary implementation scope. Documentation commit and checklist record follow.
+
+D1 amendment documentation commit: 0921fe75. The checklist now records that
+commit; only the documentation/research deliverable is complete. AC1–AC5 and
+all future implementation/qualification tasks remain pending. The implementation
+goal remains paused.

@@ -303,13 +303,16 @@ memory/speed acceptance criteria. Each completed task lists its commit hash.
 
 ## Amended future tasks — all implementation pending
 
-- [ ] **D1 — Deliver the researched amendment.** Files: these four spec
+- [x] **D1 — Deliver the researched amendment.** Files: these four spec
   documents only. Correct the reserve/pressure/context evidence, rank source-
   backed memory candidates and existing measured speed leads, preserve all
   quality constraints, and separate historical experiment closure from product
   success. Validate arithmetic, local references, requirement mapping, document
   consistency and diff whitespace. No product tests or model runs are claimed.
-  Record the documentation commit after validation.
+  Document arithmetic/provenance, links, requirement mappings and diff checks
+  passed; the unrun copied harness was removed. Documentation commit:
+  `0921fe75`. Future implementation remains stopped and unchecked; optional
+  shared-projection KV permission remains pending.
 
 - [ ] **T19a — Repair and freeze the baseline instruments.** Files: focused
   memory evidence harness under crates/engine/tests, external SDK sampler if
