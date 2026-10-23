@@ -54,8 +54,9 @@ New paths below are proposed, not existing files or implemented interfaces.
 | `crates/engine/src/qwen38/expert_store.rs`, `expert_cache.rs`, `expert_io.rs` | Absent | Lossless record store, budgeted slots, bounded direct I/O |
 | `crates/engine/src/qwen38/mtp.rs`, `sampling.rs` | Absent | Native head, exact verification/rollback, presence-aware sampling |
 | `crates/engine/src/lib.rs` | Exports Gemma engine modules | Export new Qwen module without changing existing entry points |
-| `crates/engine/src/sampler.rs` | Temperature/top-k/top-p; advanced min-p/repetition, no presence field | Reuse primitives; add Qwen presence handling without changing Gemma defaults |
+| `crates/engine/src/sampler.rs` | Temperature/top-k/top-p; advanced min-p/repetition, no presence field | Reuse primitives from the isolated Qwen sampling module without changing Gemma defaults |
 | `crates/kernels/src/linear.rs`, `linear.metal` | Integer MUL1 decode exists; specialized MRHS is K3/MCG | Qualify small-row MUL1 K2/K4 weight reuse separately |
+| `crates/kernels/src/qwen_sampling.rs`, `qwen_sampling.metal` | Absent | Qwen-only presence-aware top-k and reply-local membership kernels; constructed only by Qwen |
 | `crates/kernels/src/qwen38.rs`, `qwen38.metal` | Absent | HC, GDN, QSA, routing/slot lookup, selected-expert reductions |
 | `crates/kernels/src/lib.rs`, `encoder.rs` | Shared Metal device/encoder, bounded submissions | Expose Qwen kernels; narrow safe encoder additions only if measured |
 | `crates/cli/src/args.rs`, `main.rs` | Gemma selection/generation; no presence CLI control | Explicit Qwen selection/profile/budget/MTP controls; preserve Gemma defaults |

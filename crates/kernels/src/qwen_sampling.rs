@@ -6,7 +6,6 @@ const SOURCE: &str = include_str!("qwen_sampling.metal");
 const SAMPLE_GROUP_THREADS: u64 = 256;
 
 pub struct QwenSamplingKernels {
-    device: Device,
     _library: Library,
     topk_presence_pipeline: ComputePipelineState,
     presence_update_pipeline: ComputePipelineState,
@@ -28,7 +27,6 @@ impl QwenSamplingKernels {
         let presence_clear_pipeline =
             crate::pipeline_audit::build(&device, &library, "qwen_sample_presence_clear")?;
         Ok(Self {
-            device,
             _library: library,
             topk_presence_pipeline,
             presence_update_pipeline,
@@ -153,10 +151,6 @@ impl QwenSamplingKernels {
             (words as usize).div_ceil(256) as u64,
             256,
         )
-    }
-
-    pub fn device(&self) -> &Device {
-        &self.device
     }
 }
 
