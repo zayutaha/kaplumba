@@ -127,6 +127,15 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: synthetic tokenizer fixture for prompt markers, media-ID rejection,
     Unicode output, unknown IDs and stream completion. This validates the API,
     not the checkpoint's numeric token mapping; independent of T1b.
+  - Outcome: added local `tokenizer.json`/optional `tokenizer_config.json`
+    loading, prompt encoding, special/media ID access, sampling exclusions,
+    media rejection, and incremental decode with final flush.
+  - Verify: `cargo test -p kaplumba-engine --lib qwen38::tokenizer::tests`
+    (4 passed); `cargo test -p kaplumba-engine --test qwen38_tokenizer` (4
+    passed); rustfmt check passed. Removing configured media IDs made the
+    file-backed loader test fail on `loaded.is_media_id(image_id)`; restored and
+    reran the suites. These tests use a synthetic tokenizer; real token IDs
+    remain gated on T2c/D2.
   - Commit: pending.
 
 - [ ] **T2c — Verify the tokenizer against the Qwen checkpoint.**

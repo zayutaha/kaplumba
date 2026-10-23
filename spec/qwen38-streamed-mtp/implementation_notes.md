@@ -97,6 +97,16 @@
   the empty line in the non-thinking block caused the exact-string test to fail;
   it was restored. No checkpoint was loaded.
   Task commit: `94f0e4af82c9f0b8e5b79bd5625bbdf75f70e16a`.
+- T2c1 generic tokenizer boundary: `QwenTokenizer::from_model_dir` loads
+  `tokenizer.json` and optional media IDs from `tokenizer_config.json`; prompt
+  encoding uses the T2c0 renderer, and `QwenDetokenizer` streams decoder chunks
+  plus flushes any final suffix. Unknown generated IDs are checked with
+  `id_to_token` because the tokenizer library's decode stream does not reject
+  every unknown ID itself. Synthetic unit tests cover loader/config, control
+  tokens, media IDs, Unicode, stream completion and unknown IDs. A mutation that
+  dropped configured IDs failed the loader assertion; restored. Integration
+  suite 4/4 and unit suite 4/4 pass. Real checkpoint token IDs remain unverified.
+  Task commit: pending.
 - Four documents created in order: `spec.md`, `plan.md`, `tasks.md`, this file.
   D1 document validation passed before the documentation commit; its hash is
   `2a426d7ecaf5c59bae9f470b57f4a33e80565ece` (recorded in this immediate ledger
