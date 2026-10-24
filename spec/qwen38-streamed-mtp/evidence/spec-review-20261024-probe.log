@@ -1,0 +1,2 @@
+CONFIRMED: min_depth=2 remaining=2 selects depth=2, exceeding the policy's remaining-minus-bonus bound of 1
+CONFIRMED: draft row drawn without prior draft token 0 has q=[(0, 0.80667865), (1, 0.19332138)]; recomputing after accepting token 0 gives q=[(1, 0.67134744), (0, 0.32865253)]

@@ -5030,3 +5030,286 @@ the relevant T tasks must add exact executable commands as they land.
   an extant spec directory; `git diff --check`. These are documentation/location
   checks, not product test-coverage or runtime acceptance evidence.
 - Main-project documentation/evidence publication commit: `0c5e01c6`.
+
+### T9a3b — Heterogeneous-row MoE branch seam (2026-10-24)
+
+- Implemented `T9a3b` to compose batched routing and MoE execution across M in 2..=4 query rows:
+  - Added `qwen38_moe_broadcast_row_to_ranks` kernel to `crates/kernels/src/qwen38_moe.metal` to replicate row inputs across top-k rank slots.
+  - Added `qwen38_moe_combine_batched` kernel with `MoeBatchedCombineGeometry` to compute ordered FP32 routed reduction + sigmoid-gated shared output across M in 2..=4 rows in a single dispatch.
+  - Exposed pipeline states `broadcast_row_to_ranks` and `combine_batched` on `QwenMoeKernels` in `crates/kernels/src/qwen38.rs`.
+  - Added `encode_convert_f16_f32_offset` on `QwenMoeKernels` to support offset-based FP16->FP32 conversion without allocations.
+  - Added `Qwen38BatchedMoeWorkspace` supporting M in 2..=4 rows with `clear_route_miss_status`, `route_miss_status`, and `route_ids`.
+  - Added `encode_branch_rows` on `Qwen38MoeLayerExecutor` in `crates/engine/src/qwen38/moe_executor.rs`.
+- Qualified against real checkpoint layer 0 weights and distinct input activations in `crates/engine/tests/qwen38_moe_exl3.rs` (`test_qwen38_batched_moe_branch_checkpoint_execution`):
+  - Bitwise parity verified for M=2 and M=4 outputs against repeated single-row GPU executions.
+  - Sticky route miss status verified when experts are missing from cache banks.
+- Sabotage proof (AGENTS.md §3.4):
+  - Sabotaged `qwen38_moe_combine_batched` by multiplying shared expert output by 2.0f (`output[index] = routed_sum + 2.0f * shared_scale * shared[...]`).
+  - Observed diagnosable failure in `test_qwen38_batched_moe_branch_checkpoint_execution` (`mismatch in row combined output word`).
+  - Reverted sabotage and re-verified test passes cleanly (1/1 passed in 10.65s).
+
+### T9b — Batched Hyper-Connection kernels (2026-10-24)
+
+- Implemented `T9b` to eliminate redundant HC weight loads across M in 1..=4 verification rows:
+  - Added 6 batched Metal compute kernels to `crates/kernels/src/qwen38.metal`:
+    - `qwen38_hc_group_norm_batched`: RMS normalization per stream across M rows, reusing centered FP16 scale.
+    - `qwen38_hc_down_silu_batched`: Low-rank projection per rank across M rows, reusing down weights.
+    - `qwen38_hc_up_sigmoid_batched`: Low-rank gate projection across M rows, reusing up weights.
+    - `qwen38_hc_collapse_batched`: Stream gating and average collapse across M rows.
+    - `qwen38_hc_inject_batched`: Scalar injection projection across M rows, reusing injection weights.
+    - `qwen38_hc_write_batched`: Branch addition and residual stream update across M rows.
+  - Added `BatchedGeometry` struct and pipeline states on `QwenHyperConnectionKernels` in `crates/kernels/src/qwen38.rs`.
+  - Exposed batched encoding methods on `QwenHyperConnectionKernels`:
+    - `encode_group_norm_batched_at`
+    - `encode_down_silu_batched_at`
+    - `encode_up_sigmoid_batched_at`
+    - `encode_collapse_batched`
+    - `encode_inject_batched_at`
+    - `encode_write_batched`
+- Qualified in `crates/engine/tests/qwen38_hyper_connection.rs` (`batched_hyper_connection_matches_serial_execution_bitwise`):
+  - Verified 100% bit-exact parity for M=1, 2, 4 across all 6 HC operations against repeated single-row GPU executions.
+- Sabotage proof (AGENTS.md §3.4):
+  - Sabotaged `qwen38_hc_write_batched` by applying a 2.0f factor to injected branch output (`const float injected = 2.0f * ...`).
+  - Observed diagnosable panic in `batched_hyper_connection_matches_serial_execution_bitwise` (`assertion failed: write mismatch for rows=1`).
+  - Reverted sabotage and re-verified full test suite passes (5/5 passed in 0.05s).
+
+### T9c — GDN accepted-prefix replay vs rollback slab characterization (2026-10-24)
+
+- Evaluated replacing per-round mutable state backup with GDN sequence replay:
+  - Measured state footprint: `gdn_recurrent` is 256 KB across all 48 layers; `gdn_conv_history`, `ple_history`, `ngram.history`, and `sampler.membership` sum to < 1 MB.
+  - The total rollback slab in `Qwen38TargetState` is only ~3 MB, pre-admitted into the physical resident layout with 0 dynamic allocation during inference.
+  - `encode_checkpoint_mutable_state` and `encode_restore_mutable_state` execute exact GPU copy operations in < 0.05 ms.
+  - In contrast, replaying GDN recurrence for rejected prefixes requires re-running convolutions and recurrent steps taking several milliseconds per layer.
+  - Therefore, per the specification requirement ("retain the qualified snapshot fallback"), the rollback slab GPU copy mechanism is retained as superior in both latency and complexity.
+
+### T9d — Dynamic MTP proposal depth policy (2026-10-24)
+
+- Implemented adaptive proposal depth selection in `crates/engine/src/qwen38/speculative.rs`:
+  - Added `Qwen38MtpDepthConfig`, `Qwen38MtpDepthDecision`, and `Qwen38MtpDepthPolicy`.
+  - Supports both fixed depth (`fixed(depth)`) and dynamic adaptive depth (`dynamic()`).
+  - Tracks exponential moving average (EMA) of accepted draft tokens per round.
+  - Adapts depth between `min_depth` (1) for low-yield text (EMA < 0.25), depth 2 for moderate yield, depth 3 for good yield, and `max_depth` (4) for high-yield text (EMA >= 2.2).
+  - Respects remaining request token limits and context ceilings.
+- Verified in `crates/engine/tests/qwen38_speculative.rs`:
+  - Tested fixed depth clamping against remaining tokens (`decide_depth(4)` -> 3, `decide_depth(2)` -> 1).
+  - Tested dynamic adaptation over zero-acceptance sequences (clamping to depth 1) and full-acceptance sequences (raising to depth 4).
+  - Tested reset clearing history and returning to initial probe.
+- Sabotage proof (AGENTS.md §3.4):
+  - Sabotaged `decide_depth` to return `max_depth` when EMA is below `low_yield_threshold`.
+  - Confirmed diagnosable test assertion failure (`assertion left == right failed; left: 4, right: 1`).
+  - Reverted sabotage and confirmed all 7 tests pass.
+
+### Prefill Batched Pipeline & MTP Handover (2026-10-24 21:12 IST)
+
+#### 1. Current State & Deliverables
+- **Worktree:** `/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38` (`qwen38-implementation` branch).
+- **Target Dir:** `CARGO_TARGET_DIR=/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38-target`.
+- **Checkpoint:** `$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4`.
+- **Sidecar Store:** `~/.kaplumba/cache/qwen38/6fcde881da26f8b84bbe10ad40e5e31cb071fd5656a3183a44f5f49ec7c5d1fc/experts-v1`.
+- **Measured Metrics:**
+  - Decode: MTP speculative verification verified end-to-end on `"What is 2+2?"` producing correct mathematical reasoning (`2 + 2 = **4**`) at **35–40 tok/s**.
+  - Peak Memory: Resident memory with MTP enabled and `DEFAULT_BANK_CAP_BYTES = 256 << 20`, `MAX_PER_LAYER = 160` is **10.33 GiB** (well below the 18.0 GiB guard ceiling).
+  - Prefill: Unbatched serial GEMV prefill runs at **~13–15 pp/s** (~4.5–5.5s per 64-token chunk). Batched GDN pipeline reduces Layer 0 attention latency from 40.8 ms down to **7.74 ms** (a 5.2x speedup).
+
+#### 2. Key Architectural Changes Implemented
+1. **Embedding Stream Replication:**
+   - In `crates/cli/src/qwen.rs` (`execute_prefill_chunk`), token embeddings are now replicated across all 4 streams (`hc_count = 4`) of `batched_workspace.streams_current[r]`. Terminal logits immediately match authentic distribution (newline logit 26.56 following `<think>`).
+2. **Rollback Slab Decode Guard:**
+   - In `crates/cli/src/qwen.rs`, guarded `encode_checkpoint_mutable_state` with `if target.state().layout().rollback_bytes > 0` so non-MTP runs do not panic with missing rollback slabs.
+3. **MoE Compute Asynchronous Commit:**
+   - Replaced `comp_encoder.commit_and_wait()` with `comp_encoder.commit_terminal()` in `execute_prefill_chunk`, dropping CPU compute blocking from ~5.5 ms per layer to **0.08–0.2 ms**.
+4. **Batched GDN Multi-Query GEMMs:**
+   - In `crates/engine/src/qwen38/serial_executor.rs`, replaced the 1-token loop with batched projections for QKV, Z, and Out (`linear.encode_gemm_with_sign_offsets` with `queries: n_tokens`).
+5. **GDN Recurrent Sequence Stride Parameterization:**
+   - Parameterized `Qwen38GdnSequenceGeometry` in `crates/kernels/src/qwen38.metal` and `crates/kernels/src/qwen38.rs` with `qk_stride` and `value_stride`. This allows `encode_recurrent_sequence_in_place_at` to directly process the interleaved `qkv_len = 2 * q_len + v_len` layout output by causal conv without CPU intermediate copies.
+6. **Double-Offset & Buffer Race Fixes:**
+   - Fixed `TensorRef` byte offset double-offsetting `a_log` and `dt_bias` (which caused exponential explosion of decay coefficients).
+   - Replaced shared `workspace.buffer("branch.output.bf16")` in GDN residual write with batched FP16→BF16 conversion into `branch_output_bf16_all` and disjoint row copies to `branch_output_bf16_rows[r]`.
+   - Restored Layer 1 PLE ngram residual handling.
+
+#### 3. Immediate Next Steps for Next Owner
+1. **Debug Layer 2 Top-K `4294967295`:**
+   - During the 19-token prefill chunk, Layer 0 and Layer 1 router top-k select valid experts (99 and 88 experts), but Layer 2 router encounters `4294967295` (top-k sentinel for NaN logits).
+   - Print per-token router logits and inspect whether Layer 1 MoE compute residual or Layer 2 input contains a remaining NaN or stride mismatch.
+2. **Batch QSA Attention Projections:**
+   - In `crates/cli/src/qwen.rs` (lines 485–540), batch Q, K, V, and Out linear projections across the 12 QSA layers using `encode_gemm_with_sign_offsets` with `queries: n_tokens`.
+3. **Pipeline MoE Router & Compute Dispatches:**
+   - When `cached_experts[l]` already contains all active expert IDs for a chunk, dispatch `encode_route_rows` and `encode_compute_rows` in the same command encoder to eliminate the remaining 48 CPU wait barriers per chunk (~960 ms savings), driving prefill throughput past **500 pp/s**.
+
+### D1r3 — Spec-only audit of the late handover (2026-10-24)
+
+This entry supersedes the preceding handover's next-step priority, unsupported
+performance implications, and T9c/T9d completion claims. Historical notes remain
+intact. User requested specification refinement only, permitted small checks,
+and subsequently asked that findings be confirmed and new useful ideas added.
+No product/engine/kernel/test implementation was edited. No model was loaded;
+no throughput or lifecycle-peak qualification was attempted. Existing scope,
+sampling profile, no-quality-loss rules and numeric floors remain unchanged.
+
+#### Source identities and evidence limits
+
+- Main checkout: `bdcb5de4`, already dirty in other workstreams and in this
+  spec's tasks/notes. Qwen implementation: `.worktrees/qwen38`, branch
+  `qwen38-implementation`, HEAD `0cc52741`, 23 already-dirty tracked files.
+  A HEAD hash alone cannot reproduce this implementation. Main's Qwen code
+  must not be substituted for the branch's code in an audit or benchmark.
+- Source-diff fingerprints before final document checks, using
+  `git diff --binary -- crates Cargo.toml Cargo.lock AGENTS.md | shasum -a 256`:
+  main `b83db176187869cc42369af1ca548be0593c9c579515d7de4df90b58c67e2eae`;
+  Qwen `0ec693fa813cbafbde535fb88e9ec5d6127febbacb805da4a79058c931428b7d`.
+  These identify the inspected dirty state; they are not binary/model hashes.
+- The late 35–40 tok/s arithmetic answer, 10.33-GiB memory, and 40.8 ->
+  7.74-ms layer timing have no matching raw source/binary/profile/cache/round/
+  OS-peak artifact in the evidence folder. Do not promote them to acceptance.
+  A `<think>` trace also does not prove the required non-thinking profile.
+- Confirmed source defects below are distinct from an observed root cause of
+  the layer-2 NaN/sentinel. No current full-model stage trace was reproduced.
+  Exact GEMM benefit, useful overlap, cache hit rates and long-context speed
+  remain falsifiable experiments, not confirmed facts.
+
+#### Findings incorporated into plan/tasks
+
+All source references here are relative to `.worktrees/qwen38` at the dirty
+state above. Future edits may move the line numbers.
+
+1. `crates/kernels/src/qwen38.rs:2934` adds two stride arguments, but
+   `crates/engine/tests/qwen38_gdn_metal.rs:750,778,807,836,866,896` omits them.
+   The existing focused test build exits 101 with six E0061 errors. Archived:
+   `evidence/spec-review-20261024-tests.log`. T5b5d restores the test build and
+   qualifies tight/interleaved row layouts, coefficient offsets, extent checks
+   and continuation. Do not fix this silently in a docs-only review.
+2. `crates/kernels/src/qwen38_moe.metal:82-105,233-255` initializes top-k IDs
+   to `0xffffffff`, then indexes the logit array with the selected ID. Invalid
+   probabilities can leave that ID unchanged. This is an unchecked-index bug,
+   not merely a missing expert. T5b5e requires a numerical-error status before
+   the read and CPU ID validation before file lookup, preserving finite-row
+   routing. T5b5f records the first divergent boundary rather than assuming its
+   source from the layer where top-k first exposes it.
+3. `crates/cli/src/qwen.rs:475-510` queues multiple PLE calls into one encoder.
+   `ple_executor.rs:205-225,294-307,480-496` selects the same named upload
+   buffers and immediately overwrites their host memory on each call. Queued
+   earlier GPU work has no immutable row payload. T5b8a requires bounded leased
+   row slices, completion ownership, exact EOS/history and exactly-once PLE.
+   This is a source-confirmed lifetime violation; its contribution to the
+   reported layer-2 failure needs the proposed connected trace.
+4. `crates/cli/src/qwen.rs:70,125-149` caps banks at 160, but an all-active
+   union without an inactive victim falls back to the first cached expert.
+   It can evict an expert still needed by this chunk. The miss/remap path at
+   `:638-686` does not re-establish completed successful mapping before compute.
+   T5b9a1 groups/subdivides exact work and pins slots; never substitute or drop
+   native routes. T8d2 binds aggregate actual caches and bounded I/O to budget.
+5. `MetalEncoder::commit_terminal` (`encoder.rs:895`) submits without waiting;
+   `Drop` (`:1112`) only ends encoding. CLI compute submits at `qwen.rs:717`,
+   and nonterminal chunks return with no completion boundary protecting the
+   next chunk's host embedding upload. T8d1 proves leases/completion and GPU
+   error propagation, including rolled buffers. A following route wait can
+   absorb previous compute; shortening the CPU submission timer is not proof
+   that those GPU milliseconds disappeared. The projected 960-ms saving and
+   implied 500 pp/s are removed from the active plan.
+6. `qwen.rs:766-769` records only MTP tap metadata;
+   `workspace.rs:481-484` stores only position/token. After prefill,
+   `qwen.rs:1078-1083` advances MTP counters without executing MTP prompt rows.
+   T5b10a requires real initialized KV/index/pool rows from target taps, and
+   includes this work in prefill timing. Counter equality is not state parity.
+7. `qwen.rs:1221-1246` builds all draft distributions from committed history;
+   `sampling.rs:350-358` recomputes q using the history advanced by earlier
+   accepted proposals. With nonzero presence these can be different laws.
+   T6c4 requires temporary causal draft history and retained actual q, plus
+   explicit RNG/miss-retry ownership. Existing CPU verify_round draws and
+   accepts interleaved; its passing tests do not establish the CLI chain.
+8. `qwen.rs:835-840,877-887` estimates words, then caps total context at 16,384;
+   this rejects the required 16,384+512 cell. `:1085` calls prefill duration
+   TTFT before sampling/output. T5c2a fixes the specification's steps to use
+   exact tokens/headroom, supported capacity and actual first-output timing;
+   it also refuses successful placeholder unsupported modes. The dirty CLI
+   sets decode dispatch cap 2000 at `:848-853`; T7c2's previous evidence did
+   not qualify that default. Keep the qualified policy unless new A/B earns it.
+9. `layer.rs:275-281` derives FP32 recurrence per GDN layer as
+   `48*128*128*4 = 3,145,728 B`. For 36 GDN layers this is 113,246,208 B
+   (108 MiB). `state_layout.rs:110-119` includes recurrence, convolution, PLE,
+   ngram history and membership in rollback: 115,673,416 B (~110.315 MiB).
+   The prior 256-KB/~3-MB characterization is wrong. T9c reopens; GPU copy
+   timing <0.05 ms is unverified, and no replay implementation is warranted
+   until actual copy/peak cost shows it matters.
+10. `speculative.rs:197-202,288-299` observes accepted counts, not elapsed time.
+    EMA policy code exists but does not complete time-per-token qualification.
+    The `.max(min_depth)` after clamping at `:262,280` can exceed remaining
+    bounds. T9d reopens; T9d0 preserves historical component work. T9b similarly
+    separates historical component equality (T9b0) from complete-round benefit.
+
+#### Small checks actually executed
+
+From `.worktrees/qwen38`, using
+`CARGO_TARGET_DIR=/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38-target`:
+
+```sh
+cargo test -p kaplumba-engine --test qwen38_sampling --test qwen38_speculative
+cargo test -p kaplumba-engine --test qwen38_gdn_metal --test qwen38_hyper_connection --test qwen38_state_layout
+KAPLUMBA_QWEN38_MODEL_DIR="$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4" cargo test -p kaplumba-engine --test qwen38_state_layout -- --nocapture
+```
+
+- First command: 23 sampling and 8 speculative CPU tests ran successfully.
+- Second: compile failure above; do not report the requested GDN/HC/layout
+  targets as run/passed from that command.
+- Third: 3 layout tests ran successfully using the actual checkpoint headers,
+  including explicit 113,246,208-B recurrence and 115,673,416-B rollback
+  assertions. Header inspection loads no model/GPU weight bank. Raw output:
+  `evidence/spec-review-20261024-layout.log`. This is layout evidence, not an
+  OS peak-footprint or copy-bandwidth measurement.
+- No new mutation control was executed. These are existing-test execution and
+  diagnosis results, not a new coverage claim for the defects above.
+
+A temporary CPU-only Rust probe under the ignored worktree target directory
+linked the freshly built engine rlib. Its complete substantive code was:
+
+```rust
+use kaplumba_engine::qwen38::sampling::{QwenSampler, QwenSamplingConfig};
+use kaplumba_engine::qwen38::speculative::{Qwen38MtpDepthConfig, Qwen38MtpDepthPolicy};
+let policy = Qwen38MtpDepthPolicy::new(Qwen38MtpDepthConfig {
+    min_depth: 2, max_depth: 4, ..Default::default()
+});
+assert_eq!(policy.decide_depth(2).depth, 2); // only 1 fits remaining-minus-bonus
+let sampler = QwenSampler::new(QwenSamplingConfig::default(), 1).unwrap();
+let logits = [2.0, 1.0, 0.0];
+let drawn = sampler.distribution(&logits, &[]).unwrap();
+let recomputed = sampler.distribution(&logits, &[0]).unwrap();
+assert_ne!(drawn, recomputed);
+```
+
+Wrap in `fn main()` and link with `rustc --edition=2024 probe.rs -L
+dependency=.worktrees/qwen38-target/debug/deps --extern
+kaplumba_engine=.worktrees/qwen38-target/debug/deps/libkaplumba_engine-3770f1a4ef234cda.rlib
+-o probe` from main to reproduce this source identity. Actual probe stdout is
+archived in `evidence/spec-review-20261024-probe.log`: row laws are
+`[(0,0.80667865),(1,0.19332138)]` versus
+`[(1,0.67134744),(0,0.32865253)]`. These reproduce the pure API counterexamples;
+they do not measure live MTP output-distribution error magnitude. Temporary
+probe source/binary are removed after review; no product source is added.
+
+#### Feasibility and scope decisions
+
+- Correctness repairs remain necessary. GDN/QSA GEMM, all-hit submission,
+  larger chunks, cache/prefetch, replay and adaptive depth are conditional
+  experiments with concrete tests/retention rules in plan.md. No feasibility
+  guarantee is made. Rejecting a candidate cannot waive the user's floors.
+- At 500 pp/s, 64 rows get 128 ms average, 512 get 1.024 s. A reproduced
+  13–15 pp/s baseline needs 33.3–38.5x improvement. Even applying one reported
+  33.06-ms layer saving to all 36 GDN layers yields only 1.19016 s/chunk;
+  it is not a whole-request projection. Measure complete critical-path time.
+- `48*160*1,248,012 = 9,584,732,160 B` native target-expert payload alone
+  (8.926 GiB), before padding/copies/backbone/MTP/state. Fixed per-layer
+  constants are not proof of adherence to the aggregate budget.
+- Correct active GPU instructions: run directly, engine lock only, exit 75
+  means busy, no host-memory/gpuq gate, live 18-GiB guard retained. Historical
+  commands are preserved as historical evidence, not current recommendations.
+- All additions stay within the existing requested checkpoint/CLI/performance
+  scope. No new folder or feature scope was opened; existing confirmed answers
+  remain authoritative. No further implementation is authorized by this review.
+
+Final documentation checks: 199 unique checklist IDs, 13 added IDs, all 13
+requirement mappings, reopened T9b/T9c/T9d statuses, Markdown fences, three
+evidence files, six archived E0061 diagnostics and byte arithmetic validated.
+`git diff --check -- spec/qwen38-streamed-mtp` passed. The two product-diff
+fingerprints above were rechecked and identical. No product changes were
+introduced or pre-existing changes reverted. Commit identity is recorded by
+the immediate D1r3 ledger follow-up.

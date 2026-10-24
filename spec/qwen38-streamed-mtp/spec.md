@@ -36,7 +36,9 @@ Gemma behavior.
 - The initial instruction was: "just download the model + draft spec I'll get
   some other agent to impl it". The user subsequently authorized implementation
   in this agent session, then requested a handover and paused implementation.
-  This refinement does not restart model runs or implementation.
+  This refinement does not restart implementation. The latest request permits
+  focused existing tests and minimal feasibility checks; it does not authorize
+  fixing product code during this review.
 - The user asked implementation to proceed while the model downloads. The earlier
   partial download was deleted at the user's request. The user-provided pinned
   snapshot has since been assembled and verified at the destination below; D2
@@ -100,10 +102,10 @@ model embedding table, not prompt-lookup speculative decoding.
 8. No assumption that hot-weight fraction equals hit rate, a predicted expert is
    correct, or several accepted tokens/forward imply an equivalent speedup.
    A reference benchmark or replay ceiling never passes live acceptance.
-9. Force-load regardless of host available-memory readings. Follow the
-   in-session AGENTS.md GPU discipline: inspect `scripts/gpuq status`, then use
-   `scripts/gpuq try --`; host memory warnings must not block the authorized
-   load. The engine alone owns the GPU lock and serializes model processes;
+9. Force-load regardless of host available-memory readings. Run model commands
+   directly, without `gpuq try` / `gpuq run` or a prerequisite status check,
+   as required by the current AGENTS.md. The engine alone owns the GPU lock
+   and serializes model processes;
    exit 75 means busy, so defer the run rather than launch another instance.
    Keep a separate worktree and `CARGO_TARGET_DIR`. Admission and the live
    model-process guard must still fail closed at the specified process budget;
@@ -153,6 +155,8 @@ disabling MTP to obtain a passing score is not acceptance.
    accumulation order is a candidate requiring proof, not an authorized
    approximate implementation. Gemma-specific numerical tolerances do not
    transfer to Qwen. Token agreement alone cannot prove this requirement.
+   Freeze the serial source and evidence identity before comparing it with the
+   dirty chunk implementation; changing both paths is not an independent oracle.
 4. **R4 — Explicit resident budget.** Prefer a total 16 GiB budget and permit up
    to 18 GiB. Admit against the complete peak, including prefill and transient
    overlap; size expert slots from the remainder and measure actual residency.
@@ -160,17 +164,25 @@ disabling MTP to obtain a passing score is not acceptance.
    bounded cache/I/O workspaces and GPU-safe slot lifetimes. Hits and misses must
    agree with the serial baseline. Corruption/read failure cannot yield partial
    output, stale experts, reused live slots, or leaked GPU/model ownership.
+   Reject non-finite routing input and invalid expert IDs before any indexed
+   logit/weight read or host file lookup. Cache-capacity overflow must subdivide
+   exact work; never evict an expert still needed by an in-flight sub-batch.
 6. **R6 — Correct native MTP.** Use the correct four-stream tap, positional
    conditioning, head/mixer tensors and any authoritative supplied patch. Verify
    every accepted token. Greedy IDs equal MTP-off; sampled rejection/acceptance
    is distribution-exact for the fully penalized/filtered target distribution.
    Restore GDN, PLE, KV/index positions, hyper-connections, and sampling history
    on every partial-accept/reject/cancel boundary. Same-seed serial byte identity
-   is not substituted for a proof of sampled distribution correctness.
+   is not substituted for a proof of sampled distribution correctness. An MTP
+   cursor may advance only over initialized KV/index/pool rows derived from
+   the corresponding target taps; counter-only synchronization is forbidden.
 7. **R7 — Requested sampling works end to end.** Implement and record the profile
    above in CLI, serial target, each verify row, and draft probability accounting.
    Keep proposal and target RNG responsibilities explicit and test zero support,
    ties, underflow, repeated tokens, and rejected speculative suffixes.
+   Freeze each proposal's actual normalized distribution under the committed
+   reply plus earlier drafts. Verification must use that same proposal law,
+   rather than recomputing a different law from an incomplete draft history.
 8. **R8 — Measure and reduce exposed cost.** Measure real M4 serial/verify/head
    costs and actual cache hit/miss/I/O behavior. Evaluate GPU cache-map execution,
    MUL1 small-row kernels, HC reuse, bounded GDN rollback/replay, and predictive
@@ -221,11 +233,28 @@ disabling MTP to obtain a passing score is not acceptance.
 
 ### Evidence and feasibility gates
 
-- First prove checkpoint-backed large-row projection exactness at production
+- First restore a buildable focused regression suite and isolate the current
+  chunk's first divergence from the frozen serial oracle. Invalid-route safety,
+  PLE upload ownership, cache overflow and command completion are correctness
+  prerequisites, even if the symptom first appears at the layer-2 router.
+  See the dated source audit and task ordering in `plan.md` and `handover.md`.
+- Then prove checkpoint-backed large-row projection exactness at production
   tensor/sign offsets. Then prove connected GDN/QSA/PLE/MoE chunk state and
   logits, then target+MTP prefill, then the live CLI and full matrices. A
   rejected MMA candidate redirects work to exact row batching/reuse; do not
   integrate it under a Gemma tolerance or treat 500 tok/s as guaranteed.
+- Each optimization needs an explicit decision: metric targeted, measured
+  baseline fraction, cheapest falsifying experiment, exactness/resource gate,
+  and retain/reject rule. Retain performance code only when complete measured
+  wall-time benefit exceeds interleaved spread at the relevant shapes. A
+  rejected mechanism may close its experiment, not the parent requirement.
+  Correctness repairs remain necessary regardless of their speed benefit.
+- The late handover's 35–40 tok/s arithmetic reply, 10.33 GiB memory figure,
+  40.8 -> 7.74 ms layer timing and projected 960 ms saving lack archived,
+  matching-source qualification records. Treat them as observations to check,
+  not accepted performance or peak-memory evidence. A correct short answer,
+  an expected leading logit or a `<think>` trace does not prove this spec's
+  non-thinking profile, serial identity, MTP engagement or sustained rate.
 - The prefill wall-time limits are 16.384 s at 8,192 tokens and 32.768 s at
   16,384 tokens. A 512-token chunk averages at most 1.024 s at the floor;
   individual chunks may vary. Account for all chunks, layers, misses and MTP,
@@ -298,6 +327,12 @@ disabling MTP to obtain a passing score is not acceptance.
 - Mutation controls corrupt real expert selection/bytes, force a missing cache
   route, alter a verify row's presence prefix, and corrupt GDN/PLE rollback.
   Each relevant test must fail on its actual dispatched path before restoration.
+- Exercise distinct PLE rows queued together, EOS within/across chunks,
+  interleaved GDN strides with nonzero offsets, cache union one above capacity,
+  invalid/non-finite router input, and two chunks sharing staging storage.
+  Require no out-of-bounds sentinel read, early host overwrite, stale MTP rows,
+  or partial reusable request on failure. Use diagnostic stage readbacks in
+  tests; do not add unconditional readback/synchronization to the hot path.
 - Peak footprint and swap/residency proof pass at both lengths in both modes,
   including prefill, MTP rollback and sustained/reset/cancel runs. Report whether
   16 GiB fits; 18 GiB remains the hard cap.

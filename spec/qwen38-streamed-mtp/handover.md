@@ -1,7 +1,8 @@
 # Qwen3.8 Flash Next: implementation handover
 
-Reviewed 2026-10-24. This delivery refines documentation only. The current
-session's implementation goal remains paused; neither speed floor is qualified.
+Reviewed again after the 2026-10-24 21:12 handover. This delivery refines
+documentation only and runs focused existing checks/minimal CPU probes.
+Implementation remains paused; neither speed floor is qualified.
 
 ## Project locations and source state
 
@@ -9,9 +10,10 @@ session's implementation goal remains paused; neither speed floor is qualified.
   `/Users/zayaantaha/coding/kaplumba/spec/qwen38-streamed-mtp/`.
 - Implementation code: branch `qwen38-implementation`, worktree
   `/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38/`.
-- Implementation baseline before this documentation review: `1b019f2b`.
-  Inspect `git log` for subsequent documentation commits; do not assume the
-  main checkout already contains this branch's Qwen source changes.
+- Implementation HEAD inspected: `0cc52741`, plus 23 dirty tracked files.
+  Record the dirty diff as well as HEAD before reproducing a run. Main does
+  not contain this branch's Qwen source changes. Preserve both checkouts'
+  existing dirty files.
 - Gemini's router branch/worktree is retained under
   `/Users/zayaantaha/coding/kaplumba/.worktrees/gemini-t9a3a/`; its reviewed
   router implementation was already cherry-picked. Do not apply it again.
@@ -71,12 +73,21 @@ no-ngram workaround is needed to unblock exact-model implementation.
 | Existing work | Limit of the evidence |
 |---|---|
 | Resident target, HC/GDN/QSA/PLE/MoE and serial token path | Real one/few-token traces at 8k/16k allocated capacity, not full-length prompt execution |
-| T5b1–T5b4 bounded GDN primitives | Sequence recurrence, gate projections/norm, convolution chaining; not wired into full chunk prefill |
+| T5b1–T5b4 GDN primitives and dirty chunk integration | Current GDN regression target fails compilation at six callers after the stride API change; no connected exactness qualification |
 | Native MTP executors, real logit chain and exact decision controller | Component/short-chain semantics; no sustained prose acceptance rate or live CLI generation proof |
 | T6b4 sampler error rollback (`8bfac50a`, `86ab2b4f`) | CPU history/RNG boundary only; target/MTP GPU state is a runtime owner's obligation |
-| Serial driver and CLI argument parser | Driver contract and settings parse; no concrete resident/cache adapter or Qwen CLI dispatch |
+| Serial driver, parser and concrete dirty CLI/cache adapter | Runtime exists, but PLE upload ownership, cache overflow, MTP prefix, causal draft laws, context headroom and timing require correction/qualification |
 | T8a–T8c expert store/cache/I/O | Bounded primitives; T8d production GPU cache path is open |
 | T9a3a batched router (`6cac4e54`, `28b6a3db`) | M=2..4 router/top-k/slot seam; not 512-row MoE or throughput acceptance |
+| T9a3b/T9b0 component MoE/HC and T9d0 EMA policy | Existing component records are preserved; complete-round HC benefit and time-based depth policy remain open |
+
+The late 35–40 tok/s arithmetic reply and 10.33-GiB claim have no matching
+archived source/profile/round/OS-peak records here. They are unqualified.
+The same applies to the 40.8 -> 7.74 ms layer number and predicted 960-ms wait
+saving. An expected leading logit or `<think>` output is not evidence for the
+frozen non-thinking profile. No new full-model measurement was made in this
+review. See `plan.md`'s dated audit for confirmed source defects versus tests
+still needed to establish their runtime impact.
 
 Evidence worth reading first:
 
@@ -95,35 +106,38 @@ Evidence worth reading first:
 
 ## Start here: the revised implementation direction
 
-1. **T5b5a–T5b5c: prove the projection path before integrating it.** Read
-   `crates/kernels/src/linear.rs` (`PrefillEncodeRequest`, `encode_gemm`) and
-   Qwen's serial `encode_gemv_with_sign_offsets` call sites. Large-row MMA is
-   shape-eligible but changes accumulation/dequantization order; Gemma's
-   tolerance is not permission for Qwen. Characterize one real K4 projection
-   at 128 rows before spending time on scheduler wiring. If it differs, reject
-   it and pursue exact row batching/reuse. Production acceptance must use real
-   nonzero sign/trellis offsets, cast boundaries, canaries and active mutations.
-2. **T5b6–T5b9c: connect bounded, causal chunks.**
-   `qwen38/prefill.rs` currently loops over `execute_token` inside a nominal
-   512-token group. Replace this with chunk-then-layer execution, batching
-   token-local projections/HC while preserving GDN recurrence, causal QSA
-   pooling/selection/tails, PLE history and original MoE combine order. Reuse
-   one layer's union/I/O workspace and preserve exact demand-miss execution.
-3. **T5b10, then T5c2: finish MTP state and wire the live runtime.** Prove
-   target/MTP prefix alignment and terminal logits, then implement the concrete
-   CLI/session adapter. Functional chunk evidence enables this step; the CLI
-   must not wait for the final speed pass that needs its own overhead measured.
-   Keep T8d production cache integration and error/rollback controls explicit.
-4. **T5b11–T5b12: run actual long prompts and measure the whole pipeline.**
-   Compare complete serial/chunk state and logits at chunk edges and
-   1k/2k/8k/16k. Use 16k+512 capacity, measured peak footprint, all chunks/layers'
-   expert/ngram traffic and real cold/warm state. Then run the R9a matrix;
-   retain every failed/noisy run and continue exact optimization.
-5. **T9/T10: qualify decode and final resource/lifecycle acceptance.** Actual
-   native-MTP yield and complete round time decide speed. Four drafts plus
-   bonus produce at most five tokens: a fully accepted round must be
-   <=142.857 ms for 35 tok/s or <=125 ms for 40. Current ~159 ms rows do not
-   establish those round times. No fixed “MTP multiplier” is accepted.
+1. **T5b5d/e/f: recover a trustworthy failing trace.** Repair the six missing
+   GDN stride arguments or preserve API compatibility, reject non-finite router
+   rows before `0xffffffff` can index logits, then compare frozen serial and
+   chunk stages through layer 2 at 1/2/19 rows. The sentinel alone does not
+   identify the first bad stage. Qualify actual interleaved strides and nonzero
+   coefficient offsets; preserve all four embedding streams.
+2. **Repair ownership and capacity before removing waits.** T5b8a gives queued
+   PLE row uploads immutable storage through GPU completion and preserves EOS
+   history. T5b9a1 handles unions above the 160-slot cap by exact subdivision,
+   never active eviction. T8d1 proves completion before CPU workspace/slot reuse
+   and propagates GPU errors; T8d2 binds actual allocations/I/O to admission.
+   Compare two consecutive chunks; ordered GPU execution does not serialize
+   immediate CPU writes. Fix code only in a later implementation session.
+3. **T5b5a/b/c, then T5b6–T5b9c: earn each batching change.** The dirty code
+   already calls `encode_gemm_with_sign_offsets`; its presence does not prove
+   exactness. Compare one actual K4 projection at real offsets before promoting
+   it or batching QSA. Any finalized/cast mismatch rejects that dispatcher.
+   The current CLI uses 64 rows and its workspace permits at most 256; 512 is
+   an upper design bound. Measure admitted sizes and subdivide safely.
+4. **T5b10a/T6c4/T5c2a: repair the runtime's state and accounting.** Execute
+   real target-tap-derived MTP prompt rows; counter-only prefix advancement is
+   invalid. Preserve the actual causal proposal law under presence=1.5 across
+   drafts, acceptance and retry. Admit >=16,896 positions using exact IDs and
+   timestamp actual first output. Finish T5b10/T5c2 by reconciling the existing
+   adapter; do not build a duplicate CLI.
+5. **T5b11/T5b12, then T9/T10: measure after correctness passes.** Prove
+   actual long-prompt state/lifecycle parity, then measure completed target+MTP
+   prefill, full decode rounds, all source traffic and OS peak footprint. At
+   500 pp/s a 64-row chunk averages only 128 ms. CPU submission timing cannot
+   establish GPU savings. Reopened T9c must use the real 115,673,416-B rollback
+   slab; reopened T9d must measure time per emitted token, not only yield EMA.
+   Use the plan's falsifying-experiment table before expensive qualification.
 
 For prefill the full wall-time budgets are 16.384 s (8k) and 32.768 s (16k).
 Count cache misses across every chunk and layer. The extreme all-miss/full-union
@@ -135,30 +149,35 @@ are not adopted as evidence that either speed floor is attainable.
 
 ## Operating rules
 
-Use the user-supplied AGENTS.md GPU discipline: `scripts/gpuq status`, then
-`scripts/gpuq try --`. Host available-memory warnings must not gate authorized
-force-load; the engine alone holds the single-model lock, and exit 75 means
-busy. Never disable the 18 GiB live process guard or load a second instance.
-The branch's on-disk AGENTS.md retains earlier direct-run wording; the newer
-in-session instructions govern this review and these commands.
+Use the current user-supplied AGENTS.md: run directly, without `gpuq try/run`
+or a prerequisite memory/status check. The engine owns the single-model lock;
+exit 75 means busy. Never disable the 18 GiB live process guard or load a
+second instance. Older contradictory commands in historical notes are not
+current instructions.
 
-Future commands, from the implementation worktree (not executed in this review):
+Focused rerun commands from the implementation worktree (review results below):
 
 ```bash
 cd /Users/zayaantaha/coding/kaplumba/.worktrees/qwen38
 export CARGO_TARGET_DIR=/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38-target
 export KAPLUMBA_QWEN38_MODEL_DIR="$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4"
 cargo test -p kaplumba-engine --test qwen38_sampling
-scripts/gpuq status
-scripts/gpuq try -- cargo test -p kaplumba-engine --test qwen38_gdn_metal
+cargo test -p kaplumba-engine --test qwen38_state_layout -- --nocapture
+cargo test -p kaplumba-engine --test qwen38_gdn_metal
 ```
 
-These are focused component commands, not 8k/16k qualification commands. Keep
+These are focused component commands, not 8k/16k qualification commands. The
+GDN command currently fails compilation as archived in
+`evidence/spec-review-20261024-tests.log`. Layout tests inspected pinned headers
+and passed; CPU sampling/speculation suites also ran successfully. Minimal
+CPU probes reproduced the depth bound and differing row-1 proposal law (see
+`evidence/spec-review-20261024-probe.log`). No new mutation/coverage claim is
+made, and no model process was loaded. Keep
 model runs observable/bounded; preserve exact source/binary/model/fixture hashes
 and raw outputs. Use supported process-footprint evidence, not resident pages
 alone; a logged sample maximum is not a continuous lifecycle peak.
 
-Open: T5b chunk prefill, T5c2 concrete CLI/runtime, T8d production GPU cache,
+Open: T5b chunk correctness/performance, T5c2 runtime qualification, T8d GPU cache,
 target/MTP GPU lifecycle/rollback, full long-context exactness, <=18 GiB peak
 proof, and both final throughput matrices. Task counts are not a percentage of
 performance completion. Continue from the revised `tasks.md`; do not waive the

@@ -1,17 +1,13 @@
 # Plan: Qwen backend, exact expert streaming, and native MTP on M4 Pro
 
-Implementation scope is authorized; the current session is paused and the
-2026-10-24 refinement is documentation only. The pinned checkpoint snapshot
-is present and verified (D2 complete). As of 2026-10-24, the branch has a
-checkpoint-backed resident target, fixed-weight and request-state ownership,
-Qwen HC/GDN/QSA/PLE/MoE kernels, and an MTP-off serial token executor. An
-ignored model-backed test can execute one token and an exact-bank two-token
-continuation at 8k or 16k admitted state capacity. The bounded prefill API is
-currently only a serial correctness fallback; it has not been tested on a long
-prompt. Native MTP component executors, a resident-chain verifier, sampler
-rollback, a model-independent greedy driver, and CPU cache/I/O primitives now
-exist. There is no concrete Qwen CLI/session integration, production GPU cache
-runtime, complete target/MTP lifecycle, or sampled/greedy generation qualification.
+This is a documentation-only review; implementation remains paused. D2 is
+complete. The implementation worktree is at `0cc52741` plus substantial dirty
+changes, including a concrete CLI, a 64-row chunk path, generic GEMM calls,
+and altered GDN stride interfaces. Those changes exist but are unqualified;
+do not implement a second CLI or assume an earlier component test validates
+the dirty runtime. The current GDN regression target fails to compile at six
+call sites after the stride API change. Sampling/speculation CPU suites run,
+but do not establish live target/MTP or chunk correctness.
 
 The authoritative documents/evidence are in the main project's
 `spec/qwen38-streamed-mtp/`. Source inspection and future implementation use
@@ -19,20 +15,70 @@ branch `qwen38-implementation` at `.worktrees/qwen38/` inside the project;
 the main checkout's code has not been merged with that branch. Do not use
 temporary paths for specs or worktrees. See `handover.md` for exact locations.
 
-The best recorded all-hit MTP-off target step is about 155 ms (roughly 6.4
-tok/s), well below the 35 tok/s decode minimum. The bounded prefill implementation
-is still only a serial correctness fallback; the user has now set a 500 tok/s
-minimum prompt-prefill rate and asked that this be the immediate optimization
-focus. The two-token tests establish neither
-8,192/16,384-token prompt support nor end-to-end throughput. The acceptance
-target remains unchanged: at least 35 tok/s, aiming for 40, in both greedy and
-the agreed sampled prose/reasoning profile at both input lengths, with a whole
-model-process peak no greater than 18 GiB (16 GiB preferred).
+Historical archived all-hit target rows cost about 159 ms. The newer short
+arithmetic/10.33-GiB/layer-speed claims have no matching raw qualification
+records here. Neither those claims nor the older few-token tests establish
+8k/16k prompt support, the non-thinking profile, exact long-context state or
+either throughput floor. Preserve >=500 pp/s, >=35 emitted tok/s (40 target),
+and <=18 GiB complete-process peak (16 preferred).
 
-Before every model run, check `scripts/gpuq status` and invoke the run through
-`scripts/gpuq try --`; never start two model processes concurrently. Force-load
-admission ignores host available-memory readings as requested, while the live
-process-footprint cap and fail-closed memory guard remain mandatory.
+Run model commands directly; do not wrap them in `gpuq` or gate on host free
+memory. The engine lock returns 75 when busy. Use the worktree's separate
+target directory and keep the live 18 GiB guard armed. Historical commands in
+old task outcomes/notes describe prior runs, not the current operating policy.
+
+## 2026-10-24 review: prerequisites and experiment value
+
+Source paths below refer to `.worktrees/qwen38/`, not main's engine. The dirty
+source identity must be archived before future runtime evidence is accepted.
+The review changed no product source and ran no full model. Findings are
+static unless an observed test failure is explicitly stated.
+
+| Finding / affected path | Consequence | Smallest useful next check / task |
+|---|---|---|
+| GDN stride API changed in `crates/kernels/src/qwen38.rs`; six old calls in `tests/qwen38_gdn_metal.rs` fail with E0061 | Historical sequence tests cannot validate current code | T5b5d: repair the callers or preserve a compatible wrapper, then compare tight and interleaved layouts, offsets and continuation |
+| Serial and batched `qwen38_moe_topk` in `qwen38_moe.metal` leave `0xffffffff` when probabilities are invalid, then index logits with it | The reported layer-2 sentinel is also an unsafe read; it does not identify which upstream stage broke | T5b5e: reject invalid routing before dereference; T5b5f: trace the first divergent boundary from embeddings through layer 2 |
+| CLI loops `ple.encode_branch` into one encoder; `ple_executor.rs` immediately uploads every row into the same packed/head/bias/map buffers | Earlier queued rows can consume later host data; GDN fixes alone cannot establish correctness | T5b8a: two distinct queued rows, immutable upload slices through GPU completion; EOS-aware context handoff; exactly one PLE application per configured layer |
+| `ensure_cached_experts` caps each layer at 160; an oversized active union falls back to evicting an active expert, and remapping proceeds without a completed-miss check | A 64-row top-10 union can exceed capacity; sentinel and stale-slot execution remain possible | T5b9a1: split/group the union, pin consumed slots, validate native IDs and post-remap status; T8d2: admit the actual aggregate buffers |
+| `commit_terminal` only submits; next route wait includes earlier compute, and a nonterminal chunk returns without a completion boundary before CPU reuse | Shorter CPU encode timing is not equal to less GPU/request time; next-chunk host writes can race | T8d1: prove leases/completion/error propagation, then compare complete multi-chunk wall time |
+| CLI records prompt tap metadata and advances MTP counters without executing MTP prefix rows | Later sparse attention can read uninitialized prompt history | T5b10a: initialize and compare actual target-tap-derived MTP KV/index/pool rows; never counter-sync missing work |
+| CLI drafts all rows using the committed sampler prefix; verification recomputes proposal probabilities after accepted earlier drafts | With presence=1.5, row >=1 can use a different proposal law from the one drawn | T6c4: temporary causal draft history plus immutable actual proposal distributions; test repeated drafts and support changes |
+| CLI capacity is hard-coded to 8,192/16,384; validation estimates words; TTFT stops at prefill completion | The 16,384+512 cell is rejected and TTFT omits sampling/first streamed output | T5c2a: exact-token capacity admission >=16,896 and real output timestamp; T5b12 timer includes completed initial MTP work |
+| T9c claims ~3 MB rollback; T9d observes only accepted-count EMA | Neither proves its original optimization acceptance | Reopen T9c/T9d: layout is 115,673,416 B rollback; compare measured copy/replay cost and total ms per committed token |
+
+Do not assume the PLE race is the sole source of the layer-2 failure. Inspect
+the first differing/invalid stream, GDN state, residual, router input and
+logit with fixed token IDs and frozen weights. Compare repeated serial and
+chunk stages, including all four replicated embedding streams. Use 1/2/19
+rows first and a 64+1 two-chunk case after small traces agree. Diagnostic
+readbacks belong in tests, not unconditional production CPU handshakes.
+
+Task order: `T5b5d -> T5b5e -> T5b5f`; diagnose first, then repair the
+identified seam in its bounded task (`T5b8a`, `T5b9a1`, `T8d1`, or T5b6).
+Resume the projection gate T5b5a/b/c before promoting current generic GEMM
+calls or adding QSA GEMM calls. Correctness repairs may proceed without a
+speed result. Optimizations follow this decision table:
+
+| Candidate / metric | Falsifying experiment | Promotion or rejection |
+|---|---|---|
+| Current GDN K4 GEMM / pp/s, TTFT | One real projection, 19 then 128 distinct rows, actual arena offsets, serial FP16 and BF16 boundary identity | Any mismatch rejects this dispatcher for the exact Qwen path; use serial-preserving row batching/reuse; do not weaken R3 |
+| QSA projection batching / pp/s | After GDN gate, qualify each Q/K/V/Out plus indexer projection family and dtype boundary, then one causal QSA layer | Extend only when exact and connected-layer wall time improves beyond spread; per-query pooling/selection stays causal |
+| All-hit route+compute submission / pp/s, decode | Immutable complete route map, no CPU reuse until completion, forced miss and GPU-error controls; interleaved full chunk/request timing | Worth testing after lifetime repair; cache presence alone never proves all native routes hit; misses must leave no committed divergent state |
+| Larger C / pp/s, memory | Compare 64 and admitted 128/256 chunks with real union traffic and peak ledger; prove subdivision for kernel bounds | 512 is a maximum, not a required default. Current workspace limit is 256; preserve correctness through tails/subchunks before enlarging anything |
+| Cache/prefetch / TTFT, pp/s, decode | Actual native route/byte trace and useful I/O bandwidth under the admitted budget | Only transfer policy may change; retain on complete-wall improvement after counting wasted reads, staging, uploads and eviction |
+| Rollback replay / memory, decode | Exact current layout and copy timing first; replay prototype only if copy/peak is material | Retain snapshot fallback unless an exact alternative earns a measured benefit; no prototype solely to complete a checkbox |
+| Adaptive depth / decode | Fixed depths 1..4 plus serial at identical profiles; complete cost per emitted token with spread | EMA-only heuristic remains an experiment; no performance qualification without timing; respect remaining output/context even below min_depth |
+
+At 500 pp/s a 64-row chunk has only 128 ms average, not 1.024 s (that is
+the 512-row budget). At 13–15 pp/s, if reproduced, the gap is 33.3–38.5x.
+Even applying the reported 33.06-ms layer saving to all 36 GDN layers saves
+only 1.19016 s per chunk; it cannot establish the whole target. A route wait
+can absorb prior GPU compute, so summing 48 waits is not removable overhead.
+Remove the unmeasured 960-ms/500-pp/s promise; measure remaining phases and
+actual critical-path overlap first. If an optimistic measured compute/I/O
+bound misses the floor, record the gap and next exact experiment before
+expensive qualification. This keeps necessary repairs and useful experiments
+implementable without pretending feasibility is already demonstrated.
 
 ## Architecture and data flow
 
@@ -78,20 +124,20 @@ The table distinguishes current implementation from the remaining interfaces.
 | `crates/engine/src/qwen38/mod.rs`, `config.rs`, `weights.rs` | Present; isolated config, checkpoint inventory, layer plan, resident fixed-weight owner and live memory guard | Keep Qwen separate from Gemma; finish budgeted streamed expert ownership and session integration |
 | `crates/engine/src/qwen38/tokenizer.rs` | Present; non-thinking renderer, template/tokenizer loading and streaming detokenizer | Wire into the Qwen CLI and verify generated output lifecycle |
 | `crates/engine/src/qwen38/reference.rs` and component references/tests | Scalar HC/GDN/QSA/PLE/MoE/EXL3 fixtures exist; some real checkpoint tensor samples are covered | Close the aggregate T1c semantic gaps, especially complete head/MTP and end-to-end target oracle coverage |
-| `crates/engine/src/qwen38/hyper_connection.rs`, `gdn.rs`, `qsa.rs`, `ple.rs`, `moe.rs` and layer executors | Present; serial one-token branch encoders; a bounded multi-row GDN recurrence kernel is verified but not yet wired into target prefill | Batch remaining projections, QSA, PLE and target scheduling; improve measured target cost without changing outputs |
-| `crates/engine/src/qwen38/model.rs`, `prefill.rs`, `serial_executor.rs` | Present; resident target, verified one-token serial path, route tracing, and bounded serial prefill fallback | Implement bounded sequence kernels and production prompt-prefill flow |
-| `crates/engine/src/qwen38/serial_driver.rs` | Present; model-independent greedy driver, no concrete Qwen backend adapter | Bind resident prefill/decode/cache and CLI lifecycle; add production sampled/MTP orchestration |
-| `crates/engine/src/qwen38/serial_executor.rs` | Qwen token encoder inherits the generic 50-dispatch rolling cap | Expose an explicit per-executor cap sourced from the existing decode-cap setting, then measure interleaved exact-output A/B at 8k/16k |
+| `crates/engine/src/qwen38/hyper_connection.rs`, `gdn.rs`, `qsa.rs`, `ple.rs`, `moe.rs` and layer executors | Serial branch encoders and dirty multi-row GDN/HC/MoE integration exist | Repair and qualify connected chunks before extending projection batching |
+| `crates/engine/src/qwen38/model.rs`, `prefill.rs`, `serial_executor.rs`, `crates/cli/src/qwen.rs` | Resident target, route tracing, serial fallback and dirty CLI chunk executor exist | Consolidate a correct admitted production prefill path; avoid duplicate schedulers |
+| `crates/engine/src/qwen38/serial_driver.rs` | Model-independent greedy driver; dirty CLI separately binds resident execution | Reconcile lifecycle contracts and production sampled/MTP orchestration |
+| `crates/engine/src/qwen38/serial_executor.rs` | Explicit per-executor dispatch policy exists; dirty CLI overrides default to 2000 | Reuse T7c evidence (retain 50 unless a new exact interleaved A/B earns a change); command-count reduction alone is insufficient |
 | `crates/engine/src/qwen38/expert_store.rs`, `expert_cache.rs`, `expert_io.rs` | T8a sidecar, T8b cache planner/identity manager, and T8c bounded verified IO pool implemented; T8d GPU map execution pending | Direct I/O and exact cache-hit execution |
-| `crates/engine/src/qwen38/mtp.rs`, `sampling.rs`, `speculative.rs` | Native MTP executors and pinned chain, exact decision controller, CPU sampler error rollback exist; production session is absent | Bind causal drafting/verification, GPU-state rollback and complete live generation lifecycle |
-| `crates/engine/src/qwen38/metrics.rs` | Absent; shared engine metrics are Gemma-oriented | Add a Qwen-only per-request accumulator for round/cache/I/O/prefetch/fallback/memory counters and terminal completion/cancellation/error outcome; CLI serialization and runtime call sites stay with their integration tasks |
-| `crates/engine/src/lib.rs` | Exports Gemma engine modules | Export new Qwen module without changing existing entry points |
+| `crates/engine/src/qwen38/mtp.rs`, `sampling.rs`, `speculative.rs` | Executors/controllers and dirty CLI draft/verify adapter exist; runtime prefix/proposal-law defects remain | Repair causal state/laws, GPU rollback and complete live lifecycle |
+| `crates/engine/src/qwen38/metrics.rs` | T7b typed request/round/cache/I/O ledger exists; CLI prints a smaller independent set | Wire existing counters and terminal outcomes into actual runtime/timing boundaries |
+| `crates/engine/src/lib.rs` | Exports Qwen and Gemma modules | Preserve existing entry points |
 | `crates/engine/src/sampler.rs` | Temperature/top-k/top-p; advanced min-p/repetition, no presence field | Reuse primitives from the isolated Qwen sampling module without changing Gemma defaults |
 | `crates/kernels/src/linear.rs`, `linear.metal` | Integer MUL1 decode exists; specialized MRHS is K3/MCG | Qualify small-row MUL1 K2/K4 weight reuse separately |
 | `crates/kernels/src/qwen_sampling.rs`, `qwen_sampling.metal` | Present; explicit Qwen-only presence-aware sampler kernels | Keep construction isolated to Qwen; integrate with target and MTP verify rows |
 | `crates/kernels/src/qwen38.rs`, `qwen38.metal` | Present; HC, GDN, QSA, PLE, router/slot mapping and expert reduction kernels | Add sequence/MRHS kernels where whole-token measurements show a path to the speed floor |
 | `crates/kernels/src/lib.rs`, `encoder.rs` | Shared Metal device/encoder, bounded submissions | Expose Qwen kernels; narrow safe encoder additions only if measured |
-| `crates/cli/src/args.rs`, `main.rs` | Gemma selection/generation only; no Qwen dispatch | Add explicit Qwen selection/profile/budget/MTP controls; preserve Gemma defaults |
+| `crates/cli/src/args.rs`, `main.rs`, `qwen.rs` | Qwen selection/profile and runtime dispatch exist on the implementation branch | Qualify exact-token headroom, controls and errors while preserving Gemma defaults |
 | `crates/engine/src/metrics.rs`, `crates/cli/src/report.rs`, `main.rs` | Existing generation/CLI metrics | Add explicit Qwen fields without changing existing metric meanings |
 | `crates/engine/tests/qwen38_*.rs`, `crates/engine/examples/qwen38_*.rs` | Component references, kernel tests, resident-load/continuation harnesses and frozen fixtures exist; no long-prompt or MTP acceptance harness | Add full prompt, exactness, memory, MTP and 12-cell performance qualification in Rust |
 | `spec/qwen38-streamed-mtp/evidence/fixtures/` | Frozen 8k/16k text prompts, token IDs, source snapshots and manifest are present | Preserve immutable fixtures; add raw benchmark runs, mutations and conclusions |
@@ -239,7 +285,8 @@ Ownership rules:
 - Keep GDN FP32 state and bounded convolution/PLE histories. For MTP, initially
   prove snapshot/restore; then evaluate saved-start-state plus accepted-prefix
   replay rather than a full state copy for every proposed row.
-- Prefill uses a fixed chunk (start at 512; measure alternatives), one-layer
+- Prefill uses a fixed admitted chunk (current prototype 64; maximum 512,
+  subject to every participating kernel/workspace bound), one-layer
   bounded expert-union workspace, fixed I/O bounce/read slots and ping-pong
   activation buffers. No retained lazy graph or `[heads,L,L]` tensor/mask.
 - One budget ledger owns reservations and peak overlaps. Per-layer floors must
@@ -545,7 +592,7 @@ decay weights, and learned norm gamma in shared arenas, proving each against
 the pinned checkpoint.
 T5a2b2b0a3 adds on-device BF16/FP16 activation conversion at the existing
 EXL3 GEMV boundary. The pinned EXL3 decode kernels consume FP16 activations,
-whereas Qwen's text configuration and recurrent state use BF16; the conversion
+whereas Qwen's text activations use BF16 (persistent recurrent state is FP32); the conversion
 must be exercised before composing a full GDN branch.
 T5a2b2b0a4 adds sign-vector byte offsets to the EXL3 encode path and validates
 an arena-resident QKV module end-to-end across the BF16/FP16 activation bridge.
@@ -717,8 +764,9 @@ rejected before encoding.
 
 ### Remaining prefill gates and execution order
 
-The immediate work is T5b5a–T5b12 below. T5b1–T5b4 are useful primitives, not a
-connected chunk executor. T5b stays open until its correctness and throughput
+First complete T5b5d/e/f in the dated review above, then T5b5a–T5b12 below.
+T5b1–T5b4 are primitives; current dirty integration has not passed their
+connected correctness gates. T5b stays open until its correctness and throughput
 requirements are demonstrated. Functional subtask completion allows CLI/cache
 integration while the parent throughput goal remains open.
 
@@ -740,12 +788,13 @@ explore exact row batching/weight reuse that preserves the serial reduction.
 The M=2 exact K4 reuse prototype was also slower (T9a2b); larger-row benefit is
 an experiment, not an implication of that prototype.
 
-`PrefillEncodeRequest` currently exposes packed offsets but no sign offsets;
-Qwen serial bindings use `encode_gemv_with_sign_offsets`. Copying signs to
-offset-zero buffers can characterize arithmetic only. A promoted path must
+The dirty branch now adds `encode_gemm_with_sign_offsets`, while Qwen serial
+bindings use `encode_gemv_with_sign_offsets`. Interface presence does not
+qualify its arithmetic or extents. Copying signs to offset-zero buffers can
+characterize arithmetic only. A promoted path must
 support actual selected-arena sign/trellis offsets and bounded activation
 subregions, with canaries and extent checks. Add a backward-compatible offset
-interface only for a viable candidate, preserving existing Gemma callers.
+interface for viable candidates, preserving existing Gemma callers.
 
 **Connected chunks (T5b6–T5b10).** For a chunk C<=512, keep its four-stream
 activations resident and visit the target's 48 layers in order. Within each
@@ -1014,16 +1063,16 @@ the row using that projection and cannot by itself imply a 35 tok/s result.
 |---|---|
 | R1 snapshot identity/acquisition | D2, T1a, T2a |
 | R2 isolated architecture | T2a-T2c, T5c, T10d |
-| R3 ordinary correct target | T1c1, T1c4, T1c, T2b, T4a-T4e2b2b1b, T5a0b, T5a1a-T5a3r, T5b |
-| R4 explicit budget | T2b, T5a0-T5a1b1e, T8b-T8c, T10a-T10b |
-| R5 exact streaming/failures | T4e0-T4e2b2b1b, T8a-T8e, T10a |
+| R3 ordinary correct target | T1c1, T1c4, T1c, T2b, T4a-T4e2b2b1b, T5a0b, T5a1a-T5a3r, T5b (including T5b5d/e/f and T5b8a) |
+| R4 explicit budget | T2b, T5a0-T5a1b1e, T8b-T8c, T8d2, T10a-T10b |
+| R5 exact streaming/failures | T4e0-T4e2b2b1b, T5b5e, T5b9a1, T8a-T8e (including T8d1/T8d2), T10a |
 | R6 exact native MTP | T1c2, T1c3, T1c4, T1c, T6a1-T6c (including T6a2b-T6a2c, T6a3a1-T6a3c, T6a3a2b0-T6a3a2b6, and T6b0), T9b-T9d, T10a |
-| R7 sampler/penalties | T1b, T3a-T3b, T6c, T10a-T10c |
+| R7 sampler/penalties | T1b, T3a-T3b, T6c, T6c4, T10a-T10c |
 | R8 measured exposed cost | T7a-T7c, T8d-T8e, T9a1-T9a3, T9b-T9d |
 | R9 >=35 / target40 | T1b, T7a-T7b, T9d, T10c |
 | R9a >=500 prompt tok/s | T5b1-T5b12 (including T5b5a-T5b5c and T5b9a-T5b9c), T8c-T8d, T5c2, T10b, T10c |
 | R10 peak/lifecycle proof | T5a0-T5b, T8b-T8d, T9b-T9c, T10a-T10b |
-| R11 metrics/Gemma | T5c, T7b, T10b-T10d |
+| R11 metrics/Gemma | T5c (including T5c2a), T7b, T10b-T10d |
 | R12 honest handoff/mutations | D1-D2 and every future task; T1c1, T1c2, T1c3, T1c4, T1c, T10a-T10d |
 
 ## Reference evidence

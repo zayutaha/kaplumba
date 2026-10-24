@@ -14,6 +14,25 @@ recorded and do not satisfy the feature's acceptance.
 
 ## Current delivery
 
+- [x] **D1r3 — Audit the late handover and refine only the specification.**
+  - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`,
+    `handover.md`, and dated review evidence only.
+  - Intent: distinguish confirmed defects from unmeasured claims, prioritize
+    correctness repairs, reopen unsupported completion claims, and give every
+    proposed optimization a cheap falsifying test and retain/reject rule.
+  - Verify: existing CPU tests, focused GDN test compilation, checkpoint-header
+    layout tests, minimal CPU probes, source bindings and document consistency;
+    no product implementation, model load or new coverage claim. Preserve all
+    existing dirty product files and historical notes.
+  - Outcome: 31 existing CPU tests and 3 actual-header layout tests ran
+    successfully; GDN build reproduced six E0061 errors. Two minimal CPU probes
+    reproduced the causal proposal-law difference and depth bound violation.
+    Added 13 checklist IDs, checked 199 unique IDs and all 13 requirement
+    mappings, evidence/fences/arithmetic and whitespace. Product diff hashes
+    in both checkouts stayed unchanged. No model/throughput/peak/mutation
+    qualification is claimed. T9b/T9c/T9d remain open.
+  - Commit: recorded by the immediate ledger follow-up.
+
 - [x] **D1r2 — Refine feasibility gates and the next-agent handover.**
   - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`,
     `handover.md` only.
@@ -2498,7 +2517,52 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: resolve real checkpoint tensors and nonzero signs, reconcile with
     serial call sites and T9a1/T9a2 results, check 8k/16k total-capacity headroom
     and whole-prompt traffic/time arithmetic. CPU metadata only; no GPU claim.
-    Depends on D2/T5b0/T7a. Commit: pending.
+    Depends on D2/T5b0/T7a. Metadata inventory can proceed during diagnosis;
+    promotion waits for the dated correctness gates. Commit: pending.
+
+- [ ] **T5b5d — Restore the GDN regression build and qualify stride semantics.**
+  - Files: `crates/kernels/src/qwen38.rs`, `crates/engine/tests/qwen38_gdn_metal.rs`.
+  - Intent: reconcile the new `qk_stride`/`value_stride` API with all callers;
+    keep tight-row semantics explicit and validate the actual interleaved
+    Q/K/V layout before trusting the dirty GDN integration.
+  - Verify: the review command in `evidence/spec-review-20261024-tests.log`
+    currently exits 101 with six E0061 errors. Require it to compile/run;
+    compare tight/default and interleaved strides against repeated steps at
+    1/2/19/64 and admitted boundary/tail rows, reset and nonzero continuation,
+    nonzero Q/K/V/a/b/A_log/dt/state offsets and guard canaries. Reject short,
+    overlapping/invalid stride extents and overflow before encoding. A wrong
+    row stride and doubled coefficient offset must each fail diagnostically.
+    Keep larger-than-workspace chunks subdivided. Commit: pending.
+
+- [ ] **T5b5e — Fail closed on invalid router rows and expert IDs.**
+  - Files: `crates/kernels/src/qwen38_moe.metal`, `qwen38.rs`, routing tests;
+    `crates/cli/src/qwen.rs` native-ID validation before host expert reads.
+  - Intent: reject NaN/Inf/invalid normalization before top-k uses an invalid
+    sentinel as a logit index; distinguish numerical failure from a cache miss.
+    No clamping, arbitrary expert substitution or routing change is allowed.
+  - Verify: serial/batched finite rows and ties retain exact IDs/weights;
+    single/all NaN, +/-Inf and all -Inf fail before indexed reads, including
+    only a later row corrupt. Reject `u32::MAX`/512 before host I/O; no partial
+    output/prefix is committed. Mutate the error guard and observe the
+    dedicated failure-status assertion (use GPU validation where supported).
+    Depends on T5b5d. Commit: pending.
+
+- [ ] **T5b5f — Locate the first divergence in the current chunk path.**
+  - Files: focused connected tests/evidence using `crates/cli/src/qwen.rs`,
+    `qwen38/serial_executor.rs`, and existing component trace facilities.
+  - Intent: freeze serial and dirty-source identities; compare embeddings in
+    all four streams, PLE, HC/GDN state, attention residual, MoE residual and
+    router input/logits through layer 2. Do not assume the reported sentinel
+    proves a GDN stride bug or that the historical GDN fixes are qualified.
+  - Verify: 1/2/19 distinct tokens, exact stage/state comparisons and finite
+    checks with first layer/row/element diagnostics; preserve the first failing
+    artifact. Classify identified repair into its existing bounded task before
+    editing code. This diagnosis task may close on a reproducible failing
+    boundary linked to a bounded repair task; it does not declare the path
+    correct. The repair task owns mutation sensitivity and rerun; T5b9c/T5b11
+    own 64+1 repaired chunk agreement. Diagnostic readbacks stay out of normal
+    execution. Depends on T5b5e.
+    Commit: pending.
 
 - [ ] **T5b5b — Characterize one large-row K4 projection before integration.**
   - Files: focused checkpoint-backed projection test, feasibility evidence.
@@ -2553,7 +2617,22 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: all stream outputs, hash IDs and history versus serial at chunk/EOS
     boundaries; cold/hit/missed/short/corrupt reads, invalid offsets and cleanup;
     mutate row scatter/history and see failure. Time includes row I/O/validation.
-    Depends on T5b5c/T4d/T8c. Commit: pending.
+    Depends on T5b5c/T5b8a/T4d/T8c. Commit: pending.
+
+- [ ] **T5b8a — Give queued PLE rows immutable upload storage through completion.**
+  - Files: `qwen38/ple_executor.rs`, workspace, `crates/cli/src/qwen.rs`,
+    `tests/qwen38_ple_executor.rs` / `qwen38_ple_metal.rs`.
+  - Intent: replace repeated host overwrites of the same packed/head/bias/map
+    buffers with admitted disjoint row slices or a bounded leased staging ring;
+    preserve serial PLE history/EOS behavior and apply PLE once per layer/row.
+  - Verify: queue two different actual row requests before submitting, then
+    compare every residual/history with serial; delayed completion and two
+    consecutive chunks must not consume later data. Include duplicate rows,
+    EOS at first/middle/last positions and across chunks, poisoned input and
+    failed reads. Reusing row-0 storage early must fail the comparison. Count
+    staging in admission; a per-token wait is a diagnostic fallback, not a
+    qualified performance solution. Can proceed after source diagnosis without
+    waiting for T5b5c's performance gate. Commit: pending.
 
 - [ ] **T5b9a — Route a chunk through a bounded per-layer expert union.**
   - Files: Qwen router/slot kernels, expert cache/workspace and focused tests.
@@ -2563,7 +2642,21 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: all expert IDs/weights/slots against serial, ties, duplicate routes,
     zero/full union, bounded subdivision on insufficient capacity, sticky misses,
     stale epochs, active route/scatter mutation and peak byte ownership.
-    Depends on T9a3a/T8c/T5b5a. Commit: pending.
+    Depends on T9a3a/T8c/T5b5a/T5b9a1. Commit: pending.
+
+- [ ] **T5b9a1 — Handle active unions above cache capacity without live eviction.**
+  - Files: `crates/cli/src/qwen.rs`, expert cache/bank integration and tests.
+  - Intent: replace `unwrap_or(first_cached_expert)` when no inactive victim
+    exists with bounded exact sub-batches/grouped execution. Reserve at least
+    top-10 slots and pin every slot until its consuming command completes.
+  - Verify: unions of capacity-1/capacity/capacity+1 and all 512 native experts,
+    current 160-slot policy and a minimal 10-slot cache, repeated routes,
+    nonzero continuation and forced read failure. Every row uses its original
+    experts/weights/rank order; no silent zero-slot result, infinite remap/retry
+    or active eviction. Recheck sticky miss after remap before committing work;
+    mutate slot generation/victim protection and observe failure. Numerical
+    router error is never retried as an expert miss. Depends on T5b5e.
+    Commit: pending.
 
 - [ ] **T5b9b — Compose exact routed K2 and shared K4 chunk MoE/HC.**
   - Files: `qwen38/moe_executor.rs`, K2 kernels and connected MoE tests.
@@ -2595,7 +2688,22 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: all MTP persistent state and terminal target/MTP logits versus serial
     at chunk/continuation boundaries, partial-failure/reset/guard behavior and
     a wrong-tap/position mutation. Include MTP work in wall/peak measurement.
-    Depends on T5b9c/T6a/T6b0. Commit: pending.
+    Depends on T5b9c/T5b10a/T6a/T6b0. Commit: pending.
+
+- [ ] **T5b10a — Replace counter-only MTP prefix synchronization with real rows.**
+  - Files: `crates/cli/src/qwen.rs`, `qwen38/prefill.rs`, `mtp.rs`, workspace
+    and focused MTP-prefix tests.
+  - Intent: feed each authoritative target hidden tap/token/position through
+    the existing MTP executor; initialize KV, raw/pooled index rows and cursor
+    together. Metadata-only tap loops and advancing counters over empty rows
+    cannot satisfy this task. Preserve the supported serial fallback.
+  - Verify: poison fresh MTP state, prefill 2/3/4/5 rows across pooled-key
+    boundaries and chunk continuation, then compare every initialized row,
+    terminal logit and first speculative round with serial target-tap replay.
+    Reject skipped rows, wrong tap/position, partial read failure and stale
+    suffix after rejection/reset. A counter-only mutation must fail. Include
+    this work inside the prefill timer. Depends on functional T5b9c/T6a.
+    Commit: pending.
 
 - [ ] **T5b11 — Prove actual long-prompt state and lifecycle agreement.**
   - Files: connected prefill/state tests and immutable equality evidence.
@@ -2647,7 +2755,24 @@ recorded and do not satisfy the feature's acceptance.
     CLI tests. Begin after functional exact chunk/MTP interfaces exist; wire the
     live generation owner here, before final performance qualification. Do not
     require T5b's throughput pass before implementing the CLI needed to measure
-    it. Depends on T5a3r/T5b9c/T5b10/T6c/T2c/T3b/T8c. Commit: pending.
+    it. A dirty CLI already exists; reconcile that adapter rather than adding a
+    second implementation. Depends on T5a3r/T5b9c/T5b10/T5c2a/T6c/T6c4/T2c/T3b/T8c.
+    Commit: pending.
+
+- [ ] **T5c2a — Admit exact prompt headroom and measure first emitted output.**
+  - Files: `crates/cli/src/qwen.rs`, Qwen request/metrics tests, existing
+    config/state capacity APIs only as required by verified model limits.
+  - Intent: replace word-estimate rejection and fixed 16,384 total cap with
+    exact rendered token counts plus checked reply/context headroom. Support
+    >=16,896 total capacity for the frozen 16k+512 cell. Timestamp actual first
+    streamed output; prefill completion alone is not TTFT.
+  - Verify: exact 8,192/16,384 inputs with 512 replies, equality/one-over model
+    capacity, arithmetic overflow, zero/empty input, EOS and multi-byte output;
+    rejection before model loading. Verify first-token numerator/clock ownership
+    as in spec.md, completed target+MTP prefill boundary, required metrics and
+    MTP engagement records. Wrong count/timer/cap mutation must fail; retain
+    unsupported-option errors instead of successful placeholder chat/benchmark
+    commands. Depends on T1b/T5c1/T7b. Commit: pending.
 
 ## T6 — Correct native MTP before throughput work
 
@@ -3208,6 +3333,23 @@ recorded and do not satisfy the feature's acceptance.
     is live exactness/state evidence, not an acceptance-rate or throughput pass.
     Depends on T6c1/T6c2. Commit: `f37d6754`.
 
+- [ ] **T6c4 — Preserve the actual causal proposal law in the live draft loop.**
+  - Files: `crates/cli/src/qwen.rs`, `qwen38/sampling.rs`, `speculative.rs`,
+    CPU law fixtures and connected MTP tests.
+  - Intent: extend a temporary draft history with each prior proposal while
+    leaving committed history untouched; retain each normalized draw law or
+    immutable inputs that reproduce it exactly during verification. Preserve
+    target/proposal RNG checkpoint responsibilities across misses/errors.
+  - Verify: at depths 2..4 with presence=1.5, draft-token repetition, different
+    filter support, rejected suffix, zero support, EOS/cancel and miss retry;
+    verify target p and the actual drawn q at each row, then exhaustive small
+    probability laws and actual runtime rows. The review's CPU probe confirms
+    the current row-1 law changes when token 0 enters the history; replaying
+    that recomputed q cannot justify the earlier draw. Mutate hypothetical
+    history or saved q and observe a diagnosable mismatch. Existing CPU
+    verify_round interleaves draw/accept and does not exercise the CLI's
+    pre-drafted chain. Depends on T6c/T6b4a. Commit: pending.
+
 ## T7 — Decide which costs must move
 
 - [x] **T7a — Measure serial/head/verify/all-hit costs on this M4.**
@@ -3364,8 +3506,40 @@ recorded and do not satisfy the feature's acceptance.
     restoration; safe map publication and slot epochs throughout command buffers.
   - Verify: identical hit/miss outputs, forced misses at each layer/verify row,
     actual GPU-path mutation, no stale slots or state on resume, measured handshakes
-    and end-to-end A/B improvement. Depends on T8c/T6c/T7b.
+    and end-to-end A/B improvement. Depends on T8c/T8d1/T8d2/T6c/T7b.
   - Commit: pending.
+
+- [ ] **T8d1 — Prove asynchronous completion, CPU reuse and miss recovery.**
+  - Files: `crates/cli/src/qwen.rs`, Qwen session/cache bindings, encoder
+    completion/error interfaces only if existing facilities are insufficient.
+  - Intent: retain resource/slot leases until GPU consumption completes; wait
+    before a CPU upload/reset/replacement touches live bytes. Every asynchronous
+    submission must reach a checked completion boundary, including rolled
+    command buffers. Keep ordered GPU-to-GPU reuse on one queue without
+    gratuitous waits. Reuse the synchronous path as the correctness control.
+  - Verify: at least two nonterminal/terminal chunks sharing workspace,
+    delayed GPU completion, forced route miss, failed command/read, reset/cancel,
+    stale slot epoch and terminal error propagation; serial state/logits agree.
+    Removing a required lease/completion must fail. For all-hit route+compute,
+    prove the GPU map is complete or use fail-closed miss/rollback semantics;
+    merely having some cached experts is insufficient. Compare complete
+    request/chunk times with GPU timestamps; CPU encode duration alone cannot
+    establish saved compute. Depends on T8c/T5b5e. Commit: pending.
+
+- [ ] **T8d2 — Bind actual cache/workspace/I/O allocations to admission.**
+  - Files: `crates/cli/src/qwen.rs`, `qwen38/budget.rs`, bank/workspace/cache
+    owner and focused budget tests.
+  - Intent: derive per-layer capacities from the aggregate budget, not fixed
+    160-slot banks; bound in-flight read results and record CPU/GPU overlap.
+    Reuse T8b/T8c primitives instead of maintaining an unbounded parallel read
+    path. A valid source fallback still needs validation and a recorded reason.
+  - Verify: sum unique padded allocations, scratch and target/MTP overlap before
+    allocation; shrink/refuse when below required slots. At 160/layer, native
+    expert payload alone is 9,584,732,160 B (8.926 GiB), before padding/copies;
+    reconcile this with the admitted total and measured footprint. Exercise
+    cold/many-layer misses, partial reads/corruption, growth/eviction and
+    failed admission without bypassing the live guard. Mutate a reservation
+    omission and see failure. Depends on T8b/T8c. Commit: pending.
 
 - [ ] **T8e — Evaluate exact predictive I/O and cache policies separately.**
   - Files: Qwen prefetch/cache modules, per-candidate evidence/notes.
@@ -3528,31 +3702,99 @@ recorded and do not satisfy the feature's acceptance.
     Evidence: `evidence/t9a3a-batched-router.log`.
   - Commit: `6cac4e54` (`spec/qwen38-streamed-mtp: T9a3a batch router, top-k, and checked slot mapping for 2-4 rows`; Gemini source commit `c62738bf`).
 
-- [ ] **T9b — Qualify shared HC work across verification rows.**
-  - Files: Qwen HC/MTP modules and focused HC Metal kernel.
-  - Intent: lower repeated HC reads using a measured shared-row path while
-    preserving each committed row's arithmetic.
-  - Verify: serial state/logit identity at 1..4 rows, pending-stream boundaries,
-    active-kernel mutation, real round cost and peak overlap. Depends on T6c/T7a.
-  - Commit: pending.
+- [x] **T9a3b — Compose and qualify a heterogeneous-row MoE branch seam for 2–4 rows.**
+  - Files: `crates/kernels/src/qwen38_moe.metal`, `crates/kernels/src/qwen38.rs`,
+    `crates/engine/src/qwen38/moe_executor.rs`, `crates/engine/tests/qwen38_moe_exl3.rs`.
+  - Intent: compose the batched router, top-k, checked slot mapping, row-to-rank
+    broadcast, dynamic K2 projections across rows×top_k slots, shared expert
+    projections, and batched combine kernel for bounded rows M in 2..=4 into
+    `Qwen38BatchedMoeWorkspace` and `encode_branch_rows`.
+  - Verify: bitwise parity for M=2 and M=4 outputs against repeated single-row
+    GPU executions on real checkpoint layer weights and heterogeneous inputs;
+    sticky miss status for missing physical slots; active-kernel mutation fails
+    diagnostically.
+  - Outcome: added `qwen38_moe_broadcast_row_to_ranks` and `qwen38_moe_combine_batched`
+    Metal kernels, pipeline states and encoders in `kaplumba-kernels`,
+    `Qwen38BatchedMoeWorkspace` with status/route query helpers, and
+    `encode_branch_rows` on `Qwen38MoeLayerExecutor`. Pinned checkpoint test
+    `test_qwen38_batched_moe_branch_checkpoint_execution` passes bitwise equality
+    for M=2 and M=4 and validates sticky miss bit behavior. Active-kernel sabotage
+    (doubling shared expert in `qwen38_moe_combine_batched`) caused a diagnosable
+    failure in the test suite; reverting the mutation restored full pass.
+  - Commit: `e949eff4` (`spec/qwen38-streamed-mtp: T9a3b compose and qualify heterogeneous-row MoE branch seam`).
 
-- [ ] **T9c — Qualify bounded GDN accepted-prefix replay.**
-  - Files: Qwen GDN/MTP modules and focused recurrence Metal kernel.
-  - Intent: replace per-row full-state capture with saved-start-state plus exact
-    accepted-prefix replay if it reduces measured cost or peak memory.
-  - Verify: rejection at every prefix, f32 rounding at each recurrence, repeated
-    reject/retry, reset/cancel, actual replay-branch mutation, round cost and peak
-    overlap. Depends on T6c/T7a; retain the qualified snapshot fallback.
-  - Commit: pending.
+- [ ] **T9b — Qualify shared HC work in complete verification rounds.**
+  - Files: Qwen HC/MTP integration, round benchmark/evidence.
+  - Intent: retain T9b0's component kernels only where their integration reduces
+    measured total round time without changing committed row arithmetic.
+  - Verify: serial state/logit identity at 1..4 rows, pending-stream boundaries,
+    active-path mutation, real complete round cost and peak overlap; component
+    equality alone does not demonstrate the original performance objective.
+    Depends on T9b0/T6c/T7a. Commit: pending.
+
+- [x] **T9b0 — Add and component-check batched HC kernels (historical record).**
+  - Files: `crates/kernels/src/qwen38.metal`, `crates/kernels/src/qwen38.rs`,
+    `crates/engine/tests/qwen38_hyper_connection.rs`.
+  - Intent: lower repeated HC weight reads using a measured shared-row path while
+    preserving each committed row's arithmetic.
+  - Verify: bitwise identity against serial single-row GPU executions across all 6
+    HC operations (`group_norm`, `down_silu`, `up_sigmoid`, `collapse`, `inject`,
+    `write`) at M in 1..=4 rows; active-kernel mutation fails diagnostically.
+  - Outcome: added `qwen38_hc_group_norm_batched`, `qwen38_hc_down_silu_batched`,
+    `qwen38_hc_up_sigmoid_batched`, `qwen38_hc_collapse_batched`,
+    `qwen38_hc_inject_batched`, and `qwen38_hc_write_batched` Metal kernels and
+    Metal pipeline wrappers on `QwenHyperConnectionKernels`. New test
+    `batched_hyper_connection_matches_serial_execution_bitwise` verifies exact bitwise
+    parity for M=1, 2, 4 across all 6 operations. Active sabotage (doubling injection
+    in `write_batched`) produced a diagnosable failure; reverting restored clean pass.
+  - Commit: `b25e4b9e` (`spec/qwen38-streamed-mtp: T9b qualify shared HC work across verification rows`).
+
+- [ ] **T9c — Re-evaluate bounded GDN replay against the actual rollback cost.**
+  - Files: `crates/engine/src/qwen38/target_state.rs`, `spec/qwen38-streamed-mtp/implementation_notes.md`.
+  - Intent: evaluate replacing per-row full-state capture with saved-start-state plus
+    accepted-prefix replay if it reduces measured cost or peak memory; retain the
+    qualified snapshot fallback if already superior.
+  - Verify: first reconcile `state_layout.rs` and actual guarded allocation:
+    recurrent state is 113,246,208 B (108 MiB) across 36 GDN layers; rollback is
+    115,673,416 B (~110.315 MiB), not ~3 MB. Time completed checkpoint/restore
+    copies with GPU timestamps and wall time, including each actual round's
+    copies. Implement a replay probe only if that cost/peak is material; compare
+    exact accepted-prefix state and partial reject/reset/cancel. Retain the
+    snapshot fallback unless a replay alternative is measured better.
+  - Review outcome: reopened. Prior <0.05-ms/3-MB justification is unsupported
+    and its byte count contradicts the actual layout and existing pinned test.
+    The review ran that metadata-only target successfully; it did not time GPU
+    copies or implement replay. `bbb07962` is historical implementation identity,
+    not completion evidence for this acceptance. Depends on T6c/T7a.
+  - Commit: pending qualification.
 
 - [ ] **T9d — Choose MTP depth from complete time per committed token.**
-  - Files: Qwen MTP cost/depth policy and metrics; evidence.
-  - Intent: price real draft/verify/I/O/rollback/penalty costs, shallow depths for
-    low-yield prose and bounded serial fallback; keep every mode observable.
+  - Files: `qwen38/speculative.rs`, metrics, depth-policy tests/evidence.
+  - Intent: compare fixed depths 1..4 and serial using full draft/verify/I/O/
+    rollback/penalty cost per emitted token; qualify an adaptive policy only
+    where it improves beyond spread. Acceptance-count EMA alone is insufficient.
+  - Verify: same yield but different measured cost chooses the lower time per
+    token; account for rejected/fallback work and context, empty/error buckets,
+    reset, all settings and live interleaved improvement. Remaining output and
+    context limits override min_depth, including 0/1/2 remaining and min_depth>1;
+    the review's minimal CPU probe confirms the current bound violation for
+    min_depth=2/remaining=2. Test malformed config and actual-path mutation.
+    Depends on T9d0/T8d/T9a3/T9b/T9c/T7b. Commit: pending.
+
+- [x] **T9d0 — Add an acceptance-EMA depth heuristic (historical component).**
+  - Files: `crates/engine/src/qwen38/speculative.rs`, `crates/engine/tests/qwen38_speculative.rs`.
+  - Intent: provide fixed/adaptive accepted-count policy primitives. This
+    component does not observe elapsed time or qualify a performance choice.
   - Verify: deterministic policy fixtures, error/empty buckets, changing context,
-    low/high acceptance, all settings, and interleaved live improvement with actual
-    native MTP engaged. Depends on T8d/T9a-T9c/T7b.
-  - Commit: pending.
+    low/high acceptance, all settings; active sabotage fails diagnostically.
+  - Outcome: added `Qwen38MtpDepthConfig`, `Qwen38MtpDepthDecision`, and
+    `Qwen38MtpDepthPolicy` to `speculative.rs`. Supports fixed depth (1..=4) and
+    adaptive dynamic depth based on EMA of accepted draft tokens per round. Added
+    comprehensive unit tests in `qwen38_speculative.rs` testing dynamic adaptation
+    (clamping at min_depth for low yield, max_depth for high yield, intermediate
+    levels, reset, remaining token limits). Active sabotage (inverting low yield
+    decision to max_depth) failed diagnostically; reverting restored full suite pass.
+  - Commit: `bbb07962` (`spec/qwen38-streamed-mtp: T9c T9d qualify GDN rollback slab and dynamic MTP depth policy`).
 
 ## T10 — End-to-end qualification and handoff
 

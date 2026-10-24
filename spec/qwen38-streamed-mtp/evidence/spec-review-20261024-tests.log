@@ -1,0 +1,389 @@
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1020:13
+     |
+1020 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:774:5
+    |
+767 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+774 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+775 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:702:8
+    |
+354 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+702 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sk2_kernel_name` is never used
+   --> crates/kernels/src/linear.rs:134:4
+    |
+134 | fn sk2_kernel_name(
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:671:5
+    |
+575 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+671 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+672 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 1 suggestion)
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:135:37
+    |
+135 |             let desc: *mut Object = msg_send![class, new];
+    |                                     ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:142:26
+    |
+142 |                 let () = msg_send![desc, setInitialCapacity: initial_capacity];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:147:17
+    |
+147 |                 msg_send![device_ptr, newResidencySetWithDescriptor:desc error:&mut error];
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:148:22
+    |
+148 |             let () = msg_send![desc, release];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:165:26
+    |
+165 |                 let () = msg_send![self.raw, addAllocation: buf_ptr];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:180:26
+    |
+180 |                 let () = msg_send![self.raw, commit];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:188:26
+    |
+188 |                 let () = msg_send![self.raw, requestResidency];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:198:26
+    |
+198 |                 let () = msg_send![self.raw, release];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:220:22
+    |
+220 |             let () = msg_send![q_ptr, addResidencySet: set.raw];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:242:26
+    |
+242 |                 let () = msg_send![q_ptr, removeResidencySet: self.set.raw];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: value assigned to `phase` is never read
+    --> crates/engine/src/model.rs:6718:21
+     |
+6718 |                     phase = std::time::Instant::now();
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+6953 |         mark!(head_ms);
+     |         -------------- in this macro invocation
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+     = note: this warning originates in the macro `mark` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unused variable: `workspace`
+   --> crates/engine/src/qwen38/serial_executor.rs:378:9
+    |
+378 |         workspace: &Qwen38DecodeWorkspace,
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `integer_end` is never used
+   --> crates/engine/src/exl3.rs:394:4
+    |
+394 | fn integer_end(index: usize, bits: u8) -> usize {
+    |    ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `host_rng_step` is never used
+    --> crates/engine/src/sampler.rs:1034:4
+     |
+1034 | fn host_rng_step(state: u64) -> (f32, u64) {
+     |    ^^^^^^^^^^^^^
+
+warning: `kaplumba-engine` (lib) generated 14 warnings (run `cargo fix --lib -p kaplumba-engine` to apply 1 suggestion)
+   Compiling kaplumba-engine v0.1.0 (/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38/crates/engine)
+error[E0061]: this method takes 25 arguments but 23 arguments were supplied
+    --> crates/engine/tests/qwen38_gdn_metal.rs:750:18
+     |
+ 750 |                   .encode_recurrent_sequence_in_place_at(
+     |  __________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+ 751 | |                     &mut sequence_encoder,
+ 752 | |                     tokens,
+ 753 | |                     &query_b,
+...    |
+ 773 | |                     value_dim,
+ 774 | |                 )
+     | |_________________- two arguments of type `usize` and `usize` are missing
+     |
+note: method defined here
+    --> crates/kernels/src/qwen38.rs:2934:12
+     |
+2934 |     pub fn encode_recurrent_sequence_in_place_at(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the arguments
+     |
+ 750 |                 .encode_recurrent_sequence_in_place_at(
+ ...
+ 773 |                     value_dim,
+ 774 ~                     /* usize */,
+ 775 +                     /* usize */,
+ 776 ~                 )
+     |
+
+error[E0061]: this method takes 25 arguments but 23 arguments were supplied
+    --> crates/engine/tests/qwen38_gdn_metal.rs:778:22
+     |
+ 778 |                       .encode_recurrent_sequence_in_place_at(
+     |  ______________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+ 779 | |                         &mut sequence_encoder,
+ 780 | |                         0,
+ 781 | |                         &query_b,
+...    |
+ 801 | |                         value_dim,
+ 802 | |                     )
+     | |_____________________- two arguments of type `usize` and `usize` are missing
+     |
+note: method defined here
+    --> crates/kernels/src/qwen38.rs:2934:12
+     |
+2934 |     pub fn encode_recurrent_sequence_in_place_at(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the arguments
+     |
+ 778 |                     .encode_recurrent_sequence_in_place_at(
+ ...
+ 801 |                         value_dim,
+ 802 ~                         /* usize */,
+ 803 +                         /* usize */,
+ 804 ~                     )
+     |
+
+error[E0061]: this method takes 25 arguments but 23 arguments were supplied
+    --> crates/engine/tests/qwen38_gdn_metal.rs:807:22
+     |
+ 807 |                       .encode_recurrent_sequence_in_place_at(
+     |  ______________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+ 808 | |                         &mut sequence_encoder,
+ 809 | |                         513,
+ 810 | |                         &query_b,
+...    |
+ 830 | |                         value_dim,
+ 831 | |                     )
+     | |_____________________- two arguments of type `usize` and `usize` are missing
+     |
+note: method defined here
+    --> crates/kernels/src/qwen38.rs:2934:12
+     |
+2934 |     pub fn encode_recurrent_sequence_in_place_at(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the arguments
+     |
+ 807 |                     .encode_recurrent_sequence_in_place_at(
+ ...
+ 830 |                         value_dim,
+ 831 ~                         /* usize */,
+ 832 +                         /* usize */,
+ 833 ~                     )
+     |
+
+error[E0061]: this method takes 25 arguments but 23 arguments were supplied
+    --> crates/engine/tests/qwen38_gdn_metal.rs:836:22
+     |
+ 836 |                       .encode_recurrent_sequence_in_place_at(
+     |  ______________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+ 837 | |                         &mut sequence_encoder,
+ 838 | |                         tokens,
+ 839 | |                         &query_b,
+...    |
+ 859 | |                         value_dim,
+ 860 | |                     )
+     | |_____________________- two arguments of type `usize` and `usize` are missing
+     |
+note: method defined here
+    --> crates/kernels/src/qwen38.rs:2934:12
+     |
+2934 |     pub fn encode_recurrent_sequence_in_place_at(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the arguments
+     |
+ 836 |                     .encode_recurrent_sequence_in_place_at(
+ ...
+ 859 |                         value_dim,
+ 860 ~                         /* usize */,
+ 861 +                         /* usize */,
+ 862 ~                     )
+     |
+
+error[E0061]: this method takes 25 arguments but 23 arguments were supplied
+    --> crates/engine/tests/qwen38_gdn_metal.rs:866:22
+     |
+ 866 |                       .encode_recurrent_sequence_in_place_at(
+     |  ______________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+ 867 | |                         &mut sequence_encoder,
+ 868 | |                         tokens,
+ 869 | |                         &query_b,
+...    |
+ 889 | |                         value_dim,
+ 890 | |                     )
+     | |_____________________- two arguments of type `usize` and `usize` are missing
+     |
+note: method defined here
+    --> crates/kernels/src/qwen38.rs:2934:12
+     |
+2934 |     pub fn encode_recurrent_sequence_in_place_at(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the arguments
+     |
+ 866 |                     .encode_recurrent_sequence_in_place_at(
+ ...
+ 889 |                         value_dim,
+ 890 ~                         /* usize */,
+ 891 +                         /* usize */,
+ 892 ~                     )
+     |
+
+error[E0061]: this method takes 25 arguments but 23 arguments were supplied
+    --> crates/engine/tests/qwen38_gdn_metal.rs:896:22
+     |
+ 896 |                       .encode_recurrent_sequence_in_place_at(
+     |  ______________________^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+ 897 | |                         &mut sequence_encoder,
+ 898 | |                         tokens,
+ 899 | |                         &query_b,
+...    |
+ 919 | |                         value_dim,
+ 920 | |                     )
+     | |_____________________- two arguments of type `usize` and `usize` are missing
+     |
+note: method defined here
+    --> crates/kernels/src/qwen38.rs:2934:12
+     |
+2934 |     pub fn encode_recurrent_sequence_in_place_at(
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: provide the arguments
+     |
+ 896 |                     .encode_recurrent_sequence_in_place_at(
+ ...
+ 919 |                         value_dim,
+ 920 ~                         /* usize */,
+ 921 +                         /* usize */,
+ 922 ~                     )
+     |
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `kaplumba-engine` (test "qwen38_gdn_metal") due to 6 previous errors
+warning: build failed, waiting for other jobs to finish...
