@@ -1,38 +1,46 @@
 # Qwen3.8 Flash Next: exact streamed EXL3 and native MTP
 
-Status: implementation authorized, 2026-10-23. The initial handoff covered model
-acquisition and documentation only. The user has since authorized implementation
-against this spec. Engine, kernel, and text-only CLI work may proceed; server/UI
-work remains out of scope. Performance acceptance remains pending.
+Status: implementation scope authorized; this session's implementation goal is
+paused. The 2026-10-24 refinement changes documentation only, at the user's
+request. Engine, kernel, and text-only CLI work remain the implementation scope;
+server/UI work remains out of scope. Neither speed floor has passed acceptance.
+
+Keep this complete spec folder, including handover, fixtures and evidence, in
+the main project at `/Users/zayaantaha/coding/kaplumba/spec/`. Implementation
+source is on `qwen38-implementation` in the project's `.worktrees/qwen38/`;
+publishing these documents into the main checkout does not merge that code.
+Do not create specs or worktrees under `/tmp`.
 
 ## Goal
 
 Run the pinned Qwen3.8-Flash-Next EXL3 checkpoint on the existing 24 GiB,
-20-GPU-core M4 Pro with at least 35 generated tokens/s, targeting 40 tokens/s,
-on general prose and reasoning at both 8,192 and 16,384 input tokens, in greedy
-and normal sampled decoding. Use its native MTP head with exact target
-verification, stream cold experts and n-gram rows from SSD, and cap the complete
-process's measured peak footprint at 18 GiB, with 16 GiB preferred. Preserve the
-chosen checkpoint's computation and existing Gemma behavior.
+20-GPU-core M4 Pro with at least 500 prompt tokens/s and at least 35 generated
+tokens/s (targeting 40), on general prose and reasoning at both 8,192 and
+16,384 input tokens, in greedy and normal sampled decoding. Use its native MTP
+head with exact target verification, stream cold experts and n-gram rows from
+SSD, and cap the complete process's measured peak footprint at 18 GiB, with
+16 GiB preferred. Preserve the chosen checkpoint's computation and existing
+Gemma behavior.
 
 ## Agreed scope and authorization
 
 - The user confirmed: 35 tokens/s is mandatory and 40 is the target; both sampled
   and greedy must meet the floor; 18 GiB is a whole-process peak cap; 16 GiB is
   preferred; the first implementation is text-only CLI; Gemma must be preserved;
-  failed experiments do not close the throughput objective; measure TTFT and
-  prefill without a numeric floor.
+  failed experiments do not close the throughput objective. The user later set
+  a mandatory 500 prompt tokens/s floor and asked that prefill optimization be
+  the immediate focus. TTFT remains measured without a numeric floor.
 - The user reviewed the proposed scope and replaced its thinking-mode settings
   with **Instruct / non-thinking mode** and exactly the parameters below. That
   correction supersedes the earlier proposed temperature=1/top_p=.95 profile.
 - The initial instruction was: "just download the model + draft spec I'll get
   some other agent to impl it". The user subsequently authorized implementation
-  in this agent session. The task ledger below is now active implementation work.
+  in this agent session, then requested a handover and paused implementation.
+  This refinement does not restart model runs or implementation.
 - The user asked implementation to proceed while the model downloads. The earlier
-  partial download was deleted at the user's request; model acquisition is now
-  user-managed and is not a prerequisite for CPU-only and fixture-driven tasks.
-  Any task requiring actual checkpoint bytes or GPU execution must wait until the
-  user-provided download is complete and verified.
+  partial download was deleted at the user's request. The user-provided pinned
+  snapshot has since been assembled and verified at the destination below; D2
+  records its complete file/hash receipt. Tasks requiring its bytes may proceed.
 - Qwen and its native MTP are an explicitly requested new workstream. Historical
   Gemma-specific bans on MTP in other specs do not prohibit this workstream and
   are not lifted for Gemma. All standing no-quality-loss, no-KV-quantization,
@@ -87,15 +95,22 @@ model embedding table, not prompt-lookup speculative decoding.
 7. No complete expert-bank load, expanded-weight copy, reliance on OS swap, or
    uncounted page-cache residency. Account for source mappings, copies, padding,
    MTP, rollback buffers, tokenizer/metadata, KV, and peak prefill scratch.
+   Admission must fail closed when the model state or scratch reservation is
+   absent/zero; placeholder zeroes are not evidence that those categories fit.
 8. No assumption that hot-weight fraction equals hit rate, a predicted expert is
    correct, or several accepted tokens/forward imply an equivalent speedup.
    A reference benchmark or replay ceiling never passes live acceptance.
-9. Use `scripts/gpuq status` before every model run and `scripts/gpuq try --` for
-   execution. Exit 75 means busy. One model instance at a time, separate worktree
-   and `CARGO_TARGET_DIR`, no OS/wired-limit changes or force-load acceptance.
+9. Force-load regardless of host available-memory readings. Follow the
+   in-session AGENTS.md GPU discipline: inspect `scripts/gpuq status`, then use
+   `scripts/gpuq try --`; host memory warnings must not block the authorized
+   load. The engine alone owns the GPU lock and serializes model processes;
+   exit 75 means busy, so defer the run rather than launch another instance.
+   Keep a separate worktree and `CARGO_TARGET_DIR`. Admission and the live
+   model-process guard must still fail closed at the specified process budget;
+   force-loading does not waive the 18 GiB cap or permit OS/wired-limit changes.
 10. Download completion and documentation completion do not mark this feature
     complete. A failed mechanism is recorded and replaced within scope; it does
-    not waive 35 tokens/s or 18 GiB.
+    not waive 500 prompt tokens/s, 35 generated tokens/s, or 18 GiB.
 
 ## Required generation profile
 
@@ -133,6 +148,11 @@ disabling MTP to obtain a passing score is not acceptance.
    serial baseline: EXL3 MUL1, transforms/signs/scales, hyper-connections, GDN,
    QSA/indexer, shared/routed experts, PLE hashing/rows, final mixer, head, and
    template/tokenizer. Use independent Rust fixtures and pinned source semantics.
+   Chunked prefill must preserve the frozen serial target's output rounding,
+   logits and persistent state exactly. A GEMM/parallel recurrence that changes
+   accumulation order is a candidate requiring proof, not an authorized
+   approximate implementation. Gemma-specific numerical tolerances do not
+   transfer to Qwen. Token agreement alone cannot prove this requirement.
 4. **R4 — Explicit resident budget.** Prefer a total 16 GiB budget and permit up
    to 18 GiB. Admit against the complete peak, including prefill and transient
    overlap; size expert slots from the remainder and measure actual residency.
@@ -156,21 +176,40 @@ disabling MTP to obtain a passing score is not acceptance.
    MUL1 small-row kernels, HC reuse, bounded GDN rollback/replay, and predictive
    prefetch as separate experiments. Predictions affect transfers only; native
    routing always decides execution. Promote only demonstrated improvements.
+   Before integrating a prefill kernel family, establish its actual dispatched
+   path, serial exactness, arena-offset safety, measured time, and bounded peak
+   memory. Price expert/ngram traffic across every chunk and layer. A failed
+   candidate remains rejected; continue exact alternatives without weakening
+   the requirements or declaring the throughput goal complete.
 9. **R9 — Sustained decode floor.** Pass the benchmark matrix below at >=35
    emitted tokens/s in every required prompt/context/mode cell. Target 40 and
    report which cells do or do not reach it. Count actual committed tokens and
    all decode work, including drafting, verification, I/O, penalties, sampling,
    rollback, synchronization, and normal CLI streaming.
+9a. **R9a — Prompt-prefill throughput floor.** For every prose/reasoning prompt
+    family at both 8,192 and 16,384 input tokens, achieve a median of at least
+    500 prompt tokens/s in both cold-cache and warm-cache production runs.
+    Count the exact rendered prompt tokens once. Time from the first prompt
+    execution through completion of target prefill and the initial native-MTP
+    state/logits required for generation. Include expert and n-gram reads,
+    command submission/completion, synchronization, and all target/MTP compute;
+    exclude model loading, template rendering, and tokenization. Run at least
+    three repetitions per condition in two independent sessions. Preserve all
+    failed and noisy runs.
 10. **R10 — Measured memory/lifecycle acceptance.** Whole-process peak footprint
     <=19,327,352,832 bytes (18 GiB) from process start through load, cold/warm
     prefill, sustained generation, reset/cancel, and teardown. Prefer
     <=17,179,869,184 bytes (16 GiB). Require no swap growth or residency thrash;
     use OS footprint reporting plus a unique-allocation/backing ledger, never
-    `peak_resident_pages_bytes` alone or a guessed task-info offset.
+    `peak_resident_pages_bytes` alone or a guessed task-info offset. Include the
+    model PID and registered model-owned children per `spec/model-memory-guard`;
+    unrelated OS/apps are outside the guard's usage total. Keep the guard armed
+    from before loading through teardown; force-load never bypasses it. Logged
+    samples or a polling watchdog alone are not proof of a lifecycle peak cap.
 11. **R11 — Other metrics and compatibility.** Record cold/warm TTFT, prefill
     tokens/s, load time, output latency, peak footprint, cache state, errors and
-    cancellations. There is no numeric TTFT/prefill floor. Existing Gemma
-    correctness, CLI defaults, loading, GPU locking and relevant tests pass.
+    cancellations. TTFT has no numeric floor; prefill must satisfy R9a. Existing
+    Gemma correctness, CLI defaults, loading, GPU locking and relevant tests pass.
 12. **R12 — Honest, executable handoff.** Maintain mapped tasks, immediate small
     commits/status updates, commands, source identities, failed approaches and
     mutation evidence. Deliberately break the actual tested branch and observe a
@@ -179,6 +218,27 @@ disabling MTP to obtain a passing score is not acceptance.
     an acceptance cell.
 
 ## Acceptance criteria
+
+### Evidence and feasibility gates
+
+- First prove checkpoint-backed large-row projection exactness at production
+  tensor/sign offsets. Then prove connected GDN/QSA/PLE/MoE chunk state and
+  logits, then target+MTP prefill, then the live CLI and full matrices. A
+  rejected MMA candidate redirects work to exact row batching/reuse; do not
+  integrate it under a Gemma tolerance or treat 500 tok/s as guaranteed.
+- The prefill wall-time limits are 16.384 s at 8,192 tokens and 32.768 s at
+  16,384 tokens. A 512-token chunk averages at most 1.024 s at the floor;
+  individual chunks may vary. Account for all chunks, layers, misses and MTP,
+  rather than extrapolating a single layer/chunk or an all-hit trace.
+- Decode needs <=28.571 ms per emitted token on average (25 ms at the 40
+  target). Record actual committed yield and complete native-MTP round time.
+  Draft depth alone does not establish yield. For four drafts plus one bonus,
+  even the best five-token round must cost <=142.857 ms for 35 tok/s, or
+  <=125 ms for 40. The current ~159 ms serial row is diagnostic evidence, not
+  a lower bound on an unimplemented batched verifier or a long-context rate.
+- A technical gate may reject a mechanism, not the user objective. Record the
+  failure and a concrete exact alternative. Any proposed quality, memory,
+  hardware or acceptance change requires explicit user authorization.
 
 ### Frozen workloads and timing
 
@@ -202,6 +262,20 @@ disabling MTP to obtain a passing score is not acceptance.
   source/binary/model/fixture hashes, and cache/thermal/memory observations.
   Each cell's candidate median must reach 35 in each qualified session; no
   cross-family or greedy/sampled averaging can hide a failing cell.
+- Prefill has a separate six-workload matrix (three prompt families x two
+  lengths), each tested with cold and warm production cache state. Require at
+  least three repetitions per workload/cache condition in each independent
+  session; every condition's median must reach 500 prompt tokens/s. Use the
+  R9a timing boundaries and count target plus initial native-MTP prefill work.
+- Define cache state before each repetition. Application-cold starts with empty
+  demand-managed target-expert and n-gram row caches and reset request state;
+  fixed backbone and resident MTP weights are allowed and fully budgeted.
+  No prompt-specific reads may be hidden in loading outside the timer. Warm
+  runs use a recorded, predeclared production-request rotation under the same
+  capacity/policy; reset request state and do not reuse prefilled KV/activations.
+  Record OS file-cache conditions separately. Empty application caches do not
+  establish cold physical SSD reads; do not claim that without evidence or use
+  privileged purge/wired-limit changes to manufacture a result.
 - Measure committed decode tokens divided by complete decode wall time; exclude
   load/prefill only by the existing documented boundary. If the first output
   comes from prefill, the denominator and numerator must both exclude that
@@ -227,6 +301,11 @@ disabling MTP to obtain a passing score is not acceptance.
 - Peak footprint and swap/residency proof pass at both lengths in both modes,
   including prefill, MTP rollback and sustained/reset/cancel runs. Report whether
   16 GiB fits; 18 GiB remains the hard cap.
+- Allocated context capacity is not executed context. The 8k/16k acceptance
+  paths must actually consume the exact frozen prompts and reserve generation
+  headroom (at least 16,896 total tokens for the 16k cell). One/few-token tests
+  at 16k capacity and sampled footprint maxima do not pass long-context
+  execution, prefill, quality or memory acceptance.
 - Relevant Gemma regressions pass. Spec review/documentation edits do not count
   as implementation completion. Final feature completion requires all
   implementation tasks and R1-R12, not merely a negative pilot or a no-n-gram

@@ -1,0 +1,51 @@
+{
+  "captured_at_local": "2026-10-23",
+  "source": {
+    "repository_head": "5fd008f9b9b75c2724916b8715a47b25c5e117b1",
+    "branch": "qwen38-implementation",
+    "worktree": "/tmp/kaplumba-qwen38",
+    "worktree_clean_before_evidence": true,
+    "cargo_target_dir": "/tmp/kaplumba-qwen38-target"
+  },
+  "baseline_binary": {
+    "path": "/tmp/kaplumba-qwen38-target/release/kaplumba",
+    "sha256": "4e4356d5c059a42667fa4c3806ad3f112207dea673445c8a5864ccf819015d5c",
+    "built_from_repository_head": "5fd008f9b9b75c2724916b8715a47b25c5e117b1"
+  },
+  "toolchain": {
+    "rustc": "1.95.0-nightly (c04308580 2026-02-18)",
+    "cargo": "1.95.0-nightly (ce69df6f7 2026-02-12)",
+    "xcode": "27.1 (27A9275)",
+    "macos": "27.0 (26A5425a)",
+    "host": "aarch64-apple-darwin"
+  },
+  "hardware": {
+    "chip": "Apple M4 Pro",
+    "gpu_cores": 20,
+    "unified_memory_bytes": 25769803776,
+    "metal": "Metal 4"
+  },
+  "snapshot": {
+    "repository": "turboderp/Qwen3.8-Flash-Next-exl3",
+    "revision": "65c895314393431c09050b2e04e250836b3a6eb4",
+    "path": "~/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4",
+    "file_count": 23,
+    "total_bytes": 62815131785,
+    "receipt": "~/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4/kaplumba-download-manifest.json",
+    "receipt_sha256": "7dfe1e692a34c76db8f41b3e75aaf45a0a8109036b0f51506ad1d0d78aa221ec",
+    "config_sha256": "d4a35225fc5236c8a2d64d01fd273f2f41192be5ff43e5c50ef1ef50e28ccda2",
+    "tokenizer_sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+    "chat_template_sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+  },
+  "read_only_reference": {
+    "omlx_commit": "3f2d07e8dff257119329e0a2e9821df81182f05d",
+    "location": "/Users/zayaantaha/coding/kaplumba/reference/omlx",
+    "license": "Apache-2.0"
+  },
+  "host_snapshot_before_model_run": {
+    "gpuq_status": "no model holder; 0.1 GiB top-unused, 9.5 GiB active pages, 385 MiB swap",
+    "disk_available": "52 GiB",
+    "model_was_loaded": false
+  },
+  "baseline_limitation": "The current CLI has no Qwen inference dispatch; its EXL3 loader rejects model-average 2.05 bpw as an unsupported fractional rate before loading checkpoint weights."
+}

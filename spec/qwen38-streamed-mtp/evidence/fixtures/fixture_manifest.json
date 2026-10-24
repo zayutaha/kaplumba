@@ -1,0 +1,118 @@
+{
+  "format": "kaplumba-qwen38-fixtures-v1",
+  "checkpoint_revision": "65c895314393431c09050b2e04e250836b3a6eb4",
+  "tokenizer_blake3": "f937fa059a976a7aa9a7ac7c32265ad21fbabfa8c1339fb731c276bd923921a3",
+  "template": "Qwen3.8 checkpoint chat template, text-only, Instruct, enable_thinking=false",
+  "thinking": false,
+  "target_lengths": [
+    8192,
+    16384
+  ],
+  "generation_tokens": 512,
+  "required_context_capacity": 16896,
+  "matrix_cells": 12,
+  "sampled": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0.0,
+    "presence_penalty": 1.5,
+    "repetition_penalty": 1.0
+  },
+  "greedy": {
+    "temperature": 0.0,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0.0,
+    "presence_penalty": 1.5,
+    "repetition_penalty": 1.0
+  },
+  "repetitions_and_seeds": [
+    17171,
+    27182,
+    31415
+  ],
+  "comparison_order": "MTP-off serial A and MTP-on candidate B interleaved A/B/A/B/A/B; rotate prompt families between repetitions",
+  "end_token_rule": "respect EOS; archive early termination and do not count it as a sustained 512-token result",
+  "timing_boundary": "committed generated tokens divided by complete decode wall time; excludes load/prefill, and excludes a prefill-produced first output from both count and duration",
+  "fixtures": [
+    {
+      "family": "explanatory-prose",
+      "source_title": "On the Origin of Species",
+      "source_url": "https://www.gutenberg.org/ebooks/1228",
+      "source_license": "Project Gutenberg; source marks this work public domain in the USA",
+      "source_blake3": "491b3a3676c6a13711f53441244c1a0a8dc8dee478910506bcad0d38ffedba2d",
+      "prompt_path": "prompts/explanatory-prose-8192.txt",
+      "prompt_blake3": "69c0cba03b42d5d43a7462879b1b743ad84757fa01148ceaebda58e22dc1da2e",
+      "token_ids_path": "prompts/explanatory-prose-8192.token_ids.json",
+      "token_ids_blake3": "ba110abc40a4185d2407c3bed27864fa14a920237f9e14771cc5a453637d122f",
+      "token_count": 8192,
+      "prompt_bytes": 36684
+    },
+    {
+      "family": "explanatory-prose",
+      "source_title": "On the Origin of Species",
+      "source_url": "https://www.gutenberg.org/ebooks/1228",
+      "source_license": "Project Gutenberg; source marks this work public domain in the USA",
+      "source_blake3": "491b3a3676c6a13711f53441244c1a0a8dc8dee478910506bcad0d38ffedba2d",
+      "prompt_path": "prompts/explanatory-prose-16384.txt",
+      "prompt_blake3": "b1cba9d41109e7ecfe51f16386a0f2a8ef4ed510dfe220e1857bffb004634a8e",
+      "token_ids_path": "prompts/explanatory-prose-16384.token_ids.json",
+      "token_ids_blake3": "957f26178889bf6433d44d0fa3c37789efd7357100fcd9dfb0e33720a7cffdff",
+      "token_count": 16384,
+      "prompt_bytes": 73438
+    },
+    {
+      "family": "analytical-reasoning",
+      "source_title": "The Souls of Black Folk",
+      "source_url": "https://www.gutenberg.org/ebooks/408",
+      "source_license": "Project Gutenberg; source marks this work public domain in the USA",
+      "source_blake3": "f3bf3fb6317650d04f4dd7c42d0d10bf5fdd3a1be85c6feae9ae5b6b3cb8d59e",
+      "prompt_path": "prompts/analytical-reasoning-8192.txt",
+      "prompt_blake3": "011d174a023f6595579ece64426d9676dff0ebb20e2e78390a19717eb65c19c3",
+      "token_ids_path": "prompts/analytical-reasoning-8192.token_ids.json",
+      "token_ids_blake3": "9e5efa13e1cc53ddc815d9903832cc7f43fad6bcecd261311ea5b87ed1bc4ce2",
+      "token_count": 8192,
+      "prompt_bytes": 35657
+    },
+    {
+      "family": "analytical-reasoning",
+      "source_title": "The Souls of Black Folk",
+      "source_url": "https://www.gutenberg.org/ebooks/408",
+      "source_license": "Project Gutenberg; source marks this work public domain in the USA",
+      "source_blake3": "f3bf3fb6317650d04f4dd7c42d0d10bf5fdd3a1be85c6feae9ae5b6b3cb8d59e",
+      "prompt_path": "prompts/analytical-reasoning-16384.txt",
+      "prompt_blake3": "6d3d0b4adf17f976c6bbf3fedadd49f211d1043ba35cd85e94cb99c561f72bcc",
+      "token_ids_path": "prompts/analytical-reasoning-16384.token_ids.json",
+      "token_ids_blake3": "ed938bfc96171d12001088d21a2f670d7243463a0d72e69cba30b3d2d2f247e1",
+      "token_count": 16384,
+      "prompt_bytes": 72556
+    },
+    {
+      "family": "document-synthesis",
+      "source_title": "The Federalist Papers",
+      "source_url": "https://www.gutenberg.org/ebooks/1404",
+      "source_license": "Project Gutenberg; source marks this work public domain in the USA",
+      "source_blake3": "a4632cad1aec08d6819ea93ca1ef5e3719e0eb37db81acb59427a7c636713c06",
+      "prompt_path": "prompts/document-synthesis-8192.txt",
+      "prompt_blake3": "905822c3c6c6660544a314a65568a0524dd37d63d22e4f6bf7d0df4bd66e89e0",
+      "token_ids_path": "prompts/document-synthesis-8192.token_ids.json",
+      "token_ids_blake3": "93f161af2b43d6aaff4722b540362316745b788d3707ab4b02d4d4eaaa59b944",
+      "token_count": 8192,
+      "prompt_bytes": 37948
+    },
+    {
+      "family": "document-synthesis",
+      "source_title": "The Federalist Papers",
+      "source_url": "https://www.gutenberg.org/ebooks/1404",
+      "source_license": "Project Gutenberg; source marks this work public domain in the USA",
+      "source_blake3": "a4632cad1aec08d6819ea93ca1ef5e3719e0eb37db81acb59427a7c636713c06",
+      "prompt_path": "prompts/document-synthesis-16384.txt",
+      "prompt_blake3": "5dbc79034deb7910b2f6f914b7207ad2549aaed49c7f1a4ec2d711b91cf281da",
+      "token_ids_path": "prompts/document-synthesis-16384.token_ids.json",
+      "token_ids_blake3": "9d1a93fba20654e5dec716c20ab86e6a0b60b6a8b7b83202b02e5800326238f4",
+      "token_count": 16384,
+      "prompt_bytes": 75708
+    }
+  ]
+}

@@ -1,0 +1,744 @@
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1020:13
+     |
+1020 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:774:5
+    |
+767 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+774 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+775 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:702:8
+    |
+354 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+702 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sk2_kernel_name` is never used
+   --> crates/kernels/src/linear.rs:134:4
+    |
+134 | fn sk2_kernel_name(
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:671:5
+    |
+575 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+671 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+672 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 1 suggestion)
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:135:37
+    |
+135 |             let desc: *mut Object = msg_send![class, new];
+    |                                     ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:142:26
+    |
+142 |                 let () = msg_send![desc, setInitialCapacity: initial_capacity];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:147:17
+    |
+147 |                 msg_send![device_ptr, newResidencySetWithDescriptor:desc error:&mut error];
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:148:22
+    |
+148 |             let () = msg_send![desc, release];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:165:26
+    |
+165 |                 let () = msg_send![self.raw, addAllocation: buf_ptr];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:180:26
+    |
+180 |                 let () = msg_send![self.raw, commit];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:188:26
+    |
+188 |                 let () = msg_send![self.raw, requestResidency];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:198:26
+    |
+198 |                 let () = msg_send![self.raw, release];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:220:22
+    |
+220 |             let () = msg_send![q_ptr, addResidencySet: set.raw];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:242:26
+    |
+242 |                 let () = msg_send![q_ptr, removeResidencySet: self.set.raw];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: value assigned to `phase` is never read
+    --> crates/engine/src/model.rs:6729:21
+     |
+6729 |                     phase = std::time::Instant::now();
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+6967 |         mark!(head_ms);
+     |         -------------- in this macro invocation
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+     = note: this warning originates in the macro `mark` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: function `integer_end` is never used
+   --> crates/engine/src/exl3.rs:394:4
+    |
+394 | fn integer_end(index: usize, bits: u8) -> usize {
+    |    ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `host_rng_step` is never used
+    --> crates/engine/src/sampler.rs:1034:4
+     |
+1034 | fn host_rng_step(state: u64) -> (f32, u64) {
+     |    ^^^^^^^^^^^^^
+
+warning: `kaplumba-engine` (lib) generated 13 warnings
+    Finished `release` profile [optimized] target(s) in 0.17s
+     Running tests/qwen38_resident_load.rs (/tmp/kaplumba-qwen38-target/release/deps/qwen38_resident_load-1afedf38e6ffc8af)
+
+running 1 test
+test guarded_resident_target_owns_fixed_weights_and_request_state ... T7a resident context=8192 fixed_payload_bytes=3275735012 mtp_payload_bytes=713974312 target_state_bytes=483529360 workspace_bytes=3750144 process_cap_bytes=19327352832
+route-cache attempt=1 elapsed_ms=150 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5184295256
+route-cache refined layer=0 experts=[411, 334, 286, 152, 106, 291, 421, 304, 331, 226]
+route-cache attempt=2 elapsed_ms=149 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5208297840
+route-cache refined layer=1 experts=[19, 46, 320, 149, 165, 157, 367, 151, 306, 131]
+route-cache attempt=3 elapsed_ms=150 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5244506504
+route-cache refined layer=2 experts=[75, 12, 4, 9, 270, 117, 209, 417, 427, 355]
+route-cache attempt=4 elapsed_ms=150 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5293117928
+route-cache refined layer=3 experts=[315, 182, 297, 194, 405, 454, 472, 399, 291, 49]
+route-cache attempt=5 elapsed_ms=151 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5353837104
+route-cache refined layer=4 experts=[309, 59, 252, 106, 410, 41, 475, 68, 257, 306]
+route-cache attempt=6 elapsed_ms=151 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5426909816
+route-cache refined layer=5 experts=[510, 446, 484, 49, 236, 142, 397, 263, 451, 71]
+route-cache attempt=7 elapsed_ms=151 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5396140736
+route-cache refined layer=6 experts=[223, 33, 283, 256, 159, 97, 80, 395, 286, 152]
+route-cache attempt=8 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5395862232
+route-cache refined layer=7 experts=[346, 303, 452, 40, 348, 26, 432, 242, 286, 505]
+route-cache attempt=9 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5406872256
+route-cache refined layer=8 experts=[456, 308, 439, 295, 370, 175, 181, 263, 163, 88]
+route-cache attempt=10 elapsed_ms=151 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5417964248
+route-cache refined layer=9 experts=[96, 314, 291, 203, 325, 368, 209, 321, 511, 229]
+route-cache attempt=11 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5429121776
+route-cache refined layer=10 experts=[461, 325, 107, 509, 246, 322, 372, 148, 312, 508]
+route-cache attempt=12 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5440410328
+route-cache refined layer=11 experts=[361, 130, 307, 132, 104, 47, 185, 394, 430, 221]
+route-cache attempt=13 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5451731696
+route-cache refined layer=12 experts=[28, 139, 509, 215, 274, 300, 329, 325, 123, 204]
+route-cache attempt=14 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5463233312
+route-cache refined layer=13 experts=[293, 294, 68, 366, 262, 219, 224, 466, 67, 268]
+route-cache attempt=15 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5474620216
+route-cache refined layer=14 experts=[398, 430, 148, 138, 495, 426, 151, 169, 224, 17]
+route-cache attempt=16 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5485974352
+route-cache refined layer=15 experts=[283, 174, 342, 34, 215, 477, 330, 188, 103, 71]
+route-cache attempt=17 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5497344848
+route-cache refined layer=16 experts=[228, 132, 243, 487, 32, 391, 317, 111, 379, 473]
+route-cache attempt=18 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5508698984
+route-cache refined layer=17 experts=[486, 136, 510, 209, 130, 135, 15, 330, 365, 119]
+route-cache attempt=19 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5520020352
+route-cache refined layer=18 experts=[449, 35, 420, 135, 128, 147, 228, 325, 119, 245]
+route-cache attempt=20 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5531440024
+route-cache refined layer=19 experts=[293, 413, 406, 162, 362, 176, 475, 103, 375, 188]
+route-cache attempt=21 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5542892464
+route-cache refined layer=20 experts=[179, 230, 307, 439, 267, 20, 269, 363, 400, 371]
+route-cache attempt=22 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5554312136
+route-cache refined layer=21 experts=[420, 507, 418, 387, 314, 197, 24, 176, 180, 324]
+route-cache attempt=23 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5604365328
+route-cache refined layer=22 experts=[218, 456, 365, 322, 351, 272, 391, 285, 360, 89]
+route-cache attempt=24 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5618570256
+route-cache refined layer=23 experts=[356, 496, 167, 148, 487, 360, 423, 285, 321, 273]
+route-cache attempt=25 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5629891648
+route-cache refined layer=24 experts=[456, 308, 439, 295, 269, 46, 175, 279, 370, 181]
+route-cache attempt=26 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5641327704
+route-cache refined layer=25 experts=[314, 192, 321, 106, 370, 209, 150, 229, 291, 223]
+route-cache attempt=27 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5652649072
+route-cache refined layer=26 experts=[461, 107, 325, 508, 417, 341, 495, 379, 355, 228]
+route-cache attempt=28 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5664134280
+route-cache refined layer=27 experts=[361, 430, 307, 130, 151, 132, 400, 221, 394, 149]
+route-cache attempt=29 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5675439240
+route-cache refined layer=28 experts=[28, 300, 20, 139, 509, 348, 310, 364, 297, 490]
+route-cache attempt=30 elapsed_ms=156 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5686924496
+route-cache refined layer=29 experts=[293, 294, 262, 170, 219, 245, 400, 68, 192, 86]
+route-cache attempt=31 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5698229432
+route-cache refined layer=30 experts=[398, 506, 430, 151, 257, 224, 14, 129, 335, 482]
+route-cache attempt=32 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5709550752
+route-cache refined layer=31 experts=[174, 156, 330, 215, 283, 55, 39, 288, 477, 71]
+route-cache attempt=33 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5720904912
+route-cache refined layer=32 experts=[228, 243, 272, 132, 487, 58, 479, 32, 71, 149]
+route-cache attempt=34 elapsed_ms=156 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5732291840
+route-cache refined layer=33 experts=[486, 136, 509, 510, 209, 439, 130, 15, 427, 48]
+route-cache attempt=35 elapsed_ms=156 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5743727872
+route-cache refined layer=34 experts=[449, 201, 35, 420, 325, 29, 134, 476, 135, 9]
+route-cache attempt=36 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5755065576
+route-cache refined layer=35 experts=[103, 406, 162, 31, 4, 462, 170, 293, 176, 470]
+route-cache attempt=37 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5766386944
+route-cache refined layer=36 experts=[179, 307, 439, 77, 255, 485, 109, 358, 363, 144]
+route-cache attempt=38 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5777741056
+route-cache refined layer=37 experts=[346, 420, 387, 418, 284, 25, 255, 379, 128, 507]
+route-cache attempt=39 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5789046016
+route-cache refined layer=38 experts=[351, 456, 173, 139, 287, 383, 393, 402, 272, 360]
+route-cache attempt=40 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5800432968
+route-cache refined layer=39 experts=[356, 338, 272, 323, 199, 496, 318, 104, 334, 27]
+route-cache attempt=41 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5811869000
+route-cache refined layer=40 experts=[4, 152, 382, 2, 449, 309, 14, 178, 127, 238]
+route-cache attempt=42 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5823239544
+route-cache refined layer=41 experts=[240, 188, 413, 404, 440, 144, 401, 488, 242, 491]
+route-cache attempt=43 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5834544504
+route-cache refined layer=42 experts=[212, 300, 393, 178, 494, 151, 211, 407, 105, 35]
+route-cache attempt=44 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5845898640
+route-cache refined layer=43 experts=[300, 446, 204, 36, 305, 253, 5, 110, 12, 129]
+route-cache attempt=45 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5857187192
+route-cache refined layer=44 experts=[56, 263, 433, 12, 277, 209, 373, 392, 119, 60]
+route-cache attempt=46 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5868524920
+route-cache refined layer=45 experts=[443, 228, 475, 21, 181, 271, 50, 377, 47, 227]
+route-cache attempt=47 elapsed_ms=160 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5879846288
+route-cache refined layer=46 experts=[171, 25, 338, 81, 388, 74, 498, 511, 419, 465]
+route-cache attempt=48 elapsed_ms=160 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5891315088
+route-cache refined layer=47 experts=[103, 116, 430, 197, 451, 450, 164, 347, 296, 245]
+route-cache attempt=49 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=0 footprint_bytes=5902652864
+all-hit target committed token 1; greedy next token=17
+pinned target-tap MTP stem input_token=248044 elapsed_ms=1.004 footprint_bytes=5597877696
+T7a mtp_stage position=0 stage=qsa elapsed_ms=5.182 command_wait=included
+T7a mtp_expert_bank slots=10 allocation_bytes=12482048
+T7a mtp_stage position=0 stem_ms=1.004 qsa_ms=5.182 host_route_ms=4.044 expert_read_ms=0.980 bank_plan_ms=0.820 bank_upload_ms=1.050 moe_ms=6.907 readout_ms=5.367 summed_stage_ms=25.353 gpu_command_waits=included
+one-row exact acceptance target_greedy=17 draft_greedy=274 greedy_outcome=Corrected(17) sampled_proposal=11767 sampled_outcome=Corrected(2005)
+pinned MTP row committed draft_token=274 footprint_bytes=5372073048
+pinned MTP continuation position=1 input_token=274 next_draft_token=3063 footprint_bytes=5384819752
+T7a mtp_stage position=1 stem_ms=1.168 qsa_ms=4.494 host_route_ms=3.941 expert_read_ms=0.986 bank_plan_ms=0.842 bank_upload_ms=0.954 moe_ms=6.616 readout_ms=4.345 gpu_command_waits=included harness_wall_ms=23.961
+pinned MTP continuation position=2 input_token=3063 next_draft_token=116067 footprint_bytes=5384819752
+T7a mtp_stage position=2 stem_ms=0.568 qsa_ms=4.524 host_route_ms=4.070 expert_read_ms=0.964 bank_plan_ms=0.802 bank_upload_ms=1.411 moe_ms=6.848 readout_ms=4.342 gpu_command_waits=included harness_wall_ms=24.156
+pinned MTP continuation position=3 input_token=116067 next_draft_token=3515 footprint_bytes=5384803344
+T7a mtp_stage position=3 stem_ms=0.548 qsa_ms=4.540 host_route_ms=3.963 expert_read_ms=0.989 bank_plan_ms=0.841 bank_upload_ms=1.302 moe_ms=6.722 readout_ms=4.367 gpu_command_waits=included harness_wall_ms=23.857
+T7a mtp_depth_cost depth=4 draft_rows=4 elapsed_ms=95.502 proposal_tokens=[274, 3063, 116067, 3515]
+all-hit untraced target elapsed_ms=158.494875 route_status=0
+MTP-aware prompt prefill committed target=1 mtp=1 context=8192 footprint_bytes=5993059800
+continuation-cache attempt=1 refined layer=0 union_size=19
+continuation-cache attempt=2 refined layer=1 union_size=17
+continuation-cache attempt=3 refined layer=2 union_size=16
+continuation-cache attempt=4 refined layer=3 union_size=16
+continuation-cache attempt=5 refined layer=4 union_size=13
+continuation-cache attempt=6 refined layer=5 union_size=16
+continuation-cache attempt=7 refined layer=6 union_size=16
+continuation-cache attempt=8 refined layer=7 union_size=18
+continuation-cache attempt=9 refined layer=8 union_size=15
+continuation-cache attempt=10 refined layer=9 union_size=18
+continuation-cache attempt=11 refined layer=10 union_size=17
+continuation-cache attempt=12 refined layer=11 union_size=19
+continuation-cache attempt=13 refined layer=12 union_size=17
+continuation-cache attempt=14 refined layer=13 union_size=18
+continuation-cache attempt=15 refined layer=14 union_size=17
+continuation-cache attempt=16 refined layer=15 union_size=20
+continuation-cache attempt=17 refined layer=16 union_size=17
+continuation-cache attempt=18 refined layer=17 union_size=16
+continuation-cache attempt=19 refined layer=18 union_size=19
+continuation-cache attempt=20 refined layer=19 union_size=19
+continuation-cache attempt=21 refined layer=20 union_size=16
+continuation-cache attempt=22 refined layer=21 union_size=18
+continuation-cache attempt=23 refined layer=22 union_size=20
+continuation-cache attempt=24 refined layer=23 union_size=18
+continuation-cache attempt=25 refined layer=24 union_size=15
+continuation-cache attempt=26 refined layer=25 union_size=17
+continuation-cache attempt=27 refined layer=26 union_size=12
+continuation-cache attempt=28 refined layer=27 union_size=18
+continuation-cache attempt=29 refined layer=28 union_size=18
+continuation-cache attempt=30 refined layer=29 union_size=19
+continuation-cache attempt=31 refined layer=30 union_size=16
+continuation-cache attempt=32 refined layer=31 union_size=18
+continuation-cache attempt=33 refined layer=32 union_size=13
+continuation-cache attempt=34 refined layer=33 union_size=17
+continuation-cache attempt=35 refined layer=34 union_size=18
+continuation-cache attempt=36 refined layer=35 union_size=18
+continuation-cache attempt=37 refined layer=36 union_size=18
+continuation-cache attempt=38 refined layer=37 union_size=15
+continuation-cache attempt=39 refined layer=38 union_size=17
+continuation-cache attempt=40 refined layer=39 union_size=17
+continuation-cache attempt=41 refined layer=40 union_size=15
+continuation-cache attempt=42 refined layer=41 union_size=18
+continuation-cache attempt=43 refined layer=42 union_size=18
+continuation-cache attempt=44 refined layer=43 union_size=19
+continuation-cache attempt=45 refined layer=44 union_size=17
+continuation-cache attempt=46 refined layer=45 union_size=18
+continuation-cache attempt=47 refined layer=46 union_size=18
+continuation-cache attempt=48 refined layer=47 union_size=20
+two-token target continuation committed positions 0..2 with greedy input token=17
+proposal-cache attempt=1 refined layer=0 union_size=26
+proposal-cache attempt=2 refined layer=1 union_size=20
+proposal-cache attempt=3 refined layer=2 union_size=23
+proposal-cache attempt=4 refined layer=3 union_size=22
+proposal-cache attempt=5 refined layer=4 union_size=18
+proposal-cache attempt=6 refined layer=5 union_size=20
+proposal-cache attempt=7 refined layer=6 union_size=21
+proposal-cache attempt=8 refined layer=7 union_size=24
+proposal-cache attempt=9 refined layer=8 union_size=17
+proposal-cache attempt=10 refined layer=9 union_size=24
+proposal-cache attempt=11 refined layer=10 union_size=20
+proposal-cache attempt=12 refined layer=11 union_size=22
+proposal-cache attempt=13 refined layer=12 union_size=23
+proposal-cache attempt=14 refined layer=13 union_size=21
+proposal-cache attempt=15 refined layer=14 union_size=19
+proposal-cache attempt=16 refined layer=15 union_size=27
+proposal-cache attempt=17 refined layer=16 union_size=18
+proposal-cache attempt=18 refined layer=17 union_size=21
+proposal-cache attempt=19 refined layer=18 union_size=23
+proposal-cache attempt=20 refined layer=19 union_size=21
+proposal-cache attempt=21 refined layer=20 union_size=22
+proposal-cache attempt=22 refined layer=21 union_size=23
+proposal-cache attempt=23 refined layer=22 union_size=29
+proposal-cache attempt=24 refined layer=23 union_size=23
+proposal-cache attempt=25 refined layer=24 union_size=19
+proposal-cache attempt=26 refined layer=25 union_size=24
+proposal-cache attempt=27 refined layer=26 union_size=14
+proposal-cache attempt=28 refined layer=27 union_size=22
+proposal-cache attempt=29 refined layer=28 union_size=25
+proposal-cache attempt=30 refined layer=29 union_size=22
+proposal-cache attempt=31 refined layer=30 union_size=19
+proposal-cache attempt=32 refined layer=31 union_size=24
+proposal-cache attempt=33 refined layer=32 union_size=17
+proposal-cache attempt=34 refined layer=33 union_size=21
+proposal-cache attempt=35 refined layer=34 union_size=23
+proposal-cache attempt=36 refined layer=35 union_size=23
+proposal-cache attempt=37 refined layer=36 union_size=25
+proposal-cache attempt=38 refined layer=37 union_size=20
+proposal-cache attempt=39 refined layer=38 union_size=24
+proposal-cache attempt=40 refined layer=39 union_size=23
+proposal-cache attempt=41 refined layer=40 union_size=21
+proposal-cache attempt=42 refined layer=41 union_size=25
+proposal-cache attempt=43 refined layer=42 union_size=25
+proposal-cache attempt=44 refined layer=43 union_size=24
+proposal-cache attempt=45 refined layer=44 union_size=24
+proposal-cache attempt=46 refined layer=45 union_size=25
+proposal-cache attempt=47 refined layer=46 union_size=26
+proposal-cache attempt=48 refined layer=47 union_size=29
+proposal-cache attempt=49 refined layer=0 union_size=34
+proposal-cache attempt=50 refined layer=1 union_size=29
+proposal-cache attempt=51 refined layer=2 union_size=30
+proposal-cache attempt=52 refined layer=3 union_size=27
+proposal-cache attempt=53 refined layer=4 union_size=25
+proposal-cache attempt=54 refined layer=5 union_size=27
+proposal-cache attempt=55 refined layer=6 union_size=28
+proposal-cache attempt=56 refined layer=7 union_size=29
+proposal-cache attempt=57 refined layer=8 union_size=22
+proposal-cache attempt=58 refined layer=9 union_size=30
+proposal-cache attempt=59 refined layer=10 union_size=24
+proposal-cache attempt=60 refined layer=11 union_size=25
+proposal-cache attempt=61 refined layer=12 union_size=27
+proposal-cache attempt=62 refined layer=13 union_size=25
+proposal-cache attempt=63 refined layer=14 union_size=23
+proposal-cache attempt=64 refined layer=15 union_size=34
+proposal-cache attempt=65 refined layer=16 union_size=22
+proposal-cache attempt=66 refined layer=17 union_size=25
+proposal-cache attempt=67 refined layer=18 union_size=25
+proposal-cache attempt=68 refined layer=19 union_size=26
+proposal-cache attempt=69 refined layer=20 union_size=31
+proposal-cache attempt=70 refined layer=21 union_size=27
+proposal-cache attempt=71 refined layer=22 union_size=34
+proposal-cache attempt=72 refined layer=23 union_size=32
+proposal-cache attempt=73 refined layer=24 union_size=22
+proposal-cache attempt=74 refined layer=25 union_size=28
+proposal-cache attempt=75 refined layer=26 union_size=17
+proposal-cache attempt=76 refined layer=27 union_size=27
+proposal-cache attempt=77 refined layer=28 union_size=29
+proposal-cache attempt=78 refined layer=29 union_size=26
+proposal-cache attempt=79 refined layer=30 union_size=26
+proposal-cache attempt=80 refined layer=31 union_size=29
+proposal-cache attempt=81 refined layer=32 union_size=23
+proposal-cache attempt=82 refined layer=33 union_size=26
+proposal-cache attempt=83 refined layer=34 union_size=25
+proposal-cache attempt=84 refined layer=35 union_size=27
+proposal-cache attempt=85 refined layer=36 union_size=29
+proposal-cache attempt=86 refined layer=37 union_size=25
+proposal-cache attempt=87 refined layer=38 union_size=28
+proposal-cache attempt=88 refined layer=39 union_size=27
+proposal-cache attempt=89 refined layer=40 union_size=26
+proposal-cache attempt=90 refined layer=41 union_size=31
+proposal-cache attempt=91 refined layer=42 union_size=30
+proposal-cache attempt=92 refined layer=43 union_size=28
+proposal-cache attempt=93 refined layer=44 union_size=29
+proposal-cache attempt=94 refined layer=45 union_size=31
+proposal-cache attempt=95 refined layer=46 union_size=32
+proposal-cache attempt=96 refined layer=47 union_size=37
+proposal-cache attempt=97 refined layer=0 union_size=43
+proposal-cache attempt=98 refined layer=1 union_size=35
+proposal-cache attempt=99 refined layer=2 union_size=37
+proposal-cache attempt=100 refined layer=3 union_size=30
+proposal-cache attempt=101 refined layer=4 union_size=28
+proposal-cache attempt=102 refined layer=5 union_size=35
+proposal-cache attempt=103 refined layer=6 union_size=35
+proposal-cache attempt=104 refined layer=7 union_size=36
+proposal-cache attempt=105 refined layer=8 union_size=24
+proposal-cache attempt=106 refined layer=9 union_size=34
+proposal-cache attempt=107 refined layer=10 union_size=28
+proposal-cache attempt=108 refined layer=11 union_size=30
+proposal-cache attempt=109 refined layer=12 union_size=32
+proposal-cache attempt=110 refined layer=13 union_size=29
+proposal-cache attempt=111 refined layer=14 union_size=30
+proposal-cache attempt=112 refined layer=15 union_size=39
+proposal-cache attempt=113 refined layer=16 union_size=28
+proposal-cache attempt=114 refined layer=17 union_size=28
+proposal-cache attempt=115 refined layer=18 union_size=30
+proposal-cache attempt=116 refined layer=19 union_size=29
+proposal-cache attempt=117 refined layer=20 union_size=36
+proposal-cache attempt=118 refined layer=21 union_size=32
+proposal-cache attempt=119 refined layer=22 union_size=43
+proposal-cache attempt=120 refined layer=23 union_size=39
+proposal-cache attempt=121 refined layer=24 union_size=24
+proposal-cache attempt=122 refined layer=25 union_size=35
+proposal-cache attempt=123 refined layer=26 union_size=19
+proposal-cache attempt=124 refined layer=27 union_size=28
+proposal-cache attempt=125 refined layer=28 union_size=33
+proposal-cache attempt=126 refined layer=29 union_size=30
+proposal-cache attempt=127 refined layer=30 union_size=30
+proposal-cache attempt=128 refined layer=31 union_size=33
+proposal-cache attempt=129 refined layer=32 union_size=28
+proposal-cache attempt=130 refined layer=33 union_size=31
+proposal-cache attempt=131 refined layer=34 union_size=32
+proposal-cache attempt=132 refined layer=35 union_size=30
+proposal-cache attempt=133 refined layer=36 union_size=35
+proposal-cache attempt=134 refined layer=37 union_size=31
+proposal-cache attempt=135 refined layer=38 union_size=36
+proposal-cache attempt=136 refined layer=39 union_size=33
+proposal-cache attempt=137 refined layer=40 union_size=34
+proposal-cache attempt=138 refined layer=41 union_size=37
+proposal-cache attempt=139 refined layer=42 union_size=37
+proposal-cache attempt=140 refined layer=43 union_size=35
+proposal-cache attempt=141 refined layer=44 union_size=38
+proposal-cache attempt=142 refined layer=45 union_size=38
+proposal-cache attempt=143 refined layer=46 union_size=39
+proposal-cache attempt=144 refined layer=47 union_size=44
+proposal-cache attempt=145 refined layer=0 union_size=52
+proposal-cache attempt=146 refined layer=1 union_size=39
+proposal-cache attempt=147 refined layer=2 union_size=41
+proposal-cache attempt=148 refined layer=3 union_size=32
+proposal-cache attempt=149 refined layer=4 union_size=30
+proposal-cache attempt=150 refined layer=5 union_size=37
+proposal-cache attempt=151 refined layer=6 union_size=39
+proposal-cache attempt=152 refined layer=7 union_size=39
+proposal-cache attempt=153 refined layer=9 union_size=37
+proposal-cache attempt=154 refined layer=10 union_size=31
+proposal-cache attempt=155 refined layer=11 union_size=31
+proposal-cache attempt=156 refined layer=12 union_size=33
+proposal-cache attempt=157 refined layer=13 union_size=31
+proposal-cache attempt=158 refined layer=14 union_size=32
+proposal-cache attempt=159 refined layer=15 union_size=41
+proposal-cache attempt=160 refined layer=16 union_size=30
+proposal-cache attempt=161 refined layer=17 union_size=29
+proposal-cache attempt=162 refined layer=18 union_size=31
+proposal-cache attempt=163 refined layer=19 union_size=30
+proposal-cache attempt=164 refined layer=20 union_size=38
+proposal-cache attempt=165 refined layer=21 union_size=33
+proposal-cache attempt=166 refined layer=22 union_size=47
+proposal-cache attempt=167 refined layer=23 union_size=43
+proposal-cache attempt=168 refined layer=24 union_size=25
+proposal-cache attempt=169 refined layer=25 union_size=37
+proposal-cache attempt=170 refined layer=26 union_size=22
+proposal-cache attempt=171 refined layer=27 union_size=29
+proposal-cache attempt=172 refined layer=28 union_size=36
+proposal-cache attempt=173 refined layer=29 union_size=31
+proposal-cache attempt=174 refined layer=30 union_size=32
+proposal-cache attempt=175 refined layer=31 union_size=36
+proposal-cache attempt=176 refined layer=32 union_size=30
+proposal-cache attempt=177 refined layer=34 union_size=33
+proposal-cache attempt=178 refined layer=36 union_size=36
+proposal-cache attempt=179 refined layer=37 union_size=32
+proposal-cache attempt=180 refined layer=38 union_size=41
+proposal-cache attempt=181 refined layer=39 union_size=37
+proposal-cache attempt=182 refined layer=40 union_size=39
+proposal-cache attempt=183 refined layer=41 union_size=42
+proposal-cache attempt=184 refined layer=42 union_size=39
+proposal-cache attempt=185 refined layer=43 union_size=38
+proposal-cache attempt=186 refined layer=44 union_size=43
+proposal-cache attempt=187 refined layer=45 union_size=42
+proposal-cache attempt=188 refined layer=46 union_size=43
+proposal-cache attempt=189 refined layer=47 union_size=49
+causal target verification rows proposals=[274, 3063, 116067, 3515] greedy_corrections=[17, 283, 13725, 95933]
+correction-cache attempt=1 refined layer=0 union_size=58
+correction-cache attempt=2 refined layer=1 union_size=48
+correction-cache attempt=3 refined layer=2 union_size=45
+correction-cache attempt=4 refined layer=3 union_size=37
+correction-cache attempt=5 refined layer=4 union_size=32
+correction-cache attempt=6 refined layer=5 union_size=39
+correction-cache attempt=7 refined layer=6 union_size=45
+correction-cache attempt=8 refined layer=7 union_size=43
+correction-cache attempt=9 refined layer=8 union_size=26
+correction-cache attempt=10 refined layer=9 union_size=39
+correction-cache attempt=11 refined layer=10 union_size=33
+correction-cache attempt=12 refined layer=11 union_size=33
+correction-cache attempt=13 refined layer=12 union_size=37
+correction-cache attempt=14 refined layer=13 union_size=33
+correction-cache attempt=15 refined layer=14 union_size=36
+correction-cache attempt=16 refined layer=15 union_size=45
+correction-cache attempt=17 refined layer=16 union_size=33
+correction-cache attempt=18 refined layer=18 union_size=33
+correction-cache attempt=19 refined layer=19 union_size=31
+correction-cache attempt=20 refined layer=20 union_size=42
+correction-cache attempt=21 refined layer=21 union_size=37
+correction-cache attempt=22 refined layer=22 union_size=52
+correction-cache attempt=23 refined layer=23 union_size=47
+correction-cache attempt=24 refined layer=24 union_size=28
+correction-cache attempt=25 refined layer=25 union_size=43
+correction-cache attempt=26 refined layer=26 union_size=23
+correction-cache attempt=27 refined layer=27 union_size=33
+correction-cache attempt=28 refined layer=28 union_size=38
+correction-cache attempt=29 refined layer=29 union_size=32
+correction-cache attempt=30 refined layer=30 union_size=35
+correction-cache attempt=31 refined layer=31 union_size=39
+correction-cache attempt=32 refined layer=33 union_size=34
+correction-cache attempt=33 refined layer=34 union_size=37
+correction-cache attempt=34 refined layer=35 union_size=32
+correction-cache attempt=35 refined layer=36 union_size=42
+correction-cache attempt=36 refined layer=37 union_size=41
+correction-cache attempt=37 refined layer=38 union_size=50
+correction-cache attempt=38 refined layer=39 union_size=40
+correction-cache attempt=39 refined layer=40 union_size=43
+correction-cache attempt=40 refined layer=41 union_size=47
+correction-cache attempt=41 refined layer=42 union_size=46
+correction-cache attempt=42 refined layer=43 union_size=43
+correction-cache attempt=43 refined layer=44 union_size=47
+correction-cache attempt=44 refined layer=45 union_size=46
+correction-cache attempt=45 refined layer=46 union_size=50
+correction-cache attempt=46 refined layer=47 union_size=56
+correction-cache attempt=47 refined layer=0 union_size=67
+correction-cache attempt=48 refined layer=1 union_size=56
+correction-cache attempt=49 refined layer=2 union_size=51
+correction-cache attempt=50 refined layer=3 union_size=40
+correction-cache attempt=51 refined layer=4 union_size=39
+correction-cache attempt=52 refined layer=5 union_size=46
+correction-cache attempt=53 refined layer=6 union_size=52
+correction-cache attempt=54 refined layer=7 union_size=47
+correction-cache attempt=55 refined layer=8 union_size=33
+correction-cache attempt=56 refined layer=9 union_size=44
+correction-cache attempt=57 refined layer=10 union_size=35
+correction-cache attempt=58 refined layer=11 union_size=36
+correction-cache attempt=59 refined layer=12 union_size=41
+correction-cache attempt=60 refined layer=13 union_size=37
+correction-cache attempt=61 refined layer=14 union_size=39
+correction-cache attempt=62 refined layer=15 union_size=48
+correction-cache attempt=63 refined layer=16 union_size=40
+correction-cache attempt=64 refined layer=17 union_size=37
+correction-cache attempt=65 refined layer=18 union_size=39
+correction-cache attempt=66 refined layer=19 union_size=35
+correction-cache attempt=67 refined layer=20 union_size=49
+correction-cache attempt=68 refined layer=21 union_size=44
+correction-cache attempt=69 refined layer=22 union_size=55
+correction-cache attempt=70 refined layer=23 union_size=52
+correction-cache attempt=71 refined layer=24 union_size=34
+correction-cache attempt=72 refined layer=25 union_size=50
+correction-cache attempt=73 refined layer=26 union_size=27
+correction-cache attempt=74 refined layer=27 union_size=37
+correction-cache attempt=75 refined layer=28 union_size=41
+correction-cache attempt=76 refined layer=29 union_size=36
+correction-cache attempt=77 refined layer=30 union_size=37
+correction-cache attempt=78 refined layer=31 union_size=43
+correction-cache attempt=79 refined layer=32 union_size=34
+correction-cache attempt=80 refined layer=33 union_size=38
+correction-cache attempt=81 refined layer=34 union_size=41
+correction-cache attempt=82 refined layer=35 union_size=34
+correction-cache attempt=83 refined layer=36 union_size=46
+correction-cache attempt=84 refined layer=37 union_size=45
+correction-cache attempt=85 refined layer=38 union_size=56
+correction-cache attempt=86 refined layer=40 union_size=47
+correction-cache attempt=87 refined layer=41 union_size=53
+correction-cache attempt=88 refined layer=42 union_size=49
+correction-cache attempt=89 refined layer=43 union_size=44
+correction-cache attempt=90 refined layer=44 union_size=49
+correction-cache attempt=91 refined layer=45 union_size=51
+correction-cache attempt=92 refined layer=46 union_size=54
+correction-cache attempt=93 refined layer=47 union_size=61
+correction-cache attempt=94 refined layer=0 union_size=72
+correction-cache attempt=95 refined layer=1 union_size=60
+correction-cache attempt=96 refined layer=2 union_size=53
+correction-cache attempt=97 refined layer=3 union_size=43
+correction-cache attempt=98 refined layer=4 union_size=42
+correction-cache attempt=99 refined layer=5 union_size=49
+correction-cache attempt=100 refined layer=6 union_size=56
+correction-cache attempt=101 refined layer=7 union_size=49
+correction-cache attempt=102 refined layer=8 union_size=36
+correction-cache attempt=103 refined layer=9 union_size=47
+correction-cache attempt=104 refined layer=10 union_size=38
+correction-cache attempt=105 refined layer=11 union_size=37
+correction-cache attempt=106 refined layer=12 union_size=43
+correction-cache attempt=107 refined layer=13 union_size=40
+correction-cache attempt=108 refined layer=14 union_size=43
+correction-cache attempt=109 refined layer=15 union_size=50
+correction-cache attempt=110 refined layer=16 union_size=42
+correction-cache attempt=111 refined layer=17 union_size=40
+correction-cache attempt=112 refined layer=18 union_size=44
+correction-cache attempt=113 refined layer=19 union_size=38
+correction-cache attempt=114 refined layer=20 union_size=54
+correction-cache attempt=115 refined layer=21 union_size=48
+correction-cache attempt=116 refined layer=22 union_size=59
+correction-cache attempt=117 refined layer=23 union_size=56
+correction-cache attempt=118 refined layer=24 union_size=38
+correction-cache attempt=119 refined layer=25 union_size=55
+correction-cache attempt=120 refined layer=26 union_size=31
+correction-cache attempt=121 refined layer=27 union_size=38
+correction-cache attempt=122 refined layer=28 union_size=45
+correction-cache attempt=123 refined layer=29 union_size=38
+correction-cache attempt=124 refined layer=30 union_size=43
+correction-cache attempt=125 refined layer=31 union_size=46
+correction-cache attempt=126 refined layer=32 union_size=36
+correction-cache attempt=127 refined layer=33 union_size=40
+correction-cache attempt=128 refined layer=34 union_size=44
+correction-cache attempt=129 refined layer=35 union_size=37
+correction-cache attempt=130 refined layer=36 union_size=49
+correction-cache attempt=131 refined layer=37 union_size=49
+correction-cache attempt=132 refined layer=38 union_size=61
+correction-cache attempt=133 refined layer=39 union_size=44
+correction-cache attempt=134 refined layer=40 union_size=50
+correction-cache attempt=135 refined layer=41 union_size=57
+correction-cache attempt=136 refined layer=42 union_size=53
+correction-cache attempt=137 refined layer=43 union_size=47
+correction-cache attempt=138 refined layer=44 union_size=54
+correction-cache attempt=139 refined layer=45 union_size=55
+correction-cache attempt=140 refined layer=46 union_size=58
+correction-cache attempt=141 refined layer=47 union_size=63
+T7a target_expert_banks layers=48 slots=24576 allocation_bytes=2833058304
+bounded serial prefill committed 2 tokens
+advanced rejected target suffix token=274 then restoring prefix=1 for correction=17
+checkpoint replay matched serial two-token target prefix context=8192 footprint_bytes=9441124368
+T7a target_verify_row index=0 elapsed_ms=158.900 all_hit=true
+T7a target_verify_row index=1 elapsed_ms=157.815 all_hit=true
+T7a target_verify_row index=2 elapsed_ms=158.136 all_hit=true
+T7a target_verify_row index=3 elapsed_ms=158.979 all_hit=true
+T7a target_verify_row index=4 elapsed_ms=160.695 all_hit=true
+T7a target_verify_depth depth=1 target_rows_including_bonus=2 cumulative_elapsed_ms=316.716 all_hit=true
+T7a target_verify_depth depth=2 target_rows_including_bonus=3 cumulative_elapsed_ms=474.851 all_hit=true
+T7a target_verify_depth depth=3 target_rows_including_bonus=4 cumulative_elapsed_ms=633.830 all_hit=true
+T7a target_verify_depth depth=4 target_rows_including_bonus=5 cumulative_elapsed_ms=794.526 all_hit=true
+T7a round mode=greedy proposed=1 accepted=0 emitted=1 controller_ms=1.032 observed_first_round_only=true
+T7a round mode=sampled proposed=1 accepted=0 emitted=1 controller_ms=1.360 settings=temp0.7_top_p0.80_top_k20_min_p0_presence1.5_repetition1 observed_first_round_only=true
+T7a round_cost mode=greedy draft_rows=4 target_rows=1 emitted=1 mtp_stage_sum_ms=95.502 target_ms=158.900 controller_ms=1.032 summed_components_ms=255.434 component_tps=3.915 overlap=false
+T7a round_cost mode=sampled draft_rows=1 target_rows=1 emitted=1 mtp_stage_sum_ms=25.353 target_ms=158.900 controller_ms=1.360 summed_components_ms=185.612 component_tps=5.388 overlap=false settings=temp0.7_top_p0.80_top_k20_min_p0_presence1.5_repetition1
+target replay matrix depth=1 accepted=0 correction=Some(17) cursor=2 context=8192
+target replay matrix depth=1 accepted=1 correction=None cursor=2 context=8192
+target replay matrix depth=2 accepted=0 correction=Some(17) cursor=2 context=8192
+target replay matrix depth=2 accepted=1 correction=Some(283) cursor=3 context=8192
+target replay matrix depth=2 accepted=2 correction=None cursor=3 context=8192
+target replay matrix depth=3 accepted=0 correction=Some(17) cursor=2 context=8192
+target replay matrix depth=3 accepted=1 correction=Some(283) cursor=3 context=8192
+target replay matrix depth=3 accepted=2 correction=Some(13725) cursor=4 context=8192
+target replay matrix depth=3 accepted=3 correction=None cursor=4 context=8192
+target replay matrix depth=4 accepted=0 correction=Some(17) cursor=2 context=8192
+target replay matrix depth=4 accepted=1 correction=Some(283) cursor=3 context=8192
+target replay matrix depth=4 accepted=2 correction=Some(13725) cursor=4 context=8192
+target replay matrix depth=4 accepted=3 correction=Some(95933) cursor=5 context=8192
+target replay matrix depth=4 accepted=4 correction=None cursor=5 context=8192
+two-token MTP prefill aligned target=2 mtp=2 context=8192
+guarded target fixed_bytes=3279242496 state_bytes=483529360 layers_bound=48 fixed_layer_tensors_bound=1998 final_tensors_bound=7 current_phys_footprint_bytes=7001069904 guard_limit_bytes=19327352832
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 555.07s
+

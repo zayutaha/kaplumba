@@ -1,0 +1,80 @@
+T9a3a — bounded row-batched Qwen router / top-k / checked slot mapping
+Date: 2026-10-24
+Model instances loaded: 0
+
+Implementation
+--------------
+Gemini 3.8 Flash implementation worktree: /private/tmp/kaplumba-gemini-t9a3a
+Gemini branch: gemini-t9a3a-router
+Gemini source commit: c62738bf4f4141c28cbd653f99d79ef0fbe24076
+Coordinator worktree: /private/tmp/kaplumba-qwen38
+Cherry-pick commit: 6cac4e54
+Changed files:
+  crates/kernels/src/qwen38.rs
+  crates/kernels/src/qwen38_moe.metal
+  crates/kernels/tests/qwen38_batched_router.rs
+
+GPU status before coordinator GPU runs
+---------------------------------------
+$ scripts/gpuq status
+gpu: none (stale lock, pid 67910 is gone)
+queue: 0 waiting
+memory: 2.8 GiB top-unused, 7.7 GiB system active pages, 187 MiB swap
+
+The low host-available-memory warning applied to a full model load, which was
+not attempted. The synthetic GPU tests ran through gpuq; no model loaded.
+
+Coordinator focused test
+------------------------
+$ CARGO_TARGET_DIR=/tmp/kaplumba-qwen38-target scripts/gpuq try -- cargo test \
+    -p kaplumba-kernels --test qwen38_batched_router -- --nocapture
+running 4 tests
+test test_batched_router_invalid_extent_rejection ... ok
+test test_batched_router_cpu_oracle_tie_order_and_renormalization ... ok
+test test_batched_router_missing_and_out_of_range_slots ... ok
+test test_batched_router_parity_against_serial_gpu ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;
+finished in 1.76s
+
+Coordinator existing single-row regression
+-------------------------------------------
+The first command used `-p kaplumba-kernels`; Cargo rejected it before GPU
+execution because `qwen38_moe_metal` belongs to `kaplumba-engine`.
+
+$ scripts/gpuq status
+gpu: none (stale lock, pid 67910 is gone)
+queue: 0 waiting
+memory: 2.8 GiB top-unused, 7.7 GiB system active pages, 187 MiB swap
+
+$ CARGO_TARGET_DIR=/tmp/kaplumba-qwen38-target scripts/gpuq try -- cargo test \
+    -p kaplumba-engine --test qwen38_moe_metal -- --nocapture
+running 4 tests
+test qwen_moe_f32_to_bf16_cast_matches_round_to_nearest_even_and_rejects_bad_shapes ... ok
+test qwen_moe_metal_matches_router_topk_swiglu_and_ordered_fp32_combine ... ok
+test qwen_moe_projects_router_and_maps_logical_ids_to_shuffled_slots_on_gpu ... ok
+test qwen_moe_topk_uses_lowest_id_on_ties_and_rejects_invalid_shapes ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;
+finished in 1.57s
+
+Gemini reported corresponding focused/regression runs as 4/4 each, plus
+rustfmt and plain `cargo clippy --test qwen38_batched_router` exiting cleanly.
+Coordinator `rustfmt --check crates/kernels/src/qwen38.rs
+crates/kernels/tests/qwen38_batched_router.rs` passed. Plain clippy exited 0
+but prints existing warnings across the crate. Running with `-D warnings` fails
+on existing diagnostics in attention.rs, encoder.rs, linear.rs, qwen38.rs,
+elements.rs, and lib.rs; it is not a clean lint baseline for this repository.
+
+Active-kernel mutation proof (Gemini)
+-------------------------------------
+1. In batched top-k, changed tie comparison `expert < best_id` to `expert >
+   best_id`. CPU-oracle test failed: actual IDs `[12, 7, 3, 9, 1, 5]`,
+   expected `[3, 7, 12, 1, 9, 5]`. Restored.
+2. In batched router projection, added `1.0f` to `partial[0]`. Serial parity
+   failed at row 0/expert 0: mutated `0x507a` (35.8125), serial `0x505a`
+   (34.8125). Restored.
+3. In checked batched slot map, removed `atomic_fetch_or_explicit`. Missing-slot
+   test failed: status was 0, expected bit 0 set to 1. Restored.
+
+Gemini reported rerunning the complete focused suite after restoration with
+4/4 passed. These results qualify only the synthetic router/top-k/slot seam;
+there is no model, end-to-end decode, memory, or tok/s result here.

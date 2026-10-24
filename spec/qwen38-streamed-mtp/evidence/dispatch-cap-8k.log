@@ -1,0 +1,362 @@
+warning: variable does not need to be mutable
+    --> crates/kernels/src/attention.rs:1020:13
+     |
+1020 |         let mut extra = |name: &str| -> Result<ComputePipelineState, KernelError> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attention_dim_256_pipeline` and `attention_dim_512_pipeline` are never read
+   --> crates/kernels/src/attention.rs:774:5
+    |
+767 | pub struct AttentionKernels {
+    |            ---------------- fields in this struct
+...
+774 |     attention_dim_256_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+775 |     attention_dim_512_pipeline: ComputePipelineState,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `bind_and_dispatch_slots` is never used
+   --> crates/kernels/src/encoder.rs:702:8
+    |
+354 | impl<'q> MetalEncoder<'q> {
+    | ------------------------- method in this implementation
+...
+702 |     fn bind_and_dispatch_slots(
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sk2_kernel_name` is never used
+   --> crates/kernels/src/linear.rs:134:4
+    |
+134 | fn sk2_kernel_name(
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `gemv_reduce_sk2_pipeline` and `gemv_reduce_sk4_pipeline` are never read
+   --> crates/kernels/src/linear.rs:671:5
+    |
+575 | pub struct LinearKernels {
+    |            ------------- fields in this struct
+...
+671 |     gemv_reduce_sk2_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+672 |     gemv_reduce_sk4_pipeline: Option<ComputePipelineState>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `kaplumba-kernels` (lib) generated 5 warnings (run `cargo fix --lib -p kaplumba-kernels` to apply 1 suggestion)
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:135:37
+    |
+135 |             let desc: *mut Object = msg_send![class, new];
+    |                                     ^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: `#[warn(unexpected_cfgs)]` on by default
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:142:26
+    |
+142 |                 let () = msg_send![desc, setInitialCapacity: initial_capacity];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:147:17
+    |
+147 |                 msg_send![device_ptr, newResidencySetWithDescriptor:desc error:&mut error];
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:148:22
+    |
+148 |             let () = msg_send![desc, release];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:165:26
+    |
+165 |                 let () = msg_send![self.raw, addAllocation: buf_ptr];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:180:26
+    |
+180 |                 let () = msg_send![self.raw, commit];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:188:26
+    |
+188 |                 let () = msg_send![self.raw, requestResidency];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:198:26
+    |
+198 |                 let () = msg_send![self.raw, release];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:220:22
+    |
+220 |             let () = msg_send![q_ptr, addResidencySet: set.raw];
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unexpected `cfg` condition value: `cargo-clippy`
+   --> crates/engine/src/metal.rs:242:26
+    |
+242 |                 let () = msg_send![q_ptr, removeResidencySet: self.set.raw];
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: no expected values for `feature`
+    = note: using a cfg inside a macro will use the cfgs from the destination crate and not the ones from the defining crate
+    = help: try referring to `sel_impl` crate for guidance on how handle this unexpected cfg
+    = help: the macro `sel_impl` may come from an old version of the `objc` crate, try updating your dependency with `cargo update -p objc`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+    = note: this warning originates in the macro `sel_impl` which comes from the expansion of the macro `msg_send` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: value assigned to `phase` is never read
+    --> crates/engine/src/model.rs:6729:21
+     |
+6729 |                     phase = std::time::Instant::now();
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+6967 |         mark!(head_ms);
+     |         -------------- in this macro invocation
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+     = note: this warning originates in the macro `mark` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: function `integer_end` is never used
+   --> crates/engine/src/exl3.rs:394:4
+    |
+394 | fn integer_end(index: usize, bits: u8) -> usize {
+    |    ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `host_rng_step` is never used
+    --> crates/engine/src/sampler.rs:1034:4
+     |
+1034 | fn host_rng_step(state: u64) -> (f32, u64) {
+     |    ^^^^^^^^^^^^^
+
+warning: `kaplumba-engine` (lib) generated 13 warnings
+    Finished `release` profile [optimized] target(s) in 0.05s
+     Running tests/qwen38_resident_load.rs (/tmp/kaplumba-qwen38-target/release/deps/qwen38_resident_load-1afedf38e6ffc8af)
+
+running 1 test
+test guarded_resident_target_owns_fixed_weights_and_request_state ... T7a resident context=8192 fixed_payload_bytes=3275735012 mtp_payload_bytes=713974312 target_state_bytes=483529360 workspace_bytes=3750144 process_cap_bytes=19327352832
+route-cache attempt=1 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5188702600
+route-cache refined layer=0 experts=[411, 334, 286, 152, 106, 291, 421, 304, 331, 226]
+route-cache attempt=2 elapsed_ms=150 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5212705160
+route-cache refined layer=1 experts=[19, 46, 320, 149, 165, 157, 367, 151, 306, 131]
+route-cache attempt=3 elapsed_ms=150 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5248946640
+route-cache refined layer=2 experts=[75, 12, 4, 9, 270, 117, 209, 417, 427, 355]
+route-cache attempt=4 elapsed_ms=150 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5297525248
+route-cache refined layer=3 experts=[315, 182, 297, 194, 405, 454, 472, 399, 291, 49]
+route-cache attempt=5 elapsed_ms=150 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5358244424
+route-cache refined layer=4 experts=[309, 59, 252, 106, 410, 41, 475, 68, 257, 306]
+route-cache attempt=6 elapsed_ms=151 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5431333568
+route-cache refined layer=5 experts=[510, 446, 484, 49, 236, 142, 397, 263, 451, 71]
+route-cache attempt=7 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5400564464
+route-cache refined layer=6 experts=[223, 33, 283, 256, 159, 97, 80, 395, 286, 152]
+route-cache attempt=8 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5400253168
+route-cache refined layer=7 experts=[346, 303, 452, 40, 348, 26, 432, 242, 286, 505]
+route-cache attempt=9 elapsed_ms=151 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5411295984
+route-cache refined layer=8 experts=[456, 308, 439, 295, 370, 175, 181, 263, 163, 88]
+route-cache attempt=10 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5422371592
+route-cache refined layer=9 experts=[96, 314, 291, 203, 325, 368, 209, 321, 511, 229]
+route-cache attempt=11 elapsed_ms=152 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5433578320
+route-cache refined layer=10 experts=[461, 325, 107, 509, 246, 322, 372, 148, 312, 508]
+route-cache attempt=12 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5444817672
+route-cache refined layer=11 experts=[361, 130, 307, 132, 104, 47, 185, 394, 430, 221]
+route-cache attempt=13 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5456171856
+route-cache refined layer=12 experts=[28, 139, 509, 215, 274, 300, 329, 325, 123, 204]
+route-cache attempt=14 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5467640680
+route-cache refined layer=13 experts=[293, 294, 68, 366, 262, 219, 224, 466, 67, 268]
+route-cache attempt=15 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5479027560
+route-cache refined layer=14 experts=[398, 430, 148, 138, 495, 426, 151, 169, 224, 17]
+route-cache attempt=16 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5490381720
+route-cache refined layer=15 experts=[283, 174, 342, 34, 215, 477, 330, 188, 103, 71]
+route-cache attempt=17 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5501735784
+route-cache refined layer=16 experts=[228, 132, 243, 487, 32, 391, 317, 111, 379, 473]
+route-cache attempt=18 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5513089944
+route-cache refined layer=17 experts=[486, 136, 510, 209, 130, 135, 15, 330, 365, 119]
+route-cache attempt=19 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5524394880
+route-cache refined layer=18 experts=[449, 35, 420, 135, 128, 147, 228, 325, 119, 245]
+route-cache attempt=20 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5535798192
+route-cache refined layer=19 experts=[293, 413, 406, 162, 362, 176, 475, 103, 375, 188]
+route-cache attempt=21 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5547267016
+route-cache refined layer=20 experts=[179, 230, 307, 439, 267, 20, 269, 363, 400, 371]
+route-cache attempt=22 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5558572000
+route-cache refined layer=21 experts=[420, 507, 418, 387, 314, 197, 24, 176, 180, 324]
+route-cache attempt=23 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5569909776
+route-cache refined layer=22 experts=[218, 456, 365, 322, 351, 272, 391, 285, 360, 89]
+route-cache attempt=24 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5581329448
+route-cache refined layer=23 experts=[356, 496, 167, 148, 487, 360, 423, 285, 321, 273]
+route-cache attempt=25 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5592667200
+route-cache refined layer=24 experts=[456, 308, 439, 295, 269, 46, 175, 279, 370, 181]
+route-cache attempt=26 elapsed_ms=153 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5604004952
+route-cache refined layer=25 experts=[314, 192, 321, 106, 370, 209, 150, 229, 291, 223]
+route-cache attempt=27 elapsed_ms=156 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5615342704
+route-cache refined layer=26 experts=[461, 107, 325, 508, 417, 341, 495, 379, 355, 228]
+route-cache attempt=28 elapsed_ms=155 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5626811528
+route-cache refined layer=27 experts=[361, 430, 307, 130, 151, 132, 400, 221, 394, 149]
+route-cache attempt=29 elapsed_ms=156 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5638149256
+route-cache refined layer=28 experts=[28, 300, 20, 139, 509, 348, 310, 364, 297, 490]
+route-cache attempt=30 elapsed_ms=156 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5649503416
+route-cache refined layer=29 experts=[293, 294, 262, 170, 219, 245, 400, 68, 192, 86]
+route-cache attempt=31 elapsed_ms=154 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5660841168
+route-cache refined layer=30 experts=[398, 506, 430, 151, 257, 224, 14, 129, 335, 482]
+route-cache attempt=32 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5672129696
+route-cache refined layer=31 experts=[174, 156, 330, 215, 283, 55, 39, 288, 477, 71]
+route-cache attempt=33 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5683549416
+route-cache refined layer=32 experts=[228, 243, 272, 132, 487, 58, 479, 32, 71, 149]
+route-cache attempt=34 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5694903504
+route-cache refined layer=33 experts=[486, 136, 509, 510, 209, 439, 130, 15, 427, 48]
+route-cache attempt=35 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5706388736
+route-cache refined layer=34 experts=[449, 201, 35, 420, 325, 29, 134, 476, 135, 9]
+route-cache attempt=36 elapsed_ms=156 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5717710080
+route-cache refined layer=35 experts=[103, 406, 162, 31, 4, 462, 170, 293, 176, 470]
+route-cache attempt=37 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5729047808
+route-cache refined layer=36 experts=[179, 307, 439, 77, 255, 485, 109, 358, 363, 144]
+route-cache attempt=38 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5740385560
+route-cache refined layer=37 experts=[346, 420, 387, 418, 284, 25, 255, 379, 128, 507]
+route-cache attempt=39 elapsed_ms=157 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5751739696
+route-cache refined layer=38 experts=[351, 456, 173, 139, 287, 383, 393, 402, 272, 360]
+route-cache attempt=40 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5763077448
+route-cache refined layer=39 experts=[356, 338, 272, 323, 199, 496, 318, 104, 334, 27]
+route-cache attempt=41 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5774513456
+route-cache refined layer=40 experts=[4, 152, 382, 2, 449, 309, 14, 178, 127, 238]
+route-cache attempt=42 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5785867616
+route-cache refined layer=41 experts=[240, 188, 413, 404, 440, 144, 401, 488, 242, 491]
+route-cache attempt=43 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5797221776
+route-cache refined layer=42 experts=[212, 300, 393, 178, 494, 151, 211, 407, 105, 35]
+route-cache attempt=44 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5830923664
+route-cache refined layer=43 experts=[300, 446, 204, 36, 305, 253, 5, 110, 12, 129]
+route-cache attempt=45 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5842441640
+route-cache refined layer=44 experts=[56, 263, 433, 12, 277, 209, 373, 392, 119, 60]
+route-cache attempt=46 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5854172584
+route-cache refined layer=45 experts=[443, 228, 475, 21, 181, 271, 50, 377, 47, 227]
+route-cache attempt=47 elapsed_ms=160 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5867197912
+route-cache refined layer=46 experts=[171, 25, 338, 81, 388, 74, 498, 511, 419, 465]
+route-cache attempt=48 elapsed_ms=159 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=1 footprint_bytes=5878650328
+route-cache refined layer=47 experts=[103, 116, 430, 197, 451, 450, 164, 347, 296, 245]
+route-cache attempt=49 elapsed_ms=158 first_layer_routes=Some([411, 334, 286, 152, 106, 291, 421, 304, 331, 226]) miss_status=0 footprint_bytes=5889988056
+all-hit target committed token 1; greedy next token=17
+qwen38_gpu_profile dispatches=3107 buffers=63 gpu_own_ms=157.010 gpu_span_ms=Some(157.0918750076089) gpu_gap_ms=Some(0.08145827450789511) wait_ms=22.831
+T7c2 dispatch_cap=50 elapsed_ms=158.336 footprint_bytes=5900309976 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=32 gpu_own_ms=157.790 gpu_span_ms=Some(157.8260000096634) gpu_gap_ms=Some(0.03554165596142411) wait_ms=42.691
+T7c2 dispatch_cap=100 elapsed_ms=159.169 footprint_bytes=5908829656 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=13 gpu_own_ms=156.605 gpu_span_ms=Some(156.61270833516028) gpu_gap_ms=Some(0.008083341526798904) wait_ms=107.112
+T7c2 dispatch_cap=250 elapsed_ms=158.065 footprint_bytes=5917349336 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=7 gpu_own_ms=156.353 gpu_span_ms=Some(156.36875000200234) gpu_gap_ms=Some(0.01604165299795568) wait_ms=155.856
+T7c2 dispatch_cap=500 elapsed_ms=157.816 footprint_bytes=5925918192 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=32 gpu_own_ms=157.222 gpu_span_ms=Some(157.25737500179093) gpu_gap_ms=Some(0.03516663855407387) wait_ms=42.417
+T7c2 dispatch_cap=100 elapsed_ms=158.492 footprint_bytes=5934175728 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=7 gpu_own_ms=157.002 gpu_span_ms=Some(157.01449998596217) gpu_gap_ms=Some(0.01295832043979317) wait_ms=156.735
+T7c2 dispatch_cap=500 elapsed_ms=158.588 footprint_bytes=5942384112 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=63 gpu_own_ms=157.226 gpu_span_ms=Some(157.28437500365544) gpu_gap_ms=Some(0.05816671182401478) wait_ms=22.676
+T7c2 dispatch_cap=50 elapsed_ms=158.325 footprint_bytes=5950625264 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=13 gpu_own_ms=157.133 gpu_span_ms=Some(157.14441666204948) gpu_gap_ms=Some(0.010958319762721658) wait_ms=107.392
+T7c2 dispatch_cap=250 elapsed_ms=158.427 footprint_bytes=5958489608 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=7 gpu_own_ms=156.816 gpu_span_ms=Some(156.82591666700318) gpu_gap_ms=Some(0.009875016985461116) wait_ms=156.365
+T7c2 dispatch_cap=500 elapsed_ms=158.253 footprint_bytes=5967058440 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=13 gpu_own_ms=156.744 gpu_span_ms=Some(156.75620833644643) gpu_gap_ms=Some(0.012333315680734813) wait_ms=107.054
+T7c2 dispatch_cap=250 elapsed_ms=158.234 footprint_bytes=5975299592 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=32 gpu_own_ms=157.687 gpu_span_ms=Some(157.75099999154918) gpu_gap_ms=Some(0.06437502452172339) wait_ms=42.643
+T7c2 dispatch_cap=100 elapsed_ms=159.174 footprint_bytes=5983524360 cache_generation=49
+qwen38_gpu_profile dispatches=3107 buffers=63 gpu_own_ms=157.345 gpu_span_ms=Some(157.4280000058934) gpu_gap_ms=Some(0.08275004802271724) wait_ms=22.706
+T7c2 dispatch_cap=50 elapsed_ms=158.439 footprint_bytes=5991077384 cache_generation=49
+T7c2 summary dispatch_cap=50 median_ms=158.336 min_ms=158.325 max_ms=158.439
+T7c2 summary dispatch_cap=100 median_ms=159.169 min_ms=158.492 max_ms=159.174
+T7c2 summary dispatch_cap=250 median_ms=158.234 min_ms=158.065 max_ms=158.427
+T7c2 summary dispatch_cap=500 median_ms=158.253 min_ms=157.816 max_ms=158.588
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 21.68s
+
+       22.54 real         8.91 user         3.21 sys
+          6068551680  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2209678  page reclaims
+                   3  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+                  77  voluntary context switches
+               16823  involuntary context switches
+           887949011  instructions retired
+           259645836  cycles elapsed
+            46596696  peak memory footprint

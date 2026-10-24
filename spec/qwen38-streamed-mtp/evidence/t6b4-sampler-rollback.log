@@ -1,0 +1,55 @@
+T6b4 — transactional Qwen sampler state for verify_round
+Date: 2026-10-24
+GPU/model loaded: no (CPU-only sampling controller tests)
+Code commit: 8bfac50a
+
+Focused suite
+-------------
+$ CARGO_TARGET_DIR=/tmp/kaplumba-qwen38-target cargo test -p kaplumba-engine \
+    --test qwen38_sampling -- --nocapture
+running 23 tests
+...
+test sampled_cancellation_keeps_exact_prefix_and_rng_at_every_boundary ... ok
+test sampled_verify_round_error_restores_entry_rng_and_history ... ok
+test sampled_verify_round_checkpoint_restore_retries_identically ... ok
+test greedy_eos_after_each_accepted_prefix_stops_before_later_rows ... ok
+...
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;
+
+Mutation proof
+--------------
+Temporarily removed `self.restore(checkpoint)` from the `result.is_err()` branch
+in `crates/engine/src/qwen38/sampling.rs`.
+
+$ CARGO_TARGET_DIR=/tmp/kaplumba-qwen38-target cargo test -p kaplumba-engine \
+    --test qwen38_sampling \
+    sampled_verify_round_error_restores_entry_rng_and_history -- --exact --nocapture
+
+Observed failure:
+thread 'sampled_verify_round_error_restores_entry_rng_and_history' panicked at
+crates/engine/tests/qwen38_sampling.rs:620:13:
+assertion `left == right` failed
+  left: 1051031451
+ right: 1049625915
+test result: FAILED. 0 passed; 1 failed; 22 filtered out
+
+This was the next-RNG comparison after a sampled proposal draw before a malformed
+target row returned Err. Restored the error restore and reran the dedicated test:
+1 passed, 0 failed. Then reran the full sampling suite: 23 passed, 0 failed.
+
+Formatting
+----------
+$ rustfmt crates/engine/src/qwen38/sampling.rs \
+    crates/engine/tests/qwen38_sampling.rs
+$ rustfmt --check crates/engine/src/qwen38/sampling.rs \
+    crates/engine/tests/qwen38_sampling.rs
+Passed after formatting. Rustfmt normalized pre-existing import/assert layout in
+these same files along with the new code.
+
+Semantics
+---------
+Cancellation, EOS, and length are successful terminal outcomes and retain the
+verified prefix and RNG state. Any Result::Err restores round-entry RNG and
+history because no partial QwenVerifiedRound is returned. This does not prove
+target/MTP GPU-state rollback or request snapshot cleanup; those remain open
+until a runtime owner is integrated.
