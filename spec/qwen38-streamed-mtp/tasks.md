@@ -1,9 +1,8 @@
 # Task ledger: Qwen38 streamed native MTP
 
-Current authorization: implementation scope is authorized, but this session's
-implementation goal remains paused. The 2026-10-24 refinement is documentation
-only. The pinned snapshot is verified (D2 complete); open T tasks are future
-implementation work, not evidence that acceptance has passed.
+Current authorization: implementation resumed at the user's latest request.
+The pinned snapshot is verified (D2 complete); open T tasks remain required
+implementation work, and neither speed floor nor no-loss criterion has passed.
 
 After every task: run its focused checks and relevant regressions, deliberately
 sabotage the actual branch before claiming test coverage, restore it, immediately
@@ -2521,21 +2520,33 @@ recorded and do not satisfy the feature's acceptance.
     Depends on D2/T5b0/T7a. Metadata inventory can proceed during diagnosis;
     promotion waits for the dated correctness gates. Commit: pending.
 
-- [ ] **T5b5d — Restore the GDN regression build and qualify stride semantics.**
+- [x] **T5b5d — Restore the GDN regression build and qualify stride semantics.**
   - Files: `crates/kernels/src/qwen38.rs`, `crates/engine/tests/qwen38_gdn_metal.rs`.
   - Intent: reconcile the new `qk_stride`/`value_stride` API with all callers;
     keep tight-row semantics explicit and validate the actual interleaved
     Q/K/V layout before trusting the dirty GDN integration.
   - Verify: the review command in `evidence/spec-review-20261024-tests.log`
-    currently exits 101 with six E0061 errors. Require it to compile/run;
-    compare tight/default and interleaved strides against repeated steps at
-    1/2/19/64 and admitted boundary/tail rows, reset and nonzero continuation,
-    nonzero Q/K/V/a/b/A_log/dt/state offsets and guard canaries. Reject short,
-    overlapping/invalid stride extents and overflow before encoding. A wrong
-    row stride and doubled coefficient offset must each fail diagnostically.
-    Keep larger-than-workspace chunks subdivided. Commit: pending.
+    initially exited 101 with six E0061 errors; all sequence callers now state
+    tight stride explicitly. Compare tight rows (1/2/4/511/512) and true packed
+    Q/K/V rows at (1/2/19) against repeated single-step execution; cover nonzero
+    recurrent state and input/A_log/dt offsets, output/state/input canaries,
+    short strides and usize::MAX overflow. Confirm a wrong encoded row stride
+    fails at row 1 and a dropped A_log offset fails at row 0; restore both.
+    Keep larger-than-workspace chunks subdivided.
+  - Outcome: the initial compile failure is fixed. `qk_stride`/`value_stride`
+    now reject overlapping rows; the accessed extent uses checked multiply and
+    checked add. Fixed a latent one-token defect: `checked_elements(tokens - 1,
+    stride)` rejected `tokens == 1` as a zero dimension. The padded QKV test
+    checks a single token, two rows, and 19 rows with distinct inputs.
+  - Tests: `cargo test -p kaplumba-engine --test qwen38_gdn_metal` passes
+    11/11. A wrong geometry stride failed with an output mismatch at `tokens=2`;
+    a zeroed A_log offset failed at `tokens=1`. Restoring both passed 11/11.
+    Evidence: `evidence/t5b5d-stride-sabotage.md`. `git diff --check` passed.
+    No model was loaded; no connected layer/prompt or performance acceptance
+    is claimed.
+  - Commit: `49749912` (`spec(qwen38): T5b5d qualify GDN strides`).
 
-- [ ] **T5b5e — Fail closed on invalid router rows and expert IDs.**
+- [x] **T5b5e — Fail closed on invalid router rows and expert IDs.**
   - Files: `crates/kernels/src/qwen38_moe.metal`, `qwen38.rs`, routing tests;
     `crates/cli/src/qwen.rs` native-ID validation before host expert reads.
   - Intent: reject NaN/Inf/invalid normalization before top-k uses an invalid
@@ -2546,9 +2557,26 @@ recorded and do not satisfy the feature's acceptance.
     only a later row corrupt. Reject `u32::MAX`/512 before host I/O; no partial
     output/prefix is committed. Mutate the error guard and observe the
     dedicated failure-status assertion (use GPU validation where supported).
-    Depends on T5b5d. Commit: pending.
+    Depends on T5b5d.
+  - Outcome: serial top-k now scans for non-finite FP16 logits before softmax;
+    corrupt rows receive `u32::MAX` IDs and zero route weights and return before
+    the logits-indexing pass. Batched top-k applies the same row-local guard.
+    Existing checked slot mapping turns the sentinel into a miss without
+    dereferencing it. `ensure_cached_experts` validates every trace ID against
+    `num_experts` before reads, tracker changes or cache mutation; the numerical
+    error names layer/ID and cannot be retried as a cache miss.
+  - Tests: `cargo test -p kaplumba-engine --test qwen38_moe_metal` passes 5/5,
+    covering finite/tie cases, serial NaN/+Inf/-Inf, all -Inf, and a corrupt
+    later batched row for NaN/+Inf/-Inf. The checked map sets its miss bit and
+    returns sentinel slots. `cargo test -p kaplumba-cli router_id_validation_tests`
+    passes 2/2, accepting ID 511 and rejecting 512/`u32::MAX` on a later layer.
+    A guard sabotage changed the range check to `if false`; the negative test
+    failed with `invalid route must be rejected`, then passed after restore.
+    Full GDN suite remains 11/11. Evidence:
+    `evidence/t5b5e-router-safety.md`.
+  - Commit: `ef2c226e` (`spec(qwen38): T5b5e guard invalid router rows`).
 
-- [ ] **T5b5f — Locate the first divergence in the current chunk path.**
+- [x] **T5b5f — Locate the first divergence in the current chunk path.**
   - Files: focused connected tests/evidence using `crates/cli/src/qwen.rs`,
     `qwen38/serial_executor.rs`, and existing component trace facilities.
   - Intent: freeze serial and dirty-source identities; compare embeddings in
@@ -2563,7 +2591,103 @@ recorded and do not satisfy the feature's acceptance.
     correct. The repair task owns mutation sensitivity and rerun; T5b9c/T5b11
     own 64+1 repaired chunk agreement. Diagnostic readbacks stay out of normal
     execution. Depends on T5b5e.
+  - Initial integrated smoke: the pinned checkpoint completed 19 formatted
+    prompt tokens and 8 greedy MTP tokens after the stride/router guards, with
+    no NaN sentinel; short-run metrics were 8.408 pp/s and 1.159 decode tok/s.
+    This does not reproduce the historical layer-2 failure or provide any
+    serial-vs-chunk stage comparison. Follow-up serial/MTP traces of the shared
+    first token show identical pre-layer state and identical layer-0 GDN output.
+    Serial then reports repeated cache misses while its next retry starts with
+    the already-mutated recurrent state; MTP retries start from the same saved
+    state. The serial layout has no rollback slab (`include_mtp=false`), so its
+    CLI skips checkpointing. This reproducibly links the greedy mismatch to the
+    missing serial route-miss rollback; T5b5g owns the bounded repair. Evidence:
+    `evidence/t5b5f-cli-parity.md`, `evidence/t5b5f-layer-pre-serial.log`, and
+    `evidence/t5b5f-layer-pre-mtp.log`. T5b5f closes at this reproduced failure
+    boundary; it does not establish overall parity or correctness. A separate
+    same-mode rerun also changed prompt-terminal layer-1 PLE history. A
+    diagnostic barrier after every PLE row made two serial runs' complete PLE
+    history hashes identical, confirming a reused host-uploaded input-buffer
+    race. T5b5h owns the row-isolated staging repair; the exactness investigation
+    remains open until it is qualified. Evidence: `evidence/t5b5g-state-serial.log`,
+    `evidence/t5b5g-state-serial-repeat.log`, and
+    `evidence/t5b5h-row-sync-a.log` / `evidence/t5b5h-row-sync-b.log`.
+    After PLE lane isolation, a QSA row-completion diagnostic changed
+    prompt-terminal target KV and pooled-index hashes while raw index rows
+    stayed fixed. `qsa_executor.rs` host-writes query/past/block positions into
+    shared scalar buffers once per row; isolate those positions before claiming
+    target-state parity. T5b5i owns the repair. Evidence:
+    `evidence/t5b5i-qsa-nosync-a.log`, `evidence/t5b5i-qsa-sync-a.log`.
     Commit: pending.
+
+- [ ] **T5b5g — Restore serial mutable state across streamed-expert retries.**
+  - Files: `crates/engine/src/qwen38/state_layout.rs`, its layout tests,
+    `crates/cli/src/qwen.rs`, focused retry/checkpoint tests and evidence.
+  - Intent: reserve the fixed-size mutable rollback slab in serial and MTP
+    layouts. Capture once before a token's first target execution; after every
+    RouteMiss, load the newly required experts and restore that original
+    snapshot before retry. A layout that cannot admit rollback must fail before
+    emitting output; it must never retry from partially advanced model state.
+  - Verify: assert layout byte accounting in serial/MTP modes; use a route-miss
+    fixture with nonzero GDN, convolution, PLE and n-gram state to show every
+    retry begins bit-identically at the same boundary; mutate/remove restore and
+    confirm the test fails diagnostically. Re-run the pinned CLI serial/MTP
+    greedy comparison and require identical IDs at every emitted position.
+    Compare post-token target logits after T5b5h removes prefill PLE variance.
+    Measure the added footprint against 18 GiB. Depends on
+    T5b5f/R4/R5. Commit: pending.
+  - Progress: after T5b5h/i, two repeated serial runs and one MTP run on the
+    same 19-token prompt produced identical step-1 target-logit bits and
+    greedy IDs (`17 248046 198`). Serial/MTP layer-3 target KV and QSA raw/
+    pooled-index hashes matched. Measured process footprints were
+    17,689,557,320 B, 17,903,057,440 B and 18,489,261,176 B, all below the
+    19,327,352,832-B guard. The prior serial/MTP mismatch and the corrected
+    IDs are preserved in the T5b5f/T5b5i logs. The dedicated injected
+    RouteMiss + restore-removal fixture is still missing, so this task is not
+    closed. See `evidence/t5b5i-fixed-serial-a.log`,
+    `evidence/t5b5i-fixed-serial-b.log`, and `evidence/t5b5i-fixed-mtp.log`.
+
+- [ ] **T5b5h — Isolate per-row PLE input staging in chunked prefill.**
+  - Files: `crates/engine/src/qwen38/workspace.rs`, `ple_executor.rs`,
+    `crates/cli/src/qwen.rs`, workspace/PLE tests and evidence.
+  - Intent: reserve four fixed PLE input staging buffers per row for the maximum
+    64-token prefill chunk (`packed`, `heads`, `bias`, `row_map`). Keep the
+    single-row decode buffers and reuse GPU output scratch only after in-queue
+    consumers have finished. Remove the diagnostic row barrier from production.
+  - Verify: repeated same-binary pinned runs must produce identical PLE history,
+    serial/MTP prefill state and greedy target IDs; compare each lane against
+    the serial one-row PLE path. Deliberately alias all row inputs back to one
+    lane and require the state test to fail. Record the fixed scratch increase
+    and confirm it fits the admission/18 GiB budget without row-by-context
+    storage. Depends on T5b5f/R3/R8. Commit: pending.
+  - Progress: fixed 64-row lane table and host staging buffers are in place.
+    Repeated pinned runs now produce identical layer-1 PLE-history hashes in
+    serial and MTP; deliberate lane aliasing made the workspace test fail with
+    `row input lane 0 aliases`. PLE and workspace suites pass 1/1 and 9/9.
+    A multi-row PLE-vs-independent one-row fixture and full scratch/admission
+    ledger check remain open. See `evidence/t5b5h-row-lanes-serial.log`,
+    `evidence/t5b5h-row-lanes-serial-repeat.log`, and
+    `evidence/t5b5h-row-lanes-mtp.log`.
+
+- [ ] **T5b5i — Isolate per-row QSA position staging in chunked prefill.**
+  - Files: `crates/engine/src/qwen38/workspace.rs`, `qsa_executor.rs`,
+    `crates/cli/src/qwen.rs`, workspace/QSA tests and evidence.
+  - Intent: reserve row-specific query, past, and block position scalars for
+    each of the fixed 64 prefill rows. Bind the row lane for prompt prefill and
+    keep the existing scalar buffers for single-row decode/MTP calls.
+  - Verify: compare per-row target KV, raw/pooled index state and outputs to
+    committed one-row QSA execution at block edges and tails; repeat same-mode
+    prompt runs; force row-lane aliasing and require the workspace/QSA test to
+    fail. No row-by-context scratch. Depends on T5b5f/T5b5h/R3/R8. Commit:
+    pending.
+  - Progress: fixed 64-row query/past/block-position lanes are in place. A
+    deliberate QSA lane alias made the workspace test fail with
+    `QSA position lane 0 aliases`; the checkpoint-backed layer-3 QSA branch
+    passes with a row lane. Repeated serial/MTP prompt runs now have identical
+    layer-3 target KV, raw-index and pooled-index hashes. Exact multi-row
+    comparison against independent committed one-row QSA states remains open.
+    See `evidence/t5b5i-fixed-serial-a.log`, `-serial-b.log`, `-mtp.log`, and
+    `evidence/t5b5i-qsa-sync-a.log` / `-qsa-nosync-a.log`.
 
 - [ ] **T5b5b — Characterize one large-row K4 projection before integration.**
   - Files: focused checkpoint-backed projection test, feasibility evidence.
@@ -3350,6 +3474,39 @@ recorded and do not satisfy the feature's acceptance.
     history or saved q and observe a diagnosable mismatch. Existing CPU
     verify_round interleaves draw/accept and does not exercise the CLI's
     pre-drafted chain. Depends on T6c/T6b4a. Commit: pending.
+  - Progress: added a history-only draft checkpoint. Each sampled proposal is
+    appended to the hypothetical prefix before producing the next row; the
+    prefix is restored before target verification while proposal RNG draws stay
+    consumed. A depth-2 CPU test proves later q changes, committed history is
+    restored, and the next random draw matches a control with the same number
+    of consumed draws. With append deliberately disabled, the test failed at
+    `later proposal q must include the earlier hypothetical token`; restoring
+    the implementation made it pass. `qwen38_sampling` passes 24/24 and CLI
+    router validation passes 2/2. A seeded live sampled 8-token request ran to
+    completion at 1.504 tok/s, but accepted zero drafts in all 7 rounds; this
+    is a wiring smoke only, not sampled-law or performance acceptance. Evidence:
+    `evidence/t6c4-live-sampled-after-fix.log`. Depths 3/4, EOS/error/retry
+    cleanup and multi-seed runtime distribution checks remain open.
+
+- [x] **T6c4a — Condition each draft row on earlier hypothetical proposals.**
+  - Files: `crates/cli/src/qwen.rs`, `qwen38/sampling.rs`,
+    `tests/qwen38_sampling.rs`.
+  - Intent: preserve causal presence/repetition history across draft rows while
+    restoring committed history before verification and retaining proposal RNG
+    advancement.
+  - Verify: a two-row q-law test, prefix restoration, RNG continuity and an
+    active append sabotage must fail diagnostically. Depends on T6c4. Commit:
+    `5f423d12`.
+  - Outcome: the CLI now adds each generated draft to temporary penalty history
+    before producing the next proposal row, then restores the committed history
+    before verification while leaving proposal RNG draws consumed. Draft-loop
+    encoder/logit-buffer failures also flow through history cleanup.
+  - Verify: `cargo test -p kaplumba-engine --test qwen38_sampling` passed 24/24;
+    CLI router validation passed 2/2; a seeded live sampled request completed
+    8 tokens. Disabling draft-history append made the new depth-2 test fail with
+    `later proposal q must include the earlier hypothetical token`; restored
+    code passed. The live request accepted 0/7 drafts and is only a wiring
+    smoke, not a statistical law or speed result.
 
 ## T7 — Decide which costs must move
 
@@ -3526,6 +3683,17 @@ recorded and do not satisfy the feature's acceptance.
     merely having some cached experts is insufficient. Compare complete
     request/chunk times with GPU timestamps; CPU encode duration alone cannot
     establish saved compute. Depends on T8c/T5b5e. Commit: pending.
+  - Progress: same 23-token prompt measured 12-token serial and MTP decode at
+    1.496 and 1.442 tok/s. MTP rejected all 12 drafts and each correction
+    triggered multiple route-miss retries; a separate 8-token sampled run also
+    accepted zero drafts. This exposes a current full-token replay cost but
+    does not prove it explains all of the slowdown. Test an exact pause/resume
+    from the earliest missed layer only if it can preserve the already-correct
+    prefix, per-layer mutable state, and fit the same memory limit; compare
+    full request time with the synchronous replay control before retaining it.
+    Evidence: `evidence/t5b5i-postfix-12tok-serial.log`,
+    `evidence/t5b5i-postfix-12tok-mtp.log`, and
+    `evidence/t6c4-live-sampled-after-fix.log`.
 
 - [ ] **T8d2 — Bind actual cache/workspace/I/O allocations to admission.**
   - Files: `crates/cli/src/qwen.rs`, `qwen38/budget.rs`, bank/workspace/cache
@@ -3780,7 +3948,12 @@ recorded and do not satisfy the feature's acceptance.
     context limits override min_depth, including 0/1/2 remaining and min_depth>1;
     the review's minimal CPU probe confirms the current bound violation for
     min_depth=2/remaining=2. Test malformed config and actual-path mutation.
-    Depends on T9d0/T8d/T9a3/T9b/T9c/T7b. Commit: pending.
+    Latest live CLI evidence: a 12-token greedy MTP request rejected the first
+    draft in all 12 observed rounds and measured 1.442 tok/s. This is diagnostic
+    only (not the frozen workload); it confirms that proposal count cannot be
+    used as expected yield. T6c4's causal proposal-law repair and actual
+    acceptance distribution must be qualified before depth tuning. Depends on
+    T6c4/T9d0/T8d/T9a3/T9b/T9c/T7b. Commit: pending.
 
 - [x] **T9d0 — Add an acceptance-EMA depth heuristic (historical component).**
   - Files: `crates/engine/src/qwen38/speculative.rs`, `crates/engine/tests/qwen38_speculative.rs`.
