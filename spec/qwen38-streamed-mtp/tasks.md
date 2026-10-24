@@ -31,7 +31,8 @@ recorded and do not satisfy the feature's acceptance.
     mappings, evidence/fences/arithmetic and whitespace. Product diff hashes
     in both checkouts stayed unchanged. No model/throughput/peak/mutation
     qualification is claimed. T9b/T9c/T9d remain open.
-  - Commit: recorded by the immediate ledger follow-up.
+  - Commit: `b9372700` (`docs(spec/qwen38-streamed-mtp): D1r3 refine gates`);
+    this immediate ledger follow-up records its identity.
 
 - [x] **D1r2 — Refine feasibility gates and the next-agent handover.**
   - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`,

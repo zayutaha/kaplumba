@@ -5311,5 +5311,6 @@ requirement mappings, reopened T9b/T9c/T9d statuses, Markdown fences, three
 evidence files, six archived E0061 diagnostics and byte arithmetic validated.
 `git diff --check -- spec/qwen38-streamed-mtp` passed. The two product-diff
 fingerprints above were rechecked and identical. No product changes were
-introduced or pre-existing changes reverted. Commit identity is recorded by
-the immediate D1r3 ledger follow-up.
+introduced or pre-existing changes reverted. Documentation/evidence commit:
+`b9372700` (`docs(spec/qwen38-streamed-mtp): D1r3 refine gates`); this immediate
+ledger follow-up records its identity.
