@@ -5029,3 +5029,4 @@ the relevant T tasks must add exact executable commands as they land.
   documents present in the main project; no registered temporary worktree with
   an extant spec directory; `git diff --check`. These are documentation/location
   checks, not product test-coverage or runtime acceptance evidence.
+- Main-project documentation/evidence publication commit: `0c5e01c6`.

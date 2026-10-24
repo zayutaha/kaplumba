@@ -31,7 +31,8 @@ recorded and do not satisfy the feature's acceptance.
     worktrees now live under `.worktrees/`; no registered temporary worktree
     retains an existing spec directory. `git diff --check` passed. Product
     code and unrelated dirty files were not changed; no runtime tests were run.
-  - Commit: pending documentation commit (record hash immediately afterward).
+  - Commit: `0c5e01c6` (`spec/qwen38-streamed-mtp: D1r2 refine and publish handover`)
+    in the main project; the ledger follow-up records this hash.
 
 - [x] **D1r — Review and reconcile the active implementation handoff.**
   - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`.
