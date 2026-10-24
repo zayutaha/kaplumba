@@ -5477,3 +5477,166 @@ ledger follow-up records its identity.
   integration, depth-2 history/RNG test, T5b5f–T5b5i evidence logs, and the
   current T6c4/T8d1 progress record. Full T6c4 and all speed acceptance remain
   open.
+
+### Current 8k prefill baseline (2026-10-24)
+
+- Ran the frozen explanatory-prose 8,192-token prompt directly through the
+  current release binary (SHA-256 `5c9e6ec4224a816611fed80fa35d55ff11a3c26b898fa2caa28a7bfcbfa6ed5d`):
+  ```bash
+  /usr/bin/time -l ./target/release/kaplumba --backend qwen \
+    --model "$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4" \
+    --prompt-file spec/qwen38-streamed-mtp/evidence/fixtures/prompts/explanatory-prose-8192.txt \
+    --max-new-tokens 1 --temperature 0 --metrics
+  ```
+- Completed 128 chunks of 64 prompt rows. `ttft_ms=2,549,490`,
+  `prefill_tok_s=3.213`, one generated token. This is ~155.6x below the
+  500 tok/s floor. The one-token decode metric is not a sustained decode result.
+- `/usr/bin/time -l`: `peak memory footprint=18,059,638,584 B` (16.82 GiB),
+  `swaps=0`; below the active 18-GiB guard (`19,327,352,832 B`).
+- Final chunk CPU-encode timing was ~18.0 s attention and 4.3–4.6 s MoE for
+  64 rows. Per-layer instrumentation reports layer-3 QSA around 1.44 s; expert
+  fills are usually 2–30 ms and cannot account for the gap. These are wall/CPU
+  encode measurements, not isolated GPU kernel attribution. The next
+  performance probe is multi-row Q/K/V/index projection plus connected QSA
+  state/output parity; do not infer an end-to-end gain before timing it.
+- Raw full output (including prompt tokens, per-layer cache fills, chunk
+  timings, final metrics and OS footprint):
+  `evidence/t10b-current-8k-explanatory.log` (574,131 bytes). This cell is a
+  failed baseline and does not qualify the remaining 8k/16k matrix.
+
+### T5b5b — Large-row generic MRHS rejection (2026-10-24)
+
+- Extended `actual_qwen_k2_k4_mrhs_baseline_compares_serial_projection_rows`
+  in `crates/engine/tests/qwen38_moe_exl3.rs` to include 128 distinct rows for
+  real layer-0 routed K2 gate/down and shared K4 gate/down projections.
+- The candidate output passes the test's scalar-reference tolerance but is not
+  bitwise equal to repeated serial projection for almost all outputs (only
+  1–3/128 row outputs equal per projection). It cannot be used for an exact
+  target path; no production dispatch was changed.
+- A/B medians (GPU timing, serial vs generic MRHS): K2 gate 9.495/0.361 ms;
+  K2 down 19.900/0.398 ms; shared K4 gate 8.777/0.336 ms; shared K4 down
+  18.920/0.516 ms. The serial ranges are broad (e.g. K4 gate 5.923–24.632 ms),
+  so the speed ratios are diagnostic, not stable acceptance numbers. Generic
+  MRHS uses 3 dispatches versus 384 serial dispatches at 128 rows.
+- Reproduction command:
+  ```bash
+  KAPLUMBA_QWEN38_MODEL_DIR="$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4" \
+    CARGO_TARGET_DIR=/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38-target \
+    cargo test -p kaplumba-engine --test qwen38_moe_exl3 \
+    actual_qwen_k2_k4_mrhs_baseline_compares_serial_projection_rows -- --exact --nocapture
+  ```
+- Full output is in `evidence/t5b5b-k4-128-mrhs.log`. This completes T5b5b as a
+  negative candidate characterization only. It does not qualify an exact
+  large-row projection, full prefill, or any end-to-end speed requirement.
+
+### T5b9a1 — Fail closed on oversized active route unions (2026-10-24)
+
+- The CLI's per-layer expert bank is bounded at 160 slots. A 64-row chunk can
+  request up to 640 route IDs (top-10 for each row); loading an expert while all
+  cached experts are in the active set previously fell back to evicting slot 0,
+  even if the current chunk still needed that expert. The remapped route could
+  then retain a sticky miss while prefill continued toward compute.
+- Added a pre-I/O unique-route-union capacity check and removed the active-slot
+  eviction fallback. A layer with >160 unique active expert IDs now fails
+  closed, before any route-driven reads or slot writes. This is a safety step;
+  exact capacity-aware subdivision is still required for complete inference.
+- Added the 160/161 boundary test. Focused CLI tests passed 3/3. Sabotaging
+  `active.len() > capacity` to `false` produced the expected failure:
+  `over-capacity live route union must fail closed`. Restored code passed 3/3.
+- Exact route-map recheck after remap was added in the current worktree but is
+  inside the larger uncommitted `execute_prefill_chunk` insertion; it is not
+  represented in the focused safety commit yet. Do not claim that change as
+  committed until that function is qualified and committed.
+- T5b9a1 remains open: the guard avoids incorrect output but reports an
+  admission error instead of subdividing the chunk. Capacity-aware route
+  grouping, inverse scatter, and in-flight slot pinning remain necessary.
+
+### T5b7 QSA HC prefill integration progress (2026-10-24)
+
+- `execute_prefill_chunk` now packs each post-PLE stream row into fixed-size
+  QSA HC scratch, runs the row-independent HC read/collapse kernels over the
+  chunk, and feeds each row's normalized streams and F16 mixed hidden value to
+  the existing causal QSA branch. Q/K/V/index projections, per-row positions,
+  sparse key availability, and persistent writes remain serial/causal.
+- Inspection found that the working prefill function first applied PLE to all
+  rows, copied those rows back, then applied `PleResidual` again in its per-row
+  layer-operation loop. The QSA branch now consumes the already-updated row
+  and skips that second application. This matches `Qwen38LayerExecutionPlan`
+  order (`PleResidual` before `QsaBranch`) and the serial executor's one-pass
+  behavior; broader chunk PLE exactness remains open under T5b8a/T5b8.
+- `qwen38_hyper_connection::batched_hyper_connection_matches_serial_execution_bitwise`
+  passes at 1, 2, 4 and 64 rows for all six HC operations. The checkpoint-backed
+  `actual_qwen_layer3_qsa_checkpoint_sparse_attention_branch` test passes the
+  new connected precomputed-HC entry point at prefix position 2052: batched and
+  serial HC norm/mixed-hidden tensors are exact, QSA residual output and
+  selection metadata match, and the post-branch KV key/value row plus complete
+  raw/pooled index state match the serial state. Active mutation replacing the
+  collapse gate input with normalized streams failed with
+  `checkpoint HC collapse parity`; restored code passed. Test command:
+  ```bash
+  KAPLUMBA_QWEN38_MODEL_DIR="$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4" \
+    CARGO_TARGET_DIR=/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38-target \
+    cargo test -p kaplumba-engine --test qwen38_moe_exl3 \
+    actual_qwen_layer3_qsa_checkpoint_sparse_attention_branch -- --exact --nocapture
+  ```
+- Integrated one-token CLI/MTP smoke on 19 rendered input tokens completed all
+  48 layers without a QSA/PLE failure: `ttft_ms=2180.127`,
+  `prefill_tok_s=8.715`, `decode_tok_s=1.125`,
+  `/usr/bin/time -l peak memory footprint=17,898,158,192 B` (about 16.67 GiB),
+  and zero swaps. This run is not an A/B comparison, quality proof, sustained
+  decode measurement or acceptance cell; it is far below the 500 tok/s prefill
+  and 35 tok/s decode floors. The 8k baseline remains 3.213 tok/s.
+- No isolated connected-layer timing was collected, so the HC batching gain is
+  not quantified. The short CLI rate is noisy and unlike the 8k baseline; do
+  not claim a speedup. T5b7 remains open for 64-row checkpoint causal state
+  parity, chunk-edge/future-key exclusion, exact ownership/offset checks,
+  connected timing and the required context/mode matrix. Source changes remain
+  part of the larger uncommitted `execute_prefill_chunk` WIP and have no task
+  commit yet.
+
+### T8d1a — Bound streamed refill to the first cache miss (2026-10-24)
+
+- Serial `execute_token` encodes the remainder of the layer stack after a
+  sticky route miss; it returns `RouteMiss` only after the command completes.
+  Therefore downstream trace IDs are present but depend on activations
+  produced with an invalid/missing expert slot. Initial suspicion that zeroed
+  rows represented unvisited layers was incorrect; a separate trace-progress
+  buffer experiment was discarded without retaining any source changes.
+- Added `trusted_route_prefix_len`. `ensure_cached_experts` still validates
+  every route ID in the trace for sentinels/out-of-range values, then applies
+  capacity admission, file reads, hit accounting and slot changes only up to
+  the first layer with an uncached selected expert. The miss layer's full
+  top-k set is trustworthy because all preceding layers were cache hits.
+- `cargo test -p kaplumba-cli router_id_validation_tests -- --nocapture` passed
+  4/4. Cases cover first miss at layer 1, all hits, a trace ending at that
+  layer, invalid IDs and cache capacity. Mutation that returned all layers
+  instead of truncating failed with `left: 4, right: 2`; restored code passed
+  all four. A first attempted `--exact` command selected zero tests and is
+  discarded as evidence.
+- Direct 33-prompt/64-output greedy MTP integration command (model loaded
+  directly, one process):
+  ```bash
+  /usr/bin/time -l ./target/release/kaplumba --backend qwen \
+    --model "$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4" \
+    --prompt 'Write a detailed explanation of why the sky appears blue. Use five short paragraphs and finish the complete explanation.' \
+    --max-new-tokens 64 --temperature 0 --mtp --metrics
+  ```
+  Result: 64 tokens, 1.375 decode tok/s, 10.554 prefill tok/s, TTFT 3126.716
+  ms, `/usr/bin/time -l peak memory footprint=18,466,176,000 B` (~17.20 GiB),
+  zero swaps. The process remained below 18 GiB, but with little margin. There
+  were 178 RouteMiss events, 55 zero-acceptance rounds and 4 rounds with one
+  accepted token. It is below the 35 tok/s floor, and route-prefix filtering
+  alone does not produce a meaningful rate improvement. No stable interleaved
+  A/B or exact serial-vs-MTP completion proof is claimed. Raw output:
+  `evidence/t5b7-trusted-route-prefix-decode.log`.
+- Earlier 64-token runs are kept as failed/noisy observations:
+  `evidence/t5b7-qsa-sustained-decode.log` (1.401 tok/s, 64 tokens, 19.255
+  GB footprint) and `evidence/t5b7-route-trace-progress-decode.log` (1.289
+  tok/s, 64 tokens, 18.533 GB footprint). The rate spread is not a reliable
+  performance comparison. Other failed smoke:
+  `evidence/t5b7-qsa-19-token-decode-smoke.log` stopped at EOS after 11 tokens
+  and is not sustained-decode evidence.
+- T8d1a code, tests, plan/task update and raw runs are in commit `42b9e034`
+  (`spec(qwen38-streamed-mtp): T8d1a bound route retry refill`). Only the
+  selected cache-refill hunks from the otherwise dirty CLI source were staged;
+  the larger prefill/MTP integration WIP remains unstaged.

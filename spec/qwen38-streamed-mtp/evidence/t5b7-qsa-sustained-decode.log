@@ -1,0 +1,723 @@
+preparing Qwen3.8-Flash-Next resident target ...
+[prompt_tokens]: [248045, 846, 198, 7734, 264, 11346, 15673, 314, 3069, 279, 12515, 7701, 6105, 13, 5272, 4097, 2716, 41228, 321, 6052, 279, 4434, 15673, 13, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271]
+[expert_store] opened: true
+loaded in 9711 ms
+[layer 0 attn] elapsed=5.39ms is_gdn=true
+[ensure_cached_experts] updated 130 slots in-place in 38.7 ms (read: 38.7 ms)
+[layer 0] p1_route=547.24ms p2_miss=50.72ms (had_miss=true) p3_compute=0.17ms
+[layer 1 attn] elapsed=57.70ms is_gdn=true
+[ensure_cached_experts] updated 95 slots in-place in 30.7 ms (read: 30.7 ms)
+[layer 1] p1_route=20.14ms p2_miss=36.16ms (had_miss=true) p3_compute=0.10ms
+[layer 2 attn] elapsed=0.19ms is_gdn=true
+[ensure_cached_experts] updated 81 slots in-place in 21.8 ms (read: 21.8 ms)
+[layer 2] p1_route=23.02ms p2_miss=26.74ms (had_miss=true) p3_compute=0.09ms
+[layer 3 attn] elapsed=26.23ms is_gdn=false
+[ensure_cached_experts] updated 61 slots in-place in 17.1 ms (read: 17.1 ms)
+[ensure_cached_experts] updated 71 slots in-place in 19.9 ms (read: 19.9 ms)
+[ensure_cached_experts] updated 87 slots in-place in 23.8 ms (read: 23.8 ms)
+[ensure_cached_experts] updated 94 slots in-place in 26.3 ms (read: 26.3 ms)
+[ensure_cached_experts] updated 86 slots in-place in 23.7 ms (read: 23.7 ms)
+[ensure_cached_experts] updated 65 slots in-place in 17.8 ms (read: 17.8 ms)
+[ensure_cached_experts] updated 56 slots in-place in 16.0 ms (read: 16.0 ms)
+[ensure_cached_experts] updated 71 slots in-place in 19.8 ms (read: 19.8 ms)
+[ensure_cached_experts] updated 61 slots in-place in 17.3 ms (read: 17.3 ms)
+[ensure_cached_experts] updated 75 slots in-place in 22.0 ms (read: 22.0 ms)
+[ensure_cached_experts] updated 53 slots in-place in 18.3 ms (read: 18.3 ms)
+[ensure_cached_experts] updated 74 slots in-place in 20.8 ms (read: 20.8 ms)
+[ensure_cached_experts] updated 53 slots in-place in 16.8 ms (read: 16.8 ms)
+[ensure_cached_experts] updated 56 slots in-place in 16.0 ms (read: 16.0 ms)
+[ensure_cached_experts] updated 65 slots in-place in 17.9 ms (read: 17.9 ms)
+[ensure_cached_experts] updated 81 slots in-place in 22.9 ms (read: 22.9 ms)
+[ensure_cached_experts] updated 68 slots in-place in 20.2 ms (read: 20.2 ms)
+[ensure_cached_experts] updated 75 slots in-place in 20.4 ms (read: 20.4 ms)
+[ensure_cached_experts] updated 87 slots in-place in 24.3 ms (read: 24.3 ms)
+[ensure_cached_experts] updated 117 slots in-place in 31.6 ms (read: 31.6 ms)
+[ensure_cached_experts] updated 63 slots in-place in 17.5 ms (read: 17.5 ms)
+[ensure_cached_experts] updated 72 slots in-place in 20.0 ms (read: 20.0 ms)
+[ensure_cached_experts] updated 58 slots in-place in 16.8 ms (read: 16.8 ms)
+[ensure_cached_experts] updated 74 slots in-place in 21.7 ms (read: 21.7 ms)
+[ensure_cached_experts] updated 62 slots in-place in 18.5 ms (read: 18.5 ms)
+[ensure_cached_experts] updated 80 slots in-place in 22.3 ms (read: 22.3 ms)
+[ensure_cached_experts] updated 58 slots in-place in 18.0 ms (read: 18.0 ms)
+[ensure_cached_experts] updated 82 slots in-place in 22.7 ms (read: 22.7 ms)
+[ensure_cached_experts] updated 67 slots in-place in 19.1 ms (read: 19.1 ms)
+[ensure_cached_experts] updated 68 slots in-place in 19.5 ms (read: 19.5 ms)
+[ensure_cached_experts] updated 74 slots in-place in 20.4 ms (read: 20.4 ms)
+[ensure_cached_experts] updated 83 slots in-place in 23.5 ms (read: 23.5 ms)
+[ensure_cached_experts] updated 73 slots in-place in 21.4 ms (read: 21.4 ms)
+[ensure_cached_experts] updated 83 slots in-place in 23.6 ms (read: 23.6 ms)
+[ensure_cached_experts] updated 83 slots in-place in 23.7 ms (read: 23.7 ms)
+[ensure_cached_experts] updated 112 slots in-place in 31.8 ms (read: 31.8 ms)
+[ensure_cached_experts] updated 64 slots in-place in 19.0 ms (read: 19.0 ms)
+[ensure_cached_experts] updated 64 slots in-place in 18.9 ms (read: 18.9 ms)
+[ensure_cached_experts] updated 81 slots in-place in 22.4 ms (read: 22.4 ms)
+[ensure_cached_experts] updated 84 slots in-place in 23.0 ms (read: 23.0 ms)
+[ensure_cached_experts] updated 71 slots in-place in 19.5 ms (read: 19.5 ms)
+[ensure_cached_experts] updated 94 slots in-place in 26.0 ms (read: 26.0 ms)
+[ensure_cached_experts] updated 79 slots in-place in 24.0 ms (read: 24.0 ms)
+[ensure_cached_experts] updated 89 slots in-place in 25.8 ms (read: 25.8 ms)
+[ensure_cached_experts] updated 78 slots in-place in 22.2 ms (read: 22.2 ms)
+[prefill_chunk] n_tokens=33 embed=2.9ms attn_encode=377.6ms moe=2794.0ms copy_encode=0.0ms
+[prefill terminal top-5 tokens]:
+  id 760: logit 18.828
+  id 29108: logit 17.031
+  id 8160: logit 16.266
+  id 13962: logit 15.320
+  id 332: logit 15.148
+[speculative] proposed: 214714, target: 760
+[verify] RouteMiss at generated count 0
+[ensure_cached_experts] updated 30 slots in-place in 8.6 ms (read: 8.6 ms)
+[speculative] proposed: 214714, target: 760
+[verify] RouteMiss at generated count 0
+[ensure_cached_experts] updated 13 slots in-place in 4.5 ms (read: 4.5 ms)
+[speculative] proposed: 214714, target: 760
+[verify] RouteMiss at generated count 0
+[ensure_cached_experts] updated 1 slots in-place in 0.6 ms (read: 0.6 ms)
+[speculative] proposed: 214714, target: 760
+[verify] accepted: 0, corr: Some(760), bonus: None, stop_reason: None
+The[speculative] proposed: 17528, target: 12515
+[verify] RouteMiss at generated count 1
+[ensure_cached_experts] updated 91 slots in-place in 26.2 ms (read: 26.2 ms)
+[speculative] proposed: 17528, target: 12515
+[verify] RouteMiss at generated count 1
+[ensure_cached_experts] updated 5 slots in-place in 2.3 ms (read: 2.3 ms)
+[speculative] proposed: 17528, target: 12515
+[verify] RouteMiss at generated count 1
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 17528, target: 12515
+[verify] accepted: 0, corr: Some(12515), bonus: None, stop_reason: None
+ sky[speculative] proposed: 2496, target: 7701
+[verify] RouteMiss at generated count 2
+[ensure_cached_experts] updated 71 slots in-place in 20.5 ms (read: 20.5 ms)
+[speculative] proposed: 2496, target: 7701
+[verify] RouteMiss at generated count 2
+[ensure_cached_experts] updated 7 slots in-place in 2.8 ms (read: 2.8 ms)
+[speculative] proposed: 2496, target: 7701
+[verify] RouteMiss at generated count 2
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 2496, target: 7701
+[verify] accepted: 0, corr: Some(7701), bonus: None, stop_reason: None
+ appears[speculative] proposed: 4622, target: 6105
+[verify] RouteMiss at generated count 3
+[ensure_cached_experts] updated 61 slots in-place in 17.5 ms (read: 17.5 ms)
+[speculative] proposed: 4622, target: 6105
+[verify] RouteMiss at generated count 3
+[ensure_cached_experts] updated 6 slots in-place in 2.1 ms (read: 2.1 ms)
+[speculative] proposed: 4622, target: 6105
+[verify] accepted: 0, corr: Some(6105), bonus: None, stop_reason: None
+ blue[speculative] proposed: 968, target: 1521
+[verify] RouteMiss at generated count 4
+[ensure_cached_experts] updated 97 slots in-place in 27.2 ms (read: 27.2 ms)
+[speculative] proposed: 968, target: 1521
+[verify] RouteMiss at generated count 4
+[ensure_cached_experts] updated 44 slots in-place in 12.7 ms (read: 12.7 ms)
+[speculative] proposed: 968, target: 1521
+[verify] RouteMiss at generated count 4
+[ensure_cached_experts] updated 2 slots in-place in 0.9 ms (read: 0.9 ms)
+[speculative] proposed: 968, target: 1521
+[verify] RouteMiss at generated count 4
+[ensure_cached_experts] updated 1 slots in-place in 0.7 ms (read: 0.7 ms)
+[speculative] proposed: 968, target: 1521
+[verify] accepted: 0, corr: Some(1521), bonus: None, stop_reason: None
+ because[speculative] proposed: 279, target: 314
+[verify] RouteMiss at generated count 5
+[ensure_cached_experts] updated 49 slots in-place in 14.4 ms (read: 14.4 ms)
+[speculative] proposed: 279, target: 314
+[verify] RouteMiss at generated count 5
+[ensure_cached_experts] updated 12 slots in-place in 4.8 ms (read: 4.8 ms)
+[speculative] proposed: 279, target: 314
+[verify] RouteMiss at generated count 5
+[ensure_cached_experts] updated 4 slots in-place in 1.9 ms (read: 1.9 ms)
+[speculative] proposed: 279, target: 314
+[verify] RouteMiss at generated count 5
+[ensure_cached_experts] updated 1 slots in-place in 0.7 ms (read: 0.7 ms)
+[speculative] proposed: 279, target: 314
+[verify] accepted: 0, corr: Some(314), bonus: None, stop_reason: None
+ of[speculative] proposed: 68673, target: 264
+[verify] RouteMiss at generated count 6
+[ensure_cached_experts] updated 76 slots in-place in 22.4 ms (read: 22.4 ms)
+[speculative] proposed: 68673, target: 264
+[verify] RouteMiss at generated count 6
+[ensure_cached_experts] updated 7 slots in-place in 2.9 ms (read: 2.9 ms)
+[speculative] proposed: 68673, target: 264
+[verify] RouteMiss at generated count 6
+[ensure_cached_experts] updated 4 slots in-place in 2.3 ms (read: 2.3 ms)
+[speculative] proposed: 68673, target: 264
+[verify] RouteMiss at generated count 6
+[ensure_cached_experts] updated 1 slots in-place in 0.7 ms (read: 0.7 ms)
+[speculative] proposed: 68673, target: 264
+[verify] accepted: 0, corr: Some(264), bonus: None, stop_reason: None
+ a[speculative] proposed: 78710, target: 24057
+[verify] RouteMiss at generated count 7
+[ensure_cached_experts] updated 79 slots in-place in 22.3 ms (read: 22.3 ms)
+[speculative] proposed: 78710, target: 24057
+[verify] RouteMiss at generated count 7
+[ensure_cached_experts] updated 8 slots in-place in 3.4 ms (read: 3.4 ms)
+[speculative] proposed: 78710, target: 24057
+[verify] accepted: 0, corr: Some(24057), bonus: None, stop_reason: None
+ phenomenon[speculative] proposed: 2512, target: 2512
+[verify] RouteMiss at generated count 8
+[ensure_cached_experts] updated 81 slots in-place in 22.8 ms (read: 22.8 ms)
+[speculative] proposed: 2512, target: 2512
+[verify] RouteMiss at generated count 8
+[ensure_cached_experts] updated 23 slots in-place in 7.9 ms (read: 7.9 ms)
+[speculative] proposed: 2512, target: 2512
+[verify] RouteMiss at generated count 8
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 2512, target: 2512
+[verify] RouteMiss at generated count 8
+[ensure_cached_experts] updated 143 slots in-place in 39.2 ms (read: 39.2 ms)
+[speculative] proposed: 2512, target: 2512
+[verify] RouteMiss at generated count 8
+[ensure_cached_experts] updated 59 slots in-place in 16.6 ms (read: 16.6 ms)
+[speculative] proposed: 2512, target: 2512
+[verify] RouteMiss at generated count 8
+[ensure_cached_experts] updated 14 slots in-place in 4.9 ms (read: 4.9 ms)
+[speculative] proposed: 2512, target: 2512
+[verify] accepted: 1, corr: None, bonus: Some(12870), stop_reason: None
+ called Ray[speculative] proposed: 60845, target: 60845
+[verify] RouteMiss at generated count 10
+[ensure_cached_experts] updated 109 slots in-place in 30.7 ms (read: 30.7 ms)
+[speculative] proposed: 60845, target: 60845
+[verify] RouteMiss at generated count 10
+[ensure_cached_experts] updated 23 slots in-place in 7.7 ms (read: 7.7 ms)
+[speculative] proposed: 60845, target: 60845
+[verify] RouteMiss at generated count 10
+[ensure_cached_experts] updated 5 slots in-place in 2.4 ms (read: 2.4 ms)
+[speculative] proposed: 60845, target: 60845
+[verify] RouteMiss at generated count 10
+[ensure_cached_experts] updated 1 slots in-place in 1.2 ms (read: 1.2 ms)
+[speculative] proposed: 60845, target: 60845
+[verify] RouteMiss at generated count 10
+[ensure_cached_experts] updated 84 slots in-place in 23.8 ms (read: 23.8 ms)
+[speculative] proposed: 60845, target: 60845
+[verify] RouteMiss at generated count 10
+[ensure_cached_experts] updated 11 slots in-place in 3.9 ms (read: 3.9 ms)
+[speculative] proposed: 60845, target: 60845
+[verify] accepted: 1, corr: None, bonus: Some(69377), stop_reason: None
+leigh scattering[speculative] proposed: 835, target: 11
+[verify] RouteMiss at generated count 12
+[ensure_cached_experts] updated 128 slots in-place in 35.6 ms (read: 35.6 ms)
+[speculative] proposed: 835, target: 11
+[verify] RouteMiss at generated count 12
+[ensure_cached_experts] updated 49 slots in-place in 14.3 ms (read: 14.3 ms)
+[speculative] proposed: 835, target: 11
+[verify] RouteMiss at generated count 12
+[ensure_cached_experts] updated 8 slots in-place in 3.2 ms (read: 3.2 ms)
+[speculative] proposed: 835, target: 11
+[verify] RouteMiss at generated count 12
+[ensure_cached_experts] updated 1 slots in-place in 1.3 ms (read: 1.3 ms)
+[speculative] proposed: 835, target: 11
+[verify] RouteMiss at generated count 12
+[ensure_cached_experts] updated 1 slots in-place in 0.7 ms (read: 0.7 ms)
+[speculative] proposed: 835, target: 11
+[verify] accepted: 0, corr: Some(11), bonus: None, stop_reason: None
+,[speculative] proposed: 948, target: 864
+[verify] RouteMiss at generated count 13
+[ensure_cached_experts] updated 82 slots in-place in 24.1 ms (read: 24.1 ms)
+[speculative] proposed: 948, target: 864
+[verify] RouteMiss at generated count 13
+[ensure_cached_experts] updated 19 slots in-place in 6.6 ms (read: 6.6 ms)
+[speculative] proposed: 948, target: 864
+[verify] accepted: 0, corr: Some(864), bonus: None, stop_reason: None
+ which[speculative] proposed: 279, target: 13273
+[verify] RouteMiss at generated count 14
+[ensure_cached_experts] updated 59 slots in-place in 17.4 ms (read: 17.4 ms)
+[speculative] proposed: 279, target: 13273
+[verify] RouteMiss at generated count 14
+[ensure_cached_experts] updated 10 slots in-place in 4.5 ms (read: 4.5 ms)
+[speculative] proposed: 279, target: 13273
+[verify] RouteMiss at generated count 14
+[ensure_cached_experts] updated 1 slots in-place in 1.2 ms (read: 1.2 ms)
+[speculative] proposed: 279, target: 13273
+[verify] accepted: 0, corr: Some(13273), bonus: None, stop_reason: None
+ occurs[speculative] proposed: 948, target: 948
+[verify] RouteMiss at generated count 15
+[ensure_cached_experts] updated 77 slots in-place in 21.5 ms (read: 21.5 ms)
+[speculative] proposed: 948, target: 948
+[verify] RouteMiss at generated count 15
+[ensure_cached_experts] updated 7 slots in-place in 3.1 ms (read: 3.1 ms)
+[speculative] proposed: 948, target: 948
+[verify] RouteMiss at generated count 15
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 948, target: 948
+[verify] RouteMiss at generated count 15
+[ensure_cached_experts] updated 61 slots in-place in 18.1 ms (read: 18.1 ms)
+[speculative] proposed: 948, target: 948
+[verify] RouteMiss at generated count 15
+[ensure_cached_experts] updated 4 slots in-place in 2.2 ms (read: 2.2 ms)
+[speculative] proposed: 948, target: 948
+[verify] accepted: 1, corr: None, bonus: Some(37728), stop_reason: None
+ when sunlight[speculative] proposed: 51403, target: 80291
+[verify] RouteMiss at generated count 17
+[ensure_cached_experts] updated 68 slots in-place in 19.3 ms (read: 19.3 ms)
+[speculative] proposed: 51403, target: 80291
+[verify] RouteMiss at generated count 17
+[ensure_cached_experts] updated 8 slots in-place in 2.7 ms (read: 2.7 ms)
+[speculative] proposed: 51403, target: 80291
+[verify] accepted: 0, corr: Some(80291), bonus: None, stop_reason: None
+ interacts[speculative] proposed: 6605, target: 440
+[verify] RouteMiss at generated count 18
+[ensure_cached_experts] updated 68 slots in-place in 20.0 ms (read: 20.0 ms)
+[speculative] proposed: 6605, target: 440
+[verify] RouteMiss at generated count 18
+[ensure_cached_experts] updated 13 slots in-place in 4.4 ms (read: 4.4 ms)
+[speculative] proposed: 6605, target: 440
+[verify] RouteMiss at generated count 18
+[ensure_cached_experts] updated 4 slots in-place in 1.8 ms (read: 1.8 ms)
+[speculative] proposed: 6605, target: 440
+[verify] accepted: 0, corr: Some(440), bonus: None, stop_reason: None
+ with[speculative] proposed: 279, target: 33470
+[verify] RouteMiss at generated count 19
+[ensure_cached_experts] updated 74 slots in-place in 21.2 ms (read: 21.2 ms)
+[speculative] proposed: 279, target: 33470
+[verify] RouteMiss at generated count 19
+[ensure_cached_experts] updated 11 slots in-place in 3.9 ms (read: 3.9 ms)
+[speculative] proposed: 279, target: 33470
+[verify] RouteMiss at generated count 19
+[ensure_cached_experts] updated 1 slots in-place in 0.6 ms (read: 0.6 ms)
+[speculative] proposed: 279, target: 33470
+[verify] accepted: 0, corr: Some(33470), bonus: None, stop_reason: None
+ molecules[speculative] proposed: 303, target: 321
+[verify] RouteMiss at generated count 20
+[ensure_cached_experts] updated 79 slots in-place in 22.1 ms (read: 22.1 ms)
+[speculative] proposed: 303, target: 321
+[verify] RouteMiss at generated count 20
+[ensure_cached_experts] updated 45 slots in-place in 12.8 ms (read: 12.8 ms)
+[speculative] proposed: 303, target: 321
+[verify] RouteMiss at generated count 20
+[ensure_cached_experts] updated 29 slots in-place in 9.0 ms (read: 9.0 ms)
+[speculative] proposed: 303, target: 321
+[verify] RouteMiss at generated count 20
+[ensure_cached_experts] updated 7 slots in-place in 2.8 ms (read: 2.8 ms)
+[speculative] proposed: 303, target: 321
+[verify] RouteMiss at generated count 20
+[ensure_cached_experts] updated 1 slots in-place in 0.6 ms (read: 0.6 ms)
+[speculative] proposed: 303, target: 321
+[verify] accepted: 0, corr: Some(321), bonus: None, stop_reason: None
+ and[speculative] proposed: 430, target: 33470
+[verify] RouteMiss at generated count 21
+[ensure_cached_experts] updated 74 slots in-place in 21.8 ms (read: 21.8 ms)
+[speculative] proposed: 430, target: 33470
+[verify] RouteMiss at generated count 21
+[ensure_cached_experts] updated 15 slots in-place in 4.6 ms (read: 4.6 ms)
+[speculative] proposed: 430, target: 33470
+[verify] accepted: 0, corr: Some(33470), bonus: None, stop_reason: None
+ molecules[speculative] proposed: 303, target: 303
+[verify] RouteMiss at generated count 22
+[ensure_cached_experts] updated 64 slots in-place in 18.5 ms (read: 18.5 ms)
+[speculative] proposed: 303, target: 303
+[verify] RouteMiss at generated count 22
+[ensure_cached_experts] updated 45 slots in-place in 13.9 ms (read: 13.9 ms)
+[speculative] proposed: 303, target: 303
+[verify] RouteMiss at generated count 22
+[ensure_cached_experts] updated 16 slots in-place in 8.3 ms (read: 8.3 ms)
+[speculative] proposed: 303, target: 303
+[verify] RouteMiss at generated count 22
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 303, target: 303
+[verify] RouteMiss at generated count 22
+[ensure_cached_experts] updated 85 slots in-place in 23.7 ms (read: 23.7 ms)
+[speculative] proposed: 303, target: 303
+[verify] RouteMiss at generated count 22
+[ensure_cached_experts] updated 11 slots in-place in 4.1 ms (read: 4.1 ms)
+[speculative] proposed: 303, target: 303
+[verify] accepted: 1, corr: None, bonus: Some(8964), stop_reason: None
+ in Earth[speculative] proposed: 6353, target: 579
+[verify] RouteMiss at generated count 24
+[ensure_cached_experts] updated 57 slots in-place in 16.5 ms (read: 16.5 ms)
+[speculative] proposed: 6353, target: 579
+[verify] RouteMiss at generated count 24
+[ensure_cached_experts] updated 43 slots in-place in 12.0 ms (read: 12.0 ms)
+[speculative] proposed: 6353, target: 579
+[verify] RouteMiss at generated count 24
+[ensure_cached_experts] updated 2 slots in-place in 1.6 ms (read: 1.6 ms)
+[speculative] proposed: 6353, target: 579
+[verify] accepted: 0, corr: Some(579), bonus: None, stop_reason: None
+'s[speculative] proposed: 430, target: 16078
+[verify] RouteMiss at generated count 25
+[ensure_cached_experts] updated 35 slots in-place in 11.0 ms (read: 11.0 ms)
+[speculative] proposed: 430, target: 16078
+[verify] RouteMiss at generated count 25
+[ensure_cached_experts] updated 3 slots in-place in 1.3 ms (read: 1.3 ms)
+[speculative] proposed: 430, target: 16078
+[verify] accepted: 0, corr: Some(16078), bonus: None, stop_reason: None
+ atmosphere[speculative] proposed: 318, target: 13
+[verify] RouteMiss at generated count 26
+[ensure_cached_experts] updated 94 slots in-place in 27.4 ms (read: 27.4 ms)
+[speculative] proposed: 318, target: 13
+[verify] RouteMiss at generated count 26
+[ensure_cached_experts] updated 14 slots in-place in 4.6 ms (read: 4.6 ms)
+[speculative] proposed: 318, target: 13
+[verify] RouteMiss at generated count 26
+[ensure_cached_experts] updated 1 slots in-place in 0.7 ms (read: 0.7 ms)
+[speculative] proposed: 318, target: 13
+[verify] accepted: 0, corr: Some(13), bonus: None, stop_reason: None
+.[speculative] proposed: 123830, target: 7806
+[verify] RouteMiss at generated count 27
+[ensure_cached_experts] updated 56 slots in-place in 15.8 ms (read: 15.8 ms)
+[speculative] proposed: 123830, target: 7806
+[verify] RouteMiss at generated count 27
+[ensure_cached_experts] updated 1 slots in-place in 0.6 ms (read: 0.6 ms)
+[speculative] proposed: 123830, target: 7806
+[verify] RouteMiss at generated count 27
+[ensure_cached_experts] updated 1 slots in-place in 1.2 ms (read: 1.2 ms)
+[speculative] proposed: 123830, target: 7806
+[verify] accepted: 0, corr: Some(7806), bonus: None, stop_reason: None
+ Sun[speculative] proposed: 4009, target: 4009
+[verify] RouteMiss at generated count 28
+[ensure_cached_experts] updated 20 slots in-place in 6.8 ms (read: 6.8 ms)
+[speculative] proposed: 4009, target: 4009
+[verify] RouteMiss at generated count 28
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 4009, target: 4009
+[verify] RouteMiss at generated count 28
+[ensure_cached_experts] updated 40 slots in-place in 11.7 ms (read: 11.7 ms)
+[speculative] proposed: 4009, target: 4009
+[verify] RouteMiss at generated count 28
+[ensure_cached_experts] updated 3 slots in-place in 1.9 ms (read: 1.9 ms)
+[speculative] proposed: 4009, target: 4009
+[verify] RouteMiss at generated count 28
+[ensure_cached_experts] updated 1 slots in-place in 1.2 ms (read: 1.2 ms)
+[speculative] proposed: 4009, target: 4009
+[verify] accepted: 1, corr: None, bonus: Some(5435), stop_reason: None
+light contains[speculative] proposed: 430, target: 660
+[verify] RouteMiss at generated count 30
+[ensure_cached_experts] updated 52 slots in-place in 15.1 ms (read: 15.1 ms)
+[speculative] proposed: 430, target: 660
+[verify] RouteMiss at generated count 30
+[ensure_cached_experts] updated 22 slots in-place in 7.5 ms (read: 7.5 ms)
+[speculative] proposed: 430, target: 660
+[verify] RouteMiss at generated count 30
+[ensure_cached_experts] updated 3 slots in-place in 1.8 ms (read: 1.8 ms)
+[speculative] proposed: 430, target: 660
+[verify] RouteMiss at generated count 30
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 430, target: 660
+[verify] accepted: 0, corr: Some(660), bonus: None, stop_reason: None
+ all[speculative] proposed: 430, target: 9155
+[verify] RouteMiss at generated count 31
+[ensure_cached_experts] updated 79 slots in-place in 21.8 ms (read: 21.8 ms)
+[speculative] proposed: 430, target: 9155
+[verify] RouteMiss at generated count 31
+[ensure_cached_experts] updated 8 slots in-place in 3.5 ms (read: 3.5 ms)
+[speculative] proposed: 430, target: 9155
+[verify] accepted: 0, corr: Some(9155), bonus: None, stop_reason: None
+ visible[speculative] proposed: 279, target: 89661
+[verify] RouteMiss at generated count 32
+[ensure_cached_experts] updated 59 slots in-place in 17.0 ms (read: 17.0 ms)
+[speculative] proposed: 279, target: 89661
+[verify] RouteMiss at generated count 32
+[ensure_cached_experts] updated 6 slots in-place in 3.0 ms (read: 3.0 ms)
+[speculative] proposed: 279, target: 89661
+[verify] accepted: 0, corr: Some(89661), bonus: None, stop_reason: None
+ wavelengths[speculative] proposed: 430, target: 314
+[verify] RouteMiss at generated count 33
+[ensure_cached_experts] updated 79 slots in-place in 22.8 ms (read: 22.8 ms)
+[speculative] proposed: 430, target: 314
+[verify] RouteMiss at generated count 33
+[ensure_cached_experts] updated 18 slots in-place in 6.4 ms (read: 6.4 ms)
+[speculative] proposed: 430, target: 314
+[verify] RouteMiss at generated count 33
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 430, target: 314
+[verify] RouteMiss at generated count 33
+[ensure_cached_experts] updated 1 slots in-place in 0.6 ms (read: 0.6 ms)
+[speculative] proposed: 430, target: 314
+[verify] RouteMiss at generated count 33
+[ensure_cached_experts] updated 2 slots in-place in 1.4 ms (read: 1.4 ms)
+[speculative] proposed: 430, target: 314
+[verify] RouteMiss at generated count 33
+[ensure_cached_experts] updated 2 slots in-place in 1.6 ms (read: 1.6 ms)
+[speculative] proposed: 430, target: 314
+[verify] accepted: 0, corr: Some(314), bonus: None, stop_reason: None
+ of[speculative] proposed: 430, target: 9155
+[verify] RouteMiss at generated count 34
+[ensure_cached_experts] updated 40 slots in-place in 12.5 ms (read: 12.5 ms)
+[speculative] proposed: 430, target: 9155
+[verify] RouteMiss at generated count 34
+[ensure_cached_experts] updated 3 slots in-place in 2.0 ms (read: 2.0 ms)
+[speculative] proposed: 430, target: 9155
+[verify] RouteMiss at generated count 34
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 430, target: 9155
+[verify] RouteMiss at generated count 34
+[ensure_cached_experts] updated 1 slots in-place in 1.2 ms (read: 1.2 ms)
+[speculative] proposed: 430, target: 9155
+[verify] accepted: 0, corr: Some(9155), bonus: None, stop_reason: None
+ visible[speculative] proposed: 989, target: 3000
+[verify] RouteMiss at generated count 35
+[ensure_cached_experts] updated 15 slots in-place in 5.4 ms (read: 5.4 ms)
+[speculative] proposed: 989, target: 3000
+[verify] RouteMiss at generated count 35
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 989, target: 3000
+[verify] accepted: 0, corr: Some(3000), bonus: None, stop_reason: None
+ light[speculative] proposed: 318, target: 11
+[verify] RouteMiss at generated count 36
+[ensure_cached_experts] updated 40 slots in-place in 12.6 ms (read: 12.6 ms)
+[speculative] proposed: 318, target: 11
+[verify] RouteMiss at generated count 36
+[ensure_cached_experts] updated 4 slots in-place in 2.2 ms (read: 2.2 ms)
+[speculative] proposed: 318, target: 11
+[verify] accepted: 0, corr: Some(11), bonus: None, stop_reason: None
+,[speculative] proposed: 198, target: 694
+[verify] RouteMiss at generated count 37
+[ensure_cached_experts] updated 70 slots in-place in 20.2 ms (read: 20.2 ms)
+[speculative] proposed: 198, target: 694
+[verify] RouteMiss at generated count 37
+[ensure_cached_experts] updated 31 slots in-place in 10.2 ms (read: 10.2 ms)
+[speculative] proposed: 198, target: 694
+[verify] RouteMiss at generated count 37
+[ensure_cached_experts] updated 4 slots in-place in 2.1 ms (read: 2.1 ms)
+[speculative] proposed: 198, target: 694
+[verify] accepted: 0, corr: Some(694), bonus: None, stop_reason: None
+ but[speculative] proposed: 37946, target: 22602
+[verify] RouteMiss at generated count 38
+[ensure_cached_experts] updated 83 slots in-place in 23.5 ms (read: 23.5 ms)
+[speculative] proposed: 37946, target: 22602
+[verify] RouteMiss at generated count 38
+[ensure_cached_experts] updated 16 slots in-place in 5.8 ms (read: 5.8 ms)
+[speculative] proposed: 37946, target: 22602
+[verify] RouteMiss at generated count 38
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 37946, target: 22602
+[verify] accepted: 0, corr: Some(22602), bonus: None, stop_reason: None
+ shorter[speculative] proposed: 86284, target: 89661
+[verify] RouteMiss at generated count 39
+[ensure_cached_experts] updated 33 slots in-place in 10.1 ms (read: 10.1 ms)
+[speculative] proposed: 86284, target: 89661
+[verify] RouteMiss at generated count 39
+[ensure_cached_experts] updated 2 slots in-place in 1.5 ms (read: 1.5 ms)
+[speculative] proposed: 86284, target: 89661
+[verify] RouteMiss at generated count 39
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 86284, target: 89661
+[verify] accepted: 0, corr: Some(89661), bonus: None, stop_reason: None
+ wavelengths[speculative] proposed: 685, target: 1040
+[verify] RouteMiss at generated count 40
+[ensure_cached_experts] updated 46 slots in-place in 13.7 ms (read: 13.7 ms)
+[speculative] proposed: 685, target: 1040
+[verify] RouteMiss at generated count 40
+[ensure_cached_experts] updated 9 slots in-place in 3.7 ms (read: 3.7 ms)
+[speculative] proposed: 685, target: 1040
+[verify] RouteMiss at generated count 40
+[ensure_cached_experts] updated 2 slots in-place in 1.5 ms (read: 1.5 ms)
+[speculative] proposed: 685, target: 1040
+[verify] accepted: 0, corr: Some(1040), bonus: None, stop_reason: None
+ like[speculative] proposed: 16063, target: 76990
+[verify] RouteMiss at generated count 41
+[ensure_cached_experts] updated 65 slots in-place in 18.9 ms (read: 18.9 ms)
+[speculative] proposed: 16063, target: 76990
+[verify] RouteMiss at generated count 41
+[ensure_cached_experts] updated 7 slots in-place in 3.3 ms (read: 3.3 ms)
+[speculative] proposed: 16063, target: 76990
+[verify] RouteMiss at generated count 41
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 16063, target: 76990
+[verify] accepted: 0, corr: Some(76990), bonus: None, stop_reason: None
+ violet[speculative] proposed: 293, target: 321
+[verify] RouteMiss at generated count 42
+[ensure_cached_experts] updated 56 slots in-place in 16.9 ms (read: 16.9 ms)
+[speculative] proposed: 293, target: 321
+[verify] RouteMiss at generated count 42
+[ensure_cached_experts] updated 4 slots in-place in 2.2 ms (read: 2.2 ms)
+[speculative] proposed: 293, target: 321
+[verify] RouteMiss at generated count 42
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 293, target: 321
+[verify] accepted: 0, corr: Some(321), bonus: None, stop_reason: None
+ and[speculative] proposed: 430, target: 76990
+[verify] RouteMiss at generated count 43
+[ensure_cached_experts] updated 36 slots in-place in 11.5 ms (read: 11.5 ms)
+[speculative] proposed: 430, target: 76990
+[verify] RouteMiss at generated count 43
+[ensure_cached_experts] updated 6 slots in-place in 2.2 ms (read: 2.2 ms)
+[speculative] proposed: 430, target: 76990
+[verify] RouteMiss at generated count 43
+[ensure_cached_experts] updated 1 slots in-place in 1.3 ms (read: 1.3 ms)
+[speculative] proposed: 430, target: 76990
+[verify] accepted: 0, corr: Some(76990), bonus: None, stop_reason: None
+ violet[speculative] proposed: 24439, target: 513
+[verify] RouteMiss at generated count 44
+[ensure_cached_experts] updated 38 slots in-place in 12.0 ms (read: 12.0 ms)
+[speculative] proposed: 24439, target: 513
+[verify] RouteMiss at generated count 44
+[ensure_cached_experts] updated 9 slots in-place in 3.4 ms (read: 3.4 ms)
+[speculative] proposed: 24439, target: 513
+[verify] RouteMiss at generated count 44
+[ensure_cached_experts] updated 3 slots in-place in 1.5 ms (read: 1.5 ms)
+[speculative] proposed: 24439, target: 513
+[verify] RouteMiss at generated count 44
+[ensure_cached_experts] updated 1 slots in-place in 1.2 ms (read: 1.2 ms)
+[speculative] proposed: 24439, target: 513
+[verify] accepted: 0, corr: Some(513), bonus: None, stop_reason: None
+ are[speculative] proposed: 59317, target: 35742
+[verify] RouteMiss at generated count 45
+[ensure_cached_experts] updated 34 slots in-place in 10.7 ms (read: 10.7 ms)
+[speculative] proposed: 59317, target: 35742
+[verify] RouteMiss at generated count 45
+[ensure_cached_experts] updated 2 slots in-place in 1.5 ms (read: 1.5 ms)
+[speculative] proposed: 59317, target: 35742
+[verify] accepted: 0, corr: Some(35742), bonus: None, stop_reason: None
+ scattered[speculative] proposed: 3887, target: 777
+[verify] RouteMiss at generated count 46
+[ensure_cached_experts] updated 65 slots in-place in 19.4 ms (read: 19.4 ms)
+[speculative] proposed: 3887, target: 777
+[verify] RouteMiss at generated count 46
+[ensure_cached_experts] updated 16 slots in-place in 5.6 ms (read: 5.6 ms)
+[speculative] proposed: 3887, target: 777
+[verify] RouteMiss at generated count 46
+[ensure_cached_experts] updated 3 slots in-place in 1.8 ms (read: 1.8 ms)
+[speculative] proposed: 3887, target: 777
+[verify] accepted: 0, corr: Some(777), bonus: None, stop_reason: None
+ more[speculative] proposed: 71440, target: 16025
+[verify] RouteMiss at generated count 47
+[ensure_cached_experts] updated 21 slots in-place in 6.8 ms (read: 6.8 ms)
+[speculative] proposed: 71440, target: 16025
+[verify] RouteMiss at generated count 47
+[ensure_cached_experts] updated 1 slots in-place in 0.6 ms (read: 0.6 ms)
+[speculative] proposed: 71440, target: 16025
+[verify] RouteMiss at generated count 47
+[ensure_cached_experts] updated 1 slots in-place in 0.7 ms (read: 0.7 ms)
+[speculative] proposed: 71440, target: 16025
+[verify] accepted: 0, corr: Some(16025), bonus: None, stop_reason: None
+ strongly[speculative] proposed: 37858, target: 1056
+[verify] RouteMiss at generated count 48
+[ensure_cached_experts] updated 43 slots in-place in 12.3 ms (read: 12.3 ms)
+[speculative] proposed: 37858, target: 1056
+[verify] RouteMiss at generated count 48
+[ensure_cached_experts] updated 4 slots in-place in 2.2 ms (read: 2.2 ms)
+[speculative] proposed: 37858, target: 1056
+[verify] RouteMiss at generated count 48
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 37858, target: 1056
+[verify] accepted: 0, corr: Some(1056), bonus: None, stop_reason: None
+ than[speculative] proposed: 6353, target: 4860
+[verify] RouteMiss at generated count 49
+[ensure_cached_experts] updated 28 slots in-place in 8.5 ms (read: 8.5 ms)
+[speculative] proposed: 6353, target: 4860
+[verify] accepted: 0, corr: Some(4860), bonus: None, stop_reason: None
+ longer[speculative] proposed: 220, target: 89661
+[verify] RouteMiss at generated count 50
+[ensure_cached_experts] updated 21 slots in-place in 6.5 ms (read: 6.5 ms)
+[speculative] proposed: 220, target: 89661
+[verify] accepted: 0, corr: Some(89661), bonus: None, stop_reason: None
+ wavelengths[speculative] proposed: 21018, target: 539
+[verify] RouteMiss at generated count 51
+[ensure_cached_experts] updated 21 slots in-place in 6.6 ms (read: 6.6 ms)
+[speculative] proposed: 21018, target: 539
+[verify] RouteMiss at generated count 51
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 21018, target: 539
+[verify] accepted: 0, corr: Some(539), bonus: None, stop_reason: None
+ by[speculative] proposed: 974, target: 279
+[verify] RouteMiss at generated count 52
+[ensure_cached_experts] updated 58 slots in-place in 17.0 ms (read: 17.0 ms)
+[speculative] proposed: 974, target: 279
+[verify] RouteMiss at generated count 52
+[ensure_cached_experts] updated 9 slots in-place in 3.9 ms (read: 3.9 ms)
+[speculative] proposed: 974, target: 279
+[verify] accepted: 0, corr: Some(279), bonus: None, stop_reason: None
+ the[speculative] proposed: 24828, target: 13280
+[verify] RouteMiss at generated count 53
+[ensure_cached_experts] updated 32 slots in-place in 10.3 ms (read: 10.3 ms)
+[speculative] proposed: 24828, target: 13280
+[verify] accepted: 0, corr: Some(13280), bonus: None, stop_reason: None
+ tiny[speculative] proposed: 12959, target: 18167
+[verify] RouteMiss at generated count 54
+[ensure_cached_experts] updated 22 slots in-place in 7.3 ms (read: 7.3 ms)
+[speculative] proposed: 12959, target: 18167
+[verify] RouteMiss at generated count 54
+[ensure_cached_experts] updated 3 slots in-place in 2.0 ms (read: 2.0 ms)
+[speculative] proposed: 12959, target: 18167
+[verify] accepted: 0, corr: Some(18167), bonus: None, stop_reason: None
+ particles[speculative] proposed: 3728, target: 303
+[verify] RouteMiss at generated count 55
+[ensure_cached_experts] updated 16 slots in-place in 4.8 ms (read: 4.8 ms)
+[speculative] proposed: 3728, target: 303
+[verify] RouteMiss at generated count 55
+[ensure_cached_experts] updated 3 slots in-place in 1.4 ms (read: 1.4 ms)
+[speculative] proposed: 3728, target: 303
+[verify] accepted: 0, corr: Some(303), bonus: None, stop_reason: None
+ in[speculative] proposed: 45362, target: 1004
+[verify] RouteMiss at generated count 56
+[ensure_cached_experts] updated 47 slots in-place in 13.0 ms (read: 13.0 ms)
+[speculative] proposed: 45362, target: 1004
+[verify] RouteMiss at generated count 56
+[ensure_cached_experts] updated 13 slots in-place in 4.3 ms (read: 4.3 ms)
+[speculative] proposed: 45362, target: 1004
+[verify] RouteMiss at generated count 56
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 45362, target: 1004
+[verify] accepted: 0, corr: Some(1004), bonus: None, stop_reason: None
+ our[speculative] proposed: 12959, target: 16078
+[verify] RouteMiss at generated count 57
+[ensure_cached_experts] updated 18 slots in-place in 5.9 ms (read: 5.9 ms)
+[speculative] proposed: 12959, target: 16078
+[verify] accepted: 0, corr: Some(16078), bonus: None, stop_reason: None
+ atmosphere[speculative] proposed: 318, target: 13
+[verify] RouteMiss at generated count 58
+[ensure_cached_experts] updated 29 slots in-place in 7.6 ms (read: 7.6 ms)
+[speculative] proposed: 318, target: 13
+[verify] RouteMiss at generated count 58
+[ensure_cached_experts] updated 3 slots in-place in 2.2 ms (read: 2.2 ms)
+[speculative] proposed: 318, target: 13
+[verify] accepted: 0, corr: Some(13), bonus: None, stop_reason: None
+.[speculative] proposed: 122835, target: 8432
+[verify] RouteMiss at generated count 59
+[ensure_cached_experts] updated 19 slots in-place in 5.6 ms (read: 5.6 ms)
+[speculative] proposed: 122835, target: 8432
+[verify] RouteMiss at generated count 59
+[ensure_cached_experts] updated 2 slots in-place in 1.0 ms (read: 1.0 ms)
+[speculative] proposed: 122835, target: 8432
+[verify] RouteMiss at generated count 59
+[ensure_cached_experts] updated 1 slots in-place in 0.6 ms (read: 0.6 ms)
+[speculative] proposed: 122835, target: 8432
+[verify] accepted: 0, corr: Some(8432), bonus: None, stop_reason: None
+ Blue[speculative] proposed: 3275, target: 3000
+[verify] RouteMiss at generated count 60
+[ensure_cached_experts] updated 15 slots in-place in 5.3 ms (read: 5.3 ms)
+[speculative] proposed: 3275, target: 3000
+[verify] accepted: 0, corr: Some(3000), bonus: None, stop_reason: None
+ light[speculative] proposed: 151382, target: 1100
+[verify] RouteMiss at generated count 61
+[ensure_cached_experts] updated 39 slots in-place in 11.2 ms (read: 11.2 ms)
+[speculative] proposed: 151382, target: 1100
+[verify] RouteMiss at generated count 61
+[ensure_cached_experts] updated 12 slots in-place in 6.7 ms (read: 6.7 ms)
+[speculative] proposed: 151382, target: 1100
+[verify] RouteMiss at generated count 61
+[ensure_cached_experts] updated 4 slots in-place in 1.6 ms (read: 1.6 ms)
+[speculative] proposed: 151382, target: 1100
+[verify] accepted: 0, corr: Some(1100), bonus: None, stop_reason: None
+ sc[speculative] proposed: 157157, target: 9872
+[verify] RouteMiss at generated count 62
+[ensure_cached_experts] updated 15 slots in-place in 5.6 ms (read: 5.6 ms)
+[speculative] proposed: 157157, target: 9872
+[verify] RouteMiss at generated count 62
+[ensure_cached_experts] updated 1 slots in-place in 1.2 ms (read: 1.2 ms)
+[speculative] proposed: 157157, target: 9872
+[verify] accepted: 0, corr: Some(9872), bonus: None, stop_reason: None
+atters more[ensure_cached_experts] updated 20 slots in-place in 7.2 ms (read: 7.2 ms)
+[ensure_cached_experts] updated 6 slots in-place in 2.8 ms (read: 2.8 ms)
+
+prompt_tokens=33 generated_tokens=64 stopped_on_eos=false load_ms=9711.201 ttft_ms=3187.660 prefill_tok_s=10.352 decode_tok_s=1.401 peak_resident_pages_bytes=11485118464
+       58.86 real         4.42 user         6.84 sys
+         11485118464  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2423686  page reclaims
+                 821  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               26217  voluntary context switches
+              110843  involuntary context switches
+        115861212588  instructions retired
+         45182069444  cycles elapsed
+         19255344248  peak memory footprint

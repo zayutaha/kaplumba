@@ -2689,7 +2689,7 @@ recorded and do not satisfy the feature's acceptance.
     See `evidence/t5b5i-fixed-serial-a.log`, `-serial-b.log`, `-mtp.log`, and
     `evidence/t5b5i-qsa-sync-a.log` / `-qsa-nosync-a.log`.
 
-- [ ] **T5b5b — Characterize one large-row K4 projection before integration.**
+- [x] **T5b5b — Characterize one large-row K4 projection before integration.**
   - Files: focused checkpoint-backed projection test, feasibility evidence.
   - Intent: force/record the candidate pipeline at 128 distinct rows for a real
     layer-0 K4 projection; compare every finalized FP16 value and production
@@ -2697,10 +2697,21 @@ recorded and do not satisfy the feature's acceptance.
   - Verify: late-K-only and varied rows, independent scalar reference, raw/output
     canaries, interleaved GPU/wall timing and an active-shader mutation. An
     offset-zero exploratory result cannot pass the production binding gate.
-    A mismatch rejects MMA; record it and proceed to an exact alternative,
-    without first wiring a whole scheduler. No full-model throughput claim.
-    Depends on T5b5a. Commit: pending (a valid negative experiment completes
-    this characterization task, not R3/R9a or the parent T5b).
+    A mismatch rejects the candidate; record it and proceed to an exact
+    alternative, without wiring a whole scheduler. No full-model throughput
+    claim. Depends on T5b5a. Commit: `cfffa126`.
+  - Outcome: extended the real-checkpoint layer-0 routed K2 and shared K4
+    projection comparison to 128 distinct rows. All four generic multi-row
+    projections pass the independent scalar reference's existing numerical
+    tolerance, but bitwise serial equality fails for nearly all rows (only
+    1–3 of 128 rows match per projection). Thus this path violates the exact
+    target requirement and is rejected despite promising GPU medians: serial /
+    generic-MRHS medians were 9.495/0.361 ms (K2 gate), 19.900/0.398 ms (K2
+    down), 8.777/0.336 ms (K4 gate), and 18.920/0.516 ms (K4 down). The serial
+    ranges are wide, so these are candidate-level diagnostics, not a stable
+    model speedup. Raw evidence: `evidence/t5b5b-k4-128-mrhs.log`. Continue
+    with exact-arithmetic alternatives under T5b5c/T5b7; this negative result
+    does not close R3/R9a or the parent T5b.
 
 - [ ] **T5b5c — Qualify an exact large-row fixed-weight K4 projection path.**
   - Files: `crates/kernels/src/linear.rs`, the chosen Metal projection kernel,
@@ -2734,6 +2745,34 @@ recorded and do not satisfy the feature's acceptance.
     and chunk edges, nonzero continuation, future-key exclusion and offset
     canaries; mutate causal availability and see failure. No score matrix or
     context-sized temporary mask. Depends on T5b5c. Commit: pending.
+  - Progress: the current 8,192-token explanatory-prose fixture completed
+    end-to-end in 2,549.490 s (3.213 prompt tok/s), with 128 64-row chunks.
+    The final chunks report about 18.0 s attention encoding plus 4.3–4.6 s
+    MoE per 64 rows; the layer-3 QSA row loop reports about 1.44 s. Cache
+    fills are milliseconds per layer and do not explain the deficit. Whole
+    process `phys_footprint` was 18,059,638,584 B (16.82 GiB), under the
+    18-GiB guard, with zero swaps. This is a failed baseline, not acceptance.
+    Next probe: batch Q/K/V/index projections across rows, then measure a
+    connected QSA layer against serial row output and KV/index state before
+    extending the path. Raw log: `evidence/t10b-current-8k-explanatory.log`.
+  - Progress (2026-10-24): the prefill candidate now batches only QSA's
+    token-local HC normalization/down/up/collapse across the admitted rows;
+    Q/K/V/index projections, positions, causal selection, attention and state
+    writes remain row-ordered. It consumes the once-applied PLE row values and
+    skips a duplicate PLE application in the QSA row loop. A checkpoint-backed
+    layer-3 fixture at a nonzero prefix compares serial/batched HC values,
+    exact QSA residual output, selection metadata, and the written KV, raw
+    index and pooled-index state. It passed after the deliberate mutation
+    `qsa_hyper_gates_all` → `qsa_streams_normalized_all` failed at
+    `checkpoint HC collapse parity`; restored code passed. The six HC kernels
+    also retain exact 64-row synthetic parity. A 19-token CLI/MTP integration
+    smoke completed all layers at 8.715 prefill tok/s, 1.125 one-token decode
+    tok/s, 17,898,158,192 B peak footprint and zero swaps. It is not a sustained
+    decode result, A/B speedup, or quality proof. QSA chunk-edge/future-key
+    tests, 64-row checkpoint QSA state parity, cold/warm matrices and 500
+    tok/s remain open. Code is still part of the larger uncommitted bounded
+    prefill change; its commit is pending until the connected path is reviewed
+    as one coherent task.
 
 - [ ] **T5b8 — Connect bounded PLE row I/O and chunk state.**
   - Files: `qwen38/ple.rs`, `ple_executor.rs`, PLE kernels/workspace/tests.
@@ -2782,6 +2821,15 @@ recorded and do not satisfy the feature's acceptance.
     mutate slot generation/victim protection and observe failure. Numerical
     router error is never retried as an expert miss. Depends on T5b5e.
     Commit: pending.
+  - Progress: `ensure_cached_experts` now rejects a per-layer unique active
+    union above the 160-slot limit before any expert I/O or slot mutation, and
+    refuses to evict a live route if no inactive victim exists. The boundary
+    fixture accepts 160 and rejects 161; sabotaging the capacity comparison
+    made it fail with `over-capacity live route union must fail closed`.
+    Focused CLI group passed 3/3. This prevents silent wrong-slot computation
+    but does not yet provide the required exact bounded sub-batches; this task
+    stays open. Code commit: `3cbf4caa` (safety step; bounded sub-batching
+    remains incomplete).
 
 - [ ] **T5b9b — Compose exact routed K2 and shared K4 chunk MoE/HC.**
   - Files: `qwen38/moe_executor.rs`, K2 kernels and connected MoE tests.
@@ -3487,6 +3535,12 @@ recorded and do not satisfy the feature's acceptance.
     is a wiring smoke only, not sampled-law or performance acceptance. Evidence:
     `evidence/t6c4-live-sampled-after-fix.log`. Depths 3/4, EOS/error/retry
     cleanup and multi-seed runtime distribution checks remain open.
+  - Additional greedy MTP measurement: a 33-token explanatory prompt emitted
+    64 tokens at 1.375 tok/s, with four accepted one-token drafts and 55
+    zero-acceptance rounds. This confirms MTP is active but its observed live
+    acceptance is inadequate for the 35 tok/s floor. It does not establish
+    exact sampled-distribution behavior. Log:
+    `evidence/t5b7-trusted-route-prefix-decode.log`.
 
 - [x] **T6c4a — Condition each draft row on earlier hypothetical proposals.**
   - Files: `crates/cli/src/qwen.rs`, `qwen38/sampling.rs`,
@@ -3667,6 +3721,27 @@ recorded and do not satisfy the feature's acceptance.
     and end-to-end A/B improvement. Depends on T8c/T8d1/T8d2/T6c/T7b.
   - Commit: pending.
 
+- [x] **T8d1a — Ignore poisoned downstream routes during cache refill.**
+  - Files: `crates/cli/src/qwen.rs` and its router/cache unit tests.
+  - Intent: a serial token pass can encode all later layers after an earlier
+    cache miss, but those activations are not trustworthy. Validate all traced
+    IDs for invalid values, then collect/read/update experts only through the
+    first layer whose selected route is absent from that layer's resident set.
+    Preserve full-token rollback/replay as the correctness control.
+  - Verify: first-miss boundary, all-hit trace, truncated trace, over-capacity
+    trusted prefix and invalid-ID rejection; sabotage truncation and observe a
+    diagnosable failure. Run one checkpoint-backed short integration smoke;
+    do not infer speedup from it. Depends on T5b5e/R5.
+  - Outcome: added `trusted_route_prefix_len`; `ensure_cached_experts` validates
+    the complete trace then bounds route capacity, file reads, hit accounting
+    and slot updates to the trusted prefix. Four CLI router/cache tests pass.
+    Disabling the truncation made the targeted test fail with `left: 4, right:
+    2`; restored code passed all four. A 64-token MTP CLI smoke completed at
+    1.375 tok/s with 178 route-miss retries,
+    `phys_footprint=18,466,176,000 B` and zero swaps. This is not a speed pass or
+    a stable A/B result. Raw log: `evidence/t5b7-trusted-route-prefix-decode.log`.
+  - Commit: `42b9e034` (`spec(qwen38-streamed-mtp): T8d1a bound route retry refill`).
+
 - [ ] **T8d1 — Prove asynchronous completion, CPU reuse and miss recovery.**
   - Files: `crates/cli/src/qwen.rs`, Qwen session/cache bindings, encoder
     completion/error interfaces only if existing facilities are insufficient.
@@ -3694,6 +3769,14 @@ recorded and do not satisfy the feature's acceptance.
     Evidence: `evidence/t5b5i-postfix-12tok-serial.log`,
     `evidence/t5b5i-postfix-12tok-mtp.log`, and
     `evidence/t6c4-live-sampled-after-fix.log`.
+  - Progress: with T8d1a truncation active, a separate 64-token greedy MTP
+    smoke completed at 1.375 decode tok/s and 10.554 prefill tok/s for 33
+    prompt tokens. `/usr/bin/time -l` reported `phys_footprint=18,466,176,000 B`
+    (about 17.20 GiB), no swaps. The run recorded 178 `RouteMiss` events and
+    55 zero-acceptance rounds; repeated full-token retries remain dominant and
+    the route-prefix repair alone does not improve the measured rate. Exact
+    serial/MTP identity and stable A/B remain open. Log:
+    `evidence/t5b7-trusted-route-prefix-decode.log`.
 
 - [ ] **T8d2 — Bind actual cache/workspace/I/O allocations to admission.**
   - Files: `crates/cli/src/qwen.rs`, `qwen38/budget.rs`, bank/workspace/cache
@@ -3994,6 +4077,11 @@ recorded and do not satisfy the feature's acceptance.
     runs bypass host available-memory gates and use force-load admission; the
     engine lock serializes processes and the live 18 GiB guard remains active.
     Depends on T10a.
+  - Progress: one frozen 8k explanatory-prose prompt completed with 8,192
+    tokens and one generated token. `ttft_ms=2,549,490`, `prefill_tok_s=3.213`,
+    whole-process peak footprint `18,059,638,584 B`, and swap delta 0. This
+    one cell is far below 500 tok/s; the remaining 8k/16k workload matrix is
+    not qualified. Evidence: `evidence/t10b-current-8k-explanatory.log`.
   - Commit: pending.
 
 - [ ] **T10c — Pass the sustained decode and prefill matrices.**
