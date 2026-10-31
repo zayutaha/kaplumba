@@ -30,11 +30,11 @@
   - Test: Assert `compute_ready_hits / routed >= 0.990` in every single 128-token window; verify 0 divergent tokens against baseline.
   - Status: done. Commit: `0531dfd6`.
 
-- [ ] **T5 — Phase 2: 100-Prompt Scaling & Stress Verification.**
+- [x] **T5 — Phase 2: 100-Prompt Scaling & Stress Verification.**
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/phase2_results.md`.
   - Intent: Scale the evaluation suite to 100 prompts, incorporating expanded unexpected data and deep context runs.
   - Test: Assert `compute_ready_hits / routed >= 0.990` in 100% of 128-token windows; verify memory stability.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T6 — Phase 3: 500-Prompt Audit, Full Acceptance Verification & Handover.**
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/phase3_results.md`, `spec/splash-expert-cache-large-scale-99/handover.md`.

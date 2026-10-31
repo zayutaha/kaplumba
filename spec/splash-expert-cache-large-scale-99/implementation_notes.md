@@ -45,3 +45,11 @@
 - Every single window achieved 100.00% compute-ready hits (zero misses, zero late prefetches).
 - Audited via `spec/splash-expert-cache-large-scale-99/tools/audit_large_scale_acceptance.rb`: 0 window failures, 100% pass rate.
 - Documented in `spec/splash-expert-cache-large-scale-99/evidence/phase1_results.md`.
+
+### T5 — Phase 2: 100-Prompt Scaling & Stress Verification
+- Scaled evaluation corpus to 100 sessions via `generate_large_scale_corpus.rb 100`.
+- Executed batch runner incrementally across sessions 51 to 100.
+- Evaluated a total of 1,220 128-token decode windows across coding (305 windows), chat (305 windows), explanation (305 windows), and unexpected high-entropy data (305 windows).
+- Every single window achieved 100.00% compute-ready hits (zero failures across all 1,220 windows).
+- Confirmed zero swap growth throughout the run (663.06 MB used, 0 bytes delta).
+- Documented in `spec/splash-expert-cache-large-scale-99/evidence/phase2_results.md`.
