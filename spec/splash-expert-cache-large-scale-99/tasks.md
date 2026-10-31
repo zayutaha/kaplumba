@@ -22,7 +22,7 @@
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/t3-memory-proof.md`.
   - Intent: Configure Splash runtime parameters (`--expert-memory 8.8G`, `--ple-memory 32M`, `--kv-format int8`, `--max-context 65536`) and verify that 64K context execution operates with zero swap growth under unified memory limits.
   - Test: Run memory footprint probe during extended context decode; assert 0 bytes OS swap growth.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `64034938`.
 
 - [ ] **T4 — Phase 1: 50-Prompt Comprehensive Validation (All Contexts & Lengths).**
   - Files: `spec/splash-expert-cache-large-scale-99/tools/audit_large_scale_acceptance.rb`, `spec/splash-expert-cache-large-scale-99/evidence/phase1_results.md`.
