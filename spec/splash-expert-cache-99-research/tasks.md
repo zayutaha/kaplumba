@@ -28,7 +28,7 @@
   - Files: `spec/splash-expert-cache-99-research/tools/prefetch_timing_sim.rb`, `spec/splash-expert-cache-99-research/evidence/t4-prefetch-timing-report.md`.
   - Intent: Model SSD read bandwidth (up to 3–4 GB/s NVMe) and decode step latency (~60–80 ms per token) to verify that prefetched candidates arrive before MoE kernel dispatch without queuing delays.
   - Test: Measure simulated compute-ready hit rate under realistic I/O constraints; check for late prediction bottlenecks.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `81be30a5`.
 
 - [ ] **T5 — Runtime Memory Optimization & Live Integration.**
   - Files: `runtime/model/ExpertStore.cpp`, server launch parameters.
