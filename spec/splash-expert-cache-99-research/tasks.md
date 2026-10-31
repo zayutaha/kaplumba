@@ -24,11 +24,11 @@
   - Test: Evaluate on all 10,220 held-out validation rows across all 40 windows; verify zero lookahead leakage from validation to training.
   - Status: done. Commit: `3dfdf8cd`.
 
-- [ ] **T4 — Prefetch Lead-Time, Read Latency, and Budget Simulation.**
-  - Files: `dev/tools/prefetch_timing_sim.rb`, spec notes.
+- [x] **T4 — Prefetch Lead-Time, Read Latency, and Budget Simulation.**
+  - Files: `spec/splash-expert-cache-99-research/tools/prefetch_timing_sim.rb`, `spec/splash-expert-cache-99-research/evidence/t4-prefetch-timing-report.md`.
   - Intent: Model SSD read bandwidth (up to 3–4 GB/s NVMe) and decode step latency (~60–80 ms per token) to verify that prefetched candidates arrive before MoE kernel dispatch without queuing delays.
   - Test: Measure simulated compute-ready hit rate under realistic I/O constraints; check for late prediction bottlenecks.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T5 — Runtime Memory Optimization & Live Integration.**
   - Files: `runtime/model/ExpertStore.cpp`, server launch parameters.

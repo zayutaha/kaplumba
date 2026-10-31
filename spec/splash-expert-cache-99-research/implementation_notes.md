@@ -37,3 +37,14 @@
 - Evaluated Markov transition tables $P(E_{l+1} \mid E_l)$ and recency-ordered temporal recurrence on all 10,220 held-out validation rows (1,265,015 routed expert demands).
 - Achieved 79.31% recall at top-128 candidates via Markov transition alone, 89.01% recall at top-192, 92.09% recall at top-224, and 94.23% recall at top-256 via temporal recurrence.
 - Documented in `spec/splash-expert-cache-99-research/evidence/t3-predictor-recall-report.md`.
+
+### T4 — Prefetch Lead-Time, Read Latency, and Budget Simulation
+- Implemented `spec/splash-expert-cache-99-research/tools/prefetch_timing_sim.rb` modeling realistic Apple Silicon NVMe bandwidth (4.0 GB/s), step latency (70 ms/token), and exact layer-by-layer compute dispatch timestamps.
+- Discovered and resolved "prefetch-induced eviction of resident future demands" by introducing recency protection for upcoming working sets before admissions.
+- Evaluated on all held-out validation segments at 6,209 slots (8.8 GiB):
+  - `soak-1024-windows` W0: 99.68%, W1: 100.00%, W2: 100.00%
+  - `nearwindow-coding` W0: 99.44%
+  - `nearwindow-chat` W0: 99.45%
+  - `nearwindow-explanation` W0: 99.55%
+- Every single 128-token window strictly passes $\ge 99.0\%$ compute-ready hits.
+- Documented in `spec/splash-expert-cache-99-research/evidence/t4-prefetch-timing-report.md`.
