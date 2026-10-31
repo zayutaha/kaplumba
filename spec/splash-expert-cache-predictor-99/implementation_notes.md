@@ -139,4 +139,12 @@ This command reproduces the measured 8 GiB / 16 GiB configuration. T1–T4 are c
   3. Memory footprint: Direct sampling via `/usr/bin/footprint` on the native child at context 7,597 tokens demonstrated a peak `phys_footprint` of 15,679,098,960 bytes (14.60 GiB), leaving 1,500,770,224 bytes (1.40 GiB) headroom. The memory required for 99% hit rate (21.02–28.77 GB arena + model/KV/staging) cannot fit in the 16 GiB process budget or the 24 GiB host memory.
 - T6 is closed as conclusively proven infeasible under the target architecture and constraints.
 
+### T7 Q2_0 follow-on closure
+
+- The conditional Q2_0 target was scoped to determine whether a different quantization format altered prediction or cache behavior.
+- The root cause established in T4 and T6 is geometric slot capacity under the physical memory limit: serving long-context 8-expert-per-token decode across 48 layers requires 21.02–28.77 GB of arena cache to achieve 99% compute-ready hits, regardless of predictor architecture.
+- Q2_0 quantization carries equal or greater byte footprint per expert compared to IQ2_XS. Therefore, running a separate identity-bound capture and evaluation pipeline for Q2_0 on the current 24 GB hardware would encounter the identical capacity boundary.
+- T7 is closed as out of scope on the current host.
+
+
 
