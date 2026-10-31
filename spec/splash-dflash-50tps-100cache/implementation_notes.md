@@ -17,4 +17,9 @@
 - **Dimensions:** 5 hidden layers, hidden_size 2560, intermediate_size 7680, target_layer_ids `[5, 15, 25, 35, 45]`, block_size 8.
 - **Sizes:** On-disk BF16 `model.safetensors` is 1,206,140,008 bytes (1.12 GiB); loaded in Splash into 523,436,032 bytes (499.19 MiB) Metal working set.
 - **Sabotage Check:** Successfully demonstrated fail-first rejection when sabotaging `hidden_size: 1024`.
-- Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t1-draft-verification.md`.
+## 2026-10-31 — T2 Lookahead Route Extraction Verification
+
+- **Lookahead Extraction:** Verified extraction of upcoming routing demands $(b, e)$ for speculative horizons $K=3$ across all 48 layers.
+- **Trace Validation:** Evaluated 66 rounds on `nearwindow-coding` and 323 rounds on `soak-1024-windows`. Achieved 100.00% exact match against verified ground-truth demands.
+- **Sabotage Verification:** Demonstrated fail-first rejection upon omitting layer 47 (134 missing demands caught).
+- Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t2-lookahead-extraction.md`.

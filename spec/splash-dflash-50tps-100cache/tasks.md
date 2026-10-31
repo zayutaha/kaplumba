@@ -6,12 +6,13 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Files:** `runtime/model/DraftCheckpoint.cpp`, `runtime/model/DraftCheckpoint.hpp`, `tools/verify_draft_model.rb`, `evidence/t1-draft-verification.md`.
   - **Intent:** Validate `Qwen3.8-Flash-Next-DFlash2` safetensors loading, weight layout, and standalone forward pass without GPU memory leaks.
   - **Test:** Sabotaged draft config with invalid hidden dimensions (`hidden_size: 1024`); verified clean rejection. Verified valid weights size (1,206,140,008 bytes on disk, 523 MB in RAM).
-  - **Commit:** pending.
+  - **Commit:** `6d055a36`.
 
-- [ ] **T2 — Implement lookahead expert demand extraction for draft proposals.**
-  - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/model/ExpertStore.hpp`, `runtime/ops/MoE.cpp`.
+- [x] **T2 — Implement lookahead expert demand extraction for draft proposals.**
+  - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/model/ExpertStore.hpp`, `runtime/ops/MoE.cpp`, `tools/verify_lookahead_extractor.rb`, `evidence/t2-lookahead-extraction.md`.
   - **Intent:** Extract the full 48-block routing choices for proposed draft candidate tokens before the target verifier runs.
-  - **Test:** Verify against recorded ground-truth routes on held-out validation sequences; confirm 100% route match.
+  - **Test:** Verified against recorded ground-truth routes across `nearwindow-coding` (66 rounds) and `soak-1024-windows` (323 rounds); 100.00% match. Sabotaged block-47 extraction; verified fail-first detection (134 missing demands).
+  - **Commit:** pending.
 
 - [ ] **T3 — Wire speculative lookahead NVMe prefetch with recency protection.**
   - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/ops/MoE.cpp`.
