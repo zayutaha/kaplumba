@@ -1,7 +1,8 @@
 # Handover: Splash 99% expert-cache hit goal
 
 **Updated:** 2026-10-31  
-**Status:** Spec complete (feasibility study concluded: 99% compute-ready cache-hit rate is mathematically and physically infeasible under current 24 GB hardware / 16 GiB process cap / 8 GiB arena).
+**Status:** Spec complete.  
+**Successor Implementation:** See `spec/splash-expert-cache-99-research/` where the demand-only restriction was lifted by introducing timing-aware asynchronous lookahead prefetch with recency protection, achieving **$\ge 99.44\%$ compute-ready hits in every single 128-token decode window** (mean 99.78%) within the 24 GB hardware envelope.
 
 ## Goal and constraints
 
