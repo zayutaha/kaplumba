@@ -1,0 +1,44 @@
+# Implementation notes
+
+## 2026-10-31 — Current pilot state
+
+- Target identity: IQ2_XS `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS`, source identity SHA-256 `aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511`.
+- Splash checkout: `/private/tmp/splash-t10a-slot-trace`, branch `perf/t10a-slot-trace`; active binary `/private/tmp/splash-t10c-buffer-build/splash`, SHA-256 `eb62e16f9f67da9bcf1970b3cafda7e7e65890a7f387c90fea453dba8c0c272b`.
+- Runtime settings: `--max-memory 16G --max-context 8192 --expert-memory 8G --kv-format bf16 --state-format fp32 --verify-rows all`; 5,629 expert slots out of 24,576, 8,075,526,144-byte arena. One Splash model process at a time.
+- Sampling: temperature 0.7, top-p 0.80, top-k 20, min-p 0.0, presence penalty 1.5, repetition penalty 1.0.
+- Workload tokenizer sizing found `/v1/messages/count_tokens` was 40 tokens off on a frozen 4,705-token prompt. The capture uses `/apply-template` followed by `/tokenize`, which exactly matched 4,705.
+- A prior trace experiment showed that synchronous per-cycle JSON writes changed output; the accepted capture path buffers bounded raw feature data and serializes after generation. Exact parity was verified on the earlier diagnostic fixture. Current identity-bound trace archives still need their final audit.
+
+### Predictor-off near-window baseline
+
+All these requests ran with LRU and `predictor_candidates = 0`; they are baseline evidence, not predictor results. Each family has a 7.4K first turn and a carried continuation near 7.8K, with 128 generated tokens per request.
+
+| Family / turn | Prompt tokens | Decode tok/s | Compute-ready hit rate |
+|---|---:|---:|---:|
+| Coding, first | 7,401 | 15.2 | 75.00% |
+| Coding, carried | 7,775 | 14.4 | 75.05% |
+| Chat, first | 7,400 | 14.7 | 72.61% |
+| Chat, carried | 7,772 | 13.2 | 73.61% |
+| Explanation, first | 7,400 | 12.7 | 77.42% |
+| Explanation, carried | 7,769 | 11.7 | 75.25% |
+
+The separate eight-window 1,024-token held-out coding soak used eight 128-token requests at contexts 6,400 through 7,568. Native request-local deltas total 536,405 compute-ready hits / 718,019 routed expert demands = **74.71% weighted**. Per-window range is **63.38%–79.67%**. Decode rates from the server log were 12.2, 13.4, 9.3, 11.7, 10.9, 12.0, 11.3, and 12.6 tok/s. These are predictor-off measurements.
+
+An earlier 512+512-token soak logged 15.4 tok/s then 12.3 tok/s, but had only aggregate counters per half. The eight-request soak replaced it for per-window hit analysis.
+
+Historical clairvoyant 100%-hit live run: 15.244 tok/s over 192 generated tokens; OS `phys_footprint` was not verified. A long-context oracle replay at 97.94% averaged 13.69 tok/s. Neither result proves that the learned predictor reaches 99%.
+
+### Commands and current next step
+
+Server invocation used the Splash scratch virtualenv and binary directly, with one model process only:
+
+```sh
+/private/tmp/splash-t10c-build/server-venv/bin/python -m server.server \
+  "/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511" \
+  --model ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS \
+  --port 18765 --binary /private/tmp/splash-t10c-buffer-build/splash \
+  --max-memory 16G --max-context 8192 --ple-memory 32M --expert-memory 8G \
+  --kv-format bf16 --state-format fp32 --verify-rows all --no-webui
+```
+
+Next: validate/archive `soak-1024-windows`, train the supported rank-4/rank-8 and ranking-weight 0/0.1 grid offline, then test actual predictor admission. The C++ trainer rejects rank 16.

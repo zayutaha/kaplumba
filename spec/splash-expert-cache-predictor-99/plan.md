@@ -1,0 +1,56 @@
+# Technical plan
+
+## Architecture and data flow
+
+1. Run Splash against the exact current IQ2_XS model identity with the existing 8 GiB expert arena, 16 GiB process cap, BF16 KV, FP32 state, `verify-rows=all`, and the agreed sampling parameters.
+2. Capture bounded selector router-score rows, actual target route labels, decode-cycle context, and native expert-cache counters. The deferred raw trace path serializes after generation so tracing does not write JSON on the decode hot path.
+3. Join selector rows to the next target block's selected experts (p+1). Enforce identity, row alignment, all 48 blocks, and clean trace footers before training.
+4. Split by source group, not by individual rows. Train per-block rank-4 and rank-8 low-rank SiLU residual heads. Use the trainer's ranking-weight grid (0 and 0.1) and early stopping; normalization is fitted from training rows only.
+5. Evaluate route candidate coverage and LRU/Belady replay offline, keeping those diagnostic numbers separate from actual residency.
+6. Load the chosen checkpoint through Splash's existing predictor path. First run in shadow mode; then test candidate admission/prefetch with bounded slot/byte budgets. The target's router and expert computation stay unchanged.
+7. Replay the same fixed-seed held-out workload with the predictor off and on. Compare token IDs, native per-request hit counters, tok/s, and measured `phys_footprint`.
+
+## Touchpoints
+
+The current reference implementation is in the Splash scratch checkout `/private/tmp/splash-t10a-slot-trace` (branch `perf/t10a-slot-trace`); its binary is `/private/tmp/splash-t10c-buffer-build/splash`.
+
+- `runtime/model/ExpertStore.cpp`: existing p+1 prediction, candidate selection, bounded prefetch admission, and actual route hit accounting. `SPLASH_EXPERT_PREDICTOR_SHADOW_DIR` loads a predictor; `SPLASH_EXPERT_PREDICTOR_ADMISSION` enables admission. Admission defaults to 8 candidates and 256 MiB, with a configured maximum of 4 GiB.
+- `runtime/model/ExpertPredictor.cpp` and `ExpertPredictor.hpp`: identity-bound low-rank score correction and top-candidate selection.
+- `runtime/model/ExpertCandidateSelector.cpp` and `.hpp`: residency-, in-flight-, slot-, and byte-budget-aware candidate admission.
+- `runtime/model/ExpertStoreStats.hpp` and `runtime/engine/Status.cpp`: native counters. The authoritative per-window hit measure is the request-local delta `compute_ready_hits / routed` (resident hits are counted only after populated resident slots are verified); `source_ready_hits` does not count as a hit.
+- `dev/tools/ExpertPredictorTrainer.hpp` and `dev/tools/expert_predictor_train.cpp`: bounded CPU trainer and checkpoint output. Supported ranks are 4 and 8; supported pilot ranking weights are 0 and 0.1.
+- `dev/tools/expert_predictor_t10c2.rb`, `expert_predictor_capture_manifest.rb`, `expert_predictor_join.rb`, `expert_predictor_shard.rb`, and `expert_predictor_replay.rb`: workload capture, identity manifest, route/feature joins, bounded training shards, and offline replay.
+- External pilot artifacts: `~/.kaplumba/experiments/splash-expert-predictor/pilot-20261031/t10c2-aeb411/`. These stay outside the repository and are not model source files.
+
+## Sequencing and dependencies
+
+1. Finish fresh identity-bound training and validation captures, including separate long-context training sessions and held-out near-window/soak sessions.
+2. Audit archives and per-window LRU baseline. Do not train from a trace until all checks pass.
+3. Train the supported rank/ranking-weight grid offline. Select on the held-out split only by per-window candidate and replay metrics; do not tune on the soak.
+4. If offline results plausibly reach 99% under feasible admission bytes, test live shadow prediction and then active prefetch, one model process at a time.
+5. Run fixed-seed output parity, per-window live hit checks, timing, and `phys_footprint`. If any window fails 99% or outputs diverge, keep the goal open and identify whether misses are prediction, timing, or budget failures.
+6. If the user confirms Q2_0 coverage, repeat the full identity-bound pipeline for Q2_0; never reuse IQ2_XS labels or checkpoints.
+
+## Risks and fallbacks
+
+- **A high candidate recall may not translate to timely residency.** Measure actual `compute_ready_hits`; distinguish wrong predictions, late reads, admission denials, and eviction conflicts.
+- **Long-context distribution shift.** Add distinct near-window training groups and test separate held-out coding/chat/explanation sessions plus the 1,024-token soak.
+- **Cache-budget pressure.** Sweep candidate counts and byte budgets only within the 8 GiB expert arena and 16 GiB process cap. If needed, improve prediction or prefetch lead time; never skip a routed expert.
+- **Trace perturbation.** Keep bounded raw capture and defer serialization/writes until the request ends; verify captured outputs/state hashes against trace-off runs.
+- **Target output divergence.** Disable admission immediately and treat any token-ID mismatch as a failed acceptance gate; predictions may only prefetch.
+- **Training split leakage.** Split by source group and preserve independent prompt hashes; reject artifacts whose identity or split manifest differs.
+- **Insufficient sample size.** Do not claim generalization from one prompt or a whole-run average. Extend held-out prompts within the agreed pilot/overnight plan.
+
+## Requirement-to-task mapping
+
+| Requirement | Tasks |
+|---|---|
+| 1, 3: identity, labels, alignment, trace integrity | T1 |
+| 2: balanced, group-disjoint, near-window and multi-turn data | T1 |
+| 4: request-local LRU baseline | T2 |
+| 5: train rank 4/8 with separate validation | T3 |
+| 6: live candidate admission and per-window observability | T4 |
+| 7, 9: 99% per window, speed, and memory gates | T4, T5 |
+| 8: exact output and route parity | T5 |
+| 10: bounded pilot and extension decision | T3, T5 |
+| Q2_0 follow-on if confirmed | T6 |
