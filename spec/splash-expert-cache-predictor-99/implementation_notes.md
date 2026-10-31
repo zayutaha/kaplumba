@@ -13,6 +13,13 @@
 - Workload tokenizer sizing found `/v1/messages/count_tokens` was 40 tokens off on a frozen 4,705-token prompt. The capture uses `/apply-template` followed by `/tokenize`, which exactly matched 4,705.
 - A prior trace experiment showed that synchronous per-cycle JSON writes changed output; the accepted capture path buffers bounded raw feature data and serializes after generation. Exact parity was verified on the earlier diagnostic fixture. Current identity-bound trace archives still need their final audit.
 
+### Identity-bound capture audit
+
+- The fresh archive root contains 18 training/validation segments, all tied to source identity `aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511` and binary `eb62e16f9f67da9bcf1970b3cafda7e7e65890a7f387c90fea453dba8c0c272b`.
+- `extract-selector-dataset.rb` produced 12,777 training rows and 10,220 held-out rows, each joined to all 48 target blocks; `missing_routes=0`. Training and validation shard SHA-256: `745a7ded5aa3e9634005f122815fc0370e7fd3225545043f57c0ee6bc9fd38ce` and `f7a58edede2955831490ac59733910a866d06b88468d101ab7f04743fe848fbc`.
+- Independent capture audits for coding/chat/explanation near-window validation, three separate near-window training groups, the original 1,024-token soak, and the eight-request 1,024-token soak all report `dropped=0`, `truncated=false`, exact p+1 route alignment, and 48 target labels per feature row. The eight-window fixture covers contexts 6,400, 6,567, 6,734, 6,901, 7,067, 7,234, 7,401, and 7,568 tokens.
+- Tokenizer sizing uses `/apply-template` then `/tokenize`; `/v1/messages/count_tokens` was 40 tokens off on the frozen 4,705-token control and is not used for fixture sizing.
+
 ### Predictor-off near-window baseline
 
 All these requests ran with LRU and `predictor_candidates = 0`; they are baseline evidence, not predictor results. Each family has a 7.4K first turn and a carried continuation near 7.8K, with 128 generated tokens per request.
