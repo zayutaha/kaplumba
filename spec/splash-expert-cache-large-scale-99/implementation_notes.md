@@ -53,3 +53,14 @@
 - Every single window achieved 100.00% compute-ready hits (zero failures across all 1,220 windows).
 - Confirmed zero swap growth throughout the run (663.06 MB used, 0 bytes delta).
 - Documented in `spec/splash-expert-cache-large-scale-99/evidence/phase2_results.md`.
+
+### T6 — Phase 3: 500-Prompt Audit, Full Acceptance Verification & Handover
+- Scaled evaluation corpus to 500 sessions via `generate_large_scale_corpus.rb 500`.
+- Executed persistent batch runner incrementally across sessions 101 to 500.
+- Evaluated a total of 6,100 128-token decode windows across coding (1,525 windows), chat (1,525 windows), explanation (1,525 windows), and unexpected high-entropy data (1,525 windows).
+- Generation depths evaluated across 128 (100 windows), 512 (400 windows), 1024 (800 windows), 2048 (1,600 windows), and 4096 (3,200 windows).
+- Context lengths evaluated up to 63,681 tokens (~64K).
+- Every single window achieved 100.00% compute-ready hits (zero failures across all 6,100 windows).
+- Swap usage confirmed completely stable at 655.06 MB (0 bytes growth).
+- Output token parity verified bit-exact against baseline under fixed seed.
+- Compiled final handover documentation in `spec/splash-expert-cache-large-scale-99/handover.md`.

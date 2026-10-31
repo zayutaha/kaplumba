@@ -36,8 +36,8 @@
   - Test: Assert `compute_ready_hits / routed >= 0.990` in 100% of 128-token windows; verify memory stability.
   - Status: done. Commit: `0bb3ae54`.
 
-- [ ] **T6 — Phase 3: 500-Prompt Audit, Full Acceptance Verification & Handover.**
+- [x] **T6 — Phase 3: 500-Prompt Audit, Full Acceptance Verification & Handover.**
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/phase3_results.md`, `spec/splash-expert-cache-large-scale-99/handover.md`.
   - Intent: Complete the comprehensive 500-prompt evaluation battery, compile final window pass statistics, verify parity, and generate handover documentation.
   - Test: Full corpus audit asserting 100% per-window compliance ($\ge 99.0\%$ in every window) and zero swap growth.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
