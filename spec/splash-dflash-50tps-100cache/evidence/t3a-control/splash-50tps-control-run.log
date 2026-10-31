@@ -1,0 +1,17 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+16:53:40 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+16:53:40 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+16:53:43 Weights loaded in 2.76 s.
+16:53:46 Weights loaded again in 2.24 s.
+16:53:46 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 1 rows in 17 MiB, all that --ple-memory auto leaves it beside the floors and the KV kept resident; 32 readers.
+16:53:46 Routed experts stream from their files: 5629 slots for 24576 experts (22%) in 7701 MiB.
+16:53:46 Decode cycles verify every row of the draft's block (--verify-rows all).
+16:53:46 SSD cache off: 6.4 GiB available on /System/Volumes/Data is too little beyond the 10.0 GiB it keeps free; the state staging the plan set aside stays unused.
+16:53:46 Kernel policy for GPU family 9 with 20 cores.
+16:53:46 Long requests keep their KV in memory, the SSD cache is off: 98297 tokens of context.
+16:53:55 Memory: growth paused; waiting=0; suspended=0
+16:53:56 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS · context 8K · language only · http://127.0.0.1:18765
+16:54:08 Started · input 21 · cached 0 · effort absent · enable_thinking false · thinking off
+16:54:11 Done · input 21 · cached 0 · output 32 · TTFT 1.4s · 17.7 tok/s · 3.6 tok/cycle
+16:54:24 Stopping · releasing engine resources

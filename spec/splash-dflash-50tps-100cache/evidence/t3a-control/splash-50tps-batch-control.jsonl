@@ -1,0 +1,14 @@
+{"type":"begin","version":1,"pid":33274,"limit_bytes":16777216}
+{"type":"batch","kind":"prefill","width":1,"input_tokens":0,"output_tokens":0,"drafted_tokens":0,"accepted_tokens":0,"wall_ms":430.82045899999997,"cycle_ms":436.70091600716114}
+{"type":"batch","kind":"prefill","width":1,"input_tokens":0,"output_tokens":0,"drafted_tokens":0,"accepted_tokens":0,"wall_ms":405.90575000000001,"cycle_ms":406.89524999260902}
+{"type":"batch","kind":"prefill","width":1,"input_tokens":21,"output_tokens":0,"drafted_tokens":0,"accepted_tokens":0,"wall_ms":523.81312500000001,"cycle_ms":525.70741701126099}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":2,"drafted_tokens":7,"accepted_tokens":1,"wall_ms":360.9855,"cycle_ms":361.86483299732208}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":2,"drafted_tokens":7,"accepted_tokens":1,"wall_ms":174.8245,"cycle_ms":175.72391699254513}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":3,"drafted_tokens":7,"accepted_tokens":2,"wall_ms":154.01291699999999,"cycle_ms":154.69120800495148}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":7,"drafted_tokens":7,"accepted_tokens":6,"wall_ms":191.05437499999999,"cycle_ms":191.69187499582767}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":2,"drafted_tokens":7,"accepted_tokens":1,"wall_ms":278.964583,"cycle_ms":279.79783400893211}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":1,"drafted_tokens":7,"accepted_tokens":0,"wall_ms":241.35583299999999,"cycle_ms":241.98583298921585}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":8,"drafted_tokens":7,"accepted_tokens":7,"wall_ms":118.44766700000001,"cycle_ms":119.14400000870228}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":4,"drafted_tokens":6,"accepted_tokens":3,"wall_ms":139.084542,"cycle_ms":139.72775000333786}
+{"type":"batch","kind":"decode","width":1,"input_tokens":0,"output_tokens":3,"drafted_tokens":2,"accepted_tokens":2,"wall_ms":81.928833000000012,"cycle_ms":82.533749997615814}
+{"type":"end","events":12,"dropped":0,"truncated":false}
