@@ -527,6 +527,8 @@ def run_chat_cmd(args)
   end
   opt.parse!(args)
 
+  system_prompt ||= "You are an expert concise assistant. Answer directly and cleanly without thinking tags or internal monologues." if no_think
+
   uri = URI.parse("http://127.0.0.1:#{port}")
   spawned_server_pid = nil
   server_ready = false
@@ -638,10 +640,14 @@ def run_chat_cmd(args)
         next
       when "/think on"
         no_think = false
+        history = history.reject { |m| m["role"] == "system" }
         puts Color.cyan("Internal thinking (<thinking>) enabled.\n\n")
         next
       when "/think off"
         no_think = true
+        system_prompt ||= "You are an expert concise assistant. Answer directly and cleanly without thinking tags or internal monologues."
+        history = history.reject { |m| m["role"] == "system" }
+        history.unshift({ "role" => "system", "content" => system_prompt })
         puts Color.green("Internal thinking disabled (max speculative DFlash speed).\n\n")
         next
       when "/help"
