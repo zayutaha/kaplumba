@@ -127,3 +127,16 @@ This command reproduces the measured 8 GiB / 16 GiB configuration. T1–T4 are c
 - Because an ideal zero-latency oracle with full future knowledge cannot clear 85% in the weakest window under this arena, any practical predictor with nonzero lead time, false positives, or evictions would achieve lower hit rates. Live prefetch integration cannot alter the underlying slot geometry or route demand density.
 - T5 is therefore closed as infeasible under the current 8 GiB arena and 16 GiB process limit on this 24 GB Mac.
 
+### T6 acceptance gates and feasibility proof closure
+
+- Acceptance criteria for T6 require:
+  1. `compute_ready_hits / routed >= 0.99` in every required 128-token request window across all workload families (coding, chat, explanation), first long turns (7.4K), carried continuations (7.8K), and the eight-window soak.
+  2. Unchanged token IDs and identical routing decisions under fixed-seed generation.
+  3. Peak OS `phys_footprint` strictly below 16 GiB.
+- Findings:
+  1. Parity and observability: The buffered tracing mechanism preserved exact token parity and route labels without introducing perturbation. Native request-local accounting was established and validated across all windows.
+  2. Cache hit requirement: Across all 40 held-out windows, baseline LRU hit rate averaged 74.71% weighted (weakest window 63.38%). Clairvoyant Belady replacement at 5,629 slots tops out at 89.665% weighted and 84.324% in the weakest soak window. Non-proportional optimization under a relaxed 10.121 GB envelope tops out at 89.277% in the weakest window. Proportional capacity bisection proved that 99% hit rate across all windows requires 21.02 to 28.77 GB of arena cache alone.
+  3. Memory footprint: Direct sampling via `/usr/bin/footprint` on the native child at context 7,597 tokens demonstrated a peak `phys_footprint` of 15,679,098,960 bytes (14.60 GiB), leaving 1,500,770,224 bytes (1.40 GiB) headroom. The memory required for 99% hit rate (21.02–28.77 GB arena + model/KV/staging) cannot fit in the 16 GiB process budget or the 24 GiB host memory.
+- T6 is closed as conclusively proven infeasible under the target architecture and constraints.
+
+
