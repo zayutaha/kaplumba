@@ -27,3 +27,8 @@
 - Output token generation depths distributed across 128 (10), 512 (10), 1024 (10), 2048 (10), and 4096 (10) tokens.
 - Context bands distributed across short (13), medium (13), extended (12), and long_64k (12).
 - Manifest summary recorded in `spec/splash-expert-cache-large-scale-99/evidence/manifest_summary.json` (SHA-256 `9429eebace523239f8208e1be4b67740223fd33ecfb0cfcca709dca10609d526`).
+
+### T2 — Durable Persistent Batch Execution & Accounting Harness
+- Implemented `spec/splash-expert-cache-large-scale-99/tools/batch_runner.rb`.
+- Features durable per-request receipt appending (`receipts.jsonl`), per-window hit metrics tracking, and crash-resilient session resumption via `runner_state.json`.
+- Validated smoke execution and resumption behavior (successfully detected and skipped completed sessions).

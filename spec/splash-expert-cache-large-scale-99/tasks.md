@@ -12,11 +12,11 @@
   - Test: Execute generator; verify prompt entropy, token counts, multi-turn accumulation, and manifest validity.
   - Status: done. Commit: `65dfe8e5`.
 
-- [ ] **T2 — Durable Persistent Batch Execution & Accounting Harness.**
+- [x] **T2 — Durable Persistent Batch Execution & Accounting Harness.**
   - Files: `spec/splash-expert-cache-large-scale-99/tools/batch_runner.rb`, spec notes.
   - Intent: Build a robust, crash-resilient runner that checkpoints after every request, captures per-window hit rates, supports automatic resumption, and writes structured audit receipts (`receipts.jsonl`).
   - Test: Run smoke test with interruption and resumption; verify state recovery and receipt format.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T3 — High-Context Runtime Configuration & Memory Proof (64K Context).**
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/t3-memory-proof.md`.
