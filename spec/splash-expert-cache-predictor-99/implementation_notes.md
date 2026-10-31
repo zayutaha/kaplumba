@@ -79,7 +79,7 @@ This command reproduces the measured 8 GiB / 16 GiB configuration. T1–T4 are c
 - Independent verifier: `ruby /private/tmp/splash-t10c-buffer-build/verify-selector-eval.rb /private/tmp/splash-t10c-buffer-build/selector-dataset /private/tmp/splash-t10c-buffer-build/selector-eval-final.json /private/tmp/splash-t10c-buffer-build/selector-models-correct`. It passed with 71,616 event/block groups, 2,952,633 unique target demands, all four configurations covering identical full validation rows/windows; sabotaging one window was rejected.
 - At top-128 candidates per selector row, event-unique held-out coverage is weak: rank4/rw00 36.63% (worst window 32.83%); rank4/rw10 41.51% (worst 35.99%); rank8/rw00 39.13% (worst 35.29%); rank8/rw10 40.88% (worst 36.38%). Row-weighted coverage is about 26.5% for the two rw=.1 heads. Mean candidate union is 178–204 experts per block-event.
 - The best rw=.1 candidate list would imply 14.59 million candidate admissions and about 21.05 TB of aggregate logical expert payload over the held-out capture; rank8/rw10 is about 20.71 TB. These are logical tensor bytes across repeated candidates, not physical SSD I/O. The hidden→next-route head is a failed candidate and will not be activated.
-- This does not change the objective. Next determine the exact per-pool Belady ceiling at 5,629 slots, then test route-history predictors if the ceiling permits 99%; measure the minimum slot/byte capacity needed otherwise.
+- This does not change the objective. T4 below completed the exact per-pool Belady ceiling, proportional capacity thresholds, non-proportional upper bound, and current-process footprint measurement. No route-history predictor was tested because the exact-route cache ceiling fails the 99% gate.
 
 ### T4 exact cache upper bound
 
@@ -102,7 +102,7 @@ This command reproduces the measured 8 GiB / 16 GiB configuration. T1–T4 are c
 | 512+512 soak | 11,685 / 3,781 / 1,536 | 24,394,537,630 | 99.00100% | 99.66067% |
 | Eight 128-token soak windows | 10,062 / 3,256 / 1,332 | 21,017,453,806 | 99.00064% | 99.38233% |
 
-- These are offline cache-capacity thresholds for the recorded fixed routes, not live Splash runs. The largest threshold is 28.77 GB (26.79 GiB) of expert arena before fixed model/KV/staging memory, so it cannot fit in the current 24 GB machine. A non-proportional pool allocation may lower the required arena and is under evaluation. A measured native-child `/usr/bin/footprint` sample is still required to establish the actual 16 GiB process-cap headroom.
+- These are offline cache-capacity thresholds for the recorded fixed routes, not live Splash runs. The largest threshold is 28.77 GB (26.79 GiB) of expert arena before fixed model/KV/staging memory, so it cannot fit in the current 24 GB machine. Non-proportional pool allocation and native-child `/usr/bin/footprint` were subsequently tested; see the following sections.
 - The earlier 100%-hit throughput run remains a distinct fixed clairvoyant schedule: 113,389/113,389 decode resident and compute-ready hits over 192 output tokens, 12,594.97879 ms decode (15.24417 tok/s). Its `memory_actual.peak_bytes` is Splash device/runtime accounting, not OS `phys_footprint`; do not use it as a measured OS footprint or as evidence for the held-out 7.4–7.8K contexts. Status artifact SHA-256: `c0be76af910a7bc071a75b22d8f22b54940b96470362e68ea371caa844b0b4f1`.
 
 #### Non-proportional pool allocation upper bound (2026-10-31)
