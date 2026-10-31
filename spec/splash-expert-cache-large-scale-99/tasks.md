@@ -1,10 +1,10 @@
 # Tasks: Splash Expert Cache Large-Scale 99% Acceptance
 
-- [ ] **T0 — Spec, Plan, and Framework Setup.**
+- [x] **T0 — Spec, Plan, and Framework Setup.**
   - Files: `spec/splash-expert-cache-large-scale-99/{spec.md,plan.md,tasks.md,implementation_notes.md}`.
   - Intent: Establish technical plan, verify hardware envelope, confirm context boundaries up to 64K, and initialize task tracker.
   - Test: Check file links, verify directory layout, confirm clean git state.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: `393922f1`.
 
 - [ ] **T1 — Large-Scale Multi-Domain Corpus & Manifest Generator.**
   - Files: `spec/splash-expert-cache-large-scale-99/tools/generate_large_scale_corpus.rb`, `spec/splash-expert-cache-large-scale-99/evidence/manifest_summary.json`.
