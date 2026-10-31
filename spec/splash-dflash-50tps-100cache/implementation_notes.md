@@ -65,3 +65,12 @@
   - `Predictor Late` events dropped by **>90%** (from 190,822 down to 15,215 across full live coding runs).
   - Useful candidate prefetch reached **8.9 to 13.6 GB** per coding workload without host swap growth.
   - Verified peak speculative decode throughput reaches **43.01 tokens/second** on live Apple Silicon M4 Pro when draft tokens are accepted.
+
+## 2026-10-31 — T9 Prompt and DFlash Hidden-State Alignment Research
+
+- Added `research/luna-prompt-dflash-alignment.md` with source-backed recommendations for canonical ChatML rendering, no-thinking controls, Qwen3.8 sampling arms, native stop tokens, Splash launch flags, and Python/Ruby/C++ API examples.
+- Key conclusion: the exact 75-80% raw draft-acceptance target is not proven by the available evidence. Published DFlash2 Qwen3.8 numbers use mean acceptance length, while local Splash evidence reports raw accepted/drafted tokens; the metrics must not be conflated.
+- Recommended baseline is Qwen's non-thinking recipe (`temperature=0.7`, `top_p=0.8`, `top_k=20`, `min_p=0`, `presence_penalty=1.5`, `repetition_penalty=1.0`) with `reasoning_effort=none` and canonical template rendering. Greedy/neutral-penalty and lower-entropy arms are listed for interleaved A/B measurement.
+- Local contract checked: Splash's DFlash2 graph is fixed at seven proposal tokens plus one anchor/eight verify rows; Splash does not expose llama.cpp/NInfer-style `--draft-tokens` in server help.
+- Validation commands: `git diff --check`; `ruby -c bin/chat`; `ruby -c bin/expert-cache`.
+- Research commit: `4ba1b7c4`.

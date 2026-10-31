@@ -49,3 +49,9 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Intent:** Deploy Terra (`gpt-6.1-terra` xhigh) and 3 Lunas (`gpt-5.6-luna` xhigh) via Codex CLI to design multi-block prefetch scheduling ($H \ge 3$), analyze staging buffer partitioning, evaluate Darwin Direct I/O queue optimization, and optimize conversational chat DFlash prompt alignment.
   - **Test:** Terra completed exhaustive source review and verified causal recurrence across decode tokens (~50.3% delta 1, 42.7% delta 2). Delivered staging place partitioning (`[0,96)` demand, `[96,128)`, `[128,160)`, `[160,192)` ahead banks) and diagnostic instrumentation patch.
   - **Commit:** `1acb162c`.
+
+- [x] **T9 — Research Qwen3.8 Flash-Next DFlash2 prompt/template alignment.**
+  - **Files:** `spec/splash-dflash-50tps-100cache/research/luna-prompt-dflash-alignment.md`.
+  - **Intent:** Document evidence-backed ChatML/no-thinking framing, sampler and stop-token recommendations, DFlash hidden-state alignment risks, Splash flags, and Python/Ruby/C++ request examples.
+  - **Test:** `git diff --check`; `ruby -c bin/chat`; `ruby -c bin/expert-cache`; verified local Splash server-help flags and fixed seven-proposal/eight-verify-row geometry. Deliberately did not claim 75-80% raw draft acceptance because the available evidence does not establish it for this exact target/drafter pair.
+  - **Commit:** `4ba1b7c4`.
