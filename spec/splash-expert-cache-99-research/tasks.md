@@ -1,0 +1,43 @@
+# Tasks: Splash Expert Cache 99% Hit Rate Research and Implementation
+
+- [ ] **T0 — Draft and verify spec, test harness, and baseline metrics.**
+  - Files: `spec/splash-expert-cache-99-research/{spec.md,plan.md,tasks.md,implementation_notes.md}`.
+  - Intent: Define technical design, verify trace archives, confirm hardware constraints, and establish the validation harness.
+  - Test: Check file links, verify trace checksums in `~/.kaplumba/experiments/splash-expert-predictor/`, ensure test binaries compile.
+  - Status: not started. Commit: none.
+
+- [ ] **T1 — Route Saliency & Working-Set Distribution Analysis.**
+  - Files: `dev/tools/analyze_expert_saliency.rb`, spec notes.
+  - Intent: Extract empirical per-layer expert frequency and working set size across all 18 training/validation segments (12,777 training rows, 10,220 validation rows). Quantify the exact fraction of cold misses versus recurring demands per 128-token window.
+  - Test: Execute script on held-out traces; output saliency rank curves and cumulative mass distribution.
+  - Status: not started. Commit: none.
+
+- [ ] **T2 — Saliency Pre-Warming Formulation & Simulation.**
+  - Files: `dev/tools/expert_predictor_replay.rb`, `dev/tools/prewarm_simulation.rb`.
+  - Intent: Simulate cache performance when top-$K$ saliency experts are pre-loaded into arena slots at decode start. Measure the reduction in cold misses for every 128-token window.
+  - Test: Run replay comparing cold-start LRU vs pre-warmed LRU; verify monotonicity and slot occupancy.
+  - Status: not started. Commit: none.
+
+- [ ] **T3 — High-Recall Transition Predictor Development.**
+  - Files: `dev/tools/markov_route_predictor.rb` (and C++ counterpart), evaluation reports.
+  - Intent: Implement a transition-aware Markov predictor mapping $(l, E_l) \to E_{l+1}$ combined with temporal recurrence. Target $\ge 90\%$ candidate recall at top-64/128 candidates.
+  - Test: Evaluate on all 10,220 held-out validation rows across all 40 windows; verify zero lookahead leakage from validation to training.
+  - Status: not started. Commit: none.
+
+- [ ] **T4 — Prefetch Lead-Time, Read Latency, and Budget Simulation.**
+  - Files: `dev/tools/prefetch_timing_sim.rb`, spec notes.
+  - Intent: Model SSD read bandwidth (up to 3–4 GB/s NVMe) and decode step latency (~60–80 ms per token) to verify that prefetched candidates arrive before MoE kernel dispatch without queuing delays.
+  - Test: Measure simulated compute-ready hit rate under realistic I/O constraints; check for late prediction bottlenecks.
+  - Status: not started. Commit: none.
+
+- [ ] **T5 — Runtime Memory Optimization & Live Integration.**
+  - Files: `runtime/model/ExpertStore.cpp`, server launch parameters.
+  - Intent: Configure Splash runtime parameters (arena sizing, prefetch admission limits, pre-warmed slot initialization) to maximize cache residency and enable active prefetch.
+  - Test: Run Splash with active candidate prefetch; inspect status counters for resident hits and zero dropped reads.
+  - Status: not started. Commit: none.
+
+- [ ] **T6 — Acceptance Verification: Per-Window 99% Proof & Parity Audit.**
+  - Files: validation receipts, `/usr/bin/footprint` logs, parity verification script.
+  - Intent: Demonstrate $\ge 99.0\%$ compute-ready hits in every 128-token window across coding, chat, explanation, and 8-window soak. Verify bit-exact token ID parity with predictor-off.
+  - Test: Run full held-out suite; assert `compute_ready_hits / routed >= 0.99` in every window; verify exact token match and zero swap growth.
+  - Status: not started. Commit: none.
