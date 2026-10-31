@@ -1,8 +1,8 @@
 # Qwen3.8 Flash-Next + DFlash2 prompt alignment research
 
-**Date:** 2026-10-31  
-**Target:** `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS`  
-**Drafter:** `incoai/Qwen3.8-Flash-Next-DFlash2`  
+**Date:** 2026-10-31
+**Target:** `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS`
+**Drafter:** `incoai/Qwen3.8-Flash-Next-DFlash2`
 **Runtime:** Splash on Apple Silicon, single-user chat
 
 ## Executive conclusion
