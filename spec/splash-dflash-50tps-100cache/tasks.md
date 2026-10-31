@@ -43,3 +43,9 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Intent:** Profile live candidate prefetch on M4 Pro across Python Fibonacci, BST, and sorting algorithms; isolate exact bottleneck causing late misses.
   - **Test:** Live hardware execution over 384 tokens demonstrated 20.35 GB of useful prefetch, 82.05% compute-ready hits, 0 bytes host swap growth, and definitively identified 129,574 `predictor_late` events caused by 1-block lookahead window (~1 ms) vs SSD latency (5-7 ms).
   - **Commit:** `ebb55d89`.
+
+- [x] **T8 — Multi-block horizon research & parallel Codex delegations.**
+  - **Files:** `spec/splash-dflash-50tps-100cache/research/terra-multi-block-prefetch.md`.
+  - **Intent:** Deploy Terra (`gpt-6.1-terra` xhigh) and 3 Lunas (`gpt-5.6-luna` xhigh) via Codex CLI to design multi-block prefetch scheduling ($H \ge 3$), analyze staging buffer partitioning, evaluate Darwin Direct I/O queue optimization, and optimize conversational chat DFlash prompt alignment.
+  - **Test:** Terra completed exhaustive source review and verified causal recurrence across decode tokens (~50.3% delta 1, 42.7% delta 2). Delivered staging place partitioning (`[0,96)` demand, `[96,128)`, `[128,160)`, `[160,192)` ahead banks) and diagnostic instrumentation patch.
+  - **Commit:** `1acb162c`.
