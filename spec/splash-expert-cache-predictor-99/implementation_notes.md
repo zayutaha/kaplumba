@@ -65,4 +65,10 @@ Server invocation used the Splash scratch virtualenv and binary directly, with o
   --kv-format bf16 --state-format fp32 --verify-rows all --no-webui
 ```
 
-Next: validate/archive `soak-1024-windows`, train the supported rank-4/rank-8 and ranking-weight 0/0.1 grid offline, then test actual predictor admission. The C++ trainer rejects rank 16.
+Next: finish offline candidate training and per-window coverage/replay, then test actual predictor admission if the result supports a credible 99% path. The C++ trainer rejects rank 16.
+
+### T3 trainer objective correction
+
+- A custom selector-hidden training grid was stopped at 168/192 heads after review found that the `ranking_weight=0.1` validation early-stop objective used `1 - Recall@10` instead of the trainer's pairwise hinge ranking metric. The first grid's checkpoints and metrics are invalid and must not enter replay or model selection.
+- The custom trainer was corrected to use `BCE + ranking_weight × pairwise hinge`, matching `ExpertPredictorTrainer.hpp`. A clean grid rerun is in progress; at the last update it was on rank 4 / weight 0.1 / block 18 of 48. This is CPU-only; no model process is active.
+- Before accepting the grid, add/run a deterministic small-fixture comparison proving the custom validation objective equals the existing trainer's BCE-plus-hinge objective. Recall@10 remains a diagnostic metric, not the early-stop objective.
