@@ -66,6 +66,26 @@
   - Useful candidate prefetch reached **8.9 to 13.6 GB** per coding workload without host swap growth.
   - Verified peak speculative decode throughput reaches **43.01 tokens/second** on live Apple Silicon M4 Pro when draft tokens are accepted.
 
+## 2026-10-31 — T8-T11 Parallel Codex Research Delegations & Architecture Synthesis
+
+- **Terra Report (`spec/splash-dflash-50tps-100cache/research/terra-multi-block-prefetch.md`):**
+  - Evaluated causal temporal recurrence across decode tokens: 50.3% overlap at delta 1, 42.7% at delta 2, 38.8% at delta 4.
+  - Proved that existing shadow checkpoints strictly enforce horizon 1; horizon $\ge 3$ cannot use the horizon 1 head without training new heads.
+  - Designed clean staging place partitioning across 192 places: IDs `[0, 96)` for demand and near-field reads, `[96, 128)`, `[128, 160)`, `[160, 192)` for rolling ahead banks 0, 1, 2.
+  - Clarified that `predictorLate` indicates missing the pre-route GPU repack deadline, but does not discard the read: `stage()` can still consume it in place if unhalted.
+- **Luna 1 Report (`spec/splash-dflash-50tps-100cache/research/luna-chat-dflash-tuning.md`):**
+  - Mathematical analysis of draft length $K$: at $\alpha = 0.544$, $K=7$ yields only 8.8% more tokens than $K=3$.
+  - Target cycle time to achieve 50 tok/s at 54.4% acceptance is $\le 43.5\text{ ms}$ complete cycle time.
+  - Recommended pure chat sampling configuration: `reasoning_effort=none`, `temperature=0.5`, `top_k=16/20`, `top_p=0.90/0.95`, `min_p=0`, zero penalties.
+- **Luna 2 Report (`spec/splash-dflash-50tps-100cache/research/luna-nvme-io-queue.md`):**
+  - macOS XNU does not support Linux-style `O_DIRECT`; Splash's `fcntl(fd, F_NOCACHE, 1)` with `pread` is the correct path.
+  - Identified critical optimization: set `fcntl(fd, F_RDAHEAD, 0)` on runtime expert descriptors to prevent APFS from triggering redundant file-system read-ahead.
+  - Verified runtime 16 KiB page alignment for Apple Silicon and shared memory wrapping.
+- **Luna 3 Report (`spec/splash-dflash-50tps-100cache/research/luna-prompt-dflash-alignment.md`):**
+  - ChatML delimiter alignment with DFlash hidden states.
+  - Verified Qwen3.8 hard switch (`reasoning_effort: "none"`) and soft switch (`/no_think`).
+  - Integrated automatic clean anti-think system prompt into `bin/chat` to eliminate `<think>` monologues and accelerate speculative decode.
+
 ## 2026-10-31 — T9 Prompt and DFlash Hidden-State Alignment Research
 
 - Added `research/luna-prompt-dflash-alignment.md` with source-backed recommendations for canonical ChatML rendering, no-thinking controls, Qwen3.8 sampling arms, native stop tokens, Splash launch flags, and Python/Ruby/C++ API examples.
