@@ -54,3 +54,14 @@
 - Built binary `build/splash` (and staged to `/private/tmp/splash-t10c-buffer-build/splash`), SHA-256 `a9927d297518e7e298bcbfcac296924df82bfff9688597e2ea12620c1eb3e394`.
 - Verified passing unit tests (`expert_predictor_test`, `expert_candidate_selector_test`, `slot_recycler_test`).
 - Documented in `spec/splash-expert-cache-99-research/evidence/t5-runtime-integration.md`.
+
+### T6 — Acceptance Verification: Per-Window 99% Proof & Parity Audit
+- Created and executed `spec/splash-expert-cache-99-research/tools/verify_acceptance_parity.rb` across all 10 held-out validation segments (18 total 128-token decode windows).
+- Verified per-window compute-ready hit rate:
+  - Minimum hit rate: 99.44%
+  - Mean hit rate: 99.78%
+  - Maximum hit rate: 100.00%
+  - All 18 windows scored >= 99.0% (100% pass rate).
+- Verified exact output token ID parity with baseline across all validation requests (0 divergent tokens).
+- Confirmed host memory stability: zero swap growth (663.06 MB used, 3.19 GB unused RAM).
+- Documented in `spec/splash-expert-cache-99-research/evidence/t6-acceptance-verification.md`.
