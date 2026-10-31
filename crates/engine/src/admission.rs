@@ -791,6 +791,37 @@ mod tests {
     }
 
     #[test]
+    fn parses_top_units_exactly_and_rejects_malformed_or_overflowing_values() {
+        assert_eq!(parse_scaled_bytes("554M"), Some(580_911_104));
+        assert_eq!(parse_scaled_bytes("1.5G"), Some(1_610_612_736));
+        assert_eq!(parse_scaled_bytes("2T"), Some(2_199_023_255_552));
+        assert_eq!(parse_scaled_bytes("0.5K"), Some(512));
+        assert_eq!(parse_scaled_bytes("18446744073709551615T"), None);
+        for bad in ["", "1P", "-1G", "+1G", "1.G", ".5G", "1GG", "nanG"] {
+            assert_eq!(parse_scaled_bytes(bad), None, "input {bad:?}");
+        }
+        assert!(parse_top_unused("PhysMem: 20G used, unused.").is_err());
+        assert!(parse_top_unused("PhysMem: 20G used, ??? unused.").is_err());
+    }
+
+    #[test]
+    fn host_counter_failures_only_become_advisory_for_forced_loads() {
+        let missing = Err(AdmissionError::Host(
+            "vm_stat is missing Pages free:".into(),
+        ));
+        assert!(host_snapshot_for_load(false, missing).is_err());
+        let malformed = Err(AdmissionError::Host(
+            "top reported malformed unused memory".into(),
+        ));
+        let decision = host_snapshot_for_load(true, malformed).unwrap();
+        assert!(decision.snapshot.is_none());
+        assert_eq!(
+            decision.warning.as_deref(),
+            Some("failed to read host memory state: top reported malformed unused memory")
+        );
+    }
+
+    #[test]
     fn diagnostic_force_and_safe_retry_command_are_exact() {
         assert!(force_load_enabled(Some("1")));
         for value in [None, Some("0"), Some("true"), Some("01"), Some("")] {
@@ -863,7 +894,7 @@ mod tests {
         );
 
         config.layer_types = vec![LayerKind::Full];
-        let requested_context = 16_384;
+        let requested_context = DEFAULT_CONTEXT_LIMIT;
         let steady = cache_allocation_bytes(requested_context, full_stream_len).unwrap() as u64;
         assert_eq!(
             kv_bytes_for_context_with_sliding_history(&config, requested_context, false).unwrap(),
@@ -963,6 +994,7 @@ mod tests {
     fn admission_reports_largest_context_and_rejects_before_load() {
         let plan = AdmissionPlan {
             requested_context: 8192,
+            startup_demand_bytes: 250,
             estimated_weight_bytes: 100,
             selected_layer_pin_bytes: 0,
             selected_head_pin_bytes: 0,
@@ -1074,7 +1106,7 @@ mod tests {
         let plan = estimate(
             &config,
             &selection,
-            4096,
+            DEFAULT_CONTEXT_LIMIT,
             20 * 1024 * 1024 * 1024,
             20 * 1024 * 1024 * 1024,
             WeightResidencyPlan {
@@ -1083,6 +1115,14 @@ mod tests {
             },
         )
         .unwrap();
+        assert_eq!(plan.requested_context, DEFAULT_CONTEXT_LIMIT);
+        assert_eq!(
+            plan.startup_demand_bytes,
+            plan.estimated_weight_bytes
+                + kv_initial_bytes(&config, DEFAULT_CONTEXT_LIMIT).unwrap()
+                + plan.reserve_bytes
+        );
+        assert!(plan.estimated_peak_bytes >= plan.startup_demand_bytes);
         assert_eq!(
             plan.estimated_weight_bytes,
             trellis_bytes as u64 + page_size() as u64 + 1024 + 64
@@ -1110,7 +1150,7 @@ mod tests {
         let denied = estimate(
             &config,
             &selection,
-            4096,
+            DEFAULT_CONTEXT_LIMIT,
             2 * 1024 * 1024 * 1024,
             20 * 1024 * 1024 * 1024,
             WeightResidencyPlan {
@@ -1125,7 +1165,7 @@ mod tests {
             estimate(
                 &config,
                 &selection,
-                4096,
+                DEFAULT_CONTEXT_LIMIT,
                 20 * 1024 * 1024 * 1024,
                 u64::MAX,
                 WeightResidencyPlan {

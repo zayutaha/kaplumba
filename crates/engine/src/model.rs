@@ -5516,18 +5516,8 @@ impl TextModel {
             &mut load_phase_started,
         );
         model.warmup_decode()?;
-        trace_load_phase(
-            trace_load,
-            "warmup",
-            load_started,
-            &mut load_phase_started,
-        );
-        trace_load_phase(
-            trace_load,
-            "ready",
-            load_started,
-            &mut load_phase_started,
-        );
+        trace_load_phase(trace_load, "warmup", load_started, &mut load_phase_started);
+        trace_load_phase(trace_load, "ready", load_started, &mut load_phase_started);
         Ok(model)
     }
 
@@ -6559,8 +6549,7 @@ impl TextModel {
         } else {
             None
         };
-        let activated_output = tapped_activation
-            .unwrap_or_else(|| self.scratch.activated.clone());
+        let activated_output = tapped_activation.unwrap_or_else(|| self.scratch.activated.clone());
         if gpu.enabled() {
             // Price the boundary before the real work, on the same queue, so the
             // table can say what a sub-microsecond row is actually made of.
@@ -6862,10 +6851,7 @@ impl TextModel {
                         (&self.scratch.normed, hidden),
                         (&self.scratch.gate, layer.weights.gate_proj.out_features),
                         (&self.scratch.up, layer.weights.up_proj.out_features),
-                        (
-                            &activated_output,
-                            layer.weights.gate_proj.out_features,
-                        ),
+                        (&activated_output, layer.weights.gate_proj.out_features),
                         (output, hidden),
                     ];
                     let mut destination_offset = 0u64;

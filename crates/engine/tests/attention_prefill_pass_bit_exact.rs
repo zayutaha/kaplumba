@@ -835,7 +835,9 @@ fn raw_accumulator_can_back_attention_state_across_ordered_raw_writes() {
     elements
         .encode_copy(&mut encoder, &after, &raw, raw_bytes / 2)
         .expect("MLP-like reuse of raw after attention");
-    encoder.commit_and_wait().expect("aliased raw/attention wait");
+    encoder
+        .commit_and_wait()
+        .expect("aliased raw/attention wait");
     assert_eq!(
         fx.read_u16(&case.out_single),
         fx.read_u16(&out_alias),
@@ -863,7 +865,10 @@ fn raw_accumulator_can_back_attention_state_across_ordered_raw_writes() {
             31,
         )
         .expect("multi-pass attention with canary tail");
-    assert!(dispatched, "canary fixture must execute the multi-pass path");
+    assert!(
+        dispatched,
+        "canary fixture must execute the multi-pass path"
+    );
     encoder.commit_and_wait().expect("canary wait");
     let tail = unsafe {
         std::slice::from_raw_parts(
@@ -871,7 +876,10 @@ fn raw_accumulator_can_back_attention_state_across_ordered_raw_writes() {
             raw_bytes - state_bytes,
         )
     };
-    assert!(tail.iter().all(|byte| *byte == 0xA5), "attention wrote past its state");
+    assert!(
+        tail.iter().all(|byte| *byte == 0xA5),
+        "attention wrote past its state"
+    );
     assert_eq!(
         fx.read_u16(&case.out_single),
         fx.read_u16(&out_canary),

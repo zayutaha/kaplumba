@@ -467,6 +467,29 @@ mod tests {
     }
 
     #[test]
+    fn generation_can_reach_the_effective_32k_boundary_exactly() {
+        let prompt_tokens = DEFAULT_CONTEXT_LIMIT - DEFAULT_MAX_NEW_TOKENS;
+        assert!(
+            kaplumba_engine::chat::fits_in_context(
+                0,
+                prompt_tokens,
+                DEFAULT_MAX_NEW_TOKENS,
+                DEFAULT_CONTEXT_LIMIT,
+            )
+            .is_ok()
+        );
+        assert!(
+            kaplumba_engine::chat::fits_in_context(
+                0,
+                prompt_tokens + 1,
+                DEFAULT_MAX_NEW_TOKENS,
+                DEFAULT_CONTEXT_LIMIT,
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn chat_flag_and_conflicts() {
         let parsed = CliArgs::parse(args(&["--chat"])).unwrap().unwrap();
         assert!(parsed.chat);

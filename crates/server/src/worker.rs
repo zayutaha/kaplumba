@@ -326,7 +326,9 @@ where
             return Err(WorkerError::Busy);
         }
         let (done_sender, done_receiver) = mpsc::sync_channel(1);
-        let send_result = self.sender.try_send(Message::Swap(Box::new(factory), done_sender));
+        let send_result = self
+            .sender
+            .try_send(Message::Swap(Box::new(factory), done_sender));
         let result = match send_result {
             Ok(()) => done_receiver.recv().unwrap_or(Err(WorkerError::Stopped)),
             Err(TrySendError::Full(_)) => Err(WorkerError::Busy),

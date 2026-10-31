@@ -158,7 +158,10 @@ fn model_census_matches_the_gxma4_checkpoint_and_allocation_report() {
     model.warmup_decode().unwrap();
     model.reset_caches().unwrap();
     assert_eq!(
-        model.weight_placement_census().unwrap().registered_unique_bytes,
+        model
+            .weight_placement_census()
+            .unwrap()
+            .registered_unique_bytes,
         census.registered_unique_bytes,
         "warmup/reset must preserve mapped hot/cold placement"
     );

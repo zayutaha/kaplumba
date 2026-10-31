@@ -1,8 +1,9 @@
 # Qwen3.8 Flash Next: exact streamed EXL3 and native MTP
 
-Status: implementation scope authorized; this session's implementation goal is
-paused. The 2026-10-24 refinement changes documentation only, at the user's
-request. Engine, kernel, and text-only CLI work remain the implementation scope;
+Status: implementation resumed at the user's latest request. The acceptance
+goal is at least 35 decode tok/s (40 target), at least 500 prompt tok/s, no loss
+against the pinned checkpoint, and whole-process peak footprint <=18 GiB.
+Engine, kernel, and text-only CLI work remain the implementation scope;
 server/UI work remains out of scope. Neither speed floor has passed acceptance.
 
 Keep this complete spec folder, including handover, fixtures and evidence, in
@@ -35,10 +36,9 @@ Gemma behavior.
   correction supersedes the earlier proposed temperature=1/top_p=.95 profile.
 - The initial instruction was: "just download the model + draft spec I'll get
   some other agent to impl it". The user subsequently authorized implementation
-  in this agent session, then requested a handover and paused implementation.
-  This refinement does not restart implementation. The latest request permits
-  focused existing tests and minimal feasibility checks; it does not authorize
-  fixing product code during this review.
+  in this agent session, requested a handover, and later resumed implementation
+  with the explicit decode, prefill and quality floors above. These latest
+  instructions supersede the historical pause.
 - The user asked implementation to proceed while the model downloads. The earlier
   partial download was deleted at the user's request. The user-provided pinned
   snapshot has since been assembled and verified at the destination below; D2
@@ -163,7 +163,10 @@ disabling MTP to obtain a passing score is not acceptance.
 5. **R5 — Exact streamed experts.** Fetch every actual routed expert; maintain
    bounded cache/I/O workspaces and GPU-safe slot lifetimes. Hits and misses must
    agree with the serial baseline. Corruption/read failure cannot yield partial
-   output, stale experts, reused live slots, or leaked GPU/model ownership.
+   output, stale experts, reused live slots, or leaked GPU/model ownership. A
+   target-token route miss must restore every mutable recurrent/history region
+   to the pre-token boundary before retrying, in both serial and MTP modes;
+   dynamically loading experts must not change the model state being retried.
    Reject non-finite routing input and invalid expert IDs before any indexed
    logit/weight read or host file lookup. Cache-capacity overflow must subdivide
    exact work; never evict an expert still needed by an in-flight sub-batch.

@@ -11,22 +11,26 @@ pub async fn serve(uri: axum::http::Uri) -> Response {
     } else {
         requested
     };
-    let (mime, bytes) = if let Some((_, mime, bytes)) = EMBEDDED_ASSETS.iter().find(|(name, _, _)| *name == path) {
-        (*mime, *bytes)
-    } else if !path.contains('.') && !path.starts_with("api/") {
-        let Some((_, mime, bytes)) = EMBEDDED_ASSETS.iter().find(|(name, _, _)| *name == "index.html") else {
+    let (mime, bytes) =
+        if let Some((_, mime, bytes)) = EMBEDDED_ASSETS.iter().find(|(name, _, _)| *name == path) {
+            (*mime, *bytes)
+        } else if !path.contains('.') && !path.starts_with("api/") {
+            let Some((_, mime, bytes)) = EMBEDDED_ASSETS
+                .iter()
+                .find(|(name, _, _)| *name == "index.html")
+            else {
+                return Response::builder()
+                    .status(StatusCode::NOT_FOUND)
+                    .body(Body::from("Not found"))
+                    .expect("static response is valid");
+            };
+            (*mime, *bytes)
+        } else {
             return Response::builder()
                 .status(StatusCode::NOT_FOUND)
                 .body(Body::from("Not found"))
                 .expect("static response is valid");
         };
-        (*mime, *bytes)
-    } else {
-        return Response::builder()
-            .status(StatusCode::NOT_FOUND)
-            .body(Body::from("Not found"))
-            .expect("static response is valid");
-    };
     Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, HeaderValue::from_static(mime))

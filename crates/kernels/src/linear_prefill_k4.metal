@@ -379,6 +379,7 @@ kernel void linear_gemm_mma_k4_24x64_6sg_direct_a(
     KAPLUMBA_MMA_STORE_24X64(acc3, 3u);
 #undef KAPLUMBA_MMA_STORE_24X64
 }
+
 kernel void linear_gemm_mma_k4_32x64_4sg(
     const device ushort *packed [[buffer(0)]],
     const device half *input [[buffer(1)]],

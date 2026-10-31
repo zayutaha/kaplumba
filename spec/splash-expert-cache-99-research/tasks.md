@@ -10,7 +10,7 @@
   - Files: `spec/splash-expert-cache-99-research/tools/analyze_expert_saliency.rb`, `spec/splash-expert-cache-99-research/evidence/t1-saliency-report.md`.
   - Intent: Extract empirical per-layer expert frequency and working set size across all 18 training/validation segments (12,777 training rows, 10,220 validation rows). Quantify the exact fraction of cold misses versus recurring demands per 128-token window.
   - Test: Execute script on held-out traces; output saliency rank curves and cumulative mass distribution.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `7aa0b885`.
 
 - [ ] **T2 — Saliency Pre-Warming Formulation & Simulation.**
   - Files: `dev/tools/expert_predictor_replay.rb`, `dev/tools/prewarm_simulation.rb`.

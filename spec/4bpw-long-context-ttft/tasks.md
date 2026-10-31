@@ -923,11 +923,13 @@ candidate fixture evidence is being frozen in T5a.
     Separate diagnostic phase profiles from acceptance runs. At least 10
     candidate samples must have median ≤400 ms and max ≤450 ms; forced-load
     runs are diagnostic only. No default change in this task.
-  - Diagnostic result so far: candidate 16x64/8SG at Q15 produced 638 ms
-    (dispatch batch 50), 657 ms (100), 613 ms (200), and 651 ms (400) for
-    `hlo`, with forced admission/partial pinning or elevated system swap. This
-    does not qualify. The 100/200/400 sweep shows no stable batching win.
-    Full 10-sample comparison remains open.
+  - Diagnostic result so far: candidate 16x64/8SG produced 638, 657, 613, and
+    651 ms for `hlo`; the last sample with SIMD row transforms was 578 ms.
+    These were forced-admission diagnostics and do not qualify. The attempted
+    `KAPLUMBA_MAX_DISPATCHES_PER_BUFFER` variations did not alter prefill,
+    because `generate.rs` sets `KAPLUMBA_PREFILL_MAX_DISPATCHES` to 1024; the
+    previous apparent batching sweep is invalid. Full 10-sample comparison
+    remains open.
 - [ ] **T5g55 — Qualify SIMD-group row transforms for K4 prefill**
   - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`,
     `crates/kernels/tests/tile_mma_variants.rs`, plan and implementation notes.
@@ -939,4 +941,18 @@ candidate fixture evidence is being frozen in T5a.
     fail-first query stride, sign base and shuffle-lane mutations; cache-distinct
     weighted A/B/A. Do not load the model unless exactness and speed pass.
     No default change before TTY, output, and regression acceptance.
-  - Status: spec/plan amended; not implemented.
+  - Progress: both opt-in SIMD-row transforms are implemented. The exact GPU
+    A/B passed raw/final bit comparisons at Q=1/7/14/15/16/17/31/32 over all
+    eight model shapes with 32-byte packed offsets. A lane mutation failed at
+    raw FP32; query-stride, input-sign-base and finalizer-lane mutations each
+    failed their exactness assertion, then were restored. Production env
+    selection test passes. The cache-distinct Q15 weighted A/B/A probe measured
+    6.31% gain against 1.62% weighted A/A. A forced TTY diagnostic with both
+    SIMD rows and 16x64/8SG measured 578 ms for `hlo`, still above target.
+    General-dispatch env sweeps were ineffective because prefill overrides that
+    setting; all used the 1024 prefill limit. A corrected 2048-prefill-dispatch
+    run measured 563 ms, but it is a single forced-admission sample and cannot
+    be compared reliably with prior runs under changing memory pressure. A
+    profiled repeat measured 530.48 ms total, of which 529.82 ms was prefill;
+    profiling was diagnostic only. Full 10-sample TTY gates remain open; no
+    default change.

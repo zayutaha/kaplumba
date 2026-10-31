@@ -407,23 +407,17 @@ async fn load_model_v1(
                 is_local_model: true,
             }))
         }
-        Err(WorkerError::Busy) => {
-            Err(ApiFailure::new(
-                StatusCode::CONFLICT,
-                "model_busy",
-                "model is busy with active generation",
-            ))
-        }
-        Err(WorkerError::Model(err)) => {
-            Err(ApiFailure::new(
-                StatusCode::BAD_REQUEST,
-                "load_failed",
-                format!("failed to load model: {err}"),
-            ))
-        }
-        Err(err) => {
-            Err(ApiFailure::internal(format!("model swap failed: {err}")))
-        }
+        Err(WorkerError::Busy) => Err(ApiFailure::new(
+            StatusCode::CONFLICT,
+            "model_busy",
+            "model is busy with active generation",
+        )),
+        Err(WorkerError::Model(err)) => Err(ApiFailure::new(
+            StatusCode::BAD_REQUEST,
+            "load_failed",
+            format!("failed to load model: {err}"),
+        )),
+        Err(err) => Err(ApiFailure::internal(format!("model swap failed: {err}"))),
     }
 }
 
@@ -435,9 +429,7 @@ async fn unload_model_stub(
     Ok(Json(serde_json::json!({ "status": "ok" })))
 }
 
-async fn api_fallback(
-    axum::extract::Path(path): axum::extract::Path<String>,
-) -> impl IntoResponse {
+async fn api_fallback(axum::extract::Path(path): axum::extract::Path<String>) -> impl IntoResponse {
     if path.starts_with("chat/threads/") || path.starts_with("inference/chat-runs") {
         return (
             StatusCode::NOT_FOUND,
@@ -509,11 +501,7 @@ async fn create_chat(
         .map(|fp| fp.clone())
         .unwrap_or_default();
     let record = store
-        .create(
-            now_ms(),
-            model.model_fingerprint,
-            tokenizer_fingerprint,
-        )
+        .create(now_ms(), model.model_fingerprint, tokenizer_fingerprint)
         .map_err(map_store_error)?;
     Ok((StatusCode::CREATED, Json(record)))
 }
@@ -2864,7 +2852,8 @@ mod tests {
         let response = app.clone().oneshot(req).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         let catalog: ModelCatalogResponse =
-            serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap()).unwrap();
+            serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap())
+                .unwrap();
         assert_eq!(catalog.active_model.as_deref(), Some("fixture"));
         assert_eq!(catalog.models.len(), 2);
         assert_eq!(catalog.models[0].name, "alpha-model");
@@ -2878,7 +2867,10 @@ mod tests {
         // POST /api/v1/models/load with path traversal
         let mut req = request("POST", "/api/v1/models/load", 34126);
         *req.body_mut() = Body::from(serde_json::json!({ "model": "../etc/passwd" }).to_string());
-        req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        req.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json"),
+        );
         let req = same_origin(req, 34126, Some(&cookie));
         let response = app.clone().oneshot(req).await.unwrap();
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
@@ -2886,7 +2878,10 @@ mod tests {
         // POST /api/v1/models/load with missing model
         let mut req = request("POST", "/api/v1/models/load", 34126);
         *req.body_mut() = Body::from(serde_json::json!({ "model": "non-existent" }).to_string());
-        req.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        req.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("application/json"),
+        );
         let req = same_origin(req, 34126, Some(&cookie));
         let response = app.clone().oneshot(req).await.unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);

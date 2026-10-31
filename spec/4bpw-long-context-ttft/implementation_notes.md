@@ -1307,7 +1307,7 @@ The user selected a 10-run acceptance rule: median TTFT ≤400 ms and maximum
 With the release binary and explicit `KAPLUMBA_K4_16X64_8SG=1`, the same first
 turn (`hlo`, 15 rendered rows, 9 generated tokens) measured:
 
-| `KAPLUMBA_MAX_DISPATCHES_PER_BUFFER` | TTFT | Memory note |
+| Attempted `KAPLUMBA_MAX_DISPATCHES_PER_BUFFER` | TTFT | Memory note |
 |---:|---:|---|
 | unset/default 50 | 638 ms | forced admission; partial pin; ~526 MB evictable |
 | 100 | 657 ms | forced admission; partial pin; ~452 MB evictable |
@@ -1315,27 +1315,62 @@ turn (`hlo`, 15 rendered rows, 9 generated tokens) measured:
 | 400 | 651 ms | forced admission; ~58 MB evictable |
 
 All model runs used `scripts/gpuq try --` and a TTY. System swap varied from
-about 3.7–4.6 GB; none is an acceptance sample. A `tf?` second turn at batch
-100 measured 1132 ms and generated 89 tokens, so it is not a matched short
-output comparison. The batch sweep shows no stable improvement; do not change
-the default. It is unnecessary to pursue larger batches as the primary TTFT
-optimization.
+about 2.1–4.6 GB; none is an acceptance sample. A `tf?` second turn at attempted
+batch 100 measured 1132 ms and generated 89 tokens, so it is not a matched short
+output comparison. These were **not** a prefill batch sweep: `generate.rs`
+explicitly sets `KAPLUMBA_PREFILL_MAX_DISPATCHES` (default 1024), which overrides
+the general encoder variable used in these attempts. Treat all four as 1024-
+dispatch diagnostics and ignore their differences as evidence about batching.
 
 T5g54 remains open: no 10-sample baseline/candidate comparison, output-logit
-comparison, or normal-admission result has been completed. The observed 613 ms
-best sample is still 213 ms over the new median target and 163 ms over the
-maximum. Current route remains unchanged.
+comparison, or normal-admission result has been completed. The best diagnostic
+is 578 ms with the SIMD row transforms, still 178 ms over the median target and
+128 ms over the maximum. Current route remains unchanged.
 
-### T5g55 design note — multi-row SIMD transforms
+### T5g55 — SIMD row transform results
 
-`linear_input_rows` and `linear_finalize_rows` currently each process one
-128-element vector serially in a thread-local `float[128]`. The Metal library
-already has `linear_input_transform` and `linear_finalize_simd`, using
-`transform_simd` (four values per SIMD lane and XOR shuffles). Their current
-dispatch is for one vector. A multi-row adaptation can map one SIMD group to a
-single (query, 128-value block), with query stride applied to input/output and
-sign indices remaining block-local. It can reuse existing buffers and leave
-MMA untouched. Before coding, compare `transform_simd`'s operation ordering
-against `transform_vector`; it must preserve the current FP32 bit pattern, not
-merely approximate the same Walsh-Hadamard transform. The K4 candidate must
-remain opt-in until raw/final exactness and weighted speed tests pass.
+Added `linear_input_rows_simd` and `linear_finalize_rows_simd`, selected for
+K4/MCG/column-major only under `KAPLUMBA_K4_SIMD_ROWS=1`. The selector is
+off-by-default, and the actual branch is observable in the test hook. Existing
+MMA/GEMV arithmetic and scratch buffers are unchanged.
+
+Exact A/B through production `encode_gemm` passed raw FP32 and finalized FP16
+bit equality at Q=1/7/14/15/16/17/31/32 for all eight checkpoint shapes. Each
+weight payload used a 32-byte prefix and suffix guard, and the existing output
+row canaries remained intact. `env_flags_reach_the_dispatch` proves the public
+environment selector takes the SIMD branch in a fresh child process. Deliberate
+mutations were fail-first: input SIMD lane changed raw bits at Q1; row stride
+changed raw bits at Q7; input sign index changed raw bits at Q1; finalizer lane
+changed finalized FP16 bits at Q1. Each mutation was restored and the full
+exactness probe passed again.
+
+The ignored cache-distinct weighted Q15 A/B/A probe used a new packed-weight
+buffer for every timed arm (10 per shape) over the eight checkpoint shapes and
+manifest multiplicities. It measured baseline 2101.275 ms vs SIMD rows
+1968.664 ms, a 6.311% weighted gain; weighted median A/A spread was 1.619%.
+This is a synthetic projection-chain result, not full-turn TTFT.
+
+Full-model diagnostic: release CLI with
+`KAPLUMBA_K4_16X64_8SG=1 KAPLUMBA_K4_SIMD_ROWS=1`, bare TTY, `hlo` produced 578
+ms (15 prefill rows, 9 generated), after model load in 9.85 s. Admission was
+forced, 261.6 MB weight pages remained evictable, and system swap was already
+2.26 GB. This cannot qualify the target. More optimization is necessary.
+
+The actual prefill override to test is `KAPLUMBA_PREFILL_MAX_DISPATCHES`,
+implemented in `crates/engine/src/generate.rs`; do not use
+`KAPLUMBA_MAX_DISPATCHES_PER_BUFFER` to infer prefill batching behavior.
+
+Follow-up TTY diagnostics (2026-10-22): with the corrected
+`KAPLUMBA_PREFILL_MAX_DISPATCHES=2048` and the same opt-in candidate, `hlo`
+measured 563 ms TTFT (15 rendered rows, 9 generated). This was a single forced
+admission run; the difference from 578 ms is not evidence of a batching gain.
+A separate profile run measured 530.48 ms total: 0.00 ms restore, 0.21 ms
+render/setup, 529.82 ms prefill, 0.43 ms first-token selection, and about
+0.02 ms combined detokenization, selection-to-visible, and callback flush. The
+profile is diagnostic and was excluded from acceptance. It identifies model
+prefill as the latency floor to attack; chat setup, selection, and terminal
+output together account for under 1 ms in this sample. Both runs used
+`scripts/gpuq try --`, forced admission, and an already swapped system. The
+candidate remains opt-in and does not meet the 10-sample median ≤400 ms / max
+≤450 ms requirement. Full-model bit-for-bit output and normal-admission TTY
+acceptance are still unverified.

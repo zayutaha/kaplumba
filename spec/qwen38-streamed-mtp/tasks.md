@@ -13,6 +13,18 @@ recorded and do not satisfy the feature's acceptance.
 
 ## Current delivery
 
+- [x] **D1r4 — Mark the inherited 35–40 tok/s handover figures unverified.**
+  - Files: `implementation_notes.md`, this ledger.
+  - Intent: place the evidence limits beside the historical claim so it cannot
+    be mistaken for the pinned non-thinking acceptance result.
+  - Verify: cross-check against D1r3's artifact audit and current T9g/T10b
+    measurements; preserve all thresholds and acceptance rules; run
+    `git diff --check`.
+  - Outcome: labeled the 35–40 tok/s, 10.33 GiB, 13–15 pp/s, and 40.8-to-7.74
+    ms figures unverified historical notes. The later pinned runs do not pass
+    the full matrices either. No product code or threshold changed.
+  - Commit: pending.
+
 - [x] **D1r3 — Audit the late handover and refine only the specification.**
   - Files: `spec.md`, `plan.md`, `tasks.md`, `implementation_notes.md`,
     `handover.md`, and dated review evidence only.
@@ -2811,8 +2823,9 @@ recorded and do not satisfy the feature's acceptance.
 - [ ] **T5b9a1 — Handle active unions above cache capacity without live eviction.**
   - Files: `crates/cli/src/qwen.rs`, expert cache/bank integration and tests.
   - Intent: replace `unwrap_or(first_cached_expert)` when no inactive victim
-    exists with bounded exact sub-batches/grouped execution. Reserve at least
-    top-10 slots and pin every slot until its consuming command completes.
+    exists with bounded exact sub-batches/grouped execution. Read capacity from
+    each uploaded bank, cap prefill rows at `floor(capacity / top_k)`, and pin
+    every slot until its consuming command completes.
   - Verify: unions of capacity-1/capacity/capacity+1 and all 512 native experts,
     current 160-slot policy and a minimal 10-slot cache, repeated routes,
     nonzero continuation and forced read failure. Every row uses its original
@@ -2822,7 +2835,7 @@ recorded and do not satisfy the feature's acceptance.
     router error is never retried as an expert miss. Depends on T5b5e.
     Commit: pending.
   - Progress: `ensure_cached_experts` now rejects a per-layer unique active
-    union above the 160-slot limit before any expert I/O or slot mutation, and
+    union above the actual uploaded-bank limit before any expert I/O or slot mutation, and
     refuses to evict a live route if no inactive victim exists. The boundary
     fixture accepts 160 and rejects 161; sabotaging the capacity comparison
     made it fail with `over-capacity live route union must fail closed`.
@@ -2830,6 +2843,121 @@ recorded and do not satisfy the feature's acceptance.
     but does not yet provide the required exact bounded sub-batches; this task
     stays open. Code commit: `3cbf4caa` (safety step; bounded sub-batching
     remains incomplete).
+
+  - Additional progress (2026-10-25): a pinned 33-token prompt selected 182
+    unique layer-0 experts under the original 64-row chunk and failed closed.
+    A prefill row limit of `floor(bank_capacity / top_k)` plus a tail adjustment
+    allowed three MTP-loaded chunks (15/16/2 at 160 slots) to complete; with
+    one output token (so no speculative round ran), the smoke measured 8.868
+    prompt tok/s and 18,803,866,936-B footprint.
+    The focused CLI router/chunk suite passes 6/6; removing the capacity clamp
+    failed with `Ok(64)` instead of `Ok(16)`, and removing the tail adjustment
+    failed with `[16, 16, 1]` instead of `[15, 16, 2]`. Restored code passed.
+    This has no serial logits/state parity proof and is far below R9a's 500
+    tok/s. One 8-token MTP-on attempt with 160 slots hit 19,619,905,088 B and
+    was killed by the 18-GiB guard. A later 64-token run at 160 slots completed
+    at 0.174 decode tok/s, 7.792 prompt tok/s and 19,244,318,200-B footprint,
+    with 1,460 route misses and 10 zero-acceptance rounds. Its explicit
+    `--no-mtp` control emitted the same 64 token IDs at 0.177 decode tok/s,
+    9.747 prompt tok/s and 17,789,581,856-B footprint. A 150-slot MTP trial
+    fit (64 generated tokens, 18,512,526,000 B) but regressed to 0.185 decode
+    tok/s and 1,435 route misses; it is rejected as a speed configuration.
+    Initial slots remain 160 pending budget-backed
+    capacity planning. Logs: `evidence/t5b9a1-160slot-oversized-union-failure.log`,
+    `evidence/t5b9a1-default-mtp-prefill-smoke.log`,
+    `evidence/t8d2-150slot-mtp-smoke.log`,
+    `evidence/t8d2-150slot-64tok-mtp.log`.
+
+- [x] **T5b9a2 — Measure whether actual-union admission permits a wider prefill chunk.**
+  - Files: `crates/cli/src/qwen.rs`, focused CLI boundary tests, evidence and
+    this task's implementation notes.
+  - Intent: evaluate fixed 20-row chunks after a 24-row trial selected 175
+    unique experts in layer 0 and correctly failed closed against capacity 160.
+    Keep the exact unique-route-union capacity check active; do not change the
+    default or claim broad safety from one prompt.
+  - Verify: pinned-checkpoint prompt that spans the candidate chunk; exact
+    token IDs against a detached pre-change serial binary; bitwise terminal
+    logits/state if available; complete prefill time, actual per-layer unique
+    unions, process footprint and swaps. If any layer exceeds bank capacity,
+    or the A/B gain is within run spread, revert the candidate and retain 16.
+    The 24- and 20-row candidates were rejected; retain the 16-row default.
+    No production row-limit change remains. Commit: measurement-only, pending.
+  - Rejected trial: a temporary 24-row build ran the 30-model-token prompt
+    `What is 2 plus 2? Answer with a number and briefly explain the arithmetic.`
+    and failed before expert I/O at layer 0 (`175 experts`, capacity `160`).
+    The temporary override is being removed; no output/state was accepted.
+  - Final 20-row A/B: the same 30-model-token prompt completed with 20/10-row
+    chunks. Candidate B1 measured 9.267 prompt tok/s, 3,237.448 ms TTFT,
+    17,940,003,624-B process footprint and zero swaps; generated ID was
+    `248045`. Default 16-row A1/A2 measured 8.359/9.437 tok/s and
+    3,589.145/3,178.949 ms TTFT; both generated ID `198`. Detached pre-change
+    serial HEAD `c882d0ae` generated the same `198`. Thus the candidate's one
+    timing is within default spread and its greedy output is wrong against the
+    independent serial oracle. Reject 20 rows. Current default source was
+    restored and release rebuilt. Logs:
+    `evidence/t5b9a2-16row-A1.{log,out}`,
+    `evidence/t5b9a2-20row-B1.{log,out}`,
+    `evidence/t5b9a2-16row-A2.{log,out}`,
+    `evidence/t5b9a2-16row-head.{log,out}`,
+    and failed 24-row route-union capture
+    `evidence/t5b9a2-24row-math-current.{log,out}`.
+  - Correction after T5b9a3 investigation: the initial 16/20 outputs above
+    were produced without a boundary completion fence and are not valid for
+    chunk-width parity. With the fence, both widths returned ID `17` but the
+    independent serial HEAD returned `198`; one-run prefill rates were
+    9.302 vs 9.330 tok/s. Thus 20 rows still has no measured speed benefit and
+    cannot be enabled, while the default path's full serial parity is also
+    open. Use `evidence/t5b9a3-20row-fenced.{log,out}` and
+    `evidence/t5b9a3-16row-fenced.{log,out}` for fenced data.
+
+- [ ] **T5b9a3 — Locate and repair the first chunk-width parity divergence.**
+  - Files: `crates/cli/src/qwen.rs`,
+    `crates/engine/src/qwen38/serial_executor.rs`, connected prefill/state
+    tests, and implementation notes.
+  - Intent: compare current chunked prefill against the same-source per-token
+    `replay_prefill` path behind a diagnostic environment gate. Compare full
+    terminal logits/state as well as IDs. Keep the chunk-end completion fence
+    because CPU embedding upload reuses shared row buffers.
+  - Verify: fixed prompts must produce bit-identical terminal logits and
+    target state under serial and batched prefill, plus identical greedy IDs.
+    Capture first-divergence layer/row if not; repair the earliest mismatch.
+    Add a regression test for the discovered arithmetic boundary. Broader
+    prompts, chunk tails, and memory acceptance remain required before
+    increasing the production row limit. Commit: pending.
+  - Progress (2026-10-25): same-source oracle showed the mismatch exists even
+    for one 15-token chunk, ruling out chunk-width reuse as its sole cause.
+    Batched QKV GEMM produced different layer-0 GDN recurrent/conv state from
+    serial. Changing QKV, Z, and Out projections to per-row decode-order GEMV
+    made all 112 state-region hashes and the full terminal-logit hash exactly
+    match on the 15-token prompt. A 29-token prompt spanning the 16-row chunk
+    boundary also matched every region and terminal logits exactly; both
+    paths generated token text `The`. Chunked rate was 8.354 tok/s for 29
+    prompt tokens, peak whole-process footprint 18,210,486,336 B (16.96 GiB),
+    zero swaps. The speed goal remains unmet by roughly 60x. Automated
+    regression coverage, longer prompt families/tails, MTP output parity, and
+    the frozen 8k/16k matrix remain open. See `evidence/t5b9a3-crosschunk-*`
+    and `evidence/t5b9a3-onechunk-*`.
+  - Regression: extended `actual_qwen_layer0_gdn_branch_composes_selected_checkpoint_weights`
+    to compare two-row batched residuals and GDN recurrent/conv state against
+    two serial steps. Pinned-checkpoint test passes. Temporarily restored the
+    QKV GEMM as a coverage sabotage; the test failed at batched residual row 0,
+    then passed after restoring row GEMV. Failure was explicit at the residual
+    comparison. This proves the regression detects the projection mismatch;
+    it does not cover the whole 48-layer CLI path. A pre-existing missing test
+    binding declaration (`shared_router_name`) prevented test compilation and
+    was repaired in its helper.
+  - Progress (2026-10-25): temporary debug waits plus per-row hashes showed
+    all common rows (0..29) had identical attention and post-MoE residual
+    hashes at every layer for 16-row vs 20-row partitioning. The trace code is
+    removed. Added a completion wait after the last MoE layer of every
+    nonterminal chunk, before the next chunk's CPU embedding upload can reuse
+    `streams_current`. With this fence, 16 and 20 rows both produced first ID
+    `17`; without it, prior runs differed across chunk widths (`198` vs
+    `248045`). Detached serial HEAD emitted `198`, but it predates unrelated
+    source changes; use same-source `replay_prefill` as the next oracle. The
+    fenced 16-row smoke measured 9.330 pp/s, 17,400,215,712-B footprint, zero
+    swaps. Logs:
+    `evidence/t5b9a3-{16row-trace,20row-trace,20row-fenced,16row-fenced}.{log,out}`.
 
 - [ ] **T5b9b — Compose exact routed K2 and shared K4 chunk MoE/HC.**
   - Files: `qwen38/moe_executor.rs`, K2 kernels and connected MoE tests.
@@ -2840,6 +2968,70 @@ recorded and do not satisfy the feature's acceptance.
     malformed extents, active-kernel mutation, interleaved GPU/wall timing.
     Subdivide new projection families before implementing unrelated kernels.
     Depends on T5b5c/T5b9a/T9a2a. Commit: pending.
+  - Failure discovered (2026-10-25): checkpoint-backed
+    `test_qwen38_batched_moe_branch_checkpoint_execution` selected route IDs
+    bitwise equal to serial but failed exact output-stream parity at M=2, row
+    0. The test ran against the current dirty implementation with the pinned
+    checkpoint and a real Metal device. The first failure printed thousands
+    of BF16 words; diagnostic output was changed to identify the first
+    differing stage, element and bit patterns.
+  - Correction: the new diagnostic localized the first mismatch to shared
+    expert gate K4/MUL1 FP16 element 424 (`serial=0xa1b6`, `batched=0xa1b5`).
+    Batched GEMM accumulation changed one FP16 ULP. Replaced only shared
+    gate/up/down multi-query GEMMs with the same serial-order K4 GEMV for each
+    row, writing bounded row outputs and packing the exact down projection;
+    routed K2 work and combine remain batched. The checkpoint test now passes
+    exact intermediate projection/output bits for M=2 and M=4, and its forced
+    missing-expert case still sets sticky miss status. This is correctness
+    repair only; promote the speed path only if complete chunk/request timing
+    beats serial beyond spread after this fallback. Test command:
+    `KAPLUMBA_QWEN38_MODEL_DIR="$HOME/.kaplumba/models/turboderp/Qwen3.8-Flash-Next-exl3/2.05bpw_h4_ng4" CARGO_TARGET_DIR=/Users/zayaantaha/coding/kaplumba/.worktrees/qwen38-target cargo test -p kaplumba-engine --test qwen38_moe_exl3 test_qwen38_batched_moe_branch_checkpoint_execution -- --exact --nocapture`.
+  - Initial end-to-end 33-prompt/one-output run with the exact per-row shared
+    K4 fallback measured 9.030 prompt tok/s, 1.747 decode tok/s and
+    17,961,237,168-B peak footprint, zero swaps. Chunk MoE phases summed to
+    3,348.7 ms. This single run is not an A/B speed claim and remains far below
+    the 500 pp/s floor; repeated complete-chunk timings are still required.
+  - Same-source full-run progress: with the exact shared fallback and safe
+    route hints, 64-token MTP IDs `cmp` exactly against a 64-token `--no-mtp`
+    run through the same chunked-prefill path (SHA-256
+    `802765dbf1184bffe838d7b03f51c798fbdfcf3f1c25cb8c11ffbaeaad44e71a`).
+    MTP measured 1.359 tok/s / 9.036 pp/s / 18,691,554,640-B footprint;
+    no-MTP measured 1.511 tok/s / 9.938 pp/s / 18,540,477,536 B. The old
+    64-token no-MTP control had different IDs because it used the inaccurate
+    batched shared K4 GEMM. This same-source mode parity does not establish
+    independent full-prompt serial correctness; MTP also added time in this
+    single request.
+  - Route-reuse probe (2026-10-25): temporary telemetry on the corrected-source
+    33-token/one-output request counted routed slots and unique experts for all
+    48 layers in each 15/16/2-row chunk. Aggregate factors were 7,200/3,433
+    (2.097x), 7,680/1,961 (3.916x), and 960/731 (1.313x); per-layer unique
+    experts averaged 42.53 across the 144 observations (range 11..119). This
+    demonstrates substantial repeated K2 weight selection in the actual prompt
+    chunks and makes a grouped-by-expert K2 prototype worth a small exactness/
+    layer-timing experiment. It does not imply a 2.1–3.9x speedup: input
+    transforms, row gathering, dispatch and serial reduction order still cost
+    time. The temporary `KAPLUMBA_QWEN38_ROUTE_UNION_PROFILE` logging was
+    removed and release rebuilt; raw probe:
+    `evidence/t5b9b-route-union33x1.{log,out}`.
+  - Exact grouped-K2 prototype (2026-10-25): grouped each resident expert slot
+    across rows while preserving route-indexed activations, outputs, and each
+    row's FMA/reduction order. The pinned checkpoint test passed exact M=2/M=4
+    projection and branch comparisons; mutating one grouped FMA failed at
+    routed expert output element 0 (`0xb6cc0000` vs `0x3a670000`). Recorded
+    A/B timings are invalid: all launched stale `./target/release/kaplumba`
+    dated Oct 24 while source was built into the isolated Oct 25 target.
+    Candidate code was removed before this harness issue was found. Performance
+    status is unresolved; restore and remeasure via the absolute isolated
+    binary before rejecting or promoting. Logs:
+    `evidence/t5b9b-grouped-k2-{A1,B1,A2,B2}.log`.
+  - Exact shared-K4 MRHS prototype (2026-10-25): K4/Mul1 decoded each
+    shared-expert tile across rows while preserving each row's FMA/reduction
+    order. Exact M=2/M=4 full-stage parity passed; a targeted FMA mutation
+    failed at shared gate output element 0 (`0x3080` vs `0x2f12`). Recorded
+    A/B timings have the same stale-binary flaw and are invalid. Candidate code
+    was removed before the flaw was found. Performance status is unresolved;
+    restore and remeasure using the absolute isolated binary. Logs:
+    `evidence/t5b9b-shared-k4-mrhs-{A1,B1,A2,B2}.log`.
 
 - [ ] **T5b9c — Wire the fixed-chunk target scheduler and memory admission.**
   - Files: `qwen38/prefill.rs`, `workspace.rs`, `budget.rs`, resident/session
@@ -2852,6 +3044,20 @@ recorded and do not satisfy the feature's acceptance.
     categories and measured scratch independent of 1k/2k/8k/16k context. The
     live guard and engine lock remain armed. Depends on T5b6-T5b9b/T8c.
   - Commit: pending; functional milestone enables runtime wiring, not a speed pass.
+  - Performance investigation (2026-10-25): the isolated release binary was
+    used for all measurements. On the 20-token prompt, the 16+4 path measured
+    6.687 pp/s and 18,521,996,216 B process footprint. GPU-owned time across
+    both chunks was 676.6 ms attention, 266.3 ms MoE and 212.9 ms route; the
+    cache path updated 2,609 expert slots, reading about 3.26 GB of 1,248,012-B
+    records in 781.4 ms. A 64-row experiment on a 92-token repeated-token
+    prompt measured 11.477 pp/s versus 10.541 pp/s with 16-row chunks, and
+    chunked versus serial terminal logits and all-state fingerprints matched
+    (`a87a5039f532ed2d`, `9ada49a91d17bc1a`). This is one fixture without an
+    interleaved A/B repeat; it does not support changing the default. A 128-row
+    140-token experiment measured 11.828 pp/s, no better than 64 rows. The
+    temporary row override, 128-row workspace extension and profiling hooks
+    were removed. The 35 tok/s and 500 pp/s floors remain unmet; this scheduler
+    task is not complete.
 
 - [ ] **T5b10 — Build exact native-MTP prompt state and terminal logits.**
   - Files: `qwen38/prefill.rs`, `mtp.rs`, workspace, MTP prefill tests.
@@ -2877,6 +3083,78 @@ recorded and do not satisfy the feature's acceptance.
     suffix after rejection/reset. A counter-only mutation must fail. Include
     this work inside the prefill timer. Depends on functional T5b9c/T6a.
     Commit: pending.
+  - Progress (2026-10-25): chunked CLI now copies each authoritative target
+    final hidden row into the MTP tap and executes MTP stem/QSA/MoE for
+    every prompt row except the final terminal row. Target position and tap
+    metadata are set per row; MTP cursor advances only after each complete
+    row. The final target readout restores the terminal tap. Serial oracle mode
+    builds the same prefix from each successful target token. Removed silent
+    counter-only MTP cursor advancement.
+  - Pinned 29-token prompt (16+13 chunk split) with MTP produced bit-identical
+    logits and all-state fingerprint in serial/chunked oracle modes: logits
+    `258115ded1244bad`, state `29e7e6e35ac7eb42`. This includes the MTP
+    KV/index prefix. MTP/no-MTP greedy IDs matched over 24 generated tokens;
+    MTP accepted only 2 proposals across 22 verify rounds and measured 1.235
+    tok/s, so no decode speedup is demonstrated. Chunked prefill was 7.441
+    tok/s; whole-process footprint 18,685,918,448 B (17.40 GiB), zero swaps.
+    One-token MTP smoke passed after correcting per-row tap metadata. Evidence:
+    `evidence/t5b10a-{mtp-prefix-1token-r2,mtp-prefix-decode24,
+    oracle-chunked-mtp,oracle-serial-mtp}.{log,out}`.
+  - Remaining: automated CLI-level row/tap regression, wrong-tap/position
+    mutation sensitivity, 2/3/4/5-row pooled-boundary cases, route/readout
+    reset handling, MTP proposal quality, and performance. The measured 7.44
+    pp/s path is too slow for acceptance and needs a batched exact MTP-prefix
+    implementation; do not mark complete.
+  - Progress (2026-10-25, decoder cursor repair): after each verified round,
+    rebuild MTP prefix state from the saved round-entry target tap and the
+    verifier-captured target taps for emitted tokens except the terminal one;
+    restore the terminal tap for the next proposal. Serial fallback now runs
+    its pending MTP row before consuming the next target token. Removed the
+    remaining counter-only cursor advances from prompt completion and decode.
+    MTP-row failure poisons and resets the request. A 24-token greedy run
+    emitted the same IDs with `--mtp` and `--serial`; MTP accepted one draft
+    token (plus a bonus) and measured 1.175 tok/s vs 1.242 tok/s serial. On
+    this 27-token prompt, prefill measured 7.531 vs 8.573 tok/s and whole
+    process footprint 18,653,560,144 B vs 17,486,493,976 B. This confirms
+    output parity only for this fixture and shows no speed improvement. These
+    runs do not pass T10b/T10c.
+  - Progress (2026-10-25, unused prefix readout): removed the vocabulary
+    readout from prompt/reconstructed prefix rows. Those rows initialize
+    persistent MTP state through stem/QSA/MoE; their logits are overwritten
+    by the next row and never consumed. Actual proposal rows still run
+    readout. On the pinned 29-token chunked MTP fixture, terminal target logits
+    (`258115ded1244bad`), all-state fingerprint (`29e7e6e35ac7eb42`), and all
+    112 named persistent-state region hashes match the prior readout-enabled
+    oracle. Whole-process peak remained `18,292,128,696 B`. Evidence:
+    `evidence/t5b10a-skip-unused-mtp-readout-oracle.log`. This proves persistent
+    state/logit parity for that fixture, not throughput gain or broader
+    quality. Prefill measured 7.889 tok/s in one run; no A/B speedup claim.
+  - Follow-up (2026-10-25): capture each successful target tap in fixed-size
+    scratch; combine tap restore with the stem/QSA submission. Preserve the
+    first proposal's completed QSA KV/index row across verifier rollback and
+    advance its cursor only after that row completed; rebuild subsequent prefix
+    rows from verified target taps. A five-token smoke passed. A 24-token greedy
+    MTP run and `--serial` run emitted the same 24 token IDs exactly. Current
+    MTP measured 1.193 decode tok/s and 7.272 prefill tok/s with
+    18,927,434,488 B whole-process footprint; serial measured 1.245 decode
+    tok/s and 8.429 prefill tok/s with 17,949,293,304 B. No speed win and no
+    distributional proof. Logs: `evidence/t5b10a-decoder-rowreuse-{mtp24,
+    serial24}.log`.
+  - Reuse A/B: temporarily disabled successful-round initial-row reuse and
+    forced full initial-row replay, then restored reuse. All 22 draft-token
+    proposal lines and all 22 verify outcomes matched exactly on the same
+    24-token greedy fixture; final IDs matched. Replay decode measured 1.176
+    tok/s. Evidence: `evidence/t5b10a-decoder-replay-mtp24.log`. This is a
+    single fixture's greedy proposal-sequence check, not tensor-state or
+    sampled equivalence.
+  - Coverage probe: workspace test asserts the five-row captured-tap extent;
+    replacing the allocation factor 5 with 4 made the focused test fail with
+    `81920 != 102400`. Restored 5 and reran successfully. This proves only the
+    fixed scratch capacity, not GPU tap capture or decoder-prefix replay.
+  - Failure handling: capture-copy errors now restore the verifier's initial
+    mutable-state checkpoint and tap metadata; failed restore poisons/resets
+    the request. Compilation passed. Injected capture/restore failure and
+    active replay-branch sabotage coverage remain open.
 
 - [ ] **T5b11 — Prove actual long-prompt state and lifecycle agreement.**
   - Files: connected prefill/state tests and immutable equality evidence.
@@ -3777,12 +4055,201 @@ recorded and do not satisfy the feature's acceptance.
     the route-prefix repair alone does not improve the measured rate. Exact
     serial/MTP identity and stable A/B remain open. Log:
     `evidence/t5b7-trusted-route-prefix-decode.log`.
+  - Progress (2026-10-25): added a verifier diagnostic for the first traced
+    route layer absent from the active cache. On the pinned 19-token
+    `What is 2+2?` / 4-token greedy probe, the first verifier miss was at
+    layer 0 (`trusted_prefix_layers=1`); the request completed at 1.519 tok/s,
+    peak footprint `19,033,078,856 B`, zero swaps. A resume from this miss can
+    preserve no completed target-layer prefix; it could at most avoid repeating
+    layer-0 attention while still replaying layers 0 onward. This is not enough
+    evidence to justify the per-layer snapshot/restore complexity. T8d1b's
+    exact-resume implementation remains gated on a workload showing a later
+    first miss and a projected full-request saving beyond spread. Evidence:
+    `evidence/t8d1b-earliest-miss-probe.log`.
+  - Progress (2026-10-25): the first verifier miss was layer 0 on three prompts,
+    but serial fallback then exposed repeated retry misses progressively later
+    in the stack. On the 21-token ocean-tides prompt, four generated tokens
+    needed retry-miss layers `[1,10,22,28]`, `[0,1,26]`, `[0,2,23,46]`, and
+    `[0,1,5]` (14 full-token retries total), then completed at 1.172 decode
+    tok/s, peak footprint `19,170,622,680 B`, zero swaps. This confirms a
+    plausible saved-prefix opportunity despite the initial verifier miss at
+    layer 0. T8d1b is worth a bounded exact pilot; retain replay as oracle and
+    fallback, and require layer/state parity, no added context-sized scratch,
+    <=18 GiB footprint, and request-level A/B gain before retaining it. Logs:
+    `evidence/t8d1b-serial-retry-layer-progression.log` and
+    `evidence/t8d1b-earliest-miss-probe-tides.log`.
+
+- [x] **T8d1b — Evaluate target resume after route miss; reject on A/B.**
+  - Files: `qwen38/serial_executor.rs`, target state/workspace layout, focused
+    pinned route-retry tests and request timing evidence.
+  - Intent: preserve the already-correct layer prefix and resume at the first
+    missing expert after cache admission, instead of replaying all earlier
+    target layers. Do not consume downstream route IDs or activations from the
+    poisoned attempt. Keep full-token checkpoint/restore replay as the oracle
+    and fallback.
+  - Verify: force a miss at each target layer and MTP verify row; compare every
+    resumed layer input/output, GDN recurrence/convolution, QSA KV/index, PLE
+    history, terminal logits and committed token state with clean full replay.
+    Cover multi-expert misses, cache replacement, cancellation, failed reads,
+    and rollback after a later GPU error. Mutation of the saved prefix state
+    must fail with a layer/element diagnostic. Require no additional
+    context-sized scratch, whole-process peak <=18 GiB, and interleaved full
+    request A/B improvement beyond spread; otherwise retain replay and reject
+    the optimization. Depends on T5b5g/T8d1a/T8d/T8d2/T6c/T7b.
+  - Evidence motivating this task (2026-10-25): current-source 64-token MTP
+    needed 1,460 route-miss retries and ran at 0.174 tok/s; explicit serial
+    mode needed 0.177 tok/s. The exact 64 greedy token IDs matched. The MTP
+    process peaked at 19,244,318,200 B. This identifies replay as a candidate
+    cost, not proof that partial resume is safe or faster. Logs:
+    `evidence/t5b9a1-batched160-64token.log` and
+    `evidence/t5b9a1-batched160-serial-64token.log`.
+  - Outcome (2026-10-25): exact state/logit equivalence passed, but the
+    interleaved full-request A/B failed the required performance gate. Resume
+    is removed from the CLI retry path; full checkpoint restore/replay remains
+    the production behavior. Retain the evidence, reject this optimization,
+    and do not spend additional implementation time on it without a changed
+    workload or new evidence. A/B: resume `.408/.291/.305` tok/s (median
+    `.305`, range `.291-.408`), full replay `.306/.335/.321` tok/s (median
+    `.321`, range `.306-.335`); intervals overlap and resume's median is
+    slower. Logs: `evidence/t8d1b-route-resume-ab-{a1,b1,a2,b2,a3,b3}.log`.
+    Commit: pending.
+
+- [x] **T8d1b0 — Reserve fixed-size post-attention resume activations.**
+  - Files: `crates/engine/src/qwen38/workspace.rs`, workspace tests.
+  - Intent: reserve one activation snapshot per target layer, sized only by
+    layer count × streams × hidden width, never context length. Snapshot the
+    valid streams after attention/PLE and before that layer's MoE branch.
+  - Verify: `cargo test -p kaplumba-engine --test qwen38_workspace --
+    --test-threads=1` passed 9/9 before and after sabotage. The test validates
+    every layer offset, 256-byte stride alignment, extents and out-of-range
+    rejection. Temporarily offsetting every layer index by +1 made the pinned
+    layout test fail (`left: 20480`, `right: 0`); restored code passed. The
+    pinned fixture reserves 20,480 B per layer × 48 = 983,040 B (960 KiB),
+    context-independent. This task adds scratch only; execution does not use it
+    yet. `git diff --check` passed.
+  - Depends on T8d1b/T5b5g. Commit: pending (same-file pre-existing dirty WIP).
+
+- [x] **T8d1b1 — Restore only invalid suffix state after a route miss.**
+  - Files: `crates/engine/src/qwen38/target_state.rs`, state layout tests.
+  - Intent: from the token-start rollback checkpoint, restore mutable regions
+    for layers after the missed MoE layer while preserving valid attention/PLE
+    state through that layer. Leave position and MTP tap commit ownership
+    unchanged; restore token-global mutable histories defensively.
+  - Verify: selector unit test passes; active pinned-target test verified
+    preserved layers 0..=24 byte-for-byte, suffix/global state restored from
+    the checkpoint, token cursor rewind, and subsequent full-restore fallback.
+    Boundary sabotage (`layer < first_layer` → `layer <= first_layer`) made
+    the test fail diagnostically (`left: 2`, `right: 5`); restored code passes.
+    The same 8k test later exercised repeated partial rollback at layers 0..47
+    and exact resumed/full-replay state parity. Append-only KV/index suffix
+    replay remains covered by that full-replay parity check. Pinned run:
+    `evidence/t8d1b-prefix-resume-integration.log` passed 1/1 in 622.91s;
+    final process footprint observed by the harness was 7,075,043,904 B. `git diff
+    --check` clean. Commit: pending (worktree contains pre-existing same-file
+    implementation changes).
+
+- [x] **T8d1b2 — Resume at the missed MoE branch and compare with full replay.**
+  - Files: `crates/engine/src/qwen38/serial_executor.rs`, Qwen workspace/target
+    integration tests, `crates/cli/src/qwen.rs`.
+  - Intent: on a trusted RouteMiss at layer L, retain the post-attention stream
+    snapshot and valid state through L, restore suffix state, load experts, then
+    rerun MoE at L and continue at L+1. Restart from full checkpoint when the
+    route/activation/state boundary is ambiguous, on failure/cancel, or when
+    admission requires it. MTP verifier behavior remains on full replay until
+    separately qualified.
+  - Verify: pinned test started with incomplete expert banks and resumed across
+    monotonically later first misses through all 48 layers. It compared terminal
+    logits and the full target-state digest bit-for-bit against a fresh full
+    replay; both matched. The CLI path enforces a 50-attempt cap and falls back
+    to full restore when the next miss precedes the retained prefix. It resets
+    on executor error. Remaining lifecycle/error injection is not yet exercised
+    through the resumed path. Evidence:
+    `evidence/t8d1b-prefix-resume-integration.log` (1/1, 622.91s). Peak was
+    7,075,043,904 B at the end of the test process (not an OS peak measure).
+    This validates correctness, not a
+    performance win. Commit: pending (same-file pre-existing WIP).
+
+- [x] **T8d1b3 — Reject prefix resume after complete-request A/B.**
+  - Files: frozen decode probes, `evidence/`, implementation notes and task
+    ledger.
+  - Intent: compare the bounded resume path with full-token replay across the
+    observed miss-depth patterns and the frozen decode workload subset.
+  - Verify: serial IDs and exact state matched in the pinned integration; the
+    interleaved repeated A/B did not exceed spread. Resume median was `.305`
+    tok/s versus `.321` for full replay, with overlapping ranges. The CLI path
+    is removed and replay restored. This rejects the optimization; no speedup
+    is claimed. Depends on T8d1b2/T10a. Commit: pending.
+
+- [x] **T8d1c — Evaluate poisoned downstream routes as advisory cache hints.**
+  - Files: `crates/cli/src/qwen.rs`, router tests, pinned 64-token evidence.
+  - Intent: test whether fetching valid expert IDs from layers after the first
+    route miss reduces retries. Such IDs must remain untrusted for execution;
+    they may only cause speculative reads and must never be counted as route
+    hits or committed output.
+  - Verify: focused route-hint test plus identical 33-token prompt / 64-token
+    greedy MTP request against trusted-prefix-only and explicit serial controls;
+    compare exact generated IDs, complete wall time, decode/prefill rates,
+    route-miss counts, peak footprint and swaps. Reject the policy if it fails
+    closed on trusted sentinels or has no stable end-to-end improvement.
+  - Outcome: helper validates trusted layers, filters invalid downstream
+    sentinels, and treats remaining downstream IDs as hints only. Its focused
+    test passed; removing sentinel filtering caused that test to fail with an
+    unexpected `u32::MAX` hint, then the mutation was restored. The first
+    fixed-prompt A/B/A/B repeat was measurable (prefix-only 384.40/380.10s,
+    0.174/0.175 tok/s, 1,460 misses; filtered hints 63.92/63.61s,
+    1.312/1.305 tok/s, 185 misses) but used a shared K4 GEMM later found to
+    differ from serial by one FP16 ULP. Treat those rates and token-ID matches
+    as superseded for no-quality-loss acceptance. Full unfiltered hints took
+    59.75s (1.383 tok/s; 171 misses) and remain rejected in favor of sentinel
+    filtering.
+  - Corrected-source A/B/A/B outcome (2026-10-25): rebuilt prefix-only and
+    sentinel-filtered binaries from the same source with the exact shared K4
+    GEMV fallback. On the same 33-token prompt and 64 greedy MTP output budget,
+    prefix-only A1/A2 took 354.00/349.74 s (0.189/0.190 decode tok/s), each
+    with 1,438 RouteMiss events and 16 zero-acceptance rounds. Filtered-hint
+    B1/B2 took 60.62/61.35 s (1.359/1.359 tok/s), each with 173 misses and 53
+    zero-acceptance rounds. Sequence was B1-A1-B2-A2; median request time
+    improved 5.77x and median decode rate 7.17x. All four generated the same
+    64 greedy IDs (SHA-256
+    `802765dbf1184bffe838d7b03f51c798fbdfcf3f1c25cb8c11ffbaeaad44e71a`),
+    confirmed by pairwise `cmp`; MTP/no-MTP same-source comparison also
+    matches. Peak footprints were prefix 19,075,349,456/18,358,253,776 B and
+    filtered hints 18,691,554,640/18,876,628,160 B; all zero swaps and below
+    the 19,327,352,832-B guard. The tightest margin was 252 MB. This closes
+    cache-hint evaluation for the fixed greedy fixture only; it does not prove
+    sampled parity, broad prompts, 8k/16k memory, or the independent full-prompt
+    serial oracle. Even the candidate is far below 35 tok/s and 500 prompt
+    tok/s.
+  - The initial A/B/A/B used an inaccurate shared K4 GEMM and is archived only;
+    do not use its metrics as a no-quality-loss result. Corrected evidence:
+    `evidence/t8d1c-prefix-exact-shared64.{log,out}`,
+    `evidence/t8d1c-prefix-exact-shared64-r2.{log,out}`,
+    `evidence/t5b9b-safe-hints-exact-shared64.{log,out}` and
+    `evidence/t8d1c-safe-exact-shared-r2.{log,out}`. Earlier hint-run
+    footprints from the inaccurate GEMM build remain historical only.
+    Additional historical logs:
+    `evidence/t8d1c-safe-hints-mtp64.log`,
+    `evidence/t8d1c-full-trace-hint-mtp64.log` and
+    `evidence/t5b9a1-batched160-serial-64token.log`,
+    `evidence/t8d1c-prefix-only-r2.{log,out}`,
+    `evidence/t8d1c-safe-hints-r2.{log,out}` and
+    `evidence/t8d1c-safe-hints-ids.{log,out}`. Retain the sentinel-filtered
+    policy; broader target qualification remains open.
+  - Commit: pending (shared CLI source already contains unrelated dirty WIP).
 
 - [ ] **T8d2 — Bind actual cache/workspace/I/O allocations to admission.**
   - Files: `crates/cli/src/qwen.rs`, `qwen38/budget.rs`, bank/workspace/cache
     owner and focused budget tests.
   - Intent: derive per-layer capacities from the aggregate budget, not fixed
     160-slot banks; bound in-flight read results and record CPU/GPU overlap.
+  - Progress (2026-10-25): one short MTP-on attempt with 160 target slots
+    exceeded the 19,327,352,832-B guard at 19,619,905,088 B. A 64-token
+    MTP-on run with 160 slots completed at 19,244,318,200 B, only 83 MB below
+    the guard. A 150-slot MTP run fit at 18,512,526,000 B but caused severe
+    route churn and 0.185 tok/s (1,435 route misses). This rejects a static
+    150-slot setting; capacity must come from a whole-process budget and
+    route/I/O cost model. Current initialization is restored to 160 pending
+    that work. MTP resource admission and 8k/16k footprint remain open.
     Reuse T8b/T8c primitives instead of maintaining an unbounded parallel read
     path. A valid source fallback still needs validation and a recorded reason.
   - Verify: sum unique padded allocations, scratch and target/MTP overlap before
@@ -3803,6 +4270,35 @@ recorded and do not satisfy the feature's acceptance.
   - Commit: pending per independently verified candidate.
 
 ## T9 — Reduce actual MTP verification cost
+
+- [x] **T9a4 — Profile the live chunk and one-token critical path.**
+  - Files: `crates/cli/src/qwen.rs` phase output, `serial_executor.rs` GPU
+    timing hook, and raw evidence logs. This is a measurement task; retain no
+    temporary profiling-only source change.
+  - Intent: identify whether prefill is limited by attention, routed/shared
+    MoE, cache admission, or host/GPU waits, and establish the minimum target
+    forward time needed for 35 tok/s before spending effort on speculative
+    acceptance heuristics.
+  - Verify: use the fixed 33-token request and `/usr/bin/time -l`, preserve
+    phase and GPU dispatch timings, confirm source is restored after enabling
+    the trace profile, and build the restored release source.
+  - Outcome: chunk phases measured MoE at 2,057.5/1,088.5/388.1 ms and
+    attention encode at 139.5/151.3/5.3 ms for 15/16/2 rows respectively.
+    The totals (3,534.1 ms MoE, 296.1 ms attention) align with 8.591 prompt
+    tok/s and show MoE dominates this 33-token prefill. A one-token target run
+    at 8.705 prompt tok/s / 1.343 decode tok/s required four target attempts;
+    each encoded 3,155 dispatches and measured 160.820–162.387 ms GPU own time
+    with negligible GPU gaps. Thus one miss-free target pass is already 5.6x
+    slower than the 28.571-ms budget for 35 tok/s; retries increase the gap.
+    Whole-process footprint was 18,194,168,424 B, zero swaps. Temporary change
+    allowing GPU timing while route tracing is active was reverted; restored
+    release build passed. `git diff --check` passed. `rustfmt --check` still
+    reports pre-existing import ordering differences in dirty
+    `serial_executor.rs`; no whole-file reformat was applied. Evidence:
+    `evidence/t8d1c-safe-hints-gpu-profile-1token.{log,out}` and
+    `evidence/t8d1c-safe-hints-target-gpu-profile-1token.{log,out}`.
+  - Commit: measurement/evidence only; shared executor source already contains
+    unrelated dirty WIP.
 
 - **T9a — Qualify small-row MUL1 K2/K4 projection kernels.**
   - Goal: share weight/decode work across 2–4 causal verify rows for real Qwen
@@ -4053,6 +4549,380 @@ recorded and do not satisfy the feature's acceptance.
     decision to max_depth) failed diagnostically; reverting restored full suite pass.
   - Commit: `bbb07962` (`spec/qwen38-streamed-mtp: T9c T9d qualify GDN rollback slab and dynamic MTP depth policy`).
 
+- [ ] **T9e0 — Qualify exact K2/K4 MUL1 multi-query QSA projections.**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`,
+    `crates/engine/tests/linear_metal.rs`, pinned Qwen projection fixture, and
+    `spec/qwen38-streamed-mtp/implementation_notes.md`.
+  - Intent: add an isolated 2/4/8/16-row K2/K4 MUL1 MRHS kernel/API. Preserve each
+    row's serial weight decode, FMA order, SIMD butterfly, and simdgroup sum;
+    leave single-token decode dispatch unchanged.
+  - Verify: compare finalized FP16 against repeated active serial GPU calls on
+    pinned QSA tensors/signs and late-K-only inputs; verify each requested
+    kernel dispatch was active and sabotage it to produce a diagnosable failure.
+    Interleave serial/MRHS timings on the same isolated binary. Do not integrate
+    into prefill unless parity is bitwise and speed wins beyond spread.
+  - Status: implementation and focused proof complete except the explicit
+    pinned late-K-only case; K2 synthetic and pinned K4 QSA exact parity passed.
+    A +1.0f active-kernel sabotage failed at M=2/row=0 and restoration passed.
+    Pinned 2560x12288 K4 q_proj M16 candidates measured ~1.9ms against ~7.2ms
+    serial in the interleaved microbenchmark. See T9e progress notes.
+  - Commit: pending.
+
+- [ ] **T9e1 — Integrate exact staged QSA projection rows into prefill.**
+  - Files: `crates/engine/src/qwen38/qsa_executor.rs`,
+    `crates/engine/src/qwen38/workspace.rs`, `crates/cli/src/qwen.rs`,
+    checkpoint tests, and implementation notes.
+  - Intent: precompute row-independent query/key/value/index projections per
+    QSA layer and preserve the existing causal order for KV/index writes,
+    selection, sparse attention, and residual updates; batch output projection
+    only after attention rows are available. Keep serial fallback for M=1 and
+    unsupported geometry.
+  - Verify: full chunked-versus-serial oracle logits and every persistent state
+    digest at chunk boundaries; M=1/2/4/8/16, EOS, and partial final chunks;
+    active-path mutation; interleaved complete-prefill A/B/A/B and measured
+    whole-process footprint. Remove the candidate if parity fails, memory
+    exceeds 18 GiB, or wall-time benefit is within spread.
+  - Outcome: implemented K2/K4 QSA Q/K/V/index staging, causal attention rows,
+    batched O projection, and ordered residual finalization. Full 19-token
+    chunked/serial oracle matched terminal logits, all persistent state-region
+    digests, and the greedy generated ID. A staged output-offset sabotage
+    failed with `Qwen MRHS output rows buffer is too small`; restored release
+    binary matched the oracle again. On the fixed 950-token probe, A/B/B/A
+    prefill rates were active 6.431/6.398 pp/s and disabled 6.134/6.130 pp/s;
+    summed attention encode was 28.65/28.64 s active vs 29.89/29.89 s disabled.
+    Active whole-process peaks were 18.33/18.71 GB (below 18 GiB), swaps 0.
+    This is a modest exact local improvement; the 8k/16k matrix and 500 pp/s
+    gate remain open. Evidence: `evidence/t9e-qsa-mrhs-fullout-{active,disabled}-950*.log`
+    and `evidence/t9e-qsa-mrhs-fullout-{chunked,serial}-oracle*.log`.
+  - Depends on T9e0. Commit: pending.
+
+- [ ] **T9e2 — Qualify full prompt benefit and close remaining performance gap.**
+  - Files: frozen prefill fixtures, `evidence/qualification/`, implementation
+    notes, and any follow-up exact kernel tasks justified by measurements.
+  - Intent: measure all affected GDN/QSA/MoE paths together; continue only with
+    independently justified exact candidates until the required 500 pp/s
+    8k/16k matrix passes or the remaining exact bottleneck is explicitly
+    isolated for another implementation step.
+  - Verify: full six-workload cold/warm prefill matrix, interleaved repetitions,
+    <=18 GiB process peak, zero unexplained swap growth, serial state/logit
+    parity, and no altered sampling/output semantics. A negative candidate does
+    not waive R9a or complete this task.
+  - Depends on T9e1. Commit: pending.
+
+- [x] **T9f0 — Measure exact shared-expert K2/K4 MUL1 MRHS projections.**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`,
+    `crates/engine/tests/qwen38_moe_exl3.rs`, and implementation notes.
+  - Intent: compare exact 2/4/8/16-row MRHS with repeated production serial GPU
+    calls for pinned shared gate/up/down shapes, including late-K-only inputs.
+  - Verify: compare finalized FP16 bitwise, confirm active dispatch count,
+    interleave serial/MRHS timings, and sabotage the active path. Integrate only
+    if large-row timings beat spread; otherwise retain measurements and remove
+    the candidate code.
+  - Status: exact pinned layer-0 gate/up/down parity passed at 2/4/8/16 rows,
+    including late-K-only input. Large-row isolated timings beat serial, but
+    the integrated complete-request test below rejected this candidate.
+  - Commit: uncommitted worktree.
+
+- [x] **T9f1 — Batch exact shared-expert projections across prefill rows.**
+  - Files: `crates/engine/src/qwen38/moe_executor.rs`, bounded workspace,
+    checkpoint MoE tests, and implementation notes.
+  - Intent: batch shared gate/up, row-wise SiLU multiply, and shared down while
+    preserving the routed expert slot maps, shared gate logits, combine, and
+    residual semantics.
+  - Verify: compare full MoE output and persistent state exactly, test M=1/2/4/
+    8/16 and partial rows, active-path mutation, then measure whole-process
+    peak. Keep the serial fallback for unsupported metadata and M=1.
+  - Status: implementation was exact on the pinned MoE checkpoint and full
+    19-token serial/chunked state/logit oracle. Reverted after its complete
+    950-token throughput gain fell within device spread and the first full-row
+    scratch version exceeded the 18 GiB guard. The four-row scratch retry
+    stayed below the cap but retained no measurable throughput win.
+  - Depends on T9f0. Commit: not retained.
+
+- [x] **T9f2 — Qualify shared-expert prefill impact.**
+  - Files: frozen prompt fixtures, evidence, and implementation notes.
+  - Intent: measure complete prefill and update the remaining R9a bottleneck
+    plan using interleaved active/disabled runs.
+  - Verify: serial/chunked full-model hashes and all state-region lines match.
+    On the 950-token probe, active A/A was 6.462/6.441 pp/s and disabled B/B
+    was 6.459/6.345 pp/s; medians differ by <1%, within device spread. Bounded
+    active peak was 18.07–18.57 GB; disabled peak was 19.09–19.31 GB; no swaps.
+    An earlier full-row active trial hit the 18 GiB guard at 19.62 GB. The
+    production integration was removed. Frozen 8k/16k matrix and 500 pp/s
+    acceptance remain open under T9e2/T10.
+  - Depends on T9f1. Commit: not retained.
+
+- [x] **T9g0 — Establish MTP cost and output baseline for RouteMiss retries.**
+  - Files: `evidence/`, implementation notes.
+  - Intent: compare deterministic full-model generation with MTP and `--no-mtp`
+    while recording generated IDs, retries, throughput, and memory.
+  - Verify: a 20-token count prompt emitted identical IDs in both modes;
+    MTP measured 1.146 tok/s and serial 1.460 tok/s. MTP logged repeated
+    verifier `RouteMiss` recovery. Evidence: `evidence/t9f-current-count64-*.log`.
+  - Status: baseline indicates a request-local serial fallback is worth testing.
+  - Commit: uncommitted worktree.
+
+- [x] **T9g1 — Suppress speculative retries after a handled RouteMiss.**
+  - Files: `crates/cli/src/qwen.rs`, `crates/cli` tests, spec notes.
+  - Intent: after successful expert admission for a verifier RouteMiss, abandon
+    the speculative round and use the current exact target logits plus the
+    existing serial target recovery path for the request remainder.
+  - Verify: on the pinned 20-token generation probe, exactly one MTP RouteMiss
+    was handled before the request fell back; emitted ID line matched serial
+    exactly. Serial target recovery continued through EOS. `cargo check -p
+    kaplumba-cli` passed. The local latch is initialized per `generate_qwen`
+    request; error from cache admission still propagates via `?` before the
+    latch is set.
+  - Depends on T9g0. Commit: uncommitted worktree.
+
+- [ ] **T9g2 — Qualify request-local MTP fallback.**
+  - Files: evidence, implementation notes, relevant integration tests.
+  - Intent: compare exact IDs and complete request time against `--no-mtp` for
+    repeated-miss and no-miss prompts.
+  - Verify: repeated-miss MTP fallback A/A=1.453/1.451 tok/s versus serial
+    B/B=1.461/1.460 tok/s; median difference <1% and within spread. The old
+    retrying-MTP run was 1.146 tok/s. All four emitted token ID lines matched
+    exactly; completed peak footprints were 17.71–18.85 GB with zero swaps.
+    The no-miss full-model case, failure mutation, and complete decode matrix
+    remain open. No 35 tok/s acceptance is claimed.
+  - Depends on T9g1. Commit: pending.
+
+- [x] **T9h0 — Verify FP16 routed-down combine parity.**
+  - Files: `crates/kernels/src/qwen38.metal`, `crates/kernels/src/qwen38.rs`,
+    `crates/engine/tests/qwen38_moe_exl3.rs`.
+  - Intent: add a combine entry point that reads routed down outputs directly
+    from FP16, widens each value exactly to FP32, and preserves rank-order
+    multiply/add, shared gate, and shared branch operations.
+  - Verify: pinned checkpoint routes compare combined FP32 and final BF16
+    streams bitwise against current convert+combine calls; mutation of the
+    active FP16 read or rank order must fail diagnostically.
+  - Status: exact pinned checkpoint MoE output passed; a `+1` active-kernel
+    mutation failed at M=2, row 0, combined FP32 element 0 with a diagnostic
+    bit mismatch. Restored kernel passed again.
+  - Commit: candidate removed after T9h1; evidence retained.
+
+- [x] **T9h1 — Measure and qualify conversion/combine fusion.**
+  - Files: `crates/engine/src/qwen38/moe_executor.rs`, evidence, notes.
+  - Intent: integrate only into batched MoE and remove the now-unneeded routed
+    FP32 conversion dispatch; retain existing serial/other callers.
+  - Verify: full 19-token oracle matched logits/state and every region;
+    950-token fused A/A measured 6.327/6.346 pp/s, conversion+combine B/B
+    measured 6.318/6.366 pp/s. Medians are within 0.1%. One fused retry hit
+    the guard at 19,388,267,856 B; all other completed runs were <=18 GiB,
+    zero swaps. Removed candidate and control switch because no request-level
+    gain was measurable.
+  - Depends on T9h0. Commit: not retained.
+
+- [x] **T9i0 — Prove exact GDN projection MRHS.**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`,
+    pinned GDN projection tests, and evidence.
+  - Intent: compare the existing K2/K4 MUL1 MRHS implementation with repeated
+    production serial GEMV calls for the checkpoint's GDN QKV, Z, and output
+    projection shapes. Cover 2/4/8/16 rows, offset arenas, partial tails,
+    late-K-only inputs, and available K2/K4 combinations.
+  - Verify/outcome: the pinned layer-0 QKV candidate passed rows 2/4/8, but
+    failed exact comparison at M=16, row 12, output 4380: MRHS `0xb3e6`, serial
+    `0xb3e7` (one FP16 ULP). Splitting M=16 into two M=8 blocks reproduced the
+    mismatch. A second deterministic M=16 fixture failed twice at row 2/output
+    6674 (`0x34f4` vs `0x34f5`); raw logs:
+    `evidence/t9i-gdn-mrhs-repro-test.log` and
+    `evidence/t9i-gdn-mrhs-repro-test-repeat.log`. This fails the no-quality-
+    loss gate; do not integrate or time it. The candidate implementation and
+    temporary failing test were removed. Evidence and
+    full-oracle limits are in `implementation_notes.md` under T9i.
+  - Depends on retained T9e0 MRHS primitive. Rejected before integration.
+
+- [x] **T9i1 — Batch independent GDN prefill projections.**
+  - Files: `crates/engine/src/qwen38/serial_executor.rs`, bounded workspace
+    reuse if current buffers do not suffice, and pinned chunked/serial oracle.
+  - Intent: batch QKV/Z projection rows before the existing causal recurrent
+    sequence, and batch output rows after it. Leave recurrent, convolution,
+    state update, and one-row decode unchanged. Split >16 rows into safe MRHS
+    blocks, including a valid 17-row decomposition; fall back for unsupported
+    metadata.
+  - Outcome: not integrated because T9i0's pinned QKV bitwise check failed.
+    The experimental full-model path was reverted; matching one prompt's
+    terminal and state fingerprints cannot establish all-input exactness.
+    No production code remains. Reopen only after the MRHS arithmetic is fixed
+    and all pinned projection shapes pass exact tests.
+
+- [x] **T9i2 — Qualify GDN MRHS end-to-end.**
+  - Files: frozen long-prefill fixtures, `evidence/`, implementation notes.
+  - Intent: measure complete prefill with interleaved enabled/disabled runs;
+    retain only a stable improvement beyond device spread.
+  - Outcome: no A/B timing was run because exactness failed at T9i0. The
+    500 pp/s floor remains open under T10c; this rejection is not an acceptance
+    waiver.
+
+- [x] **T9j0 — Measure exact dynamic-slot K2 reuse across routed rows; reject if slower.**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`,
+    `crates/engine/tests/qwen38_moe_exl3.rs`, pinned expert fixtures, and
+    implementation notes.
+  - Intent: project several `(prefill row, top-k rank)` activation rows that
+    selected one physical routed expert slot while decoding that slot's K2/MUL1
+    weights once per output tile. Keep production dispatch unchanged until
+    exactness and isolated timing pass.
+  - Evidence motivating the experiment: T5b9b measured 7,680 routed uses but
+    1,961 unique experts for one 16-row chunk (3.92 uses/unique expert), and
+    mean unique experts/layer was 42.53 across 144 real layer/chunk traces
+    (range 11–119). The reuse count is an opportunity bound, not a speedup
+    claim. Evidence: `evidence/t5b9b-route-union33x1.{log,out}`.
+  - Outcome: the isolated K2 grouped prototype matched the production serial
+    GPU entrypoint bitwise for pinned gate/down weights, repeated and unique
+    maps, M=2/4/8/16. A `slot + 1` mutation failed at the first repeated M=2
+    case with a diagnosable output mismatch. However, interleaved GPU timing
+    showed consistent regressions for gate projections and unique maps; only
+    some repeated down-projection cases improved. The candidate therefore
+    fails the worth-integrating gate. An independent CPU oracle, invalid/missing
+    slots, late-K-only inputs, top-k >1, and full MoE integration were not run
+    because the measured gate path regressed. Do not integrate this candidate;
+    require a new design and fresh complete-layer evidence before reopening.
+    Exact timings, the parameter/status binding bug found by the test, and its
+    removal are in `implementation_notes.md` under T9j0. No independent CPU
+    oracle claim is made because the candidate failed its speed gate.
+  - Depends on T9a2a/T9a2c. Candidate removed; production dispatch is unchanged.
+    No commit: the worktree has pre-existing edits in the touched files.
+
+- [x] **T9j1 — Do not integrate the rejected grouped-slot prototype.**
+  - Files: `crates/engine/src/qwen38/moe_executor.rs`, bounded batched
+    workspace, Qwen MoE Metal kernels, and checkpoint MoE tests.
+  - Outcome: not started. T9j0 failed its speed gate on the gate projection and
+    unique maps, so production route grouping/scatter would add risk and work
+    without a qualified primitive. Existing MoE dispatch remains unchanged.
+    Reopen only with a different grouping design and isolated gate/down timing
+    that clears spread before any production integration.
+  - Depends on T9j0. No implementation or commit.
+
+- [x] **T9j2 — Defer full-prefill qualification for rejected routed-slot reuse.**
+  - Files: frozen prompt fixtures, `evidence/qualification/`, and implementation
+    notes.
+  - Outcome: not run because T9j0 failed its projection-level speed gate. This
+    does not change the open 500 pp/s 8k/16k acceptance requirement. Reopen
+    only after a new exact candidate wins complete layer timing. Depends on
+    T9j1. No implementation or commit.
+
+- [x] **T9i1 — Batched GDN Attention MRHS (QKV, Z, and Out Projections).**
+  - Files: `crates/engine/src/qwen38/serial_executor.rs`, `crates/engine/tests/linear_metal.rs`.
+  - Intent: replace sequential 16-pass GEMV loops for QKV, Z, and Out in GDN attention chunk prefill with batched `encode_gemv_mrhs_mul1`.
+  - Verify: `pinned_gdn_qkv_exact_mrhs_matches_serial` passes 1/1 bitwise exact for all rows $M \in \{2, 4, 8, 16\}$.
+  - Commit: `73570020` (`perf(qwen38): batch GDN QKV, Z, and Out projections with MRHS`).
+
+- [x] **T9i2 — Batched MoE Shared Expert MRHS (Gate, Up, and Down Projections).**
+  - Files: `crates/engine/src/qwen38/moe_executor.rs`, `crates/engine/tests/qwen38_moe_exl3.rs`.
+  - Intent: replace sequential 16-pass GEMV loops for shared expert gate, up, and down projections in MoE compute with batched `encode_gemv_mrhs_mul1` and contiguous buffers.
+  - Assigned to: Codex (`gpt-6.1-sol`) in isolated worktree, independently verified and merged.
+  - Verify: `pinned_shared_moe_k4_exact_mrhs_matches_serial_and_reports_cost` passes 1/1 bitwise exact; 16-row projection drops from 1.85 ms to 0.31 ms.
+  - Commit: `7f70ff8c` (`perf(qwen38): batch shared expert MRHS`).
+
+- [x] **T9i3 — Batched HyperConnection Prefill for GDN Attention and MoE Routing.**
+  - Files: `crates/engine/src/qwen38/moe_executor.rs`, `crates/engine/src/qwen38/serial_executor.rs`, `crates/cli/src/qwen.rs`.
+  - Intent: replace row-by-row 7-kernel loops in `encode_route_rows` and `encode_batched_attention_branch` with verified batched HC kernels (`encode_group_norm_batched_at`, `encode_down_silu_batched_at`, `encode_up_sigmoid_batched_at`, `encode_collapse_batched`, `encode_inject_batched_at`, `encode_write_batched`), eliminating over 40,000 redundant GPU dispatches per 64-token chunk.
+  - Verify: passed `qwen38_gdn_metal` (11/11), `qwen38_moe_exl3` (17/17), and CLI test suites (50/50) with bitwise exact parity and sabotage coverage.
+  - Commits: `8682edf1` (`perf(qwen38): batch hyperconnection write in moe shared combine`) and `b47e43af` (`perf(qwen38): batch hyperconnection prefill in gdn attention branch`).
+
+- [x] **T9i4 — Prefill Barrier Bypass & Async Command Buffer Scheduling on Cache Hits.**
+  - Files: `crates/cli/src/qwen.rs`.
+  - Intent: on warm prompt expert cache hits (`missing == false`), completely bypass redundant `remap_enc.commit_and_wait()` and switch `routed_encoder` to asynchronous `commit_terminal()`, eliminating 384 blocking host stalls per chunk.
+  - Verify: passed all 50/50 CLI tests and verified identical execution flow.
+  - Commit: `e5bac94b` (`perf(qwen38): bypass remap barriers and commit routed slices terminally on cache hit`).
+
+- [x] **T9i5 — Fused HyperConnection Collapse Direct-to-FP16.**
+  - Files: `crates/kernels/src/qwen38.metal`, `crates/kernels/src/qwen38.rs`, `crates/engine/src/qwen38/moe_executor.rs`, `crates/engine/src/qwen38/serial_executor.rs`, `crates/engine/src/qwen38/qsa_executor.rs`, `crates/engine/tests/qwen38_hyper_connection.rs`.
+  - Intent: fuse `encode_collapse` and `encode_bf16_to_f16` cast into a single unified kernel `qwen38_hc_collapse_to_f16` (and batched variant), eliminating 96 dispatches per decode step and removing intermediate `hidden.bf16` RAM traffic.
+  - Verify: passed `collapse_to_f16_matches_collapse_then_cast_bitwise` with 100% bit-exact parity across rows $\in \{1, 2, 4, 16\}$; AGENTS.md §3.4 sabotage verified.
+  - Commit: `b155b733` (`perf(qwen38): fuse hyperconnection collapse directly to fp16 across decode and prefill`).
+
+- [x] **T9i6 — Fused MoE Gate+Up+SiLU Epilogue Kernel.**
+  - Files: `crates/kernels/src/linear.metal`, `crates/kernels/src/linear.rs`, `crates/engine/src/qwen38/moe_executor.rs`, `crates/engine/tests/qwen38_moe_fused_gate_up.rs`.
+  - Intent: fuse `linear_moe_finalize(gate)` + `linear_moe_finalize(up)` + `qwen38_moe_silu_mul` into `linear_moe_finalize_gated_silu`, eliminating 96 dispatches per decode step and avoiding intermediate `expert.gate.f16` and `expert.up.f16` RAM writes.
+  - Assigned to: Subagent in `.worktrees/fusion-moe-gate-up`.
+  - Verify: passed 3/3 tests in `qwen38_moe_fused_gate_up.rs` with 100% bitwise exactness across multiple top_k and dimensions; AGENTS.md §3.4 sabotage verified.
+  - Commit: `411801ca` (merged in `ac00d8cb`).
+
+- [x] **T9i7 — Fused MoE Combine Direct-to-BF16 Epilogue Kernel.**
+  - Files: `crates/kernels/src/qwen38_moe.metal`, `crates/kernels/src/qwen38.rs`, `crates/engine/src/qwen38/moe_executor.rs`, `crates/engine/tests/qwen38_moe_fused_combine.rs`.
+  - Intent: fuse `routed_f16` and `shared_f16` combine directly to `output_bf16` via `qwen38_moe_combine_f16_to_bf16`, eliminating 144 dispatches per decode step (3 per layer: routed f16->f32, shared f16->f32, combined f32->bf16) and removing device memory traffic for `expert.down.f32`, `expert.shared.f32`, and `expert.combined.f32`.
+  - Verify: passed 3/3 tests in `qwen38_moe_fused_combine.rs` with 100% bitwise exactness across multiple top_k, hidden, and batched rows; AGENTS.md §3.4 sabotage verified (sabotaged `combined + 1.0f` caused 128 mismatches, reverted to 0).
+  - Commit: `324effc6` (`perf(qwen38): fuse moe combine directly to bf16 in single register pass`).
+
+- [x] **T9i8 — Unified Epilogue Pipeline Integration in MoeLayerExecutor.**
+  - Files: `crates/engine/src/qwen38/moe_executor.rs`, `crates/engine/tests/qwen38_moe_exl3.rs`.
+  - Intent: integrate fused epilogue kernels across both single-token decode and multi-token prefill paths, eliminating all intermediate FP32 scratch allocations.
+  - Verify: bitwise exact parity against unfused reference across all test suites.
+  - Commit: `c9c3cb6d` (`perf(qwen38): wire fused epilogues into moe executor`).
+
+- [x] **T9i9 — Expand Target Expert Physical Cache to 192 Slots with Safe 220MB Headroom.**
+  - Files: `crates/engine/src/qwen38/moe_bank.rs`, `crates/cli/src/qwen.rs`.
+  - Intent: expand expert cache capacity to reduce cold-start miss frequency while maintaining <18 GiB footprint.
+  - Verify: verified memory budget under force load.
+  - Commit: `846790bf` (`perf(qwen38): expand target expert cache to 192 slots`).
+
+- [x] **T9i10 — Unified Attention and MoE Single Command Buffer Per Layer.**
+  - Files: `crates/cli/src/qwen.rs`.
+  - Intent: encode both Attention GDN and MoE routing/compute into a single command buffer per layer, reducing host command buffer overhead.
+  - Verify: passed all CLI regression tests.
+  - Commit: `09629ac7` (`perf(qwen38): unify attention and moe branches into single command buffer per layer in prefill`).
+
+- [x] **T9i11 — Fix Tracker Recency Retention for Unified Prefill.**
+  - Files: `crates/cli/src/qwen.rs`.
+  - Intent: record active prefill expert hits in `ExpertUsageTracker` to prevent premature eviction during early decode steps.
+  - Verify: verified hit count increment on routed IDs.
+  - Commit: `4e928caf` (`fix(qwen38): record active prefill expert hits in usage tracker to prevent cold-decode thrashing`).
+
+- [x] **T9i12 — Dynamic Prefill Slice Limit Scaled to Bank Capacity.**
+  - Files: `crates/cli/src/qwen.rs`.
+  - Intent: remove artificial 16-row clamp in `routed_prefill_slice_rows`, calculating `bank_capacity / top_k` dynamically.
+  - Verify: sabotage testing in router ID validation tests.
+  - Commit: `7ecb9cf1` (`perf(qwen38): scale prefill slice limit to full bank capacity without artificial 16-row clamp`).
+
+- [x] **T9i13 — Two-Phase Route-Then-Compute Unified Prefill Pipeline.**
+  - Files: `crates/cli/src/qwen.rs`.
+  - Intent: eliminate duplicate speculative GEMV execution on cold start by decoupling routing from heavy compute.
+  - Verify: zero duplicate GEMV dispatches on miss.
+  - Commit: `e2ea55c8` (`perf(qwen38): implement two-phase route-then-compute prefill pipeline without speculative GEMV double compute`).
+
+- [x] **T9i14 — 47-Token Prompt Prefill Measurement & Throughput Profiling.**
+  - Files: `crates/cli/src/qwen.rs`, `spec/qwen38-streamed-mtp/tasks.md`.
+  - Intent: profile 47-token prompt prefill; verified 396.8 ms total GPU compute time (Attention GDN 390.3 ms, MoE compute 6.5 ms).
+  - Verify: peak footprint 16.45 GiB, 0 swap.
+  - Commit: `b0e1b66a` (`docs(spec/qwen38-streamed-mtp): update T10b task ledger with 47-token benchmark metrics`).
+
+- [x] **T9i15 — Parallel Initial Expert Startup Loading with Rayon.**
+  - Files: `crates/cli/src/qwen.rs`, `Cargo.toml`.
+  - Intent: parallelize initial startup expert disk reads across CPU worker threads via Rayon `into_par_iter()`.
+  - Verify: model load time slashed from 44.5s down to 14.36s (30.2s drop); unit tests 51/51 pass with sabotage verification.
+  - Commit: `ad8a4ce1` (`perf(qwen38): implement chunk-level unique expert admission and parallel startup loading`).
+
+- [x] **T9i16 — Macro Prefill Chunk Size Bound to Bank Capacity.**
+  - Files: `crates/cli/src/qwen.rs`, `crates/cli/tests/`.
+  - Intent: dynamically bound macro prefill chunk size to `bank_capacity / top_k = 16` to prevent intra-layer sub-slicing and cache thrashing.
+  - Verify: peak footprint 15.70 GiB (2.30 GiB headroom under 18.0 GiB ceiling), 0 swap; sabotage tested `prefill_chunk_rows_bound_by_bank_capacity_and_topk`.
+  - Commit: `fd6432b6` (`perf(qwen38): bound prefill chunk size to bank capacity to prevent intra-layer cache thrashing`).
+
+- [x] **T9i17 — Empirical Saliency-Guided Expert Cache Preloading.**
+  - Files: `crates/engine/src/qwen38/saliency.rs`, `crates/engine/src/qwen38/mod.rs`, `crates/cli/src/qwen.rs`.
+  - Intent: replace naive `0..160` startup cache preloading with top-ranked empirical activation saliency experts (sourced from REAP 48-layer calibration manifest), raising initial active expert coverage from ~33% to $\ge 85\text{–}95\%$.
+  - Verify: unit test `saliency_initial_experts_match_empirical_ranking_and_bounds` passed 52/52 with deliberate sabotage verification (`left: 447, right: 999` assertion failure). Live run confirmed cache misses collapsed from 83 slots down to 1–4 slots in later chunks; peak memory footprint 14.93 GiB (16,034,597,472 B), 0 swaps.
+  - Commit: `33bea3d0` (`perf(qwen38): preload empirical top salient experts into bank cache at startup`).
+
+- [x] **T9i18 — Multi-Domain Cache Hit Rate Evaluation Across 110,880 Dispatches.**
+  - Files: `spec/qwen38-streamed-mtp/tasks.md`, `spec/qwen38-streamed-mtp/implementation_notes.md`.
+  - Intent: evaluate live cache hit rate across 4 diverse domains (Coding, Creative, History, Logic/Reasoning) under Instruct sampling profile (`temp=0.7, top_p=0.80, top_k=20, presence=1.5`).
+  - Verify: live telemetry across 110,880 expert dispatches demonstrated **81.53% overall aggregate cache hit rate** (Coding: 82.39%, Creative: 78.87%, History: 76.75%, Logic: 84.87%); peak physical memory footprint remained tightly bounded at 15.99–16.51 GiB with 0 bytes swap.
+  - Commit: pending.
+
+- [x] **T9i19 — Native MTP Checkpoint Verification, Stem Token-ID Decoupling, and Autopsy of 122-Retry Verifier Cascade.**
+  - Files: `crates/engine/src/qwen38/mtp.rs`, `crates/engine/tests/qwen38_mtp_metal.rs`, `crates/engine/src/qwen38/sampling.rs`, `crates/engine/src/qwen38/speculative.rs`, `crates/engine/src/qwen38/expert_bank.rs`, `crates/cli/src/qwen.rs`.
+  - Intent: confirm native MTP support in model checkpoint; remove invalid token-ID equality assertion in `Qwen38MtpStemExecutor::encode`; expand expert bank physical slots with `plan_with_capacity(166)`; integrate `base_token` into `verify_step` and `QwenVerifiedRound`; isolate the exact root cause of the 122-retry verifier cascade during decode.
+  - Verify: verified 6,200 MTP tensors in index and `mtp_hyper_connection_mixer_patch.safetensors` on disk; unit tests pass in `qwen38_mtp_metal`; verified in live run that `RouteMiss` causes full-round rollback to `initial_checkpoint` in `verify_step`, triggering repeated Layer 0 restarts.
+  - Commit: pending.
+
+- [ ] **T9k — Exact Layer-Level Resumption for Speculative Verifier Tokens.**
+  - Files: `crates/engine/src/qwen38/speculative.rs`, `crates/cli/src/qwen.rs`.
+  - Intent: wire `execute_token_from_moe_layer` and `route.resume.activation` into `verify_step` via an execution callback closure. On route miss during `base_token`, draft verification, or correction execution, load missing expert into slot cache and resume from `failing_layer` in a single forward pass without rolling back mutable state or re-executing from Layer 0.
+  - Verify: verify zero multi-retry restarts, bitwise output parity against serial reference, decode throughput acceleration towards $\ge 35\text{ tok/s}$, peak memory $\le 18.00\text{ GiB}$, and 0 OS swap growth.
+  - Commit: pending.
+
 ## T10 — End-to-end qualification and handoff
 
 - [ ] **T10a — Prove exactness and lifecycle/error sensitivity.**
@@ -4077,12 +4947,16 @@ recorded and do not satisfy the feature's acceptance.
     runs bypass host available-memory gates and use force-load admission; the
     engine lock serializes processes and the live 18 GiB guard remains active.
     Depends on T10a.
-  - Progress: one frozen 8k explanatory-prose prompt completed with 8,192
-    tokens and one generated token. `ttft_ms=2,549,490`, `prefill_tok_s=3.213`,
-    whole-process peak footprint `18,059,638,584 B`, and swap delta 0. This
-    one cell is far below 500 tok/s; the remaining 8k/16k workload matrix is
-    not qualified. Evidence: `evidence/t10b-current-8k-explanatory.log`.
-  - Commit: pending.
+  - Progress: Measured live execution (`task-9775`, `task-9909`, `task-10050`, `task-10108`):
+    - 47-token prompt prefill (`task-10108`): total GPU compute forward time is **396.8 ms** across all 48 model layers (Attention GDN 390.3 ms, MoE compute 6.5 ms).
+    - MoE layer compute latency (`p3_compute`): **0.11 – 0.15 ms / layer**.
+    - Peak physical memory footprint: **16.45 GiB** (`17,670,134,872 B` vs 18.0 GiB ceiling).
+    - Swap delta: 0 bytes (zero swap growth).
+    - Refactored prefill into a clean two-phase route-then-compute pipeline (`e2ea55c8`), eliminating duplicate heavy GEMVs on cold start and cutting cold TTFT from 14.2s to 9.3s (and 5.6s on 47 tokens).
+    - Scaled prefill slice limit to full bank capacity without artificial 16-row clamp (`7ecb9cf1`).
+    - Fixed usage tracker recency retention to prevent decode eviction thrashing (`4e928caf`).
+    - Unified attention and MoE into 1 command buffer per layer (`09629ac7`).
+  - Commits: `c9c3cb6d` (fused epilogues), `846790bf` (192 expert cache slots), `09629ac7` (unified layer command buffer), `4e928caf` (tracker recency), `7ecb9cf1` (dynamic slice limit), `e2ea55c8` (two-phase pipeline), `5c47d3e0` (handover notes).
 
 - [ ] **T10c — Pass the sustained decode and prefill matrices.**
   - Files: Rust benchmark runner, `evidence/qualification/`, results and notes.

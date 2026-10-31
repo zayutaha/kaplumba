@@ -1,13 +1,15 @@
 # Plan: Qwen backend, exact expert streaming, and native MTP on M4 Pro
 
-This is a documentation-only review; implementation remains paused. D2 is
-complete. The implementation worktree is at `0cc52741` plus substantial dirty
-changes, including a concrete CLI, a 64-row chunk path, generic GEMM calls,
-and altered GDN stride interfaces. Those changes exist but are unqualified;
-do not implement a second CLI or assume an earlier component test validates
-the dirty runtime. The current GDN regression target fails to compile at six
-call sites after the stride API change. Sampling/speculation CPU suites run,
-but do not establish live target/MTP or chunk correctness.
+Implementation scope is active following the user's resumed-goal instruction;
+D1r3 was a docs-only review. D2 is complete. The implementation worktree is at
+`ef2c226e` plus substantial
+dirty changes, including a concrete CLI, a 64-row chunk path, generic GEMM calls,
+and altered GDN stride interfaces. T5b5d restored the focused GDN suite and
+qualified compact/padded sequence strides; T5b5e added fail-closed routing.
+The connected target path remains
+unqualified. Do not implement a second CLI or assume component tests validate
+the dirty runtime. Sampling/speculation CPU suites run, but do not establish
+live target/MTP or full chunk correctness.
 
 The authoritative documents/evidence are in the main project's
 `spec/qwen38-streamed-mtp/`. Source inspection and future implementation use
@@ -36,13 +38,21 @@ static unless an observed test failure is explicitly stated.
 
 | Finding / affected path | Consequence | Smallest useful next check / task |
 |---|---|---|
-| GDN stride API changed in `crates/kernels/src/qwen38.rs`; six old calls in `tests/qwen38_gdn_metal.rs` fail with E0061 | Historical sequence tests cannot validate current code | T5b5d: repair the callers or preserve a compatible wrapper, then compare tight and interleaved layouts, offsets and continuation |
+| GDN stride API initially had six callers missing the new parameters; extent calculation also rejected the one-token case | Fixed by T5b5d; focused connected test now covers compact rows, packed QKV, offset and overflow boundaries | Proceed to T5b5e/f; this does not qualify the whole chunk executor |
 | Serial and batched `qwen38_moe_topk` in `qwen38_moe.metal` leave `0xffffffff` when probabilities are invalid, then index logits with it | The reported layer-2 sentinel is also an unsafe read; it does not identify which upstream stage broke | T5b5e: reject invalid routing before dereference; T5b5f: trace the first divergent boundary from embeddings through layer 2 |
 | CLI loops `ple.encode_branch` into one encoder; `ple_executor.rs` immediately uploads every row into the same packed/head/bias/map buffers | Earlier queued rows can consume later host data; GDN fixes alone cannot establish correctness | T5b8a: two distinct queued rows, immutable upload slices through GPU completion; EOS-aware context handoff; exactly one PLE application per configured layer |
-| `ensure_cached_experts` caps each layer at 160; an oversized active union falls back to evicting an active expert, and remapping proceeds without a completed-miss check | A 64-row top-10 union can exceed capacity; sentinel and stale-slot execution remain possible | T5b9a1: split/group the union, pin consumed slots, validate native IDs and post-remap status; T8d2: admit the actual aggregate buffers |
-| Serial execution encodes downstream layers after a sticky route miss; their route logits depend on activations produced with a missing expert slot | Loading every traced ID can cache or evict based on poisoned downstream routes and add rereads on retry | T8d1a: validate all IDs but fetch only through the first layer whose route is not cached; retain full-token replay as the correctness control |
+| Prefill row count is capped at `floor(bank_capacity / top_k)` (16 rows at 160 slots/top-k 10), although actual unique expert unions can be much smaller than row×top-k | A 24-row prompt trial selected 175 unique layer-0 experts and correctly failed closed; a smaller 20-row candidate may fit but needs an interleaved timing and independent-output comparison | T5b9a2 measured fixed 20-row chunks with the unique-union capacity guard intact; 24 rows is rejected for this prompt. Keep default 16 until varied prompts and exact overflow recovery are proven |
+| Serial execution finishes encoding downstream layers after a sticky route miss; their route logits depend on outputs produced with a missing expert slot | Loading every traced ID can cache/evict based on poisoned downstream activations and add rereads on retry | T8d1a: validate all IDs but fetch only through the first layer whose route is not cached; exact replay remains the control |
+| Advisory prefetch from downstream routes produced during a route-miss attempt | IDs are computed from poisoned activations and cannot be trusted for execution; safe prefetch may reduce retries if miss status stays sticky and the token checkpoint restores. Qualify against the corrected exact shared-expert path, not a chunked GEMM control with a known one-ULP parity bug | Corrected-source T8d1c A/B/A/B measured prefix-only 354.00/349.74s, 1,438 misses, 0.189/0.190 tok/s versus filtered hints 60.62/61.35s, 173 misses, 1.359 tok/s; all 64 greedy IDs match. Keep sentinel filtering and trusted-only hit accounting. Multi-prompt, sampled, context and memory qualification remain open; both speed floors remain unmet |
+| Live phase profile for the 33-token prefill | Small QSA/GDN-only improvements cannot close the 500 pp/s gap if routed/shared MoE dominates end-to-end chunk time | T9a4 measured 3.534 s across chunk MoE phases versus 0.296 s in attention encoding (8.8 pp/s overall); profile routed/shared expert projection, grouping and weight reuse before extending attention batching |
+| Live serial target profile for decode | Speculation/cache improvements cannot reach 35 tok/s if one exact target pass is already above the per-token budget | T9a4 measured four target attempts at 3,155 dispatches and 160.8–162.4 ms GPU own time each for a one-token request; even a miss-free single pass is 5.7x above the 28.6-ms budget. Prioritize reducing target MoE/projection cost and retry count; MTP acceptance alone is insufficient |
+| Connected batched MoE checkpoint test | Matching route IDs do not prove expert projection, activation, combine or HC residual parity | Initial M=2 row-0 output failed because shared K4 GEMM differed by one FP16 ULP. Per-row serial-order K4 GEMV now passes exact M=2/M=4 projection and output tests; retain this fallback unless a grouped implementation is also bitwise exact |
+| Real chunk MoE routes repeat experts across rows | Flattening row×rank into dynamic K2 slots rereads selected weights; route deduplication also adds grouping and gather work | T5b9b grouped K2 projection with unchanged transforms, outputs and per-row accumulation. Pinned-checkpoint M=2/M=4 projections and outputs passed exact comparison; a deliberate FMA mutation failed. The recorded A/B numbers are invalid: commands launched the stale worktree `./target/release/kaplumba` (Oct 24), not the Oct 25 binary built in the isolated `CARGO_TARGET_DIR`, so the env toggle/source was not exercised. Re-run interleaved A/B/A/B using the absolute isolated binary before accepting or rejecting. No grouped K2 code is active |
+| Every row applies identical resident shared-expert K4/Mul1 weights | Per-row exact GEMV rereads shared weights, while general GEMM changed a result by one FP16 ULP | A K4 multi-RHS kernel retained the serial FMA/reduction order and passed bit-exact M=2/M=4 full MoE stage parity; its targeted FMA mutation failed diagnostically. Its recorded A/B numbers have the same stale-binary flaw and cannot support a performance decision. Re-run interleaved A/B/A/B using the absolute isolated binary. No K4-MRHS code is active |
+| Batched GDN QKV/Z/Out GEMMs differed from serial decode-order GEMV; the first 15-token same-source comparison diverged at layer-0 GDN recurrent state, even without a chunk boundary | This changes persistent recurrence and all later logits, so token-ID agreement alone was insufficient to qualify prefill | T5b9a3 replaced those projections with per-row GEMV and retained the nonterminal chunk completion fence. Full 112-region state and terminal-logit fingerprints now match the per-token oracle for 15- and 29-token prompts (including a 16-row boundary). Add automated regression coverage, test more tails/families/MTP, and measure an exact batched alternative; the current path is only 8.354 pp/s and remains far below 500 |
+| Current 64-token MTP run needed 1,460 route-miss retries; greedy token IDs matched explicit serial mode, whose decode rate was also only 0.177 tok/s. New 21-token probes found verifier's first miss at layer 0, then serial retries advanced through layers 1, 10, 22, 28; 0, 1, 26; 0, 2, 23, 46; and 0, 1, 5 across four generated tokens. | Full-token replay dominates repeated recovery. The initial layer-0 verifier miss alone preserves no prefix, but subsequent serial retries expose later valid prefixes that can be retained. | T8d1b: implement a bounded exact resume pilot; compare every resumed state/logit and request-level A/B against replay. Revert unless exact, <=18 GiB, and faster beyond spread. |
 | `commit_terminal` only submits; next route wait includes earlier compute, and a nonterminal chunk returns without a completion boundary before CPU reuse | Shorter CPU encode timing is not equal to less GPU/request time; next-chunk host writes can race | T8d1: prove leases/completion/error propagation, then compare complete multi-chunk wall time |
-| CLI records prompt tap metadata and advances MTP counters without executing MTP prefix rows | Later sparse attention can read uninitialized prompt history | T5b10a: initialize and compare actual target-tap-derived MTP KV/index/pool rows; never counter-sync missing work |
+| CLI previously recorded prompt taps and advanced MTP counters without executing prefix rows | Later sparse attention could read uninitialized prompt history and draft acceptance stayed low | T5b10a executes actual MTP stem/QSA/MoE rows from target hidden taps and advances the prefix only after success. Prefix rows omit the vocabulary readout because it writes only transient proposal logits; actual proposals retain the readout. A pinned 29-token fixture has identical target logits and all 112 persistent-state region hashes with and without prefix readout. Replace per-row CLI execution with an exact batched path only after component boundaries match; prefill remains ~7.4 tok/s, MTP accepts only 1–2 proposals/24 tokens, and lifecycle/tap mutation tests remain open |
 | CLI drafts all rows using the committed sampler prefix; verification recomputes proposal probabilities after accepted earlier drafts | With presence=1.5, row >=1 can use a different proposal law from the one drawn | T6c4: temporary causal draft history plus immutable actual proposal distributions; test repeated drafts and support changes |
 | CLI capacity is hard-coded to 8,192/16,384; validation estimates words; TTFT stops at prefill completion | The 16,384+512 cell is rejected and TTFT omits sampling/first streamed output | T5c2a: exact-token capacity admission >=16,896 and real output timestamp; T5b12 timer includes completed initial MTP work |
 | T9c claims ~3 MB rollback; T9d observes only accepted-count EMA | Neither proves its original optimization acceptance | Reopen T9c/T9d: layout is 115,673,416 B rollback; compare measured copy/replay cost and total ms per committed token |
@@ -54,7 +64,8 @@ chunk stages, including all four replicated embedding streams. Use 1/2/19
 rows first and a 64+1 two-chunk case after small traces agree. Diagnostic
 readbacks belong in tests, not unconditional production CPU handshakes.
 
-Task order: `T5b5d -> T5b5e -> T5b5f`; diagnose first, then repair the
+Task order: `T5b5d -> T5b5e -> T5b5f`; stride and router guards are complete;
+continue diagnosis at T5b5f, then repair the
 identified seam in its bounded task (`T5b8a`, `T5b9a1`, `T8d1`, or T5b6).
 Resume the projection gate T5b5a/b/c before promoting current generic GEMM
 calls or adding QSA GEMM calls. Correctness repairs may proceed without a
@@ -318,6 +329,26 @@ Suggested internal responsibilities (names may change with a recorded reason):
   inventory and context size. `plan_budget_for_context` supplies the derived
   total to `Qwen38BudgetRequest.state_bytes`, so the admission path does not
   depend on hand-entered state estimates.
+- Allocate the bounded mutable-state rollback slab in serial as well as MTP
+  mode. A streamed expert miss can be discovered after earlier layers have
+  mutated GDN, convolution or PLE state; restoring the same pre-token snapshot
+  before each retry preserves the serial target. Include the slab in admission
+  before generation and fail closed if the complete peak cannot fit.
+- Prefill PLE currently reuses host-uploaded n-gram row inputs (`packed`,
+  `heads`, `bias`, and `row_map`) for every token in one command buffer. Since
+  those shared Metal buffers are overwritten before prior GPU dispatches are
+  guaranteed to consume them, this is a data race that changes PLE history and
+  logits across identical runs. Keep GPU batching and give each row in the fixed
+  64-token chunk its own four small input staging buffers; retain the existing
+  single-token buffers for decode. T5b5h owns this bounded staging fix and its
+  active mutation check.
+- QSA prefill also rewrites `qsa.query.position.i32`, `qsa.past.u32`, and
+  `qsa.block.position.i32` on the host for each row while the previous row's
+  dispatches may still be in flight. These scalar inputs need their own lane per
+  token in the same fixed 64-row chunk. Decode and MTP each process one QSA row
+  at a time and continue using the existing scalar buffers. T5b5i owns these
+  position lanes and compares the resulting KV/index state with per-row
+  completion.
 - `forward_serial` / `verify_rows`: same target arithmetic and per-position
   sampler logits; verify returns accepted-prefix-restorable state, not an
   unrelated fast prefill path.
@@ -504,13 +535,16 @@ equal target logits or that speculative acceptance is exact.
 T6a3a2b4 connects this verified row path to the bounded serial prompt executor
 for a one-token actual prompt and checks complete-row commit and failure reset.
 For every successfully committed target input token, it consumes that token's
-pre-readout tap, runs the complete MTP stem/QSA/MoE/patched readout row using
+pre-readout tap, runs the persistent-state-producing MTP stem/QSA/MoE row using
 the caller's exact MTP expert bank, and advances `mtp_committed_tokens` only
 after all commands complete and the live guard passes. The new prefill entry
 point holds one immutable MTP cache bank/map for the whole prompt, independent
 of prompt length. Every row must route only to experts present in that bank; a
 miss resets the request so the cache can expand and replay without publishing a
-partial prefix. T6a3a2b5 extends this integration to two consecutive prompt
+partial prefix. Prefix rows omit patched vocabulary readout because no prefix
+row logits are consumed: the next row's stem starts from its own target tap,
+and the readout only writes transient hidden/logit workspace. Actual proposals
+still execute readout. T6a3a2b5 extends this integration to two consecutive prompt
 tokens, compares MTP cache prefixes with a manually built actual-tap trace, and
 forces a row-1 miss. T6a3a2b6 compares actual target-tap Q/K/V/index values with
 the independent CPU oracle at both capacities. The pinned synthetic-stream CPU
@@ -765,7 +799,8 @@ rejected before encoding.
 
 ### Remaining prefill gates and execution order
 
-First complete T5b5d/e/f in the dated review above, then T5b5a–T5b12 below.
+Complete T5b5f diagnosis, then resume T5b5a–T5b12 below. T5b5d/e component
+repairs are complete; neither establishes connected execution correctness.
 T5b1–T5b4 are primitives; current dirty integration has not passed their
 connected correctness gates. T5b stays open until its correctness and throughput
 requirements are demonstrated. Functional subtask completion allows CLI/cache
@@ -1042,6 +1077,248 @@ retention requires exact acceptance-state behavior and an improvement larger
 than interleaved spread. A 2–4x microkernel gain applies only to the portion of
 the row using that projection and cannot by itself imply a 35 tok/s result.
 
+### T9e exact Qwen K2/K4 MUL1 multi-query projection
+
+The pinned Qwen snapshot uses MUL1 for every EXL3 module; its QSA projection
+rates include both integer K2 and K4. Current QSA prefill serializes each row's five
+weight projections even though their weights and activation rows are independent;
+only KV/index writes and sparse attention need causal row order. The existing
+multi-query GEMV API does not apply because its compiled fast path is K3/MCG.
+T9e evaluates separate K2/K4 MUL1 MRHS paths, preserving each row's decoded
+weights, FMA order, SIMD butterfly, and simdgroup accumulation order. The
+single-token decode dispatcher remains unchanged.
+
+1. T9e0: implement the bounded K2/K4 MUL1 MRHS kernel/API and compare finalized
+   FP16 results against the existing serial GPU entrypoint at 2, 4, 8, and 16
+   rows, including pinned QSA weights/signs and late-K-only inputs. Mutate the
+   active MRHS path and require a diagnostic parity failure.
+2. T9e1: only if T9e0 is bitwise exact and faster beyond interleaved spread,
+   stage QSA query/key/value/index projections for a whole admitted prefill
+   chunk. Consume staged rows in the existing causal KV/index/attention
+   sequence; batch output projection after attention rows are produced. Keep a
+   serial fallback for single rows and ineligible shapes.
+3. T9e2: compare full serial/chunked oracle logits, every persistent
+   state-region digest, greedy IDs, prefill wall time, and OS footprint on
+   identical pinned prompts. Retain the path only if end-to-end A/B/A/B improves
+   beyond spread and stays within the 18 GiB cap; otherwise remove it and record
+   the negative result.
+
+This is a targeted experiment, not evidence that 500 prompt tok/s is attainable.
+That floor remains an end-to-end gate; a failed candidate requires another
+measured exact optimization task rather than a completion waiver.
+
+### T8d1b bounded serial target resume after route miss — rejected
+
+Evidence: the 21-token ocean-tides probe saw successive serial retry misses at
+`[1,10,22,28]`, `[0,1,26]`, `[0,2,23,46]`, `[0,1,5]` for four output tokens.
+Every failed attempt restores the token-start mutable checkpoint and replays
+all earlier layers. A valid later prefix is therefore repeated work.
+
+Implementation sequence:
+
+1. Reserve fixed activation storage of `layer_count × streams × hidden_size ×
+   sizeof(FP16)` for the post-attention/pre-MoE streams at each layer. This is
+   independent of context length.
+2. On a trusted miss at layer L, preserve the saved activation and mutable
+   attention/PLE state through L. Restore only mutable suffix regions after L
+   from the existing token-start rollback slab; do not consume downstream
+   routes from the failed attempt.
+3. Resume at L's MoE branch, then run layers L+1 onward. On any uncertain route
+   provenance, cancellation, read/GPU error, replacement race or retry-cap
+   event, restore the complete checkpoint and use full replay.
+4. Limit the first candidate to serial single-token retries after MTP verifier
+   fallback. Keep MTP multi-row verify on replay until its row-wise state and
+   route boundaries receive separate proof.
+
+The exactness pilot passed the pinned two-token route-miss path, including
+terminal logits and full target-state digest. The required full-request A/B
+gate failed: resume measured `.408/.291/.305` tok/s (median `.305`) and full
+replay `.306/.335/.321` tok/s (median `.321`); the ranges overlap. The CLI
+therefore uses full checkpoint restore/replay, and this optimization is
+rejected. Do not promote or extend the suffix-resume implementation unless a
+new workload shows enough later-layer misses to justify another experiment.
+Evidence: `evidence/t8d1b-route-resume-ab-{a1,b1,a2,b2,a3,b3}.log` and
+`evidence/t8d1b-prefix-resume-integration.log`.
+
+### T9i exact multi-row GDN projections
+
+The chunked GDN path preserves decode arithmetic but currently issues separate
+single-row EXL3 GEMV calls for QKV, Z, and output projections. Those rows are
+independent even though the recurrent scan between QKV/Z and output is causal.
+Reuse the existing K2/K4 MUL1 MRHS kernels only around those independent
+projections: batch QKV and Z before the recurrent sequence, retain the existing
+causal convolution/recurrent/norm order, then batch output projection after all
+rows' normalized recurrent outputs are available. Keep serial behavior for one
+row and unsupported metadata. Do not replace the recurrent scan with a GEMM or
+parallel recurrence.
+
+1. T9i0: extend pinned-weight tests to compare finalized FP16 QKV, Z, and output
+   projections bitwise against the existing serial GPU path for 2/4/8/16 rows,
+   both K2 and K4 where the checkpoint provides them, nonzero arena offsets,
+   partial tails, and late-K-only inputs. A mutation of the active MRHS path
+   must fail with projection/row/element diagnostics.
+2. T9i1: integrate only after T9i0 passes. Use bounded existing MRHS scratch,
+   handle row counts above 16 with safe blocks (including a 17-row tail), and
+   preserve the serial fallback for one row or unsupported geometry. Compare
+   chunked target logits and every persistent state-region digest against the
+   frozen serial oracle; confirm the MRHS dispatches actually execute.
+3. T9i2: interleave complete prefill A/B/A/B measurements on the frozen long
+   prompt and a longer 8k fixture, measuring complete prefill time, peak OS
+   footprint, and swaps. Retain only if throughput improves beyond observed
+   spread, parity remains exact, and peak stays within 18 GiB. This local
+   candidate does not waive the 8k/16k 500 tok/s acceptance matrix.
+
+Expected impact is reduced redundant weight traffic and fewer small GPU
+dispatches in 36 GDN layers per chunk. This is a hypothesis; exact local parity
+does not establish a full-request speedup, and a negative A/B result removes
+the integration while leaving R9a open.
+
+Outcome (2026-10-25): the pinned layer-0 QKV projection failed the required
+bitwise MRHS-versus-serial test at M=16, row 12, output 4380 (`0xb3e6` versus
+`0xb3e7`); splitting the same request into two M=8 blocks still failed.
+Therefore T9i stopped before integration/performance timing. A model-backed
+19-token prompt happened to match full terminal/state fingerprints, but this
+single activation trace does not override the direct counterexample or prove
+no quality loss. Reopen only after the kernel path passes arbitrary pinned
+activation rows exactly.
+
+### T9f exact shared-expert K2/K4 MUL1 multi-query projection
+
+The 950-token probe measured roughly 105–108 s in batched MoE phases and
+roughly 29–30 s in attention phases. Shared-expert MRHS was tested because its
+weights are identical across rows. Isolated projections were faster, but the
+integrated path did not improve whole-request throughput beyond spread and was
+removed. Treat that result as a negative candidate; it does not close the
+500 pp/s objective.
+
+1. T9f0: benchmark an exact K2/K4 MUL1 MRHS projection against the production
+   serial GPU dispatcher for the pinned shared-expert gate/up/down shapes at
+   2/4/8/16 rows. Include late-K-only inputs, exact finalized FP16 comparison,
+   active-dispatch confirmation, interleaved timing, and a mutation that fails
+   the comparison. Continue only if the relevant large-row projection wins
+   beyond measured spread.
+2. T9f1: batch shared gate/up projections, exact SiLU-multiply over rows, then
+   shared down projections. Keep routed expert dispatch and its slot mapping
+   unchanged; preserve per-row shared gate and residual combine semantics.
+   Retain the serial fallback for M=1 or unsupported checkpoint metadata.
+3. T9f2: compare complete chunked/serial logits and every state-region digest,
+   then interleave the frozen 950-token probe and 8k prompt with MRHS enabled
+   and disabled. Keep only a benefit beyond spread and below the 18 GiB peak.
+
+The activation scratch remains fixed by admitted row capacity, independent of
+prompt/context length. The target router path and all expert-slot miss guards
+remain unchanged.
+
+### T9g request-local MTP fallback after verification route misses
+
+A deterministic 20-token probe measured 1.146 tok/s with MTP and 1.460 tok/s
+in serial mode; both emitted the same token IDs. The MTP trace showed repeated
+verifier `RouteMiss` retries. Test abandoning the speculative round after the
+first successfully handled verifier miss, then use the existing serial target
+path for the rest of that request. Keep MTP enabled for requests without this
+miss. This is an exact fallback policy, not acceptance of a draft token.
+
+1. T9g0: preserve the pre-change MTP/serial token IDs, route-miss counts,
+   throughput, and memory as the baseline.
+2. T9g1: latch speculative suppression per request only after cached-expert
+   admission succeeds; break verification retries and use the existing serial
+   fallback. Cover request reset, no draft emission, target route recovery,
+   rollback, and errors.
+3. T9g2: compare token IDs and request throughput against `--no-mtp` for
+   repeated-miss and no-miss prompts. Retain only if repeated-miss throughput
+   recovers to within device spread of serial mode (and materially improves
+   over retrying MTP), with exact output/state parity and no memory or
+   failure-path regression. A no-miss prompt must preserve normal MTP behavior.
+
+### T9h exact routed-down conversion/combine fusion
+
+The batched MoE path writes routed down projections as FP16, dispatches a
+separate kernel to convert each selected value to FP32, then immediately reads
+that FP32 buffer in `qwen38_moe_combine_batched`. The conversion is exact
+half-to-float widening. A candidate combine kernel can read the routed FP16
+buffer directly, cast each value to FP32, and preserve the existing rank-order
+multiply/add sequence. This removes one dispatch and one temporary write/read
+per MoE layer without changing projection arithmetic or shared-expert logic.
+
+1. T9h0: add an FP16-routed-input combine entry point with the existing route
+   weights, FP32 shared branch, shared gate logits, and output. Compare final
+   FP32 combine output and BF16 branch streams bitwise with the current
+   conversion+combine sequence at pinned checkpoint shapes and route IDs.
+   Preserve the old API for other callers.
+2. T9h1: integrate only into the batched MoE path after exact stage and full
+   serial/chunked oracle tests pass. Confirm one fewer active dispatch and no
+   new scratch allocation. Interleave full-request prefill and decode A/B; keep
+   only if whole-request gain clears observed spread, with <=18 GiB footprint.
+
+This candidate was implemented and rejected: exact output matched, but the
+950-token whole-request A/B median was unchanged within spread. The fused
+kernel and diagnostic switch were removed. The experiment does not close either
+throughput floor.
+
+### T9j exact routed-expert reuse across prefill rows
+
+T5b9b captured real route unions on the pinned 33-token prompt: a 16-row
+chunk had 7,680 `(row, rank)` uses but only 1,961 unique experts across 48
+layers (3.92 uses per expert on average); a 15-row chunk had 7,200 uses and
+3,433 unique experts, while the 2-row tail had 960 uses and 731 unique
+experts. Across 144 layer/chunk observations, the mean unique count was 42.53
+(range 11–119). These real traces justify testing reuse because the current
+dynamic K2 path runs gate/up/down projection for every routed use, even when
+multiple rows selected the same physical expert slot. They do not prove the
+GPU time is dominated by duplicate projections.
+
+1. **T9j0:** build an isolated dynamic-slot K2/MUL1 multi-row projection
+   primitive. Its input rows are `(prefill row, top-k rank)` pairs sharing one
+   physical expert slot. Compare every finalized FP16 output bitwise against
+   the current per-use serial kernel for pinned routed expert payloads, M=2/4/8/16,
+   variable group sizes, repeated and unique slots, late-K-only inputs, and
+   invalid slots. Interleave per-layer projection timings and count dispatched
+   projections. Any mismatch rejects integration; generic K4 or floating
+   tolerance is not an acceptable substitute.
+2. **T9j1:** only after T9j0 passes and improves the projected routed-work
+   portion beyond spread, add bounded GPU route grouping and output scatter to
+   `encode_compute_rows`. Group by validated physical slot; preserve each
+   source route's weight, output address, and row/rank order at combine. Keep
+   the existing path for M=1, unsupported group shapes, and any failed
+   admission. Test all-hit, repeated, all-unique, capacity-boundary, missing
+   slot, and partial-tail cases with full MoE output and persistent state
+   parity. Scratch must scale with admitted rows × top-k, not context length.
+3. **T9j2:** interleave complete chunk and full-prompt active/fallback A/B on
+   the frozen 950-token and 8k/16k matrix, with state/logit parity, peak
+   `phys_footprint <=18 GiB`, and no unexplained swap growth. Retain only if
+   end-to-end improvement clears observed spread. Remove the implementation if
+   grouping/scatter/dispatch costs erase the measured projection savings.
+
+The 3.92x average route reuse is an upper bound on weight-read reuse, not a
+predicted speedup: each unique expert still must project all associated rows,
+and GPU grouping, uncoalesced row gathers, variable group tails, and output
+scatter can erase savings. This candidate targets prefill throughput; it does
+not by itself address single-row decode or prove either acceptance floor.
+
+### T9k exact layer-level resumption for speculative verifier tokens
+
+During speculative verification (`verify_step`), proposals or correction tokens
+that route to unmapped expert slots trigger `Qwen38TargetTokenError::RouteMiss`.
+The prior path performed a full mutable-state rollback to `initial_checkpoint`
+(before `base_token`) and returned `RouteMiss` to `qwen.rs`. The outer caller
+then re-invoked `verify_step` from Layer 0, repeating all preceding layers for
+every layer miss and causing up to 122 restarts per token.
+
+1. **Architecture:**
+   - Decouple token execution in `verify_step` into an execution closure
+     (`execute_token`) provided by `qwen.rs`.
+   - Use `execute_token_from_moe_layer` with `route.resume.activation` to resume
+     execution directly at `failing_layer` after `ensure_cached_experts` admits
+     the missing expert into the slot bank.
+   - Retain mutable state across cache misses so that `base_token`, accepted
+     drafts, and correction tokens complete in a single resumed forward pass.
+   - Restrict checkpoint rollbacks strictly to unrecoverable fatal errors and
+     cancellations.
+2. **Correctness & Parity:**
+   - Verify that resumed activation states and terminal logits match the full
+     serial reference bitwise across all 48 layers.
+   - Maintain strict `phys_footprint <= 18.00 GiB` ceiling and 0 OS swap growth.
+
 ## Risks and fallbacks
 
 | Risk | Required response / fallback |
@@ -1064,14 +1341,14 @@ the row using that projection and cannot by itself imply a 35 tok/s result.
 |---|---|
 | R1 snapshot identity/acquisition | D2, T1a, T2a |
 | R2 isolated architecture | T2a-T2c, T5c, T10d |
-| R3 ordinary correct target | T1c1, T1c4, T1c, T2b, T4a-T4e2b2b1b, T5a0b, T5a1a-T5a3r, T5b (including T5b5d/e/f and T5b8a) |
+| R3 ordinary correct target | T1c1, T1c4, T1c, T2b, T4a-T4e2b2b1b, T5a0b, T5a1a-T5a3r, T5b (including T5b5d/e/f, T5b8a and T5b9a3) |
 | R4 explicit budget | T2b, T5a0-T5a1b1e, T8b-T8c, T8d2, T10a-T10b |
-| R5 exact streaming/failures | T4e0-T4e2b2b1b, T5b5e, T5b9a1, T8a-T8e (including T8d1/T8d2), T10a |
-| R6 exact native MTP | T1c2, T1c3, T1c4, T1c, T6a1-T6c (including T6a2b-T6a2c, T6a3a1-T6a3c, T6a3a2b0-T6a3a2b6, and T6b0), T9b-T9d, T10a |
+| R5 exact streaming/failures | T4e0-T4e2b2b1b, T5b5e, T5b9a1/T5b9a3, T8a-T8e (including T8d1/T8d1b/T8d1c/T8d2), T10a |
+| R6 exact native MTP | T1c2, T1c3, T1c4, T1c, T6a1-T6c (including T6a2b-T6a2c, T6a3a1-T6a3c, T6a3a2b0-T6a3a2b6, and T6b0), T9b-T9d, T9g0-T9g2, T10a |
 | R7 sampler/penalties | T1b, T3a-T3b, T6c, T6c4, T10a-T10c |
-| R8 measured exposed cost | T7a-T7c, T8d-T8e, T9a1-T9a3, T9b-T9d |
-| R9 >=35 / target40 | T1b, T7a-T7b, T9d, T10c |
-| R9a >=500 prompt tok/s | T5b1-T5b12 (including T5b5a-T5b5c and T5b9a-T5b9c), T8c-T8d, T5c2, T10b, T10c |
+| R8 measured exposed cost | T7a-T7c, T8d-T8e, T8d1b-T8d1c, T9a1-T9a4, T9b-T9d, T9e0-T9e2, T9f0-T9f2, T9g0-T9g2, T9h0-T9h1, T9i0-T9i2, T9j0-T9j2 |
+| R9 >=35 / target40 | T1b, T7a-T7b, T8d1b-T8d1c, T9a4, T9d, T9g0-T9g2, T9h0-T9h1, T10c |
+| R9a >=500 prompt tok/s | T5b1-T5b12 (including T5b5a-T5b5c and T5b9a-T5b9c), T8c-T8d, T9a4, T5c2, T9e0-T9e2, T9f0-T9f2, T9h0-T9h1, T9i0-T9i2, T9j0-T9j2, T10b, T10c |
 | R10 peak/lifecycle proof | T5a0-T5b, T8b-T8d, T9b-T9c, T10a-T10b |
 | R11 metrics/Gemma | T5c (including T5c2a), T7b, T10b-T10d |
 | R12 honest handoff/mutations | D1-D2 and every future task; T1c1, T1c2, T1c3, T1c4, T1c, T10a-T10d |
