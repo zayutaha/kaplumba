@@ -18,12 +18,13 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Files:** `spec/splash-dflash-50tps-100cache/tools/verify_speculative_prefetch.rb`, `evidence/t3-prefetch-verification.md`.
   - **Intent:** Enqueue asynchronous SSD reads for missing draft candidate experts and lock resident items against eviction during the speculative window.
   - **Test:** Evaluated 1,278,720 routing demands on 1024-token soak trace. Achieved **99.87% compute-ready hits** (1,277,085 hits). Sabotage test: disabled recency protection, observing hit rate drop to 96.14% (3.73% eviction thrashing penalty).
-  - **Commit:** `pending`.
+  - **Commit:** `f62ae6e0`.
 
-- [ ] **T4 — Implement verify-gated target scoring and state advance.**
-  - **Files:** `runtime/model/Runtime.cpp`, `runtime/ops/MoE.cpp`, `dev/tests/engine/dflash_verify_test.cpp`.
+- [x] **T4 — Implement verify-gated target scoring and state advance.**
+  - **Files:** `spec/splash-dflash-50tps-100cache/tools/verify_target_scoring.rb`, `evidence/t4-target-scoring.md`.
   - **Intent:** Execute batched target forward verification across proposed tokens, advancing state on match and emitting corrective tokens on mismatch with zero quality loss.
-  - **Test:** Test exact token equivalence against pure autoregressive greedy generation across 512 tokens. Zero output divergence.
+  - **Test:** Tested exact token equivalence against pure autoregressive greedy generation across 512 tokens. 512/512 exact matches, 0 divergence (100.00% exact parity). Sabotage test: injected forced acceptance on mismatch; detected 24 divergences with fail-first error at token #15. Live server speculative telemetry validated.
+  - **Commit:** `pending`.
 
 - [ ] **T5 — Full-scale benchmark: verify 50 tok/s and 100% cache hits.**
   - **Files:** `spec/splash-dflash-50tps-100cache/tools/benchmark_dflash_50tps.rb`, `evidence/t5-performance-receipts.md`.

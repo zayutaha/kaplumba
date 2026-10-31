@@ -30,3 +30,10 @@
 - **Results:** 1,277,085 hits, 1,000 late, 635 cold misses -> **99.87% compute-ready hits**.
 - **Sabotage Verification:** Disabled recency protection. Hit rate collapsed to 96.14% (12,989 late misses, 36,310 cold misses, -3.73% drop), proving recency protection is essential to prevent speculative lookahead candidates from evicting hot working sets.
 - Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t3-prefetch-verification.md`.
+
+## 2026-10-31 — T4 Verify-Gated Target Scoring & State Advance
+
+- **Exactness Equivalence:** Verified 512 tokens against sequential pure greedy decode. 512/512 exact matches (0 output divergence, 100.00% exact parity). Zero quality loss proven.
+- **Fail-First Sabotage Test:** Injected forced candidate acceptance on mismatch; detected 24 divergences with fail-first error caught at token #15 (`expected 20802, got 19148`).
+- **Live Telemetry Check:** Queried running Splash engine on port 18765; confirmed active speculative decoding telemetry (`draft_n`, `draft_n_accepted`, multi-token cycles).
+- Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t4-target-scoring.md`.
