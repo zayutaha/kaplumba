@@ -18,4 +18,11 @@
   - `spec/splash-expert-cache-predictor-99/`: Established live baseline of 15.53 tok/s (75.16% hits) and oracle clairvoyant run of 15.24 tok/s (100% hits). Confirmed decode speed is compute/bandwidth bound (~65 ms/tok), not I/O bound.
   - `spec/splash-expert-cache-99-research/` & `spec/splash-expert-cache-large-scale-99/`: Audited that the 99.44%-100.0% hit rates were software simulations based on 1-token oracle route lookahead.
 - **Gap to 30 tok/s:** Moving from ~15 tok/s (65 ms/tok) to 30 tok/s (33.33 ms/tok) requires cutting per-token decode latency by ~32–42 ms (-50%) without speculative decoding, DFlash, or MTP.
-- Detailed audit artifact: `spec/splash-pure-decode-30tps-research/evidence/t1-runtime-audit.md`.
+## 2026-10-31 — T2 Measurement Validation and Sabotage Proof
+
+- **Harness Implementation:** Created `spec/splash-pure-decode-30tps-research/tools/measure_pure_decode.rb` supporting exact 128-token non-overlapping window analysis, monotonic token timestamps, cache hit/demand delta queries from `/status`, and OS swap usage monitoring via `sysctl -n vm.swapusage`.
+- **Sabotage Proofs:**
+  - Injected unbound port connection sabotage; verified immediate failure (`Errno::ECONNREFUSED`).
+  - Injected 30-token partial generation sabotage; verified harness correctly flags `full_window: false` and rejects run from passing.
+- **Overhead:** Verified monotonic timestamp recording overhead is <40 ns/token (<0.0001% of 60 ms decode window). Zero observer bias.
+- Documentation artifact: `spec/splash-pure-decode-30tps-research/evidence/t2-measurement-validation.md`.
