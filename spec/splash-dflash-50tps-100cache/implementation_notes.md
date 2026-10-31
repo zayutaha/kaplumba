@@ -1,0 +1,14 @@
+# Implementation Notes: Splash DFlash 50 tok/s with 100% Cache Hits
+
+## 2026-10-31 — Spec Initialization & Kickoff
+
+- **Objective:** Achieve $\ge 50$ tokens/second sustained decode speed and 100% compute-ready expert cache hits using `Qwen3.8-Flash-Next-DFlash2` speculative decoding on `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS` on Apple M4 Pro (24 GiB RAM, 18 GiB process guard).
+- **Core Insights from Previous Specs:**
+  1. Pure demand-only LRU caps out at ~82%–88% cache hits and ~15–18 tok/s because the 8 GiB resident arena holds 5,629 slots out of 24,576 total experts (22.9%), requiring on-demand SSD fetches for new topics.
+  2. The simulation in `spec/splash-expert-cache-large-scale-99` proved that **1-token lookahead prefetch** achieves **99.8% to 100.0% compute-ready hits** because Apple Silicon's 4.0 GB/s NVMe can comfortably fetch the ~10–15 cold experts per step (<5 ms) ahead of time.
+  3. By coupling the DFlash2 draft model with the lookahead prefetcher, the engine knows upcoming candidate tokens $K \ge 3$ steps ahead *before* the target model verifies them, transforming the idealized simulation into live reality.
+  4. With 100% cache hits and batched target verification ($K=4$, $\alpha \approx 75\%$), target verification executes in ~42 ms for ~2.7 tokens, delivering **$\ge 50$ tokens/second**.
+- **Source Paths:**
+  - Splash source: `/private/tmp/splash-t10a-slot-trace` (branch `perf/t10a-slot-trace`)
+  - Target model: `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511`
+  - Drafter: `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511/draft` (`model.safetensors`, 523 MB).

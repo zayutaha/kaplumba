@@ -1,0 +1,33 @@
+# Tasks: Splash DFlash 50 tok/s with 100% Expert Cache Hit Rate
+
+Implement one task at a time. After each task, run its tests, execute fail-first sabotage checks (per AGENTS.md §3.4), update this checklist with the commit hash, and update `implementation_notes.md`.
+
+- [ ] **T1 — Verify DFlash2 draft checkpoint and model loading.**
+  - **Files:** `runtime/model/DraftCheckpoint.cpp`, `runtime/model/DraftCheckpoint.hpp`, `tools/verify_draft_model.rb`.
+  - **Intent:** Validate `Qwen3.8-Flash-Next-DFlash2` safetensors loading, weight layout, and standalone forward pass without GPU memory leaks.
+  - **Test:** Sabotage draft model config with invalid hidden dimensions; verify clean error. Test valid forward pass producing draft candidate logits.
+
+- [ ] **T2 — Implement lookahead expert demand extraction for draft proposals.**
+  - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/model/ExpertStore.hpp`, `runtime/ops/MoE.cpp`.
+  - **Intent:** Extract the full 48-block routing choices for proposed draft candidate tokens before the target verifier runs.
+  - **Test:** Verify against recorded ground-truth routes on held-out validation sequences; confirm 100% route match.
+
+- [ ] **T3 — Wire speculative lookahead NVMe prefetch with recency protection.**
+  - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/ops/MoE.cpp`.
+  - **Intent:** Enqueue asynchronous SSD reads for missing draft candidate experts and lock resident items against eviction during the speculative window.
+  - **Test:** Inject artificial I/O delay; verify recency protection prevents eviction loops. Revert sabotage. Measure compute-ready hit rate $\ge 99.8\%$ on verification steps.
+
+- [ ] **T4 — Implement verify-gated target scoring and state advance.**
+  - **Files:** `runtime/model/Runtime.cpp`, `runtime/ops/MoE.cpp`, `dev/tests/engine/dflash_verify_test.cpp`.
+  - **Intent:** Execute batched target forward verification across proposed tokens, advancing state on match and emitting corrective tokens on mismatch with zero quality loss.
+  - **Test:** Test exact token equivalence against pure autoregressive greedy generation across 512 tokens. Zero output divergence.
+
+- [ ] **T5 — Full-scale benchmark: verify 50 tok/s and 100% cache hits.**
+  - **Files:** `spec/splash-dflash-50tps-100cache/tools/benchmark_dflash_50tps.rb`, `evidence/t5-performance-receipts.md`.
+  - **Intent:** Benchmark sustained generation speed across 128, 512, and 1024-token chat windows at short, 4K, and 8K contexts under 18 GiB memory ceiling.
+  - **Test:** Demonstrate $\ge 50.0$ tok/s sustained throughput, $\ge 99.8\%$ compute-ready hits, and 0 bytes swap growth across all runs.
+
+- [ ] **T6 — Integration into CLI (`bin/chat`) and interactive verification.**
+  - **Files:** `bin/expert-cache`, `bin/chat`, `handover.md`.
+  - **Intent:** Expose the DFlash speculative lookahead engine through `./bin/chat` and live API with real-time speed and cache hit telemetry.
+  - **Test:** Run live interactive multi-turn chat sessions and record final acceptance receipts.
