@@ -675,10 +675,6 @@ def run_chat_cmd(args)
     end
 
     user_text = input
-    if no_think && !user_text.downcase.include?("no thinking")
-      user_text = "#{input}\n\n[Instruction: Output the final answer directly without any internal monologue or <think> tags.]"
-    end
-
     history << { "role" => "user", "content" => user_text }
 
     # Fetch status before
@@ -693,6 +689,11 @@ def run_chat_cmd(args)
       "temperature" => 0.0,
       "stream" => true
     }
+    if no_think
+      body["reasoning_effort"] = "none"
+      body["chat_template_kwargs"] = { "enable_thinking" => false }
+      body["thinking_token_budget"] = 0
+    end
 
     t_start = Time.now
     first_token_time = nil
