@@ -1,9 +1,9 @@
 # NVMe direct I/O and Darwin SSD queue research
 
-Date: 2026-10-31  
-Target: Apple Silicon M4 Pro, macOS 15/26, internal Apple NVMe  
+Date: 2026-10-31
+Target: Apple Silicon M4 Pro, macOS 15/26, internal Apple NVMe
 Workload: one binary expert of 1,493,120 bytes (about 1.424 MiB), split at
-`kAheadPieceBytes = 512 << 10`  
+`kAheadPieceBytes = 512 << 10`
 Goal: reduce dispatch-to-data-ready latency, not maximize bulk-file bandwidth
 
 ## Conclusion
