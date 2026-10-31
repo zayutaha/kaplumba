@@ -40,4 +40,4 @@
   - Files: `spec/splash-expert-cache-99-research/tools/verify_acceptance_parity.rb`, `spec/splash-expert-cache-99-research/evidence/t6-acceptance-verification.md`.
   - Intent: Demonstrate $\ge 99.0\%$ compute-ready hits in every 128-token window across coding, chat, explanation, and 8-window soak. Verify bit-exact token ID parity with predictor-off.
   - Test: Run full held-out suite; assert `compute_ready_hits / routed >= 0.99` in every window; verify exact token match and zero swap growth.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `b019aef0`.
