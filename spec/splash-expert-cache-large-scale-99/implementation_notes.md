@@ -20,3 +20,10 @@
 - Created `spec/splash-expert-cache-large-scale-99/{spec.md, plan.md, tasks.md, implementation_notes.md}`.
 - Verified model architecture metadata (`max_position_embeddings: 262144`).
 - Confirmed clean git state and test directory layout.
+
+### T1 — Large-Scale Multi-Domain Corpus & Manifest Generator
+- Implemented `spec/splash-expert-cache-large-scale-99/tools/generate_large_scale_corpus.rb`.
+- Successfully generated 50 deterministic evaluation sessions for Phase 1 spanning coding (13), chat (13), explanation (12), and unexpected high-entropy data (12).
+- Output token generation depths distributed across 128 (10), 512 (10), 1024 (10), 2048 (10), and 4096 (10) tokens.
+- Context bands distributed across short (13), medium (13), extended (12), and long_64k (12).
+- Manifest summary recorded in `spec/splash-expert-cache-large-scale-99/evidence/manifest_summary.json` (SHA-256 `9429eebace523239f8208e1be4b67740223fd33ecfb0cfcca709dca10609d526`).

@@ -1,0 +1,23 @@
+{
+  "total_sessions": 50,
+  "domain_counts": {
+    "coding": 13,
+    "chat": 13,
+    "explanation": 12,
+    "unexpected": 12
+  },
+  "generation_depths": {
+    "128": 10,
+    "512": 10,
+    "1024": 10,
+    "2048": 10,
+    "4096": 10
+  },
+  "context_bands": {
+    "short": 13,
+    "medium": 13,
+    "extended": 12,
+    "long_64k": 12
+  },
+  "manifest_sha256": "9429eebace523239f8208e1be4b67740223fd33ecfb0cfcca709dca10609d526"
+}
