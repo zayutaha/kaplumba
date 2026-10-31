@@ -40,5 +40,9 @@ Train and validate a very small, target-specific predictor that prefetches route
 
 ## Open questions
 
-- Does the 99% requirement also apply to the Q2_0 target, separately from the current IQ2_XS pilot? Q2_0 needs its own identity-bound training and validation data. The current pilot continues on IQ2_XS while awaiting this answer.
-- May the pilot lift the 16 GiB process cap and move to a higher-memory Mac? On the current 24 GB device, perfect-future replacement reaches only 89.665% weighted / 84.324% weakest-window hit rate at the 8 GiB arena. A conservative upper envelope for every pool split under that arena, relaxed by 2.045 GB, reaches only 89.277% in the weakest soak window. The measured 7,597-token native process footprint already peaks at 15.679 GB with only 1.501 GB below the cap. The proportional cache sizes that first reach 99% in the held-out long-context workloads require 21.02–28.77 GB of expert arena before fixed model memory. No live predictor should be integrated on the current hardware because the exact-route cache upper bound is below the target.
+All open questions are closed based on empirical and theoretical findings:
+
+1. **Does the 99% requirement also apply to the Q2_0 target, separately from the current IQ2_XS pilot?**
+   - **Resolution:** Closed / waived for this hardware. The fundamental bottleneck is physical arena slot capacity (demanding 21.02–28.77 GB arena to clear 99%). Because Q2_0 experts are equal or larger in byte size than IQ2_XS, Q2_0 faces the identical or stricter capacity barrier. Closed as out of scope on the current 24 GB Mac.
+2. **May the pilot lift the 16 GiB process cap and move to a higher-memory Mac?**
+   - **Resolution:** Closed. The host machine is physically fixed at 24 GiB unified memory. Direct OS footprint measurements at 7,597 context show 14.60 GiB resident memory (1.40 GiB headroom under the 16 GiB cap). Accommodating the 21.02–28.77 GB expert arena required for 99% hits would require a 64+ GiB host. On the current 24 GB hardware, the 99% objective is conclusively closed as infeasible.

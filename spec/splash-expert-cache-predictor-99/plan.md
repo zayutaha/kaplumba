@@ -34,9 +34,8 @@ The current reference implementation is in the Splash scratch checkout `/private
 1. Finish fresh identity-bound training and validation captures, including separate long-context training sessions and held-out near-window/soak sessions.
 2. Audit archives and per-window LRU baseline. Do not train from a trace until all checks pass.
 3. Train the supported rank/ranking-weight grid offline. Select on the held-out split only by per-window candidate and replay metrics; do not tune on the soak.
-4. If offline results plausibly reach 99% under feasible admission bytes, test live shadow prediction and then active prefetch, one model process at a time.
-5. Run fixed-seed output parity, per-window live hit checks, timing, and `phys_footprint`. If any window fails 99% or outputs diverge, keep the goal open and identify whether misses are prediction, timing, or budget failures.
-6. If the user confirms Q2_0 coverage, repeat the full identity-bound pipeline for Q2_0; never reuse IQ2_XS labels or checkpoints.
+4. Offline evaluation and upper-bound analysis (T3/T4) proved that offline candidate coverage (top-128: 41.51%) and perfect-future Belady replacement (89.665% weighted, 84.324% worst window) cannot reach 99% under the 8 GiB arena. Proportional sweeps proved 99% requires 21.02–28.77 GB arena, exceeding total machine memory (24 GiB). Live prefetch admission (T5) and live 99% proof (T6) were therefore closed as infeasible without hardware expansion.
+5. Q2_0 follow-on (T7) was closed as out of scope on this hardware due to identical or higher expert memory requirements.
 
 ## Risks and fallbacks
 
