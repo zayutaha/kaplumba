@@ -34,7 +34,7 @@
   - Files: `runtime/model/ExpertStore.cpp`, `spec/splash-expert-cache-99-research/evidence/t5-runtime-integration.md`.
   - Intent: Configure Splash runtime parameters (arena sizing, prefetch admission limits, pre-warmed slot initialization) to maximize cache residency and enable active prefetch.
   - Test: Run Splash with active candidate prefetch; inspect status counters for resident hits and zero dropped reads.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `5183d70f`.
 
 - [ ] **T6 — Acceptance Verification: Per-Window 99% Proof & Parity Audit.**
   - Files: validation receipts, `/usr/bin/footprint` logs, parity verification script.
