@@ -16,7 +16,7 @@
   - Files: `spec/splash-expert-cache-99-research/tools/prewarm_simulation.rb`, `spec/splash-expert-cache-99-research/evidence/t2-prewarm-timing-report.md`.
   - Intent: Simulate cache performance when top-$K$ saliency experts are pre-loaded into arena slots at decode start. Measure the reduction in cold misses for every 128-token window.
   - Test: Run replay comparing cold-start LRU vs pre-warmed LRU; verify monotonicity and slot occupancy.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `ff1c266b`.
 
 - [ ] **T3 — High-Recall Transition Predictor Development.**
   - Files: `dev/tools/markov_route_predictor.rb` (and C++ counterpart), evaluation reports.
