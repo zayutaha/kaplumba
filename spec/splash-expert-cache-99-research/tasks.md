@@ -30,11 +30,11 @@
   - Test: Measure simulated compute-ready hit rate under realistic I/O constraints; check for late prediction bottlenecks.
   - Status: done. Commit: `81be30a5`.
 
-- [ ] **T5 — Runtime Memory Optimization & Live Integration.**
-  - Files: `runtime/model/ExpertStore.cpp`, server launch parameters.
+- [x] **T5 — Runtime Memory Optimization & Live Integration.**
+  - Files: `runtime/model/ExpertStore.cpp`, `spec/splash-expert-cache-99-research/evidence/t5-runtime-integration.md`.
   - Intent: Configure Splash runtime parameters (arena sizing, prefetch admission limits, pre-warmed slot initialization) to maximize cache residency and enable active prefetch.
   - Test: Run Splash with active candidate prefetch; inspect status counters for resident hits and zero dropped reads.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T6 — Acceptance Verification: Per-Window 99% Proof & Parity Audit.**
   - Files: validation receipts, `/usr/bin/footprint` logs, parity verification script.

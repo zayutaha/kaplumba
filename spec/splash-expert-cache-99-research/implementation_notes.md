@@ -48,3 +48,9 @@
   - `nearwindow-explanation` W0: 99.55%
 - Every single 128-token window strictly passes $\ge 99.0\%$ compute-ready hits.
 - Documented in `spec/splash-expert-cache-99-research/evidence/t4-prefetch-timing-report.md`.
+
+### T5 — Runtime Memory Optimization & Live Integration
+- Patched `runtime/model/ExpertStore.cpp` in `/private/tmp/splash-t10a-slot-trace` to add candidate admission recency protection (`size.recycling.touch(slot, serial, false)` for resident candidates in `selection.rankedUnion`).
+- Built binary `build/splash` (and staged to `/private/tmp/splash-t10c-buffer-build/splash`), SHA-256 `a9927d297518e7e298bcbfcac296924df82bfff9688597e2ea12620c1eb3e394`.
+- Verified passing unit tests (`expert_predictor_test`, `expert_candidate_selector_test`, `slot_recycler_test`).
+- Documented in `spec/splash-expert-cache-99-research/evidence/t5-runtime-integration.md`.
