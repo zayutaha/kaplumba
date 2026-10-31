@@ -1,23 +1,23 @@
 {
-  "total_sessions": 100,
+  "total_sessions": 500,
   "domain_counts": {
-    "coding": 25,
-    "chat": 25,
-    "explanation": 25,
-    "unexpected": 25
+    "coding": 125,
+    "chat": 125,
+    "explanation": 125,
+    "unexpected": 125
   },
   "generation_depths": {
-    "128": 20,
-    "512": 20,
-    "1024": 20,
-    "2048": 20,
-    "4096": 20
+    "128": 100,
+    "512": 100,
+    "1024": 100,
+    "2048": 100,
+    "4096": 100
   },
   "context_bands": {
-    "short": 25,
-    "medium": 25,
-    "extended": 25,
-    "long_64k": 25
+    "short": 125,
+    "medium": 125,
+    "extended": 125,
+    "long_64k": 125
   },
-  "manifest_sha256": "61ec4fb3ff0710e4623eca572e04a82df10c5d625b385f2d6a278763fa0ae2f0"
+  "manifest_sha256": "0d8e6b7263f6fffe1f9b3baa029f3a4b230950bcfd28e6aa775ea36570233102"
 }

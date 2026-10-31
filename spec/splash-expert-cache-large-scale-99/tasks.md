@@ -40,4 +40,4 @@
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/phase3_results.md`, `spec/splash-expert-cache-large-scale-99/handover.md`.
   - Intent: Complete the comprehensive 500-prompt evaluation battery, compile final window pass statistics, verify parity, and generate handover documentation.
   - Test: Full corpus audit asserting 100% per-window compliance ($\ge 99.0\%$ in every window) and zero swap growth.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `47866104`.
