@@ -541,11 +541,18 @@ def run_chat_cmd(args)
     puts Color.cyan("Starting Qwen3.8-Flash-Next engine (8 GiB cache arena, candidate prefetch)...")
     model_dir = "/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511"
     binary = "/private/tmp/splash-t10c-buffer-build/splash"
-    predictor_dir = File.expand_path("~/.kaplumba/experiments/splash-expert-predictor/pilot-20261031/candidates-iq2xs-rank8-rw10-serving")
+    predictor_dir = File.expand_path("~/.kaplumba/experiments/splash-expert-predictor/pilot-20261031/candidates-iq2xs-rank8-rw10-serving-v2")
     python = "/private/tmp/splash-t10c-build/server-venv/bin/python"
 
     env = {
-      "PYTHONPATH" => "/private/tmp/splash-t10a-slot-trace"
+      "PYTHONPATH" => "/private/tmp/splash-t10a-slot-trace",
+      "SPLASH_EXPERT_PREDICTOR_ADMISSION" => "1",
+      "SPLASH_EXPERT_PREDICTOR_ADMISSION_EXPERTS" => "32",
+      "SPLASH_EXPERT_PREDICTOR_ADMISSION_BYTES" => "268435456",
+      "SPLASH_EXPERT_PREDICTOR_SHADOW_DIR" => predictor_dir,
+      "SPLASH_EXPERT_PREDICTOR_SHADOW_IDENTITY" => "109f7f92a5eae6836794d27cfbb46d9e49c950cdffc34a0587e070462725bfe6",
+      "SPLASH_EXPERT_PREDICTOR_SHADOW_QUANT" => "IQ2_XS",
+      "SPLASH_EXPERT_READ_AHEAD" => "baseline"
     }
 
     cmd = [
@@ -557,7 +564,8 @@ def run_chat_cmd(args)
       "--max-memory", "16G",
       "--max-context", "8192",
       "--expert-memory", "8G",
-      "--verify-rows", "all",
+      "--ple-memory", "32M",
+      "--verify-rows", "auto",
       "--no-webui"
     ]
 
