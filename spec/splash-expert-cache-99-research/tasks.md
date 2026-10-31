@@ -22,7 +22,7 @@
   - Files: `spec/splash-expert-cache-99-research/tools/markov_route_predictor.rb`, `spec/splash-expert-cache-99-research/evidence/t3-predictor-recall-report.md`.
   - Intent: Implement a transition-aware Markov predictor mapping $(l, E_l) \to E_{l+1}$ combined with temporal recurrence. Target $\ge 90\%$ candidate recall at top-64/128 candidates.
   - Test: Evaluate on all 10,220 held-out validation rows across all 40 windows; verify zero lookahead leakage from validation to training.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `3dfdf8cd`.
 
 - [ ] **T4 — Prefetch Lead-Time, Read Latency, and Budget Simulation.**
   - Files: `dev/tools/prefetch_timing_sim.rb`, spec notes.
