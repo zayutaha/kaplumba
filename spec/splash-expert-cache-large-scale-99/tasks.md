@@ -28,7 +28,7 @@
   - Files: `spec/splash-expert-cache-large-scale-99/tools/audit_large_scale_acceptance.rb`, `spec/splash-expert-cache-large-scale-99/evidence/phase1_results.md`.
   - Intent: Execute Phase 1 benchmark (50 distinct sessions across all domains, generation depths up to 4K, accumulating multi-turn contexts).
   - Test: Assert `compute_ready_hits / routed >= 0.990` in every single 128-token window; verify 0 divergent tokens against baseline.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `0531dfd6`.
 
 - [ ] **T5 — Phase 2: 100-Prompt Scaling & Stress Verification.**
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/phase2_results.md`.
