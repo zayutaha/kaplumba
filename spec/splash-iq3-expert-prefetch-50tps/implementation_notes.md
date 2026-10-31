@@ -10,7 +10,29 @@
 - Earlier IQ2_XS screen rates and simulator-based 99-100% claims do not establish IQ3_S behavior. Existing Splash worktree `/private/tmp/splash-t3b1-worktree` contains pre-existing user-owned uncommitted work; do not stage or overwrite it wholesale.
 - The user requested predictive expert prefetch using DFlash proposal features and recent route history. Actual target routes remain authoritative and demand fallback is mandatory. Current target-only/verify parity and IQ3_S/DFlash compatibility remain unproven for this checkpoint.
 
-## 2026-11-01 - T0 Artifact verification and split layout
+## 2026-11-01 - T1 Loadability and Provenance Findings
+
+- **T1.1 Quantization Manifest and Kernel Support:**
+  - Checkpoint Shard 1 holds 1,223 tensors across 13 format IDs. Non-expert weights sum to 4.204 GiB (4,305.1 MiB); expert weights sum to 46.838 GiB (47,962.5 MiB).
+  - Across 48 layers, MoE expert projections use mixed formats:
+    - `ffn_down_exps`: 39 layers `IQ4_NL`, 9 layers `Q2_0`.
+    - `ffn_gate_exps` & `ffn_up_exps`: 20 layers `IQ2_S`, 17 layers `IQ3_XXS`, 10 layers `IQ3_S`, 1 layer `IQ4_XS`.
+  - All formats have existing unpack/repack and GEMM implementations in Splash (`quant_formats.h`, `moe_gguf.metal`).
+- **T1.2 Isolated Build and Guard Verification:**
+  - Build verified in `/private/tmp/splash-t3b1-build/`:
+    - `splash`: `9a9a3d1b8ca18945cc40397bc41fc2df96f1c80b14ecc202e63aae45f20fb0b7`
+    - `splash.metallib`: `b6f7d9dddf8986d74d2eef0ad58c9708364ed3c5ae445a70eda07b8b82630e1d`
+    - `model-runtime-oracle`: `fd1f803c7f3cce2eb15263fa11ad70757a5e62ba954038bdd582e6ac8e738b16`
+  - Symbol inspection confirmed `ProcessFootprintGuard` is actively linked into both binaries.
+- **T1.3 Load and Sizing Failure Mode (The Mixed-Quant Arena Wall):**
+  - Found that the 48 layers combine into **7 distinct projection layouts** `(gate, up, down)`.
+  - In `ExpertStore.cpp:360`, `minimumBytesOf` reserves at least 512 slots in separate arenas for *every* layout in `g.layouts`. For 7 layouts, this requires $7 \times 512 = 3,584$ slots $\ge$ **7,930 MiB (7.74 GiB)**.
+  - Passing `--expert-memory 3G` failed immediately with `fewer slots than smallest store (7930 MiB)`.
+  - Passing `--expert-memory 8G` loaded non-expert weights (5.36 GiB) + arenas (7.74 GiB) + runtime scratch (1.50 GiB), reaching a peak process memory footprint of **16,591,147,184 bytes (15.45 GiB)**.
+  - While 15.45 GiB is within the 18 GiB process guard and below the 17.5 GiB acceptance cap, on this 24 GiB Mac (with 3.1 GiB wired memory and ~4 GB held by other apps), total physical memory demand reached 22.55 GiB.
+  - macOS induced **+1,191.32 MiB swap growth** (from 1,081.62 MB to 2,272.94 MB) and raised `kern.memorystatus_vm_pressure_level = DISPATCH_MEMORYPRESSURE_CRITICAL`.
+  - `MemoryGovernor` tripped on host critical pressure and refused the subsequent 263 MiB KV extent allocation.
+
 
 - Both IQ3_S shards verified by exact byte size and SHA-256 against Hugging Face metadata:
   - Shard 1: `/Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf`
