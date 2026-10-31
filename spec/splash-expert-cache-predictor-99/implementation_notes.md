@@ -1,5 +1,9 @@
 # Implementation notes
 
+## Spec checkpoint
+
+- Scope docs committed as `9b8836b7` (`spec(splash-expert-cache-predictor-99): define pilot gates`). The predictor remains unevaluated; current figures below are LRU baseline only.
+
 ## 2026-10-31 — Current pilot state
 
 - Target identity: IQ2_XS `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS`, source identity SHA-256 `aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511`.
