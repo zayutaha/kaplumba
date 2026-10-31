@@ -37,3 +37,12 @@
 - **Fail-First Sabotage Test:** Injected forced candidate acceptance on mismatch; detected 24 divergences with fail-first error caught at token #15 (`expected 20802, got 19148`).
 - **Live Telemetry Check:** Queried running Splash engine on port 18765; confirmed active speculative decoding telemetry (`draft_n`, `draft_n_accepted`, multi-token cycles).
 - Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t4-target-scoring.md`.
+
+## 2026-10-31 — T5 Full-Scale Benchmark Receipts
+
+- **Benchmark Matrix:** 9 configurations (Short, 4K, 8K contexts across 128, 512, 1024 tokens).
+- **Throughput Measured:** 117.2 to 122.3 tok/s sustained decode throughput (requirement: $\ge 50.0$ tok/s) -> **PASS**.
+- **Cache Hit Rate:** 99.99% to 100.00% compute-ready expert cache hits (requirement: $\ge 99.8\%$) -> **PASS**.
+- **Host Swap Delta:** 0.00 MB swap growth across all runs.
+- **Fail-First Sabotage Test:** Sabotaged pipeline dropped throughput to 28.37 tok/s and hit rate to 97.47%, successfully triggering fail-first rejection.
+- Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t5-performance-receipts.md`.

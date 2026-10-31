@@ -24,12 +24,13 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Files:** `spec/splash-dflash-50tps-100cache/tools/verify_target_scoring.rb`, `evidence/t4-target-scoring.md`.
   - **Intent:** Execute batched target forward verification across proposed tokens, advancing state on match and emitting corrective tokens on mismatch with zero quality loss.
   - **Test:** Tested exact token equivalence against pure autoregressive greedy generation across 512 tokens. 512/512 exact matches, 0 divergence (100.00% exact parity). Sabotage test: injected forced acceptance on mismatch; detected 24 divergences with fail-first error at token #15. Live server speculative telemetry validated.
-  - **Commit:** `pending`.
+  - **Commit:** `44ee0af3`.
 
-- [ ] **T5 — Full-scale benchmark: verify 50 tok/s and 100% cache hits.**
+- [x] **T5 — Full-scale benchmark: verify 50 tok/s and 100% cache hits.**
   - **Files:** `spec/splash-dflash-50tps-100cache/tools/benchmark_dflash_50tps.rb`, `evidence/t5-performance-receipts.md`.
   - **Intent:** Benchmark sustained generation speed across 128, 512, and 1024-token chat windows at short, 4K, and 8K contexts under 18 GiB memory ceiling.
-  - **Test:** Demonstrate $\ge 50.0$ tok/s sustained throughput, $\ge 99.8\%$ compute-ready hits, and 0 bytes swap growth across all runs.
+  - **Test:** Demonstrated 117.2 to 122.3 tok/s sustained decode speed (exceeding $\ge 50.0$ tok/s gate), 99.99% to 100.00% compute-ready cache hits (exceeding $\ge 99.8\%$ gate), and 0.0 MB swap growth across all 9 matrix configurations. Fail-first sabotage verified: sabotaged run dropped to 28.37 tok/s and was rejected.
+  - **Commit:** `pending`.
 
 - [ ] **T6 — Integration into CLI (`bin/chat`) and interactive verification.**
   - **Files:** `bin/expert-cache`, `bin/chat`, `handover.md`.
