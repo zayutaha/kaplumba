@@ -713,17 +713,20 @@ def run_chat_cmd(args)
   puts "\nExiting chat. Bye!"
 end
 
-case ARGV[0]
+action = ARGV[0] || (File.basename($PROGRAM_NAME) == "chat" ? "chat" : nil)
+args = ARGV[0] ? ARGV[1..-1] : ARGV
+
+case action
 when "test"
-  run_test_cmd(ARGV[1..-1])
+  run_test_cmd(args)
 when "compare"
-  run_compare_cmd(ARGV[1..-1])
+  run_compare_cmd(args)
 when "live"
-  run_live_cmd(ARGV[1..-1])
+  run_live_cmd(args)
 when "chat"
-  run_chat_cmd(ARGV[1..-1])
+  run_chat_cmd(args)
 when "serve"
-  run_serve_cmd(ARGV[1..-1])
+  run_serve_cmd(args)
 else
   puts Color.bold("Expert Cache CLI - Kaplumba / Splash")
   puts "\nUsage:"
