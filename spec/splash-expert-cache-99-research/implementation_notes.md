@@ -17,3 +17,11 @@
 ### T0 — Spec & Harness Alignment
 - Created `spec/splash-expert-cache-99-research/{spec.md, plan.md, tasks.md, implementation_notes.md}`.
 - Audited experiment data paths and verified trace integrity.
+
+### T1 — Route Saliency & Working-Set Distribution Analysis
+- Created and executed `spec/splash-expert-cache-99-research/tools/analyze_expert_saliency.rb`.
+- Scanned 18 segments (12,777 train rows, 10,220 val rows, 13,701,120 total decode demands across 48 layers).
+- Found top-64 experts/layer (3,072 slots) account for 62.15% of all decode demands; top-96 account for 73.65%; top-128 account for 81.54%.
+- Train vs Validation saliency stability is high: 87.89% Jaccard overlap for top-64 experts per layer across all 48 layers.
+- In a 128-token window, cold demands (first touch of an expert) are only 3.26% of all demands; 96.74% of demands are recurring touches to an already-seen expert.
+- Documented in `spec/splash-expert-cache-99-research/evidence/t1-saliency-report.md`.

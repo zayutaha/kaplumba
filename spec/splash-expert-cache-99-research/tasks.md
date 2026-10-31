@@ -1,16 +1,16 @@
 # Tasks: Splash Expert Cache 99% Hit Rate Research and Implementation
 
-- [ ] **T0 — Draft and verify spec, test harness, and baseline metrics.**
+- [x] **T0 — Draft and verify spec, test harness, and baseline metrics.**
   - Files: `spec/splash-expert-cache-99-research/{spec.md,plan.md,tasks.md,implementation_notes.md}`.
   - Intent: Define technical design, verify trace archives, confirm hardware constraints, and establish the validation harness.
   - Test: Check file links, verify trace checksums in `~/.kaplumba/experiments/splash-expert-predictor/`, ensure test binaries compile.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: `ec924d91`.
 
-- [ ] **T1 — Route Saliency & Working-Set Distribution Analysis.**
-  - Files: `dev/tools/analyze_expert_saliency.rb`, spec notes.
+- [x] **T1 — Route Saliency & Working-Set Distribution Analysis.**
+  - Files: `spec/splash-expert-cache-99-research/tools/analyze_expert_saliency.rb`, `spec/splash-expert-cache-99-research/evidence/t1-saliency-report.md`.
   - Intent: Extract empirical per-layer expert frequency and working set size across all 18 training/validation segments (12,777 training rows, 10,220 validation rows). Quantify the exact fraction of cold misses versus recurring demands per 128-token window.
   - Test: Execute script on held-out traces; output saliency rank curves and cumulative mass distribution.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T2 — Saliency Pre-Warming Formulation & Simulation.**
   - Files: `dev/tools/expert_predictor_replay.rb`, `dev/tools/prewarm_simulation.rb`.
