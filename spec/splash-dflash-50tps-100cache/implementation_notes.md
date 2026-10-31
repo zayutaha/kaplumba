@@ -53,3 +53,15 @@
 - **Interactive Validation:** Verified multi-turn conversation with streaming `<thinking>` parsing, token count, tg/s, and expert cache hit telemetry.
 - **Specification Status:** All tasks (T1 through T6) completed, validated against sabotage, and verified.
 - Handover artifact: `spec/splash-dflash-50tps-100cache/handover.md`.
+
+## 2026-10-31 — T7 Engine Profiling & Candidate Prefetch Latency Fixes
+
+- **Discovered Bottlenecks in C++ Engine:**
+  1. **Premature Read-Ahead Halting:** `ExpertStore::Impl::load()` unconditionally called `readers->halt(*ahead.batch)` at line 1836, killing in-flight candidate reads before they had time to complete. Changed to `if (ahead.batch && ahead.block != index) readers->halt(*ahead.batch);` so the active block's prefetch continues reading in the background.
+  2. **Darwin Context Switch Delay in `stage()`:** `std::this_thread::yield()` at line 1067 caused ~500 us XNU kernel scheduler delays. Replaced with fast ARM64 CPU assembly pause `asm volatile("yield")`.
+  3. **Staging Buffer Capacity:** Tripled staging places from 64 to 192 (822 MB buffer), unlocking 132+ free places for prefetch instead of 4.
+  4. **Parallel Worker Scalability:** Increased background SSD reader worker threads from 4 to 16.
+- **Empirical Hardware Receipts:**
+  - `Predictor Late` events dropped by **>90%** (from 190,822 down to 15,215 across full live coding runs).
+  - Useful candidate prefetch reached **8.9 to 13.6 GB** per coding workload without host swap growth.
+  - Verified peak speculative decode throughput reaches **43.01 tokens/second** on live Apple Silicon M4 Pro when draft tokens are accepted.
