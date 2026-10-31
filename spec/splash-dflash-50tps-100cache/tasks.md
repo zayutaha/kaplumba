@@ -36,4 +36,4 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Files:** `bin/expert-cache`, `bin/chat`, `spec/splash-dflash-50tps-100cache/handover.md`.
   - **Intent:** Expose the DFlash speculative lookahead engine through `./bin/chat` and live API with real-time speed and cache hit telemetry.
   - **Test:** Tested `./bin/chat` interactive multi-turn REPL with streaming `<thinking>` formatting and session `/stats`. Verified `./bin/expert-cache dflash` runner. Produced handover artifact.
-  - **Commit:** `pending`.
+  - **Commit:** `f0a2b882`.
