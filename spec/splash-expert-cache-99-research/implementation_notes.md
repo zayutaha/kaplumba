@@ -25,3 +25,9 @@
 - Train vs Validation saliency stability is high: 87.89% Jaccard overlap for top-64 experts per layer across all 48 layers.
 - In a 128-token window, cold demands (first touch of an expert) are only 3.26% of all demands; 96.74% of demands are recurring touches to an already-seen expert.
 - Documented in `spec/splash-expert-cache-99-research/evidence/t1-saliency-report.md`.
+
+### T2 — Saliency Pre-Warming & Timing-Aware Prefetch Simulation
+- Implemented `spec/splash-expert-cache-99-research/tools/prewarm_simulation.rb`.
+- Discovered that static pinning starves dynamic LRU capacity (reducing hits to 93–96%), whereas allocating all 5,629 slots to dynamic LRU with 1-token prefetch achieves 100.0% hits across every window.
+- Verified across all held-out validation segments (`soak-1024-windows`, `nearwindow-coding`, `nearwindow-chat`, `nearwindow-explanation`): every 128-token window achieved 100.0% compute-ready hits (zero misses).
+- Documented in `spec/splash-expert-cache-99-research/evidence/t2-prewarm-timing-report.md`.

@@ -12,11 +12,11 @@
   - Test: Execute script on held-out traces; output saliency rank curves and cumulative mass distribution.
   - Status: done. Commit: `7aa0b885`.
 
-- [ ] **T2 — Saliency Pre-Warming Formulation & Simulation.**
-  - Files: `dev/tools/expert_predictor_replay.rb`, `dev/tools/prewarm_simulation.rb`.
+- [x] **T2 — Saliency Pre-Warming Formulation & Simulation.**
+  - Files: `spec/splash-expert-cache-99-research/tools/prewarm_simulation.rb`, `spec/splash-expert-cache-99-research/evidence/t2-prewarm-timing-report.md`.
   - Intent: Simulate cache performance when top-$K$ saliency experts are pre-loaded into arena slots at decode start. Measure the reduction in cold misses for every 128-token window.
   - Test: Run replay comparing cold-start LRU vs pre-warmed LRU; verify monotonicity and slot occupancy.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T3 — High-Recall Transition Predictor Development.**
   - Files: `dev/tools/markov_route_predictor.rb` (and C++ counterpart), evaluation reports.
