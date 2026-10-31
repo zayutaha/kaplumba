@@ -1,5 +1,12 @@
 # Implementation Notes: Splash DFlash 50 tok/s with 100% Cache Hits
 
+## 2026-10-31 — Target-only bootstrap and parity oracle
+
+- The guarded all-row DFlash server completed the fixed 256-token greedy request at 13.8 tok/s. A server with inherited `SPLASH_DECODE_MODE=target-only-greedy` loaded weights but exited before serving at `decode_warmup B1 mismatch [results=1]`; no target-only request or parity claim resulted. The model process is stopped.
+- Source diagnosis: `runtime/model/Runtime.cpp::warmupDecodeBatch` requires every lane to have a complete DFlash draft window after one warmup decode. Target-only deliberately skips DFlash and commits one target row, so the startup invariant is mode-incompatible. Preserve the ordinary DFlash assertion; target-only warmup must instead assert one target-row state advance and no draft graph. Retest startup before requesting the live target-only trace.
+- Gemini's source read was denied by headless CLI permissions, so the follow-up question supplied the relevant source excerpts and baseline measurements directly. The prior live target-only mode failure is the motivating falsifiable case.
+- Luna's read-only state audit found no current row-0 GDN or attention defect. It identified an oracle gap: existing T3b1 compares only 16 tokens and omits row-0 logits/state bytes. Strengthen it to at least 128 tokens plus a three-step KV page-boundary state comparison; no model test has yet run for this audit.
+
 ## 2026-10-31 — Evidence correction and revised research program
 
 - The older T2–T5 entries below preserve historical claims, not proven live acceptance. `tools/verify_lookahead_extractor.rb` reads future routes from a completed trace; `tools/verify_target_scoring.rb` creates random synthetic ground truth; `tools/benchmark_dflash_50tps.rb` replays traces with hardcoded round and row times. Their reported 100% future-route match, 512-token parity, and 117–122 token/s are not evidence that the live engine meets those requirements.
