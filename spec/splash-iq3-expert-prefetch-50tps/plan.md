@@ -1,0 +1,47 @@
+# Technical plan
+
+## Architecture and data flow
+
+Run the frozen IQ3_S target and compatible DFlash in Splash. Prior completed target routes supply request-scoped early guesses while the draft executes. Once draft features and proposals actually exist, an optional trained model ranks cold layer/expert candidates for the target's scheduled verify rows. A bounded deadline-aware loader stages and publishes those weights. The real target router selects all computation; missed or invalid predictions take the exact existing demand path. Associate work with checkpoint, request, speculative prefix, cycle, target layer and buffer generation.
+
+The first priority is IQ3_S loading and an asserted target-only reference. The historical IQ2_XS target-only oracle, screening traces and predictor checkpoint are not automatically valid for IQ3_S. IQ2_XS raw throughput, expert sizes, candidate-hit assumptions and 43 tok/s projection are not IQ3_S measurements.
+
+## Touchpoints
+
+- `~/Downloads/`: verified IQ3_S split shards; second shard may be a verified hard link or equivalent alias to the existing identical content. Keep large weights outside the repository.
+- Splash `runtime/model/Runtime.cpp`, `RuntimeInstrumentation.hpp`, target loader and `dev/tests/engine/model_runtime_oracle_test.mm`: validate checkpoint/draft identity, establish IQ3_S target-only parity and capture causally available data. Respect existing dirty user work.
+- Splash `runtime/model/ExpertPredictor.*`, `ExpertStore.*`, candidate tooling and selector/draft feature capture: train/evaluate and integrate only proven prediction or history changes. Existing one-block predictor is a baseline, not a multi-layer predictor.
+- Splash `runtime/ops/MoE.*`, Metal kernels and expert loading: profile and improve the measured critical path, preserve exact expert outputs and cache-buffer ownership. Read repository references before any kernel work.
+- `spec/splash-iq3-expert-prefetch-50tps/evidence/`: immutable identities, experiments, falsification results and benchmark receipts; no model weights in the repository.
+
+## Sequence and dependencies
+
+1. Verify both shard hashes and compatible loading/layout; complete T0 before model execution.
+2. Establish guarded IQ3_S reference, timing, correctness and attribution (T1-T3). Independently inspect the previous row-oracle pre-state and verify its asserted coverage. Record before/after sabotage failures for claims.
+3. Collect causal target/DFlash training data, split by prompt/conversation and evaluate history and DFlash predictor offline under the same byte/cache budgets (T4-T5). A replay may use future routes only for labels or explicitly marked hindsight upper bounds.
+4. Implement one bounded, separately testable improvement at a time (T6), only after amending this plan and splitting the task. Use demand fallback and leases; measure GPU/reader completion and cancellation. Observe exact outputs before performance testing.
+5. Interleave fresh IQ3_S baseline/treatment and optimize observed bottlenecks, including physical verification shape and acceptance where justified (T7). Continue until acceptance is met or report a concrete blocker without weakening the target.
+6. Prove R8/R9 with the prescribed native end-to-end workload and document all receipts (T8).
+
+## Risks and fallbacks
+
+- The 28.8 GB ngram shard has the same published SHA-256 in IQ2_XS and IQ3_S, but the local copy must match before reuse; use a separate expected IQ3_S filename without modifying it. The 54.8 GB first shard is IQ3_S-specific.
+- IQ3_S may have different expert sizes, compute kernels, draft acceptance and cache behavior. Inspect actual GGUF metadata and remeasure; don't extrapolate IQ2_XS numbers.
+- Predictor accuracy may be too low, late, expensive, or increase cold physical traffic. Retain predictor-off exact demand fallback and benchmark history and DFlash ablations.
+- Cache and staging cannot be reused while a reader or GPU consumer holds them. Explicitly test failure, short-circuit, cancellation, overlapping generations and request isolation.
+- Lossless same-checkpoint correctness may require a common expert computation path across tile shapes; compare real target probabilities, not only greedy argmax.
+- A perfect cache-ready rate does not prove low storage traffic or 50 tok/s; measure physical bytes, cycles and GPU cost independently.
+
+## Requirement-to-task mapping
+
+| Requirements | Tasks |
+|---|---|
+| R1 | T0, T1 |
+| R2 | T1, T3, T7 |
+| R3 | T2, T6, T8 |
+| R4 | T4 |
+| R5 | T5, T6 |
+| R6 | T6 |
+| R7 | T3, T7 |
+| R8 | T7, T8 |
+| R9 | T1-T8 |
