@@ -55,3 +55,15 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Intent:** Document evidence-backed ChatML/no-thinking framing, sampler and stop-token recommendations, DFlash hidden-state alignment risks, Splash flags, and Python/Ruby/C++ request examples.
   - **Test:** `git diff --check`; `ruby -c bin/chat`; `ruby -c bin/expert-cache`; verified local Splash server-help flags and fixed seven-proposal/eight-verify-row geometry. Deliberately did not claim 75-80% raw draft acceptance because the available evidence does not establish it for this exact target/drafter pair.
   - **Commit:** `4ba1b7c4`.
+
+- [x] **T10 — Research Darwin Direct I/O & SSD queue optimization.**
+  - **Files:** `spec/splash-dflash-50tps-100cache/research/luna-nvme-io-queue.md`.
+  - **Intent:** Analyze XNU uncached I/O path, evaluate `F_RDAHEAD=0` to suppress APFS speculative read-ahead, evaluate runtime page alignment (16 KiB on Apple Silicon), and assess Darwin AIO vs persistent pread threadpool.
+  - **Test:** Source and XNU kernel descriptor review; validated page alignment formulas and concrete C++ prototype. `git diff --check` passed.
+  - **Commit:** `d1b382c2`.
+
+- [x] **T11 — Research DFlash speculative decoding batch scaling & sampling for conversational chat.**
+  - **Files:** `spec/splash-dflash-50tps-100cache/research/luna-chat-dflash-tuning.md`.
+  - **Intent:** Determine mathematical trade-offs between draft length $K$, acceptance rate $\alpha$, and verification batch efficiency in Metal GEMMs; provide optimal sampling configuration for pure chat.
+  - **Test:** Derived emission rate formulas across $K=1 \dots 7$; proved $K=7$ adds only 8.8% tokens over $K=3$ at 54.4% acceptance; recommended 43.5 ms cycle budget and dynamic emitted-token optimization.
+  - **Commit:** `cea046f3`.
