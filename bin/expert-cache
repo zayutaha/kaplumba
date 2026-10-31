@@ -515,32 +515,127 @@ def run_chat_cmd(args)
   opt.parse!(args)
 
   uri = URI.parse("http://127.0.0.1:#{port}")
+  spawned_server_pid = nil
+  server_ready = false
 
   begin
-    Net::HTTP.start(uri.host, uri.port, open_timeout: 2, read_timeout: 3) do |http|
-      http.get("/ready")
+    Net::HTTP.start(uri.host, uri.port, open_timeout: 1, read_timeout: 2) do |http|
+      res = http.get("/ready")
+      server_ready = (res.code == "200")
     end
   rescue StandardError
-    puts Color.red("\nError: Cannot connect to Splash server on #{uri}.")
-    puts "Start the server first in another terminal with:"
-    puts Color.cyan("  bin/expert-cache serve\n\n")
-    return
+    server_ready = false
   end
 
-  puts Color.bold("\n=== Interactive MoE Chat (with Expert Recency Cache) ===")
-  puts "Connected to: #{Color.cyan(uri.to_s)}"
-  puts "Type your message and press Enter. Type 'exit' or Ctrl+C to quit.\n\n"
+  unless server_ready
+    puts Color.cyan("Starting Qwen3.8-Flash-Next engine (8 GiB cache arena, candidate prefetch)...")
+    model_dir = "/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511"
+    binary = "/private/tmp/splash-t10c-buffer-build/splash"
+    predictor_dir = File.expand_path("~/.kaplumba/experiments/splash-expert-predictor/pilot-20261031/candidates-iq2xs-rank8-rw10-serving")
+    python = "/private/tmp/splash-t10c-build/server-venv/bin/python"
+
+    env = {
+      "SPLASH_EXPERT_PREDICTOR_ADMISSION" => "1",
+      "SPLASH_EXPERT_PREDICTOR_SHADOW_DIR" => predictor_dir,
+      "SPLASH_EXPERT_PREDICTOR_SHADOW_QUANT" => "IQ2_XS",
+      "PYTHONPATH" => "/private/tmp/splash-t10a-slot-trace"
+    }
+
+    cmd = [
+      python, "-m", "server.server",
+      model_dir,
+      "--model", "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+      "--port", port.to_s,
+      "--binary", binary,
+      "--max-memory", "16G",
+      "--max-context", "8192",
+      "--expert-memory", "8G",
+      "--verify-rows", "all",
+      "--no-webui"
+    ]
+
+    log_file = "/tmp/splash-chat-server.log"
+    spawned_server_pid = Process.spawn(env, *cmd, out: log_file, err: log_file)
+
+    at_exit do
+      if spawned_server_pid
+        begin
+          Process.kill("TERM", spawned_server_pid)
+          Process.wait(spawned_server_pid)
+        rescue StandardError
+        end
+      end
+    end
+
+    print "Loading model weights into Metal memory"
+    35.times do
+      sleep 1
+      print "."
+      begin
+        Net::HTTP.start(uri.host, uri.port, open_timeout: 1, read_timeout: 2) do |http|
+          res = http.get("/ready")
+          if res.code == "200"
+            server_ready = true
+            break
+          end
+        end
+      rescue StandardError
+      end
+      break if server_ready
+    end
+    puts ""
+
+    unless server_ready
+      puts Color.red("Failed to start model server within 35s. Check logs at #{log_file}")
+      return
+    end
+  end
+
+  puts Color.bold("\n=== Qwen3.8-Flash-Next Interactive Chat (mlx_lm style) ===")
+  puts "Engine: Splash Pure Metal + 8 GiB Expert Recency Cache"
+  puts "Commands: /help, /reset, /stats, /exit\n\n"
 
   history = []
   history << { "role" => "system", "content" => system_prompt } if system_prompt
+  total_chat_tokens = 0
+  total_chat_demands = 0
+  total_chat_hits = 0
 
   loop do
-    print Color.bold(Color.cyan("You: "))
+    print Color.bold(Color.cyan("> "))
     input = STDIN.gets
     break if input.nil?
     input = input.strip
-    break if input.downcase == "exit" || input.downcase == "quit"
     next if input.empty?
+
+    if input.start_with?("/")
+      cmd = input.downcase
+      case cmd
+      when "/exit", "/quit"
+        break
+      when "/reset"
+        history = []
+        history << { "role" => "system", "content" => system_prompt } if system_prompt
+        puts Color.yellow("Conversation history reset.\n\n")
+        next
+      when "/help"
+        puts "Commands:"
+        puts "  /reset  - Clear conversation history"
+        puts "  /stats  - Show session tokens, tg/s, and cache hit rate"
+        puts "  /exit   - Exit chat session\n\n"
+        next
+      when "/stats"
+        pct = total_chat_demands > 0 ? (total_chat_hits.to_f / total_chat_demands * 100.0).round(2) : 100.0
+        puts Color.bold("Session Statistics:")
+        puts "  Total Tokens:   #{total_chat_tokens}"
+        puts "  Expert Demands: #{total_chat_demands}"
+        puts "  Cache Hits:     #{total_chat_hits} (#{Color.green("#{pct}%")})\n\n"
+        next
+      else
+        puts Color.yellow("Unknown command: #{input}. Type /help for commands.\n\n")
+        next
+      end
+    end
 
     history << { "role" => "user", "content" => input }
 
@@ -549,7 +644,6 @@ def run_chat_cmd(args)
       JSON.parse(http.get("/status").body) rescue {}
     end
 
-    print Color.bold(Color.green("Assistant: "))
     body = {
       "model" => "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
       "messages" => history,
@@ -609,10 +703,14 @@ def run_chat_cmd(args)
     total_time = t_end - (first_token_time || t_start)
     tgs = total_time > 0 ? (tokens_generated / total_time).round(2) : 0.0
 
+    total_chat_tokens += tokens_generated
+    total_chat_demands += routed_delta
+    total_chat_hits += hits_delta
+
     hit_color = hit_rate >= 95.0 ? Color.green("#{hit_rate}%") : Color.yellow("#{hit_rate}%")
-    puts Color.bold("  [Telemetry] ") + "#{tokens_generated} tokens | #{Color.cyan("#{tgs} tg/s")} | Cache Hit Rate: #{hit_color} (#{hits_delta}/#{routed_delta})\n\n"
+    puts Color.bold("  [#{tokens_generated} tok | #{Color.cyan("#{tgs} tg/s")} | Cache: #{hit_color}]\n\n")
   end
-  puts "\nGoodbye!"
+  puts "\nExiting chat. Bye!"
 end
 
 case ARGV[0]
