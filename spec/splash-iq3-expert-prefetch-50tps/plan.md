@@ -6,6 +6,8 @@ Run the frozen IQ3_S target and compatible DFlash in Splash. Prior completed tar
 
 The first priority is IQ3_S loading and an asserted target-only reference. The historical IQ2_XS target-only oracle, screening traces and predictor checkpoint are not automatically valid for IQ3_S. IQ2_XS raw throughput, expert sizes, candidate-hit assumptions and 43 tok/s projection are not IQ3_S measurements.
 
+`research-ideas.md` records twenty falsifiable ideas. Rank them by a measured IQ3_S critical path and reject weak candidates cheaply; do not assume each needs implementation.
+
 ## Touchpoints
 
 - `~/Downloads/`: verified IQ3_S split shards; second shard may be a verified hard link or equivalent alias to the existing identical content. Keep large weights outside the repository.
@@ -17,8 +19,8 @@ The first priority is IQ3_S loading and an asserted target-only reference. The h
 ## Sequence and dependencies
 
 1. Verify both shard hashes and compatible loading/layout; complete T0 before model execution.
-2. Establish guarded IQ3_S reference, timing, correctness and attribution (T1-T3). Independently inspect the previous row-oracle pre-state and verify its asserted coverage. Record before/after sabotage failures for claims.
-3. Collect causal target/DFlash training data, split by prompt/conversation and evaluate history and DFlash predictor offline under the same byte/cache budgets (T4-T5). A replay may use future routes only for labels or explicitly marked hindsight upper bounds.
+2. Establish guarded IQ3_S reference, timing, correctness and attribution (T1-T3). Independently inspect the previous row-oracle pre-state and verify its asserted coverage. Record before/after sabotage failures for claims. Retain the prior deterministic sampler boundary cases; preregister fixed synthetic probability distributions, sample counts, seeds, statistical thresholds and multiple-comparison handling before sampling. State which results cover injected sampler values and which exercise real Runtime probability wiring.
+3. Collect causal target/DFlash training data, split by prompt/conversation and evaluate history and DFlash predictor offline under the same byte/cache budgets (T4-T5). Rank a deduplicated per-layer union over actually executed rows, and compare deadline-aware, confidence-gated cold candidates to no-predictor baselines. A replay may use future routes only for labels or explicitly marked hindsight upper bounds.
 4. Implement one bounded, separately testable improvement at a time (T6), only after amending this plan and splitting the task. Use demand fallback and leases; measure GPU/reader completion and cancellation. Observe exact outputs before performance testing.
 5. Interleave fresh IQ3_S baseline/treatment and optimize observed bottlenecks, including physical verification shape and acceptance where justified (T7). Continue until acceptance is met or report a concrete blocker without weakening the target.
 6. Prove R8/R9 with the prescribed native end-to-end workload and document all receipts (T8).
@@ -31,6 +33,8 @@ The first priority is IQ3_S loading and an asserted target-only reference. The h
 - Cache and staging cannot be reused while a reader or GPU consumer holds them. Explicitly test failure, short-circuit, cancellation, overlapping generations and request isolation.
 - Lossless same-checkpoint correctness may require a common expert computation path across tile shapes; compare real target probabilities, not only greedy argmax.
 - A perfect cache-ready rate does not prove low storage traffic or 50 tok/s; measure physical bytes, cycles and GPU cost independently.
+- Predictor training and trace capture must not compete with benchmark model execution. Trace data can be large; account for available disk and keep sensitive/local model artifacts outside the repository. Check DFlash feature row identity and actual availability before assuming a causal feature exists.
+- Possible independent experiments, never assumed wins: persistent versus transient expert-cache classes; adapt the speculative byte budget to prediction confidence and remaining I/O time; coalesce expert reads only when reduced overhead exceeds overread; compare CPU/shared-buffer reads with supported GPU-visible I/O where available. Instrument copies, real device traffic, latency tails, memory pressure and target exactness in each A/B.
 
 ## Requirement-to-task mapping
 
