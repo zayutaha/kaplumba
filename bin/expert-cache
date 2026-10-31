@@ -402,6 +402,7 @@ def run_live_cmd(args)
   gen_text = ""
   first_token_time = nil
 
+  in_thinking = false
   Net::HTTP.start(uri.host, uri.port, read_timeout: 120) do |http|
     http.request(req) do |response|
       response.read_body do |chunk|
@@ -412,11 +413,23 @@ def run_live_cmd(args)
           break if data == "[DONE]"
           begin
             parsed = JSON.parse(data)
-            delta = parsed["choices"][0]["delta"]["content"] rescue nil
-            if delta && !delta.empty?
-              first_token_time ||= Time.now
-              print delta
-              gen_text += delta
+            delta = parsed["choices"][0]["delta"] rescue nil
+            if delta
+              reasoning = delta["reasoning_content"]
+              content = delta["content"]
+              text_chunk = content || reasoning
+              if text_chunk && !text_chunk.empty?
+                first_token_time ||= Time.now
+                if reasoning && !in_thinking
+                  print Color.cyan("<thinking>\n")
+                  in_thinking = true
+                elsif content && in_thinking
+                  print Color.cyan("\n</thinking>\n\n")
+                  in_thinking = false
+                end
+                print(in_thinking ? Color.cyan(text_chunk) : text_chunk)
+                gen_text += text_chunk
+              end
             end
           rescue JSON::ParserError
           end
@@ -474,9 +487,6 @@ def run_serve_cmd(args)
   python = "/private/tmp/splash-t10c-build/server-venv/bin/python"
 
   env = {
-    "SPLASH_EXPERT_PREDICTOR_ADMISSION" => "1",
-    "SPLASH_EXPERT_PREDICTOR_SHADOW_DIR" => predictor_dir,
-    "SPLASH_EXPERT_PREDICTOR_SHADOW_QUANT" => "IQ2_XS",
     "PYTHONPATH" => "/private/tmp/splash-t10a-slot-trace"
   }
 
@@ -535,9 +545,6 @@ def run_chat_cmd(args)
     python = "/private/tmp/splash-t10c-build/server-venv/bin/python"
 
     env = {
-      "SPLASH_EXPERT_PREDICTOR_ADMISSION" => "1",
-      "SPLASH_EXPERT_PREDICTOR_SHADOW_DIR" => predictor_dir,
-      "SPLASH_EXPERT_PREDICTOR_SHADOW_QUANT" => "IQ2_XS",
       "PYTHONPATH" => "/private/tmp/splash-t10a-slot-trace"
     }
 
@@ -671,12 +678,24 @@ def run_chat_cmd(args)
             break if data == "[DONE]"
             begin
               parsed = JSON.parse(data)
-              delta = parsed["choices"][0]["delta"]["content"] rescue nil
-              if delta && !delta.empty?
-                first_token_time ||= Time.now
-                print delta
-                assistant_reply += delta
-                tokens_generated += 1
+              delta = parsed["choices"][0]["delta"] rescue nil
+              if delta
+                reasoning = delta["reasoning_content"]
+                content = delta["content"]
+                text_chunk = content || reasoning
+                if text_chunk && !text_chunk.empty?
+                  first_token_time ||= Time.now
+                  if reasoning && !in_thinking
+                    print Color.cyan("\n<thinking>\n")
+                    in_thinking = true
+                  elsif content && in_thinking
+                    print Color.cyan("\n</thinking>\n\n")
+                    in_thinking = false
+                  end
+                  print(in_thinking ? Color.cyan(text_chunk) : text_chunk)
+                  assistant_reply += text_chunk
+                  tokens_generated += 1
+                end
               end
             rescue JSON::ParserError
             end
