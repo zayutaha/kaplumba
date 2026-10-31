@@ -24,16 +24,29 @@
 
 All these requests ran with LRU and `predictor_candidates = 0`; they are baseline evidence, not predictor results. Each family has a 7.4K first turn and a carried continuation near 7.8K, with 128 generated tokens per request.
 
-| Family / turn | Prompt tokens | Decode tok/s | Compute-ready hit rate |
-|---|---:|---:|---:|
-| Coding, first | 7,401 | 15.2 | 75.00% |
-| Coding, carried | 7,775 | 14.4 | 75.05% |
-| Chat, first | 7,400 | 14.7 | 72.61% |
-| Chat, carried | 7,772 | 13.2 | 73.61% |
-| Explanation, first | 7,400 | 12.7 | 77.42% |
-| Explanation, carried | 7,769 | 11.7 | 75.25% |
+| Family / turn | Prompt tokens | Compute-ready hits / routed | Hit rate | Decode tok/s |
+|---|---:|---:|---:|---:|
+| Coding, first | 7,401 | 50,496 / 67,325 | 75.00% | 15.2 |
+| Coding, carried | 7,775 | 53,794 / 71,678 | 75.05% | 14.4 |
+| Chat, first | 7,400 | 48,889 / 67,332 | 72.61% | 14.7 |
+| Chat, carried | 7,772 | 56,035 / 76,125 | 73.61% | 13.2 |
+| Explanation, first | 7,400 | 68,836 / 88,912 | 77.42% | 12.7 |
+| Explanation, carried | 7,769 | 68,017 / 90,386 | 75.25% | 11.7 |
 
-The separate eight-window 1,024-token held-out coding soak used eight 128-token requests at contexts 6,400 through 7,568. Native request-local deltas total 536,405 compute-ready hits / 718,019 routed expert demands = **74.71% weighted**. Per-window range is **63.38%–79.67%**. Decode rates from the server log were 12.2, 13.4, 9.3, 11.7, 10.9, 12.0, 11.3, and 12.6 tok/s. These are predictor-off measurements.
+The separate eight-window 1,024-token held-out coding soak used eight 128-token requests at contexts 6,400 through 7,568. These are request-local deltas; every row had 128 output tokens and zero predictor candidates.
+
+| Window | Prompt tokens | Compute-ready hits / routed | Hit rate | Decode tok/s |
+|---:|---:|---:|---:|---:|
+| 0 | 6,400 | 56,795 / 78,913 | 71.97% | 12.2 |
+| 1 | 6,567 | 62,578 / 81,742 | 76.56% | 13.4 |
+| 2 | 6,734 | 92,888 / 120,566 | 77.04% | 9.3 |
+| 3 | 6,901 | 82,101 / 103,055 | 79.67% | 11.7 |
+| 4 | 7,067 | 75,933 / 99,564 | 76.27% | 10.9 |
+| 5 | 7,234 | 55,887 / 78,117 | 71.54% | 12.0 |
+| 6 | 7,401 | 70,840 / 93,922 | 75.42% | 11.3 |
+| 7 | 7,568 | 39,383 / 62,140 | 63.38% | 12.6 |
+
+The weighted result is 536,405 / 718,019 = **74.71%**. Independent `ExpertPredictorAccounting` reconciliation agrees. These are predictor-off LRU measurements and do not meet the 99% gate.
 
 An earlier 512+512-token soak logged 15.4 tok/s then 12.3 tok/s, but had only aggregate counters per half. The eight-request soak replaced it for per-window hit analysis.
 
