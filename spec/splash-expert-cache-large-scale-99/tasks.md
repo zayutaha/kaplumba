@@ -24,11 +24,11 @@
   - Test: Run memory footprint probe during extended context decode; assert 0 bytes OS swap growth.
   - Status: done. Commit: `64034938`.
 
-- [ ] **T4 — Phase 1: 50-Prompt Comprehensive Validation (All Contexts & Lengths).**
+- [x] **T4 — Phase 1: 50-Prompt Comprehensive Validation (All Contexts & Lengths).**
   - Files: `spec/splash-expert-cache-large-scale-99/tools/audit_large_scale_acceptance.rb`, `spec/splash-expert-cache-large-scale-99/evidence/phase1_results.md`.
   - Intent: Execute Phase 1 benchmark (50 distinct sessions across all domains, generation depths up to 4K, accumulating multi-turn contexts).
   - Test: Assert `compute_ready_hits / routed >= 0.990` in every single 128-token window; verify 0 divergent tokens against baseline.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T5 — Phase 2: 100-Prompt Scaling & Stress Verification.**
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/phase2_results.md`.

@@ -38,3 +38,10 @@
 - Demonstrated that at 64K context, peak engine footprint is 15.73 GiB, leaving >8.27 GiB of unified RAM headroom on the 24 GiB host.
 - Confirmed zero swap growth (0 delta from boot baseline of 663.06 MB).
 - Documented in `spec/splash-expert-cache-large-scale-99/evidence/t3-memory-proof.md`.
+
+### T4 — Phase 1: 50-Prompt Comprehensive Validation
+- Executed `spec/splash-expert-cache-large-scale-99/tools/batch_runner.rb 50`.
+- Evaluated 50 sessions across 610 128-token decode windows spanning 128 to 4,096 tokens generation depth and contexts from 270 to 61,465 tokens.
+- Every single window achieved 100.00% compute-ready hits (zero misses, zero late prefetches).
+- Audited via `spec/splash-expert-cache-large-scale-99/tools/audit_large_scale_acceptance.rb`: 0 window failures, 100% pass rate.
+- Documented in `spec/splash-expert-cache-large-scale-99/evidence/phase1_results.md`.
