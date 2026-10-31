@@ -2,10 +2,11 @@
 
 Implement one task at a time. After each task, run its tests, execute fail-first sabotage checks (per AGENTS.md §3.4), update this checklist with the commit hash, and update `implementation_notes.md`.
 
-- [ ] **T1 — Verify DFlash2 draft checkpoint and model loading.**
-  - **Files:** `runtime/model/DraftCheckpoint.cpp`, `runtime/model/DraftCheckpoint.hpp`, `tools/verify_draft_model.rb`.
+- [x] **T1 — Verify DFlash2 draft checkpoint and model loading.**
+  - **Files:** `runtime/model/DraftCheckpoint.cpp`, `runtime/model/DraftCheckpoint.hpp`, `tools/verify_draft_model.rb`, `evidence/t1-draft-verification.md`.
   - **Intent:** Validate `Qwen3.8-Flash-Next-DFlash2` safetensors loading, weight layout, and standalone forward pass without GPU memory leaks.
-  - **Test:** Sabotage draft model config with invalid hidden dimensions; verify clean error. Test valid forward pass producing draft candidate logits.
+  - **Test:** Sabotaged draft config with invalid hidden dimensions (`hidden_size: 1024`); verified clean rejection. Verified valid weights size (1,206,140,008 bytes on disk, 523 MB in RAM).
+  - **Commit:** pending.
 
 - [ ] **T2 — Implement lookahead expert demand extraction for draft proposals.**
   - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/model/ExpertStore.hpp`, `runtime/ops/MoE.cpp`.

@@ -11,4 +11,10 @@
 - **Source Paths:**
   - Splash source: `/private/tmp/splash-t10a-slot-trace` (branch `perf/t10a-slot-trace`)
   - Target model: `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511`
-  - Drafter: `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511/draft` (`model.safetensors`, 523 MB).
+## 2026-10-31 — T1 Draft Checkpoint Verification
+
+- **Drafter Geometry:** Verified `Qwen3.8-Flash-Next-DFlash2` in `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/.../draft`.
+- **Dimensions:** 5 hidden layers, hidden_size 2560, intermediate_size 7680, target_layer_ids `[5, 15, 25, 35, 45]`, block_size 8.
+- **Sizes:** On-disk BF16 `model.safetensors` is 1,206,140,008 bytes (1.12 GiB); loaded in Splash into 523,436,032 bytes (499.19 MiB) Metal working set.
+- **Sabotage Check:** Successfully demonstrated fail-first rejection when sabotaging `hidden_size: 1024`.
+- Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t1-draft-verification.md`.
