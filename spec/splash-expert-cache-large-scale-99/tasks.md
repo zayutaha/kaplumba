@@ -18,11 +18,11 @@
   - Test: Run smoke test with interruption and resumption; verify state recovery and receipt format.
   - Status: done. Commit: `83958eb9`.
 
-- [ ] **T3 — High-Context Runtime Configuration & Memory Proof (64K Context).**
+- [x] **T3 — High-Context Runtime Configuration & Memory Proof (64K Context).**
   - Files: `spec/splash-expert-cache-large-scale-99/evidence/t3-memory-proof.md`.
   - Intent: Configure Splash runtime parameters (`--expert-memory 8.8G`, `--ple-memory 32M`, `--kv-format int8`, `--max-context 65536`) and verify that 64K context execution operates with zero swap growth under unified memory limits.
   - Test: Run memory footprint probe during extended context decode; assert 0 bytes OS swap growth.
-  - Status: not started. Commit: none.
+  - Status: done. Commit: pending.
 
 - [ ] **T4 — Phase 1: 50-Prompt Comprehensive Validation (All Contexts & Lengths).**
   - Files: `spec/splash-expert-cache-large-scale-99/tools/audit_large_scale_acceptance.rb`, `spec/splash-expert-cache-large-scale-99/evidence/phase1_results.md`.

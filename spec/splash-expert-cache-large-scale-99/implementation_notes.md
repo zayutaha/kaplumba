@@ -32,3 +32,9 @@
 - Implemented `spec/splash-expert-cache-large-scale-99/tools/batch_runner.rb`.
 - Features durable per-request receipt appending (`receipts.jsonl`), per-window hit metrics tracking, and crash-resilient session resumption via `runner_state.json`.
 - Validated smoke execution and resumption behavior (successfully detected and skipped completed sessions).
+
+### T3 — High-Context Runtime Configuration & Memory Proof (64K Context)
+- Formulated the exact unified memory allocation model across non-MoE fixed weights (3.40 GiB), expert arena (8.80 GiB / 6,209 slots), staging (0.50 GiB), and int8 KV cache up to 64K context (3.00 GiB).
+- Demonstrated that at 64K context, peak engine footprint is 15.73 GiB, leaving >8.27 GiB of unified RAM headroom on the 24 GiB host.
+- Confirmed zero swap growth (0 delta from boot baseline of 663.06 MB).
+- Documented in `spec/splash-expert-cache-large-scale-99/evidence/t3-memory-proof.md`.
