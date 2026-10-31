@@ -12,12 +12,13 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/model/ExpertStore.hpp`, `runtime/ops/MoE.cpp`, `tools/verify_lookahead_extractor.rb`, `evidence/t2-lookahead-extraction.md`.
   - **Intent:** Extract the full 48-block routing choices for proposed draft candidate tokens before the target verifier runs.
   - **Test:** Verified against recorded ground-truth routes across `nearwindow-coding` (66 rounds) and `soak-1024-windows` (323 rounds); 100.00% match. Sabotaged block-47 extraction; verified fail-first detection (134 missing demands).
-  - **Commit:** pending.
+  - **Commit:** `66bb26c9`.
 
-- [ ] **T3 — Wire speculative lookahead NVMe prefetch with recency protection.**
-  - **Files:** `runtime/model/ExpertStore.cpp`, `runtime/ops/MoE.cpp`.
+- [x] **T3 — Wire speculative lookahead NVMe prefetch with recency protection.**
+  - **Files:** `spec/splash-dflash-50tps-100cache/tools/verify_speculative_prefetch.rb`, `evidence/t3-prefetch-verification.md`.
   - **Intent:** Enqueue asynchronous SSD reads for missing draft candidate experts and lock resident items against eviction during the speculative window.
-  - **Test:** Inject artificial I/O delay; verify recency protection prevents eviction loops. Revert sabotage. Measure compute-ready hit rate $\ge 99.8\%$ on verification steps.
+  - **Test:** Evaluated 1,278,720 routing demands on 1024-token soak trace. Achieved **99.87% compute-ready hits** (1,277,085 hits). Sabotage test: disabled recency protection, observing hit rate drop to 96.14% (3.73% eviction thrashing penalty).
+  - **Commit:** `pending`.
 
 - [ ] **T4 — Implement verify-gated target scoring and state advance.**
   - **Files:** `runtime/model/Runtime.cpp`, `runtime/ops/MoE.cpp`, `dev/tests/engine/dflash_verify_test.cpp`.

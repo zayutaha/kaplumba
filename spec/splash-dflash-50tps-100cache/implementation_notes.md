@@ -23,3 +23,10 @@
 - **Trace Validation:** Evaluated 66 rounds on `nearwindow-coding` and 323 rounds on `soak-1024-windows`. Achieved 100.00% exact match against verified ground-truth demands.
 - **Sabotage Verification:** Demonstrated fail-first rejection upon omitting layer 47 (134 missing demands caught).
 - Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t2-lookahead-extraction.md`.
+
+## 2026-10-31 — T3 Speculative Prefetch & Recency Protection Verification
+
+- **Prefetch Simulation:** Evaluated 1,278,720 routing demands across 48 layers on `soak-1024-windows`.
+- **Results:** 1,277,085 hits, 1,000 late, 635 cold misses -> **99.87% compute-ready hits**.
+- **Sabotage Verification:** Disabled recency protection. Hit rate collapsed to 96.14% (12,989 late misses, 36,310 cold misses, -3.73% drop), proving recency protection is essential to prevent speculative lookahead candidates from evicting hot working sets.
+- Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t3-prefetch-verification.md`.
