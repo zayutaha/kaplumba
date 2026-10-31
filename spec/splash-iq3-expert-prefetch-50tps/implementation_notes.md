@@ -9,3 +9,24 @@
 - Source inspection found IQ3_S format definitions, embedding/repack and linear kernels in the current dirty Splash worktree (`runtime/model/GgufFile.hpp`, `runtime/metal/abi/QuantFormat.h`, `runtime/metal/kernels/common/quant_formats.h`), but this does not establish that every format or this complete mixed checkpoint loads or runs correctly.
 - Earlier IQ2_XS screen rates and simulator-based 99-100% claims do not establish IQ3_S behavior. Existing Splash worktree `/private/tmp/splash-t3b1-worktree` contains pre-existing user-owned uncommitted work; do not stage or overwrite it wholesale.
 - The user requested predictive expert prefetch using DFlash proposal features and recent route history. Actual target routes remain authoritative and demand fallback is mandatory. Current target-only/verify parity and IQ3_S/DFlash compatibility remain unproven for this checkpoint.
+
+## 2026-11-01 - T0 Artifact verification and split layout
+
+- Both IQ3_S shards verified by exact byte size and SHA-256 against Hugging Face metadata:
+  - Shard 1: `/Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf`
+    - Bytes: 54,817,524,224
+    - SHA-256: `4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3`
+  - Shard 2: `/Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf`
+    - Bytes: 28,800,138,432
+    - Hard-linked to verified existing ngram shard `/Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00002-of-00002.gguf`
+    - SHA-256: `316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113`
+- Created target split directory `/private/tmp/kaplumba-splash-ggufs/iq3/` containing symlinks to both shards.
+- Built clean Python 3.12 `.venv` in `/private/tmp/splash-t3b1-worktree` with pinned `requirements.txt` (including `tokenizers==0.22.2`, `transformers==5.15.1`).
+- Linked engine build directory (`/private/tmp/splash-t3b1-build` -> `/private/tmp/splash-t3b1-worktree/build`).
+- Executed native `install.local.prepare_local_model` for the IQ3_S target with the installed DFlash2 draft (`/Users/zayaantaha/.kaplumba/models/incoai/Qwen3.8-Flash-Next-DFlash2`).
+  - Passed `model-check gguf none|gguf` compatibility inspection.
+  - Derived metadata hash: `03f17ed58a17392440c610825ea3f6ece1cb0a78f5f82152417c19a56b47a2f3`.
+  - Constructed immutable resolved model layout at:
+    `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3`
+  - Resolved `model.json` SHA-256: `df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3`.
+
