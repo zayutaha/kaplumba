@@ -9,4 +9,13 @@
 - `/private/tmp/splash-t10a-slot-trace` and `/private/tmp/splash-t10c-buffer-build/splash` existed at draft time; the integration note identifies them but provenance and current deployment have not been verified. These paths are ephemeral. No model run, profiler measurement, or speed claim was performed for this spec.
 - User's 15 tok/s was attributed to the cache test; that runner hardcodes 70 ms/token, so it is not a measured live baseline.
 - The recorded Splash checkout was dirty at draft time: modified runtime, predictor, MoE and test files plus untracked research files. `git -C /private/tmp/splash-t10a-slot-trace status --short` shows the full list. Its HEAD `f281612` alone does not identify the binary's source; capture a full diff and untracked-file hashes before treating it as reproducible.
-- User requested an explicit implementation-value gate: compare measured end-to-end gains against noise and engineering/maintenance costs, assess combined feasibility against 30 tok/s, and recommend further experiments or rejection when evidence is insufficient. No live performance measurements have yet been made.
+## 2026-10-31 — T1 Runtime Identity and Prior Evidence Audit
+
+- **Binary Provenance:** Confirmed `/private/tmp/splash-t10c-buffer-build/splash` matches `/private/tmp/splash-t10a-slot-trace/build/splash` with SHA-256 `a9927d297518e7e298bcbfcac296924df82bfff9688597e2ea12620c1eb3e394` (3,992,360 bytes).
+- **Source Revision:** Checkout `/private/tmp/splash-t10a-slot-trace` at HEAD `f281612e09e00b587dc8f4693b20e4867c26c956` (`model/ExpertStore: recency protection for candidate admissions`). Working tree has 17 tracked modified files and 11 untracked research tools.
+- **Model Identity:** Target `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS` resolved at `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511` (12.65 GB target weights, 8.8 GiB expert cache arena).
+- **Prior Evidence Audit:**
+  - `spec/splash-expert-cache-predictor-99/`: Established live baseline of 15.53 tok/s (75.16% hits) and oracle clairvoyant run of 15.24 tok/s (100% hits). Confirmed decode speed is compute/bandwidth bound (~65 ms/tok), not I/O bound.
+  - `spec/splash-expert-cache-99-research/` & `spec/splash-expert-cache-large-scale-99/`: Audited that the 99.44%-100.0% hit rates were software simulations based on 1-token oracle route lookahead.
+- **Gap to 30 tok/s:** Moving from ~15 tok/s (65 ms/tok) to 30 tok/s (33.33 ms/tok) requires cutting per-token decode latency by ~32–42 ms (-50%) without speculative decoding, DFlash, or MTP.
+- Detailed audit artifact: `spec/splash-pure-decode-30tps-research/evidence/t1-runtime-audit.md`.
