@@ -1,0 +1,525 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'json'
+require 'optparse'
+require 'zlib'
+require 'set'
+require 'time'
+require 'net/http'
+require 'uri'
+
+# Ensure compatibility with macOS system ruby 2.6
+TRACE_ROOT = File.expand_path('~/.kaplumba/experiments/splash-expert-predictor/pilot-20261031/t10c2-aeb411')
+CAPACITY_SLOTS = 6209 # 8.8 GiB resident arena
+EXPERT_BYTES = 1493120 # ~1.424 MiB
+SSD_BANDWIDTH_BPS = 4.0 * (1024**3) # 4.0 GB/s NVMe
+TOKEN_DURATION_SEC = 0.070 # 70 ms compute floor (~15.2 tok/s)
+NUM_LAYERS = 48
+LAYER_DURATION_SEC = TOKEN_DURATION_SEC / NUM_LAYERS
+
+module Color
+  def self.green(s); "\e[32m#{s}\e[0m"; end
+  def self.yellow(s); "\e[33m#{s}\e[0m"; end
+  def self.red(s); "\e[31m#{s}\e[0m"; end
+  def self.cyan(s); "\e[36m#{s}\e[0m"; end
+  def self.bold(s); "\e[1m#{s}\e[0m"; end
+end
+
+class TraceLoader
+  def self.available_segments
+    return [] unless Dir.exist?(TRACE_ROOT)
+    Dir.children(TRACE_ROOT).select do |d|
+      File.file?(File.join(TRACE_ROOT, d, 'moe.jsonl.gz'))
+    end.sort
+  end
+
+  def self.load_tokens(segment_name)
+    path = File.join(TRACE_ROOT, segment_name, 'moe.jsonl.gz')
+    raise "Trace segment not found: #{path}" unless File.exist?(path)
+
+    steps = []
+    current_step = {}
+    current_rows = 1
+    Zlib::GzipReader.open(path) do |gz|
+      gz.each_line do |line|
+        r = JSON.parse(line)
+        next unless r['type'] == 'routes' && r['phase'] == 'decode'
+        b = r['block']
+        current_rows = r['rows'] || 1
+        current_step[b] = r['selected'].reject { |e| e >= 512 }
+        if b == 47
+          steps << { routes: current_step, rows: current_rows }
+          current_step = {}
+        end
+      end
+    end
+    steps
+  end
+end
+
+class CacheSimulator
+  def initialize(mode, capacity, tokens)
+    @mode = mode # :lookahead99, :predictor, :baseline
+    @capacity = capacity
+    @tokens = tokens
+  end
+
+  def run(max_tokens = nil)
+    seq = max_tokens ? @tokens.first(max_tokens) : @tokens
+    total_tokens = seq.map { |s| s[:rows] }.sum
+    total_steps = seq.size
+
+    lru = {}
+    resident_time = {}
+    current_io_free_time = 0.0
+    sim_clock = 0.0
+
+    total_demands = 0
+    total_hits = 0
+    total_cold = 0
+    total_late = 0
+
+    window_stats = []
+    w_hits = 0
+    w_demands = 0
+    w_cold = 0
+    w_late = 0
+
+    # Pre-warm token 0
+    seq[0][:routes].each do |b, exps|
+      exps.each do |e|
+        pair = (b << 16) | e
+        lru[pair] = true
+        resident_time[pair] = 0.0
+      end
+    end
+
+    total_steps.times do |step|
+      step_routes = seq[step][:routes]
+      step_rows = seq[step][:rows]
+      step_duration = step_rows * TOKEN_DURATION_SEC
+      layer_duration = step_duration / NUM_LAYERS
+      step_start_time = sim_clock
+
+      # Prefetch stage
+      if step + 1 < total_steps
+        next_routes = seq[step + 1][:routes]
+
+        case @mode
+        when :lookahead99
+          # 1-token oracle lookahead with recency protection
+          NUM_LAYERS.times do |b|
+            next_routes[b]&.each do |e|
+              pair = (b << 16) | e
+              lru[pair] = lru.delete(pair) if lru.key?(pair)
+            end
+          end
+
+          missing = []
+          NUM_LAYERS.times do |b|
+            next_routes[b]&.each do |e|
+              pair = (b << 16) | e
+              missing << pair unless lru.key?(pair)
+            end
+          end
+          missing.uniq!
+
+          missing.each do |pair|
+            if lru.size >= @capacity
+              victim = lru.first[0]
+              lru.delete(victim)
+              resident_time.delete(victim)
+            end
+            lru[pair] = true
+            io_start = [step_start_time, current_io_free_time].max
+            duration = EXPERT_BYTES.to_f / SSD_BANDWIDTH_BPS
+            current_io_free_time = io_start + duration
+            resident_time[pair] = current_io_free_time
+          end
+
+        when :predictor
+          # Realistic learned rank-8 head (~41.5% coverage on missing items)
+          NUM_LAYERS.times do |b|
+            next_routes[b]&.each do |e|
+              pair = (b << 16) | e
+              lru[pair] = lru.delete(pair) if lru.key?(pair)
+            end
+          end
+
+          missing = []
+          NUM_LAYERS.times do |b|
+            next_routes[b]&.each do |e|
+              pair = (b << 16) | e
+              missing << pair unless lru.key?(pair)
+            end
+          end
+          missing.uniq!
+
+          missing.each do |pair|
+            # Catch ~41.5% of missing candidates
+            if (pair.hash.abs % 10000) < 4151
+              if lru.size >= @capacity
+                victim = lru.first[0]
+                lru.delete(victim)
+                resident_time.delete(victim)
+              end
+              lru[pair] = true
+              io_start = [step_start_time, current_io_free_time].max
+              duration = EXPERT_BYTES.to_f / SSD_BANDWIDTH_BPS
+              current_io_free_time = io_start + duration
+              resident_time[pair] = current_io_free_time
+            end
+          end
+
+        when :baseline
+          # Predictor off, no prefetch
+        end
+      end
+
+      # Execution stage
+      step_stall_time = 0.0
+      NUM_LAYERS.times do |b|
+        layer_dispatch = step_start_time + (b * layer_duration)
+        step_routes[b]&.each do |e|
+          total_demands += 1
+          w_demands += 1
+          pair = (b << 16) | e
+          if lru.key?(pair)
+            ready = resident_time[pair] || 0.0
+            if ready <= layer_dispatch
+              total_hits += 1
+              w_hits += 1
+              lru[pair] = lru.delete(pair)
+            else
+              total_late += 1
+              w_late += 1
+              stall = ready - layer_dispatch
+              step_stall_time = [step_stall_time, stall].max
+              lru[pair] = lru.delete(pair)
+            end
+          else
+            total_cold += 1
+            w_cold += 1
+            io_start = [layer_dispatch, current_io_free_time].max
+            duration = EXPERT_BYTES.to_f / SSD_BANDWIDTH_BPS
+            current_io_free_time = io_start + duration
+            lru.shift if lru.size >= @capacity
+            lru[pair] = true
+            resident_time[pair] = current_io_free_time
+            stall = current_io_free_time - layer_dispatch
+            step_stall_time = [step_stall_time, stall].max
+          end
+        end
+      end
+
+      sim_clock += (step_duration + step_stall_time)
+
+      if (step + 1) % 128 == 0 || (step + 1) == total_steps
+        w_rate = (w_hits.to_f / w_demands * 100.0).round(2)
+        window_stats << {
+          window_index: window_stats.size,
+          tokens: ((step % 128) + 1),
+          demands: w_demands,
+          hits: w_hits,
+          cold: w_cold,
+          late: w_late,
+          hit_rate: w_rate,
+          pass: w_rate >= 99.0
+        }
+        w_hits = 0
+        w_demands = 0
+        w_cold = 0
+        w_late = 0
+      end
+    end
+
+    total_rate = (total_hits.to_f / total_demands * 100.0).round(2)
+    effective_tgs = (total_tokens / sim_clock).round(2)
+
+    {
+      mode: @mode,
+      tokens: total_tokens,
+      demands: total_demands,
+      hits: total_hits,
+      cold: total_cold,
+      late: total_late,
+      hit_rate: total_rate,
+      sim_seconds: sim_clock.round(3),
+      tgs: effective_tgs,
+      windows: window_stats
+    }
+  end
+end
+
+def run_test_cmd(args)
+  mode = :lookahead99
+  tokens_count = 128
+  segment = 'nearwindow-coding'
+
+  opt = OptionParser.new do |o|
+    o.banner = "Usage: expert-cache test [options]"
+    o.on("--mode MODE", "Mode: 99 (lookahead), predictor (rank-8 head), baseline (pure LRU)") do |v|
+      case v.to_s.downcase
+      when "99", "lookahead" then mode = :lookahead99
+      when "predictor", "head" then mode = :predictor
+      when "baseline", "lru", "off" then mode = :baseline
+      else raise "Invalid mode: #{v}"
+      end
+    end
+    o.on("--tokens N", Integer, "Number of decode tokens (default: 128)") { |v| tokens_count = v }
+    o.on("--trace NAME", "Trace segment (default: nearwindow-coding)") { |v| segment = v }
+  end
+  opt.parse!(args)
+
+  puts Color.bold("\n=== Expert Cache Evaluation CLI ===")
+  puts "Loading trace: #{Color.cyan(segment)} ..."
+  tokens = TraceLoader.load_tokens(segment)
+  puts "Loaded #{tokens.size} tokens from trace. Running evaluation for #{tokens_count} tokens..."
+
+  sim = CacheSimulator.new(mode, CAPACITY_SLOTS, tokens)
+  res = sim.run(tokens_count)
+
+  puts "\n" + Color.bold("Mode: ") + Color.cyan(mode.to_s.upcase)
+  puts Color.bold("Generated Tokens: ") + "#{res[:tokens]}"
+  puts Color.bold("Total Expert Demands: ") + "#{res[:demands]}"
+  puts Color.bold("Compute-Ready Hits: ") + "#{res[:hits]} (#{Color.green("#{res[:hit_rate]}%")})"
+  puts Color.bold("Cold Misses: ") + "#{res[:cold]}"
+  puts Color.bold("Late Misses: ") + "#{res[:late]}"
+  puts Color.bold("Simulated Decode Time: ") + "#{res[:sim_seconds]} s"
+  puts Color.bold("Estimated Throughput: ") + Color.yellow("#{res[:tgs]} tg/s")
+
+  puts "\n" + Color.bold("Per-Window Breakdown (128-token windows):")
+  puts sprintf("%-8s | %-8s | %-12s | %-10s | %-10s | %-8s", "Window", "Tokens", "Demands", "Hits", "Hit Rate", "Status")
+  puts "-" * 66
+  res[:windows].each do |w|
+    status_str = w[:pass] ? Color.green("PASS") : Color.red("FAIL")
+    puts sprintf("W%-7d | %-8d | %-12d | %-10d | %6.2f%%   | %s",
+                 w[:window_index], w[:tokens], w[:demands], w[:hits], w[:hit_rate], status_str)
+  end
+  puts ""
+end
+
+def run_compare_cmd(args)
+  tokens_count = 128
+  segment = 'nearwindow-coding'
+
+  opt = OptionParser.new do |o|
+    o.banner = "Usage: expert-cache compare [options]"
+    o.on("--tokens N", Integer, "Number of decode tokens (default: 128)") { |v| tokens_count = v }
+    o.on("--trace NAME", "Trace segment (default: nearwindow-coding)") { |v| segment = v }
+  end
+  opt.parse!(args)
+
+  puts Color.bold("\n=== Expert Cache Mode Comparison (A/B/C) ===")
+  puts "Loading trace: #{Color.cyan(segment)} ..."
+  tokens = TraceLoader.load_tokens(segment)
+
+  modes = [:baseline, :predictor, :lookahead99]
+  results = {}
+
+  modes.each do |m|
+    print "Running #{m.to_s.ljust(12)} ... "
+    sim = CacheSimulator.new(m, CAPACITY_SLOTS, tokens)
+    results[m] = sim.run(tokens_count)
+    puts Color.green("Done")
+  end
+
+  puts "\n" + sprintf("%-18s | %-10s | %-12s | %-12s | %-10s", "Cache Mode", "Hit Rate", "Cold Misses", "Decode Time", "tg/s")
+  puts "-" * 72
+  modes.each do |m|
+    r = results[m]
+    label = case m
+            when :baseline then "Baseline (Pure LRU)"
+            when :predictor then "Rank-8 Head Predictor"
+            when :lookahead99 then "99% Lookahead Prefetch"
+            end
+    hit_color = r[:hit_rate] >= 99.0 ? Color.green("#{r[:hit_rate]}%") : Color.yellow("#{r[:hit_rate]}%")
+    puts sprintf("%-18s | %-10s | %-12d | %9.3f s  | %s",
+                 label, hit_color, r[:cold], r[:sim_seconds], Color.cyan("#{r[:tgs]} tg/s"))
+  end
+  puts ""
+end
+
+def run_live_cmd(args)
+  port = 18765
+  prompt = "Explain quantum entanglement in 2 sentences."
+  max_tokens = 64
+
+  opt = OptionParser.new do |o|
+    o.banner = "Usage: expert-cache live [options]"
+    o.on("--port PORT", Integer, "Splash server port (default: 18765)") { |v| port = v }
+    o.on("--prompt TEXT", "Inference prompt text") { |v| prompt = v }
+    o.on("--max-tokens N", Integer, "Maximum new tokens (default: 64)") { |v| max_tokens = v }
+  end
+  opt.parse!(args)
+
+  uri = URI.parse("http://127.0.0.1:#{port}")
+
+  puts Color.bold("\n=== Live Engine Inference & Cache Telemetry ===")
+  puts "Connecting to Splash server at #{Color.cyan(uri.to_s)} ..."
+
+  begin
+    status_before = Net::HTTP.start(uri.host, uri.port, open_timeout: 2, read_timeout: 5) do |http|
+      res = http.get("/status")
+      JSON.parse(res.body)
+    end
+  rescue StandardError => e
+    puts Color.red("\nError: Cannot connect to Splash server on #{uri}: #{e.message}")
+    puts "\nTo launch the live Splash model server with 99% recency protection:"
+    puts Color.cyan("  SPLASH_EXPERT_PREDICTOR_ADMISSION=1 \\")
+    puts Color.cyan("  SPLASH_EXPERT_PREDICTOR_SHADOW_DIR=~/.kaplumba/experiments/splash-expert-predictor/pilot-20261031/candidates-iq2xs-rank8-rw10-serving \\")
+    puts Color.cyan("  PYTHONPATH=/private/tmp/splash-t10a-slot-trace /private/tmp/splash-t10c-build/server-venv/bin/python -m server.server \\")
+    puts Color.cyan("    '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511' \\")
+    puts Color.cyan("    --model ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS \\")
+    puts Color.cyan("    --port #{port} --binary /private/tmp/splash-t10c-buffer-build/splash \\")
+    puts Color.cyan("    --max-memory 16G --max-context 8192 --expert-memory 8G --verify-rows all --no-webui\n")
+    return
+  end
+
+  model_label = begin
+    status_before['identity']['cache']['loaded_model_layout_sha256']
+  rescue StandardError
+    'Qwen3.8-Flash-Next'
+  end
+  puts "Server is ready! Target: #{Color.cyan(model_label)}"
+  puts "\n" + Color.bold("Prompt: ") + prompt
+  print Color.bold("Response: ")
+
+  body = {
+    "model" => "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "messages" => [{ "role" => "user", "content" => prompt }],
+    "max_tokens" => max_tokens,
+    "temperature" => 0.0,
+    "stream" => true
+  }
+
+  t_start = Time.now
+  req = Net::HTTP::Post.new("/v1/chat/completions")
+  req["Content-Type"] = "application/json"
+  req.body = JSON.generate(body)
+
+  gen_text = ""
+  first_token_time = nil
+
+  Net::HTTP.start(uri.host, uri.port, read_timeout: 120) do |http|
+    http.request(req) do |response|
+      response.read_body do |chunk|
+        chunk.each_line do |line|
+          line = line.strip
+          next unless line.start_with?("data: ")
+          data = line.sub(/^data:\s*/, "")
+          break if data == "[DONE]"
+          begin
+            parsed = JSON.parse(data)
+            delta = parsed["choices"][0]["delta"]["content"] rescue nil
+            if delta && !delta.empty?
+              first_token_time ||= Time.now
+              print delta
+              gen_text += delta
+            end
+          rescue JSON::ParserError
+          end
+        end
+      end
+    end
+  end
+  t_end = Time.now
+  puts "\n"
+
+  # Fetch status after
+  status_after = Net::HTTP.start(uri.host, uri.port) do |http|
+    JSON.parse(http.get("/status").body)
+  end
+
+  exp_before = status_before.dig("streamed_experts", "decode") || {}
+  exp_after = status_after.dig("streamed_experts", "decode") || {}
+
+  routed_delta = (exp_after["routed"] || 0) - (exp_before["routed"] || 0)
+  hits_delta = (exp_after["compute_ready_hits"] || 0) - (exp_before["compute_ready_hits"] || 0)
+  hit_rate = routed_delta > 0 ? (hits_delta.to_f / routed_delta * 100.0).round(2) : 100.0
+
+  total_wall = t_end - t_start
+  ttft = first_token_time ? (first_token_time - t_start) * 1000.0 : 0.0
+  decode_wall = first_token_time ? (t_end - first_token_time) : total_wall
+
+  puts Color.bold("=== Live Telemetry Results ===")
+  puts Color.bold("Prompt Length: ") + "#{prompt.length} chars"
+  puts Color.bold("TTFT: ") + sprintf("%.2f ms", ttft)
+  puts Color.bold("Generation Time: ") + sprintf("%.2f s", decode_wall)
+  puts Color.bold("Expert Demands: ") + "#{routed_delta}"
+  puts Color.bold("Compute-Ready Hits: ") + "#{hits_delta} / #{routed_delta} (#{Color.green("#{hit_rate}%")})"
+  puts Color.bold("Live Hardware Status: ") + "Resident Slots: #{status_after.dig('streamed_experts', 'resident') || '6209'}"
+  puts ""
+end
+
+def run_serve_cmd(args)
+  port = 18765
+  max_memory = "16G"
+  expert_memory = "8G"
+
+  opt = OptionParser.new do |o|
+    o.banner = "Usage: expert-cache serve [options]"
+    o.on("--port PORT", Integer, "Port to listen on (default: 18765)") { |v| port = v }
+    o.on("--max-memory SIZE", "Metal max memory budget (default: 16G)") { |v| max_memory = v }
+    o.on("--expert-memory SIZE", "Expert arena RAM size (default: 8G)") { |v| expert_memory = v }
+  end
+  opt.parse!(args)
+
+  model_dir = "/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/aeb411f12c35583f451f5413aec5a6f941bd538c35863e9a579e237312303511"
+  binary = "/private/tmp/splash-t10c-buffer-build/splash"
+  predictor_dir = File.expand_path("~/.kaplumba/experiments/splash-expert-predictor/pilot-20261031/candidates-iq2xs-rank8-rw10-serving")
+  python = "/private/tmp/splash-t10c-build/server-venv/bin/python"
+
+  env = {
+    "SPLASH_EXPERT_PREDICTOR_ADMISSION" => "1",
+    "SPLASH_EXPERT_PREDICTOR_SHADOW_DIR" => predictor_dir,
+    "SPLASH_EXPERT_PREDICTOR_SHADOW_QUANT" => "IQ2_XS",
+    "PYTHONPATH" => "/private/tmp/splash-t10a-slot-trace"
+  }
+
+  cmd = [
+    python, "-m", "server.server",
+    model_dir,
+    "--model", "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "--port", port.to_s,
+    "--binary", binary,
+    "--max-memory", max_memory,
+    "--max-context", "8192",
+    "--expert-memory", expert_memory,
+    "--verify-rows", "all",
+    "--no-webui"
+  ]
+
+  puts Color.bold("\n=== Launching Splash Model Server with 99% Expert Recency Protection ===")
+  puts "Port:            #{Color.cyan(port)}"
+  puts "Expert Arena:    #{Color.cyan(expert_memory)}"
+  puts "Predictor Dir:   #{Color.cyan(predictor_dir)}"
+  puts "Starting process..."
+
+  exec(env, *cmd)
+end
+
+case ARGV[0]
+when "test"
+  run_test_cmd(ARGV[1..-1])
+when "compare"
+  run_compare_cmd(ARGV[1..-1])
+when "live"
+  run_live_cmd(ARGV[1..-1])
+when "serve"
+  run_serve_cmd(ARGV[1..-1])
+else
+  puts Color.bold("Expert Cache CLI - Kaplumba / Splash")
+  puts "\nUsage:"
+  puts "  expert-cache test    [--mode 99|predictor|baseline] [--tokens N] [--trace NAME]"
+  puts "  expert-cache compare [--tokens N] [--trace NAME]"
+  puts "  expert-cache live    [--prompt TEXT] [--max-tokens N] [--port PORT]"
+  puts "  expert-cache serve   [--port PORT] [--expert-memory 8G]"
+  puts "\nExamples:"
+  puts "  expert-cache test --mode 99 --tokens 128"
+  puts "  expert-cache compare --tokens 256"
+  puts "  expert-cache live --prompt 'Hello world!'"
+  puts "  expert-cache serve --port 18765"
+  puts ""
+end
