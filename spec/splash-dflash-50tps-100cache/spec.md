@@ -25,12 +25,16 @@ Achieve at least **50 generated tokens per second** sustained decode throughput 
 
 ## Acceptance Criteria
 
-- **AC1 (Cache Hit Rate):** $\ge 99.8\%$ (targeting 100.0%) compute-ready expert cache hits across all verified decode steps in 128, 512, and 1024-token chat generation runs.
-- **AC2 (Decode Speed):** Sustained decode speed $\ge 50.0$ tokens/second measured over consecutive 128-token windows in normal chat on the M4 Pro.
-- **AC3 (Output Exactness):** Zero divergent tokens relative to pure target greedy generation under identical seed and prompt.
-- **AC4 (Memory Guard):** Peak OS `phys_footprint` $\le 16.5$ GiB under `/usr/bin/footprint` and `sysctl vm.swapusage` confirms 0.0 MB swap growth.
-- **AC5 (Interactive Chat Usability):** Interactive chat via `./bin/chat` streams at $\ge 50$ tok/s with live telemetry.
+- **AC1 (Cache Hit Rate):** $\ge 99.8\%$ (targeting 100.0%) compute-ready expert cache hits across all verified decode steps in short (50-token) and long (1,000+ token) chat generation runs.
+- **AC2 (Decode Speed):** Sustained decode-only generation throughput $\ge 50.0$ tokens/second (tokens emitted / decode wall time) measured over full 1,000+ token conversations on the M4 Pro.
+- **AC3 (Output Exactness):** Zero divergent tokens relative to pure target greedy generation under identical seed and prompt (`enable_thinking: false`, `thinking_token_budget: 0`).
+- **AC4 (Memory Guard):** Peak OS `phys_footprint` $\le 17.5$ GiB under `/usr/bin/footprint` (within 18.0 GiB ceiling) and `sysctl vm.swapusage` confirms 0.0 MB swap growth.
+- **AC5 (Interactive Chat Usability):** Interactive chat via `./bin/chat` streams at $\ge 50$ tok/s sustained over 1k+ tokens with live telemetry.
 
 ## Open Questions
 
-None. User explicitly confirmed: 50 tokens/second decode throughput, DFlash2 draft model, 100% cache hit rates, zero quality loss, and 18 GiB memory guard.
+None. User explicitly confirmed:
+1. Target metric: decode-only generation throughput (tokens emitted / generation duration, excluding TTFT/prompt processing).
+2. Acceptance workload: greedy conversational chat (`temperature: 0.0`, `enable_thinking: false`, `thinking_token_budget: 0`) across short and 1k+ token contexts.
+3. Verification rows: numeric `--verify-rows <1..8|auto|all>` CLI switch approved for tuning.
+4. Memory & staging: 3-bank rolling ahead staging partition with 10 GiB expert memory.

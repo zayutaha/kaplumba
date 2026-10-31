@@ -67,3 +67,23 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Intent:** Determine mathematical trade-offs between draft length $K$, acceptance rate $\alpha$, and verification batch efficiency in Metal GEMMs; provide optimal sampling configuration for pure chat.
   - **Test:** Derived emission rate formulas across $K=1 \dots 7$; proved $K=7$ adds only 8.8% tokens over $K=3$ at 54.4% acceptance; recommended 43.5 ms cycle budget and dynamic emitted-token optimization.
   - **Commit:** `cea046f3`.
+
+- [ ] **T12 — Implement 3-bank rolling ahead expert prefetch pipeline.**
+  - **Files:** `/private/tmp/splash-t10a-slot-trace/runtime/model/ExpertStore.hpp`, `/private/tmp/splash-t10a-slot-trace/runtime/model/ExpertStore.cpp`.
+  - **Intent:** Implement 3-bank ahead scheduling (`AheadBatchData`, `BankState`, staging places `[0,96)` demand, `[96,128)`, `[128,160)`, `[160,192)` ahead banks), delayed arena lease reservation, and request-scoped temporal history for $B+2$ and $B+3$.
+  - **Test:** Run `expert-candidate-rollback`, `expert-candidate-selector`, `expert-predictor` test binaries; verify 0 memory leaks, 0 races in immutable reader tasks, and fail-first sabotage.
+
+- [ ] **T13 — Add numeric `--verify-rows` switch for target verification row tuning.**
+  - **Files:** `/private/tmp/splash-t10a-slot-trace/runtime/engine/NativeArguments.cpp`, `/private/tmp/splash-t10a-slot-trace/runtime/engine/NativeArguments.hpp`, `/private/tmp/splash-t10a-slot-trace/server/serve_options.py`.
+  - **Intent:** Support `--verify-rows <1..8|auto|all>` to evaluate physical verification row scaling on MoE targets.
+  - **Test:** Run `native-arguments` unit test; test `--verify-rows 4`, `--verify-rows auto`, `--verify-rows all`.
+
+- [ ] **T14 — Build and deploy updated Splash runtime with 10.0 GiB resident expert arena.**
+  - **Files:** `/private/tmp/splash-t10a-slot-trace/Makefile`, `/private/tmp/splash-t10c-buffer-build/splash`.
+  - **Intent:** Compile native C++ engine with `make -C /private/tmp/splash-t10a-slot-trace all -j8`, deploy binary to `/private/tmp/splash-t10c-buffer-build/splash`, and restart server daemon with `--expert-memory 10G`.
+  - **Test:** Server boots cleanly, reports ~6,840 resident expert slots (28% of model), peak memory $\le 17.5$ GiB, 0 bytes swap growth.
+
+- [ ] **T15 — Live M4 Pro conversational chat verification: sustained $\ge 50$ tok/s on decode across short and 1k+ tokens.**
+  - **Files:** `bin/chat`, `spec/splash-dflash-50tps-100cache/evidence/sustained-50tps-receipt.md`.
+  - **Intent:** Benchmark live chat generation with `./bin/chat --no-think` across short (50 tokens) and 1,000+ token conversational queries.
+  - **Test:** Measure decode tg/s, DFlash cycle speed, cache hit rate, and swap usage; confirm sustained decode $\ge 50$ tok/s.
