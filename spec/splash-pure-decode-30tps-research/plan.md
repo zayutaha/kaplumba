@@ -28,6 +28,12 @@ For attribution, collect per-layer/expert read demand, ready hits, misses, late 
 4. **T4 → T5:** rank measured opportunities; test isolated reversible ideas with fail-first correctness and interleaved comparisons. Evaluate combinations, because overlapping savings do not simply add.
 5. **T5 → T6:** write an implementation-ready follow-on plan and honest budget; do not ship the prototypes. If 30 tok/s remains unproven, document the remaining gap and concrete next experiments rather than declaring success or inventing a ceiling.
 
+## Decision gate: is implementation worth it?
+
+For each candidate, compare its interleaved, uninstrumented end-to-end speed against the unchanged live baseline at representative context depths, including long context, and report per-window results, repeatability and A/A noise. Require a repeatable improvement exceeding measured noise, matching seeded tokens and routes, and compliance with memory and swap limits before calling it an implementation candidate. Then estimate engineering effort, code complexity, operational and regression risk, and any effect on prefill and chat responsiveness. Weigh these against absolute milliseconds saved per token and impact on the 30 tok/s target; do not invent a universal percentage cutoff.
+
+Build a combined time budget from measured critical-path effects, not a simple sum of gains from overlapping experiments. Test compatible combinations when practical; otherwise explicitly flag their unverified interaction and the uncertainty of the projection. A recommendation to implement must name the evidence, cost, risks, remaining work and a defensible path to 33.33 ms per token across the required contexts. If the result is too small, noisy, incompatible or expensive, reject or revise the candidate. If a key measurement or interaction is missing, specify the smallest experiment that would change the decision. Do not guarantee that 30 tok/s is achievable without proving it.
+
 Risks include ephemeral source and binary, unverifiable binary provenance, I/O attribution obscured by OS cache, profiling perturbation, temperature and memory variability, cache warmup dependence, long-context attention cost, sampled-output drift and interacting candidates. If artifacts are missing, locate the actual runtime or reconstruct from known source with provenance; if counters are unavailable use controlled tests and label their limitations. Never bypass the guard or report theoretical bandwidth as achieved speed. Changes adopting external kernel ideas require the reference review and attribution in AGENTS.md §7.
 
 ## Requirement → tasks
@@ -41,3 +47,4 @@ Risks include ephemeral source and binary, unverifiable binary provenance, I/O a
 | R5 | T4, T5, T6 |
 | R6 | T2, T5 |
 | R7 | T4, T5, T6 |
+| R8 | T4, T5, T6 |
