@@ -11,6 +11,12 @@
 7. Only if an offline candidate has a credible path to 99%, load it through Splash's existing predictor path. First run in shadow mode; then test candidate admission/prefetch with bounded slot/byte budgets. The target's router and expert computation stay unchanged.
 8. Replay the same fixed-seed held-out workload with the predictor off and on. Compare token IDs, native per-request hit counters, tok/s, and measured `phys_footprint`.
 
+## Feasibility result on the current hardware
+
+- The predictor-off 8 GiB arena has LRU 74.71% weighted hits on the held-out eight-window soak. The exact demand-only perfect-future Belady upper bound is 89.665% weighted and 84.324% in the weakest window, so route-history prediction cannot make the current slot geometry reach 99%.
+- A proportional capacity bisection across five held-out long-context traces found first all-window 99% points at 21.02–28.77 GB of expert arena, before model, KV, and staging memory. A separate 512-slot-grid upper-envelope search considered every pool split under the 8.076 GB arena budget, rounded allocations upward by at most 512 slots per pool, and added 512 KiB for alignment uncertainty. That envelope spent 10.121 GB and still reached only 89.277% in the weakest soak window.
+- `/usr/bin/footprint` sampled the native process at a 7,597-token prompt. At the current 8 GiB arena it peaked at 15,679,098,960 bytes (14.60 GiB), leaving 1,500,770,224 bytes under the 16 GiB process cap. This is less than the optimistic 2.045 GB arena expansion used above. The 99% hit-rate objective is infeasible under the present 24 GB hardware, 16 GiB process cap, and current IQ2_XS route schedule. Predictor integration is gated on a user-approved higher-memory environment.
+
 ## Touchpoints
 
 The current reference implementation is in the Splash scratch checkout `/private/tmp/splash-t10a-slot-trace` (branch `perf/t10a-slot-trace`); its binary is `/private/tmp/splash-t10c-buffer-build/splash`.
@@ -36,7 +42,7 @@ The current reference implementation is in the Splash scratch checkout `/private
 
 - **A high candidate recall may not translate to timely residency.** Measure actual `compute_ready_hits`; distinguish wrong predictions, late reads, admission denials, and eviction conflicts.
 - **Long-context distribution shift.** Add distinct near-window training groups and test separate held-out coding/chat/explanation sessions plus the 1,024-token soak.
-- **Cache-budget pressure.** Sweep candidate counts and byte budgets only within the 8 GiB expert arena and 16 GiB process cap. If needed, improve prediction or prefetch lead time; never skip a routed expert.
+- **Cache-budget pressure.** Perfect-future replacement is only 89.665% weighted / 84.324% weakest-window at the current 8 GiB arena. A conservative upper envelope that grants 2.045 GB more cache still reaches only 89.277% weakest-window. Improving route prediction or prefetch lead time cannot overcome this capacity ceiling; the 99% gate needs a user-approved higher-memory environment. Never skip a routed expert.
 - **Trace perturbation.** Keep bounded raw capture and defer serialization/writes until the request ends; verify captured outputs/state hashes against trace-off runs.
 - **Target output divergence.** Disable admission immediately and treat any token-ID mismatch as a failed acceptance gate; predictions may only prefetch.
 - **Training split leakage.** Split by source group and preserve independent prompt hashes; reject artifacts whose identity or split manifest differs.
