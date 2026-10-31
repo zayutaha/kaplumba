@@ -10,7 +10,7 @@
   - Files: `spec/splash-expert-cache-large-scale-99/tools/generate_large_scale_corpus.rb`, `spec/splash-expert-cache-large-scale-99/evidence/manifest_summary.json`.
   - Intent: Generate a deterministic corpus of 50 to 500 English prompts spanning coding, chat, explanation, unexpected high-entropy data (logs, ASTs, stack traces), variable token generation depths (128, 512, 1K, 2K, 4K), and accumulating multi-turn sessions scaling context up to 64K.
   - Test: Execute generator; verify prompt entropy, token counts, multi-turn accumulation, and manifest validity.
-  - Status: done. Commit: pending.
+  - Status: done. Commit: `65dfe8e5`.
 
 - [ ] **T2 — Durable Persistent Batch Execution & Accounting Harness.**
   - Files: `spec/splash-expert-cache-large-scale-99/tools/batch_runner.rb`, spec notes.
