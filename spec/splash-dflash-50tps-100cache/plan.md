@@ -1,119 +1,58 @@
-# Technical Plan: Splash DFlash 50 tok/s with 100% Expert Cache Hit Rate
+# Technical plan: sustained exact 50 token/s
 
-## Architecture and Data Flow
+## Architecture and data flow
 
-### 1. Speculative Lookahead Loop with 100% Cache Hit Rate
+The existing Splash native engine receives a single chat request, prefills the target, then repeatedly obtains a DFlash2 proposal block, executes target verification, retains the accepted prefix plus the target correction/bonus, advances target state and streams emitted tokens. The target's MoE router selects experts from target hidden states as each layer executes. A predictor may only issue speculative I/O; an unavailable or wrongly predicted expert takes the normal exact demand path. There is no assumption that the full set of future target routes is available before preceding target layers run.
 
 ```text
-       ┌────────────────────────────────────────────────────────┐
-       │             DFlash2 Proposal Generation                │
-       │   Emits K candidate tokens (t_1, ..., t_K) in ~8 ms    │
-       └───────────────────────────┬────────────────────────────┘
-                                   │
-                                   ▼
-       ┌────────────────────────────────────────────────────────┐
-       │             Lookahead Route Extraction                 │
-       │   Computes upcoming expert selections for t_1..t_K     │
-       └───────────────────────────┬────────────────────────────┘
-                                   │
-                                   ▼
-       ┌────────────────────────────────────────────────────────┐
-       │      Asynchronous NVMe Prefetch with Recency Lock      │
-       │  Streams missing experts via 4.0 GB/s SSD DMA into RAM │
-       │  Locks upcoming working set against eviction in arena  │
-       └───────────────────────────┬────────────────────────────┘
-                                   │
-                                   ▼
-       ┌────────────────────────────────────────────────────────┐
-       │             Batched Target Verification (K)            │
-       │  Runs Qwen3.8-Flash-Next across 48 MoE layers          │
-       │  100% COMPUTE-READY HITS (All experts already in RAM)  │
-       │  Accepts M <= K tokens + 1 corrective token            │
-       └───────────────────────────┬────────────────────────────┘
-                                   │
-                                   ▼
-       ┌────────────────────────────────────────────────────────┐
-       │               Token Emission & State Advance           │
-       │  Emits M+1 tokens to user (Streaming at >= 50 tok/s)   │
-       └────────────────────────────────────────────────────────┘
+chat -> template/prefill -> [draft block -> target verify + exact MoE routing
+                             -> accept/correct -> state commit -> emit] ...
+                                   ^           ^
+                        causal ahead reads   native demand fallback
 ```
 
----
+Record a monotonic timestamp and actual model token ID at the engine's emission boundary. For streaming measurements use the first emitted model token as the decode start, then count subsequent emitted token IDs until final emission; use `(N-1)/(t_last-t_first)` for that interval and separately report total N and TTFT. If cycle/buffered emission prevents a valid per-token interval, measure the native generation interval and its exact token count instead, explicitly defining and proving its endpoints. Never derive token IDs or counts from the number of HTTP chunks. For the target-alone parity control use the same template, input IDs, settings, stop rules, and initial state, and compare actual IDs through the same termination boundary. Record startup, warmup and cache state.
 
-## 2. Quantitative Timing Budget for 50 tok/s
+For each cycle collect emitted and accepted counts, the verified row budget, draft and target intervals, I/O queue/read/repack/demand wait, target GPU and host scheduling/idle intervals, and the context length. Do not sum overlapping phases as if they were serial. Derive throughput as `sum(emitted) / complete-cycle wall time`; calculate the required cycle budget as `20 ms * mean emitted tokens per cycle`, using measured position-wise survival rather than the aggregate acceptance fraction. DFlash proposals are generated as a block, not by assuming seven serial draft calls.
 
-To sustain **$\ge 50$ tokens/second**, the average elapsed wall time per emitted token must be:
-$$T_{\text{per token}} \le \frac{1000 \text{ ms}}{50} = \mathbf{20.0 \text{ ms}}$$
+## Touchpoints and sequencing
 
-### Round Latency and Acceptance Analysis
-Under speculative decoding with horizon $K = 4$:
-- Let draft acceptance rate be $\alpha \approx 70\% - 75\%$.
-- Average accepted tokens per round:
-  $$\mathbb{E}[\text{tokens}] = 1 + \sum_{i=1}^{K-1} \alpha^i \approx 1 + 0.75 + 0.56 + 0.42 = \mathbf{2.73 \text{ tokens/round}}$$
-- Target round wall time budget:
-  $$T_{\text{round}} \le 2.73 \times 20.0 \text{ ms} = \mathbf{54.6 \text{ ms}}$$
+1. **Evidence and isolation — T0.** The original Splash checkout is `/private/tmp/splash-t10a-slot-trace`, HEAD `f281612e09e00b587dc8f4693b20e4867c26c956`, with a substantial dirty patch and untracked files. `/private/tmp/splash-50tps-work` is an isolated copy of that tracked patch and untracked files; verify its identity again before use. Record exact status, binary/checkpoint hashes and source patch in evidence without exposing secrets. Its build artifacts must remain independent. Do not claim the old binary corresponds to a source patch unless a reproducible rebuild proves it.
+2. **Measurement and correctness — T1–T3.** Inspect `runtime/model/Runtime.cpp`, `runtime/engine/Status.cpp`, sampling/streaming and existing Ruby harnesses. Add the smallest opt-in native token-ID/cycle trace and Ruby analysis necessary for exact accounting; include actual exit and EOS conditions. Test the real native entry path and sabotage the actual code or measurement it invokes, not an independent simulator. Establish a paired target-alone versus DFlash baseline and repeat with low-overhead telemetry. Existing HTTP output chunks cannot establish per-token timing.
+3. **Logical rows and cost model — T4.** Audit the existing dirty `runtime/engine/NativeArguments.cpp`, `runtime/model/Runtime.cpp`, `runtime/ops/DraftSelector.*`, and `runtime/ops/MoE.cpp` changes; distinguish already present uncommitted work from verified behavior. Compare `auto`, `all`, and valid controlled 1–8 row settings. Report physical tile geometry, row survival, active expert unions, demand bytes, full-cycle wall time, and actual emitted-token speed. Any winner must retain greedy parity; compare deterministic settings against target-alone.
+4. **Causal read-ahead — T5–T7.** Audit `runtime/model/ExpertStore.cpp/.hpp`, `SsdReaders.*`, `runtime/ops/MoE.cpp`, and the existing dirty bank changes before adoption. The candidate pipeline must key work by request/cycle/target/epoch rather than array position, never overwrite a bank while readers or GPU consumers hold it, and deduplicate or promote the same in-flight target when the horizon changes. Reusing one bank per horizon without promotion can retire and reread the same target. Bound demand and ahead places, reserve slots transactionally only at the matching target boundary, track leases and completion, and preserve exact native fallback for failed/late reads. Record useful bytes only after actual routing. Exercise failure, cancellation, reset, prefill, release, and race edges before live A/B.
+5. **Target compute — T8–T10.** Profile actual Splash target kernels and per-layer host/GPU intervals, including physical verify rows, attention/GDN, dense projection, MoE grouping and expert kernels. Measure active expert-union cardinality and weight bytes; compare against measured device bandwidth under comparable traffic. Prototype only the dominant bottleneck: row-aware physical kernels, shared-prefix attention reuse, expert-grouped verification, kernel fusion, or reduced host synchronization. Examine each mechanism's causality and bit-level output impact before adoption. For any Metal kernel read relevant available references first, cite paths/lines, and run interleaved A/B with positive and negative outcomes recorded.
+6. **Assembly and acceptance — T11–T12.** Compose only individually validated wins, repeat target-alone parity and full live benchmark matrix, check cache hits and resource limits, and integrate into `bin/chat` and the WebUI using the verified binary. Commit task-sized changes and maintain evidence and handover continuously. If the design does not meet a gate, retain a clear negative result and continue with the next measurement-driven alternative; do not present an estimated 50 token/s as achieved.
 
-### Component Timing Breakdown per Round:
-1. **DFlash2 Draft Generation ($K=4$):** ~7.5 ms (small 523 MB model, runs in <2 ms per token).
-2. **NVMe Lookahead Prefetch:** Executed asynchronously in parallel with drafting and layer execution (transfers ~15–20 MB of cold experts in ~4–5 ms at 4.0 GB/s, completely hidden behind compute).
-3. **Target Forward & Verification (4 tokens batched):** ~42.0 ms (with 100% cache hits, batched Metal GEMM runs at full GPU bandwidth).
-4. **Sampling & State Rollback:** ~1.5 ms.
-5. **Total Round Time:** $7.5 + 42.0 + 1.5 = \mathbf{51.0 \text{ ms}}$.
-6. **Resulting Throughput:**
-   $$\text{Speed} = \frac{2.73 \text{ tokens}}{0.051 \text{ s}} = \mathbf{53.5 \text{ tokens/second}} \quad (\ge \mathbf{50.0 \text{ tok/s}})$$
+## Experimental gates and alternatives
 
----
+- **Baseline gate:** emitted token IDs, monotonic timing, complete-cycle count, actual binary/model identity, OS footprint, swap, and path-sensitive sabotage are required before ranking optimizations. At least three interleaved repetitions per compared arm, with individual results, median and spread; repeat further only when variance prevents an interpretation.
+- **Cycle feasibility:** compare measured `T_cycle / emitted` with 20 ms. For any proposed change, compute the required improvement from measured values, include all overlapping and sequential costs, and bound an idealized improvement by removing only the measured cost being targeted. A failure of one approach is not proof all exact approaches are impossible.
+- **I/O gate:** measure demand wait on the critical path, useful versus unused prefetched bytes, queue latency, SSD bandwidth under concurrent GPU load, and interference. Keep deeper read-ahead only if it reduces repeated full-cycle wall time or user-visible speed without a correctness/memory regression; 99.8% readiness is an additional acceptance requirement.
+- **Verification gate:** for each logical row budget compare actual emitted tokens/cycle against whole-cycle time; physical dense operations may remain eight rows. A controlled row mode is useful only if it corresponds to the runtime path actually invoked and remains exact.
+- **Compute gate:** use the target's observed active weights, route union and bandwidth, not total checkpoint size, to construct a lower-bound model. Do not infer compute or memory saturation from wall time alone. Keep a kernel change only after direct path-specific correctness, fail-first validation and repeated uninstrumented A/B.
+- **Speculative frontier:** test a faster or higher-acceptance exact-compatible proposal mechanism only after identifying a reproducible target/draft cycle bottleneck. The target and target distribution remain fixed; any proposal modifications must satisfy the exact verifier and measure wasted work on rejected prefixes.
+- **Memory gate:** measure OS `phys_footprint` for each candidate, long prefill and long decode. Account for resident pages, staging, draft and target buffers once each; do not add overlapping mapped weights and arenas as if all were independent allocations. Keep the 18 GiB live guard and zero-swap condition.
 
-## 3. File and Module Touchpoints
+## Risks and fallback behavior
 
-1. **`runtime/model/DraftCheckpoint.cpp` & `DraftCheckpoint.hpp`:**
-   - Loads `Qwen3.8-Flash-Next-DFlash2` (`model.safetensors`, 523,436,032 bytes) from `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/.../draft`.
-   - Validates draft model architecture, hidden dimensions, and attention weights.
-2. **`runtime/model/ExpertStore.cpp` & `ExpertStore.hpp`:**
-   - Implements `prepareCandidatePrefetch` and `publishCandidatePrefetch`.
-   - Hooks into the speculative draft proposal sequence: accepts the drafted token batch, computes routing indices for all 48 blocks, enqueues SSD piece reads, and marks slots with recency protection.
-3. **`runtime/model/Runtime.cpp` & `runtime/ops/MoE.cpp`:**
-   - Manages the speculative round execution graph (`CommandGraph`), pipelining DFlash forward $\rightarrow$ lookahead prefetch dispatch $\rightarrow$ batched target forward $\rightarrow$ token verification.
-4. **`tools/measure_pure_decode.rb` & `bin/expert-cache`:**
-   - Harness updating to measure speculative decode speed (verifying $\ge 50$ tok/s, 100% cache hits, and exact output tokens).
+- Existing dirty code may be incomplete, unsafe, or include unrelated work. Preserve it, identify each change, and use a separate reproducible baseline; never reset the original tree.
+- The Splash launcher uses per-install/per-port locks, which do not establish a machine-wide lock across all possible model runtimes. Verify process ownership directly before a model run and do not start another model process while one exists.
+- `predictorLate` can include unfinished or unused speculative reads; it is not the same as exposed demand wait or a duplicate SSD read. Compare actual route demand and timing.
+- A 100% oracle cache result is not proof of a live causal predictor or higher speed. 99.8% readiness remains a separate acceptance target.
+- GPU completion and reader lifetime must both precede staging reuse; speculative read failures fall back to target demand. Request changes, partial command graphs and cancellation must drain or invalidate stale ownership without double-free or overwrite.
+- The 50 token/s target may be infeasible with the fixed checkpoint and resources. Continue the experiments; report quantitative evidence honestly and do not weaken the acceptance criteria silently.
 
----
-
-## 4. Memory Plan & 18 GiB Ceiling
-
-| Component | Resident Allocation |
-|:---|---:|
-| **Target Model Weights (GSQ / IQ2_XS)** | 12.65 GiB |
-| **DFlash2 Draft Weights** | 0.52 GiB |
-| **Expert Cache Arena (5,629 slots)** | 8.08 GiB (shared in Metal memory) |
-| **KV Cache (int8, 8K context)** | 0.78 GiB |
-| **Staging & Work Buffers** | 0.49 GiB |
-| **Base Engine & Overhead** | 0.54 GiB |
-| **Peak Working Set Footprint** | **~15.2 – 15.8 GiB** |
-| **Hardware Limit (18 GiB Cap)** | **$\ge 2.2$ GiB Headroom (PASS)** |
-
----
-
-## 5. Risks and Fallbacks
-
-1. **Draft Acceptance Rate Variations:**
-   - *Risk:* On high-entropy or unexpected prompts, acceptance rate may drop from 75% to 50%, reducing yield to ~1.8 tokens/round.
-   - *Mitigation:* Adaptive draft horizon ($K$ scales dynamically from 3 to 5 based on recent acceptance history to sustain $\ge 50$ tok/s).
-2. **NVMe Latency Jitter:**
-   - *Risk:* Transient SSD read latency could cause late misses.
-   - *Mitigation:* The 8 GiB arena already holds 5,629 slots (~88% of working set resident). The lookahead only needs to fetch ~10–15 cold experts per round, requiring <5 ms I/O budget.
-
----
-
-## 6. Requirement to Task Mapping
+## Requirement-to-task mapping
 
 | Requirement | Tasks |
-|:---|:---|
-| **R1 (DFlash2 Drafter Integration)** | T1 |
-| **R2 (Lookahead Route Extraction)** | T2 |
-| **R3 (Asynchronous NVMe Lookahead Prefetch)** | T3 |
-| **R4 (Recency Protection & Eviction Safety)** | T3, T4 |
-| **R5 (Exact Verification Engine)** | T4 |
-| **R6 (Sustained 50 tok/s Performance)** | T5 |
-| **R7 (100% Cache Acceptance)** | T5 |
-| **R8 (Interactive CLI & WebUI Integration)** | T6 |
+|---|---|
+| R1 | T0, T2, T11 |
+| R2 | T1–T3, T11 |
+| R3 | T1–T3, T4–T12 |
+| R4 | T2–T3, T5, T8–T10 |
+| R5 | T3–T4, T8–T10 |
+| R6 | T5–T7 |
+| R7 | T5–T7, T11 |
+| R8 | T4–T10 |
+| R9 | T11–T12 |
