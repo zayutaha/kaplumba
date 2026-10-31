@@ -26,6 +26,7 @@ Train and validate a very small, target-specific predictor that prefetches route
 8. Confirm exact token-ID parity with predictor disabled and enabled on every fixed-seed held-out conversation. Verify the predictor has no effect on target routing decisions or selected experts.
 9. Measure actual OS `phys_footprint` under the 16 GiB process cap and record decode tok/s for every window. The cache-hit target is the primary gate; throughput must be reported alongside it.
 10. Use a two-hour initial pilot. Extend collection/training overnight only when held-out candidate and timing results show a credible path to the per-window 99% gate; do not declare success from a proxy metric.
+11. If the learned head misses the target, compute a per-pool Belady upper bound at the exact current slot geometry and the minimum capacity needed for 99%. If that upper bound permits 99%, test small route-history predictors (previous same-layer expert set and smoothed per-layer transitions) on held-out traces before attempting live integration.
 
 ## Acceptance criteria
 

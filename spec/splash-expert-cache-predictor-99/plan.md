@@ -6,9 +6,10 @@
 2. Capture bounded selector router-score rows, actual target route labels, decode-cycle context, and native expert-cache counters. The deferred raw trace path serializes after generation so tracing does not write JSON on the decode hot path.
 3. Join selector rows to the next target block's selected experts (p+1). Enforce identity, row alignment, all 48 blocks, and clean trace footers before training.
 4. Split by source group, not by individual rows. Train per-block rank-4 and rank-8 low-rank SiLU residual heads. Use the trainer's ranking-weight grid (0 and 0.1) and early stopping; normalization is fitted from training rows only.
-5. Evaluate route candidate coverage and LRU/Belady replay offline, keeping those diagnostic numbers separate from actual residency.
-6. Load the chosen checkpoint through Splash's existing predictor path. First run in shadow mode; then test candidate admission/prefetch with bounded slot/byte budgets. The target's router and expert computation stay unchanged.
-7. Replay the same fixed-seed held-out workload with the predictor off and on. Compare token IDs, native per-request hit counters, tok/s, and measured `phys_footprint`.
+5. Evaluate route candidate coverage and cache upper bounds offline, keeping all diagnostic numbers separate from actual residency. Run exact per-pool Belady at the current 5,629-slot geometry. If it cannot reach 99%, find the minimum slots/bytes per pool for 99% and test that allocation against the 16 GiB `phys_footprint` cap.
+6. If the Belady bound reaches 99%, test small route-history alternatives (previous same-layer route set and smoothed per-layer transition counts) on held-out traces. Keep splits by source group and report every 128-token window.
+7. Only if an offline candidate has a credible path to 99%, load it through Splash's existing predictor path. First run in shadow mode; then test candidate admission/prefetch with bounded slot/byte budgets. The target's router and expert computation stay unchanged.
+8. Replay the same fixed-seed held-out workload with the predictor off and on. Compare token IDs, native per-request hit counters, tok/s, and measured `phys_footprint`.
 
 ## Touchpoints
 
@@ -49,8 +50,9 @@ The current reference implementation is in the Splash scratch checkout `/private
 | 2: balanced, group-disjoint, near-window and multi-turn data | T1 |
 | 4: request-local LRU baseline | T2 |
 | 5: train rank 4/8 with separate validation | T3 |
-| 6: live candidate admission and per-window observability | T4 |
-| 7, 9: 99% per window, speed, and memory gates | T4, T5 |
-| 8: exact output and route parity | T5 |
-| 10: bounded pilot and extension decision | T3, T5 |
-| Q2_0 follow-on if confirmed | T6 |
+| 6: live candidate admission and per-window observability | T5 |
+| 7, 9: 99% per window, speed, and memory gates | T5, T6 |
+| 8: exact output and route parity | T6 |
+| 10: bounded pilot and extension decision | T3, T6 |
+| 11: Belady upper bound, capacity threshold, and temporal baselines | T4 |
+| Q2_0 follow-on if confirmed | T7 |
