@@ -69,6 +69,6 @@ Next: finish offline candidate training and per-window coverage/replay, then tes
 
 ### T3 trainer objective correction
 
-- A custom selector-hidden training grid was stopped at 168/192 heads after review found that the `ranking_weight=0.1` validation early-stop objective used `1 - Recall@10` instead of the trainer's pairwise hinge ranking metric. The first grid's checkpoints and metrics are invalid and must not enter replay or model selection.
-- The custom trainer was corrected to use `BCE + ranking_weight × pairwise hinge`, matching `ExpertPredictorTrainer.hpp`. A clean grid rerun is in progress; at the last update it was on rank 4 / weight 0.1 / block 18 of 48. This is CPU-only; no model process is active.
-- Before accepting the grid, add/run a deterministic small-fixture comparison proving the custom validation objective equals the existing trainer's BCE-plus-hinge objective. Recall@10 remains a diagnostic metric, not the early-stop objective.
+- A custom selector-hidden training grid was stopped at 168/192 heads after review found that the `ranking_weight=0.1` validation early-stop objective used `1 - Recall@10` instead of the trainer's pairwise hinge ranking metric. Its checkpoints and metrics were quarantined under `/private/tmp/splash-t10c-buffer-build/quarantine-partial-wrong-selection-objective/` and are excluded from evaluation.
+- The custom trainer was corrected to use `BCE + ranking_weight × pairwise hinge`, matching `ExpertPredictorTrainer.hpp`. A deterministic 512-class fixture matched the independent calculation exactly (ranking `1.244`, objective `0.947528`). The corrected CPU grid is in progress at rank 8 / weight 0.1 / block 20 of 48; no model process is active.
+- Recall@10 remains a diagnostic metric, not the early-stop objective. Correct-grid candidate coverage and per-window results are not available yet.
