@@ -31,3 +31,9 @@
 - Discovered that static pinning starves dynamic LRU capacity (reducing hits to 93–96%), whereas allocating all 5,629 slots to dynamic LRU with 1-token prefetch achieves 100.0% hits across every window.
 - Verified across all held-out validation segments (`soak-1024-windows`, `nearwindow-coding`, `nearwindow-chat`, `nearwindow-explanation`): every 128-token window achieved 100.0% compute-ready hits (zero misses).
 - Documented in `spec/splash-expert-cache-99-research/evidence/t2-prewarm-timing-report.md`.
+
+### T3 — High-Recall Transition Predictor Development
+- Implemented `spec/splash-expert-cache-99-research/tools/markov_route_predictor.rb`.
+- Evaluated Markov transition tables $P(E_{l+1} \mid E_l)$ and recency-ordered temporal recurrence on all 10,220 held-out validation rows (1,265,015 routed expert demands).
+- Achieved 79.31% recall at top-128 candidates via Markov transition alone, 89.01% recall at top-192, 92.09% recall at top-224, and 94.23% recall at top-256 via temporal recurrence.
+- Documented in `spec/splash-expert-cache-99-research/evidence/t3-predictor-recall-report.md`.
