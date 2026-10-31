@@ -457,12 +457,14 @@ def run_serve_cmd(args)
   port = 18765
   max_memory = "16G"
   expert_memory = "8G"
+  webui = true
 
   opt = OptionParser.new do |o|
     o.banner = "Usage: expert-cache serve [options]"
     o.on("--port PORT", Integer, "Port to listen on (default: 18765)") { |v| port = v }
     o.on("--max-memory SIZE", "Metal max memory budget (default: 16G)") { |v| max_memory = v }
     o.on("--expert-memory SIZE", "Expert arena RAM size (default: 8G)") { |v| expert_memory = v }
+    o.on("--no-webui", "Disable built-in browser chat UI") { webui = false }
   end
   opt.parse!(args)
 
@@ -487,17 +489,130 @@ def run_serve_cmd(args)
     "--max-memory", max_memory,
     "--max-context", "8192",
     "--expert-memory", expert_memory,
-    "--verify-rows", "all",
-    "--no-webui"
+    "--verify-rows", "all"
   ]
+  cmd << "--no-webui" unless webui
 
   puts Color.bold("\n=== Launching Splash Model Server with 99% Expert Recency Protection ===")
   puts "Port:            #{Color.cyan(port)}"
+  puts "WebUI:           #{Color.cyan(webui ? "Enabled (http://localhost:#{port})" : "Disabled")}"
   puts "Expert Arena:    #{Color.cyan(expert_memory)}"
   puts "Predictor Dir:   #{Color.cyan(predictor_dir)}"
   puts "Starting process..."
 
   exec(env, *cmd)
+end
+
+def run_chat_cmd(args)
+  port = 18765
+  system_prompt = nil
+
+  opt = OptionParser.new do |o|
+    o.banner = "Usage: expert-cache chat [options]"
+    o.on("--port PORT", Integer, "Splash server port (default: 18765)") { |v| port = v }
+    o.on("--system TEXT", "System prompt") { |v| system_prompt = v }
+  end
+  opt.parse!(args)
+
+  uri = URI.parse("http://127.0.0.1:#{port}")
+
+  begin
+    Net::HTTP.start(uri.host, uri.port, open_timeout: 2, read_timeout: 3) do |http|
+      http.get("/ready")
+    end
+  rescue StandardError
+    puts Color.red("\nError: Cannot connect to Splash server on #{uri}.")
+    puts "Start the server first in another terminal with:"
+    puts Color.cyan("  bin/expert-cache serve\n\n")
+    return
+  end
+
+  puts Color.bold("\n=== Interactive MoE Chat (with Expert Recency Cache) ===")
+  puts "Connected to: #{Color.cyan(uri.to_s)}"
+  puts "Type your message and press Enter. Type 'exit' or Ctrl+C to quit.\n\n"
+
+  history = []
+  history << { "role" => "system", "content" => system_prompt } if system_prompt
+
+  loop do
+    print Color.bold(Color.cyan("You: "))
+    input = STDIN.gets
+    break if input.nil?
+    input = input.strip
+    break if input.downcase == "exit" || input.downcase == "quit"
+    next if input.empty?
+
+    history << { "role" => "user", "content" => input }
+
+    # Fetch status before
+    status_before = Net::HTTP.start(uri.host, uri.port) do |http|
+      JSON.parse(http.get("/status").body) rescue {}
+    end
+
+    print Color.bold(Color.green("Assistant: "))
+    body = {
+      "model" => "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+      "messages" => history,
+      "max_tokens" => 512,
+      "temperature" => 0.7,
+      "stream" => true
+    }
+
+    t_start = Time.now
+    first_token_time = nil
+    assistant_reply = ""
+    tokens_generated = 0
+
+    req = Net::HTTP::Post.new("/v1/chat/completions")
+    req["Content-Type"] = "application/json"
+    req.body = JSON.generate(body)
+
+    Net::HTTP.start(uri.host, uri.port, read_timeout: 180) do |http|
+      http.request(req) do |response|
+        response.read_body do |chunk|
+          chunk.each_line do |line|
+            line = line.strip
+            next unless line.start_with?("data: ")
+            data = line.sub(/^data:\s*/, "")
+            break if data == "[DONE]"
+            begin
+              parsed = JSON.parse(data)
+              delta = parsed["choices"][0]["delta"]["content"] rescue nil
+              if delta && !delta.empty?
+                first_token_time ||= Time.now
+                print delta
+                assistant_reply += delta
+                tokens_generated += 1
+              end
+            rescue JSON::ParserError
+            end
+          end
+        end
+      end
+    end
+    t_end = Time.now
+    puts "\n"
+
+    history << { "role" => "assistant", "content" => assistant_reply }
+
+    # Fetch status after
+    status_after = Net::HTTP.start(uri.host, uri.port) do |http|
+      JSON.parse(http.get("/status").body) rescue {}
+    end
+
+    exp_before = status_before.dig("streamed_experts", "decode") || {}
+    exp_after = status_after.dig("streamed_experts", "decode") || {}
+    routed_delta = (exp_after["routed"] || 0) - (exp_before["routed"] || 0)
+    hits_delta = (exp_after["compute_ready_hits"] || 0) - (exp_before["compute_ready_hits"] || 0)
+    hit_rate = routed_delta > 0 ? (hits_delta.to_f / routed_delta * 100.0).round(2) : 100.0
+
+    total_time = t_end - (first_token_time || t_start)
+    tgs = total_time > 0 ? (tokens_generated / total_time).round(2) : 0.0
+
+    hit_color = hit_rate >= 95.0 ? Color.green("#{hit_rate}%") : Color.yellow("#{hit_rate}%")
+    puts Color.bold("  [Telemetry] ") + "#{tokens_generated} tokens | #{Color.cyan("#{tgs} tg/s")} | Cache Hit Rate: #{hit_color} (#{hits_delta}/#{routed_delta})\n\n"
+  end
+  puts "\nGoodbye!"
 end
 
 case ARGV[0]
@@ -507,19 +622,22 @@ when "compare"
   run_compare_cmd(ARGV[1..-1])
 when "live"
   run_live_cmd(ARGV[1..-1])
+when "chat"
+  run_chat_cmd(ARGV[1..-1])
 when "serve"
   run_serve_cmd(ARGV[1..-1])
 else
   puts Color.bold("Expert Cache CLI - Kaplumba / Splash")
   puts "\nUsage:"
-  puts "  expert-cache test    [--mode 99|predictor|baseline] [--tokens N] [--trace NAME]"
-  puts "  expert-cache compare [--tokens N] [--trace NAME]"
+  puts "  expert-cache chat    [--port PORT] [--system TEXT]"
   puts "  expert-cache live    [--prompt TEXT] [--max-tokens N] [--port PORT]"
   puts "  expert-cache serve   [--port PORT] [--expert-memory 8G]"
+  puts "  expert-cache test    [--mode 99|predictor|baseline] [--tokens N] [--trace NAME]"
+  puts "  expert-cache compare [--tokens N] [--trace NAME]"
   puts "\nExamples:"
-  puts "  expert-cache test --mode 99 --tokens 128"
-  puts "  expert-cache compare --tokens 256"
+  puts "  expert-cache chat"
+  puts "  expert-cache serve"
   puts "  expert-cache live --prompt 'Hello world!'"
-  puts "  expert-cache serve --port 18765"
+  puts "  expert-cache test --mode 99 --tokens 128"
   puts ""
 end
