@@ -518,12 +518,14 @@ def run_chat_cmd(args)
   port = 18765
   system_prompt = nil
   no_think = false
+  max_tokens = 1536
 
   opt = OptionParser.new do |o|
     o.banner = "Usage: expert-cache chat [options] (or: bin/chat)"
     o.on("--port PORT", Integer, "Splash server port (default: 18765)") { |v| port = v }
     o.on("--system TEXT", "System prompt") { |v| system_prompt = v }
     o.on("--no-think", "Disable model internal thinking for maximum speculative speed") { no_think = true }
+    o.on("--max-tokens N", Integer, "Max tokens per turn (default: 1536)") { |v| max_tokens = v }
   end
   opt.parse!(args)
 
@@ -687,7 +689,7 @@ def run_chat_cmd(args)
     body = {
       "model" => "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
       "messages" => history,
-      "max_tokens" => 512,
+      "max_tokens" => max_tokens,
       "temperature" => 0.0,
       "stream" => true
     }
