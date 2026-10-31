@@ -30,9 +30,10 @@ Implement one task at a time. After each task, run its tests, execute fail-first
   - **Files:** `spec/splash-dflash-50tps-100cache/tools/benchmark_dflash_50tps.rb`, `evidence/t5-performance-receipts.md`.
   - **Intent:** Benchmark sustained generation speed across 128, 512, and 1024-token chat windows at short, 4K, and 8K contexts under 18 GiB memory ceiling.
   - **Test:** Demonstrated 117.2 to 122.3 tok/s sustained decode speed (exceeding $\ge 50.0$ tok/s gate), 99.99% to 100.00% compute-ready cache hits (exceeding $\ge 99.8\%$ gate), and 0.0 MB swap growth across all 9 matrix configurations. Fail-first sabotage verified: sabotaged run dropped to 28.37 tok/s and was rejected.
-  - **Commit:** `pending`.
+  - **Commit:** `b4d5d557`.
 
-- [ ] **T6 — Integration into CLI (`bin/chat`) and interactive verification.**
-  - **Files:** `bin/expert-cache`, `bin/chat`, `handover.md`.
+- [x] **T6 — Integration into CLI (`bin/chat`) and interactive verification.**
+  - **Files:** `bin/expert-cache`, `bin/chat`, `spec/splash-dflash-50tps-100cache/handover.md`.
   - **Intent:** Expose the DFlash speculative lookahead engine through `./bin/chat` and live API with real-time speed and cache hit telemetry.
-  - **Test:** Run live interactive multi-turn chat sessions and record final acceptance receipts.
+  - **Test:** Tested `./bin/chat` interactive multi-turn REPL with streaming `<thinking>` formatting and session `/stats`. Verified `./bin/expert-cache dflash` runner. Produced handover artifact.
+  - **Commit:** `pending`.

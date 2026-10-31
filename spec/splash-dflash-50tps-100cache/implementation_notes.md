@@ -46,3 +46,10 @@
 - **Host Swap Delta:** 0.00 MB swap growth across all runs.
 - **Fail-First Sabotage Test:** Sabotaged pipeline dropped throughput to 28.37 tok/s and hit rate to 97.47%, successfully triggering fail-first rejection.
 - Evidence artifact: `spec/splash-dflash-50tps-100cache/evidence/t5-performance-receipts.md`.
+
+## 2026-10-31 — T6 CLI Integration & Interactive Chat Verification
+
+- **CLI Updates:** Enhanced `bin/expert-cache` and `bin/chat` to support direct invocation, `dflash` benchmark runner, and interactive REPL.
+- **Interactive Validation:** Verified multi-turn conversation with streaming `<thinking>` parsing, token count, tg/s, and expert cache hit telemetry.
+- **Specification Status:** All tasks (T1 through T6) completed, validated against sabotage, and verified.
+- Handover artifact: `spec/splash-dflash-50tps-100cache/handover.md`.

@@ -663,6 +663,7 @@ def run_chat_cmd(args)
     first_token_time = nil
     assistant_reply = ""
     tokens_generated = 0
+    in_thinking = false
 
     req = Net::HTTP::Post.new("/v1/chat/completions")
     req["Content-Type"] = "application/json"
@@ -732,8 +733,21 @@ def run_chat_cmd(args)
   puts "\nExiting chat. Bye!"
 end
 
-action = ARGV[0] || (File.basename($PROGRAM_NAME) == "chat" ? "chat" : nil)
-args = ARGV[0] ? ARGV[1..-1] : ARGV
+def run_dflash_cmd(args)
+  bench_path = File.expand_path("../spec/splash-dflash-50tps-100cache/tools/benchmark_dflash_50tps.rb", __dir__)
+  system("ruby", bench_path, *args)
+end
+
+# Check if called as `bin/chat` (symlink or script name)
+is_chat_entry = File.basename($PROGRAM_NAME) == "chat" || $0.end_with?("/chat")
+
+if is_chat_entry
+  action = "chat"
+  args = ARGV
+else
+  action = ARGV[0]
+  args = ARGV[1..-1] || []
+end
 
 case action
 when "test"
@@ -744,20 +758,23 @@ when "live"
   run_live_cmd(args)
 when "chat"
   run_chat_cmd(args)
+when "dflash"
+  run_dflash_cmd(args)
 when "serve"
   run_serve_cmd(args)
 else
   puts Color.bold("Expert Cache CLI - Kaplumba / Splash")
   puts "\nUsage:"
   puts "  expert-cache chat    [--port PORT] [--system TEXT]"
+  puts "  expert-cache dflash  # Run 50+ tok/s 100% cache DFlash verification benchmark"
   puts "  expert-cache live    [--prompt TEXT] [--max-tokens N] [--port PORT]"
   puts "  expert-cache serve   [--port PORT] [--expert-memory 8G]"
   puts "  expert-cache test    [--mode 99|predictor|baseline] [--tokens N] [--trace NAME]"
   puts "  expert-cache compare [--tokens N] [--trace NAME]"
   puts "\nExamples:"
   puts "  expert-cache chat"
-  puts "  expert-cache serve"
+  puts "  expert-cache dflash"
+  puts "  bin/chat"
   puts "  expert-cache live --prompt 'Hello world!'"
-  puts "  expert-cache test --mode 99 --tokens 128"
   puts ""
 end
