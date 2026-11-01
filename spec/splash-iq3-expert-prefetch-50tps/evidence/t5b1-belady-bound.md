@@ -24,6 +24,21 @@ Input trace: `evidence/t5a2-paired-128/slot-events.jsonl.gz`, SHA-256 `b7cd51f4e
 
 The optimistic free-warmup oracle therefore still has nearly half the observed ARC arena-byte miss proxy. It gives no evidence that the current-capacity replacement policy alone can remove the much larger amount of traffic needed for 50 tok/s.
 
+### Uniform capacity sweep
+
+The same scored decode was replayed at several uniform per-pool capacities. These are hindsight replacement diagnostics, not loadability or runtime tests:
+
+| Slots/pool | Expert arena allocation | Full-trace Belady proxy | Reduction vs ARC | Free-warmup Belady proxy | Reduction vs ARC |
+|---:|---:|---:|---:|---:|---:|
+| 86 | 8.670 GB | 14.432 GB | 50.1% | 13.663 GB | 52.7% |
+| 100 | 10.081 GB | 11.603 GB | 59.9% | 10.772 GB | 62.7% |
+| 128 | 12.904 GB | 7.833 GB | 72.9% | 6.806 GB | 76.5% |
+| 160 | 16.130 GB | 5.896 GB | 79.6% | 3.634 GB | 87.4% |
+| 192 | 19.355 GB | 5.133 GB | 82.2% | 1.390 GB | 95.2% |
+| 256 | 25.807 GB | 4.927 GB | 83.0% | 0.078 GB | 99.7% |
+
+The conditional storage budget below calls for an 82.2% demand-source reduction, but these cache values are arena-byte proxies from another capture. Directionally, even the free-warmup oracle does not reach that reduction until 160 slots/pool, whose 16.130 GB expert arena alone is about 15.02 GiB; adding KV, weights, draft state, runtime and staging would leave only about 2.98 GiB for every other process allocation under the 18 GiB process guard, so it is unlikely to fit. At 128 slots/pool, the oracle proxy reduction is 76.5% and the arena is already 12.904 GB (~12.02 GiB), leaving under 6 GiB for all other process footprint. This is not a proof of actual source bytes, rate feasibility, or a universal cache bound, but it makes simple uniform capacity growth an implausible route under the current guard. The full machine-readable sweep, including per-pool profiles, is `evidence/t5b1-belady-capacity-sweep.json`, SHA-256 `d0d072ce93bf8192de6ab7a45c73ebcad2fc46de3df4958b13cb90131f40646d`.
+
 ## Relation to the conditional storage budget
 
 The separate T7.3e service-timed request measured 38.073 GB of ExpertStore demand source bytes and 41.923 GB of whole-device reads from first output through completion over 128 outputs. At that request's roughly 2.65 GB/s whole-device read rate, 50 output tokens/s would allow about 52.9 MB/output; the observed demand source bytes were about 297.4 MB/output, an **82.2% conditional reduction**. This assumes the observed read rate is the sustainable concurrent service capacity and that those bytes are model-related; it is a conditional budget, not a universal SSD ceiling.
