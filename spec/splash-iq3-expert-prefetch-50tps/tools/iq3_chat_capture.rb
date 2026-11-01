@@ -112,7 +112,9 @@ module IQ3ChatCapture
     if config[:mode] == 'greedy'
       raise Error, 'greedy mode requires temperature=0 and top_p=1.0; top_k is omitted' unless config[:temperature] == 0.0 && config[:top_p] == 1.0 && config[:top_k].nil?
     else
-      raise Error, 'sampled mode is frozen to temperature=0.7, top_k=20, top_p=0.8' unless config[:temperature] == 0.7 && config[:top_k] == 20 && config[:top_p] == 0.8
+      raise Error, 'temperature must be positive for sampled mode' unless config[:temperature].is_a?(Numeric) && config[:temperature].positive?
+      raise Error, 'top_p must be in (0, 1] for sampled mode' unless config[:top_p].is_a?(Numeric) && config[:top_p] > 0.0 && config[:top_p] <= 1.0
+      raise Error, 'top_k must be positive integer or nil' unless config[:top_k].nil? || (config[:top_k].is_a?(Integer) && config[:top_k].positive?)
     end
     if config[:reasoning_effort] && !REASONING_EFFORTS.include?(config[:reasoning_effort])
       raise Error, "reasoning_effort must be one of #{REASONING_EFFORTS.join(', ')}"
@@ -483,11 +485,12 @@ module IQ3ChatCapture
 
   def config_from_options(options)
     mode = options.fetch(:mode)
-    params = if mode == 'greedy'
-               { temperature: 0.0, top_p: 1.0, top_k: nil }
-             else
-               { temperature: 0.7, top_p: 0.8, top_k: 20 }
-             end
+    default_temp = mode == 'greedy' ? 0.0 : 0.7
+    default_p = mode == 'greedy' ? 1.0 : 0.8
+    default_k = mode == 'greedy' ? nil : 20
+    temperature = options[:temperature] || default_temp
+    top_p = options[:top_p] || default_p
+    top_k = options.key?(:top_k) ? options[:top_k] : default_k
     {
       url: options.fetch(:url), model: options.fetch(:model),
       prompt: File.binread(options.fetch(:prompt_file)).force_encoding(Encoding::UTF_8),
@@ -496,7 +499,8 @@ module IQ3ChatCapture
       max_tokens: options.fetch(:max_tokens), seed: options.fetch(:seed),
       raw_path: options.fetch(:raw), receipt_path: options.fetch(:receipt), campaign_path: options.fetch(:campaign),
       storage_device: options.fetch(:storage_device), api_key: options[:api_key],
-      reasoning_effort: options[:reasoning_effort], **params
+      reasoning_effort: options[:reasoning_effort],
+      temperature: temperature, top_p: top_p, top_k: top_k
     }
   end
 
@@ -509,6 +513,9 @@ module IQ3ChatCapture
       o.on('--prompt-file PATH', 'Frozen UTF-8 user prompt') { |v| options[:prompt_file] = v }
       o.on('--workload ID', 'Frozen workload identifier') { |v| options[:workload] = v }
       o.on('--mode MODE', 'greedy or sampled') { |v| options[:mode] = v }
+      o.on('--temperature FLOAT', Float, 'Sampling temperature') { |v| options[:temperature] = v }
+      o.on('--top-p FLOAT', Float, 'Top-p sampling cutoff') { |v| options[:top_p] = v }
+      o.on('--top-k N', Integer, 'Top-k sampling cutoff') { |v| options[:top_k] = v }
       o.on('--replicate ID', 'Unique replicate identity') { |v| options[:replicate] = v }
       o.on('--arm ID', 'Baseline/treatment label (default baseline)') { |v| options[:arm] = v }
       o.on('--max-tokens N', Integer, 'Generation cap (default 1024)') { |v| options[:max_tokens] = v }
