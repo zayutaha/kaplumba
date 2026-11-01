@@ -29,3 +29,5 @@ ExpertStore counters accumulated over both requests: 76.802 GB logical source by
 ## Conclusion / next experiment
 
 The Stage 13 receipt and this screen use the same throughput endpoint, so the disagreement is not explained by that endpoint. The live result is slower and is confounded by build identity, memory pressure, and cache state. No claim that the 50 tok/s target is achievable or impossible follows. Next, freeze binary/metallib hashes and host state, then run paired warm-cache repeats under one server for the current candidate and one changed control, preserving first/last output timestamps, native per-request status deltas, OS footprint and swap. Separately, T3g/T3f must measure average command boundaries and true same-state resident-cycle feasibility before treating any remainder as GPU compute.
+
+Physical SSD counter follow-up was attempted with the documented candidate profile, but the native server did not reach readiness after load/warmup while `top` showed only 136 MiB unused. It was stopped before sending a request. No device-counter sample was taken; this does not support or reject the handover's SSD-saturation claim.
