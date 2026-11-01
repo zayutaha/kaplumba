@@ -509,6 +509,12 @@
 - Added synthetic runtime tests for 20/41/26 mapping, absent/unknown fail-closed mapping, matching IQ3_S checkpoint load, cross-quant rejection, and quant IDs 0/4 rejection. Focused command: `make /private/tmp/splash-s2-integrated-build/engine-tests/expert-predictor BUILD=/private/tmp/splash-s2-integrated-build && /private/tmp/splash-s2-integrated-build/engine-tests/expert-predictor` — PASS. Full production command: `make -j4 all BUILD=/private/tmp/splash-s2-integrated-build` — PASS. No model/GPU run.
 - Fail-first: removing type26 mapping failed `IQ3_S GGUF type mapping differs`; limiting accepted quant IDs to 1..2 failed at the IQ3_S environment-load guard with the expected explicit binding diagnostic; first compiling test before implementation failed at missing `quantIdentityFromGgufFileType`. Restored code/tests pass. Splash commit `8823773`; spec/status update follows.
 
+## 2026-11-02 — T4.2b IQ3_S offline C++ trainer
+
+- Extended `expert_predictor_train` CLI quant identity mapping to `IQ3_S` = 3; candidate headers preserve ID3. Existing ID1/ID2 mappings are unchanged. Synthetic training/validation IQ3_S shards pass end-to-end and emit all four rank/BCE candidate variants; tests inspect candidate header byte16. Unknown quant names and IQ3_S shard data under a Q2_0 dataset reject and do not publish a package.
+- Focused command: `make test-expert-predictor-trainer BUILD=/private/tmp/splash-s2-integrated-build` — PASS, including core trainer test and IQ2_XS/Q2_0/IQ3_S CLI checks. `git diff --check` passes. No model/GPU run; no trained artifact was produced/promoted.
+- Fail-first before implementation rejected IQ3_S shards. For quant-bound coverage, deliberately allowed quant3 through both `inspectShard`'s expectedQuant check and `validateDescriptor`'s within-split quant check; focused test failed `trainer accepted an IQ3_S shard in a Q2_0 dataset`. Restored both and reran pass. Splash commit `6d46f8f`.
+
 ## 2026-11-02 — T7.4a sampled verify-width law audit
 
 - Pinned source remains clean at `/private/tmp/splash-s2-integrated` commit `c096d3554518b9a104cc6b664f966c67af7f4c3e`. `runtime/metal/kernels/decode/sampling.metal:1341-1387` makes each later DFlash confidence depend on the previously sampled candidate; `:1391-1447` chooses total verify rows from the full confidence vector. `Runtime.cpp:2141-2163` passes the `VerifyBudget` acceptance/cost model to this selection in auto mode. Sampled target acceptance is `:1497-1509`; retention is capped at selected rows in `:1689-1704`.
