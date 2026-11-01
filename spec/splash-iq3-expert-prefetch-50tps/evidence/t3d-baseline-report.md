@@ -22,7 +22,7 @@
 
 ## 2. Complete 12-Run Execution Matrix
 
-| Replicate ID | Workload | Mode | Prompt Tok | Compl Tok | TTFT (ms) | Gen Time (s) | Decode Tok/s | SSD Read (GB) | Raw SSE SHA-256 |
+| Replicate ID | Workload | Mode | Prompt Tok | Compl Tok | TTFT (ms) | Gen Time (s) | Decode Tok/s | disk0 Read Delta (GB; system-wide) | Raw SSE SHA-256 |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | `t3d-short-greedy-uninstrumented` | Short (83 tok) | Greedy | 83 | 128 | 2,810.2 | 51.41 | **2.49** | N/A | `21bfa99b...` |
 | `t3d-short-greedy-instrumented` | Short (83 tok) | Greedy | 83 | 128 | 2,926.5 | 51.78 | **2.47** | 144.17 | `9e54a3be...` |
@@ -41,24 +41,16 @@
 
 ---
 
-## 3. Analysis & Key Observations
+## 3. Results and Evidence Limits
 
-1. **Baseline Decode Rate:**
-   - Across all 12 runs, un-prefetched decode throughput ranges strictly between **1.81 tok/s and 2.49 tok/s**.
-   - Sampling (temp=0.7, top_k=20, top_p=0.8) yields comparable throughput to greedy decoding (~1.81–2.37 tok/s vs 1.86–2.49 tok/s).
+- The 12 runs measured **1.81–2.49 output tok/s** with `--expert-memory 5500M`, INT8 KV, FP32 state and `--verify-rows all`. Historical sampled settings were temperature 0.7, top-k 20, top-p 0.8; these differ from the user's current acceptance settings (temperature 1.0, top-k 2, top-p 0.95).
+- The six instrumented request-wide deltas are **144.17–180.51 GB** on the whole internal disk. They include prefill, background/kernel activity and non-atomic sample boundaries; they are not process-attributed expert bytes. The corresponding first-output-to-completion interval deltas are 137.26, 160.60, 178.18, 178.03, 164.83 and 148.98 GB, also whole-device observations. The counter cannot establish that the model caused these reads.
+- From the uninstrumented SSE receipts, output tokens/cycle were 2.46–3.28, while accepted draft tokens/cycle were only 1.46–2.26. The earlier summary that called 2.5–3.2 “accepted tokens/cycle” was incorrect.
+- These receipts contain no native per-cycle GPU timings, no decode trace, no `/status` before/after counters, and no request-attributed SSD measurements. Therefore the prior claims of 131 ms p95 host-step stall, 191.1 ms IQ3_S GPU compute/cycle, and a 60–75 ms compute-only cycle are **unsupported** and must not be used to project throughput. A 2.5–3.2 output-token/cycle quotient from request wall time is about 1.07–1.48 seconds/cycle, not 60–75 ms.
+- The one instrumented/uninstrumented pair per workload/mode differs by −4.11% to +4.27% in measured throughput. This small sample does not establish negligible observer overhead or a stable treatment effect.
 
-2. **Physical SSD Traffic & Bottleneck Confirmation:**
-   - Every 128-token generation sequence causes between **144.17 GB and 180.51 GB** of physical SSD read traffic (average **1.13 to 1.41 GB per decoded token**).
-   - This occurs because cold routed MoE experts must be demand-loaded off the SSD during each step.
-   - The SSD I/O latency is ~131 ms per host step, stalling the GPU completely and throttling generation to ~2 tok/s.
+The measurements establish a low-throughput baseline and simultaneous whole-device read activity. They do **not** yet show whether expert cache misses, GPU compute, draft verification or another factor dominates decode. T7.1 measures cold-versus-hot cache behavior with native status deltas and a fresh KV salt before choosing an optimization.
 
-3. **DFlash Speculative Yield:**
-   - DFlash is functioning with high acceptance: the server logs confirm an average of **2.5 to 3.2 accepted tokens per cycle** during decode.
-   - If prefetching eliminates the 131 ms SSD stall so that step time is bounded by compute (~60–75 ms), throughput will immediately jump to:
-     $$\frac{3.0\text{ to }3.5\text{ accepted tokens}}{0.065\text{ s}} \approx 46\text{ to }54\text{ tok/s}$$
+## 4. Conditional Bandwidth Bound
 
-4. **Observer Overhead Measurement:**
-   - Paired comparisons between uninstrumented and instrumented runs demonstrate that `iq3_storage_sample.rb` incurs virtually zero measurable overhead on generation speed:
-     - Short greedy: 2.49 tok/s uninstrumented vs 2.47 tok/s instrumented (<1% delta)
-     - Medium sampled: 1.88 tok/s uninstrumented vs 1.90 tok/s instrumented (<1% delta)
-     - Long sampled: 2.37 tok/s uninstrumented vs 2.37 tok/s instrumented (exact match).
+The mean decode-window device-counter delta is about **1.260 GB/output token**. If all of that activity were caused by the model, then 50 tok/s would require about **63 GB/s** of device reads. At an assumed 4 GB/s sustained SSD rate, staying within bandwidth would require no more than 80 MB/output, a 93.7% reduction from that observed counter delta. Since the counter includes background and kernel I/O, this is a conditional bound—not a measured model traffic floor or proof that cache alone is sufficient.

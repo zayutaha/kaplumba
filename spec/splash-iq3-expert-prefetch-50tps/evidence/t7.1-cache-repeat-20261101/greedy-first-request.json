@@ -1,0 +1,18 @@
+{
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Write a concise, rigorous technical explanation of the difference between microkernels and monolithic kernels, focusing on IPC latency, message serialization, and failure isolation.\n"
+    }
+  ],
+  "stream": true,
+  "stream_options": {
+    "include_usage": true
+  },
+  "max_tokens": 128,
+  "temperature": 0.0,
+  "top_p": 1.0,
+  "seed": 42,
+  "cache_salt": "t71-greedy-first-20261101"
+}

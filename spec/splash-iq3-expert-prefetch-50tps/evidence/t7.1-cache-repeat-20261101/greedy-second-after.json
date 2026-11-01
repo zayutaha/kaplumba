@@ -1,0 +1,127 @@
+{
+  "metrics": {
+    "ttft_ms": {
+      "p50": 10463.35621,
+      "p95": 10659.36408,
+      "samples": 2
+    },
+    "itl_ms": {
+      "p50": 562.6072085,
+      "p95": 1225.653541,
+      "samples": 86
+    },
+    "prefill_input_tokens": 166,
+    "prefill_wall_ms": 21036.01379,
+    "prefill_tokens_per_second": 7.891228902,
+    "decode_output_tokens": 256,
+    "decode_wall_ms": 101903.0965,
+    "decode_cycle_ms": 101966.5121,
+    "decode_tokens_per_second": 2.512190589,
+    "drafted_tokens": 572,
+    "accepted_draft_tokens": 168,
+    "draft_acceptance_rate": 0.2937062937,
+    "capacity_failures": 0,
+    "metal_failures": 0,
+    "current_prefill_batch": {
+      "valid": true,
+      "width": 1,
+      "input_tokens": 27,
+      "output_tokens": 0,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 7.335291,
+      "tokens_per_second": 3680.835566
+    },
+    "current_decode_batch": {
+      "valid": true,
+      "width": 1,
+      "input_tokens": 0,
+      "output_tokens": 2,
+      "drafted_tokens": 1,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 298.385208,
+      "tokens_per_second": 6.702745131
+    }
+  },
+  "expert_decode": {
+    "loads": 4368,
+    "routed": 185220,
+    "read": 139084,
+    "prefetched": 3947,
+    "read_ahead": 15699,
+    "hit_rate": 0.2490875715,
+    "resident_hits": 46136,
+    "source_ready_hits": 1438,
+    "compute_ready_hits": 46136,
+    "correct_but_late_predictions": 87321,
+    "read_bytes": 321499136000,
+    "demand_read_bytes": 285979295744,
+    "prefetch_read_bytes": 35519840256,
+    "prefetch_useful_bytes": 33394262016,
+    "prefetch_unused_bytes": 2125578240,
+    "reader_timing": {
+      "batches": 0,
+      "tasks": 0,
+      "attempts": 0,
+      "elapsed_ns": 0,
+      "queued_task_ns": 0,
+      "service_task_ns": 0
+    },
+    "read_ahead_timing": {
+      "speculative": {
+        "batches": 0,
+        "tasks": 0,
+        "attempts": 0,
+        "elapsed_ns": 0,
+        "queued_task_ns": 0,
+        "service_task_ns": 0,
+        "stop_wait_ns": 0,
+        "read_bytes": 35519840256,
+        "groups_started": 0,
+        "max_groups_per_batch": 0,
+        "useful_bytes": 33394262016,
+        "unused_bytes": 2125578240
+      },
+      "continuation": {
+        "batches": 0,
+        "tasks": 0,
+        "attempts": 0,
+        "elapsed_ns": 0,
+        "queued_task_ns": 0,
+        "service_task_ns": 0,
+        "stop_wait_ns": 0,
+        "read_bytes": 0,
+        "groups_started": 0,
+        "max_groups_per_batch": 0,
+        "useful_bytes": 0,
+        "unused_bytes": 0
+      }
+    },
+    "host_steps": {
+      "pickup_ms": {
+        "p50": 0.032,
+        "p95": 0.064,
+        "p99": 0.128,
+        "max": 0.511374,
+        "total": 142.205353,
+        "samples": 4368
+      },
+      "work_ms": {
+        "p50": 32.768,
+        "p95": 65.536,
+        "p99": 65.536,
+        "max": 111.051167,
+        "total": 99274.01114,
+        "samples": 4368
+      },
+      "resume_ms": {
+        "p50": 0.064,
+        "p95": 0.128,
+        "p99": 0.256,
+        "max": 0.597084,
+        "total": 193.85164,
+        "samples": 4368
+      }
+    }
+  }
+}
