@@ -49,6 +49,14 @@ class IQ3ServiceDeadlineReplayTest < Minitest::Test
     assert_equal 100, result[:late_bytes]
   end
 
+  def test_completed_read_holds_staging_until_its_demand
+    jobs = [job(id: 0, bytes: 100, release: 0, deadline: 200, route: 1),
+            job(id: 1, bytes: 100, release: 0, deadline: 300, route: 2)]
+    result = IQ3ServiceDeadlineReplay.schedule(jobs, readers: 1, bytes_per_second: 1e9, staging_bytes: 100)
+    assert_equal 0, result[:late_bytes]
+    assert_equal 100, result[:peak_staged_bytes]
+  end
+
   def test_rejects_zero_or_invalid_resource_budgets
     one = [job(id: 0, bytes: 1, release: 0, deadline: 1, route: 1)]
     assert_raises(RuntimeError) { IQ3ServiceDeadlineReplay.schedule(one, readers: 0, bytes_per_second: 1, staging_bytes: 1) }
