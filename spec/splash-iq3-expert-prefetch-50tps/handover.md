@@ -1,3 +1,16 @@
+# Authoritative review update — 2026-11-01
+
+**Status: throughput goal paused; specification review completed without engine changes or benchmark requests.** This update supersedes the completion claims and action list in the historical handover below. Use [spec.md](spec.md), [plan.md](plan.md), [tasks.md](tasks.md) and [review-2026-11-01.md](review-2026-11-01.md) for current requirements and sequencing.
+
+- IQ3_S loading and INT8 KV are working. Sampled settings are temperature 1.0, top-p 0.95, top-k 2; FP32 recurrent state remains required.
+- T2 is incomplete. The oracle uses the wrong V-address layout for this target; T2.4a is reopened, and real sampled/rollback acceptance remains open. The historical page-clearing receipt does not repair that witness.
+- The 2.2–2.5 tok/s default LRU/shared/full/all results and reported 8.5–8.9 tok/s optimized results describe different configurations. Preserve the optimized overlay and recover its manifest; the default test did not invalidate it. Historical sampled speed notes used different top-k settings.
+- Salted request repeats force prefill, which can alter the same expert cache before decode. They did not establish a resident-decode test or diagnose decode-capacity thrash. Native group-ready ratios also cannot directly replace row-use or older IQ2 offline cache metrics.
+- The 191.1 ms note is not established shader-only time or a hardware ceiling. GPU command span includes host wait. The historical 9200M footprint/zero-swap guarantee and blanket instruction to remove synchronization are withdrawn pending measurements.
+- After an explicit resume, prioritize T3e arm identity/recovery and T2.4a.5 witness repair, then T3f exact-state cycle replay without prefill. Choose physical verification, cache/pool policy, real kernel cost, overlap or prediction using the measured budgets. The 50 tok/s and 99.8% readiness targets remain intact.
+
+## Historical handover and reported experiments
+
 # Handover: Splash IQ3_S Expert Prefetch 50+ tok/s
 
 **Spec:** `spec/splash-iq3-expert-prefetch-50tps`  

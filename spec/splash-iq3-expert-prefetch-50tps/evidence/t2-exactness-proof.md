@@ -1,10 +1,12 @@
-# T2 — Exactness and Batch-Invariance Proof for IQ3_S Checkpoint
+# T2 — Exactness Diagnostics for IQ3_S Checkpoint
+
+> **Superseding source review, 2026-11-01:** T2.4a is reopened. Qwen4Exp stores V token-major, while `kvTokenLayerFingerprints` unconditionally uses the dimension-major V offset. Its per-position V hashes can include stale generated suffix slots. Clearing pages can remove that witness contamination without validating the true V prefix. Preserve all raw outputs below, but retract the claim that the 288→0 V-hash counts prove repaired prefill data or full pre-state equality. Correct the layout-aware witness and rerun before exactness acceptance. Keys/scales and observed output/logit matches retain only their stated observational scope. See `../review-2026-11-01.md` and task T2.4a.5.
 
 > **Status: diagnostic, not exactness acceptance.** This original receipt omitted `--kv-format bf16` and used int8 KV. A newer BF16 row-aligned run is recorded in §5: greedy output IDs matched, but it found zero state-aligned committed rows, compared no logits under proven equal pre-state, and did not compare sampled probabilities. Thus greedy parity on that one generated trace is evidence for that trace only; sampled-distribution parity and rollback remain open.
 
 ## 1. Scope and Objective
 
-Task T2 proves exactness and bit-for-bit greedy parity between single-row serial decode (target-only baseline) and multi-row speculative verification across all supported verification modes (`Fixed1`, `Fixed2`, `Fixed3`, and `All`) on `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S`.
+Task T2 seeks exactness and bit-for-bit greedy parity between single-row serial decode (target-only baseline) and multi-row speculative verification on `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S`. Historical mode-specific observations below do not complete that requirement.
 
 ---
 
@@ -184,10 +186,12 @@ Receipt: `/private/tmp/iq3-t24a41-int8-20261101.log`.
 
 ### Diagnosis of the Position-32 Value Mismatch
 
+**Historical hypothesis, superseded:** the later source review found incorrect V addressing in the witness. The counts below do not establish divergent live prefill V bytes. Dirty suffix data can enter the incorrectly indexed hash directly, without affecting target prefill computation.
+
 1. **Isolation boundary**: Positions 0–31 (Page 0) match 100% across keys, values, and scales. Position 32 is the first logical token mapped to physical Page 1 (`32 / SPLASH_TARGET_KV_BLOCK_TOKENS = 1`).
 2. **PageStorage reuse without clearing**: In `runRowOracle`, `PageStorage` is allocated once and reused sequentially across serial (request 91100) and all tiled modes (91101–91104). Serial decode writes 128 generated tokens, populating Page 1 slots 24–31 (tokens 56–63) and Pages 2–5.
 3. **Dirty page residual**: When `tiled` prefill runs, Chunk 0 (tokens 0–27) and Chunk 1 (tokens 28–55) write Page 0 slots 0–31 and Page 1 slots 0–23. Page 1 slots 24–31 remain contaminated with nonzero decode data from the previous run. Neither `Runtime::end` nor `beginCold` clears `PageStorage`, and `runRowOracle` never calls `pages.clearPages(pageTableVector)`.
-4. **Resolution**: `runRowOracle` must invoke `pages.clearPages(pageTableVector)` immediately after `beginCold` before prompt prefill starts, ensuring identical, clean KV page storage for every run.
+4. **Test isolation**: calling `pages.clearPages(pageTableVector)` before each independent run provides clean storage. It does not repair a witness using the wrong V layout; layout-aware capture is still required.
 
 ## 5.10 INT8 KV Oracle Run with Shared Page Storage Clearing (T2.4a.4.3)
 
@@ -212,11 +216,11 @@ Receipt: `/private/tmp/iq3-t24a43-int8-20261101.log`; swap snapshots: `/private/
 | Fixed3 | 0 / **0** / 0 (`first_tensor=none`) | 53 | **1** | **None** (bit-for-bit exact) | None |
 | All | 0 / **0** / 0 (`first_tensor=none`) | 44 | **1** | **None** (bit-for-bit exact) | None |
 
-### Key Observations & Gate Closure
+### Historical observations; gate reopened by the V-layout audit
 
-1. **Prefill KV Parity**: Prefill value mismatches dropped from 288 to **0**. Keys, values, and scales across all 56 prompt positions and 12 attention layers match bit-for-bit with the target-only serial prefill.
-2. **State Alignment**: Candidate row zero at position 56 passed full pre-state alignment across all 4 speculative verification modes (`aligned_committed_rows=1`).
-3. **Logit Parity**: Under identical pre-state on committed row zero, greedy raw logits matched bit-for-bit with the serial target-only reference (`first_logit_mismatch=none`). Captured hidden layers matched bit-for-bit (`firstCaptureMismatch=none`).
+1. **Reported hashes**: V-hash mismatches dropped from 288 to **0**, but the V hash did not address the selected token correctly. These counts do not prove per-position V equality. Keys and scales were separately observed to match.
+2. **Reported alignment**: the test counted one aligned cycle start at position 56 in each mode. Because the V-prefix witness is incomplete, this does not establish full relevant pre-state equality.
+3. **Observed logits**: compared raw logits and captured hidden layers matched in this run. Retain this observation without claiming the corrected same-state proof has passed.
 4. **Resources & Guard**: Peak `phys_footprint` was `14,046,090,832` B (**13.08 GiB**), process `swaps=0`, duration 307.42 s. System-wide swap decreased by 48.0 MB (`2,481.62M→2,433.62M`).
 5. **Sabotage Verification**: Alignment sabotage was detected at position 182 (`row_oracle_alignment_sabotage=DETECTED position=182 shifted_to=183`), and the overall test reported `row_aligned_target_oracle=PASS`.
-6. **Task Closure**: **T2.4a is complete**. Greedy exactness of IQ3_S with INT8 KV against the same-format target-only reference is established.
+6. **Task status**: **T2.4a is reopened** for the layout-aware witness repair and rerun in T2.4a.5. Full greedy proof and model-backed sampled/rollback acceptance remain incomplete.

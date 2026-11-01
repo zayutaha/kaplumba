@@ -1,58 +1,128 @@
 # Technical plan
 
+## Current scope and evidence
+
+The throughput goal is paused. The user's current request authorizes analysis and specification edits only. No engine changes, builds, model runs or benchmarks are part of this review.
+
+Retain the agreed IQ3_S checkpoint, INT8 KV, FP32 recurrent state, hardware, exactness and resource limits. Sampled chat uses temperature 1.0, top-p 0.95, top-k 2. The implementation remains incomplete; neither 50 tok/s feasibility nor impossibility is established.
+
+| Evidence | What it establishes | What it does not establish |
+|---|---|---|
+| T3d and T7.1 clean default runs | Roughly 2–2.5 tok/s with the documented default LRU/shared/full/all configuration; T7.1 records native expert-source counters | Performance of the different ARC/block-isolated/overlap candidate; a compute-only floor; a physical model-byte floor |
+| Handover and `/tmp/tokenspeed.txt` | Reports of 6.68–8.9 tok/s from successive experimental configurations worth recovering | Repeated representative results, complete arm identity, current sampled top-k=2 acceptance, or exactness/resource acceptance |
+| T7.1 salted repeats | Nearly unchanged request throughput/source reads with zero KV prefix reuse and fresh prefill before each decode | A resident decode cache, a capacity-thrash diagnosis, or isolated cross-request retention failure |
+| T2.4a historical INT8 oracle | Observed matching greedy outputs, keys/scales and reported row-zero logits in its receipt | Full valid V-prefix equality: the V witness indexes token-major storage as dimension-major |
+| T2.4b | Integrated synthetic selector/proposal-law tests and subtraction sabotage | Real IQ3_S sampled probabilities, rollback and stopping correctness |
+
+`review-2026-11-01.md` records the reasoning and source references behind this revision. Keep historical receipts; correct their interpretation instead of deleting inconvenient observations.
+
 ## Architecture and data flow
 
-Run the frozen IQ3_S target and compatible DFlash in Splash. Prior completed target routes supply request-scoped early guesses while the draft executes. Once draft features and proposals actually exist, an optional trained model ranks cold layer/expert candidates for the target's scheduled verify rows. A bounded deadline-aware loader stages and publishes those weights. The real target router selects all computation; missed or invalid predictions take the exact existing demand path. Associate work with checkpoint, request, speculative prefix, cycle, target layer and buffer generation.
+The real target router remains authoritative. Predictions schedule I/O; they cannot substitute experts, alter weights or skip verification. The target and DFlash are frozen.
 
-The first priority is IQ3_S loading and an asserted target-only reference. The historical IQ2_XS target-only oracle, screening traces and predictor checkpoint are not automatically valid for IQ3_S. IQ2_XS raw throughput, expert sizes, candidate-hit assumptions and 43 tok/s projection are not IQ3_S measurements.
+```text
+committed prefix + exact KV/recurrent/draft/sampler state
+                         |
+                    DFlash proposals
+                         |
+             chosen physical verifier geometry
+                         |
+              actual per-layer target router
+                         |
+               deduplicated expert demand
+                         |
+    bounded residency + prioritized loader + safe GPU leases
+                         |
+         reference-equivalent expert computation/commit
+                         |
+                     emitted tokens
+```
 
-On 2026-11-01 the user authorized parallel GPT Luna implementation agents with separate worktrees; consult `agy` on a dead end. The handover's T2 completion claim requires independent audit: `evidence/t2-exactness-proof.md` itself records raw-logit differences for Fixed3 and All at position 62, despite matching greedy argmax and output IDs on its one 128-token case. That observation alone neither proves a sampled-distribution difference nor full exactness. The specified sampled, rollback and asserted pre-state gates must be demonstrated before T2 is complete. The clean `ac9305b` production build initially failed due to omitted source dependencies; T1.6a now restores the clean production target and passes a full build in an isolated Splash worktree. The row-oracle instrumentation still depends on uncommitted overlay code and remains T1.6b. Do not stage unrelated user work or treat production-target buildability as proof that the oracle builds. Independent offline measurement and replay tooling may proceed without claiming correctness or throughput gates have passed.
+Cache replacement, physical verifier work, expert computation and speculative yield are coupled. Optimize elapsed time and bytes per emitted token. An increase in accepted proposals is useful only if its additional verification and I/O cost pays for itself. Fewer logical rows do not establish a smaller physical graph.
 
-`research-ideas.md` records twenty falsifiable ideas. Rank them by a measured IQ3_S critical path and reject weak candidates cheaply; do not assume each needs implementation.
+There are separate storage streams for routed experts, the PLE/n-gram table, and any KV spill/cache. A large table's total file size does not establish its active decode traffic. Account for each stream and its source descriptor/cache policy.
 
-## Touchpoints
+## Comparison identity comes first
 
-- `~/Downloads/`: verified IQ3_S split shards; second shard may be a verified hard link or equivalent alias to the existing identical content. Keep large weights outside the repository.
-- Splash `runtime/model/Runtime.cpp`, `RuntimeInstrumentation.hpp`, target loader and `dev/tests/engine/model_runtime_oracle_test.mm`: validate checkpoint/draft identity, establish IQ3_S target-only parity and capture causally available data. Respect existing dirty user work.
-- Splash `runtime/model/ExpertPredictor.*`, `ExpertStore.*`, candidate tooling and selector/draft feature capture: train/evaluate and integrate only proven prediction or history changes. Existing one-block predictor is a baseline, not a multi-layer predictor.
-- Splash `runtime/ops/MoE.*`, Metal kernels and expert loading: profile and improve the measured critical path, preserve exact expert outputs and cache-buffer ownership. Read repository references before any kernel work.
-- `spec/splash-iq3-expert-prefetch-50tps/evidence/`: immutable identities, experiments, falsification results and benchmark receipts; no model weights in the repository.
+Maintain two named arms rather than resetting all progress to the default:
 
-## Sequence and dependencies
+- **D0 default control:** clean `87bd915`, 5,500M expert memory, LRU, shared same-layout pools, full-after-load expert execution, explicit all-row verification, default tile and read-ahead selectors. T7.1 did not record every selected tile detail; do not invent it.
+- **C0 reported optimized candidate:** preserve the existing overlay and source identity. The handover proposes ARC, per-block pools, overlap, staged tiles, a bounded prefetch budget and optional OS file caching, often with auto verification. Recover the actual run manifests and isolate missing fields; a proposed recipe is not proof that every historical run used it. The prior sampled speed note used top-k=20 and is not the new top-k=2 result.
 
-1. Verify both shard hashes and compatible loading/layout; complete T0 before model execution.
-2. Establish guarded IQ3_S reference, timing, correctness and attribution (T1-T3) with `--kv-format int8 --state-format fp32`. On 2026-11-01 the user explicitly lifted the no-KV-quantization restriction for this spec; exactness is relative to the target-only INT8 path, and BF16 comparisons are diagnostic only. T1.5 BF16 warmups remain historical loadability evidence, not the target configuration. T1.6a and T1.6b establish clean production-target and oracle buildability from committed source. T3a reconciles token/cycle traces and T3b provides selected-device system-wide physical SSD read bytes (including background I/O). T3c captures streaming usage and event-arrival timing; T3c.1 brackets counter-read timing/lag; T3c.2 counts both reasoning and visible content channels; T3c.3 provides an otherwise identical no-counter observer control. No physical snapshot is atomic with an SSE event, and all counters remain system-wide/background-inclusive. T3d must interleave counter-instrumented and uninstrumented requests to measure observer overhead, use uninstrumented SSE timing for throughput, and retain instrumented reads as separately scoped diagnostics. T3c must use a fake local HTTP fixture and fail-first checks; T3d is the first serialized model-backed baseline and is diagnostic until T2 passes. Independently inspect the previous row-oracle pre-state and verify its asserted coverage. Record before/after sabotage failures for claims. Retain the prior deterministic sampler boundary cases; preregister fixed synthetic probability distributions, sample counts, seeds, statistical thresholds and multiple-comparison handling before sampling. State which results cover injected sampler values and which exercise real Runtime probability wiring.
-T1.5b's `--warmup-eos-only` runs use the committed-source `model-runtime-oracle` harness; they establish guarded load/warmup memory behavior, not production chat performance. The first chat baseline uses the production `serve-native` path in T3d. Because two 5,500M BF16 warmups caused repeatable host-wide swap growth, T1.5c adds a controlled expert-memory ladder above the 5,340 MiB store floor (5,350M, 5,400M, 5,450M, 5,500M). This sizing diagnostic changes only cache capacity, not model or KV quality; it does not establish hit rate or throughput. Keep runs serialized, guard enabled, and report every setting and swap delta.
-3. Collect causal target/DFlash training data, split by prompt/conversation and evaluate history and DFlash predictor offline under the same byte/cache budgets (T4-T5). Validate joining selector-hidden, route and decode records by request/cycle/lane/position before treating features and target labels as paired; keep unknown availability timestamps unknown and never infer causality from post-command serialization alone. Rank a deduplicated per-layer union over actually executed rows, and compare deadline-aware, confidence-gated cold candidates to no-predictor baselines. A replay may use future routes only for labels or explicitly marked hindsight upper bounds.
-4. Implement one bounded, separately testable improvement at a time (T6), only after amending this plan and splitting the task. Use demand fallback and leases; measure GPU/reader completion and cancellation. Observe exact outputs before performance testing.
-5. Measure cache-salted repeated requests, then isolate the first full-width DFlash cycle with `SPLASH_DECODE_TRACE`; optimize only the bottleneck those measurements identify (T7). The old T3d report's asserted 131 ms SSD stall and 191.1 ms IQ3_S GPU cycle are unsupported by its receipts and must not guide implementation. Continue until acceptance is met or report a concrete blocker without weakening the target.
-6. Prove R8/R9 with the prescribed native end-to-end workload and document all receipts (T8).
+For every future arm record: commit and patch hash, binary/metallib hashes, checkpoint/draft/tokenizer, all relevant environment variables and CLI flags, logical verify policy, physical graph rows, selected kernels/tiles, payload versus staging memory, per-pool slot counts and ownership, file-cache policy, prompt/seed/sampler, warmup state, cache salt, prefill/restore token counts, tracing, process footprint and swap. Source snapshots must identify the exact absolute checkout; an audit of another worktree cannot describe this one.
 
-## Risks and fallbacks
+Recover useful overlays in a separate reproducible checkout before attribution. Final delivery requires a clean committed build. Do not discard an optimization merely because its current working copy is dirty, and do not claim a reproducible speedup before identifying it.
 
-- The 28.8 GB ngram shard has the same published SHA-256 in IQ2_XS and IQ3_S, but the local copy must match before reuse; use a separate expected IQ3_S filename without modifying it. The 54.8 GB first shard is IQ3_S-specific.
-- IQ3_S may have different expert sizes, compute kernels, draft acceptance and cache behavior. Inspect actual GGUF metadata and remeasure; don't extrapolate IQ2_XS numbers.
-- Predictor accuracy may be too low, late, expensive, or increase cold physical traffic. Retain predictor-off exact demand fallback and benchmark history and DFlash ablations.
-- Cache and staging cannot be reused while a reader or GPU consumer holds them. Explicitly test failure, short-circuit, cancellation, overlapping generations and request isolation.
-- Lossless same-checkpoint correctness may require a common expert computation path across tile shapes; compare real target probabilities, not only greedy argmax.
-- A perfect cache-ready rate does not prove low storage traffic or 50 tok/s; measure physical bytes, cycles and GPU cost independently.
-- Predictor training and trace capture must not compete with benchmark model execution. Trace data can be large; account for available disk and keep sensitive/local model artifacts outside the repository. Check DFlash feature row identity and actual availability before assuming a causal feature exists.
-- Possible independent experiments, never assumed wins: persistent versus transient expert-cache classes; adapt the speculative byte budget to prediction confidence and remaining I/O time; coalesce expert reads only when reduced overhead exceeds overread; compare CPU/shared-buffer reads with supported GPU-visible I/O where available. Instrument copies, real device traffic, latency tails, memory pressure and target exactness in each A/B.
+## Sequence and decision gates after an explicit resume
 
-## Requirement-to-task mapping
+### 1. Repair the witness and recover the functional candidate
 
-| Requirements | Tasks |
+T0 download and basic loading are already completed. Do not repeat them as a substitute for progress.
+
+Reopen the affected T2.4a proof: choose V indexing using the actual `valuesTokenMajor` layout, prove the witness isolates a selected token in both layouts, and distinguish live-prefix bytes from unrelated suffix/padding. `clearPages` is valid test isolation but the old 288-to-zero V count is not a repaired layout-aware witness. Retain valid historical key/scale/output observations with their scope.
+
+Recover C0 and establish a short native chat run with the current user settings. T2.4c must exercise the actual selected tile, execution mode and verify policy against the same-format target-only reference, including processed probabilities, rejection/correction/bonus, state commits, stop and rollback. One aligned first row and repeated seeded text do not complete that gate. Small exploratory performance diagnostics may proceed while correctness is open, but cannot count as acceptance.
+
+### 2. Measure a real cycle without changing its state or workload
+
+A salted HTTP request performs prefill, and prefill can touch and evict the same ExpertStore pools used by decode. Therefore neither a 128-token repeat nor an eight-token repeat is a resident-cycle diagnostic by construction.
+
+T7.2 may still check first-cycle shape: `max_tokens=8`, all-row verification, and trace assertions for `token_budget_before=8`, `maximum_retained=8`, `verified=8`. A request can take multiple cycles; inspect the actual trace. `max_tokens=1` bypasses DFlash verification. Treat this as a shape/timing observation only.
+
+For the genuine resident-cycle diagnostic:
+
+1. Capture one representative real cycle's complete pre-state, exact row/proposal inputs, RNG counters/uniform draws, actual routes, emitted IDs, expert source extents/per-pool union, exact PLE row IDs/extents and KV spill/source requirements. Preserve the full speculative graph, not just routes of accepted outputs.
+2. Restore the identical target/KV/recurrent/auxiliary/draft/sampler state including RNG counters and uniforms **without running prefill**. Do not let a prompt rebuild silently change residency or state.
+3. Check that the measured union fits every original cache pool, staging/lifetime constraint and process budget. Total free slots alone are insufficient; each layer/expert identity is distinct. Eight rows with ten routes allow up to 80 distinct experts per layer; no universal 25–40 bound is assumed.
+4. Complete preload/repacking of only that cycle's required weights outside the timed interval and pin their lifetimes. Make its captured PLE/n-gram rows and KV/state inputs ready as well, with no source read or repack still in flight at the timer boundary. Residual auxiliary I/O prevents a no-I/O claim. Hindsight routes are allowed solely for this diagnostic.
+5. Replay identical inputs with frozen verification decisions. The live authoritative router must still run: compare actual routes before timing and during replay; any mismatch invalidates the same-cycle diagnosis even if output IDs match. Assert matching output/state observations and zero timed engine-accounted source reads/repacking across all streams; device-wide background traffic need not be zero. Prewarming may change resident/nonresident dispatch partitions even with the same mode: record actual dispatch geometry and preserve numerical equivalence; do not attribute the whole elapsed difference to storage wait. If the union does not fit unchanged geometry, report the diagnostic unavailable there; do not enlarge memory or call a smaller graph equivalent.
+6. Repeat over representative cycles/modes. Report complete wall time, GPU command span, measured host-step gaps and other overhead. A traced sample is not sustained chat performance; pair later performance claims with trace-off runs.
+
+A direct resident-cycle measurement is useful even if restoring exact state needs a dedicated future harness. A layer-local microbenchmark can diagnose kernels if the whole cycle cannot fit, but its summed times are not a measured end-to-end rate.
+
+### 3. Choose the next change using both compute and byte budgets
+
+For measured emissions `A` per cycle, 50 tok/s requires complete cycle time `<= A/50` seconds. At measured concurrent storage capacity `B`, all physical model reads plus speculative waste must fit `B/50` bytes/output. Use ratio-of-sums across cycles. Do not derive either budget from an assumed five-GB/s SSD or from file API bytes alone.
+
+Reject or prioritize branches using measured evidence:
+
+| Observed constraint | First candidates to compare |
 |---|---|
-| R1 | T0, T1 |
-| R2 | T1, T3, T7 |
-| R3 | T2, T6, T8 |
-| R4 | T4 |
-| R5 | T5, T6 |
-| R6 | T6 |
-| R7 | T3, T7 |
-| R8 | T7, T8 |
-| R9 | T1-T8 |
+| Cross-layer replacement or one overloaded pool | Shared versus per-block pools, measured per-layer allocation and scan-resistant admission; account for actual payload/staging at equal total memory |
+| Prefill evicts useful decode residency | Protect measured reusable decode experts from speculative/prefill scan pollution where capacity permits; charge any TTFT or demand penalty |
+| Large verifier union per emitted token | Genuine smaller physical verification shapes or staged prefix verification, exact commit/rollback, and a policy maximizing emitted outputs per total time/bytes |
+| Resident cycle too slow | Profile actual kernel categories and command gaps; compare supported expert tiles, dequantization/reuse and graph scheduling with exactness checks |
+| Weights arrive late despite feasible byte budget | Start authoritative demand immediately; overlap independent shared/resident work; fix priority and avoid waiting for unrelated speculative requests |
+| Measured compute and byte headroom, but insufficient lead | History guesses, DFlash-conditioned expert-union prediction, optional intermediate-target refinement |
 
-Current child-task detail: T1.6a and T1.6b cover the committed production-build and oracle-compile closures, respectively. T3a covers trace/token accounting, T3b covers selected-device system-wide physical reads, T3c captures OpenAI-compatible chat usage/event timings, T3c.1 bounds counter-snapshot boundary uncertainty, T3c.2 includes hidden reasoning-channel output, T3c.3 is the no-counter control, and T3d runs a serialized baseline. T3d does not include per-process SSD attribution, native per-cycle timing, or host-stall traces; its device-counter deltas cannot establish model-caused read bytes. T4a covers selector/route identity joins. T7.1 is complete: the same-process repeat remained at 2.51 tok/s greedy and 2.20 tok/s sampled (T=1, top-k=2, top-p=.95), with nearly unchanged per-request expert source bytes and ~24–25% ready hits; server startup warmup had already read 27.11 GB, so the first request was not cold. Details: `evidence/t7.1-cache-repeat-20261101.md`. T7.2 is the next measurement: use an eight-output budget and verify an actual 8-row first cycle in `SPLASH_DECODE_TRACE`; `max_tokens=1` bypasses DFlash verification. T4/T5 tooling does not establish baseline speed or acceptance.
+Do not assign all time above `bytes / 273 GB/s` to launch overhead. Real kernels also perform dequantization, arithmetic, repeated reads, attention, state updates and synchronization. Likewise `gpu_span + host_wait` double-counts because host wait is a subset; `gpu_span - host_wait` is residual command span, not shader-busy time. Summed worker service times are not exposed wall stalls. Component sums alone do not prove zero overlap.
 
-T2.4 is split into aligned oracle pre-state/committed-row assertions (T2.4a), actual DFlash proposal-probability wiring with exact synthetic distribution tests and direct q-subtraction sabotage (T2.4b), and model-backed IQ3_S processed-probability/sampled/rollback validation (T2.4c). T2.4a may compare raw logits only after proving the committed row's semantic pre-state; it must report per-component mismatch reasons without weakening that gate. The prefill KV drilldown confirmed that runtime lane page tables match supplied tables, and keys/scales match 100% across all positions and layers. Page 0 (positions 0–31) matched 100% on values, while Page 1 (positions 32–55) showed 288 value mismatches starting at position 32, layer 0. This isolates the divergence to physical Page 1 dirty decode residuals from the preceding serial run caused by missing `PageStorage` clearing in `runRowOracle`. Clearing page storage (`pages.clearPages`) between runs isolates the test without weakening comparison semantics. Later metadata/cell/tape mismatches are row-zero cycle-boundary observations: target-only and speculative commits intentionally advance draft metadata differently, and multirow retention changes GDN tape boundaries, but these differences do not by themselves prove target-logit divergence. Preserve fail-closed equality while diagnosing the causal paths. Sampled target probabilities belong to T2.4c. The model-backed tasks depend on clean oracle buildability and remain serialized with all other model loads.
+Larger expert-memory settings need measured total memory/pressure behavior. A prior 8G failure is evidence under its recorded host state, not a universal capacity theorem; the proposed 9200M footprint and zero-swap claims are unproved.
+
+### 4. Train prediction only if it can improve the chosen runtime
+
+Use causal history first as a baseline; optional DFlash/intermediate features must earn their added cost on held-out prompts. Predict unique `(checkpoint, layer, expert, representation)` fetches across rows that physically execute, including rejected speculative rows. Rejected-prefix routes must not become authoritative corrected-prefix labels.
+
+A load helps only if its real feature-release time plus prediction, queueing, transfer, repack and publication reaches the use deadline. Evaluate on the accelerated candidate timeline, not the long baseline stalls. More layers/tokens of lookahead cannot cure a compulsory byte rate above storage capacity or a working set above bounded staging/residency.
+
+Keep demand priority, duplicate suppression, generation/epoch ownership and GPU leases. Unused predictions must not cause an unconditional `finish` wait ahead of useful demand. Completion order must not change arithmetic aggregation. Report cold-byte coverage, useful-byte precision, timeliness, waste, rereads, eviction damage, memory occupancy and net elapsed benefit; candidate recall alone is insufficient.
+
+### 5. Integrate and prove acceptance
+
+The final policy must pass R3 on its actual paths and R8/R9 on the native chat and WebUI flow with the current sampler parameters. Report every representative run, spread, TTFT, tail gaps, row-use and group readiness, process footprint and host swap. Preserve the 50 tok/s and 99.8% row-use-readiness targets; no weaker target is introduced by this review.
+
+## Touchpoints and dependency mapping
+
+| Files/modules | Planned role | Requirements/tasks |
+|---|---|---|
+| Existing model installation outside repository | Reuse frozen IQ3_S and n-gram shards; no new download | R1 / completed T0 |
+| Spec evidence/manifests | Reconcile D0/C0 and metric definitions before attributing results | R1, R2, R7 / T3e, T7 |
+| `dev/tests/engine/model_runtime_oracle_test.mm`, `ops/PagedKv.hpp`, KV ABI | Future layout-aware witness repair, same-state correctness and rollback checks | R3 / T2.4a.5, T2.4c |
+| `Runtime.cpp`, instrumentation and state capture | Physical/logical width, exact cycle capture/restore, separate timing | R2, R3, R7 / T3f, T7.2 |
+| `ExpertStore.*`, `ExpertStoreStats.*`, `SlotRecycler.*`, `WeightSource.*` | Actual pools, per-phase pollution, source extents, demand/prefetch scheduling and safe leases | R2, R5, R6, R7 / T6, T7 |
+| `SparseRowStore.*`, PLE/n-gram embedding path | Separate requested/hit/read rows, stage time and source-byte scope | R7 / T3f |
+| `MoE.*`, Metal kernels/CommandGraph | Profile-supported tile/physical-shape/execution changes with exact arithmetic | R3, R5, R6 / T6, T7 |
+| `ExpertPredictor.*`, causal trace/replay tools | Optional predictor only after headroom, labels and evaluation gates | R4, R5 / T4, T5 |
+| Native server/chat/WebUI and immutable evidence | Same winning identity on the real user path | R8, R9 / T8 |
+
+Before implementing any future code branch, split it into a small task with disjoint ownership, required checks and a commit boundary. This review changes documentation only.
