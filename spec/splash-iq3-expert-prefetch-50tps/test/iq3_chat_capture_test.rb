@@ -110,6 +110,62 @@ class IQ3ChatCaptureTest < Minitest::Test
     end
   end
 
+  def test_native_status_clock_uses_decode_counter_deltas_and_separates_ttft
+    @config[:storage_device] = 'none'
+    @config[:native_status] = true
+    snapshots = [
+      { decode_output_tokens: 12, decode_wall_ms: 500, completed_requests: 4, active_requests: 0 },
+      { decode_output_tokens: 14, decode_wall_ms: 2_500, completed_requests: 5, active_requests: 0 }
+    ].each
+    with_server(valid_sse) do
+      result, = IQ3ChatCapture.execute(@config, raw_io: StringIO.new, clock: no_counter_clock,
+        native_status_reader: -> { snapshots.next })
+      assert_equal 1.0, result.dig(:native_throughput, :tokens_per_second)
+      assert_equal true, result.dig(:native_throughput, :ttft_excluded)
+      assert_equal 2, result.dig(:native_throughput, :output_tokens)
+      assert_equal 100, result[:request_to_first_generated_output_ns]
+      assert_equal 'native_status', result[:throughput_clock]
+    end
+  end
+
+  def test_native_status_clock_rejects_concurrency_counter_reset_and_usage_mismatch
+    before = { decode_output_tokens: 12, decode_wall_ms: 500, completed_requests: 4, active_requests: 0 }
+    concurrent = before.merge(active_requests: 1)
+    assert_match(/active requests/, assert_raises(IQ3ChatCapture::Error) {
+      IQ3ChatCapture.native_throughput_summary(concurrent, before.merge(completed_requests: 5), 2)
+    }.message)
+    reset = before.merge(decode_output_tokens: 10, completed_requests: 5)
+    assert_match(/moved backwards/, assert_raises(IQ3ChatCapture::Error) {
+      IQ3ChatCapture.native_throughput_summary(before, reset, 2)
+    }.message)
+    mismatch = before.merge(decode_output_tokens: 15, completed_requests: 5, decode_wall_ms: 2_500)
+    assert_match(/differs from response usage/, assert_raises(IQ3ChatCapture::Error) {
+      IQ3ChatCapture.native_throughput_summary(before, mismatch, 2)
+    }.message)
+  end
+
+  def test_native_status_reader_requires_complete_server_counters
+    uri = URI('http://127.0.0.1:18765/v1/chat/completions')
+    response = Struct.new(:code, :body).new('200', JSON.generate(
+      metrics: { decode_output_tokens: 14, decode_wall_ms: 2_500 },
+      requests: { completed: 5 }, http: { requests: { active: 0 } }
+    ))
+    fake_http = Object.new
+    fake_http.define_singleton_method(:start) { |&block| block.call(self) }
+    fake_http.define_singleton_method(:get) do |path|
+      raise "unexpected status path #{path}" unless path == '/status'
+      response
+    end
+    snapshot = IQ3ChatCapture.native_status_snapshot(uri, http_factory: ->(_uri) { fake_http })
+    assert_equal({ decode_output_tokens: 14, decode_wall_ms: 2_500,
+                   completed_requests: 5, active_requests: 0 }, snapshot)
+
+    response.body = '{bad json'
+    assert_match(/malformed native status/, assert_raises(IQ3ChatCapture::Error) {
+      IQ3ChatCapture.native_status_snapshot(uri, http_factory: ->(_uri) { fake_http })
+    }.message)
+  end
+
   def test_campaign_identity_separates_sampled_and_no_counter_series
     sampled_config = @config
     no_counter_config = @config.merge(storage_device: 'none')

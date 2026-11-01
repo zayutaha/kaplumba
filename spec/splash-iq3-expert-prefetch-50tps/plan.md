@@ -128,6 +128,10 @@ For large predictor investment, first use a perfect-information, finite-capacity
 
 The final policy must pass R3 on its actual paths and R8/R9 on the native chat and WebUI flow with the current sampler parameters. Report every representative run, spread, TTFT, tail gaps, row-use and group readiness, process footprint and host swap. Preserve the 50 tok/s and 99.8% row-use-readiness targets; no weaker target is introduced by this review.
 
+### Native chat throughput clock correction
+
+The chat capture client's first/last nonempty SSE text events are not a token clock: one event may contain zero, one, or multiple model token IDs. Keep those timestamps for transport/stream diagnostics only. Throughput evidence must use the native server's monotonic request deltas (`metrics.decode_output_tokens` / `metrics.decode_wall_ms`) or a reconciled native token-ID/cycle trace. Sample `/status` immediately before and after one isolated request, require zero active requests at both boundaries and exactly one completed-request delta, and require the native emitted-token delta to equal the response usage completion-token count. Report TTFT separately. Do not derive tok/s from SSE event counts or infer token count per text event. This captures the production server clock and prevents cross-request attribution; it does not remove the need for long, repeated R8 acceptance workloads.
+
 ## Touchpoints and dependency mapping
 
 | Files/modules | Planned role | Requirements/tasks |

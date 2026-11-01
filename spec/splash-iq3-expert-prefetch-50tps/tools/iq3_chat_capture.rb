@@ -143,6 +143,7 @@ module IQ3ChatCapture
       workload_id: config[:workload_id], mode: config[:mode], arm: config[:arm],
       model: config[:model], prompt_sha256: prompt_sha256(config[:prompt]),
       parameters: parameters(config), endpoint: config[:url],
+      throughput_clock: config[:native_status] ? 'native_status' : 'sse_event_diagnostics_only',
       storage_mode: config[:storage_device] == 'none' ? 'no_counter' : 'sampled_device_counter',
       storage_device: config[:storage_device]
     }
@@ -160,7 +161,7 @@ module IQ3ChatCapture
       raise Error, "campaign #{path}: incomplete or unsupported entry" unless entry.is_a?(Hash) && entry['type'] == 'capture' && entry['complete'] == true
       same_series = %w[workload_id mode arm storage_mode].all? { |key| entry[key] == expected[key] }
       next unless same_series
-      drift_keys = %w[model prompt_sha256 parameters endpoint storage_device]
+      drift_keys = %w[model prompt_sha256 parameters endpoint storage_device throughput_clock]
       drift = drift_keys.find { |key| entry[key] != expected[key] }
       raise Error, "campaign identity drift for #{identity[:workload_id]}/#{identity[:mode]}: #{drift}" if drift
       raise Error, "duplicate replicate id #{replicate_id} in campaign" if entry['replicate_id'] == replicate_id
@@ -209,6 +210,53 @@ module IQ3ChatCapture
     sample[:sample_monotonic_ns] = finished
     sample[:sampling_overhead_ns] = finished - started
     sample
+  end
+
+  def native_status_snapshot(chat_uri, http_factory: nil)
+    uri = chat_uri.dup
+    uri.path = '/status'
+    uri.query = nil
+    http = http_factory ? http_factory.call(uri) : build_http(uri)
+    response = http.start { |session| session.get(uri.request_uri) }
+    raise Error.new("native status HTTP #{response.code}, expected 200", status_code: response.code.to_i) unless response.code.to_i == 200
+    payload = JSON.parse(response.body)
+    metrics = payload.fetch('metrics')
+    requests = payload.fetch('requests')
+    http_requests = payload.fetch('http').fetch('requests')
+    snapshot = {
+      decode_output_tokens: metrics.fetch('decode_output_tokens'),
+      decode_wall_ms: metrics.fetch('decode_wall_ms'),
+      completed_requests: requests.fetch('completed'),
+      active_requests: http_requests.fetch('active')
+    }
+    unless snapshot[:decode_output_tokens].is_a?(Integer) && snapshot[:decode_output_tokens] >= 0 &&
+           snapshot[:decode_wall_ms].is_a?(Numeric) && snapshot[:decode_wall_ms] >= 0 &&
+           snapshot[:completed_requests].is_a?(Integer) && snapshot[:completed_requests] >= 0 &&
+           snapshot[:active_requests].is_a?(Integer) && snapshot[:active_requests] >= 0
+      raise Error, 'native status has invalid decode/request counters'
+    end
+    snapshot
+  rescue JSON::ParserError, KeyError, TypeError => e
+    raise Error, "malformed native status: #{e.message}"
+  end
+
+  def native_throughput_summary(before, after, completion_tokens)
+    raise Error, 'native status boundary has active requests' unless before[:active_requests].zero? && after[:active_requests].zero?
+    raise Error, 'native completed-request delta must equal one' unless after[:completed_requests] - before[:completed_requests] == 1
+    token_delta = after[:decode_output_tokens] - before[:decode_output_tokens]
+    wall_delta = after[:decode_wall_ms] - before[:decode_wall_ms]
+    raise Error, 'native decode counters moved backwards' if token_delta.negative? || wall_delta.negative?
+    raise Error, 'native emitted-token delta differs from response usage' unless token_delta == completion_tokens
+    raise Error, 'native decode-wall delta must be positive' unless wall_delta.positive?
+    {
+      clock: 'native /status per-request counter deltas',
+      output_tokens: token_delta,
+      decode_wall_ms: wall_delta,
+      tokens_per_second: token_delta * 1000.0 / wall_delta,
+      ttft_excluded: true,
+      before: before,
+      after: after
+    }
   end
 
   def sampled_storage_summary(before, first_output, after, total_change, first_window, last_window, overhead, first_output_mono)
@@ -265,7 +313,7 @@ module IQ3ChatCapture
     usage
   end
 
-  def execute(config, storage_reader: nil, raw_io:, clock: nil, http_factory: nil)
+  def execute(config, storage_reader: nil, raw_io:, clock: nil, http_factory: nil, native_status_reader: nil)
     uri = validate_config!(config)
     identity = campaign_identity(config)
     validate_campaign!(config[:campaign_path], identity, config[:replicate_id])
@@ -273,7 +321,14 @@ module IQ3ChatCapture
     clock ||= { wall: method(:wall_now), mono: method(:mono_now_ns) }
     counter_enabled = config[:storage_device] != 'none'
     storage_reader ||= live_storage_reader(config[:storage_device]) if counter_enabled
+    if config[:native_status]
+      native_status_reader ||= -> { native_status_snapshot(uri, http_factory: http_factory) }
+    end
 
+    native_before = native_status_reader.call if native_status_reader
+    if native_before && !native_before.fetch(:active_requests).zero?
+      raise Error, 'native status before request has active requests'
+    end
     before = read_storage_snapshot(storage_reader, clock) if counter_enabled
     request_started_wall = clock[:wall].call
     request_started_mono = clock[:mono].call
@@ -327,10 +382,12 @@ module IQ3ChatCapture
       usage = validate_usage!(state[:usage])
       response_ended_wall = clock[:wall].call
       response_ended_mono = clock[:mono].call
+      native_after = native_status_reader.call if native_status_reader
       after = read_storage_snapshot(storage_reader, clock) if counter_enabled
     ensure
       after ||= read_storage_snapshot(storage_reader, clock) if counter_enabled
     end
+    native_throughput = native_throughput_summary(native_before, native_after, usage['completion_tokens']) if native_before
     if counter_enabled
       validate_storage_identity!(before, after)
       validate_storage_identity!(before, state[:first_generated_output_storage]) if state[:first_generated_output_storage]
@@ -376,6 +433,7 @@ module IQ3ChatCapture
       first_generated_output_channels: state[:first_generated_output_channels],
       last_generated_output_channels: state[:last_generated_output_channels],
       timing_scope: 'first and last nonempty SSE delta.reasoning_content or delta.content event arrivals; events are not assumed to equal one token',
+      throughput_clock: identity[:throughput_clock], native_throughput: native_throughput,
       storage_counter: storage_counter,
       raw_sse: { path: config[:raw_path], bytes: state[:raw_bytes], sha256: state[:raw_digest].hexdigest,
                  receipt_scope: 'exact HTTP response body bytes after HTTP transfer decoding' }
@@ -499,6 +557,7 @@ module IQ3ChatCapture
       max_tokens: options.fetch(:max_tokens), seed: options.fetch(:seed),
       raw_path: options.fetch(:raw), receipt_path: options.fetch(:receipt), campaign_path: options.fetch(:campaign),
       storage_device: options.fetch(:storage_device), api_key: options[:api_key],
+      native_status: options.fetch(:native_status, false),
       reasoning_effort: options[:reasoning_effort],
       temperature: temperature, top_p: top_p, top_k: top_k
     }
@@ -522,6 +581,7 @@ module IQ3ChatCapture
       o.on('--seed N', Integer, 'Sampling seed (default 42)') { |v| options[:seed] = v }
       o.on('--reasoning-effort LEVEL', "Optional explicit effort (#{REASONING_EFFORTS.join('|')}); omitted preserves server default") { |v| options[:reasoning_effort] = v }
       o.on('--storage-device ID', 'Whole internal SSD, e.g. disk0; use none for no-counter control (default disk0)') { |v| options[:storage_device] = v }
+      o.on('--native-status', 'Bracket one isolated request with native /status decode counters and report exact decode tok/s') { options[:native_status] = true }
       o.on('--raw PATH', 'Exclusive raw SSE body output path') { |v| options[:raw] = v }
       o.on('--receipt PATH', 'Exclusive derived JSON receipt path') { |v| options[:receipt] = v }
       o.on('--campaign PATH', 'Append-only JSONL campaign ledger') { |v| options[:campaign] = v }
