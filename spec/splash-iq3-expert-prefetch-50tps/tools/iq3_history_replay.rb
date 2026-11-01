@@ -4,18 +4,28 @@
 # Offline causal replay for request-local previous-cycle route history.
 #
 # Input is JSONL with one {"type":"begin","version":1} record, then
-# cycle_start, route, and cycle_end records, and a final {"type":"end"}.
-# A route has request, cycle, layer, row, time_ns, available_ns, selected (expert
-# IDs), and expert_bytes (bytes per selected expert). cycle_start.time_ns is
+# cycle_start, route, and cycle_end records, and an end record with `events`
+# equal to the number of interior records, `dropped: 0`, and `truncated: false`.
+# A route has request, cycle, layer, row, time_ns, available_ns, retained,
+# selected (expert IDs), and expert_bytes (bytes per selected expert).
+# `retained: true` means the row belongs to committed continuation; only those
+# rows enter future route history. Unretained rows still score current-cycle
+# predictions because the target actually executed them. cycle_start.time_ns is
 # the prediction decision time; cycle_end.time_ns closes the history window.
 # Route labels are read only when their cycle is replayed, after its prediction
-# decision. No existing Splash trace currently supplies this complete causal
-# schema: its historical `routes` records have no request/cycle timestamps, so
-# this tool rejects them instead of guessing cycle order or availability.
+# decision. Current Splash MoE route records do include `timestamp_ns` and
+# `row_contexts` ([request, cycle, lane, logicalPosition]), plus flattened
+# selected routes. They are not accepted directly: they do not encode the
+# replay's explicit next-cycle decision time, retained-row status, or trusted
+# per-expert byte sizes, and timestamps of route serialization alone do not
+# prove when history was available to a prefetch decision. An adapter must
+# supply those fields from trace evidence rather than infer them.
 #
 # This is a policy replay, not an SSD model or live performance measurement.
 # The caller supplies RAM bytes, speculative bytes per cycle, and a nominal
-# read service rate. It reports modeled readiness relative to route timestamps.
+# serial read service rate. Late demands wait on an existing read; no second
+# read is invented. Unfinished reads cannot be evicted. If no ready slot can be
+# reclaimed, speculation is skipped; an unslotted demand read is still modeled.
 
 require 'json'
 require 'optparse'
@@ -41,7 +51,13 @@ module IQ3HistoryReplay
       end
     end
     raise "#{path}: missing begin/version 1" unless records.first == { 'type' => 'begin', 'version' => 1 }
-    raise "#{path}: missing end record" unless records.last.is_a?(Hash) && records.last['type'] == 'end'
+    ending = records.last
+    raise "#{path}: missing end record" unless ending.is_a?(Hash) && ending['type'] == 'end'
+    raise "#{path}: end record must declare events, dropped, and truncated" unless ending.key?('events') && ending.key?('dropped') && ending.key?('truncated')
+    expected_events = records.length - 2
+    raise "#{path}: invalid end event count" unless ending['events'].is_a?(Integer) && ending['events'] == expected_events
+    raise "#{path}: dropped records in complete trace" unless ending['dropped'] == 0
+    raise "#{path}: truncated trace cannot be replayed" unless ending['truncated'] == false
     records[1...-1]
   end
 
@@ -75,6 +91,7 @@ module IQ3HistoryReplay
         raise 'duplicate layer/row route in a cycle' if open[:seen_rows][[layer, row]]
         selected = r['selected']
         raise 'invalid selected expert list' unless selected.is_a?(Array) && selected.all? { |e| e.is_a?(Integer) && e >= 0 }
+        raise 'invalid retained flag' unless [true, false].include?(r['retained'])
         raise 'invalid expert_bytes' unless r['expert_bytes'].is_a?(Integer) && r['expert_bytes'].positive?
         selected.each do |expert|
           key = [layer, expert]
@@ -83,7 +100,8 @@ module IQ3HistoryReplay
           state[:sizes][key] = r['expert_bytes']
         end
         open[:seen_rows][[layer, row]] = true
-        open[:routes] << { layer: layer, time_ns: time, available_ns: available,
+        open[:routes] << { layer: layer, row: row, time_ns: time, available_ns: available,
+                           retained: r['retained'],
                            selected: selected.uniq, expert_bytes: r['expert_bytes'] }
       when 'cycle_end'
         open = state[:open]
@@ -104,6 +122,25 @@ module IQ3HistoryReplay
     requests
   end
 
+  # Reclaim only entries that are ready at `now`. In-flight reads retain their
+  # slots until ready, even if that means the new candidate cannot be admitted.
+  def make_room(cache, needed, budget, now, counters)
+    ready = cache.select { |_key, entry| entry[:ready_ns] <= now }
+                  .sort_by { |_key, entry| entry[:last_used] }
+    occupied = cache.values.sum { |entry| entry[:bytes] }
+    reclaimable = ready.sum { |_key, entry| entry[:bytes] }
+    return false if occupied - reclaimable + needed > budget
+
+    ready.each do |key, entry|
+      break if occupied + needed <= budget
+
+      cache.delete(key)
+      occupied -= entry[:bytes]
+      counters[:evictions] += 1
+    end
+    true
+  end
+
   # History becomes visible only at cycle_end, and only after every route's
   # available_ns. Future labels never enter this method's history argument.
   def replay(path, ram_budget_bytes:, byte_budget_per_cycle:, read_bytes_per_second:, history_cycles: 1)
@@ -119,6 +156,7 @@ module IQ3HistoryReplay
       # prevents cross-request route leakage and avoids assuming global cache state.
       history = []
       cache = {} # [layer, expert] => {bytes:, ready_ns:, last_used:}
+      pending_reads = {} # Includes read-through demand I/O with no cache slot.
       clock = 0
       io_free_ns = 0
       counters = Hash.new(0)
@@ -128,7 +166,7 @@ module IQ3HistoryReplay
 
         votes = Hash.new(0)
         history.last(history_cycles).each do |previous|
-          previous[:routes].each do |route|
+          previous[:routes].select { |route| route[:retained] }.each do |route|
             route[:selected].each { |expert| votes[[route[:layer], expert]] += 1 }
           end
         end
@@ -138,23 +176,32 @@ module IQ3HistoryReplay
         candidates = votes.sort_by { |(layer, expert), count| [-count, layer, expert] }
         candidates.each do |(layer, expert), _count|
           key = [layer, expert]
-          next if cache.key?(key) # includes in-flight: do not duplicate reads
+          if (entry = cache[key])
+            counters[entry[:ready_ns] <= now ? :candidate_already_resident : :candidate_inflight_shared] += 1
+            next
+          end
+          if pending_reads[key] && pending_reads[key] > now
+            counters[:candidate_inflight_shared] += 1
+            next
+          end
 
           size = history.reverse_each.lazy.map do |previous|
             previous[:routes].find { |r| r[:layer] == layer && r[:selected].include?(expert) }&.dig(:expert_bytes)
           end.find(&:itself)
           next unless size # schema contains no size evidence for this candidate
-          next if used_bytes + size > byte_budget_per_cycle
-          next if size > ram_budget_bytes
-
-          while cache.values.sum { |entry| entry[:bytes] } + size > ram_budget_bytes
-            victim, = cache.min_by { |_id, entry| [entry[:last_used], entry[:ready_ns]] }
-            break unless victim
-            cache.delete(victim)
-            counters[:evictions] += 1
+          if used_bytes + size > byte_budget_per_cycle
+            counters[:cycle_byte_budget_skips] += 1
+            next
           end
-          # No hidden reservation: if the budget cannot fit, skip the candidate.
-          next if cache.values.sum { |entry| entry[:bytes] } + size > ram_budget_bytes
+          if size > ram_budget_bytes
+            counters[:ram_budget_skips] += 1
+            next
+          end
+          unless make_room(cache, size, ram_budget_bytes, now, counters)
+            counters[:capacity_deferred] += 1
+            counters[:capacity_deferred_bytes] += size
+            next
+          end
 
           used_bytes += size
           duration = (size * 1_000_000_000 + read_bytes_per_second - 1) / read_bytes_per_second
@@ -162,12 +209,15 @@ module IQ3HistoryReplay
           io_free_ns = ready_ns
           clock += 1
           cache[key] = { bytes: size, ready_ns: ready_ns, last_used: clock }
+          pending_reads[key] = ready_ns
           issued[key] = size
           counters[:predicted] += 1
           counters[:speculative_bytes] += size
         end
 
-        # Actual target routes are labels only from this point forward.
+        # Actual target routes are labels only from this point forward. Every
+        # executed row scores, including unretained rows; only retained rows
+        # become continuation history below.
         actual = {}
         cycle[:routes].each do |route|
           route[:selected].each do |expert|
@@ -175,30 +225,38 @@ module IQ3HistoryReplay
             actual[key] = true
             counters[:demands] += 1
             entry = cache[key]
+            pending_ready_ns = pending_reads[key]
             if entry && entry[:ready_ns] <= route[:time_ns]
               counters[:ready_hits] += 1
               entry[:last_used] = (clock += 1)
             else
               counters[:misses] += 1
-              if entry
+              size = route[:expert_bytes]
+              duration = (size * 1_000_000_000 + read_bytes_per_second - 1) / read_bytes_per_second
+              if entry || (pending_ready_ns && pending_ready_ns > route[:time_ns])
+                # Promote the existing speculative/in-flight read to demand.
+                # It remains the sole read and keeps its original slot/metadata.
                 counters[:late] += 1
+                ready_ns = entry ? entry[:ready_ns] : pending_ready_ns
+                wait_ns = [ready_ns - route[:time_ns], 0].max
+                counters[:modeled_demand_wait_ns] += wait_ns
+                counters[:max_modeled_demand_wait_ns] = [counters[:max_modeled_demand_wait_ns], wait_ns].max
+                entry[:last_used] = (clock += 1) if entry
               else
                 counters[:cold_misses] += 1
-              end
-              size = route[:expert_bytes]
-              if size <= ram_budget_bytes
-                while cache.values.sum { |item| item[:bytes] } + size > ram_budget_bytes
-                  victim, = cache.min_by { |_id, item| [item[:last_used], item[:ready_ns]] }
-                  break unless victim
-                  cache.delete(victim)
-                  counters[:evictions] += 1
-                end
-                if cache.values.sum { |item| item[:bytes] } + size <= ram_budget_bytes
-                  duration = (size * 1_000_000_000 + read_bytes_per_second - 1) / read_bytes_per_second
-                  ready_ns = [route[:time_ns], io_free_ns].max + duration
-                  io_free_ns = ready_ns
+                ready_ns = [route[:time_ns], io_free_ns].max + duration
+                io_free_ns = ready_ns
+                pending_reads[key] = ready_ns
+                wait_ns = ready_ns - route[:time_ns]
+                counters[:modeled_demand_wait_ns] += wait_ns
+                counters[:max_modeled_demand_wait_ns] = [counters[:max_modeled_demand_wait_ns], wait_ns].max
+                counters[:demand_bytes] += size
+                if size <= ram_budget_bytes && make_room(cache, size, ram_budget_bytes, route[:time_ns], counters)
                   cache[key] = { bytes: size, ready_ns: ready_ns, last_used: (clock += 1) }
-                  counters[:demand_bytes] += size
+                else
+                  # Demand still proceeds through the modeled reader, but no
+                  # cache slot is assigned while every slot is in flight.
+                  counters[:demand_uncached] += 1
                 end
               end
             end
@@ -206,6 +264,8 @@ module IQ3HistoryReplay
         end
 
         # Commit this cycle to history only after its explicit completion event.
+        counters[:history_rows] += cycle[:routes].count { |route| route[:retained] }
+        counters[:unretained_rows_excluded_from_history] += cycle[:routes].count { |route| !route[:retained] }
         history << cycle
         unused = issued.reject { |key, _size| actual[key] }
         counters[:unused_predictions] += unused.size
