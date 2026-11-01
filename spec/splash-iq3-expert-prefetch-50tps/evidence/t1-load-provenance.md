@@ -87,3 +87,75 @@ This forces a hard minimum `--expert-memory` of **7,930 MiB (7.74 GiB)**.
 On this 24 GiB hardware, with 3.1 GiB wired memory and ~4 GiB held by user background processes (Firefox, etc.), total system memory demand with the 15.45 GiB model allocation reached $15.45 + 3.1 + 4.0 = 22.55\text{ GiB}$.
 macOS compressed pages, paged out 1.19 GiB to swap, and set `kern.memorystatus_vm_pressure_level = DISPATCH_MEMORYPRESSURE_CRITICAL`.
 `MemoryGovernor::tryReserve` detected critical system memory pressure and correctly refused the subsequent 263 MiB KV extent allocation to protect the host.
+
+---
+
+## 5. T1.4 & T1.5: Fix, Sabotage Proof, and Guarded Load Acceptance
+
+### 5.1 Architecture of the Safe Decouple (T1.4)
+1. **Dynamic Streaming for All Layouts:**
+   Added `bool streamAll = false` to `Geometry` and `bool streamAllBlocks = false` to `ExpertStoreOptions`. When requested memory is lower than the non-streamed floor, `streamAll` is enabled automatically so lone blocks (e.g. Block 21 and Block 47) stream dynamically rather than pinning full resident blocks in the arena.
+2. **Decode-Scaled Minimum Streamed Slots:**
+   Defined `minimumStreamedSlots(ops::MoeShape shape, uint32_t blockCount)` bounded by `std::min(shape.experts, std::max(kCycleRows * shape.expertsPerToken, 128ULL))`. For decode cycles (where up to 32 rows $\times$ 10 experts = 320 experts are routed), streamed layouts no longer reserve 512 slots each.
+3. **Floor Decoupling:**
+   Updated `minimumBytesOf`, `slotsAt`, `fixedBytes`, and `minimumBytes` in `runtime/model/ExpertStore.cpp`. The floor drops from 7,930 MiB (7.74 GiB) down to 5,340 MiB (5.21 GiB), saving 2,590 MiB of dead arena allocation.
+4. **Preserved Invariants:**
+   - Single-quant checkpoints (1 layout) retain exact original 512-slot behavior.
+   - Buffer aliasing across layers is NOT permitted; layer-by-layer sequential execution maintains cache residency.
+   - Unit test suite (`dev/tests/engine/expert_store_test.mm`, `runtime_resources_test.mm`) passes bitwise across all 4 shapes (16, 256, 512, Flint 256).
+
+### 5.2 Sabotage Testing (AGENTS.md §3.4 Compliance)
+- **Sabotage Test 1 (Unit Test):**
+  Sabotaged `streamedMixedQuantRefusal` in `dev/tests/engine/expert_store_test.mm` by passing `minimum` instead of `minimum - 1`. The test failed immediately with diagnosable message:
+  `mixed-quant streamed experts: memory a byte short was not refused () FAIL`
+  Reverting the sabotage restored clean pass (`expert_store_test: PASS`).
+- **Sabotage Test 2 (Live Model Runtime):**
+  Passed `--expert-memory 1G` to `model-runtime-oracle`. It was rejected immediately before allocation with:
+  `model_runtime_oracle_test: FAIL: expert memory of 1024 MiB holds fewer slots than the smallest store (5340 MiB): a block's experts of each size and every expert of a size of one block, beside the staging and tables`
+
+### 5.3 Guarded Live Load and Warmup Acceptance Receipts (T1.5)
+Command:
+```sh
+/usr/bin/time -l /private/tmp/splash-t3b1-build/engine-tests/model-runtime-oracle \
+  /private/tmp/splash-t3b1-build/splash.metallib \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  --expert-memory 5500M --ple-memory 32M --max-context 8192 --warmup-eos-only
+```
+
+Output:
+```text
+ple_memory=streamed
+ane_ffn_outcome=unsupported the target's FFN layers are not all dense
+ane_ffn_context=262144 no_ane_context=262144 checks_context=124608
+ane_ffn_share=0 ane_ffn_minimum_rows=0
+warmup_eos=PASS prefill_stop=49276 decode_stop=198
+       24.24 real         3.88 user         5.20 sys
+          2102820864  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              211331  page reclaims
+                 720  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+              176756  voluntary context switches
+               79307  involuntary context switches
+        104654843007  instructions retired
+         34723685095  cycles elapsed
+         14882214808  peak memory footprint
+```
+
+### 5.4 Measured Memory & Swap Gate Audit
+| Gate / Metric | Constraint | Measured Value | Status |
+|---|---|---|---|
+| **Warmup EOS** | Pass EOS check (`warmup_eos=PASS`) | `warmup_eos=PASS` (prefill 49276, decode 198) | **PASS** |
+| **Process Exit Code** | `0` (clean exit) | `0` | **PASS** |
+| **Peak OS Physical Footprint** | $\le 17.5$ GiB (`phys_footprint`) | `14,882,214,808` B (**13.86 GiB**) | **PASS** |
+| **Footprint Guard Headroom** | $< 18.0$ GiB live limit | 4.14 GiB headroom | **PASS** |
+| **Host Swap Growth** | $0.00$ MB during run | Pre: `1798.31M`, Post: `1798.31M` (**0.00 MB**) | **PASS** |
+| **OS Paging / Swaps** | `0 swaps` reported by `/usr/bin/time -l` | `0 swaps` | **PASS** |
+| **KV Cache Quantization** | None (full precision / native) | Native unquantized KV | **PASS** |

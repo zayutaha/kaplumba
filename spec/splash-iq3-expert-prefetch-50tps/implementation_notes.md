@@ -33,6 +33,24 @@
   - macOS induced **+1,191.32 MiB swap growth** (from 1,081.62 MB to 2,272.94 MB) and raised `kern.memorystatus_vm_pressure_level = DISPATCH_MEMORYPRESSURE_CRITICAL`.
   - `MemoryGovernor` tripped on host critical pressure and refused the subsequent 263 MiB KV extent allocation.
 
+- **T1.4 Mixed-Quant Floor Decoupling:**
+  - Implemented dynamic streaming for lone blocks via `bool streamAll = false` in `Geometry` and `bool streamAllBlocks = false` in `ExpertStoreOptions`. Auto-enabled when requested memory is below the non-streamed floor.
+  - Sized minimum streamed slots via `minimumStreamedSlots(ops::MoeShape shape, uint32_t blockCount)` bounded by `std::min(shape.experts, std::max(kCycleRows * shape.expertsPerToken, 128ULL))`.
+  - Floor dropped from 7,930 MiB (7.74 GiB) to 5,340 MiB (5.21 GiB), eliminating 2,590 MiB of dead arena allocation.
+  - Added unit test `streamedMixedQuantRefusal` in `dev/tests/engine/expert_store_test.mm`.
+  - Sabotage verification: Deliberately passed `minimum` instead of `minimum - 1` to test refusal; failed with `mixed-quant streamed experts: memory a byte short was not refused () FAIL`. Reverting restored clean pass across all 4 shapes (16, 256, 512, Flint 256).
+  - Committed in worktree: `1729b6d` (`spec/splash-iq3-expert-prefetch-50tps: T1.4 decouple mixed-quant store minimum slot count`).
+
+- **T1.5 Guarded Load and Warmup Acceptance with IQ3_S:**
+  - Executed guarded warmup:
+    `/usr/bin/time -l /private/tmp/splash-t3b1-build/engine-tests/model-runtime-oracle /private/tmp/splash-t3b1-build/splash.metallib '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' --expert-memory 5500M --ple-memory 32M --max-context 8192 --warmup-eos-only`
+  - Output: `warmup_eos=PASS prefill_stop=49276 decode_stop=198`, exit code 0.
+  - Peak physical footprint (`phys_footprint`): 14,882,214,808 bytes (**13.86 GiB**), satisfies R2 ($\le 17.5$ GiB) and 18.0 GiB live process guard.
+  - Swap: Pre-run 1798.31 MB, Post-run 1798.31 MB -> **0.00 MB swap growth**.
+  - Paging: `0 swaps` reported by `/usr/bin/time -l`.
+  - Sabotage: Boundary refusal verified by passing `--expert-memory 1G`, which was refused immediately before allocation with `holds fewer slots than the smallest store (5340 MiB)`.
+
+
 
 - Both IQ3_S shards verified by exact byte size and SHA-256 against Hugging Face metadata:
   - Shard 1: `/Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf`
