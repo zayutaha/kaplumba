@@ -1,0 +1,20 @@
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"reasoning_content":"We"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":"length"}],"timings":{"prompt_n":83,"prompt_ms":11328.163,"prompt_per_second":7.3268719738584265,"predicted_n":1,"predicted_ms":0.004,"predicted_per_second":0.0,"cache_n":0}}
+
+data: {"id":"chatcmpl-0bbf0eff96f1977d5dc55fb255d56d3b","object":"chat.completion.chunk","created":1793561848,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[],"usage":{"prompt_tokens":83,"completion_tokens":1,"total_tokens":84,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":1}},"metrics":{"prefill":{"tokens":83},"decode":{"tokens":0},"request_latency":{"start_to_first_token_ms":11328.163,"first_token_to_done_ms":0.004,"wall_ms":11329.332,"ttft_ms":11329.328,"queue_to_start_ms":1.1649999999990541},"cache":{"status":"miss","matched_tokens":0,"deduplicated_tokens":0,"lane":0}}}
+
+data: [DONE]
+
