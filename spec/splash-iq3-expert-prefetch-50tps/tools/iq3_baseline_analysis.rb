@@ -174,21 +174,27 @@ module IQ3BaselineAnalysis
   def completion(run, base_dir)
     info = run['completion']
     unless info.is_a?(Hash) && %w[status finish_reason evidence].all? { |key| info[key].is_a?(String) && !info[key].empty? }
-      return { status: 'unknown', finish_reason: 'unknown', evidence: nil, acceptance_proven: false }
+      return { status: 'unknown', finish_reason: 'unknown', evidence: nil,
+               completion_evidence_matches: false, acceptance_proven: false }
     end
     evidence_path = File.expand_path(info['evidence'], base_dir)
     unless File.file?(evidence_path)
       return { status: info['status'], finish_reason: info['finish_reason'], evidence: info['evidence'],
-               acceptance_proven: false, evidence_error: 'completion evidence file is missing' }
+               completion_evidence_matches: false, acceptance_proven: false,
+               evidence_error: 'completion evidence file is missing' }
     end
     evidence = JSON.parse(File.read(evidence_path))
     matched = evidence.is_a?(Hash) && evidence['status'] == info['status'] && evidence['finish_reason'] == info['finish_reason']
-    known = matched && info['status'] == 'success' && info['finish_reason'] != 'unknown'
-    { status: info['status'], finish_reason: info['finish_reason'], evidence: info['evidence'], acceptance_proven: known,
+    # A matching sidecar only corroborates its own strings. It does not bind to
+    # the native request, output, or cancellation/error path, so it never proves
+    # acceptance.
+    { status: info['status'], finish_reason: info['finish_reason'], evidence: info['evidence'],
+      completion_evidence_matches: matched, acceptance_proven: false,
       evidence_error: (matched ? nil : 'completion evidence status/finish_reason mismatch') }
   rescue JSON::ParserError
     { status: info['status'], finish_reason: info['finish_reason'], evidence: info['evidence'],
-      acceptance_proven: false, evidence_error: 'completion evidence is malformed JSON' }
+      completion_evidence_matches: false, acceptance_proven: false,
+      evidence_error: 'completion evidence is malformed JSON' }
   end
 
   def analyze(manifest_path)
@@ -220,8 +226,9 @@ module IQ3BaselineAnalysis
     { measurement: { timing: 'published token IDs after the first emitted batch divided by first-to-last token-batch interval; TTFT excluded',
                      cycle_times: 'individual overlapping command, GPU-span and host-wait values; never summed or labeled SSD time',
                      io_attribution: 'logical counter deltas only; physical storage traffic unknown' },
-      acceptance: { status: 'not_assessed', requires_verified_success_and_finish_reason: true,
-                    all_runs_have_verified_success_finish_reason: results.all? { |r| r[:completion][:acceptance_proven] } },
+      acceptance: { status: 'not_assessed', requires_native_request_identity_output_and_finish_validation: true,
+                    acceptance_proven: false,
+                    all_runs_completion_evidence_matches: results.all? { |r| r[:completion][:completion_evidence_matches] } },
       workload_summaries: summaries, mode_summaries: across_workloads, runs: results }
   rescue JSON::ParserError => error
     raise "#{manifest_path}: malformed manifest JSON: #{error.message}"
@@ -252,8 +259,8 @@ module IQ3BaselineAnalysis
           complete output sequence must equal the published IDs, including first
           and terminal anchors. Other cycle IDs are reported as warmup/unmatched.
           Missing rate data makes aggregates incomplete. Completion metadata must
-          point to evidence JSON whose status and finish_reason match before
-          success can be proven. Logical I/O values are counter snapshots; this
+          point to evidence JSON whose status and finish_reason are compared;
+          that match alone never proves acceptance. Logical I/O values are counter snapshots; this
           tool reports their deltas and always reports physical storage bytes as
           unknown. Rates exclude the first token batch and TTFT, matching the
           existing batch trace convention; the token IDs themselves are retained.

@@ -59,7 +59,10 @@ class IQ3BaselineAnalysisTest < Minitest::Test
       assert_in_delta 15.0, result[:tokens_per_second], 1e-12 # 3 IDs / 0.2 seconds
       assert_equal({ 'demand_read_bytes' => 200, 'speculative_read_bytes' => 60 }, result[:logical_io_bytes])
       assert_equal 'unknown', result[:physical_storage_bytes]
-      assert_equal true, result[:completion][:acceptance_proven]
+      assert_equal true, result[:completion][:completion_evidence_matches]
+      assert_equal false, result[:completion][:acceptance_proven]
+      assert_equal 'not_assessed', report[:acceptance][:status]
+      assert_equal false, report[:acceptance][:acceptance_proven]
       refute report.to_json.downcase.include?('physical_ssd_bytes')
     end
   end
@@ -237,6 +240,7 @@ class IQ3BaselineAnalysisTest < Minitest::Test
       } }, dir)
       assert_equal 'success', result[:status]
       assert_equal 'unknown', result[:finish_reason]
+      assert_equal false, result[:completion_evidence_matches]
       assert_equal false, result[:acceptance_proven]
 
       evidence_path = File.join(dir, 'mismatch.json')
@@ -244,8 +248,22 @@ class IQ3BaselineAnalysisTest < Minitest::Test
       mismatch = IQ3BaselineAnalysis.completion({ 'completion' => {
         'status' => 'success', 'finish_reason' => 'length', 'evidence' => 'mismatch.json'
       } }, dir)
+      assert_equal false, mismatch[:completion_evidence_matches]
       assert_equal false, mismatch[:acceptance_proven]
       assert_match(/mismatch/, mismatch[:evidence_error])
+    end
+  end
+
+  def test_matching_fabricated_and_cancelled_completion_strings_never_prove_acceptance
+    with_fixture do |dir|
+      [['success', 'length'], ['cancelled', 'cancelled']].each_with_index do |(status, reason), index|
+        filename = "fabricated-#{index}.json"
+        File.write(File.join(dir, filename), { 'status' => status, 'finish_reason' => reason }.to_json)
+        run = { 'completion' => { 'status' => status, 'finish_reason' => reason, 'evidence' => filename } }
+        result = IQ3BaselineAnalysis.completion(run, dir)
+        assert_equal true, result[:completion_evidence_matches]
+        assert_equal false, result[:acceptance_proven]
+      end
     end
   end
 end
