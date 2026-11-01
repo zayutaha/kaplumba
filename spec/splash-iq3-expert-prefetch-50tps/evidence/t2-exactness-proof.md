@@ -153,3 +153,38 @@ Splash commit `5cd40c6b361511f80b5e12913698c0c16c762f43` adds per-prompt-positio
 The user instructed: “just use 8bit.” In this context this means `--kv-format int8`; the IQ3_S checkpoint and `--state-format fp32` remain fixed. The existing no-KV-quantization restriction is explicitly lifted for this specification. The exactness reference is now target-only IQ3_S using the same INT8 KV format. BF16 remains a quality/output diagnostic and is not a parity requirement.
 
 The initial BF16 run of the new diagnostic was stopped at the user's switch. It exited 130 after 291.20 s, with peak `phys_footprint=14,147,458,712` B (13.18 GiB). Host swap increased from `2,022.38M` to `2,311.69M` (+289.31 MB); this system-wide change is recorded without attributing it solely to this process. `time -l` printed `swaps=0`, which does not measure all page-outs. Runtime page-table checks passed for serial request 91100 and tiled requests 91101–91103. Fixed1 and Fixed2 each reported 288 value-hash mismatches, first at prompt position 32, layer 0; the run was stopped partway through Fixed3 before All mode. Receipt: `/private/tmp/iq3-t24a41-bf16-20261101.log`. This is not an INT8 result or an acceptance pass.
+
+## 5.9 Explicit INT8 KV Oracle Run with Prefill Fingerprints (2026-11-01)
+
+The complete INT8 KV / FP32 state run of the T2.4a.4.1 oracle was executed with the clean build:
+
+```sh
+/usr/bin/time -l /private/tmp/splash-t24a41-build/engine-tests/model-runtime-oracle \
+  /private/tmp/splash-t24a41-build/splash.metallib \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  --expert-memory 5500M --ple-memory 32M --max-context 8192 \
+  --kv-format int8 --state-format fp32 --row-aligned-only
+```
+
+Receipt: `/private/tmp/iq3-t24a41-int8-20261101.log`.
+
+| Metric / Check | Value / Observation |
+|---|---|
+| Process exit | 0; `row_aligned_target_oracle=PASS`; duration 308.94 s |
+| Peak memory footprint | `14,043,207,248` B (**13.08 GiB**) |
+| Process swaps (`time -l`) | 0 |
+| Greedy output IDs | 100% match across all 4 modes (128 for Fixed1/2/3, 130 for All) |
+| Runtime lane page tables | `matches_supplied_page_table=1` for all requests (91100–91104) |
+| Prefill key tensor mismatches | **0** / 56 positions across all 12 attention layers |
+| Prefill scale tensor mismatches | **0** / 56 positions across all 12 attention layers |
+| Prefill value tensor mismatches (Page 0, pos 0..31) | **0** / 32 positions across all 12 attention layers |
+| Prefill value tensor mismatches (Page 1, pos 32..55) | **288** ($24 \text{ tokens} \times 12 \text{ layers}$), first at **position 32, layer 0** |
+| Prefill hash values at pos 32 layer 0 | Reference: `18183949752586103129`, Candidate: `14184960384929933226` |
+| Fail-first alignment sabotage | `row_oracle_alignment_sabotage=DETECTED position=182 shifted_to=183` |
+
+### Diagnosis of the Position-32 Value Mismatch
+
+1. **Isolation boundary**: Positions 0–31 (Page 0) match 100% across keys, values, and scales. Position 32 is the first logical token mapped to physical Page 1 (`32 / SPLASH_TARGET_KV_BLOCK_TOKENS = 1`).
+2. **PageStorage reuse without clearing**: In `runRowOracle`, `PageStorage` is allocated once and reused sequentially across serial (request 91100) and all tiled modes (91101–91104). Serial decode writes 128 generated tokens, populating Page 1 slots 24–31 (tokens 56–63) and Pages 2–5.
+3. **Dirty page residual**: When `tiled` prefill runs, Chunk 0 (tokens 0–27) and Chunk 1 (tokens 28–55) write Page 0 slots 0–31 and Page 1 slots 0–23. Page 1 slots 24–31 remain contaminated with nonzero decode data from the previous run. Neither `Runtime::end` nor `beginCold` clears `PageStorage`, and `runRowOracle` never calls `pages.clearPages(pageTableVector)`.
+4. **Resolution**: `runRowOracle` must invoke `pages.clearPages(pageTableVector)` immediately after `beginCold` before prompt prefill starts, ensuring identical, clean KV page storage for every run.
