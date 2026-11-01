@@ -308,3 +308,4 @@
 - Corrected the T7.3g and T7.3i DFlash records: 98 raw GPU acceptance selections; 73 committed/status-credited accepted draft tokens from 104 drafted (70.19%). Decode throughput and full-cycle timing are unchanged. This is an accounting correction, not a new model run.
 - Updated reports and this note in commit `de66f283`; task checklist/hash receipt committed separately.
 - Extended the audit over all five T7.3e high-cache cycle captures. Raw/status-equivalent counts were 84/84, 90/78, 95/75, 84/84, 84/84; corrected the report table and its service-timed detail. The four T6r.1 A/B captures each reconstruct to 84/84, so their existing acceptance count remains accurate.
+- Historical-table correction commit: `284e794f`. Ran the already-built CPU-only `verify-budget` test in `/private/tmp/splash-s2-integrated`; `./build/engine-tests/verify-budget` returned `verify_budget_test: PASS`. No model was loaded and no runtime source changed.
