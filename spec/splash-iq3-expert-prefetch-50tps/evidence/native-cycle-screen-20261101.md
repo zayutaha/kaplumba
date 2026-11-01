@@ -38,8 +38,12 @@ The result directly rejects the handover's calculation of `2.8 outputs / 56.4 ms
 
 The isolated 9,200 MiB configuration eventually announced Ready just as its process was stopped; no request was sent. System swap rose from 3,157.81 MiB to 3,835.25 MiB during the startup interval (about +677 MiB), so this is not an acceptance run and provides no speed result. A prior isolated 5,500 MiB attempt failed preflight because its smallest per-block store required 8,531 MiB. No 9.2 GiB throughput comparison is available.
 
+## 8.6 GiB startup screen
+
+The isolated 8,600 MiB configuration loaded 7,690 MiB into 3,840 routed-expert slots and reached Ready at 8K context. At that point `/status` reported `memory_pressure=warning`; `footprint -p` reported approximately 15 GiB process footprint. System swap rose from 3,491.25 MiB before launch to 3,663.12 MiB before shutdown (+171.87 MiB). No request was sent. This configuration therefore produced no speed result and failed the zero-swap/normal-pressure gate in this host state. `SPLASH_FORCE_LOAD=1` was set, but the native 18 GiB process footprint guard remained active.
+
 ## Limits and conclusion
 
-This short screen is not the R8 acceptance suite: it is greedy, only 128 output tokens, does not meet T2 exactness gates, and has no matched 9.2 GiB run. It establishes that the 50 tok/s claim was derived from a nonrepresentative last-command span; it does not establish a universal hardware ceiling. The measured 5.5 GiB profile is dominated in its cycle accounting by a large contained host-wait component. Next, capture route/lease and per-cycle logical-read deltas plus correctly scoped device-I/O samples under a swap-clean candidate before changing predictor or store policy.
+This short screen is not the R8 acceptance suite: it is greedy, only 128 output tokens, does not meet T2 exactness gates, and has no valid high-cache request run. It establishes that the 50 tok/s claim was derived from a nonrepresentative last-command span; it does not establish a universal hardware ceiling. The measured 5.5 GiB profile is dominated in its cycle accounting by a large contained host-wait component. The current 8.6/9.2 GiB startup screens indicate that cache capacity is constrained by host pressure in these observed states; they do not establish that more cache always causes swap. Next, capture route/lease and per-cycle logical-read deltas plus correctly scoped device-I/O samples under a swap-clean candidate before changing predictor or store policy.
 
 Artifacts: `native-cycle-screen-20261101/`. The token and cycle traces each end with complete, nontruncated records. Raw capture SHA-256s and native trace SHA-256s are recorded in the directory's files and can be recomputed with `shasum -a 256`.
