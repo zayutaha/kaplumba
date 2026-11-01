@@ -25,3 +25,7 @@ The original shared campaign ledger contained old SSE-only receipts, so its iden
 ## Result and next action
 
 Static row caps are not the path to 50 tok/s. The corrected rate is approximately 10.6 tok/s, far from the target. Continue with a mechanism that changes decode-cycle useful work or removes the measured source-demand critical path; do not tune static verify width based on these singleton cap arms. This screen is not R3/R8 acceptance and does not establish behavior on longer prompts, sampled decoding, or other output lengths.
+
+## Supplementary target-only run
+
+After the row-cap sequence, a separate fresh-process trace-off `target-only-greedy` request used the same prompt and serving configuration. Native `/status` measured 128 outputs in 13,659.922 ms = 9.370 tok/s, with zero cached prompt tokens. Its concatenated reasoning hash exactly matched the DFlash runs. Against the four-auto median, DFlash was 13.5% faster on this single short workload. This confirms that removing DFlash is not a route to 50 tok/s here; the traced T7.3i figures remain a separate timing scope. The target-only server also reported memory-pressure warning / nominal thermal. Host swap changed from 2,722.81 to 2,787.25 MiB over this run and shutdown (~64.44 MiB); this is a small system-wide change, not attributable to the model. Raw/status/log receipts: `target-only.raw`, `target-only.json`, `target-only-status-before.json`, `target-only-status-after.json`, and `target-only-server.log`.
