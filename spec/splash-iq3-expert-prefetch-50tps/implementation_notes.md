@@ -301,3 +301,9 @@
 - Contained host-wait spans: 9.090649 s / 13.531702 s GPU command spans for target-only (67.20%) and 8.973500 / 11.601503 s for DFlash (77.35%). These are not physical SSD time or shader-only time. Both statuses warned on memory pressure; no `/usr/bin/time -l` peak footprint or physical-device counter was captured. Swap used declined 8 MiB across target-only load/request/shutdown.
 - The mode test rules out disabling DFlash as an obvious speedup. Next work should target the full-cycle time per emitted token, especially authoritative demand and host resumption, while preserving DFlash's useful output yield. Evidence: `evidence/t7.3i-target-only/`.
 - T7.3i evidence commit: `491fa2de`; this checklist/notes receipt records the evidence hash separately. Scope-plan commit: `f6b39ea2`.
+
+## 2026-11-02 — T7.3j raw acceptance-count correction
+
+- Audited `/private/tmp/splash-s2-integrated/runtime/model/Runtime.cpp`: `DecodeTrace::Cycle.accepted` is populated from raw `laneResult.accepted` before the retained-row cap (`min(accepted, retained - 1)`) and terminal-draft subtraction. The result sent to the engine status path applies those caps.
+- Corrected the T7.3g and T7.3i DFlash records: 98 raw GPU acceptance selections; 73 committed/status-credited accepted draft tokens from 104 drafted (70.19%). Decode throughput and full-cycle timing are unchanged. This is an accounting correction, not a new model run.
+- Updated reports and this note in commit `de66f283`; task checklist/hash receipt committed separately.
