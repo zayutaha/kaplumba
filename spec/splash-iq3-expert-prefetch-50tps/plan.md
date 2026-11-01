@@ -133,7 +133,7 @@ The final policy must pass R3 on its actual paths and R8/R9 on the native chat a
 | Files/modules | Planned role | Requirements/tasks |
 |---|---|---|
 | Existing model installation outside repository | Reuse frozen IQ3_S and n-gram shards; no new download | R1 / completed T0 |
-| Spec evidence/manifests | Reconcile D0/C0 and metric definitions before attributing results | R1, R2, R7 / T3e, T7 |
+| Spec evidence/manifests | Reconcile D0/C0 and metric definitions before attributing results | R1, R2, R7 / T3e, T7.3g, T7.3h |
 | `dev/tests/engine/model_runtime_oracle_test.mm`, `ops/PagedKv.hpp`, KV ABI | Future layout-aware witness repair, same-state correctness and rollback checks | R3 / T2.4a.5, T2.4c |
 | `Runtime.cpp`, instrumentation and state capture | Physical/logical width, exact cycle capture/restore, separate timing | R2, R3, R7 / T3f, T7.2 |
 | `ExpertStore.*`, `ExpertStoreStats.*`, `SlotRecycler.*`, `WeightSource.*` | Actual pools, per-phase pollution, source extents, demand/prefetch scheduling and safe leases | R2, R5, R6, R7 / T6, T7 |
@@ -146,6 +146,8 @@ The final policy must pass R3 on its actual paths and R8/R9 on the native chat a
 | Native server/chat/WebUI and immutable evidence | Same winning identity on the real user path | R8, R9 / T8 |
 
 Before implementing each code branch, split it into a small task with disjoint ownership, required checks and a commit boundary. T2.4a.5a and T3e.1 start in parallel; the coordinator alone performs model-backed validation after review.
+
+T7.3h is a focused live screen of the existing `SPLASH_EXPERT_READ_AHEAD=off` policy against `bounded:1` at the 9,200 MiB ARC/isolated geometry. Use the same short prompt, seed, output limit, prefix prime, binary, and all other environment/CLI settings; capture native `/status` request deltas, exact streamed output, Ready pressure, OS swap/footprint, and startup identity. Bracket the OFF arm with bounded-one controls and report each rate, median and spread. Keep tracing and physical-device sampling off in throughput arms; if IDs need native reconciliation, collect a separate trace-only run and label its overhead. OFF rejects only this read-ahead setting if it loses or fails to change performance; it does not establish whether other causal prefetch policies can work.
 
 T7.3a exposes the existing fixed logical caps through a development native environment/CLI control, leaving the HTTP wrapper and eight-row physical graph unchanged. Native telemetry must report the actual configured cap, adaptive-budget availability and physical width without inferring the cap from budget presence. This permits matched static measurements before any adaptive-policy change; it introduces no sampler or arithmetic change.
 
