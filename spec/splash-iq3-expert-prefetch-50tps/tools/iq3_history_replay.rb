@@ -26,6 +26,7 @@
 # serial read service rate. Late demands wait on an existing read; no second
 # read is invented. Unfinished reads cannot be evicted. If no ready slot can be
 # reclaimed, speculation is skipped; an unslotted demand read is still modeled.
+# Summed route waits can overlap, so they are not exposed wall time or throughput.
 
 require 'json'
 require 'optparse'
@@ -239,8 +240,8 @@ module IQ3HistoryReplay
                 counters[:late] += 1
                 ready_ns = entry ? entry[:ready_ns] : pending_ready_ns
                 wait_ns = [ready_ns - route[:time_ns], 0].max
-                counters[:modeled_demand_wait_ns] += wait_ns
-                counters[:max_modeled_demand_wait_ns] = [counters[:max_modeled_demand_wait_ns], wait_ns].max
+                counters[:summed_modeled_route_wait_ns] += wait_ns
+                counters[:max_modeled_route_wait_ns] = [counters[:max_modeled_route_wait_ns], wait_ns].max
                 entry[:last_used] = (clock += 1) if entry
               else
                 counters[:cold_misses] += 1
@@ -248,8 +249,8 @@ module IQ3HistoryReplay
                 io_free_ns = ready_ns
                 pending_reads[key] = ready_ns
                 wait_ns = ready_ns - route[:time_ns]
-                counters[:modeled_demand_wait_ns] += wait_ns
-                counters[:max_modeled_demand_wait_ns] = [counters[:max_modeled_demand_wait_ns], wait_ns].max
+                counters[:summed_modeled_route_wait_ns] += wait_ns
+                counters[:max_modeled_route_wait_ns] = [counters[:max_modeled_route_wait_ns], wait_ns].max
                 counters[:demand_bytes] += size
                 if size <= ram_budget_bytes && make_room(cache, size, ram_budget_bytes, route[:time_ns], counters)
                   cache[key] = { bytes: size, ready_ns: ready_ns, last_used: (clock += 1) }
@@ -267,15 +268,21 @@ module IQ3HistoryReplay
         counters[:history_rows] += cycle[:routes].count { |route| route[:retained] }
         counters[:unretained_rows_excluded_from_history] += cycle[:routes].count { |route| !route[:retained] }
         history << cycle
-        unused = issued.reject { |key, _size| actual[key] }
-        counters[:unused_predictions] += unused.size
-        counters[:unused_prediction_bytes] += unused.values.sum
+        not_selected = issued.reject { |key, _size| actual[key] }
+        # Identity-only cycle accounting: this does not establish that the
+        # prefetched bytes survived to use, nor that a later cycle did not use them.
+        counters[:not_selected_same_cycle] += not_selected.size
+        counters[:not_selected_same_cycle_candidate_bytes] += not_selected.values.sum
       end
       request_reports[request] = counters
       counters.each { |key, value| totals[key] += value }
     end
 
-    { budgets: { ram_bytes: ram_budget_bytes, speculative_bytes_per_cycle: byte_budget_per_cycle,
+    { accounting: {
+        not_selected_same_cycle: 'Candidate identity absent from this cycle routes only; does not imply byte eviction, nonconsumption, or lack of later-cycle reuse.',
+        summed_modeled_route_wait_ns: 'Sum of per-route modeled waits; waits can overlap and this is not exposed wall time or throughput.'
+      },
+      budgets: { ram_bytes: ram_budget_bytes, speculative_bytes_per_cycle: byte_budget_per_cycle,
                  modeled_read_bytes_per_second: read_bytes_per_second, history_cycles: history_cycles },
       requests: request_reports, totals: totals }
   end

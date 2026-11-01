@@ -73,7 +73,45 @@ class IQ3HistoryReplayTest < Minitest::Test
     # Four prior demand reads plus two predictions. The two late routes reuse
     # the predicted reads; they do not enqueue duplicate fallback reads.
     assert_equal 40, stats[:demand_bytes]
-    assert_equal 68, stats[:modeled_demand_wait_ns]
+    assert_equal 68, stats[:summed_modeled_route_wait_ns]
+  ensure
+    file&.unlink
+  end
+
+  def test_same_cycle_identity_does_not_claim_prefetched_bytes_survived_eviction
+    file = trace(
+      start('a', 0, 0), route('a', 0, 0, 0, 1, 2, [1]),
+      route('a', 0, 1, 0, 20, 21, [2]), finish('a', 0, 30),
+      start('a', 1, 40), route('a', 1, 1, 0, 55, 56, [2]),
+      route('a', 1, 0, 0, 56, 57, [1]), finish('a', 1, 60)
+    )
+    stats = replay(file, ram_budget_bytes: 10, byte_budget_per_cycle: 10).dig(:requests, 'a')
+    # Candidate 1 is prefetched then evicted by demand 2 before demand 1.
+    # Identity appears in-cycle, so it is not in the narrowly named counter.
+    assert_equal 1, stats[:predicted]
+    assert_equal 0, stats[:not_selected_same_cycle]
+    assert_equal 40, stats[:demand_bytes]
+    assert_operator stats[:evictions], :>=, 2
+  ensure
+    file&.unlink
+  end
+
+  def test_prediction_not_selected_now_can_be_used_by_a_later_cycle
+    file = trace(
+      start('a', 0, 0), route('a', 0, 0, 0, 1, 2, [1]),
+      route('a', 0, 1, 0, 20, 21, [2]), finish('a', 0, 30),
+      start('a', 1, 40), finish('a', 1, 45),
+      start('a', 2, 51), route('a', 2, 0, 0, 60, 61, [1]), finish('a', 2, 65)
+    )
+    stats = replay(file, ram_budget_bytes: 10, byte_budget_per_cycle: 10).dig(:requests, 'a')
+    assert_equal 1, stats[:not_selected_same_cycle]
+    assert_equal 10, stats[:not_selected_same_cycle_candidate_bytes]
+    assert_equal 1, stats[:ready_hits] # later cycle used the still-resident prediction
+    assert_equal 20, stats[:demand_bytes] # only cycle 0 demand misses read bytes
+    report = replay(file, ram_budget_bytes: 10, byte_budget_per_cycle: 10)
+    assert_match(/does not imply/, report.dig(:accounting, :not_selected_same_cycle))
+    assert_match(/can overlap.*not exposed wall time or throughput/,
+      report.dig(:accounting, :summed_modeled_route_wait_ns))
   ensure
     file&.unlink
   end
