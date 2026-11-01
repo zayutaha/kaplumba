@@ -147,3 +147,9 @@ The position-56 KV prefix is captured at the correct boundary: both prefill chun
 ### Prefill K/V diagnostic implementation (T2.4a.4.1)
 
 Splash commit `5cd40c6b361511f80b5e12913698c0c16c762f43` adds per-prompt-position/per-attention-layer key, value and scale fingerprints and compares the runtime lane table with encoded `PageStorage` entries. It prints the first differing position/layer/tensor and fails closed on a page-table mismatch. Build and `--row-oracle-contracts-only` passed; fail-first sabotage of the actual KV comparator produced `row oracle prefill KV tensor mismatch counts are wrong`, then restoration passed. No model/GPU run has yet exercised the new report. Handover: `/private/tmp/iq3-t24a41-kv-luna-notes.md`.
+
+### User-directed switch to INT8 KV (2026-11-01)
+
+The user instructed: “just use 8bit.” In this context this means `--kv-format int8`; the IQ3_S checkpoint and `--state-format fp32` remain fixed. The existing no-KV-quantization restriction is explicitly lifted for this specification. The exactness reference is now target-only IQ3_S using the same INT8 KV format. BF16 remains a quality/output diagnostic and is not a parity requirement.
+
+The initial BF16 run of the new diagnostic was stopped at the user's switch. It exited 130 after 291.20 s, with peak `phys_footprint=14,147,458,712` B (13.18 GiB). Host swap increased from `2,022.38M` to `2,311.69M` (+289.31 MB); this system-wide change is recorded without attributing it solely to this process. `time -l` printed `swaps=0`, which does not measure all page-outs. Runtime page-table checks passed for serial request 91100 and tiled requests 91101–91103. Fixed1 and Fixed2 each reported 288 value-hash mismatches, first at prompt position 32, layer 0; the run was stopped partway through Fixed3 before All mode. Receipt: `/private/tmp/iq3-t24a41-bf16-20261101.log`. This is not an INT8 result or an acceptance pass.
