@@ -187,7 +187,7 @@ Receipt: `/private/tmp/iq3-t15b-bf16-20261101.log`.
 | System-wide swap growth | 0 | 2,106.69M → 2,183.62M (**+76.93 MB**) | **Fail** |
 | KV format | BF16, no KV quantization | Explicit `bf16`; state `fp32` | Pass |
 
-The swap counter is host-wide and does not identify which process caused the change. Do not attribute the +76.93 MB solely to Splash. The separately timed same-format `--expert-memory 1G` boundary probe failed before model allocation at the expected 5,340 MiB minimum; it exited 1 in 0.09 s, peaked at 56.6 MiB, and system swap remained 2,183.62M (`/private/tmp/iq3-t15b-boundary-bf16-20261101.log`). T1.5b remains open until a BF16 warmup satisfies zero system-wide swap growth.
+The swap counter is host-wide and does not identify which process caused the change. Do not attribute the +76.93 MB solely to Splash. The separately timed same-format `--expert-memory 1G` boundary probe failed before model allocation at the expected 5,340 MiB minimum; it exited 1 in 0.09 s, peaked at 56.6 MiB, and system swap remained 2,183.62M (`/private/tmp/iq3-t15b-boundary-bf16-20261101.log`). The user later selected INT8 KV; these BF16 warmups remain historical sizing diagnostics. Zero system-wide swap growth is required on acceptance runs, not a condition for recording a diagnostic warmup.
 
 An uninstrumented repeat used the same command, model and settings. It again completed `warmup_eos=PASS` in 24.58 s at `15,019,054,048` bytes (**13.99 GiB**), while host swap rose from `2,159.62M` to `2,226.25M` (**+66.63 MB**). `/usr/bin/time -l` again printed `0 swaps`; this does not prove no process pages were swapped (see §5.6). Receipt: `/private/tmp/iq3-t15b-bf16-repeat-20261101.log`; swap brackets: `/private/tmp/iq3-t15b-repeat-pre-swap.txt` and `/private/tmp/iq3-t15b-footprint-pre-swap.txt` (the second pre-read for the later diagnostic run).
 
@@ -216,3 +216,30 @@ To test whether the 5,500 MiB setting caused the earlier positive host swap delt
 The earlier two 5,500 MiB warmups grew host swap, while the settled-host 5,500 MiB run decreased it. Since the baseline also moved over time and peak footprint varied by roughly 0.5 GiB at the same setting, these results do **not** establish a cache-capacity threshold or prove that 5,350 MiB is safer. Keep 5,500 MiB for T3d to preserve cache capacity, and record swap/footprint on each real chat run. The missing `host-step.metallib` warning appeared in the oracle harness and makes these durations unsuitable for performance comparison.
 
 Receipts are in `/private/tmp/iq3-t15c-*.log`; each run's pre-swap snapshot is in the matching `/private/tmp/iq3-t15c-*-pre-swap.txt` file.
+
+## 5.8 Explicit INT8 KV Warmup (2026-11-01)
+
+After the user explicitly selected 8-bit KV for the working path, the clean T2.4a.4.1 oracle build was run with explicit INT8 KV and FP32 recurrent state. This revalidates loadability on the target format; it does not establish chat throughput or zero-swap acceptance.
+
+Command:
+
+```sh
+/usr/bin/time -l /private/tmp/splash-t24a41-build/engine-tests/model-runtime-oracle \
+  /private/tmp/splash-t24a41-build/splash.metallib \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  --expert-memory 5500M --ple-memory 32M --max-context 8192 \
+  --kv-format int8 --state-format fp32 --warmup-eos-only
+```
+
+Receipt: `/private/tmp/iq3-t17-int8-20261101.log`.
+
+| Gate / metric | Observed | Result |
+|---|---:|---|
+| Warmup and exit | `warmup_eos=PASS`, exit 0, 25.81 s | Pass |
+| Peak process physical footprint | `14,805,914,568` B (13.79 GiB) | Below 17.5 GiB |
+| Live 18 GiB guard | No trip | Pass |
+| Host-wide swap | `2,303.69M→2,521.62M` (+217.93 MB) | Growth observed; attribution unknown |
+| `time -l` process `swaps` | 0 | Not a per-page-out counter |
+| KV/recurrent state | Explicit INT8 / FP32 | Pass |
+
+The oracle emitted a warning that `host-step.metallib` was missing, so this duration is not a throughput measurement. No external footprint inspection ran while the model process was active. This diagnostic confirms load/warmup under the live guard, but the host-wide swap increase remains material and zero swap growth must be demonstrated for acceptance runs.
