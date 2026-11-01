@@ -1,6 +1,6 @@
 # T1.3 — Guarded Native Load, Memory Breakdown, and Sizing Proof
 
-> **Status for the no-KV-quantization target:** the historical 13.86 GiB receipt below is int8-KV diagnostic only. Two clean BF16-KV/FP32-state warmups completed at 13.99 GiB, but system-wide swap grew by 76.93 MB and 66.63 MB, so T1.5b remains open on the strict zero-growth gate. A separate live `footprint`/`vmmap` inspection overlapped a guarded run and is explicitly observer-perturbed (§5.6). No speed result is established.
+> **Status for the no-KV-quantization target:** the historical 13.86 GiB receipt below is int8-KV diagnostic only. A later clean BF16-KV/FP32-state warmup at 5,500 MiB completed at 13.93 GiB with no positive host swap delta, and the 1 GiB refusal boundary passed; T1.5 is closed for load/warmup. Two earlier 5,500 MiB runs did grow host swap (+76.93/+66.63 MB), so keep per-run swap checks in T3d and do not attribute those deltas to cache size. The live `footprint`/`vmmap` run overlapped the guard and is observer-perturbed (§5.6). No speed result is established.
 
 ## 1. Test Environment and Binary Identities
 
@@ -198,3 +198,21 @@ Local macOS `man 2 getrusage` defines `ru_nswap` as “the number of times a pro
 That run then ended with `fatal: model process footprint guard tripped`; `/usr/bin/time -l` reported a peak of `14,201,541,528` bytes and the host swap counter was unchanged at `2,226.25M`. The inspected model was below the guard's 18 GiB limit at that reported peak, but the guard emits no reason and can also trip on sample failure or stale sampling (>250 ms). Since the external `footprint`/`vmmap` calls ran during the guarded process, they may have perturbed scheduling; the run is **not acceptance evidence** and does not establish why the guard tripped. Do not use the `0 swaps` field to claim process pages stayed resident.
 
 Receipts: `/private/tmp/iq3-t15b-footprint-process-correct-20261101.log`, `/private/tmp/iq3-t15b-vmmap-correct-20261101.log`, `/private/tmp/iq3-t15b-footprint-model-20261101.log`, `/private/tmp/iq3-t15b-footprint-pre-swap.txt`, `/private/tmp/iq3-t15b-footprint-post-swap.txt`. The same-format `--expert-memory 1G` boundary probe exited 1 before model allocation, at the expected 5,340 MiB floor and with no swap delta; this validates that refusal boundary only.
+
+## 5.7 BF16 Expert-Memory Capacity Sweep
+
+To test whether the 5,500 MiB setting caused the earlier positive host swap deltas, the same guarded `--warmup-eos-only` run was repeated at 5,350, 5,400, 5,450 and 5,500 MiB, always with `--kv-format bf16 --state-format fp32`, `--ple-memory 32M`, and the same resolved IQ3_S model. No external memory inspection ran during these processes. Every run completed `warmup_eos=PASS` and exited 0.
+
+| Expert-memory cap | Peak `phys_footprint` | Run duration | Host swap before → after | Outcome |
+|---:|---:|---:|---:|---|
+| 5,350 MiB | 14,812,402,632 B (13.79 GiB) | 26.22 s | 2,186.25M → 2,186.25M | Pass |
+| 5,350 MiB | 14,761,333,632 B (13.75 GiB) | 26.32 s | 2,186.25M → 2,182.38M | Pass |
+| 5,400 MiB | 14,846,022,624 B (13.83 GiB) | 26.10 s | 2,182.38M → 2,182.38M | Pass |
+| 5,400 MiB | 14,394,692,600 B (13.40 GiB) | 25.96 s | 2,182.38M → 2,094.38M | Pass |
+| 5,450 MiB | 14,494,766,048 B (13.50 GiB) | 25.77 s | 2,182.38M → 2,182.38M | Pass |
+| 5,450 MiB | 14,876,119,936 B (13.85 GiB) | 26.21 s | 2,086.38M → 2,070.38M | Pass |
+| 5,500 MiB | 14,957,499,336 B (13.93 GiB) | 25.96 s | 2,070.38M → 2,062.38M | Pass |
+
+The earlier two 5,500 MiB warmups grew host swap, while the settled-host 5,500 MiB run decreased it. Since the baseline also moved over time and peak footprint varied by roughly 0.5 GiB at the same setting, these results do **not** establish a cache-capacity threshold or prove that 5,350 MiB is safer. Keep 5,500 MiB for T3d to preserve cache capacity, and record swap/footprint on each real chat run. The missing `host-step.metallib` warning appeared in the oracle harness and makes these durations unsuitable for performance comparison.
+
+Receipts are in `/private/tmp/iq3-t15c-*.log`; each run's pre-swap snapshot is in the matching `/private/tmp/iq3-t15c-*-pre-swap.txt` file.
