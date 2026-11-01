@@ -293,3 +293,10 @@
 - B2 resource capture: `footprint -p` reports rounded 16 GB current/peak physical footprint; host swap 2,731.62 MiB pre-load -> 2,734.88 MiB after request -> 2,726.88 MiB after shutdown. `top` reached 136 MiB unused during request, while runtime status reported `memory_pressure=warning`; treat the rate as diagnostic. B1's pre-run swap was not captured. Live process guard remained enabled.
 - Evidence is in `evidence/t7.3h-readahead-off/`. No engine source changed. The policy has no speed win; the next candidate should target measured cycle/host-wait and demand-byte costs, not disable read-ahead.
 - T7.3h scope-plan commit: `62b46394`; evidence commit: `be1304de`; this checklist/notes receipt records those hashes separately.
+
+## 2026-11-02 — T7.3i IQ3_S target-only versus DFlash diagnostic
+
+- Existing `SPLASH_DECODE_MODE=target-only-greedy` path ran through the same 9.2 GiB ARC/isolated binary/config on the frozen 83-token greedy workload, with native token/cycle traces. Its 128 exact token IDs match the T7.3g DFlash trace for this prompt/seed.
+- Target-only: 127 cycles, 128 IDs, 13.556721 s complete wall, 9.442 tok/s, 106.746 ms/cycle, no drafts. DFlash: 54 cycles, 128 IDs, 11.615934 s complete wall, 11.019 tok/s, 215.110 ms/cycle, 98 accepted proposals. In this trace-on request DFlash is 16.7% faster due to 2.370 outputs/cycle vs 1.008, despite each DFlash cycle taking roughly twice as long. One prompt does not establish broad exactness or an untraced performance gain.
+- Contained host-wait spans: 9.090649 s / 13.531702 s GPU command spans for target-only (67.20%) and 8.973500 / 11.601503 s for DFlash (77.35%). These are not physical SSD time or shader-only time. Both statuses warned on memory pressure; no `/usr/bin/time -l` peak footprint or physical-device counter was captured. Swap used declined 8 MiB across target-only load/request/shutdown.
+- The mode test rules out disabling DFlash as an obvious speedup. Next work should target the full-cycle time per emitted token, especially authoritative demand and host resumption, while preserving DFlash's useful output yield. Evidence: `evidence/t7.3i-target-only/`.
