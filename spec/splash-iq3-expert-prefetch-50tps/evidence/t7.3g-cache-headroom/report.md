@@ -14,7 +14,9 @@ The old “2.8 outputs / 56.4 ms = 49.6 tok/s GPU” is not a valid estimate of 
 | Native token-batch rate (first batch excluded) | 10.893 tok/s |
 | Cycle output IDs exactly equal native token IDs | yes |
 | Sum of GPU command spans | 11,601.503 ms |
-| Host-wait span contained within GPU-command spans | 8,973.500 ms (77.35%) |
+| GPU-command-buffer envelope excluding measured host-step gaps | 2,628.003 ms |
+| Host-step gap span inside GPU-command envelope | 8,973.500 ms (77.35%) |
+| Zero-host-gap cycle-wall residual / implied rate | 2,642.434 ms / **48.440 tok/s** |
 | Mean observed complete cycle | 215.110 ms |
 | Same-yield cycle budget for 50 tok/s | 47.407 ms |
 | Raw GPU acceptance selections (cycle-trace `accepted`) | 98 |
@@ -24,7 +26,7 @@ The analyzer is intentionally not given fake zero-byte logical-I/O snapshots. A 
 
 The raw cycle-trace `accepted` field sums to 98 GPU acceptance selections. This is not the number of draft tokens committed to output: `/status` reports 73 `accepted_draft_tokens` from 104 drafted tokens (70.19%). In `Runtime.cpp`, the trace records `laneResult.accepted` before applying the retained-row cap and terminal-draft subtraction; the status path applies both. Use the status counter for committed acceptance and label the trace field raw.
 
-The 77.35% host-wait figure is a contained interval inside the GPU command spans. It does not identify physical SSD reads or make the remaining 22.65% shader-only time. The trace shows the current end-to-end limiter is cycle completion, with long host waits inside the submitted GPU spans. It does not prove a universal hardware limit.
+The runtime source defines `gpuSeconds` as first command-buffer GPU start through last GPU end. Its host wait is the sum of gaps `after.GPUStartTime - before.GPUEndTime` around host steps. Therefore subtracting the host gaps yields 2,628.003 ms of command-buffer GPU-time envelope; the parallel zero-gap request-wall residual is 2,642.434 ms, or 48.440 tokens/s. This is a useful no-host-gap ceiling for the exact trace, not an observed throughput and not shader-only attribution; other GPU scheduling delays may remain inside command-buffer intervals. The gap is host-step wait, not automatically physical SSD service.
 
 ## 9,200 MiB A / 10,500 MiB B / 9,200 MiB A cache screen
 
@@ -43,9 +45,9 @@ The fresh trace capture was another 9,200 MiB run. Before launch, `top` reported
 
 ## Decision
 
-The corrected native measurement still lands around 11 tok/s, not 50. Fixing the endpoint arithmetic changes the result only slightly; it does not explain the 4.5x gap. The single-command GPU figure was the bad measurement. The 10.5 GiB cache experiment is blocked by the runtime hard budget, so cache growth cannot supply the missing speed under this configuration.
+The measured end-to-end rate is 11.019 tok/s; the zero-host-gap residual is 48.440 tok/s. This distinction explains why the earlier ~50 tok/s compute-side estimate looked plausible while user-visible decode remained near 11 tok/s. The single `last_gpu_ms` division is not a request rate, but it was pointing toward a near-50 compute-side ceiling. The remaining work is to reduce the measured host-step gaps and slightly lower active-cycle work. The 10.5 GiB cache experiment is blocked by the runtime hard budget, so cache growth cannot supply the missing speed under this configuration.
 
-At the measured yield of 128 outputs over 54 cycles, a 50 tok/s target requires about 47.4 ms mean complete cycle, versus 215.1 ms observed. The next experiment should reduce measured host-wait time and demanded expert bytes within the existing memory ceiling, then verify exact output IDs and complete-cycle wall in a trace-off A/B with a separate trace-on diagnostic. Do not use the host-wait counter alone as physical-SSD attribution.
+At the measured yield of 128 outputs over 54 cycles, the target allows 47.407 ms per cycle. Current mean complete-cycle wall is 215.1 ms; removing all measured host-step gaps leaves 48.934 ms/cycle (48.440 tok/s). Thus eliminating those gaps alone is close but insufficient, and is only a counterfactual. The next experiment should reduce these gaps and demanded expert bytes within the existing memory ceiling, then verify exact output IDs and complete-cycle wall in a trace-off A/B with a separate trace-on diagnostic. Do not use the host-wait counter alone as physical-SSD attribution.
 
 ## Artifacts
 
