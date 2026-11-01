@@ -324,3 +324,9 @@
 - Replayed request-1 decode LRU misses at capacities 64–192 per block and greedily distributed one-slot increments by proxy miss reduction/arena byte under the same 8,669,642,752-B budget as uniform 86. Proxy decreased 1.35%, from 30,691,382,867 to 30,278,173,815 B. This heuristic/static shuffle is not a useful route toward the conditional 78–84% source-byte cut at 50 tok/s; no runtime change.
 - Evidence in `evidence/t7.3m-miss-gap-and-cache-budget-screen.md`. Used Ruby one-off analyses over existing complete traces; no model load, GPU or source change. `verify_budget_test` remains passing from T7.3j.
 - T7.3m evidence commit: `f1764747`; checklist/hash receipt: `274756f0`.
+
+## 2026-11-02 — T5b.1 per-pool Belady cache bound
+
+- Added `tools/iq3_belady_cache_bound.rb` and `test/iq3_belady_cache_bound_test.rb`. It reports full-trace farthest-next-use replacement and a more optimistic target-only oracle that preloads the first K unique scored keys per pool for free. Both retain route-event scope and arena-byte proxy labels.
+- Focused tests: 8 runs/16 assertions pass. Fail-first nearest-next-use victim choice failed: known sequence expected 4 misses, observed 5; warmup fixture expected 4 cold misses, observed 6. Restored farthest-next-use and all tests pass. Ruby `filter_map` was incompatible with the system Ruby and was replaced with `each_with_index` accumulation.
+- Implementation commit: `f2fa2fd7`; real-trace run uses paired T5a.2 data, no model/GPU. Code/test commit precedes task/hash receipt.
