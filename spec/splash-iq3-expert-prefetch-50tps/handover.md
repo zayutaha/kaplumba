@@ -8,6 +8,7 @@
 - Salted request repeats force prefill, which can alter the same expert cache before decode. They did not establish a resident-decode test or diagnose decode-capacity thrash. Native group-ready ratios also cannot directly replace row-use or older IQ2 offline cache metrics.
 - The 191.1 ms note is not established shader-only time or a hardware ceiling. GPU command span includes host wait. The historical 9200M footprint/zero-swap guarantee and blanket instruction to remove synchronization are withdrawn pending measurements.
 - After an explicit resume, prioritize T3e arm identity/recovery and T2.4a.5 witness repair, then T3f exact-state cycle replay without prefill. Choose physical verification, cache/pool policy, real kernel cost, overlap or prediction using the measured budgets. The 50 tok/s and 99.8% readiness targets remain intact.
+- **S2 primary-source amendment:** [research-2026-11-01.md](research-2026-11-01.md) records reviewed papers, pinned upstream commits, Apple API facts and rejected Gemini suggestions. The plan now includes target-only/static-width/tile controls, a safe initial pre-draw width policy, finite-cache/service feasibility, demand priority with issued-read ownership, predictor-only overhead controls and optional profile-gated Metal comparisons. Each branch has a rejection condition. No paper result, speculative cache-fit claim or repeated AI assurance certifies 50 tok/s here; the measured operating point remains open.
 
 ## Historical handover and reported experiments
 

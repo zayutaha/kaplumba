@@ -2,7 +2,7 @@
 
 ## Current scope and evidence
 
-The throughput goal is paused. The user's current request authorizes analysis and specification edits only. No engine changes, builds, model runs or benchmarks are part of this review.
+The throughput goal is paused. The user has authorized further primary-source research, critical review and specification edits only. No engine changes, builds, model runs or benchmarks are part of this review.
 
 Retain the agreed IQ3_S checkpoint, INT8 KV, FP32 recurrent state, hardware, exactness and resource limits. Sampled chat uses temperature 1.0, top-p 0.95, top-k 2. The implementation remains incomplete; neither 50 tok/s feasibility nor impossibility is established.
 
@@ -107,6 +107,23 @@ A load helps only if its real feature-release time plus prediction, queueing, tr
 
 Keep demand priority, duplicate suppression, generation/epoch ownership and GPU leases. Unused predictions must not cause an unconditional `finish` wait ahead of useful demand. Completion order must not change arithmetic aggregation. Report cold-byte coverage, useful-byte precision, timeliness, waste, rereads, eviction damage, memory occupancy and net elapsed benefit; candidate recall alone is insufficient.
 
+### Research-backed shortlist and controlled comparisons
+
+The primary papers, pinned repository commits, local references and rejected Gemini claims are in [research-2026-11-01.md](research-2026-11-01.md). These are selectable hypotheses after resume, not a requirement to implement every idea. No external speedup is a local result.
+
+| Priority / files | Concrete future comparison | Reject or defer when |
+|---|---|---|
+| **P1: Verification cost** — `Runtime.cpp`, `VerifyBudget.*`, `MoE.*` | Native target-only versus supported static logical budgets on the same graph; then actual smaller physical shapes and supported staged/register tiles, measured separately. Record expert union, real source bytes, kernel/row occupancy, emissions and complete wall. Only after calibration compare pre-draw adaptive selection with the best static arm. SpecFit/Cascade/EVICT motivate this; official DFlash's five-row MLX guidance is a test hypothesis only. | Missing shape support, failed R3, or no net improvement after draft/decision overhead. A masked eight-row graph cannot count as a smaller physical graph. |
+| **P2: Cache admission** — `ExpertStore.*`, `SlotRecycler.*` | At equal total payload/staging memory, compare shared/per-block allocation and one phase-aware protected/transient admission policy after logging actual harmful evictions. Executed rejected rows still need exact demand weights; temporary slots must exist before token acceptance. MoE-Infinity provides the reuse/admission motivation. | No evidenced pollution, worse TTFT/demand starvation, more rereads or no complete-cycle gain. Do not copy large-cache/two-drive results from other machines. |
+| **P3: Demand priority** — `ExpertStore.*`, `SsdReaders.*` | Promote the real router union and duplicate in-flight reads; preempt unissued wrong-guess chunks. Specifically examine blanket matching-batch `finish` waits. Preserve issued-read and GPU buffer ownership plus reduction order. ProMoE motivates priority/chunk control; existing overlap remains the control. | Wrong guesses still block required work, speculative cancellation reuses a live destination, or scheduling cost/complete wall worsens. There is no assumed immediate cancellation of a running read. |
+| **P4: Byte/window prefetch** — store/predictor/stats | Admit by mixed-format byte sizes, measured accelerated deadlines/service and available reservations. Compare OFF, predictor-only/no transfer, bounded transfer, and same-budget history. SP-MoE motivates earlier draft features only where their actual target compatibility/timing is established; SpecPrefetch supplies the window/overhead-control precedent. | Features arrive late, queue/slot pressure rises, a causal feature is fabricated, or prediction/control/waste outweighs useful hidden delay. A count/recall improvement alone does not pass. |
+| **P5: Metal attribution/storage** — `MetalBackend.*`, store allocation | First record CPU encoding/driver scheduling and GPU timestamps at existing boundaries. If warranted, compare GPU-only private expert arenas with existing shared arenas while retaining shared staging. Apple documents the mechanisms; source already has private-buffer support. | The proposed time category is small, CPU access to private data is required without a compatible diagnostic path, or correctness/memory/paired wall fails. No claim of separate UMA capacity or automatic gain. |
+| **P6: Metal I/O** — loader/backend boundary | Only when read/host cost is material: pair existing asynchronous `pread` with MTL I/O into identical staging extents and the same repack. Keep file identity, read failure/fallback, events and cancellation lifetime correct. | No lower demand critical-path cost, added buffers/events/pressure, or a false zero-copy assumption. Apple API support alone is not a performance result. |
+
+Width policy is a correctness decision. Initial adaptation uses committed history/residency or validated pre-draw features before candidate sampling. A later policy based on realized samples must prove its actual conditional proposal/stopping law; generic per-token renormalization is not a derivation. The source review's two-symbol counterexample in the research note demonstrates why unexamined candidate filtering can bias sampled chat.
+
+For large predictor investment, first use a perfect-information, finite-capacity service/deadline model on real route traces as a diagnostic upper bound. Separate native-source and physical-device scopes, auxiliary/OS-cache capacity, replacement-only hindsight and live prediction timing. If the model is heuristic, failure rejects that heuristic only. Simultaneous whole-cycle residency is not required by every streaming schedule. Publish an operating-point table with measured yield, cycle wall, all-stream bytes, concurrent capacity, actual allocations, readiness and causal predictor overhead; leave unknowns unknown.
+
 ### 5. Integrate and prove acceptance
 
 The final policy must pass R3 on its actual paths and R8/R9 on the native chat and WebUI flow with the current sampler parameters. Report every representative run, spread, TTFT, tail gaps, row-use and group readiness, process footprint and host swap. Preserve the 50 tok/s and 99.8% row-use-readiness targets; no weaker target is introduced by this review.
@@ -123,6 +140,9 @@ The final policy must pass R3 on its actual paths and R8/R9 on the native chat a
 | `SparseRowStore.*`, PLE/n-gram embedding path | Separate requested/hit/read rows, stage time and source-byte scope | R7 / T3f |
 | `MoE.*`, Metal kernels/CommandGraph | Profile-supported tile/physical-shape/execution changes with exact arithmetic | R3, R5, R6 / T6, T7 |
 | `ExpertPredictor.*`, causal trace/replay tools | Optional predictor only after headroom, labels and evaluation gates | R4, R5 / T4, T5 |
+| Native target-only control, `VerifyBudget.*`, actual MoE geometry/tile dispatch | Static cost curves, then pre-draw adaptive width including no-draft fallback | R3, R5 / T7.3, T7.4 |
+| Metal boundary telemetry and optional storage/loader paths | Attribute CPU scheduling/GPU waits; select at most one supported P5/P6 trial | R6, R7 / T3g, T6r |
+| Finite-capacity trace/service replay | Conditional oracle headroom, no claim from heuristic failure or future information | R5, R7 / T5b |
 | Native server/chat/WebUI and immutable evidence | Same winning identity on the real user path | R8, R9 / T8 |
 
 Before implementing any future code branch, split it into a small task with disjoint ownership, required checks and a commit boundary. This review changes documentation only.

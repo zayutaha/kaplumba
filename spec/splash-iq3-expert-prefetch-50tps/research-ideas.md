@@ -1,5 +1,13 @@
 # Twenty falsifiable optimization ideas
 
+## Priority after the primary-source review
+
+[research-2026-11-01.md](research-2026-11-01.md) supplies the reviewed sources, immutable repository snapshots, applicability limits and six ranked comparisons. Recover the actual optimized arm and repair the V witness first. Then prioritize verification/tile cost and a native target-only control (I18/I19), evidenced cache/pool pollution (I10/I12), exact-demand priority (I07/I14), and byte/deadline-limited prediction (I01–I08). Metal storage/I/O comparisons (I15) are conditional on profiling. The list below remains hypotheses, not twenty required implementations.
+
+Adaptive sampled verification must satisfy the real conditional proposal/stopping law. Start with width decisions before new proposal draws; copying a greedy tree-pruning heuristic or filtering drawn expensive tokens is not a correctness proof. Weights required by executed verification rows must be usable before token acceptance, including later-rejected rows. Unknown bytes/bandwidth, immediate cancellation of issued reads and paper speedup multiplication are not valid assumptions.
+
+## Original hypothesis catalogue
+
 These are hypotheses for Gemini to evaluate, not measured improvements or requirements to implement every idea. Keep the IQ3_S target, exact verifier/sampler, memory guard, one-model discipline and R8 acceptance. Train and evaluate only from causally available features; use held-out prompts and actual executed target rows. Establish the predictor-off IQ3_S baseline before ranking ideas.
 
 | ID | Hypothesis | Cheapest meaningful screen / reject if |
