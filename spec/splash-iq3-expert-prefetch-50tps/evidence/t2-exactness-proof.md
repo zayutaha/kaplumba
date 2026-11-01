@@ -1,6 +1,6 @@
 # T2 — Exactness and Batch-Invariance Proof for IQ3_S Checkpoint
 
-> **Status: historical diagnostic, not exactness acceptance.** This run omitted `--kv-format bf16`, so it used Splash's int8 KV default and does not meet the no-KV-quantization restriction. In addition, its own receipt reports raw-logit differences for Fixed3/All at position 62 (unretained speculative rows); matching argmax and 128 greedy output IDs on this single run does not establish bit-for-bit logits, sampled-distribution parity, rollback correctness, or asserted pre-state equality. The `row_oracle_alignment_sabotage` was a synthetic shifted-index predicate check, not corruption of the live production path. Repeat the relevant gates with BF16 KV after T1.5b/T1.6b and complete T2.4a-c.
+> **Status: diagnostic, not exactness acceptance.** This original receipt omitted `--kv-format bf16` and used int8 KV. A newer BF16 row-aligned run is recorded in §5: greedy output IDs matched, but it found zero state-aligned committed rows, compared no logits under proven equal pre-state, and did not compare sampled probabilities. Thus greedy parity on that one generated trace is evidence for that trace only; sampled-distribution parity and rollback remain open.
 
 ## 1. Scope and Objective
 
@@ -81,3 +81,30 @@ row_aligned_target_oracle=PASS
 2. **Sabotage Verification:** Fail-first index corruption at position 182 shifted to 183 was successfully detected and rejected (`row_oracle_alignment_sabotage=DETECTED`).
 3. **Peak Memory Footprint:** `14,016,583,104` bytes (**13.05 GiB**), satisfies R2 ($\le 17.5$ GiB) and 18.0 GiB guard limit (4.45 GiB headroom).
 4. **Host Swap:** `0 swaps` reported by `/usr/bin/time -l`; host swap growth: **0.00 MB**.
+
+## 5. BF16 KV Row-Aligned Oracle Rerun (2026-11-01)
+
+The T2.4a changes from Splash commit `5b31351f52935fc07372ac816fcb2ea3b9f21936` were built in `/private/tmp/splash-t24a-oracle-build` and integrated into the clean T1.6b worktree as `6c9a658`. The run used explicit BF16 KV and FP32 state:
+
+```sh
+/usr/bin/time -l /private/tmp/splash-t24a-oracle-build/engine-tests/model-runtime-oracle \
+  /private/tmp/splash-t24a-oracle-build/splash.metallib \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  --expert-memory 5500M --ple-memory 32M --max-context 8192 \
+  --kv-format bf16 --state-format fp32 --row-aligned-only
+```
+
+Receipt: `/private/tmp/iq3-t24a-bf16-20261101.log`; swap readings: `/private/tmp/iq3-t24a-pre-swap-20261101.txt` and a post-run read of `sysctl -n vm.swapusage`.
+
+| Result | Observation |
+|---|---|
+| Process | Exit 0; `row_aligned_target_oracle=PASS`; 308.91 s; peak `phys_footprint=14,146,377,224` bytes (**13.18 GiB**) |
+| BF16 / state | Explicit `--kv-format bf16 --state-format fp32` |
+| Greedy output IDs | No mismatch: 128 generated IDs for Fixed1/Fixed2/Fixed3; 130 for All |
+| Same-state comparison | **Zero** aligned committed rows in every mode; no state-aligned logits were compared |
+| Position-62 raw-logit differences | Fixed3 row 2 and All row 6 are explicitly `committed=0`, `prestate_aligned=0`, `diagnostic_only=1`; these are unretained-row observations, not demonstrated target divergence |
+| Sampled probabilities / rollback | `probability_comparison=not_run_greedy_oracle`; neither sampled probability parity nor rollback is established |
+| Host swap | `2,202.25M → 2,194.25M` (**−8 MB net**) during this run; the counter is system-wide and a negative delta is not proof that no pages were swapped |
+| Timing caveat | Splash warned `host-step.metallib` was missing; this run is not a performance measurement |
+
+The oracle now excludes uncommitted candidates from position matching and labels unmatched-state logit differences diagnostic-only. CPU-only pre-state contracts pass, including fail-first sabotage of the state-equality check. However, `aligned_committed_rows=0` means the full run did not reach the intended same-state logit comparison. Luna is auditing why even row-zero state fingerprints fail to align. Keep T2.4a and T2.4 open; do not infer sampled exactness from the greedy output match.
