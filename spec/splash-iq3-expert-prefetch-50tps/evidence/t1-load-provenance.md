@@ -1,6 +1,6 @@
 # T1.3 — Guarded Native Load, Memory Breakdown, and Sizing Proof
 
-> **Status for the no-KV-quantization target:** historical diagnostic only. The guarded warmup command below omitted `--kv-format bf16`, and source audit found that Splash defaults to int8 KV (`RuntimeResources.hpp:103`; `NativeArguments.cpp:139`). Its 13.86 GiB footprint and zero-swap observation do not establish loadability under the required BF16 KV / FP32 state configuration. T1.5b is open to repeat the guarded warmup with `--kv-format bf16 --state-format fp32`.
+> **Status for the no-KV-quantization target:** the historical 13.86 GiB receipt below is int8-KV diagnostic only. A later clean BF16-KV/FP32-state warmup completed at 13.99 GiB, but system-wide swap grew by 76.93 MB, so T1.5b remains open on the strict zero-growth gate. See §5.5. No speed result is established.
 
 ## 1. Test Environment and Binary Identities
 
@@ -161,3 +161,30 @@ warmup_eos=PASS prefill_stop=49276 decode_stop=198
 | **Host Swap Growth** | $0.00$ MB during run | Pre: `1798.31M`, Post: `1798.31M` (**0.00 MB**) | **PASS** |
 | **OS Paging / Swaps** | `0 swaps` reported by `/usr/bin/time -l` | `0 swaps` | **PASS** |
 | **KV Cache Quantization** | None (full precision / native) | Native unquantized KV | **PASS** |
+
+## 5.5 BF16 KV Guarded Warmup Rerun (2026-11-01)
+
+This rerun used the clean T1.6b oracle build and the same resolved IQ3_S model, with explicit `--kv-format bf16 --state-format fp32`. It is the valid no-KV-quantization load diagnostic. The warmup completed and the process footprint stayed within both the 17.5 GiB task cap and 18 GiB live guard, but the system-wide zero-swap-growth condition did not pass.
+
+Command:
+
+```sh
+/usr/bin/time -l /private/tmp/splash-t1-6b-oracle-build/engine-tests/model-runtime-oracle \
+  /private/tmp/splash-t1-6b-oracle-build/splash.metallib \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  --expert-memory 5500M --ple-memory 32M --max-context 8192 \
+  --kv-format bf16 --state-format fp32 --warmup-eos-only
+```
+
+Receipt: `/private/tmp/iq3-t15b-bf16-20261101.log`.
+
+| Gate / Metric | Required | Observed | Result |
+|---|---:|---:|---|
+| Warmup and exit | `warmup_eos=PASS`, exit 0 | `warmup_eos=PASS`, exit 0, 24.48 s | Pass |
+| Peak OS physical footprint | ≤17.5 GiB | 15,020,151,656 bytes (**13.99 GiB**) | Pass |
+| Live footprint limit | <18 GiB | 13.99 GiB | Pass |
+| Process page-outs (`/usr/bin/time -l`) | 0 | 0 | Pass |
+| System-wide swap growth | 0 | 2,106.69M → 2,183.62M (**+76.93 MB**) | **Fail** |
+| KV format | BF16, no KV quantization | Explicit `bf16`; state `fp32` | Pass |
+
+The swap counter is host-wide and does not identify which process caused the change. Do not attribute the +76.93 MB solely to Splash. The separately timed same-format `--expert-memory 1G` boundary probe failed before model allocation at the expected 5,340 MiB minimum; it exited 1 in 0.09 s, peaked at 56.6 MiB, and system swap remained 2,183.62M (`/private/tmp/iq3-t15b-boundary-bf16-20261101.log`). T1.5b remains open until a BF16 warmup satisfies zero system-wide swap growth.
