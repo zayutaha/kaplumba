@@ -10,7 +10,7 @@ Ran one guarded production server with `SPLASH_DECODE_MODE=target-only-greedy` a
 
 | Arm | Output IDs | Cycles | Accepted draft tokens | Complete cycle wall | Ratio-of-sums rate | Mean cycle |
 |---|---:|---:|---:|---:|---:|---:|
-| DFlash (T7.3g trace-on) | 128 | 54 | 98 | 11,615.934 ms | 11.019 tok/s | 215.110 ms |
+| DFlash (T7.3g trace-on) | 128 | 54 | 73 status-credited (98 raw trace selections) | 11,615.934 ms | 11.019 tok/s | 215.110 ms |
 | Target-only greedy | 128 | 127 | 0 | 13,556.721 ms | 9.442 tok/s | 106.746 ms |
 
 The exact 128 native token IDs match between DFlash and target-only for this prompt/seed. The target-only path therefore supplies a same-output control for this one case, but it does not close broad T2 exactness or sampled acceptance. `/status` agrees: target-only reports 128 outputs and 13,556.721 ms decode wall (9.4418 tok/s); the DFlash control reports 11.019 tok/s. Both runs reported `memory_pressure=warning`.

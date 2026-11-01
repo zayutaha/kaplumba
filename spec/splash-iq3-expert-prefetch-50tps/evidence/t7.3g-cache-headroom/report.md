@@ -17,9 +17,12 @@ The old “2.8 outputs / 56.4 ms = 49.6 tok/s GPU” is not a valid estimate of 
 | Host-wait span contained within GPU-command spans | 8,973.500 ms (77.35%) |
 | Mean observed complete cycle | 215.110 ms |
 | Same-yield cycle budget for 50 tok/s | 47.407 ms |
-| Accepted draft proposals | 98 |
+| Raw GPU acceptance selections (cycle-trace `accepted`) | 98 |
+| Status-credited retained accepted draft tokens | 73 |
 
 The analyzer is intentionally not given fake zero-byte logical-I/O snapshots. A small Ruby reconciliation command selected public request ID `2` from the bounded traces, compared the flattened token IDs with cycle outputs, and summed `command_wall_ns`, `gpu_command_span_ns`, and `host_wait_ns`. Both trace end records report zero dropped events and `truncated=false`. `/status` independently reports 128 decode outputs, 11,615.934 ms decode wall and 11,658.660 ms cycle wall; its 11.019 tok/s rate agrees with the native trace. The trace-on run is diagnostic; use the trace-off A/B/A results for throughput comparison.
+
+The raw cycle-trace `accepted` field sums to 98 GPU acceptance selections. This is not the number of draft tokens committed to output: `/status` reports 73 `accepted_draft_tokens` from 104 drafted tokens (70.19%). In `Runtime.cpp`, the trace records `laneResult.accepted` before applying the retained-row cap and terminal-draft subtraction; the status path applies both. Use the status counter for committed acceptance and label the trace field raw.
 
 The 77.35% host-wait figure is a contained interval inside the GPU command spans. It does not identify physical SSD reads or make the remaining 22.65% shader-only time. The trace shows the current end-to-end limiter is cycle completion, with long host waits inside the submitted GPU spans. It does not prove a universal hardware limit.
 
