@@ -30,7 +30,7 @@ All benchmark captures conducted on `workload-1-short.txt` (83 prompt tokens, 12
 | **Baseline** | Default cold single-pool streaming | **1.81 – 2.49 tok/s** | ~1,300 ms | 2.5 tok/cycle | Demand SSD reads stall host steps (~131 ms p95 stall per layer) |
 | **Stage 1** | Isolated layer pools + ARC cache policy | **6.68 tok/s** | ~550 ms | 3.7 tok/cycle | 3,792 expert slots allocated in 7.6 GB |
 | **Stage 2** | Removed 96 redundant host steps / barriers | **8.90 tok/s** | ~420 ms | 3.8 tok/cycle | Clean execution, TTFT 8.5 s (cold) |
-| **Stage 6** | Fused Gate+Up staged tile + OS page cache | **8.50 tok/s** | GPU cycle: 191 ms | 3.8 tok/cycle | GPU cycle dropped from 267.6 ms to 191.1 ms (28% GPU speedup) |
+| **Stage 6** | Fused Gate+Up staged tile (captured with OS page-cache mode) | **8.50 tok/s** | GPU cycle: 191 ms | 3.8 tok/cycle | GPU cycle dropped from 267.6 ms to 191.1 ms (28% GPU speedup); this historical bundled result does not establish a benefit from page caching. T7.3v later measured `F_NOCACHE` faster on the current profile. |
 | **Stage 7** | Target-only greedy + Speculative read-ahead disabled | **8.02 tok/s** | ~125 ms / tok | 1.0 tok/cycle | 0 prefetch waste bytes |
 | **Stage 8** | Overlap execution + ARC + 9200M expert-memory | **8.56 tok/s** | ~117 ms / tok | 1.0 tok/cycle | 80.0% hit rate, 86 slots/block, peak memory 15.78 GiB |
 | **Stage 9** | DFlash true `fixed3` verify width | **9.68 tok/s** | ~290 ms / cycle | 64.0% (2.8 tok/cycle) | True fixed row caps |
@@ -81,7 +81,7 @@ All commits exist on branch `experiment/s2-integrated`:
 
 4. **`48c38bc` - runtime/model: elevate SsdReaders to USER_INTERACTIVE and enable F_RDAHEAD on page-cache sources**
    - Elevated worker thread QoS from `QOS_CLASS_USER_INITIATED` to `QOS_CLASS_USER_INTERACTIVE` in `SsdReaders.cpp:245`, ensuring worker threads run on Apple M4 Performance cores.
-   - Added `fcntl(file, F_RDAHEAD, 1)` in `WeightSource.cpp:55` when `SPLASH_WEIGHT_NOCACHE=0`, allowing the XNU kernel to prefetch unified buffer cache pages.
+   - Added `fcntl(file, F_RDAHEAD, 1)` in `WeightSource.cpp:55` when `SPLASH_WEIGHT_NOCACHE=0`, allowing the XNU kernel to prefetch unified buffer cache pages. A matched current-profile screen found the `=0` mode 7.0–7.5% slower than `=1`; the benchmark recipe below explicitly uses `=1` until a broader workload/resource test says otherwise.
 
 ---
 
@@ -115,7 +115,7 @@ SPLASH_EXPERT_PREFETCH_LIMIT=1 \
 SPLASH_FORCE_LOAD=1 \
 SPLASH_EXPERT_ISOLATE_BLOCKS=1 \
 SPLASH_AHEAD_READERS=8 \
-SPLASH_WEIGHT_NOCACHE=0 \
+SPLASH_WEIGHT_NOCACHE=1 \
 SPLASH_MOE_TILE=staged \
 /private/tmp/splash-t3b1-worktree/.venv/bin/python -m server.server \
   "$HOME/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3" \
@@ -154,6 +154,8 @@ ruby /Users/zayaantaha/coding/kaplumba/spec/splash-iq3-expert-prefetch-50tps/too
 ## 6. Measured Route Toward 50 tok/s
 
 The current 9.2 GiB candidate is far from the target: it read 42.24 GB of expert sources for 128 outputs, while its cache held 16.8% of routed experts by count and had a 77.2% routed-hit rate in the measured request. Raising cache memory alone is not yet a valid plan: the server reached Ready with `memory_pressure=warning` and swap growth on this 24 GiB host.
+
+T7.3v corrects the prior launch assumption that page-cache mode (`SPLASH_WEIGHT_NOCACHE=0`) improves streamed reads. In serial 0/1/0/1 native-counter runs, warm medians were 10.434/11.168 tok/s; a matched 584-token natural-EOS run measured 10.706/11.511 tok/s. Output text matched, and adjacent expert host-step sums fell about 7.7% at `=1` while source-byte counts stayed similar. This is an approximately 7% improvement, not the 50 tok/s solution. The launch command above now pins `=1`; the page-cache rationale remains unproven on other prompts or resource states.
 
 The first measurable target is demand bytes/output. At the observed whole-device rate, a 50 tok/s operating point requires about 52.8 MB of expert-source traffic per output (about 6.8 GB per 128 outputs), versus 330 MB/output now. A sustained 5 GB/s device rate would allow at most 100 MB/output (12.8 GB per 128 outputs), still requiring about 70% fewer bytes. These budgets assume the observed byte mix remains representative; they are not a throughput guarantee.
 
