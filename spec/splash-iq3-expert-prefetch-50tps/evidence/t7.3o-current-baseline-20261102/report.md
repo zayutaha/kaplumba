@@ -6,7 +6,7 @@ Date: 2026-11-02 local (capture UTC timestamps are 2026-11-01). One native model
 
 - Source checkout: `/private/tmp/splash-s2-integrated`, commit `c096d3554518b9a104cc6b664f966c67af7f4c3e`.
 - Binary: `/private/tmp/splash-s2-integrated-build/splash`, SHA-256 `0ab274aa55b381e6408072968db92d923d3f428482a1b479a92e8343dade602a`.
-- Model: `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S`, resolved layout directory `df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3`.
+- Model: `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S`, resolved layout directory `df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3`. Native `/status` reported build ID `src-1ba927a379c87cacdff26eaa0d4733b341cd82e01c5015d0281b5cd5de14f0fa`, loaded layout hash `11303e9066bbeade37cf599e28766ef0cb822ae6aa954e4f23dd99ec7ed8b101`, and target-model hash `ce930ebfbbe5f71b67d227d93a79144f5b5e169b052cc44cf10f215eb024c9db`; retain both the resolved-directory ID and runtime-reported identities.
 - HTTP chat endpoint, short frozen prompt (83 input tokens), greedy temperature 0 / seed 42, 128 max and 128 emitted completion tokens.
 - `--expert-memory 9200M`, `--ple-memory 32M`, `--max-context 8192`, INT8 KV and FP32 state. DFlash, refit every 8, ARC isolated expert pools, overlap, staged MoE tile, bounded:1 read-ahead, one prefetch candidate, 8 ahead readers, forced load.
 - No device counter. Native `/status` reported memory-pressure warning and nominal thermal state during both requests. The server emitted the selected settings at startup and shut down cleanly after the two requests. No other Splash model process was running.
