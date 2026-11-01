@@ -1,5 +1,7 @@
 # T1.3 — Guarded Native Load, Memory Breakdown, and Sizing Proof
 
+> **Status for the no-KV-quantization target:** historical diagnostic only. The guarded warmup command below omitted `--kv-format bf16`, and source audit found that Splash defaults to int8 KV (`RuntimeResources.hpp:103`; `NativeArguments.cpp:139`). Its 13.86 GiB footprint and zero-swap observation do not establish loadability under the required BF16 KV / FP32 state configuration. T1.5b is open to repeat the guarded warmup with `--kv-format bf16 --state-format fp32`.
+
 ## 1. Test Environment and Binary Identities
 
 - **Date:** 2026-11-01

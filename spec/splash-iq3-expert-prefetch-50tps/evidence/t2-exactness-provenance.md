@@ -1,5 +1,7 @@
 # T2 — Exactness, Batch-Invariance, and Oracle Sabotage Provenance
 
+> **Status: historical diagnostic, not exactness acceptance.** The command omitted `--kv-format bf16` and therefore used the default int8 KV format, contrary to this specification's no-quantization restriction. Its reported Fixed3/All raw-logit differences and absent full pre-state assertion remain unresolved. The recorded same-sequence greedy result is limited to that run; the index-shift check is synthetic and does not sabotage the live decision path. Await T1.5b and T2.4a-c for BF16 KV, aligned committed-row state, sampled distribution, and rollback evidence.
+
 ## 1. Summary of Execution and Results
 
 - **Task:** T2 (T2.1–T2.4) — Establish exactness for IQ3_S across serial and speculative multi-row decode modes.

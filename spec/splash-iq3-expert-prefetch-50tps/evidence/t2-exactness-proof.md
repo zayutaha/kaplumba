@@ -1,5 +1,7 @@
 # T2 — Exactness and Batch-Invariance Proof for IQ3_S Checkpoint
 
+> **Status: historical diagnostic, not exactness acceptance.** This run omitted `--kv-format bf16`, so it used Splash's int8 KV default and does not meet the no-KV-quantization restriction. In addition, its own receipt reports raw-logit differences for Fixed3/All at position 62 (unretained speculative rows); matching argmax and 128 greedy output IDs on this single run does not establish bit-for-bit logits, sampled-distribution parity, rollback correctness, or asserted pre-state equality. The `row_oracle_alignment_sabotage` was a synthetic shifted-index predicate check, not corruption of the live production path. Repeat the relevant gates with BF16 KV after T1.5b/T1.6b and complete T2.4a-c.
+
 ## 1. Scope and Objective
 
 Task T2 proves exactness and bit-for-bit greedy parity between single-row serial decode (target-only baseline) and multi-row speculative verification across all supported verification modes (`Fixed1`, `Fixed2`, `Fixed3`, and `All`) on `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S`.
