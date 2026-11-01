@@ -142,7 +142,7 @@ The final policy must pass R3 on its actual paths and R8/R9 on the native chat a
 | `ExpertPredictor.*`, causal trace/replay tools | Optional predictor only after headroom, labels and evaluation gates | R4, R5 / T4, T5 |
 | Native target-only control, `VerifyBudget.*`, actual MoE geometry/tile dispatch | Static cost curves, then pre-draw adaptive width including no-draft fallback | R3, R5 / T7.3, T7.4 |
 | Metal boundary telemetry and optional storage/loader paths | Attribute CPU scheduling/GPU waits; select at most one supported P5/P6 trial | R6, R7 / T3g, T6r |
-| Finite-capacity trace/service replay | Conditional oracle headroom, no claim from heuristic failure or future information | R5, R7 / T5b |
+| Finite-capacity trace/service replay | Conditional oracle headroom, no claim from heuristic failure or future information. First bound fixed-capacity replacement with full-trace Belady and a clearly labeled free-warmup oracle; only then model service deadlines and staged residency. | R5, R7 / T5b.1–T5b.3 |
 | Native server/chat/WebUI and immutable evidence | Same winning identity on the real user path | R8, R9 / T8 |
 
 Before implementing each code branch, split it into a small task with disjoint ownership, required checks and a commit boundary. T2.4a.5a and T3e.1 start in parallel; the coordinator alone performs model-backed validation after review.
