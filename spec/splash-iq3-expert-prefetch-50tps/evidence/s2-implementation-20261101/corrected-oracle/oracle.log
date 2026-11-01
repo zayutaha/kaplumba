@@ -1,0 +1,80 @@
+17:52:15 Warning · Metal host steps run without keeping the GPU awake (unable to read metallib /private/tmp/splash-s2-v-witness-build/host-step.metallib: The file “host-step.metallib” couldn’t be opened because there is no such file.), so the work after each step starts later
+ple_memory=streamed
+ane_ffn_outcome=unsupported the target's FFN layers are not all dense
+ane_ffn_context=262144 no_ane_context=262144 checks_context=124608
+ane_ffn_share=0 ane_ffn_minimum_rows=0
+row_oracle_runtime_page_table=91100 requested_pages=8 matches_supplied_page_table=1
+row_oracle_runtime_page_table=91101 requested_pages=8 matches_supplied_page_table=1
+row_oracle=Fixed1 first_output_mismatch=18446744073709551615 first_logit_mismatch=none
+row_oracle_capture_mismatch=Fixed1 none
+row_oracle_first_input_mismatch=Fixed1 18446744073709551615
+row_oracle_prestate=Fixed1 committed_rows=128 aligned_committed_rows=1 unaligned_committed_rows=127 uncommitted_rows=0 probability_comparison=not_run_greedy_oracle
+row_oracle_prestate_candidates=Fixed1 candidate_row_zero=128 same_position_input_committed_rows=128 same_position_input_committed_row_zero=128 rowwise_auxiliary_unavailable=0 first_rowwise_auxiliary_unavailable=18446744073709551615
+row_oracle_prestate_component=Fixed1 name=metadata mismatches=127 first_position=57
+row_oracle_prestate_component=Fixed1 name=cell_bytes mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed1 name=auxiliary mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed1 name=pending_tape mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed1 name=page_map mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed1 name=kv_prefix mismatches=0 first_position=18446744073709551615
+row_oracle_prefill_kv=Fixed1 prompt_positions=56 attention_layers=12 key_mismatches=0 value_mismatches=0 scale_mismatches=0 first_position=18446744073709551615 first_layer=4294967295 first_tensor=none
+row_oracle_runtime_page_table=91102 requested_pages=8 matches_supplied_page_table=1
+row_oracle=Fixed2 first_output_mismatch=18446744073709551615 first_logit_mismatch=none
+row_oracle_capture_mismatch=Fixed2 none
+row_oracle_first_input_mismatch=Fixed2 18446744073709551615
+row_oracle_prestate=Fixed2 committed_rows=128 aligned_committed_rows=1 unaligned_committed_rows=127 uncommitted_rows=14 probability_comparison=not_run_greedy_oracle
+row_oracle_prestate_candidates=Fixed2 candidate_row_zero=71 same_position_input_committed_rows=128 same_position_input_committed_row_zero=71 rowwise_auxiliary_unavailable=57 first_rowwise_auxiliary_unavailable=58
+row_oracle_prestate_component=Fixed2 name=metadata mismatches=70 first_position=57
+row_oracle_prestate_component=Fixed2 name=cell_bytes mismatches=56 first_position=59
+row_oracle_prestate_component=Fixed2 name=auxiliary mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed2 name=pending_tape mismatches=56 first_position=59
+row_oracle_prestate_component=Fixed2 name=page_map mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed2 name=kv_prefix mismatches=0 first_position=18446744073709551615
+row_oracle_prefill_kv=Fixed2 prompt_positions=56 attention_layers=12 key_mismatches=0 value_mismatches=0 scale_mismatches=0 first_position=18446744073709551615 first_layer=4294967295 first_tensor=none
+row_oracle_runtime_page_table=91103 requested_pages=8 matches_supplied_page_table=1
+row_oracle=Fixed3 first_output_mismatch=18446744073709551615 first_logit_mismatch=none
+row_oracle_capture_mismatch=Fixed3 none
+row_oracle_first_input_mismatch=Fixed3 18446744073709551615
+row_oracle_unaligned_logit_diff=Fixed3 position=62 row=2 committed=0 prestate_aligned=0 reason=candidate row was not retained token=0 target_bits=1082991918 tiled_bits=1083375113 diagnostic_only=1
+row_oracle_prestate=Fixed3 committed_rows=128 aligned_committed_rows=1 unaligned_committed_rows=127 uncommitted_rows=31 probability_comparison=not_run_greedy_oracle
+row_oracle_prestate_candidates=Fixed3 candidate_row_zero=53 same_position_input_committed_rows=128 same_position_input_committed_row_zero=53 rowwise_auxiliary_unavailable=75 first_rowwise_auxiliary_unavailable=58
+row_oracle_prestate_component=Fixed3 name=metadata mismatches=52 first_position=57
+row_oracle_prestate_component=Fixed3 name=cell_bytes mismatches=41 first_position=60
+row_oracle_prestate_component=Fixed3 name=auxiliary mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed3 name=pending_tape mismatches=41 first_position=60
+row_oracle_prestate_component=Fixed3 name=page_map mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=Fixed3 name=kv_prefix mismatches=0 first_position=18446744073709551615
+row_oracle_prefill_kv=Fixed3 prompt_positions=56 attention_layers=12 key_mismatches=0 value_mismatches=0 scale_mismatches=0 first_position=18446744073709551615 first_layer=4294967295 first_tensor=none
+row_oracle_runtime_page_table=91104 requested_pages=8 matches_supplied_page_table=1
+row_oracle=All first_output_mismatch=18446744073709551615 first_logit_mismatch=none
+row_oracle_capture_mismatch=All none
+row_oracle_first_input_mismatch=All 18446744073709551615
+row_oracle_unaligned_logit_diff=All position=62 row=6 committed=0 prestate_aligned=0 reason=candidate row was not retained token=0 target_bits=1082991918 tiled_bits=1085202419 diagnostic_only=1
+row_oracle_prestate=All committed_rows=130 aligned_committed_rows=1 unaligned_committed_rows=129 uncommitted_rows=222 probability_comparison=not_run_greedy_oracle
+row_oracle_prestate_candidates=All candidate_row_zero=44 same_position_input_committed_rows=128 same_position_input_committed_row_zero=44 rowwise_auxiliary_unavailable=84 first_rowwise_auxiliary_unavailable=58
+row_oracle_prestate_component=All name=metadata mismatches=43 first_position=57
+row_oracle_prestate_component=All name=cell_bytes mismatches=35 first_position=61
+row_oracle_prestate_component=All name=auxiliary mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=All name=pending_tape mismatches=35 first_position=61
+row_oracle_prestate_component=All name=page_map mismatches=0 first_position=18446744073709551615
+row_oracle_prestate_component=All name=kv_prefix mismatches=0 first_position=18446744073709551615
+row_oracle_prefill_kv=All prompt_positions=56 attention_layers=12 key_mismatches=0 value_mismatches=0 scale_mismatches=0 first_position=18446744073709551615 first_layer=4294967295 first_tensor=none
+row_oracle_alignment_sabotage=DETECTED position=182 shifted_to=183
+row_aligned_target_oracle=PASS
+      302.31 real       170.61 user        56.25 sys
+          2168848384  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              324338  page reclaims
+                 545  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+             1716262  voluntary context switches
+             1134112  involuntary context switches
+       2057880355202  instructions retired
+        898359043646  cycles elapsed
+         14076008040  peak memory footprint

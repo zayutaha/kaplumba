@@ -1,0 +1,22 @@
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"reasoning_content":"We"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-eb3037c3b3c4669bbf685d86b24b04b7","object":"chat.completion.chunk","created":1793535510,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"reasoning_content":" need"},"finish_reason":null}]}
+
+data: {"error":{"message":"the inference engine stopped unexpectedly and is restarting; retry the request","type":"server_error","code":"runtime_unavailable"}}
+
+data: [DONE]
+

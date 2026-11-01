@@ -1,0 +1,16 @@
+# Corrected witness and live candidate failure, 2026-11-01
+
+T2.4a.5a source is Splash `192cedc60acfbb72ecdcd7fdff71afcb35987959`. Coordinator reviewed the live helper and reran CPU contracts. Corrected model oracle command is the INT8 / FP32, 5500M, 32M PLE, 8192 context `--row-aligned-only` command in `v-witness-checks.md`, using `/private/tmp/splash-s2-v-witness-build`.
+
+- Oracle binary SHA256 `a28c99816889a6028a60eb0f93d2159b8a723458ccc33171e72413658ffc0765`.
+- Metallib SHA256 `1ba9338ddf65fbcf2828d662521d29b55a61d9aec00473b42d1c3ee18a88b8ef`.
+- Exit 0, `row_aligned_target_oracle=PASS`; 302.31 seconds, OS peak physical footprint 14,076,008,040 bytes (13.11 GiB), live 18 GiB guard retained. No throughput claim: host-step.metallib was missing and source/CPU instrumentation was enabled.
+- Greedy IDs and eligible raw-logit comparisons report no mismatch for Fixed1/2/3/All (128 committed rows for Fixed1/2/3, 130 All). Every mode reports zero valid prompt K/V/scales and rolling KV-prefix mismatches. This repairs the earlier invalid V-address witness; old receipts are not retroactively corrected.
+- Only ONE committed row per mode satisfies full pre-state equality. Later metadata differs; Fixed2/3/All also have cell/tape representation differences and per-row auxiliary witnesses are unavailable. Sampled probabilities were not tested. Full R3 and T2.4c remain OPEN; output matching is not a sampled-distribution or rollback proof.
+- Host swap before/after the direct run was 2131.62M → 2107.62M (−24 MiB). This system-wide net observation is not a no-page-out proof. The post-swap snapshot here was captured shortly after completion.
+
+The experimental candidate (`5ceb4533`, frozen overlay binary `653b8062...`) did not produce a speed result. Isolation=1 rejected5500M during startup because its advertised minimum is6992MiB. At7000M it initialized64slots/block but failed after two emitted tokens: `leased=64 total_slots=64 load=35425`. Here load is a serial ID, not expert count. One active all-row lane can require80distinct experts/block. The engine permitsfourlanes; therefore80 is safe only with a real single-lane serving cap. T6r.2a/.2b align serving and pool geometry. The server's `/usr/bin/time` peak belongs to the Python parent, not the native child, and is NOT a model footprint. Raw error SSE is retained; the capture client correctly rejected it as incomplete.
+
+T7.3a source `36b26f74c9b466f11f85c7babc2a5366cace1315` now fully builds and focused native-argument/status tests pass. Actual parser/status sabotage failed then restoration passed. Build tooling was repaired by downloading Apple's838.9MB MetalToolchain component27B47 (compiler32023.922); no source bypass. See `row-controls-checks.md`. Fixed policies still use the physical eight-row graph; model-backed selected-row observation is pending.
+
+Gemini was consulted twice during implementation. Its halt suggestion agrees with the source audit. Rejected unsupported2–3/16overlap, static-always-inferior claims, treatingkCycleRows as8(it is32atABIwidth4), an unnecessary candidate reserve clamp despite release-before-miss, and unmeasured zero-contention/cache-retention claims for its two-pool idea. No Gemini assurance closes a gate.

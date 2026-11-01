@@ -1,0 +1,46 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+17:47:09 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+17:47:10 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+17:47:14 Weights loaded in 3.57 s.
+17:47:14 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 131072 rows in 31 MiB; 32 readers.
+17:47:14 Routed experts stream from their files: 3072 slots for 24576 experts (12%) in 6151 MiB.
+17:47:14 Decode cycles verify every row of the draft's block (--verify-rows all).
+17:47:14 SSD cache: up to 6.6 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 26.3 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+17:47:14 Kernel policy for GPU family 9 with 20 cores.
+17:47:14 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 196601, spilled 262144, disk 262144); a request whose KV fits 2147 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 26.3 GiB.
+17:48:00 Memory: growth paused; waiting=0; suspended=0
+17:48:01 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 8K · language only · http://127.0.0.1:18765
+17:48:30 Started · input 83 · cached 0 · effort absent · thinking on
+error: native transport stopped after an engine failure (metal_execution_failed: Metal backend is unhealthy: Metal command 2241 failed: host step failed: a slot recycler holds fewer slots than one load's keys (all candidates are leased or already used): leased=64 total_slots=64 load=35425 (host steps: 2 of 49 ran; the longest worked 0.001 s, step 1; the longest pickup 0.000 s, step 2))
+error: the Metal backend is unhealthy; exiting without teardown
+17:48:45 Engine failed · Metal backend is unhealthy: Metal command 2241 failed: host step failed: a slot recycler holds fewer slots than one load's keys (all candidates are leased or already used): leased=64 total_slots=64 load=35425 (host steps: 2 of 49 ran; the longest worked 0.001 s, step 1; the longest pickup 0.000 s, step 2)
+17:48:45 Error · runtime_unavailable
+17:48:45 Error · runtime_unavailable · POST /v1/chat/completions
+17:48:48 Weights loaded in 3.12 s.
+17:48:48 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 131072 rows in 31 MiB; 32 readers.
+17:48:48 Routed experts stream from their files: 3072 slots for 24576 experts (12%) in 6151 MiB.
+17:48:48 Decode cycles verify every row of the draft's block (--verify-rows all).
+17:48:48 SSD cache: up to 7.6 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 30.5 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+17:48:48 Kernel policy for GPU family 9 with 20 cores.
+17:48:48 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 196601, spilled 262144, disk 262144); a request whose KV fits 2147 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 1 buffers; SSD room for active KV 30.5 GiB.
+17:49:11 Stopping · releasing engine resources
+      122.98 real        58.52 user        28.24 sys
+          1277853696  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              419658  page reclaims
+                2978  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  24  messages sent
+                  14  messages received
+                   5  signals received
+              146316  voluntary context switches
+              818152  involuntary context switches
+         26940779742  instructions retired
+         10160816190  cycles elapsed
+           638568632  peak memory footprint
