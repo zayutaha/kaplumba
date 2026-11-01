@@ -4,7 +4,7 @@ require 'minitest/autorun'
 require 'json'
 require 'tempfile'
 
-require_relative '../spec/splash-iq3-expert-prefetch-50tps/tools/iq3_history_replay'
+require_relative '../tools/iq3_history_replay'
 
 class IQ3HistoryReplayTest < Minitest::Test
   def start(request, cycle, time)
