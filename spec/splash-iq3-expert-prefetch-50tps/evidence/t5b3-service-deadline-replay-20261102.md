@@ -29,11 +29,15 @@ With decode-start release at 15 GB/s, increasing staging from 128 MiB to 512 MiB
 
 At 2.65 GB/s, the target's entire 2.56 s decode window can carry at most 6.784 GB at that conditional rate. The aligned extent set is 3.94× that amount, requiring at least 74.6% fewer native source bytes even if all those bytes behaved like physical traffic at 2.65 GB/s. This is a cross-capture conditional calculation, not a physical-I/O lower bound. The 10 GB/s previous-cycle run also exceeds the full window's byte budget (26.736 GB / 10 GB/s = 2.674 s) before per-route deadlines are considered.
 
+## Comparison with replacement-only bound
+
+The 86-slot free-warmup Belady replay in `evidence/t5b1-belady-bound.md` reports 13.663 GB of arena-byte miss proxy at 86 slots/pool, a 52.7% reduction against its observed ARC arena-byte proxy. The finite-service replay instead joins actual source read extents (26.736 GB) and reports which bytes miss time deadlines. These values use different byte domains and cannot be subtracted or treated as one oracle comparison. Together they show that replacement-only cache improvement and read scheduling answer separate questions: the former predicts fewer slot-byte proxy misses; the latter still has an over-budget exact source-read set under the observed service-rate scenario. At 86 slots, neither establishes sufficient physical-I/O reduction for 50 tok/s.
+
 The result explains why the historical GPU-only estimate did not translate into chat throughput: the model needs a large reduction in source demand and/or much faster service with earlier, correct releases. It does not establish that 50 tok/s is impossible. In particular, this trace does not show how many `read_start.bytes` reached the SSD, and the idealized schedule holds the observed miss set fixed instead of simulating new prefetch-induced evictions.
 
 ## Verification
 
-Focused suite: `ruby spec/splash-iq3-expert-prefetch-50tps/test/iq3_service_deadline_replay_test.rb` — 9 runs, 22 assertions, pass. It covers early/late completion, aggregate bandwidth and reader limits, shared extent deduplication, in-flight staging reservation, invalid budgets, staging deadlock, exact extent matching and cycle release. Ruby syntax check passes.
+Focused suite: `ruby spec/splash-iq3-expert-prefetch-50tps/test/iq3_service_deadline_replay_test.rb` — 10 runs, 24 assertions, pass. It covers early/late completion, aggregate bandwidth and reader limits, shared extent deduplication, in-flight staging reservation, holding staging until demand, invalid budgets, staging deadlock, exact extent matching and cycle release. Ruby syntax check passes.
 
 Fail-first sabotage probes were each restored after detection:
 
