@@ -317,3 +317,9 @@
 - T7.3i target-only: 9.442 tok/s observed; zero-gap residual 4,466.072 ms / 28.659 tok/s. DFlash residual remains 48.440 tok/s for the same 128 IDs. T7.3e service-timed high-cache: zero-gap residual 2,811.047 ms / 45.53 tok/s vs observed 8.083 tok/s.
 - This clarifies the route to 50: the trace's compute-side envelope is already near the target, but reaching it requires almost all host-step gaps hidden/reduced plus ~3.1% lower residual at the 128/54 yield. Must still prove with trace-off end-to-end benchmarks, exact outputs and resource gates. Root working handover was corrected locally; it is user-created/untracked and intentionally not staged.
 - T7.3l report/task correction commit: `c00c35d6`; this checklist/hash receipt follows separately.
+
+## 2026-11-02 — T7.3m miss-gap and equal-budget allocation screen
+
+- Offline joined the 51-cycle request-1 trace and 1,719,897-event ExpertSlotTrace. Per-cycle host gaps and arena-byte-weighted route misses had Pearson r=0.9991 over cycles 1–50; within verified-row strata r ranged .984–1.000 (n per stratum 3–18). Cycle 0 was a cold outlier (23,142.9 proxy MB / 601.3 ms gap). Correlation is not physical I/O attribution or causal proof.
+- Replayed request-1 decode LRU misses at capacities 64–192 per block and greedily distributed one-slot increments by proxy miss reduction/arena byte under the same 8,669,642,752-B budget as uniform 86. Proxy decreased 1.35%, from 30,691,382,867 to 30,278,173,815 B. This heuristic/static shuffle is not a useful route toward the conditional 78–84% source-byte cut at 50 tok/s; no runtime change.
+- Evidence in `evidence/t7.3m-miss-gap-and-cache-budget-screen.md`. Used Ruby one-off analyses over existing complete traces; no model load, GPU or source change. `verify_budget_test` remains passing from T7.3j.
