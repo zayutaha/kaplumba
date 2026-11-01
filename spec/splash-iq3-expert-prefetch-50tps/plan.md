@@ -151,7 +151,7 @@ The chat capture client's first/last nonempty SSE text events are not a token cl
 | `ExpertStore.*`, `ExpertStoreStats.*`, `SlotRecycler.*`, `WeightSource.*` | Actual pools, per-phase pollution, source extents, demand/prefetch scheduling and safe leases | R2, R5, R6, R7 / T6, T7 |
 | `SparseRowStore.*`, PLE/n-gram embedding path | Separate requested/hit/read rows, stage time and source-byte scope | R7 / T3f |
 | `MoE.*`, Metal kernels/CommandGraph | Profile-supported tile/physical-shape/execution changes with exact arithmetic | R3, R5, R6 / T6, T7 |
-| `ExpertPredictor.*`, causal trace/replay tools | Optional predictor only after headroom, labels and evaluation gates | R4, R5 / T4, T5 |
+| `ExpertPredictor.*`, `GgufTarget.cpp`, predictor trainer/checkpoint and capture-manifest/shard tools | Preserve sealed quant identity for IQ3_S from GGUF file type through runtime shadow checkpoint and offline training artifacts; no routing/read side effects until the T5 gate passes | R4, R5 / T4.2, T5 |
 | Native target-only control, `VerifyBudget.*`, actual MoE geometry/tile dispatch | Static cost curves, then pre-draw adaptive width including no-draft fallback | R3, R5 / T7.3, T7.4 |
 | Metal boundary telemetry and optional storage/loader paths | Attribute CPU scheduling/GPU waits; select at most one supported P5/P6 trial | R6, R7 / T3g, T6r |
 | Finite-capacity trace/service replay | Conditional oracle headroom, no claim from heuristic failure or future information. First bound fixed-capacity replacement with full-trace Belady and a clearly labeled free-warmup oracle; only then model service deadlines and staged residency. | R5, R7 / T5b.1–T5b.3 |
