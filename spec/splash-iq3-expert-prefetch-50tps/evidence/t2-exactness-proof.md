@@ -188,3 +188,35 @@ Receipt: `/private/tmp/iq3-t24a41-int8-20261101.log`.
 2. **PageStorage reuse without clearing**: In `runRowOracle`, `PageStorage` is allocated once and reused sequentially across serial (request 91100) and all tiled modes (91101–91104). Serial decode writes 128 generated tokens, populating Page 1 slots 24–31 (tokens 56–63) and Pages 2–5.
 3. **Dirty page residual**: When `tiled` prefill runs, Chunk 0 (tokens 0–27) and Chunk 1 (tokens 28–55) write Page 0 slots 0–31 and Page 1 slots 0–23. Page 1 slots 24–31 remain contaminated with nonzero decode data from the previous run. Neither `Runtime::end` nor `beginCold` clears `PageStorage`, and `runRowOracle` never calls `pages.clearPages(pageTableVector)`.
 4. **Resolution**: `runRowOracle` must invoke `pages.clearPages(pageTableVector)` immediately after `beginCold` before prompt prefill starts, ensuring identical, clean KV page storage for every run.
+
+## 5.10 INT8 KV Oracle Run with Shared Page Storage Clearing (T2.4a.4.3)
+
+Splash commit `4e6c7ad` in worktree `/private/tmp/splash-t24a41-kv` adds `pages.clearPages(pageTableVector)` to `runRowOracle` immediately after `beginCold` and before prefill chunks execute.
+
+Command:
+
+```sh
+/usr/bin/time -l /private/tmp/splash-t24a41-build/engine-tests/model-runtime-oracle \
+  /private/tmp/splash-t24a41-build/splash.metallib \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  --expert-memory 5500M --ple-memory 32M --max-context 8192 \
+  --kv-format int8 --state-format fp32 --row-aligned-only
+```
+
+Receipt: `/private/tmp/iq3-t24a43-int8-20261101.log`; swap snapshots: `/private/tmp/iq3-t24a43-pre-swap-20261101.txt` and post-run `sysctl -n vm.swapusage`.
+
+| Mode | Prefill KV (key / value / scale mismatches) | Candidate row 0 | Aligned committed rows | Same-state greedy logit mismatch | Hidden capture mismatch |
+|---|---|---:|---:|---|---|
+| Fixed1 | 0 / **0** / 0 (`first_tensor=none`) | 128 | **1** | **None** (bit-for-bit exact) | None |
+| Fixed2 | 0 / **0** / 0 (`first_tensor=none`) | 71 | **1** | **None** (bit-for-bit exact) | None |
+| Fixed3 | 0 / **0** / 0 (`first_tensor=none`) | 53 | **1** | **None** (bit-for-bit exact) | None |
+| All | 0 / **0** / 0 (`first_tensor=none`) | 44 | **1** | **None** (bit-for-bit exact) | None |
+
+### Key Observations & Gate Closure
+
+1. **Prefill KV Parity**: Prefill value mismatches dropped from 288 to **0**. Keys, values, and scales across all 56 prompt positions and 12 attention layers match bit-for-bit with the target-only serial prefill.
+2. **State Alignment**: Candidate row zero at position 56 passed full pre-state alignment across all 4 speculative verification modes (`aligned_committed_rows=1`).
+3. **Logit Parity**: Under identical pre-state on committed row zero, greedy raw logits matched bit-for-bit with the serial target-only reference (`first_logit_mismatch=none`). Captured hidden layers matched bit-for-bit (`firstCaptureMismatch=none`).
+4. **Resources & Guard**: Peak `phys_footprint` was `14,046,090,832` B (**13.08 GiB**), process `swaps=0`, duration 307.42 s. System-wide swap decreased by 48.0 MB (`2,481.62M→2,433.62M`).
+5. **Sabotage Verification**: Alignment sabotage was detected at position 182 (`row_oracle_alignment_sabotage=DETECTED position=182 shifted_to=183`), and the overall test reported `row_aligned_target_oracle=PASS`.
+6. **Task Closure**: **T2.4a is complete**. Greedy exactness of IQ3_S with INT8 KV against the same-format target-only reference is established.
