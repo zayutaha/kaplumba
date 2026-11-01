@@ -1,0 +1,250 @@
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require 'json'
+require 'fileutils'
+require 'socket'
+require 'stringio'
+require 'tmpdir'
+require 'timeout'
+
+require_relative '../tools/iq3_chat_capture'
+
+class IQ3ChatCaptureTest < Minitest::Test
+  def setup
+    @tmp = Dir.mktmpdir('iq3-chat-capture')
+    @campaign = File.join(@tmp, 'campaign.jsonl')
+    @raw_path = File.join(@tmp, 'raw.sse')
+    @receipt_path = File.join(@tmp, 'receipt.json')
+    @config = {
+      url: nil, model: 'fixture-model', prompt: "Frozen prompt\n",
+      workload_id: 'workload-a', mode: 'greedy', replicate_id: 'rep-01', arm: 'baseline',
+      max_tokens: 32, seed: 42, temperature: 0.0, top_p: 1.0, top_k: nil,
+      raw_path: @raw_path, receipt_path: @receipt_path, campaign_path: @campaign,
+      storage_device: 'disk0'
+    }
+  end
+
+  def teardown
+    FileUtils.remove_entry(@tmp) if File.exist?(@tmp)
+  end
+
+  def test_success_records_usage_causal_content_timings_raw_body_and_scoped_counters
+    body = valid_sse
+    request_seen = nil
+    with_server(body) do |url|
+      @config[:url] = url
+      result, raw = execute
+      request_seen = @server_request
+      assert_equal 200, result[:http_status]
+      assert_equal 9, result[:input_tokens]
+      assert_equal 2, result[:completion_tokens]
+      assert_equal Digest::SHA256.hexdigest(@config[:prompt]), result[:prompt_sha256]
+      assert_equal 1_000, result[:request_to_first_content_ns]
+      assert_equal 1_000, result[:first_to_last_content_ns]
+      assert_equal 2_000, result[:first_content_monotonic_ns]
+      assert_equal 3_000, result[:last_content_monotonic_ns]
+      assert_equal body, raw
+      assert_equal Digest::SHA256.hexdigest(body), result.dig(:raw_sse, :sha256)
+      assert_equal 40, result.dig(:storage_counter, :delta_read_bytes)
+      assert_equal 10, result.dig(:storage_counter, :prefill_window_delta_read_bytes)
+      assert_equal 30, result.dig(:storage_counter, :decode_window_delta_read_bytes)
+      assert_equal 'system-wide selected whole physical-device block I/O; includes background and kernel activity', result.dig(:storage_counter, :scope)
+      assert_equal false, result.dig(:storage_counter, :process_attribution)
+      assert_equal true, request_seen.fetch('stream_options').fetch('include_usage')
+      assert_equal 'fixture-model', request_seen['model']
+      assert_equal 42, request_seen['seed']
+      assert_equal 'text/event-stream', @response_headers['content-type']
+    end
+  end
+
+  def test_rejects_missing_usage_chunk
+    body = valid_sse(include_usage: false)
+    assert_capture_error(body, /missing OpenAI usage chunk/)
+  end
+
+  def test_rejects_truncated_event_and_missing_done
+    assert_capture_error(valid_sse.sub("data: [DONE]\n\n", ''), /missing \[DONE\]/)
+    assert_capture_error(valid_sse.sub("data: [DONE]\n\n", 'data: {"open"'), /unterminated final event/)
+  end
+
+  def test_rejects_malformed_json_and_incomplete_finish
+    malformed = "data: {not-json}\n\n" + usage_tail
+    assert_capture_error(malformed, /malformed SSE JSON/)
+    no_finish = role_and_content + chunk(choices: [], usage: { prompt_tokens: 9, completion_tokens: 2, total_tokens: 11 }) + "data: [DONE]\n\n"
+    assert_capture_error(no_finish, /usage chunk must be final|finish_reason/)
+  end
+
+  def test_requires_finish_reason_before_usage_and_rejects_content_after_finish
+    usage_first = role_and_content + chunk(choices: [], usage: { prompt_tokens: 9, completion_tokens: 2, total_tokens: 11 }) +
+      chunk(choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]) + "data: [DONE]\n\n"
+    assert_capture_error(usage_first, /usage chunk must follow finish_reason/)
+    trailing_content = role_and_content + chunk(choices: [{ index: 0, delta: {}, finish_reason: 'stop' }]) +
+      content_event('late') + chunk(choices: [], usage: { prompt_tokens: 9, completion_tokens: 2, total_tokens: 11 }) + "data: [DONE]\n\n"
+    assert_capture_error(trailing_content, /chunk arrived after finish_reason/)
+  end
+
+  def test_rejects_non_success_http_status
+    with_server(valid_sse, status: 503) do
+      error = assert_raises(IQ3ChatCapture::Error) { execute }
+      assert_equal 503, error.status_code
+      assert_match(/HTTP status 503/, error.message)
+    end
+  end
+
+  def test_rejects_response_id_or_model_drift
+    changed = valid_sse.sub('"id":"resp-1"', '"id":"resp-2"')
+    assert_capture_error(changed, /response id drift/)
+    changed_model = valid_sse.sub('"model":"fixture-model"', '"model":"other-model"')
+    assert_capture_error(changed_model, /differs from requested/)
+  end
+
+  def test_rejects_inconsistent_usage_and_empty_or_missing_content
+    bad_usage = valid_sse.sub('"total_tokens":11', '"total_tokens":12')
+    assert_capture_error(bad_usage, /do not add up/)
+    assert_capture_error(valid_sse.sub(content_event('first') + content_event('second'), ''), /stream ended without assistant content/)
+  end
+
+  def test_rejects_campaign_parameter_drift_and_duplicate_replicate_before_request
+    first = valid_sse
+    with_server(first) do |url|
+      @config[:url] = url
+      result, = execute
+      IQ3ChatCapture.append_campaign(@campaign, result)
+      @config[:url] = 'http://127.0.0.1:1/v1/chat/completions'
+      @config[:max_tokens] = 33
+      error = assert_raises(IQ3ChatCapture::Error) { execute }
+      assert_match(/identity drift.*parameters/, error.message)
+    end
+  end
+
+  def test_rejects_parameter_modes_that_do_not_match_frozen_protocol
+    @config[:temperature] = 0.1
+    @config[:url] = 'http://127.0.0.1:9/v1/chat/completions'
+    error = assert_raises(IQ3ChatCapture::Error) { IQ3ChatCapture.validate_config!(@config) }
+    assert_match(/greedy mode requires/, error.message)
+  end
+
+  def test_output_paths_must_be_distinct_and_new
+    assert_equal true, IQ3ChatCapture.validate_output_paths!(@config)
+    collision = @config.merge(campaign_path: @raw_path)
+    assert_match(/must be distinct/, assert_raises(IQ3ChatCapture::Error) {
+      IQ3ChatCapture.validate_output_paths!(collision)
+    }.message)
+    File.write(@receipt_path, 'occupied')
+    assert_match(/output already exists/, assert_raises(IQ3ChatCapture::Error) {
+      IQ3ChatCapture.validate_output_paths!(@config)
+    }.message)
+  end
+
+  def test_storage_device_identity_change_rejects_capture
+    reads = [storage_snapshot(100), storage_snapshot(110), storage_snapshot(140, registry_id: 8)].each
+    error = nil
+    with_server(valid_sse) do
+      error = assert_raises(IQ3ChatCapture::Error) do
+        IQ3ChatCapture.execute(@config, raw_io: StringIO.new, storage_reader: -> { reads.next }, clock: fixed_clock)
+      end
+    end
+    assert_match(/storage counter identity changed/, error.message)
+  end
+
+  def test_campaign_rejects_bad_existing_rows_and_replicate_reuse
+    File.write(@campaign, "{broken}\n")
+    @config[:url] = 'http://127.0.0.1:1/'
+    assert_match(/malformed JSON/, assert_raises(IQ3ChatCapture::Error) { execute }.message)
+    File.write(@campaign, JSON.generate(JSON.parse(JSON.generate(IQ3ChatCapture.campaign_identity(@config))).merge(
+      'type' => 'capture', 'complete' => true, 'replicate_id' => 'rep-01'
+    )) + "\n")
+    assert_match(/duplicate replicate id/, assert_raises(IQ3ChatCapture::Error) { execute }.message)
+  end
+
+  private
+
+  def execute
+    storage = [100, 110, 140, 150, 160].map { |bytes| storage_snapshot(bytes) }.each
+    raw = StringIO.new
+    result = IQ3ChatCapture.execute(@config, raw_io: raw, storage_reader: -> { storage.next }, clock: fixed_clock)
+    [result, raw.string]
+  end
+
+  def fixed_clock
+    monotonic = [1_000, 2_000, 3_000, 4_000, 8_000, 9_000].each
+    wall = (0..5).map { |i| "2026-11-01T00:00:0#{i}Z" }.each
+    { mono: -> { monotonic.next }, wall: -> { wall.next } }
+  end
+
+  def storage_snapshot(bytes, registry_id: 7)
+    {
+      device: 'disk0', media_name: 'Fixture SSD', device_tree_path: 'IODeviceTree:/StorageController',
+      registry_id: registry_id, cumulative_read_bytes: bytes,
+      source: 'IOKit IOBlockStorageDriver Statistics / Bytes (Read)', counter_unit: 'bytes',
+      scope: 'system-wide selected whole physical-device block I/O; includes background and kernel activity',
+      process_attribution: false, media_internal_traffic_attributed: false,
+      timestamp_utc: '2026-11-01T00:00:00Z', monotonic_ns: 1
+    }
+  end
+
+  def chunk(id: 'resp-1', model: 'fixture-model', choices:, usage: nil)
+    value = { id: id, object: 'chat.completion.chunk', model: model, choices: choices }
+    value[:usage] = usage if usage
+    "data: #{JSON.generate(value)}\n\n"
+  end
+
+  def role_and_content
+    chunk(choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: nil }]) +
+      content_event('first') + content_event('second')
+  end
+
+  def content_event(text)
+    chunk(choices: [{ index: 0, delta: { content: text }, finish_reason: nil }])
+  end
+
+  def usage_tail(include_usage: true)
+    finish = chunk(choices: [{ index: 0, delta: {}, finish_reason: 'stop' }])
+    usage = include_usage ? chunk(choices: [], usage: { prompt_tokens: 9, completion_tokens: 2, total_tokens: 11 }) : ''
+    finish + usage + "data: [DONE]\n\n"
+  end
+
+  def valid_sse(include_usage: true)
+    role_and_content + usage_tail(include_usage: include_usage)
+  end
+
+  def with_server(response_body, status: 200)
+    @server = TCPServer.new('127.0.0.1', 0)
+    port = @server.addr[1]
+    server_thread = Thread.new do
+      client = @server.accept
+      request_line = client.gets
+      headers = {}
+      while (line = client.gets) && line != "\r\n" && line != "\n"
+        name, value = line.split(':', 2)
+        headers[name.downcase] = value.to_s.strip
+      end
+      request_json = client.read(Integer(headers.fetch('content-length')))
+      @server_request = JSON.parse(request_json)
+      @request_line = request_line
+      @response_headers = { 'content-type' => 'text/event-stream' }
+      chunks = response_body.bytes.each_slice(13).map { |slice| slice.pack('C*') }
+      reason = status == 200 ? 'OK' : 'Service Unavailable'
+      client.write("HTTP/1.1 #{status} #{reason}\r\nContent-Type: text/event-stream\r\nContent-Length: #{response_body.bytesize}\r\nConnection: close\r\n\r\n")
+      chunks.each { |part| client.write(part) }
+      client.close
+    rescue Errno::EPIPE, Errno::ECONNRESET
+      client&.close
+    ensure
+      @server.close unless @server.closed?
+    end
+    @config[:url] = "http://127.0.0.1:#{port}/v1/chat/completions"
+    yield @config[:url]
+  ensure
+    Timeout.timeout(2) { server_thread.join } if server_thread
+    server_thread.value if server_thread
+  end
+
+  def assert_capture_error(body, pattern)
+    with_server(body) do
+      error = assert_raises(IQ3ChatCapture::Error) { execute }
+      assert_match(pattern, error.message)
+    end
+  end
+end
