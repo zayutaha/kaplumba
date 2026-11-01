@@ -61,6 +61,8 @@ Use the existing validated `expert_predictor_join.rb` output for row identities,
 
 The evaluator is an offline upper-bound screen: it assumes a correctly predicted cold expert can be admitted and ready by its observed demand, and therefore does not model contention, staging, evictions caused by new admissions, or physical device service. A positive result must be followed by the existing finite-service/deadline replay and then a matched trace-off runtime A/B. A weak byte-weighted bound rejects this predictor branch before training or runtime edits. Unit tests cover tie ordering, active-row filtering, cache/in-flight exclusion, extent deduplication, byte coverage, causal ordering and malformed/truncated inputs.
 
+T5.2 extends the same replay with same-layer history from the preceding decode cycle. Same-cycle previous-layer routing is not causal here: the observed next-block feature timestamp may precede completion of the producer block's target route. Group the previous cycle's actual routes by layer/request/lane, rank experts by route frequency with expert-ID tie breaks, and cap its candidate list at DFlash's unique candidate count on the same transition. If the history universe is smaller, report the actual count rather than inventing candidates. Require the prior route timestamp to precede the feature and use the same cache-state/source-byte accounting. Report resident-at-feature candidates that are later demand misses as retention opportunities, separately from cold candidates suitable for new reads.
+
 ### 1. Repair the witness and recover the functional candidate
 
 T0 download and basic loading are already completed. Do not repeat them as a substitute for progress.

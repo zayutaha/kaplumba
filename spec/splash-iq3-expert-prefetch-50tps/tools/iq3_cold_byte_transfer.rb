@@ -63,6 +63,8 @@ module IQ3ColdByteTransfer
       raise Error, "joined pairs line #{line}: noncontiguous pair number" unless r['number'] == pairs.length + 1
       block = integer(r['demand_block'], 'demand block')
       time = integer(r['feature_timestamp_ns'], 'feature timestamp', min: 1, max: (1 << 64) - 1)
+      demand_time = integer(r['demand_timestamp_ns'], 'demand timestamp', min: 1, max: (1 << 64) - 1)
+      raise Error, "joined pair #{r['number']}: feature time does not precede demand route" unless time < demand_time
       experts = integer(r['experts'], 'experts', min: 1, max: 65_536)
       rows = r['rows']
       raise Error, "joined pair #{r['number']}: rows must be a nonempty array" unless rows.is_a?(Array) && !rows.empty?
@@ -79,10 +81,14 @@ module IQ3ColdByteTransfer
         end
         scores.each { |bits| float_score(bits) }
         labels.each { |e| integer(e, 'route label', max: experts - 1) }
-        {active: row['active'], request: request.to_s, cycle: cycle, scores: scores, labels: labels.uniq}
+        lane = integer(row['lane'], 'lane', max: 63)
+        position = integer(row['logical_position'], 'logical position', max: (1 << 64) - 1)
+        {active: row['active'], request: request.to_s, cycle: cycle, lane: lane,
+         position: position, scores: scores, labels: labels.uniq}
       end
       raise Error, "joined pair #{r['number']}: no active rows" unless parsed_rows.any? { |row| row[:active] }
-      pairs << {number: r['number'], block: block, feature_ns: time, experts: experts, rows: parsed_rows}
+      pairs << {number: r['number'], block: block, feature_ns: time, demand_ns: demand_time,
+                experts: experts, rows: parsed_rows}
     end
     raise Error, 'joined pair trace is empty' if pairs.empty?
     pairs
@@ -91,6 +97,18 @@ module IQ3ColdByteTransfer
   # Read the complete slot trace once. Keep only pool geometry, misses, unique
   # source extents and the residency state needed at feature timestamps.
   def parse_slots(path, pairs, max_k)
+    cycle_history = {}
+    pairs.each do |pair|
+      pair[:rows].select { |row| row[:active] }.group_by do |row|
+        [pair[:block], row[:request], row[:cycle], row[:lane]]
+      end.each do |key, rows|
+        entry = cycle_history[key] ||= {counts: Hash.new(0), demand_ns: pair[:demand_ns]}
+        raise Error, "conflicting route times for cycle history #{key.inspect}" unless entry[:demand_ns] == pair[:demand_ns]
+        rows.each do |row|
+          row[:labels].each { |expert| entry[:counts][expert] += 1 }
+        end
+      end
+    end
     queries = []
     pairs.each do |pair|
       rows = pair[:rows].select { |row| row[:active] }
@@ -98,7 +116,23 @@ module IQ3ColdByteTransfer
         row[:scores].each_with_index.sort_by { |(bits, expert)| [-float_score(bits), expert] }
                .take(max_k).map(&:last)
       end
-      queries << {pair: pair, rows: rows, ranked: ranked}
+      lane_groups = rows.group_by { |row| [row[:request], row[:cycle], row[:lane]] }
+      votes = Hash.new(0)
+      history_valid = !lane_groups.empty?
+      lane_groups.each_key do |request, cycle, lane|
+        if cycle.zero?
+          history_valid = false
+          next
+        end
+        prior = cycle_history[[pair[:block], request, cycle - 1, lane]]
+        unless prior && prior[:demand_ns] < pair[:feature_ns]
+          history_valid = false
+          next
+        end
+        prior[:counts].each { |expert, count| votes[expert] += count }
+      end
+      queries << {pair: pair, rows: rows, ranked: ranked,
+                  history_ranked: history_valid && !votes.empty? ? votes.sort_by { |expert, count| [-count, expert] }.map(&:first) : nil}
     end
     queries.sort_by! { |q| [q[:pair][:feature_ns], q[:pair][:number]] }
 
@@ -129,7 +163,10 @@ module IQ3ColdByteTransfer
         previous_timestamp = ts
         while query_index < queries.length && queries[query_index][:pair][:feature_ns] <= ts
           q = queries[query_index]
-          keys = q[:ranked].flatten.uniq.flat_map do |expert|
+          candidate_ids = q[:ranked].flatten
+          candidate_ids += q[:history_ranked] if q[:history_ranked]
+          candidate_ids = candidate_ids.uniq
+          keys = candidate_ids.flat_map do |expert|
             (block_pools[q[:pair][:block]] || []).map { |pool| [q[:pair][:block], pool, expert] }
           end
           snapshots[q[:pair][:number]] = {
@@ -244,87 +281,134 @@ module IQ3ColdByteTransfer
     byte_sizes[key]
   end
 
+  def empty_stats
+    {transitions: 0, actual_miss_keys: 0, known_miss_bytes: 0, unknown_miss_keys: 0,
+     actionable_miss_keys: 0, actionable_known_miss_keys: 0, actionable_unknown_miss_keys: 0,
+     actionable_miss_bytes: 0, matched_miss_keys: 0, matched_miss_bytes: 0,
+     proposed_cold_keys: 0, proposed_cold_bytes: 0, unknown_candidate_keys: 0,
+     candidate_id_count: 0, resident_then_missed_keys: 0, resident_then_missed_bytes: 0,
+     resident_then_missed_unknown_keys: 0, inflight_then_missed_keys: 0,
+     inflight_then_missed_bytes: 0, inflight_then_missed_unknown_keys: 0}
+  end
+
+  def score_policy(stats, pair, row_candidates, misses, known_sizes, snapshot, block_pools, byte_sizes, byte_conflicts)
+    stats[:transitions] += 1
+    stats[:actual_miss_keys] += misses.length
+    stats[:known_miss_bytes] += known_sizes.values.sum
+    stats[:unknown_miss_keys] += misses.length - known_sizes.length
+    pool = block_pools.fetch(pair[:block]).first
+    candidate_keys = row_candidates.flatten.uniq.map { |expert| [pair[:block], pool, expert] }
+    stats[:candidate_id_count] += candidate_keys.length
+    candidate_keys.each do |candidate|
+      next unless misses.key?(candidate)
+      bytes = known_sizes[candidate]
+      if snapshot[:resident][candidate]
+        if bytes
+          stats[:resident_then_missed_keys] += 1
+          stats[:resident_then_missed_bytes] += bytes
+        else
+          stats[:resident_then_missed_unknown_keys] += 1
+        end
+      elsif snapshot[:inflight][candidate]
+        if bytes
+          stats[:inflight_then_missed_keys] += 1
+          stats[:inflight_then_missed_bytes] += bytes
+        else
+          stats[:inflight_then_missed_unknown_keys] += 1
+        end
+      end
+    end
+    cold_candidates = candidate_keys.reject { |key| snapshot[:resident][key] || snapshot[:inflight][key] }
+    actionable = misses.reject { |key, _ts| snapshot[:resident][key] || snapshot[:inflight][key] }
+    stats[:actionable_miss_keys] += actionable.length
+    actionable.each_key do |key|
+      bytes = known_sizes[key]
+      unless bytes
+        stats[:actionable_unknown_miss_keys] += 1
+        next
+      end
+      stats[:actionable_known_miss_keys] += 1
+      stats[:actionable_miss_bytes] += bytes
+      if cold_candidates.include?(key)
+        stats[:matched_miss_keys] += 1
+        stats[:matched_miss_bytes] += bytes
+      end
+    end
+    cold_candidates.each do |candidate|
+      bytes = source_bytes(byte_sizes, byte_conflicts, block_pools, candidate[0], candidate[2])
+      if bytes
+        stats[:proposed_cold_keys] += 1
+        stats[:proposed_cold_bytes] += bytes
+      else
+        stats[:unknown_candidate_keys] += 1
+      end
+    end
+  end
+
   def evaluate(pairs_path, slots_path, top_ks: [1, 2, 4, 8, 10])
     top_ks = top_ks.map { |k| integer(k, 'top-k', min: 1, max: 64) }.uniq.sort
-    max_k = top_ks.max
+    max_k = [top_ks.max, 10].max
     pairs = parse_pairs(pairs_path)
     data = parse_slots(slots_path, pairs, max_k)
-    report = top_ks.to_h do |k|
-      [k, {transitions: 0, actual_miss_keys: 0, known_miss_bytes: 0, unknown_miss_keys: 0,
-           actionable_miss_keys: 0, actionable_known_miss_keys: 0, actionable_unknown_miss_keys: 0,
-           actionable_miss_bytes: 0, matched_miss_keys: 0, matched_miss_bytes: 0,
-           proposed_cold_keys: 0, proposed_cold_bytes: 0, unknown_candidate_keys: 0,
-           per_row_candidate_count: 0}]
-    end
+    report = top_ks.to_h { |k| [k, empty_stats] }
+    paired = top_ks.to_h { |k| [k, {dflash: empty_stats, history: empty_stats}] }
+    history_missing_transitions = 0
 
     data[:queries].each do |q|
       pair = q[:pair]
       snapshot = data[:snapshots].fetch(pair[:number])
-      top_ks.each do |k|
-        stats = report[k]
-        stats[:transitions] += 1
-        candidates = q[:ranked].map { |ranked| ranked.take(k) }
-        stats[:per_row_candidate_count] += candidates.sum { |row_candidates| [row_candidates.length, k].min }
-        candidate_keys = candidates.flatten.uniq.map do |expert|
-          [pair[:block], data[:block_pools].fetch(pair[:block]).first, expert]
-        end
-        misses = {}
-        q[:rows].each do |row|
-          key = [row[:request], row[:cycle], pair[:block]]
-          data[:misses].fetch(key, {}).each do |miss_key, ts|
-            raise Error, "pair #{pair[:number]} feature timestamp does not precede its route miss" if ts <= pair[:feature_ns]
-            misses[miss_key] = ts
-          end
-        end
-        stats[:actual_miss_keys] += misses.length
-        sizes = {}
-        misses.each_key do |miss_key|
-          bytes = source_bytes(data[:byte_sizes], data[:byte_conflicts], data[:block_pools], miss_key[0], miss_key[2])
-          if bytes
-            sizes[miss_key] = bytes
-            stats[:known_miss_bytes] += bytes
-          else
-            stats[:unknown_miss_keys] += 1
-          end
-        end
-        cold_candidates = candidate_keys.reject { |key| snapshot[:resident][key] || snapshot[:inflight][key] }
-        cold_candidates.each do |candidate|
-          bytes = source_bytes(data[:byte_sizes], data[:byte_conflicts], data[:block_pools], candidate[0], candidate[2])
-          if bytes
-            stats[:proposed_cold_keys] += 1
-            stats[:proposed_cold_bytes] += bytes
-          else
-            stats[:unknown_candidate_keys] += 1
-          end
-        end
-        actionable = misses.reject { |key, _ts| snapshot[:resident][key] || snapshot[:inflight][key] }
-        stats[:actionable_miss_keys] += actionable.length
-        actionable.each_key do |key|
-          bytes = sizes[key]
-          unless bytes
-            stats[:actionable_unknown_miss_keys] += 1
-            next
-          end
-          stats[:actionable_known_miss_keys] += 1
-          stats[:actionable_miss_bytes] += bytes
-          if cold_candidates.include?(key)
-            stats[:matched_miss_keys] += 1
-            stats[:matched_miss_bytes] += bytes
-          end
+      misses = {}
+      q[:rows].each do |row|
+        key = [row[:request], row[:cycle], pair[:block]]
+        data[:misses].fetch(key, {}).each do |miss_key, ts|
+          raise Error, "pair #{pair[:number]} feature timestamp does not precede its route miss" if ts <= pair[:feature_ns]
+          misses[miss_key] = ts
         end
       end
+      sizes = {}
+      misses.each_key do |miss_key|
+        bytes = source_bytes(data[:byte_sizes], data[:byte_conflicts], data[:block_pools], miss_key[0], miss_key[2])
+        sizes[miss_key] = bytes if bytes
+      end
+      top_ks.each do |k|
+        candidates = q[:ranked].map { |ranked| ranked.take(k) }
+        score_policy(report[k], pair, candidates, misses, sizes, snapshot, data[:block_pools],
+                     data[:byte_sizes], data[:byte_conflicts])
+      end
+      if q[:history_ranked]
+        top_ks.each do |k|
+          dflash_candidates = q[:ranked].map { |ranked| ranked.take(k) }
+          unique_budget = dflash_candidates.flatten.uniq.length
+          history_candidates = [q[:history_ranked].take(unique_budget)]
+          score_policy(paired[k][:dflash], pair, dflash_candidates, misses, sizes, snapshot,
+                       data[:block_pools], data[:byte_sizes], data[:byte_conflicts])
+          score_policy(paired[k][:history], pair, history_candidates, misses, sizes, snapshot,
+                       data[:block_pools], data[:byte_sizes], data[:byte_conflicts])
+        end
+      else
+        history_missing_transitions += 1
+      end
+    end
+    summarize = lambda do |stats|
+      stats.merge('byte_recall' => ratio(stats[:matched_miss_bytes], stats[:actionable_miss_bytes]),
+                  'known_size_byte_precision' => ratio(stats[:matched_miss_bytes], stats[:proposed_cold_bytes]),
+                  'actionable_miss_size_key_coverage' => ratio(stats[:actionable_known_miss_keys], stats[:actionable_miss_keys]),
+                  'candidate_size_key_coverage' => ratio(stats[:proposed_cold_keys], stats[:proposed_cold_keys] + stats[:unknown_candidate_keys]))
     end
     {
       'schema' => 1,
       'measurement' => 'causal trace replay upper bound; not realized savings, physical SSD bytes, or throughput',
       'pair_count' => pairs.length,
       'complete_slot_event_count' => data[:queries].empty? ? 0 : data[:event_count],
-      'top_k' => report.transform_keys(&:to_s).transform_values do |s|
-        s.merge('byte_recall' => ratio(s[:matched_miss_bytes], s[:actionable_miss_bytes]),
-                'known_size_byte_precision' => ratio(s[:matched_miss_bytes], s[:proposed_cold_bytes]),
-                'actionable_miss_size_key_coverage' => ratio(s[:actionable_known_miss_keys], s[:actionable_miss_keys]),
-                'candidate_size_key_coverage' => ratio(s[:proposed_cold_keys], s[:proposed_cold_keys] + s[:unknown_candidate_keys]))
-      end
+      'top_k' => report.transform_keys(&:to_s).transform_values { |s| summarize.call(s) },
+      'equal_budget_history_comparison' => {
+        'missing_or_noncausal_history_transitions' => history_missing_transitions,
+        'by_row_top_k' => paired.transform_keys(&:to_s).transform_values do |policy|
+          {'comparable_transitions' => policy[:dflash][:transitions],
+           'dflash' => summarize.call(policy[:dflash]),
+           'previous_cycle_same_layer_history' => summarize.call(policy[:history])}
+        end
+      }
     }
   end
 

@@ -74,3 +74,21 @@ ruby spec/splash-iq3-expert-prefetch-50tps/test/iq3_cold_byte_transfer_test.rb
 ```
 
 The focused suite passes 4 tests / 23 assertions. Fail-first checks: disabling decode-phase filtering made the prefill-alias fixtures error on an impossible timestamp; disabling the causal timestamp guard made the late-feature test fail (`expected Error but nothing was raised`); disabling in-flight exclusion made the budget test report 500 rather than 300 proposed bytes. The short request remains a trace-on 32-token exploratory workload, not an acceptance or generalization result.
+
+## T5.2 — Prior-cycle same-layer route-history baseline
+
+The same-cycle previous-block route is too late for this predictor point: for a prediction of block `b+1`, its feature timestamp precedes completion of the target route for block `b`. The only evaluated history baseline here uses the most recent completed route set for the **same target block** in the immediately preceding decode cycle. It groups by request and lane, ranks prior-cycle experts by route frequency with expert-ID tie breaks, and requires the prior target-route timestamp to precede the current feature. First-cycle transitions have no such history and are omitted from the paired comparison.
+
+There are 188 comparable transitions; 47 cycle-zero transitions have no history. The table compares both policies on those same 188 transitions. History candidates are capped at the DFlash transition's unique candidate count; where the prior route's distinct expert universe is smaller, its actual count is shown.
+
+| DFlash row top-k | DFlash unique candidates | History unique candidates | DFlash known-miss byte recall | History known-miss byte recall | History cold bytes proposed | History resident-then-missed bytes |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1,054 | 1,054 | 6.26% | 0% | 0 | 0 |
+| 2 | 1,941 | 1,941 | 11.82% | 0% | 0 | 0 |
+| 4 | 3,598 | 3,598 | 24.75% | 0% | 0 | 0 |
+| 8 | 6,773 | 6,490 | 46.95% | 0% | 0 | 0 |
+| 10 | 8,241 | 7,286 | 56.28% | 0% | 0 | 0 |
+
+The previous-cycle route set contributes no cold candidates for new reads and matches none of the later decode misses in this trace. It also has zero resident-then-missed bytes, so this sample provides no cache-protection opportunity for those route identities. At k=8 and k=10, the history universe is smaller than DFlash's unique-candidate budget. This rejects immediate previous-cycle same-layer route reuse as a useful miss-prediction baseline for this sample; it does not reject longer history, a different predictor, or other cache policies.
+
+The machine-readable comparison is in `cold-byte-transfer.json` under `equal_budget_history_comparison`. The suite now passes 6 tests / 31 assertions. Fail-first disabling the predecessor timestamp condition caused the future-history fixture to be scored (`Expected: 0, Actual: 1` comparable transitions). A separate source audit confirmed same-cycle previous-layer features can precede the route, so no future label is used.
