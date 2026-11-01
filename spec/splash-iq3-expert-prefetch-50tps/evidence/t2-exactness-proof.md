@@ -113,4 +113,29 @@ The oracle now excludes uncommitted candidates from position matching and labels
 
 Luna's source audit found the zero count **conservative and inconclusive**, not evidence of divergence or a demonstrated test bug. The current gate requires exact equality for metadata, full state-base hash, auxiliary-state hash, pending GDN tape, full page table and KV prefix. A target-only and speculative execution may represent the same accepted prefix with different deferred-GDN row/tape boundaries. The `stateBase` hash includes 3,072 bytes of cell alignment padding; page entries beyond live context may also be nonsemantic. There is no evidence yet that those bytes explain this run. The oracle currently discards the component mismatch reason unless a same-input row also has different raw logits.
 
-The audit also confirms that PLE history and QSA pending keys commit at retained row boundaries, while the oracle lacks per-row auxiliary-state witnesses. Only committed row zero was intended to be eligible, but the run reported zero aligned rows. T2.4a.3.1 now adds component-specific diagnostics for metadata, cell, auxiliary, tape, page-map and KV-prefix mismatches while preserving fail-closed equality; six independent fail-first comparator saboteurs were detected by CPU contracts. The updated diagnostics have not yet been observed on IQ3_S; that BF16 run is T2.4a.3.2. Do not strip padding or equate differently segmented state until semantics are established. Sampled probabilities and rollback remain open under T2.4c. Luna handovers: `/private/tmp/iq3-t24a-oracle-luna-notes.md`, `/private/tmp/iq3-t24a3-oracle-luna-notes.md`.
+The audit also confirms that PLE history and QSA pending keys commit at retained row boundaries, while the oracle lacks per-row auxiliary-state witnesses. Only committed row zero was intended to be eligible, but the initial run reported zero aligned rows. T2.4a.3.1 adds component-specific diagnostics for metadata, cell, auxiliary, tape, page-map and KV-prefix mismatches while preserving fail-closed equality; six independent fail-first comparator saboteurs were detected by CPU contracts. The updated diagnostics were then observed in the BF16 run (§5.2); they identify persistent KV-prefix/metadata differences and later GDN cell/tape differences, but do not establish whether the cause is capture alignment or production state. Do not strip padding or equate differently segmented state until semantics are established. Sampled probabilities and rollback remain open under T2.4c. Luna handovers: `/private/tmp/iq3-t24a-oracle-luna-notes.md`, `/private/tmp/iq3-t24a3-oracle-luna-notes.md`.
+
+## 5.2 BF16 Oracle Run with Component Diagnostics (2026-11-01)
+
+The T2.4a.3 build reports component mismatches without relaxing any pre-state comparison. Command used BF16 KV, FP32 state and 5,500 MiB expert memory:
+
+```sh
+/usr/bin/time -l /private/tmp/splash-t24a3-build/engine-tests/model-runtime-oracle \
+  /private/tmp/splash-t24a3-build/splash.metallib \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  --expert-memory 5500M --ple-memory 32M --max-context 8192 \
+  --kv-format bf16 --state-format fp32 --row-aligned-only
+```
+
+Receipt: `/private/tmp/iq3-t24a3-bf16-20261101.log`; swap snapshots: `/private/tmp/iq3-t24a3-pre-swap-20261101.txt` and a post-run read of `sysctl -n vm.swapusage`.
+
+| Mode | Row-zero candidates | Same-position/input committed row zero | Metadata mismatches (first position) | Cell / pending-tape mismatches (first) | Aux / page map | KV-prefix mismatches (first) |
+|---|---:|---:|---:|---:|---:|---:|
+| Fixed1 | 128 | 128 | 127 (57) | 0 / 0 | 0 / 0 | 128 (56) |
+| Fixed2 | 71 | 71 | 70 (57) | 56 / 56 (59) | 0 / 0 | 71 (56) |
+| Fixed3 | 54 | 54 | 53 (57) | 42 / 42 (60) | 0 / 0 | 54 (56) |
+| All | 44 | 44 | 43 (57) | 35 / 35 (61) | 0 / 0 | 44 (56) |
+
+The run exited 0 with `row_aligned_target_oracle=PASS`; greedy output IDs matched (128 for Fixed1/2/3 and 130 for All). No committed row passed the full state-alignment gate. The KV-prefix mismatch begins at absolute position 56 in all modes; metadata mismatches begin at 57; Fixed2/3/All show cell/tape mismatches after their respective deferred-row boundaries. No PLE/QSA auxiliary or page-map component mismatches were counted. The position-62 raw-logit differences remain on unretained speculative rows and are diagnostic-only. `probability_comparison=not_run_greedy_oracle`; sampled exactness and rollback remain open.
+
+Peak `phys_footprint` was `14,146,983,456` bytes (**13.18 GiB**), duration 309.97 s, and host swap changed from `2,054.38M` to `2,038.38M` (−16 MB). The build warned that `host-step.metallib` was missing; this is not a throughput measurement. Luna is tracing whether the KV prefix/metadata capture compares the same logical boundary or exposes a production state divergence. Keep the equality gate closed until that source audit resolves it.
