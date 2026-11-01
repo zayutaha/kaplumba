@@ -29,7 +29,7 @@ class IQ3ChatCaptureTest < Minitest::Test
     FileUtils.remove_entry(@tmp) if File.exist?(@tmp)
   end
 
-  def test_success_records_usage_causal_content_timings_raw_body_and_scoped_counters
+  def test_success_counts_reasoning_prefix_and_visible_content_for_output_timing
     body = valid_sse
     request_seen = nil
     with_server(body) do |url|
@@ -40,30 +40,53 @@ class IQ3ChatCaptureTest < Minitest::Test
       assert_equal 9, result[:input_tokens]
       assert_equal 2, result[:completion_tokens]
       assert_equal Digest::SHA256.hexdigest(@config[:prompt]), result[:prompt_sha256]
-      assert_equal 100, result[:request_to_first_content_ns]
-      assert_equal 300, result[:first_to_last_content_ns]
-      assert_equal 1_100, result[:first_content_monotonic_ns]
-      assert_equal 1_400, result[:last_content_monotonic_ns]
+      assert_equal 100, result[:request_to_first_generated_output_ns]
+      assert_equal 400, result[:first_to_last_generated_output_ns]
+      assert_equal 1_100, result[:first_generated_output_monotonic_ns]
+      assert_equal 1_500, result[:last_generated_output_monotonic_ns]
+      assert_equal ['reasoning_content'], result[:first_generated_output_channels]
+      assert_equal ['content'], result[:last_generated_output_channels]
       assert_equal body, raw
       assert_equal Digest::SHA256.hexdigest(body), result.dig(:raw_sse, :sha256)
       assert_equal 40, result.dig(:storage_counter, :delta_read_bytes)
-      assert_equal 10, result.dig(:storage_counter, :before_request_snapshot_to_first_content_snapshot_delta_read_bytes)
-      assert_equal 30, result.dig(:storage_counter, :first_content_snapshot_to_completion_snapshot_delta_read_bytes)
-      assert_equal [950, 1_300, 1_700], %i[before_request_snapshot_monotonic_ns first_content_snapshot_monotonic_ns completion_snapshot_monotonic_ns].map { |key| result.dig(:storage_counter, key) }
-      assert_equal 200, result.dig(:storage_counter, :first_content_event_to_snapshot_lag_ns)
+      assert_equal 10, result.dig(:storage_counter, :before_request_snapshot_to_first_generated_output_snapshot_delta_read_bytes)
+      assert_equal 30, result.dig(:storage_counter, :first_generated_output_snapshot_to_completion_snapshot_delta_read_bytes)
+      assert_equal [950, 1_300, 1_800], %i[before_request_snapshot_monotonic_ns first_generated_output_snapshot_monotonic_ns completion_snapshot_monotonic_ns].map { |key| result.dig(:storage_counter, key) }
+      assert_equal 200, result.dig(:storage_counter, :first_generated_output_event_to_snapshot_lag_ns)
       assert_equal 250, result.dig(:storage_counter, :synchronous_sampling_overhead_ns)
-      assert_equal({ before_request: 50, first_content: 100, completion: 100 }, result.dig(:storage_counter, :synchronous_sampling_overhead_ns_by_snapshot))
-      assert_equal [900, 1_200, 1_600], %i[before first_content after].map { |key| result.dig(:storage_counter, key, :read_started_monotonic_ns) }
-      assert_equal [950, 1_300, 1_700], %i[before first_content after].map { |key| result.dig(:storage_counter, key, :read_finished_monotonic_ns) }
+      assert_equal({ before_request: 50, first_generated_output: 100, completion: 100 }, result.dig(:storage_counter, :synchronous_sampling_overhead_ns_by_snapshot))
+      assert_equal [900, 1_200, 1_700], %i[before first_generated_output after].map { |key| result.dig(:storage_counter, key, :read_started_monotonic_ns) }
+      assert_equal [950, 1_300, 1_800], %i[before first_generated_output after].map { |key| result.dig(:storage_counter, key, :read_finished_monotonic_ns) }
       assert_equal true, result.dig(:storage_counter, :synchronous_sampling_overhead_in_request_thread)
       assert_match(/not atomic with the SSE event/, result.dig(:storage_counter, :snapshot_timing))
       assert_equal 'system-wide selected whole physical-device block I/O; includes background and kernel activity', result.dig(:storage_counter, :scope)
       assert_equal false, result.dig(:storage_counter, :process_attribution)
       assert_equal true, request_seen.fetch('stream_options').fetch('include_usage')
+      refute request_seen.key?('reasoning_effort')
+      assert_equal({ value: nil, sent_explicitly: false,
+                     source: 'omitted; server default/inherited behavior is unknown and not forced' }, result[:reasoning_effort])
       assert_equal 'fixture-model', request_seen['model']
       assert_equal 42, request_seen['seed']
       assert_equal 'text/event-stream', @response_headers['content-type']
     end
+  end
+
+  def test_explicit_reasoning_effort_is_sent_and_receipted
+    @config[:reasoning_effort] = 'high'
+    with_server(valid_sse) do
+      result, = execute
+      assert_equal 'high', @server_request['reasoning_effort']
+      assert_equal({ value: 'high', sent_explicitly: true,
+                     source: 'explicit --reasoning-effort request parameter' }, result[:reasoning_effort])
+      assert_equal 'high', result.dig(:parameters, :reasoning_effort)
+    end
+  end
+
+  def test_rejects_unknown_explicit_reasoning_effort
+    @config[:url] = 'http://127.0.0.1:9/v1/chat/completions'
+    @config[:reasoning_effort] = 'automatic'
+    error = assert_raises(IQ3ChatCapture::Error) { IQ3ChatCapture.validate_config!(@config) }
+    assert_match(/reasoning_effort must be one of/, error.message)
   end
 
   def test_rejects_missing_usage_chunk
@@ -110,7 +133,7 @@ class IQ3ChatCaptureTest < Minitest::Test
   def test_rejects_inconsistent_usage_and_empty_or_missing_content
     bad_usage = valid_sse.sub('"total_tokens":11', '"total_tokens":12')
     assert_capture_error(bad_usage, /do not add up/)
-    assert_capture_error(valid_sse.sub(content_event('first') + content_event('second'), ''), /stream ended without assistant content/)
+    assert_capture_error(role_event + usage_tail, /stream ended without generated reasoning or visible content/)
   end
 
   def test_rejects_campaign_parameter_drift_and_duplicate_replicate_before_request
@@ -177,7 +200,7 @@ class IQ3ChatCaptureTest < Minitest::Test
 
   def fixed_clock
     monotonic = [900, 950, 1_000, 1_100, 1_200, 1_300, 1_400, 1_500, 1_600, 1_700, 1_800, 1_900].each
-    wall = (0..5).map { |i| "2026-11-01T00:00:0#{i}Z" }.each
+    wall = (0..7).map { |i| "2026-11-01T00:00:0#{i}Z" }.each
     { mono: -> { monotonic.next }, wall: -> { wall.next } }
   end
 
@@ -198,9 +221,16 @@ class IQ3ChatCaptureTest < Minitest::Test
     "data: #{JSON.generate(value)}\n\n"
   end
 
+  def role_event
+    chunk(choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: nil }])
+  end
+
   def role_and_content
-    chunk(choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: nil }]) +
-      content_event('first') + content_event('second')
+    role_event + reasoning_event('thinking prefix') + content_event('first') + content_event('second')
+  end
+
+  def reasoning_event(text)
+    chunk(choices: [{ index: 0, delta: { reasoning_content: text }, finish_reason: nil }])
   end
 
   def content_event(text)

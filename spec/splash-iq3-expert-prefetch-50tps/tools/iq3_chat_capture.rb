@@ -7,6 +7,8 @@
 # arrival times, not token IDs or per-token times. Physical counters come from
 # iq3_storage_sample.rb and are system-wide device bytes including background
 # and kernel I/O, not per-process or NAND/media-internal traffic.
+# Reasoning effort is omitted unless explicitly requested; an omitted value
+# leaves the server's inherited/default behavior unknown and unforced.
 
 require 'digest'
 require 'json'
@@ -24,6 +26,7 @@ module IQ3ChatCapture
   READ_TIMEOUT_SECONDS = 300
   OPEN_TIMEOUT_SECONDS = 10
   USAGE_SCOPE = 'OpenAI-compatible final stream usage; prompt_tokens and completion_tokens from usage chunk'.freeze
+  REASONING_EFFORTS = %w[none minimal low medium high max xhigh].freeze
 
   class Error < StandardError
     attr_reader :status_code
@@ -109,17 +112,22 @@ module IQ3ChatCapture
     else
       raise Error, 'sampled mode is frozen to temperature=0.7, top_k=20, top_p=0.8' unless config[:temperature] == 0.7 && config[:top_k] == 20 && config[:top_p] == 0.8
     end
+    if config[:reasoning_effort] && !REASONING_EFFORTS.include?(config[:reasoning_effort])
+      raise Error, "reasoning_effort must be one of #{REASONING_EFFORTS.join(', ')}"
+    end
     uri
   rescue URI::InvalidURIError => e
     raise Error, "invalid endpoint URL: #{e.message}"
   end
 
   def parameters(config)
-    {
+    values = {
       max_tokens: config[:max_tokens], seed: config[:seed],
       temperature: config[:temperature], top_p: config[:top_p], top_k: config[:top_k],
       stream: true, stream_options: { include_usage: true }
     }
+    values[:reasoning_effort] = config[:reasoning_effort] if config[:reasoning_effort]
+    values
   end
 
   def prompt_sha256(prompt)
@@ -207,6 +215,7 @@ module IQ3ChatCapture
       top_p: config[:top_p], seed: config[:seed]
     }
     body[:top_k] = config[:top_k] unless config[:top_k].nil?
+    body[:reasoning_effort] = config[:reasoning_effort] if config[:reasoning_effort]
     body
   end
 
@@ -236,9 +245,10 @@ module IQ3ChatCapture
     request_started_mono = clock[:mono].call
     parser = nil
     state = { response_id: nil, response_model: nil, usage: nil, finish_reason: nil,
-              first_content_wall: nil, last_content_wall: nil,
-              first_content_mono: nil, last_content_mono: nil, data_events: 0,
-              first_content_storage: nil, raw_bytes: 0, raw_digest: Digest::SHA256.new }
+              first_generated_output_wall: nil, last_generated_output_wall: nil,
+              first_generated_output_mono: nil, last_generated_output_mono: nil, data_events: 0,
+              first_generated_output_channels: nil, last_generated_output_channels: nil,
+              first_generated_output_storage: nil, raw_bytes: 0, raw_digest: Digest::SHA256.new }
     parser = SSEParser.new do |kind, payload|
       next if kind == :done
       consume_chunk!(payload, state, config, clock, storage_reader)
@@ -278,7 +288,7 @@ module IQ3ChatCapture
         raise Error.new("expected text/event-stream, received #{response_content_type.inspect}", status_code: status)
       end
       parser.finish!
-      raise Error, 'stream ended without assistant content' unless state[:first_content_mono]
+      raise Error, 'stream ended without generated reasoning or visible content' unless state[:first_generated_output_mono]
       raise Error, 'stream ended without a finish_reason' unless state[:finish_reason]
       usage = validate_usage!(state[:usage])
       response_ended_wall = clock[:wall].call
@@ -288,12 +298,12 @@ module IQ3ChatCapture
       after ||= read_storage_snapshot(storage_reader, clock)
     end
     validate_storage_identity!(before, after)
-    validate_storage_identity!(before, state[:first_content_storage]) if state[:first_content_storage]
+    validate_storage_identity!(before, state[:first_generated_output_storage]) if state[:first_generated_output_storage]
     counter_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
-    first_content_sample = state[:first_content_storage]
-    prefill_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), first_content_sample.fetch(:cumulative_read_bytes))
-    decode_change = IQ3StorageSample.counter_delta(first_content_sample.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
-    storage_read_overhead_ns = [before, first_content_sample, after].sum { |sample| sample.fetch(:sampling_overhead_ns) }
+    first_generated_output_sample = state[:first_generated_output_storage]
+    prefill_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), first_generated_output_sample.fetch(:cumulative_read_bytes))
+    decode_change = IQ3StorageSample.counter_delta(first_generated_output_sample.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
+    storage_read_overhead_ns = [before, first_generated_output_sample, after].sum { |sample| sample.fetch(:sampling_overhead_ns) }
     summary = {
       type: 'capture', complete: true,
       workload_id: config[:workload_id], replicate_id: config[:replicate_id], arm: config[:arm],
@@ -304,31 +314,37 @@ module IQ3ChatCapture
       parameters: parameters(config), usage: usage,
       input_tokens: usage['prompt_tokens'], completion_tokens: usage['completion_tokens'],
       usage_source: USAGE_SCOPE, finish_reason: state[:finish_reason],
+      reasoning_effort: {
+        value: config[:reasoning_effort], sent_explicitly: !config[:reasoning_effort].nil?,
+        source: config[:reasoning_effort] ? 'explicit --reasoning-effort request parameter' : 'omitted; server default/inherited behavior is unknown and not forced'
+      },
       request_started_utc: request_started_wall, request_started_monotonic_ns: request_started_mono,
-      first_content_utc: state[:first_content_wall], first_content_monotonic_ns: state[:first_content_mono],
-      last_content_utc: state[:last_content_wall], last_content_monotonic_ns: state[:last_content_mono],
+      first_generated_output_utc: state[:first_generated_output_wall], first_generated_output_monotonic_ns: state[:first_generated_output_mono],
+      last_generated_output_utc: state[:last_generated_output_wall], last_generated_output_monotonic_ns: state[:last_generated_output_mono],
       response_done_utc: response_ended_wall, response_done_monotonic_ns: response_ended_mono,
-      request_to_first_content_ns: state[:first_content_mono] - request_started_mono,
-      first_to_last_content_ns: state[:last_content_mono] - state[:first_content_mono],
-      timing_scope: 'SSE content event arrival; content chunks are not assumed to equal one token',
+      request_to_first_generated_output_ns: state[:first_generated_output_mono] - request_started_mono,
+      first_to_last_generated_output_ns: state[:last_generated_output_mono] - state[:first_generated_output_mono],
+      first_generated_output_channels: state[:first_generated_output_channels],
+      last_generated_output_channels: state[:last_generated_output_channels],
+      timing_scope: 'first and last nonempty SSE delta.reasoning_content or delta.content event arrivals; events are not assumed to equal one token',
       storage_counter: {
         source: before[:source], counter_unit: 'bytes', scope: before[:scope],
         process_attribution: false, media_internal_traffic_attributed: false,
         before: before, after: after,
-        first_content: first_content_sample,
+        first_generated_output: first_generated_output_sample,
         delta_read_bytes: counter_change[:delta_bytes], counter_reset: counter_change[:counter_reset],
-        before_request_snapshot_to_first_content_snapshot_delta_read_bytes: prefill_change[:delta_bytes],
-        before_request_snapshot_to_first_content_snapshot_counter_reset: prefill_change[:counter_reset],
+        before_request_snapshot_to_first_generated_output_snapshot_delta_read_bytes: prefill_change[:delta_bytes],
+        before_request_snapshot_to_first_generated_output_snapshot_counter_reset: prefill_change[:counter_reset],
         before_request_snapshot_monotonic_ns: before[:sample_monotonic_ns],
-        first_content_snapshot_monotonic_ns: first_content_sample[:sample_monotonic_ns],
-        first_content_snapshot_to_completion_snapshot_delta_read_bytes: decode_change[:delta_bytes],
-        first_content_snapshot_to_completion_snapshot_counter_reset: decode_change[:counter_reset],
+        first_generated_output_snapshot_monotonic_ns: first_generated_output_sample[:sample_monotonic_ns],
+        first_generated_output_snapshot_to_completion_snapshot_delta_read_bytes: decode_change[:delta_bytes],
+        first_generated_output_snapshot_to_completion_snapshot_counter_reset: decode_change[:counter_reset],
         completion_snapshot_monotonic_ns: after[:sample_monotonic_ns],
-        first_content_event_to_snapshot_lag_ns: first_content_sample[:sample_monotonic_ns] - state[:first_content_mono],
+        first_generated_output_event_to_snapshot_lag_ns: first_generated_output_sample[:sample_monotonic_ns] - state[:first_generated_output_mono],
         synchronous_sampling_overhead_ns: storage_read_overhead_ns,
         synchronous_sampling_overhead_ns_by_snapshot: {
           before_request: before[:sampling_overhead_ns],
-          first_content: first_content_sample[:sampling_overhead_ns],
+          first_generated_output: first_generated_output_sample[:sampling_overhead_ns],
           completion: after[:sampling_overhead_ns]
         },
         synchronous_sampling_overhead_in_request_thread: true,
@@ -378,18 +394,21 @@ module IQ3ChatCapture
       raise Error, 'invalid choice object' unless choice.is_a?(Hash) && choice['index'] == 0
       delta = choice['delta']
       raise Error, 'choice missing delta object' unless delta.is_a?(Hash)
-      content = delta['content']
-      if content && !content.is_a?(String)
-        raise Error, 'streamed content must be a string or null'
+      generated_channels = %w[reasoning_content content].select do |channel|
+        value = delta[channel]
+        raise Error, "streamed #{channel} must be a string or null" if value && !value.is_a?(String)
+        value && !value.empty?
       end
-      if content && !content.empty?
+      unless generated_channels.empty?
         timestamp_wall = clock[:wall].call
         timestamp_mono = clock[:mono].call
-        state[:first_content_wall] ||= timestamp_wall
-        state[:first_content_mono] ||= timestamp_mono
-        state[:last_content_wall] = timestamp_wall
-        state[:last_content_mono] = timestamp_mono
-        state[:first_content_storage] ||= read_storage_snapshot(storage_reader, clock)
+        state[:first_generated_output_wall] ||= timestamp_wall
+        state[:first_generated_output_mono] ||= timestamp_mono
+        state[:first_generated_output_channels] ||= generated_channels
+        state[:last_generated_output_wall] = timestamp_wall
+        state[:last_generated_output_mono] = timestamp_mono
+        state[:last_generated_output_channels] = generated_channels
+        state[:first_generated_output_storage] ||= read_storage_snapshot(storage_reader, clock)
       end
       finish_reason = choice['finish_reason']
       if finish_reason
@@ -450,7 +469,8 @@ module IQ3ChatCapture
       replicate_id: options.fetch(:replicate), arm: options.fetch(:arm, 'baseline'),
       max_tokens: options.fetch(:max_tokens), seed: options.fetch(:seed),
       raw_path: options.fetch(:raw), receipt_path: options.fetch(:receipt), campaign_path: options.fetch(:campaign),
-      storage_device: options.fetch(:storage_device), api_key: options[:api_key], **params
+      storage_device: options.fetch(:storage_device), api_key: options[:api_key],
+      reasoning_effort: options[:reasoning_effort], **params
     }
   end
 
@@ -467,6 +487,7 @@ module IQ3ChatCapture
       o.on('--arm ID', 'Baseline/treatment label (default baseline)') { |v| options[:arm] = v }
       o.on('--max-tokens N', Integer, 'Generation cap (default 1024)') { |v| options[:max_tokens] = v }
       o.on('--seed N', Integer, 'Sampling seed (default 42)') { |v| options[:seed] = v }
+      o.on('--reasoning-effort LEVEL', "Optional explicit effort (#{REASONING_EFFORTS.join('|')}); omitted preserves server default") { |v| options[:reasoning_effort] = v }
       o.on('--storage-device ID', 'Whole internal SSD, e.g. disk0 (default disk0)') { |v| options[:storage_device] = v }
       o.on('--raw PATH', 'Exclusive raw SSE body output path') { |v| options[:raw] = v }
       o.on('--receipt PATH', 'Exclusive derived JSON receipt path') { |v| options[:receipt] = v }
