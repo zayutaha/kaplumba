@@ -143,3 +143,7 @@ Peak `phys_footprint` was `14,146,983,456` bytes (**13.18 GiB**), duration 309.9
 ### Source audit follow-up
 
 The position-56 KV prefix is captured at the correct boundary: both prefill chunks cover positions `[0,56)`, and row zero consumes the anchor at position 56 before producing its own KV. Reference prefix vectors are copied into records, so later reuse of page IDs `[0..7]` cannot mutate the saved values. The runtime rewrites the lane page table when the request ID changes, and `targetOnlyGreedy` does not select a different prefill path. Thus the mismatch points to differing prefill K/V bytes or a page-content/indexing issue; the aggregate hash does not distinguish them. The next diagnostic records per-prompt-token/per-layer K, V and scale fingerprints and confirms the lane table equals the supplied table. Keep the equality gate closed until this drilldown identifies the first differing data.
+
+### Prefill K/V diagnostic implementation (T2.4a.4.1)
+
+Splash commit `5cd40c6b361511f80b5e12913698c0c16c762f43` adds per-prompt-position/per-attention-layer key, value and scale fingerprints and compares the runtime lane table with encoded `PageStorage` entries. It prints the first differing position/layer/tensor and fails closed on a page-table mismatch. Build and `--row-oracle-contracts-only` passed; fail-first sabotage of the actual KV comparator produced `row oracle prefill KV tensor mismatch counts are wrong`, then restoration passed. No model/GPU run has yet exercised the new report. Handover: `/private/tmp/iq3-t24a41-kv-luna-notes.md`.
