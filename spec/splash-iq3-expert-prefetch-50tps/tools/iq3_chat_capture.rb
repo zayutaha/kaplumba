@@ -104,7 +104,9 @@ module IQ3ChatCapture
     raise Error, 'mode must be greedy or sampled' unless %w[greedy sampled].include?(config[:mode])
     raise Error, 'max_tokens must be a positive integer' unless config[:max_tokens].is_a?(Integer) && config[:max_tokens].positive?
     raise Error, 'seed must be a nonnegative integer' unless config[:seed].is_a?(Integer) && config[:seed] >= 0
-    raise Error, 'storage device must be a whole-disk BSD name' unless config[:storage_device].is_a?(String) && config[:storage_device].match?(/\Adisk\d+\z/)
+    unless config[:storage_device] == 'none' || (config[:storage_device].is_a?(String) && config[:storage_device].match?(/\Adisk\d+\z/))
+      raise Error, 'storage device must be a whole-disk BSD name or none'
+    end
     uri = URI.parse(config[:url])
     raise Error, 'URL must be an HTTP(S) endpoint with host and no credentials' unless %w[http https].include?(uri.scheme) && uri.host && !uri.userinfo
     if config[:mode] == 'greedy'
@@ -138,7 +140,9 @@ module IQ3ChatCapture
     {
       workload_id: config[:workload_id], mode: config[:mode], arm: config[:arm],
       model: config[:model], prompt_sha256: prompt_sha256(config[:prompt]),
-      parameters: parameters(config), endpoint: config[:url]
+      parameters: parameters(config), endpoint: config[:url],
+      storage_mode: config[:storage_device] == 'none' ? 'no_counter' : 'sampled_device_counter',
+      storage_device: config[:storage_device]
     }
   end
 
@@ -152,9 +156,9 @@ module IQ3ChatCapture
     end
     entries.each do |entry|
       raise Error, "campaign #{path}: incomplete or unsupported entry" unless entry.is_a?(Hash) && entry['type'] == 'capture' && entry['complete'] == true
-      same_series = %w[workload_id mode arm].all? { |key| entry[key] == expected[key] }
+      same_series = %w[workload_id mode arm storage_mode].all? { |key| entry[key] == expected[key] }
       next unless same_series
-      drift_keys = %w[model prompt_sha256 parameters endpoint]
+      drift_keys = %w[model prompt_sha256 parameters endpoint storage_device]
       drift = drift_keys.find { |key| entry[key] != expected[key] }
       raise Error, "campaign identity drift for #{identity[:workload_id]}/#{identity[:mode]}: #{drift}" if drift
       raise Error, "duplicate replicate id #{replicate_id} in campaign" if entry['replicate_id'] == replicate_id
@@ -205,6 +209,33 @@ module IQ3ChatCapture
     sample
   end
 
+  def sampled_storage_summary(before, first_output, after, total_change, first_window, last_window, overhead, first_output_mono)
+    {
+      mode: 'sampled_device_counter', device: before[:device], sampled: true,
+      source: before[:source], counter_unit: 'bytes', scope: before[:scope],
+      process_attribution: false, media_internal_traffic_attributed: false,
+      before: before, after: after, first_generated_output: first_output,
+      delta_read_bytes: total_change[:delta_bytes], counter_reset: total_change[:counter_reset],
+      before_request_snapshot_to_first_generated_output_snapshot_delta_read_bytes: first_window[:delta_bytes],
+      before_request_snapshot_to_first_generated_output_snapshot_counter_reset: first_window[:counter_reset],
+      before_request_snapshot_monotonic_ns: before[:sample_monotonic_ns],
+      first_generated_output_snapshot_monotonic_ns: first_output[:sample_monotonic_ns],
+      first_generated_output_snapshot_to_completion_snapshot_delta_read_bytes: last_window[:delta_bytes],
+      first_generated_output_snapshot_to_completion_snapshot_counter_reset: last_window[:counter_reset],
+      completion_snapshot_monotonic_ns: after[:sample_monotonic_ns],
+      first_generated_output_event_to_snapshot_lag_ns: first_output[:sample_monotonic_ns] - first_output_mono,
+      synchronous_sampling_overhead_ns: overhead,
+      synchronous_sampling_overhead_ns_by_snapshot: {
+        before_request: before[:sampling_overhead_ns],
+        first_generated_output: first_output[:sampling_overhead_ns],
+        completion: after[:sampling_overhead_ns]
+      },
+      synchronous_sampling_overhead_in_request_thread: true,
+      snapshot_timing: 'sample_monotonic_ns is the read-completion observation point; the physical counter read spans read_started_monotonic_ns..read_finished_monotonic_ns and is not atomic with the SSE event',
+      windows: 'counter deltas use the recorded snapshot sample_monotonic_ns endpoints, not SSE event timestamps'
+    }
+  end
+
   def request_body(config)
     body = {
       model: config[:model],
@@ -237,10 +268,11 @@ module IQ3ChatCapture
     identity = campaign_identity(config)
     validate_campaign!(config[:campaign_path], identity, config[:replicate_id])
     raise Error, "receipt path already exists: #{config[:receipt_path]}" if File.exist?(config[:receipt_path])
-    storage_reader ||= live_storage_reader(config[:storage_device])
     clock ||= { wall: method(:wall_now), mono: method(:mono_now_ns) }
+    counter_enabled = config[:storage_device] != 'none'
+    storage_reader ||= live_storage_reader(config[:storage_device]) if counter_enabled
 
-    before = read_storage_snapshot(storage_reader, clock)
+    before = read_storage_snapshot(storage_reader, clock) if counter_enabled
     request_started_wall = clock[:wall].call
     request_started_mono = clock[:mono].call
     parser = nil
@@ -251,7 +283,7 @@ module IQ3ChatCapture
               first_generated_output_storage: nil, raw_bytes: 0, raw_digest: Digest::SHA256.new }
     parser = SSEParser.new do |kind, payload|
       next if kind == :done
-      consume_chunk!(payload, state, config, clock, storage_reader)
+      consume_chunk!(payload, state, config, clock, counter_enabled ? storage_reader : nil)
     end
 
     request = Net::HTTP::Post.new(uri.request_uri.empty? ? '/' : uri.request_uri)
@@ -293,22 +325,37 @@ module IQ3ChatCapture
       usage = validate_usage!(state[:usage])
       response_ended_wall = clock[:wall].call
       response_ended_mono = clock[:mono].call
-      after = read_storage_snapshot(storage_reader, clock)
+      after = read_storage_snapshot(storage_reader, clock) if counter_enabled
     ensure
-      after ||= read_storage_snapshot(storage_reader, clock)
+      after ||= read_storage_snapshot(storage_reader, clock) if counter_enabled
     end
-    validate_storage_identity!(before, after)
-    validate_storage_identity!(before, state[:first_generated_output_storage]) if state[:first_generated_output_storage]
-    counter_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
-    first_generated_output_sample = state[:first_generated_output_storage]
-    prefill_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), first_generated_output_sample.fetch(:cumulative_read_bytes))
-    decode_change = IQ3StorageSample.counter_delta(first_generated_output_sample.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
-    storage_read_overhead_ns = [before, first_generated_output_sample, after].sum { |sample| sample.fetch(:sampling_overhead_ns) }
+    if counter_enabled
+      validate_storage_identity!(before, after)
+      validate_storage_identity!(before, state[:first_generated_output_storage]) if state[:first_generated_output_storage]
+      counter_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
+      first_generated_output_sample = state[:first_generated_output_storage]
+      prefill_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), first_generated_output_sample.fetch(:cumulative_read_bytes))
+      decode_change = IQ3StorageSample.counter_delta(first_generated_output_sample.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
+      storage_read_overhead_ns = [before, first_generated_output_sample, after].sum { |sample| sample.fetch(:sampling_overhead_ns) }
+      storage_counter = sampled_storage_summary(before, first_generated_output_sample, after,
+        counter_change, prefill_change, decode_change, storage_read_overhead_ns,
+        state[:first_generated_output_mono])
+    else
+      storage_counter = {
+        mode: 'no_counter', device: nil, sampled: false,
+        source: nil, counter_unit: nil, scope: 'unsampled; physical-device counter reads disabled',
+        process_attribution: false, media_internal_traffic_attributed: false,
+        snapshots: nil, delta_read_bytes: nil,
+        sampling_overhead_ns: nil,
+        note: 'No device counter read was attempted; byte activity and counter-read overhead are unsampled.'
+      }
+    end
     summary = {
       type: 'capture', complete: true,
       workload_id: config[:workload_id], replicate_id: config[:replicate_id], arm: config[:arm],
       mode: config[:mode], model: config[:model], response_model: state[:response_model],
       response_id: state[:response_id], endpoint: config[:url], http_status: status,
+      storage_mode: identity[:storage_mode], storage_device: config[:storage_device],
       response_content_type: response_content_type,
       prompt_sha256: identity[:prompt_sha256], prompt_hash_scope: 'exact UTF-8 user prompt string sent in messages[0].content',
       parameters: parameters(config), usage: usage,
@@ -327,30 +374,7 @@ module IQ3ChatCapture
       first_generated_output_channels: state[:first_generated_output_channels],
       last_generated_output_channels: state[:last_generated_output_channels],
       timing_scope: 'first and last nonempty SSE delta.reasoning_content or delta.content event arrivals; events are not assumed to equal one token',
-      storage_counter: {
-        source: before[:source], counter_unit: 'bytes', scope: before[:scope],
-        process_attribution: false, media_internal_traffic_attributed: false,
-        before: before, after: after,
-        first_generated_output: first_generated_output_sample,
-        delta_read_bytes: counter_change[:delta_bytes], counter_reset: counter_change[:counter_reset],
-        before_request_snapshot_to_first_generated_output_snapshot_delta_read_bytes: prefill_change[:delta_bytes],
-        before_request_snapshot_to_first_generated_output_snapshot_counter_reset: prefill_change[:counter_reset],
-        before_request_snapshot_monotonic_ns: before[:sample_monotonic_ns],
-        first_generated_output_snapshot_monotonic_ns: first_generated_output_sample[:sample_monotonic_ns],
-        first_generated_output_snapshot_to_completion_snapshot_delta_read_bytes: decode_change[:delta_bytes],
-        first_generated_output_snapshot_to_completion_snapshot_counter_reset: decode_change[:counter_reset],
-        completion_snapshot_monotonic_ns: after[:sample_monotonic_ns],
-        first_generated_output_event_to_snapshot_lag_ns: first_generated_output_sample[:sample_monotonic_ns] - state[:first_generated_output_mono],
-        synchronous_sampling_overhead_ns: storage_read_overhead_ns,
-        synchronous_sampling_overhead_ns_by_snapshot: {
-          before_request: before[:sampling_overhead_ns],
-          first_generated_output: first_generated_output_sample[:sampling_overhead_ns],
-          completion: after[:sampling_overhead_ns]
-        },
-        synchronous_sampling_overhead_in_request_thread: true,
-        snapshot_timing: 'sample_monotonic_ns is the read-completion observation point; the physical counter read spans read_started_monotonic_ns..read_finished_monotonic_ns and is not atomic with the SSE event',
-        windows: 'counter deltas use the recorded snapshot sample_monotonic_ns endpoints, not SSE event timestamps'
-      },
+      storage_counter: storage_counter,
       raw_sse: { path: config[:raw_path], bytes: state[:raw_bytes], sha256: state[:raw_digest].hexdigest,
                  receipt_scope: 'exact HTTP response body bytes after HTTP transfer decoding' }
     }
@@ -408,7 +432,9 @@ module IQ3ChatCapture
         state[:last_generated_output_wall] = timestamp_wall
         state[:last_generated_output_mono] = timestamp_mono
         state[:last_generated_output_channels] = generated_channels
-        state[:first_generated_output_storage] ||= read_storage_snapshot(storage_reader, clock)
+        if storage_reader
+          state[:first_generated_output_storage] ||= read_storage_snapshot(storage_reader, clock)
+        end
       end
       finish_reason = choice['finish_reason']
       if finish_reason
@@ -488,7 +514,7 @@ module IQ3ChatCapture
       o.on('--max-tokens N', Integer, 'Generation cap (default 1024)') { |v| options[:max_tokens] = v }
       o.on('--seed N', Integer, 'Sampling seed (default 42)') { |v| options[:seed] = v }
       o.on('--reasoning-effort LEVEL', "Optional explicit effort (#{REASONING_EFFORTS.join('|')}); omitted preserves server default") { |v| options[:reasoning_effort] = v }
-      o.on('--storage-device ID', 'Whole internal SSD, e.g. disk0 (default disk0)') { |v| options[:storage_device] = v }
+      o.on('--storage-device ID', 'Whole internal SSD, e.g. disk0; use none for no-counter control (default disk0)') { |v| options[:storage_device] = v }
       o.on('--raw PATH', 'Exclusive raw SSE body output path') { |v| options[:raw] = v }
       o.on('--receipt PATH', 'Exclusive derived JSON receipt path') { |v| options[:receipt] = v }
       o.on('--campaign PATH', 'Append-only JSONL campaign ledger') { |v| options[:campaign] = v }

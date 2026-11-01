@@ -89,6 +89,51 @@ class IQ3ChatCaptureTest < Minitest::Test
     assert_match(/reasoning_effort must be one of/, error.message)
   end
 
+  def test_no_counter_mode_preserves_chat_timing_and_never_calls_storage_reader
+    @config[:storage_device] = 'none'
+    with_server(valid_sse) do
+      result, raw = execute(storage_reader: -> { raise 'no-counter mode attempted a device read' }, clock: no_counter_clock)
+      assert_equal valid_sse, raw
+      assert_equal 100, result[:request_to_first_generated_output_ns]
+      assert_equal 400, result[:first_to_last_generated_output_ns]
+      assert_equal 1_100, result[:first_generated_output_monotonic_ns]
+      assert_equal 1_500, result[:last_generated_output_monotonic_ns]
+      assert_equal 'no_counter', result[:storage_mode]
+      assert_equal 'none', result[:storage_device]
+      assert_equal 'no_counter', result.dig(:storage_counter, :mode)
+      assert_equal false, result.dig(:storage_counter, :sampled)
+      assert_equal 'unsampled; physical-device counter reads disabled', result.dig(:storage_counter, :scope)
+      refute result.dig(:storage_counter).key?(:before)
+      refute result.dig(:storage_counter).key?(:first_generated_output)
+      refute result.dig(:storage_counter).key?(:after)
+      assert_nil result.dig(:storage_counter, :sampling_overhead_ns)
+    end
+  end
+
+  def test_campaign_identity_separates_sampled_and_no_counter_series
+    sampled_config = @config
+    no_counter_config = @config.merge(storage_device: 'none')
+    sampled_identity = IQ3ChatCapture.campaign_identity(sampled_config)
+    no_counter_identity = IQ3ChatCapture.campaign_identity(no_counter_config)
+    refute_equal sampled_identity[:storage_mode], no_counter_identity[:storage_mode]
+    refute_equal sampled_identity[:storage_device], no_counter_identity[:storage_device]
+
+    sampled_entry = JSON.parse(JSON.generate(sampled_identity)).merge(
+      'type' => 'capture', 'complete' => true, 'replicate_id' => 'sampled-rep'
+    )
+    File.write(@campaign, JSON.generate(sampled_entry) + "\n")
+    IQ3ChatCapture.validate_campaign!(@campaign, no_counter_identity, 'control-rep')
+    duplicate = assert_raises(IQ3ChatCapture::Error) do
+      IQ3ChatCapture.validate_campaign!(@campaign, sampled_identity, 'sampled-rep')
+    end
+    assert_match(/duplicate replicate id/, duplicate.message)
+    changed_device = IQ3ChatCapture.campaign_identity(@config.merge(storage_device: 'disk1'))
+    drift = assert_raises(IQ3ChatCapture::Error) do
+      IQ3ChatCapture.validate_campaign!(@campaign, changed_device, 'other-rep')
+    end
+    assert_match(/identity drift.*storage_device/, drift.message)
+  end
+
   def test_rejects_missing_usage_chunk
     body = valid_sse(include_usage: false)
     assert_capture_error(body, /missing OpenAI usage chunk/)
@@ -191,16 +236,23 @@ class IQ3ChatCaptureTest < Minitest::Test
 
   private
 
-  def execute
+  def execute(storage_reader: nil, clock: fixed_clock)
     storage = [100, 110, 140, 150, 160].map { |bytes| storage_snapshot(bytes) }.each
     raw = StringIO.new
-    result = IQ3ChatCapture.execute(@config, raw_io: raw, storage_reader: -> { storage.next }, clock: fixed_clock)
+    storage_reader ||= -> { storage.next }
+    result = IQ3ChatCapture.execute(@config, raw_io: raw, storage_reader: storage_reader, clock: clock)
     [result, raw.string]
   end
 
   def fixed_clock
     monotonic = [900, 950, 1_000, 1_100, 1_200, 1_300, 1_400, 1_500, 1_600, 1_700, 1_800, 1_900].each
     wall = (0..7).map { |i| "2026-11-01T00:00:0#{i}Z" }.each
+    { mono: -> { monotonic.next }, wall: -> { wall.next } }
+  end
+
+  def no_counter_clock
+    monotonic = [1_000, 1_100, 1_400, 1_500, 1_600].each
+    wall = (0..4).map { |i| "2026-11-01T00:00:0#{i}Z" }.each
     { mono: -> { monotonic.next }, wall: -> { wall.next } }
   end
 
@@ -251,7 +303,11 @@ class IQ3ChatCaptureTest < Minitest::Test
     @server = TCPServer.new('127.0.0.1', 0)
     port = @server.addr[1]
     server_thread = Thread.new do
-      client = @server.accept
+      begin
+        client = Timeout.timeout(1) { @server.accept }
+      rescue Timeout::Error
+        next
+      end
       request_line = client.gets
       headers = {}
       while (line = client.gets) && line != "\r\n" && line != "\n"
