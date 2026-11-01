@@ -74,15 +74,11 @@ module IQ3BaselineAnalysis
 
   def cycle_trace(path)
     records, = read_trace(path, 'cycles')
-    previous = {}
     rows = records.map do |row|
       raise "#{path}: unexpected non-cycle record" unless row['type'] == 'cycle'
       request, cycle = row.values_at('request', 'cycle')
       raise "#{path}: invalid cycle request id" unless request.is_a?(String) && request.match?(/\A\d+\z/)
       raise "#{path}: invalid cycle index" unless cycle.is_a?(Integer) && cycle >= 0
-      expected = previous.fetch(request, -1) + 1
-      raise "#{path}: nonsequential cycle index for request #{request}" unless cycle == expected
-      previous[request] = cycle
       %w[command_wall_ns gpu_command_span_ns host_wait_ns verified retained accepted].each do |key|
         raise "#{path}: invalid cycle #{key}" unless row[key].is_a?(Integer) && row[key] >= 0
       end
@@ -90,11 +86,37 @@ module IQ3BaselineAnalysis
       unless output.is_a?(Array) && !output.empty? && output.all? { |id| id.is_a?(Integer) && id.between?(0, UINT32_MAX) }
         raise "#{path}: invalid cycle output IDs"
       end
-      { request: request, cycle: cycle, output_ids: output,
+      generated_before = row['generated_before']
+      raise "#{path}: invalid cycle generated_before" unless generated_before.is_a?(Integer) && generated_before >= 0
+      { request: request, cycle: cycle, generated_before: generated_before, output_ids: output,
         command_wall_ns: row['command_wall_ns'], gpu_command_span_ns: row['gpu_command_span_ns'],
         host_wait_ns: row['host_wait_ns'], verified: row['verified'], retained: row['retained'], accepted: row['accepted'] }
     end
     rows
+  end
+
+  # Native traces use the public request ID on the token trace and decode-cycle
+  # records for that request. Startup warmup cycles use separate synthetic IDs.
+  # For the matching ID, each cycle's `output` is the exact newly published
+  # token sequence (no repeated anchor); generated_before is its start offset.
+  def reconcile_cycles!(token_state, all_cycles, path)
+    request = token_state[:request]
+    cycles = all_cycles.select { |row| row[:request] == request }
+    raise "#{path}: no decode cycles match token request #{request}; cannot reconcile IDs" if cycles.empty?
+    offset = 0
+    cycles.each_with_index do |cycle, index|
+      raise "#{path}: nonsequential cycle index for request #{request}" unless cycle[:cycle] == index
+      unless cycle[:generated_before] == offset
+        raise "#{path}: cycle #{cycle[:cycle]} generated_before #{cycle[:generated_before]} does not match published-token offset #{offset}"
+      end
+      offset += cycle[:output_ids].length
+    end
+    published = token_state[:ids]
+    cycle_ids = cycles.flat_map { |row| row[:output_ids] }
+    raise "#{path}: first cycle output does not anchor to first published token" unless cycle_ids.first == published.first
+    raise "#{path}: terminal cycle output does not anchor to last published token" unless cycle_ids.last == published.last
+    raise "#{path}: cycle output IDs do not exactly match published token IDs" unless cycle_ids == published
+    { cycles: cycles, ignored_request_ids: (all_cycles.map { |row| row[:request] }.uniq - [request]) }
   end
 
   def logical_io(run)
@@ -127,7 +149,9 @@ module IQ3BaselineAnalysis
     raise 'replicate must be a positive integer' unless run['replicate'].is_a?(Integer) && run['replicate'].positive?
     resolve = ->(p) { File.expand_path(p, base_dir) }
     tokens = token_request(resolve.call(run['tokens']))
-    cycles = cycle_trace(resolve.call(run['cycles']))
+    cycle_path = resolve.call(run['cycles'])
+    all_cycles = cycle_trace(cycle_path)
+    reconciliation = reconcile_cycles!(tokens, all_cycles, cycle_path)
     first, last = tokens[:batches].first, tokens[:batches].last
     # Splash publishes IDs in batches. Exclude the first emitted batch (TTFT
     # already happened before its timestamp); count later IDs over the interval
@@ -140,29 +164,64 @@ module IQ3BaselineAnalysis
       token_count: tokens[:ids].length, token_ids: tokens[:ids], first_batch_size: first[:size],
       decode_interval_ms: elapsed_ms, timed_token_count: timed_ids, tokens_per_second: rate,
       rate_unavailable_reason: rate ? nil : (timed_ids.zero? ? 'no tokens after first emitted batch' : 'zero-length token interval'),
-      request_end_time_ms: tokens[:end_time_ms], cycles: cycles,
+      request_end_time_ms: tokens[:end_time_ms], cycles: reconciliation[:cycles],
+      ignored_cycle_request_ids: reconciliation[:ignored_request_ids],
+      completion: completion(run, base_dir),
       logical_io_bytes: logical_io(run), physical_storage_bytes: 'unknown'
     }
+  end
+
+  def completion(run, base_dir)
+    info = run['completion']
+    unless info.is_a?(Hash) && %w[status finish_reason evidence].all? { |key| info[key].is_a?(String) && !info[key].empty? }
+      return { status: 'unknown', finish_reason: 'unknown', evidence: nil, acceptance_proven: false }
+    end
+    evidence_path = File.expand_path(info['evidence'], base_dir)
+    unless File.file?(evidence_path)
+      return { status: info['status'], finish_reason: info['finish_reason'], evidence: info['evidence'],
+               acceptance_proven: false, evidence_error: 'completion evidence file is missing' }
+    end
+    evidence = JSON.parse(File.read(evidence_path))
+    matched = evidence.is_a?(Hash) && evidence['status'] == info['status'] && evidence['finish_reason'] == info['finish_reason']
+    known = matched && info['status'] == 'success' && info['finish_reason'] != 'unknown'
+    { status: info['status'], finish_reason: info['finish_reason'], evidence: info['evidence'], acceptance_proven: known,
+      evidence_error: (matched ? nil : 'completion evidence status/finish_reason mismatch') }
+  rescue JSON::ParserError
+    { status: info['status'], finish_reason: info['finish_reason'], evidence: info['evidence'],
+      acceptance_proven: false, evidence_error: 'completion evidence is malformed JSON' }
   end
 
   def analyze(manifest_path)
     manifest = JSON.parse(File.read(manifest_path))
     runs = manifest.fetch('runs') { raise 'manifest missing runs array' }
     raise 'manifest runs must be a nonempty array' unless runs.is_a?(Array) && !runs.empty?
+    identities = runs.map do |run|
+      raise 'manifest run must be an object' unless run.is_a?(Hash)
+      %w[workload mode replicate].each { |key| raise "run missing #{key}" unless run.key?(key) }
+      [run['workload'], run['mode'], run['replicate']]
+    end
+    raise 'duplicate workload/mode/replicate identity' unless identities.uniq.length == identities.length
     results = runs.map { |run| analyze_run(run, File.dirname(File.expand_path(manifest_path))) }
     workload_groups = results.group_by { |r| [r[:workload], r[:mode]] }
     summaries = workload_groups.map do |(workload, mode), members|
-      rates = members.map { |r| r[:tokens_per_second] }.compact
-      { workload: workload, mode: mode, replicates: members.length,
-        median_tokens_per_second: median(rates), individual_tokens_per_second: members.map { |r| { replicate: r[:replicate], rate: r[:tokens_per_second] } } }
+      rates = members.map { |r| r[:tokens_per_second] }
+      complete = rates.none?(&:nil?)
+      { workload: workload, mode: mode, replicates: members.length, complete: complete,
+        incomplete_replicates: members.zip(rates).select { |_run, rate| rate.nil? }.map { |run, _rate| run[:replicate] },
+        median_tokens_per_second: complete ? median(rates) : nil,
+        individual_tokens_per_second: members.map { |r| { replicate: r[:replicate], rate: r[:tokens_per_second] } } }
     end
     mode_groups = summaries.group_by { |s| s[:mode] }
     across_workloads = mode_groups.map do |mode, groups|
-      { mode: mode, median_of_workload_medians: median(groups.map { |g| g[:median_tokens_per_second] }.compact) }
+      complete = groups.all? { |group| group[:complete] }
+      { mode: mode, complete: complete,
+        median_of_workload_medians: complete ? median(groups.map { |g| g[:median_tokens_per_second] }) : nil }
     end
     { measurement: { timing: 'published token IDs after the first emitted batch divided by first-to-last token-batch interval; TTFT excluded',
                      cycle_times: 'individual overlapping command, GPU-span and host-wait values; never summed or labeled SSD time',
                      io_attribution: 'logical counter deltas only; physical storage traffic unknown' },
+      acceptance: { status: 'not_assessed', requires_verified_success_and_finish_reason: true,
+                    all_runs_have_verified_success_finish_reason: results.all? { |r| r[:completion][:acceptance_proven] } },
       workload_summaries: summaries, mode_summaries: across_workloads, runs: results }
   rescue JSON::ParserError => error
     raise "#{manifest_path}: malformed manifest JSON: #{error.message}"
@@ -182,12 +241,19 @@ module IQ3BaselineAnalysis
             { "runs": [{"workload":"short","mode":"greedy","replicate":1,
               "tokens":"run-token.jsonl","cycles":"run-cycle.jsonl",
               "logical_io_before":{"demand_read_bytes":0,"speculative_read_bytes":0},
-              "logical_io_after":{"demand_read_bytes":100,"speculative_read_bytes":20}}] }
+              "logical_io_after":{"demand_read_bytes":100,"speculative_read_bytes":20},
+              "completion":{"status":"success","finish_reason":"length","evidence":"run-result.json"}}] }
 
           Each trace must have begin/version=1, a matching end count, zero dropped
           records, and no truncation. Token trace is one request and validates every
-          emitted ID, offset and endpoint. Cycle trace validates per-request cycle
-          indices and output IDs. Logical I/O values are counter snapshots; this
+          emitted ID, offset and endpoint. In the saved T3a trace, cycle request
+          IDs match the public token request ID and outputs are newly published
+          IDs. Matching cycles must use that request ID and validate generated-before offsets and their
+          complete output sequence must equal the published IDs, including first
+          and terminal anchors. Other cycle IDs are reported as warmup/unmatched.
+          Missing rate data makes aggregates incomplete. Completion metadata must
+          point to evidence JSON whose status and finish_reason match before
+          success can be proven. Logical I/O values are counter snapshots; this
           tool reports their deltas and always reports physical storage bytes as
           unknown. Rates exclude the first token batch and TTFT, matching the
           existing batch trace convention; the token IDs themselves are retained.

@@ -30,15 +30,20 @@ class IQ3BaselineAnalysisTest < Minitest::Test
     ]
     cycle_rows = [
       { type: 'cycle', request: '17', cycle: 0, command_wall_ns: 100, gpu_command_span_ns: 80,
-        host_wait_ns: 20, verified: 4, retained: 2, accepted: 1, output: [9, 10] },
+        generated_before: 0, host_wait_ns: 20, verified: 4, retained: 2, accepted: 1, output: [7, 8] },
       { type: 'cycle', request: '17', cycle: 1, command_wall_ns: 60, gpu_command_span_ns: 50,
-        host_wait_ns: 5, verified: 2, retained: 1, accepted: 0, output: [11] }
+        generated_before: 2, host_wait_ns: 5, verified: 2, retained: 1, accepted: 0, output: [9] },
+      { type: 'cycle', request: '17', cycle: 2, command_wall_ns: 70, gpu_command_span_ns: 55,
+        generated_before: 3, host_wait_ns: 6, verified: 3, retained: 2, accepted: 1, output: [10, 11] }
     ]
     write_jsonl(token_path, token_rows, 'events')
     write_jsonl(cycle_path, cycle_rows, 'cycles')
+    evidence_path = File.join(dir, "#{name}-result.json")
+    File.write(evidence_path, { 'status' => 'success', 'finish_reason' => 'length' }.to_json)
     { 'workload' => workload, 'mode' => mode, 'replicate' => replicate, 'tokens' => File.basename(token_path), 'cycles' => File.basename(cycle_path),
       'logical_io_before' => { 'demand_read_bytes' => 100, 'speculative_read_bytes' => 20 },
-      'logical_io_after' => { 'demand_read_bytes' => 300, 'speculative_read_bytes' => 80 } }
+      'logical_io_after' => { 'demand_read_bytes' => 300, 'speculative_read_bytes' => 80 },
+      'completion' => { 'status' => 'success', 'finish_reason' => 'length', 'evidence' => File.basename(evidence_path) } }
   end
 
   def test_report_keeps_actual_ids_and_separates_logical_io_from_unknown_physical_io
@@ -54,6 +59,7 @@ class IQ3BaselineAnalysisTest < Minitest::Test
       assert_in_delta 15.0, result[:tokens_per_second], 1e-12 # 3 IDs / 0.2 seconds
       assert_equal({ 'demand_read_bytes' => 200, 'speculative_read_bytes' => 60 }, result[:logical_io_bytes])
       assert_equal 'unknown', result[:physical_storage_bytes]
+      assert_equal true, result[:completion][:acceptance_proven]
       refute report.to_json.downcase.include?('physical_ssd_bytes')
     end
   end
@@ -80,6 +86,8 @@ class IQ3BaselineAnalysisTest < Minitest::Test
       path = File.join(dir, run['tokens'])
       write_jsonl(path, [{ type: 'tokens', request: '17', offset: 0, time_ms: 1.0, tokens: [3] },
                          { type: 'request_end', request: '17', emitted: 1, time_ms: 2.0 }], 'events')
+      write_jsonl(File.join(dir, run['cycles']), [{ type: 'cycle', request: '17', cycle: 0, generated_before: 0,
+        command_wall_ns: 1, gpu_command_span_ns: 1, host_wait_ns: 0, verified: 1, retained: 1, accepted: 0, output: [3] }], 'cycles')
       state = IQ3BaselineAnalysis.token_request(path)
       assert_nil IQ3BaselineAnalysis.analyze_run(run, dir)[:tokens_per_second]
       assert_equal 'no tokens after first emitted batch', IQ3BaselineAnalysis.analyze_run(run, dir)[:rate_unavailable_reason]
@@ -118,10 +126,12 @@ class IQ3BaselineAnalysisTest < Minitest::Test
     with_fixture do |dir|
       run = fixture_run(dir, 'bad')
       cycles = File.join(dir, run['cycles'])
-      rows = [{ type: 'cycle', request: '17', cycle: 1, command_wall_ns: 1, gpu_command_span_ns: 1,
+      rows = [{ type: 'cycle', request: '17', cycle: 1, generated_before: 0, command_wall_ns: 1, gpu_command_span_ns: 1,
                 host_wait_ns: 0, verified: 1, retained: 1, accepted: 0, output: [2] }]
       write_jsonl(cycles, rows, 'cycles')
-      assert_match(/nonsequential cycle/, assert_raises(RuntimeError) { IQ3BaselineAnalysis.cycle_trace(cycles) }.message)
+      all = IQ3BaselineAnalysis.cycle_trace(cycles)
+      token_state = { request: '17', ids: [2] }
+      assert_match(/nonsequential cycle/, assert_raises(RuntimeError) { IQ3BaselineAnalysis.reconcile_cycles!(token_state, all, cycles) }.message)
 
       rows[0][:cycle] = 0
       rows[0][:output] = []
@@ -150,6 +160,92 @@ class IQ3BaselineAnalysisTest < Minitest::Test
 
       File.write(path, "{not-json}\n")
       assert_match(/malformed JSON/, assert_raises(RuntimeError) { IQ3BaselineAnalysis.token_request(path) }.message)
+    end
+  end
+
+  def test_cycle_trace_must_match_request_and_reconcile_first_terminal_and_complete_ids
+    with_fixture do |dir|
+      run = fixture_run(dir, 'reconcile')
+      path = File.join(dir, 'manifest.json')
+      File.write(path, { runs: [run] }.to_json)
+      assert_equal [7, 8, 9, 10, 11], IQ3BaselineAnalysis.analyze(path)[:runs][0][:token_ids]
+
+      cycle_path = File.join(dir, run['cycles'])
+      records = File.readlines(cycle_path, chomp: true).map { |line| JSON.parse(line) }
+      first = records.find { |row| row['type'] == 'cycle' }
+      records.select { |row| row['type'] == 'cycle' }.each { |row| row['request'] = '999' }
+      File.write(cycle_path, records.map(&:to_json).join("\n") + "\n")
+      error = assert_raises(RuntimeError) { IQ3BaselineAnalysis.analyze(path) }
+      assert_match(/no decode cycles match token request 17/, error.message)
+
+      records.select { |row| row['type'] == 'cycle' }.each { |row| row['request'] = '17' }
+      first['output'] = [70, 80]
+      File.write(cycle_path, records.map(&:to_json).join("\n") + "\n")
+      error = assert_raises(RuntimeError) { IQ3BaselineAnalysis.analyze(path) }
+      assert_match(/first cycle output does not anchor/, error.message)
+
+      first['output'] = [7, 8]
+      records.find { |row| row['type'] == 'cycle' && row['cycle'] == 2 }['output'] = [10, 99]
+      File.write(cycle_path, records.map(&:to_json).join("\n") + "\n")
+      error = assert_raises(RuntimeError) { IQ3BaselineAnalysis.analyze(path) }
+      assert_match(/terminal cycle output does not anchor/, error.message)
+
+      records.find { |row| row['type'] == 'cycle' && row['cycle'] == 2 }['output'] = [10, 11]
+      records.find { |row| row['type'] == 'cycle' && row['cycle'] == 1 }['output'] = [99]
+      File.write(cycle_path, records.map(&:to_json).join("\n") + "\n")
+      error = assert_raises(RuntimeError) { IQ3BaselineAnalysis.analyze(path) }
+      assert_match(/cycle output IDs do not exactly match published token IDs/, error.message)
+
+      records.find { |row| row['type'] == 'cycle' && row['cycle'] == 1 }['output'] = [9]
+      records.find { |row| row['type'] == 'cycle' && row['cycle'] == 1 }['generated_before'] = 3
+      File.write(cycle_path, records.map(&:to_json).join("\n") + "\n")
+      error = assert_raises(RuntimeError) { IQ3BaselineAnalysis.analyze(path) }
+      assert_match(/does not match published-token offset/, error.message)
+    end
+  end
+
+  def test_duplicate_run_identity_is_rejected_and_missing_rates_block_aggregates
+    with_fixture do |dir|
+      full = fixture_run(dir, 'complete')
+      path = File.join(dir, 'manifest.json')
+      File.write(path, { runs: [full, full] }.to_json)
+      error = assert_raises(RuntimeError) { IQ3BaselineAnalysis.analyze(path) }
+      assert_match(/duplicate workload\/mode\/replicate/, error.message)
+
+      incomplete = fixture_run(dir, 'incomplete', mode: 'sampled')
+      write_jsonl(File.join(dir, incomplete['tokens']), [
+        { type: 'tokens', request: '17', offset: 0, time_ms: 1.0, tokens: [4] },
+        { type: 'request_end', request: '17', emitted: 1, time_ms: 2.0 }
+      ], 'events')
+      write_jsonl(File.join(dir, incomplete['cycles']), [{ type: 'cycle', request: '17', cycle: 0,
+        generated_before: 0, command_wall_ns: 1, gpu_command_span_ns: 1, host_wait_ns: 0,
+        verified: 1, retained: 1, accepted: 0, output: [4] }], 'cycles')
+      File.write(path, { runs: [full, incomplete] }.to_json)
+      report = IQ3BaselineAnalysis.analyze(path)
+      summary = report[:workload_summaries].find { |item| item[:mode] == 'sampled' }
+      assert_equal false, summary[:complete]
+      assert_nil summary[:median_tokens_per_second]
+      assert_equal [1], summary[:incomplete_replicates]
+      assert_equal false, report[:mode_summaries].find { |item| item[:mode] == 'sampled' }[:complete]
+    end
+  end
+
+  def test_missing_finish_reason_proof_is_not_acceptance_evidence
+    with_fixture do |dir|
+      result = IQ3BaselineAnalysis.completion({ 'completion' => {
+      'status' => 'success', 'finish_reason' => 'unknown', 'evidence' => 'unknown'
+      } }, dir)
+      assert_equal 'success', result[:status]
+      assert_equal 'unknown', result[:finish_reason]
+      assert_equal false, result[:acceptance_proven]
+
+      evidence_path = File.join(dir, 'mismatch.json')
+      File.write(evidence_path, { 'status' => 'success', 'finish_reason' => 'stop' }.to_json)
+      mismatch = IQ3BaselineAnalysis.completion({ 'completion' => {
+        'status' => 'success', 'finish_reason' => 'length', 'evidence' => 'mismatch.json'
+      } }, dir)
+      assert_equal false, mismatch[:acceptance_proven]
+      assert_match(/mismatch/, mismatch[:evidence_error])
     end
   end
 end
