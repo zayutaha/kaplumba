@@ -1,0 +1,49 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+02:19:50 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+[transformers] You are using a model of type `qwen4_exp` to instantiate a model of type ``. This may be expected if you are loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+02:19:51 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+02:19:54 Weights loaded in 3.13 s.
+02:19:54 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 131072 rows in 31 MiB; 32 readers.
+02:19:54 Routed experts stream from their files: 4128 slots for 24576 experts (16%) in 8268 MiB.
+02:19:54 Decode cycles verify every row of the draft's block (--verify-rows auto, as /private/tmp/kaplumba-splash-ggufs/iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf is dense).
+02:19:54 SSD cache: up to 6.6 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 26.3 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+02:19:54 Kernel policy for GPU family 9 with 20 cores.
+02:19:54 Long requests keep their KV in memory, the floors of KV on the SSD cache do not fit beside the model: 32761 tokens of context.
+02:20:24 Memory: growth paused; waiting=0; suspended=0
+02:20:25 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 8K · language only · http://127.0.0.1:18765
+02:20:45 Started · input 83 · cached 0 · effort absent · thinking on
+02:21:11 Done · input 83 · cached 0 · output 128 · TTFT 11.6s · 8.7 tok/s
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/private/tmp/splash-s2-integrated/server/server.py", line 1882, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/splash-s2-integrated/server/server.py", line 1866, in main
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/zayaantaha/.local/share/uv/python/cpython-3.13.7-macos-aarch64-none/lib/python3.13/signal.py", line 58, in signal
+    handler = _signal.signal(_enum_to_int(signalnum), _enum_to_int(handler))
+  File "/private/tmp/splash-s2-integrated/server/server.py", line 1725, in _interrupt
+    raise KeyboardInterrupt
+KeyboardInterrupt
+time: command terminated abnormally
+      135.98 real        32.69 user        25.55 sys
+          1344454656  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              302803  page reclaims
+                2156  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                 155  messages sent
+                  19  messages received
+                   3  signals received
+              144639  voluntary context switches
+              633237  involuntary context switches
+         26014366159  instructions retired
+          9367350774  cycles elapsed
+           812173640  peak memory footprint
