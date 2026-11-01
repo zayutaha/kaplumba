@@ -4,7 +4,7 @@
 **Active Worktree:** `/private/tmp/splash-s2-integrated` (branch `experiment/s2-integrated`)  
 **Production Binary:** `/private/tmp/splash-s2-integrated-build/splash`  
 **Spec Reference:** `spec/splash-iq3-expert-prefetch-50tps/`  
-**Date:** 2026-11-01 (Updated 21:45 UTC+5:30)  
+**Date:** 2026-11-01 (native high-cache measurements added; see T7.3e evidence)
 **Target Hardware:** Apple Mac (M4 Pro, 20 GPU cores, 273 GB/s unified memory, 24 GiB RAM)  
 **Target Model:** `ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S` (mixed 3.50 bpw GGUF, 48 MoE layers, 24,576 total experts, 10 active experts/token)  
 **Draft Model:** `Qwen3.8-Flash-Next-DFlash2` (5 layers, BF16 safetensors, 1.20 GB disk, 523 MB RAM)  
@@ -25,7 +25,7 @@ The objective is achieving **$\ge 50.0$ tok/s sustained decode throughput** on A
 
 All benchmark captures conducted on `workload-1-short.txt` (83 prompt tokens, 128 generated tokens, greedy, seed 42):
 
-| Stage | Commit / Flag Configuration | Throughput | Cycle Latency | DFlash Yield | Key Profiling Insight |
+| Stage | Commit / Flag Configuration | Throughput | Reported Timing Scope | Reported Yield | Interpretation / Notes |
 |:---|:---|:---|:---|:---|:---|
 | **Baseline** | Default cold single-pool streaming | **1.81 – 2.49 tok/s** | ~1,300 ms | 2.5 tok/cycle | Demand SSD reads stall host steps (~131 ms p95 stall per layer) |
 | **Stage 1** | Isolated layer pools + ARC cache policy | **6.68 tok/s** | ~550 ms | 3.7 tok/cycle | 3,792 expert slots allocated in 7.6 GB |
@@ -36,36 +36,29 @@ All benchmark captures conducted on `workload-1-short.txt` (83 prompt tokens, 12
 | **Stage 9** | DFlash true `fixed3` verify width | **9.68 tok/s** | ~290 ms / cycle | 64.0% (2.8 tok/cycle) | True fixed row caps |
 | **Stage 10** | DFlash adaptive `auto` verify budget | **10.33 tok/s** | ~251 ms / cycle | 82.7% (2.8 tok/cycle) | p50 ITL 92.8 ms |
 | **Stage 11** | Selective router-guided prefetch `bounded:2` | **10.82 tok/s** | ~251 ms / cycle | 82.7% (2.8 tok/cycle) | Removed recentRouted & unnormalized score pollution |
-| **Stage 12** | Calibrated DFlash priors + refit 8 cycles | **11.06 tok/s** | **GPU cycle: 56.4 ms** | 76.0% (2.8 tok/cycle) | Pure GPU rate: **35.3 tok/s**! |
-| **Stage 13** | Layer 47 $\to$ Layer 0 cross-cycle prefetch + `bounded:1` | **11.12 tok/s** | **GPU cycle: 56.6 ms** | 76.0% (2.8 tok/cycle) | Zero start-of-cycle demand stall |
-| **Stage 14** | `bounded:4` and `limit:4` (experimental) | **5.90 tok/s** | ~450 ms / cycle | 75.3% (2.8 tok/cycle) | **Negative result**: 15.4 GB unused reads choked NVMe queue |
-| **Stage 15** | Elevated reader QoS to `USER_INTERACTIVE` + `F_RDAHEAD` | **11.12+ tok/s** | GPU cycle: 56.5 ms | 76.0% (2.8 tok/cycle) | Thread priority guaranteed on Performance cores |
+| **Stage 12** | Calibrated DFlash priors + refit 8 cycles | **11.06 tok/s** | `last_gpu_ms`: 56.4 ms (one command) | ~2.8 output/cycle in status | The command span is not a complete cycle or shader-only time; no 35–50 tok/s GPU claim follows. |
+| **Stage 13** | Layer 47 $\to$ Layer 0 cross-cycle prefetch + `bounded:1` | **11.12 tok/s** | `last_gpu_ms`: 56.6 ms (one command) | ~2.8 output/cycle in status | Historical SSE receipt; no native cycle trace or binary hash. Start-of-cycle stall metric is not full-cycle timing. |
+| **Stage 14** | `bounded:4` and `limit:4` (experimental) | **5.90 tok/s** | ~450 ms/cycle (reported) | 75.3% (~2.8 output/cycle) | Negative run: 15.4 GB unused ExpertStore source reads and high resume waits; physical queue contention was not isolated. |
+| **Stage 15** | Wide verify prior test | **10.075 tok/s** (warm receipt) | `last_gpu_ms`: 56.5 ms (one command) | ~2.8 output/cycle reported | The warm SSE receipt is not a full-cycle trace; current high-cache native reproductions measure 5.08–9.01 tok/s with memory warning. |
 
 ---
 
 ## 3. Mathematical Attribution & Bottleneck Analysis
 
-### 3.1 Pure GPU Execution is Already at ~35–50 tok/s
-From direct `/status` instrumentation during Stage 12 and 13:
-- `last_gpu_ms`: **56.38 ms**
-- `last_wall_ms`: **56.66 ms**
-- Tokens emitted in that cycle: **2.8 tokens**
-- **Pure GPU decode speed: $\frac{2.8\text{ tokens}}{0.0564\text{ s}} = \mathbf{49.6\text{ tok/s}}$!**
-- If the GPU had 0 SSD wait, the engine would already be running at ~50 tok/s today!
+### 3.1 A Last GPU Command Is Not a Decode-Cycle Rate
+The historical `last_gpu_ms=56.4` value is one last-command span, not the complete repeated decode cycle and not a shader-only measurement. The 9.2 GiB native-traced reproduction emitted 128 IDs over 43 complete cycles and 15.835 seconds of summed cycle wall (8.08 tok/s); median/p95 cycle wall was 379/622 ms. At 2.977 output IDs per cycle, 50 tok/s requires a mean complete cycle no longer than 59.54 ms. The 56.4 ms last-command observation cannot be multiplied by the average output yield to claim 49.6 tok/s.
 
-### 3.2 The Bottleneck: Serialized SSD Demand Reads
-- Total decode wall time for 128 tokens: **11.51 seconds** (yielding 11.12 tok/s).
-- Total GPU shader time across all 46 cycles: $46 \times 0.0564\text{ s} = \mathbf{2.59\text{ seconds}}$.
-- Remaining time: $11.51 - 2.59 = \mathbf{8.92\text{ seconds}}$ spent **100% stalled in host steps waiting for SSD reads** of cache misses (45.6 GB demand read traffic).
-- Current demand read rate: $\frac{45.6\text{ GB}}{11.5\text{ s}} \approx \mathbf{3.96\text{ GB/s}}$ aggregate burst traffic.
-- Maximum Apple Silicon M4 Pro internal NVMe read speed is $\sim 2.5 - 3.0\text{ GB/s}$ parallel 4K/64K read. The SSD is running at **100% physical NAND saturation**.
+### 3.2 Measured High-Cache Read Volume
+In the same 9.2 GiB reproduction, ExpertStore counters recorded 42.24 GB of expert-source reads for 128 outputs: 38.07 GB demand and 4.17 GB prefetch. A whole-device `disk0` counter recorded 43.05 GB system-wide reads during the request (41.92 GB from first output through completion). The physical counter includes background and kernel I/O, including swap, and is not process-attributed; its close agreement with ExpertStore bytes indicates expert streaming is the main read source in this run without proving every physical byte belongs to the model.
+
+The complete-cycle trace contained 13.02 seconds of host waits in 15.81 seconds of GPU-command spans (82.3%). These counters overlap; they do not split shader time. The server was in `memory_pressure=warning`, and the one-request rate was 8.08 tok/s. At 330 MB of expert-source bytes per output, 50 tok/s would require about 16.5 GB/s at unchanged read volume. At the observed 2.64 GB/s whole-device rate, source bytes per output must fall by about 84%; even at 5 GB/s sustained, they must fall by about 70%. This is a byte budget, not a measured maximum SSD specification.
 
 ### 3.3 The Core Failure of Aggressive Prefetch (`bounded:4`)
 - When `readAheadPolicy.maxSpeculativeGroups` was raised to 4 (Stage 14):
-  - Speculative prefetch reads ballooned to **30.77 GB**, of which **15.45 GB was completely unused**.
+  - ExpertStore speculative prefetch source reads reached **30.77 GB**, of which **15.45 GB was unused**.
   - `resume_ms.total` exploded from **380 ms to 8,424 ms** (max single resume stall: 581 ms).
-  - Throughput collapsed to **5.9 tok/s** because speculative reads occupied the NVMe controller queues, blocking the authoritative demand reads.
-  - **Rule**: `SPLASH_EXPERT_READ_AHEAD` must remain strictly **`bounded:1`** (or `bounded:2` max) to prevent NVMe bus contention.
+  - Throughput was **5.9 tok/s** in that run. The source-byte and resume counters are consistent with over-prefetching, but physical queue contention was not isolated as the cause.
+  - Keep `bounded:1` as the current measured control. Do not claim a particular SSD queue mechanism without a matched device-counter experiment.
 
 ---
 
@@ -158,26 +151,13 @@ ruby /Users/zayaantaha/coding/kaplumba/spec/splash-iq3-expert-prefetch-50tps/too
 
 ---
 
-## 6. Concrete Architectural Path to 50 tok/s
+## 6. Measured Route Toward 50 tok/s
 
-Because the pure GPU cycle time is already **56.4 ms** (giving ~50 tok/s if unhindered), reaching 50 tok/s requires eliminating the 8.9 seconds of SSD wait time. Two complementary levers achieve this:
+The current 9.2 GiB candidate is far from the target: it read 42.24 GB of expert sources for 128 outputs, while its cache held 16.8% of routed experts by count and had a 77.2% routed-hit rate in the measured request. Raising cache memory alone is not yet a valid plan: the server reached Ready with `memory_pressure=warning` and swap growth on this 24 GiB host.
 
-### Lever 1: Reclaim Idle Prefill Arena for Expert Cache (+20 Experts / Layer)
-- Currently, `PrefillArena` allocates **1,988 MiB** (1.98 GB) upfront for context prefill (`qwen-shared-prefill`).
-- During decode (which lasts 11+ seconds), this 1.98 GB sits 100% idle!
-- **Action**: In `Runtime.cpp` / `RuntimeArenas.cpp`, allow `PrefillArena` to either:
-  1. Downsize its transient hidden/QKV tensors after prefill completes, returning 1.5 GB to the dynamic budget.
-  2. Or share the memory backing between prefill scratch and the streamed expert pool.
-- Sizing impact: 1.5 GB extra expert memory allows raising `--expert-memory` to **10,700M** (110 slots/layer vs 86 slots), raising expert cache residency from 16.8% to **21.5%**. This will push cache hit rate from 75% to $> 88\%$, cutting SSD demand reads in half.
+The first measurable target is demand bytes/output. At the observed whole-device rate, a 50 tok/s operating point requires about 52.8 MB of expert-source traffic per output (about 6.8 GB per 128 outputs), versus 330 MB/output now. A sustained 5 GB/s device rate would allow at most 100 MB/output (12.8 GB per 128 outputs), still requiring about 70% fewer bytes. These budgets assume the observed byte mix remains representative; they are not a throughput guarantee.
 
-### Lever 2: Dynamic Multi-Layer Lookahead Prefetch
-- Currently, Layer $K$ only prefetches Layer $K+1$.
-- Because Layer $K$ compute takes only 1.17 ms, reading a 2.1 MB expert (0.8 ms) barely finishes in time.
-- **Action**: In `ExpertStore.cpp`:
-  - When Layer $K$ executes, Layer $K+1$'s routing is predicted using the router weights.
-  - Predict Layer $K+2$'s missing experts by checking the persistent residual stream trend or `recentRouted[K+2]`.
-  - Issue the speculative read for Layer $K+2$ **two layers in advance** (giving 2.34 ms of GPU compute runway for the 0.8 ms SSD read).
-  - This eliminates all 3,296 `correct_but_late_predictions`, making every predicted expert 100% compute-ready before its layer starts.
+Next, capture causal per-layer routes, cache leases, and read readiness, then use the existing realistic service/cache model to test whether retention redistribution or prediction can reduce demand bytes by 70–84% without exceeding the live footprint/swap limits or changing output IDs. A wider prefetch policy alone cannot do this: in the service-timed request, 4.17 GB were speculative and 2.03 GB were unused, only about 4.8% of total ExpertStore bytes. Keep full-cycle native timing and device reads as separate measurements. No implementation has yet demonstrated 50 tok/s.
 
 ### Lever 3: Update Receipt File After Every Win
 - Remember the standing user directive:

@@ -32,7 +32,7 @@ A third cold 128-token capture enabled both traces so output IDs and complete de
 
 `host_wait_ns` is contained in `gpu_command_span_ns`; these values must not be added or subtracted and the remainder is not asserted to be shader-only time. The host-wait metric does not identify a physical SSD read by itself. Physical disk counters were not sampled. Request timing and exact cycle IDs are in the native traces; analysis used `IQ3BaselineAnalysis.token_request`, `cycle_trace`, and `reconcile_cycles!`.
 
-The result directly rejects the handover's calculation of `2.8 outputs / 56.4 ms last command = 49.6 tok/s`: the relevant measured average is 128 IDs across 43 complete cycles totaling 38.977 s, or 3.284 tok/s for this 5.5 GiB configuration. At the observed 2.977 output IDs/cycle yield, 50 tok/s requires an average complete cycle at or below 59.54 ms; the observed mean is 906.44 ms. This is a diagnostic for this configuration, not a proof that every policy or implementation is limited to 3.284 tok/s.
+Interpretation correction (2026-11-01): the 3.284 tok/s result is for a 5.5 GiB **shared-pool** configuration. It does not falsify Stage 13/15's approximately 10–11 tok/s **isolated-pool, 9.2 GiB** receipts. Those configurations cannot be compared as if they were one arm. The last-command 56.4 ms value still cannot establish full-cycle or shader-only throughput. A separate native-traced 9.2 GiB reproduction and source/device read attribution are in `t7.3e-high-cache-native-20261101.md`.
 
 ## 9.2 GiB startup screen
 
@@ -44,6 +44,6 @@ The isolated 8,600 MiB configuration loaded 7,690 MiB into 3,840 routed-expert s
 
 ## Limits and conclusion
 
-This short screen is not the R8 acceptance suite: it is greedy, only 128 output tokens, does not meet T2 exactness gates, and has no valid high-cache request run. It establishes that the 50 tok/s claim was derived from a nonrepresentative last-command span; it does not establish a universal hardware ceiling. The measured 5.5 GiB profile is dominated in its cycle accounting by a large contained host-wait component. The current 8.6/9.2 GiB startup screens indicate that cache capacity is constrained by host pressure in these observed states; they do not establish that more cache always causes swap. Next, capture route/lease and per-cycle logical-read deltas plus correctly scoped device-I/O samples under a swap-clean candidate before changing predictor or store policy.
+This short screen is not the R8 acceptance suite: it is greedy, only 128 output tokens and does not meet T2 exactness gates. Its 5.5 GiB shared-pool result is a separate configuration and does not refute high-cache receipts. The 8.6/9.2 GiB runs did encounter warning memory pressure and swap growth, but that does not prove cache capacity alone caused it. Follow-up native traces now measure the 9.2 GiB configuration; see `t7.3e-high-cache-native-20261101.md`.
 
 Artifacts: `native-cycle-screen-20261101/`. The token and cycle traces each end with complete, nontruncated records. Raw capture SHA-256s and native trace SHA-256s are recorded in the directory's files and can be recomputed with `shasum -a 256`.
