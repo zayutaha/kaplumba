@@ -55,6 +55,12 @@ Recover useful overlays in a separate reproducible checkout before attribution. 
 
 ## Sequence and decision gates for resumed implementation
 
+### T5.1 — Convert causal predictions into a byte-weighted opportunity screen
+
+Use the existing validated `expert_predictor_join.rb` output for row identities, score bits and exact next-block route labels. Stream the matching complete `ExpertSlotTrace` and build (1) observed source extent sizes per `(block, pool, expert, projection, piece)`, deduplicating repeat reads for the size map; (2) actual `route_miss` keys and timestamps; (3) resident and in-flight keys at each feature timestamp. Rank each active row from its captured score bits with deterministic expert-ID tie breaks, then compare the per-transition union at each shortlist width against the same request/cycle/block misses. Weight intersections by known deduplicated source bytes, report coverage where byte sizes are unknown, and reject future timestamps or incomplete/truncated traces.
+
+The evaluator is an offline upper-bound screen: it assumes a correctly predicted cold expert can be admitted and ready by its observed demand, and therefore does not model contention, staging, evictions caused by new admissions, or physical device service. A positive result must be followed by the existing finite-service/deadline replay and then a matched trace-off runtime A/B. A weak byte-weighted bound rejects this predictor branch before training or runtime edits. Unit tests cover tie ordering, active-row filtering, cache/in-flight exclusion, extent deduplication, byte coverage, causal ordering and malformed/truncated inputs.
+
 ### 1. Repair the witness and recover the functional candidate
 
 T0 download and basic loading are already completed. Do not repeat them as a substitute for progress.

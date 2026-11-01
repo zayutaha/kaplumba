@@ -40,3 +40,37 @@ The next useful step is an offline evaluation on these joined rows that scores t
 ## Receipts
 
 Raw and compressed traces, native status snapshots, request receipts, and server logs are in this directory. The medium slot trace is retained for provenance but must not be used for cache conclusions because its footer marks truncation. Both runs were trace-enabled, so their tok/s values are diagnostic and should not be compared directly with trace-off candidate screens.
+
+## T5.1 — Byte-weighted DFlash candidate screen
+
+The complete short slot trace was joined to the validated feature/route pairs using the existing Splash joiner from source commit `c096d3554518b9a104cc6b664f966c67af7f4c3e`. The joiner verified 235 prediction records / 1,880 rows. The evaluator filtered slot `route_miss` events to decode routes (prefill reused request/cycle IDs), joined each actual miss to its same-request/cycle/block prediction, and required feature time < miss time. It excludes candidate experts already published or with a source read in flight at feature time. Per-expert source sizes are the sum of unique observed `(block,pool,expert,projection,piece_from)` read extents; repeated extents are counted once. Unsplitable or conflicting extent groups remain unknown. Full machine-readable output: `cold-byte-transfer.json`.
+
+| Row-wise DFlash shortlist | Known-size cold-miss byte recall | Known-size byte precision | Known candidate-size key coverage | Known candidate bytes issued in replay |
+|---:|---:|---:|---:|---:|
+| 1 | 7.25% | 89.60% | 87.0% | 0.536 GB |
+| 2 | 13.44% | 84.80% | 84.8% | 1.049 GB |
+| 4 | 27.57% | 78.24% | 83.5% | 2.331 GB |
+| 8 | 50.11% | 64.46% | 79.3% | 5.143 GB |
+| 10 | 59.90% | 60.27% | 76.9% | 6.575 GB |
+
+Across the five decode cycles, the trace has 3,462 distinct miss keys; 3,140 have usable source-byte sizes, totaling 6.615 GB of logical ExpertStore extents. At top-10, 1,887 known-size misses match, covering 3.963 GB; 40.1% of the known miss bytes remain unmatched. Another 942 proposed cold candidate keys lack a trustworthy size, so the 60.27% precision is conditional on known sizes and overstates precision if those unknown candidates are waste. The matched bytes are a maximum candidate overlap under perfect timely admission, not bytes saved: a successful prefetch still reads the same source extent, only earlier. No service contention, staging pressure, speculative eviction, OS-cache physical I/O, or prefetch-induced rereads are modeled.
+
+This screen rejects simply widening row-wise DFlash top-k as a path to 50 tok/s. At k=10 it proposes 6.575 GB of known cold extents to cover 3.963 GB of known misses, while missing 2.653 GB; its feature scores alone do not produce the required high coverage at a useful byte budget. In the same trace, native decode throughput is 10.718 tok/s (2.986 s for 32 output tokens); 50 tok/s requires 640 ms for 32 tokens. The 6.615 GB extent total would correspond to 10.34 GB/s over that target interval if it all remained required during decode. This is a logical extent calculation, not an SSD bandwidth measurement; the work may overlap with compute or be served from OS cache. A different mechanism must substantially reduce compulsory demand traffic, improve cache reuse, or expose enough earlier service without excessive speculative work.
+
+Reproduction (the joiner expects uncompressed JSONL; temporary expansion was under `/tmp`):
+
+```sh
+D=spec/splash-iq3-expert-prefetch-50tps/evidence/t4-predictor-capture-20261102
+TMP=$(mktemp -d /tmp/iq3-t41-join.XXXXXX)
+gzip -dc "$D/short-features.jsonl.gz" > "$TMP/features.jsonl"
+gzip -dc "$D/short-routes.jsonl.gz" > "$TMP/routes.jsonl"
+gzip -dc "$D/short-decode.jsonl.gz" > "$TMP/decode.jsonl"
+ruby /private/tmp/splash-s2-integrated/dev/tools/expert_predictor_join.rb \
+  "$TMP/features.jsonl" "$TMP/routes.jsonl" "$TMP/decode.jsonl" \
+  --output "$TMP/pairs.jsonl"
+ruby spec/splash-iq3-expert-prefetch-50tps/tools/iq3_cold_byte_transfer.rb \
+  "$TMP/pairs.jsonl" "$D/short-slots.jsonl.gz" > "$D/cold-byte-transfer.json"
+ruby spec/splash-iq3-expert-prefetch-50tps/test/iq3_cold_byte_transfer_test.rb
+```
+
+The focused suite passes 4 tests / 23 assertions. Fail-first checks: disabling decode-phase filtering made the prefill-alias fixtures error on an impossible timestamp; disabling the causal timestamp guard made the late-feature test fail (`expected Error but nothing was raised`); disabling in-flight exclusion made the budget test report 500 rather than 300 proposed bytes. The short request remains a trace-on 32-token exploratory workload, not an acceptance or generalization result.
