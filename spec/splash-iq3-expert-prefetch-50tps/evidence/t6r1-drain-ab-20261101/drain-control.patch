@@ -1,0 +1,21 @@
+diff --git a/runtime/model/ExpertStore.cpp b/runtime/model/ExpertStore.cpp
+index e962c19..4b65315 100644
+--- a/runtime/model/ExpertStore.cpp
++++ b/runtime/model/ExpertStore.cpp
+@@ -1901,9 +1901,13 @@ void ExpertStore::Impl::load(uint32_t index, ops::MoePhase phase, uint32_t rows,
+       return;
+     }
+     validateJob(*job);
+-    // Stop unstarted guesses. stage() waits for the pieces of routed experts
+-    // already in flight and demand-reads any missing pieces itself.
+-    if (ahead.batch) readers->halt(*ahead.batch);
++    if (ahead.batch) {
++      if (ahead.block == index) {
++        readers->finish(*ahead.batch);
++      } else {
++        readers->halt(*ahead.batch);
++      }
++    }
+     stage(index, roundPlaces(phase, routable(rows)), use);
+     if (slotTrace) {
+       for (const auto &[expert, slot] : staged) {
