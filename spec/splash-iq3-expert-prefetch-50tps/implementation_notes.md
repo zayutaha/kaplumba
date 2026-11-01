@@ -404,3 +404,4 @@
 - Current 86-slot trace: 48 pools, 32 shared-bandwidth readers, 128 outputs / 2.56 s target. At prior-cycle release, 2.65/5/10 GB/s leaves all 26.736 GB late; 10 GB/s alone needs 2.674 s. At 15/20/30 GB/s, 694.5/253.5/118.4 MB remains late. Decode-start clairvoyant release at 15/30 GB/s leaves 265.9/99.7 MB late. Increasing decode-start staging 128→512→1024 MiB changes 15 GB/s lateness only 265.9→251.4→251.4 MB and does not alter 30 GB/s lateness (99.7 MB).
 - Compared against the 86-slot Belady free-warmup result (13.663 GB arena-byte proxy, 52.7% vs ARC) only as separate diagnostics; this is not a like-for-like source-byte comparison. Evidence states the held-fixed miss-set and unmeasured physical I/O limitations.
 - Report and JSON receipts initially committed as `17373dec`; checklist/evidence comparison follow-up commit recorded below. No model/GPU was loaded.
+- Evidence/comparison report and T5b.3.2–.4 status commit: `8f28abf4`.
