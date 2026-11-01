@@ -70,3 +70,26 @@
     `/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3`
   - Resolved `model.json` SHA-256: `df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3`.
 
+## 2026-11-01 - T1 Loadability & Decoupled Slot Floor
+
+- Identified 7 mixed-quant MoE layouts across 48 layers: 1) `(IQ3_XXS, IQ3_XXS, IQ4_NL)` (14 blk), 2) `(IQ2_S, IQ2_S, IQ4_NL)` (15 blk), 3) `(IQ3_S, IQ3_S, IQ4_NL)` (9 blk), 4) `(IQ2_S, IQ2_S, Q2_0)` (5 blk), 5) `(IQ3_XXS, IQ3_XXS, Q2_0)` (3 blk), 6) `(IQ3_S, IQ3_S, Q2_0)` (1 blk), 7) `(IQ4_XS, IQ4_XS, IQ4_NL)` (1 blk).
+- Sized non-expert weights: 4.204 GiB; draft safetensors: 1.123 GiB; PLE table cache: 0.031 GiB; baseline static weight footprint: 5.358 GiB.
+- Decoupled mixed-quant minimum slot count in `ExpertStore.cpp` using `minimumStreamedSlots(shape, blockCount)` bounded by decode cycle requirements ($\ge 320$ slots), dropping the hard memory floor from 7,930 MiB down to 5,340 MiB.
+- Guarded native load and warmup with `--expert-memory 5500M` achieved `warmup_eos=PASS`, peak physical footprint `14,882,214,808` bytes (13.86 GiB $\le 17.5$ GiB), 0.00 MB swap growth, and clean boundary refusal with `--expert-memory 1G`.
+- Worktree commit: `1729b6d`.
+
+## 2026-11-01 - T2 Exactness, Batch-Invariance, and Oracle Sabotage
+
+- **Prefill Slot Capacity:** In `runRowOracle`, single-chunk prefill of 56 tokens routed ~363 distinct experts in Block 0, exceeding the 348 slots of Size 0. Chunked prompt prefill into chunks of $\le 28$ tokens ($\le 280$ distinct experts), eliminating prefill slot starvation under `--expert-memory 5500M`.
+- **Diagnosis of Discrepancy:** In `runtime/metal/abi/MoE.h`, `moe_column_tile` used scalar register FMA accumulation (`column_dot_any`) for expert tiles with $\le 2$ live rows, but switched to MPP hardware matrix multiply accumulation (`staged_accumulate_any`) for tiles with $> 2$ live rows. Because non-associative floating-point summation order differs between scalar registers and matrix coprocessor accumulators, evaluating 3 or more rows in a step altered row 0 output by 1 ULP at layer 35:
+  `row_oracle_capture_mismatch=Fixed3 position=56 row=0 layer=35 hidden=0 target_bf16_bits=15401 tiled_bf16_bits=15400`
+  causing token 36 divergence under Fixed3 and layer 15 divergence under All.
+- **Fix:** In `runtime/metal/abi/MoE.h`, unified expert tile execution to the staged matmul path (`moe_column_tile` returns `false`). Since `staged_accumulate_any` evaluates each row's accumulator independently and identically regardless of live row count, row 0 execution is 100% batch-invariant across all verify row counts.
+- **Verification:** Ran `model-runtime-oracle --expert-memory 5500M --ple-memory 32M --max-context 8192 --row-aligned-only`:
+  - 128 / 128 output tokens matched serial greedy reference bit-for-bit across `Fixed1`, `Fixed2`, `Fixed3`, and `All` (`first_output_mismatch=UINT64_MAX`, `first_capture_mismatch=none`).
+  - Automated sabotage check verified rejection of index shift (`row_oracle_alignment_sabotage=DETECTED position=182 shifted_to=183`).
+  - `row_aligned_target_oracle=PASS`, exit code 0.
+  - Peak physical footprint: `14,016,583,104` bytes (**13.05 GiB** $\le 17.5$ GiB).
+  - Swaps: **0** (0.00 MB swap growth).
+- Worktree commit: `ac9305b`.
+
