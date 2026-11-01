@@ -53,3 +53,5 @@ On 2026-11-01 the user authorized parallel GPT Luna implementation agents with s
 | R9 | T1-T8 |
 
 Current child-task detail: T1.6a covers the committed production-build closure; T1.6b covers clean oracle instrumentation. T3a covers trace/token accounting, T3b covers selected-device system-wide physical reads, and T4a covers selector/route identity joins. These tooling/build tasks do not establish the IQ3_S speed baseline or acceptance.
+
+T2.4 is split into aligned oracle pre-state/committed-row assertions (T2.4a), actual DFlash proposal-probability wiring with exact synthetic distribution tests (T2.4b), and model-backed IQ3_S sampled/rollback validation (T2.4c). The latter depends on clean oracle buildability and must remain serialized with all other model loads.
