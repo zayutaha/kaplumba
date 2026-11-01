@@ -37,7 +37,7 @@ All benchmark captures conducted on `workload-1-short.txt` (83 prompt tokens, 12
 | **Stage 10** | DFlash adaptive `auto` verify budget | **10.33 tok/s** | ~251 ms / cycle | 82.7% (2.8 tok/cycle) | p50 ITL 92.8 ms |
 | **Stage 11** | Selective router-guided prefetch `bounded:2` | **10.82 tok/s** | ~251 ms / cycle | 82.7% (2.8 tok/cycle) | Removed recentRouted & unnormalized score pollution |
 | **Stage 12** | Calibrated DFlash priors + refit 8 cycles | **11.06 tok/s** | `last_gpu_ms`: 56.4 ms (one command) | ~2.8 output/cycle in status | The command span is not a complete cycle or shader-only time; no 35–50 tok/s GPU claim follows. |
-| **Stage 13** | Layer 47 $\to$ Layer 0 cross-cycle prefetch + `bounded:1` | **11.12 tok/s** | `last_gpu_ms`: 56.6 ms (one command) | ~2.8 output/cycle in status | Historical SSE receipt; no native cycle trace or binary hash. Start-of-cycle stall metric is not full-cycle timing. |
+| **Stage 13** | Layer 47 $\to$ Layer 0 cross-cycle prefetch + `bounded:1` | **11.12 tok/s** | `last_gpu_ms`: 56.6 ms (one command) | ~2.8 output/cycle in status | Historical SSE receipt; no native cycle trace or binary hash. A later paired native trace of this source emitted 11 block-0 plans over 51 cycles, and only 1 of 10 candidates appeared in the next cycle's block-0 routes; the claimed eliminated start-of-cycle stall is unproven. |
 | **Stage 14** | `bounded:4` and `limit:4` (experimental) | **5.90 tok/s** | ~450 ms/cycle (reported) | 75.3% (~2.8 output/cycle) | Negative run: 15.4 GB unused ExpertStore source reads and high resume waits; physical queue contention was not isolated. |
 | **Stage 15** | Wide verify prior test | **10.075 tok/s** (warm receipt) | `last_gpu_ms`: 56.5 ms (one command) | ~2.8 output/cycle reported | The warm SSE receipt is not a full-cycle trace; current high-cache native reproductions measure 5.08–9.01 tok/s with memory warning. |
 
@@ -76,8 +76,8 @@ All commits exist on branch `experiment/s2-integrated`:
    - `SPLASH_VERIFY_REFIT_CYCLES=8` allows online learning within the first 8 cycles instead of waiting 64 cycles.
 
 3. **`9e073e4` - runtime/model/ExpertStore: add Layer 47 $\to$ Layer 0 cross-cycle prefetch**
-   - At block 47, background prefetch now loads missing Layer 0 experts based on `recentRouted[0]`.
-   - Eliminates the 100% synchronous demand stall at the start of every cycle.
+   - At block 47, the code may issue a background Layer 0 read from nonresident entries in `recentRouted[0]`.
+   - Paired native traces show this was not a dependable fix: block-0 plans occurred in 11/51 decode cycles and only 1/10 candidates was routed in the following cycle. It does not eliminate the start-of-cycle demand stall. See `evidence/t5a2-route-capture/report.md` and `evidence/t5a2-paired-128/`.
 
 4. **`48c38bc` - runtime/model: elevate SsdReaders to USER_INTERACTIVE and enable F_RDAHEAD on page-cache sources**
    - Elevated worker thread QoS from `QOS_CLASS_USER_INITIATED` to `QOS_CLASS_USER_INTERACTIVE` in `SsdReaders.cpp:245`, ensuring worker threads run on Apple M4 Performance cores.

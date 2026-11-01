@@ -1,0 +1,980 @@
+{
+  "measurement": {
+    "timing": "published token IDs after the first emitted batch divided by first-to-last token-batch interval; TTFT excluded",
+    "cycle_times": "individual overlapping command, GPU-span and host-wait values; never summed or labeled SSD time",
+    "io_attribution": "logical counter deltas only; physical storage traffic unknown"
+  },
+  "acceptance": {
+    "status": "not_assessed",
+    "requires_native_request_identity_output_and_finish_validation": true,
+    "acceptance_proven": false,
+    "all_runs_completion_evidence_matches": true
+  },
+  "workload_summaries": [
+    {
+      "workload": "short",
+      "mode": "greedy",
+      "replicates": 1,
+      "complete": true,
+      "incomplete_replicates": [
+
+      ],
+      "median_tokens_per_second": 10.001772065927497,
+      "individual_tokens_per_second": [
+        {
+          "replicate": 1,
+          "rate": 10.001772065927497
+        }
+      ]
+    }
+  ],
+  "mode_summaries": [
+    {
+      "mode": "greedy",
+      "complete": true,
+      "median_of_workload_medians": 10.001772065927497
+    }
+  ],
+  "runs": [
+    {
+      "workload": "short",
+      "mode": "greedy",
+      "replicate": 1,
+      "request": "1",
+      "token_count": 128,
+      "token_ids": [
+        1596,
+        1144,
+        4087,
+        1156,
+        25,
+        328,
+        7734,
+        264,
+        61446,
+        11,
+        45332,
+        10597,
+        15673,
+        314,
+        279,
+        6463,
+        1881,
+        7752,
+        74,
+        40923,
+        321,
+        1559,
+        63164,
+        61369,
+        11,
+        20434,
+        383,
+        44305,
+        37972,
+        11,
+        1876,
+        45863,
+        11,
+        321,
+        7652,
+        29310,
+        1149,
+        271,
+        22916,
+        7936,
+        1534,
+        61446,
+        45332,
+        10597,
+        15673,
+        13,
+        14235,
+        4222,
+        874,
+        50100,
+        13,
+        14235,
+        3311,
+        16954,
+        11,
+        44305,
+        37972,
+        11,
+        1876,
+        45863,
+        11,
+        7652,
+        29310,
+        13,
+        10380,
+        2830,
+        6355,
+        31410,
+        13,
+        14235,
+        381,
+        22825,
+        25,
+        7752,
+        22524,
+        16866,
+        3401,
+        303,
+        1156,
+        3433,
+        11,
+        44305,
+        4417,
+        9705,
+        78184,
+        1876,
+        11946,
+        26,
+        1559,
+        63164,
+        9705,
+        660,
+        3401,
+        303,
+        9705,
+        2534,
+        3433,
+        11,
+        6526,
+        4417,
+        5530,
+        43141,
+        29951,
+        709,
+        6526,
+        13,
+        44305,
+        37972,
+        25,
+        7752,
+        22524,
+        7225,
+        2193,
+        30147,
+        11,
+        2534,
+        3433,
+        30147,
+        11,
+        36602,
+        11,
+        1876,
+        2880,
+        14,
+        13749,
+        63908,
+        11,
+        9705
+      ],
+      "first_batch_size": 1,
+      "decode_interval_ms": 12697.74987500906,
+      "timed_token_count": 127,
+      "tokens_per_second": 10.001772065927497,
+      "rate_unavailable_reason": null,
+      "request_end_time_ms": 232135881.395791,
+      "cycles": [
+        {
+          "request": "1",
+          "cycle": 0,
+          "generated_before": 0,
+          "output_ids": [
+            1596,
+            1144
+          ],
+          "command_wall_ns": 688788541,
+          "gpu_command_span_ns": 687507791,
+          "host_wait_ns": 591857666,
+          "verified": 8,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 1,
+          "generated_before": 2,
+          "output_ids": [
+            4087,
+            1156,
+            25,
+            328,
+            7734
+          ],
+          "command_wall_ns": 503789750,
+          "gpu_command_span_ns": 503466000,
+          "host_wait_ns": 432444041,
+          "verified": 8,
+          "retained": 5,
+          "accepted": 4
+        },
+        {
+          "request": "1",
+          "cycle": 2,
+          "generated_before": 7,
+          "output_ids": [
+            264,
+            61446,
+            11,
+            45332,
+            10597,
+            15673,
+            314,
+            279
+          ],
+          "command_wall_ns": 474543625,
+          "gpu_command_span_ns": 474222333,
+          "host_wait_ns": 403228750,
+          "verified": 8,
+          "retained": 8,
+          "accepted": 7
+        },
+        {
+          "request": "1",
+          "cycle": 3,
+          "generated_before": 15,
+          "output_ids": [
+            6463,
+            1881,
+            7752,
+            74,
+            40923,
+            321,
+            1559,
+            63164
+          ],
+          "command_wall_ns": 594576167,
+          "gpu_command_span_ns": 594284333,
+          "host_wait_ns": 516135833,
+          "verified": 8,
+          "retained": 8,
+          "accepted": 7
+        },
+        {
+          "request": "1",
+          "cycle": 4,
+          "generated_before": 23,
+          "output_ids": [
+            61369,
+            11,
+            20434,
+            383,
+            44305,
+            37972,
+            11,
+            1876
+          ],
+          "command_wall_ns": 620780750,
+          "gpu_command_span_ns": 620466416,
+          "host_wait_ns": 540161375,
+          "verified": 8,
+          "retained": 8,
+          "accepted": 7
+        },
+        {
+          "request": "1",
+          "cycle": 5,
+          "generated_before": 31,
+          "output_ids": [
+            45863,
+            11,
+            321,
+            7652,
+            29310,
+            1149,
+            271,
+            22916
+          ],
+          "command_wall_ns": 721513083,
+          "gpu_command_span_ns": 721155750,
+          "host_wait_ns": 632539791,
+          "verified": 8,
+          "retained": 8,
+          "accepted": 7
+        },
+        {
+          "request": "1",
+          "cycle": 6,
+          "generated_before": 39,
+          "output_ids": [
+            7936,
+            1534,
+            61446
+          ],
+          "command_wall_ns": 644452834,
+          "gpu_command_span_ns": 643793124,
+          "host_wait_ns": 564887125,
+          "verified": 8,
+          "retained": 3,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 7,
+          "generated_before": 42,
+          "output_ids": [
+            45332
+          ],
+          "command_wall_ns": 364942208,
+          "gpu_command_span_ns": 364276958,
+          "host_wait_ns": 302503208,
+          "verified": 6,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 8,
+          "generated_before": 43,
+          "output_ids": [
+            10597,
+            15673,
+            13,
+            14235,
+            4222
+          ],
+          "command_wall_ns": 165575125,
+          "gpu_command_span_ns": 164804625,
+          "host_wait_ns": 116909957,
+          "verified": 5,
+          "retained": 5,
+          "accepted": 4
+        },
+        {
+          "request": "1",
+          "cycle": 9,
+          "generated_before": 48,
+          "output_ids": [
+            874,
+            50100
+          ],
+          "command_wall_ns": 456787667,
+          "gpu_command_span_ns": 456510749,
+          "host_wait_ns": 388199750,
+          "verified": 6,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 10,
+          "generated_before": 50,
+          "output_ids": [
+            13,
+            14235
+          ],
+          "command_wall_ns": 224226458,
+          "gpu_command_span_ns": 223959875,
+          "host_wait_ns": 173659708,
+          "verified": 3,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 11,
+          "generated_before": 52,
+          "output_ids": [
+            3311
+          ],
+          "command_wall_ns": 388422833,
+          "gpu_command_span_ns": 388158708,
+          "host_wait_ns": 326492291,
+          "verified": 4,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 12,
+          "generated_before": 53,
+          "output_ids": [
+            16954,
+            11
+          ],
+          "command_wall_ns": 364776125,
+          "gpu_command_span_ns": 364514291,
+          "host_wait_ns": 302826416,
+          "verified": 5,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 13,
+          "generated_before": 55,
+          "output_ids": [
+            44305,
+            37972,
+            11,
+            1876,
+            45863,
+            11
+          ],
+          "command_wall_ns": 479963750,
+          "gpu_command_span_ns": 479636124,
+          "host_wait_ns": 411554749,
+          "verified": 6,
+          "retained": 6,
+          "accepted": 7
+        },
+        {
+          "request": "1",
+          "cycle": 14,
+          "generated_before": 61,
+          "output_ids": [
+            7652,
+            29310,
+            13
+          ],
+          "command_wall_ns": 256618292,
+          "gpu_command_span_ns": 256357916,
+          "host_wait_ns": 203691166,
+          "verified": 3,
+          "retained": 3,
+          "accepted": 3
+        },
+        {
+          "request": "1",
+          "cycle": 15,
+          "generated_before": 64,
+          "output_ids": [
+            10380
+          ],
+          "command_wall_ns": 181664000,
+          "gpu_command_span_ns": 181416124,
+          "host_wait_ns": 133046958,
+          "verified": 3,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 16,
+          "generated_before": 65,
+          "output_ids": [
+            2830,
+            6355
+          ],
+          "command_wall_ns": 184377250,
+          "gpu_command_span_ns": 184127374,
+          "host_wait_ns": 137946374,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 3
+        },
+        {
+          "request": "1",
+          "cycle": 17,
+          "generated_before": 67,
+          "output_ids": [
+            31410,
+            13
+          ],
+          "command_wall_ns": 126217749,
+          "gpu_command_span_ns": 125942750,
+          "host_wait_ns": 83816375,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 18,
+          "generated_before": 69,
+          "output_ids": [
+            14235
+          ],
+          "command_wall_ns": 112695708,
+          "gpu_command_span_ns": 112445583,
+          "host_wait_ns": 73160749,
+          "verified": 1,
+          "retained": 1,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 19,
+          "generated_before": 70,
+          "output_ids": [
+            381
+          ],
+          "command_wall_ns": 236036791,
+          "gpu_command_span_ns": 235806375,
+          "host_wait_ns": 186322708,
+          "verified": 2,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 20,
+          "generated_before": 71,
+          "output_ids": [
+            22825
+          ],
+          "command_wall_ns": 147386875,
+          "gpu_command_span_ns": 147151000,
+          "host_wait_ns": 102995333,
+          "verified": 2,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 21,
+          "generated_before": 72,
+          "output_ids": [
+            25,
+            7752,
+            22524
+          ],
+          "command_wall_ns": 208664458,
+          "gpu_command_span_ns": 208398874,
+          "host_wait_ns": 159420083,
+          "verified": 3,
+          "retained": 3,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 22,
+          "generated_before": 75,
+          "output_ids": [
+            16866
+          ],
+          "command_wall_ns": 184447125,
+          "gpu_command_span_ns": 184185041,
+          "host_wait_ns": 141385000,
+          "verified": 1,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 23,
+          "generated_before": 76,
+          "output_ids": [
+            3401,
+            303
+          ],
+          "command_wall_ns": 288185042,
+          "gpu_command_span_ns": 287895166,
+          "host_wait_ns": 234665541,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 24,
+          "generated_before": 78,
+          "output_ids": [
+            1156,
+            3433,
+            11
+          ],
+          "command_wall_ns": 295809333,
+          "gpu_command_span_ns": 295492500,
+          "host_wait_ns": 241580124,
+          "verified": 3,
+          "retained": 3,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 25,
+          "generated_before": 81,
+          "output_ids": [
+            44305,
+            4417
+          ],
+          "command_wall_ns": 214147375,
+          "gpu_command_span_ns": 213487083,
+          "host_wait_ns": 165890291,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 3
+        },
+        {
+          "request": "1",
+          "cycle": 26,
+          "generated_before": 83,
+          "output_ids": [
+            9705
+          ],
+          "command_wall_ns": 112725625,
+          "gpu_command_span_ns": 112447374,
+          "host_wait_ns": 72757208,
+          "verified": 1,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 27,
+          "generated_before": 84,
+          "output_ids": [
+            78184,
+            1876
+          ],
+          "command_wall_ns": 208819500,
+          "gpu_command_span_ns": 208586333,
+          "host_wait_ns": 161913875,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 28,
+          "generated_before": 86,
+          "output_ids": [
+            11946,
+            26
+          ],
+          "command_wall_ns": 171496584,
+          "gpu_command_span_ns": 171247374,
+          "host_wait_ns": 126563541,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 29,
+          "generated_before": 88,
+          "output_ids": [
+            1559,
+            63164,
+            9705
+          ],
+          "command_wall_ns": 388065708,
+          "gpu_command_span_ns": 387818666,
+          "host_wait_ns": 324133041,
+          "verified": 8,
+          "retained": 3,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 30,
+          "generated_before": 91,
+          "output_ids": [
+            660,
+            3401,
+            303,
+            9705
+          ],
+          "command_wall_ns": 166272083,
+          "gpu_command_span_ns": 166033000,
+          "host_wait_ns": 119108708,
+          "verified": 4,
+          "retained": 4,
+          "accepted": 3
+        },
+        {
+          "request": "1",
+          "cycle": 31,
+          "generated_before": 95,
+          "output_ids": [
+            2534,
+            3433,
+            11
+          ],
+          "command_wall_ns": 153073333,
+          "gpu_command_span_ns": 152832249,
+          "host_wait_ns": 107341291,
+          "verified": 3,
+          "retained": 3,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 32,
+          "generated_before": 98,
+          "output_ids": [
+            6526,
+            4417
+          ],
+          "command_wall_ns": 148201208,
+          "gpu_command_span_ns": 147928708,
+          "host_wait_ns": 106085000,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 33,
+          "generated_before": 100,
+          "output_ids": [
+            5530,
+            43141
+          ],
+          "command_wall_ns": 124103291,
+          "gpu_command_span_ns": 123826374,
+          "host_wait_ns": 82414249,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 34,
+          "generated_before": 102,
+          "output_ids": [
+            29951,
+            709
+          ],
+          "command_wall_ns": 139573291,
+          "gpu_command_span_ns": 139339458,
+          "host_wait_ns": 96463499,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 35,
+          "generated_before": 104,
+          "output_ids": [
+            6526,
+            13
+          ],
+          "command_wall_ns": 184223500,
+          "gpu_command_span_ns": 183987875,
+          "host_wait_ns": 138557166,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 36,
+          "generated_before": 106,
+          "output_ids": [
+            44305,
+            37972,
+            25
+          ],
+          "command_wall_ns": 281615209,
+          "gpu_command_span_ns": 281386124,
+          "host_wait_ns": 227890333,
+          "verified": 3,
+          "retained": 3,
+          "accepted": 4
+        },
+        {
+          "request": "1",
+          "cycle": 37,
+          "generated_before": 109,
+          "output_ids": [
+            7752,
+            22524
+          ],
+          "command_wall_ns": 133000500,
+          "gpu_command_span_ns": 132761750,
+          "host_wait_ns": 90250625,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 38,
+          "generated_before": 111,
+          "output_ids": [
+            7225
+          ],
+          "command_wall_ns": 177530208,
+          "gpu_command_span_ns": 177269708,
+          "host_wait_ns": 132668666,
+          "verified": 2,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 39,
+          "generated_before": 112,
+          "output_ids": [
+            2193,
+            30147
+          ],
+          "command_wall_ns": 143025584,
+          "gpu_command_span_ns": 142774708,
+          "host_wait_ns": 100536750,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 40,
+          "generated_before": 114,
+          "output_ids": [
+            11
+          ],
+          "command_wall_ns": 164201875,
+          "gpu_command_span_ns": 163550124,
+          "host_wait_ns": 119955333,
+          "verified": 2,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 41,
+          "generated_before": 115,
+          "output_ids": [
+            2534
+          ],
+          "command_wall_ns": 76577416,
+          "gpu_command_span_ns": 76346874,
+          "host_wait_ns": 39672624,
+          "verified": 1,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 42,
+          "generated_before": 116,
+          "output_ids": [
+            3433
+          ],
+          "command_wall_ns": 97192667,
+          "gpu_command_span_ns": 96977541,
+          "host_wait_ns": 57290291,
+          "verified": 2,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 43,
+          "generated_before": 117,
+          "output_ids": [
+            30147,
+            11
+          ],
+          "command_wall_ns": 103230208,
+          "gpu_command_span_ns": 102998041,
+          "host_wait_ns": 62470291,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 44,
+          "generated_before": 119,
+          "output_ids": [
+            36602,
+            11
+          ],
+          "command_wall_ns": 102138417,
+          "gpu_command_span_ns": 101908916,
+          "host_wait_ns": 60669916,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 2
+        },
+        {
+          "request": "1",
+          "cycle": 45,
+          "generated_before": 121,
+          "output_ids": [
+            1876
+          ],
+          "command_wall_ns": 70398209,
+          "gpu_command_span_ns": 70146375,
+          "host_wait_ns": 33168916,
+          "verified": 2,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 46,
+          "generated_before": 122,
+          "output_ids": [
+            2880
+          ],
+          "command_wall_ns": 70061833,
+          "gpu_command_span_ns": 69826624,
+          "host_wait_ns": 34173083,
+          "verified": 1,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 47,
+          "generated_before": 123,
+          "output_ids": [
+            14
+          ],
+          "command_wall_ns": 105664333,
+          "gpu_command_span_ns": 105437166,
+          "host_wait_ns": 66523249,
+          "verified": 1,
+          "retained": 1,
+          "accepted": 0
+        },
+        {
+          "request": "1",
+          "cycle": 48,
+          "generated_before": 124,
+          "output_ids": [
+            13749,
+            63908
+          ],
+          "command_wall_ns": 130697709,
+          "gpu_command_span_ns": 130482250,
+          "host_wait_ns": 87817541,
+          "verified": 2,
+          "retained": 2,
+          "accepted": 1
+        },
+        {
+          "request": "1",
+          "cycle": 49,
+          "generated_before": 126,
+          "output_ids": [
+            11,
+            9705
+          ],
+          "command_wall_ns": 66964459,
+          "gpu_command_span_ns": 66758749,
+          "host_wait_ns": 29998499,
+          "verified": 1,
+          "retained": 1,
+          "accepted": 0
+        }
+      ],
+      "ignored_cycle_request_ids": [
+        "18446744073709551505",
+        "18446744073709551494"
+      ],
+      "completion": {
+        "status": "success",
+        "finish_reason": "length",
+        "evidence": "completion.json",
+        "completion_evidence_matches": true,
+        "acceptance_proven": false,
+        "evidence_error": null
+      },
+      "logical_io_bytes": {
+        "demand_read_bytes": 0,
+        "speculative_read_bytes": 0
+      },
+      "physical_storage_bytes": "unknown"
+    }
+  ]
+}

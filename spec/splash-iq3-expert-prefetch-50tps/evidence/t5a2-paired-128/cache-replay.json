@@ -1,0 +1,67 @@
+{
+  "request": 1,
+  "phase": "decode",
+  "observed_policy": "ARC",
+  "observed_hits": 41062,
+  "observed_misses": 13814,
+  "slot_event_count": 1719897,
+  "pool_count": 48,
+  "scope": "route-event cache replay only; physical storage bytes and throughput are unknown",
+  "arena_byte_proxy": "LRU misses weighted by pool arena_bytes/slots; not source-read bytes",
+  "lru_profiles": [
+    {
+      "capacity_per_pool": 86,
+      "lru_misses": 14692,
+      "slot_byte_proxy_misses": 30691382867,
+      "expert_arena_bytes": 8669642752
+    },
+    {
+      "capacity_per_pool": 92,
+      "lru_misses": 13699,
+      "slot_byte_proxy_misses": 28628471141,
+      "expert_arena_bytes": 9274501544
+    },
+    {
+      "capacity_per_pool": 100,
+      "lru_misses": 12456,
+      "slot_byte_proxy_misses": 26049141069,
+      "expert_arena_bytes": 10080979952
+    },
+    {
+      "capacity_per_pool": 128,
+      "lru_misses": 8828,
+      "slot_byte_proxy_misses": 18493729006,
+      "expert_arena_bytes": 12903654329
+    },
+    {
+      "capacity_per_pool": 160,
+      "lru_misses": 5808,
+      "slot_byte_proxy_misses": 12169757434,
+      "expert_arena_bytes": 16129567911
+    },
+    {
+      "capacity_per_pool": 192,
+      "lru_misses": 4208,
+      "slot_byte_proxy_misses": 8831332066,
+      "expert_arena_bytes": 19355481496
+    },
+    {
+      "capacity_per_pool": 256,
+      "lru_misses": 2848,
+      "slot_byte_proxy_misses": 5964800762,
+      "expert_arena_bytes": 25807308649
+    },
+    {
+      "capacity_per_pool": 384,
+      "lru_misses": 2369,
+      "slot_byte_proxy_misses": 4927357690,
+      "expert_arena_bytes": 38710962974
+    },
+    {
+      "capacity_per_pool": 512,
+      "lru_misses": 2369,
+      "slot_byte_proxy_misses": 4927357690,
+      "expert_arena_bytes": 51614617327
+    }
+  ]
+}

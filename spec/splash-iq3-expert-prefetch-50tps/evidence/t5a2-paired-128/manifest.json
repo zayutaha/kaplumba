@@ -1,0 +1,14 @@
+{
+  "runs": [
+    {
+      "workload": "short",
+      "mode": "greedy",
+      "replicate": 1,
+      "tokens": "tokens.jsonl",
+      "cycles": "decode.jsonl",
+      "logical_io_before": {"demand_read_bytes": 0, "speculative_read_bytes": 0},
+      "logical_io_after": {"demand_read_bytes": 0, "speculative_read_bytes": 0},
+      "completion": {"status": "success", "finish_reason": "length", "evidence": "completion.json"}
+    }
+  ]
+}
