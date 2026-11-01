@@ -1,0 +1,152 @@
+{
+  "type": "capture",
+  "complete": true,
+  "workload_id": "long",
+  "replicate_id": "t3d-long-greedy-instrumented",
+  "arm": "baseline",
+  "mode": "greedy",
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+  "response_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+  "response_id": "chatcmpl-e8de4b1e6d60c0b11c8ee13d969b893d",
+  "endpoint": "http://127.0.0.1:18765/v1/chat/completions",
+  "http_status": 200,
+  "storage_mode": "sampled_device_counter",
+  "storage_device": "disk0",
+  "response_content_type": "text/event-stream",
+  "prompt_sha256": "00612ad0c95bc1f810a13df7d3fb2c55a2b2c50e415ce43c97d32ec2a40eba86",
+  "prompt_hash_scope": "exact UTF-8 user prompt string sent in messages[0].content",
+  "parameters": {
+    "max_tokens": 128,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    }
+  },
+  "usage": {
+    "prompt_tokens": 1546,
+    "completion_tokens": 128,
+    "total_tokens": 1674,
+    "prompt_tokens_details": {
+      "cached_tokens": 1536
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 128
+    }
+  },
+  "input_tokens": 1546,
+  "completion_tokens": 128,
+  "usage_source": "OpenAI-compatible final stream usage; prompt_tokens and completion_tokens from usage chunk",
+  "finish_reason": "length",
+  "reasoning_effort": {
+    "value": null,
+    "sent_explicitly": false,
+    "source": "omitted; server default/inherited behavior is unknown and not forced"
+  },
+  "request_started_utc": "2026-11-01T06:15:01.780677000Z",
+  "request_started_monotonic_ns": 236317091437000,
+  "first_generated_output_utc": "2026-11-01T06:15:03.591784000Z",
+  "first_generated_output_monotonic_ns": 236318902552000,
+  "last_generated_output_utc": "2026-11-01T06:16:03.678206000Z",
+  "last_generated_output_monotonic_ns": 236378988968000,
+  "response_done_utc": "2026-11-01T06:16:03.678668000Z",
+  "response_done_monotonic_ns": 236378989431000,
+  "request_to_first_generated_output_ns": 1811115000,
+  "first_to_last_generated_output_ns": 60086416000,
+  "first_generated_output_channels": [
+    "reasoning_content"
+  ],
+  "last_generated_output_channels": [
+    "reasoning_content"
+  ],
+  "timing_scope": "first and last nonempty SSE delta.reasoning_content or delta.content event arrivals; events are not assumed to equal one token",
+  "storage_counter": {
+    "mode": "sampled_device_counter",
+    "device": "disk0",
+    "sampled": true,
+    "source": "IOKit IOBlockStorageDriver Statistics / Bytes (Read)",
+    "counter_unit": "bytes",
+    "scope": "system-wide selected whole physical-device block I/O; includes background and kernel activity",
+    "process_attribution": false,
+    "media_internal_traffic_attributed": false,
+    "before": {
+      "device": "disk0",
+      "media_name": "APPLE SSD AP0512Z",
+      "device_tree_path": "IODeviceTree:/arm-io@10F00000/ans@9600000/iop-ans-nub/AppleANS3CGv2Controller",
+      "registry_id": 4294970155,
+      "cumulative_read_bytes": 51125104947200,
+      "source": "IOKit IOBlockStorageDriver Statistics / Bytes (Read)",
+      "counter_unit": "bytes",
+      "scope": "system-wide selected whole physical-device block I/O; includes background and kernel activity",
+      "process_attribution": false,
+      "media_internal_traffic_attributed": false,
+      "timestamp_utc": "2026-11-01T06:15:01.780648000Z",
+      "read_started_monotonic_ns": 236317072541000,
+      "read_finished_monotonic_ns": 236317091430000,
+      "sample_monotonic_ns": 236317091430000,
+      "sampling_overhead_ns": 18889000
+    },
+    "after": {
+      "device": "disk0",
+      "media_name": "APPLE SSD AP0512Z",
+      "device_tree_path": "IODeviceTree:/arm-io@10F00000/ans@9600000/iop-ans-nub/AppleANS3CGv2Controller",
+      "registry_id": 4294970155,
+      "cumulative_read_bytes": 51294299082752,
+      "source": "IOKit IOBlockStorageDriver Statistics / Bytes (Read)",
+      "counter_unit": "bytes",
+      "scope": "system-wide selected whole physical-device block I/O; includes background and kernel activity",
+      "process_attribution": false,
+      "media_internal_traffic_attributed": false,
+      "timestamp_utc": "2026-11-01T06:16:03.700075000Z",
+      "read_started_monotonic_ns": 236378989431000,
+      "read_finished_monotonic_ns": 236379010848000,
+      "sample_monotonic_ns": 236379010848000,
+      "sampling_overhead_ns": 21417000
+    },
+    "first_generated_output": {
+      "device": "disk0",
+      "media_name": "APPLE SSD AP0512Z",
+      "device_tree_path": "IODeviceTree:/arm-io@10F00000/ans@9600000/iop-ans-nub/AppleANS3CGv2Controller",
+      "registry_id": 4294970155,
+      "cumulative_read_bytes": 51129470242816,
+      "source": "IOKit IOBlockStorageDriver Statistics / Bytes (Read)",
+      "counter_unit": "bytes",
+      "scope": "system-wide selected whole physical-device block I/O; includes background and kernel activity",
+      "process_attribution": false,
+      "media_internal_traffic_attributed": false,
+      "timestamp_utc": "2026-11-01T06:15:03.612824000Z",
+      "read_started_monotonic_ns": 236318902554000,
+      "read_finished_monotonic_ns": 236318923595000,
+      "sample_monotonic_ns": 236318923595000,
+      "sampling_overhead_ns": 21041000
+    },
+    "delta_read_bytes": 169194135552,
+    "counter_reset": false,
+    "before_request_snapshot_to_first_generated_output_snapshot_delta_read_bytes": 4365295616,
+    "before_request_snapshot_to_first_generated_output_snapshot_counter_reset": false,
+    "before_request_snapshot_monotonic_ns": 236317091430000,
+    "first_generated_output_snapshot_monotonic_ns": 236318923595000,
+    "first_generated_output_snapshot_to_completion_snapshot_delta_read_bytes": 164828839936,
+    "first_generated_output_snapshot_to_completion_snapshot_counter_reset": false,
+    "completion_snapshot_monotonic_ns": 236379010848000,
+    "first_generated_output_event_to_snapshot_lag_ns": 21043000,
+    "synchronous_sampling_overhead_ns": 61347000,
+    "synchronous_sampling_overhead_ns_by_snapshot": {
+      "before_request": 18889000,
+      "first_generated_output": 21041000,
+      "completion": 21417000
+    },
+    "synchronous_sampling_overhead_in_request_thread": true,
+    "snapshot_timing": "sample_monotonic_ns is the read-completion observation point; the physical counter read spans read_started_monotonic_ns..read_finished_monotonic_ns and is not atomic with the SSE event",
+    "windows": "counter deltas use the recorded snapshot sample_monotonic_ns endpoints, not SSE event timestamps"
+  },
+  "raw_sse": {
+    "path": "/Users/zayaantaha/coding/kaplumba/spec/splash-iq3-expert-prefetch-50tps/evidence/t3d-raw/t3d-long-greedy-instrumented.raw",
+    "bytes": 34168,
+    "sha256": "0cbc1be200a6ca15461cb11f756991398e821dcb89630802bd38ad4b00b651ab",
+    "receipt_scope": "exact HTTP response body bytes after HTTP transfer decoding"
+  }
+}
