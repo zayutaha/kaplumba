@@ -10,6 +10,8 @@ Date: 2026-11-02. Source checkout `/private/tmp/splash-s2-integrated`, branch `e
 
 Same prompt, seed, 16 output tokens, T=0. Native `/status` delta: 16 / 1,387.012124 ms = **11.5356 tok/s**, TTFT excluded. Trace row choices include `(budget,max,verified)=(14,8,7)`, so the greedy auto path remains adaptive rather than being forced to its cap.
 
-## Limits
+## Same-process trace and resource capture
 
-This confirms the row policy reaches the production Metal graph and the greedy control remains adaptive. It is not a statistical distribution proof or a throughput comparison. `/usr/bin/time -l` process footprint and pre-run swap were not captured; post-run system swap was `2927.56M used`. The server logged a memory-pressure warning at startup and exited after trace collection. These omissions prevent treating the smoke as a resource acceptance run; the separate performance screen must capture them.
+A second trace-on auto server process ran the same short sampled (8 token) and greedy (16 token) requests back-to-back. It reproduced the same row results above. The native process footprint sampled with `/usr/bin/footprint --pid 25188 --format bytes` after both requests was `17,151,185,312 B`; system swap was `2,903.56M used` before and after (change 0). The server logged a memory-pressure warning at startup. This is a point-in-time footprint, not a process-lifetime peak. Trace is enabled, so its token rates are not used as throughput evidence.
+
+This confirms the row policy reaches the production Metal graph and the greedy control remains adaptive. It is not a statistical distribution proof or a throughput comparison. The trace and resource checks are complete; the separate performance screen records trace-off native rates.
