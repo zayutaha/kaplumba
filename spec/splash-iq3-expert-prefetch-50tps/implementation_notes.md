@@ -1,5 +1,11 @@
 # Implementation notes
 
+## 2026-11-01 - Parallel task split and exactness gate correction
+
+- The user explicitly requested several GPT Luna agents with isolated, independent tasks; consult `agy` on a dead end. This supersedes the earlier Gemini-only implementation delegation. Agents use separate worktrees and own disjoint files; no concurrent model processes.
+- Reopened T2/T2.4: `evidence/t2-exactness-proof.md` reports first raw-logit mismatches for Fixed3 and All at position 62, despite matching argmax and 128 output IDs on its recorded greedy case. The handover's unqualified bit-for-bit exactness claim and T2 completion do not establish sampled-distribution, rollback and asserted pre-state requirements. Differences alone do not prove sampled distributions differ; identify the executed committed row and compare the actual processed target probabilities with aligned state.
+- Split independent work into T2.4a (source oracle), T3a (offline baseline analysis), T5a (causal history replay). These preparatory tools may proceed in parallel while T2 remains open; no result from them alone counts as live throughput or predictor success.
+
 ## 2026-10-31 - User direction and artifact metadata
 
 - User explicitly selected IQ3_S, replacing the earlier IQ2_XS-only checkpoint restriction for this effort. User assigned shard download and specification writing to the main assistant and all implementation and testing to Gemini through `agy`.

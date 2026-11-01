@@ -11,7 +11,7 @@ On the existing 24 GiB M4 Pro, run the user-selected `ISTA-DASLab/Qwen3.8-Flash-
 - Preserve the same M4 Pro, single-user workload, and prior acceptance conditions: no KV-cache quantization, no additional lossy transformations, and no Python product or engine code.
 - Keep a live 18 GiB process physical-footprint guard during every model process, measure an OS physical-footprint peak of at most 17.5 GiB in acceptance runs, and require zero host swap growth for each acceptance run. Do not equate Metal allocation or RSS with OS physical footprint.
 - Run only one model process at a time. Check for existing model processes, launch directly without `gpuq`, and use an independent worktree and build directory. Preserve all pre-existing user changes.
-- The user authorizes the main assistant to obtain and verify the IQ3_S shards and write this specification. Gemini via `agy` owns subsequent code changes, tests, measurements, and commits; the main assistant must not edit implementation code.
+- The user subsequently requested several GPT Luna agents to perform independent implementation and test tasks in separate worktrees. Consult Gemini via `agy` when an agent reaches a dead end. Preserve disjoint file ownership and serialize model-loading runs.
 - Never treat oracle knowledge of future routes, simulated throughput, an instantaneous peak, guessed physical SSD traffic, or one favorable measurement as proof of success.
 
 ## Requirements
