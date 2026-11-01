@@ -146,3 +146,5 @@ The final policy must pass R3 on its actual paths and R8/R9 on the native chat a
 | Native server/chat/WebUI and immutable evidence | Same winning identity on the real user path | R8, R9 / T8 |
 
 Before implementing each code branch, split it into a small task with disjoint ownership, required checks and a commit boundary. T2.4a.5a and T3e.1 start in parallel; the coordinator alone performs model-backed validation after review.
+
+T7.3a exposes the existing fixed logical caps through a development native environment/CLI control, leaving the HTTP wrapper and eight-row physical graph unchanged. Native telemetry must report the actual configured cap, adaptive-budget availability and physical width without inferring the cap from budget presence. This permits matched static measurements before any adaptive-policy change; it introduces no sampler or arithmetic change.
