@@ -2,7 +2,7 @@
 
 ## Current scope and evidence
 
-The throughput goal is paused. The user has authorized further primary-source research, critical review and specification edits only. No engine changes, builds, model runs or benchmarks are part of this review.
+The user authorized implementation after the S2 research amendment. S1/S2 performed documentation/source review only; implementation now proceeds through the small tasks below, with independent worktrees/build directories and one model-loading coordinator.
 
 Retain the agreed IQ3_S checkpoint, INT8 KV, FP32 recurrent state, hardware, exactness and resource limits. Sampled chat uses temperature 1.0, top-p 0.95, top-k 2. The implementation remains incomplete; neither 50 tok/s feasibility nor impossibility is established.
 
@@ -53,7 +53,7 @@ For every future arm record: commit and patch hash, binary/metallib hashes, chec
 
 Recover useful overlays in a separate reproducible checkout before attribution. Final delivery requires a clean committed build. Do not discard an optimization merely because its current working copy is dirty, and do not claim a reproducible speedup before identifying it.
 
-## Sequence and decision gates after an explicit resume
+## Sequence and decision gates for resumed implementation
 
 ### 1. Repair the witness and recover the functional candidate
 
@@ -145,4 +145,4 @@ The final policy must pass R3 on its actual paths and R8/R9 on the native chat a
 | Finite-capacity trace/service replay | Conditional oracle headroom, no claim from heuristic failure or future information | R5, R7 / T5b |
 | Native server/chat/WebUI and immutable evidence | Same winning identity on the real user path | R8, R9 / T8 |
 
-Before implementing any future code branch, split it into a small task with disjoint ownership, required checks and a commit boundary. This review changes documentation only.
+Before implementing each code branch, split it into a small task with disjoint ownership, required checks and a commit boundary. T2.4a.5a and T3e.1 start in parallel; the coordinator alone performs model-backed validation after review.
