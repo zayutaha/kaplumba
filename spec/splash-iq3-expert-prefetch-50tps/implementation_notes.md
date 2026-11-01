@@ -486,6 +486,12 @@
 - Prompt-prefix cache: 0 tokens on r1, 64 on r2/r3. SSE first-to-last text-event intervals closely tracked native throughput (11.532/11.957/11.386), but retain native counters as primary. TTFT was excluded. Server stopped; system swap stayed at 2,927.19 MB. This does not isolate expert-cache hit rate, prove resident cycle, or attribute physical reads. Full report: `evidence/t7.3ab-repeat-warm-cache-20261102/report.md`; receipts/raw bodies remain in `/tmp/repeat-same-r{1,2,3}.*`.
 - User reiterated the measurement concern; the governing spec defines throughput as model token IDs over decode wall, excludes TTFT, and requires cycle ratio-of-sums for cycle claims. Avoid substituting one command span or device-read interval for request/cycle throughput. The 50 tok/s goal remains open.
 
+## 2026-11-02 — T7.3ac sustained native request
+
+- Started one server directly with the existing pinned Splash `d760147` build (SHA-256 `b590d64b...f0bad5`) and current best DFlash/9,200M/INT8 KV/FP32/`F_NOCACHE=1` profile. Same 83-token frozen prompt, greedy seed 42, max output 1,024; natural EOS stopped at 584. No profiler, trace, or disk counter.
+- Native `/status`: 584 token-ID delta / 51,639.61373 ms decode wall = 11.309147 tok/s, TTFT excluded. SSE first-to-last text-event interval 51.852778 s = 11.265 tok/s; server log rounded 11.2 tok/s. Exactly one completed request, zero active after. TTFT 10.770 s. System swap 2,927.19 MB remained unchanged through teardown. No process footprint sample.
+- Longer natural-EOS workload sustains the observed ~11 tok/s; request-length cap does not explain the gap to 50. This is one prompt/replicate, not R8. Receipt/raw body `/tmp/sustained-1024.receipt.json` and `.raw.json`; report `evidence/t7.3ac-sustained-584-20261102/report.md`. Model process stopped and absent after run.
+
 ## 2026-11-02 — T7.4a sampled verify-width law audit
 
 - Pinned source remains clean at `/private/tmp/splash-s2-integrated` commit `c096d3554518b9a104cc6b664f966c67af7f4c3e`. `runtime/metal/kernels/decode/sampling.metal:1341-1387` makes each later DFlash confidence depend on the previously sampled candidate; `:1391-1447` chooses total verify rows from the full confidence vector. `Runtime.cpp:2141-2163` passes the `VerifyBudget` acceptance/cost model to this selection in auto mode. Sampled target acceptance is `:1497-1509`; retention is capped at selected rows in `:1689-1704`.
