@@ -1,0 +1,558 @@
+{
+  "request": 1,
+  "phase": "decode",
+  "pool_count": 48,
+  "observed_policy": "ARC",
+  "observed_arc_misses": 13814,
+  "observed_arc_proxy_bytes": 28907629544,
+  "uniform_lru_profiles": [
+    {
+      "capacity_per_pool": 86,
+      "lru_misses": 14692,
+      "slot_byte_proxy_misses": 30691382867,
+      "expert_arena_bytes": 8669642752
+    }
+  ],
+  "scope": "route-event replacement diagnostic only; Belady uses future knowledge; free-warmup additionally preloads the scored request first K unique keys per pool at zero measured cost; neither reports physical source reads or throughput",
+  "profiles": [
+    {
+      "capacity_per_pool": 86,
+      "arena_bytes": 8669642752,
+      "scored_accesses": 54876,
+      "full_trace_belady_misses": 6913,
+      "full_trace_belady_proxy_bytes": 14432353161,
+      "free_warmup_belady_misses": 6548,
+      "free_warmup_belady_proxy_bytes": 13663319445,
+      "per_pool": {
+        "0": {
+          "blocks": [
+            0
+          ],
+          "scored_accesses": 1463,
+          "full_trace_scored_misses": 397,
+          "free_warmup_misses": 379,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 864032720,
+          "free_warmup_proxy_bytes": 824857433
+        },
+        "14": {
+          "blocks": [
+            1
+          ],
+          "scored_accesses": 1355,
+          "full_trace_scored_misses": 308,
+          "free_warmup_misses": 288,
+          "slot_bytes": 1510948,
+          "full_trace_proxy_bytes": 465371898,
+          "free_warmup_proxy_bytes": 435152944
+        },
+        "19": {
+          "blocks": [
+            2
+          ],
+          "scored_accesses": 1254,
+          "full_trace_scored_misses": 276,
+          "free_warmup_misses": 267,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 544215516,
+          "free_warmup_proxy_bytes": 526469358
+        },
+        "20": {
+          "blocks": [
+            3
+          ],
+          "scored_accesses": 1062,
+          "full_trace_scored_misses": 73,
+          "free_warmup_misses": 67,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 143941060,
+          "free_warmup_proxy_bytes": 132110288
+        },
+        "21": {
+          "blocks": [
+            4
+          ],
+          "scored_accesses": 1114,
+          "full_trace_scored_misses": 102,
+          "free_warmup_misses": 95,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 201123126,
+          "free_warmup_proxy_bytes": 187320558
+        },
+        "22": {
+          "blocks": [
+            5
+          ],
+          "scored_accesses": 1161,
+          "full_trace_scored_misses": 144,
+          "free_warmup_misses": 141,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 283938530,
+          "free_warmup_proxy_bytes": 278023144
+        },
+        "23": {
+          "blocks": [
+            6
+          ],
+          "scored_accesses": 1251,
+          "full_trace_scored_misses": 203,
+          "free_warmup_misses": 192,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 400274456,
+          "free_warmup_proxy_bytes": 378584707
+        },
+        "1": {
+          "blocks": [
+            7
+          ],
+          "scored_accesses": 1269,
+          "full_trace_scored_misses": 242,
+          "free_warmup_misses": 229,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 526689971,
+          "free_warmup_proxy_bytes": 498396708
+        },
+        "15": {
+          "blocks": [
+            8
+          ],
+          "scored_accesses": 1074,
+          "full_trace_scored_misses": 106,
+          "free_warmup_misses": 103,
+          "slot_bytes": 1510948,
+          "full_trace_proxy_bytes": 160160458,
+          "free_warmup_proxy_bytes": 155627615
+        },
+        "24": {
+          "blocks": [
+            9
+          ],
+          "scored_accesses": 1036,
+          "full_trace_scored_misses": 80,
+          "free_warmup_misses": 78,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 157743628,
+          "free_warmup_proxy_bytes": 153800037
+        },
+        "16": {
+          "blocks": [
+            10
+          ],
+          "scored_accesses": 1101,
+          "full_trace_scored_misses": 128,
+          "free_warmup_misses": 122,
+          "slot_bytes": 1510948,
+          "full_trace_proxy_bytes": 193401308,
+          "free_warmup_proxy_bytes": 184335622
+        },
+        "25": {
+          "blocks": [
+            11
+          ],
+          "scored_accesses": 1072,
+          "full_trace_scored_misses": 112,
+          "free_warmup_misses": 108,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 220841079,
+          "free_warmup_proxy_bytes": 212953898
+        },
+        "34": {
+          "blocks": [
+            12
+          ],
+          "scored_accesses": 1257,
+          "full_trace_scored_misses": 197,
+          "free_warmup_misses": 187,
+          "slot_bytes": 1715557,
+          "full_trace_proxy_bytes": 337964770,
+          "free_warmup_proxy_bytes": 320809198
+        },
+        "17": {
+          "blocks": [
+            13
+          ],
+          "scored_accesses": 1117,
+          "full_trace_scored_misses": 150,
+          "free_warmup_misses": 148,
+          "slot_bytes": 1510948,
+          "full_trace_proxy_bytes": 226642158,
+          "free_warmup_proxy_bytes": 223620263
+        },
+        "2": {
+          "blocks": [
+            14
+          ],
+          "scored_accesses": 1142,
+          "full_trace_scored_misses": 135,
+          "free_warmup_misses": 134,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 293814653,
+          "free_warmup_proxy_bytes": 291638248
+        },
+        "26": {
+          "blocks": [
+            15
+          ],
+          "scored_accesses": 898,
+          "full_trace_scored_misses": 22,
+          "free_warmup_misses": 17,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 43379498,
+          "free_warmup_proxy_bytes": 33520521
+        },
+        "3": {
+          "blocks": [
+            16
+          ],
+          "scored_accesses": 1018,
+          "full_trace_scored_misses": 61,
+          "free_warmup_misses": 58,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 132760695,
+          "free_warmup_proxy_bytes": 126231481
+        },
+        "37": {
+          "blocks": [
+            17
+          ],
+          "scored_accesses": 1158,
+          "full_trace_scored_misses": 124,
+          "free_warmup_misses": 121,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 320664600,
+          "free_warmup_proxy_bytes": 312906585
+        },
+        "4": {
+          "blocks": [
+            18
+          ],
+          "scored_accesses": 1313,
+          "full_trace_scored_misses": 223,
+          "free_warmup_misses": 217,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 485338279,
+          "free_warmup_proxy_bytes": 472279850
+        },
+        "27": {
+          "blocks": [
+            19
+          ],
+          "scored_accesses": 1139,
+          "full_trace_scored_misses": 132,
+          "free_warmup_misses": 126,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 260276986,
+          "free_warmup_proxy_bytes": 248446214
+        },
+        "35": {
+          "blocks": [
+            20
+          ],
+          "scored_accesses": 1167,
+          "full_trace_scored_misses": 132,
+          "free_warmup_misses": 127,
+          "slot_bytes": 1715557,
+          "full_trace_proxy_bytes": 226453552,
+          "free_warmup_proxy_bytes": 217875766
+        },
+        "46": {
+          "blocks": [
+            21
+          ],
+          "scored_accesses": 1290,
+          "full_trace_scored_misses": 214,
+          "free_warmup_misses": 202,
+          "slot_bytes": 2125157,
+          "full_trace_proxy_bytes": 454783643,
+          "free_warmup_proxy_bytes": 429281756
+        },
+        "5": {
+          "blocks": [
+            22
+          ],
+          "scored_accesses": 1363,
+          "full_trace_scored_misses": 267,
+          "free_warmup_misses": 249,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 581100092,
+          "free_warmup_proxy_bytes": 541924804
+        },
+        "28": {
+          "blocks": [
+            23
+          ],
+          "scored_accesses": 1002,
+          "full_trace_scored_misses": 80,
+          "free_warmup_misses": 75,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 157743628,
+          "free_warmup_proxy_bytes": 147884651
+        },
+        "29": {
+          "blocks": [
+            24
+          ],
+          "scored_accesses": 1095,
+          "full_trace_scored_misses": 114,
+          "free_warmup_misses": 112,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 224784670,
+          "free_warmup_proxy_bytes": 220841079
+        },
+        "38": {
+          "blocks": [
+            25
+          ],
+          "scored_accesses": 1077,
+          "full_trace_scored_misses": 85,
+          "free_warmup_misses": 82,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 219810411,
+          "free_warmup_proxy_bytes": 212052397
+        },
+        "30": {
+          "blocks": [
+            26
+          ],
+          "scored_accesses": 1111,
+          "full_trace_scored_misses": 122,
+          "free_warmup_misses": 121,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 240559033,
+          "free_warmup_proxy_bytes": 238587237
+        },
+        "39": {
+          "blocks": [
+            27
+          ],
+          "scored_accesses": 1115,
+          "full_trace_scored_misses": 129,
+          "free_warmup_misses": 122,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 333594624,
+          "free_warmup_proxy_bytes": 315492590
+        },
+        "40": {
+          "blocks": [
+            28
+          ],
+          "scored_accesses": 1252,
+          "full_trace_scored_misses": 201,
+          "free_warmup_misses": 192,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 519786972,
+          "free_warmup_proxy_bytes": 496512929
+        },
+        "41": {
+          "blocks": [
+            29
+          ],
+          "scored_accesses": 1156,
+          "full_trace_scored_misses": 165,
+          "free_warmup_misses": 159,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 426690798,
+          "free_warmup_proxy_bytes": 411174769
+        },
+        "36": {
+          "blocks": [
+            30
+          ],
+          "scored_accesses": 1160,
+          "full_trace_scored_misses": 137,
+          "free_warmup_misses": 127,
+          "slot_bytes": 1715557,
+          "full_trace_proxy_bytes": 235031338,
+          "free_warmup_proxy_bytes": 217875766
+        },
+        "6": {
+          "blocks": [
+            31
+          ],
+          "scored_accesses": 932,
+          "full_trace_scored_misses": 34,
+          "free_warmup_misses": 24,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 73997764,
+          "free_warmup_proxy_bytes": 52233716
+        },
+        "31": {
+          "blocks": [
+            32
+          ],
+          "scored_accesses": 1034,
+          "full_trace_scored_misses": 68,
+          "free_warmup_misses": 60,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 134082084,
+          "free_warmup_proxy_bytes": 118307721
+        },
+        "7": {
+          "blocks": [
+            33
+          ],
+          "scored_accesses": 1178,
+          "full_trace_scored_misses": 170,
+          "free_warmup_misses": 163,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 369988822,
+          "free_warmup_proxy_bytes": 354753988
+        },
+        "32": {
+          "blocks": [
+            34
+          ],
+          "scored_accesses": 1294,
+          "full_trace_scored_misses": 213,
+          "free_warmup_misses": 204,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 419992409,
+          "free_warmup_proxy_bytes": 402246251
+        },
+        "42": {
+          "blocks": [
+            35
+          ],
+          "scored_accesses": 1116,
+          "full_trace_scored_misses": 127,
+          "free_warmup_misses": 119,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 328422614,
+          "free_warmup_proxy_bytes": 307734576
+        },
+        "18": {
+          "blocks": [
+            36
+          ],
+          "scored_accesses": 1096,
+          "full_trace_scored_misses": 120,
+          "free_warmup_misses": 108,
+          "slot_bytes": 1510948,
+          "full_trace_proxy_bytes": 181313727,
+          "free_warmup_proxy_bytes": 163182354
+        },
+        "8": {
+          "blocks": [
+            37
+          ],
+          "scored_accesses": 1250,
+          "full_trace_scored_misses": 172,
+          "free_warmup_misses": 166,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 374341632,
+          "free_warmup_proxy_bytes": 361283203
+        },
+        "9": {
+          "blocks": [
+            38
+          ],
+          "scored_accesses": 1343,
+          "full_trace_scored_misses": 223,
+          "free_warmup_misses": 210,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 485338279,
+          "free_warmup_proxy_bytes": 457045016
+        },
+        "33": {
+          "blocks": [
+            39
+          ],
+          "scored_accesses": 922,
+          "full_trace_scored_misses": 59,
+          "free_warmup_misses": 57,
+          "slot_bytes": 1971795,
+          "full_trace_proxy_bytes": 116335926,
+          "free_warmup_proxy_bytes": 112392335
+        },
+        "43": {
+          "blocks": [
+            40
+          ],
+          "scored_accesses": 951,
+          "full_trace_scored_misses": 70,
+          "free_warmup_misses": 68,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 181020339,
+          "free_warmup_proxy_bytes": 175848329
+        },
+        "10": {
+          "blocks": [
+            41
+          ],
+          "scored_accesses": 999,
+          "full_trace_scored_misses": 95,
+          "free_warmup_misses": 82,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 206758460,
+          "free_warmup_proxy_bytes": 178465197
+        },
+        "11": {
+          "blocks": [
+            42
+          ],
+          "scored_accesses": 1274,
+          "full_trace_scored_misses": 153,
+          "free_warmup_misses": 140,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 332989940,
+          "free_warmup_proxy_bytes": 304696677
+        },
+        "12": {
+          "blocks": [
+            43
+          ],
+          "scored_accesses": 969,
+          "full_trace_scored_misses": 80,
+          "free_warmup_misses": 74,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 174112387,
+          "free_warmup_proxy_bytes": 161053958
+        },
+        "44": {
+          "blocks": [
+            44
+          ],
+          "scored_accesses": 1100,
+          "full_trace_scored_misses": 108,
+          "free_warmup_misses": 100,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 279288522,
+          "free_warmup_proxy_bytes": 258600484
+        },
+        "45": {
+          "blocks": [
+            45
+          ],
+          "scored_accesses": 1065,
+          "full_trace_scored_misses": 95,
+          "free_warmup_misses": 86,
+          "slot_bytes": 2586005,
+          "full_trace_proxy_bytes": 245670460,
+          "free_warmup_proxy_bytes": 222396416
+        },
+        "13": {
+          "blocks": [
+            46
+          ],
+          "scored_accesses": 1135,
+          "full_trace_scored_misses": 123,
+          "free_warmup_misses": 119,
+          "slot_bytes": 2176405,
+          "full_trace_proxy_bytes": 267697795,
+          "free_warmup_proxy_bytes": 258992176
+        },
+        "47": {
+          "blocks": [
+            47
+          ],
+          "scored_accesses": 1176,
+          "full_trace_scored_misses": 142,
+          "free_warmup_misses": 123,
+          "slot_bytes": 2662591,
+          "full_trace_proxy_bytes": 378087853,
+          "free_warmup_proxy_bytes": 327498633
+        }
+      }
+    }
+  ]
+}

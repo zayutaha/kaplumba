@@ -1,0 +1,47 @@
+# T5b.1/T5b.2 — fixed-capacity IQ3_S cache oracle
+
+Date: 2026-11-02. Offline replay only; no model process or GPU loaded.
+
+## Method
+
+Tool: `tools/iq3_belady_cache_bound.rb`. It consumes a complete `ExpertSlotTrace`, preserves event order and pool identity, and computes two future-aware bounds at a fixed per-pool capacity:
+
+1. **Full-trace Belady:** starts with empty pools and uses farthest-next-use replacement over the complete trace, scoring misses only for the selected request/phase. It is a replacement-only oracle with future knowledge.
+2. **Free-target-warmup Belady:** replays only the scored request/phase and starts each pool with the first K distinct experts that request will use, at zero timed cost, then uses farthest-next-use replacement. This is more optimistic than causal warmup and is not a realizable online policy.
+
+Both weight logical misses by `pool.arena_bytes / pool.slots`. This is an arena-byte proxy, not source bytes, physical storage traffic, an I/O deadline schedule, or throughput. The trace begins with runtime warmup and prefill events; full-trace Belady can use all later events. The free-warmup arm intentionally grants the measured decode a perfect initial cache and free loads.
+
+## IQ3_S request 1 decode at 86 slots/pool
+
+Input trace: `evidence/t5a2-paired-128/slot-events.jsonl.gz`, SHA-256 `b7cd51f4e4aebda3e9e12af2a16057b366b05ce2d75cc758ab7b1587511e8936`; paired `decode.jsonl`, SHA-256 `5650743825cc663448bc4a927bdcdc0070eb8c66347ff1c90ce9b581e996edc3`. The capture used IQ3_S layout `df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3`, Splash source commit `c096d3554518b9a104cc6b664f966c67af7f4c3e`, binary SHA-256 `0ab274aa55b381e6408072968db92d923d3f428482a1b479a92e8343dade602a` and metallib SHA-256 `394aab6e0ed99a9362b2a7e7a48d02a272dd570c48c0dea934b3248820e834d1`. The trace has 1,719,897 complete events; request 1, decode phase has 48 pools and 54,876 route accesses. Uniform capacity uses 8,669,642,752 arena bytes.
+
+| Policy | Misses | Arena-byte miss proxy | Change vs observed ARC |
+|---|---:|---:|---:|
+| Observed ARC | 13,814 | 28.908 GB | baseline |
+| Uniform-capacity LRU | 14,692 | 30.691 GB | 6.2% higher |
+| Full-trace Belady, empty initial pools | 6,913 | 14.432 GB | 50.1% lower |
+| Belady with free perfect request warmup | 6,548 | 13.663 GB | 52.7% lower |
+
+The optimistic free-warmup oracle therefore still has nearly half the observed ARC arena-byte miss proxy. It gives no evidence that the current-capacity replacement policy alone can remove the much larger amount of traffic needed for 50 tok/s.
+
+## Relation to the conditional storage budget
+
+The separate T7.3e service-timed request measured 38.073 GB of ExpertStore demand source bytes and 41.923 GB of whole-device reads from first output through completion over 128 outputs. At that request's roughly 2.65 GB/s whole-device read rate, 50 output tokens/s would allow about 52.9 MB/output; the observed demand source bytes were about 297.4 MB/output, an **82.2% conditional reduction**. This assumes the observed read rate is the sustainable concurrent service capacity and that those bytes are model-related; it is a conditional budget, not a universal SSD ceiling.
+
+The Belady arena-byte proxy is from a different capture and cannot be converted directly into T7.3e source bytes. Comparing the percentages is directional only: even the oracle's 52.7% proxy reduction is materially below the conditional 82.2% demand-source reduction target. This does not prove that every cache/data-path design fails; it rejects the claim that choosing better victims within the current pool geometry is already enough.
+
+## Reproduction and checks
+
+```sh
+ruby spec/splash-iq3-expert-prefetch-50tps/test/iq3_belady_cache_bound_test.rb
+ruby spec/splash-iq3-expert-prefetch-50tps/tools/iq3_belady_cache_bound.rb \
+  --trace spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz \
+  --request 1 --phase decode --capacities 86 \
+  > spec/splash-iq3-expert-prefetch-50tps/evidence/t5b1-belady-86.json
+```
+
+Focused test result: 8 runs, 16 assertions, pass. Fail-first changed farthest-next-use eviction to nearest-next-use; the known sequence test failed (expected 4 misses, observed 5), and the cold arm of the warmup fixture failed (expected 4, observed 6). Restored the oracle and reran the suite successfully. Full per-pool output and identities: `evidence/t5b1-belady-86.json`, SHA-256 `6f55b5b5b19c5c4da8e035ca4f7bf26ae0022db1ef9c4f481d8f3ffc97c9be08`.
+
+## Decision
+
+Do not spend the next runtime change solely on an ARC/LRU victim-order tweak at 86 slots/pool. The result leaves two materially different avenues open: more effective resident capacity under the hard memory guard, or an I/O/data path that substantially reduces source bytes or overlaps the exact demand before its deadline. A finite-rate staging/deadline oracle remains separate work; the cache oracle does not answer it.
