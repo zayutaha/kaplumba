@@ -176,9 +176,25 @@ module IQ3ChatCapture
         counter_unit: 'bytes',
         scope: 'system-wide selected whole physical-device block I/O; includes background and kernel activity',
         process_attribution: false, media_internal_traffic_attributed: false,
-        timestamp_utc: wall_now, monotonic_ns: mono_now_ns
+        timestamp_utc: wall_now
       }
     end
+  end
+
+  # The block-storage read is synchronous in the chat/SSE thread. Define the
+  # snapshot's sample time as the monotonic read-completion observation point;
+  # the physical counter acquisition itself spans the recorded bracket.
+  def read_storage_snapshot(storage_reader, clock)
+    started = clock[:mono].call
+    sample = storage_reader.call
+    finished = clock[:mono].call
+    raise Error, 'storage read monotonic bracket moved backwards' if finished < started
+    sample = sample.dup
+    sample[:read_started_monotonic_ns] = started
+    sample[:read_finished_monotonic_ns] = finished
+    sample[:sample_monotonic_ns] = finished
+    sample[:sampling_overhead_ns] = finished - started
+    sample
   end
 
   def request_body(config)
@@ -215,7 +231,7 @@ module IQ3ChatCapture
     storage_reader ||= live_storage_reader(config[:storage_device])
     clock ||= { wall: method(:wall_now), mono: method(:mono_now_ns) }
 
-    before = storage_reader.call
+    before = read_storage_snapshot(storage_reader, clock)
     request_started_wall = clock[:wall].call
     request_started_mono = clock[:mono].call
     parser = nil
@@ -267,15 +283,17 @@ module IQ3ChatCapture
       usage = validate_usage!(state[:usage])
       response_ended_wall = clock[:wall].call
       response_ended_mono = clock[:mono].call
-      after = storage_reader.call
+      after = read_storage_snapshot(storage_reader, clock)
     ensure
-      after ||= storage_reader.call
+      after ||= read_storage_snapshot(storage_reader, clock)
     end
     validate_storage_identity!(before, after)
     validate_storage_identity!(before, state[:first_content_storage]) if state[:first_content_storage]
     counter_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
-    prefill_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), state[:first_content_storage].fetch(:cumulative_read_bytes))
-    decode_change = IQ3StorageSample.counter_delta(state[:first_content_storage].fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
+    first_content_sample = state[:first_content_storage]
+    prefill_change = IQ3StorageSample.counter_delta(before.fetch(:cumulative_read_bytes), first_content_sample.fetch(:cumulative_read_bytes))
+    decode_change = IQ3StorageSample.counter_delta(first_content_sample.fetch(:cumulative_read_bytes), after.fetch(:cumulative_read_bytes))
+    storage_read_overhead_ns = [before, first_content_sample, after].sum { |sample| sample.fetch(:sampling_overhead_ns) }
     summary = {
       type: 'capture', complete: true,
       workload_id: config[:workload_id], replicate_id: config[:replicate_id], arm: config[:arm],
@@ -297,13 +315,25 @@ module IQ3ChatCapture
         source: before[:source], counter_unit: 'bytes', scope: before[:scope],
         process_attribution: false, media_internal_traffic_attributed: false,
         before: before, after: after,
-        first_content: state[:first_content_storage],
+        first_content: first_content_sample,
         delta_read_bytes: counter_change[:delta_bytes], counter_reset: counter_change[:counter_reset],
-        prefill_window_delta_read_bytes: prefill_change[:delta_bytes],
-        prefill_window_counter_reset: prefill_change[:counter_reset],
-        decode_window_delta_read_bytes: decode_change[:delta_bytes],
-        decode_window_counter_reset: decode_change[:counter_reset],
-        windows: 'before-request to first generated content; first generated content to response completion'
+        before_request_snapshot_to_first_content_snapshot_delta_read_bytes: prefill_change[:delta_bytes],
+        before_request_snapshot_to_first_content_snapshot_counter_reset: prefill_change[:counter_reset],
+        before_request_snapshot_monotonic_ns: before[:sample_monotonic_ns],
+        first_content_snapshot_monotonic_ns: first_content_sample[:sample_monotonic_ns],
+        first_content_snapshot_to_completion_snapshot_delta_read_bytes: decode_change[:delta_bytes],
+        first_content_snapshot_to_completion_snapshot_counter_reset: decode_change[:counter_reset],
+        completion_snapshot_monotonic_ns: after[:sample_monotonic_ns],
+        first_content_event_to_snapshot_lag_ns: first_content_sample[:sample_monotonic_ns] - state[:first_content_mono],
+        synchronous_sampling_overhead_ns: storage_read_overhead_ns,
+        synchronous_sampling_overhead_ns_by_snapshot: {
+          before_request: before[:sampling_overhead_ns],
+          first_content: first_content_sample[:sampling_overhead_ns],
+          completion: after[:sampling_overhead_ns]
+        },
+        synchronous_sampling_overhead_in_request_thread: true,
+        snapshot_timing: 'sample_monotonic_ns is the read-completion observation point; the physical counter read spans read_started_monotonic_ns..read_finished_monotonic_ns and is not atomic with the SSE event',
+        windows: 'counter deltas use the recorded snapshot sample_monotonic_ns endpoints, not SSE event timestamps'
       },
       raw_sse: { path: config[:raw_path], bytes: state[:raw_bytes], sha256: state[:raw_digest].hexdigest,
                  receipt_scope: 'exact HTTP response body bytes after HTTP transfer decoding' }
@@ -359,7 +389,7 @@ module IQ3ChatCapture
         state[:first_content_mono] ||= timestamp_mono
         state[:last_content_wall] = timestamp_wall
         state[:last_content_mono] = timestamp_mono
-        state[:first_content_storage] ||= storage_reader.call
+        state[:first_content_storage] ||= read_storage_snapshot(storage_reader, clock)
       end
       finish_reason = choice['finish_reason']
       if finish_reason

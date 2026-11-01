@@ -40,15 +40,23 @@ class IQ3ChatCaptureTest < Minitest::Test
       assert_equal 9, result[:input_tokens]
       assert_equal 2, result[:completion_tokens]
       assert_equal Digest::SHA256.hexdigest(@config[:prompt]), result[:prompt_sha256]
-      assert_equal 1_000, result[:request_to_first_content_ns]
-      assert_equal 1_000, result[:first_to_last_content_ns]
-      assert_equal 2_000, result[:first_content_monotonic_ns]
-      assert_equal 3_000, result[:last_content_monotonic_ns]
+      assert_equal 100, result[:request_to_first_content_ns]
+      assert_equal 300, result[:first_to_last_content_ns]
+      assert_equal 1_100, result[:first_content_monotonic_ns]
+      assert_equal 1_400, result[:last_content_monotonic_ns]
       assert_equal body, raw
       assert_equal Digest::SHA256.hexdigest(body), result.dig(:raw_sse, :sha256)
       assert_equal 40, result.dig(:storage_counter, :delta_read_bytes)
-      assert_equal 10, result.dig(:storage_counter, :prefill_window_delta_read_bytes)
-      assert_equal 30, result.dig(:storage_counter, :decode_window_delta_read_bytes)
+      assert_equal 10, result.dig(:storage_counter, :before_request_snapshot_to_first_content_snapshot_delta_read_bytes)
+      assert_equal 30, result.dig(:storage_counter, :first_content_snapshot_to_completion_snapshot_delta_read_bytes)
+      assert_equal [950, 1_300, 1_700], %i[before_request_snapshot_monotonic_ns first_content_snapshot_monotonic_ns completion_snapshot_monotonic_ns].map { |key| result.dig(:storage_counter, key) }
+      assert_equal 200, result.dig(:storage_counter, :first_content_event_to_snapshot_lag_ns)
+      assert_equal 250, result.dig(:storage_counter, :synchronous_sampling_overhead_ns)
+      assert_equal({ before_request: 50, first_content: 100, completion: 100 }, result.dig(:storage_counter, :synchronous_sampling_overhead_ns_by_snapshot))
+      assert_equal [900, 1_200, 1_600], %i[before first_content after].map { |key| result.dig(:storage_counter, key, :read_started_monotonic_ns) }
+      assert_equal [950, 1_300, 1_700], %i[before first_content after].map { |key| result.dig(:storage_counter, key, :read_finished_monotonic_ns) }
+      assert_equal true, result.dig(:storage_counter, :synchronous_sampling_overhead_in_request_thread)
+      assert_match(/not atomic with the SSE event/, result.dig(:storage_counter, :snapshot_timing))
       assert_equal 'system-wide selected whole physical-device block I/O; includes background and kernel activity', result.dig(:storage_counter, :scope)
       assert_equal false, result.dig(:storage_counter, :process_attribution)
       assert_equal true, request_seen.fetch('stream_options').fetch('include_usage')
@@ -168,7 +176,7 @@ class IQ3ChatCaptureTest < Minitest::Test
   end
 
   def fixed_clock
-    monotonic = [1_000, 2_000, 3_000, 4_000, 8_000, 9_000].each
+    monotonic = [900, 950, 1_000, 1_100, 1_200, 1_300, 1_400, 1_500, 1_600, 1_700, 1_800, 1_900].each
     wall = (0..5).map { |i| "2026-11-01T00:00:0#{i}Z" }.each
     { mono: -> { monotonic.next }, wall: -> { wall.next } }
   end
@@ -180,7 +188,7 @@ class IQ3ChatCaptureTest < Minitest::Test
       source: 'IOKit IOBlockStorageDriver Statistics / Bytes (Read)', counter_unit: 'bytes',
       scope: 'system-wide selected whole physical-device block I/O; includes background and kernel activity',
       process_attribution: false, media_internal_traffic_attributed: false,
-      timestamp_utc: '2026-11-01T00:00:00Z', monotonic_ns: 1
+      timestamp_utc: '2026-11-01T00:00:00Z'
     }
   end
 
