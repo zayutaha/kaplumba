@@ -405,3 +405,10 @@
 - Compared against the 86-slot Belady free-warmup result (13.663 GB arena-byte proxy, 52.7% vs ARC) only as separate diagnostics; this is not a like-for-like source-byte comparison. Evidence states the held-fixed miss-set and unmeasured physical I/O limitations.
 - Report and JSON receipts initially committed as `17373dec`; checklist/evidence comparison follow-up commit recorded below. No model/GPU was loaded.
 - Evidence/comparison report and T5b.3.2–.4 status commit: `8f28abf4`.
+
+## 2026-11-02 — T6r.2a runtime-width validation on pinned Splash
+
+- The T6r.2a.1/.2 Splash commits (`4014c2b`, `5e434d4`) are ancestors of the clean pinned `experiment/s2-integrated` source at `c096d35`; Kaplumba's checklist was stale. Did not duplicate code. Empty `SPLASH_EXPERT_ISOLATE_BLOCKS` is explicitly disabled in `expert_block_policy_test.cpp`; 0/1/true/invalid parsing is also tested.
+- `make -j12 test-engine-cpu` passed on the pinned source after the temporary probes were restored. This includes `expert-block-policy`, `ragged-scheduler`, `native-engine-loop` and all other CPU targets. It does not load a model.
+- Fail-first actual-path probes, each rebuilt and run: Ready reset to constant physical width failed `Ready advertised more than one concurrent request under width one`; engine admission reset to width four failed `engine admitted multiple lanes despite width-one configuration`; prefill scheduler reset failed `runtime width one did not dispatch one prefill lane`; decode scheduler reset failed `runtime width one did not dispatch one decode lane`. Restored and rebuilt. Source `git status` is clean.
+- `make -j12 all BUILD=/private/tmp/splash-s2-integrated-build` passed; output hash remains `0ab274aa55b381e6408072968db92d923d3f428482a1b479a92e8343dade602a`. This implements/configures a one-lane serving cap under isolation while preserving four physical rows. It does not improve measured token rate by itself.
