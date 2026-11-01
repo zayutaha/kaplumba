@@ -43,7 +43,35 @@ The conditional storage budget below calls for an 82.2% demand-source reduction,
 
 The separate T7.3e service-timed request measured 38.073 GB of ExpertStore demand source bytes and 41.923 GB of whole-device reads from first output through completion over 128 outputs. At that request's roughly 2.65 GB/s whole-device read rate, 50 output tokens/s would allow about 52.9 MB/output; the observed demand source bytes were about 297.4 MB/output, an **82.2% conditional reduction**. This assumes the observed read rate is the sustainable concurrent service capacity and that those bytes are model-related; it is a conditional budget, not a universal SSD ceiling.
 
-The Belady arena-byte proxy is from a different capture and cannot be converted directly into T7.3e source bytes. Comparing the percentages is directional only: even the oracle's 52.7% proxy reduction is materially below the conditional 82.2% demand-source reduction target. This does not prove that every cache/data-path design fails; it rejects the claim that choosing better victims within the current pool geometry is already enough.
+The Belady arena-byte proxy is from a different capture and cannot be converted directly into source bytes. Comparing the percentages is directional only: even the oracle's 52.7% proxy reduction is materially below the conditional 82.2% demand-source reduction target. This does not prove that every cache/data-path design fails; it rejects the claim that choosing better victims within the current pool geometry is already enough.
+
+### Paired-trace source extent volume
+
+A separate pass over the same paired 128-output trace counted non-speculative `read_start.bytes` whose start falls between request 1's first decode `route_begin` and final decode `route_end`: **36,963 extents / 26,407,026,688 bytes = 206.305 MB per emitted output**. These are exact bytes submitted by the native source-read path in this trace; they are not physical-device bytes and can include reads satisfied by an OS cache. The decode route interval was 12.625 s. If every byte reached storage at the separate T7.3e whole-device rate of 2.65 GB/s, 50 tok/s permits 53.0 MB/output and this trace would need a **74.3% reduction** in those source bytes. This is a conditional cross-capture calculation, not an observed source-byte reduction or physical lower bound. It is distinct from T7.3e's 38.073 GB ExpertStore counter and 82.2% conditional reduction; neither measurement may be substituted for the other.
+
+Reproduction from the repository root:
+
+```sh
+ruby -rjson -rzlib - <<'RUBY'
+path = 'spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz'
+request = '1'
+events = []
+Zlib::GzipReader.open(path) do |gzip|
+  gzip.each_line do |line|
+    row = JSON.parse(line)
+    events << row if %w[route_begin route_end read_start].include?(row['kind'])
+  end
+end
+begins = events.select { |e| e['kind'] == 'route_begin' && e['request'].to_s == request && e['phase'] == 'decode' }
+route_ids = begins.to_h { |e| [e['route'], true] }
+ends = events.select { |e| e['kind'] == 'route_end' && e['request'].to_s == request && route_ids[e['route']] }
+first_ns = begins.map { |e| e['timestamp_ns'] }.min
+last_ns = ends.map { |e| e['timestamp_ns'] }.max
+reads = events.select { |e| e['kind'] == 'read_start' && e['timestamp_ns'].between?(first_ns, last_ns) && !e['speculative'] }
+bytes = reads.sum { |e| e['bytes'] }
+puts "route_events=#{begins.size}/#{ends.size} span_s=#{(last_ns - first_ns) / 1e9} extents=#{reads.size} bytes=#{bytes} bytes_per_128_outputs=#{bytes / 128.0}"
+RUBY
+```
 
 ## Reproduction and checks
 
