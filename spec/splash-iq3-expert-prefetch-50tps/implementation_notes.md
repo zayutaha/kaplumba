@@ -498,6 +498,11 @@
 - The same-profile `SPLASH_MOE_TILE=register` process loaded target/draft weights but failed maximum-prefill bootstrap before Ready/request: `the register expert tile does not take q20 weights of 640 inputs`. No valid comparison rate. Process exited; swap remained 2,927.19 MB.
 - Keep staged for IQ3_S. Existing register path is unsupported for this tensor shape. Implementing q20/640 register support is a separate kernel/exactness task and cannot by itself close the source-read bottleneck. Report: `evidence/t7.3ad-register-tile-compatibility-20261102/report.md`.
 
+## 2026-11-02 — T7.3ae full versus overlap expert execution
+
+- Same d760147 binary/profile, staged tile, ARC/isolation/bounded:1/prefetch1/8 ahead readers/`F_NOCACHE=1`, 83-token prompt, greedy seed42, 128 outputs. One overlap cold run: 128 / 11,297.625ms = 11.3298 tok/s. Two full-after-load requests in one process: cold 128 / 11,510.127ms = 11.1206; warm (64 cached prompt tokens) 128 / 11,081.277ms = 11.5510. Full ratio-of-sums = 256 / 22,591.404ms = 11.331 tok/s. All response text hashes matched `a628c0f7...cb16` (715 characters).
+- Directional result only because one overlap control and different cache states; full is effectively same ratio-of-sums. No dispatch speed path found. Keep overlap. Process exited; swap 2,927.19→2,919.19MB. Report `evidence/t7.3ae-execution-mode-20261102/report.md`.
+
 ## 2026-11-02 — T7.4a sampled verify-width law audit
 
 - Pinned source remains clean at `/private/tmp/splash-s2-integrated` commit `c096d3554518b9a104cc6b664f966c67af7f4c3e`. `runtime/metal/kernels/decode/sampling.metal:1341-1387` makes each later DFlash confidence depend on the previously sampled candidate; `:1391-1447` chooses total verify rows from the full confidence vector. `Runtime.cpp:2141-2163` passes the `VerifyBudget` acceptance/cost model to this selection in auto mode. Sampled target acceptance is `:1497-1509`; retention is capped at selected rows in `:1689-1704`.
