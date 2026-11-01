@@ -1,6 +1,6 @@
 # T1.3 — Guarded Native Load, Memory Breakdown, and Sizing Proof
 
-> **Status for the no-KV-quantization target:** the historical 13.86 GiB receipt below is int8-KV diagnostic only. A later clean BF16-KV/FP32-state warmup completed at 13.99 GiB, but system-wide swap grew by 76.93 MB, so T1.5b remains open on the strict zero-growth gate. See §5.5. No speed result is established.
+> **Status for the no-KV-quantization target:** the historical 13.86 GiB receipt below is int8-KV diagnostic only. Two clean BF16-KV/FP32-state warmups completed at 13.99 GiB, but system-wide swap grew by 76.93 MB and 66.63 MB, so T1.5b remains open on the strict zero-growth gate. A separate live `footprint`/`vmmap` inspection overlapped a guarded run and is explicitly observer-perturbed (§5.6). No speed result is established.
 
 ## 1. Test Environment and Binary Identities
 
@@ -188,3 +188,13 @@ Receipt: `/private/tmp/iq3-t15b-bf16-20261101.log`.
 | KV format | BF16, no KV quantization | Explicit `bf16`; state `fp32` | Pass |
 
 The swap counter is host-wide and does not identify which process caused the change. Do not attribute the +76.93 MB solely to Splash. The separately timed same-format `--expert-memory 1G` boundary probe failed before model allocation at the expected 5,340 MiB minimum; it exited 1 in 0.09 s, peaked at 56.6 MiB, and system swap remained 2,183.62M (`/private/tmp/iq3-t15b-boundary-bf16-20261101.log`). T1.5b remains open until a BF16 warmup satisfies zero system-wide swap growth.
+
+An uninstrumented repeat used the same command, model and settings. It again completed `warmup_eos=PASS` in 24.58 s at `15,019,054,048` bytes (**13.99 GiB**), while host swap rose from `2,159.62M` to `2,226.25M` (**+66.63 MB**). `/usr/bin/time -l` again printed `0 swaps`; this does not prove no process pages were swapped (see §5.6). Receipt: `/private/tmp/iq3-t15b-bf16-repeat-20261101.log`; swap brackets: `/private/tmp/iq3-t15b-repeat-pre-swap.txt` and `/private/tmp/iq3-t15b-footprint-pre-swap.txt` (the second pre-read for the later diagnostic run).
+
+## 5.6 Observer-Perturbed Process-Swap Inspection
+
+Local macOS `man 2 getrusage` defines `ru_nswap` as “the number of times a process was swapped out of main memory”; it is not a per-page swap-out counter. During a third BF16 warmup, live `footprint --swapped --wired` inspection of the **model PID** reported approximately `157 MB` in its `Dirty (Swapped)` column, and `vmmap -summary` reported `171.0M` swapped writable-region bytes. The initial wrapper-only sample was invalid because it inspected `/usr/bin/time` rather than the model child.
+
+That run then ended with `fatal: model process footprint guard tripped`; `/usr/bin/time -l` reported a peak of `14,201,541,528` bytes and the host swap counter was unchanged at `2,226.25M`. The inspected model was below the guard's 18 GiB limit at that reported peak, but the guard emits no reason and can also trip on sample failure or stale sampling (>250 ms). Since the external `footprint`/`vmmap` calls ran during the guarded process, they may have perturbed scheduling; the run is **not acceptance evidence** and does not establish why the guard tripped. Do not use the `0 swaps` field to claim process pages stayed resident.
+
+Receipts: `/private/tmp/iq3-t15b-footprint-process-correct-20261101.log`, `/private/tmp/iq3-t15b-vmmap-correct-20261101.log`, `/private/tmp/iq3-t15b-footprint-model-20261101.log`, `/private/tmp/iq3-t15b-footprint-pre-swap.txt`, `/private/tmp/iq3-t15b-footprint-post-swap.txt`. The same-format `--expert-memory 1G` boundary probe exited 1 before model allocation, at the expected 5,340 MiB floor and with no swap delta; this validates that refusal boundary only.
