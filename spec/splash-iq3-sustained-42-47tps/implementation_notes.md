@@ -988,3 +988,25 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   arena per layout and passes each block's `slot[expert]` table.
 - Not claimed: T1.2 also asked for a synthetic two-slot-map test with a map
   sabotage. That is not written yet and is now T1.2a. No model/GPU used here.
+
+## 2026-11-02 — T1.2a synthetic slot-map test
+
+- Splash `dev/tests/engine/moe_slot_map_test.mm` runs `moe_expert_load` on a
+  hand-built fixture: staging holds two 32-value BF16 payloads (1.0 and 2.0),
+  `MoeExpertLoadParams.projections[0]` is BF16 with `rows=1, columns=32,
+  row_bytes=64, planes={0,0,128}, slot_bytes={64,0,64}`, projections 1/2 have
+  no rows, the grid is `{expertLoadGroups, 2, 3}` and the slot table is the
+  variable under test.
+- Results: `{1,0}` puts job 0 in slot 1 and job 1 in slot 0; `{0,1}` reproduces
+  the direct layout; the swapped map changes the staged bytes. 5/5 `ok`,
+  `moe_slot_map_test: PASS`.
+- Gotcha found while writing it: the kernel indexes `sources[3*job + projection]`,
+  so a two-job fixture must fill all six entries. With only three, job 1 read
+  offset 0 and rewrote job 0's payload, which the test caught as a slot-0
+  mismatch. Fixed the fixture, not the kernel.
+- Build: `clang++ -std=c++20 -O2 -Iruntime -Idev -fobjc-arc
+  dev/tests/engine/moe_slot_map_test.mm <build>/engine/libsplash.a -framework
+  Foundation -framework Metal -framework IOKit -framework IOSurface -o
+  <build>/engine-tests/moe-slot-map`, then run it with `splash.metallib`.
+- Not done: registering the binary in a `dev/native.mk` aggregate target. No
+  model or GPU model load; the fixture allocates only a few hundred bytes.

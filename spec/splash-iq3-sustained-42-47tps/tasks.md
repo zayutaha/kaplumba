@@ -356,14 +356,23 @@ each task. A task is not done because the happy path passes.
   `slot[expert]` table, so no per-block payload partition exists to remove.
   The focused synthetic-map test is split out as T1.2a.
 
-- [ ] **T1.2a — Synthetic slot-map test.** Files: Splash
+- [x] **T1.2a — Synthetic slot-map test.** Files: Splash
   `dev/tests/engine/` (Metal-capable fixture, e.g. next to
   `expert_store_test.mm`) and `runtime/ops/MoE.cpp` if a test seam is needed.
   Build one arena holding two experts' payloads and a two-entry slot map; a
   load through the map must produce bytes identical to the reference layout for
   the same expert set. Then sabotage the map (swap the two slots) and assert the
   staged bytes differ, i.e. the payload really is addressed by the map and not
-  by position. No model/GPU beyond the synthetic store buffers. Commit.
+  by position. No model/GPU beyond the synthetic store buffers. Implemented as
+  `dev/tests/engine/moe_slot_map_test.mm` (Splash `MOE_SLOT_MAP`): BF16 keeps
+  it to one plane — two 32-value payloads, `planes = {0,0,128}`,
+  `slot_bytes = {64,0,64}`, `jobs = 2`, projection 0 only. Asserts the
+  `{1,0}` map places job 0 in slot 1 and job 1 in slot 0, `{0,1}` reproduces the
+  direct layout, and the swapped map differs. Result: 5/5 ok, `moe_slot_map_test:
+  PASS`. Finding while writing it: each job names three source offsets
+  (`sources[3*job + projection]`), so a two-job fixture must fill all six or
+  job 1 silently re-reads job 0's bytes. Not yet added to a `native.mk`
+  aggregate target.
 
 - [x] **T1.3a — Add bounded protected-candidate selection.** Files: new Splash
   `runtime/model/ExpertProtectionPolicy.hpp` and
@@ -721,7 +730,7 @@ each task. A task is not done because the happy path passes.
 | T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |
 | T1.4c | done | a5ff59c | phase-budget API; phase/OS/guard fail-first pass |
 | T1.2 | done | — | source audit: kernel addresses the arena via the per-block slot table; no fixed partition |
-| T1.2a | pending | — | synthetic two-slot-map test + map sabotage |
+| T1.2a | done | MOE_SLOT_MAP | 5/5: map places payloads, identity reproduces layout, swap differs |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
 | T1.4d | blocked | — | L2 growth waits for passing memory gate |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
