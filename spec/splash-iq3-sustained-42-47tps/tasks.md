@@ -371,8 +371,9 @@ each task. A task is not done because the happy path passes.
   direct layout, and the swapped map differs. Result: 5/5 ok, `moe_slot_map_test:
   PASS`. Finding while writing it: each job names three source offsets
   (`sources[3*job + projection]`), so a two-job fixture must fill all six or
-  job 1 silently re-reads job 0's bytes. Not yet added to a `native.mk`
-  aggregate target.
+  job 1 silently re-reads job 0's bytes. Registered in `dev/native.mk`
+  (`TEST_MOE_SLOT_MAP`) and in the `test-engine-metal` build and run lists
+  (Splash `1199d11`; `make -n -B test-engine-metal` shows the target twice).
 
 - [x] **T1.3a — Add bounded protected-candidate selection.** Files: new Splash
   `runtime/model/ExpertProtectionPolicy.hpp` and

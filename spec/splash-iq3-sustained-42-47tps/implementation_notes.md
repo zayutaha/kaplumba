@@ -1010,3 +1010,13 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   <build>/engine-tests/moe-slot-map`, then run it with `splash.metallib`.
 - Not done: registering the binary in a `dev/native.mk` aggregate target. No
   model or GPU model load; the fixture allocates only a few hundred bytes.
+
+## 2026-11-02 — T1.2a registered in the metal suite
+
+- Splash `1199d11` adds `TEST_MOE_SLOT_MAP` to `dev/native.mk`, to the
+  `TEST_METAL_TARGETS` build list and to the `test-engine-metal` run list.
+  `make -n -B test-engine-metal` lists `moe-slot-map` twice (build + run), and
+  the target builds through `make BUILD=... engine-tests/moe-slot-map` and runs
+  `moe_slot_map_test: PASS` with the shared metallib.
+- T1.2a is therefore complete: fixture, five assertions including the map swap,
+  and suite registration. No model load.
