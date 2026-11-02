@@ -149,6 +149,20 @@ each task. A task is not done because the happy path passes.
   sabotages failed diagnostically and were restored. Integrated commit
   `bd144b98`. No model/GPU. Commit.
 
+- [ ] **T0.3g — Optimize exact per-layout cache allocation.** Files:
+  `tools/iq3_layout_cache_optimizer.rb`,
+  `test/iq3_layout_cache_optimizer_test.rb`,
+  `evidence/t0.3-memory/layout-cache-optimizer.json`. Given a total byte budget,
+  allocate global L2 slots across the exact expert layouts and replay the paired
+  route trace using each layout's real payload bytes; minimize source-demand
+  bytes, not miss count. Include the fixed per-block L1 allocation and exact
+  arena alignment from `iq3_layout_bytes.rb`. Compare against the current
+  block-weighted/uniform-slot allocation. Tests: deterministic optimum on a
+  small brute-force fixture, exact byte cap and alignment boundaries, layout
+  isolation, malformed traces and zero-cap behavior; sabotage the objective
+  and require a different/worse result. No model/GPU. Any short-trace outcome
+  remains exploratory and cannot reopen the memory gate. Commit.
+
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
   `runtime/model/ExpertStore.cpp`, `runtime/ops/MoeTrace.hpp`, and the decode,
@@ -585,6 +599,7 @@ each task. A task is not done because the happy path passes.
 | T0.3d | done | cdd2018 | shared/isolated stats and Metal arena parity |
 | T0.3e | done | d3127347 | exact layout sizes + proxy-demand profile sweep; focused suite passes |
 | T0.3f | done | bd144b98 | max arithmetic fit L2=1,869; 1.16 MB OS slack; projection only |
+| T0.3g | pending | — | exact per-layout allocation search under small-cache budget |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |

@@ -307,7 +307,7 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/engine/NativeArguments.cpp` | existing flags | `SPLASH_EXPERT_L2_SLOTS`, `SPLASH_EXPERT_L2_PROTECT`, `SPLASH_EXPERT_PREFILL_FREE`, `SPLASH_EXPERT_OVERLAP` |
 | `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`, `expert_policy_test.cpp`, `verify_budget_test.cpp` | existing CPU tests | two-tier, no-copy L2 hit, staging/repack miss, lease, protection, prefill free, phase budget, overlap, fail-first |
 | `runtime/BoundedTrace.hpp`, `runtime/model/ExpertStore.cpp`, `DecodeTrace.hpp`, `runtime/ops/MoeTrace.hpp` | bounded file traces; slot trace defaults to 512 MiB | shared 4 GiB configured maximum, defaults unchanged, footer reserve, slot begin PID, and completeness checks |
-| `tools/iq3_*` (Splash/Kaplumba) | capture/replay | per-context, real T4/80/70, group physical bytes, window/burn analysis |
+| `tools/iq3_*` (Splash/Kaplumba) | capture/replay | per-context, real T4/80/70, exact per-layout cache allocation, group physical bytes, window/burn analysis |
 
 Kaplumba spec/evidence:
 
@@ -382,6 +382,12 @@ Kaplumba spec/evidence:
   silently treat the estimated 8k KV/state delta as measured. Output identifies
   the largest arithmetic fit under explicit assumptions, or an explicit no-fit
   result; it does not approve a live profile.
+- T0.3g searches the exact per-layout L2 slot allocation under the best
+  arithmetic-fit byte budget and replays the paired route trace using each
+  layout's real expert byte size. The current uniform-slot replay is a proxy;
+  the optimizer must report its assumptions and keep the 128-token result
+  exploratory. It may identify a better small-cache profile, but cannot reopen
+  the memory gate without real context traces and physical-footprint evidence.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
 - T0.5a offline trace validator (completed): check current real trace files
@@ -504,8 +510,8 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R1 identity | T0.1, T0.2b, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b2, T1.9a–T1.9c, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1a–T1.3b, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3f, T1.4a–T1.4d, T1.5, T1.7a–T1.7b, T2.2 |
-| R5 cache/no-copy | T1.1a–T1.3b |
+| R4 memory/swap | T0.3a–T0.3g, T1.4a–T1.4d, T1.5, T1.7a–T1.7b, T2.2 |
+| R5 cache/no-copy | T0.3g, T1.1a–T1.3b |
 | R6 overlap/causality | T1.6a–T1.6c2, T1.7b, T1.9–T1.11 |
 | R7 read rate/group | T0.2a–T0.2b, T0.3e, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |

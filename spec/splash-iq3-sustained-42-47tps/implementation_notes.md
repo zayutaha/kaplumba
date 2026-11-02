@@ -715,3 +715,10 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   (wire all read callers, causality and physical-byte accounting). No code
   changed in this clarification. T0.4 trace-cap code is already an ancestor of
   the integrated Splash `eb7ddff` and needs no second cherry-pick.
+
+## 2026-11-02 — T0.3g exact cache allocation search
+
+- Added an offline-only task to optimize the exact L2 byte budget across expert
+  layouts and replay source bytes rather than treating every slot as 2.1 MB.
+  This may improve the small-cache Pareto point; it cannot claim 42/47 or reopen
+  the negative memory gate without real traces and measured footprint.
