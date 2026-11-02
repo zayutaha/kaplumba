@@ -77,7 +77,7 @@ each task. A task is not done because the happy path passes.
   and failed with expected 13,187,235,841 / actual 13,187,235,840; restored and
   passed. No model/GPU. Evidence commit recorded below.
 
-- [ ] **T0.3c — Expose exact read-only ExpertStore capacity planning.** Files:
+- [x] **T0.3c — Expose exact read-only ExpertStore capacity planning.** Files:
   Splash `runtime/model/ExpertStore.hpp/.cpp`, focused capacity-plan test.
   Factor the constructor's existing sizing rules into a no-allocation planner
   that reports fixed/staging/table bytes, exact per-layout pool membership,
@@ -87,8 +87,11 @@ each task. A task is not done because the happy path passes.
   single-buffer cases; compare planned values to constructed store stats where
   the fixture permits. Fail-first corrupt a planned slot count and confirm the
   parity test fails. No L2 behavior or allocation change; this API does not
-  approve any cache profile or reopen the negative memory gate. No model/GPU.
-  Commit.
+  approve any cache profile or reopen the negative memory gate. Merged Splash
+  commit `51bb2c1`. Integrated focused tests passed: capacity planner and
+  `--isolated-geometry-leases`; the latter emitted only the existing missing
+  `host-step.metallib` warning. Agent fail-first at the exact buffer cap failed
+  as expected. No model/GPU.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -101,7 +104,7 @@ each task. A task is not done because the happy path passes.
   the configured maximum. Fail-first: disabling the over-limit check made the
   MoE test fail with `trace limit accepted a bound above the cap`; restoring it
   made the suite pass. Commands and results are in `implementation_notes.md`.
-  The live 1,024-output context capture remains T0.5b. Cherry-picked into the
+  The live 1,024-output context capture remains T0.5b2. Cherry-picked into the
   active Splash branch as `0b994a4` (feature worktree commit `5564343`).
 
 - [x] **T0.5a — Validate trace file completeness.** Files:
@@ -116,10 +119,15 @@ each task. A task is not done because the happy path passes.
   23,760 routes and 1,719,897 slot events. No model/GPU. Main-repo commit
   `d189762a`.
 
-- [ ] **T0.5b — Capture context traces and burns.** Files:
-  Splash `runtime/model/ExpertStore.cpp`, `evidence/t0.5-traces/`. Add the
-  current process PID to the slot trace begin marker. One model process at a
-  time; 128/1,024/4,096/7,168
+- [x] **T0.5b1 — Add process identity to slot trace.** Files:
+  Splash `runtime/model/ExpertStore.cpp` and
+  `dev/tests/engine/expert_store_test.mm`. Slot trace begin records now include
+  `getpid()`; `--prediction-trace` requires positive equal route/slot PIDs.
+  Test: focused `expert-store --prediction-trace` passed; setting slot PID to
+  zero failed with the expected mismatch error. Splash commit `fe1db30`.
+
+- [ ] **T0.5b2 — Capture context traces and burns.** Files:
+  `evidence/t0.5-traces/`. One model process at a time; 128/1,024/4,096/7,168
   prompt contexts, greedy and sampled, ≥1,024 outputs; plus 8,192-prompt +
   1-token max-prefill; plus C0/C1 4,096-token greedy burns. Paired
   slot/MoE/real-predictor/token/cycle traces with explicit per-file limits;
@@ -130,13 +138,14 @@ each task. A task is not done because the happy path passes.
   is still pending the device/memory gates.
   Commit.
 
-- [ ] **T0.5c — Require same-process paired traces.** Files:
+- [x] **T0.5c — Require same-process paired traces.** Files:
   `tools/iq3_trace_validate.rb`, `test/iq3_trace_validate_test.rb`. Add a pair
   validation mode that requires a positive integer `pid` in both begin markers
   and rejects mismatched PIDs, while preserving single-file validation for old
   evidence. Test same-PID success, missing/invalid/mismatched PIDs, malformed
   traces and CLI failure. Fail-first disabling the PID comparison must make the
-  mismatch test fail. Commit.
+  mismatch test fail. Focused suite: 12 runs/114 assertions; full suite at this
+  point: 66 runs/443 assertions. Commit `992c14c8`.
 
 - [x] **T0.6a — Implement isolated two-tier replay tool.** Files:
   `tools/iq3_two_tier_replay.rb`, `test/iq3_two_tier_replay_test.rb`,
@@ -159,7 +168,7 @@ each task. A task is not done because the happy path passes.
   not a real T4 result. Main-repo commit `c3d545ff`.
 
 - [ ] **T0.6c — Replay captured real predictor records.** Files:
-  `tools/iq3_two_tier_replay.rb`, `evidence/t0.6-replay/`. After T0.5b captures
+  `tools/iq3_two_tier_replay.rb`, `evidence/t0.6-replay/`. After T0.5b2 captures
   real `shadow_prediction` events, replay 60/3,400, 60/3,500 and 60/3,584 with
   real T4 records, any held-out 80/70 model, synthetic bound as control and
   oracle bound. Report demand, bytes/output, physical bytes, projected wall at
@@ -199,7 +208,7 @@ each task. A task is not done because the happy path passes.
   commit `57dd0fbe`.
 
 - [ ] **T0.7d — Full-trace group physical-byte gate.** Files:
-  `evidence/t0.7-groups/`. Run the validated cluster and replay tools on T0.5b
+  `evidence/t0.7-groups/`. Run the validated cluster and replay tools on T0.5b2
   context traces; include per-block L1 reservations, grouped L2 hits, speculative
   bytes, retries and layout-sized payloads. Gates: 42 total physical ≤15.24 GB;
   47 ≤13.62 GB; at 1.2× useful demand must be ≤12.70/11.35 GB. Test held-out
@@ -296,6 +305,13 @@ each task. A task is not done because the happy path passes.
   128 IDs, identical text/IDs, one process, no swap growth, footprint ≤17.5 GiB.
   Gate, not acceptance. Commit.
 
+- [x] **T1.9a — Implement native-status rolling-window auditor.** Files:
+  `tools/iq3_status_window_audit.rb`, `test/iq3_status_window_audit_test.rb`.
+  Accept only complete native `/status` snapshots from one request at exact
+  128-token boundaries; compute 256-token windows with 50% overlap and enforce
+  run/window stability. Tests: 8 runs/60 assertions; fail-first disabling each
+  stability predicate was detected. Commit `d2f1444d`.
+
 - [ ] **T1.9 — 1,024-token C0/C1 greedy + sampled.** Files:
   `evidence/t1.9-1024/`. 128/1,024 contexts, ≥1,024 outputs, native status,
   rolling 256-token windows (50% overlap), exactness reference, footprint/swap.
@@ -377,15 +393,16 @@ each task. A task is not done because the happy path passes.
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
-| T0.3c | in progress | — | exact no-allocation capacity planner |
+| T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
-| T0.5b | pending | — | live context traces + 4,096 burns |
-| T0.5c | pending | — | strict same-process slot/route pair validation |
+| T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |
+| T0.5b2 | pending | — | live context traces + 4,096 burns |
+| T0.5c | done | 992c14c8 | strict same-process slot/route pair validation; 12/114 |
 | T0.6a | done | 6be47f09 | isolated two-tier replay; synthetic mode labeled |
 | T0.7a | done | abb9a85c | grouping tool; 128-token screen is exploratory only |
 | T0.6b | done | c3d545ff | actual prediction parser/join; no real trace captured |
-| T0.6c | pending | — | replay real predictor records from T0.5b |
+| T0.6c | pending | — | replay real predictor records from T0.5b2 |
 | T0.7b | done | 6767ce60 | grouped source replay; short screen exceeds byte targets |
 | T0.7c | done | 57dd0fbe | tiered grouped-source replay; short screen exploratory |
 | T0.7d | pending | — | full context traces and physical-byte gate |
@@ -399,6 +416,7 @@ each task. A task is not done because the happy path passes.
 | T1.6 | pending | — | causal/speculative overlap |
 | T1.7 | pending | — | counters |
 | T1.8 | pending | — | 60/3,500 screen |
+| T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9 | pending | — | 1,024 |
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |

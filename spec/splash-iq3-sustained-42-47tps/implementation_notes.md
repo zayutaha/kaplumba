@@ -442,16 +442,42 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   exact row contexts and expert-set parity but cannot prove those files came
   from the same process.
 - R8 now requires the slot and route trace begin markers to carry the same
-  positive PID. T0.5b will emit the slot PID; new T0.5c adds strict pair
-  validation. Existing single-file validation remains compatible with older
-  captures. No live capture was changed or model loaded.
+  positive PID. T0.5b1 emits the slot PID in Splash commit `fe1db30`; the
+  synthetic `--prediction-trace` test passed, and PID-zero sabotage failed with
+  the expected mismatch error. T0.5c pair validation is Kaplumba commit
+  `992c14c8`; it requires positive matching PIDs while preserving legacy
+  single-file validation. Its focused suite passed 12 runs/114 assertions; the
+  mismatch-comparison sabotage failed as expected. The existing old capture is
+  still not pair-valid because it predates the slot PID. No live capture or
+  model load was performed.
 
-## 2026-11-02 — T0.3c exact capacity API in progress
+## 2026-11-02 — T0.3c exact capacity API completed
 
-- A separate Splash worktree is extracting the constructor's current arena
-  sizing rules into a pure `ExpertStore::planCapacity` API. Intended output:
-  fixed/staging/table bytes, per-pool block membership, slots, exact aligned
-  arena bytes and device-buffer splits. The constructor will consume the same
-  plan so its reported projection matches allocation.
+- Splash commit `51bb2c1` adds pure `ExpertStore::planCapacity` and makes the
+  constructor consume the same sizing helper. It reports fixed/staging/table
+  bytes, per-pool block membership, layouts/formats, slots, exact aligned arena
+  bytes and buffer-cap splits.
 - This is read-only planning: no cache allocation, L2 behavior, memory-plan
   changes or profile approval. The T0.3b negative memory gate remains in force.
+- Integrated commands:
+  `make BUILD=/private/tmp/splash-integrated-shared-prefill-build /private/tmp/splash-integrated-shared-prefill-build/engine-tests/expert-store-capacity-plan`
+  followed by the resulting binary — PASS; and the same build/run for
+  `engine-tests/expert-store ... --isolated-geometry-leases` — PASS. Existing
+  warning: the optional `host-step.metallib` is absent. Fail-first at the exact
+  Metal buffer cap failed the expected boundary test in the agent worktree;
+  restored tests passed. No model/GPU.
+
+## 2026-11-02 — T1.9a native status window auditor
+
+- Kaplumba commit `d2f1444d` adds `tools/iq3_status_window_audit.rb`. It accepts
+  only complete `native_status` snapshots for one request, with zero baseline
+  and exact 128-token boundaries; it computes rolling 256-token windows at
+  50% overlap without interpolation, plus full-run rate and stability ratios.
+- Focused suite: 8 runs/60 assertions. Fail-first disabling the two stability
+  predicates caused their tests to fail; restored tests passed. No model/GPU.
+- This analyzes captured native status; it does not create measurements or
+  replace the live `/status` source.
+- After merging the paired-trace validator and status auditor, the full spec
+  Ruby suite passed **74 runs/503 assertions**. The legacy paired capture is
+  intentionally rejected by `--same-process` because its slot begin marker has
+  no PID; the new Splash writer is ready for future captures.
