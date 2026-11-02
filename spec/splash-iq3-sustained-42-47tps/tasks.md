@@ -440,12 +440,20 @@ each task. A task is not done because the happy path passes.
   a real served generation after a completed prompt returns correct text. Splash
   commit `28a7754`.
 
-- [ ] **T1.4d — Post-prefill L2 growth.** Files: Splash `RuntimeArenas.hpp`,
+- [ ] **T1.4d — Post-prefill L2 growth (input profile now fixed).** Files: Splash `RuntimeArenas.hpp`,
   `MemoryGovernor.cpp`, `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on
   T1.4a/T1.4b/T1.4c and a revised passing T0.3 memory gate. Release prefill
   scratch, then grow only to a measured profile that stays under all caps. The
   current exact-size projections fail; do not grow L2 until the memory gate is
-  reopened. Test phase refusal, async lifetime and max-context footprint/swap.
+  reopened. T1.5 resolved the gap as not closeable by release, so the candidate
+  is now the largest capacity the solver admits: **L2 = 1,869 slots** (exact
+  arena 9,971,449,856 B), projected decode footprint 18.592 GB and max-context
+  18.792 GB, i.e. 1.16 MB under the OS cap and 158.1 MB under the decode cap.
+  One more slot (1,870) projects 1,430,408 B over the OS cap. This margin is a
+  projection, not a measurement: T1.4d must not allocate it until a live
+  max-context `phys_footprint` run confirms it, and the replay at 1,869 slots
+  (`evidence/t0.3-memory/profile-sweep-l2-1869.json`) is a synthetic-predictor
+  screen, not a throughput result. Test phase refusal, async lifetime and max-context footprint/swap.
   Commit.
 
 - [x] **T1.5 — Release/reuse measured physical allocations (resolved: gap not closeable).** Files:
@@ -746,7 +754,7 @@ each task. A task is not done because the happy path passes.
 | T1.2 | done | — | source audit: kernel addresses the arena via the per-block slot table; no fixed partition |
 | T1.2a | done | MOE_SLOT_MAP | 5/5: map places payloads, identity reproduces layout, swap differs |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
-| T1.4d | blocked | — | L2 growth waits for passing memory gate |
+| T1.4d | blocked | — | candidate L2=1,869 (1.16 MB projected slack); needs live footprint before allocation |
 | T1.5 | done | — | T1.4b release modelled: profiles still 1.23/1.44/1.61 GB over OS cap; fallback = smaller profile |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |

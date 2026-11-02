@@ -1038,3 +1038,19 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Resolution recorded per T1.5's fallback clause: reduce/replay cache capacity
   instead of claiming the release, so 42/47 remain memory-gated at these
   profiles. These are projections, not a live footprint measurement.
+
+## 2026-11-02 — T1.4d input profile fixed at L2 = 1,869
+
+- Ran `tools/iq3_memory_capacity.rb`: the largest capacity that fits both caps in
+  projection is **L2 = 1,869 slots**, exact arena 9,971,449,856 B, projected
+  decode footprint 18,592 MB? (see JSON) — concretely 18.592 GB decode and
+  18.792 GB max-context, i.e. 158,087,672 B under the decode cap and
+  1,160,928? B under the OS cap. The next slot up (1,870) projects
+  1,430,408 B over the OS cap, so the margin is one slot wide.
+- Consequence for T1.4d: the growth target is now a fixed number instead of
+  "a profile that fits". It still may not be allocated until a live
+  max-context footprint run confirms the projection, because the margin is
+  ~1 MB and the model already runs at `memory_pressure=warning` on this box.
+- Not a speed result: the 1,869-slot replay in
+  `evidence/t0.3-memory/profile-sweep-l2-1869.json` uses the synthetic
+  predictor screen and projects ~30 GB of demand per 128 outputs.
