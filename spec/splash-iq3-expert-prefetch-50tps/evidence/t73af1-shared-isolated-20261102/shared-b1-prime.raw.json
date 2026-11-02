@@ -1,0 +1,18 @@
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{"reasoning_content":"We"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[{"index":0,"delta":{},"finish_reason":"length"}],"timings":{"prompt_n":83,"prompt_ms":9043.023,"prompt_per_second":9.178346665711235,"predicted_n":1,"predicted_ms":0.009,"predicted_per_second":0.0,"cache_n":0}}
+
+data: {"id":"chatcmpl-e85e85cd5e3f2dc17e90fbebf81bf6f7","object":"chat.completion.chunk","created":1793580136,"model":"ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S","choices":[],"usage":{"prompt_tokens":83,"completion_tokens":1,"total_tokens":84,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":1}},"metrics":{"prefill":{"tokens":83},"decode":{"tokens":0},"request_latency":{"start_to_first_token_ms":9043.023,"first_token_to_done_ms":0.009,"wall_ms":9043.755,"ttft_ms":9043.746,"queue_to_start_ms":0.7229999999999563},"cache":{"status":"miss","matched_tokens":0,"deduplicated_tokens":0,"lane":0}}}
+
+data: [DONE]
+
