@@ -267,6 +267,10 @@ GB = 46.17 tok/s at 5 GB/s and is not a 47 substitute.
   -l`, `vm.swapusage`, disk0/physical-I/O counter, device temperature, cold and
   warm runs. No synchronous device sampling inside the scored request.
   Rolling 256-token windows with 50% overlap, plus the 4,096 burn.
+- Acceptance tooling: `tools/iq3_acceptance_matrix.rb` consumes status-capture
+  and window-audit receipts, validates the required context/mode cells and
+  repeat counts, and reports floor/target results without replacing native
+  `/status` measurements.
 - The 128-token screen is a gate only. Acceptance is ≥1,024 tokens, with all
   cells and both burns meeting the 42 floor.
 
@@ -427,6 +431,8 @@ Kaplumba spec/evidence:
   poll only the status endpoint, write token/wall counter snapshots with request
   identity, and reject missed boundaries rather than filling them from SSE or
   interpolation. Live capture remains pending the hardware/memory gates.
+- T1.9c acceptance-matrix receipt auditor: join per-run native status/window
+  reports across the required cells and repeats; missing evidence fails closed.
 - T1.8 live 128-token screen at 60/3,500 vs 9,200 MiB control; exactness and
   footprint; native status. Gate, not acceptance.
 - T1.9 1,024-token C0/C1, greedy + sampled, rolling windows; 42 floor.
@@ -468,14 +474,14 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 |---|---|
 | Review/consistency | T0.0 |
 | R1 identity | T0.1, T0.2, T0.5c, T3.1 |
-| R2 sustained measurement | T0.5b2, T1.9a–T1.9b, T1.9, T1.10, T1.11, T2.5 |
+| R2 sustained measurement | T0.5b2, T1.9a–T1.9c, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1a–T1.3, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4d, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1a–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
-| R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
+| R9 acceptance matrix | T1.9c, T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
 
 ## 10. Risks and fallbacks

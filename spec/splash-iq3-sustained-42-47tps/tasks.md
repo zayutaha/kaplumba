@@ -372,6 +372,16 @@ each task. A task is not done because the happy path passes.
   boundary sabotage made the test fail with “expected explicit skip error,
   received timeout”; restoring the guard passed. Commit `17ab294f`. No model/GPU.
 
+- [ ] **T1.9c — Add acceptance-matrix receipt auditor.** Files:
+  `tools/iq3_acceptance_matrix.rb`, `test/iq3_acceptance_matrix_test.rb`,
+  `implementation_notes.acceptance-matrix.md`. Combine native status-capture
+  and rolling-window receipts across the eight C cells and three repeats;
+  check per-run floor, cell median, window stability, prompt/generation totals,
+  and required exactness/memory/swap evidence fields. Never infer missing
+  measurements or let synthetic receipts pass. Test malformed/incomplete
+  receipts, duplicate/missing cells, wrong context/mode, 42/47 boundary cases,
+  and fail-first disabling each gate. No model/GPU. Commit.
+
 - [ ] **T1.9 — 1,024-token C0/C1 greedy + sampled.** Files:
   `evidence/t1.9-1024/`. 128/1,024 contexts, ≥1,024 outputs, native status,
   rolling 256-token windows (50% overlap), exactness reference, footprint/swap.
@@ -482,6 +492,7 @@ each task. A task is not done because the happy path passes.
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |
+| T1.9c | pending | — | acceptance-matrix receipt auditor |
 | T1.9 | pending | — | 1,024 |
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |
