@@ -750,3 +750,13 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   canceled/late retries, legacy fairness, non-prefix admission and counter
   wrap. ASan caught a deadline reference invalidated by queue mutation; code
   now copies the deadline before waiting. No model/GPU used.
+
+## 2026-11-02 — T1.6c1b caller-assistance follow-up
+
+- Read-only review of the first T1.6c2 caller found `KvHistoryStream` relies on
+  legacy `SsdReaders::finish()` to execute queued work on the host caller in
+  addition to pool threads. The scheduled `finish()` currently only waits, so
+  it loses one worker and fails the existing 9-read cancellation gate. Add a
+  scheduler-owned caller-assist path that still consumes the shared byte
+  budget and priority/deadline admission. Also distinguish intentionally
+  canceled queued reads from failed/unreadable pages in `KvHistoryStream::end()`.

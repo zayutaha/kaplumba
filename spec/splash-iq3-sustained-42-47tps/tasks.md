@@ -449,6 +449,15 @@ each task. A task is not done because the happy path passes.
   `755f3f8114c8d83bd4348d7cf60c9cb1b70614fb` was cherry-picked into the
   integrated Splash branch as `f8bde01`. CPU-only, no model/GPU.
 
+- [ ] **T1.6c1b — Preserve caller-assisted scheduled finish.** Files:
+  Splash `runtime/model/SsdReaders.hpp/.cpp` and focused scheduler/KV-history
+  tests. Scheduled `finish()` must let its caller help execute eligible work
+  through the same priority, deadline and shared byte-budget admission path;
+  do not bypass the scheduler. Preserve the existing KV-history behavior where
+  the host caller joins the pool readers. Test caller-assisted dispatch, byte
+  accounting, cancellation, fairness and the existing 9-read gate; sabotage
+  admission/budget checks and require a diagnostic failure. No model/GPU.
+
 - [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
   `runtime/model/ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
   `KvBlockCache.cpp`, `KvHistoryStream.cpp`, `KvPageTier.hpp`, `Runtime.cpp`,
@@ -464,8 +473,8 @@ each task. A task is not done because the happy path passes.
   reserve. Include page-tier restores. Test each
   caller's byte mapping, global cap across
   mixed readers, deadline accounting, demand priority, cancellation/lifetime,
-  output neutrality and causality; sabotage each mapping/priority check. No
-  model/GPU. Commit.
+  output neutrality and causality; sabotage each mapping/priority check. Depends
+  on T1.6c1b. No model/GPU. Commit.
 
 - [x] **T1.7a — Add truthful status schema and validity flags.** Files:
   Splash `Status.cpp`, `ExpertStoreStats.hpp`, protocol/server schema, goldens
@@ -640,6 +649,7 @@ each task. A task is not done because the happy path passes.
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
+| T1.6c1b | pending | — | scheduled finish caller assistance through shared admission |
 | T1.6c2 | pending | — | wire every SSD reader caller |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |
