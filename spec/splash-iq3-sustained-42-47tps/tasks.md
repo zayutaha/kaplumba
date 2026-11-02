@@ -463,9 +463,9 @@ each task. A task is not done because the happy path passes.
   admission/budget checks and require a diagnostic failure. No model/GPU.
 
 - [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
-  `runtime/model/ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
+  `runtime/model/SsdReadRequests.hpp`, `ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
   `KvBlockCache.cpp`, `KvHistoryStream.cpp`, `KvPageTier.hpp`, `Runtime.cpp`,
-  `runtime/engine/RuntimeResources.mm` and focused tests.
+  `runtime/engine/RuntimeResources.mm`, `dev/native.mk`, and focused tests.
   Submit exact per-task extent sizes and deadlines from every caller so the
   shared cap accounts for expert, KV and state reads. Preserve causal
   later-layer demand while earlier layers compute; label next-cycle predictions
@@ -478,7 +478,9 @@ each task. A task is not done because the happy path passes.
   caller's byte mapping, global cap across
   mixed readers, deadline accounting, demand priority, cancellation/lifetime,
   output neutrality and causality; sabotage each mapping/priority check. Depends
-  on T1.6c1b. No model/GPU. Commit.
+  on T1.6c1b. No model/GPU. The shared request helper and its tests are
+  integrated as `ede7fa6`; remaining caller mappings and finite budget setup
+  are still pending.
 
 - [x] **T1.7a — Add truthful status schema and validity flags.** Files:
   Splash `Status.cpp`, `ExpertStoreStats.hpp`, protocol/server schema, goldens
@@ -654,7 +656,7 @@ each task. A task is not done because the happy path passes.
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
 | T1.6c1b | pending | — | scheduled finish caller assistance through shared admission |
-| T1.6c2 | pending | — | wire every SSD reader caller |
+| T1.6c2 | pending | ede7fa6 | request helper merged; caller mappings/budget setup pending |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |
 | T1.8 | pending | — | 60/3,500 screen |

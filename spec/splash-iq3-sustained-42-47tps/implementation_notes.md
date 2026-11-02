@@ -767,3 +767,20 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   scheduler-owned caller-assist path that still consumes the shared byte
   budget and priority/deadline admission. Also distinguish intentionally
   canceled queued reads from failed/unreadable pages in `KvHistoryStream::end()`.
+
+## 2026-11-02 — T1.6c2 request helper foundation
+
+- `SsdReadRequests.hpp` and its CPU test are integrated in Splash commit
+  `ede7fa6` (source commit `44d2cda`). The helper creates exact-byte scheduled
+  tasks with initial 30 s demand / 100 ms speculative deadlines, saturates
+  deadline arithmetic, and checks per-index scheduled completion. Focused
+  command `make -f Makefile test-ssd-read-requests
+  BUILD=/private/tmp/splash-read-pipeline-c2-build` passes; 3 cases cover
+  byte/priority/deadline preservation, empty batches, zero-size/invalid priority
+  and deadline overflow. Fail-first demand-timeout sabotage failed with
+  `demand deadline differs from the service timeout`. These are tunable
+  implementation defaults, not performance claims.
+- `KvHistoryStream.cpp` is being migrated in the c2 worktree. Its normal
+  INT8/BF16 and lifecycle checks pass; the existing 9-reader-plus-caller gate
+  exposed the scheduled `finish()` worker regression. That file remains
+  uncommitted until T1.6c1b restores caller assistance. No model/GPU.
