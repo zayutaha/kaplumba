@@ -38,6 +38,20 @@ The finite-service replay joins 6,026 source-not-ready demand events to 17,508 u
 
 The replay shows that even decode-start release needs substantially more than the separately observed ~2.7 GB/s whole-device rate to meet these deadlines. The 12.570 GB are native read extents, not measured physical-device bytes. The replay fixes the observed miss set, assumes future-aware releases, and does not simulate evictions caused by new prefetches; treat it as a diagnostic bound, not a causal online policy or proof of impossibility.
 
+## Replacement-only cache bound
+
+The complete event order also supports an optimistic Belady replacement replay. At the actual 86 slots per pool, observed ARC incurred a 13.261 GB arena-byte miss proxy; full-trace Belady reduces this to 6.848 GB, and free-perfect-warmup Belady to 5.613 GB (57.7% below ARC). This proxy is not native source bytes. The uniform capacity sensitivity is:
+
+| Slots per pool | Expert arena bytes | Free-perfect-warmup Belady proxy | Reduction versus observed ARC proxy |
+|---:|---:|---:|---:|
+| 86 | 8.670 GB | 5.613 GB | 57.7% |
+| 100 | 10.081 GB | 4.037 GB | 69.6% |
+| 128 | 12.904 GB | 1.739 GB | 86.9% |
+| 160 | 16.130 GB | 0.512 GB | 96.1% |
+| 192 | 19.355 GB | 0.065 GB | 99.5% |
+
+Thus even perfect replacement and free warmup at current capacity leave a large proxy miss rate. A 128-slot layout approaches the ~80% source-traffic reduction suggested by separate whole-device measurements, but requires 12.904 GB for the expert arena alone. It has not been loaded or measured live; the process guard, KV/state, draft model and remaining runtime footprint may prevent it. The machine-readable run is `belady-capacity.json`; all percentages compare arena-byte proxies from this trace and must not be read as actual SSD savings or throughput.
+
 ## Correctly clocked trace-off decode
 
 After the diagnostic capture, the model was restarted with all trace variables unset and the identical prompt/seed/configuration. Three consecutive same-process 128-output requests produced identical 712-byte reasoning strings (SHA-256 `d2bd92e165fadb8b75da36ef3245e4d343e4e8119868d135be2fddc98f502487`). Native `/status` counters, excluding TTFT, reported:
@@ -64,6 +78,9 @@ ruby spec/splash-iq3-expert-prefetch-50tps/tools/iq3_service_deadline_replay.rb 
   --trace "$D/slots.jsonl.gz" --request 1 --tokens 32 --target-tps 50 \
   --release decode_start --readers 32 --rates 15000000000,30000000000,50000000000 \
   --staging-mib 128,512,1024
+ruby spec/splash-iq3-expert-prefetch-50tps/tools/iq3_belady_cache_bound.rb \
+  --trace "$D/slots.jsonl.gz" --request 1 --phase decode \
+  --capacities 86,100,128,160,192
 ```
 
 Focused checks pass: `iq3_cold_byte_transfer_test.rb` (6 runs / 31 assertions) and `iq3_service_deadline_replay_test.rb` (10 runs / 24 assertions). Replaying both analyses from the compressed slot trace reproduced the archived JSON metrics. No runtime code or prefetch policy changed.
