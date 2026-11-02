@@ -47,7 +47,9 @@ each task. A task is not done because the happy path passes.
   model/GPU. Integrated tool/test commit `68f77217`. Focused tests pass: 4 runs,
   58 assertions; ASan/UBSan passed in the agent worktree. Updated the old
   byte-identical-copy assertion to verify the parent receipt remains and the
-  hardened harness compiles. No SSD/model/GPU. Commit.
+  hardened harness compiles. Integration follow-up `a05ffb95` gives the new
+  tests unique constants; the combined suite passes 149 runs/915 assertions.
+  No SSD/model/GPU. Commit.
 
 - [ ] **T0.2b — External SSD extent gate.** Files:
   `tools/iq3_extent_bandwidth.c`, `evidence/t0.2-device/`. Attach and identify
@@ -560,7 +562,7 @@ each task. A task is not done because the happy path passes.
 |---|---|---|---|
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
-| T0.2a | done | 68f77217 | extent CLI/hashing/tempfile tests; 4 runs/58 assertions |
+| T0.2a | done | 68f77217, a05ffb95 | extent tests 4/58; combined suite 149/915 |
 | T0.2b | pending | — | device gate; SSD not attached |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |

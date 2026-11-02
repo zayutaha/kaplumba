@@ -668,6 +668,10 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `replay_tools_test.rb` source-hash assertion was changed because the hardened
   benchmark intentionally differs from the archived parent source. The parent
   receipt is still required and the new harness compiles with `-Werror`.
+- The first combined Ruby suite run found a test-load collision because the new
+  file reused the global constants `SPEC_DIR`/`TOOL`; it accidentally compiled
+  `iq3_layout_bytes.rb` as C. Follow-up Kaplumba commit `a05ffb95` gives the
+  test unique constant names. Full suite then passed: 149 runs/915 assertions.
 - No external SSD, model or GPU used. T0.2b remains pending until the actual
   drive is attached and measured.
 
