@@ -518,3 +518,6 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   boundaries and does no interpolation/SSE timing. Focused suite: 16 runs/57
   assertions. Boundary-guard sabotage made the test reject the missing explicit
   skip error (it timed out instead); restored guard passed. No model/GPU.
+- After merging the collector and the strict group-gate follow-up, the combined
+  spec Ruby suite passed **107 runs/623 assertions**. The only output was the
+  existing duplicate `SPEC_DIR` constant warning.
