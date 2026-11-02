@@ -454,7 +454,28 @@ each task. A task is not done because the happy path passes.
   max-context `phys_footprint` run confirms it, and the replay at 1,869 slots
   (`evidence/t0.3-memory/profile-sweep-l2-1869.json`) is a synthetic-predictor
   screen, not a throughput result. Test phase refusal, async lifetime and max-context footprint/swap.
-  Commit.
+  **Implemented (Splash `9f6fb17`, `86118ad`):** `ExpertStore::grow()` rebuilds
+  every arena at a raised budget while the store is released, re-points each
+  bound block's projections, slot table and slot count at the new slots, and
+  refuses a growth while a command may still hold them; a growth an admission
+  refuses leaves the store released at its old capacity, which `restore()`
+  takes back. `RuntimeContext::expertDecodeBytes` and
+  `expertGrowthAdmission` carry the budget and its admission, and the command
+  that completes a prompt grows the arena after
+  `releaseSharedPrefillArena`, falling back to the load-time capacity when the
+  driver refuses. `RuntimeResources::decodeExpertBudgetBytes()` sets the target:
+  load-time capacity + the shared prefill scratch a completed prompt gives back
+  + (`kDecodePhaseBudgetBytes` - the startup budget).
+  Tests: `streamedGrow` in `expert_store_test` over four shapes (16->32,
+  256->512, 512->1024, 256->512 slots) covers growth while live (refused), a
+  refused admission (store stays released at the old capacity), a growth to the
+  capacity already planned (false), the grown slot count against
+  `planCapacity`, the bound block's slots, and output bitwise the resident
+  experts'. Fail-first: skipping the re-bind fails "grown store holds 32 slots
+  (32 planned) ... bound block 16 FAIL". `runtime-resources` and `expert-store`
+  pass.
+  Remaining acceptance: a live max-context `phys_footprint` and swap run at the
+  grown capacity (T2.3).
 
 - [x] **T1.5 — Release/reuse measured physical allocations (resolved: gap not closeable).** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
@@ -754,7 +775,7 @@ each task. A task is not done because the happy path passes.
 | T1.2 | done | — | source audit: kernel addresses the arena via the per-block slot table; no fixed partition |
 | T1.2a | done | MOE_SLOT_MAP | 5/5: map places payloads, identity reproduces layout, swap differs |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
-| T1.4d | blocked | — | candidate L2=1,869 (1.16 MB projected slack); needs live footprint before allocation |
+| T1.4d | in progress | 86118ad | store grow + runtime phase wiring; live max-context footprint pending |
 | T1.5 | done | 94cbd781 | T1.4b release modelled: profiles still 1.23/1.44/1.61 GB over OS cap; fallback = smaller profile |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |

@@ -1054,3 +1054,40 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Not a speed result: the 1,869-slot replay in
   `evidence/t0.3-memory/profile-sweep-l2-1869.json` uses the synthetic
   predictor screen and projects ~30 GB of demand per 128 outputs.
+
+
+## 2026-11-02 - T1.4d store-side arena growth and its runtime wiring
+
+- Splash `9f6fb17` adds `ExpertStore::grow(memoryBytes, admit)` and
+  `capacityBytes()`. `grow` requires `released()` (nothing in flight), plans the
+  new capacity with `capacityPlanOf` at the same per-buffer cap the store
+  loaded with, allocates the arenas and the staging inside the admission, then
+  installs them: per-size regions, load params, load groups, recyclers, owner
+  and populated arrays, `places`/`taken`, `arenaTotal`, the counters and the
+  pool report. Bound blocks are re-pointed through the extracted
+  `Impl::bindBlock` (the body `bind` used to inline), because their
+  `QuantizedSegment` views pointed into the released arena.
+- `grow` returns false when the budget is not larger, so a caller may ask on
+  every phase transition. A refused admission throws
+  `metal::MetalAllocationError` and leaves the store `released` at its old
+  capacity, which `restore()` takes back; that is the documented fallback.
+- Splash `86118ad` wires it: `RuntimeContext` carries `expertDecodeBytes` and
+  `expertGrowthAdmission`, `Runtime::Impl::growExpertArena()` runs after
+  `releaseSharedPrefillArena` on the command that completes a prompt, and
+  `RuntimeResources::decodeExpertBudgetBytes()` computes the target as
+  `store->capacityBytes() + breakdown.sharedPrefillBytes +
+  (kDecodePhaseBudgetBytes - breakdown.hardBudgetBytes)` (zero for a model
+  whose experts do not stream).
+- Test evidence: `streamedGrow` passed on the 16/256/512-expert and 256-expert
+  mixed shapes (16->32, 256->512, 512->1024, 256->512 slots), grown arena bytes
+  and planned slot counts matched `planCapacity`, and chunk/decode outputs were
+  bitwise the resident experts'. Sabotage (skip the re-bind) failed with
+  "grown store holds 32 slots (32 planned) and 28311552 arena bytes, bound
+  block 16 FAIL"; restored suite passed.
+- `runtime-resources` passes with the context fields wired and no budget set
+  (the no-op path). The phase-plan validation (`validatePhaseMemoryPlan`) is
+  still validation-only: the growth target is the formula above, and the
+  driver's refusal plus `restore()` is the runtime guard.
+- Not yet measured: live `phys_footprint` and swap at max context with the
+  grown arena. That is T2.3, and it is what decides whether the 1,869-slot
+  profile is admitted in a served run.
