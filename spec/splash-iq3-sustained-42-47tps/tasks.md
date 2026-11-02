@@ -337,7 +337,7 @@ each task. A task is not done because the happy path passes.
   run/window stability. Tests: 8 runs/60 assertions; fail-first disabling each
   stability predicate was detected. Commit `d2f1444d`.
 
-- [ ] **T1.9b — Capture native `/status` snapshots for window analysis.** Files:
+- [x] **T1.9b — Capture native `/status` snapshots for window analysis.** Files:
   new `tools/iq3_status_capture.rb` and focused test. Poll only the native
   `/status` endpoint and stream request ID, generated-token count, cumulative
   decode wall and monotonic sample time; never derive timing from SSE. Preserve
@@ -346,7 +346,9 @@ each task. A task is not done because the happy path passes.
   request changes, counter resets, duplicate counts and clean stop. No model
   run; use a local HTTP fixture. If the endpoint cannot expose the required
   counters during decode, record that exact API gap rather than fabricating
-  samples. Commit.
+  samples. Syntax and focused suite passed (16 runs/57 assertions). Missed-
+  boundary sabotage made the test fail with “expected explicit skip error,
+  received timeout”; restoring the guard passed. Commit `17ab294f`. No model/GPU.
 
 - [ ] **T1.9 — 1,024-token C0/C1 greedy + sampled.** Files:
   `evidence/t1.9-1024/`. 128/1,024 contexts, ≥1,024 outputs, native status,
@@ -455,7 +457,7 @@ each task. A task is not done because the happy path passes.
 | T1.7 | pending | — | counters |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
-| T1.9b | pending | — | native status snapshot collector |
+| T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |
 | T1.9 | pending | — | 1,024 |
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |

@@ -415,9 +415,10 @@ Kaplumba spec/evidence:
 - T1.9a native `/status` rolling-window auditor (completed in commit
   `d2f1444d`): requires complete same-request snapshots at exact 128-token
   boundaries; computes 256-token windows at 50% overlap without interpolation.
-- T1.9b native `/status` snapshot collector: poll only the status endpoint,
-  write token/wall counter snapshots with request identity, and report missed
-  boundaries rather than filling them from SSE or interpolation.
+- T1.9b native `/status` snapshot collector (completed in commit `17ab294f`):
+  poll only the status endpoint, write token/wall counter snapshots with request
+  identity, and reject missed boundaries rather than filling them from SSE or
+  interpolation. Live capture remains pending the hardware/memory gates.
 - T1.8 live 128-token screen at 60/3,500 vs 9,200 MiB control; exactness and
   footprint; native status. Gate, not acceptance.
 - T1.9 1,024-token C0/C1, greedy + sampled, rolling windows; 42 floor.

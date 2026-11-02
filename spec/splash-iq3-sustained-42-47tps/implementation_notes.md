@@ -506,3 +506,15 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   L2 sizes 3,400/3,500/3,584 and requires exactly 48 blocks with 60 L1 slots
   each. Focused suite: 17 runs/63 assertions. Disabling either new guard made
   its test fail. T0.7d2 still needs complete held-out context evidence.
+
+## 2026-11-02 — T1.9b native status capture
+
+- Kaplumba commit `17ab294f` adds `tools/iq3_status_capture.rb` and a local HTTP
+  fixture test. Splash `/status` exposes lifetime cumulative decode counters
+  plus active request IDs. The collector uses `decode_output_tokens` and
+  `decode_wall_ms` deltas as the clock; active request ID is attribution only
+  because `generated_tokens` may include the prefill first token.
+- It writes only exact observed 128-token boundaries, rejects missed
+  boundaries and does no interpolation/SSE timing. Focused suite: 16 runs/57
+  assertions. Boundary-guard sabotage made the test reject the missing explicit
+  skip error (it timed out instead); restored guard passed. No model/GPU.
