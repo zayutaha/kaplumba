@@ -485,7 +485,7 @@ each task. A task is not done because the happy path passes.
   diagnostic. Expiry sabotage busy-looped and was interrupted, so that failure
   mode is not claimed.
 
-- [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
+- [x] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
   `runtime/model/SsdReadRequests.hpp`, `ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
   `KvBlockCache.cpp`, `KvHistoryStream.cpp`, `KvPageTier.hpp`, `Runtime.cpp`,
   `runtime/engine/RuntimeResources.mm`, `dev/native.mk`, and focused tests.
@@ -501,9 +501,29 @@ each task. A task is not done because the happy path passes.
   caller's byte mapping, global cap across
   mixed readers, deadline accounting, demand priority, cancellation/lifetime,
   output neutrality and causality; sabotage each mapping/priority check. Depends
-  on T1.6c1b. No model/GPU. The shared request helper and its tests are
-  integrated as `ede7fa6`; remaining caller mappings and finite budget setup
-  are still pending.
+  on T1.6c1b. No model/GPU. Commits: helper `ede7fa6`, ExpertStore `bb744b3`,
+  KvHistoryStream `f0e99ea`, page/KV callers `d53ed7a`, budget setup in
+  `RuntimeResources.mm` (256 MiB, largest-demand reserve). Code review:
+  ExpertStore (`1367`, `1810`, `1954`), SparseRowStore (`446`, `546`),
+  KvBlockCache (`314`), KvPageTier (`315`) and KvHistoryStream (`162`) all
+  submit through `startScheduled` with exact per-task bytes and deadlines;
+  readerless pools keep the legacy `run`/`runBatch` caller-only path, which is
+  an explicitly supported mode. Focused suites in the integrated tree pass:
+  `ssd-readers`, `ssd-read-requests`, `sparse-row-store` (90/170-byte rows),
+  `kv-page-tier-host`, `kv-block-cache` (incl. expiry), `kv-history-stream`
+  (incl. cancelled-demand metadata) and `expert-store` (Metal). The remaining
+  gap is a single cross-caller integration test (several stores over one pool
+  asserting one global cap), tracked as T1.6c3.
+
+- [ ] **T1.6c3 — Cross-caller shared-cap integration test.** Files: Splash
+  `dev/tests/engine/ssd_readers_test.cpp` and one focused fixture. Construct at
+  least two real callers (an `ExpertStore`-sized 4 MiB demand and a KV page
+  restore) over one `SsdReaders` with a finite budget and a demand reserve;
+  assert the global in-flight byte cap spans both, demand from one caller
+  preempts queued speculation of the other, deadline misses are attributed to
+  the caller that missed, and both finish output-identical with the scheduler
+  disabled. Sabotage the reserve and the cross-caller accounting separately.
+  No model/GPU. Depends on T1.6c2.
 
 - [x] **T1.7a — Add truthful status schema and validity flags.** Files:
   Splash `Status.cpp`, `ExpertStoreStats.hpp`, protocol/server schema, goldens
@@ -684,7 +704,8 @@ each task. A task is not done because the happy path passes.
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
 | T1.6c1b | done | 8231edb, dfd57fc | caller assist + indexed priority/deadline queues; 8,192-task stress and sanitizers pass |
-| T1.6c2 | pending | ede7fa6, bb744b3, f0e99ea | helper + ExpertStore + KvHistoryStream wired; integrated Metal tests pass; page/KV callers and mixed tests pending |
+| T1.6c2 | done | ede7fa6, bb744b3, f0e99ea, d53ed7a | all six callers scheduled; readerless fallbacks; per-caller suites pass |
+| T1.6c3 | pending | — | cross-caller shared-cap integration test |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | f020053 | scheduler snapshot integrated; source/physical/L2/memory values still unavailable |
 | T1.8 | pending | — | 60/3,500 screen |

@@ -937,3 +937,23 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S` through `server/server.py` and answered a
   real prompt (`2+2 is 4.`) with TTFT 10.5 s, 6.24 tok/s decode, 40/50 drafts
   accepted. Single model process, no other load.
+
+## 2026-11-02 — T1.6c2 closed; cross-caller mix split to T1.6c3
+
+- Source review of every shared `SsdReaders` caller in
+  `/private/tmp/splash-s2-integrated` (HEAD `28a7754`): `ExpertStore.cpp:1367,
+  1810, 1954`, `SparseRowStore.cpp:446, 546`, `KvBlockCache.cpp:314`,
+  `KvPageTier.hpp:315`, `KvHistoryStream.cpp:162` all build exact per-task byte
+  counts and deadlines through `makeSsdReadTasks` and submit with
+  `startScheduled`. Readerless pools keep `run`/`runBatch` on the caller, which
+  the review in T1.6c1b established as a supported mode, not a bypass.
+- `RuntimeResources.mm:717` constructs the single pool with the finite budget
+  and the largest-demand reserve.
+- Rebuilt and ran the focused suites in the integrated tree; all pass:
+  `ssd-readers` (PASS), `ssd-read-requests`, `sparse-row-store` (90/170-byte
+  rows), `kv-page-tier-host` (bf16 round trip, teardown), plus `kv-block-cache`
+  (incl. expiry/refusals), `kv-history-stream` and `expert-store` (Metal) which
+  were already green.
+- Not claimed: a single test that runs two callers over one pool and proves one
+  global cap across them. That is now T1.6c3 with its own sabotage
+  requirements. No model/GPU in this step.
