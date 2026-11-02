@@ -56,6 +56,73 @@ class IQ3TwoTierReplayTest < Minitest::Test
     path
   end
 
+  def actual_prediction_fixtures(dir, route_cycle_delta: 0, duplicate_prediction: false,
+                                 split_prediction_cycle: false, drop_target_cycle: nil,
+                                 moe_context_cycle_delta: 0, moe_context_request_delta: 0)
+    slot_path = File.join(dir, 'actual-slot.jsonl')
+    moe_path = File.join(dir, 'actual-moe.jsonl')
+    slot_events = []
+    moe_events = []
+    sequence = 0
+    actual_experts = [10, 20, 30, 10]
+
+    actual_experts.each_with_index do |actual, cycle|
+      source_route = 100 + cycle
+      base = 1_000 + cycle * 100
+      position = 50 + cycle
+      contexts = [[1, cycle, 0, position]]
+      slot_events << event(sequence, 'route_begin', route: source_route, request: '1',
+                           block: 0, cycle: cycle, phase: 'decode', rows: 1,
+                           timestamp_ns: base)
+      sequence += 1
+      slot_events << event(sequence, 'route_end', route: source_route, request: '1',
+                           block: 0, cycle: cycle, demand_count: 0,
+                           timestamp_ns: base + 1)
+      sequence += 1
+      pred_contexts = contexts
+      pred_contexts = [[1, cycle, 0, position], [1, cycle + 1, 0, position + 1]] if split_prediction_cycle && cycle.zero?
+      prediction = event(sequence, 'shadow_prediction', source_route: source_route,
+                         producer_block: 0, demand_block: 1, rows: pred_contexts.length,
+                         score_elapsed_ns: 1, verify_rows: [], row_contexts: pred_contexts,
+                         candidates: Array.new(pred_contexts.length) { [10] }, timestamp_ns: base + 10)
+      slot_events << prediction
+      slot_events << Marshal.load(Marshal.dump(prediction)) if duplicate_prediction && cycle.zero?
+      sequence += duplicate_prediction && cycle.zero? ? 2 : 1
+
+      target_cycle = cycle + route_cycle_delta
+      target_contexts = [[1 + moe_context_request_delta, cycle + moe_context_cycle_delta, 0, position]]
+      slot_events << event(sequence, 'route_begin', route: 200 + cycle, request: '1',
+                           block: 1, cycle: target_cycle, phase: 'decode', rows: 1,
+                           timestamp_ns: base + 20)
+      sequence += 1
+      slot_events << event(sequence, 'route_miss', route: 200 + cycle, request: '1',
+                           block: 1, cycle: target_cycle, expert: actual,
+                           timestamp_ns: base + 30)
+      sequence += 1
+      slot_events << event(sequence, 'route_end', route: 200 + cycle, request: '1',
+                           block: 1, cycle: target_cycle, demand_count: 1,
+                           timestamp_ns: base + 31)
+      sequence += 1
+
+      unless drop_target_cycle == cycle
+        moe_events << {
+          'type' => 'routes', 'number' => cycle, 'timestamp_ns' => base + 15,
+          'block' => 1, 'phase' => 'decode', 'rows' => 1, 'experts' => 64,
+          'top_k' => 1, 'shared_slices' => 0, 'verify_rows' => [],
+          'selected' => [actual], 'row_contexts' => target_contexts
+        }
+      end
+    end
+
+    write_trace(slot_path, [{ 'type' => 'begin', 'version' => 1, 'limit_bytes' => 1024 * 1024 }] +
+                            slot_events + [{ 'type' => 'end', 'events' => slot_events.length,
+                                             'dropped' => 0, 'truncated' => false }])
+    write_trace(moe_path, [{ 'type' => 'begin', 'version' => 1, 'limit_bytes' => 1024 * 1024 }] +
+                           moe_events + [{ 'type' => 'end', 'routes' => moe_events.length,
+                                            'dropped' => 0, 'truncated' => false }])
+    [slot_path, moe_path]
+  end
+
   def run_replay(path, **options)
     IQ3TwoTierReplay.replay(path: path, l1_slots: 1, l2_slots: 1,
                             slot_bytes: 100, request: 'all', phase: 'all', **options)
@@ -270,6 +337,223 @@ class IQ3TwoTierReplayTest < Minitest::Test
                                 precision: 0.5, seed: 1)
       end
       assert_includes error.message, 'only 0 observed candidates'
+    end
+  end
+
+  def test_actual_shadow_predictions_join_exact_rows_and_protect_by_timestamp
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      result = IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                       slot_bytes: 8, request: '1', phase: 'all',
+                                       moe_routes: moe_path)
+      row = result[:results].first
+      assert_equal 'actual_shadow_prediction', result[:prediction_mode]
+      assert_equal 4, result.dig(:prediction, :prediction_events)
+      assert_equal 4, result.dig(:prediction, :active_rows)
+      assert_in_delta 0.5, result.dig(:prediction, :recall), 1e-12
+      assert_in_delta 0.5, result.dig(:prediction, :precision), 1e-12
+      assert_equal 1, row[:l2_hits]
+      assert_equal 3, row[:ssd_misses]
+      assert_equal 1, row[:protected_insert_drops]
+    end
+  end
+
+  def test_shadow_predictions_require_route_input_and_actual_mode_is_exclusive
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1, slot_bytes: 8)
+      end
+      assert_includes error.message, '--moe-routes is required'
+
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1, slot_bytes: 8,
+                                coverage: 0.5, precision: 0.5, moe_routes: moe_path)
+      end
+      assert_includes error.message, 'mutually exclusive'
+    end
+  end
+
+  def test_actual_join_rejects_missing_target_duplicate_and_wrong_cycle
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir, drop_target_cycle: 1)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'missing exact target route'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir, duplicate_prediction: true)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'duplicate shadow_prediction target identity'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir, moe_context_cycle_delta: 1)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'request/cycle/row identities differ'
+    end
+  end
+
+  def test_actual_join_rejects_mixed_cycle_contexts_and_noncausal_target
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir, split_prediction_cycle: true)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'spans multiple request/cycle scopes'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(moe_path).map { |line| JSON.parse(line) }
+      rows.find { |row| row['type'] == 'routes' && row['number'] == 0 }['timestamp_ns'] = 1_005
+      write_trace(moe_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'not later than shadow_prediction'
+    end
+  end
+
+  def test_actual_cli_emits_join_metrics
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      stdout, stderr, status = Open3.capture3(
+        RbConfig.ruby, TOOL, slot_path, '--l1-slots', '1', '--l2-slots', '1',
+        '--slot-bytes', '8', '--request', '1', '--phase', 'all', '--moe-routes', moe_path
+      )
+      assert status.success?, stderr
+      json = JSON.parse(stdout)
+      assert_equal 'actual_shadow_prediction', json['prediction_mode']
+      assert_equal moe_path, json['moe_routes_input']
+      assert_equal 0.5, json.dig('prediction', 'recall')
+    end
+  end
+
+  def test_actual_mode_rejects_absent_predictions_and_missing_source_route
+    Dir.mktmpdir do |dir|
+      slot_path = write_trace(File.join(dir, 'no-predictions.jsonl'), trace_rows([{ experts: [10] }]))
+      _fixture_slot, moe_path = actual_prediction_fixtures(dir)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, moe_routes: moe_path)
+      end
+      assert_includes error.message, 'no shadow_prediction events'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(slot_path).map { |line| JSON.parse(line) }
+      rows.find { |row| row['kind'] == 'shadow_prediction' }['source_route'] = 999
+      write_trace(slot_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'has no route_begin'
+    end
+  end
+
+  def test_actual_join_rejects_malformed_candidates_duplicate_target_and_verify_mismatch
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(slot_path).map { |line| JSON.parse(line) }
+      rows.find { |row| row['kind'] == 'shadow_prediction' }['candidates'] = []
+      write_trace(slot_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'candidates length must equal rows'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(moe_path).map { |line| JSON.parse(line) }
+      duplicate = rows.find { |row| row['type'] == 'routes' && row['number'] == 0 }.dup
+      duplicate['number'] = 99
+      rows.insert(-2, duplicate)
+      end_record = rows.last
+      end_record['routes'] += 1
+      write_trace(moe_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'duplicate target route identity'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(moe_path).map { |line| JSON.parse(line) }
+      rows.find { |row| row['type'] == 'routes' && row['number'] == 0 }['verify_rows'] = [1]
+      write_trace(moe_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'verify_rows does not match route row geometry'
+    end
+  end
+
+  def test_actual_join_rejects_request_mismatch_demand_mismatch_and_late_prediction
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir, moe_context_request_delta: 1)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'request/cycle/row identities differ'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(slot_path).map { |line| JSON.parse(line) }
+      rows.find { |row| row['kind'] == 'route_miss' && row['block'] == 1 }['expert'] = 11
+      write_trace(slot_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'demand experts differ from target route'
+    end
+
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(slot_path).map { |line| JSON.parse(line) }
+      rows.find { |row| row['kind'] == 'route_miss' && row['block'] == 1 }['timestamp_ns'] = 1_009
+      write_trace(slot_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'no timestamped causal demand after shadow_prediction'
+    end
+  end
+
+  def test_actual_moe_trace_rejects_unexpected_data_record_type
+    Dir.mktmpdir do |dir|
+      slot_path, moe_path = actual_prediction_fixtures(dir)
+      rows = File.readlines(moe_path).map { |line| JSON.parse(line) }
+      rows.insert(-2, { 'type' => 'unexpected' })
+      rows.last['routes'] += 1
+      write_trace(moe_path, rows)
+      error = assert_raises(IQ3TwoTierReplay::ReplayError) do
+        IQ3TwoTierReplay.replay(path: slot_path, l1_slots: 1, l2_slots: 1,
+                                slot_bytes: 8, request: '1', phase: 'all', moe_routes: moe_path)
+      end
+      assert_includes error.message, 'unexpected MoE route trace record type'
     end
   end
 end
