@@ -64,6 +64,34 @@ class IQ3GroupPhysicalGateTest < Minitest::Test
     end
   end
 
+  def test_rejects_unlisted_l2_profile
+    run = @records.find { |record| record['type'] == 'run' }
+    run['l2_slots'] = 3_450
+    with_evidence(@records) do |path|
+      error = assert_raises(ArgumentError) { IQ3GroupPhysicalGate.validate(path) }
+      assert_match(/l2_slots must be one of 3400, 3500, 3584/, error.message)
+    end
+  end
+
+  def test_rejects_missing_block_reservation
+    run = @records.find { |record| record['type'] == 'run' }
+    run['l1_reservations'].reject! { |reservation| reservation['block'] == 47 }
+    with_evidence(@records) do |path|
+      error = assert_raises(ArgumentError) { IQ3GroupPhysicalGate.validate(path) }
+      assert_match(/must cover blocks 0\.\.47 exactly/, error.message)
+      assert_match(/missing=\[47\]/, error.message)
+    end
+  end
+
+  def test_rejects_reservation_with_wrong_slot_count
+    run = @records.find { |record| record['type'] == 'run' }
+    run['l1_reservations'].find { |reservation| reservation['block'] == 12 }['slots'] = 59
+    with_evidence(@records) do |path|
+      error = assert_raises(ArgumentError) { IQ3GroupPhysicalGate.validate(path) }
+      assert_match(/L1 reservation must be 60 slots per block/, error.message)
+    end
+  end
+
   def test_rejects_truncated_footer
     @records.last['truncated'] = true
     with_evidence(@records) do |path|
@@ -206,7 +234,7 @@ class IQ3GroupPhysicalGateTest < Minitest::Test
           'prompt_id' => prompts[context_index], 'prompt_tokens' => context,
           'generated_tokens' => 1_024, 'mode' => mode, 'held_out' => true,
           'trace_complete' => true, 'l2_slots' => 3_584,
-          'l1_reservations' => [{ 'block' => 0, 'slots' => 60 }]
+          'l1_reservations' => (0...48).map { |block| { 'block' => block, 'slots' => 60 } }
         }
         records << demand_record(run_id, 'hit-l1', 'group-l1', 50_000, 'l1')
         records << demand_record(run_id, 'hit-l2', 'group-l2', 50_002, 'l2')

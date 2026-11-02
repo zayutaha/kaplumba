@@ -16,6 +16,8 @@ module IQ3GroupPhysicalGate
   SCHEMA = 'iq3-group-physical-gate-v1'
   CONTEXTS = [128, 1_024, 4_096, 7_168].freeze
   MODES = %w[greedy sampled].freeze
+  L2_PROFILES = [3_400, 3_500, 3_584].freeze
+  MODEL_BLOCKS = (0...48).to_a.freeze
   TARGETS = {
     '42' => { physical: 15_240_000_000, useful: 12_700_000_000, min_l2: 3_400 },
     '47' => { physical: 13_620_000_000, useful: 11_350_000_000, min_l2: 3_584 }
@@ -127,6 +129,11 @@ module IQ3GroupPhysicalGate
       fail_input("run #{run_id}: duplicate L1 reservation block #{block}") if reservations.key?(block)
       reservations[block] = slots
     end
+    unless reservations.keys.sort == MODEL_BLOCKS
+      missing = MODEL_BLOCKS - reservations.keys
+      extra = reservations.keys - MODEL_BLOCKS
+      fail_input("run #{run_id}: L1 reservations must cover blocks 0..47 exactly (missing=#{missing.inspect}, extra=#{extra.inspect})")
+    end
     reservations
   end
 
@@ -183,6 +190,8 @@ module IQ3GroupPhysicalGate
         fail_input("run #{run_id}: prompt must be held out") unless record['held_out'] == true
         fail_input("run #{run_id}: trace_complete must be true") unless record['trace_complete'] == true
         l2_slots = positive_integer(record['l2_slots'], "run #{run_id} l2_slots")
+        fail_input("run #{run_id}: l2_slots must be one of #{L2_PROFILES.join(', ')}") unless
+          L2_PROFILES.include?(l2_slots)
         reservations = validate_l1_reservations(record['l1_reservations'], run_id)
         runs[run_id] = {
           run_id: run_id, prompt_id: prompt_id, prompt_tokens: prompt_tokens,
