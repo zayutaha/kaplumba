@@ -84,14 +84,24 @@ each task. A task is not done because the happy path passes.
   slots, aligned arena bytes and buffer-cap splits. The constructor must consume
   the same plan so projection and allocation cannot diverge. Test normal,
   isolated, stream-all, too-small budget, split-at-buffer-cap and impossible
-  single-buffer cases; compare planned values to constructed store stats where
-  the fixture permits. Fail-first corrupt a planned slot count and confirm the
-  parity test fails. No L2 behavior or allocation change; this API does not
+  single-buffer cases. Constructed-store statistics parity is split out to
+  T0.3d. Fail-first corrupt a planned slot count and confirm the planner test
+  fails. No L2 behavior or allocation change; this API does not
   approve any cache profile or reopen the negative memory gate. Merged Splash
   commit `51bb2c1`. Integrated focused tests passed: capacity planner and
   `--isolated-geometry-leases`; the latter emitted only the existing missing
   `host-step.metallib` warning. Agent fail-first at the exact buffer cap failed
   as expected. No model/GPU.
+
+- [ ] **T0.3d — Cross-check planned capacity against constructed store.** Files:
+  Splash `dev/tests/engine/expert_store_capacity_plan_test.cpp` and, only if
+  required to expose existing allocation statistics, `ExpertStore.hpp/.cpp`.
+  Using synthetic backend fixtures, compare planned per-layout slots/bytes to
+  the constructed store's arena/statistics in normal and isolated modes. If the
+  fixture cannot expose a value without a model or Metal payload allocation,
+  document that specific limit and test the strongest available constructor
+  invariant. Fail-first perturbing a reported arena size must make the parity
+  test fail. No model/GPU; do not allocate a larger cache.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -394,6 +404,7 @@ each task. A task is not done because the happy path passes.
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
+| T0.3d | pending | — | planner/constructed-store parity test |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |

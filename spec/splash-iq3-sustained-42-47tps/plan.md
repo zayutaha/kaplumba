@@ -346,18 +346,26 @@ Kaplumba spec/evidence:
   the staging buffers are live; and prefill release/restore is not implemented.
   No credible closure path was identified. Stage A memory work remains blocked
   until the cache profile or allocation plan changes and is replayed.
-- T0.3c read-only exact capacity planner (in progress): factor the constructor's
-  sizing rules into a no-allocation API that reports exact per-pool bytes and
-  buffer-cap splits. This improves future memory audits; it does not change
-  allocation or reopen the failed L2 memory gate.
+- T0.3c read-only exact capacity planner (completed in Splash commit
+  `51bb2c1`): factor the constructor's sizing rules into a no-allocation API
+  that reports exact per-pool bytes and buffer-cap splits. The constructor
+  consumes the same sizing helper. Focused capacity and isolated-geometry tests
+  pass; no allocation changed and the failed L2 memory gate stays closed.
+- T0.3d constructor/planner parity test: compare planned capacity with
+  constructed-store allocation statistics using the synthetic fixture where
+  available; no model or cache-profile change.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
 - T0.5a offline trace validator (completed): check current real trace files
   against their begin/end counts and truncation markers.
-- T0.5b capture context traces and burns with explicit per-trace limits and
-  real predictor records; add the process PID to the slot-trace begin marker.
-- T0.5c same-process trace-pair validator (pending): validate each file and
-  reject a slot/route pair with a missing or mismatched process PID.
+- T0.5b1 slot PID writer (completed in Splash commit `fe1db30`): route and slot
+  begin markers now carry the positive process PID; synthetic trace test and
+  PID-zero fail-first pass.
+- T0.5b2 capture context traces and burns with explicit per-trace limits and
+  real predictor records. This live capture remains pending.
+- T0.5c same-process trace-pair validator (completed in Kaplumba commit
+  `992c14c8`): validates each file and rejects missing/mismatched PIDs; old
+  slot traces without PID are intentionally rejected in pair mode.
 - T0.6a isolated two-tier replay tool (completed): real trace cross-check plus
   explicitly labeled synthetic predictor mode. T0.6b adds real-event parsing
   and association; T0.6c still needs a captured trace to produce real T4
@@ -398,6 +406,9 @@ Kaplumba spec/evidence:
 - T1.6 overlap read pipeline: causal layer-ahead demand, speculative next-cycle
   only, deadlines, demand priority, physical-byte accounting.
 - T1.7 status/trace counters, including phase budgets and physical bytes.
+- T1.9a native `/status` rolling-window auditor (completed in commit
+  `d2f1444d`): requires complete same-request snapshots at exact 128-token
+  boundaries; computes 256-token windows at 50% overlap without interpolation.
 - T1.8 live 128-token screen at 60/3,500 vs 9,200 MiB control; exactness and
   footprint; native status. Gate, not acceptance.
 - T1.9 1,024-token C0/C1, greedy + sampled, rolling windows; 42 floor.
@@ -437,13 +448,13 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 |---|---|
 | Review/consistency | T0.0 |
 | R1 identity | T0.1, T0.2, T0.5c, T3.1 |
-| R2 sustained measurement | T0.5b, T1.9, T1.10, T1.11, T2.5 |
+| R2 sustained measurement | T0.5b2, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3c, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d, T2.1, T2.3 |
-| R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9, T1.10, T1.11, T2.5 |
+| R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
 
