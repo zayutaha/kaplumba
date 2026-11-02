@@ -1109,3 +1109,30 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Still invalid and unowned: `exposed_gap_ns`, causal read bytes, group
   physical bytes, and the phase-memory peaks / actual prefill release and
   reclaim (`observations_valid:false`).
+
+## 2026-11-02 - decode expert budget: the naive formula was wrong; target is still 50
+
+- Tried to tighten `RuntimeResources::decodeExpertBudgetBytes()` to
+  `kDecodePhaseBudgetBytes - (minimumRequiredBytes - sharedPrefillBytes)`.
+  It is wrong: `minimumRequiredBytes` counts the store's fixed bytes and the
+  KV runway, not just what decode keeps, so on a real plan it produced
+  `18.75e9 - 1.2e9 = 17.55e9` as the *store* budget. That is a 17.5 GB expert
+  arena on a 24 GiB box. Reverted to the committed
+  `capacity + sharedPrefillBytes + (kDecodePhaseBudgetBytes - hardBudgetBytes)`
+  (Splash `86118ad`), which is conservative and allocates nothing it cannot
+  back.
+- The correct solver needs the plan's **expert arena bytes**, which
+  `EngineMemoryBreakdown` does not carry: `StreamedMemoryPlan::expertBytes`
+  lives in `planStreamedMemory` and is dropped before the breakdown. Adding
+  `streamed_expert_bytes` to the breakdown is the next step for a decode
+  target that equals the capacity solver's answer instead of an increment.
+- Host-memory state during this session: `runtime-resources` now refuses to
+  bootstrap at its `decode_warmup` stage with
+  "not enough free memory to start (0 MiB reclaimable, 2048 MiB protected for
+  macOS, system pressure normal)". That check is `requireStartupHeadroom`,
+  which reads only host memory (`fileBacked + purgeable`), not the plan or the
+  expert budget. The box was at 2,818 MB of 4,096 MB swap used and 13 GB in
+  use after the oracle load. The same binary passed this suite earlier in the
+  session at `86118ad`, so this is a host-pressure state, not a regression
+  from the expert-budget change; it is recorded as a check that could not be
+  run now, not as a pass.
