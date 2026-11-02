@@ -270,7 +270,7 @@ each task. A task is not done because the happy path passes.
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
-| T0.3b | done | pending | exact sizing; all profiles fail projected memory gate; no safe savings |
+| T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.4 | done | 5564343 | shared 4 GiB max; defaults unchanged; stress and fail-first pass |
 | T0.5 | pending | — | context traces + 4,096 burns |
 | T0.6 | pending | — | real T4/80/70 replay |

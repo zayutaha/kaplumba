@@ -291,4 +291,4 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Decision: T0.3b is complete as a negative gate. Memory-dependent cache work
   stays blocked until a smaller profile passes replay or an actual owned
   allocation change is demonstrated. The throughput profile estimates remain
-  hypotheses only. T0.3b evidence/docs commit recorded in `tasks.md`.
+  hypotheses only. T0.3b evidence/docs commit: `04c86817`.
