@@ -1281,6 +1281,28 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   512 MiB runtime reserves are accounting limits, not allocated buffers. The
   ~1.988 GB prefill scratch is the only large candidate and release is already
   wired, but instrumentation builds retain it and the max-context run did not
-  report valid phase measurements. `Status.cpp` deliberately reports phase
-  observations invalid; `Runtime.cpp` currently discards the release result.
-  Do not turn Metal allocation bytes into a claimed OS-footprint measurement.
+  report valid phase measurements. `Status.cpp` deliberately reports OS phase
+  observations invalid; T1.7b1 now reports the shared arena's allocation size
+  on release without making OS footprint valid. Do not turn Metal allocation
+  bytes into a claimed OS-footprint measurement.
+
+## 2026-11-02 — T1.7b1 shared prefill release reporting
+
+- Splash agent commit `3fdf667` was reviewed and cherry-picked onto the
+  integrated worktree as `6b397bb`. `/status.phase_memory` now reports
+  `shared_prefill_release_reported_bytes`, `shared_prefill_release_reported_valid`,
+  and `shared_prefill_release_reports`. The byte count is `PrefillArena::bytes()`
+  captured only when the actual release helper succeeds; a no-op reports zero.
+  Recreating the arena clears the latest-result value/validity. The report count
+  saturates at `uint64_t` max.
+- The fields describe runtime allocation ownership only. `prefill_freed_bytes`
+  and OS phase peaks remain zero; `observations_valid` stays false. These bytes
+  do not prove pages were returned to the OS or that `phys_footprint` fell.
+- Build: `make BUILD=/private/tmp/splash-s2-user-head-build
+  /private/tmp/splash-s2-user-head-build/engine-tests/model-execution-plans
+  /private/tmp/splash-s2-user-head-build/engine-tests/runtime-status`.
+  Both direct runs passed: `model-execution-plans` and
+  `runtime-status dev/tests/engine/status_golden.json`. Fail-first forced the
+  reported release size to zero and failed with
+  `completed and terminal lanes did not report the released arena bytes`; the
+  restored code passed. No model was loaded.

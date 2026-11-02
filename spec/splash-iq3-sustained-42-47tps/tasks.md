@@ -654,14 +654,15 @@ each task. A task is not done because the happy path passes.
   observations remain invalid until their owners record per-caller physical
   bytes and phase peaks.
 
-- [ ] **T1.7b1 — Report shared PrefillArena release separately from footprint.**
+- [x] **T1.7b1 — Report shared PrefillArena release separately from footprint.**
   Files: Splash `Runtime.cpp`, `Status.cpp`, status types/goldens and focused
   tests. Report `phase_memory.shared_prefill_release_reported_bytes`,
   `shared_prefill_release_reported_valid`, and `shared_prefill_release_reports`
   from the actual `PrefillArena` release result. Keep OS phase-footprint
   observations invalid; allocator bytes do not prove pages returned to the OS.
   Test successful release, no-op release, and invalid phase-footprint status;
-  fail-first must detect fabricated footprint validity. No model. Commit.
+  fail-first detected fabricated footprint validity. `model-execution-plans`
+  and `runtime-status` pass. No model. Splash integrated commit `6b397bb`.
 
 - [ ] **T1.8 — Live 128-token screen at 60/3,500.** Files:
   `evidence/t1.8-screen/`. Interleaved 9,200 MiB control vs 60/3,500 + real T4
@@ -834,7 +835,7 @@ each task. A task is not done because the happy path passes.
 | T1.6c3 | done | c07cefa | 4 MiB expert + 416 KiB KV page over one pool; reserve fail-first passes |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | f020053 | scheduler snapshot integrated; source/physical/L2/memory values still unavailable |
-| T1.7b1 | pending | — | source-owned prefill release bytes; OS phase footprint remains invalid |
+| T1.7b1 | done | 6b397bb | shared PrefillArena release bytes reported separately; focused tests + fail-first pass |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |
