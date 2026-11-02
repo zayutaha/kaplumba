@@ -1,0 +1,106 @@
+{
+  "type": "capture",
+  "complete": true,
+  "workload_id": "predictor-cache-heldout-119",
+  "replicate_id": "predictor-cache-heldout-traceoff-r1",
+  "arm": "baseline",
+  "mode": "greedy",
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+  "response_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+  "response_id": "chatcmpl-05e45586ab8c6dc2aa001b6a0c75c83a",
+  "endpoint": "http://127.0.0.1:18765/v1/chat/completions",
+  "http_status": 200,
+  "storage_mode": "no_counter",
+  "storage_device": "none",
+  "response_content_type": "text/event-stream",
+  "prompt_sha256": "0693e975c34d6e736e2244e63b1a9b898fa62b648d9fe7b00e1982d59bf05672",
+  "prompt_hash_scope": "exact UTF-8 user prompt string sent in messages[0].content",
+  "parameters": {
+    "max_tokens": 32,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    }
+  },
+  "usage": {
+    "prompt_tokens": 119,
+    "completion_tokens": 32,
+    "total_tokens": 151,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 32
+    }
+  },
+  "input_tokens": 119,
+  "completion_tokens": 32,
+  "usage_source": "OpenAI-compatible final stream usage; prompt_tokens and completion_tokens from usage chunk",
+  "finish_reason": "length",
+  "reasoning_effort": {
+    "value": null,
+    "sent_explicitly": false,
+    "source": "omitted; server default/inherited behavior is unknown and not forced"
+  },
+  "request_started_utc": "2026-11-02T00:24:18.231699000Z",
+  "request_started_monotonic_ns": 301673542467000,
+  "first_generated_output_utc": "2026-11-02T00:24:33.125454000Z",
+  "first_generated_output_monotonic_ns": 301688436248000,
+  "last_generated_output_utc": "2026-11-02T00:24:37.884778000Z",
+  "last_generated_output_monotonic_ns": 301693195538000,
+  "response_done_utc": "2026-11-02T00:24:37.885100000Z",
+  "response_done_monotonic_ns": 301693195862000,
+  "request_to_first_generated_output_ns": 14893781000,
+  "first_to_last_generated_output_ns": 4759290000,
+  "first_generated_output_channels": [
+    "reasoning_content"
+  ],
+  "last_generated_output_channels": [
+    "reasoning_content"
+  ],
+  "timing_scope": "first and last nonempty SSE delta.reasoning_content or delta.content event arrivals; events are not assumed to equal one token",
+  "throughput_clock": "native_status",
+  "native_throughput": {
+    "clock": "native /status per-request counter deltas",
+    "output_tokens": 32,
+    "decode_wall_ms": 4751.511,
+    "tokens_per_second": 6.7346997618231335,
+    "ttft_excluded": true,
+    "before": {
+      "decode_output_tokens": 0,
+      "decode_wall_ms": 0,
+      "completed_requests": 0,
+      "active_requests": 0
+    },
+    "after": {
+      "decode_output_tokens": 32,
+      "decode_wall_ms": 4751.511,
+      "completed_requests": 1,
+      "active_requests": 0
+    }
+  },
+  "storage_counter": {
+    "mode": "no_counter",
+    "device": null,
+    "sampled": false,
+    "source": null,
+    "counter_unit": null,
+    "scope": "unsampled; physical-device counter reads disabled",
+    "process_attribution": false,
+    "media_internal_traffic_attributed": false,
+    "snapshots": null,
+    "delta_read_bytes": null,
+    "sampling_overhead_ns": null,
+    "note": "No device counter read was attempted; byte activity and counter-read overhead are unsampled."
+  },
+  "raw_sse": {
+    "path": "/Users/zayaantaha/coding/kaplumba/spec/splash-iq3-expert-prefetch-50tps/evidence/t4-predictor-cache-heldout-20261102/traceoff-raw-sse.txt",
+    "bytes": 11286,
+    "sha256": "ff8f8d3651dd6b83b3be4b816225df8a99115ae7bd4f21da9e97af02aa4112f0",
+    "receipt_scope": "exact HTTP response body bytes after HTTP transfer decoding"
+  }
+}
