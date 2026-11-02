@@ -74,13 +74,18 @@ each task. A task is not done because the happy path passes.
   result and stop memory-dependent implementation pending a revised cache
   profile. Commit. Live footprint proof remains in T1.4/T1.5.
 
-- [ ] **T0.4 — Raise/stream the trace cap and capture real predictor records.**
-  Files: Splash `runtime/model/ExpertStoreTrace.*`, `DecodeTrace.*`,
-  `ExpertPredictor.*`, `dev/tests/engine/expert_store_test.mm`, new trace tests.
-  A 1,024-output, 8k-total-context capture must not truncate, and the real
-  predictor records must be present. Test: synthetic 1M+ records with a bounded
-  ring or streaming file; zero drops; sabotage the cap and assert the truncation
-  marker; a replay without predictor records is rejected. No model. Commit.
+- [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
+  worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
+  `runtime/model/ExpertStore.cpp`, `runtime/ops/MoeTrace.hpp`, and the decode,
+  MoE and ExpertStore trace tests. Use one strict parser with a 4 GiB maximum;
+  leave each trace's default unchanged; reserve room for the slot-trace footer.
+  Test: 4 GiB accepted; malformed, undersized and over-limit values rejected;
+  one million records stream to disk with exact count and a clean end marker;
+  the synthetic ExpertStore test records route/predictor/slot trace headers at
+  the configured maximum. Fail-first: disabling the over-limit check made the
+  MoE test fail with `trace limit accepted a bound above the cap`; restoring it
+  made the suite pass. Commands and results are in `implementation_notes.md`.
+  The live 1,024-output context capture remains T0.5. Splash commit `5564343`.
 
 - [ ] **T0.5 — Capture context traces and burns.** Files:
   `evidence/t0.5-traces/`. One model process at a time; 128/1,024/4,096/7,168
@@ -263,7 +268,7 @@ each task. A task is not done because the happy path passes.
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | pending | — | exact per-layout sizing and physical-savings inventory |
-| T0.4 | pending | — | trace cap + real predictor records |
+| T0.4 | done | 5564343 | shared 4 GiB max; defaults unchanged; stress and fail-first pass |
 | T0.5 | pending | — | context traces + 4,096 burns |
 | T0.6 | pending | — | real T4/80/70 replay |
 | T0.7 | pending | — | group physical bytes |

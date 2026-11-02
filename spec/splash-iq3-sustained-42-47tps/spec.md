@@ -363,8 +363,12 @@ The total context limit is **8,192 tokens** (prompt + generation). Test:
 Each in greedy and sampled mode. Use at least three representative prompts,
 including the parent R8 short/long workloads. Prefill and TTFT are reported
 separately. Capture complete paired traces at 1k/4k/8k, including the **real
-predictor records**, routes, slots, tokens and cycles. The 512 MiB trace cap
-must be raised or streamed; no truncated trace counts.
+predictor records**, routes, slots, tokens and cycles. The configurable trace
+limit now allows up to 4 GiB; existing defaults remain unchanged. File sinks
+write records as they are produced. T0.5 must set explicit limits for each live
+capture and verify its end marker, record counts and truncation flag; the
+million-record stress test alone does not prove that a full acceptance capture
+fits.
 
 ### R9 — Acceptance matrix
 

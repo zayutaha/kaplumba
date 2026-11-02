@@ -232,3 +232,32 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   validation for this documentation/source-audit step. No project test or
   model run was made.
 - T0.3a evidence/spec commit: `ffb2f419`.
+
+## 2026-11-02 — T0.4 configurable trace maximum
+
+- Implemented in Splash worktree `/private/tmp/splash-iq3-trace-stream`, branch
+  `work/iq3-trace-stream`, based on `a26a4184a91ebd3d992ebe801f81039880fc3086`.
+  Splash source commit: `5564343` (`spec/splash-42-47: T0.4 raise bounded trace cap`).
+- Added shared strict byte-limit parsing in `runtime/BoundedTrace.hpp` with a
+  configurable maximum of 4 GiB. Decode, MoE route/predictor and expert-slot
+  traces use it. Existing defaults remain unchanged; slot-trace writes reserve
+  footer space so the end/truncation record can be emitted.
+- File-backed `BoundedTrace` stress test streamed 1,000,000 events under a
+  32 MiB cap and verified every record, count, clean footer and final size.
+  Decode/MoE tests cover maximum, malformed, below-minimum and above-maximum
+  settings. The synthetic ExpertStore test checked configured cap headers and
+  clean slot-trace completion.
+- Fail-first: changed the upper-bound condition to accept every value. The MoE
+  test failed with `trace limit accepted a bound above the cap`; restored the
+  validation and reran the focused suite successfully.
+- Commands and outcomes:
+  `make BUILD=/private/tmp/splash-iq3-trace-stream-build /private/tmp/splash-iq3-trace-stream-build/engine-tests/decode-trace /private/tmp/splash-iq3-trace-stream-build/engine-tests/moe-trace`
+  followed by both test binaries; then
+  `make BUILD=/private/tmp/splash-iq3-trace-stream-build /private/tmp/splash-iq3-trace-stream-build/engine-tests/expert-store`
+  and
+  `MTL_SHADER_VALIDATION=1 /private/tmp/splash-iq3-trace-stream-build/engine-tests/expert-store /private/tmp/splash-iq3-trace-stream-build/splash.metallib --prediction-trace`.
+  All passed. ExpertStore emitted a non-fatal missing host-step metallib
+  warning; the synthetic test still passed. No model was loaded.
+- T0.4 proves configurable bounds and file streaming, not that an actual
+  1,024-output, max-context capture fits. T0.5 must set explicit limits and
+  validate every live trace's completeness markers and reconciliation.

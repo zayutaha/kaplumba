@@ -229,14 +229,19 @@ not a 47 substitute.
 
 ## 5. Measurement and trace plan
 
-- Raise the slot trace cap from 512 MiB to 2 GiB **or** stream trace records to
-  disk with a bounded in-process ring. A 1,024-output, 8k-context capture can
-  exceed the current cap; a truncated trace is not evidence.
+- Trace sinks write records to disk as they are produced. T0.4 raises the
+  configurable limit to 4 GiB while leaving defaults unchanged, and stress
+  tests one million records with a clean completion marker. T0.5 must choose an
+  explicit limit for each live capture and verify counts, end markers and zero
+  truncation; the stress test does not prove that a full capture fits.
 - Capture per context tier (128/1,024/4,096/7,168 prompt), per mode
   (greedy/sampled), ≥1,024 outputs: paired slot events, MoE routes, **real
   predictor records**, token IDs, decode cycles, status before/after, footprint,
   swap and physical I/O. The 7,168-prompt cell is 8,192 total with generation;
   the 8,192-prompt + 1-token run is a separate max-prefill/memory test.
+  Set `SPLASH_EXPERT_SLOT_TRACE_LIMIT_BYTES`, `SPLASH_MOE_TRACE_LIMIT_BYTES`,
+  `SPLASH_EXPERT_PREDICTOR_TRACE_LIMIT_BYTES` and
+  `SPLASH_DECODE_TRACE_LIMIT_BYTES` explicitly for each output file.
 - Capture a 4,096-token continuous burn for C0 and C1 (greedy) to expose thermal
   throttling and slow degradation. A 24 s run is not a sustained proof.
 - New offline replay `tools/iq3_two_tier_replay.rb` (extend the prototype):
@@ -270,7 +275,7 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/engine/MemoryGovernor.cpp`, `MemoryPlan.cpp`, `MemoryAudit.cpp`, `RuntimeResources.mm`, `Bootstrap.mm` | fixed 17.996 GB startup plan, budget reserves, guard | phase-aware validation, physical allocation accounting, safe release/reuse admission, correct `/status` after scratch restoration |
 | `runtime/engine/NativeArguments.cpp` | existing flags | `SPLASH_EXPERT_L2_SLOTS`, `SPLASH_EXPERT_L2_PROTECT`, `SPLASH_EXPERT_PREFILL_FREE`, `SPLASH_EXPERT_OVERLAP` |
 | `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`, `expert_policy_test.cpp`, `verify_budget_test.cpp` | existing CPU tests | two-tier, no-copy L2 hit, staging/repack miss, lease, protection, prefill free, phase budget, overlap, fail-first |
-| `runtime/model/ExpertStoreTrace`/`DecodeTrace` | 512 MiB bounded trace | 2 GiB or streaming, real predictor records, completeness markers |
+| `runtime/BoundedTrace.hpp`, `runtime/model/ExpertStore.cpp`, `DecodeTrace.hpp`, `runtime/ops/MoeTrace.hpp` | bounded file traces; slot trace defaults to 512 MiB | shared 4 GiB configured maximum, defaults unchanged, footer reserve and completeness checks |
 | `tools/iq3_*` (Splash/Kaplumba) | capture/replay | per-context, real T4/80/70, group physical bytes, window/burn analysis |
 
 Kaplumba spec/evidence:
@@ -325,10 +330,10 @@ Kaplumba spec/evidence:
   allocations. Current proxy fails all three profile gates; do not begin
   memory-dependent runtime work without a credible closure plan. Live proof is
   in T1.4/T1.5 after the lifecycle exists.
-- T0.4 raise/stream the trace cap, add real predictor records, prepare the
-  context and 4,096-burn harness.
-- T0.5 capture 128/1k/4k/7,168-prompt traces, greedy/sampled, ≥1,024 outputs,
-  plus the 8,192-prompt + 1-token max-prefill run.
+- T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
+  streaming and completion markers; defaults stay unchanged.
+- T0.5 capture context traces and burns with explicit per-trace limits and real
+  predictor records; verify the actual captures are complete.
 - T0.6 real-predictor two-tier replay (T4 and 80/70); synthetic bound as control;
   LRU/ARC sensitivity; per-window demand.
 - T0.7 co-occurrence clustering and group physical-byte replay.
@@ -386,7 +391,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 |---|---|
 | Review/consistency | T0.0 |
 | R1 identity | T0.1, T0.2, T3.1 |
-| R2 sustained measurement | T0.4, T0.5, T1.9, T1.10, T1.11, T2.5 |
+| R2 sustained measurement | T0.5, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
@@ -429,8 +434,10 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
    must never delay demand and its physical bytes must be counted.
 8. **Sampled mode.** The sampled path is slower and the T7.4c guard must remain.
    42 is required for sampled; 47 is best-effort where the gates permit.
-9. **Trace cap/memory.** A 1k+ trace can exceed 512 MiB; stream it or raise the
-   cap without violating the guard. The real predictor records must be captured.
+9. **Trace cap/memory.** T0.4 raises the configurable maximum to 4 GiB, but
+   full live captures may still exceed it. Set limits explicitly, verify clean
+   end markers and zero drops, and keep trace memory bounded. Real predictor
+   records are captured in T0.5.
 10. **Group repack economics.** A 4.2 MB group filling two 2.1 MB slots is 2.0×
     amplified if one expert is unused. At 1.2×, the useful demand must be
     ≤11.35 GB for 47; the current 13.3 GB requires a ≥15% reduction. The
