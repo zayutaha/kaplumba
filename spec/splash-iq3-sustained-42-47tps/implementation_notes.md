@@ -718,6 +718,12 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   reserve at least the largest single demand-task size because active `pread`s
   cannot be preempted safely.
 
+- Follow-up source mapping found `SsdReaders` is constructed at
+  `runtime/engine/RuntimeResources.mm:699`, which must configure the shared
+  finite byte budget and demand reserve. `runtime/engine/KvPageTier.hpp` also
+  submits page-tier restore batches, so it is part of T1.6c2. Updated plan and
+  task scope before implementation; no runtime files changed here.
+
 ## 2026-11-02 — T0.3g exact cache allocation search
 
 - Added an offline-only task to optimize the exact L2 byte budget across expert

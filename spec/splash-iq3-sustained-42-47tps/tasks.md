@@ -442,14 +442,17 @@ each task. A task is not done because the happy path passes.
 
 - [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
   `runtime/model/ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
-  `KvBlockCache.cpp`, `KvHistoryStream.cpp`, `Runtime.cpp` and focused tests.
+  `KvBlockCache.cpp`, `KvHistoryStream.cpp`, `KvPageTier.hpp`, `Runtime.cpp`,
+  `runtime/engine/RuntimeResources.mm` and focused tests.
   Submit exact per-task extent sizes and deadlines from every caller so the
   shared cap accounts for expert, KV and state reads. Preserve causal
   later-layer demand while earlier layers compute; label next-cycle predictions
   speculative; count physical bytes and deadline misses. A running `pread`
   cannot be canceled, so demand may wait for already-active work but must
-  preempt queued speculation. Configure a reserve at least as large as the
-  largest single demand task; speculation cannot consume that reserve. Test each
+  preempt queued speculation. Configure the one shared `SsdReaders` instance at
+  `RuntimeResources.mm` with a finite byte budget and a reserve at least as
+  large as the largest single demand task; speculation cannot consume that
+  reserve. Include page-tier restores. Test each
   caller's byte mapping, global cap across
   mixed readers, deadline accounting, demand priority, cancellation/lifetime,
   output neutrality and causality; sabotage each mapping/priority check. No

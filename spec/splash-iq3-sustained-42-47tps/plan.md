@@ -307,7 +307,7 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/model/RuntimeArenas.hpp`, `Runtime.cpp` | persistent shared prefill arena and views | T1.4b: release/restore lifecycle, view rebuild and RoPE/counter/zero reinitialization |
 | `runtime/model/WeightSource.cpp` | `F_NOCACHE`, `pread` extents | group extents, manifest validation, physical-byte stats |
 | `runtime/model/SsdReaders.hpp/.cpp` | shared worker pool/QoS; task count only | per-task bytes/deadlines/priority, one global in-flight byte cap, demand queue priority and completion accounting |
-| `runtime/model/SparseRowStore.cpp`, `KvBlockCache.cpp`, `KvHistoryStream.cpp` | shared SSD reader callers | submit exact byte counts and deadlines so the shared cap includes KV/state reads |
+| `runtime/model/SparseRowStore.cpp`, `KvBlockCache.cpp`, `KvHistoryStream.cpp`, `KvPageTier.hpp`, `runtime/engine/RuntimeResources.mm` | shared SSD reader callers and sole `SsdReaders` construction | submit exact byte counts/deadlines for expert, KV, state and page-tier reads; configure the shared budget and reserve (at least the largest demand extent) |
 | `runtime/engine/MemoryGovernor.cpp`, `MemoryPlan.cpp`, `MemoryAudit.cpp`, `RuntimeResources.mm`, `Bootstrap.mm` | fixed 17.996 GB startup plan, budget reserves, guard | phase-aware validation, physical allocation accounting, safe release/reuse admission, correct `/status` after scratch restoration |
 | `runtime/engine/NativeArguments.cpp` | existing flags | `SPLASH_EXPERT_L2_SLOTS`, `SPLASH_EXPERT_L2_PROTECT`, `SPLASH_EXPERT_PREFILL_FREE`, `SPLASH_EXPERT_OVERLAP` |
 | `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`, `expert_policy_test.cpp`, `verify_budget_test.cpp` | existing CPU tests | two-tier, no-copy L2 hit, staging/repack miss, lease, protection, prefill free, phase budget, overlap, fail-first |
@@ -457,8 +457,10 @@ Kaplumba spec/evidence:
   lifetime test and max-context footprint proof; if the gap cannot be closed,
   reduce/replay the cache profile or mark 42 blocked.
 - T1.6a CPU-only read-admission policy; T1.6b registers its CPU test target;
-  T1.6c1 builds the shared byte-aware scheduler core; T1.6c2 wires every SSD
-  reader caller, causal layer-ahead demand and speculative next-cycle reads.
+  T1.6c1 builds the shared byte-aware scheduler core; T1.6c2 configures the
+  shared budget at `RuntimeResources.mm`, wires every SSD reader caller
+  including KV page-tier restores, and separates causal layer-ahead demand from
+  speculative next-cycle reads.
 - T1.7a status schema and validity flags (completed): publish static phase
   budgets and exact current single-tier counters; leave future L2, physical-I/O,
   scheduler and live phase-peak fields zero/invalid until their runtime sources
