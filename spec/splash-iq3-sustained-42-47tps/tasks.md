@@ -940,7 +940,7 @@ memory-gated.
 | T1.0d | done | 535f2bf | remove per-batch read metadata vector; focused test + fail-first pass; no throughput claim |
 | T1.0e | done | 0a2fae32 | target-only 9.28 vs DFlash 10.78 tok/s; rejected; diagnostic only |
 | T1.0f | done | bc978d2 | reuse candidate-admission scratch; CPU test, sabotage and full build pass; no speed claim |
-| T1.0g | rejected | none | forced register rejects Q2_0/640; auto tile 6.50 tok/s vs staged 10.78 |
+| T1.0g | rejected | 13e17d57 | forced register rejects Q2_0/640; auto tile 6.50 tok/s vs staged 10.78 |
 | T1.0h | pending | — | hybrid register gate/up + staged down; build and microbench pending |
 | T1.4f | done | 9d79d24 | governor phase transition after verified prefill release; CPU fail-first pass |
 | T1.8 | pending | — | 60/3,500 screen |
