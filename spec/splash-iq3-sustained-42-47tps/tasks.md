@@ -104,15 +104,26 @@ each task. A task is not done because the happy path passes.
   `d189762a`.
 
 - [ ] **T0.5b — Capture context traces and burns.** Files:
-  `evidence/t0.5-traces/`. One model process at a time; 128/1,024/4,096/7,168
+  Splash `runtime/model/ExpertStore.cpp`, `evidence/t0.5-traces/`. Add the
+  current process PID to the slot trace begin marker. One model process at a
+  time; 128/1,024/4,096/7,168
   prompt contexts, greedy and sampled, ≥1,024 outputs; plus 8,192-prompt +
   1-token max-prefill; plus C0/C1 4,096-token greedy burns. Paired
   slot/MoE/real-predictor/token/cycle traces with explicit per-file limits;
-  native status, footprint, swap, physical I/O, cold/warm. Test: run the T0.5a
-  validator; token IDs match cycle outputs; no truncation; 7,168 + 1,024 =
-  8,192; 8,192 + 1,024 is rejected; all files reconcile; TTFT reported
-  separately. This live capture is still pending the device/memory gates.
+  native status, footprint, swap, physical I/O, cold/warm. Test: route and slot
+  trace begin markers carry the same positive PID; run T0.5a/T0.5c validators;
+  token IDs match cycle outputs; no truncation; 7,168 + 1,024 = 8,192; 8,192 +
+  1,024 is rejected; all files reconcile; TTFT reported separately. Live capture
+  is still pending the device/memory gates.
   Commit.
+
+- [ ] **T0.5c — Require same-process paired traces.** Files:
+  `tools/iq3_trace_validate.rb`, `test/iq3_trace_validate_test.rb`. Add a pair
+  validation mode that requires a positive integer `pid` in both begin markers
+  and rejects mismatched PIDs, while preserving single-file validation for old
+  evidence. Test same-PID success, missing/invalid/mismatched PIDs, malformed
+  traces and CLI failure. Fail-first disabling the PID comparison must make the
+  mismatch test fail. Commit.
 
 - [x] **T0.6a — Implement isolated two-tier replay tool.** Files:
   `tools/iq3_two_tier_replay.rb`, `test/iq3_two_tier_replay_test.rb`,
@@ -356,6 +367,7 @@ each task. A task is not done because the happy path passes.
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b | pending | — | live context traces + 4,096 burns |
+| T0.5c | pending | — | strict same-process slot/route pair validation |
 | T0.6a | done | 6be47f09 | isolated two-tier replay; synthetic mode labeled |
 | T0.7a | done | abb9a85c | grouping tool; 128-token screen is exploratory only |
 | T0.6b | done | c3d545ff | actual prediction parser/join; no real trace captured |

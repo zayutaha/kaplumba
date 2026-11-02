@@ -245,7 +245,8 @@ GB = 46.17 tok/s at 5 GB/s and is not a 47 substitute.
   truncation; the stress test does not prove that a full capture fits.
 - Use the T0.5a validator on each output file before replay. It accepts the
   current plain and gzip JSONL schemas and streams large compressed traces;
-  cross-file token/cycle reconciliation and full live capture remain T0.5b.
+  same-process PID matching is T0.5c; cross-file token/cycle reconciliation
+  and full live capture remain T0.5b.
 - Capture per context tier (128/1,024/4,096/7,168 prompt), per mode
   (greedy/sampled), ≥1,024 outputs: paired slot events, MoE routes, **real
   predictor records**, token IDs, decode cycles, status before/after, footprint,
@@ -282,13 +283,13 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/model/ExpertPredictor.cpp/.hpp` | T4 predictor | real predictor records; optional group/transition head; protected-set output |
 | `runtime/model/Runtime.cpp` | decode loop, host steps, verify | causal layer-ahead demand issue, speculative next-cycle issue, slot-map publication, no demand starvation |
 | `runtime/model/Qwen4Steps.cpp`, `Qwen4ExpTarget.cpp`, `QwenTarget.hpp`, `Runtime.cpp` | persistent target prefill scratch | T1.4a: release after completed prompt, lazy reallocation for later prompts, safe async lifetime |
-| `runtime/model/RuntimeArenas.hpp`, `Runtime.cpp` | persistent shared prefill arena and views | T1.4: release/restore lifecycle, view rebuild and RoPE/counter/zero reinitialization |
+| `runtime/model/RuntimeArenas.hpp`, `Runtime.cpp` | persistent shared prefill arena and views | T1.4b: release/restore lifecycle, view rebuild and RoPE/counter/zero reinitialization |
 | `runtime/model/WeightSource.cpp` | `F_NOCACHE`, `pread` extents | group extents, manifest validation, physical-byte stats |
 | `runtime/model/SsdReaders.cpp` | worker pool/QoS | deadline queue, demand priority, in-flight byte cap |
 | `runtime/engine/MemoryGovernor.cpp`, `MemoryPlan.cpp`, `MemoryAudit.cpp`, `RuntimeResources.mm`, `Bootstrap.mm` | fixed 17.996 GB startup plan, budget reserves, guard | phase-aware validation, physical allocation accounting, safe release/reuse admission, correct `/status` after scratch restoration |
 | `runtime/engine/NativeArguments.cpp` | existing flags | `SPLASH_EXPERT_L2_SLOTS`, `SPLASH_EXPERT_L2_PROTECT`, `SPLASH_EXPERT_PREFILL_FREE`, `SPLASH_EXPERT_OVERLAP` |
 | `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`, `expert_policy_test.cpp`, `verify_budget_test.cpp` | existing CPU tests | two-tier, no-copy L2 hit, staging/repack miss, lease, protection, prefill free, phase budget, overlap, fail-first |
-| `runtime/BoundedTrace.hpp`, `runtime/model/ExpertStore.cpp`, `DecodeTrace.hpp`, `runtime/ops/MoeTrace.hpp` | bounded file traces; slot trace defaults to 512 MiB | shared 4 GiB configured maximum, defaults unchanged, footer reserve and completeness checks |
+| `runtime/BoundedTrace.hpp`, `runtime/model/ExpertStore.cpp`, `DecodeTrace.hpp`, `runtime/ops/MoeTrace.hpp` | bounded file traces; slot trace defaults to 512 MiB | shared 4 GiB configured maximum, defaults unchanged, footer reserve, slot begin PID, and completeness checks |
 | `tools/iq3_*` (Splash/Kaplumba) | capture/replay | per-context, real T4/80/70, group physical bytes, window/burn analysis |
 
 Kaplumba spec/evidence:
@@ -349,7 +350,9 @@ Kaplumba spec/evidence:
 - T0.5a offline trace validator (completed): check current real trace files
   against their begin/end counts and truncation markers.
 - T0.5b capture context traces and burns with explicit per-trace limits and
-  real predictor records; validate each file and reconcile the capture.
+  real predictor records; add the process PID to the slot-trace begin marker.
+- T0.5c same-process trace-pair validator (pending): validate each file and
+  reject a slot/route pair with a missing or mismatched process PID.
 - T0.6a isolated two-tier replay tool (completed): real trace cross-check plus
   explicitly labeled synthetic predictor mode. T0.6b adds real-event parsing
   and association; T0.6c still needs a captured trace to produce real T4
@@ -428,14 +431,14 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | Requirement | Tasks |
 |---|---|
 | Review/consistency | T0.0 |
-| R1 identity | T0.1, T0.2, T3.1 |
+| R1 identity | T0.1, T0.2, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3b, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d, T2.1, T2.3 |
-| R8 contexts/traces | T0.4, T0.5a–T0.5b, T1.9, T1.10, T1.11, T2.5 |
+| R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
 

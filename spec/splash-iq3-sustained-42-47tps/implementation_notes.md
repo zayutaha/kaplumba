@@ -433,3 +433,15 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   Runtime builds compiled. This does not change `MemoryPlan` or grow L2.
 - No model was loaded. The external SSD and full context predictor traces remain
   unavailable; the cache-size and throughput gates remain closed.
+
+## 2026-11-02 — paired-trace process identity gate
+
+- Inspection of the committed paired capture showed that `moe-routes.jsonl.gz`
+  begins with `{"type":"begin","version":1,"pid":3913,...}`, while
+  `slot-events.jsonl.gz` omits `pid`. The actual predictor replay can validate
+  exact row contexts and expert-set parity but cannot prove those files came
+  from the same process.
+- R8 now requires the slot and route trace begin markers to carry the same
+  positive PID. T0.5b will emit the slot PID; new T0.5c adds strict pair
+  validation. Existing single-file validation remains compatible with older
+  captures. No live capture was changed or model loaded.
