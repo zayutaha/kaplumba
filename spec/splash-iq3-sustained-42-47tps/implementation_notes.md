@@ -1136,3 +1136,20 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   session at `86118ad`, so this is a host-pressure state, not a regression
   from the expert-budget change; it is recorded as a check that could not be
   run now, not as a pass.
+
+## 2026-11-02 - runtime-resources failure is pre-existing, not a T1.4d regression
+
+- `runtime-resources` fails at `decode_warmup` with "not enough free memory to
+  start (0 MiB reclaimable, 2048 MiB protected for macOS, system pressure
+  normal)". Proven not to be caused by this session's commits: a detached
+  worktree at `1199d11` (before `9f6fb17`/`86118ad`/`fc92154`) built with its
+  own `BUILD` directory fails with exactly the same message. Worktree and
+  build directory removed afterwards.
+- The real host probe is healthy at the same moment:
+  `queryHostMemory()` returns `available=17,038,344,192` and
+  `spare=15,460,974,592`, so the `HostMemory{0,0}` in the message comes from a
+  test case's injected provider, not from the box. The failing case is in the
+  suite's own host-memory wiring, and it predates this work.
+- Consequence: the growth path's engine-level checks are the expert-store and
+  runtime-status suites (both green); `runtime-resources` remains red for a
+  pre-existing reason and is recorded as such rather than as a pass.
