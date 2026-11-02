@@ -307,13 +307,15 @@ each task. A task is not done because the happy path passes.
   tracing retains the arena for `lastCapturedRows`. Integrated Splash commit
   `2a93ae5`.
 
-- [ ] **T1.4c — Add phase-aware MemoryPlan validation API.** Files:
+- [x] **T1.4c — Add phase-aware MemoryPlan validation API.** Files:
   Splash `runtime/engine/MemoryPlan.hpp/.cpp` and focused tests. Add explicit
   prefill/decode phase validation: prefill ≤17.996 GB, decode ≤18.75 GB, OS
   `phys_footprint` ≤17.5 GiB and live 18 GiB guard in both phases. Test exact
   boundaries, phase changes, and rejection above each cap. This task must not
-  change runtime call sites, guard behavior, arena size or L2 allocation. No
-  model/GPU. Commit.
+  change runtime call sites, guard behavior, arena size or L2 allocation. Focused
+  `engine-memory-plan` test passed. Disabling the phase, OS-footprint or live
+  guard check made its corresponding test fail with a diagnostic message;
+  restored suite passed. Integrated Splash commit `a5ff59c`. No model/GPU.
 
 - [ ] **T1.4d — Post-prefill L2 growth.** Files: Splash `RuntimeArenas.hpp`,
   `MemoryGovernor.cpp`, `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on
@@ -497,7 +499,7 @@ each task. A task is not done because the happy path passes.
 | T1.3 | pending | — | L2/protection |
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
 | T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |
-| T1.4c | pending | — | phase-aware budget API; no runtime allocation change |
+| T1.4c | done | a5ff59c | phase-budget API; phase/OS/guard fail-first pass |
 | T1.4d | blocked | — | L2 growth waits for passing memory gate |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6a | pending | — | CPU read-admission policy |

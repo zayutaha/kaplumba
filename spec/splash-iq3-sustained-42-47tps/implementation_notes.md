@@ -535,3 +535,16 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   produced the expected test failure before restoration.
 - The component is groundwork for T1.1b, which remains gated by the negative
   exact-memory result. No model/GPU.
+
+## 2026-11-02 — T1.4c phase-aware MemoryPlan validation
+
+- Splash integrated commit `a5ff59c` adds pure phase validation for the startup
+  prefill cap, proposed decode cap, OS `phys_footprint` cap and live process
+  guard. It changes no runtime caller, allocation, cache size or guard policy.
+- Focused command:
+  `make BUILD=/private/tmp/splash-integrated-shared-prefill-build /private/tmp/splash-integrated-shared-prefill-build/engine-tests/engine-memory-plan && /private/tmp/splash-integrated-shared-prefill-build/engine-tests/engine-memory-plan`
+  — PASS (`elastic memory plan tests passed`). Sabotaging each cap made its
+  matching test reject the plan with a specific diagnostic; restored tests
+  passed. No model/GPU.
+- This validates proposals only. T1.4d L2 growth remains blocked by the exact
+  memory gate, which currently rejects every target profile.
