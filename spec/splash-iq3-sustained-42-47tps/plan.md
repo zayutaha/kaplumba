@@ -466,8 +466,14 @@ Kaplumba spec/evidence:
   screen completed through the 4,128-slot load-time cache, but growth was
   refused at 36 MB host headroom. `decodeExpertBudgetBytes()` requested
   12.389 GB while the offline 1,869-slot candidate is 9.971 GB of arena; these
-  accounting scopes must be reconciled before retrying growth. `/status` phase
-  memory fields were invalid, so the run did not prove prefill release.
+  accounting scopes must be reconciled before retrying growth. The safe-refusal
+  implementation and live fallback are complete; larger-profile admission and
+  memory proof belong to T2.2. `/status` phase memory fields were invalid, so
+  the run did not prove prefill release. A read-only budget review found the
+  runtime formula credits 1.988 GB of prefill release while the offline
+  projection assumes none and lacks a measured footprint baseline/context-delta
+  input. Do not change the target formula until those accounting inputs are
+  measured and mapped to exact per-layout arena bytes.
 - T1.5 reclaim/reuse only measured physical allocations sufficient to close
   the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
   lifetime test and max-context footprint proof; if the gap cannot be closed,

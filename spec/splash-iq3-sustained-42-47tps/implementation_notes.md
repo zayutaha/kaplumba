@@ -1255,3 +1255,32 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `evidence/t2.2-memory/`. T2.2 remains pending until runtime target accounting
   and the live memory/swap gate are resolved. One model process was used and
   stopped; only the internal AP0512Z was in scope.
+
+## 2026-11-02 — T1.4d budget reconciliation review
+
+- A read-only review in a separate Splash worktree found no safe formula-only
+  fix. `decodeExpertBudgetBytes()` is based on `EngineMemoryBreakdown` and adds
+  1,988,165,632 B of assumed prefill release plus 754,076,544 B for the
+  decode/startup delta. The offline max-context projection instead uses a
+  measured footprint baseline, assumes zero prefill release, and subtracts an
+  unverified 200,000,000 B context delta. These are different accounting
+  domains; status fields that could validate prefill release are still invalid.
+- The 1,869-slot candidate is 9,971,449,856 B of arena; the arithmetic ceiling
+  is 9,972,608,120 B, leaving 1,158,264 B by projection. One more slot exceeds
+  the projected OS cap by 1,430,408 B. The proposed arena increase is about
+  1.302 GB, while the live request ended at 36,061,184 B host headroom. The
+  governor refusal is expected; do not force this allocation.
+- Before changing the runtime budget, measure valid prefill-release/phase
+  counters, a max-context footprint baseline and context delta, and a
+  layout-aware mapping from arena bytes to store capacity. T1.4d is complete
+  for safe refusal/fallback behavior; T2.2 remains unpassed. No source edit or
+  model run was made by the reviewer.
+- A separate read-only allocation audit found no other proven reclaim large
+  enough to fund growth. The ~119 MiB Qwen state-write staging buffer is real
+  but too small and may be live during offload; the 256 MiB pipeline and
+  512 MiB runtime reserves are accounting limits, not allocated buffers. The
+  ~1.988 GB prefill scratch is the only large candidate and release is already
+  wired, but instrumentation builds retain it and the max-context run did not
+  report valid phase measurements. `Status.cpp` deliberately reports phase
+  observations invalid; `Runtime.cpp` currently discards the release result.
+  Do not turn Metal allocation bytes into a claimed OS-footprint measurement.

@@ -433,12 +433,14 @@ each task. A task is not done because the happy path passes.
   a real served generation after a completed prompt returns correct text. Splash
   commit `28a7754`.
 
-- [ ] **T1.4d — Refusal-safe post-prefill growth (profile remains memory-gated).** Files: Splash `RuntimeArenas.hpp`,
+- [x] **T1.4d — Refusal-safe post-prefill growth (profile remains memory-gated).** Files: Splash `RuntimeArenas.hpp`,
   `MemoryGovernor.cpp`, `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on
   T1.4a/T1.4b/T1.4c. Release prefill scratch, then attempt growth under the
   phase admission policy; refusal must preserve/restore the load-time cache so
   the model can still serve. A larger profile is not approved until the live
-  max-context memory gate passes. The
+  max-context memory gate passes. T1.4d verifies safe growth/refusal and
+  fallback service; T2.2 separately proves whether a larger profile is viable.
+  The
   current exact-size projections fail; do not grow L2 until the memory gate is
   reopened. T1.5 resolved the gap as not closeable by release, so the candidate
   is now the largest capacity the solver admits: **L2 = 1,869 slots** (exact
@@ -449,7 +451,9 @@ each task. A task is not done because the happy path passes.
   the refusal-safe growth path, but it does not approve this profile. The
   replay at 1,869 slots
   (`evidence/t0.3-memory/profile-sweep-l2-1869.json`) is a synthetic-predictor
-  screen, not a throughput result. Test phase refusal, async lifetime and max-context footprint/swap.
+  screen, not a throughput result. Test phase refusal, async lifetime, and that
+  a max-context request serves from the old cache when growth is refused.
+  Larger-profile footprint and zero-swap acceptance belong to T2.2.
   **Implemented (Splash `9f6fb17`, `86118ad`):** `ExpertStore::grow()` rebuilds
   every arena at a raised budget while the store is released, re-points each
   bound block's projections, slot table and slot count at the new slots, and
@@ -485,7 +489,7 @@ each task. A task is not done because the happy path passes.
   functional evidence only, not a speed or memory acceptance result; swap rose
   about 100 MB during the run. No new SSD benchmark was run; 4.8 GB/s remains a
   planning assumption. Remaining acceptance is live max-context footprint and
-  swap at the grown capacity (T2.2), not established by this smoke.
+  swap with an admitted larger capacity (T2.2), not established by this smoke.
   Follow-up max-context screen: 8,191 prompt + 1 output completed with HTTP 200
   after 520.948 s, but the governor refused growth and the model served from
   the unchanged 4,128-slot load-time cache. Host headroom fell to 36,061,184 B;
@@ -811,7 +815,7 @@ each task. A task is not done because the happy path passes.
 | T1.2 | done | — | source audit: kernel addresses the arena via the per-block slot table; no fixed partition |
 | T1.2a | done | MOE_SLOT_MAP | 5/5: map places payloads, identity reproduces layout, swap differs |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
-| T1.4d | in progress | 86118ad, 3ae6bd4 | refusal-safe; 8,191+1 served at base cache, but growth denied; exact budget and profile gate pending |
+| T1.4d | done | 86118ad, 3ae6bd4 | refusal-safe behavior and live old-cache fallback verified; profile gate remains in T2.2 |
 | T1.5 | done | 94cbd781 | T1.4b release modelled: profiles still 1.23/1.44/1.61 GB over OS cap; fallback = smaller profile |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
@@ -829,7 +833,7 @@ each task. A task is not done because the happy path passes.
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |
 | T2.1 | pending | — | real predictor |
-| T2.2 | in progress | — | max-context request served at base cache; 1,869 not admitted; +421.50 MiB request swap; fix target accounting and repeat |
+| T2.2 | blocked | — | max-context request served at base cache; growth denied; +421.50 MiB request swap; no safe growth target until phase telemetry and measured footprint inputs exist, and current physical headroom is insufficient |
 | T2.3 | blocked | — | grouped sidecar ~55 GB; last internal free-space reading 40.45 GB |
 | T2.4 | pending | — | 3,584 screen |
 | T2.5 | pending | — | 47 acceptance |
