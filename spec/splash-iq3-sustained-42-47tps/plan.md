@@ -351,17 +351,23 @@ Kaplumba spec/evidence:
 - T0.5b capture context traces and burns with explicit per-trace limits and
   real predictor records; validate each file and reconcile the capture.
 - T0.6a isolated two-tier replay tool (completed): real trace cross-check plus
-  explicitly labeled synthetic predictor mode. It does not accept real T4
-  records because no stable event schema is present in the evidence.
-- T0.6b replay captured real predictor records; synthetic bound as control;
-  LRU/ARC sensitivity; per-window demand.
+  explicitly labeled synthetic predictor mode. T0.6b adds real-event parsing
+  and association; T0.6c still needs a captured trace to produce real T4
+  results.
+- T0.6b actual predictor parser/join (completed): validate
+  `shadow_prediction` against target MoE routes and timestamps using exact row
+  contexts; schema-faithful fixtures cover failures. T0.6c replays captured
+  real predictor records when the full T0.5b traces exist; synthetic bound as
+  control; LRU/ARC sensitivity; per-window demand.
 - T0.7a offline layout-aware grouping tool (completed): parse current slot
   traces and estimate partner use/uncached source-read amplification.
 - T0.7b grouped-source replay tool (completed): full unpadded pair bytes on a
   miss, group reuse and partner use. Current short-trace estimate exceeds both
   budgets and is exploratory; it omits L1 reservations/speculation/retries.
-- T0.7c run the group analysis on complete context traces and model total
-  physical bytes, including cache hits, speculation and retries.
+- T0.7c tiered group replay (completed): per-block L1 plus global L2; full,
+  unpadded group bytes on a source miss; zero-copy tier changes. T0.7d runs the
+  group analysis on complete context traces and models total physical bytes,
+  including speculation and retries.
 
 **Stage A — intended 42 floor (blocked by the failed T0.3b memory gate).**
 
@@ -371,8 +377,11 @@ Kaplumba spec/evidence:
 - T1.3 L2 replacement + protected epoch + real T4 wiring; CPU tests.
 - T1.4a Qwen4Steps prefill scratch release/recreate lifecycle; independent of
   the cache profile and safe to implement before the memory gate reopens.
-- T1.4 phase-aware `MemoryPlan` (prefill ≤17.996, decode ≤18.75), shared
-  `PrefillArena` release/restore and post-prefill L2 growth; depends on T1.4a.
+- T1.4b shared `PrefillArena` release/restore lifecycle (completed): releases
+  after the final prefill command when all lanes are done or terminal; rebuilds
+  before a later prompt. Instrumented trace builds retain it for captured rows.
+- T1.4 phase-aware `MemoryPlan` (prefill ≤17.996, decode ≤18.75) and
+  post-prefill L2 growth; depends on T1.4a/T1.4b and a passing memory gate.
   Start cache growth only after T0.3b identifies a profile that can fit.
 - T1.5 reclaim/reuse only measured physical allocations sufficient to close
   the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
@@ -422,10 +431,10 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R1 identity | T0.1, T0.2, T3.1 |
 | R2 sustained measurement | T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3b, T1.4a, T1.4, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3b, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
-| R7 read rate/group | T0.2, T0.6a–T0.6b, T0.7a–T0.7c, T2.1, T2.3 |
+| R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |

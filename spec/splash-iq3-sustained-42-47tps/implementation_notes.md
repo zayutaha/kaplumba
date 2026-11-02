@@ -391,13 +391,45 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   passed 11 runs / 57 assertions. The 60/3,500 replay reproduces 20,438 L1
   misses, 13,523 L2 hits, 6,915 SSD misses and 14,521,500,000 estimated bytes.
   Fail-first protected-victim sabotage failed on the missing L2 hit in its
-  isolated worktree. Synthetic predictor mode is labeled synthetic; real T4
-  event schema is absent, so T0.6b remains pending.
+  isolated worktree. Synthetic predictor mode is labeled synthetic. At the time
+  of this original merge, actual predictor events were not supported; T0.6b
+  below adds parsing/join support, while captured real-trace replay remains
+  pending.
 - Group replay recheck after merge: Ruby syntax passed for tool/test;
   `ruby spec/splash-iq3-sustained-42-47tps/test/iq3_group_replay_test.rb`
   passed 9 runs / 62 assertions. Fail-first charging only requested pair bytes
   failed with expected 200, actual 100. The short-trace screen estimates
   39.7614 GB at 3,400 expert slots and 21.6405 GB at 6,464; both exceed the
   target budgets and are not acceptance results. It omits L1 reservations,
-  speculation and retries, so T0.7c remains pending. No model process or GPU
-  was used.
+  speculation and retries, so the full-trace T0.7d gate remains pending. No
+  model process or GPU was used.
+
+## 2026-11-02 — parallel replay and shared prefill tasks merged
+
+- **T0.6b actual predictor parser/join:** cherry-picked as main Kaplumba commit
+  `c3d545ff`. `--moe-routes` joins each `shadow_prediction` to target MoE routes
+  by exact request/cycle/lane/position, block and verify rows. It validates
+  source route, timestamps and expert-set parity; ambiguous mixed batches
+  reject. Targeted replay tests passed 20 runs / 117 assertions; cycle-key
+  sabotage failed as intended. After merge, all spec Ruby tests passed 61 runs /
+  399 assertions. No captured `shadow_prediction` trace exists yet, so T0.6c
+  remains pending and no real T4 result is claimed.
+- **T0.7c tiered grouped-source replay:** main Kaplumba commit `57dd0fbe`.
+  Models per-block L1 plus global L2; tier changes are metadata-only and source
+  misses charge the full unpadded pair. The focused test passed 10 runs / 67
+  assertions; fail-first undercharging one-of-two pair reads failed with
+  expected 200 bytes, actual 100. Short-trace estimate is 22.575 GB and is
+  exploratory only. It uses a single expert-byte proxy and omits device timing,
+  speculation, retries and GPU overlap; T0.7d remains the full-trace gate.
+- **T1.4b shared `PrefillArena` release/rebuild:** Splash integrated commit
+  `2a93ae5`. The arena releases only after the final prefill command and all
+  lanes complete or terminate; a later valid prompt rebuilds it. Instrumented
+  tracing retains the arena for `lastCapturedRows`. In the merged Splash tree,
+  `make BUILD=/private/tmp/splash-integrated-shared-prefill-build
+  /private/tmp/splash-integrated-shared-prefill-build/engine-tests/model-execution-plans`
+  and the resulting binary passed: `model execution plans: PASS (three paired
+  geometries)`. The agent's fail-first checks caught premature release,
+  non-final-command release and skipped recreation; normal and instrumentation
+  Runtime builds compiled. This does not change `MemoryPlan` or grow L2.
+- No model was loaded. The external SSD and full context predictor traces remain
+  unavailable; the cache-size and throughput gates remain closed.

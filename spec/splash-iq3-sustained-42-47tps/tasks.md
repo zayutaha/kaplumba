@@ -121,17 +121,26 @@ each task. A task is not done because the happy path passes.
   request 1 reproduced 20,438 L1 misses, 13,523 L2 hits, 6,915 SSD misses and
   14,521,500,000 estimated bytes at 60/3,500. Tests: 11 runs, 57 assertions;
   sabotaged protected-victim search failed with expected L2 hit 1, actual 0.
-  No stable real-predictor event schema exists yet, so this does not complete
-  T0.6b. Main-repo commit `6be47f09`.
+  Actual predictor parsing/join is tracked as T0.6b; captured real-trace replay
+  remains a separate T0.6c gate. Main-repo commit `6be47f09`.
 
-- [ ] **T0.6b — Replay real predictor records.** Files:
-  `tools/iq3_two_tier_replay.rb`, `evidence/t0.6-replay/`. Replay 60/3,400,
-  60/3,500 and 60/3,584 with the **real T4 records**, the **real 80/70 model if
-  available**, the synthetic 61.5/54.75 bound as a control, and the oracle
-  bound. Report demand, bytes/output, physical bytes, projected wall at the
-  measured rates, and per-window demand. Add/reject the real predictor schema
-  only from captured evidence. Test: LRU/ARC sensitivity and full trace
-  reconciliation; no synthetic row may be labeled as T4. Commit.
+- [x] **T0.6b — Parse and join actual predictor events.** Files:
+  `tools/iq3_two_tier_replay.rb`, `test/iq3_two_tier_replay_test.rb`,
+  `implementation_notes.predictor-replay.md`. `--moe-routes` joins each
+  `shadow_prediction` to target demand by exact request/cycle/lane/position,
+  block and verify rows; source route, timestamps and expert-set parity are
+  validated. Ambiguous mixed batches reject. Tests: replay suite 20 runs,
+  117 assertions; fail-first cycle-key sabotage failed as expected. No real
+  captured predictor trace was available, so this task adds parser support,
+  not a real T4 result. Main-repo commit `c3d545ff`.
+
+- [ ] **T0.6c — Replay captured real predictor records.** Files:
+  `tools/iq3_two_tier_replay.rb`, `evidence/t0.6-replay/`. After T0.5b captures
+  real `shadow_prediction` events, replay 60/3,400, 60/3,500 and 60/3,584 with
+  real T4 records, any held-out 80/70 model, synthetic bound as control and
+  oracle bound. Report demand, bytes/output, physical bytes, projected wall at
+  measured rates and per-window demand. Test LRU/ARC sensitivity and full
+  trace reconciliation; never label synthetic rows as T4. Commit.
 
 - [x] **T0.7a — Implement layout-aware co-occurrence grouping tool.** Files:
   `tools/iq3_group_cluster.rb`, `test/iq3_group_cluster_test.rb`,
@@ -155,7 +164,17 @@ each task. A task is not done because the happy path passes.
   The replay omits per-block L1 reservations, speculation and retries. Main-
   repo commit `6767ce60`.
 
-- [ ] **T0.7c — Full-trace group physical-byte gate.** Files:
+- [x] **T0.7c — Implement tiered grouped-source replay.** Files:
+  `tools/iq3_group_tiered_replay.rb`,
+  `test/iq3_group_tiered_replay_test.rb`,
+  `implementation_notes.group-tiered-replay.md`. Models per-block L1 plus
+  global L2; tier changes are metadata-only and source misses charge the full
+  unpadded pair. Tests: 10 runs, 67 assertions; fail-first one-of-two byte
+  accounting failed (expected 200, actual 100). The short trace estimates
+  22.575 GB and is exploratory, not a device/throughput result. Main-repo
+  commit `57dd0fbe`.
+
+- [ ] **T0.7d — Full-trace group physical-byte gate.** Files:
   `evidence/t0.7-groups/`. Run the validated cluster and replay tools on T0.5b
   context traces; include per-block L1 reservations, grouped L2 hits, speculative
   bytes, retries and layout-sized payloads. Gates: 42 total physical ≤15.24 GB;
@@ -203,16 +222,23 @@ each task. A task is not done because the happy path passes.
   lane guard and a no-op release. Isolated Splash commit `4d9fb2c`, integrated
   Splash commit `c561775`. No model loaded.
 
-- [ ] **T1.4 — Phase-aware memory plan, shared prefill release and L2 growth.**
+- [x] **T1.4b — Release and rebuild shared PrefillArena.** Files:
+  Splash `RuntimeArenas.hpp/.cpp`, `Runtime.cpp`,
+  `model_execution_plan_test.cpp`,
+  `implementation_notes.shared-prefill.md`. Release only after the final
+  prefill command and when all lanes are complete/terminal; reconstruct the
+  arena before a later prompt. Test: focused model-execution-plan test passes;
+  fail-first premature/non-final release and skipped factory each fail with a
+  diagnosed message; normal and instrumentation builds compile. Instrumented
+  tracing retains the arena for `lastCapturedRows`. Integrated Splash commit
+  `2a93ae5`.
+
+- [ ] **T1.4 — Phase-aware memory plan and post-prefill L2 growth.**
   Files: Splash `RuntimeArenas.hpp`, `MemoryGovernor.cpp`, `MemoryPlan.cpp`,
-  `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on T1.4a. Validate
-  prefill ≤17.996 GB and decode ≤18.75 GB separately; add a safe release/restore
-  path for the shared `PrefillArena`; grow L2 only after its release; keep the
-  live 18 GiB guard. Test: release with an in-flight command fails; restore
-  rebuilds views and RoPE/counter/zero data; status reports physical bytes; a
-  decode plan >18.75 GB is refused. Max-context live load must stay ≤17.5 GiB
-  with zero swap. Start cache growth only after T0.3b identifies a credible
-  fitting profile. Commit.
+  `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on T1.4a/T1.4b. Validate
+  prefill ≤17.996 GB and decode ≤18.75 GB separately; keep the live 18 GiB
+  guard. Do not grow L2 until T0.3b identifies a credible fitting profile.
+  Test phase refusal and max-context footprint/swap. Commit.
 
 - [ ] **T1.5 — Release/reuse measured physical allocations.** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
@@ -332,14 +358,17 @@ each task. A task is not done because the happy path passes.
 | T0.5b | pending | — | live context traces + 4,096 burns |
 | T0.6a | done | 6be47f09 | isolated two-tier replay; synthetic mode labeled |
 | T0.7a | done | abb9a85c | grouping tool; 128-token screen is exploratory only |
-| T0.6b | pending | — | real T4/80/70 replay; predictor event schema absent |
+| T0.6b | done | c3d545ff | actual prediction parser/join; no real trace captured |
+| T0.6c | pending | — | replay real predictor records from T0.5b |
 | T0.7b | done | 6767ce60 | grouped source replay; short screen exceeds byte targets |
-| T0.7c | pending | — | full context traces and physical-byte gate |
+| T0.7c | done | 57dd0fbe | tiered grouped-source replay; short screen exploratory |
+| T0.7d | pending | — | full context traces and physical-byte gate |
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
-| T1.4 | pending | — | phase budget + shared PrefillArena release/restore |
+| T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |
+| T1.4 | pending | — | phase budget + conditional L2 growth |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6 | pending | — | causal/speculative overlap |
 | T1.7 | pending | — | counters |
