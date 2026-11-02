@@ -557,7 +557,11 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Focused suite: 21 runs/101 assertions. Fail-first checks covered exactness,
   footprint, swap, process count, run/window/cell gates, device rate, predictor
   demand, group bytes and 47 aggregates. The full spec suite did not produce a
-  verifiable result and remains unclaimed. Synthetic fixtures are reducer tests,
+  verifiable result in the agent worktree; the coordinator reran it after
+  cherry-pick with:
+  `ruby -e 'Dir.glob("spec/splash-iq3-sustained-42-47tps/test/*_test.rb").sort.each { |path| require File.expand_path(path) }'`
+  — **128 runs/724 assertions, 0 failures/errors/skips**. The only output was
+  the known duplicate `SPEC_DIR` warning. Synthetic fixtures are reducer tests,
   not performance evidence. No model/GPU.
 
 ## 2026-11-02 — T1.4c phase-aware MemoryPlan validation

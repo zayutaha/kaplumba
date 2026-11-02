@@ -426,9 +426,9 @@ each task. A task is not done because the happy path passes.
   receipts, duplicate/missing cells, wrong context/mode, 42/47 boundary cases,
   and fail-first disabling each gate. Focused suite: 21 runs/101 assertions;
   fail-first covered exactness, footprint, swap, process count, window/run/cell
-  gates, device rates, predictor/group byte gates and 47 aggregates. The full
-  spec suite result is unverified and is not claimed. No model/GPU. Kaplumba
-  commit `c0af616c`.
+  gates, device rates, predictor/group byte gates and 47 aggregates. Full
+  sustained-spec suite after integration: 128 runs/724 assertions, all pass.
+  No model/GPU. Kaplumba commit `c0af616c`.
 
 - [ ] **T1.9 — 1,024-token C0/C1 greedy + sampled.** Files:
   `evidence/t1.9-1024/`. 128/1,024 contexts, ≥1,024 outputs, native status,
@@ -543,7 +543,7 @@ each task. A task is not done because the happy path passes.
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |
-| T1.9c | done | c0af616c | 24-run receipt matrix; 21/101 focused tests |
+| T1.9c | done | c0af616c | 24-run receipt matrix; focused 21/101 + full 128/724 pass |
 | T1.9 | pending | — | 1,024 |
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |
