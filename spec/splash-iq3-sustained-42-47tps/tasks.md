@@ -200,7 +200,8 @@ each task. A task is not done because the happy path passes.
   restores the exact size and zero contents; an invalid chunk does not allocate;
   the lane policy keeps scratch for partial prompts. The runtime calls release
   only from the final command's completion handler. Fail-first caught a broken
-  lane guard and a no-op release. Splash commit `4d9fb2c`. No model loaded.
+  lane guard and a no-op release. Isolated Splash commit `4d9fb2c`, integrated
+  Splash commit `c561775`. No model loaded.
 
 - [ ] **T1.4 — Phase-aware memory plan, shared prefill release and L2 growth.**
   Files: Splash `RuntimeArenas.hpp`, `MemoryGovernor.cpp`, `MemoryPlan.cpp`,
@@ -337,7 +338,7 @@ each task. A task is not done because the happy path passes.
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |
-| T1.4a | done | 4d9fb2c | Qwen4 scratch lifecycle; focused suite and fail-first pass |
+| T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
 | T1.4 | pending | — | phase budget + shared PrefillArena release/restore |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6 | pending | — | causal/speculative overlap |

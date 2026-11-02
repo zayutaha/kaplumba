@@ -351,8 +351,10 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 
 ## 2026-11-02 — T1.4a Qwen4 scratch lifecycle implemented
 
-- Splash worktree `/private/tmp/splash-prefill-release`, branch
-  `work/iq3-prefill-release`; source commit `4d9fb2c`.
+- Implemented in isolated Splash worktree `/private/tmp/splash-prefill-release`,
+  branch `work/iq3-prefill-release`, commit `4d9fb2c`; cherry-picked into
+  `/private/tmp/splash-s2-integrated` branch `experiment/s2-integrated` as
+  `c561775`.
 - `Qwen4Steps` releases its shared target prefill buffer and read-ahead vector
   after the final prefill command completes and every batch lane has either
   completed its prompt or produced a terminal result. Partial prompt batches
@@ -373,6 +375,11 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   Making `releasePrefillScratch()` a no-op caused four lifecycle failures,
   including retained allocation bytes and uncleared scratch. Both sabotages
   were reverted; the full focused suite passed. No model loaded.
+- Rebuilt the integrated branch with
+  `make BUILD=/private/tmp/splash-integrated-prefill-build /private/tmp/splash-integrated-prefill-build/engine-tests/qwen4-kernels`
+  and reran the binary against its `splash.metallib`; result:
+  `Qwen4 kernel tests PASS`. The build directory is separate from both the
+  existing Splash worktree and the isolated implementation build.
 
 ## 2026-11-02 — T0.6a and T0.7b isolated replay tools merged
 
