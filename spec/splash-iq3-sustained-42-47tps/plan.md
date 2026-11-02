@@ -104,27 +104,35 @@ alignments must be measured before the profile is fixed.
 
 ### 2.3 Prefill release, phase-aware budget and L2 growth
 
-- The current engine startup hard budget is 17.996 GB, not 18 GiB. A 13.188+
-  GB arena plus the 1.988 GB prefill cannot start under it; the 10,500 MiB
-  startup was already refused with a 952.8 MB deficit. `MemoryPlan` and
-  `MemoryGovernor` must validate two phases separately:
-  - prefill: L1 arena only + prefill scratch, ≤17.996 GB;
-  - decode: prefill scratch released, L2 grown, ≤**18.75 GB** (below the
-    17.5 GiB OS cap of 18.790 GB and the live 18 GiB guard of 19.327 GB).
-- `Qwen4Steps` allocates the 1.988 GB shared prefill scratch. After the last
-  prefill chunk, release it (or transfer the buffer) before the L2 slots are
-  allocated. A growth attempt before release must fail.
-- The expert arena is initially the L1 target (6.048 GB); after prefill, free
-  the scratch and grow the arena to the L2 target (3,500/3,584). Prefill peak
-  and decode peak are both measured and logged as separate fields.
-- Reclaim **0.55 GB** for 60/3,400, **0.75 GB** for 60/3,500 and **0.95 GB**
-  for 60/3,584 at max context. The 0.95 GB is a total target: the identified
-  reserves are pipeline 0.268 + runtime overhead 0.537 + state staging 0.119 =
-  0.924 GB, leaving ~0.026 GB to prove separately. With only 0.924 GB reclaimed,
-  the projection is 18.663 GB, 0.087 GB below the decode cap; that margin is
-  too thin to claim 47 without a measured peak and demonstrated headroom. Audit
-  the reserves with `MemoryAudit`; only count memory proven unused at max
-  context. The live 18 GiB guard stays on.
+- The current engine startup hard budget is 17.996 GB, not 18 GiB; the
+  10,500 MiB startup refusal is recorded in the parent evidence. `MemoryPlan`
+  and `MemoryGovernor` must validate prefill (≤17.996 GB) and decode (proposed
+  ≤18.75 GB) phases separately while the 17.5 GiB OS cap and live 18 GiB guard
+  remain active.
+- The prefill scratch is 1.988 GB, but `Qwen4Steps` and `PrefillArena` currently
+  retain their buffers and expose no release/restore API. The persistent chat
+  runtime needs scratch again for later prompts. A safe implementation must
+  restore/recreate buffers, reinitialize RoPE/counters/zeros, rebuild views,
+  update runtime memory reporting, and prove no GPU command still owns them.
+  Do not count the scratch as reclaimed until the full lifecycle is implemented
+  and measured.
+- The 9,200 MiB baseline measured 17,287,516,552 B `phys_footprint`, an
+  8,669,642,752 B expert arena and 880,803,840 B expert staging buffer. Replacing
+  that arena with the 2.1 MB/slot proxy and assuming the full prefill scratch is
+  released projects 19.818/20.028/20.204 GB for the 3,400/3,500/3,584 profiles,
+  before max-context KV/state growth. These already exceed the OS cap. Exact
+  per-layout bytes and max-context footprint must replace this proxy.
+- The old 0.55/0.75/0.95 GB reclaim targets are withdrawn. Pipeline/runtime
+  reserves are budget bounds, not buffers; state staging is physically
+  allocated and used by file-backed state writes. `MemoryAudit` verifies these
+  distinctions. Any savings must identify actual owned allocations and be
+  demonstrated in `phys_footprint`; do not infer freeable bytes from reserves.
+- T0.3a source audit is recorded at
+  `evidence/t0.3-memory/source-preaudit.md`. T0.3b must find a credible path to
+  enough actual savings or a smaller/revised cache profile before
+  memory-dependent Stage A work begins. T1.4/T1.5 then prove the physical peak
+  live. If the path cannot close the gap, revise the cache/replay plan or mark
+  the speed target memory-blocked. Keep the live 18 GiB guard on.
 
 ### 2.4 Host/SSD overlap and causality
 
@@ -197,26 +205,27 @@ Only if the measured 2.1 MB rate fails the 42/47 ladder:
 
 ## 4. Memory plan
 
-| Item | Current | 60/3,400 | 60/3,500 | 60/3,584 | Notes |
+| Item | Measured current 9,200 MiB | 60/3,400 proxy | 60/3,500 proxy | 60/3,584 proxy | Notes |
 |---|---:|---:|---:|---:|---|
-| Expert arena | 9.647 GB | 13.188 GB | 13.398 GB | 13.574 GB | logical 2.1 MB/slot proxy; exact per-layout bytes required |
-| Prefill scratch | 1.988 GB | 0 after prefill | 0 after prefill | 0 after prefill | released before L2 growth |
-| Dense/draft/state/KV | fixed | fixed | fixed | fixed | KV grows with context; measure at 8k |
-| Reclaim | 0 | ≥0.55 GB | ≥0.75 GB | ≥0.95 GB | high base + 8k target |
-| Engine startup budget | 17.996 GB | prefill only | prefill only | prefill only | L1 arena + prefill |
-| Engine decode budget | 18.75 GB | 18.65 after reclaim | 18.66 | 18.64 | below 17.5 GiB cap |
-| OS footprint | 17.151–17.447 GB | ≤18.790 GB | ≤18.790 GB | ≤18.790 GB | 17.5 GiB cap |
+| Expert arena | 8.670 GB | 13.188 GB | 13.398 GB | 13.574 GB | measured current arena; target uses 2.1 MB/slot proxy |
+| Arena delta | — | +4.518 GB | +4.728 GB | +4.904 GB | replace arena only; fixed/staging remains |
+| Expert staging | 0.881 GB | 0.881 GB | 0.881 GB | 0.881 GB | same measured staging assumed; do not double-count in `target_weights_bytes` |
+| Prefill scratch | 1.988 GB | assumed freed | assumed freed | assumed freed | release/restore not implemented |
+| Footprint after assumed release | 17.288 GB | 19.818 GB | 20.028 GB | 20.204 GB | matched measured process baseline + arena delta − prefill |
+| Estimated +0.2 GB max-context KV/state | — | 20.018 GB | 20.228 GB | 20.404 GB | estimate only; measure live |
+| Excess over 17.5 GiB OS cap | — | +1.227 GB | +1.437 GB | +1.613 GB | at max context estimate; profiles currently fail projection |
 
-The 8k context adds ~0.2 GB of INT8 KV/FP32 state; the reclaim targets include
-it. The 3,400 and 3,500 targets fit the 0.924 GB reserves; the 3,584 target's
-0.95 GB total target includes the 0.924 GB reserves plus ~0.026 GB additional
-savings. With only the reserves, the projection is 18.663 GB, 0.087 GB below
-the decode cap; accept 47 only if equivalent measured savings provide the
-same headroom. The **recommended 42 profile is 3,500**; 3,400 is the lower-memory
-fallback and 3,584 is the low-rate fallback. The 47 profile is 3,584 only: the
-3,500 + 80/70 route is 13.862 GB = 46.17 tok/s at 5 GB/s and is not a 47
-substitute. If 3,584 cannot meet both caps with measured headroom at max context,
-47 is memory-blocked; 42 ships on 3,500.
+The 0.2 GB max-context term is unverified. Target arena bytes are logical
+proxies and exact `minimumBytesOf`/`arenaBytes` layout totals are pending. The
+projection replaces the measured current arena with the target proxy and does
+not add ExpertStore staging or `target_weights_bytes` again. The old reclaim
+sum is invalid: 0.268 GB pipeline + 0.537 GB runtime overhead are accounting
+reserves, and the 0.119 GB state staging is live storage. No profile is memory
+approved. The **recommended 42 cache profile remains 3,500 only as a throughput
+hypothesis**; all cache profiles require measured physical savings or a revised
+capacity/replay. 3,400 and 3,584 are not proven memory fallbacks. The 47 profile
+remains 3,584 only; 3,500 + 80/70 is 13.862 GB = 46.17 tok/s at 5 GB/s and is
+not a 47 substitute.
 
 ## 5. Measurement and trace plan
 
@@ -255,10 +264,10 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/model/ExpertReadAhead.hpp` | bounded candidate groups | deadline/in-flight budget; demand priority; causal vs speculative |
 | `runtime/model/ExpertPredictor.cpp/.hpp` | T4 predictor | real predictor records; optional group/transition head; protected-set output |
 | `runtime/model/Runtime.cpp` | decode loop, host steps, verify | causal layer-ahead demand issue, speculative next-cycle issue, slot-map publication, no demand starvation |
-| `runtime/model/Qwen4Steps.cpp` | allocates `prefill_` | release/transfer prefill scratch after prefill |
+| `runtime/model/Qwen4Steps.cpp`, `RuntimeArenas.hpp` | persistent target/shared prefill scratch and arena views | safe release/restore lifecycle, view rebuild and RoPE/counter/zero reinitialization |
 | `runtime/model/WeightSource.cpp` | `F_NOCACHE`, `pread` extents | group extents, manifest validation, physical-byte stats |
 | `runtime/model/SsdReaders.cpp` | worker pool/QoS | deadline queue, demand priority, in-flight byte cap |
-| `runtime/engine/MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `Bootstrap.mm` | fixed 17.996 GB startup plan, guard | phase-aware prefill/decode validation, decode cap 18.75 GB, post-prefill growth, reclaim accounting, `/status` fields |
+| `runtime/engine/MemoryGovernor.cpp`, `MemoryPlan.cpp`, `MemoryAudit.cpp`, `RuntimeResources.mm`, `Bootstrap.mm` | fixed 17.996 GB startup plan, budget reserves, guard | phase-aware validation, physical allocation accounting, safe release/reuse admission, correct `/status` after scratch restoration |
 | `runtime/engine/NativeArguments.cpp` | existing flags | `SPLASH_EXPERT_L2_SLOTS`, `SPLASH_EXPERT_L2_PROTECT`, `SPLASH_EXPERT_PREFILL_FREE`, `SPLASH_EXPERT_OVERLAP` |
 | `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`, `expert_policy_test.cpp`, `verify_budget_test.cpp` | existing CPU tests | two-tier, no-copy L2 hit, staging/repack miss, lease, protection, prefill free, phase budget, overlap, fail-first |
 | `runtime/model/ExpertStoreTrace`/`DecodeTrace` | 512 MiB bounded trace | 2 GiB or streaming, real predictor records, completeness markers |
@@ -309,9 +318,13 @@ Kaplumba spec/evidence:
 - T0.2 external SSD extent gate. Measure the 2.1 MB ladder (3,500/3,400/3,584)
   and the 4.2 MB group rate, plus a mixed GPU-busy point. If the device is
   absent, stop and report; no 42/47 claim is possible.
-- T0.3 memory audit and reclaim inventory, including the 17.996 GB startup
-  budget, the 18.75 GB decode cap, the 18.790 GB OS cap and the 19.327 GB guard.
-  No model.
+- T0.3a source/accounting pre-audit (completed): distinguish physical buffers
+  from budget reserves and document matched-profile baseline/delta arithmetic.
+- T0.3b exact sizing and physical-savings inventory: compute layout-aware
+  arena bytes and identify a credible path to release/reuse enough actual
+  allocations. Current proxy fails all three profile gates; do not begin
+  memory-dependent runtime work without a credible closure plan. Live proof is
+  in T1.4/T1.5 after the lifecycle exists.
 - T0.4 raise/stream the trace cap, add real predictor records, prepare the
   context and 4,096-burn harness.
 - T0.5 capture 128/1k/4k/7,168-prompt traces, greedy/sampled, ≥1,024 outputs,
@@ -320,17 +333,19 @@ Kaplumba spec/evidence:
   LRU/ARC sensitivity; per-window demand.
 - T0.7 co-occurrence clustering and group physical-byte replay.
 
-**Stage A — 42 floor (must ship independently of the group model).**
+**Stage A — intended 42 floor (blocked until the T0.3b memory gate passes).**
 
 - T1.1 global per-layout slot pool, no-copy L2 hit, staging/repack on SSD miss,
   lease-aware eviction; CPU tests.
 - T1.2 kernel slot-map interface; no fixed per-block payload partition.
 - T1.3 L2 replacement + protected epoch + real T4 wiring; CPU tests.
 - T1.4 phase-aware `MemoryPlan` (prefill ≤17.996, decode ≤18.75), prefill
-  release, post-prefill L2 growth; fail-first tests.
-- T1.5 reclaim 0.55/0.75/0.95 GB safely; for 3,584, prove 0.95 GB total
-  (0.924 GB identified reserves + ~0.026 GB additional) or measure and report
-  the smaller remaining margin; use-after-free and max-context tests.
+  release/restore and post-prefill L2 growth; fail-first tests. Start only
+  after T0.3b identifies a profile that can fit.
+- T1.5 reclaim/reuse only measured physical allocations sufficient to close
+  the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
+  lifetime test and max-context footprint proof; if the gap cannot be closed,
+  reduce/replay the cache profile or mark 42 blocked.
 - T1.6 overlap read pipeline: causal layer-ahead demand, speculative next-cycle
   only, deadlines, demand priority, physical-byte accounting.
 - T1.7 status/trace counters, including phase budgets and physical bytes.
@@ -345,9 +360,9 @@ Kaplumba spec/evidence:
 
 - T2.1 real improved predictor/group model offline; gate real ≥80/70 or demand
   ≤13.2 GB; held-out prompts and long contexts.
-- T2.2 60/3,584 memory fit: 0.95 GB total reclaim (0.924 GB reserves + ~0.026
-  GB additional), or equivalent measured savings that provide the same
-  headroom; live load and footprint at 8k context.
+- T2.2 60/3,584 memory fit: exact arena sizing and enough measured physical
+  savings to stay below both caps at max context; no reserve accounting. If the
+  source-audit projection gap cannot be closed, mark 47 memory-blocked.
 - T2.3 group repack only if the 2.1 MB rate fails; total physical group bytes
   gate (≤13.62 GB for 47; useful ≤11.35 at 1.2×); manifest/loader/tests.
 - T2.4 live 128-token screen at 60/3,584; exactness and memory.
@@ -359,7 +374,7 @@ Kaplumba spec/evidence:
 - T3.1 chat/WebUI integration, exact commands, raw evidence.
 - T3.2 final acceptance report with all gates, negative results and retractions.
 
-Dependencies: T0.2 gates Stage A/B; T0.3 gates T1.4/T1.5/T2.2; T1.1 gates
+Dependencies: T0.2 and a credible T0.3b closure plan gate Stage A/B; T1.1 gates
 T1.2–T1.11; Stage B must not block Stage A. The 42 path uses the real T4
 predictor and the **60/3,500** profile (3,400/3,584 are rate/memory fallbacks).
 The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
@@ -373,7 +388,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R1 identity | T0.1, T0.2, T3.1 |
 | R2 sustained measurement | T0.4, T0.5, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3, T1.4, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6, T0.7, T2.1, T2.3 |
@@ -383,10 +398,10 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 
 ## 10. Risks and fallbacks
 
-1. **5 GB/s at 2.1 MB is unverified (top risk).** The device is absent. The
-   42 ladder is 3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s; 47 needs 3,584 +
-   real T4 ≥5.05 or real 80/70 ≥4.90. If none passes, the group path must meet
-   the total physical-byte gate or 42/47 stop with a measured reason.
+1. **5 GB/s at 2.1 MB is unverified.** The device is absent. The 42 ladder is
+   3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s; 47 needs 3,584 + real T4
+   ≥5.05 or real 80/70 ≥4.90. The memory gate independently fails the current
+   projection. Both must pass; otherwise report the measured blocker.
 2. **Global slot refactor.** The kernel slot-map change touches `ExpertStore`
    and `ops::MoE`; lease/generation bugs can corrupt experts. The L2 hit is
    copy-free, but an SSD miss still reads staging and GPU-repacks into
@@ -398,15 +413,15 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
    positives. It is an optimistic bound. Replay the real predictor records;
    cap the protected fraction, rank by confidence, and disable protection if it
    regresses.
-4. **Memory at 8k context.** The 17.5 GiB cap is tight. 3,500 needs 0.75 GB and
-   fits the reserves; 3,584's 0.95 GB total target is 0.924 GB of reserves plus
-   ~0.026 GB additional. With only the reserves, the projection is 18.663 GB,
-   0.087 GB below the decode cap; 47 needs a measured peak with demonstrated
-   headroom. The 42 path uses 3,500, not 3,400.
-5. **Engine phase budget.** The startup hard budget is 17.996 GB; a 13.188+ GB
-   arena plus prefill cannot start under it. The decode plan must be validated
-   separately at 18.75 GB, below the 17.5 GiB OS cap, with the 18 GiB guard
-   still live. The 10,500 MiB refusal is the warning.
+4. **Memory at 8k context.** The source-audit proxy projects 19.818–20.204 GB
+   after assumed prefill release, already over the 17.5 GiB cap by 1.027–1.413
+   GB before max-context growth. The old reserve sum was not physical reclaim.
+   Find and measure actual savings or redesign/replay a smaller cache; until
+   then both speed floors are memory-blocked.
+5. **Engine phase budget and scratch lifetime.** The startup hard budget is
+   17.996 GB; the 10,500 MiB refusal is recorded. The 1.988 GB prefill scratch
+   has no release/restore API and must be reinitialized for later prompts. Any
+   phase plan must validate physical peaks with the 18 GiB guard live.
 6. **Copy overhead.** A copy-based L2 is likely too slow; do not hide it in the
    overhead budget. Measure the copy bytes. The L2 hit must be a slot claim.
 7. **Host overlap causality.** Only speculative next-cycle reads are available
@@ -436,14 +451,15 @@ the exact failure, restore, and rerun. Minimum set:
   check and assert failure.
 - Protection: a protected slot survives an unrelated miss; sabotage the
   protected bitmap and assert eviction.
-- Prefill free: the L2 cannot grow before the prefill scratch is released;
-  sabotage the order and assert a guard/allocation failure.
+- Prefill lifecycle: releasing scratch with a pending command must fail;
+  restore must recreate views and RoPE/counter/zero contents; status must report
+  physical allocations accurately. Sabotage ordering and verify failure.
 - Phase budget: prefill >17.996 GB or decode >18.75 GB must be refused;
   sabotage the phase boundary and assert the 10,500 MiB-style refusal.
-- Reclaim: freeing a live buffer must fail; each reclaimed buffer has a
-  use-after-free test; 3,584 must record whether it met the 0.95 GB total
-  target or has only the 0.924 GB reserve estimate, and require a measured peak
-  with headroom before accepting 47.
+- Physical savings: freeing a live buffer must fail; each actually reclaimed
+  or reused buffer has a lifetime test. Sabotage the memory plan by counting
+  budget reserves as freed bytes and assert rejection. Require a measured
+  max-context peak within both caps before accepting either target.
 - Overlap: a late speculative read must not block demand; sabotage demand
   priority and assert the demand wait; charge speculative physical bytes.
 - Exactness: wrong predictor/group/L2 state must not change emitted IDs;

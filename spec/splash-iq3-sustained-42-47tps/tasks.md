@@ -51,17 +51,28 @@ each task. A task is not done because the happy path passes.
   4.85 GB/s device with 3,400 does not pass 42; the old single gate is withdrawn.
   Fail → stop and write the measured negative result. Commit.
 
-- [ ] **T0.3 — Memory audit and reclaim inventory.** Files:
-  `runtime/engine/MemoryAudit.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`,
-  `evidence/t0.3-memory/`. Compute the exact fixed runtime, expert arena
-  (`minimumBytesOf`/`arenaBytes`), prefill, KV at 8k, state/staging, and the
-  budget hierarchy: startup 17.996 GB, decode 18.75 GB, OS cap 18.790 GB,
-  guard 19.327 GB. Identify ≥0.55 GB (3,400), ≥0.75 GB (3,500) and ≥0.95 GB
-  total (3,584; 0.924 GB identified reserves + ~0.026 GB additional) of
-  candidates. Prove each is unused at max context before counting.
-  Test: arithmetic matches `/status.memory_plan` and a live `footprint` sample;
-  every reclaimed buffer has a use-after-free test; the 10,500 MiB-style
-  startup refusal is reproduced. Commit.
+- [x] **T0.3a — Source/accounting pre-audit.** Files:
+  `evidence/t0.3-memory/source-preaudit.md`, `spec.md`, `plan.md`, `tasks.md`.
+  Distinguish allocated bytes from `MemoryPlan` reserves, inspect state staging
+  and prefill lifetimes, and redo the matched-profile arena-delta projection.
+  Finding: the 0.805 GB pipeline/runtime reserves are not buffers; the 0.119 GB
+  state staging is in use. Former reclaim targets are withdrawn. Test: cited
+  source lines and committed receipts agree with the note; the short arithmetic
+  check reproduces the deltas/projections; `git diff --check`. No model or
+  project tests. Commit.
+
+- [ ] **T0.3b — Exact sizing and physical-savings inventory.** Files:
+  Splash `ExpertStore.cpp`/layout geometry and `evidence/t0.3-memory/`. Compute
+  exact per-layout `minimumBytesOf`/`arenaBytes` for 60/3,400, 60/3,500 and
+  60/3,584; reconcile arena, staging, target weights, prefill, KV/state and the
+  17.996 GB startup / 18.75 GB proposed decode / 18.790 GB OS / 19.327 GB guard
+  limits. Identify actual owned allocations that could safely be released or
+  reused to close the projected 1.0–1.6 GB gap; budget reserves do not count.
+  Test: independent byte arithmetic matches source geometry and status
+  accounting; every proposed saving has an owner/lifetime and verification
+  method. If no credible savings/profile fit exists, record that negative
+  result and stop memory-dependent implementation pending a revised cache
+  profile. Commit. Live footprint proof remains in T1.4/T1.5.
 
 - [ ] **T0.4 — Raise/stream the trace cap and capture real predictor records.**
   Files: Splash `runtime/model/ExpertStoreTrace.*`, `DecodeTrace.*`,
@@ -101,7 +112,7 @@ each task. A task is not done because the happy path passes.
   synthetic graph with known optimum; one-used-of-two shows 2.0×; sabotage the
   layout boundary and assert rejection. Commit.
 
-## Stage A — 42 tok/s floor
+## Stage A — intended 42 tok/s floor (conditional on T0.3b)
 
 - [ ] **T1.1 — Global slot pool, no-copy L2 hit, staging/repack miss.** Files:
   Splash `runtime/model/ExpertStore.hpp/.cpp`, `SlotRecycler.hpp`,
@@ -128,22 +139,25 @@ each task. A task is not done because the happy path passes.
   unrelated miss; an over-cap set is trimmed by confidence; a leased slot is
   never evicted; each sabotage fails. No model. Commit.
 
-- [ ] **T1.4 — Phase-aware memory plan, prefill release and L2 growth.** Files:
+- [ ] **T1.4 — Phase-aware memory plan, prefill release/restore and L2 growth.** Files:
   Splash `Qwen4Steps.cpp`, `MemoryGovernor.cpp`, `MemoryPlan.cpp`,
   `RuntimeResources.mm`, `Bootstrap.mm`, tests. Validate prefill ≤17.996 GB and
-  decode ≤18.75 GB separately; release the 1.988 GB prefill scratch after the
-  last chunk; grow the L2 before decode; keep the live 18 GiB guard. Test:
-  growth before release fails; prefill and decode peaks are logged; a decode
-  plan >18.75 GB is refused; max-context load stays ≤17.5 GiB. No model for the
-  unit tests; one live load after. Commit.
+  decode ≤18.75 GB separately; add a safe release/restore path for the 1.988 GB
+  prefill scratch, including reinitialization for later prompts; grow L2 only
+  after scratch release; keep the live 18 GiB guard. Test: release with an
+  in-flight command fails; restore rebuilds views and RoPE/counter/zero data;
+  status reports physical bytes; a decode plan >18.75 GB is refused. Max-context
+  live load must stay ≤17.5 GiB with zero swap. Start only after T0.3b has a
+  credible fitting profile. Commit.
 
-- [ ] **T1.5 — Reclaim 0.55/0.75/0.95 GB safely.** Files:
+- [ ] **T1.5 — Release/reuse measured physical allocations.** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
-  tests. Implement the T0.3 candidates; each requires a use-after-free test and
-  a max-context load. Test: freeing a live buffer fails; the guard refuses an
-  over-budget plan; report whether 3,584 meets the 0.95 GB total target or has
-  only the 0.924 GB reserve estimate, with the measured margin; live footprint
-  is measured. Commit.
+  tests. Implement only T0.3b-identified physical savings sufficient for the
+  selected cache profile; never count budget reserves. Test each lifetime and
+  fail path; freeing a live buffer fails; reserve bytes alone cannot make an
+  over-budget plan pass; max-context live `phys_footprint` stays ≤17.5 GiB with
+  zero swap. If the measured gap cannot be closed safely, reduce/replay cache
+  capacity or mark 42 blocked. Commit.
 
 - [ ] **T1.6 — Causal and speculative overlap.** Files:
   Splash `SsdReaders.cpp`, `ExpertReadAhead.hpp`, `Runtime.cpp`, tests. Issue
@@ -199,12 +213,12 @@ each task. A task is not done because the happy path passes.
   rejection. No model run. Commit.
 
 - [ ] **T2.2 — 60/3,584 memory fit.** Files:
-  `evidence/t2.2-memory/`. At 8k context, target 0.95 GB total reclaim (0.924 GB
-  identified reserves + ~0.026 GB additional); measure prefill/decode peaks,
-  guard, swap and remaining margin. Test: Ready, max-context load, ≤17.5 GiB,
-  zero swap and measured decode plan ≤18.75 GB. If only 0.924 GB is available,
-  claim 47 only if measured savings provide headroom equivalent to the 0.95 GB
-  target; do **not** substitute 3,500 (46.17 at 5 GB/s). Commit.
+  `evidence/t2.2-memory/`. Use exact arena bytes and measured physical savings;
+  measure prefill/decode peaks, guard, swap and max-context margin. Test: Ready,
+  max-context load, ≤17.5 GiB, zero swap and measured decode plan ≤18.75 GB.
+  Budget reserves cannot be counted as reclaim. If the projected gap cannot be
+  closed, mark 47 memory-blocked; do **not** substitute 3,500 (46.17 at 5 GB/s).
+  Commit.
 
 - [ ] **T2.3 — Grouped repack (conditional).** Files:
   `tools/iq3_group_repack.rb`, `test/iq3_group_repack_test.rb`,
@@ -247,7 +261,8 @@ each task. A task is not done because the happy path passes.
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
-| T0.3 | pending | — | memory audit; 17.996/18.75/18.790/19.327 |
+| T0.3a | complete | pending receipt | source/accounting pre-audit; former reserves invalidated |
+| T0.3b | pending | — | exact per-layout sizing and physical-savings inventory |
 | T0.4 | pending | — | trace cap + real predictor records |
 | T0.5 | pending | — | context traces + 4,096 burns |
 | T0.6 | pending | — | real T4/80/70 replay |
@@ -255,8 +270,8 @@ each task. A task is not done because the happy path passes.
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |
-| T1.4 | pending | — | phase budget + prefill free/growth |
-| T1.5 | pending | — | reclaim 0.55/0.75/0.95 |
+| T1.4 | pending | — | phase budget + prefill release/restore |
+| T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6 | pending | — | causal/speculative overlap |
 | T1.7 | pending | — | counters |
 | T1.8 | pending | — | 60/3,500 screen |

@@ -1,7 +1,8 @@
 # Splash IQ3_S: sustained 42 tok/s floor, 47 tok/s target
 
-Status: **draft 2 — post-review; 42 is the committed floor, 47 is the conditional
-target.** Not implementation-approved until the user signs off and the Stage 0
+Status: **draft 3 — post-review and source pre-audit; 42 is the intended floor,
+47 is the conditional target, and current memory projections fail for both.**
+Not implementation-approved until the user signs off and the Stage 0
 device/memory gates pass.
 
 Date: 2026-11-02.
@@ -32,10 +33,10 @@ total model-attributable OS `phys_footprint` of at most **17.5 GiB**, zero host
 swap growth, and exactly one model process at a time. Results must be
 **sustained**, not burst-only: 128-token screens are gates, never acceptance.
 
-**47 is not established by the current evidence.** It is feasible only if the
-measured device, the 3,584-slot memory profile, and the real predictor all pass
-their gates. If any fails, 42 ships and 47 is reported as blocked with the
-measured reason. 42 is the release commitment; 47 is the target.
+**Neither target is established by the current evidence.** The measured device,
+memory profile and real predictor must pass their gates. 42 is the intended
+release floor; 47 is the conditional target. If 42's gates fail, report it as
+blocked with the measured reason rather than claiming a release result.
 
 ## Review corrections (2026-11-02)
 
@@ -49,10 +50,10 @@ draft incorporates them:
 2. A 4.85 GB/s gate with the 3,400-slot profile leaves only 0.35% headroom for
    42, and fails 47. The gate is now a profile/rate ladder, and 47 requires
    5.05 GB/s with the real T4, or 4.90 GB/s with a real 80/70 predictor.
-3. The engine's startup `hard_budget_bytes` is **17.996 GB**, not 18 GiB; a
-   13.188+ GB arena plus 1.988 GB prefill cannot start under it. The plan must
-   validate prefill and decode phases separately; the decode budget is capped at
-   18.75 GB, still below the 17.5 GiB OS cap and the 18 GiB guard.
+3. The engine's startup `hard_budget_bytes` is **17.996 GB**, not 18 GiB. The
+   10,500 MiB startup refusal is confirmed; proposed cache profiles must be
+   validated against the complete footprint, in separate prefill and decode
+   phases, with a proposed 18.75 GB decode-plan cap and the OS cap still active.
 4. The 8,192-prompt + 1,024-generation cell would exceed the 8,192-token total
    context limit. C3 is now **7,168 prompt + 1,024 generation = 8,192 total**;
    a separate 8,192-prompt + 1-token run measures max prefill/KV only.
@@ -64,6 +65,17 @@ draft incorporates them:
    speculation. At 1.2× amplification, the useful demand must be ≤11.35 GB for
    47; the current 13.3 GB does not qualify. The group path is conditional and
    is not on the critical path for 42.
+
+## Source pre-audit correction (2026-11-02)
+
+T0.3a found that the prior 0.924 GB “reclaim” sum was misclassified. The 0.268
+GB pipeline reserve and 0.537 GB runtime overhead reserve are accounting bounds
+for unclassified allocations, not physical buffers that can be freed. The
+0.119 GB state staging is a real buffer used by file-backed state writes; no
+safe release path is established. The previous claim that the 3,400/3,500
+profiles fit inside these reserves is withdrawn. Source references and the
+recalculation are in
+[`evidence/t0.3-memory/source-preaudit.md`](evidence/t0.3-memory/source-preaudit.md).
 
 ## The target band and its projections
 
@@ -100,11 +112,11 @@ measurement. The real predictor replay (T0.6) must reproduce or beat the
 The **42 profile ladder** (the rates allow the stated 3.5% overhead; all require
 the measured rate at 2.1 MB):
 
-| Profile | Synthetic demand | Minimum rate for 42 at 3.5% | Memory reclaim | Use |
+| Profile | Synthetic demand | Minimum rate for 42 at 3.5% | Projected max-context excess over OS cap | Use |
 |---|---:|---:|---:|---|
-| 60/3,500 | 14.154 GB | 4.81 GB/s | 0.75 GB | recommended |
-| 60/3,400 | 14.729 GB | 5.00 GB/s | 0.55 GB | lower-memory fallback |
-| 60/3,584 | 13.325 GB | 4.53 GB/s | 0.95 GB | low-rate fallback |
+| 60/3,500 | 14.154 GB | 4.81 GB/s | +1.437 GB (projection) | recommended, memory gate fails today |
+| 60/3,400 | 14.729 GB | 5.00 GB/s | +1.227 GB (projection) | lower-memory fallback, memory gate fails today |
+| 60/3,584 | 13.325 GB | 4.53 GB/s | +1.613 GB (projection) | low-rate fallback, memory gate fails today |
 
 The **47 profile** is 60/3,584 only:
 
@@ -123,42 +135,52 @@ on the real predictor at ≥1,024-token generation and at 1k/4k/8k contexts.
 
 ## Memory arithmetic and the engine budget
 
-There are three different numbers, and they must not be conflated:
+There are three different limits, and they must not be conflated:
 
-| Budget | Bytes | GiB | Role |
+| Limit | Bytes | GiB | Role |
 |---|---:|---:|---|
-| OS acceptance cap | 18.790 GB | 17.5 GiB | acceptance `phys_footprint` |
-| Live process guard | 19.327 GB | 18.0 GiB | mandatory, may not be disabled |
-| Engine startup hard budget | 17.996 GB | 16.76 GiB | current `MemoryPlan` startup self-limit |
+| OS acceptance cap | 18,790,481,920 B | 17.5 GiB | acceptance `phys_footprint` |
+| Live process guard | 19,327,352,832 B | 18.0 GiB | mandatory, may not be disabled |
+| Engine startup hard budget | 17,995,923,456 B | 16.76 GiB | current `MemoryPlan` startup self-limit |
+| Proposed engine decode cap | 18.75 GB | — | planning limit, still below OS cap |
 
-The current 9,200 MiB profile peaks at 17.151–17.447 GB OS `phys_footprint` and
-starts under the 17.996 GB engine budget. A 13.188–13.574 GB arena plus the
-1.988 GB prefill cannot start under 17.996 GB; the 10,500 MiB startup was already
-refused with a 952.8 MB deficit. The engine plan must therefore be **phase-aware**:
+The matched 9,200 MiB profile measured 17,287,516,552 B
+(`phys_footprint`) with an 8,669,642,752 B expert arena and 880,803,840 B
+expert staging buffer. Its planned shared prefill allocation is 1,988,165,632
+B. `target_weights_bytes` already includes the expert store; do not add arena or
+staging a second time to the process total. The 10,500 MiB startup refusal is
+primary evidence that the current startup plan is tight, not a substitute for
+measuring the proposed cache profiles.
 
-- Prefill phase: L1 arena only + prefill scratch, validated ≤17.996 GB.
-- Decode phase: prefill scratch released, L2 grown, validated ≤**18.75 GB**
-  (below the 17.5 GiB OS cap of 18.790 GB and the 18 GiB guard of 19.327 GB).
-- The live 18 GiB `ProcessFootprintGuard` remains enabled throughout.
+The table uses the logical 2.1 MB/slot proxy. It replaces only the measured
+current arena with the target arena estimate, assumes the entire shared prefill
+allocation can be released, and leaves the other measured allocations—including
+expert staging—unchanged. It is a first-order estimate, not an exact layout
+allocation or a live max-context measurement.
 
-With the base at 17.151 GB, the high observed base at 17.447 GB, +0.2 GB for
-8k KV/state (estimated; measure it), after freeing 1.988 GB prefill:
-
-| Profile | Cache GB | High base + 8k before reclaim | Reclaim target | After reclaim | vs 18.75 / 18.790 |
+| Profile | Logical arena proxy | Delta from measured current arena | After assumed prefill release | With estimated +0.2 GB max-context KV/state | Excess over OS cap at max context |
 |---|---:|---:|---:|---:|---:|
-| 60/3,400 | 13.188 | 19.200 GB | 0.55 GB | 18.650 GB | 0.100 / 0.140 GB |
-| 60/3,500 | 13.398 | 19.410 GB | 0.75 GB | 18.660 GB | 0.090 / 0.130 GB |
-| 60/3,584 | 13.574 | 19.587 GB | 0.95 GB | 18.637 GB | 0.113 / 0.153 GB |
+| 60/3,400 | 13.188 GB | +4.518 GB | 19.818 GB | 20.018 GB | +1.227 GB |
+| 60/3,500 | 13.398 GB | +4.728 GB | 20.028 GB | 20.228 GB | +1.437 GB |
+| 60/3,584 | 13.574 GB | +4.904 GB | 20.204 GB | 20.404 GB | +1.613 GB |
 
-The identified reserves are pipeline 0.268 GB + runtime overhead 0.537 GB +
-state staging 0.119 GB = **0.924 GB**. The 3,400 and 3,500 targets fit inside
-that. The 3,584 target (0.95 GB total) is **103% of the reserves**: it needs
-~0.026 GB of allocator slack or other proven savings on top of the 0.924 GB. If
-only the reserves are available, the projection is 18.663 GB—0.087 GB below the
-decode cap but too thin to claim without a measured peak—so 47 remains
-memory-conditional. The table is a 128-token projection; the 8k KV/state and
-every reclaimed buffer must be measured, not assumed. Releasing the prefill
-scratch is mandatory.
+The prior 0.55/0.75/0.95 GB reclaim targets are withdrawn: the pipeline and
+runtime reserves are not physical allocations, and the state staging buffer is
+in use. The 1.988 GB prefill scratch is a real allocation but currently persists
+for the runtime lifetime; releasing it for decode requires a safe restore and
+reinitialization path for later prompts. The source audit is
+[`evidence/t0.3-memory/source-preaudit.md`](evidence/t0.3-memory/source-preaudit.md).
+
+The estimates already exceed the 17.5 GiB OS cap by about 1.027–1.413 GB after
+assuming prefill release, before max-context growth. With the unverified +0.2 GB
+KV/state estimate, the excess is about 1.227–1.613 GB. Exact per-layout arena
+bytes and max-context physical peaks remain unmeasured. No cache profile is
+memory-approved until real owned allocations are identified for release or
+reuse and a live run demonstrates both the OS cap and the engine decode plan.
+At max context, the current estimate needs about 1.2–1.6 GB of physical savings;
+the short-context projection needs about 1.0–1.4 GB. If sufficient savings
+cannot be demonstrated, the affected speed target is blocked or the cache
+profile must be redesigned and replayed.
 
 The L2 is inside the model process and is counted. A helper process or RAM disk
 is allowed only if its footprint is added to the model-attributable total.
@@ -256,12 +278,14 @@ The live 18 GiB `ProcessFootprintGuard` remains enabled and may not be
 disabled. Total model-attributable OS `phys_footprint` peak ≤17.5 GiB, measured
 with `/usr/bin/time -l` or `footprint`, not RSS and not `getrusage` alone. Zero
 host swap growth per acceptance run. The prefill scratch (1.988 GB) is released
-after prefill. The engine plan is phase-aware: prefill ≤17.996 GB; decode
-≤18.75 GB; the live guard stays at 18 GiB. Safe reclamation: **0.55 GB** for
-60/3,400, **0.75 GB** for 60/3,500, **0.95 GB total** for 60/3,584 (0.924 GB
-identified reserves + ~0.026 GB additional). If only the reserves are available,
-the projection is 18.663 GB, which is under the decode cap but has too little
-measured margin; 47 is then not claimed. Prefill and decode peaks are both
+after prefill only if a release/restore path is implemented and safe for later
+prompts. The engine plan is phase-aware: prefill ≤17.996 GB; proposed decode
+≤18.75 GB; the OS cap and live guard stay active. Budget reserves are not
+physical bytes and cannot be counted as reclaimed. The matched-profile
+projection exceeds the OS cap even after assumed prefill release; identify and
+measure real savings of roughly 1.0–1.4 GB before max-context growth (about
+1.2–1.6 GB with the current +0.2 GB estimate), or report the affected target as
+memory-blocked. Prefill and decode peaks are both
 measured. Only one model process at a time.
 
 ### R5 — Two-tier cache and retention
@@ -386,11 +410,12 @@ steps. Commit each task separately with its `tasks.md` status. Update
 5. Every acceptance run: total model `phys_footprint` ≤17.5 GiB, live 18 GiB
    guard active, zero swap growth, one model process, phase-aware engine plan
    (prefill ≤17.996 GB, decode ≤18.75 GB).
-6. The 3,500 profile fits with ≥0.75 GB reclaim. The 3,584 profile is accepted
-   with 0.95 GB total reclaim (0.924 GB reserves + ~0.026 GB additional), or
-   equivalent measured savings that provide the same headroom, and measured
-   peaks within both caps. If only 0.924 GB is available, report the measured
-   margin; do not claim 47 unless equivalent headroom is demonstrated.
+6. The selected cache profile has exact per-layout arena accounting and a live
+   max-context `phys_footprint` peak within 17.5 GiB, zero swap growth, and a
+   decode plan within 18.75 GB. Every claimed saving is an identified physical
+   allocation that was safely released or reused; budget reserves do not count.
+   Current first-order projections exceed the OS cap, so neither 42 nor 47 is
+   memory-approved until this gate passes.
 7. The real predictor replay meets the synthetic bound or the measured demand
    target; the synthetic replay is never presented as a T4 measurement.
 8. Complete raw evidence, reproducible commands and a clean committed build.
@@ -403,15 +428,15 @@ steps. Commit each task separately with its `tasks.md` status. Update
 - **G0b (47 device):** 3,584 + real T4 ≥5.05 GB/s, or 3,584 + real 80/70
   ≥4.90 GB/s, with ≤2.0% measured overhead; or group physical bytes ≤13.62 GB.
   Fail → 47 is device/predictor-blocked and is reported, not faked.
-- **G1 (42 memory):** 3,500 fits the phase-aware decode plan at 18.75 GB after
-  prefill free and ≥0.75 GB reclaim (3,400: ≥0.55; 3,584: ≥0.95). Fail → use
-  the next lower profile; if none fits, stop.
-- **G2 (47 memory):** 3,584 meets both measured memory caps with 0.95 GB total
-  reclaim (0.924 GB identified reserves + ~0.026 GB additional), or equivalent
-  measured savings that provide the same headroom. If only the 0.924 GB
-  reserves are available, report the measured margin; do not claim 47 without
-  equivalent headroom. Do not use 3,500 as a 47 substitute (it is 46.17 at
-  5 GB/s).
+- **G1 (42 memory):** exact target arena and all fixed/staging allocations are
+  accounted; a live max-context run stays within 17.5 GiB `phys_footprint`,
+  zero swap, and the proposed 18.75 GB decode plan. Count only measured physical
+  savings. Current projection fails this gate; if no safe savings/profile
+  redesign closes the gap, 42 is memory-blocked.
+- **G2 (47 memory):** the same measured gates pass for the 3,584 profile, with
+  enough physical headroom for run-to-run and context variation. Do not count
+  budget reserves as reclaim. Do not use 3,500 as a 47 substitute (it is 46.17
+  at 5 GB/s).
 - **G3 (real demand):** the real T4/80/70 replay, not the synthetic bound, gives
   ≤15.24 GB for the chosen 42 profile and ≤13.62 GB for 47 at ≥1,024 outputs and
   1k/4k/8k contexts.

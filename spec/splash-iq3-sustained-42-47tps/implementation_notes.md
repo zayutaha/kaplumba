@@ -191,3 +191,43 @@ was loaded, no benchmark was run, and no code changed in this review step. The
 5 GB/s SSD is absent, so T0.2 remains blocked; the internal SSD rates are not a
 substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 `6162f60a`. T0.2 is next, pending the external SSD.
+
+## 2026-11-02 — T0.3a source/accounting pre-audit
+
+- Source reviewed read-only at `/private/tmp/splash-s2-integrated`, HEAD
+  `a26a4184a91ebd3d992ebe801f81039880fc3086`. No model, GPU, or source changes.
+- **Correction:** `pipelineReserveBytes` (268,435,456 B) and
+  `runtimeOverheadReserveBytes` (536,870,912 B) are `MemoryPlan` accounting
+  bounds (`runtime/engine/MemoryPlan.cpp:458-471`). `MemoryAudit.cpp:59-64,
+  137-165` uses them to bound unclassified allocations; they are not buffers
+  the process can release. The combined 0.805 GB cannot count as reclaimed.
+- State staging (118,751,232 B in the receipt) is a real allocation
+  (`QwenState.cpp:261-265`) used to stage state-file writes
+  (`QwenState.cpp:191-212`). No safe release path is established.
+- Prefill scratch (1,988,165,632 B) is real, but `Qwen4Steps` retains its
+  prefill/decode buffers (`Qwen4Steps.cpp:176-185,210-212`), and `PrefillArena`
+  retains `base_` and views (`RuntimeArenas.hpp:219-259`). A persistent chat
+  runtime needs prefill for later prompts. Release requires restore/recreate,
+  view rebuilding, RoPE/counter/zero reinitialization, and corrected runtime
+  reporting (`Runtime.cpp:3823-3826`). It is not currently reclaimable.
+- Matched 9,200 MiB evidence: `phys_footprint` 17,287,516,552 B;
+  `streamed_experts.arena_bytes` 8,669,642,752 B;
+  `staging_bytes` 880,803,840 B; `target_weights_bytes` 13,511,181,072 B;
+  shared prefill 1,988,165,632 B. Target loading records allocation delta
+  around expert-store creation (`QwenTargetLoader.hpp:195-205`), so do not add
+  the store arena/staging a second time to target weight bytes.
+- Replacing only the measured arena with the 2.1 MB/slot proxy and assuming
+  full prefill release gives 19.818/20.028/20.204 GB for 3,400/3,500/3,584,
+  before max-context growth. Against the 18.790 GB OS cap, this is already
+  +1.027/+1.237/+1.413 GB. Adding the unverified +0.2 GB context estimate
+  gives +1.227/+1.437/+1.613 GB. Exact layout sizing and live max-context
+  measurement remain required. Calculations and source line references are in
+  `evidence/t0.3-memory/source-preaudit.md`.
+- The former 0.55/0.75/0.95 GB reclaim targets and “fits inside reserves” claim
+  are withdrawn. No cache profile is memory-approved. T0.3a source audit is
+  complete; T0.3b exact per-layout sizing and a physical-savings inventory are
+  pending. If no real savings/profile fits, 42 and 47 are memory-blocked; do
+  not proceed as though the earlier budget arithmetic proved feasibility.
+- `git diff --check` and an independent byte arithmetic check are the scoped
+  validation for this documentation/source-audit step. No project test or
+  model run was made.
