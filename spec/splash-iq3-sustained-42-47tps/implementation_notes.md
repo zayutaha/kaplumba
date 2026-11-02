@@ -1458,3 +1458,10 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   (`runtime/engine/TokenTrace.hpp`, emission in `NativeRuntime.cpp:523`). Leave
   it disabled in scored requests because it serializes token batches to disk;
   use one unscored target-only and one candidate pass for exact-ID comparison.
+- **T1.0j integrated as Splash `f5f7c54`** (isolated commit `a4d829fa`):
+  `SPLASH_SSD_READERS=1..64` changes only the production default reader pool;
+  default stays 32 and explicitly sized `SsdReaders(n)` is untouched. The
+  focused `ssd-readers` test and full build passed. Fail-first parser sabotage
+  failed with `the configured default reader count ignored SPLASH_SSD_READERS`;
+  restored test passed. No live rate result yet; next diagnostic is sequential
+  16/32/48/64 native screens with the same model/settings.

@@ -391,6 +391,16 @@ memory-gated.
   Splash build passed. Isolated commit `57794159`, integrated commit `824f466`.
   No live speed result yet; this remains a candidate until native A/B.
 
+- [x] **T1.0j — Tune production SSD demand-reader count.** Files: Splash
+  `runtime/model/SsdReaders.hpp/.cpp`, `runtime/engine/RuntimeResources.mm`,
+  and `dev/tests/engine/ssd_readers_test.cpp`. Add opt-in
+  `SPLASH_SSD_READERS=1..64` only for the production default pool; default 32
+  and explicitly sized pools remain unchanged. Full build and focused test
+  passed; parser sabotage failed with `the configured default reader count
+  ignored SPLASH_SSD_READERS`; restored test passed. Isolated commit
+  `a4d829fa`, integrated commit `f5f7c54`. No live speed result yet; test the
+  16/32/48/64 ladder in sequential native screens.
+
 - [ ] **T1.0h — Evaluate hybrid register gate/up with staged down.** Files:
   isolated Splash `runtime/ops/MoE.cpp`, relevant Metal kernels and focused
   tests. The register path is legal for gate/up K=2,560 in routed IQ3_S and
@@ -954,6 +964,7 @@ memory-gated.
 | T1.0g | rejected | 13e17d57 | forced register rejects Q2_0/640; auto tile 6.50 tok/s vs staged 10.78 |
 | T1.0h | pending | — | hybrid register gate/up + staged down; build and microbench pending |
 | T1.0i | done | 824f466 | cadence knob; fail-first and full build pass; live screen pending |
+| T1.0j | done | f5f7c54 | production SSD worker count 1–64; fail-first/build pass; live screen pending |
 | T1.4f | done | 9d79d24 | governor phase transition after verified prefill release; CPU fail-first pass |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
