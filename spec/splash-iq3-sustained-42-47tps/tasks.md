@@ -337,8 +337,9 @@ memory-gated.
   native `/status` runs with ≥1,024 generated greedy tokens each on the frozen
   long-output prompt in `evidence/prompts/15tps-long-output.txt`; request 1,536
   tokens and reject natural EOS before 1,024. Median ≥15.0, each ≥14.5 tok/s,
-  exact IDs versus the same INT8
-  target-only reference, live 18 GiB guard, and zero swap growth. TTFT excluded.
+  exact IDs versus the same INT8 target-only reference, live 18 GiB guard, and
+  zero swap growth. TTFT excluded. Capture parity in a separate unscored pass
+  with `SPLASH_TOKEN_TRACE`; keep token tracing disabled during scored runs.
   If an optimization misses, keep iterating; do not close the task on a
   128-token screen.
 

@@ -1454,3 +1454,7 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   failed with `two-lane cycles explore at another cadence`; restored test and
   full build passed. No live speed claim yet; screen `0` versus default using
   the same binary before adoption.
+- Native token-ID parity can be captured separately with `SPLASH_TOKEN_TRACE`
+  (`runtime/engine/TokenTrace.hpp`, emission in `NativeRuntime.cpp:523`). Leave
+  it disabled in scored requests because it serializes token batches to disk;
+  use one unscored target-only and one candidate pass for exact-ID comparison.
