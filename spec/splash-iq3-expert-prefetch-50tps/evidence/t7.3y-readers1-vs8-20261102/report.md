@@ -1,6 +1,6 @@
 # T7.3y — ahead-reader concurrency 1 versus 8
 
-Date: 2026-11-02 local. This rechecks one remaining reader setting using the same 83-token prompt, greedy 128-token cap, seed 42 and receipt clock as the user's Stage 13/15 captures.
+Date: 2026-11-02 local. This rechecks one remaining reader setting using the same 83-token prompt, greedy 128-token cap and seed 42. Primary throughput is the isolated native `/status` request delta; SSE endpoint timing is only a cross-check.
 
 ## Method and identity
 
@@ -10,18 +10,18 @@ Date: 2026-11-02 local. This rechecks one remaining reader setting using the sam
 - Fixed profile: 9,200M expert memory; INT8 KV / FP32 state; DFlash prior/refit 8; auto rows; ARC/block-isolated overlap; staged MoE tile; bounded:1 read-ahead and prefetch limit 1; `SPLASH_WEIGHT_NOCACHE=1`; forced load.
 - Only changed variable: `SPLASH_AHEAD_READERS=8` versus `1`. Each replicate used a fresh server process and zero cached prompt tokens.
 - Order: 8, 1, 8, 1. One model process at a time. No profiler, trace, or synchronous device-counter sampling.
-- Primary clock: completion tokens divided by first-to-last nonempty reasoning/content SSE event interval; TTFT excluded, matching the user's receipt calculation. Each response had 128 completion tokens and exactly 128 nonempty text events. Native `/status` request deltas were captured alongside it.
+- Primary clock: native `/status` `decode_output_tokens / decode_wall_ms`, bracketed around each isolated request with zero active requests. Each native delta matched 128 completion tokens. TTFT is excluded. The SSE endpoint is retained as a diagnostic only; text-event boundaries are not token IDs.
 
 ## Results
 
-| Ahead readers | Replicate 1 SSE / native tok/s | Replicate 2 SSE / native tok/s | SSE median | SSE range |
+| Ahead readers | Replicate 1 native (SSE) tok/s | Replicate 2 native (SSE) tok/s | Native median | Native range |
 |---:|---:|---:|---:|---:|
-| 8 | 11.444 / 11.481 | 11.413 / 11.453 | 11.428 | 11.413–11.444 |
-| 1 | 11.255 / 11.292 | 11.196 / 11.232 | 11.225 | 11.196–11.255 |
+| 8 | 11.481 (11.444) | 11.453 (11.413) | 11.467 | 11.453–11.481 |
+| 1 | 11.292 (11.255) | 11.232 (11.196) | 11.262 | 11.232–11.292 |
 
-The 8-reader median is 1.81% higher than the 1-reader median. This is a small diagnostic effect, not a path to 50 tok/s. All four generated texts have SHA-256 `a628c0f7430e7466a047ec72ddb84a0f7019007e5fc9b1a4ed977eb69401cb16` (715 characters). The native and SSE clocks agree within 0.04 tok/s in every run.
+The 8-reader native median is 1.82% higher than the 1-reader median. This is a small diagnostic effect, not a path to 50 tok/s. All four generated texts have SHA-256 `a628c0f7430e7466a047ec72ddb84a0f7019007e5fc9b1a4ed977eb69401cb16` (715 characters). The SSE endpoint estimates happen to be close, within 0.04 tok/s in every run, but are not the throughput clock.
 
-For comparison, the user's original receipts compute to 11.118 tok/s for Stage 13 and 10.075 tok/s for Stage 15 from the same formula. Those receipts therefore use a different binary/configuration or system state than this rebuilt d760147 test; the present result is not a direct reproduction of their Stage 15 setup.
+For comparison only, the original Stage 13/15 SSE receipts calculate to 11.118/10.075 tok/s. They lack native `/status` deltas, so these are approximate endpoints and cannot be treated as native throughput. The present `d760147` captures are independent native measurements, not a direct reproduction of the old binaries/configurations.
 
 ## Resource limits and decision
 
