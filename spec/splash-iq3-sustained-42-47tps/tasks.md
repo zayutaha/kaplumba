@@ -291,15 +291,17 @@ each task. A task is not done because the happy path passes.
   synthetic two-slot map produces the same bytes as the reference layout;
   sabotage the map and assert a mismatch. No model. Commit.
 
-- [ ] **T1.3a — Add bounded protected-candidate selection.** Files: new Splash
+- [x] **T1.3a — Add bounded protected-candidate selection.** Files: new Splash
   `runtime/model/ExpertProtectionPolicy.hpp` and
   `dev/tests/engine/expert_protection_policy_test.cpp`. Deduplicate candidate
   keys, reject invalid confidence values, and keep the highest-confidence
   entries up to a caller-supplied L2 protection cap with deterministic ties.
   This CPU-only helper does not alter routing or access payload memory. Test
   zero/full caps, duplicates, confidence ordering, ties, NaN/infinity/range
-  errors and stable output. Fail-first each validation and cap guard. No
-  model/GPU. Commit.
+  errors and stable output. Fail-first key validation, confidence validation,
+  ranking, cap enforcement and duplicate handling each produced a diagnostic
+  failure. Registered focused test and integrated ASan/UBSan passed. No
+  model/GPU. Splash commit `b890c30`.
 
 - [ ] **T1.3b — Integrate L2 replacement and protected epoch.** Files:
   Splash `ExpertCachePolicy.hpp`, `ExpertStore.cpp/.hpp`, tests. Global LRU
@@ -530,7 +532,7 @@ each task. A task is not done because the happy path passes.
 | T1.1a | done | 25b5c92, ba1f9f7 | CPU slot metadata; review fixes + sanitizer pass |
 | T1.1b | pending | — | ExpertStore integration after memory gate |
 | T1.2 | pending | — | kernel map |
-| T1.3a | pending | — | bounded protected-candidate selector |
+| T1.3a | done | b890c30 | bounded CPU selector; focused + sanitizer pass |
 | T1.3b | pending | — | L2 replacement/protection integration |
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
 | T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |

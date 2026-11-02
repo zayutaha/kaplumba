@@ -564,6 +564,18 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   the known duplicate `SPEC_DIR` warning. Synthetic fixtures are reducer tests,
   not performance evidence. No model/GPU.
 
+## 2026-11-02 — T1.3a protected-candidate selector
+
+- Splash integrated commit `b890c30` adds a CPU-only bounded candidate
+  selector. It deduplicates keys, validates finite confidence in range, and
+  deterministically retains highest-confidence candidates up to the cap. It
+  does not change routing or touch the payload arena.
+- `make test-expert-protection-policy
+  BUILD=/private/tmp/splash-integrated-shared-prefill-build` and the direct
+  ASan/UBSan build/run passed. Fail-first key validation, confidence validation,
+  ranking, cap enforcement and duplicate replacement each failed with the
+  expected diagnostic before restoration. No model/GPU.
+
 ## 2026-11-02 — T1.4c phase-aware MemoryPlan validation
 
 - Splash integrated commit `a5ff59c` adds pure phase validation for the startup
