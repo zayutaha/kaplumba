@@ -146,9 +146,19 @@ report before a cache profile is fixed.
 
 ### 2.4 Host/SSD overlap and causality
 
-- Add a `ReadPipeline` (or extend `SsdReaders`/`ExpertReadAhead`) with a bounded
-  in-flight byte budget, per-read deadlines, demand priority and a completion
-  epoch.
+- Extend the shared `SsdReaders` queue with exact per-task byte counts,
+  deadlines and demand/speculative priority. The in-flight byte limit must be
+  enforced across the shared pool, not separately per batch. Every caller that
+  submits SSD reads must provide its byte count: `ExpertStore`,
+  `SparseRowStore`, `KvBlockCache` and `KvHistoryStream`.
+- Split implementation into T1.6c1 (scheduler core and CPU tests) and T1.6c2
+  (wire every reader callsite and validate causality). The core must preserve
+  existing behavior until a caller opts into metadata; c1 alone is not a
+  runtime read-budget claim.
+- Demand batches take priority over queued speculative work. A `pread` already
+  executing cannot be canceled safely; the scheduler must account for its
+  bytes until completion, stop admitting speculation, and report any demand
+  deadline miss. Do not claim zero demand wait behind work already in flight.
 - Only **speculative** next-cycle reads can be issued during the current cycle;
   the next cycle's actual routes are not causally known until its router runs.
   Within a cycle, later-layer routes become known as earlier layers complete, so
@@ -284,14 +294,15 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/model/ExpertStore.hpp/.cpp` | constructor calculates actual pools during allocation | T0.3c pure `planCapacity`: exact fixed/staging/table bytes, pool membership, slots, and aligned arena bytes without allocating |
 | `runtime/model/SlotRecycler.hpp` | per-size slot recycling | global slot indices/generations; lease-aware eviction |
 | `runtime/model/ExpertCachePolicy.hpp` | ARC/LRU per pool | L1 victim policy + global L2 LRU/ARC sensitivity + protection |
-| `runtime/model/ExpertReadAhead.hpp` | bounded candidate groups | deadline/in-flight budget; demand priority; causal vs speculative |
+| `runtime/model/ExpertReadAhead.hpp` | bounded candidate groups | distinguish causal demand from speculative reads and provide exact task sizes/deadlines |
 | `runtime/model/ExpertReadSchedule.hpp` | — | CPU-only admission policy for byte budgets, deadlines, priorities and cancellation |
 | `runtime/model/ExpertPredictor.cpp/.hpp` | T4 predictor | real predictor records; optional group/transition head; protected-set output |
 | `runtime/model/Runtime.cpp` | decode loop, host steps, verify | causal layer-ahead demand issue, speculative next-cycle issue, slot-map publication, no demand starvation |
 | `runtime/model/Qwen4Steps.cpp`, `Qwen4ExpTarget.cpp`, `QwenTarget.hpp`, `Runtime.cpp` | persistent target prefill scratch | T1.4a: release after completed prompt, lazy reallocation for later prompts, safe async lifetime |
 | `runtime/model/RuntimeArenas.hpp`, `Runtime.cpp` | persistent shared prefill arena and views | T1.4b: release/restore lifecycle, view rebuild and RoPE/counter/zero reinitialization |
 | `runtime/model/WeightSource.cpp` | `F_NOCACHE`, `pread` extents | group extents, manifest validation, physical-byte stats |
-| `runtime/model/SsdReaders.cpp` | worker pool/QoS | deadline queue, demand priority, in-flight byte cap |
+| `runtime/model/SsdReaders.hpp/.cpp` | shared worker pool/QoS; task count only | per-task bytes/deadlines/priority, one global in-flight byte cap, demand queue priority and completion accounting |
+| `runtime/model/SparseRowStore.cpp`, `KvBlockCache.cpp`, `KvHistoryStream.cpp` | shared SSD reader callers | submit exact byte counts and deadlines so the shared cap includes KV/state reads |
 | `runtime/engine/MemoryGovernor.cpp`, `MemoryPlan.cpp`, `MemoryAudit.cpp`, `RuntimeResources.mm`, `Bootstrap.mm` | fixed 17.996 GB startup plan, budget reserves, guard | phase-aware validation, physical allocation accounting, safe release/reuse admission, correct `/status` after scratch restoration |
 | `runtime/engine/NativeArguments.cpp` | existing flags | `SPLASH_EXPERT_L2_SLOTS`, `SPLASH_EXPERT_L2_PROTECT`, `SPLASH_EXPERT_PREFILL_FREE`, `SPLASH_EXPERT_OVERLAP` |
 | `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`, `expert_policy_test.cpp`, `verify_budget_test.cpp` | existing CPU tests | two-tier, no-copy L2 hit, staging/repack miss, lease, protection, prefill free, phase budget, overlap, fail-first |
@@ -435,12 +446,12 @@ Kaplumba spec/evidence:
   lifetime test and max-context footprint proof; if the gap cannot be closed,
   reduce/replay the cache profile or mark 42 blocked.
 - T1.6a CPU-only read-admission policy; T1.6b registers its CPU test target;
-  T1.6c integrates causal layer-ahead demand, speculative next-cycle reads,
-  deadlines, demand priority and physical-byte accounting.
+  T1.6c1 builds the shared byte-aware scheduler core; T1.6c2 wires every SSD
+  reader caller, causal layer-ahead demand and speculative next-cycle reads.
 - T1.7a status schema and validity flags (completed): publish static phase
   budgets and exact current single-tier counters; leave future L2, physical-I/O,
   scheduler and live phase-peak fields zero/invalid until their runtime sources
-  exist. T1.7b wires those counters only after T1.1b/T1.3b/T1.4d/T1.6c.
+  exist. T1.7b wires those counters only after T1.1b/T1.3b/T1.4d/T1.6c2.
 - T1.9a native `/status` rolling-window auditor (completed in commit
   `d2f1444d`): requires complete same-request snapshots at exact 128-token
   boundaries; computes 256-token windows at 50% overlap without interpolation.
@@ -495,7 +506,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R3 exactness | T1.1a–T1.3b, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3f, T1.4a–T1.4d, T1.5, T1.7a–T1.7b, T2.2 |
 | R5 cache/no-copy | T1.1a–T1.3b |
-| R6 overlap/causality | T1.6a–T1.6c, T1.7b, T1.9–T1.11 |
+| R6 overlap/causality | T1.6a–T1.6c2, T1.7b, T1.9–T1.11 |
 | R7 read rate/group | T0.2a–T0.2b, T0.3e, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9c, T1.9–T1.11, T2.5, T3.2 |

@@ -703,3 +703,15 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   in the normal `test-engine-cpu` aggregate. The focused target passed in a
   fresh build directory; a dry run of the aggregate showed the scheduler test's
   compile command. No runtime behavior or model/GPU use.
+
+## 2026-11-02 — T1.6c scheduler scope
+
+- A read-pipeline review confirmed that `SsdReaders::Batch` currently receives
+  only task count and a callback. Exact byte/deadline metadata must be added at
+  the shared queue and supplied by `ExpertStore`, `SparseRowStore`,
+  `KvBlockCache` and `KvHistoryStream`; an `SsdReaders`-only cap would omit the
+  real task sizes and could not claim a global byte bound.
+- Split T1.6c into c1 (byte-aware shared scheduler core and CPU tests) and c2
+  (wire all read callers, causality and physical-byte accounting). No code
+  changed in this clarification. T0.4 trace-cap code is already an ancestor of
+  the integrated Splash `eb7ddff` and needs no second cherry-pick.

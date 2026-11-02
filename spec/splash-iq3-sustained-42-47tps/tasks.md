@@ -415,14 +415,29 @@ each task. A task is not done because the happy path passes.
   dry run confirmed inclusion in `test-engine-cpu`. Splash commit `a082481`; no
   model/GPU.
 
-- [ ] **T1.6c — Integrate causal and speculative overlap.** Files:
-  Splash `SsdReaders.cpp`, `ExpertReadAhead.hpp`, `Runtime.cpp`, tests. Issue
-  causal later-layer demand reads while earlier layers' GPU work runs; issue
-  only speculative next-cycle reads at the cycle boundary. Bounded in-flight
-  bytes, deadlines, demand preemption, safe cancellation, physical-byte
-  accounting. Test: a late speculative read cannot block demand; a wrong
-  prediction cannot change output; a demand deadline miss is counted; sabotage
-  priority and assert the failure. No model. Commit.
+- [ ] **T1.6c1 — Add byte-aware shared SSD scheduler core.** Files:
+  Splash `runtime/model/SsdReaders.hpp/.cpp` and dedicated CPU tests. Extend
+  batches with per-task byte sizes, deadlines and demand/speculative priority;
+  enforce one in-flight byte budget across the shared reader pool, preserve
+  demand priority over queued speculation, and keep bytes charged until active
+  reads finish. Existing callers retain their current behavior until wired in
+  T1.6c2; c1 alone is not a runtime budget claim. Test concurrent batches,
+  exact-fit/over-budget reads, deadline expiry, demand ahead of queued
+  speculation, active-read accounting, cancellation, retry and overflow; fail
+  first by disabling each guard. CPU-only, no model/GPU. Commit.
+
+- [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
+  `runtime/model/ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
+  `KvBlockCache.cpp`, `KvHistoryStream.cpp`, `Runtime.cpp` and focused tests.
+  Submit exact per-task extent sizes and deadlines from every caller so the
+  shared cap accounts for expert, KV and state reads. Preserve causal
+  later-layer demand while earlier layers compute; label next-cycle predictions
+  speculative; count physical bytes and deadline misses. A running `pread`
+  cannot be canceled, so demand may wait for already-active work but must
+  preempt queued speculation. Test each caller's byte mapping, global cap across
+  mixed readers, deadline accounting, demand priority, cancellation/lifetime,
+  output neutrality and causality; sabotage each mapping/priority check. No
+  model/GPU. Commit.
 
 - [x] **T1.7a — Add truthful status schema and validity flags.** Files:
   Splash `Status.cpp`, `ExpertStoreStats.hpp`, protocol/server schema, goldens
@@ -441,7 +456,7 @@ each task. A task is not done because the happy path passes.
   actual prefill release/reclaim, and grouped physical bytes only when those
   sources are implemented. Keep validity false for unavailable sources. Test
   monotonicity, reset, overflow, unavailable-vs-measured-zero and source-to-JSON
-  mapping with fail-first sabotage. Depends on T1.1b/T1.3b/T1.4d/T1.6c. No model.
+  mapping with fail-first sabotage. Depends on T1.1b/T1.3b/T1.4d/T1.6c2. No model.
   Commit.
 
 - [ ] **T1.8 — Live 128-token screen at 60/3,500.** Files:
@@ -595,7 +610,8 @@ each task. A task is not done because the happy path passes.
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
-| T1.6c | pending | — | causal/speculative overlap integration |
+| T1.6c1 | pending | — | shared byte-aware SSD scheduler core |
+| T1.6c2 | pending | — | wire every SSD reader caller |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |
 | T1.8 | pending | — | 60/3,500 screen |
