@@ -402,6 +402,18 @@ each task. A task is not done because the happy path passes.
   guard check made its corresponding test fail with a diagnostic message;
   restored suite passed. Integrated Splash commit `a5ff59c`. No model/GPU.
 
+- [x] **T1.4e — Keep RoPE inverse frequencies outside the released arena.**
+  Files: Splash `runtime/model/Runtime.cpp`. `addRopeTables` and the verify
+  buffers read `PrefillTensor::TargetInverseFrequencies`/`Draft` straight out of
+  the shared prefill arena, which T1.4b frees after the last prompt, so the first
+  decode after a completed prompt dereferenced a null arena (`EXC_BAD_ACCESS` in
+  `addRopeTables`, caught by `runtime-resources`). Allocate the two tables once
+  per runtime in `Impl`, fill them with the same `rotaryInverseFrequencies`, and
+  bind those buffers from the decode paths. Test/fail-first: the unmodified tree
+  crashed at `addRopeTables +92`; the fixed tree passes `runtime-resources`, and
+  a real served generation after a completed prompt returns correct text. Splash
+  commit `28a7754`.
+
 - [ ] **T1.4d — Post-prefill L2 growth.** Files: Splash `RuntimeArenas.hpp`,
   `MemoryGovernor.cpp`, `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on
   T1.4a/T1.4b/T1.4c and a revised passing T0.3 memory gate. Release prefill
@@ -665,6 +677,7 @@ each task. A task is not done because the happy path passes.
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
 | T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |
 | T1.4c | done | a5ff59c | phase-budget API; phase/OS/guard fail-first pass |
+| T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
 | T1.4d | blocked | — | L2 growth waits for passing memory gate |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |

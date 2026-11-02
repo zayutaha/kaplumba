@@ -912,3 +912,28 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `live scheduler values were not isolated from source/physical byte counters`;
   restored mapping passed. No model/GPU. T1.7b remains pending for actual
   source, L2, physical-I/O and phase-memory observations.
+
+## 2026-11-02 — T1.4e prefill release null-arena crash
+
+- Symptom: `engine-tests/runtime-resources` died with `EXC_BAD_ACCESS (code=1,
+  address=0x588)` at `Runtime::Impl::addRopeTables +92`, and a served model
+  crashed the same way on its first decode after a completed prompt.
+- Cause: `addRopeTables` (shared by prefill and decode) and
+  `QwenTargetVerifyBuffers` at `Runtime.cpp:2212` read
+  `PrefillTensor::TargetInverseFrequencies` / `DraftInverseFrequencies` out of
+  `prefillArena`. T1.4b resets `prefillArena` at the end of the final prompt
+  command, so every later decode dereferenced a null arena. Instrumentation
+  builds never hit it because the release is guarded by
+  `#ifndef SPLASH_RUNTIME_INSTRUMENTATION`.
+- Fix (Splash `28a7754`): `Impl` owns `ropeTargetInverseFrequencies` and
+  `ropeDraftInverseFrequencies`, allocated and filled once in the constructor
+  by `allocateRopeFrequencyTables()` with the same `rotaryInverseFrequencies`
+  values; `addRopeTables` and the verify buffers bind those. The arena keeps its
+  own copies for the prefill path, so no prefill layout changed.
+- Cost: rotaryPairs + draftRotaryPairs floats (a few KiB) that now stay
+  resident across the release.
+- Verification: unmodified tree failed `runtime-resources` (segfault above);
+  fixed tree passes it, and the built `splash` served
+  `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S` through `server/server.py` and answered a
+  real prompt (`2+2 is 4.`) with TTFT 10.5 s, 6.24 tok/s decode, 40/50 drafts
+  accepted. Single model process, no other load.
