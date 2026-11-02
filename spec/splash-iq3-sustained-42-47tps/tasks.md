@@ -833,6 +833,7 @@ each task. A task is not done because the happy path passes.
 | T1.6c3 | done | c07cefa | 4 MiB expert + 416 KiB KV page over one pool; reserve fail-first passes |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | f020053 | scheduler snapshot integrated; source/physical/L2/memory values still unavailable |
+| T1.7b1 | pending | — | source-owned prefill release bytes; OS phase footprint remains invalid |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |
