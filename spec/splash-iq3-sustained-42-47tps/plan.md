@@ -124,7 +124,7 @@ report before a cache profile is fixed.
   prompts keep the buffer. `allocatedScratchBytes()` and runtime memory
   reporting must show the released/reallocated size. This frees only the
   `Qwen4Steps` allocation; it does not claim the full 1.988 GB until
-  `PrefillArena` is handled by T1.4.
+  `PrefillArena` is handled by T1.4b.
 - The 9,200 MiB baseline measured 17,287,516,552 B `phys_footprint`, an
   8,669,642,752 B expert arena and 880,803,840 B expert staging buffer. The
   source-geometry calculator reproduces the current arena and gives exact
@@ -407,9 +407,12 @@ Kaplumba spec/evidence:
 - T1.4b shared `PrefillArena` release/restore lifecycle (completed): releases
   after the final prefill command when all lanes are done or terminal; rebuilds
   before a later prompt. Instrumented trace builds retain it for captured rows.
-- T1.4 phase-aware `MemoryPlan` (prefill ≤17.996, decode ≤18.75) and
-  post-prefill L2 growth; depends on T1.4a/T1.4b and a passing memory gate.
-  Start cache growth only after T0.3b identifies a profile that can fit.
+- T1.4c phase-aware `MemoryPlan` validation API (prefill ≤17.996, decode
+  ≤18.75) can proceed without changing runtime allocations; the 17.5 GiB OS
+  cap and live 18 GiB guard stay active in both phases.
+- T1.4d post-prefill L2 growth depends on T1.4a/T1.4b/T1.4c and a revised
+  passing T0.3 memory gate. Start cache growth only after a profile is proven
+  to fit; current exact sizing still fails that gate.
 - T1.5 reclaim/reuse only measured physical allocations sufficient to close
   the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
   lifetime test and max-context footprint proof; if the gap cannot be closed,
@@ -450,10 +453,11 @@ Kaplumba spec/evidence:
 - T3.2 final acceptance report with all gates, negative results and retractions.
 
 Dependencies: T0.2 and a credible revised memory closure plan gate runtime
-cache integration and Stage B. T1.1a is metadata-only and can proceed while the
-memory gate stays closed; T1.1b gates T1.2–T1.11. Stage B must not block Stage A. If memory feasibility is
-re-established, the throughput hypothesis for 42 is the real T4 predictor and
-the **60/3,500** profile. The 3,400 and 3,584 profiles are alternatives only
+cache integration and Stage B. T1.1a and T1.4c are validation/state-only and
+can proceed while the memory gate stays closed; T1.1b gates T1.2–T1.11, and
+T1.4d requires a passing memory gate. Stage B must not block Stage A. If memory
+feasibility is re-established, the 42 throughput hypothesis is the real T4
+predictor and the **60/3,500** profile. The 3,400 and 3,584 profiles are alternatives only
 after separate memory proof; none is currently an approved fallback.
 The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 ≥4.90 GB/s. The 3,500 + predictor route is not a 47 path (46.17 tok/s at 5 GB/s).
@@ -466,7 +470,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R1 identity | T0.1, T0.2, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b2, T1.9a–T1.9b, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1a–T1.3, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4d, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1a–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |

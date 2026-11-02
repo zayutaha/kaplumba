@@ -304,12 +304,21 @@ each task. A task is not done because the happy path passes.
   tracing retains the arena for `lastCapturedRows`. Integrated Splash commit
   `2a93ae5`.
 
-- [ ] **T1.4 — Phase-aware memory plan and post-prefill L2 growth.**
-  Files: Splash `RuntimeArenas.hpp`, `MemoryGovernor.cpp`, `MemoryPlan.cpp`,
-  `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on T1.4a/T1.4b. Validate
-  prefill ≤17.996 GB and decode ≤18.75 GB separately; keep the live 18 GiB
-  guard. Do not grow L2 until T0.3b identifies a credible fitting profile.
-  Test phase refusal and max-context footprint/swap. Commit.
+- [ ] **T1.4c — Add phase-aware MemoryPlan validation API.** Files:
+  Splash `runtime/engine/MemoryPlan.hpp/.cpp` and focused tests. Add explicit
+  prefill/decode phase validation: prefill ≤17.996 GB, decode ≤18.75 GB, OS
+  `phys_footprint` ≤17.5 GiB and live 18 GiB guard in both phases. Test exact
+  boundaries, phase changes, and rejection above each cap. This task must not
+  change runtime call sites, guard behavior, arena size or L2 allocation. No
+  model/GPU. Commit.
+
+- [ ] **T1.4d — Post-prefill L2 growth.** Files: Splash `RuntimeArenas.hpp`,
+  `MemoryGovernor.cpp`, `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on
+  T1.4a/T1.4b/T1.4c and a revised passing T0.3 memory gate. Release prefill
+  scratch, then grow only to a measured profile that stays under all caps. The
+  current exact-size projections fail; do not grow L2 until the memory gate is
+  reopened. Test phase refusal, async lifetime and max-context footprint/swap.
+  Commit.
 
 - [ ] **T1.5 — Release/reuse measured physical allocations.** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
@@ -465,7 +474,8 @@ each task. A task is not done because the happy path passes.
 | T1.3 | pending | — | L2/protection |
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
 | T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |
-| T1.4 | pending | — | phase budget + conditional L2 growth |
+| T1.4c | pending | — | phase-aware budget API; no runtime allocation change |
+| T1.4d | blocked | — | L2 growth waits for passing memory gate |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6 | pending | — | causal/speculative overlap |
 | T1.7 | pending | — | counters |
