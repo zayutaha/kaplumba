@@ -957,3 +957,21 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Not claimed: a single test that runs two callers over one pool and proves one
   global cap across them. That is now T1.6c3 with its own sabotage
   requirements. No model/GPU in this step.
+
+## 2026-11-02 — T1.6c3 cross-caller cap test
+
+- Splash `c07cefa` adds `twoCallersShareOneCapAndReserve` to
+  `dev/tests/engine/ssd_readers_test.cpp`: a 4 MiB ExpertStore-sized demand batch
+  and a 416 KiB KV-page batch share one pool (budget 4 MiB + 416 KiB, reserve
+  4 MiB). Asserts the KV caller's demand uses the room the blocked expert piece
+  leaves, the expert caller's queued speculation does not take it during a
+  400 ms window, the global in-flight cap spans both batches, and
+  `bytesAdmitted` equals 2x4 MiB + 2x416 KiB.
+- First version of the test PASSED with `reserve = 0` — the reserve assertion
+  was a bare "has not run yet" check and therefore vacuous. Replaced it with a
+  400 ms must-not-run window; re-running the sabotage now fails with
+  "one caller's speculation consumed another caller's reserved bytes", and
+  restoring the reserve passes. Recorded because the vacuous version is exactly
+  the false-coverage pattern AGENTS.md warns about.
+- `ssd_readers_test: PASS` with the restored configuration; `git diff --check`
+  clean. No model/GPU.

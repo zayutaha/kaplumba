@@ -515,7 +515,7 @@ each task. A task is not done because the happy path passes.
   gap is a single cross-caller integration test (several stores over one pool
   asserting one global cap), tracked as T1.6c3.
 
-- [ ] **T1.6c3 — Cross-caller shared-cap integration test.** Files: Splash
+- [x] **T1.6c3 — Cross-caller shared-cap integration test.** Files: Splash
   `dev/tests/engine/ssd_readers_test.cpp` and one focused fixture. Construct at
   least two real callers (an `ExpertStore`-sized 4 MiB demand and a KV page
   restore) over one `SsdReaders` with a finite budget and a demand reserve;
@@ -523,7 +523,14 @@ each task. A task is not done because the happy path passes.
   preempts queued speculation of the other, deadline misses are attributed to
   the caller that missed, and both finish output-identical with the scheduler
   disabled. Sabotage the reserve and the cross-caller accounting separately.
-  No model/GPU. Depends on T1.6c2.
+  No model/GPU. Depends on T1.6c2. Implemented as
+  `ssd_readers_test.cpp:twoCallersShareOneCapAndReserve` (Splash `c07cefa`): a 4 MiB
+  expert demand and a 416 KiB KV page over one pool with a 4 MiB reserve;
+  asserts the second caller's demand uses the leftover room, the first caller's
+  speculation stays queued through a 400 ms admission window, the global cap
+  spans both batches and `bytesAdmitted` equals all four tasks. Fail-first:
+  `reserve = 0` fails with "one caller's speculation consumed another caller's
+  reserved bytes"; restoring the reserve passes.
 
 - [x] **T1.7a — Add truthful status schema and validity flags.** Files:
   Splash `Status.cpp`, `ExpertStoreStats.hpp`, protocol/server schema, goldens
@@ -705,7 +712,7 @@ each task. A task is not done because the happy path passes.
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
 | T1.6c1b | done | 8231edb, dfd57fc | caller assist + indexed priority/deadline queues; 8,192-task stress and sanitizers pass |
 | T1.6c2 | done | ede7fa6, bb744b3, f0e99ea, d53ed7a | all six callers scheduled; readerless fallbacks; per-caller suites pass |
-| T1.6c3 | pending | — | cross-caller shared-cap integration test |
+| T1.6c3 | done | c07cefa | 4 MiB expert + 416 KiB KV page over one pool; reserve fail-first passes |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | f020053 | scheduler snapshot integrated; source/physical/L2/memory values still unavailable |
 | T1.8 | pending | — | 60/3,500 screen |
