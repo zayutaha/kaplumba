@@ -261,7 +261,7 @@ each task. A task is not done because the happy path passes.
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
-| T0.3a | complete | pending receipt | source/accounting pre-audit; former reserves invalidated |
+| T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | pending | — | exact per-layout sizing and physical-savings inventory |
 | T0.4 | pending | — | trace cap + real predictor records |
 | T0.5 | pending | — | context traces + 4,096 burns |

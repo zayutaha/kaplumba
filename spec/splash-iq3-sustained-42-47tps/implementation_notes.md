@@ -231,3 +231,4 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - `git diff --check` and an independent byte arithmetic check are the scoped
   validation for this documentation/source-audit step. No project test or
   model run was made.
+- T0.3a evidence/spec commit: `ffb2f419`.
