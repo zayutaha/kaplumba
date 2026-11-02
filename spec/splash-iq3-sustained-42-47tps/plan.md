@@ -41,6 +41,37 @@ predictor replay (T0.6b) must reproduce it before 42/47 are claimed. All numbers
 are projections from one 128-token trace; final acceptance uses native decode
 timing over ≥1,024 tokens at 1k/4k/8k contexts.
 
+## Immediate user milestone: 15 tok/s
+
+Do not stop implementation until the spec's interim 15 tok/s gate passes. A
+trace-off native screen on 2026-11-02 reached 11.7253 tok/s once; warm screens
+for ARC/DFlash and launch-time alternatives were 10.88–11.49 tok/s. LRU, wide
+prior, four/sixteen ahead readers, shared pools and read-ahead off did not
+produce a reliable gain. The complete receipts are in
+[`evidence/15tps-screen-20261102/`](evidence/15tps-screen-20261102/).
+
+The same-capacity cache replay is also negative for the 15 path: at 4,128 total
+logical slots, 86 per-block slots estimates 30.853 GB demand, while 60 per block
+plus a global 1,248-slot L2 estimates 31.269 GB; 68–80 L1 slots with the
+remaining slots in L2 are also worse. These are synthetic logical-byte replays,
+not live measurements. Larger cache profiles are blocked by the exact memory
+gate, so do not integrate an L2 policy that only adds metadata and cannot
+reduce demand.
+
+The build-time 4-row physical target-verify attempt was rejected at the Metal
+compile gate: Apple MPP does not support the width-4 descriptor and GDN assumes
+eight simdgroups. The experiment was reverted; do not retry by changing only a
+row-count macro. One-setting screens also found `bounded:6`/limit6 at 10.4229
+tok/s and `verify_rows=all` at 8.1432, below the 11.7253 baseline. The current
+code task is to reduce exposed expert-read stalls without changing cache size or
+Metal math. The concise short prompt stopped naturally at 804 tokens in the
+width-8 baseline, so it cannot qualify for the 15 tok/s gate; use the frozen
+long-output prompt at `evidence/prompts/15tps-long-output.txt`, request 1,536,
+and require at least 1,024 actual generated tokens. A 9,800M launch was refused
+at 8,192 context with a 236.29 MiB minimum-budget deficit; larger cache work
+requires measured post-prefill growth and a passing physical-footprint gate. No
+15 tok/s claim comes from the 128-token screen.
+
 ## 2. Architecture
 
 ### 2.1 One global slot arena, two policy tiers
@@ -560,6 +591,7 @@ acceptance at the assumed 4.8 GB/s. The T4 synthetic row misses; synthetic
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9c, T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
+| Immediate 15 tok/s milestone | T1.0a–T1.0c |
 
 ## 10. Risks and fallbacks
 

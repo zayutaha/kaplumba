@@ -1306,3 +1306,85 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   reported release size to zero and failed with
   `completed and terminal lanes did not report the released arena bytes`; the
   restored code passed. No model was loaded.
+
+## 2026-11-02 — Interim 15 tok/s screens and next code path
+
+- Width-8 baseline: directly launched the pinned 9,200M server at port 18783
+  with DFlash, INT8 KV, FP32 state, `reasoning_effort=none`, ARC/isolated,
+  overlap/staged, bounded:1, prefetch limit 1, eight readers, and `F_NOCACHE=1`.
+  Native `/status` measured 804 generated tokens / 72,448.26249 ms = **11.0976
+  tok/s**. The request asked for 1,024 but stopped naturally at EOS, so it is
+  not a ≥1,024-token acceptance run. Prompt SHA-256 matches the frozen short
+  workload (`5ecf095c…`). Receipt/raw SSE:
+  `evidence/15tps-screen-20261102/iq3-width8-1024.{receipt.json,raw}`.
+- During that request, `sysctl vm.swapusage` fell from 3,933.69 MiB to 3,901.69
+  MiB. `footprint 47276` reported a rounded 14 GB process sample after the
+  request; `/status.memory_actual.peak_bytes` was 16,944,136,192 B. The latter
+  is the runtime Metal allocation counter, not OS `phys_footprint`. The live
+  guard remained enabled; governor growth was false.
+- Two one-setting screens were worse: `bounded:6` + prefetch limit 6 measured
+  **10.4229 tok/s**; `SPLASH_VERIFY_ROWS=all` measured **8.1432 tok/s**. Both
+  used the same 128-token short prompt, greedy seed 42, no reasoning, and native
+  request-local `/status` counters. Receipts and raw SSE are adjacent in the
+  evidence directory. Keep bounded:1/limit1 and auto rows as the control.
+- The width-4 physical verify prototype was reverted without a commit. CPU
+  `verify-budget` and `model-configuration` built/passed, but production Metal
+  compilation failed: `draft.metal:327` instantiates unsupported MPP width 4
+  (must be a multiple of 8 or 16); `gdn.metal:91` assumes 8 simdgroups and its
+  recurrence/output indexing are fixed at 8. Do not retry by changing only
+  `SPLASH_TARGET_VERIFY_ROWS`.
+- The short prompt naturally stopped at 804 tokens, so the interim acceptance
+  prompt is now frozen at
+  `evidence/prompts/15tps-long-output.txt`. A scored run requests 1,536 and must
+  actually produce at least 1,024 tokens. The old short prompt remains for
+  128-token screens.
+- The phase-admission change from the isolated memory agent was cherry-picked
+  into `/private/tmp/splash-s2-integrated` as `9d79d24` (source commit
+  `2f0b238`). It validates prefill/decode allocation phases and raises the
+  governor admission cap only after shared prefill is actually reported
+  released. It does not grow an arena or make OS footprint observations valid.
+  CPU targets `runtime-bootstrap`, `memory-governor`, and `engine-memory-plan`
+  passed; sabotaging the release gate, prefill budget, or governor charge each
+  failed with a diagnostic. The live 18 GiB process guard is unchanged. No
+  model or GPU tests ran for this task.
+- A read-only audit found no existing environment flag likely to provide the
+  remaining 28% on its own. The read-path metadata task is complete; runtime
+  profiling says the remaining gap is primarily GPU time, so the active work is
+  focused on a GPU-kernel candidate and verified cache-capacity options.
+
+## 2026-11-02 — T1.0c long-output baseline and T1.0d read metadata
+
+- Frozen long-output baseline: requested and completed 1,536 tokens; native
+  `/status` decode rate **10.40942484 tok/s**, TTFT excluded. Prompt SHA-256 is
+  `a9e9e48c53792da6592a47694dd272ef4e22bc85442539b3f0ab4a03deb8a428`; full receipt is at
+  `evidence/15tps-screen-20261102/iq3-width8-long-baseline-r1.receipt.json`.
+  This is one baseline run, not the three-run 15 tok/s gate. The prior short
+  prompt stopped at 804 tokens and remains a screen only.
+- T1.0d committed in the integrated Splash worktree as `535f2bf` (agent source
+  commit `587d422`): `ExpertStore` now converts read pieces directly to scheduled
+  task metadata, removing one temporary vector/allocation per block batch.
+  Focused `ssd-read-requests` passed; `ExpertStore.cpp` compiled; fail-first
+  sabotage changed an extent length and the test failed with
+  `projected extent byte count changed`. A synthetic CPU microbenchmark showed
+  4.9–6.3 ms for the old setup and 0.9–1.4 ms for direct setup across
+  4,000×300 metadata entries. This does not measure end-to-end tok/s; build and
+  model A/B are in progress.
+
+## 2026-11-02 — target-only decode rejection
+
+- Started the target-only server directly from `/private/tmp/splash-s2-integrated`
+  with the schema-7 server wrapper and the same 9,200M cache, prompt, binary,
+  and request settings as the DFlash read-metadata screen. The one-process
+  engine lock remained active.
+- Native `/status`: 128 output tokens / 13,785.79446 ms = **9.2849 tok/s**,
+  versus 10.7762 tok/s for DFlash on the same prompt/build. TTFT was 15.460 s;
+  excluded from the decode rate. Target-only is rejected as a speed direction.
+- Text matched the frozen greedy baseline prefix, but the request did not
+  capture token IDs, so this is not an exactness proof. Swap usage decreased
+  16 MiB (4,135.06 to 4,119.06 MiB). No second model process was running.
+- Receipt/raw/status: `evidence/15tps-screen-20261102/iq3-target-only-longprompt-128-r1.*`.
+- The active code candidate remains early read scheduling. The earlier claim
+  that the remaining gap is primarily GPU time is not supported by the old
+  host-gap trace (8.974 s exposed host-step gaps vs. 2.642 s zero-gap compute),
+  and no per-kernel trace attributes the current long-run gap. Do not treat
+  either attribution as settled until the new scheduling A/B is measured.

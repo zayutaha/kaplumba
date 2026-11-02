@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "diagnostic_screen",
+  "arm": "target-only-greedy",
+  "source_commit": "535f2bf",
+  "binary_sha256": "e123cbca0dc519c37ab1e4294c6e2d592b474ae8cbb4b5a217fad5136a1d0172",
+  "metallib_sha256": "394aab6e0ed99a9362b2a7e7a48d02a272dd570c48c0dea934b3248820e834d1",
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+  "prompt_sha256": "a9e9e48c53792da6592a47694dd272ef4e22bc85442539b3f0ab4a03deb8a428",
+  "parameters": {
+    "max_tokens": 128,
+    "seed": 42,
+    "temperature": 0,
+    "top_p": 1.0,
+    "reasoning_effort": "none"
+  },
+  "native_throughput": {
+    "clock": "native /status per-request counter deltas",
+    "output_tokens": 128,
+    "decode_wall_ms": 13785.79446,
+    "tokens_per_second": 9.284920094478181,
+    "ttft_excluded": true,
+    "before": {
+      "decode_output_tokens": 0,
+      "decode_wall_ms": 0.0
+    },
+    "after": {
+      "decode_output_tokens": 128,
+      "decode_wall_ms": 13785.79446
+    }
+  },
+  "usage": {
+    "prompt_tokens": 127,
+    "completion_tokens": 128,
+    "total_tokens": 255
+  },
+  "ttft_ms": 15460.193,
+  "stream_decode_ms": 13866.406,
+  "finish_reason": "length",
+  "output_text_sha256": "b106bce9d95e8ab8088a588bbc9c82ad52adcd94b43349d90a530ab9b3c70b3b",
+  "matches_prefix_of_frozen_baseline": true,
+  "baseline_content_sha256": "5773f2a48673a04d9680fc8509f76bfe953e8bb6f8207890ab8c921c5aa94355",
+  "swap_before": "total = 5120.00M  used = 4135.06M  free = 984.94M  (encrypted)",
+  "swap_after": "total = 5120.00M  used = 4119.06M  free = 1000.94M  (encrypted)",
+  "process_count": 1,
+  "decode_mode": "target-only-greedy",
+  "device": "internal AP0512Z (4.8 GB/s planning assumption)",
+  "status_snapshot": "iq3-target-only-longprompt-128-r1.status.jsonl",
+  "raw_sse": "iq3-target-only-longprompt-128-r1.raw",
+  "request": "iq3-target-only-longprompt-128-r1.request.json",
+  "note": "Target-only was slower than the DFlash same-prompt 128-token read-metadata screen (9.28 vs 10.78 native tok/s). Text matched the frozen greedy baseline prefix; token-ID identity was not captured. Diagnostic only, not an acceptance run."
+}

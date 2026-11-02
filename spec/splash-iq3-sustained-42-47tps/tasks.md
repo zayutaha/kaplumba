@@ -305,6 +305,58 @@ each task. A task is not done because the happy path passes.
 
 ## Stage A — intended 42 tok/s floor (runtime cache remains memory-gated)
 
+**Immediate stop condition:** continue working until the interim 15 tok/s gate
+passes; it does not replace the 42/47 acceptance work. Same-capacity L2 replay
+did not reduce the current trace's demand, and larger cache growth remains
+memory-gated.
+
+- [x] **T1.0a — Record the 15 tok/s tuning screen.** Files:
+  `evidence/15tps-screen-20261102/`, `implementation_notes.md`. Compare the
+  current ARC/DFlash profile with one-setting launch alternatives using native
+  `/status` counters, explicit no-reasoning, 128 outputs and the frozen short
+  prompt. Also record a ≥1,024-token attempt and any natural EOS before the
+  minimum. Result: best 128-token screen 11.7253 tok/s; bounded:6/limit:6 was
+  10.4229; the width-8 long attempt stopped at 804 tokens at 11.0976 tok/s.
+  Preserve receipts, raw SSE, service counters, the 9,800M startup refusal and
+  caveats. This is diagnostic evidence, not a pass.
+
+- [x] **T1.0b — Check physical target verify width 4; rejected at Metal gate.**
+  Isolated C++ engine build plus `verify-budget` and `model-configuration`
+  passed. Production Metal compilation failed because the Apple MPP descriptor
+  in `draft.metal` rejects width 4 (requires a multiple of 8 or 16), while
+  `gdn.metal` requires eight simdgroups and indexes its recurrence/output for
+  all eight. No Metal tests or model run; isolated code was reverted with no
+  commit. Do not retry by changing only the row-count macro; any narrower path
+  must redesign and prove the GDN/MPP kernels first.
+
+- [ ] **T1.0c — Pass the interim 15 tok/s gate.** Files:
+  `evidence/15tps-acceptance/`, `tasks.md`, `implementation_notes.md`. Use three
+  native `/status` runs with ≥1,024 generated greedy tokens each on the frozen
+  long-output prompt in `evidence/prompts/15tps-long-output.txt`; request 1,536
+  tokens and reject natural EOS before 1,024. Median ≥15.0, each ≥14.5 tok/s,
+  exact IDs versus the same INT8
+  target-only reference, live 18 GiB guard, and zero swap growth. TTFT excluded.
+  If an optimization misses, keep iterating; do not close the task on a
+  128-token screen.
+
+- [ ] **T1.0d — Reduce exposed expert-read scheduling stalls.** Files: isolated
+  Splash worktree, `ExpertStore`/`SsdReaders` read scheduling and focused tests.
+  Trace the synchronous per-block wait, implement one narrowly scoped
+  scheduling change only if a real wait can be shortened, and keep current
+  cache capacity and Metal math unchanged. Test demand-over-speculation
+  priority, late/cancelled reads, publication and lease safety with fail-first
+  cases. Build and run focused CPU tests before a native 128-token screen; only
+  a clear gain proceeds to the ≥1,024-token 15 tok/s gate.
+
+- [x] **T1.0e — Reject target-only decoding as a speed profile.** Files:
+  `evidence/15tps-screen-20261102/iq3-target-only-longprompt-128-r1.*`, screen
+  report and `implementation_notes.md`. On the same build and frozen long
+  prompt, target-only greedy measured 9.2849 native tok/s versus 10.7762 for
+  DFlash. Text matched the frozen greedy prefix, but token IDs were not
+  captured. Test: native `/status` delta is exactly 128 tokens, one model
+  process ran, and swap did not grow. The screen rejects this profile; it is
+  not acceptance. Commit.
+
 - [x] **T1.1a — Implement pure global slot metadata pool.** Files:
   new Splash `runtime/model/GlobalSlotPool.hpp` and focused
   `dev/tests/engine/global_slot_pool_test.cpp` (plus test-target registration if
@@ -432,6 +484,17 @@ each task. A task is not done because the happy path passes.
   crashed at `addRopeTables +92`; the fixed tree passes `runtime-resources`, and
   a real served generation after a completed prompt returns correct text. Splash
   commit `28a7754`.
+
+- [x] **T1.4f — Validate phase admission after actual prefill release.** Files:
+  Splash `MemoryGovernor.hpp/.cpp`, `Bootstrap.hpp/.mm`, `MemoryPlan.hpp`, and
+  focused tests. The governor transition is allowed only when actual shared
+  prefill allocation is zero and the release telemetry is valid; prefill/decode
+  engine allocation caps are checked separately. `runtime-bootstrap`,
+  `memory-governor`, and `engine-memory-plan` passed. Fail-first release,
+  prefill-limit and governor-charge sabotages each failed diagnostically; the
+  restored suite passed. The 18 GiB guard is unchanged; OS `phys_footprint`
+  observations remain invalid and no arena growth is approved. Integrated
+  Splash commit `9d79d24` (isolated source commit `2f0b238`). No model/GPU test.
 
 - [x] **T1.4d — Refusal-safe post-prefill growth (profile remains memory-gated).** Files: Splash `RuntimeArenas.hpp`,
   `MemoryGovernor.cpp`, `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on
@@ -836,6 +899,12 @@ each task. A task is not done because the happy path passes.
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | f020053 | scheduler snapshot integrated; source/physical/L2/memory values still unavailable |
 | T1.7b1 | done | 6b397bb | shared PrefillArena release bytes reported separately; focused tests + fail-first pass |
+| T1.0a | done | pending | tuning screens + 804-token width-8 baseline; diagnostics only |
+| T1.0b | rejected | none | width4 blocked by Apple MPP and fixed-eight GDN; isolated changes reverted |
+| T1.0c | pending | — | three ≥1,024-token runs on frozen long-output prompt at ≥15 tok/s |
+| T1.0d | done | 535f2bf | remove per-batch read metadata vector; focused test + fail-first pass; no throughput claim |
+| T1.0e | done | 988c22e3 | target-only 9.28 vs DFlash 10.78 tok/s; rejected; diagnostic only |
+| T1.4f | done | 9d79d24 | governor phase transition after verified prefill release; CPU fail-first pass |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |

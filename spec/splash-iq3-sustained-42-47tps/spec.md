@@ -41,6 +41,20 @@ the intended release floor; 47 is the conditional target. If 42's gates fail,
 report it as blocked with the measured reason rather than claiming a release
 result.
 
+## Immediate 15 tok/s stop condition
+
+The user has added an immediate milestone: **do not stop implementation work
+until the current IQ3_S model reaches 15.0 tok/s**. Prove that milestone with
+three native `/status` decode measurements, each generating at least 1,024
+tokens on a frozen long-output prompt in greedy mode; the median must be ≥15.0
+and each run ≥14.5 tok/s. Request 1,536 tokens and reject a run that naturally
+stops before 1,024 actual output tokens. The concise short prompt remains for
+128-token tuning screens only. TTFT is excluded. The same INT8 target-only reference
+must produce identical greedy token IDs, the live 18 GiB guard stays active,
+and swap must not grow during a scored run. The 128-token tuning screens are
+diagnostics only. This interim milestone does not replace or lower the 42/47
+acceptance requirements above.
+
 ## Review corrections (2026-11-02)
 
 The Terra (Codex) and Gemini 3.8 Flash reviews found these P0 issues; this
@@ -444,6 +458,8 @@ steps. Commit each task separately with its `tasks.md` status. Update
 7. The real predictor replay meets the synthetic bound or the measured demand
    target; the synthetic replay is never presented as a T4 measurement.
 8. Complete raw evidence, reproducible commands and a clean committed build.
+9. Before stopping implementation work, the interim 15 tok/s milestone passes
+   three times under the same native timing and exactness rules above.
 
 ## Go/no-go gates
 
