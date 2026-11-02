@@ -127,7 +127,10 @@ each task. A task is not done because the happy path passes.
   explicitly labeled 2.1 MB/expert proxy, not physical I/O. Focused tests:
   layout 5/42, sweep 7/48, trace validation 12/114, two-tier replay 20/117;
   all pass. Three fail-first checks detected sabotaged sizing/label/capacity
-  behavior. No model/GPU. Commit.
+  behavior. An exploratory 128-token L2=1,869 run produced 30.0174 GB proxy
+  demand/128 outputs and needs 10.194 GB/s for 42; it is not a live predictor
+  or physical-I/O result. Raw output is in `evidence/t0.3-memory/`.
+  No model/GPU. Commit.
 
 - [x] **T0.3f — Find the largest projected profile under the caps.** Files:
   `tools/iq3_memory_capacity.rb`, `test/iq3_memory_capacity_test.rb`,

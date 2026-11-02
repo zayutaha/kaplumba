@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "classification": "exploratory_projection",
+  "predictor_mode": "synthetic_coverage_precision",
+  "same_process_pid": null,
+  "inputs": {
+    "slot_trace": "/Users/zayaantaha/coding/kaplumba/spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz",
+    "slot_trace_records": 1719897,
+    "slot_trace_pid": null,
+    "moe_routes": null,
+    "layout_inputs": "/Users/zayaantaha/coding/kaplumba/spec/splash-iq3-sustained-42-47tps/evidence/t0.3-memory/layout-inputs.json",
+    "l1_slots_per_block": 60,
+    "l2_slots": [
+      1869
+    ],
+    "replay_slot_bytes_proxy": 2100000,
+    "measured_rate_gbps": null,
+    "compute_envelope_seconds": 2.642,
+    "overhead_42": 0.035,
+    "overhead_47": 0.02,
+    "trace_output_tokens": 128,
+    "request": "all",
+    "phase": "decode"
+  },
+  "profiles": [
+    {
+      "l2_slots": 1869,
+      "l2_slots_by_layout": [
+        39,
+        350,
+        39,
+        545,
+        117,
+        584,
+        195
+      ],
+      "exact_arena_bytes": 9971449856,
+      "projected_phys_footprint_after_prefill_release_bytes": 16601158024,
+      "projected_phys_footprint_at_max_context_bytes": 16801158024,
+      "excess_over_os_cap_at_max_context_bytes": -1989323896,
+      "fits_decode_plan_projection": true,
+      "fits_os_cap_projection": true,
+      "replay": {
+        "l1_misses": 21838,
+        "l2_hits": 7544,
+        "ssd_misses": 14294,
+        "raw_demand_bytes_proxy": 30017400000,
+        "trace_output_tokens": 128,
+        "demand_bytes_proxy": 30017400000,
+        "demand_gb_proxy": 30.0174,
+        "prediction_mode": "synthetic_coverage_precision"
+      },
+      "required_rate_gbps_for_42": 10.194190453125,
+      "required_rate_gbps_for_47": 11.24245434375,
+      "projected_read_seconds_at_rate": null,
+      "projected_tok_s_at_rate_with_42_overhead": null,
+      "projected_tok_s_at_rate_with_47_overhead": null,
+      "projection_meets_42": false,
+      "projection_meets_47": false
+    }
+  ],
+  "limitations": [
+    "arena bytes are exact for the supplied layout inputs and provisional block-weighted L2 distribution",
+    "SSD demand bytes use a uniform 2.1 MB/expert proxy, not layout-sized payloads or measured physical I/O",
+    "projected tok/s uses max(compute envelope, proxy demand / rate) and adds the configured overhead; it is not live throughput",
+    "short, synthetic, or unpaired traces are exploratory and cannot qualify a profile",
+    "even a same-process real-predictor replay is not live SSD, footprint, swap, or sustained acceptance evidence"
+  ]
+}

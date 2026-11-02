@@ -613,6 +613,14 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   projected max-context footprint and required read rate.
 - Demand remains the 2.1 MB/expert proxy. It is not measured physical SSD
   traffic, and the short synthetic trace does not qualify a profile.
+- Ran one exploratory screen at the memory solver's L2=1,869 capacity using the
+  old 128-token trace and synthetic 61.5/54.75 predictions; raw output is
+  `evidence/t0.3-memory/profile-sweep-l2-1869.json`. It produced 14,294 SSD
+  misses and 30.0174 GB proxy demand per 128 outputs, requiring 10.194 GB/s for
+  42 and 11.242 GB/s for 47 under the configured overheads. This is nowhere
+  near the 5 GB/s target device and is only an exploratory short-trace result.
+  The profile-sweep memory fields assume hypothetical full prefill release;
+  use `memory-capacity.json` for the conservative zero-release projection.
 - Integrated focused commands passed:
   `ruby spec/splash-iq3-sustained-42-47tps/test/iq3_layout_bytes_test.rb`
   (5 runs/42 assertions), `iq3_profile_sweep_test.rb` (7/48),
