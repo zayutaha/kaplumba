@@ -422,13 +422,25 @@ each task. A task is not done because the happy path passes.
   prediction cannot change output; a demand deadline miss is counted; sabotage
   priority and assert the failure. No model. Commit.
 
-- [ ] **T1.7 — Status and trace counters.** Files:
-  `runtime/engine/Status.cpp`, `MemoryPlan.cpp`, `ExpertStoreStats.hpp`,
-  tests. Add L1/L2 slots/bytes, hits/evictions, protected slots, demand/causal/
-  speculative bytes, physical/useful/unused, prefill freed, reclaim,
-  startup/decode budgets, prefill/decode peaks, in-flight, deadline misses,
-  exposed gap, group physical bytes. Test: JSON schema, counter monotonicity,
-  reset/zero, malformed values rejected. No model. Commit.
+- [x] **T1.7a — Add truthful status schema and validity flags.** Files:
+  Splash `Status.cpp`, `ExpertStoreStats.hpp`, protocol/server schema, goldens
+  and tests. Add schema v7, current exact single-tier L1/read counters, static
+  phase budgets, and future L2/scheduler/physical-I/O/group/phase-peak fields.
+  Unavailable fields must remain zero and explicitly invalid; do not fabricate
+  live measurements. Splash integrated commit `eb7ddff`. Focused tests passed:
+  runtime-status C++ test, native protocol test, and Python protocol suite
+  (Python 3.11: 30 tests). Fail-first counter mis-mapping was detected and
+  restored. No model/GPU.
+
+- [ ] **T1.7b — Wire live status counters to runtime sources.** Files:
+  Splash `ExpertStore.cpp`, `SsdReaders.cpp`, runtime memory/status call sites,
+  tests. Populate L2 residency/hits/evictions/protection, physical and causal/
+  speculative bytes, scheduler deadlines/in-flight/exposed gap, phase peaks,
+  actual prefill release/reclaim, and grouped physical bytes only when those
+  sources are implemented. Keep validity false for unavailable sources. Test
+  monotonicity, reset, overflow, unavailable-vs-measured-zero and source-to-JSON
+  mapping with fail-first sabotage. Depends on T1.1b/T1.3b/T1.4d/T1.6c. No model.
+  Commit.
 
 - [ ] **T1.8 — Live 128-token screen at 60/3,500.** Files:
   `evidence/t1.8-screen/`. Interleaved 9,200 MiB control vs 60/3,500 + real T4
@@ -582,7 +594,8 @@ each task. A task is not done because the happy path passes.
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c | pending | — | causal/speculative overlap integration |
-| T1.7 | pending | — | counters |
+| T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
+| T1.7b | pending | — | wire live L2/read/memory measurements |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |

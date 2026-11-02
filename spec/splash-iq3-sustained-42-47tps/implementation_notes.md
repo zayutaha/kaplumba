@@ -671,6 +671,27 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - No external SSD, model or GPU used. T0.2b remains pending until the actual
   drive is attached and measured.
 
+## 2026-11-02 — T1.7a status schema
+
+- Splash integrated commit `eb7ddff` advances protocol/status schema to v7 and
+  adds `expert_cache_status` plus `phase_memory`. Current single-tier arena,
+  resident-hit and read-byte values are derived from existing exact
+  `ExpertStoreStats`; per-block L1 count is `null` because the current pools are
+  not uniform.
+- Future L2, scheduler, physical-I/O, group and live phase-memory observations
+  are present as zero with validity flags false. Static startup/decode/OS/guard
+  budgets are reported separately. This is schema groundwork; it does not wire
+  runtime sources or prove memory release.
+- Integrated focused checks passed: `runtime-status` C++ test, native protocol
+  test, and `python3.11 -m unittest dev.tests.server.test_protocol_python`
+  (30 tests). The host `python3` is 3.9 and fails to parse an existing `match`
+  statement in `dev/tests/native_peer.py`; Python 3.11+ is required for this
+  suite. The agent's fail-first counter-name sabotage produced the expected
+  `cache-tier status lost or misassigned a counter` failure before restoration.
+- T1.7b remains: wire live cache, read-scheduler, physical-I/O and phase-peak
+  values only after their runtime sources exist; keep unavailable fields
+  invalid rather than reporting zeros as measurements.
+
 ## 2026-11-02 — T1.6b read-scheduler test registration
 
 - Splash integrated commit `a082481` registers
