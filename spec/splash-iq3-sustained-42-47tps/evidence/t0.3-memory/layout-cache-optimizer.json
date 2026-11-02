@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "classification": "exploratory_short_trace_exact_layout_payload_projection",
+  "objective": "minimize source-demand payload bytes under exact aligned arena byte cap",
+  "inputs": {
+    "slot_trace": "/private/tmp/kaplumba-layout-cache-optimizer/spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz",
+    "slot_trace_records": 1719897,
+    "slot_trace_pid": null,
+    "layout_inputs": "/private/tmp/kaplumba-layout-cache-optimizer/spec/splash-iq3-sustained-42-47tps/evidence/t0.3-memory/layout-inputs.json",
+    "memory_capacity": "/private/tmp/kaplumba-layout-cache-optimizer/spec/splash-iq3-sustained-42-47tps/evidence/t0.3-memory/memory-capacity.json",
+    "byte_budget_bytes": 9971449856,
+    "byte_budget_source": "memory-capacity maximum arithmetic-fit profile",
+    "comparison_l2_slots": 1869,
+    "l1_slots_per_block": 60,
+    "request": "all",
+    "phase": "decode",
+    "decode_cache_state": "warm replay seeds from preceding prefill; cold decode projection also reported",
+    "mapped_blocks": 48,
+    "source_read_unit": "sum(rows * quantized native row bytes) for the expert; excludes page-read amplification"
+  },
+  "layout_source_bytes": [
+    {
+      "layout": 0,
+      "blocks": 1,
+      "formats": [
+        1,
+        1,
+        2
+      ],
+      "source_bytes_per_expert": 2662400
+    },
+    {
+      "layout": 1,
+      "blocks": 9,
+      "formats": [
+        7,
+        7,
+        2
+      ],
+      "source_bytes_per_expert": 2329600
+    },
+    {
+      "layout": 2,
+      "blocks": 1,
+      "formats": [
+        7,
+        7,
+        43
+      ],
+      "source_bytes_per_expert": 1868800
+    },
+    {
+      "layout": 3,
+      "blocks": 14,
+      "formats": [
+        9,
+        9,
+        2
+      ],
+      "source_bytes_per_expert": 2176000
+    },
+    {
+      "layout": 4,
+      "blocks": 3,
+      "formats": [
+        9,
+        9,
+        43
+      ],
+      "source_bytes_per_expert": 1715200
+    },
+    {
+      "layout": 5,
+      "blocks": 15,
+      "formats": [
+        12,
+        12,
+        2
+      ],
+      "source_bytes_per_expert": 1971200
+    },
+    {
+      "layout": 6,
+      "blocks": 5,
+      "formats": [
+        12,
+        12,
+        43
+      ],
+      "source_bytes_per_expert": 1510400
+    }
+  ],
+  "fixed_l1_arena_bytes": 6047367168,
+  "comparison_block_weighted_allocation": {
+    "l2_slots_by_layout": [
+      39,
+      350,
+      39,
+      545,
+      117,
+      584,
+      195
+    ],
+    "l2_slots_total": 1869,
+    "arena_bytes": 9971449856,
+    "source_misses_by_layout": [
+      294,
+      2376,
+      394,
+      4687,
+      966,
+      3666,
+      1654
+    ],
+    "l2_hits_by_layout": [
+      126,
+      1359,
+      227,
+      2430,
+      606,
+      2300,
+      753
+    ],
+    "source_demand_bytes_by_layout": [
+      782745600,
+      5535129600,
+      736307200,
+      10198912000,
+      1656883200,
+      7226419200,
+      2498201600
+    ],
+    "prefill_source_misses_by_layout": [
+      459,
+      4093,
+      506,
+      6316,
+      1304,
+      5550,
+      1729
+    ],
+    "prefill_l2_hits_by_layout": [
+      222,
+      3148,
+      75,
+      4477,
+      272,
+      2048,
+      334
+    ],
+    "prefill_source_demand_bytes_by_layout": [
+      1222041600,
+      9535052800,
+      945612800,
+      13743616000,
+      2236620800,
+      10940160000,
+      2611481600
+    ],
+    "decode_source_misses_by_layout": [
+      294,
+      2376,
+      394,
+      4687,
+      966,
+      3666,
+      1654
+    ],
+    "decode_l2_hits_by_layout": [
+      126,
+      1359,
+      227,
+      2430,
+      606,
+      2300,
+      753
+    ],
+    "decode_source_demand_bytes_by_layout": [
+      782745600,
+      5535129600,
+      736307200,
+      10198912000,
+      1656883200,
+      7226419200,
+      2498201600
+    ],
+    "source_misses": 14037,
+    "l2_hits": 7801,
+    "source_demand_bytes": 28634598400
+  },
+  "optimized_allocation": {
+    "l2_slots_by_layout": [
+      13,
+      150,
+      21,
+      391,
+      215,
+      889,
+      321
+    ],
+    "l2_slots_total": 2000,
+    "arena_bytes": 9971417088,
+    "source_misses_by_layout": [
+      359,
+      3028,
+      467,
+      5129,
+      547,
+      2386,
+      1106
+    ],
+    "l2_hits_by_layout": [
+      61,
+      707,
+      154,
+      1988,
+      1025,
+      3580,
+      1301
+    ],
+    "source_demand_bytes_by_layout": [
+      955801600,
+      7054028800,
+      872729600,
+      11160704000,
+      938214400,
+      4703283200,
+      1670502400
+    ],
+    "prefill_source_misses_by_layout": [
+      568,
+      4897,
+      523,
+      6648,
+      1199,
+      5252,
+      1593
+    ],
+    "prefill_l2_hits_by_layout": [
+      113,
+      2344,
+      58,
+      4145,
+      377,
+      2346,
+      470
+    ],
+    "prefill_source_demand_bytes_by_layout": [
+      1512243200,
+      11408051200,
+      977382400,
+      14466048000,
+      2056524800,
+      10352742400,
+      2406067200
+    ],
+    "decode_source_misses_by_layout": [
+      359,
+      3028,
+      467,
+      5129,
+      547,
+      2386,
+      1106
+    ],
+    "decode_l2_hits_by_layout": [
+      61,
+      707,
+      154,
+      1988,
+      1025,
+      3580,
+      1301
+    ],
+    "decode_source_demand_bytes_by_layout": [
+      955801600,
+      7054028800,
+      872729600,
+      11160704000,
+      938214400,
+      4703283200,
+      1670502400
+    ],
+    "source_misses": 13022,
+    "l2_hits": 8816,
+    "source_demand_bytes": 27355264000
+  },
+  "cold_start_decode": {
+    "comparison_block_weighted_allocation": {
+      "l2_slots_by_layout": [
+        39,
+        350,
+        39,
+        545,
+        117,
+        584,
+        195
+      ],
+      "l2_slots_total": 1869,
+      "arena_bytes": 9971449856,
+      "source_misses_by_layout": [
+        343,
+        3005,
+        457,
+        5527,
+        1166,
+        4741,
+        1960
+      ],
+      "l2_hits_by_layout": [
+        107,
+        1145,
+        213,
+        2182,
+        542,
+        1935,
+        660
+      ],
+      "source_demand_bytes_by_layout": [
+        913203200,
+        7000448000,
+        854041600,
+        12026752000,
+        1999923200,
+        9345459200,
+        2960384000
+      ],
+      "prefill_source_misses_by_layout": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "prefill_l2_hits_by_layout": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "prefill_source_demand_bytes_by_layout": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "decode_source_misses_by_layout": [
+        343,
+        3005,
+        457,
+        5527,
+        1166,
+        4741,
+        1960
+      ],
+      "decode_l2_hits_by_layout": [
+        107,
+        1145,
+        213,
+        2182,
+        542,
+        1935,
+        660
+      ],
+      "decode_source_demand_bytes_by_layout": [
+        913203200,
+        7000448000,
+        854041600,
+        12026752000,
+        1999923200,
+        9345459200,
+        2960384000
+      ],
+      "source_misses": 17199,
+      "l2_hits": 6784,
+      "source_demand_bytes": 35100211200
+    },
+    "optimized_allocation": {
+      "l2_slots_by_layout": [
+        13,
+        150,
+        21,
+        391,
+        215,
+        889,
+        321
+      ],
+      "l2_slots_total": 2000,
+      "arena_bytes": 9971417088,
+      "source_misses_by_layout": [
+        399,
+        3541,
+        522,
+        5892,
+        873,
+        3908,
+        1584
+      ],
+      "l2_hits_by_layout": [
+        51,
+        609,
+        148,
+        1817,
+        835,
+        2768,
+        1036
+      ],
+      "source_demand_bytes_by_layout": [
+        1062297600,
+        8249113600,
+        975513600,
+        12820992000,
+        1497369600,
+        7703449600,
+        2392473600
+      ],
+      "prefill_source_misses_by_layout": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "prefill_l2_hits_by_layout": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "prefill_source_demand_bytes_by_layout": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "decode_source_misses_by_layout": [
+        399,
+        3541,
+        522,
+        5892,
+        873,
+        3908,
+        1584
+      ],
+      "decode_l2_hits_by_layout": [
+        51,
+        609,
+        148,
+        1817,
+        835,
+        2768,
+        1036
+      ],
+      "decode_source_demand_bytes_by_layout": [
+        1062297600,
+        8249113600,
+        975513600,
+        12820992000,
+        1497369600,
+        7703449600,
+        2392473600
+      ],
+      "source_misses": 16719,
+      "l2_hits": 7264,
+      "source_demand_bytes": 34701209600
+    }
+  },
+  "delta_vs_comparison": {
+    "source_demand_bytes": 1279334400,
+    "source_demand_reduction_fraction": 0.0446779236128557,
+    "source_misses": 1015
+  },
+  "limitations": [
+    "paired 128-output trace only; result is exploratory and not a context-general cache policy",
+    "source-demand bytes use exact per-layout quantized payload size per miss, but exclude page-alignment, read-ahead, retry, and physical-I/O amplification",
+    "decode scoring replays the same request prefill before decode; L2 state resets between request IDs in this projection",
+    "trace pool_init arena_bytes is used to map each routed block to the unique matching layout row",
+    "the byte cap comes from an arithmetic memory projection; it is not live memory approval or a measured 8k-context limit",
+    "no SSD, staging, GPU repack, deadline, predictor quality, or throughput cost is modeled"
+  ]
+}

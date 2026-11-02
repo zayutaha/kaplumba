@@ -71,8 +71,15 @@ ruby spec/splash-iq3-sustained-42-47tps/tools/iq3_layout_cache_optimizer.rb \
 ```
 
 The input has 379,805 prefill and 57,530 decode route accesses. The final
-prefill-seeded output is still being recomputed; update this note with the
-recorded allocation and decode-byte delta before the evidence commit.
+prefill-seeded result is recorded in
+`evidence/t0.3-memory/layout-cache-optimizer.json`. At the exact 9,971,449,856 B
+cap, the block-weighted comparison uses 1,869 L2 slots and projects 28.635 GB
+of decode source-demand payload. The optimized allocation uses 2,000 slots
+distributed `[13, 150, 21, 391, 215, 889, 321]`, occupies 9,971,417,088 B, and
+projects 27.355 GB: 1.279 GB (4.47%) fewer decode source-demand bytes and 1,015
+fewer source misses. The separate cold-decode projection is 35.100 GB for the
+comparison and 34.701 GB for the optimized allocation; it is reported to show
+the effect of prefill seeding, not as the primary decode result.
 
 The result is only an exploratory replay of one paired 128-output trace. It
 uses exact layout payload sizes, but not page-read amplification, retries,
