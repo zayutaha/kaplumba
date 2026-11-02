@@ -77,6 +77,19 @@ each task. A task is not done because the happy path passes.
   and failed with expected 13,187,235,841 / actual 13,187,235,840; restored and
   passed. No model/GPU. Evidence commit recorded below.
 
+- [ ] **T0.3c — Expose exact read-only ExpertStore capacity planning.** Files:
+  Splash `runtime/model/ExpertStore.hpp/.cpp`, focused capacity-plan test.
+  Factor the constructor's existing sizing rules into a no-allocation planner
+  that reports fixed/staging/table bytes, exact per-layout pool membership,
+  slots, aligned arena bytes and buffer-cap splits. The constructor must consume
+  the same plan so projection and allocation cannot diverge. Test normal,
+  isolated, stream-all, too-small budget, split-at-buffer-cap and impossible
+  single-buffer cases; compare planned values to constructed store stats where
+  the fixture permits. Fail-first corrupt a planned slot count and confirm the
+  parity test fails. No L2 behavior or allocation change; this API does not
+  approve any cache profile or reopen the negative memory gate. No model/GPU.
+  Commit.
+
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
   `runtime/model/ExpertStore.cpp`, `runtime/ops/MoeTrace.hpp`, and the decode,
@@ -364,6 +377,7 @@ each task. A task is not done because the happy path passes.
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
+| T0.3c | in progress | — | exact no-allocation capacity planner |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b | pending | — | live context traces + 4,096 burns |

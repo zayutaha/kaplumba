@@ -277,6 +277,7 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | File | Current behavior | Intended change |
 |---|---|---|
 | `runtime/model/ExpertStore.hpp/.cpp` | per-layout/per-block arenas, `SlotRecycler`, `prepareCandidatePrefetch`/`publishCandidatePrefetch`, `addPrefetch` | global per-layout slot pool, per-block slot maps, L2 occupancy, no-copy L2 hit, protected epoch, global leases, new counters; SSD miss keeps staging/GPU repack |
+| `runtime/model/ExpertStore.hpp/.cpp` | constructor calculates actual pools during allocation | T0.3c pure `planCapacity`: exact fixed/staging/table bytes, pool membership, slots, and aligned arena bytes without allocating |
 | `runtime/model/SlotRecycler.hpp` | per-size slot recycling | global slot indices/generations; lease-aware eviction |
 | `runtime/model/ExpertCachePolicy.hpp` | ARC/LRU per pool | L1 victim policy + global L2 LRU/ARC sensitivity + protection |
 | `runtime/model/ExpertReadAhead.hpp` | bounded candidate groups | deadline/in-flight budget; demand priority; causal vs speculative |
@@ -345,6 +346,10 @@ Kaplumba spec/evidence:
   the staging buffers are live; and prefill release/restore is not implemented.
   No credible closure path was identified. Stage A memory work remains blocked
   until the cache profile or allocation plan changes and is replayed.
+- T0.3c read-only exact capacity planner (in progress): factor the constructor's
+  sizing rules into a no-allocation API that reports exact per-pool bytes and
+  buffer-cap splits. This improves future memory audits; it does not change
+  allocation or reopen the failed L2 memory gate.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
 - T0.5a offline trace validator (completed): check current real trace files
@@ -434,7 +439,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R1 identity | T0.1, T0.2, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3b, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3c, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d, T2.1, T2.3 |

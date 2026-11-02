@@ -445,3 +445,13 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   positive PID. T0.5b will emit the slot PID; new T0.5c adds strict pair
   validation. Existing single-file validation remains compatible with older
   captures. No live capture was changed or model loaded.
+
+## 2026-11-02 — T0.3c exact capacity API in progress
+
+- A separate Splash worktree is extracting the constructor's current arena
+  sizing rules into a pure `ExpertStore::planCapacity` API. Intended output:
+  fixed/staging/table bytes, per-pool block membership, slots, exact aligned
+  arena bytes and device-buffer splits. The constructor will consume the same
+  plan so its reported projection matches allocation.
+- This is read-only planning: no cache allocation, L2 behavior, memory-plan
+  changes or profile approval. The T0.3b negative memory gate remains in force.
