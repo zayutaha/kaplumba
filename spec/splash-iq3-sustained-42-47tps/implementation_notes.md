@@ -348,3 +348,28 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Implementation work will run in an isolated Splash worktree with a dedicated
   build directory. No model run is required; verify the buffer release/recreate
   API with the focused Qwen4Steps engine test.
+
+## 2026-11-02 — T1.4a Qwen4 scratch lifecycle implemented
+
+- Splash worktree `/private/tmp/splash-prefill-release`, branch
+  `work/iq3-prefill-release`; source commit `4d9fb2c`.
+- `Qwen4Steps` releases its shared target prefill buffer and read-ahead vector
+  after the final prefill command completes and every batch lane has either
+  completed its prompt or produced a terminal result. Partial prompt batches
+  retain the buffer. A later valid prefill access recreates the exact buffer
+  and clears the zero tensor. Decode scratch stays allocated throughout.
+- `Runtime::actualRuntimeMemory()` already reads
+  `QwenTarget::allocatedScratchBytes()`, so the reported prefill bytes fall to
+  zero with the allocation; no separate status schema change was needed.
+- Focused command:
+  `make BUILD=/private/tmp/splash-prefill-scratch-build /private/tmp/splash-prefill-scratch-build/engine-tests/qwen4-kernels`
+  followed by
+  `/private/tmp/splash-prefill-scratch-build/engine-tests/qwen4-kernels /private/tmp/splash-prefill-scratch-build/splash.metallib`.
+  Result: `Qwen4 kernel tests PASS`; lifecycle cases cover idempotence, exact
+  size, decode-scratch retention, invalid index, lazy recreation, zeroing, and
+  lane completion policy.
+- Fail-first: replacing the lane policy with “any nonempty batch” failed with
+  `prefill scratch release waits for every lane to complete or terminate FAIL`.
+  Making `releasePrefillScratch()` a no-op caused four lifecycle failures,
+  including retained allocation bytes and uncleared scratch. Both sabotages
+  were reverted; the full focused suite passed. No model loaded.
