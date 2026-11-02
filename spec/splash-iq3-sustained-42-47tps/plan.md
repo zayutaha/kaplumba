@@ -384,6 +384,9 @@ Kaplumba spec/evidence:
   unpadded group bytes on a source miss; zero-copy tier changes. T0.7d runs the
   group analysis on complete context traces and models total physical bytes,
   including speculation and retries.
+- T0.7d1 full-trace physical-byte gate tool and synthetic failure tests;
+  T0.7d2 runs it on complete held-out context traces after T0.5b2. The code
+  tool can be completed before the real evidence exists; the speed gate cannot.
 
 **Stage A — intended 42 floor (blocked by the failed T0.3b memory gate).**
 
@@ -453,7 +456,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
-| R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d, T2.1, T2.3 |
+| R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
