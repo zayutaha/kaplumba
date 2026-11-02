@@ -264,9 +264,12 @@ each task. A task is not done because the happy path passes.
   stale-generation rejection, leased/protected victim exclusion, LRU ordering,
   reservation boundaries and exhaustion. Fail-first sabotage for LRU,
   generation, lease and protection each produced a diagnostic failure; restored
-  suite passed. CPU-only; no model/GPU. Integrated Splash commit `25b5c92`.
-  `make test-global-slot-pool BUILD=/private/tmp/splash-integrated-shared-prefill-build`
-  passed; ASan/UBSan also passed in the isolated agent worktree.
+  suite passed. Review follow-up fixed foreign-pool handles, scope-exit lease
+  release and impossible reservation configs; each new guard also failed under
+  sabotage. CPU-only; no model/GPU. Integrated Splash commits `25b5c92` and
+  `ba1f9f7`. `make test-global-slot-pool
+  BUILD=/private/tmp/splash-integrated-shared-prefill-build` and integrated
+  ASan/UBSan passed.
 
 - [ ] **T1.1b — Integrate global slots into ExpertStore.** Files:
   Splash `runtime/model/ExpertStore.hpp/.cpp`, `SlotRecycler.hpp`,
@@ -510,7 +513,7 @@ each task. A task is not done because the happy path passes.
 | T0.7c | done | 57dd0fbe | tiered grouped-source replay; short screen exploratory |
 | T0.7d1 | done | 717dcfc7 | exact L2 whitelist + 48-block reservations; 17/63 |
 | T0.7d2 | pending | — | full context traces and physical-byte gate |
-| T1.1a | done | 25b5c92 | CPU global slot metadata pool; fail-first + sanitizer pass |
+| T1.1a | done | 25b5c92, ba1f9f7 | CPU slot metadata; review fixes + sanitizer pass |
 | T1.1b | pending | — | ExpertStore integration after memory gate |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |

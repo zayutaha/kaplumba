@@ -536,6 +536,17 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - The component is groundwork for T1.1b, which remains gated by the negative
   exact-memory result. No model/GPU.
 
+### T1.1a review hardening
+
+- A read-only review found that same-layout handles could cross between pools,
+  dropped leases could pin slots indefinitely, and impossible reservation
+  configurations were accepted. Splash integrated commit `ba1f9f7` adds unique
+  pool identities to handles, RAII lease release, and overflow-safe validation
+  that total L1 reservations fit the slot count.
+- New fail-first sabotages produced the expected failures for foreign handles,
+  dropped leases and under-sized pools. Integrated focused and ASan/UBSan tests
+  pass. No payload allocation/runtime integration; no model/GPU.
+
 ## 2026-11-02 — T1.4c phase-aware MemoryPlan validation
 
 - Splash integrated commit `a5ff59c` adds pure phase validation for the startup
