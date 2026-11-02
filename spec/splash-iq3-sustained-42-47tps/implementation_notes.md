@@ -599,5 +599,14 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   integrated worktree. Six fail-first checks (priority, exact-fit budget,
   exclusive deadline, cancellation acknowledgement, invalid ID and counter
   overflow) failed with diagnostic messages before restoration.
-- `dev/native.mk` was left untouched during parallel slot-pool work; test-target
-  registration and runtime integration remain in T1.6b. No model/GPU.
+- `dev/native.mk` was left untouched during parallel slot-pool work. Its focused
+  target and aggregate registration were added later in T1.6b; runtime
+  integration remains in T1.6c. No model/GPU.
+
+## 2026-11-02 — T1.6b read-scheduler test registration
+
+- Splash integrated commit `a082481` registers
+  `expert_read_schedule_test.cpp` as `test-expert-read-schedule` and includes it
+  in the normal `test-engine-cpu` aggregate. The focused target passed in a
+  fresh build directory; a dry run of the aggregate showed the scheduler test's
+  compile command. No runtime behavior or model/GPU use.
