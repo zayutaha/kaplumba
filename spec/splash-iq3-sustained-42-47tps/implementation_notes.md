@@ -714,7 +714,9 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Split T1.6c into c1 (byte-aware shared scheduler core and CPU tests) and c2
   (wire all read callers, causality and physical-byte accounting). No code
   changed in this clarification. T0.4 trace-cap code is already an ancestor of
-  the integrated Splash `eb7ddff` and needs no second cherry-pick.
+  the integrated Splash `eb7ddff` and needs no second cherry-pick. C2 must
+  reserve at least the largest single demand-task size because active `pread`s
+  cannot be preempted safely.
 
 ## 2026-11-02 — T0.3g exact cache allocation search
 

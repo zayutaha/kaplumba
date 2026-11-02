@@ -159,6 +159,11 @@ report before a cache profile is fixed.
   executing cannot be canceled safely; the scheduler must account for its
   bytes until completion, stop admitting speculation, and report any demand
   deadline miss. Do not claim zero demand wait behind work already in flight.
+- Configure a demand byte reserve at least as large as the largest single
+  demand task from the wired callers. Speculative admissions may use only the
+  remainder; reject a configuration where a demand task cannot fit in the full
+  budget. This makes demand admission possible while speculative reads are
+  active without claiming that active `pread`s can be interrupted.
 - Only **speculative** next-cycle reads can be issued during the current cycle;
   the next cycle's actual routes are not causally known until its router runs.
   Within a cycle, later-layer routes become known as earlier layers complete, so

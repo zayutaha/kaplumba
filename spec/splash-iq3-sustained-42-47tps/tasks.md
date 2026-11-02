@@ -448,7 +448,9 @@ each task. A task is not done because the happy path passes.
   later-layer demand while earlier layers compute; label next-cycle predictions
   speculative; count physical bytes and deadline misses. A running `pread`
   cannot be canceled, so demand may wait for already-active work but must
-  preempt queued speculation. Test each caller's byte mapping, global cap across
+  preempt queued speculation. Configure a reserve at least as large as the
+  largest single demand task; speculation cannot consume that reserve. Test each
+  caller's byte mapping, global cap across
   mixed readers, deadline accounting, demand priority, cancellation/lifetime,
   output neutrality and causality; sabotage each mapping/priority check. No
   model/GPU. Commit.
