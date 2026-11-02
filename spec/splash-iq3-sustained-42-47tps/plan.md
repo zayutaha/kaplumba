@@ -344,9 +344,11 @@ Kaplumba spec/evidence:
   `reclaim_bytes`, `engine_startup_budget_bytes`, `engine_decode_budget_bytes`,
   `prefill_peak_bytes`, `decode_peak_bytes`, `in_flight_bytes`,
   `deadline_misses`, `exposed_gap_ms`, `group_physical_bytes`, `partner_use`.
-  Runtime-owned prefill release reporting (`prefill_release_reported_bytes`
-  and a result-valid flag) is distinct from OS phase-footprint observations;
-  it must not make `phase_memory.observations_valid` true by itself.
+  `phase_memory.shared_prefill_release_reported_bytes`,
+  `shared_prefill_release_reported_valid`, and `shared_prefill_release_reports`
+  report only the shared arena's runtime-owned release event. These fields are
+  distinct from OS phase-footprint observations and must not make
+  `phase_memory.observations_valid` true by themselves.
 - `SlotMap`: per block, up to 60 entries `{expert, layout, slot, lease,
   generation}`. The kernel interface receives the global arena view and this
   map; no per-block private payload.

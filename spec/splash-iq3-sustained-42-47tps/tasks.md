@@ -654,10 +654,11 @@ each task. A task is not done because the happy path passes.
   observations remain invalid until their owners record per-caller physical
   bytes and phase peaks.
 
-- [ ] **T1.7b1 — Report actual prefill-buffer release separately from footprint.**
+- [ ] **T1.7b1 — Report shared PrefillArena release separately from footprint.**
   Files: Splash `Runtime.cpp`, `Status.cpp`, status types/goldens and focused
-  tests. Report released runtime-buffer bytes and whether the release call
-  succeeded, sourced from the actual release result. Keep OS phase-footprint
+  tests. Report `phase_memory.shared_prefill_release_reported_bytes`,
+  `shared_prefill_release_reported_valid`, and `shared_prefill_release_reports`
+  from the actual `PrefillArena` release result. Keep OS phase-footprint
   observations invalid; allocator bytes do not prove pages returned to the OS.
   Test successful release, no-op release, and invalid phase-footprint status;
   fail-first must detect fabricated footprint validity. No model. Commit.
