@@ -673,7 +673,7 @@ each task. A task is not done because the happy path passes.
 | T1.6c1b | done | 8231edb, dfd57fc | caller assist + indexed priority/deadline queues; 8,192-task stress and sanitizers pass |
 | T1.6c2 | pending | ede7fa6, bb744b3, f0e99ea | helper + ExpertStore + KvHistoryStream wired; integrated Metal tests pass; page/KV callers and mixed tests pending |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
-| T1.7b | pending | — | wire live L2/read/memory measurements |
+| T1.7b | pending | f020053 | scheduler snapshot integrated; source/physical/L2/memory values still unavailable |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |

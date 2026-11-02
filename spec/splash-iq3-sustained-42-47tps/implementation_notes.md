@@ -896,3 +896,19 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   savings, real predictor traces), not pending approval to proceed. This does
   not authorize a model run until the one-model-process discipline and memory
   guard can be observed safely.
+
+## 2026-11-02 — T1.7b scheduler status partial
+
+- Splash commit `f020053` wires the shared `SsdReaders::scheduledStats()`
+  snapshot through `RuntimeResources` and `Bootstrap` into `/status`.
+  `in_flight_bytes` and `deadline_misses` now come from the scheduler; validity
+  is false when no snapshot exists. `bytesCompleted` is not mislabeled as
+  physical disk bytes.
+- When readers exist without an `ExpertStore`, status reports scheduler-only
+  counters while cache/source/physical fields stay invalid. With neither, the
+  status object remains null.
+- Focused `runtime-status` passed; `runtime-resources` compiled and linked.
+  Fail-first remapping deadline misses to in-flight bytes failed with
+  `live scheduler values were not isolated from source/physical byte counters`;
+  restored mapping passed. No model/GPU. T1.7b remains pending for actual
+  source, L2, physical-I/O and phase-memory observations.
