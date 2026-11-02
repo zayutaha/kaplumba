@@ -51,20 +51,11 @@ each task. A task is not done because the happy path passes.
   tests unique constants; the combined suite passes 149 runs/915 assertions.
   No SSD/model/GPU. Commit.
 
-- [ ] **T0.2b — Internal AP0512Z extent gate.** Files:
-  `tools/iq3_extent_bandwidth.c`, `evidence/t0.2-device/`. Identify the Mac's
-  internal Apple AP0512Z; record link, filesystem, mount, and free space. The
-  user reports a nominal 5 GB/s. Historical measurements are about 4.1 GB/s
-  for ~2.1 MB expert extents and 4.8–5.3 GB/s at 4 MB. Measure
-  64 KiB/256 KiB/512 KiB/1 MiB/2 MiB/4 MiB/8 MiB random `F_NOCACHE` `pread`s
-  at queue depths 8/16/32, ≥8 GiB per point, plus one mixed GPU-busy point.
-  Report median/spread; the 4 MB result does not stand in for the expert-size
-  rate. Gates: 42 ladder 3,500 ≥4.85,
-  3,400 ≥5.00, 3,584 ≥4.53 GB/s with ≤3.5% measured overhead; 47 needs 3,584
-  + real T4 ≥5.05 or real 80/70 ≥4.90 with ≤2.0% measured overhead, or group
-  physical bytes ≤13.62 GB. An AP0512Z result of 4.85 GB/s with 3,400 does not
-  pass 42.
-  Fail → record the measured negative result. Commit.
+- [x] **T0.2b — Internal AP0512Z extent benchmark waived by user.** Use
+  4.8 GB/s as a planning assumption; do not run a new extent or mixed-GPU
+  benchmark and do not describe the assumed rate as newly measured. Historical
+  ~4.1 GB/s at ~2.1 MB remains context. Final performance is decided by native
+  `/status` acceptance runs. No external SSD or volume.
 
 - [x] **T0.3a — Source/accounting pre-audit.** Files:
   `evidence/t0.3-memory/source-preaudit.md`, `spec.md`, `plan.md`, `tasks.md`.
@@ -217,7 +208,7 @@ each task. A task is not done because the happy path passes.
   trace begin markers carry the same positive PID; run T0.5a/T0.5c validators;
   token IDs match cycle outputs; no truncation; 7,168 + 1,024 = 8,192; 8,192 +
   1,024 is rejected; all files reconcile; TTFT reported separately. Live capture
-  is still pending the device/memory gates.
+  remains pending the memory gate; the separate drive benchmark was waived.
   Commit.
 
 - [x] **T0.5c — Require same-process paired traces.** Files:
@@ -253,8 +244,8 @@ each task. A task is not done because the happy path passes.
   `tools/iq3_two_tier_replay.rb`, `evidence/t0.6-replay/`. After T0.5b2 captures
   real `shadow_prediction` events, replay 60/3,400, 60/3,500 and 60/3,584 with
   real T4 records, any held-out 80/70 model, synthetic bound as control and
-  oracle bound. Report demand, bytes/output, physical bytes, projected wall at
-  measured rates and per-window demand. Test LRU/ARC sensitivity and full
+  oracle bound. Report demand, bytes/output, physical bytes, projected wall
+  using the 4.8 GB/s planning assumption and per-window demand. Test LRU/ARC sensitivity and full
   trace reconciliation; never label synthetic rows as T4. Commit.
 
 - [x] **T0.7a — Implement layout-aware co-occurrence grouping tool.** Files:
@@ -293,8 +284,9 @@ each task. A task is not done because the happy path passes.
   new `tools/iq3_group_physical_gate.rb` and focused test. Define and validate
   a complete evidence schema; reject short-screen traces, missing context/pair
   coverage, truncation and incomplete byte accounting. Count demand,
-  speculative reads, retries and layout-sized payloads; enforce 15.24/13.62 GB
-  total physical gates and 12.70/11.35 GB useful-demand bounds at 1.2×.
+  speculative reads, retries and layout-sized payloads; enforce the 4.8-GB/s
+  planning screens of 14.13/12.81 GB total physical and 11.78/10.68 GB useful
+  demand at 1.2× (42/47).
   Accept only L2 profiles 3,400/3,500/3,584 and require all 48 blocks to have
   their 60-slot L1 reservation; omitted blocks or invented capacities reject.
   Synthetic tests include one-used-of-two 2.0× amplification and fail-first
@@ -305,8 +297,9 @@ each task. A task is not done because the happy path passes.
 - [ ] **T0.7d2 — Run full-trace group physical-byte gate.** Files:
   `evidence/t0.7-groups/`. Run the validated cluster and replay tools on T0.5b2
   context traces; include per-block L1 reservations, grouped L2 hits, speculative
-  bytes, retries and layout-sized payloads. Gates: 42 total physical ≤15.24 GB;
-  47 ≤13.62 GB; at 1.2× useful demand must be ≤12.70/11.35 GB. Test held-out
+  bytes, retries and layout-sized payloads. At 4.8 GB/s, planning screens are
+  42 total physical ≤14.13 GB and 47 ≤12.81 GB; at 1.2× useful demand must be
+  ≤11.78/10.68 GB. Test held-out
   contexts, one-used-of-two 2.0× case, layout boundary and full-byte accounting.
   The short paired-trace screen does not count toward this gate.
 
@@ -440,18 +433,21 @@ each task. A task is not done because the happy path passes.
   a real served generation after a completed prompt returns correct text. Splash
   commit `28a7754`.
 
-- [ ] **T1.4d — Post-prefill L2 growth (input profile now fixed).** Files: Splash `RuntimeArenas.hpp`,
+- [ ] **T1.4d — Refusal-safe post-prefill growth (profile remains memory-gated).** Files: Splash `RuntimeArenas.hpp`,
   `MemoryGovernor.cpp`, `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on
-  T1.4a/T1.4b/T1.4c and a revised passing T0.3 memory gate. Release prefill
-  scratch, then grow only to a measured profile that stays under all caps. The
+  T1.4a/T1.4b/T1.4c. Release prefill scratch, then attempt growth under the
+  phase admission policy; refusal must preserve/restore the load-time cache so
+  the model can still serve. A larger profile is not approved until the live
+  max-context memory gate passes. The
   current exact-size projections fail; do not grow L2 until the memory gate is
   reopened. T1.5 resolved the gap as not closeable by release, so the candidate
   is now the largest capacity the solver admits: **L2 = 1,869 slots** (exact
   arena 9,971,449,856 B), projected decode footprint 18.592 GB and max-context
   18.792 GB, i.e. 1.16 MB under the OS cap and 158.1 MB under the decode cap.
   One more slot (1,870) projects 1,430,408 B over the OS cap. This margin is a
-  projection, not a measurement: T1.4d must not allocate it until a live
-  max-context `phys_footprint` run confirms it, and the replay at 1,869 slots
+  projection, not a measurement: a guarded short functional smoke can exercise
+  the refusal-safe growth path, but it does not approve this profile. The
+  replay at 1,869 slots
   (`evidence/t0.3-memory/profile-sweep-l2-1869.json`) is a synthetic-predictor
   screen, not a throughput result. Test phase refusal, async lifetime and max-context footprint/swap.
   **Implemented (Splash `9f6fb17`, `86118ad`):** `ExpertStore::grow()` rebuilds
@@ -472,10 +468,24 @@ each task. A task is not done because the happy path passes.
   capacity already planned (false), the grown slot count against
   `planCapacity`, the bound block's slots, and output bitwise the resident
   experts'. Fail-first: skipping the re-bind fails "grown store holds 32 slots
-  (32 planned) ... bound block 16 FAIL". `runtime-resources` and `expert-store`
-  pass.
-  Remaining acceptance: a live max-context `phys_footprint` and swap run at the
-  grown capacity (T2.3).
+  (32 planned) ... bound block 16 FAIL".
+  **Runtime fix committed in Splash `3ae6bd4`.** Growth admission is checked
+  while the old arena is live; refusal keeps the old cache intact. The loader
+  now binds layer-owned MoE weights rather than a temporary return object, and
+  the memory audit accepts released prefill scratch while retaining peak checks.
+  Focused tests pass: model execution plans, memory audit, synthetic growth,
+  synthetic refusal, and the full expert-store suite. Fail-first removing the
+  refusal preflight failed with `unable to restore the expert arena: host
+  memory reserve protected`; restoring it passed. Requiring nonzero prefill
+  scratch in the post-prefill audit failed with `missing_measurement`; restoring
+  the corrected audit passed. The full `runtime-resources` suite still fails
+  earlier in its injected `HostMemory{0,0}` fixture, which predates this patch.
+  A matching schema-v7 served smoke after the fix reached Ready and returned
+  "Okay" (two completion tokens; about 3.44 tok/s in this tiny request). It is
+  functional evidence only, not a speed or memory acceptance result; swap rose
+  about 100 MB during the run. No new SSD benchmark was run; 4.8 GB/s remains a
+  planning assumption. Remaining acceptance is live max-context footprint and
+  swap at the grown capacity (T2.2), not established by this smoke.
 
 - [x] **T1.5 — Release/reuse measured physical allocations (resolved: gap not closeable).** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
@@ -695,18 +705,18 @@ each task. A task is not done because the happy path passes.
   Splash `expert_predictor_train` (C++), `ExpertPredictor.*`,
   `evidence/t2.1-predictor/`. Train a ~5 MB group/transition model on the
   1k/4k/7,168-prompt traces; held-out prompts; report real recall/precision and
-  demand at 60/3,584. Gate: real ≥80% recall / ≥70% precision or demand
-  ≤13.2 GB. The 3,500 + 80/70 route is withdrawn (13.862 GB = 46.17 at 5 GB/s).
+  demand at 60/3,584. At the assumed 4.8 GB/s, the 47 screen is about 12.81 GB
+  physical per 128 outputs with the full 2% overhead allowance; 80/70 alone is
+  not enough (its synthetic row leaves only ~0.97% overhead room).
   Test: held-out split, leakage check, deterministic seed, cross-quant
   rejection. No model run. Commit.
 
-- [ ] **T2.2 — 60/3,584 memory fit.** Files:
-  `evidence/t2.2-memory/`. Use exact arena bytes and measured physical savings;
-  measure prefill/decode peaks, guard, swap and max-context margin. Test: Ready,
-  max-context load, ≤17.5 GiB, zero swap and measured decode plan ≤18.75 GB.
-  Budget reserves cannot be counted as reclaim. If the projected gap cannot be
-  closed, mark 47 memory-blocked; do **not** substitute 3,500 (46.17 at 5 GB/s).
-  Commit.
+- [ ] **T2.2 — Live max-context memory proof.** Files:
+  `evidence/t2.2-memory/`. Test the 1,869-slot growth candidate first; test
+  3,584 only if pursuing 47. Measure prefill/decode peaks, `phys_footprint`,
+  guard and swap at max context. Pass only at ≤17.5 GiB, zero swap and decode
+  plan ≤18.75 GB; budget reserves cannot count as savings. If 1,869 fails, do
+  not approve growth; if 3,584 fails, report 47 memory-blocked. Commit.
 
 - [ ] **T2.3 — Grouped repack (conditional).** Files:
   `tools/iq3_group_repack.rb`, `test/iq3_group_repack_test.rb`,
@@ -715,9 +725,9 @@ each task. A task is not done because the happy path passes.
   if a fresh internal-SSD capacity check proves space for the ~55 GB sidecar,
   build workspace, and original model together. The last recorded free-space
   reading is 40.45 GB, so this task is currently blocked. No external storage
-  may be used. If capacity passes, validate the loader and measure the 4.2 MB
-  read rate, partner use and total
-  physical bytes. Test: every expert payload hash matches; no re-quantization;
+  may be used. If capacity passes, validate the loader and replay partner use
+  and total physical bytes at the 4.8 GB/s planning assumption; do not run a
+  standalone drive benchmark. Test: every expert payload hash matches; no re-quantization;
   absent/corrupt sidecar falls back; wrong quant/model hash rejected; one-used-
   of-two shows 2.0×; total physical bytes are charged. Commit.
 
@@ -728,8 +738,9 @@ each task. A task is not done because the happy path passes.
 - [ ] **T2.5 — 47 target acceptance.** Files:
   `evidence/t2.5-acceptance/`. All eight C cells, three repeats, native status,
   rolling windows, exactness, memory; report 47 medians and the eight-cell
-  median. 47 requires 3,584 + real T4 ≥5.05 GB/s or real 80/70 ≥4.90 GB/s,
-  with ≤2.0% overhead. Every run ≥46.0, median ≥47.0. If a cell's compute
+  median. Use 4.8 GB/s only for planning; native `/status` acceptance decides.
+  The T4 projection misses, and synthetic 80/70 leaves ~0.97% overhead room.
+  Every run ≥46.0, median ≥47.0. If a cell's compute
   envelope <48.5 or 47 is memory-blocked, report the ceiling and keep 42.
   Commit.
 
@@ -753,7 +764,7 @@ each task. A task is not done because the happy path passes.
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
 | T0.2a | done | 68f77217, a05ffb95 | extent tests 4/58; combined suite 149/915 |
-| T0.2b | pending | — | exact-size and mixed-load gate on internal AP0512Z; nominal 5 GB/s is not the expert-extent result |
+| T0.2b | waived | — | user directed 4.8 GB/s planning assumption; no new extent benchmark |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
@@ -785,7 +796,7 @@ each task. A task is not done because the happy path passes.
 | T1.2 | done | — | source audit: kernel addresses the arena via the per-block slot table; no fixed partition |
 | T1.2a | done | MOE_SLOT_MAP | 5/5: map places payloads, identity reproduces layout, swap differs |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
-| T1.4d | in progress | 86118ad | store grow + runtime phase wiring; live max-context footprint pending |
+| T1.4d | in progress | 86118ad, 3ae6bd4 | safe growth/refusal fixed; synthetic regressions + short served smoke pass; max-context footprint pending |
 | T1.5 | done | 94cbd781 | T1.4b release modelled: profiles still 1.23/1.44/1.61 GB over OS cap; fallback = smaller profile |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
@@ -803,7 +814,7 @@ each task. A task is not done because the happy path passes.
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |
 | T2.1 | pending | — | real predictor |
-| T2.2 | pending | — | 3,584 memory |
+| T2.2 | pending | — | live max-context proof: 1,869 candidate; 3,584 stretch |
 | T2.3 | blocked | — | grouped sidecar ~55 GB; last internal free-space reading 40.45 GB |
 | T2.4 | pending | — | 3,584 screen |
 | T2.5 | pending | — | 47 acceptance |

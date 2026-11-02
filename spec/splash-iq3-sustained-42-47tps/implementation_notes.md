@@ -122,19 +122,19 @@ cc -O2 -o /tmp/iq3-extent spec/splash-iq3-sustained-42-47tps/tools/iq3_extent_ba
 
 ## Open items
 
-- Re-measure the internal AP0512Z at the ~2.1 MB expert extent and under mixed
-  GPU load (T0.2b). The user's nominal 5 GB/s claim and the historical 4.80–5.31
-  GB/s result at 4 MB do not establish the expert-size rate; the historical
-  ~4.1 GB/s result at ~2.1 MB is the relevant baseline, not an acceptance run.
+- T0.2b's new extent/mixed-load benchmark was waived by the user. Use 4.8 GB/s
+  as a planning assumption only; native `/status` acceptance is authoritative.
+  Historical ~4.1 GB/s at ~2.1 MB and 4.80–5.31 GB/s at 4 MB remain context.
 - Measure the actual per-layout slot bytes; the 2.1 MB/slot figure is a proxy.
 - Measure the 8k-context KV/state footprint; the memory table is a 128-token
   projection.
-- The 47 profile depends on the improved predictor (T2.1) or ≤2.0% overhead at
-  60/3,584; if memory or the predictor fails, 47 is blocked and 42 ships.
+- At the assumed 4.8 GB/s, 3,584 + synthetic 80/70 leaves only ~0.97% allowed
+  overhead for 47. A real predictor and native acceptance are still missing.
 - The real T4/80/70 predictor records and replay are not captured yet; only the
   synthetic 61.5/54.75 bound exists.
-- The engine phase-aware `MemoryPlan` is not implemented; the current 17.996 GB
-  startup budget cannot hold a 13.188+ GB arena plus 1.988 GB prefill.
+- Phase-aware plan validation and refusal-safe post-prefill growth are
+  implemented. The live max-context footprint/swap gate is pending; the current
+  17.996 GB startup budget cannot hold a 13.188+ GB arena plus 1.988 GB prefill.
 
 ## External review status
 
@@ -143,6 +143,45 @@ cc -O2 -o /tmp/iq3-extent spec/splash-iq3-sustained-42-47tps/tools/iq3_extent_ba
   Neither ran the model or edited the worktree. Full critiques:
   `reviews/codex-terra.md` and `reviews/agy-gemini-3.8-flash.md`. The raw Codex
   stdout (1.1 MB) is not kept; the 9.7 KB final critique is the evidence.
+
+## 2026-11-02 — T1.4d growth refusal fix and functional smoke
+
+- Splash commit `3ae6bd4` fixes the post-prefill growth path. It checks the net
+  allocation while the old arena is live, releases only after admission, and
+  restores the old capacity when the second admission refuses. `ExpertStore`
+  marks replacement buffers live before rebinding/filling so post-commit errors
+  propagate instead of attempting an invalid restore.
+- Growth also exposed a dangling binding: `readMoeBlock()` returned a local
+  `BlockMoeWeights` whose address the store retained. It now fills the final
+  layer-owned object by reference. The Qwen3.6, Qwen4Exp and Flint loaders bind
+  after the object is stable.
+- `MemoryAudit` now accepts zero shared-prefill allocation after release while
+  still requiring backend/device high-water measurements. This is the measured
+  post-prefill state, not a missing sample.
+- Verified build identity: `src-cb31a83dd54cefa5f4f9327350fe69dc28a92d9e3563a32c49408adee9394c18`.
+  `verify-build-identity`, `model-execution-plans`, `memory-audit`,
+  `runtime-resources --expert-growth`, `runtime-resources --expert-growth-refusal`
+  and the full `expert-store` suite passed.
+- Fail-first: disabling the growth-admission preflight made the refusal test
+  fail with `unable to restore the expert arena: host memory reserve protected`.
+  Requiring nonzero shared-prefill bytes made the post-release audit fail with
+  `missing_measurement`. Both checks passed after restoring the fixes. The
+  earlier runtime growth regression failed before the fix with
+  `expert memory is not released`.
+- A full `runtime-resources` run is still not green: it fails earlier in the
+  existing injected `HostMemory{0,0}` reserve fixture. Do not report that suite
+  as passing.
+- With matching schema-v7 server code, one short served request after the fix
+  reached Ready and returned “Okay”. It reported about 3.44 tok/s for the tiny
+  request; this is functional evidence only. Swap rose about 100 MB during the
+  run. The server was stopped; no model process remains. No max-context
+  footprint, zero-swap, 42 tok/s or 47 tok/s acceptance was established.
+- User's latest storage instruction: internal AP0512Z only, assume 4.8 GB/s for
+  projections, and do not run a new extent benchmark. T0.2b is waived; this
+  assumption is not a measurement.
+- T1.4d remains in progress only for live max-context footprint/swap proof;
+  that acceptance belongs with T2.2. The refusal-safe runtime path and short
+  functional smoke are complete.
 
 ## 2026-11-02 — post-review corrections (T0.0)
 
@@ -1153,3 +1192,31 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Consequence: the growth path's engine-level checks are the expert-store and
   runtime-status suites (both green); `runtime-resources` remains red for a
   pre-existing reason and is recorded as such rather than as a pass.
+
+## 2026-11-02 — latest served smoke exposed T1.4d growth ordering bug
+
+- Rebuilt Splash HEAD `fc92154` in `/private/tmp/splash-s2-user-head-build`;
+  build identity verified as
+  `src-3c638734b402bff0f86e9a023f31cdd912652c0136d5edc294af0e1994861e9e`.
+- A direct single-server smoke used only the internal AP0512Z, the configured
+  9,200 MiB expert profile, Qwen3.8 IQ3_S + DFlash, INT8 KV and FP32 state. The
+  wrapper retried after two host-memory admission failures, then loaded weights
+  and failed at maximum prefill with `expert memory is not released`. It did
+  not reach Ready or answer a prompt. The wrapper was stopped after that
+  failure; no second model process ran.
+- Root cause in current Splash `Runtime.cpp::growExpertArena`: it calls
+  `ExpertStore::grow()` while the store is live. `grow()` correctly requires a
+  released store; the catch then calls `restore()` while it is still live, so
+  the logic error escapes and aborts maximum prefill. Runtime must release the
+  store before growth; on refused growth it must restore the old capacity.
+- The same run observed 143 MiB unused and 3.56 GiB swap used during retries;
+  after stopping the server, the system reported 16 GiB unused. Treat that as
+  this run's host-pressure observation, not a stable memory measurement.
+- `memory-audit` passes. `runtime-resources` still fails in its injected
+  `HostMemory{0,0}` reserve fixture before this growth path; that test failure
+  does not replace the production smoke failure above.
+- Fail-first evidence is the unmodified production smoke on `fc92154`, which
+  ended with `maximum_prefill threw: expert memory is not released`. The fix
+  needs a synthetic streamed-MoE regression and a fresh short served smoke.
+  No 42/47 performance claim is made. Internal SSD planning assumes 4.8 GB/s
+  per the user's instruction; no extent benchmark was run.

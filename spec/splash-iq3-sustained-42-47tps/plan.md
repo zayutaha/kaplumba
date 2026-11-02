@@ -11,41 +11,35 @@ isolated blocks, DFlash/refit8, INT8 KV/FP32 state, 8 ahead readers, 11.0–11.5
 tok/s. The trace-derived zero-host-gap envelope is 2.642 s per 128 outputs
 (48.44 tok/s). The gap is exposed host/read time, not GPU compute.
 
-At the measured rate the decode wall is `max(compute_envelope, physical_bytes /
-rate)` plus unhidden overhead. The 128-token paired trace gives these
-**synthetic 61.5/54.75 retention bounds**:
+The user directed that planning assume **4.8 GB/s** for the internal AP0512Z
+and that the separate extent sweep be cancelled. This is an assumption, not a
+new measurement; historical ~4.1 GB/s at ~2.1 MB remains recorded. Decode wall
+is `max(compute_envelope, physical_bytes / 4.8)` plus unhidden overhead. The
+128-token paired trace gives these **synthetic 61.5/54.75 retention bounds**:
 
-The table's 5 GB/s is a nominal projection, not the measured rate for each
-read size. Existing internal AP0512Z measurements are about 4.1 GB/s for
-roughly 2.1 MB expert extents and 4.80–5.31 GB/s at 4 MB (about 3.35 GB/s at
-1 MiB). T0.2b must remeasure the expert extent and a mixed GPU-load point. The
-larger-extent result cannot be used as the expert-read rate.
-
-| Profile | Cache | Synthetic demand | Read wall at 5 GB/s | Allowed overhead at 5 GB/s (42 / 47) | Status |
+| Profile | Cache | Synthetic demand | Read wall at 4.8 GB/s | Allowed overhead at 4.8 GB/s (42 / 47) | Status |
 |---|---:|---:|---:|---:|---|
-| 60/3,400 | 13.188 GB | 14.729 GB | 2.946 s | 3.5% / fails | 42 fallback |
-| 60/3,500 | 13.398 GB | 14.154 GB | 2.831 s | 7.7% / fails | **recommended 42** |
-| 60/3,500 + 80/70 | 13.398 GB | 13.862 GB | 2.772 s | 10.0% / fails (46.17) | withdrawn for 47 |
-| 60/3,584 | 13.574 GB | 13.325 GB | 2.665 s | 14.4% / 2.2% | **47 path A** |
-| 60/3,584 + 80/70 | 13.574 GB | 12.944 GB | 2.589 s | 15.4% / 3.1% | **47 path B** |
-| 60/3,584 + 90/80 | 13.574 GB | 12.821 GB | 2.564 s | 15.4% / 3.1% | synthetic only |
-| 60/3,584 oracle | 13.574 GB | 12.789 GB | 2.558 s | 15.4% / 3.1% | bound only |
+| 60/3,400 | 13.188 GB | 14.729 GB | 3.069 s | fails / fails | 42 fails at assumed rate |
+| 60/3,500 | 13.398 GB | 14.154 GB | 2.949 s | 3.4% / fails | 42 borderline |
+| 60/3,500 + 80/70 | 13.398 GB | 13.862 GB | 2.888 s | 5.5% / fails | withdrawn for 47 |
+| 60/3,584 | 13.574 GB | 13.325 GB | 2.776 s | 9.8% / fails | 42 speed fallback; 47 fails |
+| 60/3,584 + 80/70 | 13.574 GB | 12.944 GB | 2.697 s | 13.0% / 1.0% | synthetic only; ≤0.97% overhead needed for 47 |
+| 60/3,584 + 90/80 | 13.574 GB | 12.821 GB | 2.671 s | 14.1% / 2.0% | synthetic only |
+| 60/3,584 oracle | 13.574 GB | 12.789 GB | 2.664 s | 14.4% / 2.2% | bound only |
 
 Allowed overhead in the last column is `target wall / max(compute envelope,
 read wall) - 1`; a negative value means the profile already misses that target
 before additional overhead.
 
-The 12.82 GB row is **90/80**, not 80/70. The actual 80/70 at 3,584 is
-12.944 GB; the 3,500 80/70 is 13.862 GB = 46.17 tok/s at 5 GB/s and is **not** a
-47 route. The 42 profile is 60/3,500 at ≥4.85 GB/s (14.154 GB, 7.7% allowed
-allowed overhead at 5.0 and 4.4% at 4.85); 60/3,400 at ≥5.00 and 60/3,584 at ≥4.53 are
-fallbacks. The
-47 profile is 60/3,584: real T4 at ≥5.05 GB/s, or real 80/70 at ≥4.90 GB/s,
-with ≤2.0% overhead. The synthetic replay samples actual next-cycle routes and
+At the assumed 4.8 GB/s, the 42 floor is speed-feasible on 60/3,500 only if
+unhidden overhead stays ≤3.34%; 60/3,584 has more speed margin but fails the
+current memory projection. The T4 60/3,584 demand misses 47 before overhead.
+The synthetic 80/70 case leaves only ~0.97% overhead room for 47. The synthetic
+replay samples actual next-cycle routes and
 invents false positives; it is a bound, not the T4 measurement. The real
 predictor replay (T0.6b) must reproduce it before 42/47 are claimed. All numbers
-are projections from one 128-token trace and must be re-measured on ≥1,024-token
-runs at 1k/4k/8k contexts.
+are projections from one 128-token trace; final acceptance uses native decode
+timing over ≥1,024 tokens at 1k/4k/8k contexts.
 
 ## 2. Architecture
 
@@ -186,7 +180,7 @@ report before a cache profile is fixed.
 
 ### 2.5 Group repack (conditional, not on the 42 critical path)
 
-Only if the measured 2.1 MB rate fails the 42/47 ladder:
+Only if replay and native runs show the per-expert path cannot meet a target:
 
 - Build a co-occurrence graph per block from the 128-token and 1k/4k/8k traces.
   Weight edges by co-routing within the same and next cycle. Cluster within
@@ -197,13 +191,15 @@ Only if the measured 2.1 MB rate fails the 42/47 ladder:
   remains. If only one of the two experts is used, the source amplification is
   2.0×, not 1.0×.
 - Offline replay first: group pair, group hit rate, **total physical group
-  bytes** including amplification, padding, speculation and retries. At 1.2×,
-  the useful demand must be ≤11.35 GB for 47 and ≤12.70 GB for 42. The current
-  60/3,584 synthetic demand is 13.3 GB, so the group cache must reduce the
-  useful demand by ≥15% for 47; otherwise the group is rejected.
-- The 3,500 + 80/70 route is already withdrawn: 13.862 GB at 5 GB/s is 46.17
-  tok/s before overhead, and would need ≥5.25 GB/s. The group cannot rescue it
-  unless the physical bytes drop below 13.62 GB.
+  bytes** including amplification, speculation and retries. At the assumed
+  4.8 GB/s, conservative screens including the full overhead allowance are
+  14.13 GB for 42 and 12.81 GB for 47 per 128 outputs. At 1.2× amplification,
+  useful demand must be ≤11.78 GB for 42 and ≤10.68 GB for 47. The current
+  60/3,584 synthetic demand is 13.3 GB, so the group cache needs about a 20%
+  useful-demand reduction for 47; otherwise reject it.
+- The 3,500 + 80/70 route was rejected at the historical 5 GB/s comparison
+  (13.862 GB = 46.17 tok/s); current planning assumes 4.8 GB/s, where that
+  route is slower still.
 - Sidecar format: magic/version, target quant identity, model hash, per-block
   group table `{layout, expert_a, expert_b, offset, bytes, sha256_a, sha256_b}`,
   and a payload area of contiguous 4.2 MB groups. Every expert payload is
@@ -214,7 +210,8 @@ Only if the measured 2.1 MB rate fails the 42/47 ladder:
   currently blocked. Reopen this task only if a fresh capacity check proves the
   internal SSD can hold the sidecar, build workspace, and original model
   together. Do not use an external drive. If the group gate fails or cannot fit,
-  the per-expert path must pass at its measured rate; otherwise the target is
+  the per-expert path must pass in native acceptance using the 4.8 GB/s planning
+  assumption; otherwise the target is
   blocked.
 
 ## 3. Data flow per decode cycle
@@ -284,7 +281,8 @@ GB = 46.17 tok/s at 5 GB/s and is not a 47 substitute.
   throttling and slow degradation. A 24 s run is not a sustained proof.
 - New offline replay `tools/iq3_two_tier_replay.rb` (extend the prototype):
   per-context demand, L1/L2 profiles, **real T4**, **real 80/70**, oracle, group
-  physical bytes, per-window demand, projected wall at measured rates. The
+  physical bytes, per-window demand, projected wall at the 4.8 GB/s planning
+  assumption. The
   synthetic 61.5/54.75 replay is a control, not the predictor measurement.
 - Replay both LRU and ARC for L2 (the engine policy is not plain LRU); report
   the sensitivity.
@@ -369,11 +367,10 @@ Kaplumba spec/evidence:
   `scratch/` with tests. Bookkeeping, not a speed claim.
 - T0.2a harden and test the extent benchmark harness with temporary files;
   no device is needed for parser, boundary and short-read checks.
-- T0.2b internal AP0512Z extent gate. Re-measure the 2.1 MB expert extent and
-  the 4.2 MB group extent at the required queue depths, plus a mixed GPU-busy
-  point. Record free space and device/filesystem identity. The user reports a
-  nominal 5 GB/s, while existing measurements are about 4.1 GB/s at ~2.1 MB and
-  4.8–5.3 GB/s at 4 MB; only the exact-size mixed-load result qualifies.
+- T0.2b internal AP0512Z extent benchmark was **waived by the user**. Use
+  4.8 GB/s for planning only; do not run a new extent or mixed-GPU benchmark and
+  do not call the assumption a measurement. Historical size-specific results
+  remain context. Native `/status` decode acceptance is the performance gate.
 - T0.3a source/accounting pre-audit (completed): distinguish physical buffers
   from budget reserves and document matched-profile baseline/delta arithmetic.
 - T0.3b exact sizing and physical-savings inventory (completed, negative
@@ -462,9 +459,10 @@ Kaplumba spec/evidence:
 - T1.4c phase-aware `MemoryPlan` validation API (prefill ≤17.996, decode
   ≤18.75) can proceed without changing runtime allocations; the 17.5 GiB OS
   cap and live 18 GiB guard stay active in both phases.
-- T1.4d post-prefill L2 growth depends on T1.4a/T1.4b/T1.4c and a revised
-  passing T0.3 memory gate. Start cache growth only after a profile is proven
-  to fit; current exact sizing still fails that gate.
+- T1.4d refusal-safe post-prefill growth can be implemented after T1.4a/T1.4b/
+  T1.4c. The runtime may keep its old cache when admission refuses. A larger
+  cache profile remains unapproved until live max-context memory/swap proof;
+  current exact sizing still fails that gate.
 - T1.5 reclaim/reuse only measured physical allocations sufficient to close
   the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
   lifetime test and max-context footprint proof; if the gap cannot be closed,
@@ -498,13 +496,18 @@ Kaplumba spec/evidence:
 
 **Stage B — 47 target (conditional).**
 
-- T2.1 real improved predictor/group model offline; gate real ≥80/70 or demand
-  ≤13.2 GB; held-out prompts and long contexts.
-- T2.2 60/3,584 memory fit: exact arena sizing and enough measured physical
-  savings to stay below both caps at max context; no reserve accounting. If the
-  source-audit projection gap cannot be closed, mark 47 memory-blocked.
-- T2.3 group repack only if the 2.1 MB rate fails; total physical group bytes
-  gate (≤13.62 GB for 47; useful ≤11.35 at 1.2×); manifest/loader/tests.
+- T2.1 real improved predictor/group model offline; report held-out predictor
+  quality and real demand. At 4.8 GB/s, 47 needs physical demand around
+  ≤12.81 GB per 128 outputs for the full 2% overhead allowance; 80/70 alone is
+  not enough (its synthetic demand leaves only ~0.97% overhead room).
+- T2.2 live max-context memory proof: test the 1,869-slot runtime growth
+  candidate and, only if pursuing 47, the 3,584-slot profile. Measure prefill/
+  decode peaks, `phys_footprint`, guard and swap. No budget reserves count as
+  savings. If 1,869 fails, do not approve the growth profile; if 3,584 fails,
+  report 47 as memory-blocked.
+- T2.3 group repack only if replay/native results justify it and internal free
+  space can hold the sidecar; screen total physical bytes at 4.8 GB/s (≤14.13 GB
+  for 42, ≤12.81 GB for 47, including overhead); manifest/loader/tests.
 - T2.4 live 128-token screen at 60/3,584; exactness and memory.
 - T2.5 1,024-token + context matrix; 47 target and eight-cell median. If 47 is
   memory/device/predictor-blocked, publish the measured ceiling and keep 42.
@@ -514,15 +517,17 @@ Kaplumba spec/evidence:
 - T3.1 chat/WebUI integration, exact commands, raw evidence.
 - T3.2 final acceptance report with all gates, negative results and retractions.
 
-Dependencies: T0.2 and a credible revised memory closure plan gate runtime
-cache integration and Stage B. T1.1a and T1.4c are validation/state-only and
-can proceed while the memory gate stays closed; T1.1b gates T1.2–T1.11, and
-T1.4d requires a passing memory gate. Stage B must not block Stage A. If memory
-feasibility is re-established, the 42 throughput hypothesis is the real T4
+Dependencies: T0.2b was waived; 4.8 GB/s is a planning assumption. A credible
+memory closure plan gates any larger live cache profile, while refusal-safe
+runtime code and synthetic tests can proceed. T1.1a and T1.4c are
+validation/state-only; T1.1b gates T1.2–T1.11. Stage B must not block Stage A.
+If memory feasibility is re-established, the 42 throughput hypothesis is the real T4
 predictor and the **60/3,500** profile. The 3,400 and 3,584 profiles are alternatives only
 after separate memory proof; none is currently an approved fallback.
-The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
-≥4.90 GB/s. The 3,500 + predictor route is not a 47 path (46.17 tok/s at 5 GB/s).
+The 47 path uses **60/3,584 only** and requires a real predictor plus native
+acceptance at the assumed 4.8 GB/s. The T4 synthetic row misses; synthetic
+80/70 leaves only ~0.97% overhead room. The 3,500 + predictor route is not a
+47 path.
 
 ## 9. Requirement → task mapping
 
@@ -542,14 +547,13 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 
 ## 10. Risks and fallbacks
 
-1. **The nominal 5 GB/s claim is not the expert-extent measurement.** AP0512Z
-   has historical results of about 4.1 GB/s at ~2.1 MB and 4.8–5.3 GB/s at
-   4 MB. The 42 ladder is 3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s; 47
-   needs 3,584 + real T4 ≥5.05 or real 80/70 ≥4.90. The memory gate
-   independently fails the current projection. Both must pass; otherwise report
-   the measured blocker. The ~55 GB grouped sidecar is blocked by the last
-   40.45 GB internal free-space measurement unless capacity is rechecked and
-   found sufficient.
+1. **Drive assumption is unverified at the expert extent.** The user directed
+   planning at 4.8 GB/s and waived a new extent benchmark. Historical AP0512Z
+   results include about 4.1 GB/s at ~2.1 MB and 4.8–5.3 GB/s at 4 MB; these
+   remain context, not a fresh gate. Live `/status` acceptance decides speed.
+   The memory gate independently fails the large profiles. The ~55 GB grouped
+   sidecar is blocked by the last 40.45 GB internal free-space measurement
+   unless capacity is rechecked and found sufficient.
 2. **Global slot refactor.** The kernel slot-map change touches `ExpertStore`
    and `ops::MoE`; lease/generation bugs can corrupt experts. The L2 hit is
    copy-free, but an SSD miss still reads staging and GPU-repacks into
@@ -581,9 +585,10 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
    end markers and zero drops, and keep trace memory bounded. Real predictor
    records are captured in T0.5b.
 10. **Group repack economics.** A 4.2 MB group filling two 2.1 MB slots is 2.0×
-    amplified if one expert is unused. At 1.2×, the useful demand must be
-    ≤11.35 GB for 47; the current 13.3 GB requires a ≥15% reduction. The
-    3,500 + 80/70 route is withdrawn. The group is conditional, not a rescue.
+    amplified if one expert is unused. At the assumed 4.8 GB/s, the conservative
+    47 screen is 12.81 GB physical, or 10.68 GB useful at 1.2×; the current
+    13.3 GB synthetic demand is well above it. The group is conditional, not a
+    rescue.
 11. **C3 context.** 8,192 prompt + 1,024 generation exceeds the 8,192-token
     total limit. C3 is 7,168 + 1,024; the 8,192 + 1 run is max-prefill only.
 12. **47 is not guaranteed at 8k.** If the compute envelope is <48.5, 47 is not
