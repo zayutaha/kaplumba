@@ -654,6 +654,14 @@ each task. A task is not done because the happy path passes.
   observations remain invalid until their owners record per-caller physical
   bytes and phase peaks.
 
+- [ ] **T1.7b1 — Report actual prefill-buffer release separately from footprint.**
+  Files: Splash `Runtime.cpp`, `Status.cpp`, status types/goldens and focused
+  tests. Report released runtime-buffer bytes and whether the release call
+  succeeded, sourced from the actual release result. Keep OS phase-footprint
+  observations invalid; allocator bytes do not prove pages returned to the OS.
+  Test successful release, no-op release, and invalid phase-footprint status;
+  fail-first must detect fabricated footprint validity. No model. Commit.
+
 - [ ] **T1.8 — Live 128-token screen at 60/3,500.** Files:
   `evidence/t1.8-screen/`. Interleaved 9,200 MiB control vs 60/3,500 + real T4
   L2, greedy seed42, native status, exact IDs, footprint/swap, no trace. Test:

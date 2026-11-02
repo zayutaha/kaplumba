@@ -298,6 +298,11 @@ measure real savings of roughly 1.0–1.4 GB before max-context growth (about
 memory-blocked. Prefill and decode peaks are both
 measured. Only one model process at a time.
 
+Runtime status must distinguish bytes reported released by a runtime-owned
+buffer from OS `phys_footprint`. Reporting a successful buffer release does not
+prove that the OS returned those pages; phase-footprint observations remain
+invalid until measured from an OS source.
+
 ### R5 — Two-tier cache and retention
 
 L1 is 60 slots per block (2,880 total, 6.048 GB). L2 is a global victim tier of
