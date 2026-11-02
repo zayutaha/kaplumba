@@ -619,6 +619,16 @@ each task. A task is not done because the happy path passes.
   monotonicity, reset, overflow, unavailable-vs-measured-zero and source-to-JSON
   mapping with fail-first sabotage. Depends on T1.1b/T1.3b/T1.4d/T1.6c2. No model.
   Commit.
+  **Partial (Splash `status` commit this session):** `l1_slots_per_block` is now
+  derived from the store's real pool membership (pool slots / pool blocks)
+  instead of hardcoded `null`, with `runtime-status` green against the golden
+  document. Deliberately not wired: `physical_read_bytes` stays invalid. The
+  reader pool is shared by six callers (T1.6c2), so
+  `ScheduledStats::bytesCompleted` includes KV/spill traffic and cannot be
+  attributed to experts; reporting it under `expert_cache_status` would be a
+  wrong number. `exposed_gap_ns`, causal/group bytes and the phase-memory
+  observations remain invalid until their owners record per-caller physical
+  bytes and phase peaks.
 
 - [ ] **T1.8 — Live 128-token screen at 60/3,500.** Files:
   `evidence/t1.8-screen/`. Interleaved 9,200 MiB control vs 60/3,500 + real T4

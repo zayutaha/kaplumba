@@ -1091,3 +1091,21 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Not yet measured: live `phys_footprint` and swap at max context with the
   grown arena. That is T2.3, and it is what decides whether the 1,869-slot
   profile is admitted in a served run.
+
+
+## 2026-11-02 - T1.7b partial: L1 slots per block from real pools
+
+- `runtime/engine/Status.cpp`: `cache_tiers.l1_slots_per_block` was hardcoded
+  `null`. It is now the store's pool slots divided by the pool blocks it
+  reports (integer, `null` only when no pool exists). `runtime-status` passes
+  against `dev/tests/engine/status_golden.json`.
+- Rejected wiring, with the reason recorded so nobody re-adds it: taking
+  `physical_read_bytes` from `SsdReaders::ScheduledStats::bytesCompleted`. The
+  pool is shared by the expert store, the sparse-row table, the KV block cache,
+  the page tier and the history stream (T1.6c2), so that counter includes
+  non-expert traffic; publishing it inside `expert_cache_status` would be a
+  valid-looking wrong number, which is exactly what the validity bits exist to
+  prevent. Physical bytes need per-caller attribution at the scheduler.
+- Still invalid and unowned: `exposed_gap_ns`, causal read bytes, group
+  physical bytes, and the phase-memory peaks / actual prefill release and
+  reclaim (`observations_valid:false`).
