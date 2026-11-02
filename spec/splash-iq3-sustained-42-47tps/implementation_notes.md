@@ -259,7 +259,7 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   All passed. ExpertStore emitted a non-fatal missing host-step metallib
   warning; the synthetic test still passed. No model was loaded.
 - T0.4 proves configurable bounds and file streaming, not that an actual
-  1,024-output, max-context capture fits. T0.5 must set explicit limits and
+  1,024-output, max-context capture fits. T0.5b must set explicit limits and
   validate every live trace's completeness markers and reconciliation.
 
 ## 2026-11-02 — T0.3b exact sizing and memory gate
@@ -292,3 +292,19 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   stays blocked until a smaller profile passes replay or an actual owned
   allocation change is demonstrated. The throughput profile estimates remain
   hypotheses only. T0.3b evidence/docs commit: `04c86817`.
+
+## 2026-11-02 — T0.5a trace completeness validator
+
+- Merged the isolated-worktree validator from Splash/Kaplumba task branch
+  `work/iq3-trace-validate`; main-repo commit `d189762a`.
+- `tools/iq3_trace_validate.rb` streams plain/gzip JSONL and validates the
+  existing begin/end, byte-limit, event-count, dropped and truncation fields.
+  It checks one trace file at a time; it does not prove cross-file token/cycle
+  consistency or future 1,024-output capture size.
+- Re-ran tests after merge: both `ruby -c` checks pass; test suite passes with
+  7 runs, 70 assertions. Fail-first disabling count equality produced
+  `InvalidTrace expected but nothing was raised`; the restored code passes.
+- Validated and saved receipts for the committed paired capture in
+  `evidence/t0.5a-validator/real-trace-validation.jsonl`: 53 decode cycles,
+  53 token events, 23,760 route records and 1,719,897 slot events. No model/GPU.
+- The full context/burn capture remains T0.5b, pending device/memory gates.

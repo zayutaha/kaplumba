@@ -233,9 +233,12 @@ GB = 46.17 tok/s at 5 GB/s and is not a 47 substitute.
 
 - Trace sinks write records to disk as they are produced. T0.4 raises the
   configurable limit to 4 GiB while leaving defaults unchanged, and stress
-  tests one million records with a clean completion marker. T0.5 must choose an
+  tests one million records with a clean completion marker. T0.5b must choose an
   explicit limit for each live capture and verify counts, end markers and zero
   truncation; the stress test does not prove that a full capture fits.
+- Use the T0.5a validator on each output file before replay. It accepts the
+  current plain and gzip JSONL schemas and streams large compressed traces;
+  cross-file token/cycle reconciliation and full live capture remain T0.5b.
 - Capture per context tier (128/1,024/4,096/7,168 prompt), per mode
   (greedy/sampled), ≥1,024 outputs: paired slot events, MoE routes, **real
   predictor records**, token IDs, decode cycles, status before/after, footprint,
@@ -335,8 +338,10 @@ Kaplumba spec/evidence:
   until the cache profile or allocation plan changes and is replayed.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
-- T0.5 capture context traces and burns with explicit per-trace limits and real
-  predictor records; verify the actual captures are complete.
+- T0.5a offline trace validator (completed): check current real trace files
+  against their begin/end counts and truncation markers.
+- T0.5b capture context traces and burns with explicit per-trace limits and
+  real predictor records; validate each file and reconcile the capture.
 - T0.6 real-predictor two-tier replay (T4 and 80/70); synthetic bound as control;
   LRU/ARC sensitivity; per-window demand.
 - T0.7 co-occurrence clustering and group physical-byte replay.
@@ -396,13 +401,13 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 |---|---|
 | Review/consistency | T0.0 |
 | R1 identity | T0.1, T0.2, T3.1 |
-| R2 sustained measurement | T0.5, T1.9, T1.10, T1.11, T2.5 |
+| R2 sustained measurement | T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6, T0.7, T2.1, T2.3 |
-| R8 contexts/traces | T0.4, T0.5, T1.9, T1.10, T1.11, T2.5 |
+| R8 contexts/traces | T0.4, T0.5a–T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
 
@@ -441,7 +446,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 9. **Trace cap/memory.** T0.4 raises the configurable maximum to 4 GiB, but
    full live captures may still exceed it. Set limits explicitly, verify clean
    end markers and zero drops, and keep trace memory bounded. Real predictor
-   records are captured in T0.5.
+   records are captured in T0.5b.
 10. **Group repack economics.** A 4.2 MB group filling two 2.1 MB slots is 2.0×
     amplified if one expert is unused. At 1.2×, the useful demand must be
     ≤11.35 GB for 47; the current 13.3 GB requires a ≥15% reduction. The

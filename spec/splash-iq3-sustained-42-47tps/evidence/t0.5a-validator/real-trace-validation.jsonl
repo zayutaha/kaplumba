@@ -1,0 +1,4 @@
+{"path":"spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/decode.jsonl","status":"complete","records":53,"count_field":"cycles","uncompressed_bytes":68982,"limit_bytes":16777216}
+{"path":"spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/tokens.jsonl","status":"complete","records":53,"count_field":"events","uncompressed_bytes":5171,"limit_bytes":16777216}
+{"path":"spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/moe-routes.jsonl.gz","status":"complete","records":23760,"count_field":"routes","uncompressed_bytes":48912950,"limit_bytes":536870912}
+{"path":"spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz","status":"complete","records":1719897,"count_field":"events","uncompressed_bytes":325104747,"limit_bytes":536870912}

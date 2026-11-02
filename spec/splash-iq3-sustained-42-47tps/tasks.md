@@ -88,16 +88,30 @@ each task. A task is not done because the happy path passes.
   the configured maximum. Fail-first: disabling the over-limit check made the
   MoE test fail with `trace limit accepted a bound above the cap`; restoring it
   made the suite pass. Commands and results are in `implementation_notes.md`.
-  The live 1,024-output context capture remains T0.5. Splash commit `5564343`.
+  The live 1,024-output context capture remains T0.5b. Splash commit `5564343`.
 
-- [ ] **T0.5 — Capture context traces and burns.** Files:
+- [x] **T0.5a — Validate trace file completeness.** Files:
+  `tools/iq3_trace_validate.rb`, `test/iq3_trace_validate_test.rb`,
+  `evidence/t0.5a-validator/real-trace-validation.jsonl`,
+  `implementation_notes.trace-validator.md`. Validator streams plain/gzip
+  JSONL and checks begin/end markers, configured byte cap, exact supported
+  counter, dropped count and truncation. Test: syntax checks and 7 runs/70
+  assertions; fail-first disabling the count guard caused
+  `InvalidTrace expected but nothing was raised`; restored and reran. CLI also
+  validated the committed paired trace: 53 decode cycles, 53 token events,
+  23,760 routes and 1,719,897 slot events. No model/GPU. Main-repo commit
+  `d189762a`.
+
+- [ ] **T0.5b — Capture context traces and burns.** Files:
   `evidence/t0.5-traces/`. One model process at a time; 128/1,024/4,096/7,168
   prompt contexts, greedy and sampled, ≥1,024 outputs; plus 8,192-prompt +
   1-token max-prefill; plus C0/C1 4,096-token greedy burns. Paired
-  slot/MoE/real-predictor/token/cycle traces; native status, footprint, swap,
-  physical I/O, cold/warm. Test: token IDs match cycle outputs; no truncated
-  trace; 7,168 + 1,024 = 8,192; 8,192 + 1,024 is rejected; all records reconcile;
-  TTFT reported separately. Commit.
+  slot/MoE/real-predictor/token/cycle traces with explicit per-file limits;
+  native status, footprint, swap, physical I/O, cold/warm. Test: run the T0.5a
+  validator; token IDs match cycle outputs; no truncation; 7,168 + 1,024 =
+  8,192; 8,192 + 1,024 is rejected; all files reconcile; TTFT reported
+  separately. This live capture is still pending the device/memory gates.
+  Commit.
 
 - [ ] **T0.6 — Real-predictor two-tier replay.** Files:
   `tools/iq3_two_tier_replay.rb`, `test/iq3_two_tier_replay_test.rb`,
@@ -272,7 +286,8 @@ each task. A task is not done because the happy path passes.
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.4 | done | 5564343 | shared 4 GiB max; defaults unchanged; stress and fail-first pass |
-| T0.5 | pending | — | context traces + 4,096 burns |
+| T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
+| T0.5b | pending | — | live context traces + 4,096 burns |
 | T0.6 | pending | — | real T4/80/70 replay |
 | T0.7 | pending | — | group physical bytes |
 | T1.1 | pending | — | global slots, no-copy hit |
