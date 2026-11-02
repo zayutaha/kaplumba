@@ -6,17 +6,17 @@ require 'rbconfig'
 require 'tmpdir'
 require 'fileutils'
 
-SPEC_DIR = File.expand_path('..', __dir__)
-TOOL = File.join(SPEC_DIR, 'tools', 'iq3_extent_bandwidth.c')
-UNIT = File.join(__dir__, 'iq3_extent_bandwidth_unit_test.c')
+EXTENT_SPEC_DIR = File.expand_path('..', __dir__)
+EXTENT_TOOL = File.join(EXTENT_SPEC_DIR, 'tools', 'iq3_extent_bandwidth.c')
+EXTENT_UNIT = File.join(__dir__, 'iq3_extent_bandwidth_unit_test.c')
 
 class Iq3ExtentBandwidthTest < Minitest::Test
   def setup
     @tmpdir = Dir.mktmpdir('iq3-extent-test')
     @binary = File.join(@tmpdir, 'extent-bench')
     @unit_binary = File.join(@tmpdir, 'extent-unit')
-    compile(TOOL, @binary)
-    compile(UNIT, @unit_binary)
+    compile(EXTENT_TOOL, @binary)
+    compile(EXTENT_UNIT, @unit_binary)
   end
 
   def teardown
