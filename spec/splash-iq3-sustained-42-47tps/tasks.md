@@ -342,12 +342,28 @@ each task. A task is not done because the happy path passes.
   T0.3 memory plan; do not allocate the larger cache before that gate. No model.
   Commit.
 
-- [ ] **T1.2 — Kernel slot-map interface.** Files:
-  Splash `runtime/model/ExpertStore.cpp`, `ops::MoE`/`MoeExpertStream` call
-  sites, focused tests. The MoE kernel reads the global per-layout arena through
-  the per-block slot map; no fixed per-block payload partition. Test: a
-  synthetic two-slot map produces the same bytes as the reference layout;
-  sabotage the map and assert a mismatch. No model. Commit.
+- [x] **T1.2 — Kernel slot-map interface (source audit: already present).**
+  Files audited: Splash `runtime/ops/MoE.cpp`, `dev/tests/engine/*`,
+  `runtime/metal/kernels/common/moe_expert_slab.h`. Evidence the kernel addresses
+  the global per-layout arena through the per-block slot map rather than a fixed
+  per-block payload partition: `ops/MoE.cpp:50-55` requires `weights.slots` and
+  `weights.slotTable` (`shape.experts * sizeof(uint32_t)`) and validates the
+  routed segment as one table of `slots * output` rows;
+  `ops/MoE.cpp:141,157,202,327` bind `weights.slotTable` into the expert passes
+  and the grouping; `moe_expert_slab.h` documents routed expert `e`'s planes at
+  `tile slots[e] * output_size / QUANT_TILE_ROWS` with the block's slot table as
+  `slots`. `ExpertStore` allocates one arena per layout and passes the block's
+  `slot[expert]` table, so no per-block payload partition exists to remove.
+  The focused synthetic-map test is split out as T1.2a.
+
+- [ ] **T1.2a — Synthetic slot-map test.** Files: Splash
+  `dev/tests/engine/` (Metal-capable fixture, e.g. next to
+  `expert_store_test.mm`) and `runtime/ops/MoE.cpp` if a test seam is needed.
+  Build one arena holding two experts' payloads and a two-entry slot map; a
+  load through the map must produce bytes identical to the reference layout for
+  the same expert set. Then sabotage the map (swap the two slots) and assert the
+  staged bytes differ, i.e. the payload really is addressed by the map and not
+  by position. No model/GPU beyond the synthetic store buffers. Commit.
 
 - [x] **T1.3a — Add bounded protected-candidate selection.** Files: new Splash
   `runtime/model/ExpertProtectionPolicy.hpp` and
@@ -704,6 +720,8 @@ each task. A task is not done because the happy path passes.
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
 | T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |
 | T1.4c | done | a5ff59c | phase-budget API; phase/OS/guard fail-first pass |
+| T1.2 | done | — | source audit: kernel addresses the arena via the per-block slot table; no fixed partition |
+| T1.2a | pending | — | synthetic two-slot-map test + map sabotage |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
 | T1.4d | blocked | — | L2 growth waits for passing memory gate |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |

@@ -975,3 +975,16 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   the false-coverage pattern AGENTS.md warns about.
 - `ssd_readers_test: PASS` with the restored configuration; `git diff --check`
   clean. No model/GPU.
+
+## 2026-11-02 — T1.2 source audit (interface already present)
+
+- The MoE kernel already reads the global per-layout arena through a per-block
+  slot map; there is no fixed per-block payload partition to replace:
+  `runtime/ops/MoE.cpp:50-55` (`weights.slots`, `weights.slotTable` of
+  `shape.experts * sizeof(uint32_t)`, routed segment validated as
+  `slots * output` rows), bound into the passes and the grouping at
+  `ops/MoE.cpp:141, 157, 202, 327`; `moe_expert_slab.h` addresses routed expert
+  `e` at `tile slots[e] * output_size / QUANT_TILE_ROWS`. `ExpertStore` owns one
+  arena per layout and passes each block's `slot[expert]` table.
+- Not claimed: T1.2 also asked for a synthetic two-slot-map test with a map
+  sabotage. That is not written yet and is now T1.2a. No model/GPU used here.
