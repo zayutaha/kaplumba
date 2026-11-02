@@ -291,7 +291,17 @@ each task. A task is not done because the happy path passes.
   synthetic two-slot map produces the same bytes as the reference layout;
   sabotage the map and assert a mismatch. No model. Commit.
 
-- [ ] **T1.3 — L2 replacement and protected epoch.** Files:
+- [ ] **T1.3a — Add bounded protected-candidate selection.** Files: new Splash
+  `runtime/model/ExpertProtectionPolicy.hpp` and
+  `dev/tests/engine/expert_protection_policy_test.cpp`. Deduplicate candidate
+  keys, reject invalid confidence values, and keep the highest-confidence
+  entries up to a caller-supplied L2 protection cap with deterministic ties.
+  This CPU-only helper does not alter routing or access payload memory. Test
+  zero/full caps, duplicates, confidence ordering, ties, NaN/infinity/range
+  errors and stable output. Fail-first each validation and cap guard. No
+  model/GPU. Commit.
+
+- [ ] **T1.3b — Integrate L2 replacement and protected epoch.** Files:
   Splash `ExpertCachePolicy.hpp`, `ExpertStore.cpp/.hpp`, tests. Global LRU
   (ARC sensitivity measured in T0.6b), protected bitmap/epoch, protected-fraction
   cap (initial 25%), demand priority. Test: a protected slot survives an
@@ -516,7 +526,8 @@ each task. A task is not done because the happy path passes.
 | T1.1a | done | 25b5c92, ba1f9f7 | CPU slot metadata; review fixes + sanitizer pass |
 | T1.1b | pending | — | ExpertStore integration after memory gate |
 | T1.2 | pending | — | kernel map |
-| T1.3 | pending | — | L2/protection |
+| T1.3a | pending | — | bounded protected-candidate selector |
+| T1.3b | pending | — | L2 replacement/protection integration |
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |
 | T1.4b | done | 2a93ae5 | shared PrefillArena release/restore; focused test and fail-first pass |
 | T1.4c | done | a5ff59c | phase-budget API; phase/OS/guard fail-first pass |

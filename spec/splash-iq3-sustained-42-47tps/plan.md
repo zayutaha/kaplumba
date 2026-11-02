@@ -410,7 +410,8 @@ Kaplumba spec/evidence:
   plan. No larger arena before that gate.
 - T1.2 kernel slot-map interface; no fixed per-block payload partition; also
   gated on T0.3 memory closure.
-- T1.3 L2 replacement + protected epoch + real T4 wiring; CPU tests.
+- T1.3a CPU-only bounded protected-candidate selector; T1.3b integrates the
+  selector with L2 replacement, protected epochs and real T4 wiring.
 - T1.4a Qwen4Steps prefill scratch release/recreate lifecycle; independent of
   the cache profile and safe to implement before the memory gate reopens.
 - T1.4b shared `PrefillArena` release/restore lifecycle (completed): releases
@@ -481,9 +482,9 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | Review/consistency | T0.0 |
 | R1 identity | T0.1, T0.2, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b2, T1.9a–T1.9c, T1.9, T1.10, T1.11, T2.5 |
-| R3 exactness | T1.1a–T1.3, T1.8–T1.11, T2.4, T3.2 |
+| R3 exactness | T1.1a–T1.3b, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3e, T1.4a–T1.4d, T1.5, T2.2 |
-| R5 cache/no-copy | T1.1a–T1.3 |
+| R5 cache/no-copy | T1.1a–T1.3b |
 | R6 overlap/causality | T1.6a–T1.6b, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.3e, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
