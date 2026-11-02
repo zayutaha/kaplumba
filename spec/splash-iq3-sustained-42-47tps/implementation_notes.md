@@ -823,3 +823,17 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   The 8k+ tiny-row SparseRowStore test exposed quadratic scheduled-queue
   admission cost; a scheduler indexing optimization is in progress. No model or
   performance acceptance run has occurred.
+
+## 2026-11-02 — T1.6c2 KvHistoryStream caller
+
+- `KvHistoryStream` now submits one scheduled Demand task per indexed K/V page,
+  with exact `layerBytes` metadata. Queued cancellations on abandoned commands
+  are not reported as unreadable demand, and incomplete cancelled layers do not
+  increment completed-read timing. Splash commit `f0e99ea` (source commit
+  `324c6a48`).
+- Focused `kv-history-stream`, `ssd-readers`, and `test-ssd-read-requests`
+  passed. Fail-first checks caught mislabelled priority, incorrect extent size,
+  and queued-cancellation timing. No model/GPU. Per-agent details are in
+  `implementation_notes.read-pipeline-callers.md` in the Splash checkout.
+- T1.6c2 remains pending: `SparseRowStore`, `KvBlockCache`, `KvPageTier`, and
+  cross-caller budget/exactness tests are still being finalized.
