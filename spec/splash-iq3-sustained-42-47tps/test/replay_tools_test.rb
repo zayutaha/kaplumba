@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require 'digest'
 require 'json'
 require 'minitest/autorun'
 require 'open3'
@@ -80,14 +79,16 @@ class ReplayToolsTest < Minitest::Test
     end
   end
 
-  def test_extent_harness_copy_matches_parent_evidence_and_compiles
+  def test_extent_harness_preserves_parent_receipt_and_compiles
     parent = File.join(
       REPO_DIR,
       'spec/splash-iq3-expert-prefetch-50tps/evidence/t7.3x2-extent-bandwidth-20261102/iq3-extent-bandwidth.c'
     )
     copy = File.join(TOOLS_DIR, 'iq3_extent_bandwidth.c')
-    assert_equal Digest::SHA256.file(parent).hexdigest, Digest::SHA256.file(copy).hexdigest
-    _stdout, stderr, status = Open3.capture3('cc', '-fsyntax-only', copy)
+    assert File.file?(parent), 'parent extent benchmark evidence is missing'
+    _stdout, stderr, status = Open3.capture3(
+      'cc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-pthread', '-fsyntax-only', copy
+    )
     assert status.success?, "extent harness compile failed: #{stderr}"
   end
 end

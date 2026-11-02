@@ -654,6 +654,23 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   (8 runs/67 assertions); three fail-first checks caught boundary, reclaim
   inventory and invalid-input faults. No model/GPU.
 
+## 2026-11-02 — T0.2a extent benchmark harness
+
+- Integrated Kaplumba commit `68f77217` hardens
+  `tools/iq3_extent_bandwidth.c`: strict numeric/overflow validation, aligned
+  file coverage across the two-file boundary, short-read failure, and a separate
+  full-buffer hash verification pass. Timed throughput is labeled as `pread`
+  time; verification traffic is reported separately.
+- Added a C unit fixture and Ruby CLI test using small temporary files. Focused
+  command `ruby
+  spec/splash-iq3-sustained-42-47tps/test/iq3_extent_bandwidth_test.rb` passed
+  (4 runs/58 assertions); agent ASan/UBSan checks passed. The prior
+  `replay_tools_test.rb` source-hash assertion was changed because the hardened
+  benchmark intentionally differs from the archived parent source. The parent
+  receipt is still required and the new harness compiles with `-Werror`.
+- No external SSD, model or GPU used. T0.2b remains pending until the actual
+  drive is attached and measured.
+
 ## 2026-11-02 — T1.6b read-scheduler test registration
 
 - Splash integrated commit `a082481` registers

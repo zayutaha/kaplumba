@@ -38,13 +38,16 @@ each task. A task is not done because the happy path passes.
   mismatch; restored the snapshot and its SHA-256. Only intended paths were
   staged. Bookkeeping, not a speed result.
 
-- [ ] **T0.2a — Harden and test the extent benchmark harness.** Files:
+- [x] **T0.2a — Harden and test the extent benchmark harness.** Files:
   `tools/iq3_extent_bandwidth.c`, new C harness tests. Validate numeric input,
   overflow, extent alignment, file coverage, short reads and buffer hashes;
   use a small deterministic temporary-file fixture so this task runs without
   the external SSD. Test bad arguments, file-boundary extents, worker failures
   and hash mismatch; sabotage each check and require a diagnostic failure. No
-  model/GPU. Commit.
+  model/GPU. Integrated tool/test commit `68f77217`. Focused tests pass: 4 runs,
+  58 assertions; ASan/UBSan passed in the agent worktree. Updated the old
+  byte-identical-copy assertion to verify the parent receipt remains and the
+  hardened harness compiles. No SSD/model/GPU. Commit.
 
 - [ ] **T0.2b — External SSD extent gate.** Files:
   `tools/iq3_extent_bandwidth.c`, `evidence/t0.2-device/`. Attach and identify
@@ -545,7 +548,7 @@ each task. A task is not done because the happy path passes.
 |---|---|---|---|
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
-| T0.2a | pending | — | extent harness validation/tests; no device required |
+| T0.2a | done | 68f77217 | extent CLI/hashing/tempfile tests; 4 runs/58 assertions |
 | T0.2b | pending | — | device gate; SSD not attached |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
