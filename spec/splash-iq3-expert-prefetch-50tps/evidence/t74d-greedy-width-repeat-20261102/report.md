@@ -21,6 +21,10 @@ Fixed2's ratio-of-sums is 0.77% higher. All six generated reasoning/content stri
 
 The final run's full `/status` snapshots confirm fixed2 and fixed3 were effective, not merely environment requests. Both emitted 128 IDs over 73 decode batches. Fixed2: 73 drafted, 54 accepted (0.7397 acceptance); fixed3: 111 drafted, 71 accepted (0.6396 acceptance). The larger verified width accepted more draft tokens, but its per-request decode wall was slightly longer (11,520.27 ms versus 11,422.85 ms). This illustrates why acceptance alone is not throughput.
 
+The same final snapshots show 30.002 GB total ExpertStore source reads for fixed2 versus 32.408 GB for fixed3 (234.4 versus 253.2 MB/output). Fixed2 had 22.962 GB demand reads and 7.041 GB prefetch reads (3.717 GB useful, 3.323 GB unused); fixed3 had 26.824 GB demand reads and 5.584 GB prefetch reads (3.026 GB useful, 2.558 GB unused). These are source-path counters, not physical-device measurements. The streamed token table recorded 529,200 source bytes during fixed2 decode; its 62.7 ms aggregate stage duration is small, though neither counter substitutes for physical-device attribution.
+
+ExpertStore's summed host callback `work_ms` was 7.943 s for fixed2 and 8.900 s for fixed3. This is callback duration, not exposed GPU wait: deferred host callbacks may overlap GPU dispatches. Do not subtract it from decode wall as a zero-gap ceiling. A follow-up trace-on attempt could not start because the prepared `.resolved` model bundle had been removed after server shutdown; no trace-on result was obtained.
+
 ## Limits and decision
 
 Point-in-time system swap was 2,847.19 MiB before the six-run screen and 2,932.94 MiB after it (+85.75 MiB); no per-process physical-footprint peak was recorded. The native warning appeared during startup. No sampled-distribution exactness claim is made from these greedy tests. Keep the existing greedy adaptive policy; do not promote fixed2 from this sub-screen. Sampled fixed-width distribution review remains separate, and verify width is not a route from 11 to 50 tok/s.
