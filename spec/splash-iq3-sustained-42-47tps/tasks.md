@@ -1,0 +1,269 @@
+# Tasks: sustained 42 tok/s floor, 47 tok/s target
+
+Parent: [`../splash-iq3-expert-prefetch-50tps/tasks.md`](../splash-iq3-expert-prefetch-50tps/tasks.md).
+
+Rules: one task at a time; write and run every test the agent can think of,
+including failure and boundary cases; update this file with status and commit
+hash immediately; update `implementation_notes.md` as work proceeds; commit after
+each task. A task is not done because the happy path passes.
+
+## Stage 0 — review, device, memory, traces
+
+- [x] **T0.0 — External review and refinement.** Files:
+  `reviews/codex-terra.md`, `reviews/agy-gemini-3.8-flash.md`, `spec.md`,
+  `plan.md`, `tasks.md`, `implementation_notes.md`. Codex/Terra
+  (`gpt-6.1-terra`, read-only) and Gemini 3.8 Flash (`agy`, plan mode) reviewed
+  the draft. Both found: the 12.82 GB row is 90/80 (actual 80/70 is 12.944 GB;
+  3,500 + 80/70 is 13.862 GB = 46.17 tok/s and is not a 47 route); a 4.85 GB/s
+  gate with 3,400 leaves only 0.35% headroom; the engine startup budget is
+  17.996 GB, not 18 GiB; C3 must be 7,168 + 1,024 = 8,192; the predictor replay
+  is synthetic, not T4; group physical bytes must be charged. The spec now uses
+  the 3,500 42 profile, the 3,584 47 profile, phase-aware memory, real-predictor
+  replay and 4,096-token burns. Both reviewers' "neither established" verdict is
+  accepted: 42 is the floor, 47 the conditional target. Test: both reviews exist;
+  every P0 is reflected in the spec/plan; no stale 12.82-as-80/70, 3,500-47,
+  0.90-only or 8,192+1,024 claim remains. Commit.
+
+- [ ] **T0.1 — Commit the parent evidence this spec relies on.** Files:
+  parent `evidence/t73af2-prefetch-admission-20261102/`,
+  `evidence/t7.3x2-extent-bandwidth-20261102/`, `scratch/spatial-locality.json`,
+  `scratch/victim-cache-results.jsonl`, `scratch/two-tier-*.json`,
+  `scratch/lookahead-*-results.jsonl`; move the prototypes to
+  `spec/splash-iq3-sustained-42-47tps/tools/` with focused tests. Do not commit
+  unrelated `.DS_Store` or unrelated untracked files. Test: `ruby -c` and the
+  focused tests pass; the replay reproduces the recorded miss/byte numbers
+  exactly; `git status` shows only intended files. Commit. Bookkeeping, not a
+  speed result.
+
+- [ ] **T0.2 — External SSD extent gate.** Files:
+  `tools/iq3_extent_bandwidth.c` (from the parent evidence),
+  `evidence/t0.2-device/`. Attach and identify the 5 GB/s SSD; record model,
+  firmware, interface, filesystem, mount, free space. Measure 64 KiB/256 KiB/
+  512 KiB/1 MiB/2 MiB/4 MiB/8 MiB random `F_NOCACHE` `pread`s at queue depths
+  8/16/32, ≥8 GiB per point, plus one mixed GPU-busy point. Test: the harness
+  validates alignment/length and hashes the buffers; no model process; report
+  median/spread. Gates: 42 ladder 3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s
+  with ≤3.5% measured overhead; 47 needs 3,584 + real T4 ≥5.05 or real 80/70
+  ≥4.90 with ≤2.0% measured overhead, or group physical bytes ≤13.62 GB. A
+  4.85 GB/s device with 3,400 does not pass 42; the old single gate is withdrawn.
+  Fail → stop and write the measured negative result. Commit.
+
+- [ ] **T0.3 — Memory audit and reclaim inventory.** Files:
+  `runtime/engine/MemoryAudit.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`,
+  `evidence/t0.3-memory/`. Compute the exact fixed runtime, expert arena
+  (`minimumBytesOf`/`arenaBytes`), prefill, KV at 8k, state/staging, and the
+  budget hierarchy: startup 17.996 GB, decode 18.75 GB, OS cap 18.790 GB,
+  guard 19.327 GB. Identify ≥0.55 GB (3,400), ≥0.75 GB (3,500) and ≥0.95 GB
+  total (3,584; 0.924 GB identified reserves + ~0.026 GB additional) of
+  candidates. Prove each is unused at max context before counting.
+  Test: arithmetic matches `/status.memory_plan` and a live `footprint` sample;
+  every reclaimed buffer has a use-after-free test; the 10,500 MiB-style
+  startup refusal is reproduced. Commit.
+
+- [ ] **T0.4 — Raise/stream the trace cap and capture real predictor records.**
+  Files: Splash `runtime/model/ExpertStoreTrace.*`, `DecodeTrace.*`,
+  `ExpertPredictor.*`, `dev/tests/engine/expert_store_test.mm`, new trace tests.
+  A 1,024-output, 8k-total-context capture must not truncate, and the real
+  predictor records must be present. Test: synthetic 1M+ records with a bounded
+  ring or streaming file; zero drops; sabotage the cap and assert the truncation
+  marker; a replay without predictor records is rejected. No model. Commit.
+
+- [ ] **T0.5 — Capture context traces and burns.** Files:
+  `evidence/t0.5-traces/`. One model process at a time; 128/1,024/4,096/7,168
+  prompt contexts, greedy and sampled, ≥1,024 outputs; plus 8,192-prompt +
+  1-token max-prefill; plus C0/C1 4,096-token greedy burns. Paired
+  slot/MoE/real-predictor/token/cycle traces; native status, footprint, swap,
+  physical I/O, cold/warm. Test: token IDs match cycle outputs; no truncated
+  trace; 7,168 + 1,024 = 8,192; 8,192 + 1,024 is rejected; all records reconcile;
+  TTFT reported separately. Commit.
+
+- [ ] **T0.6 — Real-predictor two-tier replay.** Files:
+  `tools/iq3_two_tier_replay.rb`, `test/iq3_two_tier_replay_test.rb`,
+  `evidence/t0.6-replay/`. Replay 60/3,400, 60/3,500 and 60/3,584 with the
+  **real T4 records**, the **real 80/70 model if available**, the synthetic
+  61.5/54.75 bound as a control, and the oracle bound. Report demand,
+  bytes/output, physical bytes, projected wall at the measured rates, and
+  per-window demand. Test: synthetic traces for L1 hit, L2 hit, L2 eviction,
+  protected victim, request isolation, truncated trace; LRU/ARC sensitivity;
+  each sabotage fails. Commit.
+
+- [ ] **T0.7 — Co-occurrence/group physical-byte replay.** Files:
+  `tools/iq3_group_cluster.rb`, `test/iq3_group_cluster_test.rb`,
+  `evidence/t0.7-groups/`. Build the per-block co-occurrence graph from the
+  traces; cluster within layout into 2-expert (4.2 MB, no padding) and 7-row
+  (5.04 MB) groups; report partner use, group hit rate, total physical bytes
+  (amplification + speculation + retries). Gates: 42 total physical ≤15.24 GB;
+  47 ≤13.62 GB; at 1.2× the useful demand must be ≤12.70/11.35 GB. Current
+  60/3,584 synthetic demand 13.3 GB needs a ≥15% reduction for 47. Test:
+  synthetic graph with known optimum; one-used-of-two shows 2.0×; sabotage the
+  layout boundary and assert rejection. Commit.
+
+## Stage A — 42 tok/s floor
+
+- [ ] **T1.1 — Global slot pool, no-copy L2 hit, staging/repack miss.** Files:
+  Splash `runtime/model/ExpertStore.hpp/.cpp`, `SlotRecycler.hpp`,
+  `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`. Implement the
+  global per-layout slot pool, per-block slot maps, global indices, generations
+  and leases. An L1 victim becomes an L2 resident without a payload copy; a hit
+  claims the resident slot; an SSD miss reads staging and GPU-repacks into the
+  projection planes (the existing path). Per-layout buffers stay below the
+  14.302 GB single-buffer limit. Test: hit/claim/evict/lease/exhaustion; a copy
+  counter stays zero on hits; the miss still repacks; sabotage the map and
+  assert a wrong expert or copy. No model. Commit.
+
+- [ ] **T1.2 — Kernel slot-map interface.** Files:
+  Splash `runtime/model/ExpertStore.cpp`, `ops::MoE`/`MoeExpertStream` call
+  sites, focused tests. The MoE kernel reads the global per-layout arena through
+  the per-block slot map; no fixed per-block payload partition. Test: a
+  synthetic two-slot map produces the same bytes as the reference layout;
+  sabotage the map and assert a mismatch. No model. Commit.
+
+- [ ] **T1.3 — L2 replacement and protected epoch.** Files:
+  Splash `ExpertCachePolicy.hpp`, `ExpertStore.cpp/.hpp`, tests. Global LRU
+  (ARC sensitivity measured in T0.6), protected bitmap/epoch, protected-fraction
+  cap (initial 25%), demand priority. Test: a protected slot survives an
+  unrelated miss; an over-cap set is trimmed by confidence; a leased slot is
+  never evicted; each sabotage fails. No model. Commit.
+
+- [ ] **T1.4 — Phase-aware memory plan, prefill release and L2 growth.** Files:
+  Splash `Qwen4Steps.cpp`, `MemoryGovernor.cpp`, `MemoryPlan.cpp`,
+  `RuntimeResources.mm`, `Bootstrap.mm`, tests. Validate prefill ≤17.996 GB and
+  decode ≤18.75 GB separately; release the 1.988 GB prefill scratch after the
+  last chunk; grow the L2 before decode; keep the live 18 GiB guard. Test:
+  growth before release fails; prefill and decode peaks are logged; a decode
+  plan >18.75 GB is refused; max-context load stays ≤17.5 GiB. No model for the
+  unit tests; one live load after. Commit.
+
+- [ ] **T1.5 — Reclaim 0.55/0.75/0.95 GB safely.** Files:
+  `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
+  tests. Implement the T0.3 candidates; each requires a use-after-free test and
+  a max-context load. Test: freeing a live buffer fails; the guard refuses an
+  over-budget plan; report whether 3,584 meets the 0.95 GB total target or has
+  only the 0.924 GB reserve estimate, with the measured margin; live footprint
+  is measured. Commit.
+
+- [ ] **T1.6 — Causal and speculative overlap.** Files:
+  Splash `SsdReaders.cpp`, `ExpertReadAhead.hpp`, `Runtime.cpp`, tests. Issue
+  causal later-layer demand reads while earlier layers' GPU work runs; issue
+  only speculative next-cycle reads at the cycle boundary. Bounded in-flight
+  bytes, deadlines, demand preemption, safe cancellation, physical-byte
+  accounting. Test: a late speculative read cannot block demand; a wrong
+  prediction cannot change output; a demand deadline miss is counted; sabotage
+  priority and assert the failure. No model. Commit.
+
+- [ ] **T1.7 — Status and trace counters.** Files:
+  `runtime/engine/Status.cpp`, `MemoryPlan.cpp`, `ExpertStoreStats.hpp`,
+  tests. Add L1/L2 slots/bytes, hits/evictions, protected slots, demand/causal/
+  speculative bytes, physical/useful/unused, prefill freed, reclaim,
+  startup/decode budgets, prefill/decode peaks, in-flight, deadline misses,
+  exposed gap, group physical bytes. Test: JSON schema, counter monotonicity,
+  reset/zero, malformed values rejected. No model. Commit.
+
+- [ ] **T1.8 — Live 128-token screen at 60/3,500.** Files:
+  `evidence/t1.8-screen/`. Interleaved 9,200 MiB control vs 60/3,500 + real T4
+  L2, greedy seed42, native status, exact IDs, footprint/swap, no trace. Test:
+  128 IDs, identical text/IDs, one process, no swap growth, footprint ≤17.5 GiB.
+  Gate, not acceptance. Commit.
+
+- [ ] **T1.9 — 1,024-token C0/C1 greedy + sampled.** Files:
+  `evidence/t1.9-1024/`. 128/1,024 contexts, ≥1,024 outputs, native status,
+  rolling 256-token windows (50% overlap), exactness reference, footprint/swap.
+  Test: all windows pass; every run ≥41.5, median ≥42.0; report the rate.
+  Commit.
+
+- [ ] **T1.10 — 4k/7,168-prompt context runs.** Files:
+  `evidence/t1.10-context/`. 4,096 and 7,168 prompt contexts (7,168 + 1,024 =
+  8,192 total); max-context KV/state; 42 floor; report the per-cell ceiling.
+  Test: no guard violation, no swap growth, no truncated trace; 8,192 + 1,024
+  is rejected. Commit.
+
+- [ ] **T1.11 — 42 floor acceptance.** Files:
+  `evidence/t1.11-acceptance/`, `tasks.md`, `implementation_notes.md`. All
+  eight C cells plus B0/B1 4,096-token burns; three interleaved repeats; rolling
+  windows and gap distributions; exactness, memory, cold/warm, thermal/IO.
+  Test: every G cell median ≥42.0, every run ≥41.5, no window below 90% of the
+  run median, both burns ≥42.0; report every run including failures. Commit.
+
+## Stage B — 47 tok/s target (conditional)
+
+- [ ] **T2.1 — Real improved predictor/group model (offline).** Files:
+  Splash `expert_predictor_train` (C++), `ExpertPredictor.*`,
+  `evidence/t2.1-predictor/`. Train a ~5 MB group/transition model on the
+  1k/4k/7,168-prompt traces; held-out prompts; report real recall/precision and
+  demand at 60/3,584. Gate: real ≥80% recall / ≥70% precision or demand
+  ≤13.2 GB. The 3,500 + 80/70 route is withdrawn (13.862 GB = 46.17 at 5 GB/s).
+  Test: held-out split, leakage check, deterministic seed, cross-quant
+  rejection. No model run. Commit.
+
+- [ ] **T2.2 — 60/3,584 memory fit.** Files:
+  `evidence/t2.2-memory/`. At 8k context, target 0.95 GB total reclaim (0.924 GB
+  identified reserves + ~0.026 GB additional); measure prefill/decode peaks,
+  guard, swap and remaining margin. Test: Ready, max-context load, ≤17.5 GiB,
+  zero swap and measured decode plan ≤18.75 GB. If only 0.924 GB is available,
+  claim 47 only if measured savings provide headroom equivalent to the 0.95 GB
+  target; do **not** substitute 3,500 (46.17 at 5 GB/s). Commit.
+
+- [ ] **T2.3 — Grouped repack (conditional).** Files:
+  `tools/iq3_group_repack.rb`, `test/iq3_group_repack_test.rb`,
+  Splash `WeightSource.cpp`/loader, `evidence/t2.3-repack/`. Build the
+  byte-exact 4.2 MB 2-expert sidecar with manifest and per-expert hashes;
+  validate the loader; measure the 4.2 MB read rate, partner use and total
+  physical bytes. Test: every expert payload hash matches; no re-quantization;
+  absent/corrupt sidecar falls back; wrong quant/model hash rejected; one-used-
+  of-two shows 2.0×; total physical bytes are charged. Commit.
+
+- [ ] **T2.4 — Live 128-token screen at 60/3,584.** Files:
+  `evidence/t2.4-screen/`. Same A/B discipline; exactness, memory, native
+  status. Gate for T2.5. Commit.
+
+- [ ] **T2.5 — 47 target acceptance.** Files:
+  `evidence/t2.5-acceptance/`. All eight C cells, three repeats, native status,
+  rolling windows, exactness, memory; report 47 medians and the eight-cell
+  median. 47 requires 3,584 + real T4 ≥5.05 GB/s or real 80/70 ≥4.90 GB/s,
+  with ≤2.0% overhead. Every run ≥46.0, median ≥47.0. If a cell's compute
+  envelope <48.5 or 47 is memory-blocked, report the ceiling and keep 42.
+  Commit.
+
+## Stage C — delivery
+
+- [ ] **T3.1 — Chat/WebUI integration.** Files: native chat/WebUI path, launch
+  recipe, `handover.md`. Test: the winning profile runs through the real chat
+  path with exact IDs, the guard/swap gates, and the documented command.
+  Commit.
+
+- [ ] **T3.2 — Final acceptance report.** Files:
+  `evidence/final/`, `spec.md`, `plan.md`, `tasks.md`,
+  `implementation_notes.md`. Every acceptance criterion demonstrated or
+  explicitly reported as unmet with the measured reason; negative results and
+  retractions included; raw receipts retained. Commit.
+
+## Status log
+
+| Task | Status | Commit | Note |
+|---|---|---|---|
+| T0.0 | done | pending | reviews + P0 corrections; commit this file |
+| T0.1 | pending | — | parent evidence |
+| T0.2 | pending | — | device gate; SSD not attached at draft time |
+| T0.3 | pending | — | memory audit; 17.996/18.75/18.790/19.327 |
+| T0.4 | pending | — | trace cap + real predictor records |
+| T0.5 | pending | — | context traces + 4,096 burns |
+| T0.6 | pending | — | real T4/80/70 replay |
+| T0.7 | pending | — | group physical bytes |
+| T1.1 | pending | — | global slots, no-copy hit |
+| T1.2 | pending | — | kernel map |
+| T1.3 | pending | — | L2/protection |
+| T1.4 | pending | — | phase budget + prefill free/growth |
+| T1.5 | pending | — | reclaim 0.55/0.75/0.95 |
+| T1.6 | pending | — | causal/speculative overlap |
+| T1.7 | pending | — | counters |
+| T1.8 | pending | — | 60/3,500 screen |
+| T1.9 | pending | — | 1,024 |
+| T1.10 | pending | — | 4k/7,168 |
+| T1.11 | pending | — | 42 acceptance |
+| T2.1 | pending | — | real predictor |
+| T2.2 | pending | — | 3,584 memory |
+| T2.3 | pending | — | repack |
+| T2.4 | pending | — | 3,584 screen |
+| T2.5 | pending | — | 47 acceptance |
+| T3.1 | pending | — | integration |
+| T3.2 | pending | — | final report |

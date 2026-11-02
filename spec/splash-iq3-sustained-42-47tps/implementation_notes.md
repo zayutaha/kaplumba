@@ -1,0 +1,163 @@
+# Implementation notes — sustained 42/47 tok/s
+
+Parent spec: [`../splash-iq3-expert-prefetch-50tps/`](../splash-iq3-expert-prefetch-50tps/).
+This file is append-only. It is written as work proceeds, not at the end.
+
+## 2026-11-02 — spec drafted; 50 target superseded
+
+- New spec `spec/splash-iq3-sustained-42-47tps/` supersedes the parent R8 50.0
+  tok/s acceptance target. The parent's correctness, exactness, memory,
+  one-process, trace and evidence rules remain in force. No result here may be
+  called 50 tok/s.
+- User decision: aim for **42.0 tok/s minimum** and **47.0 tok/s target**,
+  sustained across contexts, not bursts. 42 is the release floor; 47 is the
+  target where the measured compute envelope permits.
+- Current measured baseline remains 11.0–11.5 tok/s. The trace-derived
+  zero-host-gap compute envelope is 2.642 s / 128 outputs = 48.44 tok/s.
+  Therefore 47 is below the compute ceiling; the binding resources are demand
+  bytes at the device rate and exposed host/read time.
+- At 5 GB/s, 42 needs ≤15.24 GB per 128 outputs; 47 needs ≤13.62 GB.
+- Two-tier replay on the complete 128-token paired trace (`slot-events.jsonl.gz`,
+  request 1 decode, 2.1 MB/slot proxy):
+  - 60/3,400 LRU: 7,213 misses / 15.15 GB.
+  - 60/3,400 + T4 L2 lookahead (61.5/54.75): 7,014 / 14.73 GB.
+  - 60/3,500 + T4: 6,740 / 14.15 GB.
+  - 60/3,584 + T4: 6,345 / 13.32 GB.
+  - 60/3,584 + 80/70: 6,105 / 12.82 GB. **Mislabeled:** 12.82 GB is the
+    90/80 row; the actual 80/70 value is 12.944 GB (6,164 misses).
+  - 60/3,584 oracle: 6,090 / 12.79 GB.
+- Projected at 5 GB/s: 60/3,400 T4 = 2.946 s = 43.5 tok/s; 60/3,584 T4 =
+  2.665 s = 48.0; 60/3,584 80/70 = 2.564 s but compute floor 2.642 s = 48.4.
+  The 47 target therefore needs the 60/3,584 profile at ≤2.0% overhead. The
+  3,500 + improved-predictor route is withdrawn: 13.862 GB = 46.17 tok/s at
+  5 GB/s before overhead.
+- Memory arithmetic (base 17.151 GB at 9,200 MiB; prefill 1.988 GB freed):
+  - 60/3,400 cache 13.188 GB → 18.704 GB = 17.42 GiB (fits by 0.08 GiB).
+  - 60/3,500 cache 13.398 GB → 18.914 GB = 17.61 GiB (needs 0.12 GB).
+  - 60/3,584 cache 13.574 GB → 19.091 GB = 17.78 GiB (needs 0.30 GB short
+    context). **Superseded targets:** 0.55/0.75/0.95 GB at max context; the
+    3,584 target is 103% of the 0.924 GB reserves and is conditional.
+  With the higher observed base 17.447 GB, add ~0.30 GB to each requirement.
+- **Top risk:** the 5 GB/s external SSD is **not attached**. `diskutil list`
+  shows only the internal Apple SSD AP0512Z. Internal random `F_NOCACHE`
+  rates: ~3.35 GB/s at 1 MiB, 4.80–5.31 GB/s at 4 MiB. The model's expert
+  extent is 2.1 MB, so the 5 GB/s claim must be measured at 2.1 MB, not assumed
+  from the 4 MiB number. If 2.1 MB <4.85 GB/s, the 42 path requires the grouped
+  4.2 MB repack; if that also fails, 42 is not reachable on this hardware.
+- **Design decision:** L1/L2 are policy tiers over one global slot arena, not
+  two payload copies. A literal separate L2 would copy 2.1 MB on every
+  promotion: 13.4k hits × 2.1 MB ≈ 28 GB per 128 outputs, plus ~43 GB on
+  insertion, which would consume the 2% overhead budget. The block kernel must
+  address the resident slot through a per-block slot map; a hit is a slot
+  claim, not a copy. This is the largest code change in Stage A.
+
+## Dead ends and prior negative results (carry forward)
+
+- T7.3af.2 prefetch admission A/B: enabled 11.648/11.521 (median 11.584);
+  disabled 11.540/11.318 (median 11.429); demand 26.38/26.39 GB; prefetch
+  5.23 GB; unused 2.52 GB; 75.3% hit both. Null. The flag only disables
+  candidate admission, not built-in speculative prefetch/readers.
+- Adjacent expert-ID coalescing is rejected: routed experts are too scattered.
+  Spatial screen: mean density 0.048; only 8.5% of experts have a neighbour
+  within 1 ID; 5-window read amplification 4.098×, 6-window 4.709×, 8-window
+  5.818×. A 5 MB group must be learned/co-routed, not ID-adjacent.
+- Plain OS page cache is insufficient: 7.25% hits at 4.3 GB over demand misses;
+  eviction refresh is the missing mechanism. Page-cache mode was 7.0–7.5%
+  slower than `F_NOCACHE=1` on the current profile (T7.3v), so it is a
+  diagnostic, not the acceptance path.
+- Victim-cache replay with exact ARC evictions: 2.15 GB L2 cuts SSD misses
+  22.6%; 4.3 GB 45.6%; 6.45 GB 58.9%. The 60/3,400-3,584 profiles above are the
+  follow-up with L2 protection.
+- 50 tok/s on the 24 GB box with a 5 GB/s device is not supported by the
+  measured traces: best oracle at 60/3,500 was 47.1; 60/3,584 oracle 50.0 only
+  before overhead and before the memory cap. This spec deliberately does not
+  promise 50.
+
+## Commands used for the projections
+
+```bash
+# Two-tier replay / lookahead prototype (scratch, pending move to tools/)
+TRACE=spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz
+L1_PROTECT=0 L2_PROTECT=1 \
+  ruby scratch/lookahead_cache.rb "$TRACE" 1 60 3584 0.615 0.5475 42
+```
+
+```bash
+# Device check (no model loaded)
+diskutil list
+system_profiler SPStorageDataType
+# internal random extent harness (to be moved into this spec's tools/)
+cc -O2 -o /tmp/iq3-extent spec/.../evidence/t7.3x2-extent-bandwidth-20261102/iq3-extent-bandwidth.c
+```
+
+## Open items
+
+- Attach/identify the 5 GB/s SSD and run the T0.2 extent gate. Until then, all
+  42/47 numbers are projections from the internal trace, not acceptance.
+- Measure the actual per-layout slot bytes; the 2.1 MB/slot figure is a proxy.
+- Measure the 8k-context KV/state footprint; the memory table is a 128-token
+  projection.
+- The 47 profile depends on the improved predictor (T2.1) or ≤2.0% overhead at
+  60/3,584; if memory or the predictor fails, 47 is blocked and 42 ships.
+- The real T4/80/70 predictor records and replay are not captured yet; only the
+  synthetic 61.5/54.75 bound exists.
+- The engine phase-aware `MemoryPlan` is not implemented; the current 17.996 GB
+  startup budget cannot hold a 13.188+ GB arena plus 1.988 GB prefill.
+
+## External review status
+
+- **Completed 2026-11-02.** Codex/Terra (`gpt-6.1-terra`, read-only) and Gemini
+  3.8 Flash (`agy`, plan mode) reviewed `spec.md`, `plan.md` and `tasks.md`.
+  Neither ran the model or edited the worktree. Full critiques:
+  `reviews/codex-terra.md` and `reviews/agy-gemini-3.8-flash.md`. The raw Codex
+  stdout (1.1 MB) is not kept; the 9.7 KB final critique is the evidence.
+
+## 2026-11-02 — post-review corrections (T0.0)
+
+Both reviews returned "neither 42 nor 47 established" and found the same P0
+errors. The corrections below are now in `spec.md`, `plan.md` and `tasks.md`.
+
+1. **Predictor mislabel.** `12.8205 GB` is 90% coverage / 80% precision, not
+   80/70. Real 80/70 at 3,584 slots is **12.944 GB** (6,164 misses); 80/70 at
+   3,500 is **13.862 GB** = 46.17 tok/s at 5 GB/s before overhead. The
+   `3,500 + 80/70` route to 47 is withdrawn; 47 is 3,584 only.
+2. **42 ladder.** A single 4.85 GB/s gate with 3,400 leaves 0.35% headroom and
+   fails. The 42 profile is 60/3,500 at ≥4.85 GB/s; 3,400 at ≥5.00 and 3,584 at
+   ≥4.53 are fallbacks, each with ≤3.5% measured overhead. 3,500 at 4.85 allows
+   4.4% overhead; at 5.0 it allows 7.7%.
+3. **Memory targets.** 0.55 GB (3,400), 0.75 GB (3,500), 0.95 GB (3,584). The
+   identified reserves are 0.924 GB; 3,584's target is 103% of them, so it is
+   conditional on ~0.026 GB of proven additional savings and a measured 8k
+   peak. The 0.40/0.90 numbers in the draft are obsolete.
+4. **Engine budget.** Startup hard budget is **17.996 GB**, not 18 GiB; the
+   10,500 MiB startup was refused with a 952.8 MB deficit. The plan is
+   phase-aware: prefill ≤17.996 GB; decode ≤**18.75 GB**; OS cap 18.790 GB
+   (17.5 GiB); live guard 19.327 GB (18 GiB). The guard is not disabled.
+5. **C3 context.** 8,192 prompt + 1,024 generation exceeds the 8,192-token
+   limit. C3 is **7,168 prompt + 1,024 generation = 8,192 total**; the
+   8,192-prompt + 1-token run is max-prefill/memory only.
+6. **Synthetic predictor.** The replay randomly samples actual next-cycle
+   routes and invents false positives. It is an optimistic **synthetic
+   61.5/54.75 retention bound**, not a T4 measurement. T0.6 must replay the
+   real predictor records before 42/47 demand is claimed.
+7. **Group physical bytes.** A 4.2 MB group filling two 2.1 MB slots is 2.0×
+   amplified if one expert is unused. Gates are total physical bytes ≤15.24 GB
+   for 42 and ≤13.62 GB for 47; at 1.2× the useful demand must be ≤12.70 GB /
+   11.35 GB. Current 3,584 synthetic demand is 13.3 GB, so the group needs a
+   ≥15% useful-demand reduction for 47. It is conditional, not a rescue.
+8. **Sustained proof.** Four disjoint 256-token windows can hide stalls.
+   Acceptance uses rolling 256-token windows with 50% overlap, full-run
+   coverage, gap distributions and 4,096-token burns; 1,024 tokens is a
+   minimum, not a sustained proof.
+
+T0.0 checks: both review files exist; stale-claim searches found no old
+0.40/0.90 GB targets or incorrect overhead inequalities in the governing
+documents; `git diff --cached --check` passes. An inline Ruby arithmetic check
+recomputed the 42 rate ladder (4.807/5.002/4.525 GB/s) and allowed overheads
+from the 128-token budgets. No project tests or model benchmarks were run; this
+task changes specification and evidence files only.
+
+Status: **42 is the committed floor; 47 is the conditional target.** No model
+was loaded, no benchmark was run, and no code changed in this review step. The
+5 GB/s SSD is absent, so T0.2 remains blocked; the internal SSD rates are not a
+substitute. T0.0 is committed; T0.1 (parent evidence) is next.
