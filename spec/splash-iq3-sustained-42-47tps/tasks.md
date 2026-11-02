@@ -429,7 +429,7 @@ each task. A task is not done because the happy path passes.
   dry run confirmed inclusion in `test-engine-cpu`. Splash commit `a082481`; no
   model/GPU.
 
-- [ ] **T1.6c1 — Add byte-aware shared SSD scheduler core.** Files:
+- [x] **T1.6c1 — Add byte-aware shared SSD scheduler core.** Files:
   Splash `runtime/model/SsdReaders.hpp/.cpp` and dedicated CPU tests. Extend
   batches with per-task byte sizes, deadlines and demand/speculative priority;
   enforce one in-flight byte budget across the shared reader pool, preserve
@@ -438,7 +438,11 @@ each task. A task is not done because the happy path passes.
   T1.6c2; c1 alone is not a runtime budget claim. Test concurrent batches,
   exact-fit/over-budget reads, deadline expiry, demand ahead of queued
   speculation, active-read accounting, cancellation, retry and overflow; fail
-  first by disabling each guard. CPU-only, no model/GPU. Commit.
+  first by disabling each guard. Regular, ASan/UBSan and TSan focused tests
+  passed. Fail-first checks detected shared-cap, reserve, cancellation/retry,
+  deadline/retry, legacy fairness, per-index admission and saturation bugs; an
+  ASan vector-reference UAF was fixed. Integrated Splash commit
+  `755f3f8114c8d83bd4348d7cf60c9cb1b70614fb`. CPU-only, no model/GPU.
 
 - [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
   `runtime/model/ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
@@ -630,7 +634,7 @@ each task. A task is not done because the happy path passes.
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
-| T1.6c1 | pending | — | shared byte-aware SSD scheduler core |
+| T1.6c1 | done | 755f3f81 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
 | T1.6c2 | pending | — | wire every SSD reader caller |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |

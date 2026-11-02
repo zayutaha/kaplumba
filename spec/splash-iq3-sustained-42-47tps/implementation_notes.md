@@ -730,3 +730,17 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   layouts and replay source bytes rather than treating every slot as 2.1 MB.
   This may improve the small-cache Pareto point; it cannot claim 42/47 or reopen
   the negative memory gate without real traces and measured footprint.
+
+## 2026-11-02 — T1.6c1 scheduled SSD reader core
+
+- Integrated Splash commit `755f3f8114c8d83bd4348d7cf60c9cb1b70614fb` adds an
+  opt-in scheduled API to `SsdReaders`: task byte sizes, absolute monotonic
+  deadlines, demand/speculative priority, one shared in-flight byte cap, a
+  protected demand reserve, cancellation and counters. Legacy `start()` callers
+  remain outside the scheduled cap until T1.6c2 supplies metadata/configuration;
+  this commit alone is not a runtime budget claim.
+- Focused regular, ASan/UBSan and TSan suites pass. Fail-first checks observed
+  diagnostic failures for shared-cap overrun, reserve use by speculation,
+  canceled/late retries, legacy fairness, non-prefix admission and counter
+  wrap. ASan caught a deadline reference invalidated by queue mutation; code
+  now copies the deadline before waiting. No model/GPU used.
