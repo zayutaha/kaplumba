@@ -410,8 +410,15 @@ memory-gated.
   output exactness; default staged and full-register behavior remain unchanged.
   Test legal/illegal K values, empty/full routed/shared sets, split-stream
   residency and fail-first partition sabotage. Build and isolated microbench
-  before requesting a single full model screen. Do not run a model until the
-  focused microbench shows a gain.
+  before requesting a single full model screen. Integrated Splash commit
+  `a8db468`; execution-plans, moe-trace and moe-hybrid pass in the combined
+  root build. The parity test confirms exact expert routes and both paths within
+  existing fp64 projection/rounding bounds; 1,124/20,480 BF16 values differ
+  from staged by at most 0.00012207031. The isolated decode microbench improves
+  random B1-B4 by 1.4/3.3/6.4/6.6%; pooled B1 regresses 0.6%, pooled B2-B4
+  improve 4.7/5.3/4.0%. These are kernel timings, not model tok/s. Live model
+  screen is pending; keep staged as default unless the native screen confirms
+  a gain and token IDs match.
 
 - [x] **T1.1a — Implement pure global slot metadata pool.** Files:
   new Splash `runtime/model/GlobalSlotPool.hpp` and focused
@@ -962,7 +969,7 @@ memory-gated.
 | T1.0e | done | 0a2fae32 | target-only 9.28 vs DFlash 10.78 tok/s; rejected; diagnostic only |
 | T1.0f | done | bc978d2 | reuse candidate-admission scratch; CPU test, sabotage and full build pass; no speed claim |
 | T1.0g | rejected | 13e17d57 | forced register rejects Q2_0/640; auto tile 6.50 tok/s vs staged 10.78 |
-| T1.0h | pending | — | hybrid register gate/up + staged down; build and microbench pending |
+| T1.0h | pending | a8db468 | focused parity/build pass; standalone decode gains; native model screen pending |
 | T1.0i | done | 824f466 | cadence knob; fail-first and full build pass; live screen pending |
 | T1.0j | done | f5f7c54 | production SSD worker count 1–64; fail-first/build pass; live screen pending |
 | T1.4f | done | 9d79d24 | governor phase transition after verified prefill release; CPU fail-first pass |

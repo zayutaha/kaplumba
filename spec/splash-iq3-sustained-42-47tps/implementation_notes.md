@@ -1465,3 +1465,13 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   failed with `the configured default reader count ignored SPLASH_SSD_READERS`;
   restored test passed. No live rate result yet; next diagnostic is sequential
   16/32/48/64 native screens with the same model/settings.
+- **T1.0h integrated as Splash `a8db468`.** Hybrid register/Table16 gate-up
+  and staged down pass `execution-plans`, `moe-trace`, and the MTL-validated
+  `moe-hybrid` fp64-bound test in the combined root build. The test reports
+  exact expert-route matches; 1,124/20,480 BF16 values differ from staged by
+  at most 0.00012207031, within the existing fp64 projection/rounding bounds.
+  Standalone decode microbench improves random B1-B4 by 1.4/3.3/6.4/6.6%; pooled
+  B1 regresses 0.6%, pooled B2-B4 improve 4.7/5.3/4.0%. This is not end-to-end
+  throughput or token-ID proof.
+- Combined root build at Splash `a8db468`:
+  `make -j12 BUILD=/private/tmp/splash-15-root-build /private/tmp/splash-15-root-build/splash /private/tmp/splash-15-root-build/engine-tests/execution-plans /private/tmp/splash-15-root-build/engine-tests/moe-trace /private/tmp/splash-15-root-build/engine-tests/moe-hybrid /private/tmp/splash-15-root-build/engine-tests/ssd-readers /private/tmp/splash-15-root-build/engine-tests/verify-budget` passed. All five focused tests passed. Binary SHA-256 `7b0cfe50c0c33b2a61ea42b2e8acb2d41ea2468597b3654a366f89fadd84947c`; metallib SHA-256 `394aab6e0ed99a9362b2a7e7a48d02a272dd570c48c0dea934b3248820e834d1`. No model run on this binary yet.

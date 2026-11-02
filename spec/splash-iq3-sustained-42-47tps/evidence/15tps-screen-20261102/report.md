@@ -189,3 +189,32 @@ of which 6.314 GB became useful and 4.651 GB was unused; host-step work was
 rate gain. Status-before/after, request and raw files for these runs are kept
 beside this report. No output-ID comparison was captured for these diagnostic
 screens.
+
+## Hybrid MoE kernel candidate
+
+Integrated Splash commit `a8db468` adds opt-in `SPLASH_MOE_TILE=hybrid`:
+Table16/register gate-up and staged down; default staged and full-register
+behavior are unchanged. The combined root build is
+`/private/tmp/splash-15-root-build/splash` (SHA-256
+`7b0cfe50c0c33b2a61ea42b2e8acb2d41ea2468597b3654a366f89fadd84947c`), with
+metallib SHA-256
+`394aab6e0ed99a9362b2a7e7a48d02a272dd570c48c0dea934b3248820e834d1`.
+
+The isolated `gguf-moe-benchmark` used
+`SPLASH_MOE_TILE=hybrid .../gguf-moe-benchmark .../splash.metallib flash-next 20 iq3s iq3s q20`.
+One sample (milliseconds/layer; hybrid vs staged):
+
+| Shape | B1 | B2 | B3 | B4 |
+|---|---:|---:|---:|---:|
+| Random | 1.4173 / 1.4376 | 2.5379 / 2.6246 | 3.4556 / 3.6916 | 4.3014 / 4.6036 |
+| Pooled | 0.6230 / 0.6191 | 1.0930 / 1.1471 | 1.5544 / 1.6413 | 2.0267 / 2.1110 |
+
+`moe-hybrid` passes with MTL shader validation: selected expert IDs match the
+fp64 and staged routes; both outputs are within the existing fp64 projection
+and rounding bounds. Staged-vs-hybrid BF16 values differ at 1,124/20,480
+positions, maximum absolute difference 0.00012207031. This validates the
+kernel-level tolerance, not end-to-end token identity. The combined root
+build's `execution-plans`, `moe-trace`, `moe-hybrid`, `ssd-readers` and
+`verify-budget` tests pass. No model screen has been run on this candidate yet;
+the next step is a native 128-output screen followed by a separate unscored
+token-trace parity pass if the rate improves.
