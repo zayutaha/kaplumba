@@ -4,6 +4,7 @@ require 'json'
 require 'minitest/autorun'
 require 'open3'
 require 'rbconfig'
+require_relative '../tools/iq3_layout_bytes'
 
 SPEC_DIR = File.expand_path('..', __dir__)
 TOOL = File.join(SPEC_DIR, 'tools', 'iq3_layout_bytes.rb')
@@ -49,6 +50,30 @@ class Iq3LayoutBytesTest < Minitest::Test
       assert_equal after_prefill, profile.fetch('projected_phys_footprint_after_prefill_release_bytes')
       assert_equal max_context, profile.fetch('projected_phys_footprint_at_max_context_bytes')
       assert_equal os_excess, profile.fetch('excess_over_os_cap_at_max_context_bytes')
+    end
+  end
+
+  def test_public_profile_api_matches_the_recorded_exact_profiles
+    data = JSON.parse(File.read(File.expand_path('../evidence/t0.3-memory/layout-inputs.json', __dir__)))
+    calculator = IQ3LayoutBytes::Calculator.new(data)
+    expected = {
+      3400 => [13_187_235_840, [71, 638, 71, 992, 212, 1062, 354]],
+      3500 => [13_396_606_976, [73, 656, 73, 1021, 219, 1094, 364]],
+      3584 => [13_573_210_112, [75, 672, 75, 1045, 224, 1120, 373]]
+    }
+    expected.each do |slots, (bytes, distribution)|
+      result = calculator.profile(slots)
+      assert_equal bytes, result.fetch('arena_bytes')
+      assert_equal distribution, result.fetch('l2_slots_by_layout')
+    end
+  end
+
+  def test_public_profile_api_rejects_invalid_capacity
+    data = JSON.parse(File.read(File.expand_path('../evidence/t0.3-memory/layout-inputs.json', __dir__)))
+    calculator = IQ3LayoutBytes::Calculator.new(data)
+    [-1, 0xffff_ffff, 3.5, '3400'].each do |slots|
+      error = assert_raises(ArgumentError) { calculator.profile(slots) }
+      assert_match(/l2_slots/, error.message)
     end
   end
 end

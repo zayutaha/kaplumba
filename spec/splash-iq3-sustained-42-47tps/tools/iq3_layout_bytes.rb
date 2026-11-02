@@ -3,9 +3,10 @@
 
 require 'json'
 
+module IQ3LayoutBytes
 DEFAULT_INPUT = File.expand_path('../evidence/t0.3-memory/layout-inputs.json', __dir__)
 
-class LayoutBytes
+class Calculator
   def initialize(data)
     @data = data
     @geometry = data.fetch('geometry')
@@ -19,9 +20,7 @@ class LayoutBytes
     current = @layouts.sum do |layout|
       layout.fetch('blocks') * arena_bytes(layout, @geometry.fetch('current_slots_per_block'))
     end
-    l1 = @layouts.sum do |layout|
-      layout.fetch('blocks') * arena_bytes(layout, 60)
-    end
+    l1 = l1_arena_bytes
     raise "current arena mismatch: computed #{current}, status #{@geometry.fetch('current_arena_bytes_from_status')}" unless
       current == @geometry.fetch('current_arena_bytes_from_status')
 
@@ -35,6 +34,16 @@ class LayoutBytes
     }
   end
 
+  # Exact per-layout arena sizing for an arbitrary global L2 capacity using
+  # the same provisional block-weighted distribution as report.
+  def profile(l2_slots)
+    unless l2_slots.is_a?(Integer) && l2_slots >= 0 && l2_slots < 0xffff_ffff
+      raise ArgumentError, 'l2_slots must be an integer in [0, UINT32_MAX)'
+    end
+
+    profile_report(l2_slots, l1_arena_bytes)
+  end
+
   private
 
   def validate!
@@ -46,6 +55,10 @@ class LayoutBytes
         raise "missing quant format #{id}" unless @formats.key?(id.to_s)
       end
     end
+  end
+
+  def l1_arena_bytes
+    @layouts.sum { |layout| layout.fetch('blocks') * arena_bytes(layout, 60) }
   end
 
   def align(bytes)
@@ -130,7 +143,10 @@ class LayoutBytes
     }
   end
 end
+end
 
-input = ARGV.fetch(0, DEFAULT_INPUT)
-data = JSON.parse(File.read(input))
-puts JSON.pretty_generate(LayoutBytes.new(data).report)
+if $PROGRAM_NAME == __FILE__
+  input = ARGV.fetch(0, IQ3LayoutBytes::DEFAULT_INPUT)
+  data = JSON.parse(File.read(input))
+  puts JSON.pretty_generate(IQ3LayoutBytes::Calculator.new(data).report)
+end
