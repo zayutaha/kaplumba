@@ -242,7 +242,7 @@ each task. A task is not done because the happy path passes.
 
 ## Stage A — intended 42 tok/s floor (runtime cache remains memory-gated)
 
-- [ ] **T1.1a — Implement pure global slot metadata pool.** Files:
+- [x] **T1.1a — Implement pure global slot metadata pool.** Files:
   new Splash `runtime/model/GlobalSlotPool.hpp` and focused
   `dev/tests/engine/global_slot_pool_test.cpp` (plus test-target registration if
   needed). Implement per-layout global slot IDs, per-block maps, L1 reservation
@@ -250,8 +250,11 @@ each task. A task is not done because the happy path passes.
   selection. This task must not allocate expert payloads, change `ExpertStore`
   behavior or activate L2 while T0.3b is negative. Test hit/claim/release,
   stale-generation rejection, leased/protected victim exclusion, LRU ordering,
-  reservation boundaries and exhaustion. Fail-first each guard. CPU-only; no
-  model/GPU. Commit.
+  reservation boundaries and exhaustion. Fail-first sabotage for LRU,
+  generation, lease and protection each produced a diagnostic failure; restored
+  suite passed. CPU-only; no model/GPU. Integrated Splash commit `25b5c92`.
+  `make test-global-slot-pool BUILD=/private/tmp/splash-integrated-shared-prefill-build`
+  passed; ASan/UBSan also passed in the isolated agent worktree.
 
 - [ ] **T1.1b — Integrate global slots into ExpertStore.** Files:
   Splash `runtime/model/ExpertStore.hpp/.cpp`, `SlotRecycler.hpp`,
@@ -488,7 +491,7 @@ each task. A task is not done because the happy path passes.
 | T0.7c | done | 57dd0fbe | tiered grouped-source replay; short screen exploratory |
 | T0.7d1 | done | 717dcfc7 | exact L2 whitelist + 48-block reservations; 17/63 |
 | T0.7d2 | pending | — | full context traces and physical-byte gate |
-| T1.1a | pending | — | pure global slot metadata state machine; no payload allocation |
+| T1.1a | done | 25b5c92 | CPU global slot metadata pool; fail-first + sanitizer pass |
 | T1.1b | pending | — | ExpertStore integration after memory gate |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |

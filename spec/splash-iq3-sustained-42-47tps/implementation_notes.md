@@ -521,3 +521,17 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - After merging the collector and the strict group-gate follow-up, the combined
   spec Ruby suite passed **107 runs/623 assertions**. The only output was the
   existing duplicate `SPEC_DIR` constant warning.
+
+## 2026-11-02 — T1.1a pure global slot metadata pool
+
+- Splash integrated commit `25b5c92` adds `GlobalSlotPool.hpp` and a CPU-only
+  state-machine test. Slot ownership, per-block L1 reservations, global LRU,
+  protected epochs, generation handles and explicit leases are metadata only;
+  no expert payload arena or `ExpertStore` behavior changed.
+- Integrated test command:
+  `make test-global-slot-pool BUILD=/private/tmp/splash-integrated-shared-prefill-build`
+  — PASS. The isolated agent also ran ASan/UBSan. Sabotaging LRU order,
+  generation validation, lease exclusion and protected-slot exclusion each
+  produced the expected test failure before restoration.
+- The component is groundwork for T1.1b, which remains gated by the negative
+  exact-memory result. No model/GPU.
