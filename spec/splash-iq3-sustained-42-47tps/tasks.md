@@ -161,7 +161,11 @@ each task. A task is not done because the happy path passes.
   small brute-force fixture, exact byte cap and alignment boundaries, layout
   isolation, malformed traces and zero-cap behavior; sabotage the objective
   and require a different/worse result. No model/GPU. Any short-trace outcome
-  remains exploratory and cannot reopen the memory gate. Commit.
+  remains exploratory and cannot reopen the memory gate. Tool and tests are
+  integrated as `6ba5c332` (source commit `0348d8bc`); 11 runs/60 assertions
+  pass with fail-first checks. The exact prefill-seeded paired-trace evidence
+  is still running, so T0.3g remains pending. Commit evidence before marking
+  done.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -609,7 +613,7 @@ each task. A task is not done because the happy path passes.
 | T0.3d | done | cdd2018 | shared/isolated stats and Metal arena parity |
 | T0.3e | done | d3127347 | exact layout sizes + proxy-demand profile sweep; focused suite passes |
 | T0.3f | done | bd144b98 | max arithmetic fit L2=1,869; 1.16 MB OS slack; projection only |
-| T0.3g | pending | — | exact per-layout allocation search under small-cache budget |
+| T0.3g | pending | 6ba5c332 | tool/tests integrated; exact paired-trace evidence still running |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |

@@ -730,6 +730,11 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   layouts and replay source bytes rather than treating every slot as 2.1 MB.
   This may improve the small-cache Pareto point; it cannot claim 42/47 or reopen
   the negative memory gate without real traces and measured footprint.
+- Tool and focused tests are integrated in Kaplumba commit `6ba5c332` (source
+  commit `0348d8bc`). The 11-run/60-assertion suite passes; fail-first checks
+  cover byte minimization, exclusive tiers, prefill cache seeding, L1 bounds and
+  comparator budget. The prefill-seeded paired-trace JSON is a follow-up; T0.3g
+  remains incomplete until it is committed and its output reviewed.
 
 ## 2026-11-02 — T1.6c1 scheduled SSD reader core
 
