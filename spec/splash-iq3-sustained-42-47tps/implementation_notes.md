@@ -937,24 +937,3 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S` through `server/server.py` and answered a
   real prompt (`2+2 is 4.`) with TTFT 10.5 s, 6.24 tok/s decode, 40/50 drafts
   accepted. Single model process, no other load.
-
-## 2026-11-02 — measured decode baseline and the byte budget
-
-- Live served run (one model process, 8K context, IQ3_S target + DFlash draft,
-  greedy, 96 outputs): **7.77 tok/s**, 12 decode cycles.
-- Expert reads: **518 MiB/token demand + 126 MiB/token prefetch**, effective
-  device rate **4.3–4.4 GB/s**; L1 3,319 slots / 6.78 GiB, hit rate **57.5%**.
-- A/B on the existing knob: `SPLASH_EXPERT_READ_AHEAD=off` → 7.10 tok/s vs
-  `baseline` → 7.77 tok/s, so hidden latency is ~9% and the rest is sustained
-  bytes. Wasted prefetch is 38% of prefetch bytes (5.08 GB of 13.4 GB).
-- These agree with the parent handover's complete-cycle reproduction (8.08
-  tok/s, 330 MB/output, 2.98 outputs/cycle at a 9.2 GiB cache).
-- Rate is `device_rate / bytes_per_output`. 42/47/50 need 114/102/96 MiB per
-  output, i.e. a 78/80/81% cut from 518 MiB. Levers ranked by bytes cut:
-  accepted outputs per cycle (2.98 now, width capped at
-  `ExecutionLimits::targetVerifyRows = 8` with a Metal ABI static_assert),
-  expert-arena size (memory-gated), prefetch retention, grouped extents.
-- `spec.md` now states this budget and the levers; the earlier 110.6 MiB/token
-  projection is marked as not holding on the real model.
-- No model/GPU change was made for this note; the served run used the T1.4e
-  binary (`28a7754`).

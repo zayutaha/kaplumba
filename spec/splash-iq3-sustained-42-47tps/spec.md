@@ -1,8 +1,8 @@
 # Splash IQ3_S: sustained 42 tok/s floor, 47 tok/s target
 
-Status: **draft 5 — measured baseline recorded (7.8 tok/s, 518 MiB/token of
-expert reads); the targets are a byte-budget problem, closed by cutting bytes
-per output token (outputs/cycle, cache size, prefetch retention, grouping).**
+Status: **draft 4 — post-review, source pre-audit and exact arena sizing; 42 is
+the intended floor, 47 is conditional, and current memory projections fail for
+both.**
 Not implementation-approved until the user signs off and the Stage 0
 device/memory gates pass.
 
@@ -84,33 +84,25 @@ The measured current best is 11.0–11.5 tok/s. The measured zero-host-gap
 compute envelope is 2.642 s for 128 outputs = **48.44 tok/s**. The gap to that
 envelope is host-step/read exposure, not missing GPU work.
 
-The user has directed us to **assume 4.8 GB/s** for planning and skip the
-standalone SSD sweep. This is an assumption, not a new measured result; the
-historical ~4.1 GB/s expert-extent measurement remains in the evidence. A
-128-output decode window at the 4.8 GB/s planning rate has these budgets:
+At a sustained 5 GB/s, a 128-output decode window has these budgets:
 
-| Target | Decode wall for 128 outputs | Demand budget at 4.8 GB/s |
+| Target | Decode wall for 128 outputs | Demand budget at 5 GB/s |
 |---|---:|---:|
-| 42.0 tok/s | 3.048 s | 14.63 GB |
-| 47.0 tok/s | 2.723 s | 13.07 GB |
+| 42.0 tok/s | 3.048 s | 15.24 GB |
+| 47.0 tok/s | 2.723 s | 13.62 GB |
 
 The **synthetic** two-tier retention replay on the complete 128-token paired
 trace (51 decode cycles, 2.1 MB/expert slot, request-1 decode) gives:
 
-| L1 slots/block | L2 slots | Cache GB | Synthetic bound | Read wall at 4.8 GB/s | Allowed overhead at 4.8 GB/s (42 / 47) | Status |
+| L1 slots/block | L2 slots | Cache GB | Synthetic bound | Read wall at 5 GB/s | Allowed overhead at 5 GB/s (42 / 47) | Status |
 |---:|---:|---:|---:|---:|---:|---|
-| 60 | 3,400 | 13.188 | 14.729 GB (61.5/54.75) | 3.069 s | fails / fails | 42 fails at assumed rate |
-| 60 | 3,500 | 13.398 | 14.154 GB (61.5/54.75) | 2.949 s | 3.4% / fails | 42 borderline |
-| 60 | 3,500 | 13.398 | 13.862 GB (80/70) | 2.888 s | 5.5% / fails | withdrawn for 47 |
-| 60 | 3,584 | 13.574 | 13.325 GB (61.5/54.75) | 2.776 s | 9.8% / fails | 42 speed fallback; 47 fails |
-| 60 | 3,584 | 13.574 | 12.944 GB (80/70) | 2.697 s | 13.0% / 1.0% | possible 47 only with real predictor and ≤0.97% overhead |
-| 60 | 3,584 | 13.574 | 12.821 GB (90/80) | 2.671 s | 14.1% / 2.0% | synthetic only |
-| 60 | 3,584 | 13.574 | 12.789 GB (oracle) | 2.664 s | 14.4% / 2.2% | bound only |
-
-Allowed overhead is `target wall / max(compute envelope, demand / 4.8) - 1`; a
-negative value means the demand misses that target before any additional
-overhead. Every cache profile in this table currently fails the exact memory
-projection, so these rows are throughput projections only.
+| 60 | 3,400 | 13.188 | 14.729 GB (61.5/54.75) | 2.946 s | 3.5% / fails | 42 fallback |
+| 60 | 3,500 | 13.398 | 14.154 GB (61.5/54.75) | 2.831 s | 7.7% / fails | **recommended 42** |
+| 60 | 3,500 | 13.398 | 13.862 GB (80/70) | 2.772 s | 10.0% / **fails (46.17)** | withdrawn for 47 |
+| 60 | 3,584 | 13.574 | 13.325 GB (61.5/54.75) | 2.665 s | 14.4% / 2.2% | **47 path A** |
+| 60 | 3,584 | 13.574 | 12.944 GB (80/70) | 2.589 s | 15.4% / 3.1% | **47 path B** |
+| 60 | 3,584 | 13.574 | 12.821 GB (90/80) | 2.564 s | 15.4% / 3.1% | synthetic only |
+| 60 | 3,584 | 13.574 | 12.789 GB (oracle) | 2.558 s | 15.4% / 3.1% | bound only |
 
 The **real T4 predictor is 61.5% cold-byte recall / 54.75% precision**; the
 replay above randomly samples actual next-cycle routes and invents false
@@ -118,90 +110,29 @@ positives. It is an optimistic retention bound, not a live predictor
 measurement. The real predictor replay (T0.6) must reproduce or beat the
 13.325 GB bound before any 47 claim. The 42 floor also uses the real replay.
 
-At the assumed 4.8 GB/s, 60/3,500 has room for only about 3.34% unhidden
-overhead, just below the 3.5% allowance; 60/3,584 has more speed margin but
-fails the current memory projection. The 60/3,400 profile misses 42 before
-overhead. A live native-status run, not this assumption, decides acceptance.
-
-The **42 profile rate ladder** remains a sensitivity for other measured rates:
+The **42 profile ladder** (the rates allow the stated 3.5% overhead; all require
+the measured rate at 2.1 MB):
 
 | Profile | Synthetic demand | Minimum rate for 42 at 3.5% | Projected max-context excess over OS cap | Use |
 |---|---:|---:|---:|---|
-| 60/3,500 | 14.154 GB | 4.81 GB/s | +1.437 GB (projection) | near 4.8 assumption; memory gate fails today |
-| 60/3,400 | 14.729 GB | 5.00 GB/s | +1.227 GB (projection) | misses 42 at 4.8; memory gate fails today |
-| 60/3,584 | 13.325 GB | 4.53 GB/s | +1.613 GB (projection) | 42 speed fallback at 4.8; memory gate fails today |
+| 60/3,500 | 14.154 GB | 4.81 GB/s | +1.437 GB (projection) | recommended, memory gate fails today |
+| 60/3,400 | 14.729 GB | 5.00 GB/s | +1.227 GB (projection) | lower-memory fallback, memory gate fails today |
+| 60/3,584 | 13.325 GB | 4.53 GB/s | +1.613 GB (projection) | low-rate fallback, memory gate fails today |
 
 The **47 profile** is 60/3,584 only:
 
-- **Path A:** real T4 demand ≤13.07 GB at the assumed 4.8 GB/s. Current T4
-  demand is 13.325 GB and misses 47 before overhead.
+- **Path A:** real T4 demand ≤13.62 GB and measured rate ≥**5.05 GB/s** at
+  2.1 MB, with ≤2.0% overhead.
 - **Path B:** a real predictor at ≥**80% recall / ≥70% precision** with demand
-  ≤12.81 GB at 4.8 GB/s to leave the full 2.0% overhead allowance. The current
-  synthetic 80/70 value is 12.944 GB; at 4.8 it leaves only about 0.97%
-  overhead room and is not a real predictor result.
-- **Path C:** grouped reads with **total physical bytes** ≤13.07 GB at 4.8 GB/s,
-  including amplification, padding and speculation. To leave the full 2.0%
-  overhead allowance, the group demand must be ≤12.81 GB.
+  ≤13.62 GB and measured rate ≥**4.90 GB/s**, with ≤2.0% overhead.
+- **Path C:** the grouped 4.2 MB path with **total physical bytes** ≤13.62 GB
+  at the measured group rate, including amplification, padding and speculation.
 
-The 3,500-slot routes to 47 are rejected: 13.862 GB at 4.8 GB/s is about
-44.3 tok/s before overhead. The former 5.0 GB/s projection (46.17 tok/s) is
-retained only as historical sensitivity.
+The 3,500-slot routes to 47 are rejected: 13.862 GB at 5.0 GB/s is 46.17 tok/s
+before overhead; reaching 47 would need ≥5.25 GB/s, outside this device target.
 
 All numbers are projections from one 128-token trace. They must be revalidated
 on the real predictor at ≥1,024-token generation and at 1k/4k/8k contexts.
-
-## Measured baseline and the byte budget to close (2026-11-02)
-
-A live IQ3_S run (8K context, served, one model process) measured the starting
-point this spec must beat:
-
-| Quantity | This run | Parent handover, 9.2 GiB reproduction |
-|---|---:|---:|
-| Decode rate | **7.8 tok/s** (`read-ahead=baseline`), 7.1 with it off | 8.08 tok/s |
-| Decode demand bytes/token | **518 MiB** | 330 MB/output |
-| Prefetch bytes/token | 126 MiB (62% useful) | 4.17 GB / 128 outputs |
-| Effective device rate | **4.3–4.4 GB/s** | 2.64 GB/s whole-device |
-| Expert cache | 3,319 slots / 6.78 GiB, hit rate **57.5%** | 9.2 GiB, 80.0% hit |
-
-The projection of 110.6 MiB/token above (14.154 GB / 128 outputs) does not hold
-on the real model: expert payload is 1.56 MB per read, the target has 24,576
-experts (~51 GB), and one output touches roughly 780 experts.
-
-**The gating quantity is expert-source bytes per output token.** Rate is
-`device_rate / bytes_per_output`; the engine already reaches ~94% of the bound
-its cache size implies, so the gap to 42/47/50 is closed by **reading fewer
-bytes per output**, not by shaving overhead. Required reduction at 4.8 GB/s:
-
-| Target | Allowed bytes/output | Reduction from 518 MiB |
-|---|---:|---:|
-| 42 tok/s | ≤114 MiB | 78% |
-| 47 tok/s | ≤102 MiB | 80% |
-| 50 tok/s | ≤96 MiB | 81% |
-
-The parent handover records the same arithmetic (330 MB/output needs an 84%
-reduction for 50 tok/s). Every candidate below is scored by how much it cuts
-bytes per output:
-
-1. **More outputs per cycle (highest leverage, no extra memory).** Reads are
-   per distinct expert per cycle, so accepted outputs per cycle divide the
-   cost. Measured 2.98 outputs/cycle; raising verified width (currently 8 rows,
-   `--verify-rows auto`) toward the cap cuts bytes/output roughly in proportion.
-2. **Larger expert cache.** 6.78 GiB holds 3,319 of 24,576 experts at 57.5%
-   hit. Each +1 GiB of arena is ~490 slots; the parent measured 80.0% hit at
-   9.2 GiB. Headroom must come from real, measured releases (target weights
-   11.4 GB, prefill 1.9 GB, decode 0.3 GB, reserves 0.8 GB against a 17.9 GB
-   budget), not from budget reserves.
-3. **Predictive prefetch with retention.** Prefetch cannot cut bytes for
-   experts used once, but a predicted expert that is already resident turns a
-   later demand read into a hit; measured `off` 7.10 vs `baseline` 7.77 tok/s
-   bounds the pure-latency share at ~9%.
-4. **Grouped extents.** Reading multiple experts per 4.2 MB extent raises the
-   sustained device rate (historical 4.1 GB/s at 2.1 MB vs 4.8–5.3 GB/s at
-   4 MB) without changing bytes.
-
-A 4× reduction is needed for 42 and 5.4× for 50; the combination of (1) and (2)
-plus (3)/(4) is the tracked path, and each increment must be shown on the real
-predictor at ≥1,024 outputs rather than the 128-token screen.
 
 ## Memory arithmetic and the engine budget
 
@@ -261,21 +192,35 @@ physical-allocation change, followed by a live max-context measurement.
 The L2 is inside the model process and is counted. A helper process or RAM disk
 is allowed only if its footprint is added to the model-attributable total.
 
-## Internal SSD planning assumption
+## Internal SSD gate
 
-Only the internal AP0512Z is in scope. The user has directed us to assume
-**4.8 GB/s** for planning and cancel the separate extent sweep. This is an
-assumption, not a measured expert-extent rate. The historical ~4.1 GB/s result
-at ~2.1 MB and 4.80–5.31 GB/s at 4 MB remain recorded, but do not override the
-user's current planning assumption. No external storage is allowed.
+Only the Mac's internal Apple AP0512Z SSD is in scope. The user reports a
+nominal 5 GB/s rate for this drive. Existing measurements are size-specific:
+about 4.1 GB/s for the model's roughly 2.1 MB expert extents, about 3.35 GB/s
+at 1 MiB, and 4.80–5.31 GB/s at 4 MiB. The 4 MiB result does not establish the
+rate at 2.1 MB. The exact expert-size rate under mixed GPU load remains a gate;
+do not substitute the nominal claim or a larger-extent result. No external SSD,
+volume, or helper storage is part of this spec.
 
-The 4.8 GB/s assumption is used for profile projections; it does not prove
-throughput. Final acceptance still uses native `/status` decode timing and the
-memory guard. At 4.8 GB/s, 60/3,500 has room for only about 3.34% unhidden
-overhead for 42, 60/3,400 misses 42 before overhead, and the T4 60/3,584
-projection misses 47 before overhead. The synthetic 80/70 60/3,584 projection
-could reach 47 only if real demand stays near 12.944 GB and measured overhead is
-≤0.97%; it is not established.
+Required before any model run:
+
+- 64 KiB, 256 KiB, 512 KiB, 1 MiB, 2 MiB, 4 MiB and 8 MiB random `pread`s with
+  `F_NOCACHE`, queue depths 8/16/32, at least 8 GiB per point.
+- A mixed-load point with the GPU busy, not just a standalone benchmark.
+- Internal device identity (`AP0512Z`), interface/link, filesystem, free space,
+  APFS status, and measurement conditions.
+- Median and spread; a single favorable reading is not a gate.
+
+Gate:
+
+- **42:** the chosen profile's measured rate must be ≥3,500 → 4.81, 3,400 → 5.00,
+  3,584 → 4.53 GB/s, with ≤3.5% measured overhead. The recommended 3,500 profile
+  needs ≥4.85 GB/s for margin.
+- **47:** 3,584 + real T4 at ≥5.05 GB/s, or 3,584 + real 80/70 at ≥4.90 GB/s,
+  with ≤2.0% measured overhead, or the group path with total physical bytes
+  ≤13.62 GB at the measured 4.2 MB rate. An AP0512Z result of 4.85 GB/s with
+  the 3,400 profile and T4 does not pass 42; the old gate is withdrawn.
+- If neither 42 nor 47 passes, the spec stops with the measured device curve.
 
 ## Restrictions and non-goals
 
@@ -412,10 +357,9 @@ The group read is a **source-read** optimization: the destination still needs
 the existing staging/GPU repack into projection planes. A 4.2 MB group fills
 two expert slots; if only one is used, the amplification is 2.0×. The gate is on
 **total physical group bytes**, including amplification, padding, speculation
-and retries: ≤14.63 GB for 42 and ≤13.07 GB for 47 at the assumed 4.8 GB/s,
-before added overhead. At 1.2× amplification the useful demand must be ≤12.19 GB
-for 42 and ≤10.89 GB for 47. To leave the full 2.0% overhead allowance for 47,
-physical group demand must be ≤12.81 GB. The current 60/3,584 synthetic demand is 13.3 GB, so the group cache must
+and retries: ≤15.24 GB for 42 at the measured group rate; ≤13.62 GB for 47. At
+1.2× amplification the useful demand must be ≤11.35 GB for 47 and ≤12.70 GB for
+42. The current 60/3,584 synthetic demand is 13.3 GB, so the group cache must
 reduce the useful demand by ≥15% for 47; otherwise the group path is rejected.
 The group is not on the critical path for 42.
 
@@ -472,10 +416,8 @@ steps. Commit each task separately with its `tasks.md` status. Update
 
 ## Acceptance criteria
 
-1. The 42 profile passes the 4.8 GB/s planning projection and the native
-   acceptance rate. At this assumption, 3,500 allows about 3.34% overhead;
-   3,400 misses 42 and 3,584 has speed headroom but fails the current memory
-   projection. The 42 floor is
+1. The 42 profile passes the measured device ladder: 3,500 ≥4.85 GB/s, or
+   3,400 ≥5.00, or 3,584 ≥4.53, with ≤3.5% measured overhead. The 42 floor is
    demonstrated in all eight C cells and both B burns.
 2. 42: median of three ≥42.0 in every cell, every run ≥41.5, no rolling window
    below 90% of the run median, 4,096-token burns included.
@@ -499,14 +441,12 @@ steps. Commit each task separately with its `tasks.md` status. Update
 
 ## Go/no-go gates
 
-- **G0a (42 planning rate):** use the user-directed 4.8 GB/s assumption; the
-  standalone extent sweep is waived. The live 42 acceptance run must still pass.
-  A grouped profile's no-extra-overhead demand limit is 14.63 GB.
-- **G0b (47 planning rate):** at 4.8 GB/s the current T4 projection misses 47.
-  A real 80/70 predictor must keep demand near 12.944 GB and measured overhead
-  ≤0.97%; alternatively grouped physical demand must be ≤13.07 GB before added
-  overhead (≤12.81 GB to allow the full 2.0% budget). Otherwise 47 is
-  rate/predictor-blocked.
+- **G0a (42 device):** the chosen profile's 2.1 MB rate meets the ladder:
+  3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s, with ≤3.5% measured overhead. Fail
+  → the group path must meet total physical bytes ≤15.24 GB; if not, 42 stops.
+- **G0b (47 device):** 3,584 + real T4 ≥5.05 GB/s, or 3,584 + real 80/70
+  ≥4.90 GB/s, with ≤2.0% measured overhead; or group physical bytes ≤13.62 GB.
+  Fail → 47 is device/predictor-blocked and is reported, not faked.
 - **G1 (42 memory):** exact target arena and all fixed/staging allocations are
   accounted; a live max-context run stays within 17.5 GiB `phys_footprint`,
   zero swap, and the proposed 18.75 GB decode plan. Count only measured physical
@@ -517,7 +457,7 @@ steps. Commit each task separately with its `tasks.md` status. Update
   budget reserves as reclaim. Do not use 3,500 as a 47 substitute (it is 46.17
   at 5 GB/s).
 - **G3 (real demand):** the real T4/80/70 replay, not the synthetic bound, gives
-  ≤14.63 GB for 42 and ≤13.07 GB for 47 at ≥1,024 outputs and
+  ≤15.24 GB for the chosen 42 profile and ≤13.62 GB for 47 at ≥1,024 outputs and
   1k/4k/8k contexts.
 - **G4 (overhead):** measured overhead ≤3.5% for 42 and ≤2.0% for 47 against
   `max(compute, physical bytes / rate)`.
@@ -530,9 +470,9 @@ device.
 
 ## Confirmed scope and implementation constraints
 
-1. **Confirmed by user:** use only the internal AP0512Z and assume 4.8 GB/s for
-   planning. The separate extent benchmark is waived; live acceptance still
-   determines whether the target is reached.
+1. **Confirmed by user:** use only the internal AP0512Z. The user's 5 GB/s
+   figure is nominal; performance gates use measured rates at the actual extent
+   size and mixed-load condition.
 2. A byte-exact stored repack is allowed only as a conditional read-rate
    fallback and only if measured free space on the internal SSD can hold the
    roughly 55 GB sidecar, build workspace, and original model. The last recorded
@@ -555,5 +495,6 @@ device.
 ## Open questions
 
 None. The user has directed implementation to continue using only the internal
-AP0512Z with a 4.8 GB/s planning assumption, and authorized parallel work. This
-does not waive memory, correctness or sustained-throughput acceptance.
+AP0512Z and authorized parallel work. This does not waive the device, memory,
+correctness or sustained-throughput gates. The 2.1 MB mixed-load rate still
+must be measured before any 42/47 claim.
