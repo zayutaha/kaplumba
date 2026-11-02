@@ -547,6 +547,19 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   dropped leases and under-sized pools. Integrated focused and ASan/UBSan tests
   pass. No payload allocation/runtime integration; no model/GPU.
 
+## 2026-11-02 — T1.9c acceptance-matrix receipt auditor
+
+- Kaplumba commit `c0af616c` adds `tools/iq3_acceptance_matrix.rb`. It checks
+  all 24 C-cell run receipts, recomputes native rolling windows from captured
+  snapshots, and applies the 42 per-run/cell gates plus conditional 47
+  per-run/primary/aggregate gates. It also requires exactness, one process,
+  footprint, swap, measured device, memory-plan and predictor/group receipts.
+- Focused suite: 21 runs/101 assertions. Fail-first checks covered exactness,
+  footprint, swap, process count, run/window/cell gates, device rate, predictor
+  demand, group bytes and 47 aggregates. The full spec suite did not produce a
+  verifiable result and remains unclaimed. Synthetic fixtures are reducer tests,
+  not performance evidence. No model/GPU.
+
 ## 2026-11-02 — T1.4c phase-aware MemoryPlan validation
 
 - Splash integrated commit `a5ff59c` adds pure phase validation for the startup
