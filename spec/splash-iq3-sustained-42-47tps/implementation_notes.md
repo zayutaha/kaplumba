@@ -261,3 +261,34 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - T0.4 proves configurable bounds and file streaming, not that an actual
   1,024-output, max-context capture fits. T0.5 must set explicit limits and
   validate every live trace's completeness markers and reconciliation.
+
+## 2026-11-02 — T0.3b exact sizing and memory gate
+
+- Added `tools/iq3_layout_bytes.rb` and its JSON inputs from Splash source
+  commit `a26a4184a91ebd3d992ebe801f81039880fc3086`. The calculator reproduces
+  the observed current arena exactly (8,669,642,752 B); exact provisional
+  arenas are 13,187,235,840 / 13,396,606,976 / 13,573,210,112 B for L2 3,400 /
+  3,500 / 3,584. L2 slots are apportioned across the seven layouts by block
+  count with largest remainder; this is a sizing assumption, not a
+  trace-optimized distribution.
+- With the measured 17,287,516,552 B baseline, replacing only the current arena
+  and assuming all 1,988,165,632 B prefill scratch is released gives
+  19,816,944,008 / 20,026,315,144 / 20,202,918,280 B. Adding the unverified
+  200,000,000 B max-context KV/state estimate gives OS-cap excesses of
+  1,226,462,088 / 1,435,833,224 / 1,612,436,360 B. The projected footprints
+  also exceed the live guard. Full calculations and the negative memory-gate
+  result are in `evidence/t0.3-memory/layout-report.md` and `layout-report.json`.
+- Physical-savings audit: pipeline/runtime reserves are accounting bounds,
+  state staging and ExpertStore staging are live, and prefill scratch lacks a
+  release/restore path for repeated prompts. Even the full ExpertStore staging
+  allocation (880,803,840 B) is smaller than the smallest projected max-context
+  gap and is required on misses. No safe current saving closes the gap.
+- Tests: `ruby -c spec/splash-iq3-sustained-42-47tps/tools/iq3_layout_bytes.rb`
+  and `ruby spec/splash-iq3-sustained-42-47tps/test/iq3_layout_bytes_test.rb`
+  passed (3 runs, 24 assertions). Fail-first changed the 3,400-profile expected
+  arena by +1 byte; the test reported expected `13187235841`, actual
+  `13187235840`; restored and reran successfully. No model/GPU.
+- Decision: T0.3b is complete as a negative gate. Memory-dependent cache work
+  stays blocked until a smaller profile passes replay or an actual owned
+  allocation change is demonstrated. The throughput profile estimates remain
+  hypotheses only. T0.3b evidence/docs commit recorded in `tasks.md`.

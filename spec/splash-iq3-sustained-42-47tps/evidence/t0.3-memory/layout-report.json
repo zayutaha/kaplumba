@@ -1,0 +1,179 @@
+{
+  "source_commit": "a26a4184a91ebd3d992ebe801f81039880fc3086",
+  "layout_rule": "L2 slots apportioned by block count with largest remainder; L1 and L2 share one aligned arena per layout; provisional distribution, not trace-optimized",
+  "current_arena_bytes": 8669642752,
+  "l1_arena_bytes_at_60_per_block": 6047514624,
+  "layouts": [
+    {
+      "formats": [
+        1,
+        1,
+        2
+      ],
+      "blocks": 1,
+      "status_arena_bytes_per_block_at_86": 228982784,
+      "arena_bytes_per_block_at_60": 159760384
+    },
+    {
+      "formats": [
+        7,
+        7,
+        2
+      ],
+      "blocks": 9,
+      "status_arena_bytes_per_block_at_86": 222396416,
+      "arena_bytes_per_block_at_60": 155140096
+    },
+    {
+      "formats": [
+        7,
+        7,
+        43
+      ],
+      "blocks": 1,
+      "status_arena_bytes_per_block_at_86": 182763520,
+      "arena_bytes_per_block_at_60": 127500288
+    },
+    {
+      "formats": [
+        9,
+        9,
+        2
+      ],
+      "blocks": 14,
+      "status_arena_bytes_per_block_at_86": 187170816,
+      "arena_bytes_per_block_at_60": 130564096
+    },
+    {
+      "formats": [
+        9,
+        9,
+        43
+      ],
+      "blocks": 3,
+      "status_arena_bytes_per_block_at_86": 147537920,
+      "arena_bytes_per_block_at_60": 102924288
+    },
+    {
+      "formats": [
+        12,
+        12,
+        2
+      ],
+      "blocks": 15,
+      "status_arena_bytes_per_block_at_86": 169574400,
+      "arena_bytes_per_block_at_60": 118276096
+    },
+    {
+      "formats": [
+        12,
+        12,
+        43
+      ],
+      "blocks": 5,
+      "status_arena_bytes_per_block_at_86": 129941504,
+      "arena_bytes_per_block_at_60": 90636288
+    }
+  ],
+  "profiles": [
+    {
+      "l1_slots_per_block": 60,
+      "l2_slots": 3400,
+      "l2_slots_by_layout": [
+        71,
+        638,
+        71,
+        992,
+        212,
+        1062,
+        354
+      ],
+      "total_slots_by_layout": [
+        131,
+        1178,
+        131,
+        1832,
+        392,
+        1962,
+        654
+      ],
+      "arena_bytes": 13187235840,
+      "arena_gb": 13.18723584,
+      "l1_arena_bytes": 6047514624,
+      "equal_2_1mb_proxy_bytes": 13188000000,
+      "difference_vs_proxy_bytes": -764160,
+      "projected_phys_footprint_after_prefill_release_bytes": 19816944008,
+      "projected_phys_footprint_after_prefill_release_gb": 19.816944008,
+      "projected_phys_footprint_at_max_context_bytes": 20016944008,
+      "projected_phys_footprint_at_max_context_gb": 20.016944008,
+      "excess_over_os_cap_at_max_context_bytes": 1226462088,
+      "excess_over_decode_plan_cap_after_prefill_release_bytes": 1066944008
+    },
+    {
+      "l1_slots_per_block": 60,
+      "l2_slots": 3500,
+      "l2_slots_by_layout": [
+        73,
+        656,
+        73,
+        1021,
+        219,
+        1094,
+        364
+      ],
+      "total_slots_by_layout": [
+        133,
+        1196,
+        133,
+        1861,
+        399,
+        1994,
+        664
+      ],
+      "arena_bytes": 13396606976,
+      "arena_gb": 13.396606976,
+      "l1_arena_bytes": 6047514624,
+      "equal_2_1mb_proxy_bytes": 13398000000,
+      "difference_vs_proxy_bytes": -1393024,
+      "projected_phys_footprint_after_prefill_release_bytes": 20026315144,
+      "projected_phys_footprint_after_prefill_release_gb": 20.026315144,
+      "projected_phys_footprint_at_max_context_bytes": 20226315144,
+      "projected_phys_footprint_at_max_context_gb": 20.226315144,
+      "excess_over_os_cap_at_max_context_bytes": 1435833224,
+      "excess_over_decode_plan_cap_after_prefill_release_bytes": 1276315144
+    },
+    {
+      "l1_slots_per_block": 60,
+      "l2_slots": 3584,
+      "l2_slots_by_layout": [
+        75,
+        672,
+        75,
+        1045,
+        224,
+        1120,
+        373
+      ],
+      "total_slots_by_layout": [
+        135,
+        1212,
+        135,
+        1885,
+        404,
+        2020,
+        673
+      ],
+      "arena_bytes": 13573210112,
+      "arena_gb": 13.573210112,
+      "l1_arena_bytes": 6047514624,
+      "equal_2_1mb_proxy_bytes": 13574400000,
+      "difference_vs_proxy_bytes": -1189888,
+      "projected_phys_footprint_after_prefill_release_bytes": 20202918280,
+      "projected_phys_footprint_after_prefill_release_gb": 20.20291828,
+      "projected_phys_footprint_at_max_context_bytes": 20402918280,
+      "projected_phys_footprint_at_max_context_gb": 20.40291828,
+      "excess_over_os_cap_at_max_context_bytes": 1612436360,
+      "excess_over_decode_plan_cap_after_prefill_release_bytes": 1452918280
+    }
+  ]
+}

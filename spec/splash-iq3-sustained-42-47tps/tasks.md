@@ -61,18 +61,21 @@ each task. A task is not done because the happy path passes.
   check reproduces the deltas/projections; `git diff --check`. No model or
   project tests. Commit.
 
-- [ ] **T0.3b — Exact sizing and physical-savings inventory.** Files:
-  Splash `ExpertStore.cpp`/layout geometry and `evidence/t0.3-memory/`. Compute
-  exact per-layout `minimumBytesOf`/`arenaBytes` for 60/3,400, 60/3,500 and
-  60/3,584; reconcile arena, staging, target weights, prefill, KV/state and the
-  17.996 GB startup / 18.75 GB proposed decode / 18.790 GB OS / 19.327 GB guard
-  limits. Identify actual owned allocations that could safely be released or
-  reused to close the projected 1.0–1.6 GB gap; budget reserves do not count.
-  Test: independent byte arithmetic matches source geometry and status
-  accounting; every proposed saving has an owner/lifetime and verification
-  method. If no credible savings/profile fit exists, record that negative
-  result and stop memory-dependent implementation pending a revised cache
-  profile. Commit. Live footprint proof remains in T1.4/T1.5.
+- [x] **T0.3b — Exact sizing and physical-savings inventory (negative gate).**
+  Files: `tools/iq3_layout_bytes.rb`, `test/iq3_layout_bytes_test.rb`,
+  `evidence/t0.3-memory/layout-inputs.json`, `layout-report.json`,
+  `layout-report.md`, `spec.md`, `plan.md`. Exact source-geometry sizing
+  reproduces the observed current arena and calculates the 60/3,400, 60/3,500
+  and 60/3,584 profiles with a provisional block-weighted L2 distribution.
+  The projected max-context footprint exceeds the OS cap by 1.226/1.436/1.612
+  GB. Inventory found no safe owned allocation that closes the gap: reserves
+  are accounting only; state and expert staging are live; prefill release and
+  restore is not implemented. Result: no profile is memory-approved; Stage A
+  cache work is blocked pending a smaller replayed profile or a verified
+  physical-allocation change. Test: `ruby -c` and the focused suite pass (3 runs,
+  24 assertions); fail-first increased the 3,400 arena expectation by one byte
+  and failed with expected 13,187,235,841 / actual 13,187,235,840; restored and
+  passed. No model/GPU. Evidence commit recorded below.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -117,7 +120,7 @@ each task. A task is not done because the happy path passes.
   synthetic graph with known optimum; one-used-of-two shows 2.0×; sabotage the
   layout boundary and assert rejection. Commit.
 
-## Stage A — intended 42 tok/s floor (conditional on T0.3b)
+## Stage A — intended 42 tok/s floor (blocked by failed T0.3b memory gate)
 
 - [ ] **T1.1 — Global slot pool, no-copy L2 hit, staging/repack miss.** Files:
   Splash `runtime/model/ExpertStore.hpp/.cpp`, `SlotRecycler.hpp`,
@@ -267,7 +270,7 @@ each task. A task is not done because the happy path passes.
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
-| T0.3b | pending | — | exact per-layout sizing and physical-savings inventory |
+| T0.3b | done | pending | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.4 | done | 5564343 | shared 4 GiB max; defaults unchanged; stress and fail-first pass |
 | T0.5 | pending | — | context traces + 4,096 burns |
 | T0.6 | pending | — | real T4/80/70 replay |

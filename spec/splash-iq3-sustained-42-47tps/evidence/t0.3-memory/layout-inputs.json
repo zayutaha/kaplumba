@@ -1,0 +1,45 @@
+{
+  "source_repo": "/private/tmp/splash-s2-integrated",
+  "source_commit": "a26a4184a91ebd3d992ebe801f81039880fc3086",
+  "source_files": {
+    "expert_layout_formula": "runtime/model/ExpertStore.cpp:270-302",
+    "quant_format_table": "runtime/metal/abi/QuantFormat.h:80-124,149-195",
+    "weight_alignment": "runtime/model/WeightLayout.hpp:18-24",
+    "observed_pools": "spec/splash-iq3-expert-prefetch-50tps/evidence/t73af2-prefetch-admission-20261102/enabled-a2-status-after.json"
+  },
+  "geometry": {
+    "hidden_size": 2560,
+    "expert_intermediate_size": 640,
+    "experts_per_block": 512,
+    "current_slots_per_block": 86,
+    "weight_alignment_bytes": 16384,
+    "current_arena_bytes_from_status": 8669642752,
+    "proxy_bytes_per_slot": 2100000
+  },
+  "memory_projection": {
+    "baseline_phys_footprint_bytes": 17287516552,
+    "baseline_arena_bytes": 8669642752,
+    "prefill_scratch_bytes": 1988165632,
+    "max_context_growth_estimate_bytes": 200000000,
+    "os_cap_bytes": 18790481920,
+    "decode_plan_cap_bytes": 18750000000
+  },
+  "quant_formats": {
+    "1": {"name":"iq4xs","block_elements":256,"block_bytes":136,"plane0_bytes":16,"plane1_bytes":0,"meta_bytes":8,"meta_groups":8},
+    "2": {"name":"iq4nl","block_elements":32,"block_bytes":18,"plane0_bytes":16,"plane1_bytes":0,"meta_bytes":2,"meta_groups":1},
+    "7": {"name":"iq3s","block_elements":256,"block_bytes":110,"plane0_bytes":16,"plane1_bytes":0,"meta_bytes":2,"meta_groups":8},
+    "9": {"name":"iq3xxs","block_elements":256,"block_bytes":98,"plane0_bytes":8,"plane1_bytes":4,"meta_bytes":2,"meta_groups":8},
+    "12": {"name":"iq2s","block_elements":256,"block_bytes":82,"plane0_bytes":8,"plane1_bytes":2,"meta_bytes":2,"meta_groups":8},
+    "43": {"name":"q20","block_elements":64,"block_bytes":18,"plane0_bytes":8,"plane1_bytes":0,"meta_bytes":2,"meta_groups":2}
+  },
+  "layouts": [
+    {"formats":[1,1,2],"blocks":1,"status_arena_bytes_per_block":228982784},
+    {"formats":[7,7,2],"blocks":9,"status_arena_bytes_per_block":222396416},
+    {"formats":[7,7,43],"blocks":1,"status_arena_bytes_per_block":182763520},
+    {"formats":[9,9,2],"blocks":14,"status_arena_bytes_per_block":187170816},
+    {"formats":[9,9,43],"blocks":3,"status_arena_bytes_per_block":147537920},
+    {"formats":[12,12,2],"blocks":15,"status_arena_bytes_per_block":169574400},
+    {"formats":[12,12,43],"blocks":5,"status_arena_bytes_per_block":129941504}
+  ],
+  "l2_profiles": [3400,3500,3584]
+}

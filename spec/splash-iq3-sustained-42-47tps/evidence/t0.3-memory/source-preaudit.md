@@ -99,3 +99,14 @@ memory feasibility for 42 or 47 at the proposed 3,400–3,584 L2 capacities; the
 profiles are likely over the OS cap unless approximately 1.0–1.6 GB of real
 savings are found beyond the assumed prefill release. No memory claim is
 accepted from this projection alone.
+
+## T0.3b follow-up — exact arena and savings result
+
+The source-geometry calculation and physical-savings inventory are complete in
+[`layout-report.md`](layout-report.md). The calculator reproduces the current
+arena and reports exact provisional 60/3,400, 60/3,500 and 60/3,584 arenas.
+No currently identified safe allocation release closes the projected gap, so
+the T0.3b memory gate is **negative**. Live max-context `phys_footprint` has not
+been measured: no cache profile is approved to load, and the external SSD is
+still absent. A smaller cache profile or a verified physical-allocation change
+must be replayed before memory-dependent runtime work proceeds.

@@ -54,8 +54,8 @@ that design.
 
 Use **one global slot arena per layout** with a global slot pool:
 
-- `slotsTotal(layout) = 2,880 L1 target slots + 3,584 L2 slots` (logical; the
-  exact per-layout bytes come from `minimumBytesOf`/`arenaBytes`).
+- `slotsTotal(layout) = 2,880 L1 target slots + 3,584 L2 slots` (logical; exact
+  provisional per-layout bytes and counts are in the T0.3b sizing report).
 - Each block has a `SlotMap` of up to 60 entries; an entry is a global slot
   index, not a private buffer.
 - The MoE kernel reads the global arena through the block's `SlotMap`. The
@@ -84,8 +84,10 @@ into the destination projection planes (`ExpertStore.cpp:2299–2321`,
 `MoE.cpp:434–439`). That staging/repack remains on an SSD miss; an L2 hit
 avoids it. The global arena is **per layout**, not one 13.574 GB allocation;
 each per-layout buffer must stay below the 14.302 GB single-buffer limit. The
-2.1 MB slot is a source-extent proxy; the exact per-layout plane bytes and
-alignments must be measured before the profile is fixed.
+2.1 MB slot is a source-extent proxy. The source-geometry calculator now gives
+exact aligned arena bytes for the provisional block-weighted distribution; the
+runtime's final per-layout slot distribution must still match or update that
+report before a cache profile is fixed.
 
 ### 2.2 Predictor and protected set
 
@@ -117,22 +119,23 @@ alignments must be measured before the profile is fixed.
   Do not count the scratch as reclaimed until the full lifecycle is implemented
   and measured.
 - The 9,200 MiB baseline measured 17,287,516,552 B `phys_footprint`, an
-  8,669,642,752 B expert arena and 880,803,840 B expert staging buffer. Replacing
-  that arena with the 2.1 MB/slot proxy and assuming the full prefill scratch is
-  released projects 19.818/20.028/20.204 GB for the 3,400/3,500/3,584 profiles,
-  before max-context KV/state growth. These already exceed the OS cap. Exact
-  per-layout bytes and max-context footprint must replace this proxy.
+  8,669,642,752 B expert arena and 880,803,840 B expert staging buffer. The
+  source-geometry calculator reproduces the current arena and gives exact
+  provisional target allocations of 13,187,235,840 / 13,396,606,976 /
+  13,573,210,112 B for 3,400/3,500/3,584 L2 slots. After assuming full prefill
+  release, projections are 19.817/20.026/20.203 GB, already above both proposed
+  decode and OS caps. With estimated max-context growth they reach
+  20.017/20.226/20.403 GB. Full data is in `evidence/t0.3-memory/layout-report.md`.
 - The old 0.55/0.75/0.95 GB reclaim targets are withdrawn. Pipeline/runtime
   reserves are budget bounds, not buffers; state staging is physically
   allocated and used by file-backed state writes. `MemoryAudit` verifies these
   distinctions. Any savings must identify actual owned allocations and be
   demonstrated in `phys_footprint`; do not infer freeable bytes from reserves.
-- T0.3a source audit is recorded at
-  `evidence/t0.3-memory/source-preaudit.md`. T0.3b must find a credible path to
-  enough actual savings or a smaller/revised cache profile before
-  memory-dependent Stage A work begins. T1.4/T1.5 then prove the physical peak
-  live. If the path cannot close the gap, revise the cache/replay plan or mark
-  the speed target memory-blocked. Keep the live 18 GiB guard on.
+- T0.3a source audit and T0.3b exact sizing are recorded under
+  `evidence/t0.3-memory/`. No safe physical savings currently close the
+  1.2–1.6 GB max-context gap. Stage A cache work is blocked until a smaller
+  cache profile or verified allocation change passes a revised replay. Keep
+  the live 18 GiB guard on.
 
 ### 2.4 Host/SSD overlap and causality
 
@@ -205,27 +208,26 @@ Only if the measured 2.1 MB rate fails the 42/47 ladder:
 
 ## 4. Memory plan
 
-| Item | Measured current 9,200 MiB | 60/3,400 proxy | 60/3,500 proxy | 60/3,584 proxy | Notes |
+| Item | Measured current 9,200 MiB | 60/3,400 exact | 60/3,500 exact | 60/3,584 exact | Notes |
 |---|---:|---:|---:|---:|---|
-| Expert arena | 8.670 GB | 13.188 GB | 13.398 GB | 13.574 GB | measured current arena; target uses 2.1 MB/slot proxy |
-| Arena delta | — | +4.518 GB | +4.728 GB | +4.904 GB | replace arena only; fixed/staging remains |
+| Expert arena | 8.670 GB | 13.187 GB | 13.397 GB | 13.573 GB | exact source geometry, provisional L2 distribution |
+| Arena delta | — | +4.518 GB | +4.727 GB | +4.904 GB | replace arena only; fixed/staging remains |
 | Expert staging | 0.881 GB | 0.881 GB | 0.881 GB | 0.881 GB | same measured staging assumed; do not double-count in `target_weights_bytes` |
 | Prefill scratch | 1.988 GB | assumed freed | assumed freed | assumed freed | release/restore not implemented |
-| Footprint after assumed release | 17.288 GB | 19.818 GB | 20.028 GB | 20.204 GB | matched measured process baseline + arena delta − prefill |
-| Estimated +0.2 GB max-context KV/state | — | 20.018 GB | 20.228 GB | 20.404 GB | estimate only; measure live |
-| Excess over 17.5 GiB OS cap | — | +1.227 GB | +1.437 GB | +1.613 GB | at max context estimate; profiles currently fail projection |
+| Footprint after assumed release | 17.288 GB | 19.817 GB | 20.026 GB | 20.203 GB | matched measured process baseline + arena delta − prefill |
+| Estimated +0.2 GB max-context KV/state | — | 20.017 GB | 20.226 GB | 20.403 GB | estimate only; measure live |
+| Excess over 17.5 GiB OS cap | — | +1.226 GB | +1.436 GB | +1.612 GB | at max context estimate; profiles currently fail projection |
 
-The 0.2 GB max-context term is unverified. Target arena bytes are logical
-proxies and exact `minimumBytesOf`/`arenaBytes` layout totals are pending. The
-projection replaces the measured current arena with the target proxy and does
-not add ExpertStore staging or `target_weights_bytes` again. The old reclaim
-sum is invalid: 0.268 GB pipeline + 0.537 GB runtime overhead are accounting
-reserves, and the 0.119 GB state staging is live storage. No profile is memory
-approved. The **recommended 42 cache profile remains 3,500 only as a throughput
-hypothesis**; all cache profiles require measured physical savings or a revised
-capacity/replay. 3,400 and 3,584 are not proven memory fallbacks. The 47 profile
-remains 3,584 only; 3,500 + 80/70 is 13.862 GB = 46.17 tok/s at 5 GB/s and is
-not a 47 substitute.
+The 0.2 GB max-context term is unverified. Exact byte totals and provisional
+per-layout slot distributions are in `evidence/t0.3-memory/layout-report.json`.
+The projection does not add ExpertStore staging or `target_weights_bytes`
+again. The old reclaim sum is invalid: 0.268 GB pipeline + 0.537 GB runtime
+overhead are accounting reserves, and the 0.119 GB state staging is live
+storage. No profile is memory-approved. The **recommended 42 profile remains
+3,500 only as a throughput hypothesis**; all cache profiles need a smaller
+replayed capacity or verified physical savings. 3,400 and 3,584 are not proven
+memory fallbacks. The 47 profile remains 3,584 only; 3,500 + 80/70 is 13.862
+GB = 46.17 tok/s at 5 GB/s and is not a 47 substitute.
 
 ## 5. Measurement and trace plan
 
@@ -325,11 +327,12 @@ Kaplumba spec/evidence:
   absent, stop and report; no 42/47 claim is possible.
 - T0.3a source/accounting pre-audit (completed): distinguish physical buffers
   from budget reserves and document matched-profile baseline/delta arithmetic.
-- T0.3b exact sizing and physical-savings inventory: compute layout-aware
-  arena bytes and identify a credible path to release/reuse enough actual
-  allocations. Current proxy fails all three profile gates; do not begin
-  memory-dependent runtime work without a credible closure plan. Live proof is
-  in T1.4/T1.5 after the lifecycle exists.
+- T0.3b exact sizing and physical-savings inventory (completed, negative
+  gate): exact source-geometry sizing shows the profiles exceed the projected
+  OS cap by 1.2–1.6 GB at max context. The inspected reserves are not buffers;
+  the staging buffers are live; and prefill release/restore is not implemented.
+  No credible closure path was identified. Stage A memory work remains blocked
+  until the cache profile or allocation plan changes and is replayed.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
 - T0.5 capture context traces and burns with explicit per-trace limits and real
@@ -338,7 +341,7 @@ Kaplumba spec/evidence:
   LRU/ARC sensitivity; per-window demand.
 - T0.7 co-occurrence clustering and group physical-byte replay.
 
-**Stage A — intended 42 floor (blocked until the T0.3b memory gate passes).**
+**Stage A — intended 42 floor (blocked by the failed T0.3b memory gate).**
 
 - T1.1 global per-layout slot pool, no-copy L2 hit, staging/repack on SSD miss,
   lease-aware eviction; CPU tests.
@@ -379,9 +382,11 @@ Kaplumba spec/evidence:
 - T3.1 chat/WebUI integration, exact commands, raw evidence.
 - T3.2 final acceptance report with all gates, negative results and retractions.
 
-Dependencies: T0.2 and a credible T0.3b closure plan gate Stage A/B; T1.1 gates
-T1.2–T1.11; Stage B must not block Stage A. The 42 path uses the real T4
-predictor and the **60/3,500** profile (3,400/3,584 are rate/memory fallbacks).
+Dependencies: T0.2 and a credible revised memory closure plan gate Stage A/B;
+T1.1 gates T1.2–T1.11; Stage B must not block Stage A. If memory feasibility is
+re-established, the throughput hypothesis for 42 is the real T4 predictor and
+the **60/3,500** profile. The 3,400 and 3,584 profiles are alternatives only
+after separate memory proof; none is currently an approved fallback.
 The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 ≥4.90 GB/s. The 3,500 + predictor route is not a 47 path (46.17 tok/s at 5 GB/s).
 
@@ -418,11 +423,10 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
    positives. It is an optimistic bound. Replay the real predictor records;
    cap the protected fraction, rank by confidence, and disable protection if it
    regresses.
-4. **Memory at 8k context.** The source-audit proxy projects 19.818–20.204 GB
-   after assumed prefill release, already over the 17.5 GiB cap by 1.027–1.413
-   GB before max-context growth. The old reserve sum was not physical reclaim.
-   Find and measure actual savings or redesign/replay a smaller cache; until
-   then both speed floors are memory-blocked.
+4. **Memory at 8k context.** The exact arena projection is 20.017–20.403 GB at
+   max context, over the 17.5 GiB cap by 1.226–1.612 GB. The old reserve sum
+   was not physical reclaim. Find and measure actual savings or redesign/replay
+   a smaller cache; until then both speed floors are memory-blocked.
 5. **Engine phase budget and scratch lifetime.** The startup hard budget is
    17.996 GB; the 10,500 MiB refusal is recorded. The 1.988 GB prefill scratch
    has no release/restore API and must be reinitialized for later prompts. Any

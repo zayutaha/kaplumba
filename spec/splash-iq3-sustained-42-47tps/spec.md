@@ -1,7 +1,8 @@
 # Splash IQ3_S: sustained 42 tok/s floor, 47 tok/s target
 
-Status: **draft 3 — post-review and source pre-audit; 42 is the intended floor,
-47 is the conditional target, and current memory projections fail for both.**
+Status: **draft 4 — post-review, source pre-audit and exact arena sizing; 42 is
+the intended floor, 47 is conditional, and current memory projections fail for
+both.**
 Not implementation-approved until the user signs off and the Stage 0
 device/memory gates pass.
 
@@ -152,17 +153,24 @@ staging a second time to the process total. The 10,500 MiB startup refusal is
 primary evidence that the current startup plan is tight, not a substitute for
 measuring the proposed cache profiles.
 
-The table uses the logical 2.1 MB/slot proxy. It replaces only the measured
-current arena with the target arena estimate, assumes the entire shared prefill
-allocation can be released, and leaves the other measured allocations—including
-expert staging—unchanged. It is a first-order estimate, not an exact layout
-allocation or a live max-context measurement.
+The exact layout calculator reproduces the current 8,669,642,752 B arena and
+estimates each target arena using the source plane geometry and 16 KiB
+alignment. It provisionally apportions L2 slots by block count with largest
+remainder; this distribution is not optimized from route frequency. Detailed
+inputs, per-layout allocation and a reproducible report are in
+[`evidence/t0.3-memory/layout-report.md`](evidence/t0.3-memory/layout-report.md)
+and `layout-report.json`.
 
-| Profile | Logical arena proxy | Delta from measured current arena | After assumed prefill release | With estimated +0.2 GB max-context KV/state | Excess over OS cap at max context |
-|---|---:|---:|---:|---:|---:|
-| 60/3,400 | 13.188 GB | +4.518 GB | 19.818 GB | 20.018 GB | +1.227 GB |
-| 60/3,500 | 13.398 GB | +4.728 GB | 20.028 GB | 20.228 GB | +1.437 GB |
-| 60/3,584 | 13.574 GB | +4.904 GB | 20.204 GB | 20.404 GB | +1.613 GB |
+| Profile | L2 slots by layout | Exact arena bytes | Delta from current arena | After assumed prefill release | With estimated +0.2 GB max-context KV/state | Excess over OS cap at max context |
+|---|---|---:|---:|---:|---:|---:|
+| 60/3,400 | `[71,638,71,992,212,1062,354]` | 13,187,235,840 | +4,517,593,088 | 19.817 GB | 20.017 GB | +1.226 GB |
+| 60/3,500 | `[73,656,73,1021,219,1094,364]` | 13,396,606,976 | +4,726,964,224 | 20.026 GB | 20.226 GB | +1.436 GB |
+| 60/3,584 | `[75,672,75,1045,224,1120,373]` | 13,573,210,112 | +4,903,567,360 | 20.203 GB | 20.403 GB | +1.612 GB |
+
+The footprint projection replaces only the measured current arena, assumes the
+entire shared prefill allocation can be released, leaves all other measured
+allocations—including expert staging—unchanged, and adds an unverified 0.2 GB
+max-context KV/state estimate. It is still a projection, not a live peak.
 
 The prior 0.55/0.75/0.95 GB reclaim targets are withdrawn: the pipeline and
 runtime reserves are not physical allocations, and the state staging buffer is
@@ -171,16 +179,15 @@ for the runtime lifetime; releasing it for decode requires a safe restore and
 reinitialization path for later prompts. The source audit is
 [`evidence/t0.3-memory/source-preaudit.md`](evidence/t0.3-memory/source-preaudit.md).
 
-The estimates already exceed the 17.5 GiB OS cap by about 1.027–1.413 GB after
-assuming prefill release, before max-context growth. With the unverified +0.2 GB
-KV/state estimate, the excess is about 1.227–1.613 GB. Exact per-layout arena
-bytes and max-context physical peaks remain unmeasured. No cache profile is
-memory-approved until real owned allocations are identified for release or
-reuse and a live run demonstrates both the OS cap and the engine decode plan.
-At max context, the current estimate needs about 1.2–1.6 GB of physical savings;
-the short-context projection needs about 1.0–1.4 GB. If sufficient savings
-cannot be demonstrated, the affected speed target is blocked or the cache
-profile must be redesigned and replayed.
+The exact arena estimates exceed the 18.75 GB decode cap by 1.067–1.453 GB
+after assumed prefill release. With the unverified +0.2 GB max-context estimate,
+they exceed the 17.5 GiB OS cap by 1.226–1.612 GB and the live 18 GiB guard by
+0.690–1.076 GB. The reserve fields are not physical allocations; state staging
+and expert staging are in use; and the prefill scratch has no safe release and
+restore lifecycle. No currently identified, safely releasable allocation
+closes the gap. **No cache profile is memory-approved.** Memory-dependent cache
+implementation must wait for a smaller/replayed profile or a demonstrated
+physical-allocation change, followed by a live max-context measurement.
 
 The L2 is inside the model process and is counted. A helper process or RAM disk
 is allowed only if its footprint is added to the model-attributable total.
@@ -307,8 +314,10 @@ per-block slot map. An SSD miss still follows the current path: read into shared
 staging, then GPU-repack into the destination projection planes; the L2 hit
 avoids that staging/repack, not the reverse. The arena is per-layout, not one
 13.574 GB Metal allocation; each per-layout buffer must stay below the 14.302 GB
-single-buffer limit. The exact layout-aware slot distribution and bytes replace
-the 2.1 MB/slot proxy before acceptance. The predictor is read-only.
+single-buffer limit. The source-geometry calculator replaces the 2.1 MB/slot
+proxy with exact bytes for a provisional block-weighted L2 distribution; the
+runtime's final per-layout distribution must be reconciled before acceptance.
+The predictor is read-only.
 
 The synthetic 61.5/54.75 replay is a bound, not the T4 measurement. The real
 predictor records must be replayed (T0.6) before the 42/47 demand is claimed.
