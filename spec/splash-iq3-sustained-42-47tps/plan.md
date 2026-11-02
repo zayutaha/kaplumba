@@ -351,9 +351,10 @@ Kaplumba spec/evidence:
   that reports exact per-pool bytes and buffer-cap splits. The constructor
   consumes the same sizing helper. Focused capacity and isolated-geometry tests
   pass; no allocation changed and the failed L2 memory gate stays closed.
-- T0.3d constructor/planner parity test: compare planned capacity with
-  constructed-store allocation statistics using the synthetic fixture where
-  available; no model or cache-profile change.
+- T0.3d constructor/planner parity test (completed in Splash integrated commit
+  `cdd2018`): compare planned capacity with constructed-store stats and actual
+  Metal arena sizes in synthetic shared/isolated fixtures; no model or profile
+  change.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
 - T0.5a offline trace validator (completed): check current real trace files
@@ -385,7 +386,8 @@ Kaplumba spec/evidence:
   group analysis on complete context traces and models total physical bytes,
   including speculation and retries.
 - T0.7d1 full-trace physical-byte gate tool and synthetic failure tests
-  (completed in Kaplumba commit `26a1d456`); T0.7d2 runs it on complete held-out
+  (completed/tightened in Kaplumba commit `717dcfc7`); it enforces the exact
+  three L2 profiles and all 48 L1 reservations. T0.7d2 runs it on complete held-out
   context traces after T0.5b2. The tool is ready before the evidence exists;
   the speed gate cannot pass without those real traces.
 

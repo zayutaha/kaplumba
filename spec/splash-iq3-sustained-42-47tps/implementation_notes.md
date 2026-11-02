@@ -493,3 +493,16 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   12.70/11.35 GB useful-demand gates for 42/47. Focused suite: 14 runs/52
   assertions. Short-run, context-limit and layout-payload sabotage each failed
   as expected. No real context traces exist yet; T0.7d2 remains pending.
+
+## 2026-11-02 — T0.3d and T0.7d1 follow-ups
+
+- Splash integrated commit `cdd2018` adds `ExpertStore::arenaAllocatedBytes()`
+  and constructed-store parity coverage. Synthetic shared and isolated stores
+  compare planner pools/stats to actual Metal arena sizes. Both planner-only
+  and metallib-backed runs pass; +1 byte corruption fails with the expected
+  arena-size mismatch. The fixture allocates only small buffers and submits no
+  GPU commands; no model was loaded.
+- T0.7d1 was tightened in Kaplumba commit `717dcfc7`: the gate now accepts only
+  L2 sizes 3,400/3,500/3,584 and requires exactly 48 blocks with 60 L1 slots
+  each. Focused suite: 17 runs/63 assertions. Disabling either new guard made
+  its test fail. T0.7d2 still needs complete held-out context evidence.

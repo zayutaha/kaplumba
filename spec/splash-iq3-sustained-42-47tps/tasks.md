@@ -93,7 +93,7 @@ each task. A task is not done because the happy path passes.
   `host-step.metallib` warning. Agent fail-first at the exact buffer cap failed
   as expected. No model/GPU.
 
-- [ ] **T0.3d — Cross-check planned capacity against constructed store.** Files:
+- [x] **T0.3d — Cross-check planned capacity against constructed store.** Files:
   Splash `dev/tests/engine/expert_store_capacity_plan_test.cpp` and, only if
   required to expose existing allocation statistics, `ExpertStore.hpp/.cpp`.
   Using synthetic backend fixtures, compare planned per-layout slots/bytes to
@@ -101,7 +101,9 @@ each task. A task is not done because the happy path passes.
   fixture cannot expose a value without a model or Metal payload allocation,
   document that specific limit and test the strongest available constructor
   invariant. Fail-first perturbing a reported arena size must make the parity
-  test fail. No model/GPU; do not allocate a larger cache.
+  test fail. Splash integrated commit `cdd2018`. Planner-only and synthetic
+  Metal parity runs passed; +1-byte sabotage failed on arena-size mismatch.
+  No model/GPU; only small fixture arenas were allocated.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -217,7 +219,7 @@ each task. A task is not done because the happy path passes.
   22.575 GB and is exploratory, not a device/throughput result. Main-repo
   commit `57dd0fbe`.
 
-- [ ] **T0.7d1 — Implement/test full-trace group gate tool.** Files:
+- [x] **T0.7d1 — Implement/test full-trace group gate tool.** Files:
   new `tools/iq3_group_physical_gate.rb` and focused test. Define and validate
   a complete evidence schema; reject short-screen traces, missing context/pair
   coverage, truncation and incomplete byte accounting. Count demand,
@@ -226,9 +228,9 @@ each task. A task is not done because the happy path passes.
   Accept only L2 profiles 3,400/3,500/3,584 and require all 48 blocks to have
   their 60-slot L1 reservation; omitted blocks or invented capacities reject.
   Synthetic tests include one-used-of-two 2.0× amplification and fail-first
-  byte omission. Focused suite: 14 runs/52 assertions; short-run, layout-payload
-  and context-limit sabotage failed as expected; profile/block omission checks
-  remain before this task is complete.
+  byte omission. Final focused suite: 17 runs/63 assertions; short-run,
+  layout-payload, context-limit, profile and block-coverage sabotage failed as
+  expected. Commit `717dcfc7`.
 
 - [ ] **T0.7d2 — Run full-trace group physical-byte gate.** Files:
   `evidence/t0.7-groups/`. Run the validated cluster and replay tools on T0.5b2
@@ -428,7 +430,7 @@ each task. A task is not done because the happy path passes.
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
-| T0.3d | pending | — | planner/constructed-store parity test |
+| T0.3d | done | cdd2018 | shared/isolated stats and Metal arena parity |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |
@@ -440,7 +442,7 @@ each task. A task is not done because the happy path passes.
 | T0.6c | pending | — | replay real predictor records from T0.5b2 |
 | T0.7b | done | 6767ce60 | grouped source replay; short screen exceeds byte targets |
 | T0.7c | done | 57dd0fbe | tiered grouped-source replay; short screen exploratory |
-| T0.7d1 | in progress | 26a1d456 | add exact profile and all-block reservation checks |
+| T0.7d1 | done | 717dcfc7 | exact L2 whitelist + 48-block reservations; 17/63 |
 | T0.7d2 | pending | — | full context traces and physical-byte gate |
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |
