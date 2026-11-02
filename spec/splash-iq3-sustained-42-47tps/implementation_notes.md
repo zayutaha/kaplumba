@@ -76,19 +76,48 @@ This file is append-only. It is written as work proceeds, not at the end.
 ## Commands used for the projections
 
 ```bash
-# Two-tier replay / lookahead prototype (scratch, pending move to tools/)
+# Synthetic two-tier / lookahead replay (offline only)
 TRACE=spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz
 L1_PROTECT=0 L2_PROTECT=1 \
-  ruby scratch/lookahead_cache.rb "$TRACE" 1 60 3584 0.615 0.5475 42
+  ruby spec/splash-iq3-sustained-42-47tps/tools/lookahead_cache.rb \
+    "$TRACE" 1 60 3584 0.615 0.5475 42
 ```
 
 ```bash
 # Device check (no model loaded)
 diskutil list
 system_profiler SPStorageDataType
-# internal random extent harness (to be moved into this spec's tools/)
-cc -O2 -o /tmp/iq3-extent spec/.../evidence/t7.3x2-extent-bandwidth-20261102/iq3-extent-bandwidth.c
+# internal random extent harness source copy (T0.2 runs it on the attached SSD)
+cc -O2 -o /tmp/iq3-extent spec/splash-iq3-sustained-42-47tps/tools/iq3_extent_bandwidth.c
 ```
+
+## T0.1 — parent evidence and replay tools
+
+- Moved `lookahead_cache.rb`, `spatial_locality.rb`, `two_tier_cache.rb` and
+  `victim_cache.rb` from `scratch/` to the new spec's `tools/`; copied the
+  extent C harness beside them and verified its hash against the parent copy.
+- Moved nine replay result snapshots into `evidence/t0.1-parent/`; the source
+  `scratch/` copies matched by SHA-256 before removal. Raw T7.3af2 and extent
+  evidence remains in the parent spec folders.
+- `ruby -c` passed for all four replay tools and the new test. The focused suite
+  passed: **5 runs, 25 assertions, 0 failures**. This included exact replay
+  counts/bytes and `cc -fsyntax-only` for the extent harness.
+- Fail-first: changed the saved `two-tier-hard50.json` baseline miss count from
+  14,692 to 14,693. The focused test failed at `assert_equal`, showing expected
+  14,693 vs actual 14,692. Restored the file; SHA-256 is
+  `01378ed3707f576aee89664eb4ab8a9eab8685ca97e9450d5b536301214bc79b`; the
+  targeted equality test then passed (1 run, 2 assertions).
+- The first suite attempt compared against the wrong historical sweep
+  (`two-tier-results.json`) and looked for the 3,584 row in
+  `lookahead-l2-results.jsonl`, which only contains 3,300/3,500 rows. Updated
+  the checks to use `two-tier-hard50.json` and the 3,584 row in
+  `lookahead-47-results.jsonl`; the full suite then passed.
+- Scoped whitespace check passed for the new spec files, tools, tests and extent
+  harness. The raw T7.3af2 receipts contain blank lines at EOF; those originals
+  were preserved byte-for-byte rather than reformatted. Only the intended
+  evidence/tool/spec paths are staged; pre-existing unrelated untracked files
+  remain untouched.
+- No model process or GPU was used.
 
 ## Open items
 

@@ -24,16 +24,19 @@ each task. A task is not done because the happy path passes.
   every P0 is reflected in the spec/plan; no stale 12.82-as-80/70, 3,500-47,
   0.90-only or 8,192+1,024 claim remains. Commit.
 
-- [ ] **T0.1 — Commit the parent evidence this spec relies on.** Files:
+- [x] **T0.1 — Commit the parent evidence this spec relies on.** Files:
   parent `evidence/t73af2-prefetch-admission-20261102/`,
   `evidence/t7.3x2-extent-bandwidth-20261102/`, `scratch/spatial-locality.json`,
   `scratch/victim-cache-results.jsonl`, `scratch/two-tier-*.json`,
-  `scratch/lookahead-*-results.jsonl`; move the prototypes to
-  `spec/splash-iq3-sustained-42-47tps/tools/` with focused tests. Do not commit
-  unrelated `.DS_Store` or unrelated untracked files. Test: `ruby -c` and the
-  focused tests pass; the replay reproduces the recorded miss/byte numbers
-  exactly; `git status` shows only intended files. Commit. Bookkeeping, not a
-  speed result.
+  `scratch/lookahead-*-results.jsonl`; copied replay snapshots to
+  `evidence/t0.1-parent/`, moved Ruby prototypes and extent harness to `tools/`,
+  and added focused tests. Do not commit unrelated `.DS_Store` or untracked
+  files. Test: Ruby syntax checks pass; focused suite passes (5 runs, 25
+  assertions); replay miss/byte outputs match the recorded snapshots; the C
+  harness passes `cc -fsyntax-only`. Fail-first: incrementing the expected
+  baseline miss count made the equality test fail with the expected/actual
+  mismatch; restored the snapshot and its SHA-256. Only intended paths were
+  staged. Bookkeeping, not a speed result.
 
 - [ ] **T0.2 — External SSD extent gate.** Files:
   `tools/iq3_extent_bandwidth.c` (from the parent evidence),
@@ -242,7 +245,7 @@ each task. A task is not done because the happy path passes.
 | Task | Status | Commit | Note |
 |---|---|---|---|
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
-| T0.1 | pending | — | parent evidence |
+| T0.1 | done | pending | parent evidence + offline replay tools |
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3 | pending | — | memory audit; 17.996/18.75/18.790/19.327 |
 | T0.4 | pending | — | trace cap + real predictor records |
