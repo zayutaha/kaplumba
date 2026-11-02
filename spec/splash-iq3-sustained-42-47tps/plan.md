@@ -118,6 +118,13 @@ report before a cache profile is fixed.
   update runtime memory reporting, and prove no GPU command still owns them.
   Do not count the scratch as reclaimed until the full lifecycle is implemented
   and measured.
+- T1.4a isolates the `Qwen4Steps` part of that lifecycle: release its prefill
+  buffer only after a completed prompt command has finished, then allocate it
+  lazily before the next prefill and reinitialize its zeroed scratch. Partial
+  prompts keep the buffer. `allocatedScratchBytes()` and runtime memory
+  reporting must show the released/reallocated size. This frees only the
+  `Qwen4Steps` allocation; it does not claim the full 1.988 GB until
+  `PrefillArena` is handled by T1.4.
 - The 9,200 MiB baseline measured 17,287,516,552 B `phys_footprint`, an
   8,669,642,752 B expert arena and 880,803,840 B expert staging buffer. The
   source-geometry calculator reproduces the current arena and gives exact
@@ -274,7 +281,8 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/model/ExpertReadAhead.hpp` | bounded candidate groups | deadline/in-flight budget; demand priority; causal vs speculative |
 | `runtime/model/ExpertPredictor.cpp/.hpp` | T4 predictor | real predictor records; optional group/transition head; protected-set output |
 | `runtime/model/Runtime.cpp` | decode loop, host steps, verify | causal layer-ahead demand issue, speculative next-cycle issue, slot-map publication, no demand starvation |
-| `runtime/model/Qwen4Steps.cpp`, `RuntimeArenas.hpp` | persistent target/shared prefill scratch and arena views | safe release/restore lifecycle, view rebuild and RoPE/counter/zero reinitialization |
+| `runtime/model/Qwen4Steps.cpp`, `Qwen4ExpTarget.cpp`, `QwenTarget.hpp`, `Runtime.cpp` | persistent target prefill scratch | T1.4a: release after completed prompt, lazy reallocation for later prompts, safe async lifetime |
+| `runtime/model/RuntimeArenas.hpp`, `Runtime.cpp` | persistent shared prefill arena and views | T1.4: release/restore lifecycle, view rebuild and RoPE/counter/zero reinitialization |
 | `runtime/model/WeightSource.cpp` | `F_NOCACHE`, `pread` extents | group extents, manifest validation, physical-byte stats |
 | `runtime/model/SsdReaders.cpp` | worker pool/QoS | deadline queue, demand priority, in-flight byte cap |
 | `runtime/engine/MemoryGovernor.cpp`, `MemoryPlan.cpp`, `MemoryAudit.cpp`, `RuntimeResources.mm`, `Bootstrap.mm` | fixed 17.996 GB startup plan, budget reserves, guard | phase-aware validation, physical allocation accounting, safe release/reuse admission, correct `/status` after scratch restoration |
@@ -355,9 +363,11 @@ Kaplumba spec/evidence:
   lease-aware eviction; CPU tests.
 - T1.2 kernel slot-map interface; no fixed per-block payload partition.
 - T1.3 L2 replacement + protected epoch + real T4 wiring; CPU tests.
-- T1.4 phase-aware `MemoryPlan` (prefill ≤17.996, decode ≤18.75), prefill
-  release/restore and post-prefill L2 growth; fail-first tests. Start only
-  after T0.3b identifies a profile that can fit.
+- T1.4a Qwen4Steps prefill scratch release/recreate lifecycle; independent of
+  the cache profile and safe to implement before the memory gate reopens.
+- T1.4 phase-aware `MemoryPlan` (prefill ≤17.996, decode ≤18.75), shared
+  `PrefillArena` release/restore and post-prefill L2 growth; depends on T1.4a.
+  Start cache growth only after T0.3b identifies a profile that can fit.
 - T1.5 reclaim/reuse only measured physical allocations sufficient to close
   the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
   lifetime test and max-context footprint proof; if the gap cannot be closed,
@@ -406,7 +416,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R1 identity | T0.1, T0.2, T3.1 |
 | R2 sustained measurement | T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3b, T1.4, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3b, T1.4a, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6, T0.7a–T0.7b, T2.1, T2.3 |

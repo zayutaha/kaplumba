@@ -172,16 +172,27 @@ each task. A task is not done because the happy path passes.
   unrelated miss; an over-cap set is trimmed by confidence; a leased slot is
   never evicted; each sabotage fails. No model. Commit.
 
-- [ ] **T1.4 — Phase-aware memory plan, prefill release/restore and L2 growth.** Files:
-  Splash `Qwen4Steps.cpp`, `MemoryGovernor.cpp`, `MemoryPlan.cpp`,
-  `RuntimeResources.mm`, `Bootstrap.mm`, tests. Validate prefill ≤17.996 GB and
-  decode ≤18.75 GB separately; add a safe release/restore path for the 1.988 GB
-  prefill scratch, including reinitialization for later prompts; grow L2 only
-  after scratch release; keep the live 18 GiB guard. Test: release with an
-  in-flight command fails; restore rebuilds views and RoPE/counter/zero data;
-  status reports physical bytes; a decode plan >18.75 GB is refused. Max-context
-  live load must stay ≤17.5 GiB with zero swap. Start only after T0.3b has a
-  credible fitting profile. Commit.
+- [ ] **T1.4a — Release and recreate Qwen4Steps prefill scratch.** Files:
+  Splash `Qwen4Steps.hpp/.cpp`, `Qwen4ExpTarget.hpp/.cpp`, `QwenTarget.hpp`,
+  `Runtime.cpp`, `dev/tests/engine/qwen4_kernels_test.mm`. Release the target's
+  prefill buffer only after the final prompt command has completed; keep it for
+  partial prompts. Reallocate lazily before a later prompt and restore the
+  zeroed scratch state. Update `allocatedScratchBytes()` and runtime physical
+  memory reporting. Test: release is idempotent; bytes fall to zero; next
+  prefill restores the exact size and zero contents; a partial prompt does not
+  release; the runtime releases only after command completion. Fail-first must
+  catch skipped release and premature release. No model. Commit.
+
+- [ ] **T1.4 — Phase-aware memory plan, shared prefill release and L2 growth.**
+  Files: Splash `RuntimeArenas.hpp`, `MemoryGovernor.cpp`, `MemoryPlan.cpp`,
+  `RuntimeResources.mm`, `Bootstrap.mm`, tests. Depends on T1.4a. Validate
+  prefill ≤17.996 GB and decode ≤18.75 GB separately; add a safe release/restore
+  path for the shared `PrefillArena`; grow L2 only after its release; keep the
+  live 18 GiB guard. Test: release with an in-flight command fails; restore
+  rebuilds views and RoPE/counter/zero data; status reports physical bytes; a
+  decode plan >18.75 GB is refused. Max-context live load must stay ≤17.5 GiB
+  with zero swap. Start cache growth only after T0.3b identifies a credible
+  fitting profile. Commit.
 
 - [ ] **T1.5 — Release/reuse measured physical allocations.** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
@@ -305,7 +316,8 @@ each task. A task is not done because the happy path passes.
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |
-| T1.4 | pending | — | phase budget + prefill release/restore |
+| T1.4a | pending | — | Qwen4Steps scratch release/recreate |
+| T1.4 | pending | — | phase budget + shared PrefillArena release/restore |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6 | pending | — | causal/speculative overlap |
 | T1.7 | pending | — | counters |

@@ -334,3 +334,17 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   speculation, retries, SSD behavior, or a grouped sidecar. It is exploratory
   and does not establish the group physical-byte gate. Full T0.5b traces remain
   necessary. No model/GPU.
+
+## 2026-11-02 — T1.4a scope split
+
+- Split the Qwen4Steps prefill-buffer lifetime into its own independently
+  verifiable task. The target buffer can be released after a completed prompt
+  command and lazily recreated for a later prompt; partial prompt chunks must
+  retain it. The task does not claim that all 1,988,165,632 B of shared prefill
+  memory is reclaimed; `PrefillArena` needs a separate lifecycle change.
+- T0.3b remains a negative memory gate: even assuming all prefill scratch is
+  released, 3,400/3,500/3,584 profiles exceed the estimated max-context OS cap
+  by 1.2–1.6 GB. This code task does not reopen L2 allocation or acceptance.
+- Implementation work will run in an isolated Splash worktree with a dedicated
+  build directory. No model run is required; verify the buffer release/recreate
+  API with the focused Qwen4Steps engine test.
