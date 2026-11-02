@@ -837,3 +837,19 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `implementation_notes.read-pipeline-callers.md` in the Splash checkout.
 - T1.6c2 remains pending: `SparseRowStore`, `KvBlockCache`, `KvPageTier`, and
   cross-caller budget/exactness tests are still being finalized.
+
+## 2026-11-02 — T1.6c1b scheduled queue scaling
+
+- An 8,192-row KV prefetch exposed quadratic admission: every scheduled task
+  rescanned expiry state and rebuilt/sorted the full priority order. Replaced
+  the vector with ordered priority/deadline indexes and per-task sequence keys.
+  Source commit `bcce5b0`, integrated Splash commit `dfd57fc`.
+- An 8,192-task drain must finish within 150 ms in a regular build and 3 s
+  under TSan. Restoring the queue-wide sort fails with
+  `an 8,192-task scheduled batch expired or was left queued while draining`.
+  Focused suite passed five repeats, ASan/UBSan (three repeats), and TSan.
+- Integrated-branch CPU verification passed:
+  `make -f Makefile BUILD=/private/tmp/splash-s2-integrated-build /private/tmp/splash-s2-integrated-build/engine-tests/ssd-readers`,
+  then `.../ssd-readers`, and
+  `make -f Makefile test-ssd-read-requests BUILD=/private/tmp/splash-s2-integrated-build`.
+  Both binaries passed. No model/GPU.

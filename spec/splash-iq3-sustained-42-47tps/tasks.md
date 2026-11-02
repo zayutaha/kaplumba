@@ -459,8 +459,11 @@ each task. A task is not done because the happy path passes.
   through the same priority, deadline and shared byte-budget admission path;
   do not bypass the scheduler. Preserve the existing KV-history behavior where
   the host caller joins the pool readers. Test caller-assisted dispatch, byte
-  accounting, cancellation, fairness and the existing 9-read gate; sabotage
-  admission/budget checks and require a diagnostic failure. No model/GPU.
+  accounting, cancellation, fairness and the existing 9-read gate. Queue
+  dispatch must drain 8,192 small tasks within 150 ms in a regular build
+  (3 seconds under TSan); fail-first restoring per-dispatch queue-wide sorting
+  must trigger the diagnostic timeout. Sabotage admission/budget checks and
+  require a diagnostic failure. No model/GPU.
   Source commit `327c661`, integrated Splash commit `8231edb`; regular suite,
   five repeats, ASan/UBSan and TSan passed. Cancellation sabotage failed with a
   diagnostic. Expiry sabotage busy-looped and was interrupted, so that failure
@@ -659,7 +662,7 @@ each task. A task is not done because the happy path passes.
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
-| T1.6c1b | done | 8231edb | caller-assisted finish through shared priority/byte admission; focused/sanitizer pass |
+| T1.6c1b | done | 8231edb, dfd57fc | caller assist + indexed priority/deadline queues; 8,192-task stress and sanitizers pass |
 | T1.6c2 | pending | ede7fa6, bb744b3, f0e99ea | helper + ExpertStore + KvHistoryStream wired; page/KV callers and mixed tests pending |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |
