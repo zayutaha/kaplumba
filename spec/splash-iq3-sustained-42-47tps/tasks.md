@@ -241,7 +241,7 @@ each task. A task is not done because the happy path passes.
 
 | Task | Status | Commit | Note |
 |---|---|---|---|
-| T0.0 | done | pending | reviews + P0 corrections; commit this file |
+| T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | pending | — | parent evidence |
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3 | pending | — | memory audit; 17.996/18.75/18.790/19.327 |
