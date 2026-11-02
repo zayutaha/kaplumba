@@ -88,7 +88,8 @@ each task. A task is not done because the happy path passes.
   the configured maximum. Fail-first: disabling the over-limit check made the
   MoE test fail with `trace limit accepted a bound above the cap`; restoring it
   made the suite pass. Commands and results are in `implementation_notes.md`.
-  The live 1,024-output context capture remains T0.5b. Splash commit `5564343`.
+  The live 1,024-output context capture remains T0.5b. Cherry-picked into the
+  active Splash branch as `0b994a4` (feature worktree commit `5564343`).
 
 - [x] **T0.5a — Validate trace file completeness.** Files:
   `tools/iq3_trace_validate.rb`, `test/iq3_trace_validate_test.rb`,
@@ -295,7 +296,7 @@ each task. A task is not done because the happy path passes.
 | T0.2 | pending | — | device gate; SSD not attached at draft time |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
-| T0.4 | done | 5564343 | shared 4 GiB max; defaults unchanged; stress and fail-first pass |
+| T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b | pending | — | live context traces + 4,096 burns |
 | T0.6 | pending | — | real T4/80/70 replay |

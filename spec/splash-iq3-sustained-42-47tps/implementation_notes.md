@@ -237,7 +237,8 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 
 - Implemented in Splash worktree `/private/tmp/splash-iq3-trace-stream`, branch
   `work/iq3-trace-stream`, based on `a26a4184a91ebd3d992ebe801f81039880fc3086`.
-  Splash source commit: `5564343` (`spec/splash-42-47: T0.4 raise bounded trace cap`).
+  Feature commit `5564343` was cherry-picked into the active
+  `/private/tmp/splash-s2-integrated` branch as `0b994a4`.
 - Added shared strict byte-limit parsing in `runtime/BoundedTrace.hpp` with a
   configurable maximum of 4 GiB. Decode, MoE route/predictor and expert-slot
   traces use it. Existing defaults remain unchanged; slot-trace writes reserve
@@ -258,6 +259,12 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `MTL_SHADER_VALIDATION=1 /private/tmp/splash-iq3-trace-stream-build/engine-tests/expert-store /private/tmp/splash-iq3-trace-stream-build/splash.metallib --prediction-trace`.
   All passed. ExpertStore emitted a non-fatal missing host-step metallib
   warning; the synthetic test still passed. No model was loaded.
+- Rebuilt and re-ran on the active Splash source branch with a separate build
+  directory `/private/tmp/splash-s2-integrated-build`:
+  `make BUILD=/private/tmp/splash-s2-integrated-build /private/tmp/splash-s2-integrated-build/engine-tests/decode-trace /private/tmp/splash-s2-integrated-build/engine-tests/moe-trace`
+  and both binaries passed; then built and ran
+  `MTL_SHADER_VALIDATION=1 /private/tmp/splash-s2-integrated-build/engine-tests/expert-store /private/tmp/splash-s2-integrated-build/splash.metallib --prediction-trace`.
+  The synthetic ExpertStore trace test passed. No model was loaded.
 - T0.4 proves configurable bounds and file streaming, not that an actual
   1,024-output, max-context capture fits. T0.5b must set explicit limits and
   validate every live trace's completeness markers and reconciliation.
