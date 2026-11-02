@@ -380,6 +380,16 @@ memory-gated.
   than staged DFlash at 10.7762 tok/s. Stop using the auto/register override
   for this model. One-process rule held and the server was stopped.
 
+- [x] **T1.0i — Make verify exploration cadence tunable.** Files: Splash
+  `runtime/model/VerifyBudget.hpp/.cpp` and
+  `dev/tests/engine/verify_budget_test.cpp`. Add opt-in
+  `SPLASH_VERIFY_EXPLORE_CYCLES` (default 32; 0 disables forced full-row
+  exploration); malformed, negative and overflowing values retain the
+  default. Focused test passed; cadence sabotage failed with
+  `two-lane cycles explore at another cadence`; restored test passed; full
+  Splash build passed. Isolated commit `57794159`, integrated commit `824f466`.
+  No live speed result yet; this remains a candidate until native A/B.
+
 - [ ] **T1.0h — Evaluate hybrid register gate/up with staged down.** Files:
   isolated Splash `runtime/ops/MoE.cpp`, relevant Metal kernels and focused
   tests. The register path is legal for gate/up K=2,560 in routed IQ3_S and
@@ -942,6 +952,7 @@ memory-gated.
 | T1.0f | done | bc978d2 | reuse candidate-admission scratch; CPU test, sabotage and full build pass; no speed claim |
 | T1.0g | rejected | 13e17d57 | forced register rejects Q2_0/640; auto tile 6.50 tok/s vs staged 10.78 |
 | T1.0h | pending | — | hybrid register gate/up + staged down; build and microbench pending |
+| T1.0i | done | 824f466 | cadence knob; fail-first and full build pass; live screen pending |
 | T1.4f | done | 9d79d24 | governor phase transition after verified prefill release; CPU fail-first pass |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |

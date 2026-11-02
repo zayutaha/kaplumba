@@ -1447,3 +1447,10 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   dispatch and perturbs the path. No timing code was added. Continue with native
   `/status` wall time and existing traces until a speed change justifies the
   larger refactor.
+- **T1.0i integrated as Splash `824f466`** (isolated commit `57794159`):
+  `SPLASH_VERIFY_EXPLORE_CYCLES` controls forced full-row exploration; default
+  remains 32 and `0` disables it. Invalid negative/overflow/malformed values
+  retain the default. The focused test passed; sabotaging the cadence predicate
+  failed with `two-lane cycles explore at another cadence`; restored test and
+  full build passed. No live speed claim yet; screen `0` versus default using
+  the same binary before adoption.
