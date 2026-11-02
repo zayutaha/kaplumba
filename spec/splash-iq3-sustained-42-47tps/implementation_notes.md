@@ -189,4 +189,5 @@ task changes specification and evidence files only.
 Status: **42 is the committed floor; 47 is the conditional target.** No model
 was loaded, no benchmark was run, and no code changed in this review step. The
 5 GB/s SSD is absent, so T0.2 remains blocked; the internal SSD rates are not a
-substitute. T0.0 was committed as `ec2a2536`; T0.1 (parent evidence) is next.
+substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
+`6162f60a`. T0.2 is next, pending the external SSD.
