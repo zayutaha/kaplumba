@@ -285,6 +285,7 @@ Splash worktree (`/private/tmp/splash-s2-integrated`, new worktree/build dir):
 | `runtime/model/SlotRecycler.hpp` | per-size slot recycling | global slot indices/generations; lease-aware eviction |
 | `runtime/model/ExpertCachePolicy.hpp` | ARC/LRU per pool | L1 victim policy + global L2 LRU/ARC sensitivity + protection |
 | `runtime/model/ExpertReadAhead.hpp` | bounded candidate groups | deadline/in-flight budget; demand priority; causal vs speculative |
+| `runtime/model/ExpertReadSchedule.hpp` | — | CPU-only admission policy for byte budgets, deadlines, priorities and cancellation |
 | `runtime/model/ExpertPredictor.cpp/.hpp` | T4 predictor | real predictor records; optional group/transition head; protected-set output |
 | `runtime/model/Runtime.cpp` | decode loop, host steps, verify | causal layer-ahead demand issue, speculative next-cycle issue, slot-map publication, no demand starvation |
 | `runtime/model/Qwen4Steps.cpp`, `Qwen4ExpTarget.cpp`, `QwenTarget.hpp`, `Runtime.cpp` | persistent target prefill scratch | T1.4a: release after completed prompt, lazy reallocation for later prompts, safe async lifetime |
@@ -421,8 +422,9 @@ Kaplumba spec/evidence:
   the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
   lifetime test and max-context footprint proof; if the gap cannot be closed,
   reduce/replay the cache profile or mark 42 blocked.
-- T1.6 overlap read pipeline: causal layer-ahead demand, speculative next-cycle
-  only, deadlines, demand priority, physical-byte accounting.
+- T1.6a CPU-only read-admission policy; T1.6b integrates causal layer-ahead
+  demand, speculative next-cycle reads, deadlines, demand priority and physical
+  byte accounting.
 - T1.7 status/trace counters, including phase budgets and physical bytes.
 - T1.9a native `/status` rolling-window auditor (completed in commit
   `d2f1444d`): requires complete same-request snapshots at exact 128-token
@@ -478,7 +480,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R3 exactness | T1.1a–T1.3, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4d, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1a–T1.3 |
-| R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
+| R6 overlap/causality | T1.6a–T1.6b, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9c, T1.9–T1.11, T2.5, T3.2 |
