@@ -1020,3 +1020,21 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `moe_slot_map_test: PASS` with the shared metallib.
 - T1.2a is therefore complete: fixture, five assertions including the map swap,
   and suite registration. No model load.
+
+## 2026-11-02 — T1.5 resolution (prefill release is real but insufficient)
+
+- `tools/iq3_layout_bytes.rb` already models the decode-phase footprint with the
+  shared prefill scratch released. Re-ran it (no code or assumption change):
+  3,400 / 3,500 / 3,584 project 19.817 / 20.026 / 20.203 GB at max context,
+  i.e. 1,226.5 / 1,435.8 / 1,612.4 MB over the 18.79 GB OS cap and 1,066.9 /
+  1,276.3 / 1,452.9 MB over the 18.75 GB decode-plan cap. Excess over the live
+  18 GiB guard was 689.6 / 899.0 / 1,075.6 MB.
+- T0.3b's inventory entry "shared prefill scratch — no safe release/restore
+  lifecycle exists" is now stale: T1.4b implements that lifecycle (release after
+  the final prompt command, rebuild before the next). The release is ~1.99 GB,
+  but the arena grows ~6.4 GB over today's 6.78 GiB, so the release cannot close
+  the gap. Remaining candidates do not either (reserves are accounting bounds;
+  state staging 118.8 MB; expert staging 880.8 MB would change read batching).
+- Resolution recorded per T1.5's fallback clause: reduce/replay cache capacity
+  instead of claiming the release, so 42/47 remain memory-gated at these
+  profiles. These are projections, not a live footprint measurement.

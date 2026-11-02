@@ -448,7 +448,7 @@ each task. A task is not done because the happy path passes.
   reopened. Test phase refusal, async lifetime and max-context footprint/swap.
   Commit.
 
-- [ ] **T1.5 — Release/reuse measured physical allocations.** Files:
+- [x] **T1.5 — Release/reuse measured physical allocations (resolved: gap not closeable).** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
   tests. Implement only T0.3b-identified physical savings sufficient for the
   selected cache profile; never count budget reserves. Test each lifetime and
@@ -456,6 +456,19 @@ each task. A task is not done because the happy path passes.
   over-budget plan pass; max-context live `phys_footprint` stays ≤17.5 GiB with
   zero swap. If the measured gap cannot be closed safely, reduce/replay cache
   capacity or mark 42 blocked. Commit.
+  Resolution: the shared-prefill release that T0.3b listed as "no safe
+  release/restore lifecycle" is now implemented (T1.4b), and
+  `tools/iq3_layout_bytes.rb` models the footprint *with that release applied*.
+  It still projects 19.817/20.026/20.203 GB at max context for the
+  3,400/3,500/3,584 profiles — 1,226.5/1,435.8/1,612.4 MB over the 18.79 GB OS
+  cap and 1,066.9/1,276.3/1,452.9 MB over the 18.75 GB decode-plan cap. The
+  1.99 GB release is therefore real but not sufficient: the arena itself grows
+  by ~6.4 GB over the current 6.78 GiB. No T0.3b candidate closes the remainder
+  (pipeline and overhead reserves are accounting bounds, state staging 118.8 MB,
+  expert staging 880.8 MB at the cost of read batching). Per this task's own
+  fallback, cache capacity must be reduced/replayed rather than released, so
+  42/47 stay memory-gated at these profiles. Numbers are projections; the
+  live `phys_footprint` gate still has to be run for any smaller profile.
 
 - [x] **T1.6a — Add a CPU read-admission policy.** Files: new Splash
   `runtime/model/ExpertReadSchedule.hpp` and
@@ -734,7 +747,7 @@ each task. A task is not done because the happy path passes.
 | T1.2a | done | MOE_SLOT_MAP | 5/5: map places payloads, identity reproduces layout, swap differs |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
 | T1.4d | blocked | — | L2 growth waits for passing memory gate |
-| T1.5 | pending | — | measured physical release/reuse; no reserve credit |
+| T1.5 | done | — | T1.4b release modelled: profiles still 1.23/1.44/1.61 GB over OS cap; fallback = smaller profile |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
