@@ -784,3 +784,42 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   INT8/BF16 and lifecycle checks pass; the existing 9-reader-plus-caller gate
   exposed the scheduled `finish()` worker regression. That file remains
   uncommitted until T1.6c1b restores caller assistance. No model/GPU.
+
+## 2026-11-02 — T0.4 trace-cap follow-up
+
+- `BoundedTrace::kDefaultLimit` was raised from 16 MiB to 2 GiB. `fileSink`
+  streams each JSON line directly; the cap is a byte ceiling, not a memory
+  reservation. The configured 4 GiB maximum and explicit truncation/footer
+  remain. Source commit `609a759`, integrated Splash commit `babcb6d`.
+- `decode_trace_test` verifies the default file header; `moe_trace_test` writes
+  and reads 1,000,000 file-backed records and checks explicit truncation under
+  a 1 KiB cap. Fail-first runs caught the old default, early million-record
+  truncation, and broken/missing truncation markers.
+- Focused command:
+  `make BUILD=/private/tmp/splash-trace-cap-build /private/tmp/splash-trace-cap-build/engine-tests/decode-trace /private/tmp/splash-trace-cap-build/engine-tests/moe-trace`,
+  followed by both binaries. Both passed. No model/GPU.
+
+## 2026-11-02 — T1.6c1b and ExpertStore caller progress
+
+- Scheduled `SsdReaders::finish()` now assists its caller through the same
+  priority, deadline, fairness and byte-budget path as worker threads. Source
+  commit `327c661`, integrated Splash commit `8231edb`. The focused scheduler
+  suite passed five repeats plus ASan/UBSan and TSan. Cancellation sabotage
+  failed diagnostically; an expiry sabotage busy-looped and was interrupted,
+  so no expiry fail-first claim is made. No model/GPU.
+- ExpertStore stage, read-ahead and fill reads now submit exact per-piece bytes
+  through the scheduled API. Runtime pool uses 128 MiB total with a 64 MiB
+  demand reserve. Source commit `2a21511`, integrated Splash commit `bb744b3`.
+  Full `expert-store` Metal suite, `--demand-halt`, and
+  `--stream-execution-modes` pass. Fail-first task suppression failed with
+  `an expert demand read expired or was cancelled before completion`; restoring
+  scheduled task mapping passed. No model was loaded.
+- `readAhead` counts are credited to the phase that schedules the read;
+  `prefetched` counts are credited to the consuming phase. Tests now compare
+  totals across phases, not phase-local counters. The initial per-phase check
+  failed on cross-request block-0 reuse; this was attribution, not a payload
+  mismatch.
+- T1.6c2 remains pending until KV/state call sites and mixed-reader tests pass.
+  The 8k+ tiny-row SparseRowStore test exposed quadratic scheduled-queue
+  admission cost; a scheduler indexing optimization is in progress. No model or
+  performance acceptance run has occurred.

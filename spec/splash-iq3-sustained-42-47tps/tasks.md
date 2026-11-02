@@ -453,7 +453,7 @@ each task. A task is not done because the happy path passes.
   `755f3f8114c8d83bd4348d7cf60c9cb1b70614fb` was cherry-picked into the
   integrated Splash branch as `f8bde01`. CPU-only, no model/GPU.
 
-- [ ] **T1.6c1b — Preserve caller-assisted scheduled finish.** Files:
+- [x] **T1.6c1b — Preserve caller-assisted scheduled finish.** Files:
   Splash `runtime/model/SsdReaders.hpp/.cpp` and focused scheduler/KV-history
   tests. Scheduled `finish()` must let its caller help execute eligible work
   through the same priority, deadline and shared byte-budget admission path;
@@ -461,6 +461,10 @@ each task. A task is not done because the happy path passes.
   the host caller joins the pool readers. Test caller-assisted dispatch, byte
   accounting, cancellation, fairness and the existing 9-read gate; sabotage
   admission/budget checks and require a diagnostic failure. No model/GPU.
+  Source commit `327c661`, integrated Splash commit `8231edb`; regular suite,
+  five repeats, ASan/UBSan and TSan passed. Cancellation sabotage failed with a
+  diagnostic. Expiry sabotage busy-looped and was interrupted, so that failure
+  mode is not claimed.
 
 - [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
   `runtime/model/SsdReadRequests.hpp`, `ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
@@ -629,7 +633,7 @@ each task. A task is not done because the happy path passes.
 | T0.3e | done | d3127347 | exact layout sizes + proxy-demand profile sweep; focused suite passes |
 | T0.3f | done | bd144b98 | max arithmetic fit L2=1,869; 1.16 MB OS slack; projection only |
 | T0.3g | done | 6ba5c332, c143e203 | 2,000 L2 slots; 4.47% fewer projected decode payload bytes; exploratory only |
-| T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
+| T0.4 | done | 0b994a4, babcb6d | 2 GiB default file-stream cap; >1M records and truncation fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |
 | T0.5b2 | pending | — | live context traces + 4,096 burns |
@@ -655,8 +659,8 @@ each task. A task is not done because the happy path passes.
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
-| T1.6c1b | pending | — | scheduled finish caller assistance through shared admission |
-| T1.6c2 | pending | ede7fa6 | request helper merged; caller mappings/budget setup pending |
+| T1.6c1b | done | 8231edb | caller-assisted finish through shared priority/byte admission; focused/sanitizer pass |
+| T1.6c2 | pending | ede7fa6, bb744b3 | helper + ExpertStore scheduled reads/budget wired; KV callers and mixed tests pending |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |
 | T1.8 | pending | — | 60/3,500 screen |
