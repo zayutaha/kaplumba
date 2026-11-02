@@ -334,7 +334,7 @@ each task. A task is not done because the happy path passes.
   zero swap. If the measured gap cannot be closed safely, reduce/replay cache
   capacity or mark 42 blocked. Commit.
 
-- [ ] **T1.6a — Add a CPU read-admission policy.** Files: new Splash
+- [x] **T1.6a — Add a CPU read-admission policy.** Files: new Splash
   `runtime/model/ExpertReadSchedule.hpp` and
   `dev/tests/engine/expert_read_schedule_test.cpp`. Model bounded in-flight
   bytes, request deadlines, demand/speculative priority, cancellation and
@@ -342,7 +342,11 @@ each task. A task is not done because the happy path passes.
   test directly with the native compiler; do not edit `dev/native.mk` while the
   slot-pool task owns it. Test demand admission ahead of queued speculation,
   byte-budget boundaries, late requests, completion/cancel accounting and
-  overflow. Fail-first each guard. CPU-only; no model/GPU. Commit.
+  overflow. Fail-first checks for priority, exact-fit budget, exclusive
+  deadline, cancellation acknowledgement, invalid ID and counter overflow all
+  failed diagnostically when sabotaged. Direct focused and ASan/UBSan builds
+  passed after integration. Splash commit `62ae076`; no runtime I/O wiring or
+  model/GPU.
 
 - [ ] **T1.6b — Integrate causal and speculative overlap.** Files:
   Splash `SsdReaders.cpp`, `ExpertReadAhead.hpp`, `Runtime.cpp`, tests. Issue
@@ -502,7 +506,7 @@ each task. A task is not done because the happy path passes.
 | T1.4c | done | a5ff59c | phase-budget API; phase/OS/guard fail-first pass |
 | T1.4d | blocked | — | L2 growth waits for passing memory gate |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
-| T1.6a | pending | — | CPU read-admission policy |
+| T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | pending | — | causal/speculative overlap integration |
 | T1.7 | pending | — | counters |
 | T1.8 | pending | — | 60/3,500 screen |

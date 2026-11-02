@@ -548,3 +548,16 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   passed. No model/GPU.
 - This validates proposals only. T1.4d L2 growth remains blocked by the exact
   memory gate, which currently rejects every target profile.
+
+## 2026-11-02 — T1.6a CPU read-admission policy
+
+- Splash integrated commit `62ae076` adds `ExpertReadSchedule.hpp`: bounded
+  in-flight-byte admission, demand-before-speculative ordering, deadlines,
+  queued cancellation, worker-acknowledged in-flight cancellation and miss
+  counters. It performs no I/O and is not wired to `SsdReaders` yet.
+- Direct focused C++ build/run and ASan/UBSan build/run both passed in the
+  integrated worktree. Six fail-first checks (priority, exact-fit budget,
+  exclusive deadline, cancellation acknowledgement, invalid ID and counter
+  overflow) failed with diagnostic messages before restoration.
+- `dev/native.mk` was left untouched during parallel slot-pool work; test-target
+  registration and runtime integration remain in T1.6b. No model/GPU.
