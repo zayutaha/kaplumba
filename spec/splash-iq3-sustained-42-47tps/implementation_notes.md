@@ -733,8 +733,15 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Tool and focused tests are integrated in Kaplumba commit `6ba5c332` (source
   commit `0348d8bc`). The 11-run/60-assertion suite passes; fail-first checks
   cover byte minimization, exclusive tiers, prefill cache seeding, L1 bounds and
-  comparator budget. The prefill-seeded paired-trace JSON is a follow-up; T0.3g
-  remains incomplete until it is committed and its output reviewed.
+  comparator budget. Evidence commit `c143e203` (source `8f41c834`) records the
+  prefill-seeded paired trace. With the exact aligned arena cap of
+  9,971,449,856 B, optimized layout allocation uses 2,000 L2 slots and projects
+  27,355,264,000 decode source payload bytes, versus 28,634,598,400 B for the
+  1,869-slot block-weighted allocation: 1,279,334,400 B (4.47%) fewer. Cold
+  decode is 34.701 GB versus 35.100 GB. This remains one short trace and omits
+  page-read amplification, retries, speculation, staging/GPU repack, physical
+  SSD traffic and context variation; it does not reopen the negative memory
+  gate or claim speed.
 
 ## 2026-11-02 — T1.6c1 scheduled SSD reader core
 

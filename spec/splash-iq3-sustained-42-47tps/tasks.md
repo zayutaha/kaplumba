@@ -149,7 +149,7 @@ each task. A task is not done because the happy path passes.
   sabotages failed diagnostically and were restored. Integrated commit
   `bd144b98`. No model/GPU. Commit.
 
-- [ ] **T0.3g — Optimize exact per-layout cache allocation.** Files:
+- [x] **T0.3g — Optimize exact per-layout cache allocation.** Files:
   `tools/iq3_layout_cache_optimizer.rb`,
   `test/iq3_layout_cache_optimizer_test.rb`,
   `evidence/t0.3-memory/layout-cache-optimizer.json`. Given a total byte budget,
@@ -161,11 +161,15 @@ each task. A task is not done because the happy path passes.
   small brute-force fixture, exact byte cap and alignment boundaries, layout
   isolation, malformed traces and zero-cap behavior; sabotage the objective
   and require a different/worse result. No model/GPU. Any short-trace outcome
-  remains exploratory and cannot reopen the memory gate. Tool and tests are
-  integrated as `6ba5c332` (source commit `0348d8bc`); 11 runs/60 assertions
-  pass with fail-first checks. The exact prefill-seeded paired-trace evidence
-  is still running, so T0.3g remains pending. Commit evidence before marking
-  done.
+  remains exploratory and cannot reopen the memory gate. Tool/tests commit
+  `6ba5c332` (source `0348d8bc`); evidence commit `c143e203` (source
+  `8f41c834`). The exact prefill-seeded replay allocates 2,000 L2 slots under
+  the 9,971,449,856 B arena cap and reduces projected decode source payload
+  bytes from 28.635 GB to 27.355 GB (1.279 GB, 4.47%) versus the 1,869-slot
+  block-weighted allocation. Cold-start decode improves 35.100→34.701 GB.
+  Tests: 11 runs/60 assertions; fail-first checks cover objective, exclusivity,
+  prefill seeding, L1 bounds and comparator budget. One short paired trace only;
+  this is not physical SSD traffic, throughput, or memory approval.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -622,7 +626,7 @@ each task. A task is not done because the happy path passes.
 | T0.3d | done | cdd2018 | shared/isolated stats and Metal arena parity |
 | T0.3e | done | d3127347 | exact layout sizes + proxy-demand profile sweep; focused suite passes |
 | T0.3f | done | bd144b98 | max arithmetic fit L2=1,869; 1.16 MB OS slack; projection only |
-| T0.3g | pending | 6ba5c332 | tool/tests integrated; exact paired-trace evidence still running |
+| T0.3g | done | 6ba5c332, c143e203 | 2,000 L2 slots; 4.47% fewer projected decode payload bytes; exploratory only |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |
