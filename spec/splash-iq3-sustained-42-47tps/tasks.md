@@ -217,14 +217,15 @@ each task. A task is not done because the happy path passes.
   22.575 GB and is exploratory, not a device/throughput result. Main-repo
   commit `57dd0fbe`.
 
-- [ ] **T0.7d1 — Implement/test full-trace group gate tool.** Files:
+- [x] **T0.7d1 — Implement/test full-trace group gate tool.** Files:
   new `tools/iq3_group_physical_gate.rb` and focused test. Define and validate
   a complete evidence schema; reject short-screen traces, missing context/pair
   coverage, truncation and incomplete byte accounting. Count demand,
-  speculative reads, retries and layout-sized payloads; enforce 15.24/13.62 GB total physical
-  gates and the 12.70/11.35 GB useful-demand bounds at 1.2×. Synthetic tests
-  include one-used-of-two 2.0× amplification and fail-first byte omission. No
-  live trace or model run required. Commit.
+  speculative reads, retries and layout-sized payloads; enforce 15.24/13.62 GB
+  total physical gates and 12.70/11.35 GB useful-demand bounds at 1.2×.
+  Synthetic tests include one-used-of-two 2.0× amplification and fail-first
+  byte omission. Focused suite: 14 runs/52 assertions; short-run, layout-payload
+  and context-limit sabotage failed as expected. Commit `26a1d456`.
 
 - [ ] **T0.7d2 — Run full-trace group physical-byte gate.** Files:
   `evidence/t0.7-groups/`. Run the validated cluster and replay tools on T0.5b2
@@ -425,7 +426,7 @@ each task. A task is not done because the happy path passes.
 | T0.6c | pending | — | replay real predictor records from T0.5b2 |
 | T0.7b | done | 6767ce60 | grouped source replay; short screen exceeds byte targets |
 | T0.7c | done | 57dd0fbe | tiered grouped-source replay; short screen exploratory |
-| T0.7d1 | pending | — | implement/test full-trace gate tool |
+| T0.7d1 | done | 26a1d456 | strict grouped physical-byte evidence gate; 14/52 |
 | T0.7d2 | pending | — | full context traces and physical-byte gate |
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |

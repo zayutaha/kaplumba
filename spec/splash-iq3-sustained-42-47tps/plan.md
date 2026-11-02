@@ -384,9 +384,10 @@ Kaplumba spec/evidence:
   unpadded group bytes on a source miss; zero-copy tier changes. T0.7d runs the
   group analysis on complete context traces and models total physical bytes,
   including speculation and retries.
-- T0.7d1 full-trace physical-byte gate tool and synthetic failure tests;
-  T0.7d2 runs it on complete held-out context traces after T0.5b2. The code
-  tool can be completed before the real evidence exists; the speed gate cannot.
+- T0.7d1 full-trace physical-byte gate tool and synthetic failure tests
+  (completed in Kaplumba commit `26a1d456`); T0.7d2 runs it on complete held-out
+  context traces after T0.5b2. The tool is ready before the evidence exists;
+  the speed gate cannot pass without those real traces.
 
 **Stage A — intended 42 floor (blocked by the failed T0.3b memory gate).**
 

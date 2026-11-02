@@ -481,3 +481,15 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   Ruby suite passed **74 runs/503 assertions**. The legacy paired capture is
   intentionally rejected by `--same-process` because its slot begin marker has
   no PID; the new Splash writer is ready for future captures.
+
+## 2026-11-02 — T0.7d1 grouped physical-byte gate tool
+
+- Kaplumba commit `26a1d456` adds `tools/iq3_group_physical_gate.rb` and its
+  tests. Input is versioned JSONL with held-out full-context runs, 60-slot
+  per-block L1 reservations, layout-sized group payloads, demand/speculative/
+  retry read records and a complete footer. It rejects short screens, missing
+  contexts, mixed/missing records, truncated streams and payload-size mismatch.
+- It normalizes totals per 128 outputs and checks 15.24/13.62 GB physical and
+  12.70/11.35 GB useful-demand gates for 42/47. Focused suite: 14 runs/52
+  assertions. Short-run, context-limit and layout-payload sabotage each failed
+  as expected. No real context traces exist yet; T0.7d2 remains pending.
