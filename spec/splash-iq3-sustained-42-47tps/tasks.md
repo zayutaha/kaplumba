@@ -375,7 +375,13 @@ each task. A task is not done because the happy path passes.
   passed after integration. Splash commit `62ae076`; no runtime I/O wiring or
   model/GPU.
 
-- [ ] **T1.6b — Integrate causal and speculative overlap.** Files:
+- [ ] **T1.6b — Register the read-scheduler CPU test target.** Files:
+  Splash `dev/native.mk`. Add the T1.6a test to the normal CPU test aggregate
+  and a focused `test-expert-read-schedule` target. Test the registered target
+  in a fresh build directory and the aggregate dependency graph; no runtime or
+  behavior changes. No model/GPU. Commit.
+
+- [ ] **T1.6c — Integrate causal and speculative overlap.** Files:
   Splash `SsdReaders.cpp`, `ExpertReadAhead.hpp`, `Runtime.cpp`, tests. Issue
   causal later-layer demand reads while earlier layers' GPU work runs; issue
   only speculative next-cycle reads at the cycle boundary. Bounded in-flight
@@ -540,7 +546,8 @@ each task. A task is not done because the happy path passes.
 | T1.4d | blocked | — | L2 growth waits for passing memory gate |
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
-| T1.6b | pending | — | causal/speculative overlap integration |
+| T1.6b | pending | — | native CPU test registration |
+| T1.6c | pending | — | causal/speculative overlap integration |
 | T1.7 | pending | — | counters |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
