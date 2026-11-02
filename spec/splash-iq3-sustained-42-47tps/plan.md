@@ -344,7 +344,10 @@ Kaplumba spec/evidence:
   real predictor records; validate each file and reconcile the capture.
 - T0.6 real-predictor two-tier replay (T4 and 80/70); synthetic bound as control;
   LRU/ARC sensitivity; per-window demand.
-- T0.7 co-occurrence clustering and group physical-byte replay.
+- T0.7a offline layout-aware grouping tool (completed): parse current slot
+  traces and estimate partner use/uncached source-read amplification.
+- T0.7b run the group analysis on complete context traces and model total
+  physical bytes, including cache hits, speculation and retries.
 
 **Stage A — intended 42 floor (blocked by the failed T0.3b memory gate).**
 
@@ -406,7 +409,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R4 memory/swap | T0.3a–T0.3b, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
-| R7 read rate/group | T0.2, T0.6, T0.7, T2.1, T2.3 |
+| R7 read rate/group | T0.2, T0.6, T0.7a–T0.7b, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |

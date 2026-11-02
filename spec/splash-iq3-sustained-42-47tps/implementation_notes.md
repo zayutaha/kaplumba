@@ -308,3 +308,22 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `evidence/t0.5a-validator/real-trace-validation.jsonl`: 53 decode cycles,
   53 token events, 23,760 route records and 1,719,897 slot events. No model/GPU.
 - The full context/burn capture remains T0.5b, pending device/memory gates.
+
+## 2026-11-02 — T0.7a layout-aware grouping tool
+
+- Merged the isolated-worktree tool from branch `work/iq3-group-cluster`;
+  main-repo commit `abb9a85c`. The parser reads the current slot-event schema
+  and validates pool membership. Pairing stays within `[block,pool]`; matching
+  is deterministic greedy by partner use, joint cycles and expert ID.
+- Tests after merge: both `ruby -c` checks pass. The focused command
+  `ruby spec/splash-iq3-sustained-42-47tps/test/iq3_group_cluster_test.rb`
+  passes 7 runs, 34 assertions. Fail-first removing pool partitioning failed with
+  expected `[[0,4],[0,9]]`, actual `[[0,0]]`; restored and passed.
+- Screened the existing 128-token paired trace at `--min-partner-use 0.8`:
+  2,448 route sets, 2,036 pairs, 115,239,600,000 useful bytes and
+  119,834,400,000 estimated uncached source-read bytes (1.0399×). Saved output
+  to `evidence/t0.7-group-tool/128-screen.json`.
+- This model assumes 2.1 MB expert payloads and does not model L1/L2 hits,
+  speculation, retries, SSD behavior, or a grouped sidecar. It is exploratory
+  and does not establish the group physical-byte gate. Full T0.5b traces remain
+  necessary. No model/GPU.

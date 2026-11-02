@@ -123,16 +123,26 @@ each task. A task is not done because the happy path passes.
   protected victim, request isolation, truncated trace; LRU/ARC sensitivity;
   each sabotage fails. Commit.
 
-- [ ] **T0.7 — Co-occurrence/group physical-byte replay.** Files:
+- [x] **T0.7a — Implement layout-aware co-occurrence grouping tool.** Files:
   `tools/iq3_group_cluster.rb`, `test/iq3_group_cluster_test.rb`,
-  `evidence/t0.7-groups/`. Build the per-block co-occurrence graph from the
-  traces; cluster within layout into 2-expert (4.2 MB, no padding) and 7-row
-  (5.04 MB) groups; report partner use, group hit rate, total physical bytes
-  (amplification + speculation + retries). Gates: 42 total physical ≤15.24 GB;
-  47 ≤13.62 GB; at 1.2× the useful demand must be ≤12.70/11.35 GB. Current
-  60/3,584 synthetic demand 13.3 GB needs a ≥15% reduction for 47. Test:
-  synthetic graph with known optimum; one-used-of-two shows 2.0×; sabotage the
-  layout boundary and assert rejection. Commit.
+  `implementation_notes.group-cluster.md`,
+  `evidence/t0.7-group-tool/128-screen.json`. Parses existing slot traces,
+  enforces `[block,pool]` boundaries and uses deterministic greedy pairing.
+  Tests: 7 runs, 34 assertions; fail-first removal of pool partitioning failed
+  with expected `[[0,4],[0,9]]`, actual `[[0,0]]`; restored and reran. Existing
+  128-token screen: 2,448 route sets, 2,036 pairs, 1.0399× estimated uncached
+  read amplification. This is not physical SSD demand and does not pass the
+  group gate. Main-repo commit `abb9a85c`.
+
+- [ ] **T0.7b — Full-trace group physical-byte replay.** Files:
+  `evidence/t0.7-groups/`. Run the grouping tool on T0.5b context traces;
+  cluster within layout into 2-expert (4.2 MB, no padding) and 7-row (5.04 MB)
+  groups; report partner use and total physical bytes (amplification, cache
+  misses, speculation and retries). Gates: 42 total physical ≤15.24 GB; 47
+  ≤13.62 GB; at 1.2× useful demand must be ≤12.70/11.35 GB. Current 60/3,584
+  synthetic demand 13.3 GB needs a ≥15% reduction for 47. Test: held-out
+  contexts, one-used-of-two 2.0× case, layout boundary and full-byte accounting.
+  No result from the 128-token screen counts as passing this gate.
 
 ## Stage A — intended 42 tok/s floor (blocked by failed T0.3b memory gate)
 
@@ -289,7 +299,8 @@ each task. A task is not done because the happy path passes.
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b | pending | — | live context traces + 4,096 burns |
 | T0.6 | pending | — | real T4/80/70 replay |
-| T0.7 | pending | — | group physical bytes |
+| T0.7a | done | abb9a85c | grouping tool; 128-token screen is exploratory only |
+| T0.7b | pending | — | full context traces and physical-byte gate |
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |
