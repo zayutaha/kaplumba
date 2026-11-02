@@ -620,9 +620,31 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   `iq3_two_tier_replay_test.rb` (20/117). Three fail-first checks caught
   sabotaged size, label and capacity behavior. No model/GPU.
 - The agent's detailed handover is in
-  `implementation_notes.profile-sweep.md`. T0.3f will find the largest exact
-  profile within the measured memory caps; proxy demand must remain distinct
-  from physical throughput evidence.
+  `implementation_notes.profile-sweep.md`. T0.3f reports an arithmetic memory
+  bound; real demand/profile qualification remains in T0.6c with captured
+  same-process predictor traces. Proxy demand is not physical throughput
+  evidence.
+
+## 2026-11-02 — T0.3f exact memory-capacity search
+
+- Integrated Kaplumba commit `bd144b98` adds
+  `tools/iq3_memory_capacity.rb`, focused tests and the default report at
+  `evidence/t0.3-memory/memory-capacity.json`.
+- The default scenario counts **0 B** safe physical reclaim and **0 B** prefill
+  release. It uses the measured 9,200 MiB baseline plus the unverified
+  +200,000,000 B max-context estimate; the JSON marks this as a projection, not
+  a live or approved profile.
+- Largest arithmetic fit: L2=1,869, exact arena 9,971,449,856 B, projected
+  max-context footprint 18,789,323,656 B—1,158,264 B below the 17.5 GiB OS
+  cap. L2=1,870 exceeds that cap by 1,430,408 B. This is an extremely thin
+  estimate-dependent fit and does not establish a 42 tok/s cache profile.
+- A hypothetical full 1,988,165,632 B prefill release raises the projection
+  to L2=2,816, but the runtime has no safe release/restore lifecycle yet; this
+  is not counted in the default scenario.
+- Focused command `ruby
+  spec/splash-iq3-sustained-42-47tps/test/iq3_memory_capacity_test.rb` passed
+  (8 runs/67 assertions); three fail-first checks caught boundary, reclaim
+  inventory and invalid-input faults. No model/GPU.
 
 ## 2026-11-02 — T1.6b read-scheduler test registration
 

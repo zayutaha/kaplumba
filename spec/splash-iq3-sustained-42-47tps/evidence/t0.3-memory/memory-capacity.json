@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "classification": "memory_projection_only_live_profile_not_approved",
+  "feasible_profile_exists": true,
+  "maximum_l2_slots": 1869,
+  "maximum_profile": {
+    "l2_slots": 1869,
+    "l2_slots_by_layout": [
+      39,
+      350,
+      39,
+      545,
+      117,
+      584,
+      195
+    ],
+    "exact_arena_bytes": 9971449856,
+    "projected_decode_footprint_bytes": 18589323656,
+    "projected_max_context_footprint_bytes": 18789323656,
+    "decode_cap_slack_bytes": 160676344,
+    "os_cap_slack_bytes": 1158264,
+    "fits_decode_cap": true,
+    "fits_os_cap": true
+  },
+  "minimum_profile_if_infeasible": null,
+  "next_capacity_profile": {
+    "l2_slots": 1870,
+    "l2_slots_by_layout": [
+      39,
+      351,
+      39,
+      545,
+      117,
+      584,
+      195
+    ],
+    "exact_arena_bytes": 9974038528,
+    "projected_decode_footprint_bytes": 18591912328,
+    "projected_max_context_footprint_bytes": 18791912328,
+    "decode_cap_slack_bytes": 158087672,
+    "os_cap_slack_bytes": -1430408,
+    "fits_decode_cap": true,
+    "fits_os_cap": false
+  },
+  "limiting_cap_at_next_capacity": [
+    "os_cap"
+  ],
+  "capacities_checked": 21697,
+  "maximum_l2_slots_from_expert_universe": 21696,
+  "assumptions": {
+    "measured_baseline_phys_footprint_bytes": 17287516552,
+    "measured_baseline_profile": "matched 9,200 MiB profile; not a measured 8k-context candidate run",
+    "measured_current_arena_bytes": 8669642752,
+    "max_context_growth_bytes": 200000000,
+    "max_context_growth_status": "unverified estimate from layout-inputs.json",
+    "assumed_prefill_release_bytes": 0,
+    "prefill_release_status": "none counted; current runtime has no safe release/restore lifecycle",
+    "assumed_other_physical_reclaim_bytes": 0,
+    "physical_reclaim_status": "0 B safe physical reclaim identified by source audit",
+    "os_cap_bytes": 18790481920,
+    "decode_cap_bytes": 18750000000,
+    "footprint_formula": "measured baseline + exact candidate arena - measured current arena - assumed releases/reclaim; add max-context growth for OS cap",
+    "read_demand_note": "not calculated here; any replay demand remains a 2.1 MB/expert proxy, not physical I/O"
+  },
+  "reclaim_inventory": [
+    {
+      "name": "pipeline reserve",
+      "bytes": 268435456,
+      "status": "accounting bound, not a releasable buffer",
+      "usable_as_proven_reclaim_bytes": 0
+    },
+    {
+      "name": "runtime overhead reserve",
+      "bytes": 536870912,
+      "status": "accounting bound, not a releasable buffer",
+      "usable_as_proven_reclaim_bytes": 0
+    },
+    {
+      "name": "Qwen state staging",
+      "bytes": 118751232,
+      "status": "live buffer used for state-file writes",
+      "usable_as_proven_reclaim_bytes": 0
+    },
+    {
+      "name": "expert miss staging",
+      "bytes": 880803840,
+      "status": "live operational staging, retained in baseline",
+      "usable_as_proven_reclaim_bytes": 0
+    },
+    {
+      "name": "shared prefill scratch",
+      "bytes": 1988165632,
+      "status": "persistent; no safe release/restore lifecycle established",
+      "usable_as_proven_reclaim_bytes": 0
+    }
+  ],
+  "limitations": [
+    "the +200,000,000 B max-context growth in the supplied layout inputs is an estimate, not a measured 8k-context footprint delta",
+    "the exact arena uses provisional block-weighted L2 distribution and exact source layout geometry",
+    "the matched baseline is a measured 9,200 MiB profile; candidate cache, prefill lifecycle and max-context peaks were not measured",
+    "capacity fit is arithmetic only; no cache profile is memory-approved until a live max-context phys_footprint run passes",
+    "any associated demand estimate is still a uniform 2.1 MB/expert proxy, not measured physical SSD traffic"
+  ]
+}

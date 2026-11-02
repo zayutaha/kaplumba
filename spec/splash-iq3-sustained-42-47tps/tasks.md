@@ -113,13 +113,14 @@ each task. A task is not done because the happy path passes.
 
 - [x] **T0.3e — Sweep exact cache capacity against replay demand.** Files:
   `tools/iq3_profile_sweep.rb`, `test/iq3_profile_sweep_test.rb`,
-  `evidence/t0.3-memory/profile-sweep.json`,
   `implementation_notes.profile-sweep.md`. Combine source-layout byte sizing
-  with two-tier replay across configurable L2 capacities; report exact arena
-  bytes, projected max-context footprint, demand bytes and required read rate.
+  with two-tier replay across configurable L2 capacities; the tool reports
+  exact arena bytes, projected max-context footprint, demand bytes and required
+  read rate.
   Label short or synthetic predictor runs as exploratory; only same-process
-  real traces can qualify a profile. Identify whether a smaller profile can
-  fit the measured OS cap and 42 floor. Test known 3,400/3,500/3,584 geometry,
+  real traces can qualify a demand projection. Actual 42-floor viability is
+  deferred to T0.6c with complete predictor traces. Test known
+  3,400/3,500/3,584 geometry,
   capacity boundaries, malformed inputs and replay labeling. No model/GPU.
   Integrated commit `d3127347`. Exact arenas: 3,400 = 13,187,235,840 B;
   3,500 = 13,396,606,976 B; 3,584 = 13,573,210,112 B. Demand remains an
@@ -127,6 +128,18 @@ each task. A task is not done because the happy path passes.
   layout 5/42, sweep 7/48, trace validation 12/114, two-tier replay 20/117;
   all pass. Three fail-first checks detected sabotaged sizing/label/capacity
   behavior. No model/GPU. Commit.
+
+- [x] **T0.3f — Find the largest projected profile under the caps.** Files:
+  `tools/iq3_memory_capacity.rb`, `test/iq3_memory_capacity_test.rb`,
+  `evidence/t0.3-memory/memory-capacity.json`. Search the exact layout capacity
+  under the decode and OS caps without counting accounting reserves as freed
+  memory. Keep the +200 MB max-context growth labeled as an unverified estimate
+  and count zero proven physical reclaim or prefill release. Result: L2=1,869
+  is the largest arithmetic fit, only 1,158,264 B below the OS cap; L2=1,870
+  exceeds it by 1,430,408 B. This is a projection, not an approved live profile.
+  Test: 8 runs/67 assertions; boundary, reclaim-inventory and invalid-input
+  sabotages failed diagnostically and were restored. Integrated commit
+  `bd144b98`. No model/GPU. Commit.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -536,6 +549,7 @@ each task. A task is not done because the happy path passes.
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
 | T0.3d | done | cdd2018 | shared/isolated stats and Metal arena parity |
 | T0.3e | done | d3127347 | exact layout sizes + proxy-demand profile sweep; focused suite passes |
+| T0.3f | done | bd144b98 | max arithmetic fit L2=1,869; 1.16 MB OS slack; projection only |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |

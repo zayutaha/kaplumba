@@ -340,9 +340,11 @@ Kaplumba spec/evidence:
 - T0.1 commit the parent's uncommitted T7.3af.2, extent-sweep, spatial-locality,
   victim/two-tier/lookahead evidence and tools; move prototypes out of
   `scratch/` with tests. Bookkeeping, not a speed claim.
-- T0.2 external SSD extent gate. Measure the 2.1 MB ladder (3,500/3,400/3,584)
-  and the 4.2 MB group rate, plus a mixed GPU-busy point. If the device is
-  absent, stop and report; no 42/47 claim is possible.
+- T0.2a harden and test the extent benchmark harness with temporary files;
+  no device is needed for parser, boundary and short-read checks.
+- T0.2b external SSD extent gate. Measure the 2.1 MB ladder
+  (3,500/3,400/3,584) and the 4.2 MB group rate, plus a mixed GPU-busy point.
+  If the device is absent, stop and report; no 42/47 claim is possible.
 - T0.3a source/accounting pre-audit (completed): distinguish physical buffers
   from budget reserves and document matched-profile baseline/delta arithmetic.
 - T0.3b exact sizing and physical-savings inventory (completed, negative
@@ -364,6 +366,11 @@ Kaplumba spec/evidence:
   L2 capacities. It produces a memory/read-demand Pareto curve; short or
   synthetic outcomes stay exploratory until real same-process context traces
   are available.
+- T0.3f searches exact per-layout capacities against the corrected memory
+  model. It must not count `MemoryPlan` reserve fields as freed allocations or
+  silently treat the estimated 8k KV/state delta as measured. Output identifies
+  the largest arithmetic fit under explicit assumptions, or an explicit no-fit
+  result; it does not approve a live profile.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
 - T0.5a offline trace validator (completed): check current real trace files
@@ -480,13 +487,13 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | Requirement | Tasks |
 |---|---|
 | Review/consistency | T0.0 |
-| R1 identity | T0.1, T0.2, T0.5c, T3.1 |
+| R1 identity | T0.1, T0.2b, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b2, T1.9a–T1.9c, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1a–T1.3b, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3e, T1.4a–T1.4d, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3f, T1.4a–T1.4d, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1a–T1.3b |
 | R6 overlap/causality | T1.6a–T1.6c, T1.7, T1.9–T1.11 |
-| R7 read rate/group | T0.2, T0.3e, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
+| R7 read rate/group | T0.2a–T0.2b, T0.3e, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9c, T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
