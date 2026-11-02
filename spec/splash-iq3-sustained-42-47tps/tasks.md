@@ -105,7 +105,7 @@ each task. A task is not done because the happy path passes.
   Metal parity runs passed; +1-byte sabotage failed on arena-size mismatch.
   No model/GPU; only small fixture arenas were allocated.
 
-- [ ] **T0.3e — Sweep exact cache capacity against replay demand.** Files:
+- [x] **T0.3e — Sweep exact cache capacity against replay demand.** Files:
   `tools/iq3_profile_sweep.rb`, `test/iq3_profile_sweep_test.rb`,
   `evidence/t0.3-memory/profile-sweep.json`,
   `implementation_notes.profile-sweep.md`. Combine source-layout byte sizing
@@ -115,7 +115,12 @@ each task. A task is not done because the happy path passes.
   real traces can qualify a profile. Identify whether a smaller profile can
   fit the measured OS cap and 42 floor. Test known 3,400/3,500/3,584 geometry,
   capacity boundaries, malformed inputs and replay labeling. No model/GPU.
-  Commit.
+  Integrated commit `d3127347`. Exact arenas: 3,400 = 13,187,235,840 B;
+  3,500 = 13,396,606,976 B; 3,584 = 13,573,210,112 B. Demand remains an
+  explicitly labeled 2.1 MB/expert proxy, not physical I/O. Focused tests:
+  layout 5/42, sweep 7/48, trace validation 12/114, two-tier replay 20/117;
+  all pass. Three fail-first checks detected sabotaged sizing/label/capacity
+  behavior. No model/GPU. Commit.
 
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
@@ -523,7 +528,7 @@ each task. A task is not done because the happy path passes.
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
 | T0.3d | done | cdd2018 | shared/isolated stats and Metal arena parity |
-| T0.3e | pending | — | exact-size/read-demand sweep for smaller profiles |
+| T0.3e | done | d3127347 | exact layout sizes + proxy-demand profile sweep; focused suite passes |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |

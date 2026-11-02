@@ -603,6 +603,27 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   target and aggregate registration were added later in T1.6b; runtime
   integration remains in T1.6c. No model/GPU.
 
+## 2026-11-02 — T0.3e exact cache profile sweep
+
+- Integrated Kaplumba commit `d3127347` adds `tools/iq3_profile_sweep.rb` and
+  tests, and exposes the layout calculator API from `iq3_layout_bytes.rb`.
+- Exact per-layout arena totals match the reference capacity planner:
+  3,400 slots = 13,187,235,840 B; 3,500 = 13,396,606,976 B; 3,584 =
+  13,573,210,112 B. The CLI compares configurable L2 capacities against
+  projected max-context footprint and required read rate.
+- Demand remains the 2.1 MB/expert proxy. It is not measured physical SSD
+  traffic, and the short synthetic trace does not qualify a profile.
+- Integrated focused commands passed:
+  `ruby spec/splash-iq3-sustained-42-47tps/test/iq3_layout_bytes_test.rb`
+  (5 runs/42 assertions), `iq3_profile_sweep_test.rb` (7/48),
+  `iq3_trace_validate_test.rb` (12/114), and
+  `iq3_two_tier_replay_test.rb` (20/117). Three fail-first checks caught
+  sabotaged size, label and capacity behavior. No model/GPU.
+- The agent's detailed handover is in
+  `implementation_notes.profile-sweep.md`. T0.3f will find the largest exact
+  profile within the measured memory caps; proxy demand must remain distinct
+  from physical throughput evidence.
+
 ## 2026-11-02 — T1.6b read-scheduler test registration
 
 - Splash integrated commit `a082481` registers
