@@ -38,7 +38,8 @@ This file is append-only. It is written as work proceeds, not at the end.
     context). **Superseded targets:** 0.55/0.75/0.95 GB at max context; the
     3,584 target is 103% of the 0.924 GB reserves and is conditional.
   With the higher observed base 17.447 GB, add ~0.30 GB to each requirement.
-- **Top risk:** the 5 GB/s external SSD is **not attached**. `diskutil list`
+- **Historical draft risk (superseded below):** the 5 GB/s external SSD was
+  **not attached**. `diskutil list`
   shows only the internal Apple SSD AP0512Z. Internal random `F_NOCACHE`
   rates: ~3.35 GB/s at 1 MiB, 4.80–5.31 GB/s at 4 MiB. The model's expert
   extent is 2.1 MB, so the 5 GB/s claim must be measured at 2.1 MB, not assumed
@@ -87,7 +88,7 @@ L1_PROTECT=0 L2_PROTECT=1 \
 # Device check (no model loaded)
 diskutil list
 system_profiler SPStorageDataType
-# internal random extent harness source copy (T0.2 runs it on the attached SSD)
+# internal random extent harness source copy (T0.2 runs it on AP0512Z)
 cc -O2 -o /tmp/iq3-extent spec/splash-iq3-sustained-42-47tps/tools/iq3_extent_bandwidth.c
 ```
 
@@ -121,8 +122,10 @@ cc -O2 -o /tmp/iq3-extent spec/splash-iq3-sustained-42-47tps/tools/iq3_extent_ba
 
 ## Open items
 
-- Attach/identify the 5 GB/s SSD and run the T0.2 extent gate. Until then, all
-  42/47 numbers are projections from the internal trace, not acceptance.
+- Re-measure the internal AP0512Z at the ~2.1 MB expert extent and under mixed
+  GPU load (T0.2b). The user's nominal 5 GB/s claim and the historical 4.80–5.31
+  GB/s result at 4 MB do not establish the expert-size rate; the historical
+  ~4.1 GB/s result at ~2.1 MB is the relevant baseline, not an acceptance run.
 - Measure the actual per-layout slot bytes; the 2.1 MB/slot figure is a proxy.
 - Measure the 8k-context KV/state footprint; the memory table is a 128-token
   projection.
@@ -867,3 +870,24 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   then `.../ssd-readers`, and
   `make -f Makefile test-ssd-read-requests BUILD=/private/tmp/splash-s2-integrated-build`.
   Both binaries passed. No model/GPU.
+
+## 2026-11-02 — internal SSD-only scope correction
+
+- User decision: **only the Mac's internal Apple AP0512Z SSD is in scope**. No
+  external SSD, external volume, or other storage device may be used. Earlier
+  notes about waiting for an external SSD describe the superseded draft
+  assumption, not a current dependency.
+- The user reports a nominal 5 GB/s rate for AP0512Z. Preserve the existing
+  size-specific historical measurements: about **4.1 GB/s at ~2.1 MB expert
+  extents**, **4.80–5.31 GB/s at 4 MB**, and about **3.35 GB/s at 1 MiB**. The
+  larger-extent rate does not substitute for the expert-size rate. T0.2b now
+  measures the internal drive at the relevant extent and with mixed GPU load.
+- The last recorded internal free-space reading was **40.45 GB**. The grouped
+  sidecar is estimated at **~55 GB**, before build workspace; grouped repack is
+  blocked unless a fresh internal-only capacity check proves enough space while
+  retaining the original model. Do not route this task to an external drive.
+- The historical 4.1 GB/s expert-extent result is below the current 42-path rate
+  ladder (4.53–5.00 GB/s). If a fresh mixed-load measurement confirms that rate,
+  the per-expert path does not pass the device gate; report that blocker unless
+  a feasible internal-only grouped path is demonstrated. No 42/47 math was
+  changed by this storage-scope correction.

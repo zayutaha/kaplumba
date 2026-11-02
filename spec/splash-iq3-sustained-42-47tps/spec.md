@@ -20,7 +20,7 @@ out of scope; no result in this spec may be described as 50 tok/s.
 
 ## Goal
 
-On the existing 24 GiB M4 Pro, with the external 5 GB/s SSD attached, run the
+On the existing 24 GiB M4 Pro, using only its internal Apple AP0512Z SSD, run the
 pinned IQ3_S target and DFlash draft and achieve:
 
 - a **hard floor of 42.0 tok/s** in every tested context and sampling mode,
@@ -192,19 +192,23 @@ physical-allocation change, followed by a live max-context measurement.
 The L2 is inside the model process and is counted. A helper process or RAM disk
 is allowed only if its footprint is added to the model-attributable total.
 
-## External SSD gate
+## Internal SSD gate
 
-The 5 GB/s external SSD is **not attached to this Mac at the time of writing**.
-The internal Apple SSD measures 3.35 GB/s at 1 MiB random reads and 4.80–5.31
-GB/s at 4 MiB. The model's expert extent is 2.1 MB, so the claim must be
-measured on the actual device at the actual extent.
+Only the Mac's internal Apple AP0512Z SSD is in scope. The user reports a
+nominal 5 GB/s rate for this drive. Existing measurements are size-specific:
+about 4.1 GB/s for the model's roughly 2.1 MB expert extents, about 3.35 GB/s
+at 1 MiB, and 4.80–5.31 GB/s at 4 MiB. The 4 MiB result does not establish the
+rate at 2.1 MB. The exact expert-size rate under mixed GPU load remains a gate;
+do not substitute the nominal claim or a larger-extent result. No external SSD,
+volume, or helper storage is part of this spec.
 
 Required before any model run:
 
 - 64 KiB, 256 KiB, 512 KiB, 1 MiB, 2 MiB, 4 MiB and 8 MiB random `pread`s with
   `F_NOCACHE`, queue depths 8/16/32, at least 8 GiB per point.
 - A mixed-load point with the GPU busy, not just a standalone benchmark.
-- Device identity, interface, firmware, filesystem, free space, APFS status.
+- Internal device identity (`AP0512Z`), interface/link, filesystem, free space,
+  APFS status, and measurement conditions.
 - Median and spread; a single favorable reading is not a gate.
 
 Gate:
@@ -214,8 +218,8 @@ Gate:
   needs ≥4.85 GB/s for margin.
 - **47:** 3,584 + real T4 at ≥5.05 GB/s, or 3,584 + real 80/70 at ≥4.90 GB/s,
   with ≤2.0% measured overhead, or the group path with total physical bytes
-  ≤13.62 GB at the measured 4.2 MB rate. A 4.85 GB/s device with the 3,400
-  profile and T4 does not pass 42; the old gate is withdrawn.
+  ≤13.62 GB at the measured 4.2 MB rate. An AP0512Z result of 4.85 GB/s with
+  the 3,400 profile and T4 does not pass 42; the old gate is withdrawn.
 - If neither 42 nor 47 passes, the spec stops with the measured device curve.
 
 ## Restrictions and non-goals
@@ -229,8 +233,9 @@ Gate:
   not acceptance. Acceptance is native `/status` `decode_output_tokens /
   decode_wall_ms` over ≥1,024 tokens, plus a 4,096-token burn in the primary
   cells, with full-run and rolling-window coverage.
-- **No new hardware in this spec.** The 24 GiB M4 Pro and the external 5 GB/s
-  SSD are the target. A 64 GiB Mac or a 6.7 GB/s SSD is a separate decision.
+- **No new hardware in this spec.** The target is the existing 24 GiB M4 Pro and
+  its internal AP0512Z SSD only. No external SSD or volume. A 64 GiB Mac or
+  another storage device is a separate decision.
 - **No smaller model, no re-quantization, no KV quantization beyond the parent's
   INT8 override, no router changes, no synthetic ground truth, no hardcoded
   timings, no 50 tok/s claim.**
@@ -248,7 +253,7 @@ Gate:
 ### R1 — Artifact, device and build identity
 
 Pin the IQ3_S shards, DFlash checkpoint, tokenizer, Splash source commit,
-binary and metallib hashes, the external SSD identity and mount path, and the
+binary and metallib hashes, the internal AP0512Z identity and filesystem, and the
 exact launch environment. Reuse the parent's verified IQ3_S split and the
 T7.4c sampled-auto guard. Reject any run whose model, draft, KV format, binary
 or device identity differs from the pinned set.
@@ -465,10 +470,13 @@ device.
 
 ## Assumptions requiring user sign-off
 
-1. The 5 GB/s SSD will be attached as an external APFS volume with ≥60 GB free
-   for a grouped sidecar; the original model may stay where it is.
-2. A byte-exact stored repack is allowed only as the conditional read-rate
-   fallback; the model path may change to the external volume.
+1. **Confirmed by user:** the internal AP0512Z is the only storage device in
+   scope. The user's 5 GB/s figure is nominal; performance gates use measured
+   rates at the actual extent size and mixed-load condition.
+2. A byte-exact stored repack is allowed only as a conditional read-rate
+   fallback and only if measured free space on the internal SSD can hold the
+   roughly 55 GB sidecar, build workspace, and original model. The last recorded
+   internal free-space reading was 40.45 GB, so this path is currently blocked.
 3. The L2 lives inside the model process and counts toward 17.5 GiB; a helper
    process would also be counted.
 4. 42.0 is required for both greedy and sampled in every context cell; 47.0 is
@@ -486,7 +494,7 @@ device.
 
 ## Open questions
 
-None that block drafting. The seven assumptions require explicit user
-confirmation before implementation; the Stage 0 device and memory gates are the
-first executable checks. The 5 GB/s SSD is currently absent, so no 42/47 claim
-can be made until it is attached and measured.
+None that block drafting. The remaining assumptions require explicit user
+confirmation before implementation; the Stage 0 device and memory gates are
+the first executable checks. The internal SSD is present, but its current
+2.1 MB mixed-load rate must be measured before any 42/47 claim.

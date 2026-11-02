@@ -15,6 +15,12 @@ At the measured rate the decode wall is `max(compute_envelope, physical_bytes /
 rate)` plus unhidden overhead. The 128-token paired trace gives these
 **synthetic 61.5/54.75 retention bounds**:
 
+The table's 5 GB/s is a nominal projection, not the measured rate for each
+read size. Existing internal AP0512Z measurements are about 4.1 GB/s for
+roughly 2.1 MB expert extents and 4.80–5.31 GB/s at 4 MB (about 3.35 GB/s at
+1 MiB). T0.2b must remeasure the expert extent and a mixed GPU-load point. The
+larger-extent result cannot be used as the expert-read rate.
+
 | Profile | Cache | Synthetic demand | Read wall at 5 GB/s | Allowed overhead at 5 GB/s (42 / 47) | Status |
 |---|---:|---:|---:|---:|---|
 | 60/3,400 | 13.188 GB | 14.729 GB | 2.946 s | 3.5% / fails | 42 fallback |
@@ -203,9 +209,13 @@ Only if the measured 2.1 MB rate fails the 42/47 ladder:
   and a payload area of contiguous 4.2 MB groups. Every expert payload is
   copied byte-for-byte; no re-quantization. The loader validates hashes and
   falls back to the original file if the sidecar is absent.
-- The sidecar needs ~55 GB on the external SSD; the original model may remain
-  on the internal disk. Do not modify the original shards. If the group gate
-  fails, 42 uses the per-expert path at the measured rate and 47 is blocked.
+- The sidecar needs ~55 GB on the internal SSD and does not modify the original
+  shards. The last recorded free-space reading is 40.45 GB, so grouped repack is
+  currently blocked. Reopen this task only if a fresh capacity check proves the
+  internal SSD can hold the sidecar, build workspace, and original model
+  together. Do not use an external drive. If the group gate fails or cannot fit,
+  the per-expert path must pass at its measured rate; otherwise the target is
+  blocked.
 
 ## 3. Data flow per decode cycle
 
@@ -359,9 +369,11 @@ Kaplumba spec/evidence:
   `scratch/` with tests. Bookkeeping, not a speed claim.
 - T0.2a harden and test the extent benchmark harness with temporary files;
   no device is needed for parser, boundary and short-read checks.
-- T0.2b external SSD extent gate. Measure the 2.1 MB ladder
-  (3,500/3,400/3,584) and the 4.2 MB group rate, plus a mixed GPU-busy point.
-  If the device is absent, stop and report; no 42/47 claim is possible.
+- T0.2b internal AP0512Z extent gate. Re-measure the 2.1 MB expert extent and
+  the 4.2 MB group extent at the required queue depths, plus a mixed GPU-busy
+  point. Record free space and device/filesystem identity. The user reports a
+  nominal 5 GB/s, while existing measurements are about 4.1 GB/s at ~2.1 MB and
+  4.8–5.3 GB/s at 4 MB; only the exact-size mixed-load result qualifies.
 - T0.3a source/accounting pre-audit (completed): distinguish physical buffers
   from budget reserves and document matched-profile baseline/delta arithmetic.
 - T0.3b exact sizing and physical-savings inventory (completed, negative
@@ -530,10 +542,14 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 
 ## 10. Risks and fallbacks
 
-1. **5 GB/s at 2.1 MB is unverified.** The device is absent. The 42 ladder is
-   3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s; 47 needs 3,584 + real T4
-   ≥5.05 or real 80/70 ≥4.90. The memory gate independently fails the current
-   projection. Both must pass; otherwise report the measured blocker.
+1. **The nominal 5 GB/s claim is not the expert-extent measurement.** AP0512Z
+   has historical results of about 4.1 GB/s at ~2.1 MB and 4.8–5.3 GB/s at
+   4 MB. The 42 ladder is 3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s; 47
+   needs 3,584 + real T4 ≥5.05 or real 80/70 ≥4.90. The memory gate
+   independently fails the current projection. Both must pass; otherwise report
+   the measured blocker. The ~55 GB grouped sidecar is blocked by the last
+   40.45 GB internal free-space measurement unless capacity is rechecked and
+   found sufficient.
 2. **Global slot refactor.** The kernel slot-map change touches `ExpertStore`
    and `ops::MoE`; lease/generation bugs can corrupt experts. The L2 hit is
    copy-free, but an SSD miss still reads staging and GPU-repacks into

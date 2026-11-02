@@ -42,7 +42,7 @@ each task. A task is not done because the happy path passes.
   `tools/iq3_extent_bandwidth.c`, new C harness tests. Validate numeric input,
   overflow, extent alignment, file coverage, short reads and buffer hashes;
   use a small deterministic temporary-file fixture so this task runs without
-  the external SSD. Test bad arguments, file-boundary extents, worker failures
+  a physical-drive benchmark. Test bad arguments, file-boundary extents, worker failures
   and hash mismatch; sabotage each check and require a diagnostic failure. No
   model/GPU. Integrated tool/test commit `68f77217`. Focused tests pass: 4 runs,
   58 assertions; ASan/UBSan passed in the agent worktree. Updated the old
@@ -51,15 +51,19 @@ each task. A task is not done because the happy path passes.
   tests unique constants; the combined suite passes 149 runs/915 assertions.
   No SSD/model/GPU. Commit.
 
-- [ ] **T0.2b — External SSD extent gate.** Files:
-  `tools/iq3_extent_bandwidth.c`, `evidence/t0.2-device/`. Attach and identify
-  the 5 GB/s SSD; record model, firmware, interface, filesystem, mount, free
-  space. Measure 64 KiB/256 KiB/512 KiB/1 MiB/2 MiB/4 MiB/8 MiB random
-  `F_NOCACHE` `pread`s at queue depths 8/16/32, ≥8 GiB per point, plus one
-  mixed GPU-busy point. Report median/spread. Gates: 42 ladder 3,500 ≥4.85,
+- [ ] **T0.2b — Internal AP0512Z extent gate.** Files:
+  `tools/iq3_extent_bandwidth.c`, `evidence/t0.2-device/`. Identify the Mac's
+  internal Apple AP0512Z; record link, filesystem, mount, and free space. The
+  user reports a nominal 5 GB/s. Historical measurements are about 4.1 GB/s
+  for ~2.1 MB expert extents and 4.8–5.3 GB/s at 4 MB. Measure
+  64 KiB/256 KiB/512 KiB/1 MiB/2 MiB/4 MiB/8 MiB random `F_NOCACHE` `pread`s
+  at queue depths 8/16/32, ≥8 GiB per point, plus one mixed GPU-busy point.
+  Report median/spread; the 4 MB result does not stand in for the expert-size
+  rate. Gates: 42 ladder 3,500 ≥4.85,
   3,400 ≥5.00, 3,584 ≥4.53 GB/s with ≤3.5% measured overhead; 47 needs 3,584
   + real T4 ≥5.05 or real 80/70 ≥4.90 with ≤2.0% measured overhead, or group
-  physical bytes ≤13.62 GB. A 4.85 GB/s device with 3,400 does not pass 42.
+  physical bytes ≤13.62 GB. An AP0512Z result of 4.85 GB/s with 3,400 does not
+  pass 42.
   Fail → record the measured negative result. Commit.
 
 - [x] **T0.3a — Source/accounting pre-audit.** Files:
@@ -590,8 +594,12 @@ each task. A task is not done because the happy path passes.
 - [ ] **T2.3 — Grouped repack (conditional).** Files:
   `tools/iq3_group_repack.rb`, `test/iq3_group_repack_test.rb`,
   Splash `WeightSource.cpp`/loader, `evidence/t2.3-repack/`. Build the
-  byte-exact 4.2 MB 2-expert sidecar with manifest and per-expert hashes;
-  validate the loader; measure the 4.2 MB read rate, partner use and total
+  byte-exact 4.2 MB 2-expert sidecar with manifest and per-expert hashes only
+  if a fresh internal-SSD capacity check proves space for the ~55 GB sidecar,
+  build workspace, and original model together. The last recorded free-space
+  reading is 40.45 GB, so this task is currently blocked. No external storage
+  may be used. If capacity passes, validate the loader and measure the 4.2 MB
+  read rate, partner use and total
   physical bytes. Test: every expert payload hash matches; no re-quantization;
   absent/corrupt sidecar falls back; wrong quant/model hash rejected; one-used-
   of-two shows 2.0×; total physical bytes are charged. Commit.
@@ -628,7 +636,7 @@ each task. A task is not done because the happy path passes.
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
 | T0.2a | done | 68f77217, a05ffb95 | extent tests 4/58; combined suite 149/915 |
-| T0.2b | pending | — | device gate; SSD not attached |
+| T0.2b | pending | — | exact-size and mixed-load gate on internal AP0512Z; nominal 5 GB/s is not the expert-extent result |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
@@ -675,7 +683,7 @@ each task. A task is not done because the happy path passes.
 | T1.11 | pending | — | 42 acceptance |
 | T2.1 | pending | — | real predictor |
 | T2.2 | pending | — | 3,584 memory |
-| T2.3 | pending | — | repack |
+| T2.3 | blocked | — | grouped sidecar ~55 GB; last internal free-space reading 40.45 GB |
 | T2.4 | pending | — | 3,584 screen |
 | T2.5 | pending | — | 47 acceptance |
 | T3.1 | pending | — | integration |
