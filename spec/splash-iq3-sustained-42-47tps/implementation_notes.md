@@ -1042,11 +1042,11 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 ## 2026-11-02 — T1.4d input profile fixed at L2 = 1,869
 
 - Ran `tools/iq3_memory_capacity.rb`: the largest capacity that fits both caps in
-  projection is **L2 = 1,869 slots**, exact arena 9,971,449,856 B, projected
-  decode footprint 18,592 MB? (see JSON) — concretely 18.592 GB decode and
-  18.792 GB max-context, i.e. 158,087,672 B under the decode cap and
-  1,160,928? B under the OS cap. The next slot up (1,870) projects
-  1,430,408 B over the OS cap, so the margin is one slot wide.
+  projection is **L2 = 1,869 slots**, exact arena 9,971,449,856 B. Projected
+  decode footprint 18,589,323,656 B and max-context 18,789,323,656 B —
+  160,676,344 B under the decode-plan cap and 1,158,264 B (1.16 MB) under the
+  OS cap. The next slot up (1,870) projects decode 18,591,912,328 B with an OS
+  slack of -1,430,408 B, i.e. 1.43 MB over, so the margin is one slot wide.
 - Consequence for T1.4d: the growth target is now a fixed number instead of
   "a profile that fits". It still may not be allocated until a live
   max-context footprint run confirms the projection, because the margin is
