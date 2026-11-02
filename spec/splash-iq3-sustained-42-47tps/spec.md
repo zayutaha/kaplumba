@@ -468,11 +468,11 @@ Any failed gate is a measured negative result. Do not substitute a burst, a
 shorter generation, an oracle, a synthetic trace, hidden memory or a different
 device.
 
-## Assumptions requiring user sign-off
+## Confirmed scope and implementation constraints
 
-1. **Confirmed by user:** the internal AP0512Z is the only storage device in
-   scope. The user's 5 GB/s figure is nominal; performance gates use measured
-   rates at the actual extent size and mixed-load condition.
+1. **Confirmed by user:** use only the internal AP0512Z. The user's 5 GB/s
+   figure is nominal; performance gates use measured rates at the actual extent
+   size and mixed-load condition.
 2. A byte-exact stored repack is allowed only as a conditional read-rate
    fallback and only if measured free space on the internal SSD can hold the
    roughly 55 GB sidecar, build workspace, and original model. The last recorded
@@ -494,7 +494,7 @@ device.
 
 ## Open questions
 
-None that block drafting. The remaining assumptions require explicit user
-confirmation before implementation; the Stage 0 device and memory gates are
-the first executable checks. The internal SSD is present, but its current
-2.1 MB mixed-load rate must be measured before any 42/47 claim.
+None. The user has directed implementation to continue using only the internal
+AP0512Z and authorized parallel work. This does not waive the device, memory,
+correctness or sustained-throughput gates. The 2.1 MB mixed-load rate still
+must be measured before any 42/47 claim.

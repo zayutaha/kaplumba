@@ -891,3 +891,8 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   the per-expert path does not pass the device gate; report that blocker unless
   a feasible internal-only grouped path is demonstrated. No 42/47 math was
   changed by this storage-scope correction.
+- User instruction: continue implementation and parallel work. The remaining
+  blockers are technical evidence gates (internal extent rate, physical memory
+  savings, real predictor traces), not pending approval to proceed. This does
+  not authorize a model run until the one-model-process discipline and memory
+  guard can be observed safely.
