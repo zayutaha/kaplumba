@@ -373,3 +373,24 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   Making `releasePrefillScratch()` a no-op caused four lifecycle failures,
   including retained allocation bytes and uncleared scratch. Both sabotages
   were reverted; the full focused suite passed. No model loaded.
+
+## 2026-11-02 — T0.6a and T0.7b isolated replay tools merged
+
+- Two independent agent worktrees produced disjoint new files; commits were
+  cherry-picked serially into main as `6be47f09` (two-tier replay) and
+  `6767ce60` (grouped-source replay). Neither agent edited the other's files.
+- Two-tier replay recheck after merge: Ruby syntax passed for tool/test;
+  `ruby spec/splash-iq3-sustained-42-47tps/test/iq3_two_tier_replay_test.rb`
+  passed 11 runs / 57 assertions. The 60/3,500 replay reproduces 20,438 L1
+  misses, 13,523 L2 hits, 6,915 SSD misses and 14,521,500,000 estimated bytes.
+  Fail-first protected-victim sabotage failed on the missing L2 hit in its
+  isolated worktree. Synthetic predictor mode is labeled synthetic; real T4
+  event schema is absent, so T0.6b remains pending.
+- Group replay recheck after merge: Ruby syntax passed for tool/test;
+  `ruby spec/splash-iq3-sustained-42-47tps/test/iq3_group_replay_test.rb`
+  passed 9 runs / 62 assertions. Fail-first charging only requested pair bytes
+  failed with expected 200, actual 100. The short-trace screen estimates
+  39.7614 GB at 3,400 expert slots and 21.6405 GB at 6,464; both exceed the
+  target budgets and are not acceptance results. It omits L1 reservations,
+  speculation and retries, so T0.7c remains pending. No model process or GPU
+  was used.

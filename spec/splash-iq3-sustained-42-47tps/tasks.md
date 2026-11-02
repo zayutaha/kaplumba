@@ -114,15 +114,24 @@ each task. A task is not done because the happy path passes.
   separately. This live capture is still pending the device/memory gates.
   Commit.
 
-- [ ] **T0.6 — Real-predictor two-tier replay.** Files:
+- [x] **T0.6a — Implement isolated two-tier replay tool.** Files:
   `tools/iq3_two_tier_replay.rb`, `test/iq3_two_tier_replay_test.rb`,
-  `evidence/t0.6-replay/`. Replay 60/3,400, 60/3,500 and 60/3,584 with the
-  **real T4 records**, the **real 80/70 model if available**, the synthetic
-  61.5/54.75 bound as a control, and the oracle bound. Report demand,
-  bytes/output, physical bytes, projected wall at the measured rates, and
-  per-window demand. Test: synthetic traces for L1 hit, L2 hit, L2 eviction,
-  protected victim, request isolation, truncated trace; LRU/ARC sensitivity;
-  each sabotage fails. Commit.
+  `implementation_notes.tier-replay.md`. Models per-block L1 LRU plus global
+  exclusive L2 LRU; synthetic prediction is labeled synthetic. Cross-check on
+  request 1 reproduced 20,438 L1 misses, 13,523 L2 hits, 6,915 SSD misses and
+  14,521,500,000 estimated bytes at 60/3,500. Tests: 11 runs, 57 assertions;
+  sabotaged protected-victim search failed with expected L2 hit 1, actual 0.
+  No stable real-predictor event schema exists yet, so this does not complete
+  T0.6b. Main-repo commit `6be47f09`.
+
+- [ ] **T0.6b — Replay real predictor records.** Files:
+  `tools/iq3_two_tier_replay.rb`, `evidence/t0.6-replay/`. Replay 60/3,400,
+  60/3,500 and 60/3,584 with the **real T4 records**, the **real 80/70 model if
+  available**, the synthetic 61.5/54.75 bound as a control, and the oracle
+  bound. Report demand, bytes/output, physical bytes, projected wall at the
+  measured rates, and per-window demand. Add/reject the real predictor schema
+  only from captured evidence. Test: LRU/ARC sensitivity and full trace
+  reconciliation; no synthetic row may be labeled as T4. Commit.
 
 - [x] **T0.7a — Implement layout-aware co-occurrence grouping tool.** Files:
   `tools/iq3_group_cluster.rb`, `test/iq3_group_cluster_test.rb`,
@@ -135,15 +144,24 @@ each task. A task is not done because the happy path passes.
   read amplification. This is not physical SSD demand and does not pass the
   group gate. Main-repo commit `abb9a85c`.
 
-- [ ] **T0.7b — Full-trace group physical-byte replay.** Files:
-  `evidence/t0.7-groups/`. Run the grouping tool on T0.5b context traces;
-  cluster within layout into 2-expert (4.2 MB, no padding) and 7-row (5.04 MB)
-  groups; report partner use and total physical bytes (amplification, cache
-  misses, speculation and retries). Gates: 42 total physical ≤15.24 GB; 47
-  ≤13.62 GB; at 1.2× useful demand must be ≤12.70/11.35 GB. Current 60/3,584
-  synthetic demand 13.3 GB needs a ≥15% reduction for 47. Test: held-out
+- [x] **T0.7b — Implement grouped-source replay tool.** Files:
+  `tools/iq3_group_replay.rb`, `test/iq3_group_replay_test.rb`,
+  `implementation_notes.group-replay.md`. Replays an unpadded group miss as
+  the full pair payload, tracks partner use and cache reuse, and validates
+  trace/group-map boundaries. Tests: 9 runs, 62 assertions; fail-first charging
+  only the requested expert failed (expected 200 bytes, actual 100). The
+  existing paired-trace screen estimates 39.76 GB at 3,400 slots and 21.64 GB
+  at 6,464 slots; both exceed the target budgets and are exploratory only.
+  The replay omits per-block L1 reservations, speculation and retries. Main-
+  repo commit `6767ce60`.
+
+- [ ] **T0.7c — Full-trace group physical-byte gate.** Files:
+  `evidence/t0.7-groups/`. Run the validated cluster and replay tools on T0.5b
+  context traces; include per-block L1 reservations, grouped L2 hits, speculative
+  bytes, retries and layout-sized payloads. Gates: 42 total physical ≤15.24 GB;
+  47 ≤13.62 GB; at 1.2× useful demand must be ≤12.70/11.35 GB. Test held-out
   contexts, one-used-of-two 2.0× case, layout boundary and full-byte accounting.
-  No result from the 128-token screen counts as passing this gate.
+  The short paired-trace screen does not count toward this gate.
 
 ## Stage A — intended 42 tok/s floor (blocked by failed T0.3b memory gate)
 
@@ -167,7 +185,7 @@ each task. A task is not done because the happy path passes.
 
 - [ ] **T1.3 — L2 replacement and protected epoch.** Files:
   Splash `ExpertCachePolicy.hpp`, `ExpertStore.cpp/.hpp`, tests. Global LRU
-  (ARC sensitivity measured in T0.6), protected bitmap/epoch, protected-fraction
+  (ARC sensitivity measured in T0.6b), protected bitmap/epoch, protected-fraction
   cap (initial 25%), demand priority. Test: a protected slot survives an
   unrelated miss; an over-cap set is trimmed by confidence; a leased slot is
   never evicted; each sabotage fails. No model. Commit.
@@ -311,9 +329,11 @@ each task. A task is not done because the happy path passes.
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b | pending | — | live context traces + 4,096 burns |
-| T0.6 | pending | — | real T4/80/70 replay |
+| T0.6a | done | 6be47f09 | isolated two-tier replay; synthetic mode labeled |
 | T0.7a | done | abb9a85c | grouping tool; 128-token screen is exploratory only |
-| T0.7b | pending | — | full context traces and physical-byte gate |
+| T0.6b | pending | — | real T4/80/70 replay; predictor event schema absent |
+| T0.7b | done | 6767ce60 | grouped source replay; short screen exceeds byte targets |
+| T0.7c | pending | — | full context traces and physical-byte gate |
 | T1.1 | pending | — | global slots, no-copy hit |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |

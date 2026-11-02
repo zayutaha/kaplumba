@@ -37,7 +37,7 @@ fallbacks. The
 47 profile is 60/3,584: real T4 at ≥5.05 GB/s, or real 80/70 at ≥4.90 GB/s,
 with ≤2.0% overhead. The synthetic replay samples actual next-cycle routes and
 invents false positives; it is a bound, not the T4 measurement. The real
-predictor replay (T0.6) must reproduce it before 42/47 are claimed. All numbers
+predictor replay (T0.6b) must reproduce it before 42/47 are claimed. All numbers
 are projections from one 128-token trace and must be re-measured on ≥1,024-token
 runs at 1k/4k/8k contexts.
 
@@ -350,11 +350,17 @@ Kaplumba spec/evidence:
   against their begin/end counts and truncation markers.
 - T0.5b capture context traces and burns with explicit per-trace limits and
   real predictor records; validate each file and reconcile the capture.
-- T0.6 real-predictor two-tier replay (T4 and 80/70); synthetic bound as control;
+- T0.6a isolated two-tier replay tool (completed): real trace cross-check plus
+  explicitly labeled synthetic predictor mode. It does not accept real T4
+  records because no stable event schema is present in the evidence.
+- T0.6b replay captured real predictor records; synthetic bound as control;
   LRU/ARC sensitivity; per-window demand.
 - T0.7a offline layout-aware grouping tool (completed): parse current slot
   traces and estimate partner use/uncached source-read amplification.
-- T0.7b run the group analysis on complete context traces and model total
+- T0.7b grouped-source replay tool (completed): full unpadded pair bytes on a
+  miss, group reuse and partner use. Current short-trace estimate exceeds both
+  budgets and is exploratory; it omits L1 reservations/speculation/retries.
+- T0.7c run the group analysis on complete context traces and model total
   physical bytes, including cache hits, speculation and retries.
 
 **Stage A — intended 42 floor (blocked by the failed T0.3b memory gate).**
@@ -419,7 +425,7 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R4 memory/swap | T0.3a–T0.3b, T1.4a, T1.4, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
-| R7 read rate/group | T0.2, T0.6, T0.7a–T0.7b, T2.1, T2.3 |
+| R7 read rate/group | T0.2, T0.6a–T0.6b, T0.7a–T0.7c, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5b, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |
@@ -516,5 +522,5 @@ Reviews completed 2026-11-02; both are under `reviews/`:
 The P0 corrections are incorporated in `spec.md`, this plan and `tasks.md`.
 The reviews' "neither established" verdict is accepted: **42 is the committed
 floor; 47 is the conditional target.** Further review should happen only after
-T0.2 (device) and T0.6 (real predictor) produce measured data. Neither reviewer
+T0.2 (device) and T0.6b (real predictor) produce measured data. Neither reviewer
 ran the model or edited the worktree.
