@@ -441,8 +441,9 @@ each task. A task is not done because the happy path passes.
   first by disabling each guard. Regular, ASan/UBSan and TSan focused tests
   passed. Fail-first checks detected shared-cap, reserve, cancellation/retry,
   deadline/retry, legacy fairness, per-index admission and saturation bugs; an
-  ASan vector-reference UAF was fixed. Integrated Splash commit
-  `755f3f8114c8d83bd4348d7cf60c9cb1b70614fb`. CPU-only, no model/GPU.
+  ASan vector-reference UAF was fixed. Source commit
+  `755f3f8114c8d83bd4348d7cf60c9cb1b70614fb` was cherry-picked into the
+  integrated Splash branch as `f8bde01`. CPU-only, no model/GPU.
 
 - [ ] **T1.6c2 — Wire all shared SSD read callers.** Files: Splash
   `runtime/model/ExpertStore.cpp`, `ExpertReadAhead.hpp`, `SparseRowStore.cpp`,
@@ -634,7 +635,7 @@ each task. A task is not done because the happy path passes.
 | T1.5 | pending | — | measured physical release/reuse; no reserve credit |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
-| T1.6c1 | done | 755f3f81 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
+| T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
 | T1.6c2 | pending | — | wire every SSD reader caller |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |
