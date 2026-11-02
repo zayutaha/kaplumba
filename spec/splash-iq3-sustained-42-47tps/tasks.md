@@ -38,18 +38,24 @@ each task. A task is not done because the happy path passes.
   mismatch; restored the snapshot and its SHA-256. Only intended paths were
   staged. Bookkeeping, not a speed result.
 
-- [ ] **T0.2 — External SSD extent gate.** Files:
-  `tools/iq3_extent_bandwidth.c` (from the parent evidence),
-  `evidence/t0.2-device/`. Attach and identify the 5 GB/s SSD; record model,
-  firmware, interface, filesystem, mount, free space. Measure 64 KiB/256 KiB/
-  512 KiB/1 MiB/2 MiB/4 MiB/8 MiB random `F_NOCACHE` `pread`s at queue depths
-  8/16/32, ≥8 GiB per point, plus one mixed GPU-busy point. Test: the harness
-  validates alignment/length and hashes the buffers; no model process; report
-  median/spread. Gates: 42 ladder 3,500 ≥4.85, 3,400 ≥5.00, 3,584 ≥4.53 GB/s
-  with ≤3.5% measured overhead; 47 needs 3,584 + real T4 ≥5.05 or real 80/70
-  ≥4.90 with ≤2.0% measured overhead, or group physical bytes ≤13.62 GB. A
-  4.85 GB/s device with 3,400 does not pass 42; the old single gate is withdrawn.
-  Fail → stop and write the measured negative result. Commit.
+- [ ] **T0.2a — Harden and test the extent benchmark harness.** Files:
+  `tools/iq3_extent_bandwidth.c`, new C harness tests. Validate numeric input,
+  overflow, extent alignment, file coverage, short reads and buffer hashes;
+  use a small deterministic temporary-file fixture so this task runs without
+  the external SSD. Test bad arguments, file-boundary extents, worker failures
+  and hash mismatch; sabotage each check and require a diagnostic failure. No
+  model/GPU. Commit.
+
+- [ ] **T0.2b — External SSD extent gate.** Files:
+  `tools/iq3_extent_bandwidth.c`, `evidence/t0.2-device/`. Attach and identify
+  the 5 GB/s SSD; record model, firmware, interface, filesystem, mount, free
+  space. Measure 64 KiB/256 KiB/512 KiB/1 MiB/2 MiB/4 MiB/8 MiB random
+  `F_NOCACHE` `pread`s at queue depths 8/16/32, ≥8 GiB per point, plus one
+  mixed GPU-busy point. Report median/spread. Gates: 42 ladder 3,500 ≥4.85,
+  3,400 ≥5.00, 3,584 ≥4.53 GB/s with ≤3.5% measured overhead; 47 needs 3,584
+  + real T4 ≥5.05 or real 80/70 ≥4.90 with ≤2.0% measured overhead, or group
+  physical bytes ≤13.62 GB. A 4.85 GB/s device with 3,400 does not pass 42.
+  Fail → record the measured negative result. Commit.
 
 - [x] **T0.3a — Source/accounting pre-audit.** Files:
   `evidence/t0.3-memory/source-preaudit.md`, `spec.md`, `plan.md`, `tasks.md`.
@@ -523,7 +529,8 @@ each task. A task is not done because the happy path passes.
 |---|---|---|---|
 | T0.0 | done | ec2a2536 | reviews + P0 corrections |
 | T0.1 | done | 6162f60a | parent evidence + offline replay tools |
-| T0.2 | pending | — | device gate; SSD not attached at draft time |
+| T0.2a | pending | — | extent harness validation/tests; no device required |
+| T0.2b | pending | — | device gate; SSD not attached |
 | T0.3a | done | ffb2f419 | source/accounting pre-audit; former reserves invalidated |
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
