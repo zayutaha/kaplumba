@@ -663,7 +663,7 @@ each task. A task is not done because the happy path passes.
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
 | T1.6c1 | done | f8bde01 | scheduler core; regular + ASan/UBSan + TSan; fail-first guards |
 | T1.6c1b | done | 8231edb, dfd57fc | caller assist + indexed priority/deadline queues; 8,192-task stress and sanitizers pass |
-| T1.6c2 | pending | ede7fa6, bb744b3, f0e99ea | helper + ExpertStore + KvHistoryStream wired; page/KV callers and mixed tests pending |
+| T1.6c2 | pending | ede7fa6, bb744b3, f0e99ea | helper + ExpertStore + KvHistoryStream wired; integrated Metal tests pass; page/KV callers and mixed tests pending |
 | T1.7a | done | eb7ddff | schema v7; unavailable runtime values explicitly invalid |
 | T1.7b | pending | — | wire live L2/read/memory measurements |
 | T1.8 | pending | — | 60/3,500 screen |

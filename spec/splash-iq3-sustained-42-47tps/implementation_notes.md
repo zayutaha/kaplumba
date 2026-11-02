@@ -838,6 +838,20 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - T1.6c2 remains pending: `SparseRowStore`, `KvBlockCache`, `KvPageTier`, and
   cross-caller budget/exactness tests are still being finalized.
 
+## 2026-11-02 — integrated caller regression
+
+- After cherry-picking the scheduler indexing fix, rebuilt and ran the combined
+  `expert-store` and `kv-history-stream` Metal tests on the canonical integrated
+  Splash branch at `/private/tmp/splash-s2-integrated` with build directory
+  `/private/tmp/splash-s2-integrated-build`. Both passed, including ExpertStore
+  stream execution modes and KV int8/BF16 one/two-buffer, lifecycle,
+  cancellation and scheduled-Demand metadata cases.
+- Commands:
+  `make -f Makefile BUILD=/private/tmp/splash-s2-integrated-build /private/tmp/splash-s2-integrated-build/engine-tests/expert-store /private/tmp/splash-s2-integrated-build/engine-tests/kv-history-stream`,
+  then each binary with `/private/tmp/splash-s2-integrated-build/splash.metallib`.
+  No model was loaded. T1.6c2 remains pending for the remaining KV callers and
+  mixed-reader tests.
+
 ## 2026-11-02 — T1.6c1b scheduled queue scaling
 
 - An 8,192-row KV prefetch exposed quadratic admission: every scheduled task
