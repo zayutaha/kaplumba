@@ -1435,3 +1435,15 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   6.314 GB useful and 4.651 GB unused, while swap grew 77.88 MiB. All are
   diagnostic and rejected; complete raw/status/request files are in the screen
   evidence directory. No ≥1,024-token 15 tok/s run has passed.
+
+- The rejected-screen report and raw receipts are in Kaplumba commit
+  `13e17d57`; T1.0g's task-status row is recorded in `8f5331fc`.
+- Stage-timing audit found normal unconstrained DFlash decode constructs one
+  `CommandGraph` for draft, verify and commit, then submits one command ticket.
+  `CommandTiming` therefore reports only the combined GPU interval. Accurate
+  per-stage timing would require splitting `decodeAsync` into multiple
+  submissions and a new async ticket state machine. Constrained-path timing is
+  not representative; test-only per-dispatch profiling waits after each
+  dispatch and perturbs the path. No timing code was added. Continue with native
+  `/status` wall time and existing traces until a speed change justifies the
+  larger refactor.
