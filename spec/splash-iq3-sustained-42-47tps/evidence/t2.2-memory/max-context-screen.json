@@ -1,0 +1,157 @@
+{
+  "date": "2026-11-02",
+  "test": "max-context functional/memory screen",
+  "splash_commit": "3ae6bd413c0b84618bf5b4edc5c97409eb0da23f",
+  "build_identity": "src-cb31a83dd54cefa5f4f9327350fe69dc28a92d9e3563a32c49408adee9394c18",
+  "model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S",
+  "storage_scope": "internal AP0512Z only; no extent benchmark",
+  "request": {
+    "input_tokens": 8191,
+    "output_tokens": 1,
+    "total_context_tokens": 8192,
+    "prompt_recipe": "'a ' repeated 8179 times; exact count confirmed with /v1/messages/count_tokens",
+    "http_status": 200,
+    "stop_reason": "max_tokens",
+    "output_text": "It",
+    "elapsed_seconds": 520.948
+  },
+  "processes": {
+    "server_pid": 18075,
+    "server_footprint_bytes_before": 551717072,
+    "server_peak_bytes_before": 626329784,
+    "engine_pid": 18090,
+    "engine_footprint_before_request_bytes": 15044300856,
+    "engine_peak_before_request_bytes": 17971466248,
+    "engine_footprint_after_request_bytes": 17121513888,
+    "engine_peak_after_request_bytes": 17971466248
+  },
+  "swap_observations": {
+    "before_server_start_mb": 3293.19,
+    "before_request": "vm.swapusage: total = 4096.00M  used = 3719.94M  free = 376.06M  (encrypted)\n",
+    "after_request": "vm.swapusage: total = 5120.00M  used = 4157.44M  free = 962.56M  (encrypted)\n",
+    "request_growth_mb": 421.5,
+    "total_growth_from_server_start_mb": 864.25
+  },
+  "status_before_request": {
+    "ready": true,
+    "memory_pressure": "warning",
+    "phase_memory": {
+      "startup_budget_bytes": 17995923456,
+      "decode_budget_bytes": 18750000000,
+      "os_phys_footprint_budget_bytes": 18790481920,
+      "live_process_guard_budget_bytes": 19327352832,
+      "prefill_freed_bytes": 0,
+      "reclaim_bytes": 0,
+      "prefill_peak_bytes": 0,
+      "decode_peak_bytes": 0,
+      "observations_valid": false
+    },
+    "memory_audit": {
+      "scope": "startup_warmup",
+      "valid": true,
+      "error": "none",
+      "categorized_bytes": 14949736216,
+      "backend_unclassified_bytes": 10624,
+      "device_untracked_bytes": 6223720,
+      "device_peak_deviation_basis_points": 0,
+      "actual_headroom_bytes": 1019215872,
+      "backend_allocated_bytes": 14949746840,
+      "device_current_allocated_bytes": 14955970560,
+      "device_peak_allocated_bytes": 16944136192,
+      "backend_peak_allocated_bytes": 16937912472
+    },
+    "memory_governor": {
+      "limit_bytes": 17995923456,
+      "charged_bytes": 15668873368,
+      "headroom_bytes": 2327050088,
+      "growth_allowed": false,
+      "denied_reservations": 3,
+      "system_pressure": "normal",
+      "host_measurement_valid": true,
+      "host_available_bytes": 3443212288,
+      "host_reserve_bytes": 268435456,
+      "host_spare_bytes": 2697773056,
+      "host_spare_reserve_bytes": 2147483648,
+      "host_headroom_bytes": 550289408
+    },
+    "cache_tiers": {
+      "valid": true,
+      "l1_slots": 4128,
+      "l1_slots_per_block": 86,
+      "l1_bytes": 8669642752,
+      "l2_enabled": false,
+      "l2_slots": 0,
+      "l2_bytes": 0
+    },
+    "streamed_experts": {
+      "slots": 4128,
+      "arena_bytes": 8669642752,
+      "staging_bytes": 880803840
+    }
+  },
+  "status_after_request": {
+    "ready": true,
+    "memory_pressure": "warning",
+    "phase_memory": {
+      "startup_budget_bytes": 17995923456,
+      "decode_budget_bytes": 18750000000,
+      "os_phys_footprint_budget_bytes": 18790481920,
+      "live_process_guard_budget_bytes": 19327352832,
+      "prefill_freed_bytes": 0,
+      "reclaim_bytes": 0,
+      "prefill_peak_bytes": 0,
+      "decode_peak_bytes": 0,
+      "observations_valid": false
+    },
+    "memory_audit": {
+      "scope": "startup_warmup",
+      "valid": true,
+      "error": "none",
+      "categorized_bytes": 14949736216,
+      "backend_unclassified_bytes": 10624,
+      "device_untracked_bytes": 6223720,
+      "device_peak_deviation_basis_points": 0,
+      "actual_headroom_bytes": 1019215872,
+      "backend_allocated_bytes": 14949746840,
+      "device_current_allocated_bytes": 14955970560,
+      "device_peak_allocated_bytes": 16944136192,
+      "backend_peak_allocated_bytes": 16937912472
+    },
+    "memory_governor": {
+      "limit_bytes": 17995923456,
+      "charged_bytes": 16160309248,
+      "headroom_bytes": 1835614208,
+      "growth_allowed": false,
+      "denied_reservations": 7,
+      "system_pressure": "normal",
+      "host_measurement_valid": true,
+      "host_available_bytes": 2439299072,
+      "host_reserve_bytes": 268435456,
+      "host_spare_bytes": 2183544832,
+      "host_spare_reserve_bytes": 2147483648,
+      "host_headroom_bytes": 36061184
+    },
+    "cache_tiers": {
+      "valid": true,
+      "l1_slots": 4128,
+      "l1_slots_per_block": 86,
+      "l1_bytes": 8669642752,
+      "l2_enabled": false,
+      "l2_slots": 0,
+      "l2_bytes": 0
+    },
+    "streamed_experts": {
+      "slots": 4128,
+      "arena_bytes": 8669642752,
+      "staging_bytes": 880803840
+    }
+  },
+  "outcome": "Request completed at 8192 total context. Runtime did not admit cache growth: the cache remained 4128 slots (86/block), L2 disabled; governor host headroom fell to 36,061,184 B and denied reservations rose from 3 to 7. phase_memory.observations_valid=false, so prefill/decode phase peaks and prefill_freed_bytes are not verified. This is a successful functional fallback screen, not proof that the 1869-slot candidate fits.",
+  "acceptance": {
+    "zero_swap_growth": false,
+    "candidate_1869_admitted": false,
+    "phase_memory_observations_valid": false,
+    "42_or_47_throughput_claim": false,
+    "engine_process_peak_under_17_5_gib": true
+  }
+}

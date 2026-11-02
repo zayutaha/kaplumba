@@ -1220,3 +1220,38 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   needs a synthetic streamed-MoE regression and a fresh short served smoke.
   No 42/47 performance claim is made. Internal SSD planning assumes 4.8 GB/s
   per the user's instruction; no extent benchmark was run.
+
+## 2026-11-02 — max-context request took safe fallback (T1.4d/T2.2)
+
+- On Splash `3ae6bd4`, started one matching server and sent a tokenizer-counted
+  8,191-token prompt plus one output token (8,192 total). The API returned
+  HTTP 200, text `It`, after 520.948 s. The prompt was repetitive (`'a '` ×
+  8,179), so this is a memory stress request, not quality or speed evidence.
+- Before the request the engine had 4,128 slots / 8,669,642,752 arena bytes,
+  86 slots per block, and L2 disabled. Afterward it remained at exactly that
+  capacity: the 1,869-slot candidate was not allocated.
+- The memory governor's host headroom fell from 550,289,408 B to 36,061,184 B;
+  `denied_reservations` rose from 3 to 7 and `growth_allowed` stayed false.
+  The engine budget still showed 1,835,614,208 B charged headroom, so the
+  host-spare reserve was the binding refusal. `decodeExpertBudgetBytes()`
+  requested 12,389,141,376 B; the offline capacity report's 1,869 candidate
+  is 9,971,449,856 B of arena. Those figures use different accounting scopes
+  and must be reconciled before another growth attempt.
+- The child Splash process had 15,044,300,856 B current footprint before the
+  request and 17,121,513,888 B after it; its recorded peak was
+  17,971,466,248 B (16.75 GiB). The Python server wrapper had 551,717,072 B
+  current / 626,329,784 B peak at the earlier sample. These are separate
+  process measurements; their peaks were not captured simultaneously.
+- Swap was 3,735.94 MiB at request start and 4,157.44 MiB after (+421.50 MiB).
+  The pre-server reading was 3,293.19 MiB, so the full server run added about
+  864.25 MiB. The zero-swap gate failed.
+- `/status.phase_memory.observations_valid` stayed false; prefill-freed bytes
+  and phase peak fields were zero. Although `Runtime.cpp` calls shared prefill
+  release before growth, this status cannot prove that release occurred. Do not
+  claim a measured phase-memory pass.
+- This verifies that the refusal path kept the model serving at load-time
+  capacity; it does **not** validate 1,869 slots or pass the memory gate. The
+  compact snapshots and raw `footprint` output are in
+  `evidence/t2.2-memory/`. T2.2 remains pending until runtime target accounting
+  and the live memory/swap gate are resolved. One model process was used and
+  stopped; only the internal AP0512Z was in scope.

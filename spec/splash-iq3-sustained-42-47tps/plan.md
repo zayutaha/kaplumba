@@ -462,7 +462,12 @@ Kaplumba spec/evidence:
 - T1.4d refusal-safe post-prefill growth can be implemented after T1.4a/T1.4b/
   T1.4c. The runtime may keep its old cache when admission refuses. A larger
   cache profile remains unapproved until live max-context memory/swap proof;
-  current exact sizing still fails that gate.
+  current exact sizing still fails that gate. The 8,191-prompt + 1-output live
+  screen completed through the 4,128-slot load-time cache, but growth was
+  refused at 36 MB host headroom. `decodeExpertBudgetBytes()` requested
+  12.389 GB while the offline 1,869-slot candidate is 9.971 GB of arena; these
+  accounting scopes must be reconciled before retrying growth. `/status` phase
+  memory fields were invalid, so the run did not prove prefill release.
 - T1.5 reclaim/reuse only measured physical allocations sufficient to close
   the T0.3b footprint gap. Budget reserves do not count. Each saving needs a
   lifetime test and max-context footprint proof; if the gap cannot be closed,
@@ -570,9 +575,11 @@ acceptance at the assumed 4.8 GB/s. The T4 synthetic row misses; synthetic
    was not physical reclaim. Find and measure actual savings or redesign/replay
    a smaller cache; until then both speed floors are memory-blocked.
 5. **Engine phase budget and scratch lifetime.** The startup hard budget is
-   17.996 GB; the 10,500 MiB refusal is recorded. The 1.988 GB prefill scratch
-   has no release/restore API and must be reinitialized for later prompts. Any
-   phase plan must validate physical peaks with the 18 GiB guard live.
+   17.996 GB; the 10,500 MiB refusal is recorded. Prefill scratch release and
+   restore are implemented, and decode RoPE tables survive the release, but
+   phase-memory status is still invalid. The max-context request added 421.5
+   MiB of swap and did not admit growth. Any phase plan must validate physical
+   peaks with the 18 GiB guard live.
 6. **Copy overhead.** A copy-based L2 is likely too slow; do not hide it in the
    overhead budget. Measure the copy bytes. The L2 hit must be a slot claim.
 7. **Host overlap causality.** Only speculative next-cycle reads are available

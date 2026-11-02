@@ -497,7 +497,12 @@ device.
 
 ## Open questions
 
-None. The user has directed implementation to continue using only the internal
-AP0512Z and authorized parallel work. This does not waive the device, memory,
-correctness or sustained-throughput gates. The 2.1 MB mixed-load rate still
-must be measured before any 42/47 claim.
+No user-scope questions remain. One technical question blocks approving cache
+growth: does `decodeExpertBudgetBytes()` map to the exact 1,869-slot layout
+after accounting for staging? The runtime requested 12.389 GB while the
+capacity projection reports a 9.971 GB arena; the max-context request was
+served from the old cache because the memory governor refused growth. Reconcile
+the accounting and repeat the live memory/swap measurement. The user directed
+us to use only the internal AP0512Z, assume 4.8 GB/s for planning, and skip
+another extent benchmark; native sustained `/status` runs remain the performance
+gate.

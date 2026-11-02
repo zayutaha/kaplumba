@@ -486,6 +486,16 @@ each task. A task is not done because the happy path passes.
   about 100 MB during the run. No new SSD benchmark was run; 4.8 GB/s remains a
   planning assumption. Remaining acceptance is live max-context footprint and
   swap at the grown capacity (T2.2), not established by this smoke.
+  Follow-up max-context screen: 8,191 prompt + 1 output completed with HTTP 200
+  after 520.948 s, but the governor refused growth and the model served from
+  the unchanged 4,128-slot load-time cache. Host headroom fell to 36,061,184 B;
+  swap rose 421.50 MiB during the request and 864.25 MiB from server start.
+  `/status.phase_memory.observations_valid` was false, so prefill release and
+  phase peaks remain unverified. The runtime requested 12,389,141,376 B while
+  the exact offline 1,869 candidate is 9,971,449,856 B of arena; reconcile
+  their accounting scopes before another growth attempt. Raw screen:
+  `evidence/t2.2-memory/`. The safe fallback is demonstrated; the candidate
+  profile is not approved.
 
 - [x] **T1.5 — Release/reuse measured physical allocations (resolved: gap not closeable).** Files:
   `MemoryGovernor.cpp`, `MemoryPlan.cpp`, `RuntimeResources.mm`, `MemoryAudit.cpp`,
@@ -716,7 +726,12 @@ each task. A task is not done because the happy path passes.
   3,584 only if pursuing 47. Measure prefill/decode peaks, `phys_footprint`,
   guard and swap at max context. Pass only at ≤17.5 GiB, zero swap and decode
   plan ≤18.75 GB; budget reserves cannot count as savings. If 1,869 fails, do
-  not approve growth; if 3,584 fails, report 47 memory-blocked. Commit.
+  not approve growth; if 3,584 fails, report 47 memory-blocked. Initial screen
+  served 8,191 prompt + 1 output from the unchanged 4,128-slot cache; growth
+  was denied at 36 MB host headroom, swap grew 421.50 MiB during the request,
+  and phase-memory status was invalid. This is a negative screen, not a pass;
+  reconcile the runtime budget with the exact 1,869 arena before retrying.
+  Commit.
 
 - [ ] **T2.3 — Grouped repack (conditional).** Files:
   `tools/iq3_group_repack.rb`, `test/iq3_group_repack_test.rb`,
@@ -796,7 +811,7 @@ each task. A task is not done because the happy path passes.
 | T1.2 | done | — | source audit: kernel addresses the arena via the per-block slot table; no fixed partition |
 | T1.2a | done | MOE_SLOT_MAP | 5/5: map places payloads, identity reproduces layout, swap differs |
 | T1.4e | done | 28a7754 | RoPE tables owned by the runtime; served decode runs after prefill release |
-| T1.4d | in progress | 86118ad, 3ae6bd4 | safe growth/refusal fixed; synthetic regressions + short served smoke pass; max-context footprint pending |
+| T1.4d | in progress | 86118ad, 3ae6bd4 | refusal-safe; 8,191+1 served at base cache, but growth denied; exact budget and profile gate pending |
 | T1.5 | done | 94cbd781 | T1.4b release modelled: profiles still 1.23/1.44/1.61 GB over OS cap; fallback = smaller profile |
 | T1.6a | done | 62ae076 | CPU read-admission policy; focused + sanitizer pass |
 | T1.6b | done | a082481 | registered focused and aggregate CPU test targets |
@@ -814,7 +829,7 @@ each task. A task is not done because the happy path passes.
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |
 | T2.1 | pending | — | real predictor |
-| T2.2 | pending | — | live max-context proof: 1,869 candidate; 3,584 stretch |
+| T2.2 | in progress | — | max-context request served at base cache; 1,869 not admitted; +421.50 MiB request swap; fix target accounting and repeat |
 | T2.3 | blocked | — | grouped sidecar ~55 GB; last internal free-space reading 40.45 GB |
 | T2.4 | pending | — | 3,584 screen |
 | T2.5 | pending | — | 47 acceptance |
