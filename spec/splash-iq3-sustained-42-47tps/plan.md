@@ -360,6 +360,10 @@ Kaplumba spec/evidence:
   `cdd2018`): compare planned capacity with constructed-store stats and actual
   Metal arena sizes in synthetic shared/isolated fixtures; no model or profile
   change.
+- T0.3e joins exact per-layout arena sizing with two-tier replay over smaller
+  L2 capacities. It produces a memory/read-demand Pareto curve; short or
+  synthetic outcomes stay exploratory until real same-process context traces
+  are available.
 - T0.4 raise the configurable trace maximum to 4 GiB and stress-test file
   streaming and completion markers; defaults stay unchanged.
 - T0.5a offline trace validator (completed): check current real trace files
@@ -478,10 +482,10 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | R1 identity | T0.1, T0.2, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b2, T1.9a–T1.9c, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1a–T1.3, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4d, T1.5, T2.2 |
+| R4 memory/swap | T0.3a–T0.3e, T1.4a–T1.4d, T1.5, T2.2 |
 | R5 cache/no-copy | T1.1a–T1.3 |
 | R6 overlap/causality | T1.6a–T1.6b, T1.7, T1.9–T1.11 |
-| R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
+| R7 read rate/group | T0.2, T0.3e, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
 | R9 acceptance matrix | T1.9c, T1.9–T1.11, T2.5, T3.2 |
 | R10 delivery | T3.1–T3.2 |

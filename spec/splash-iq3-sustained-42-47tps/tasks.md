@@ -105,6 +105,18 @@ each task. A task is not done because the happy path passes.
   Metal parity runs passed; +1-byte sabotage failed on arena-size mismatch.
   No model/GPU; only small fixture arenas were allocated.
 
+- [ ] **T0.3e — Sweep exact cache capacity against replay demand.** Files:
+  `tools/iq3_profile_sweep.rb`, `test/iq3_profile_sweep_test.rb`,
+  `evidence/t0.3-memory/profile-sweep.json`,
+  `implementation_notes.profile-sweep.md`. Combine source-layout byte sizing
+  with two-tier replay across configurable L2 capacities; report exact arena
+  bytes, projected max-context footprint, demand bytes and required read rate.
+  Label short or synthetic predictor runs as exploratory; only same-process
+  real traces can qualify a profile. Identify whether a smaller profile can
+  fit the measured OS cap and 42 floor. Test known 3,400/3,500/3,584 geometry,
+  capacity boundaries, malformed inputs and replay labeling. No model/GPU.
+  Commit.
+
 - [x] **T0.4 — Raise the configurable trace maximum.** Files in the Splash
   worktree: `runtime/BoundedTrace.hpp`, `runtime/model/DecodeTrace.hpp`,
   `runtime/model/ExpertStore.cpp`, `runtime/ops/MoeTrace.hpp`, and the decode,
@@ -484,6 +496,7 @@ each task. A task is not done because the happy path passes.
 | T0.3b | done | 04c86817 | exact sizing; all profiles fail projected memory gate; no safe savings |
 | T0.3c | done | 51bb2c1 | exact per-layout capacity planner; no allocation changes |
 | T0.3d | done | cdd2018 | shared/isolated stats and Metal arena parity |
+| T0.3e | pending | — | exact-size/read-demand sweep for smaller profiles |
 | T0.4 | done | 0b994a4 | active Splash branch; shared 4 GiB max; stress/fail-first pass |
 | T0.5a | done | d189762a | validator; existing paired traces pass; 7 runs/70 assertions |
 | T0.5b1 | done | fe1db30 | slot trace PID writer + focused mismatch test |
