@@ -240,9 +240,20 @@ each task. A task is not done because the happy path passes.
   contexts, one-used-of-two 2.0× case, layout boundary and full-byte accounting.
   The short paired-trace screen does not count toward this gate.
 
-## Stage A — intended 42 tok/s floor (blocked by failed T0.3b memory gate)
+## Stage A — intended 42 tok/s floor (runtime cache remains memory-gated)
 
-- [ ] **T1.1 — Global slot pool, no-copy L2 hit, staging/repack miss.** Files:
+- [ ] **T1.1a — Implement pure global slot metadata pool.** Files:
+  new Splash `runtime/model/GlobalSlotPool.hpp` and focused
+  `dev/tests/engine/global_slot_pool_test.cpp` (plus test-target registration if
+  needed). Implement per-layout global slot IDs, per-block maps, L1 reservation
+  accounting, generations, leases, protected epoch and global LRU victim
+  selection. This task must not allocate expert payloads, change `ExpertStore`
+  behavior or activate L2 while T0.3b is negative. Test hit/claim/release,
+  stale-generation rejection, leased/protected victim exclusion, LRU ordering,
+  reservation boundaries and exhaustion. Fail-first each guard. CPU-only; no
+  model/GPU. Commit.
+
+- [ ] **T1.1b — Integrate global slots into ExpertStore.** Files:
   Splash `runtime/model/ExpertStore.hpp/.cpp`, `SlotRecycler.hpp`,
   `dev/tests/engine/expert_store_test.mm`, new `expert_l2_test`. Implement the
   global per-layout slot pool, per-block slot maps, global indices, generations
@@ -251,7 +262,9 @@ each task. A task is not done because the happy path passes.
   projection planes (the existing path). Per-layout buffers stay below the
   14.302 GB single-buffer limit. Test: hit/claim/evict/lease/exhaustion; a copy
   counter stays zero on hits; the miss still repacks; sabotage the map and
-  assert a wrong expert or copy. No model. Commit.
+  assert a wrong expert or copy. This integration is gated on a revised passing
+  T0.3 memory plan; do not allocate the larger cache before that gate. No model.
+  Commit.
 
 - [ ] **T1.2 — Kernel slot-map interface.** Files:
   Splash `runtime/model/ExpertStore.cpp`, `ops::MoE`/`MoeExpertStream` call
@@ -446,7 +459,8 @@ each task. A task is not done because the happy path passes.
 | T0.7c | done | 57dd0fbe | tiered grouped-source replay; short screen exploratory |
 | T0.7d1 | done | 717dcfc7 | exact L2 whitelist + 48-block reservations; 17/63 |
 | T0.7d2 | pending | — | full context traces and physical-byte gate |
-| T1.1 | pending | — | global slots, no-copy hit |
+| T1.1a | pending | — | pure global slot metadata state machine; no payload allocation |
+| T1.1b | pending | — | ExpertStore integration after memory gate |
 | T1.2 | pending | — | kernel map |
 | T1.3 | pending | — | L2/protection |
 | T1.4a | done | c561775 | integrated Qwen4 scratch lifecycle; focused suite and fail-first pass |

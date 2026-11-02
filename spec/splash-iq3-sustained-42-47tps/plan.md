@@ -391,11 +391,16 @@ Kaplumba spec/evidence:
   context traces after T0.5b2. The tool is ready before the evidence exists;
   the speed gate cannot pass without those real traces.
 
-**Stage A — intended 42 floor (blocked by the failed T0.3b memory gate).**
+**Stage A — intended 42 floor (memory gate still closed).**
 
-- T1.1 global per-layout slot pool, no-copy L2 hit, staging/repack on SSD miss,
-  lease-aware eviction; CPU tests.
-- T1.2 kernel slot-map interface; no fixed per-block payload partition.
+- T1.1a pure global slot metadata pool can proceed without arena allocation:
+  per-layout global IDs, block maps, generations, leases, protection and LRU;
+  CPU-only state tests. It must not alter `ExpertStore` allocation or enable L2.
+- T1.1b integrate the metadata pool with `ExpertStore` for no-copy L2 claims
+  and staging/GPU-repack SSD misses; gated on a revised passing T0.3 memory
+  plan. No larger arena before that gate.
+- T1.2 kernel slot-map interface; no fixed per-block payload partition; also
+  gated on T0.3 memory closure.
 - T1.3 L2 replacement + protected epoch + real T4 wiring; CPU tests.
 - T1.4a Qwen4Steps prefill scratch release/recreate lifecycle; independent of
   the cache profile and safe to implement before the memory gate reopens.
@@ -444,8 +449,9 @@ Kaplumba spec/evidence:
 - T3.1 chat/WebUI integration, exact commands, raw evidence.
 - T3.2 final acceptance report with all gates, negative results and retractions.
 
-Dependencies: T0.2 and a credible revised memory closure plan gate Stage A/B;
-T1.1 gates T1.2–T1.11; Stage B must not block Stage A. If memory feasibility is
+Dependencies: T0.2 and a credible revised memory closure plan gate runtime
+cache integration and Stage B. T1.1a is metadata-only and can proceed while the
+memory gate stays closed; T1.1b gates T1.2–T1.11. Stage B must not block Stage A. If memory feasibility is
 re-established, the throughput hypothesis for 42 is the real T4 predictor and
 the **60/3,500** profile. The 3,400 and 3,584 profiles are alternatives only
 after separate memory proof; none is currently an approved fallback.
@@ -459,9 +465,9 @@ The 47 path uses **60/3,584 only**: real T4 at ≥5.05 GB/s or real 80/70 at
 | Review/consistency | T0.0 |
 | R1 identity | T0.1, T0.2, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b2, T1.9a–T1.9b, T1.9, T1.10, T1.11, T2.5 |
-| R3 exactness | T1.1–T1.3, T1.8–T1.11, T2.4, T3.2 |
+| R3 exactness | T1.1a–T1.3, T1.8–T1.11, T2.4, T3.2 |
 | R4 memory/swap | T0.3a–T0.3d, T1.4a–T1.4b, T1.4, T1.5, T2.2 |
-| R5 cache/no-copy | T1.1–T1.3 |
+| R5 cache/no-copy | T1.1a–T1.3 |
 | R6 overlap/causality | T1.6, T1.7, T1.9–T1.11 |
 | R7 read rate/group | T0.2, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |
 | R8 contexts/traces | T0.4, T0.5a–T0.5c, T1.9a, T1.9, T1.10, T1.11, T2.5 |
