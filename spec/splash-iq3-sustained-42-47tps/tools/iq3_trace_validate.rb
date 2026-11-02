@@ -9,7 +9,8 @@ require 'zlib'
 module IQ3TraceValidate
   MAX_LIMIT_BYTES = 4 * 1024 * 1024 * 1024
   COUNT_FIELDS = %w[cycles routes predictions events].freeze
-  Result = Struct.new(:path, :records, :count_field, :bytes, :limit_bytes, keyword_init: true)
+  Result = Struct.new(:path, :records, :count_field, :bytes, :limit_bytes, :pid, keyword_init: true)
+  SameProcessResult = Struct.new(:pid, :traces, keyword_init: true)
 
   class InvalidTrace < StandardError; end
 
@@ -81,7 +82,7 @@ module IQ3TraceValidate
     fail_trace(path, nil, "#{count_field}=#{reported} but found #{data_records} data records") unless reported == data_records
 
     Result.new(path: path, records: data_records, count_field: count_field,
-               bytes: logical_bytes, limit_bytes: limit)
+               bytes: logical_bytes, limit_bytes: limit, pid: begin_record['pid'])
   rescue Zlib::Error, IOError, SystemCallError => e
     raise InvalidTrace, "#{path}: #{e.class}: #{e.message}"
   end
@@ -90,6 +91,23 @@ module IQ3TraceValidate
     raise InvalidTrace, 'provide at least one trace path' if paths.empty?
 
     paths.map { |path| validate(path) }
+  end
+
+  # Validates both complete traces and proves that their begin markers carry
+  # the same positive process ID. Single-file validation intentionally remains
+  # permissive for legacy trace headers without a PID.
+  def validate_same_process(path_a, path_b)
+    traces = [validate(path_a), validate(path_b)]
+    traces.each do |trace|
+      unless trace.pid.is_a?(Integer) && trace.pid.positive?
+        raise InvalidTrace, "#{trace.path}: begin marker pid must be a positive integer"
+      end
+    end
+    unless traces[0].pid == traces[1].pid
+      raise InvalidTrace,
+            "trace process IDs differ: #{traces[0].path} pid=#{traces[0].pid}, #{traces[1].path} pid=#{traces[1].pid}"
+    end
+    SameProcessResult.new(pid: traces[0].pid, traces: traces)
   end
 
   def with_input(path)
@@ -111,7 +129,28 @@ end
 if $PROGRAM_NAME == __FILE__
   if ARGV.empty? || ARGV.include?('--help')
     warn "Usage: ruby #{File.basename(__FILE__)} TRACE.jsonl[.gz] [TRACE.jsonl[.gz] ...]"
+    warn "       ruby #{File.basename(__FILE__)} --same-process TRACE_A.jsonl[.gz] TRACE_B.jsonl[.gz]"
     exit(ARGV.empty? ? 2 : 0)
+  end
+
+  if ARGV.first == '--same-process'
+    unless ARGV.length == 3
+      warn "Usage: ruby #{File.basename(__FILE__)} --same-process TRACE_A.jsonl[.gz] TRACE_B.jsonl[.gz]"
+      exit 2
+    end
+    begin
+      result = IQ3TraceValidate.validate_same_process(ARGV[1], ARGV[2])
+      puts JSON.generate(same_process: true, pid: result.pid,
+                         traces: result.traces.map do |trace|
+                           { path: trace.path, status: 'complete', records: trace.records,
+                             count_field: trace.count_field, uncompressed_bytes: trace.bytes,
+                             limit_bytes: trace.limit_bytes, pid: trace.pid }
+                         end)
+      exit 0
+    rescue IQ3TraceValidate::InvalidTrace => e
+      warn e.message
+      exit 1
+    end
   end
 
   failed = false

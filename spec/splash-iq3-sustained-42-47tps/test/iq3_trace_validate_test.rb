@@ -26,9 +26,9 @@ class IQ3TraceValidateTest < Minitest::Test
     path
   end
 
-  def valid_trace(counter: 'events', rows: nil, limit: 4096, end_fields: {})
+  def valid_trace(counter: 'events', rows: nil, limit: 4096, end_fields: {}, pid: 1)
     rows ||= [{ 'type' => 'event', 'n' => 1 }, { 'type' => 'request_end', 'n' => 2 }]
-    [{ 'type' => 'begin', 'version' => 1, 'pid' => 1, 'limit_bytes' => limit }] + rows +
+    [{ 'type' => 'begin', 'version' => 1, 'pid' => pid, 'limit_bytes' => limit }] + rows +
       [{ 'type' => 'end', counter => rows.length, 'dropped' => 0, 'truncated' => false }.merge(end_fields)]
   end
 
@@ -60,6 +60,8 @@ class IQ3TraceValidateTest < Minitest::Test
       assert_equal field, result.count_field, name
       assert_equal count, result.records, name
     end
+    legacy_slot_trace = IQ3TraceValidate.validate(File.join(REAL_TRACE_DIR, 'slot-events.jsonl.gz'))
+    assert_nil legacy_slot_trace.pid, 'single-file validation must retain legacy no-PID slot traces'
   end
 
   def test_rejects_empty_malformed_and_marker_errors
@@ -152,6 +154,86 @@ class IQ3TraceValidateTest < Minitest::Test
       IQ3TraceValidate.validate_many([])
     end
     assert_includes error.message, 'at least one'
+  end
+
+  def test_same_process_validator_returns_shared_pid_for_valid_plain_and_gzip_traces
+    Dir.mktmpdir do |dir|
+      first = write_trace(File.join(dir, 'routes.jsonl'), valid_trace(pid: 42))
+      second = write_trace(File.join(dir, 'decode.jsonl.gz'), valid_trace(pid: 42), gzip: true)
+      result = IQ3TraceValidate.validate_same_process(first, second)
+      assert_equal 42, result.pid
+      assert_equal [first, second], result.traces.map(&:path)
+      assert_equal [42, 42], result.traces.map(&:pid)
+    end
+  end
+
+  def test_same_process_validator_rejects_pid_mismatch
+    Dir.mktmpdir do |dir|
+      first = write_trace(File.join(dir, 'first.jsonl'), valid_trace(pid: 42))
+      second = write_trace(File.join(dir, 'second.jsonl'), valid_trace(pid: 43))
+      error = assert_raises(IQ3TraceValidate::InvalidTrace) do
+        IQ3TraceValidate.validate_same_process(first, second)
+      end
+      assert_includes error.message, 'trace process IDs differ'
+      assert_includes error.message, 'pid=42'
+      assert_includes error.message, 'pid=43'
+    end
+  end
+
+  def test_same_process_validator_rejects_missing_and_invalid_pids
+    Dir.mktmpdir do |dir|
+      first = write_trace(File.join(dir, 'first.jsonl'), valid_trace(pid: 42))
+      missing = valid_trace
+      missing.first.delete('pid')
+      missing_path = write_trace(File.join(dir, 'missing-pid.jsonl'), missing)
+      error = assert_raises(IQ3TraceValidate::InvalidTrace) do
+        IQ3TraceValidate.validate_same_process(first, missing_path)
+      end
+      assert_includes error.message, 'pid must be a positive integer'
+
+      [0, -1, '42', true, nil].each_with_index do |pid, index|
+        invalid_path = write_trace(File.join(dir, "invalid-pid-#{index}.jsonl"), valid_trace(pid: pid))
+        error = assert_raises(IQ3TraceValidate::InvalidTrace) do
+          IQ3TraceValidate.validate_same_process(first, invalid_path)
+        end
+        assert_includes error.message, 'pid must be a positive integer'
+      end
+    end
+  end
+
+  def test_same_process_validator_validates_both_complete_members
+    Dir.mktmpdir do |dir|
+      first = write_trace(File.join(dir, 'first.jsonl'), valid_trace(pid: 42))
+      malformed = File.join(dir, 'malformed.jsonl')
+      File.write(malformed, "{bad json}\n")
+      error = assert_raises(IQ3TraceValidate::InvalidTrace) do
+        IQ3TraceValidate.validate_same_process(first, malformed)
+      end
+      assert_includes error.message, 'invalid JSON'
+      assert_includes error.message, malformed
+    end
+  end
+
+  def test_same_process_cli_reports_pid_and_rejects_mismatch
+    Dir.mktmpdir do |dir|
+      first = write_trace(File.join(dir, 'first.jsonl'), valid_trace(pid: 42))
+      matching = write_trace(File.join(dir, 'matching.jsonl'), valid_trace(pid: 42))
+      stdout, stderr, status = Open3.capture3(RbConfig.ruby, TOOL, '--same-process', first, matching)
+      assert status.success?, stderr
+      result = JSON.parse(stdout)
+      assert_equal true, result['same_process']
+      assert_equal 42, result['pid']
+      assert_equal [42, 42], result['traces'].map { |trace| trace['pid'] }
+
+      mismatch = write_trace(File.join(dir, 'mismatch.jsonl'), valid_trace(pid: 43))
+      _stdout, err, bad_status = Open3.capture3(RbConfig.ruby, TOOL, '--same-process', first, mismatch)
+      refute bad_status.success?
+      assert_includes err, 'trace process IDs differ'
+
+      _stdout, usage, usage_status = Open3.capture3(RbConfig.ruby, TOOL, '--same-process', first)
+      refute usage_status.success?
+      assert_includes usage, 'Usage:'
+    end
   end
 
   private
