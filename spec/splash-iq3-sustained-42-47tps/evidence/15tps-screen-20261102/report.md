@@ -131,3 +131,61 @@ single 128-token diagnostic, not acceptance. Receipt/raw/status:
 `iq3-target-only-longprompt-128-r1.{receipt.json,raw,status.jsonl}`. The run
 used the schema-7 integrated server; the earlier schema-mismatched wrapper run
 remains excluded.
+
+## MoE tile override screen
+
+On the frozen long prompt and known-good binary `e123cbca…` (Splash source
+`535f2bf`, same metallib as the staged control), forcing
+`SPLASH_MOE_TILE=register` failed plan validation before serving:
+`the register expert tile does not take q20 weights of 640 inputs`. No rate
+result exists for that attempt.
+
+With `SPLASH_MOE_TILE` unset, the native `/status` delta completed exactly 128
+outputs in 19,681.33967 ms: **6.5036 tok/s**, versus the same-build staged
+DFlash receipt at 10.7762 tok/s. Reconstructed generated text SHA-256 matched
+the target-only screen (`b106bce9…`, 649 characters); token IDs and swap delta
+were not captured, so no exactness or swap claim is made. The server and native
+child were stopped after the request. Raw response, receipt and campaign record
+are `iq3-moe-auto-longprompt-128-r2.{raw,receipt.json,campaign.jsonl}`.
+
+The whole-model register/auto override is rejected. Kernel legality inspection
+found register gate/up K=2,560 is supported for both routed IQ3_S and shared
+Q2_0, while down K=640 is unsupported for both. The current candidate is
+opt-in `SPLASH_MOE_TILE=hybrid`: register/Table16 gate/up and staged down for
+all experts. This needs a focused build and isolated Metal microbench before
+another model screen. No 15 tok/s result has been reached.
+
+## ExpertStore selector scratch reuse
+
+Integrated Splash commit `bc978d2` reuses candidate-admission scratch vectors
+and compacts active prediction rows in place. The agent ran the focused CPU
+selector test, fail-first predicate sabotage, and a full separate build before
+commit `cd8533d`; the integrated branch cherry-picked it as `bc978d2`. This
+removes transient allocations but has no measured live speed claim.
+
+## More rejected 128-token screens
+
+All are diagnostics on the frozen long prompt, greedy seed 42, explicit
+reasoning `none`; they do not meet the ≥1,024-token 15 tok/s gate.
+
+| Change | Native rate | DFlash counters | Observation |
+|---|---:|---:|---|
+| `SPLASH_VERIFY_ROWS=fixed2` | 10.3375 tok/s | 72 drafted / 55 accepted | slower than auto |
+| `SPLASH_VERIFY_ROWS=fixed3` | 10.0352 tok/s | 118 drafted / 69 accepted | slower than auto |
+| early-stage reads off, r1 | 10.7529 tok/s | 91 / 67 | control |
+| early-stage reads on, r1 | 10.0430 tok/s | 92 / 67 | 6.24% below off mean |
+| early-stage reads off, r2 | 10.6692 tok/s | 92 / 67 | control |
+| bounded read-ahead 2 / prefetch limit 2 | 10.5642 tok/s | 92 / 67 | rejected |
+
+For the early-stage A/B, source code was candidate commit `6320bb9`; the change
+was reverted as `cfabcfa`. The binary SHA was not captured before rebuilding.
+Off/on/off decode host-step work totals were 8.863/9.734/8.938 s; these sums
+overlap and are not wall time. Demand bytes stayed near 26.06 GB. This does not
+support earlier issue timing as implemented.
+
+For bounded:2, status counters show 23.142 GB demand plus 10.965 GB prefetch,
+of which 6.314 GB became useful and 4.651 GB was unused; host-step work was
+8.992 s and swap grew 77.88 MiB. More look-ahead increased traffic without a
+rate gain. Status-before/after, request and raw files for these runs are kept
+beside this report. No output-ID comparison was captured for these diagnostic
+screens.

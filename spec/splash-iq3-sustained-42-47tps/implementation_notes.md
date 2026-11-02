@@ -1388,3 +1388,50 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   host-gap trace (8.974 s exposed host-step gaps vs. 2.642 s zero-gap compute),
   and no per-kernel trace attributes the current long-run gap. Do not treat
   either attribution as settled until the new scheduling A/B is measured.
+
+## 2026-11-02 — immediate 15 tok/s work continues
+
+- User's immediate stop condition: do not stop until the current IQ3_S model has
+  three frozen-long-prompt greedy runs, each ≥1,024 generated tokens, median
+  ≥15.0 tok/s and each ≥14.5 tok/s, exact against the same INT8 target-only
+  reference, guard active and no swap growth. No run has passed this gate; best
+  same-prompt 128-token DFlash screen remains 10.7762 tok/s.
+- User narrowed storage scope to the internal Apple AP0512Z only and said to use
+  **4.8 GB/s as a planning assumption**. Do not run another extent benchmark or
+  describe 4.8 as newly measured.
+- **T1.0f:** Splash `cd8533d` reuses predictor-admission scratch buffers and
+  compacts active candidate rows in place. Cherry-picked into integrated source
+  as `bc978d2`. Focused CPU selector test and full isolated build passed; flipping
+  the active-row predicate made the test fail with the expected mismatch. This
+  only removes repeated small allocations; it is not a 15% or 15 tok/s claim.
+- **T1.0g:** Whole-model MoE register override is unusable on this model: plan
+  validation rejects shared `q20` weights with 640 inputs. With tile override
+  unset, the known-good binary `e123cbca…` completed 128 outputs at **6.5036
+  tok/s** (19,681.33967 ms), slower than staged DFlash at 10.7762. Reconstructed
+  output text SHA matched target-only (`b106bce9…`, 649 chars); token IDs and
+  swap delta were not captured. Raw/receipt/campaign are in
+  `evidence/15tps-screen-20261102/iq3-moe-auto-longprompt-128-r2.*`. The server
+  and native child stopped cleanly. Do not use auto/register as a speed profile.
+- Kernel legality check: register gate/up K=2,560 passes for routed IQ3_S and
+  shared Q2_0; down K=640 fails the register predicate for both. The current
+  isolated agent candidate is opt-in `SPLASH_MOE_TILE=hybrid`: register/Table16
+  gate/up and staged down for every expert. It preserves existing resident/
+  missing filters; no build, tests or microbench result yet at this note. Agent
+  owns only `MoE.cpp`/Metal and focused tests. No model run until build/tests and
+  the standalone microbench show a gain.
+- `SsdReaders` review found only about 116 ms total reader pickup time across
+  3,024 loads in the traced request, against roughly 8.82 s of host-step work;
+  scheduler bookkeeping alone cannot explain the gap. No scheduler code change.
+- DFlashDraft source audit found graph construction with no per-call heap
+  containers in `DFlashDraft.cpp`; the small plan recomputations lack evidence
+  for a material gain. No code change until draft-vs-target timing is measured.
+- Model process discipline: forced-register screen did not serve; the unset-tile
+  screen served one model instance only and shut it down. Current best remains
+  well below 15 tok/s. Continue testing; do not mark T1.0c done.
+- Additional 128-token diagnostics, same frozen long prompt: fixed2/fixed3 verify
+  rows measured 10.3375/10.0352 tok/s; early-stage candidate-read A/B was
+  off/on/off = 10.7529/10.0430/10.6692 (on is 6.24% below the off mean);
+  bounded:2/prefetch:2 measured 10.5642. For bounded:2, prefetch read 10.965 GB,
+  6.314 GB useful and 4.651 GB unused, while swap grew 77.88 MiB. All are
+  diagnostic and rejected; complete raw/status/request files are in the screen
+  evidence directory. No ≥1,024-token 15 tok/s run has passed.

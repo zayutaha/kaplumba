@@ -317,6 +317,9 @@ memory-gated.
   prompt. Also record a ≥1,024-token attempt and any natural EOS before the
   minimum. Result: best 128-token screen 11.7253 tok/s; bounded:6/limit:6 was
   10.4229; the width-8 long attempt stopped at 804 tokens at 11.0976 tok/s.
+  Follow-up fixed2/fixed3 verify rows measured 10.3375/10.0352; early-stage
+  read submission was 6.24% slower than off controls; bounded:2/limit:2 was
+  10.5642 with 4.651 GB unused prefetch. None reached 15.
   Preserve receipts, raw SSE, service counters, the 9,800M startup refusal and
   caveats. This is diagnostic evidence, not a pass.
 
@@ -356,6 +359,38 @@ memory-gated.
   captured. Test: native `/status` delta is exactly 128 tokens, one model
   process ran, and swap did not grow. The screen rejects this profile; it is
   not acceptance. Commit.
+
+- [x] **T1.0f — Reuse predictor-admission scratch.** Files: Splash
+  `runtime/model/ExpertStore.cpp/.hpp`,
+  `dev/tests/engine/expert_candidate_selector_test.cpp`. Reuse resident,
+  in-flight, expert-byte and selected-candidate buffers; compact active
+  prediction rows in place. Integrated Splash commit `bc978d2` (agent commit
+  `cd8533d`). Focused CPU test and full separate Splash build passed;
+  fail-first reversing the active-row predicate failed with the expected
+  active-row mismatch. This removes temporary allocations only; no live
+  throughput gain is claimed.
+
+- [x] **T1.0g — Screen GGUF MoE tile overrides; rejected.** Files:
+  `evidence/15tps-screen-20261102/iq3-moe-auto-longprompt-128-r2.*`,
+  report and `implementation_notes.md`. On known-good binary
+  `e123cbca…`, forced `register` failed plan validation because shared
+  `q20` weights have 640 inputs. With the override unset, the 128-output
+  screen completed at 6.5036 native tok/s, 19,681.33967 ms; text SHA matched
+  the target-only screen, but token IDs were not captured. This is slower
+  than staged DFlash at 10.7762 tok/s. Stop using the auto/register override
+  for this model. One-process rule held and the server was stopped.
+
+- [ ] **T1.0h — Evaluate hybrid register gate/up with staged down.** Files:
+  isolated Splash `runtime/ops/MoE.cpp`, relevant Metal kernels and focused
+  tests. The register path is legal for gate/up K=2,560 in routed IQ3_S and
+  shared Q2_0; down K=640 fails the register predicate for both formats. Keep
+  down staged for all experts and add an opt-in `SPLASH_MOE_TILE=hybrid` path
+  for Table16/register gate/up only. Preserve resident/missing filtering and
+  output exactness; default staged and full-register behavior remain unchanged.
+  Test legal/illegal K values, empty/full routed/shared sets, split-stream
+  residency and fail-first partition sabotage. Build and isolated microbench
+  before requesting a single full model screen. Do not run a model until the
+  focused microbench shows a gain.
 
 - [x] **T1.1a — Implement pure global slot metadata pool.** Files:
   new Splash `runtime/model/GlobalSlotPool.hpp` and focused
@@ -903,7 +938,10 @@ memory-gated.
 | T1.0b | rejected | none | width4 blocked by Apple MPP and fixed-eight GDN; isolated changes reverted |
 | T1.0c | pending | — | three ≥1,024-token runs on frozen long-output prompt at ≥15 tok/s |
 | T1.0d | done | 535f2bf | remove per-batch read metadata vector; focused test + fail-first pass; no throughput claim |
-| T1.0e | done | 988c22e3 | target-only 9.28 vs DFlash 10.78 tok/s; rejected; diagnostic only |
+| T1.0e | done | 0a2fae32 | target-only 9.28 vs DFlash 10.78 tok/s; rejected; diagnostic only |
+| T1.0f | done | bc978d2 | reuse candidate-admission scratch; CPU test, sabotage and full build pass; no speed claim |
+| T1.0g | rejected | none | forced register rejects Q2_0/640; auto tile 6.50 tok/s vs staged 10.78 |
+| T1.0h | pending | — | hybrid register gate/up + staged down; build and microbench pending |
 | T1.4f | done | 9d79d24 | governor phase transition after verified prefill release; CPU fail-first pass |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
