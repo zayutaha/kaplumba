@@ -30,6 +30,12 @@ This file is append-only. It is written as work proceeds, not at the end.
 - This change fixes a growth admission blocker; it provides no throughput
   result. Do not run a larger-profile live benchmark until the capacity and
   max-context memory gates are reconciled.
+- The exact IQ3_S checkpoint named by the screen is absent from
+  `~/.kaplumba/models` and the Hugging Face cache. The local model inventory has
+  Gemma 4 repacks and a 1.1 GB Qwen draft only; internal volume has 29 GiB free.
+  No checkpoint was downloaded. The integrated Splash binary was rebuilt with
+  T1.4g at `/private/tmp/splash-15-root-build/splash`, SHA-256
+  `748fa7740550c4c9d175d88c8560c6916440635c4d64103637ae33a9046ce5df`.
 
 ## 2026-11-02 — spec drafted; 50 target superseded
 
