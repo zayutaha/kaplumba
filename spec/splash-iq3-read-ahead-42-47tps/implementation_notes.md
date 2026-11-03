@@ -289,3 +289,26 @@ not a passing backend test or proof the live event graph is host-only. All
 experimental source edits were reverted. T3c2c now requires a clean order/value
 fixture and preservation of rejection for potentially blocking signal/wait
 chains before any guard change.
+
+### 2026-11-03 — T3c2c queue preflight fix and normal-awake live parity
+
+Splash commit `c50d7cf` permits >512 estimated command buffers only when every
+step is a host step or its paired resume. Each host prefix guarantees runner
+progress; any graph with a signal/wait keeps the existing hard queue-depth
+preflight. Focused Metal backend tests pass: 300 awake host steps preserve order
+and exact shared-buffer results, 512 idle host steps drain, long deferred
+host-only chains drain, and a 300-awake-step graph with a wait is rejected at
+601 required vs 512 allowed. Fail-first restoring the old cap made the 300-step
+test fail at 513 vs 512. Full Splash build passes.
+
+With the rebuilt binary and default `awake` execution, both trace-off and
+block-0 diagnostic-on live screens complete. Same prompt, 128 output tokens,
+`--verify-rows all`: off 5.1807 tok/s / 24,707 ms decode wall / 31,386 ms GPU /
+20,726 ms host work; on 5.1134 tok/s / 25,032 ms decode wall / 31,613 ms GPU /
+21,014 ms host work. Each read 65.736 GB / 33,283 experts / 2,300 loads. The
+128 token IDs are identical. Diagnostic trace: 50 records, zero drops,
+not truncated; median missing-route norm/full MoE norm 0.223. This is a single
+A-then-B diagnostic pair with all-row verification; speed delta is not a
+throughput claim. Evidence: `evidence/t3c-resident-probe/{off-awake-queue-fix,on-awake-queue-fix}/`.
+T3c3 still needs a second independent prompt and any model-wide claims remain
+out of scope.

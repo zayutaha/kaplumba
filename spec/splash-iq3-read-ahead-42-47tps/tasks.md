@@ -141,18 +141,18 @@ synthetic fixture tasks.
   conclusion (4.38 tok/s); normal-awake probe and a second held-out prompt remain
   for T3c3. Evidence: `evidence/t3c-resident-probe/{off-idle-current,on-idle-current}/`.
 
-- [ ] **T3c2c — Resolve the awake host-step preflight overflow.** Files: Splash
+- [x] **T3c2c — Resolve the awake host-step preflight overflow.** Files: Splash
   `runtime/metal/MetalBackend.mm`, `dev/tests/engine/metal_backend_test.mm`, and
-  this spec's live evidence. Current preflight rejects 601 buffers vs the 512
-  queue cap before submission. A temporary fail-open experiment let a synthetic
-  300-awake-host-step graph proceed through that check and reach the following
-  test, suggesting the total-count guard may be conservative for a progressing
-  host-only chain; the test did not complete cleanly because later expectations
-  assumed no command had been submitted. Build a focused >512-buffer host-chain
-  test with exact output/order assertions, preserve rejection for event graphs
-  that can truly block queue progress, add host/signal/wait count diagnostics,
-  then validate one awake live screen. No global guard removal and no throughput
-  claim from the idle control.
+  this spec's live evidence. Splash `c50d7cf` (T3c2c) permits >512 estimated
+  buffers only when every step is a host step or its paired resume; event graphs
+  with signals/waits keep the queue cap. Focused Metal tests pass with 300
+  ordered awake steps, 512 idle steps, and long deferred host-only chains; a
+  300-step graph with an external wait is rejected at 601 vs 512. Fail-first
+  restoration of the old cap fails at 513 vs 512. Full Splash build passes.
+  Awake live trace-off/on screens complete with identical 128 token IDs and 50
+  valid block-0 summaries. Rates were 5.18/5.11 tok/s in `--verify-rows all`
+  diagnostic mode; this single A-then-B pair is not a throughput result. Evidence:
+  `evidence/t3c-resident-probe/{off-awake-queue-fix,on-awake-queue-fix}/`.
 
 - [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
   `evidence/t3c-resident-probe/`, Splash `runtime/ops/MoeTrace.hpp`,
@@ -163,12 +163,13 @@ synthetic fixture tasks.
   Preserve exact token IDs, model/binary identities, status, swaps, bounded
   trace and on/off IDs; reject truncated traces, invalid row counts and
   unexplained parity differences. Report only sampled-block results; no
-  model-wide extrapolation. Full, five-block and one-block attempts all failed
-  at `decode_warmup` with Metal's event-queue limit before any sample event;
-  only the synthetic fixture is verified. Live measurement remains open.
-  Report p50/p90/p99 missing-vector ratios, per-layer spread, zero norms and
-  overhead as diagnostic only. Use the result to assess, not claim, whether a
-  cached-only draft deserves an exact-verified implementation.
+  model-wide extrapolation. The earlier full/five-block/one-block attempts hit a
+  601-vs-512 awake host-chain preflight limit; T3c2c fixes the host-only case.
+  One block now has 50 valid samples and exact on/off token parity for one prompt.
+  Repeat with a second independent prompt and report p50/p90/p99 ratios,
+  per-layer spread, zero norms and overhead as diagnostic only. Use the result to
+  assess, not claim, whether a cached-only draft deserves an exact-verified
+  implementation.
 
 - [ ] **T4 — Measure phase memory and safe reclaim candidates.** Files:
   `evidence/t4-memory/`, relevant Splash memory/status code only if existing
