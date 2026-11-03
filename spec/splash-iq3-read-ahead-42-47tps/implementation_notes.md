@@ -361,3 +361,22 @@ Command: `ruby spec/splash-iq3-read-ahead-42-47tps/test/t5_equal_bytes_replay_te
 block component from the cache key failed with expected `{0=>3, 1=>1}` versus
 actual `{0=>1, 1=>1}`; restored code passes. T5b still needs independent
 held-out evidence and an explicit policy decision.
+### 2026-11-03 — T4 saved memory run audited (partial)
+
+Found the pre-existing `evidence/t4-memory/run1/` capture. Prompts were 1,024,
+2,048, 8,191 and a later 1,024 tokens; each generated one token, so all four
+status records have `decode.valid=false`. `footprint-samples.log` reports max
+current Splash `phys_footprint` 17,360,802,352 B (16.169 GiB), lifetime
+`phys_footprint_peak` 18,181,132,632 B (16.932 GiB), and concurrent sampled
+Splash + Python harness + `time` total max 17,789,049,720 B (16.567 GiB).
+The model high-water is under the 17.5 GiB cap, but this does not measure
+steady decode.
+
+Status reports 1,290,518,528 B shared-prefill release, while
+`phase_memory.prefill_freed_bytes=0`, `reclaim_bytes=0`, and
+`observations_valid=false`. OS process current stayed around 17.356–17.361 GB
+through the phases. Count this as zero reclaim. Swap moved from 1,032.31 MiB
+before to 1,076.56 MiB after (+44.25 MiB); the 2,048-token phase alone moved
+1,024.31 → 1,092.56 MiB (+68.25 MiB). No continuous series exists, so the
+zero-growth gate is not demonstrated and source attribution is unknown. Full
+calculation is in `evidence/t4-memory/run1-analysis.md`; T4 remains open.

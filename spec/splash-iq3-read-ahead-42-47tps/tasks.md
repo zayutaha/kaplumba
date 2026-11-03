@@ -180,6 +180,9 @@ synthetic fixture tasks.
   Label reserves and unmeasured releases as zero reclaim. Do not grow the
   arena for scored runs without a passing measured gate; disabled growth and
   controlled guard-on memory-only measurement may be implemented to obtain it.
+  Partial saved-run audit: `evidence/t4-memory/run1-analysis.md`. T4 remains
+  open: one-token requests had no valid decode samples, reported prefill release
+  produced zero observed reclaim, and swap was not flat.
 
 - [x] **T5a — Build a bounded equal-byte layout replay.** Files: new replay in
   this spec's `tools/`, focused fixture tests. Validate pool identities against
