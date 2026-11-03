@@ -37,6 +37,28 @@ This file is append-only. It is written as work proceeds, not at the end.
   T1.4g at `/private/tmp/splash-15-root-build/splash`, SHA-256
   `748fa7740550c4c9d175d88c8560c6916440635c4d64103637ae33a9046ce5df`.
 
+## 2026-11-03 — release-aware cache and read-demand screen
+
+- Revalidated the exact Qwen IQ3_S checkpoint is still absent and no model
+  process is running. Internal volume has 29 GiB free; no model was downloaded.
+- The existing capacity solver with the full 1,988,165,632 B release as an
+  explicit scenario projects L2=2,816 at 11,960,631,296 B exact arena, with
+  only 142,456 B max-context slack. L2=2,817 exceeds the projected OS cap by
+  2,020,232 B. Release amount and +200 MB context growth remain unverified live.
+- Historical synthetic one-cycle lookahead at L1/L2 60/2,816 projects 18.228 GB
+  demand (80/70) and 17.949 GB (90/80); neither meets 42 at assumed 4.8 GB/s.
+  At 60/3,584, 80/70 projects 12.944 GB and meets the 42 read-byte budget, but
+  exact max-context footprint is 20.403 GB, 1.612 GB over the OS cap. At
+  40/3,584, demand worsens to 19.564 GB. Results and exact commands are in
+  `evidence/t2.2-memory/post-prefill-capacity-20261103.md`.
+- Exact per-layout optimizer at an 11.961 GB arena cap / L1=40 returned 24.157
+  GB decode source demand, 8.256 GB (31.83%) below its uniform comparison
+  allocation; still above target. This is a paired 128-output replay with no
+  predictor, read amplification or physical timing.
+- Action: the 2,816-slot cache still needs a much better real predictor; the
+  3,584-slot cache needs a separately measured ≥1.612 GB physical saving. The
+  live memory and throughput gates remain unrun pending the checkpoint path.
+
 ## 2026-11-02 — spec drafted; 50 target superseded
 
 - New spec `spec/splash-iq3-sustained-42-47tps/` supersedes the parent R8 50.0
