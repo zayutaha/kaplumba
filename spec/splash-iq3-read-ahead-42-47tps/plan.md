@@ -134,9 +134,14 @@ event. The CPU helper remains an oracle for fixture comparisons. T3c3 samples
 explicit decode block indices and performs paired greedy trace-off/on screens
 on two independent prompts; results are sample-only and must not be extrapolated
 model-wide. Verify no added graph host events, bounded memory, numeric agreement
-within a declared tolerance, and exact token-ID parity. Each step depends on the
-previous; failures or material tracing side effects are reported. R2b maps to
-T3c1–T3c3 and T3c2b. Never run two model instances concurrently.
+within a declared tolerance, and exact token-ID parity. The trace-off live graph
+currently fails its backend preflight at 601 required command buffers vs 512; an
+idle-mode screen completes but runs only 4.34 tok/s. T3c2c isolates whether the
+awake host-only graph can safely stream through the queue and narrows any guard
+change to progress-safe graphs. T3c3 then repeats trace-off/on on two prompts in
+normal awake mode. Each step depends on the previous; failures or material
+tracing side effects are reported. R2b maps to T3c1–T3c3 and T3c2b/c. Never run
+two model instances concurrently.
 
 ## File and interface touchpoints
 

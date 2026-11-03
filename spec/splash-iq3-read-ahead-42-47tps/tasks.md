@@ -113,7 +113,7 @@ synthetic fixture tasks.
   opt-in/on-off GPU command test passed. Suppressing the actual callback made
   the GPU test fail with `resident trace callback did not write an event`.
 
-- [ ] **T3c2b — Move resident-error capture off the host-event path.** Files:
+- [x] **T3c2b — Move resident-error capture off the host-event path.** Files:
   Splash `runtime/metal/abi/MoE.h`, `runtime/metal/kernels/shared/moe.metal`,
   `runtime/metal/MetalBackend.mm`, `dev/tests/engine/metal_backend_test.mm`,
   `runtime/ops/MoE.{hpp,cpp}`, `runtime/ops/MoeTrace.hpp`,
@@ -131,7 +131,7 @@ synthetic fixture tasks.
   task and T3c3 based on observed path. Include required and allowed command
   buffer counts in the backend's event-limit failure so graph overflows can be
   distinguished from unrelated startup failures. Implemented and committed in
-  Splash `57a2537`. Focused GPU trace tests (on/off), Metal backend tests and the
+  Splash `57a2537` (T3c2b). Focused GPU trace tests (on/off), Metal backend tests and the
   full CPU engine suite pass; fail-first checks caught invalid summary data and
   ignored completion failure. Live trace-off reproduces the existing warmup
   overflow at 601 required vs 512 allowed; the old binary does too. Live GPU
@@ -140,6 +140,19 @@ synthetic fixture tasks.
   contribution is 22.3% of sampled block MoE norm. Idle is too slow for a speed
   conclusion (4.38 tok/s); normal-awake probe and a second held-out prompt remain
   for T3c3. Evidence: `evidence/t3c-resident-probe/{off-idle-current,on-idle-current}/`.
+
+- [ ] **T3c2c — Resolve the awake host-step preflight overflow.** Files: Splash
+  `runtime/metal/MetalBackend.mm`, `dev/tests/engine/metal_backend_test.mm`, and
+  this spec's live evidence. Current preflight rejects 601 buffers vs the 512
+  queue cap before submission. A temporary fail-open experiment let a synthetic
+  300-awake-host-step graph proceed through that check and reach the following
+  test, suggesting the total-count guard may be conservative for a progressing
+  host-only chain; the test did not complete cleanly because later expectations
+  assumed no command had been submitted. Build a focused >512-buffer host-chain
+  test with exact output/order assertions, preserve rejection for event graphs
+  that can truly block queue progress, add host/signal/wait count diagnostics,
+  then validate one awake live screen. No global guard removal and no throughput
+  claim from the idle control.
 
 - [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
   `evidence/t3c-resident-probe/`, Splash `runtime/ops/MoeTrace.hpp`,

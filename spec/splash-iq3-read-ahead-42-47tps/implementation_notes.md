@@ -278,3 +278,14 @@ is a local block-0 result, not a model-wide estimate. The run measured 4.376
  tok/s, 29.25 s decode wall, 36.62 s GPU and 20.79 s host work under idle mode,
 so it cannot establish normal-mode performance. Evidence is in
 `evidence/t3c-resident-probe/on-idle-current/` and `off-idle-current/`.
+
+Follow-on queue experiment (exploratory, reverted): temporarily bypassed the
+preflight only for a synthetic 300-awake-host-step command (601 buffers by the
+current formula). Execution advanced through that submission and reached the
+subsequent 511-signal assertion; the overall focused test then failed because
+its shared-buffer expected value did not account for the submitted command. This
+is evidence that a host-only chain may drain beyond the nominal in-flight count,
+not a passing backend test or proof the live event graph is host-only. All
+experimental source edits were reverted. T3c2c now requires a clean order/value
+fixture and preservation of rejection for potentially blocking signal/wait
+chains before any guard change.
