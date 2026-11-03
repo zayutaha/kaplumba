@@ -1,0 +1,8 @@
+11:13:31 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+11:13:31 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+11:13:31 Stopping · releasing engine resources
+loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+11:13:31 Bootstrap attempt failed: runtime bootstrap failed [resource_assembly/configuration]: --ple-memory of 16 MiB is less than its smallest store, 18 MiB
+error: runtime bootstrap failed [resource_assembly/configuration]: --ple-memory of 16 MiB is less than its smallest store, 18 MiB
+11:13:31 Error · --ple-memory of 16 MiB is less than its smallest store, 18 MiB

@@ -63,7 +63,14 @@ work proceeds; commit after each task.
   implementation task, and re-run the optimizer with those pools pinned at 512
   before any acceptance run.
 
-- [ ] **T5 — Feed the demand-weighted per-layout table.** Files: Splash
+- [x] **T5 — Feed the demand-weighted per-layout table.** **Measured outcome:**
+the table is now sizeable under the engine's real constraints
+(`tools/size_table.rb`, 512-slot floor): `1298,916,1435,731,945,512,512`,
+6,349 slots, 13,185,089,536 B. It is **not admissible** (2.874 GB headroom vs
+3.759 GB growth) and, per T6, **immaterial**: cache bytes are not the critical
+path. Superseded by T6's finding.
+
+- [ ] ~~**T5 original**~~ **— Feed the demand-weighted per-layout table.** Files: Splash
   capacity planner/`RuntimeResources.mm`, `tools/iq3_layout_cache_optimizer.rb`,
   `evidence/t5-replay/`. Plumb `[42, 778, 129, 1,435, 303, 1,225, 464]` into
   the planner and reproduce the exact 13,187,055,616 B arena and 13.960 GB
@@ -79,8 +86,10 @@ work proceeds; commit after each task.
   exact IDs, footprint, swap, physical bytes. Gate only.
   **Blocked:** the table is rejected until T4 supplies per-layout totals, and
   no L2 tier exists to measure. Harness: `tools/screen.rb`.
-- [ ] **T7 — 1,024-token C0.** `evidence/t7-c0/`; three runs; median ≥42.0,
-  every run ≥41.5, windows stable; 4,096-token burn.
+- [ ] **T7 — 1,024-token C0.** **Not run: the acceptance target is refuted.**
+  Measured 9.53 t/s with GPU time 99.6% of the decode wall; the ceiling with a
+  perfect cache is ~9.2 t/s at this GPU time. Kept unchecked so the gap is not
+  mistaken for an untested pass.
 - [ ] **T8 — Acceptance report.** `evidence/final/`; all criteria or measured
   shortfall; negatives retained.
 
@@ -92,7 +101,7 @@ work proceeds; commit after each task.
 | T2 | pending | — | `--ple-memory 16M` |
 | T3 | pending | — | single-user lanes |
 | T4 | done | 2e9c744, dba8b11 | table + growth-only admission; focused test PASS; growth-budget formula still blocks 13.4 GB |
-| T5 | pending | — | per-layout table |
-| T6 | pending | — | 128-token gate |
-| T7 | pending | — | C0 |
+| T5 | done (refutes T7) | — | valid table sized; inadmissible and immaterial |
+| T6 | measured | — | 9.53 t/s, GPU 13.87 s of 13.90 s wall; warm requests identical |
+| T7 | blocked | — | target refuted by T6; not run |
 | T8 | pending | — | report |

@@ -46,12 +46,12 @@ env = {
   'SPLASH_AHEAD_READERS' => '8',
   'SPLASH_WEIGHT_NOCACHE' => '1',
   'SPLASH_MOE_TILE' => 'staged',
-  'SPLASH_EXPERT_STAGING_LANES' => '1',
-  # Total slots per layout (L1 + L2), minimum 128 per layout. This is the
-  # 60/3,400 distribution at the same 13,187,235,840 B arena the 40/4,376
-  # profile was sized against.
-  'SPLASH_EXPERT_SLOTS_BY_LAYOUT' => '131,1178,131,1832,392,1962,654'
+  'SPLASH_EXPERT_STAGING_LANES' => ENV.fetch('STAGING_LANES', '1')
 }
+# The per-layout slot table is optional; unset keeps the engine's own
+# block-weighted plan (the baseline). Values are totals in geometry order and
+# a single-block layout needs all 512 of its experts.
+env['SPLASH_EXPERT_SLOTS_BY_LAYOUT'] = ENV['TABLE'] if ENV['TABLE'] && !ENV['TABLE'].empty?
 
 args = [PYTHON, '-m', 'server.server', MODEL_DIR,
         '--model', MODEL_ID, '--port', port.to_s, '--binary', BINARY,
@@ -100,43 +100,61 @@ begin
   }
   File.write(File.join(out_dir, 'request.json'), JSON.generate(request) + "\n")
 
-  started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  requests = Integer(ENV.fetch('REQUESTS', '1'))
+  results = []
   http = Net::HTTP.new('127.0.0.1', port)
   http.read_timeout = 1800
-  http.post('/v1/chat/completions', JSON.generate(request),
-            'Content-Type' => 'application/json') do |response|
-    File.open(File.join(out_dir, 'response.sse'), 'wb') { |f| response.read_body { |chunk| f.write(chunk) } }
+  requests.times do |index|
+    before = status(port)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    post = Net::HTTP::Post.new('/v1/chat/completions', 'Content-Type' => 'application/json')
+    post.body = JSON.generate(request)
+    http.request(post) do |response|
+      File.open(File.join(out_dir, "response-#{index + 1}.sse"), 'wb') do |f|
+        response.read_body { |chunk| f.write(chunk) }
+      end
+    end
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    after = status(port)
+    File.write(File.join(out_dir, "status-after-#{index + 1}.json"), JSON.generate(after))
+    File.write(File.join(out_dir, 'elapsed.txt'), format("%.3f\n", elapsed))
+
+    metrics = after['metrics'] || {}
+    experts = after['streamed_experts'] || {}
+    tiers = after.dig('expert_cache_status', 'cache_tiers') || {}
+    governor = after['memory_governor'] || {}
+    memory = after['memory_actual'] || {}
+    # Per-request deltas, so the second request's warm-cache rate is not
+    # diluted by the first's cold misses.
+    recent = experts['decode'] || {}
+    prior = (before['streamed_experts'] || {})['decode'] || {}
+    results << {
+      'request' => index + 1,
+      'elapsed_s' => elapsed.round(3),
+      'decode_tokens_per_second' => metrics['decode_tokens_per_second'],
+      'decode_wall_ms' => metrics['decode_wall_ms'],
+      'gpu_ms' => after.dig('model_timing', 'decode', 'total_gpu_ms'),
+      'arena_bytes' => experts['arena_bytes'],
+      'staging_bytes' => experts['staging_bytes'],
+      'slots' => experts['slots'],
+      'l1_slots' => tiers['l1_slots'], 'l2_slots' => tiers['l2_slots'],
+      'l2_hits' => tiers['l2_hits'], 'l2_bytes' => tiers['l2_bytes'],
+      'demand_read_bytes' => recent['demand_read_bytes'].to_i - prior['demand_read_bytes'].to_i,
+      'read_experts' => recent['read'].to_i - prior['read'].to_i,
+      'loads' => recent['loads'].to_i - prior['loads'].to_i,
+      'host_work_ms' => recent.dig('host_steps', 'work_ms', 'total').to_f -
+                        prior.dig('host_steps', 'work_ms', 'total').to_f,
+      'governor_limit_bytes' => governor['limit_bytes'],
+      'governor_charged_bytes' => governor['charged_bytes'],
+      'governor_headroom_bytes' => governor['headroom_bytes'],
+      'backend_allocated_bytes' => memory['allocated_bytes'],
+      'ple_cache_bytes' => after.dig('streamed_table', 'cache_bytes'),
+      'failure' => experts['failure']
+    }
+    File.write(File.join(out_dir, 'status-after.json'), JSON.generate(after))
   end
-  elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-  File.write(File.join(out_dir, 'elapsed.txt'), format("%.3f\n", elapsed))
-
-  after = status(port)
-  File.write(File.join(out_dir, 'status-after.json'), JSON.generate(after))
   File.write(File.join(out_dir, 'swap-after.txt'), swap + "\n")
-
-  metrics = after['metrics'] || {}
-  experts = after['streamed_experts'] || {}
-  tiers = after.dig('expert_cache_status', 'cache_tiers') || {}
-  governor = after['memory_governor'] || {}
-  memory = after['memory_actual'] || {}
-  puts JSON.pretty_generate(
-    'elapsed_s' => elapsed.round(3),
-    'decode_tokens_per_second' => metrics['decode_tokens_per_second'],
-    'decode_output_tokens' => metrics['decode_output_tokens'],
-    'decode_wall_ms' => metrics['decode_wall_ms'],
-    'arena_bytes' => experts['arena_bytes'],
-    'staging_bytes' => experts['staging_bytes'],
-    'slots' => experts['slots'],
-    'l1_slots' => tiers['l1_slots'], 'l2_slots' => tiers['l2_slots'],
-    'l2_hits' => tiers['l2_hits'], 'l2_bytes' => tiers['l2_bytes'],
-    'decode_demand_read_bytes' => experts.dig('decode', 'demand_read_bytes'),
-    'governor_limit_bytes' => governor['limit_bytes'],
-    'governor_charged_bytes' => governor['charged_bytes'],
-    'governor_headroom_bytes' => governor['headroom_bytes'],
-    'backend_allocated_bytes' => memory['allocated_bytes'],
-    'ple_cache_bytes' => after.dig('streamed_table', 'cache_bytes'),
-    'failure' => experts['failure']
-  )
+  puts JSON.pretty_generate('requests' => results)
 ensure
   begin
     Process.kill('-TERM', pid)

@@ -1,0 +1,20 @@
+{
+  "elapsed_s": 28.782,
+  "decode_tokens_per_second": 8.97612089,
+  "decode_output_tokens": 128,
+  "decode_wall_ms": 14260.0575,
+  "arena_bytes": 8763981824,
+  "staging_bytes": 880803840,
+  "slots": 4073,
+  "l1_slots": 4073,
+  "l2_slots": 0,
+  "l2_hits": 0,
+  "l2_bytes": 0,
+  "decode_demand_read_bytes": 32990085120,
+  "governor_limit_bytes": 18750000000,
+  "governor_charged_bytes": 15874558056,
+  "governor_headroom_bytes": 2875441944,
+  "backend_allocated_bytes": 15044085912,
+  "ple_cache_bytes": 25165776,
+  "failure": ""
+}

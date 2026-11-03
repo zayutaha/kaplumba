@@ -227,3 +227,47 @@ L2 demotion tier in `ExpertStore`, and (b) a re-run of the optimizer with the
 single-block layouts pinned at 512, and (c) a memory plan that admits the
 result. No 42 claim exists; the last measured native decode remains ~11 tok/s
 at the 8.67 GB arena.
+
+## Measured result 2026-11-03 — the premise is wrong
+
+`evidence/t6-baseline-20261103/`. One server, one prompt, 128 outputs, three
+identical requests, `tools/screen.rb`. Stock plan, T1 one-lane staging, PLE
+24 MiB.
+
+| | request 1 | request 2 | request 3 |
+|---|---:|---:|---:|
+| decode t/s | 9.53 | 9.54 | 9.47 |
+| decode demand bytes | 30.22 GB | 29.90 GB | 28.93 GB |
+| expert reads | 16,474 | 16,367 | 15,967 |
+| host work | 10.29 s | 10.24 s | 10.11 s |
+
+Arena 9.43 GB, 4,385 slots, hit rate 0.6998.
+
+**The decode wall time is the GPU's.** Request 1: wall 13,897.5 ms, GPU
+13,873.9 ms — 57 ms, 0.4%, outside the GPU. The 30 GB of reads are almost
+entirely hidden behind compute. Warm requests change nothing: identical
+routes, identical 29–30 GB, identical 9.5 t/s. There is no cross-request
+cache warm-up to exploit.
+
+Consequences, in order of certainty:
+
+1. **A bigger expert cache cannot reach 42.** 42 t/s is 23.8 ms/token; the
+   measured GPU is 108 ms/token. Even with a perfect cache the rate would be
+   ~9.2 t/s. Cache bytes are not on the critical path for this workload.
+2. **The offline hit-rate model is optimistic by ~20 points.** Measured hit
+   rate is 70.0% at 4,385 slots (17.8% of the 24,576 experts). The 4,128-slot
+   replay implied ~89% (11.99 GB / 128 outputs). That gap is what made 42 look
+   reachable; it is not.
+3. **The valid 13.185 GB table exists but would gain ~7% at most.** Sized
+   with the 512-slot floor: `1298,916,1435,731,945,512,512` (6,349 slots,
+   13,185,089,536 B). It is also not admissible: the governor has 2.874 GB of
+   headroom and the growth needs 3.759 GB. So it is doubly moot.
+4. **The A/B on staging lanes:** one lane 9.53 t/s vs four lanes 8.98 t/s at
+   the same charged bytes. T1 is a 6% win, not a regression. Keep it.
+5. `metrics.decode_tokens_per_second` is cumulative over the process and is
+   therefore identical across requests; use the per-request wall/GPU delta.
+
+The 42–47 goal is refuted by measurement, not by tuning. The next lever is
+target-forward time: 108 ms/token for a 31B-class MoE at 3 bpw is ~4.5x the
+compute floor implied by 42. That is a kernel/execution problem (verify width,
+draft acceptance, per-block load serialization), not a cache problem.

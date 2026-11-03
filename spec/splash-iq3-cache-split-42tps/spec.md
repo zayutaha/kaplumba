@@ -117,11 +117,36 @@ state and cold/warm.
 
 ## Open questions
 
-- Does the demand-weighted per-layout table generalize to a held-out prompt?
-  The allocation is derived from one 128-token trace; T4 must replay a second
-  trace before acceptance.
-- Does the 1-lane expert staging remain correct when the engine's configured
-  batch width is 4? The profile will run the engine at width 1; the staging
-  guard must reject a mismatch rather than under-stage a multi-lane request.
-- Does 13.960 GB of reads overlap enough compute to reach 42? The compute
-  envelope is 48.44 tok/s; 42 allows 4.8% overhead. The live run decides.
+- ~~Does the demand-weighted per-layout table generalize to a held-out prompt?~~
+  Closed by measurement: the table is immaterial because the decode wall is GPU
+  time, not read bytes.
+- ~~Does the 1-lane expert staging remain correct when width is 4?~~ Closed:
+  A/B at the same charged bytes gives 9.53 t/s at one lane vs 8.98 at four.
+- ~~Does 13.960 GB of reads overlap enough compute to reach 42?~~ Closed: yes,
+  the reads already overlap almost entirely (57 ms of 13.9 s outside the GPU),
+  and the GPU itself is 108 ms/token.
+
+## Measured outcome (2026-11-03): the goal is refuted
+
+A live 128-output screen (`evidence/t6-baseline-20261103/`) measured **9.53
+tok/s**, with **decode wall 13,897 ms and GPU 13,874 ms**: 99.6% of the wall is
+the GPU. Three identical requests in one process gave 9.53 / 9.54 / 9.47 tok/s
+and 30.2 / 29.9 / 28.9 GB of demand reads, so there is no cache warm-up to
+exploit. The measured hit rate is 70.0% at 4,385 slots where the offline replay
+implied ~89%; that optimism is what made 42 tok/s look reachable.
+
+Consequences for this spec's acceptance criteria:
+
+1. **Requirement 4 (live C0 ≥42.0) is not achievable by this design** and is
+   withdrawn. Criterion 3 is formally unmet.
+2. The per-layout table can be made valid (512-slot floor for every layout,
+   `1298,916,1435,731,945,512,512`, 13.185 GB) but it is neither admissible
+   against the 2.874 GB governor headroom nor material: a perfect cache leaves
+   the rate at ~9.2 tok/s.
+3. The remaining gap to 42 is target-forward time — 108 ms/token versus the
+   23.8 ms/token that 42 requires — a kernel/execution problem (verify width,
+   draft acceptance, per-block load serialization), not a cache-split problem.
+
+This spec is therefore closed as **measured negative on its own goal**, with
+the T1 staging win (one lane, 220.2 MB, +6%) retained and the growth-formula and
+force-load fixes kept.

@@ -1,0 +1,20 @@
+{
+  "measured_at": "2026-11-03",
+  "profile": "stock 86/block, 1-lane staging, PLE 24 MiB",
+  "decode_tokens_per_second": 9.534351104,
+  "decode_output_tokens": 128,
+  "decode_wall_ms": 13897.54517,
+  "decode_gpu_ms": 13873.87212,
+  "itl_p50_ms": 101.794625,
+  "arena_bytes": 9425928192,
+  "slots": 4385,
+  "hit_rate": 0.699768548,
+  "demand_read_bytes": 30224187392,
+  "prefetch_read_bytes": 5884231680,
+  "loads": 3036,
+  "read_experts": 16474,
+  "host_work_ms": 10291.38099,
+  "governor_charged": 15875901544,
+  "governor_headroom": 2874098456,
+  "backend_allocated": 15045429400
+}
