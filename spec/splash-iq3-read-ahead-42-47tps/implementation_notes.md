@@ -113,5 +113,8 @@
   trace with `decode trace: missing version-1 begin metadata`; it only accepts
   schema v1 and caps inputs at 512 MiB. T3 was split: T3a updates bounded
   streaming validation for schema v2 and up to 2 GiB inputs; T3b validates and
-  records the complete capture. The T3a change is in progress. Do not count the
+  records the complete capture. After schema-2 support passed fixtures, the
+  real join exceeded its separate 512 MiB output cap. Amend T3a to raise both
+  input and output caps to 2 GiB while retaining streaming and bounded line,
+  event and pending-feature limits. T3a change is in progress. Do not count the
   capture complete until the join and token/count/context validators pass.

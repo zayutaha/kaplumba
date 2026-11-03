@@ -70,8 +70,9 @@ synthetic fixture tasks.
   Splash `dev/tools/expert_predictor_join.rb` and
   `dev/tests/tools/expert_predictor_join_test.rb`. Accept version-2 decode
   headers while preserving version-1 support, validate timing-validity fields,
-  and raise the bounded streaming trace input cap to 2 GiB so complete
-  predictor captures can be checked without loading them into memory.
+  and raise the bounded streaming trace input and joined-output caps to 2 GiB
+  so complete predictor captures can be checked without loading them into
+  memory.
   Verification: valid v1/v2 fixtures, false validity with nonzero time,
   malformed flags, exact size boundary and over-limit rejection; fail-first
   schema/validity cases.
