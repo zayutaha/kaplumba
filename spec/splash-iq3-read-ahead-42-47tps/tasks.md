@@ -109,7 +109,7 @@ synthetic fixture tasks.
   existing route trace behavior; record valid JSON fields and per-row identities.
   Verify opt-in and default-off, grouped mapping, truncation/footer, error
   propagation and unchanged regular route tracing; fail-first the callback path.
-  Splash commit `6e33d67`; full CPU suite, existing hybrid GPU test and
+  Splash commits `6e33d67`, `b794cf2`; full CPU suite, existing hybrid GPU test and
   opt-in/on-off GPU command test passed. Suppressing the actual callback made
   the GPU test fail with `resident trace callback did not write an event`.
 

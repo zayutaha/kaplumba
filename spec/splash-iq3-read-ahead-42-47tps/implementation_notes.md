@@ -188,3 +188,17 @@ complete footer with no drops and contiguous offsets. Swap used rose from
 both requests. This disqualifies throughput/memory acceptance; no diagnostic-on
 trace, token-ID parity, local errors or speed improvement has been established.
 See `evidence/t3c-resident-probe/README.md`; T3c3 remains unchecked.
+
+### 2026-11-03 — Coalesce resident probe callback
+
+First full-model trace-on startup failed during decode warmup with
+`Metal command's event steps take more command buffers than its queue holds`.
+The probe had added a second host boundary at every MoE block. Splash
+`b794cf2` merges local-error measurement into the existing route-trace host
+callback, leaving one boundary per block. The GPU fixture now enables both
+traces together and checks that they share one event and that target output
+stays bit-identical. Restored build passes on/off; sabotaging the resident
+record makes the test fail `resident trace callback did not write an event`.
+The failed bootstrap's header-only traces and log are retained in
+`evidence/t3c-resident-probe/failed-double-boundary/`. Full-model trace-on
+and token parity are still pending.
