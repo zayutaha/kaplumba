@@ -103,12 +103,15 @@ synthetic fixture tasks.
   commit `bd63dd7`; focused and full CPU suites passed; sabotaged both ordinary
   and nonstreamed classification and observed the expected failures.
 
-- [ ] **T3c2 — Trace local error without changing target results.** Files: Splash
+- [x] **T3c2 — Trace local error without changing target results.** Files: Splash
   `runtime/ops/MoeTrace.hpp`, `runtime/ops/MoE.cpp`, focused trace tests. Add a
   disabled-by-default bounded diagnostic using the T3c1 helper, preserving
   existing route trace behavior; record valid JSON fields and per-row identities.
   Verify opt-in and default-off, grouped mapping, truncation/footer, error
   propagation and unchanged regular route tracing; fail-first the callback path.
+  Splash commit `6e33d67`; full CPU suite, existing hybrid GPU test and
+  opt-in/on-off GPU command test passed. Suppressing the actual callback made
+  the GPU test fail with `resident trace callback did not write an event`.
 
 - [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
   `evidence/t3c-resident-probe/` and notes. Run direct, one model at a time,

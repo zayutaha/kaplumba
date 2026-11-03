@@ -161,3 +161,20 @@ In Qwen4Exp decode, `Qwen4ExpTarget.cpp` passes `h.zeros` as the MoE
 combine residual; the combine-norm ratio is therefore MoE-local, not a
 ratio against the full block hidden state. A helper unit result does not yet
 establish that the live trace is connected; T3c2 and T3c3 must do that.
+
+### 2026-11-03 — T3c2 diagnostic trace integration
+
+Splash `6e33d67` adds `SPLASH_MOE_RESIDENT_ERROR_TRACE`, disabled by default,
+and optional `SPLASH_MOE_RESIDENT_ERROR_TRACE_LIMIT_BYTES` (64 MiB default).
+Decode anchor rows read completed BF16 expert output, the route-to-group map,
+weights, routing-time tile residency and residual before the existing combine.
+Synthetic warmups are excluded; nonstreamed blocks explicitly use all-resident.
+This adds a synchronous diagnostic host step only when enabled and must not be
+used as a throughput result. Full CPU suite and the existing Metal-validated
+hybrid IQ3_S MoE fixture passed. The new Metal-validated on/off fixture runs
+the real MoE command, checks file/host-step opt-in, partial verify width and
+bit-identical MoE outputs. Deliberately suppressing the actual callback write
+made it fail `resident trace callback did not write an event`; restored code
+passed. Trace unit checks cover identity, numeric serialization, invalid
+geometry, warmup, caps, footer and sink errors. Full-model parity and observed
+contributions remain unproven until T3c3.
