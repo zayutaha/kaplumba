@@ -89,3 +89,50 @@ stays 4, so existing behavior is unchanged. The single-user profile sets 1.
   the single-user profile sets both to 1.
 - Next: T2 (`--ple-memory 16M`, config only), T3 (single-user lane state),
   then T4/T5 (global per-layout L2 + the checked-in 40/4,376 table).
+
+## T4 implemented — Splash 2e9c744
+
+- `SPLASH_EXPERT_SLOTS_BY_LAYOUT` is a comma-separated per-layout slot table
+  for the **shared** per-layout pool (`SPLASH_EXPERT_ISOLATE_BLOCKS` off). It
+  replaces the block-weighted binary search when set, validates each count
+  against the layout's `[minSlots, blocks*experts]`, the per-pool buffer cap
+  and the arena budget, and rejects isolated-block stores.
+- Test PASS: exact 700-slot/arena plan on a 2-block, 512-expert fixture, whole
+  budget use, zero/above-range/wrong-count/malformed, isolation rejection and
+  over-budget rejection.
+- **Critical ordering gap:** the table is read by the constructor's sizing call
+  as well as growth. Loading with `--expert-memory 9.2G` and the 13.19 GB table
+  throws `SPLASH_EXPERT_SLOTS_BY_LAYOUT needs ... but the arena budget holds ...`.
+  The table is a **growth target**, so `capacityPlanOf` needs an `allowTable`
+  flag: false from the constructor, true from `growthAllocationBytes`, `grow`
+  and `planCapacity`. This is the immediate next code fix.
+- Table order is **store layout order**, not the calculator's order. The store
+  order from the status pools is `[9,9,2], [12,12,43], [12,12,2], [9,9,43],
+  [7,7,2], [7,7,43], [1,1,2]`; the calculator order is `[1,1,2], [7,7,2],
+  [7,7,43], [9,9,2], [9,9,43], [12,12,2], [12,12,43]`. The env table in store
+  order is `1995,664,1825,423,1138,169,82` (sum 6,296 slots).
+- Growth target: store `memoryBytes` = arena 13,187,055,616 + staging
+  220,200,960 + tables/prediction ~1 MB = ~13.408 GB. The measured footprint
+  after the T1/T2/T3 savings projects 18.566 GB, under the 18.75 GB decode cap
+  and the 18.79 GB OS cap.
+
+## T4b growth-only table — Splash dba8b11
+
+- `capacityPlanOf(..., bool allowTable = true)`: the constructor passes false,
+  `growthAllocationBytes`/`grow`/`planCapacity` use true. The 13.19 GB table no
+  longer throws at a 9.2G load; it is a decode growth target. Focused test
+  still PASS.
+- **Blocking arithmetic:** `RuntimeResources::decodeExpertBudgetBytes()` adds
+  only `kDecodePhaseBudgetBytes - breakdown.hardBudgetBytes` (18.75 - 17.996 =
+  0.754 GB) to the load-time expert budget and the released prefill:
+  `9.2 + 1.988 + 0.754 = 11.942 GB`. The table needs **13.408 GB**. The fixed
+  savings (staging 0.661, PLE 0.263, lane 0.207, state 0.119) do not enter the
+  formula, so growth is refused before the table can apply.
+- Fix: compute the decode store budget as `kDecodePhaseBudgetBytes` minus the
+  decode plan's non-expert fixed bytes (target weights/draft/KV/state/decode
+  scratch/PLE/reserves), or add the measured fixed savings to the current
+  formula. Then rebuild, run a 128-token screen, and only then the C0 run.
+- No live run was attempted on the new `6163d300…` binary. The startup reserve
+  gate and the growth budget are unresolved; **no 42 tok/s claim exists**.
+  The honest status is: cache split and memory code implemented and unit-tested;
+  the live growth path is blocked.

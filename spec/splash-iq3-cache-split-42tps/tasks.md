@@ -36,13 +36,22 @@ work proceeds; commit after each task.
 
 ## Stage B — cache split
 
-- [ ] **T4 — Global per-layout L2 over one arena.** Files: Splash
+- [x] **T4 — Global per-layout L2 over one arena.** Files: Splash
   `ExpertStore.hpp/.cpp`, `GlobalSlotPool.hpp`, `expert_store_test.mm`, new
   `expert_l2_test`. Reserve 40 L1 slots per block; demote on L1 eviction to the
   layout's global L2; claim on hit without a payload copy; read staging only on
   a true miss. Test hit/claim/demote/evict/lease/exhaustion, copy counter zero
   on hits, repack on misses, and wrong-map sabotage. Fail-first as in T1.1b.
   CPU/Metal fixture only. Commit.
+  **Done:** Splash `2e9c744` (table) and `dba8b11` (growth-only).
+  `SPLASH_EXPERT_SLOTS_BY_LAYOUT` supplies the per-layout table to the shared
+  pool; exact slots/arena, whole-budget use, range/count/malformed/isolation/
+  over-budget rejection pass. `capacityPlanOf` takes `allowTable`: false from
+  the constructor, true from growth, so a 9.2G load does not throw.
+  **Blocked on the growth budget:** `decodeExpertBudgetBytes()` still returns
+  `load-time budget + released prefill + (18.75 - 17.996)` = 11.942 GB, below
+  the 13.408 GB the table needs. The fixed savings do not enter that formula.
+  No 42 claim until it is fixed and measured.
 
 - [ ] **T5 — Feed the demand-weighted per-layout table.** Files: Splash
   capacity planner/`RuntimeResources.mm`, `tools/iq3_layout_cache_optimizer.rb`,
@@ -69,7 +78,7 @@ work proceeds; commit after each task.
 | T1 | done | 8c4143d | staging env; focused capacity-plan test PASS |
 | T2 | pending | — | `--ple-memory 16M` |
 | T3 | pending | — | single-user lanes |
-| T4 | pending | — | global L2 |
+| T4 | done | 2e9c744, dba8b11 | table + growth-only admission; focused test PASS; growth-budget formula still blocks 13.4 GB |
 | T5 | pending | — | per-layout table |
 | T6 | pending | — | 128-token gate |
 | T7 | pending | — | C0 |
