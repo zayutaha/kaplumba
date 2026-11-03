@@ -132,3 +132,7 @@
   same way. Restored validator passed. Evidence committed as `8c0c04df`; T3b
   initial bounded capture is complete. Full context/mode captures remain
   required for acceptance.
+
+### 2026-11-03 — current SSD vs GPU diagnostic
+
+User requested direct attribution. Ran one 1,024-output T2a profile request with `SPLASH_EXPERT_SERVICE_TIMING=1`, plus concurrent whole-device disk0 sampling; raw before/after, sample and server data are in `evidence/ssd-attribution-20261103/`. Decode 111.815 s / 1,024 tokens (9.158 tok/s); GPU-command span 111.670 s includes 85.216 s host-step gaps. Expert host-step work 81.740 s contains 78.748 s summed demand-batch submission-to-finish elapsed; the demand read finishes synchronously inside host work. System-wide disk reads 271.502 GB over 107.454 s of approximate decode (2.527 GB/s), while source bytes were 233.910 GB demand + 48.949 GB prefetch. Batch elapsed includes queueing and is not an SSD-hardware-only counter. Startup swap rose from 948.56 MiB to 1,108.25 MiB and then stayed flat for the request. Single instrumented diagnostic, not an interleaved speed result or T2b completion. Evidence supports expert read delivery as a major critical-path bottleneck; no claim that GPU command span equals compute time.
