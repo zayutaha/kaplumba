@@ -120,6 +120,15 @@
   focused Ruby suite passes 19 tests / 122 assertions. Fail-first initially
   rejected v2 metadata and the 2 GiB size case; after the implementation,
   sabotaging the validity-check call made the malformed-validity fixture fail
-  with `expected Error but nothing was raised`. Restored code passes. The real
-  streaming join against the full T3b capture is currently running; the capture
-  remains pending until it and the token/count/context validators pass.
+  with `expected Error but nothing was raised`. Restored code passes. The
+  streaming join passed: 29,920 pairs, 239,360 rows and 680 real cycles.
+  Gzip-aware `iq3_trace_validate.rb` passed on all six archived streams. Token
+  IDs and contiguous offsets sum to 1,024 and 256, matching both HTTP usage
+  records; all trace PIDs are 70900 and context totals are 1,151 and 304.
+  Generic validator tests passed 12/12 (114 assertions). Fail-first disabling
+  footer truncation rejection made `test_rejects_bad_limit_count_drop_and_truncation`
+  fail with `InvalidTrace expected but nothing was raised`; disabling PID
+  comparison made `test_same_process_validator_rejects_pid_mismatch` fail the
+  same way. Restored validator passed. Evidence committed as `8c0c04df`; T3b
+  initial bounded capture is complete. Full context/mode captures remain
+  required for acceptance.

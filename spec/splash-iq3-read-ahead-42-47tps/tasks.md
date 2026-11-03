@@ -78,7 +78,7 @@ synthetic fixture tasks.
   schema, validity and cap checks failed as expected. Focused suite: 19 tests,
   122 assertions passed. Splash commit `b33cade`.
 
-- [ ] **T3b — Capture complete held-out routes and actual predictions.** Files:
+- [x] **T3b — Capture complete held-out routes and actual predictions.** Files:
   `evidence/t3-traces/`; reuse `spec/splash-iq3-sustained-42-47tps/tools/`
   validators and bounded Splash trace hooks. First capture paired route, slot,
   predictor, token and cycle records for a bounded representative set and
@@ -89,6 +89,9 @@ synthetic fixture tasks.
   reproducible evidence. Verification: end markers, counts, PID, token IDs,
   8,192 total limit, no truncation, context and prediction causality; fail-first
   truncated/mismatched fixture. One model process; retain raw data and swaps.
+  All six traces and joined pairs are archived in `evidence/t3-traces/`; no
+  swap growth. Full context/mode coverage remains required before acceptance.
+  Evidence commit `8c0c04df`.
 
 - [ ] **T4 — Measure phase memory and safe reclaim candidates.** Files:
   `evidence/t4-memory/`, relevant Splash memory/status code only if existing
