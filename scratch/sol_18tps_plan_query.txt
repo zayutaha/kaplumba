@@ -1,0 +1,65 @@
+Sol, we need to formulate a concrete, rigorous technical plan to achieve >= 18.0 tok/s sustained decode throughput on Apple Silicon M4 Pro (20 GPU cores, 273 GB/s unified memory, 24 GiB RAM) for Gemma 4 31B EXL3 (~12.04 GB weights) with 100% bit-exact output parity.
+
+### 1. Current Verified Baseline (Post T117–T119)
+- **T117**: Fused O-proj SK2 finalization + post-attention RMSNorm + residual + pre-FFN RMSNorm + dual Gate/Up transform.
+- **T118**: Host-GPU text streaming and detokenizer decoupled from GPU execution; token streamed out concurrently with next forward pass.
+- **T119**: Fused Down-proj SK2 finalization + post-FFN RMSNorm + residual with next layer QKV multi-transform (59 norm dispatches eliminated).
+- **Latest Real Hardware Measurements (`Gxma-repacked`, M4 Pro)**:
+  - Greedy 16 tokens: **16.58 tok/s** (60.3 ms/tok)
+  - Greedy 64 tokens: **16.03 tok/s** (62.4 ms/tok)
+  - Multi-turn interactive chat (temperature 1.0, top_k 64, top_p 0.95):
+    - Turn 1 (23 ctx): **16.02 tok/s** (62.4 ms/tok)
+    - Turn 2 (212 ctx): **15.74 tok/s** (63.5 ms/tok)
+    - Turn 3 (478 ctx): **15.61 tok/s** (64.1 ms/tok)
+    - Session average: **15.67 tok/s**
+  - Raw GPU forward step execution time: **58.9 – 60.1 ms/tok**.
+
+### 2. The Mathematical Gap to 18.0 tok/s
+- 18.0 tok/s = **55.55 ms/tok**.
+- Current raw GPU forward execution = **59.0 – 60.1 ms/tok**.
+- Required reduction = **4.5 ms to 5.5 ms per token** (reaching <= 54.5 ms GPU forward time).
+- Note: With 12.04 GB weights, 55.55 ms/tok corresponds to **216.7 GB/s** average memory bandwidth (79.4% of 273 GB/s peak bus bandwidth).
+
+### 3. Current Time Breakdown (per token)
+1. **GEMVs (~59.5 ms)**:
+   - `gate_up_gelu` (`linear_gemv_ishizuki_k3_fused2_2col`): 60 dispatches, **25.23 ms** (5.20 GB weights, 206 GB/s)
+   - `down_proj` (`linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved`): 60 dispatches, **12.93 ms** (2.60 GB weights, 201 GB/s)
+   - `qkv_proj` (`linear_gemv_ishizuki_k3_fused3_2col`): 50 dispatches, **8.46 ms** (1.50 GB weights, 177 GB/s)
+   - `o_proj` (`linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved`): 60 dispatches, **6.96 ms** (1.16 GB weights, 166 GB/s)
+   - `qk_proj` (`linear_gemv_ishizuki_k3_fused2_2col`, full attn layers): 10 dispatches, **1.90 ms** (0.27 GB weights, 142 GB/s)
+   - `head/gemv` (`linear_gemv_ishizuki_k6`): 1 dispatch, **3.99 ms** (1.06 GB weights, 262 GB/s -> 96.0% bus bandwidth)
+2. **Attention Decode**:
+   - At ctx <= 64 keys: 1 dispatch per layer, ~1.08 ms.
+   - At ctx > 64 keys (Turns 2 & 3): falls back to split attention (split partials + combine = 120 dispatches per token), growing to ~2.8 ms (adding ~1.7 ms per token, causing turn-length throughput decay from 16.02 down to 15.61 tok/s).
+3. **Auxiliary / Finalizers**:
+   - Now down to ~1.5 - 2.0 ms after T117 and T119 fusions.
+
+### 4. Candidate Opportunities for 18 tok/s
+We want your analysis on these specific vectors:
+
+**Vector A: Decode Attention Extension & Optimization (Target: +1.5 - 2.0 ms in multi-turn chat)**
+- In `crates/kernels/src/attention.rs`, `ATTENTION_SINGLE_PASS_MAX_KEYS` is hardcoded to 64. Above 64 keys, it dispatches 60 split partials + 60 combine kernels.
+- Why was 64 keys the cutoff previously? Because for full attention (8 KV heads), single-pass only launches 8 threadgroups, underutilizing the 20 cores on M4 Pro.
+- Can we either:
+  1. For sliding attention (16 KV heads, 16 threadgroups), extend single-pass threshold up to 256 or 512 keys?
+  2. Implement an MMA-based single-pass decode kernel, or fuse decode combine?
+  3. What is the optimal crossover threshold on this hardware?
+
+**Vector B: Gate/Up GEMV Optimization (Target: +2.5 - 3.5 ms)**
+- `gate_up_gelu` takes 25.23 ms (over 42% of total GPU time!).
+- Why does `gate_up_gelu` run at 206 GB/s while `head/gemv` runs at 262 GB/s?
+  - `head/gemv` has 16,384 threadgroups, completely saturating memory pipelines.
+  - `gate_up_gelu` has 1,344 threadgroups (21,504 / 16 = 1,344 pairs / 2 = 1,344 threadgroups).
+  - Can Gate/Up use Split-K (SK2, like Down and O proj), doubling threadgroups from 1,344 to 2,688, reducing K loop depth from 336 to 168 tiles per threadgroup, and fusing SK2 reduction with SwiGLU / Down input transform?
+  - Or can we optimize the MCG ALU instruction schedule inside `linear_gemv_ishizuki_k3_fused2_2col`? In `extract_v_mcg_32`, is there instruction scheduling or 64-bit integer packing that reduces AGX Integer+Complex stall?
+
+**Vector C: QKV GEMV & O-Proj Interleaving (Target: +1.0 - 1.5 ms)**
+- `qkv_proj` runs at 177 GB/s (8.46 ms) and `o_proj` runs at 166 GB/s (6.96 ms).
+- Both have lower bandwidth utilization than `gate_up_gelu` and `down_proj`.
+- What are the occupancy and memory access patterns causing the stall?
+
+### 5. What We Need From You
+Please provide:
+1. Your detailed assessment of the highest-leverage paths to gain the 4.5–5.5 ms required.
+2. A ranked, ordered sequence of candidate tasks (with explicit hypotheses, files touched, verification method, and expected ms delta).
+3. Any pitfalls or known dead ends from previous sweeps on this hardware.

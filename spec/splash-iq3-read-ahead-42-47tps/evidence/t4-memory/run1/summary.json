@@ -1,0 +1,214 @@
+[
+  {
+    "requested_input_tokens": 1024,
+    "response_usage": {
+      "prompt_tokens": 1024,
+      "completion_tokens": 1,
+      "total_tokens": 1025,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "prefill": {
+      "valid": true,
+      "width": 1,
+      "input_tokens": 16,
+      "output_tokens": 1,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 14.290875,
+      "tokens_per_second": 1119.595546
+    },
+    "decode": {
+      "valid": false,
+      "width": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 0,
+      "tokens_per_second": 0
+    },
+    "memory_actual": {
+      "allocated_bytes": 15045429400,
+      "current_bytes": 16342171648,
+      "peak_bytes": 17039818752
+    },
+    "memory_governor": {
+      "limit_bytes": 18750000000,
+      "charged_bytes": 16367337424,
+      "headroom_bytes": 2382662576,
+      "growth_allowed": false,
+      "denied_reservations": 5,
+      "system_pressure": "normal",
+      "host_measurement_valid": true,
+      "host_available_bytes": 1934557184,
+      "host_reserve_bytes": 268435456,
+      "host_spare_bytes": 1622376448,
+      "host_spare_reserve_bytes": 2147483648,
+      "host_headroom_bytes": 0
+    }
+  },
+  {
+    "requested_input_tokens": 2048,
+    "response_usage": {
+      "prompt_tokens": 2048,
+      "completion_tokens": 1,
+      "total_tokens": 2049,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "prefill": {
+      "valid": true,
+      "width": 1,
+      "input_tokens": 4,
+      "output_tokens": 1,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 6.9605,
+      "tokens_per_second": 574.6713598
+    },
+    "decode": {
+      "valid": false,
+      "width": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 0,
+      "tokens_per_second": 0
+    },
+    "memory_actual": {
+      "allocated_bytes": 15045429400,
+      "current_bytes": 15051653120,
+      "peak_bytes": 17039818752
+    },
+    "memory_governor": {
+      "limit_bytes": 18750000000,
+      "charged_bytes": 15875901544,
+      "headroom_bytes": 2874098456,
+      "growth_allowed": false,
+      "denied_reservations": 7,
+      "system_pressure": "normal",
+      "host_measurement_valid": true,
+      "host_available_bytes": 1899200512,
+      "host_reserve_bytes": 268435456,
+      "host_spare_bytes": 1575403520,
+      "host_spare_reserve_bytes": 2147483648,
+      "host_headroom_bytes": 0
+    }
+  },
+  {
+    "requested_input_tokens": 8191,
+    "response_usage": {
+      "prompt_tokens": 8191,
+      "completion_tokens": 1,
+      "total_tokens": 8192,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "prefill": {
+      "valid": true,
+      "width": 1,
+      "input_tokens": 7,
+      "output_tokens": 1,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 11.871667,
+      "tokens_per_second": 589.6391804
+    },
+    "decode": {
+      "valid": false,
+      "width": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 0,
+      "tokens_per_second": 0
+    },
+    "memory_actual": {
+      "allocated_bytes": 15045429400,
+      "current_bytes": 16342171648,
+      "peak_bytes": 17039818752
+    },
+    "memory_governor": {
+      "limit_bytes": 18750000000,
+      "charged_bytes": 16367337424,
+      "headroom_bytes": 2382662576,
+      "growth_allowed": false,
+      "denied_reservations": 11,
+      "system_pressure": "normal",
+      "host_measurement_valid": true,
+      "host_available_bytes": 2322530304,
+      "host_reserve_bytes": 268435456,
+      "host_spare_bytes": 1824997376,
+      "host_spare_reserve_bytes": 2147483648,
+      "host_headroom_bytes": 0
+    }
+  },
+  {
+    "requested_input_tokens": 1024,
+    "response_usage": {
+      "prompt_tokens": 1024,
+      "completion_tokens": 1,
+      "total_tokens": 1025,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    },
+    "prefill": {
+      "valid": true,
+      "width": 1,
+      "input_tokens": 16,
+      "output_tokens": 1,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 46.302625,
+      "tokens_per_second": 345.5527629
+    },
+    "decode": {
+      "valid": false,
+      "width": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "drafted_tokens": 0,
+      "accepted_draft_tokens": 0,
+      "wall_ms": 0,
+      "tokens_per_second": 0
+    },
+    "memory_actual": {
+      "allocated_bytes": 15045429400,
+      "current_bytes": 16342171648,
+      "peak_bytes": 17039818752
+    },
+    "memory_governor": {
+      "limit_bytes": 18750000000,
+      "charged_bytes": 16367337424,
+      "headroom_bytes": 2382662576,
+      "growth_allowed": false,
+      "denied_reservations": 14,
+      "system_pressure": "normal",
+      "host_measurement_valid": true,
+      "host_available_bytes": 2375630848,
+      "host_reserve_bytes": 268435456,
+      "host_spare_bytes": 1973616640,
+      "host_spare_reserve_bytes": 2147483648,
+      "host_headroom_bytes": 0
+    }
+  }
+]

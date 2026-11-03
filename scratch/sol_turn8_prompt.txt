@@ -1,0 +1,71 @@
+Sol, we have great progress and a sharp new target:
+
+### 1. New Target & Current Status
+- T98 (conditional loop-exit barriers) just validated 100% bit-exact and pushed candidate decode throughput from **14.754 to 14.990 tok/s** (+0.236 tok/s, saving 1.07 ms/tok, 0 swaps, 0 swap growth). Cumulative from T91 is +0.517 tok/s (-2.38 ms/tok).
+- The user has set the clear goal: **"We need bigger speed ups, aim for 2 t/s boost now. Discuss with copilot, come up with something."**
+- Reaching a +2.0 tok/s boost means moving from **14.99 tok/s (66.71 ms/tok) -> 17.00 tok/s (58.82 ms/tok)**.
+- That requires shaving **7.89 ms per token** total across all 60 layers = **131.5 microseconds per layer**.
+
+### 2. Exact GPU Breakdown per Decode Step
+From our production profiler (`t77-current-step-profile.txt`), here is where the ~64.5 ms of GPU time goes on every single decode token:
+```text
+  gate_up_gelu:   24.70 ms  (411.6 µs/layer)  [38.3%]
+  down_proj:      12.76 ms  (212.7 µs/layer)  [19.8%]
+  qkv_proj+qk:    11.18 ms  (186.3 µs/layer)  [17.3%]
+  o_proj:          7.05 ms  (117.6 µs/layer)  [10.9%]
+  head/gemv:       4.15 ms  (1 single call)   [ 6.4%]  (already at 256.5 GB/s = 94% of DRAM peak)
+  Norms & signs:   4.15 ms  ( 69.2 µs/layer)  [ 6.4%]
+  Attention:       0.57 ms  (  9.4 µs/layer)  [ 0.9%]
+```
+Notice:
+- Attention is negligible (only 0.57 ms across all 60 layers).
+- `head/gemv` is bandwidth-capped at 256.5 GB/s (cannot change without quantizing weights, which is strictly forbidden).
+- The 60 layers take **60.6 ms** ($1010\ \mu\text{s}$ per layer).
+- If we reduce each layer by **$131.5\ \mu\text{s}$** (from $1010\ \mu\text{s} \to 878.5\ \mu\text{s}$, a ~13% reduction), we hit **17.0 tok/s**!
+- Specifically, the targets are:
+  - `gate_up_gelu`: Shave $75\ \mu\text{s}$ ($411.6 \to 336.6\ \mu\text{s}$, -18%) -> saves **$4.5\text{ ms}$**.
+  - `down_proj`: Shave $35\ \mu\text{s}$ ($212.7 \to 177.7\ \mu\text{s}$, -16%) -> saves **$2.1\text{ ms}$**.
+  - `qkv_proj`: Shave $25\ \mu\text{s}$ ($186.3 \to 161.3\ \mu\text{s}$, -13%) -> saves **$1.5\text{ ms}$**.
+  Total saved: **$8.1\text{ ms}$** -> **$17.06\text{ tok/s}$**!
+
+### 3. Key Hypotheses & Options for Collaboration
+
+#### Option A: Vectorized `half2` inner loop in `extract_v_mcg_32` and GEMVs
+Currently in `extract_v_mcg_32`:
+```metal
+const half4 h01 = as_type<half4>(c0.xy), h23 = as_type<half4>(c0.zw);
+const half2 s01 = h01.xz + h01.yw, s23 = h23.xz + h23.yw;
+v[0] = float(s01.x); v[1] = float(s01.y); v[2] = float(s23.x); v[3] = float(s23.y);
+```
+And in the GEMV caller:
+```metal
+const float p00 = float(xr0[0]), p01 = float(xr0[1]), p02 = float(xr0[8]), p03 = float(xr0[9]);
+acc0_0 += p00 * v0[0] + p01 * v0[1] + p02 * v0[2] + p03 * v0[3];
+```
+Every single loop trip does 40 conversions from `half` to `float` (32 in weights, 8 in activations) followed by scalar FP32 FMAs.
+Apple Silicon has 2x throughput on FP16 math.
+Can `s01`, `s23`, `s45`, `s67` remain as `half2`, paired with `half2` activations, using `fma` or `half2` dot products?
+Does intermediate FP16 or mixed accumulation break bit-exact raw FP32 parity, or can `fma` preserve precision?
+
+#### Option B: Arithmetic Lowering of the 128 `imul`s in `extract_v_mcg_32`
+In `extract_v_mcg_32`:
+```metal
+uint4 c0 = uint4((A_hi >> 16) & 0xffffu, (A_hi >> 13) & 0xffffu, (A_hi >> 10) & 0xffffu, (A_hi >> 7) & 0xffffu);
+c0 = 0x3b603b60u ^ ((c0 * 0xCBAC1FEDu) & 0x8fff8fffu);
+```
+Every extraction does two `uint4 * uint4` multiplies with `0xCBAC1FEDu` (8 32-bit `imul`s per extraction). With 4 extractions in `fused2_2col` and 4 in `1col_sk2`, that is 32 32-bit `imul`s per thread per K-step.
+How can we construct an isolated microprobe to test whether 16-bit multiplication or split arithmetic avoids the 1/4-throughput Complex unit on Apple Silicon without increasing register pressure or spills?
+
+#### Option C: Unroll Factor & Memory Pipelining in `down_proj`
+In `down_proj` (`1col_sk2_interleaved`), $K=21504$. Each threadgroup visits 42 steps.
+It currently unrolls 2 steps per trip. Could unrolling 4 steps (`4 * step = 64`) or better register staging amortize loop overhead and improve memory bandwidth utilization towards peak?
+
+#### Option D: Gate/Up Co-Location & Fusion
+Why did the previous `fused2_co_gelu` attempt in `spec/fused-gate-up-gelu-mlp` fail to beat `fused2_2col`?
+Because it forced 168 threadgroups to run through all K sequentially (`step = 2`), taking 168 sequential loop trips with high register pressure and low core occupancy.
+Could a properly parallelized split-K kernel that computes Gate and Up together with 8 simdgroups splitting K (like `fused2_2col`) achieve higher cache reuse for activations?
+
+### 4. Questions for Sol
+1. Looking at the exact per-layer budget ($131.5\ \mu\text{s}$ savings needed to hit +2 tok/s), which of these avenues has the highest probability of delivering measurable latency reduction?
+2. How should we structure the microprobe for Option B (MCG arithmetic lowering) to get definitive compiler/counter evidence before touching production code?
+3. What is your assessment of Option A (half2 vectorization of the inner GEMV dot product) vs Option C (down_proj unrolling)?

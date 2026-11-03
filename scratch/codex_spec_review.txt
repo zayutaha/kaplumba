@@ -1,0 +1,60 @@
+# SPECIFICATION REVIEW & IMPLEMENTATION: T110 Eliminate Inter-Token GPU Stall
+
+The user instructed: "first run the spec through codex and then do the changes (keep running until it approves it and tells you that it's worth implementing and then implement it you have my consent)".
+
+## 1. Problem Statement & Audit of `generate.rs:1078-1090`
+Look at the pipelined decode loop in `crates/engine/src/generate.rs:1078-1090`:
+```rust
+let row_pending = model.pipelined_embedding_row_pending();
+if !row_pending {
+    if let Err(error) = next_enc.commit_terminal() { ... }
+}
+
+in_flight_enc.wait();
+...
+let step_token = model.read_host_token(in_flight_step);
+...
+if row_pending {
+    model.stage_pipelined_embedding_row(&mut next_enc, slot)?;
+    next_enc.commit_terminal() ...
+}
+```
+
+Notice what happens on EVERY SINGLE DECODE STEP:
+By default, `sparse_embedding` is true (`!env_flag("KAPLUMBA_FULL_EMBEDDING")`).
+When `sparse_embedding` is true, `model.pipelined_embedding_row_pending()` returns TRUE.
+Therefore, `next_enc.commit_terminal()` is NOT called before `in_flight_enc.wait()`!
+Instead:
+1. `in_flight_enc` (step N) runs on the GPU.
+2. Step N finishes on the GPU. The GPU command queue becomes completely empty. THE GPU GOES IDLE.
+3. The CPU host wakes up from `in_flight_enc.wait()`.
+4. The CPU host reads `step_token` via `model.read_host_token(in_flight_step)`.
+5. The CPU host copies 1 row of 5,376 bfloat16 elements (10,752 bytes) from host memory to `scratch.embedding_rows` via `gather_embedding_rows`.
+6. The CPU host encodes embedding scaling and layer 0 into `next_enc`.
+7. The CPU host commits `next_enc.commit_terminal()`.
+8. The GPU wakes up from idle and begins step N+1.
+
+This introduces a CPU-GPU round-trip bubble of ~1.5 - 2.5 ms on EVERY single token, draining the GPU execution pipeline 64 times in a 64-token run!
+
+## 2. Proposed Technical Design
+`embedding_buffer` is already a Metal `Buffer` (`Option<Buffer>`).
+The generated token for step N is already written to a device-resident buffer on the GPU (`scratch.last_token` / `scratch.next_token`).
+If we perform the single-row embedding gather on the GPU:
+- A tiny Metal kernel: `gather_embedding_row_gpu(embedding, token_id_buffer, out_row_buffer, hidden_size)` takes < 0.005 ms.
+- Or we dispatch `encode_embedding_scaled` directly reading the token ID from the device-resident buffer.
+- This allows `next_enc.commit_terminal()` to be submitted IMMEDIATELY while step N is still executing on the GPU (`row_pending = false`).
+- Step N+1 is queued in the hardware command queue before step N finishes.
+- When step N finishes, the GPU immediately transitions to step N+1 with ZERO host-induced idle bubble!
+
+## 3. Your Task
+1. First, critically review this specification. Verify the code in `generate.rs:1078-1090` and `model.rs:4550-4710`.
+   Assess: Is this diagnosis accurate? Is this optimization physically sound and worth implementing?
+2. If approved:
+   - Design and implement the GPU-side token/embedding chaining or pipelined pre-commit in `generate.rs` and `model.rs`.
+   - Ensure 100% bit-exact token and logit identity (no approximation, zero quality loss).
+   - Validate with `cargo test -p kaplumba-engine --test live_kernel_bit_exact` and `fused_bit_exact`.
+   - Run fail-first sabotage verification.
+   - Benchmark with `scripts/gpuq try -- ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt "Tell me a detailed story about an adventurous astronomer." --max-new-tokens 64 --temperature 0 --metrics`.
+   - Update `spec/decode-boost-30pct/tasks.md` and commit with git.
+
+Proceed now in this conversation!

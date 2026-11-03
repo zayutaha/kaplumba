@@ -1,0 +1,39 @@
+CAPTURE index=0 bytes=524288 sha256=b42df6de9c0ff80379b6b319b3ad17744a3b5078bfe7ae74fb108a888739656b
+CAPTURE index=1 bytes=524288 sha256=b42df6de9c0ff80379b6b319b3ad17744a3b5078bfe7ae74fb108a888739656b
+CAPTURE index=2 bytes=524288 sha256=b42df6de9c0ff80379b6b319b3ad17744a3b5078bfe7ae74fb108a888739656b
+CAPTURE index=3 bytes=524288 sha256=b42df6de9c0ff80379b6b319b3ad17744a3b5078bfe7ae74fb108a888739656b
+CAPTURE index=4 bytes=524288 sha256=f853de57a4906cd99d2708bf26e9e7c7532150bf18a14ab4e7f0cefae47e92d7
+CAPTURE index=5 bytes=524288 sha256=f853de57a4906cd99d2708bf26e9e7c7532150bf18a14ab4e7f0cefae47e92d7
+CAPTURE index=6 bytes=524288 sha256=f853de57a4906cd99d2708bf26e9e7c7532150bf18a14ab4e7f0cefae47e92d7
+CAPTURE index=7 bytes=524288 sha256=f853de57a4906cd99d2708bf26e9e7c7532150bf18a14ab4e7f0cefae47e92d7
+CAPTURE index=8 bytes=524288 sha256=f853de57a4906cd99d2708bf26e9e7c7532150bf18a14ab4e7f0cefae47e92d7
+CAPTURE index=9 bytes=524288 sha256=f853de57a4906cd99d2708bf26e9e7c7532150bf18a14ab4e7f0cefae47e92d7
+CAPTURE index=10 bytes=524288 sha256=84f3b9d74a12ce496fcc5c010de8f55807f5b4e34bb136a061d859ccfd75d06e
+CAPTURE index=11 bytes=524288 sha256=84f3b9d74a12ce496fcc5c010de8f55807f5b4e34bb136a061d859ccfd75d06e
+CAPTURE index=12 bytes=524288 sha256=5adb16395b89a91d2a653cd3b43916fc7a710926e48937e07a3458bdcd623503
+CAPTURE index=13 bytes=524288 sha256=5adb16395b89a91d2a653cd3b43916fc7a710926e48937e07a3458bdcd623503
+QUALITY ["short", "true"] A_vs_B 32 token IDs identical; 262144 initial capped FP16 logits identical
+QUALITY ["short", "false"] A_vs_B 32 token IDs identical; 262144 initial capped FP16 logits identical
+QUALITY ["12k", "true"] A_vs_R 32 token IDs identical; 262144 initial capped FP16 logits identical
+QUALITY ["12k", "true"] A_vs_B 32 token IDs identical; 262144 initial capped FP16 logits identical
+QUALITY ["12k", "false"] A_vs_R 32 token IDs identical; 262144 initial capped FP16 logits identical
+QUALITY ["12k", "false"] A_vs_B 32 token IDs identical; 262144 initial capped FP16 logits identical
+QUALITY ["16k", "true"] A_vs_B 32 token IDs identical; 262144 initial capped FP16 logits identical
+QUALITY ["20k", "true"] A_vs_B 32 token IDs identical; 262144 initial capped FP16 logits identical
+MUTATION TOKEN_MISMATCH 12k B detected
+MUTATION LOGIT_MISMATCH 12k B detected
+QUALITY_COMPARISONS=8
+RESULT index=0 label=short greedy=true arm=A prefill=41 ttft_ms=1329.662916 pp_s=30.834883
+RESULT index=1 label=short greedy=true arm=B prefill=41 ttft_ms=1234.901125 pp_s=33.201039
+RESULT index=2 label=short greedy=false arm=A prefill=41 ttft_ms=1320.648875 pp_s=31.045345
+RESULT index=3 label=short greedy=false arm=B prefill=41 ttft_ms=1235.592708 pp_s=33.182455
+RESULT index=4 label=12k greedy=true arm=A prefill=12021 ttft_ms=155303.08925 pp_s=77.403483
+RESULT index=5 label=12k greedy=true arm=R prefill=12021 ttft_ms=150076.26 pp_s=80.099278
+RESULT index=6 label=12k greedy=true arm=B prefill=12021 ttft_ms=149130.268375 pp_s=80.607379
+RESULT index=7 label=12k greedy=false arm=A prefill=12021 ttft_ms=155193.200959 pp_s=77.45829
+RESULT index=8 label=12k greedy=false arm=R prefill=12021 ttft_ms=150166.266583 pp_s=80.051268
+RESULT index=9 label=12k greedy=false arm=B prefill=12021 ttft_ms=149215.891791 pp_s=80.561124
+RESULT index=10 label=16k greedy=true arm=A prefill=16221 ttft_ms=221252.412042 pp_s=73.314455
+RESULT index=11 label=16k greedy=true arm=B prefill=16221 ttft_ms=211319.602167 pp_s=76.760508
+RESULT index=12 label=20k greedy=true arm=A prefill=20001 ttft_ms=281914.789209 pp_s=70.94697
+RESULT index=13 label=20k greedy=true arm=B prefill=20001 ttft_ms=271407.305 pp_s=73.693669

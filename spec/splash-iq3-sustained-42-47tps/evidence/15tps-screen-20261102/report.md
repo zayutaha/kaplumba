@@ -218,3 +218,32 @@ build's `execution-plans`, `moe-trace`, `moe-hybrid`, `ssd-readers` and
 `verify-budget` tests pass. No model screen has been run on this candidate yet;
 the next step is a native 128-output screen followed by a separate unscored
 token-trace parity pass if the rate improves.
+
+## 2026-11-03 — hybrid, verify cadence, and reader screens
+
+The combined binary was run with the schema-7 server from
+`/private/tmp/splash-s2-integrated` and the existing Python environment from
+`/private/tmp/splash-t3b1-worktree`. All requests used the frozen prompt, greedy
+seed 42, 128 output tokens, 9,200M expert cache, DFlash, INT8 KV, FP32 state,
+8 ahead readers, and native schema-7 `/status`. These are short screens, not
+sustained acceptance or exact-token parity evidence.
+
+| Profile | Decode wall | Rate | Drafted/accepted |
+|---|---:|---:|---:|
+| Hybrid, exploration default 32, 32 SSD readers | 11,729.929 ms | 10.9123 tok/s | 94/68 |
+| Hybrid, exploration 0, 32 SSD readers | 11,345.800 ms | **11.2817 tok/s** | 90/70 |
+| Hybrid, exploration 0, 16 SSD readers | 11,622.033 ms | 11.0136 tok/s | 86/68 |
+| Hybrid, exploration 0, 48 SSD readers | 11,525.996 ms | 11.1053 tok/s | 90/70 |
+
+The best row reported 11,741 ms total decode GPU time and 11,766 ms model-timing
+wall, so current evidence points to GPU work rather than reader pickup as the
+main bottleneck. Reader counts 16 and 48 did not help. The 11.2817 tok/s result
+has no token-ID trace and does not pass the sustained or zero-swap gate. One
+hybrid server load increased system swap by about 2.0 GiB before its request;
+swap fell during the scored interval. Memory pressure was reported as
+`warning` during the screens.
+
+The user has reinstated **50 tok/s** as the active completion target. This
+supersedes the interim 15 tok/s screen as a completion criterion; 42/47 are not
+completion for this goal. No live 50 tok/s result exists. Further reader-count
+tuning is deprioritized; the next work attacks the GPU-bound B1 target/MoE path.

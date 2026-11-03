@@ -1,5 +1,10 @@
 # Splash IQ3_S: sustained 42 tok/s floor, 47 tok/s target
 
+**Objective amendment (2026-11-03):** the active goal is **42–47 tok/s**.
+This supersedes the prior 50 tok/s amendment. The 50 tok/s goal is out of
+scope for this spec. Existing exactness, model identity, memory, swap,
+single-process and native `/status` measurement constraints apply.
+
 Status: **draft 5 — implementation authorized; 42 is the intended floor, 47
 is conditional, and current memory projections fail for both.** The user has
 authorized internal-SSD-only planning at an assumed 4.8 GB/s. That is a

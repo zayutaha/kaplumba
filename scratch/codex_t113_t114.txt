@@ -1,0 +1,48 @@
+You are Sol, continuing in this exact persistent conversation thread.
+Here is the empirical progress and your next tasks:
+
+### 1. T113 BENCHMARK RESULTS (MEASURED ON THIS BOX VIA gpuq try)
+We ran 3 alternating A/B/A/B/A/B runs of 64 tokens on Gxma-repacked with the exact prompt:
+"Tell me a detailed story about an adventurous astronomer." (max-new-tokens 64, temperature 0):
+
+- Baseline 1: 15.580 tok/s
+- Candidate 1 (KAPLUMBA_POST_ATTN_DUAL_TRANSFORM=1): 15.638 tok/s
+- Baseline 2: 15.484 tok/s
+- Candidate 2 (KAPLUMBA_POST_ATTN_DUAL_TRANSFORM=1): 15.801 tok/s
+- Baseline 3: 15.703 tok/s
+- Candidate 3 (KAPLUMBA_POST_ATTN_DUAL_TRANSFORM=1): 15.801 tok/s
+
+Medians:
+- Baseline: 15.580 tok/s
+- Candidate: 15.801 tok/s
+- Gain: +0.221 tok/s (+1.42%), peak sustained decode reached 15.801 tok/s!
+- Parity: 100% bit-exact text generated across all 64 tokens in every run.
+- Memory: mlock locked all 12,046,221,312 bytes, zero memory leak or swap inflation.
+
+### 2. TASK T113 COMPLETION
+1. Update `crates/engine/src/model.rs` line 2282 so the dual-transform route is active by DEFAULT:
+   change `&& env_flag("KAPLUMBA_POST_ATTN_DUAL_TRANSFORM")`
+   to `&& !env_flag("KAPLUMBA_NO_POST_ATTN_DUAL_TRANSFORM")`
+2. Update `tasks.md` and `implementation_notes.md` to record T113 as a confirmed positive win, mark T113 [x], and commit.
+
+### 3. TASK T114 — FUSE INPUT NORM + MULTI-TRANSFORM (Q, K, V)
+Look at `crates/engine/src/model.rs:1562-1628`:
+Because `qkv_share_input_signs` is FALSE on Gxma-repacked, every decode step currently issues 3 or 4 separate kernel dispatches:
+1. `hidden_norm` (RMSNorm on `input` -> `scratch.normed`)
+2. `encode_input_transform_offset` for Q signs (offset 0)
+3. `encode_input_transform_offset` for K signs (offset 5376)
+4. (On 50 sliding layers) `encode_input_transform_offset` for V signs (offset 10752)
+Totaling 180-240 dispatches per token and ~1.31 ms!
+
+Design and implement T114:
+- In `crates/kernels/src/linear.metal` (and `linear.rs`), implement `input_norm_and_qkv_multi_transform` which in a single dispatch of 1024 threads:
+  1. Computes the RMSNorm of `input` over width into threadgroup memory (and writes `normed`),
+  2. Applies the Hadamard transform + sign multiply for Q (writing to `transformed` offset 0),
+  3. Applies the Hadamard transform + sign multiply for K (writing to `transformed` offset `hidden_size`),
+  4. If `v_signs` is present, applies the Hadamard transform + sign multiply for V (writing to `transformed` offset `2 * hidden_size`).
+- In `crates/engine/src/model.rs`, wire this into the `!qkv_share_input_signs` decode path.
+- Write a direct bit-exact test in `crates/engine/tests/` verifying all outputs against the sequential reference.
+- Run fail-first sabotage verification (sabotage V or K transform and confirm test fails diagnostically, then revert and clean pass).
+- Verify `live_kernel_bit_exact` and `fused_bit_exact`.
+- Run model benchmark via `scripts/gpuq try -- ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt "Tell me a detailed story about an adventurous astronomer." --max-new-tokens 64 --temperature 0 --metrics`.
+- Record results in `tasks.md` and `implementation_notes.md`, and commit.

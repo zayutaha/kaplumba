@@ -1,0 +1,43 @@
+We have several concrete updates and new findings to collaborate on:
+
+### 1. Status & Candidate R21 Outcome
+We implemented Candidate R21 in `extract_v_mcg_32` (vectorized `as_type<half4>` unpack + packed `half2` addition).
+- Verified fail-first sabotage (1-ULP mutation failed `mcg_throughput` with diagnosable panic).
+- Restored clean: 100% bit-exact across `mcg_throughput`, `live_kernel_bit_exact`, `norm_rope_qkv_bit_exact`.
+- Measured speedup on candidate run: 14.473 -> 14.754 tok/s (+0.281 tok/s, saving 1.31 ms/tok, 69.09 -> 67.78 ms/tok, 0 swap growth).
+- Analysis: Halving 48 FP16 adds eliminated ~24 ALU instructions from the loop. However, the 85.16% Integer+Complex limiter remains dominant because of the 128 32-bit `imul` operations (`c0 * 0xCBAC1FEDu`) per loop trip dispatching to Apple Silicon's 1/4-throughput Complex unit.
+
+### 2. Split-Product MCG Arithmetic in Metal Shading Language
+In our previous turn, you gave the mathematical decomposition:
+`P = mul24(s, 0x1FEDu)`
+`Q = low16(s * 0xCBACu)`
+`S * 0xCBAC1FED = P + (Q << 16) (mod 2^32)`
+We wrote a test in Rust across all 65,536 16-bit states and proved bit-exact equivalence.
+Now we want to know how this actually compiles and runs on Apple Silicon M4 / Metal Shading Language:
+1) MSL does not have `mul24()` in standard `metal_stdlib`.
+2) How does Apple Silicon GPU handle 16-bit integer multiplication (`ushort * ushort`) vs 32-bit (`uint * uint`)?
+   Does Apple's GPU have full 1/1 throughput on 16-bit integer multiplication on the main ALU while 32-bit `imul` is throttled to 1/4 on the Complex unit?
+3) If we express this in MSL:
+   How should we write it to guarantee the compiler does not simply promote `ushort` to 32-bit `uint` and emit the exact same 32-bit `imul`?
+   Can `ushort(s) * ushort(0x1FED)` or inline operations avoid the Complex unit?
+
+### 3. Redundant Threadgroup Barriers at Loop Exit
+Auditing `linear_repacked.metal`, we discovered trailing `threadgroup_barrier(mem_flags::mem_threadgroup)` calls right before loop exit across multiple production kernels:
+- `linear_gemv_ishizuki_k3_fused2_2col` (line 614)
+- `linear_gemv_ishizuki_k3_colmajor_1col_sk2` (line 2525)
+- `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (line 2677)
+- `linear_gemv_ishizuki_k3_colmajor_2col_sk2` (line 2819)
+- `linear_gemv_ishizuki_k3_colmajor_2col_sk4` (line 3033)
+
+In each of these kernels, the reduction into `threadgroup float red` happens, followed by a necessary barrier (e.g. line 603 / line 2517), then the store lane (`lid < 16` or `lid < 32`) accumulates and writes to global memory `y[...] = sum`.
+Then immediately after the write, there is a second `threadgroup_barrier` right before `}` of the outer loop!
+Because `ntg >= total_groups` (e.g. 1008 >= 672 in fused2_2col; 672 == 672 in 1col_sk2), the loop never executes a second iteration. Forcing all 256 threads to synchronize before kernel exit appears to be pure latency waste.
+What is your analysis on eliminating these trailing barriers? Are there any hidden warp/simdgroup hazards or compiler scheduling reasons to keep them, or should we remove them?
+
+### 4. Path to 18 tok/s (55.56 ms)
+Current decode is 67.78 ms (14.754 tok/s). The target is 18.00 tok/s (55.56 ms), requiring a 12.22 ms reduction.
+The model weights are ~12.06 GB.
+At 273 GB/s, 12.06 GB / 0.06778 s = 177.9 GB/s (65.2% of peak).
+At 18 tok/s, 12.06 GB / 0.05556 s = 217.1 GB/s (79.5% of peak).
+Given our non-negotiables (pure single-model autoregressive, 0 quality loss, full 262k vocab, greedy and sampled bit-exact, no KV cache quantization, 0 swap growth):
+What additional high-leverage bottlenecks exist in the GEMV pipeline, memory access patterns, or encoder submission that we should tackle in parallel?

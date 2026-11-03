@@ -1,0 +1,130 @@
+preparing Qwen3.8-Flash-Next resident target ...
+[prompt_tokens]: [248045, 846, 198, 3710, 369, 220, 17, 10, 17, 30, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271]
+[expert_store] opened: true
+loaded in 8846 ms
+[layer 0 attn] elapsed=0.80ms is_gdn=true
+[ensure_cached_experts] updated 76 slots in-place in 22.4 ms (read: 22.4 ms)
+[layer 0] p1_route=430.79ms p2_miss=26.78ms (had_miss=true) p3_compute=0.13ms
+[state-trace] prefill-after-ple-layer-1 bytes=184320 fnv64=4367179fabe70287 first16=732505331c371e379bae153971b53cb5
+[layer 1 attn] elapsed=45.67ms is_gdn=true
+[ensure_cached_experts] updated 54 slots in-place in 15.2 ms (read: 15.2 ms)
+[layer 1] p1_route=5.33ms p2_miss=18.46ms (had_miss=true) p3_compute=0.07ms
+[layer 2 attn] elapsed=0.13ms is_gdn=true
+[ensure_cached_experts] updated 42 slots in-place in 12.1 ms (read: 12.1 ms)
+[layer 2] p1_route=16.15ms p2_miss=14.57ms (had_miss=true) p3_compute=0.06ms
+[layer 3 attn] elapsed=12.15ms is_gdn=false
+[ensure_cached_experts] updated 50 slots in-place in 14.9 ms (read: 14.9 ms)
+[ensure_cached_experts] updated 48 slots in-place in 14.1 ms (read: 14.1 ms)
+[ensure_cached_experts] updated 47 slots in-place in 13.2 ms (read: 13.2 ms)
+[ensure_cached_experts] updated 58 slots in-place in 17.3 ms (read: 17.3 ms)
+[ensure_cached_experts] updated 47 slots in-place in 14.0 ms (read: 14.0 ms)
+[ensure_cached_experts] updated 43 slots in-place in 13.3 ms (read: 13.3 ms)
+[ensure_cached_experts] updated 35 slots in-place in 10.1 ms (read: 10.1 ms)
+[ensure_cached_experts] updated 49 slots in-place in 13.8 ms (read: 13.8 ms)
+[ensure_cached_experts] updated 39 slots in-place in 12.5 ms (read: 12.5 ms)
+[ensure_cached_experts] updated 34 slots in-place in 10.5 ms (read: 10.5 ms)
+[ensure_cached_experts] updated 37 slots in-place in 14.0 ms (read: 14.0 ms)
+[ensure_cached_experts] updated 37 slots in-place in 15.0 ms (read: 15.0 ms)
+[ensure_cached_experts] updated 41 slots in-place in 13.9 ms (read: 13.9 ms)
+[ensure_cached_experts] updated 27 slots in-place in 8.5 ms (read: 8.5 ms)
+[ensure_cached_experts] updated 34 slots in-place in 10.0 ms (read: 10.0 ms)
+[ensure_cached_experts] updated 40 slots in-place in 12.0 ms (read: 12.0 ms)
+[ensure_cached_experts] updated 38 slots in-place in 11.7 ms (read: 11.7 ms)
+[ensure_cached_experts] updated 42 slots in-place in 12.0 ms (read: 12.0 ms)
+[ensure_cached_experts] updated 37 slots in-place in 11.1 ms (read: 11.1 ms)
+[ensure_cached_experts] updated 60 slots in-place in 16.8 ms (read: 16.8 ms)
+[ensure_cached_experts] updated 40 slots in-place in 11.4 ms (read: 11.4 ms)
+[ensure_cached_experts] updated 46 slots in-place in 13.7 ms (read: 13.7 ms)
+[ensure_cached_experts] updated 48 slots in-place in 13.6 ms (read: 13.6 ms)
+[ensure_cached_experts] updated 53 slots in-place in 16.4 ms (read: 16.4 ms)
+[ensure_cached_experts] updated 42 slots in-place in 12.9 ms (read: 12.9 ms)
+[ensure_cached_experts] updated 47 slots in-place in 13.5 ms (read: 13.5 ms)
+[ensure_cached_experts] updated 42 slots in-place in 12.0 ms (read: 12.0 ms)
+[ensure_cached_experts] updated 41 slots in-place in 11.6 ms (read: 11.6 ms)
+[ensure_cached_experts] updated 48 slots in-place in 13.9 ms (read: 13.9 ms)
+[ensure_cached_experts] updated 36 slots in-place in 10.9 ms (read: 10.9 ms)
+[ensure_cached_experts] updated 46 slots in-place in 13.5 ms (read: 13.5 ms)
+[ensure_cached_experts] updated 42 slots in-place in 12.6 ms (read: 12.6 ms)
+[ensure_cached_experts] updated 46 slots in-place in 13.6 ms (read: 13.6 ms)
+[ensure_cached_experts] updated 47 slots in-place in 13.1 ms (read: 13.1 ms)
+[ensure_cached_experts] updated 37 slots in-place in 10.8 ms (read: 10.8 ms)
+[ensure_cached_experts] updated 65 slots in-place in 18.0 ms (read: 18.0 ms)
+[ensure_cached_experts] updated 48 slots in-place in 14.4 ms (read: 14.4 ms)
+[ensure_cached_experts] updated 53 slots in-place in 14.9 ms (read: 14.9 ms)
+[ensure_cached_experts] updated 58 slots in-place in 16.1 ms (read: 16.1 ms)
+[ensure_cached_experts] updated 53 slots in-place in 15.0 ms (read: 15.0 ms)
+[ensure_cached_experts] updated 48 slots in-place in 14.0 ms (read: 14.0 ms)
+[ensure_cached_experts] updated 68 slots in-place in 19.6 ms (read: 19.6 ms)
+[ensure_cached_experts] updated 46 slots in-place in 13.1 ms (read: 13.1 ms)
+[ensure_cached_experts] updated 47 slots in-place in 14.5 ms (read: 14.5 ms)
+[ensure_cached_experts] updated 50 slots in-place in 14.4 ms (read: 14.4 ms)
+[prefill_chunk] n_tokens=19 embed=1.6ms attn_encode=193.8ms moe=1907.3ms copy_encode=0.0ms
+[prefill terminal top-5 tokens]:
+  id 17: logit 20.750
+  id 760: logit 18.375
+  id 18: logit 17.156
+  id 16: logit 15.250
+  id 332: logit 15.094
+[target-logits step=0 top-10]:
+  id=17 logit=20.750000000 bits=41a60000
+  id=760 logit=18.375000000 bits=41930000
+  id=18 logit=17.156250000 bits=41894000
+  id=16 logit=15.250000000 bits=41740000
+  id=332 logit=15.093750000 bits=41718000
+  id=9764 logit=14.929687500 bits=416ee000
+  id=19 logit=14.734375000 bits=416bc000
+  id=21 logit=14.593750000 bits=41698000
+  id=1206 logit=14.476562500 bits=4167a000
+  id=623 logit=14.265625000 bits=41644000
+[speculative] proposed: 27204, target: 17
+[verify] RouteMiss at generated count 0
+[ensure_cached_experts] updated 61 slots in-place in 18.8 ms (read: 18.8 ms)
+[speculative] proposed: 27204, target: 17
+[verify] RouteMiss at generated count 0
+[ensure_cached_experts] updated 8 slots in-place in 2.8 ms (read: 2.8 ms)
+[speculative] proposed: 27204, target: 17
+[verify] RouteMiss at generated count 0
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 27204, target: 17
+[verify] RouteMiss at generated count 0
+[ensure_cached_experts] updated 2 slots in-place in 1.5 ms (read: 1.5 ms)
+[speculative] proposed: 27204, target: 17
+[verify] accepted: 0, corr: Some(17), bonus: None, stop_reason: None
+2[target-logits step=1 top-10]:
+  id=478 logit=21.968750000 bits=41afc000
+  id=10 logit=19.437500000 bits=419b8000
+  id=248046 logit=18.281250000 bits=41924000
+  id=5346 logit=16.750000000 bits=41860000
+  id=271 logit=14.664062500 bits=416aa000
+  id=13 logit=14.359375000 bits=4165c000
+  id=248044 logit=13.359375000 bits=4155c000
+  id=369 logit=13.046875000 bits=4150c000
+  id=23985 logit=12.289062500 bits=4144a000
+  id=2972 logit=11.875000000 bits=413e0000
+[speculative] proposed: 4274, target: 478
+[verify] RouteMiss at generated count 1
+[ensure_cached_experts] updated 66 slots in-place in 19.4 ms (read: 19.4 ms)
+[speculative] proposed: 4274, target: 478
+[verify] RouteMiss at generated count 1
+[ensure_cached_experts] updated 10 slots in-place in 3.6 ms (read: 3.6 ms)
+[speculative] proposed: 4274, target: 478
+[verify] RouteMiss at generated count 1
+[ensure_cached_experts] updated 1 slots in-place in 1.1 ms (read: 1.1 ms)
+[speculative] proposed: 4274, target: 478
+[verify] accepted: 0, corr: Some(478), bonus: None, stop_reason: None
+ +[target-logits step=2 top-10]:
+  id=220 logit=21.656250000 bits=41ad4000
+  id=248046 logit=15.625000000 bits=417a0000
+  id=2972 logit=14.101562500 bits=4161a000
+  id=271 logit=12.632812500 bits=414a2000
+  id=17 logit=12.179687500 bits=4142e000
+  id=907 logit=11.906250000 bits=413e8000
+  id=318 logit=11.632812500 bits=413a2000
+  id=16327 logit=10.460937500 bits=41276000
+  id=248044 logit=10.320312500 bits=41252000
+  id=198 logit=10.156250000 bits=41228000
+ [ensure_cached_experts] updated 57 slots in-place in 16.5 ms (read: 16.5 ms)
+[ensure_cached_experts] updated 13 slots in-place in 4.2 ms (read: 4.2 ms)
+
+17 478 220
+prompt_tokens=19 generated_tokens=3 stopped_on_eos=false load_ms=8846.417 ttft_ms=2112.684 prefill_tok_s=8.993 decode_tok_s=1.371 peak_resident_pages_bytes=11843649536

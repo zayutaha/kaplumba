@@ -1,0 +1,37 @@
+MISSION: Achieve >= 18.0 tok/s SUSTAINED decode throughput on Apple Silicon M4 Pro (20 GPU cores, 273 GB/s unified memory) for Gemma 4 31B EXL3 (~12.04 GB weights) on 64+ token generations.
+
+CURRENT STATUS:
+- Current 64-token sustained throughput: 15.71 tok/s (63.65 ms/tok).
+- Target: >= 18.00 tok/s (<= 55.55 ms/tok). Gap: 8.10 ms/tok.
+- Hardware: 12.04 GB weights at 18.0 tok/s requires ~217 GB/s sustained memory bandwidth, which is 79.5% of M4 Pro's 273 GB/s peak bus. This is physically achievable (our Down Proj kernel already sustains 245+ GB/s). Do NOT claim 18 tok/s is impossible.
+
+MANDATORY RULES (AGENTS.md):
+1. PURE RUST + RAW METAL: Zero Python in production or engine code.
+2. BIT-EXACT ZERO QUALITY LOSS: 100% bit-exact parity against reference outputs. No KV cache quantization.
+3. FAIL-FIRST SABOTAGE DISCIPLINE: Before claiming test coverage or committing, sabotage the path under test, run the test, confirm it fails with a diagnosable message, then revert and confirm clean pass.
+4. GPU ACCESS: Always run model benchmarks with `scripts/gpuq try -- <cmd>`. If exit code 75, wait/retry. Never run two model processes simultaneously.
+5. COMMITS: Implement one atomic step at a time, test thoroughly, update spec/decode-boost-30pct/tasks.md, and git commit.
+
+WHAT WE ALREADY DID IN THE WORKING TREE:
+In crates/kernels/src/linear.rs:
+- Rebalanced Gate/Up grid: `groups = (tiles_a + tiles_b) / 2 = 672` (was under-allocated at 504, causing 168 threadgroups to take a 2nd loop trip while 336 sat idle).
+In crates/kernels/src/linear_repacked.metal:
+- Fixed loop-exit barrier: `if (tg + ntg < total_pairs)` in fused2_2col.
+- Unrolled fused3_2col by 2 trips (4 tiles along K) with 8 hoisted quad-word loads.
+- This already passes `cargo test -p kaplumba-engine --test fused_bit_exact`!
+
+NEXT ACTIONS TO COMPLETE:
+1. Finish unrolling `linear_gemv_ishizuki_k3_fused2_2col` in `crates/kernels/src/linear_repacked.metal`:
+   - Unroll by 2 trips along K (4 tiles per iteration, `step = SG * 2u = 16u`, doing `tk` and `tk + step` with 8 hoisted quad-word loads upfront) matching the pattern in fused3_2col and colmajor_1col_sk2_interleaved.
+   - Run `cargo test -p kaplumba-engine --test fused_bit_exact`.
+   - Sabotage test (AGENTS.md §3.4): inject `+ 10.0f` into `acc0_0`, verify `fused_bit_exact` fails, revert, verify clean pass.
+2. Build release and run benchmark:
+   - `cargo build --release --bin kaplumba`
+   - `scripts/gpuq try -- ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt "Tell me a detailed story about an adventurous astronomer." --max-new-tokens 64 --temperature 0 --metrics`
+   - Record sustained tok/s across 64 tokens.
+   - Update `spec/decode-boost-30pct/tasks.md` and commit with reference `spec/decode-boost-30pct: T104 ...`.
+3. Streamline FFN DRAM round-trip:
+   - Currently, fused2_2col writes raw floats to VRAM, then `finalize_gated_gelu_and_down_input_pipeline` reads them back (10.3 MB round-trip per step). Optimize or fuse this step.
+4. Continue tuning until >= 18.0 tok/s sustained is achieved.
+
+If you encounter an error or reach usage limits, report back cleanly. Now proceed with the implementation!

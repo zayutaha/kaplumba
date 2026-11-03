@@ -1,0 +1,33 @@
+Continue in this persistent session to execute T109.
+
+CRITICAL DISCOVERY ON O-PROJECTION:
+Look at `KAPLUMBA_TRACE_GEMV=1` on decode:
+In every single layer (60 layers per token):
+- QKV uses `linear_gemv_ishizuki_k3_fused3_2col` (modernized in T103/T104).
+- Gate/Up uses `linear_gemv_ishizuki_k3_fused2_2col` (modernized in T104).
+- Down proj uses `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` (modernized).
+- BUT O-PROJECTION (crates/kernels/src/linear.rs:2590) dispatches `linear_gemv_ishizuki_k3_colmajor_2col`!
+And looking at `linear_repacked.metal:2541-2640`:
+`linear_gemv_ishizuki_k3_colmajor_2col` is COMPLETELY UNMODERNIZED!
+It still uses:
+1. Scalar half loads: `xr0[0], xr0[1], xr0[8], xr0[9]`
+2. Old word indexing: `t0_0[j0], t0_0[j1]`
+3. Stack array spilling: `float v[8]` passed into `extract_v_mcg_32`
+4. 1-trip loop: only 2 tiles per simdgroup per trip (`step = SG * 2u`), no load hoisting across trips!
+
+TASK T109 INSTRUCTIONS:
+1. Modernize `linear_gemv_ishizuki_k3_colmajor_2col` in `crates/kernels/src/linear_repacked.metal`:
+   - Replace scalar activation loads with aligned 32-bit `half2` vector loads (`xr0[0], xr0[4]`).
+   - Use `load_indexed_quad_words(t, word, target_lane, last_lane)`.
+   - Use `extract_v_mcg_32` returning `mcg_v8` struct by value.
+   - Unroll by 2 trips (4 tiles along K per iteration, `tk` and `tk + step`), hoisting all 8 quad-word loads upfront (`w0_0, w1_0, w0_1, w1_1, x0_0, x1_0, x0_1, x1_1`) exactly like `fused2_2col` and `fused3_2col`!
+   - Ensure the uniform exit barrier uses `if (tn + ntg < pairs_n) threadgroup_barrier(...)`.
+2. Validate 100% bit-exact parity:
+   - Run `cargo test -p kaplumba-engine --test live_kernel_bit_exact` (this directly verifies O projection!).
+   - Also run `cargo test -p kaplumba-engine --test fused_bit_exact`.
+3. Fail-first sabotage verification (AGENTS.md §3.4):
+   - Sabotage `acc0_0` in `colmajor_2col` (e.g. inject `+ 10.0f`), verify `live_kernel_bit_exact` fails with a diagnosable panic, revert, verify clean pass.
+4. Benchmark with `scripts/gpuq try -- ./target/release/kaplumba --model "$HOME/.kaplumba/models/Gxma-repacked" --prompt "Tell me a detailed story about an adventurous astronomer." --max-new-tokens 64 --temperature 0 --metrics`.
+5. Update `spec/decode-boost-30pct/tasks.md` and commit with git.
+
+Execute now!

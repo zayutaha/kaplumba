@@ -1,0 +1,62 @@
+You are Sol, pair-programming with the user and the coordinator agent in this repository.
+Our target: Achieve >= 18.0 tok/s sustained decode throughput on Apple Silicon M4 Pro (20 GPU cores, 273 GB/s memory bandwidth) for Gemma 4 31B EXL3 (12.039 GB weights) without quality loss (100% bit-exact).
+You have the user's explicit consent to review, approve, plan, and implement the necessary changes in this exact persistent session.
+
+### 1. LIVE EMPIRICAL GROUND TRUTH (MEASURED ON THIS BOX)
+We ran the live per-kernel GPU profiler (`KAPLUMBA_GPU_PROFILE=1 KAPLUMBA_GPU_PROFILE_DECODE=1`) on a real 1-row steady decode step:
+Total GPU kernel own-time per token: 65.061 ms (= 15.37 tok/s; uninstrumented wall clock is ~63.9 ms = 15.65 tok/s).
+
+Exact per-kernel breakdown:
+1. `gate_up_gelu` (linear_gemv_ishizuki_k3_fused2_2col): 60 dispatches, 25.231 ms (5.202 GB weights = 206 GB/s)
+2. `down_proj` (linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved): 60 dispatches, 12.929 ms (2.601 GB weights = 201 GB/s)
+3. `qkv_proj` (linear_gemv_ishizuki_k3_fused3_2col): 50 dispatches, 8.456 ms (1.50 GB weights = 177 GB/s)
+4. `o_proj` (linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved): 60 dispatches, 6.957 ms (1.156 GB weights = 166 GB/s)
+5. `qk_proj` (full attention layers): 10 dispatches, 1.902 ms (0.27 GB weights = 142 GB/s)
+6. `head/gemv` (linear_gemv_ishizuki_k6): 1 dispatch, 3.993 ms (1.056 GB weights = 262 GB/s -> 96.0% of peak 273 GB/s bus bandwidth!)
+Total GEMVs: 59.468 ms.
+
+Non-GEMV auxiliary kernels:
+7. `pre_ffn_norm_transform`: 60 dispatches, 1.366 ms
+8. `norm_transform`: 60 dispatches, 1.310 ms
+9. `attention`: 60 dispatches, 1.081 ms
+10. `post_attn_norm_res`: 60 dispatches, 0.966 ms
+11. `post_ffn_out`: 60 dispatches, 0.516 ms
+12. `kv_norm_rope_cache`: 60 dispatches, 0.320 ms
+13. head final norm, argmax, embedding, copy: ~0.033 ms
+Total Non-GEMV kernels: 5.592 ms.
+
+Total token time: 59.47 ms (GEMVs) + 5.59 ms (non-GEMVs) = 65.06 ms.
+
+### 2. THE MATHEMATICAL GAP TO 18.0 TOK/S
+- 18.0 tok/s requires 1.0 s / 18.0 = 55.55 ms per token.
+- Current steady state = 65.06 ms (instrumented) / 63.9 ms (uninstrumented).
+- Absolute gap = 8.35 ms to 9.51 ms.
+- Notice that non-GEMVs alone are 5.59 ms. Even if all non-GEMVs were reduced to 0, GEMVs alone (59.47 ms) would only reach 16.8 tok/s.
+- Therefore, hitting 18.0 tok/s requires BOTH:
+  A) Reducing the linear GEMV execution time (from 59.47 ms towards 50.0-52.0 ms), AND/OR
+  B) Fusing / removing the auxiliary non-GEMV dispatches (from 5.59 ms towards 2.5-3.0 ms).
+
+### 3. KEY DISCOVERIES & CONSTRAINTS ON THIS MODEL
+1. Look at `head/gemv`: It runs at 262 GB/s (96% of peak hardware bandwidth). Why? Because:
+   - It is k6 plain codebook (no MCG multiplication).
+   - It launches 16,384 threadgroups (massive occupancy, hides all DRAM latency).
+2. The 3 bpw layers use `Codebook::Mcg`. T97 profile proved:
+   - Integer+Complex limiter is 85.31%! The GPU is stalling on 32-bit integer multiplication in `extract_v_mcg_32` (`c0 * 0xCBAC1FEDu`).
+3. In `Gxma-repacked`:
+   - `gate_proj.suh != up_proj.suh` (`gate_up_share_input_signs == false`).
+   - `q_proj.suh != k_proj.suh` (`qkv_share_input_signs == false`).
+   Because signs do NOT match, the engine dispatches separate transforms for gate vs up, and separate transforms for q vs k vs v!
+   This causes `pre_ffn_norm_transform` (1.37 ms), `norm_transform` (1.31 ms), and `post_attn_norm_res` (0.97 ms) to run separately, totaling 3.65 ms across 60 layers!
+
+### 4. YOUR TASK
+1. Review the data and analysis above. Formulate the concrete technical spec for the highest-leverage bottleneck:
+   - Can we fuse the pre-FFN norm with the dual sign transform (gate + up) into a single dispatch?
+   - Can we fuse the post-attention residual + norm + dual transform?
+   - In `linear_gemv_ishizuki_k3_fused2_2col` (25.23 ms) and `colmajor_1col_sk2_interleaved` (12.93 ms Down, 6.96 ms O), can we optimize the instruction schedule, register pressure, or K unroll/pre-fetching to reduce the Integer+Complex latency bottleneck?
+2. Explicitly approve the spec and plan.
+3. Implement the chosen task:
+   - Adhere strictly to AGENTS.md: small step, 100% bit-exact output parity.
+   - Perform fail-first sabotage verification on the test suite before claiming coverage.
+   - Run the candidate benchmark via `scripts/gpuq try -- ./target/release/kaplumba ... --max-new-tokens 64 --temperature 0 --metrics`.
+   - Update `tasks.md` and `implementation_notes.md` and commit.
+   - If usage runs out at any point, stop cleanly.

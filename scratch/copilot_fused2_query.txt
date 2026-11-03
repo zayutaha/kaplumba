@@ -1,0 +1,26 @@
+We are optimizing `linear_gemv_ishizuki_k3_fused2_2col` on Apple Silicon M4 Pro (20 GPU cores, 273 GB/s, Metal Shading Language).
+This kernel fuses Gate and Up projections for Gemma 31B EXL3 (3.0 bpw). It processes 2 output columns for Gate (col_a0, col_a1) and 2 output columns for Up (col_b0, col_b1) simultaneously with 8 simdgroups of 32 threads.
+Currently, this single kernel accounts for 27.0 ms out of the total 63.5 ms decode step (~43% of total time).
+
+Current inner loop structure:
+- Unrolls 4 steps along K (step = SG * 4u = 32).
+- Inside each iteration:
+  1. Loads 4 steps of input activations `xr0, xr1, xr2, xr3` using 16 scalar 16-bit half loads.
+  2. For each of the 4 columns (col_a0, col_a1, col_b0, col_b1):
+     Executes 4 sub-steps along K:
+     extract_v_mcg_32(t[j0], t[j1], sh0, rsh0, v); // v is a local stack array `float v[8]`
+     acc += p * v[0]...
+     acc += p * v[4]...
+
+We are planning the following modernization:
+1. Vectorize input activation loads using aligned 32-bit `half2` vector loads (halving activation load instructions).
+2. Replace the addressable `thread float v[8]` stack array with `mcg_v8 extract_v_mcg_32(wa, wb, sh0, rsh0)` returning `struct mcg_v8 { float4 lo; float4 hi; }` by value to eliminate stack frame allocation and register spilling.
+3. Memory issue hoisting: Compare two strategies for hoisting the weight loads:
+   Strategy A: Hoist 4 quad-word loads per column (issuing 4 `uint2` loads together before dequantizing that column).
+   Strategy B: Hoist all 16 quad-word loads across all 4 columns (16 `uint2` = 128 bytes) at the very start of the unroll step.
+4. Parity constraint: We require 100% bit-exact floating point parity with the exact scalar accumulation order (`acc0 += p00 * v.lo.x + p01 * v.lo.y + ...`).
+
+Questions for your review:
+1. Between Strategy A (per-column 4-load hoisting) and Strategy B (all-16-load hoisting), what are the register pressure, latency hiding, and occupancy tradeoffs on Apple M4 GPU architecture?
+2. Does MSL compile `struct mcg_v8` returned by value into direct vector/scalar registers without temporary stack spill on M4?
+3. Are there any pipeline hazards or compiler scheduling pitfalls with unrolling 16 MCG extractions in a single loop body?

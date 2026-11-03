@@ -1,0 +1,272 @@
+[
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 1583.24,
+    "overall_decode_sec": 6.9523,
+    "overall_tgs": 18.41,
+    "expert_demands": 82758,
+    "compute_ready_hits": 71567,
+    "cache_hit_rate": 86.48,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 6.9521,
+        "tgs": 18.41,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "short",
+    "run_index": 1
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 1337,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 1755.6,
+    "overall_decode_sec": 8.0727,
+    "overall_tgs": 15.86,
+    "expert_demands": 93653,
+    "compute_ready_hits": 80635,
+    "cache_hit_rate": 86.1,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 8.0726,
+        "tgs": 15.86,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "short",
+    "run_index": 2
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 2026,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 1623.65,
+    "overall_decode_sec": 6.2095,
+    "overall_tgs": 20.61,
+    "expert_demands": 82363,
+    "compute_ready_hits": 73204,
+    "cache_hit_rate": 88.88,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 6.2094,
+        "tgs": 20.61,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "short",
+    "run_index": 3
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 6315.37,
+    "overall_decode_sec": 10.1357,
+    "overall_tgs": 12.63,
+    "expert_demands": 109146,
+    "compute_ready_hits": 91117,
+    "cache_hit_rate": 83.48,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 10.1353,
+        "tgs": 12.63,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "context_4k",
+    "run_index": 1
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 1337,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 555.58,
+    "overall_decode_sec": 9.3896,
+    "overall_tgs": 13.63,
+    "expert_demands": 99929,
+    "compute_ready_hits": 82362,
+    "cache_hit_rate": 82.42,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 9.3893,
+        "tgs": 13.63,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "context_4k",
+    "run_index": 2
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 2026,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 611.58,
+    "overall_decode_sec": 8.0792,
+    "overall_tgs": 15.84,
+    "expert_demands": 90636,
+    "compute_ready_hits": 76177,
+    "cache_hit_rate": 84.05,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 8.0791,
+        "tgs": 15.84,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "context_4k",
+    "run_index": 3
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 42,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 7619.86,
+    "overall_decode_sec": 8.1861,
+    "overall_tgs": 15.64,
+    "expert_demands": 86466,
+    "compute_ready_hits": 72216,
+    "cache_hit_rate": 83.52,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 8.186,
+        "tgs": 15.64,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "context_8k",
+    "run_index": 1
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 1337,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 394.06,
+    "overall_decode_sec": 7.522,
+    "overall_tgs": 17.02,
+    "expert_demands": 77961,
+    "compute_ready_hits": 64054,
+    "cache_hit_rate": 82.16,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 7.522,
+        "tgs": 17.02,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "context_8k",
+    "run_index": 2
+  },
+  {
+    "target_model": "ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ2_XS",
+    "seed": 2026,
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "total_tokens": 128,
+    "ttft_ms": 414.01,
+    "overall_decode_sec": 8.6963,
+    "overall_tgs": 14.72,
+    "expert_demands": 92337,
+    "compute_ready_hits": 76690,
+    "cache_hit_rate": 83.05,
+    "swap_before_mb": 1309.19,
+    "swap_after_mb": 1309.19,
+    "swap_growth_mb": 0.0,
+    "windows": [
+      {
+        "window_index": 0,
+        "tokens": 128,
+        "full_window": true,
+        "duration_sec": 8.6962,
+        "tgs": 14.72,
+        "pass_30tps": false
+      }
+    ],
+    "all_windows_pass_30tps": false,
+    "context_label": "context_8k",
+    "run_index": 3
+  }
+]

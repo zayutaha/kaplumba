@@ -1,0 +1,39 @@
+You are Sol, continuing in this exact persistent conversation thread.
+Here is the empirical progress and your next tasks:
+
+### 1. T115 BENCHMARK RESULTS (MEASURED ON THIS BOX VIA gpuq try)
+We ran 3 alternating A/B/A/B/A/B runs of 64 tokens on Gxma-repacked with the exact prompt:
+"Tell me a detailed story about an adventurous astronomer." (max-new-tokens 64, temperature 0):
+
+- Baseline 1: 15.825 tok/s
+- Candidate 1 (KAPLUMBA_QKV_MULTI_TRANSFORM=1): 15.890 tok/s
+- Baseline 2: 15.781 tok/s
+- Candidate 2 (KAPLUMBA_QKV_MULTI_TRANSFORM=1): 15.870 tok/s
+- Baseline 3: 15.798 tok/s
+- Candidate 3 (KAPLUMBA_QKV_MULTI_TRANSFORM=1): 15.931 tok/s
+
+Medians:
+- Baseline: 15.798 tok/s
+- Candidate: 15.890 tok/s
+- Clean positive gain: +0.092 tok/s, peak sustained decode reached 15.931 tok/s!
+- Combined gain from T112 + T114: from 15.580 tok/s to 15.890 tok/s (+0.31 tok/s sustained).
+- Parity: 100% bit-exact generated text across all 64 tokens in every run.
+- Zero memory leaks, zero swap growth.
+
+### 2. TASK T115 COMPLETION
+1. Update `crates/engine/src/model.rs` so `input_norm_and_qkv_multi_transform` is active by DEFAULT:
+   change `&& env_flag("KAPLUMBA_QKV_MULTI_TRANSFORM")`
+   to `&& !env_flag("KAPLUMBA_NO_QKV_MULTI_TRANSFORM")`
+2. Update `tasks.md` and `implementation_notes.md` to record T115 as confirmed positive win, mark T115 [x], and commit.
+
+### 3. FORMULATE AND PROPOSE T116
+Now that auxiliary norm/sign dispatches have been fused (reducing non-GEMV dispatch count by ~360 dispatches per token), the remaining wall clock time is dominated by the linear GEMVs:
+- `gate_up_gelu` (linear_gemv_ishizuki_k3_fused2_2col): 25.2 ms
+- `down_proj` (linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved): 12.9 ms
+- `qkv_proj` (linear_gemv_ishizuki_k3_fused3_2col): 8.5 ms
+- `o_proj` (linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved): 7.0 ms
+
+Analyze the inner loop of `linear_gemv_ishizuki_k3_colmajor_1col_sk2_interleaved` and `fused2_2col`:
+- Can we evaluate deeper unrolling (e.g. 4-trip unroll / 8 K tiles per iteration) to amortize loop overhead and prefetch DRAM cachelines?
+- Or can we optimize accumulator caching and reduction?
+Formulate the exact spec and tasks for T116, approve it, and implement it with the exact fail-first sabotage verification.
