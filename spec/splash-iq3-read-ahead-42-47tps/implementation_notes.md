@@ -375,7 +375,7 @@ steady decode.
 Status reports 1,290,518,528 B shared-prefill release, while
 `phase_memory.prefill_freed_bytes=0`, `reclaim_bytes=0`, and
 `observations_valid=false`. OS process current stayed around 17.356–17.361 GB
-through the phases. Count this as zero reclaim. Swap moved from 1,032.31 MiB
+through the phases. The expert cache stayed at 4,385 slots / 9,425,928,192 B; `growth_allowed=false`, host headroom was zero, and denied reservations rose from 5 to 14. The reported release was not converted into cache capacity. Count this as zero reclaim. Swap moved from 1,032.31 MiB
 before to 1,076.56 MiB after (+44.25 MiB); the 2,048-token phase alone moved
 1,024.31 → 1,092.56 MiB (+68.25 MiB). No continuous series exists, so the
 zero-growth gate is not demonstrated and source attribution is unknown. Full

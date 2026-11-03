@@ -15,8 +15,11 @@ values are below the 17.5 GiB OS cap, but are not the missing decode measurement
 The runtime reported 1,290,518,528 B of shared-prefill release, but its
 `phase_memory` record says `prefill_freed_bytes=0`, `reclaim_bytes=0`, and
 `observations_valid=false`. OS samples show the process remained around
-17.356–17.361 GB current footprint across the prompt phases. Treat the reported
-release as **zero reclaim** until a later run shows an actual footprint drop.
+17.356–17.361 GB current footprint across the prompt phases. The expert cache
+also remained at 4,385 slots / 9,425,928,192 B; `growth_allowed=false`, host
+headroom was zero, and denied reservations rose from 5 to 14. The released
+bytes were not converted into cache capacity. Treat this as **zero reclaim**
+until a later run shows an actual footprint drop and successful cache growth.
 
 Swap was not flat: snapshots went from 1,032.31 MiB before the run to
 1,076.56 MiB after it (+44.25 MiB); the 2,048-token phase rose from 1,024.31 to

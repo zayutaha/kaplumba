@@ -194,7 +194,7 @@ synthetic fixture tasks.
   warm/cold replay, and prove held-out access changes cannot affect allocation.
   Ruby suite: 10 tests / 32 assertions. Run1 replay evidence:
   `evidence/t5-cache-bounds/run1-equal-byte-replay.md`. Commit:
-  `5c5b4dbc`.
+  `e84949e4`.
 - [ ] **T5b — Replay held-out traces and decide.** Files:
   `evidence/t5-cache-bounds/` and any replay fixes. Compare the live current
   policy's observed misses with the training-derived candidate on T3 held-out
