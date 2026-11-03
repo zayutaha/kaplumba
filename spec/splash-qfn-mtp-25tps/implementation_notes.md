@@ -66,3 +66,21 @@ throughput result is implied. Negative control: deliberately mapped the hidden
 view to the auxiliary offset; `qwen-state-storage` failed with “MTP views have
 wrong sizes or overlap”. Restored the offset; `model-execution-plans` and
 shader-validated `qwen-state-storage` pass. Code commit `922ac63`.
+
+T3.1b in progress: added `QwenMtpKvState`, a request-owned page list using the
+existing `KvPool` and an independent one-layer indexed `PageStorage`. It grows
+pages by token capacity, keeps allocated capacity when accepted tokens roll
+back, emits its own KV and index tables, rejects capacity beyond its store,
+and releases all references on lane teardown. Focused test passes. This is not
+yet wired to `RuntimeResources`/`Runtime`, so it does not yet affect model
+execution or memory planning. The rollback negative control and commit remain.
+
+T3.1b committed as `996bad7`. `qwen-state-storage` passes with shader
+validation. It verifies 33 tokens allocate two 32-token pages, rollback from
+33 to 32 retains both pages, growth to 65 adds one page, over-capacity and
+uint64 overflow refuse without changing ownership, KV and index tables name
+all pages, wrong/released request IDs are rejected, and lane reuse succeeds.
+Negative control set committed tokens to allocated capacity; test failed with
+“MTP rejection rollback freed capacity or kept the wrong boundary”. Restored
+the accepted token count and reran successfully. This storage utility remains
+unwired to RuntimeResources/Runtime; no end-to-end MTP or speed result.
