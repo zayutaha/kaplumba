@@ -24,7 +24,7 @@ synthetic fixture tasks.
   identities against files and report missing data. No model load. Audited
   existing status deltas and the T1 binary/model manifest; missing historical
   metallib, physical-I/O, and OS-footprint proof are explicitly recorded in
-  `evidence/t0-identity.md`. Spec bookkeeping commit records this completion.
+  `evidence/t0-identity.md`. Evidence commit: `e85f60a7`.
 
 - [x] **T1 — Add a decode spin/idle diagnostic control.** Files: Splash
   `runtime/model/ExpertExecution.hpp`, `ExpertStore.hpp/.cpp`,
