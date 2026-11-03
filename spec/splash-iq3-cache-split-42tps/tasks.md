@@ -52,6 +52,14 @@ work proceeds; commit after each task.
   `load-time budget + released prefill + (18.75 - 17.996)` = 11.942 GB, below
   the 13.408 GB the table needs. The fixed savings do not enter that formula.
   No 42 claim until it is fixed and measured.
+  **Update (live attempt):** the formula is fixed (decode cap as the growth
+  target, force-load now bypasses the OS pressure verdict), but a live load
+  exposed two deeper blockers: (a) the env table is **per-layout totals** with
+  a floor of 128 slots, so the L2-only `[42, …]` is rejected — the valid
+  same-arena table is `[131,1178,131,1832,392,1962,654]`; (b) there is **no
+  GlobalSlotPool/L2 demotion in `ExpertStore.cpp`**, so the 40-L1 / 4,376-L2
+  demand cannot be expressed or measured. T4's 7% gain remains offline-only.
+  Reopen T4 as a cache-tier implementation task, not a sizing task.
 
 - [ ] **T5 — Feed the demand-weighted per-layout table.** Files: Splash
   capacity planner/`RuntimeResources.mm`, `tools/iq3_layout_cache_optimizer.rb`,
@@ -64,8 +72,11 @@ work proceeds; commit after each task.
 ## Stage C — measurement
 
 - [ ] **T6 — 128-token native screen.** Files: `evidence/t6-screen/`. One model
-  process; 40/4,376; PLE 16M; demand priority; prefetch off or capped. Record
-  native status, exact IDs, footprint, swap, physical bytes. Gate only.
+  process; 40/4,376; PLE **24 MiB (25,165,824 B; 16 MiB is below the 18 MiB
+  minimum)**; demand priority; prefetch off or capped. Record native status,
+  exact IDs, footprint, swap, physical bytes. Gate only.
+  **Blocked:** the table is rejected until T4 supplies per-layout totals, and
+  no L2 tier exists to measure. Harness: `tools/screen.rb`.
 - [ ] **T7 — 1,024-token C0.** `evidence/t7-c0/`; three runs; median ≥42.0,
   every run ≥41.5, windows stable; 4,096-token burn.
 - [ ] **T8 — Acceptance report.** `evidence/final/`; all criteria or measured

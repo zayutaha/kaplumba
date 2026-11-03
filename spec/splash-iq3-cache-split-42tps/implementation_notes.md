@@ -136,3 +136,61 @@ stays 4, so existing behavior is unchanged. The single-user profile sets 1.
   gate and the growth budget are unresolved; **no 42 tok/s claim exists**.
   The honest status is: cache split and memory code implemented and unit-tested;
   the live growth path is blocked.
+
+## Live attempt 2026-11-03 (this session)
+
+Three separate blockers, found in this order by running the real binary. None
+is a benchmark result.
+
+1. **`--ple-memory` units.** The native CLI wants raw bytes, `auto` or `off`;
+   it rejects `16M`. The Python server's `parse_ple_memory` also hands the
+   native CLI a value it rejects, so use **25,165,824** (24 MiB). 16 MiB is
+   below the table store's smallest store (18 MiB), so even the right unit
+   fails at 16 MiB. See `server/serve_options.py:183`, `runtime/main.mm`.
+
+2. **Force-load did not bypass OS pressure.** `requireStartupHeadroom`
+   (`runtime/engine/RuntimeResources.mm:64`) threw whenever macOS reported
+   `MemoryPressure::Critical`, even with `SPLASH_FORCE_LOAD=1`; it only lowered
+   the byte reserve. The model therefore refused to load on a box holding
+   Firefox (+WebKit) and ~3 GB of swap ("not enough free memory to start
+   (4336 MiB reclaimable … system pressure critical)"). Fixed: the force path
+   now skips the pressure *verdict* but keeps the byte reserve and the live
+   18 GiB guard, which is what AGENTS.md §10.2.1 specifies. Built clean.
+
+3. **The table is in the wrong unit, and the split it encodes cannot be
+   expressed.** `pool.slots` is the **total** slots of a layout, and every
+   streamed layout with more than one layout needs at least
+   `minimumStreamedSlots` = 128 slots. The checked-in table
+   `[42, 778, 129, 1,435, 303, 1,225, 464]` is **L2-only** (sum 4,376) and in
+   the optimizer's layout order; fed to the code it fails at load:
+   `SPLASH_EXPERT_SLOTS_BY_LAYOUT slot count is outside its layout's range`
+   (42 < 128). The correct per-layout totals for the known-good 60/3,400
+   distribution (`runtime/model/ExpertStore.cpp:437`) are
+   `[131, 1178, 131, 1832, 392, 1962, 654]` = 6,280 slots = 13,187,235,840 B
+   (the arena the T0.3 calculator verified).
+
+4. **The two-tier gain is not implemented.** `ExpertStore.cpp` contains no
+   `GlobalSlotPool`, no L2 counter and no demotion path (grep for
+   `GlobalSlotPool|l2_` is empty). T4 only added the sizing table. So
+   `pool.slots` changes the *total* arena, not an L1/L2 split, and the
+   13.960 GB / 40-L1 demand cannot be reproduced by this binary at all. The
+   7% demand reduction is still an offline optimizer number, and the arena at
+   the same bytes is the 60/3,400 arena above.
+
+Consequence: the live growth path is blocked on (4), not on the budget formula.
+The formula fix (`decodeExpertBudgetBytes` = decode cap) is built and committed,
+but it cannot make a missing cache tier exist.
+
+Commands that work:
+
+```sh
+make -j12 BUILD=/private/tmp/splash-15-root-build
+SPLASH_FORCE_LOAD=1 SPLASH_EXPERT_STAGING_LANES=1 \
+SPLASH_EXPERT_SLOTS_BY_LAYOUT=131,1178,131,1832,392,1962,654 \
+  /private/tmp/splash-15-root-build/splash serve-native \
+  '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3' \
+  8192 auto --ple-memory 25165824 --expert-memory 9646899200
+```
+
+The 60/3,400 table above loads (its arena is the same 13.187 GB); it is the
+15.020 GB demand profile, i.e. ~34 tok/s at 4.8 GB/s, not 42.

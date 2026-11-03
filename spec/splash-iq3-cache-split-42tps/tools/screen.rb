@@ -1,0 +1,151 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# One 128-output screen against one live server process: start the server with
+# the cache-split profile, send one request, capture /status before and after,
+# and print the decode rate and the allocation the growth produced.
+#
+# Usage: ruby screen.rb OUT_DIR [PORT]
+#
+# The server is the repository's Python front end; it launches the native
+# binary under test. Only one model process may run at a time.
+
+require 'fileutils'
+require 'json'
+require 'net/http'
+require 'socket'
+
+ROOT = '/private/tmp/splash-s2-integrated'
+PYTHON = '/private/tmp/splash-t3b1-worktree/.venv/bin/python'
+BINARY = '/private/tmp/splash-15-root-build/splash'
+MODEL_DIR = '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/' \
+            'df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3'
+MODEL_ID = 'ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'
+PROMPT = 'Write a comprehensive field guide for a systems engineer designing a reliable, ' \
+         'high-performance single-user AI inference server. Cover model loading, memory ' \
+         'budgeting, file-backed expert weights, speculative decoding, exact token ' \
+         'verification, SSD read scheduling, concurrency, observability, failure recovery, ' \
+         'and performance testing. Use 12 numbered sections. For every section, explain the ' \
+         'key design choices, give a concrete example, and list at least three failure modes ' \
+         'with mitigations. Write at least 1,500 words, continue through every section, and ' \
+         'do not end with a short summary.'
+
+out_dir = File.expand_path(ARGV.fetch(0))
+port = Integer(ARGV.fetch(1, '18790'))
+FileUtils.mkdir_p(out_dir)
+FileUtils.rm_f(Dir.glob(File.join(out_dir, '*')))
+
+env = {
+  'PYTHONPATH' => ROOT,
+  'SPLASH_FORCE_LOAD' => '1',
+  'SPLASH_DECODE_MODE' => 'dflash',
+  'SPLASH_EXPERT_EXECUTION' => 'overlap',
+  'SPLASH_EXPERT_CACHE_POLICY' => 'arc',
+  'SPLASH_EXPERT_READ_AHEAD' => 'bounded:1',
+  'SPLASH_EXPERT_PREFETCH_LIMIT' => '1',
+  'SPLASH_AHEAD_READERS' => '8',
+  'SPLASH_WEIGHT_NOCACHE' => '1',
+  'SPLASH_MOE_TILE' => 'staged',
+  'SPLASH_EXPERT_STAGING_LANES' => '1',
+  # Total slots per layout (L1 + L2), minimum 128 per layout. This is the
+  # 60/3,400 distribution at the same 13,187,235,840 B arena the 40/4,376
+  # profile was sized against.
+  'SPLASH_EXPERT_SLOTS_BY_LAYOUT' => '131,1178,131,1832,392,1962,654'
+}
+
+args = [PYTHON, '-m', 'server.server', MODEL_DIR,
+        '--model', MODEL_ID, '--port', port.to_s, '--binary', BINARY,
+        '--expert-memory', '9200M', '--ple-memory', '25165824',
+        '--max-context', '8192', '--kv-format', 'int8',
+        '--state-format', 'fp32', '--verify-rows', 'auto']
+log = File.join(out_dir, 'server.log')
+pid = Process.spawn(env, *args, chdir: ROOT, out: log, err: log, pgroup: true)
+
+def status(port)
+  Net::HTTP.start('127.0.0.1', port, read_timeout: 5) do |http|
+    body = http.get('/status').body
+    JSON.parse(body)
+  end
+end
+
+def wait_ready(port, timeout)
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+  loop do
+    begin
+      body = status(port)
+      return body if body['ready']
+    rescue StandardError
+      nil
+    end
+    raise 'timed out waiting for ready' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    sleep 1
+  end
+end
+
+def swap
+  `sysctl -n vm.swapusage`.strip
+end
+
+begin
+  wait_ready(port, 600)
+  File.write(File.join(out_dir, 'status-before.json'), JSON.generate(status(port)))
+  File.write(File.join(out_dir, 'swap-before.txt'), swap + "\n")
+
+  request = {
+    'model' => MODEL_ID,
+    'messages' => [{ 'role' => 'user', 'content' => PROMPT }],
+    'max_tokens' => 128, 'seed' => 42, 'temperature' => 0, 'top_p' => 1.0,
+    'stream' => true, 'stream_options' => { 'include_usage' => true },
+    'reasoning_effort' => 'none'
+  }
+  File.write(File.join(out_dir, 'request.json'), JSON.generate(request) + "\n")
+
+  started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  http = Net::HTTP.new('127.0.0.1', port)
+  http.read_timeout = 1800
+  http.post('/v1/chat/completions', JSON.generate(request),
+            'Content-Type' => 'application/json') do |response|
+    File.open(File.join(out_dir, 'response.sse'), 'wb') { |f| response.read_body { |chunk| f.write(chunk) } }
+  end
+  elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+  File.write(File.join(out_dir, 'elapsed.txt'), format("%.3f\n", elapsed))
+
+  after = status(port)
+  File.write(File.join(out_dir, 'status-after.json'), JSON.generate(after))
+  File.write(File.join(out_dir, 'swap-after.txt'), swap + "\n")
+
+  metrics = after['metrics'] || {}
+  experts = after['streamed_experts'] || {}
+  tiers = after.dig('expert_cache_status', 'cache_tiers') || {}
+  governor = after['memory_governor'] || {}
+  memory = after['memory_actual'] || {}
+  puts JSON.pretty_generate(
+    'elapsed_s' => elapsed.round(3),
+    'decode_tokens_per_second' => metrics['decode_tokens_per_second'],
+    'decode_output_tokens' => metrics['decode_output_tokens'],
+    'decode_wall_ms' => metrics['decode_wall_ms'],
+    'arena_bytes' => experts['arena_bytes'],
+    'staging_bytes' => experts['staging_bytes'],
+    'slots' => experts['slots'],
+    'l1_slots' => tiers['l1_slots'], 'l2_slots' => tiers['l2_slots'],
+    'l2_hits' => tiers['l2_hits'], 'l2_bytes' => tiers['l2_bytes'],
+    'decode_demand_read_bytes' => experts.dig('decode', 'demand_read_bytes'),
+    'governor_limit_bytes' => governor['limit_bytes'],
+    'governor_charged_bytes' => governor['charged_bytes'],
+    'governor_headroom_bytes' => governor['headroom_bytes'],
+    'backend_allocated_bytes' => memory['allocated_bytes'],
+    'ple_cache_bytes' => after.dig('streamed_table', 'cache_bytes'),
+    'failure' => experts['failure']
+  )
+ensure
+  begin
+    Process.kill('-TERM', pid)
+  rescue StandardError
+    nil
+  end
+  begin
+    Process.wait(pid)
+  rescue StandardError
+    nil
+  end
+end
