@@ -108,6 +108,27 @@ and amplification consume the same budget. Source-byte counters are not OS
 physical bytes. Treat these numbers as direction screens, not a substitute
 for live evidence or an instruction to run a new standalone SSD benchmark.
 
+## Cached-only draft local-error gate (R2b)
+
+The optional diagnostic observes, but does not alter, the current target path.
+After MoE expert projections finish and before the existing combine dispatch, use
+the grouped output, route-to-group indices, router weights and the residency bit
+captured in each tile at routing time. For each selected anchor row, compute the
+full weighted sum and the contribution from routes whose tiles were not resident;
+include the shared expert as the grouping describes. Compare the missing-vector
+norm with both full MoE and residual-plus-MoE norms, using the target's BF16
+inputs and double-precision accumulation. Record finite scalars, zero-denominator
+validity flags, block/request/cycle/row identities, and a bounded trace footer.
+No approximation is fed back into the model. A local contribution ratio is not
+proof of a viable multi-layer draft or exactness.
+
+T3c1 builds a separately tested, pure CPU math helper. T3c2 adds an opt-in,
+byte-capped trace using existing completed buffers and grouped-route mappings.
+T3c3 performs paired greedy trace-off/on screens on two independent prompts,
+checks token IDs and trace boundaries, and summarizes held-out local errors. Each
+step depends on the previous; failures or material tracing side effects are
+reported. R2b maps to T3c1–T3c3. Never run two model instances concurrently.
+
 ## File and interface touchpoints
 
 | File/module | Current behavior and planned change |

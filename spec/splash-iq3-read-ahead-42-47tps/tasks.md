@@ -93,6 +93,30 @@ synthetic fixture tasks.
   swap growth. Full context/mode coverage remains required before acceptance.
   Evidence commit `8c0c04df`.
 
+- [ ] **T3c1 — Qualify local missing-expert contribution math.** Files: Splash
+  `runtime/ops/MoeResidentError.hpp`, focused CPU test and build rule. Compute
+  missing and full weighted expert-vector norms from BF16 grouped outputs and
+  routing-time resident flags; include residual norm and reject malformed
+  geometry/nonfinite inputs. Verify hand-computed missing/all-resident/canceling,
+  shared expert, inactive route, zero-norm and bounds cases; sabotage resident
+  classification and observe the diagnostic failure before restoring.
+
+- [ ] **T3c2 — Trace local error without changing target results.** Files: Splash
+  `runtime/ops/MoeTrace.hpp`, `runtime/ops/MoE.cpp`, focused trace tests. Add a
+  disabled-by-default bounded diagnostic using the T3c1 helper, preserving
+  existing route trace behavior; record valid JSON fields and per-row identities.
+  Verify opt-in and default-off, grouped mapping, truncation/footer, error
+  propagation and unchanged regular route tracing; fail-first the callback path.
+
+- [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
+  `evidence/t3c-resident-probe/` and notes. Run direct, one model at a time,
+  two different greedy prompts with diagnostic off/on. Preserve exact token IDs,
+  model/binary identities, status, swaps, bounded trace and on/off IDs; reject
+  truncated traces, invalid row counts and unexplained parity differences.
+  Report p50/p90/p99 missing-vector ratios, per-layer spread, zero norms and
+  overhead as diagnostic only. Use the result to assess, not claim, whether a
+  cached-only draft deserves an exact-verified implementation.
+
 - [ ] **T4 — Measure phase memory and safe reclaim candidates.** Files:
   `evidence/t4-memory/`, relevant Splash memory/status code only if existing
   counters cannot identify actual allocations. Account per-layout arenas,

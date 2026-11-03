@@ -111,6 +111,22 @@ Evaluate memory savings only against actual physical allocations and both
 prefill and decode peaks, including restore for later prompts and staging-lane
 versus batch/verify-width safety. Do not approve growth on arithmetic alone.
 
+### R2b — Test the cached-only draft hypothesis observationally
+
+Add a disabled-by-default, bounded diagnostic that uses completed target MoE
+expert outputs and routing-time resident flags to measure the local contribution
+of missing experts. The target must still execute every selected expert and emit
+exactly its normal output. The diagnostic may estimate dropping missing expert
+contributions for draft research only; it must not change routing, target state,
+verification, sampling or emitted tokens. Record per-request, per-block and
+active-row identity; separate undefined zero norms from valid values. Measure
+local error relative to both the full weighted MoE output and the residual-plus-
+MoE output. This is not a model-level draft, token agreement or speed claim.
+Close this diagnostic only after synthetic oracle and failure probes, native
+trace completeness, and on/off greedy token-ID parity. A future cached-only
+draft requires a separately specified exact-verification design and measured memory,
+causality, rollback, acceptance and sampled-distribution gates.
+
 ### R3 — Reduce reads and expose less wait
 
 Use held-out evidence to select an exact resident-cache and causal read-ahead
