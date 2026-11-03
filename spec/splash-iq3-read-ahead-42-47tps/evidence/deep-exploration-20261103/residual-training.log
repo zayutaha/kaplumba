@@ -1,0 +1,48 @@
+block=1 train=890 dev=310 test=326 epochs=5 dev_recall=0.347097
+block=2 train=890 dev=310 test=326 epochs=5 dev_recall=0.549032
+block=3 train=890 dev=310 test=326 epochs=5 dev_recall=0.577742
+block=4 train=890 dev=310 test=326 epochs=5 dev_recall=0.733226
+block=5 train=890 dev=310 test=326 epochs=5 dev_recall=0.72871
+block=6 train=890 dev=310 test=326 epochs=5 dev_recall=0.783871
+block=7 train=890 dev=310 test=326 epochs=5 dev_recall=0.832581
+block=8 train=890 dev=310 test=326 epochs=5 dev_recall=0.774839
+block=9 train=890 dev=310 test=326 epochs=5 dev_recall=0.747419
+block=10 train=890 dev=310 test=326 epochs=5 dev_recall=0.696129
+block=11 train=890 dev=310 test=326 epochs=5 dev_recall=0.784839
+block=12 train=890 dev=310 test=326 epochs=5 dev_recall=0.661935
+block=13 train=890 dev=310 test=326 epochs=5 dev_recall=0.76129
+block=14 train=890 dev=310 test=326 epochs=5 dev_recall=0.716452
+block=15 train=890 dev=310 test=326 epochs=5 dev_recall=0.65
+block=16 train=890 dev=310 test=326 epochs=5 dev_recall=0.732581
+block=17 train=890 dev=310 test=326 epochs=5 dev_recall=0.77
+block=18 train=890 dev=310 test=326 epochs=5 dev_recall=0.632258
+block=19 train=890 dev=310 test=326 epochs=5 dev_recall=0.739355
+block=20 train=890 dev=310 test=326 epochs=5 dev_recall=0.769355
+block=23 train=890 dev=310 test=326 epochs=5 dev_recall=0.549355
+block=24 train=890 dev=310 test=326 epochs=5 dev_recall=0.670645
+block=25 train=890 dev=310 test=326 epochs=5 dev_recall=0.757419
+block=26 train=890 dev=310 test=326 epochs=5 dev_recall=0.71
+block=27 train=890 dev=310 test=326 epochs=5 dev_recall=0.827742
+block=28 train=890 dev=310 test=326 epochs=5 dev_recall=0.63871
+block=29 train=890 dev=310 test=326 epochs=5 dev_recall=0.797419
+block=30 train=890 dev=310 test=326 epochs=5 dev_recall=0.723226
+block=31 train=890 dev=310 test=326 epochs=5 dev_recall=0.64129
+block=32 train=890 dev=310 test=326 epochs=5 dev_recall=0.703871
+block=33 train=890 dev=310 test=326 epochs=5 dev_recall=0.735806
+block=34 train=890 dev=310 test=326 epochs=5 dev_recall=0.663548
+block=35 train=890 dev=310 test=326 epochs=5 dev_recall=0.738065
+block=36 train=890 dev=310 test=326 epochs=5 dev_recall=0.753871
+block=37 train=890 dev=310 test=326 epochs=5 dev_recall=0.716452
+block=38 train=890 dev=310 test=326 epochs=5 dev_recall=0.806774
+block=39 train=890 dev=310 test=326 epochs=5 dev_recall=0.452581
+block=40 train=890 dev=310 test=326 epochs=5 dev_recall=0.872581
+block=41 train=890 dev=310 test=326 epochs=5 dev_recall=0.843548
+block=42 train=890 dev=310 test=326 epochs=5 dev_recall=0.636452
+block=43 train=890 dev=310 test=326 epochs=5 dev_recall=0.709355
+block=44 train=890 dev=310 test=326 epochs=5 dev_recall=0.800645
+block=45 train=890 dev=310 test=326 epochs=5 dev_recall=0.78871
+block=46 train=890 dev=310 test=326 epochs=5 dev_recall=0.806452
+baseline-dev rows=13640 recall1=0.0929106 recall2=0.180748 recall4=0.340103 recall8=0.581811 recall10=0.661935 recall20=0.832639
+residual-dev rows=13640 recall1=0.0955499 recall2=0.187757 recall4=0.359905 recall8=0.626664 recall10=0.712119 recall20=0.878101
+baseline-heldout rows=14344 recall1=0.0920733 recall2=0.18004 recall4=0.33987 recall8=0.580835 recall10=0.660367 recall20=0.833666
+residual-heldout rows=14344 recall1=0.0946389 recall2=0.186099 recall4=0.356288 recall8=0.617952 recall10=0.702405 recall20=0.868809
