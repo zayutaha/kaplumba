@@ -1,0 +1,23 @@
+15:08:50 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+15:08:51 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+15:09:19 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 8K · language only · http://127.0.0.1:18795
+15:09:19 Started · input 127 · cached 0 · effort none · thinking off
+15:11:31 Done · input 127 · cached 0 · output 1,024 · TTFT 14.3s · 8.6 tok/s · 2.3 tok/cycle
+15:11:31 Started · input 48 · cached 0 · effort none · thinking off
+15:12:05 Done · input 48 · cached 0 · output 256 · TTFT 5.3s · 9.0 tok/s · 2.2 tok/cycle
+15:12:05 Stopping · releasing engine resources
+n incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+15:08:55 Weights loaded in 3.88 s.
+15:08:55 Shared SSD read pool: 32 readers.
+15:08:55 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+15:08:55 Routed experts stream from their files: 4385 slots for 24576 experts (17%) in 8989 MiB.
+15:08:55 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /private/tmp/kaplumba-splash-ggufs/iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+15:08:55 SSD cache: up to 5.1 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 20.3 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+15:08:55 Kernel policy for GPU family 9 with 20 cores.
+15:08:55 Long requests keep their KV in memory, the floors of KV on the SSD cache do not fit beside the model: 24569 tokens of context.
+15:09:18 Memory: growth paused; waiting=0; suspended=0
+15:09:19 Memory: growth available; resource wait cleared
+15:09:20 Memory: growth paused; waiting=0; suspended=0
+15:09:34 Memory: growth available; resource wait cleared
+15:11:32 Memory: growth paused; waiting=0; suspended=0
+15:11:37 Memory: growth available; resource wait cleared
