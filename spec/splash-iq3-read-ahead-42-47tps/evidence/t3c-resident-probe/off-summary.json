@@ -1,0 +1,52 @@
+{
+  "requests": [
+    {
+      "request": 1,
+      "elapsed_s": 38.888,
+      "decode_tokens_per_second": 5.110368269,
+      "decode_wall_ms": 25047.11858,
+      "gpu_ms": 26527.50575,
+      "arena_bytes": 9425928192,
+      "staging_bytes": 220200960,
+      "slots": 4385,
+      "l1_slots": 4385,
+      "l2_slots": 0,
+      "l2_hits": 0,
+      "l2_bytes": 0,
+      "demand_read_bytes": 65354514432,
+      "read_experts": 33092,
+      "loads": 2300,
+      "host_work_ms": 21004.656596,
+      "governor_limit_bytes": 18750000000,
+      "governor_charged_bytes": 15875901544,
+      "governor_headroom_bytes": 2874098456,
+      "backend_allocated_bytes": 15045429400,
+      "ple_cache_bytes": 25165776,
+      "failure": ""
+    },
+    {
+      "request": 2,
+      "elapsed_s": 32.634,
+      "decode_tokens_per_second": 5.074393366,
+      "decode_wall_ms": 50449.38016,
+      "gpu_ms": 51912.33171,
+      "arena_bytes": 9425928192,
+      "staging_bytes": 220200960,
+      "slots": 4385,
+      "l1_slots": 4385,
+      "l2_slots": 0,
+      "l2_hits": 0,
+      "l2_bytes": 0,
+      "demand_read_bytes": 63783010304,
+      "read_experts": 32660,
+      "loads": 3036,
+      "host_work_ms": 20694.547819999996,
+      "governor_limit_bytes": 18750000000,
+      "governor_charged_bytes": 15875901544,
+      "governor_headroom_bytes": 2874098456,
+      "backend_allocated_bytes": 15045429400,
+      "ple_cache_bytes": 25165776,
+      "failure": ""
+    }
+  ]
+}

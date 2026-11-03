@@ -178,3 +178,13 @@ made it fail `resident trace callback did not write an event`; restored code
 passed. Trace unit checks cover identity, numeric serialization, invalid
 geometry, warmup, caps, footer and sink errors. Full-model parity and observed
 contributions remain unproven until T3c3.
+
+### 2026-11-03 — T3c3 partial trace-off screen
+
+Work saved on user request before the trace-on and parity half. The trace-off
+process emitted 128 tokens on each of two prompts and its token trace has a
+complete footer with no drops and contiguous offsets. Swap used rose from
+1,070.12 MiB before launch to 1,744.50 MiB after startup and 2,052.75 MiB after
+both requests. This disqualifies throughput/memory acceptance; no diagnostic-on
+trace, token-ID parity, local errors or speed improvement has been established.
+See `evidence/t3c-resident-probe/README.md`; T3c3 remains unchecked.
