@@ -225,3 +225,15 @@ sample-filter implementation therefore does not solve live bootstrap; T3c3
 remains open. Root cause is not isolated: the queue error may reflect graph
 event budget pressure beyond this callback, and the unchanged one-block failure
 does not establish a per-callback threshold.
+
+Source inspection narrows the likely mechanism. `runtime/metal/MetalBackend.mm`
+sets a hard 512-command-buffer limit; each awake host step consumes two buffers.
+The resident probe adds one host step on a selected decode block. Since the
+trace-off graph starts but a one-block trace graph fails, the added event likely
+crosses an already-near-full graph budget. The error currently reports no
+required-buffer count, so this is not numerically confirmed. A candidate for a
+future T3c3 implementation is to compute a compact diagnostic summary into a
+GPU buffer (possibly alongside `moe_combine`) and read it from the command
+completion path, avoiding per-block host events. This requires proving that the
+added GPU work does not alter target outputs and remains within memory and
+timing constraints; it has not been implemented.

@@ -1,0 +1,43 @@
+18:42:58 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+18:42:58 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+18:43:25 Stopping · releasing engine resources
+loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+18:43:03 Weights loaded in 3.93 s.
+18:43:03 Shared SSD read pool: 32 readers.
+18:43:03 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+18:43:03 Routed experts stream from their files: 4385 slots for 24576 experts (17%) in 8989 MiB.
+18:43:03 Decode cycles verify every row of the draft's block (--verify-rows all).
+18:43:03 SSD cache: up to 3.6 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 14.3 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+18:43:03 Kernel policy for GPU family 9 with 20 cores.
+18:43:03 Long requests keep their KV on the SSD cache: 262144 tokens of context (bound: model; window 262144, resident 262144, spilled 262144, disk 262144); a request whose KV fits 4760 MiB stays in memory; hot block cache 390 MiB (floor 390 MiB); history staging in 2 buffers; SSD room for active KV 14.3 GiB.
+18:43:25 Bootstrap attempt failed: runtime bootstrap failed [decode_warmup]: decode_warmup threw: Metal command's event steps take more command buffers than its queue holds physical memory: 25769803776 bytes (24576.00 MiB) recommended working set: 24117248000 bytes (23000.00 MiB) configured memory limit: automatic working-set margin (max of 1 GiB or 2%): 1073741824 bytes (1024.00 MiB) hard budget: 23043506176 bytes (21976.00 MiB) target weights: 13606863632 bytes (12976.52 MiB) draft weights: 523436032 bytes (499.19 MiB) vision weights: 0 bytes (0.00 MiB) maximum DFlash batch width: 4 lane state: 276496384 bytes (263.69 MiB) shared prefill: 1988165632 bytes (1896.06 MiB) shared decode: 292674568 bytes (279.12 MiB) pipeline reserve: 268435456 bytes (256.00 MiB) alloca...
+error: runtime bootstrap failed [decode_warmup]: decode_warmup threw: Metal command's event steps take more command buffers than its queue holds
+physical memory: 25769803776 bytes (24576.00 MiB)
+recommended working set: 24117248000 bytes (23000.00 MiB)
+configured memory limit: automatic
+working-set margin (max of 1 GiB or 2%): 1073741824 bytes (1024.00 MiB)
+hard budget: 23043506176 bytes (21976.00 MiB)
+target weights: 13606863632 bytes (12976.52 MiB)
+draft weights: 523436032 bytes (499.19 MiB)
+vision weights: 0 bytes (0.00 MiB)
+maximum DFlash batch width: 4
+lane state: 276496384 bytes (263.69 MiB)
+shared prefill: 1988165632 bytes (1896.06 MiB)
+shared decode: 292674568 bytes (279.12 MiB)
+pipeline reserve: 268435456 bytes (256.00 MiB)
+allocator/runtime reserve: 536870912 bytes (512.00 MiB)
+streamed table cache: 25165776 bytes (24.00 MiB)
+Neural Engine split: 0 bytes (0.00 MiB)
+SSD cache state staging: 118751232 bytes (113.25 MiB)
+fixed runtime: 17360363240 bytes (16556.13 MiB)
+elastic state/KV budget: 5683142936 bytes (5419.87 MiB)
+KV page: 32 tokens, 423936 bytes (0.40 MiB)
+KV extent: 256 pages, 108527616 bytes (103.50 MiB)
+KV capacity of one request: 12544 pages / 401408 tokens
+KV on the SSD cache: Index pages of 24576 bytes (0.02 MiB); a Spill request keeps 64 dense, 64 window and 2 x 256 group pages Full; floors of 524187648 bytes (499.90 MiB) at 8192 tokens: hot block cache 408944640 bytes (390.00 MiB) (target 408944640 bytes (390.00 MiB)), history staging 34078720 bytes (32.50 MiB) in 2, Index runway 6291456 bytes (6.00 MiB); resident KV 4991410456 bytes (4760.18 MiB)
+context: 262144 tokens (model; window 262144, resident 262144, spilled 262144, disk 262144)
+minimum dynamic runtime: 385024000 bytes (367.19 MiB)
+minimum required: 17745387240 bytes (16923.32 MiB)
+deficit: 0 bytes (0.00 MiB)
+18:43:25 Error · decode_warmup threw: Metal command's event steps take more command buffers than its queue holds

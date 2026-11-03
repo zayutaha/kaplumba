@@ -19,3 +19,15 @@ throughput or memory acceptance result. The single short screen recorded
 5.11 tok/s for the first request; the screen's second `decode_tokens_per_second`
 is cumulative, not a separate second-request rate. The fixed `all` verify mode
 also differs from the normal adaptive profile. No improvement is demonstrated.
+
+## Trace-on attempts
+
+Full-model tracing failed during decode warmup with Metal's 512-command-buffer
+event limit, first with two trace callbacks per block and again after coalescing
+to one. Attempts with the coalesced, selected-block probe for blocks
+`0,12,24,36,47` and then only block `0` failed with the same event-limit error
+before readiness. Both sampled runs have valid zero-event trace footers and no
+token IDs, so no local contribution or parity result exists. See
+`on-sampled-5/` and `on-sampled-1/`; T3c3 remains incomplete.
+The earlier coalesced full-trace failure is preserved in `on-merged/`; its
+partial route trace is gzip-compressed to keep the evidence manageable.
