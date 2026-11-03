@@ -1,0 +1,37 @@
+# Tasks
+
+## T1: MTP GGUF loading and accounting
+
+- [x] T1.1 `runtime/model/GgufImage.cpp/.hpp`, `dev/tests/engine/gguf_planner_test.mm`: fixture-backed metadata, missing-tensor, shape and unsupported-format refusals for the MTP image plan; planner suite passed. Commit `8c4c3b6`.
+- [x] T1.2 `runtime/model/Qwen4Exp.cpp/.hpp`, engine tests: validate MTP weights, target/tokenizer compatibility and file identity; GGUF fixture tests, `WeightSource` mutation test, actual downloaded target/MTP tokenizer match, and MTP-only weight load passed. Commit `0b729c1`.
+- [x] T1.3 `runtime/engine/RuntimeResources.*`, `MemoryPlan.*`, engine tests: exact preflight and post-load MTP memory accounting including expert-slot metadata; memory plan and CPU suites passed. The downloaded MTP-only allocation was exactly 2,776,418,304 bytes. Commit `fbbf058`.
+- [x] T1.4 Updated this checklist and handover notes; T1 commits: `8c4c3b6`, `0b729c1`, `fbbf058`.
+
+## T2: MTP compute graph
+
+- [x] T2.1 `Qwen4Exp.cpp`, engine tests: verify embedding/hidden normalization, concatenation, input projection and stream ordering against independent CPU reference math. Shader-validated Qwen4 kernel suite passed; negative control changed the stream concat destination to the embedding half and the test failed for all four streams. Restored implementation passes. Commit `0b729c1`.
+- [ ] T2.2 `QwenTarget.*`, `Qwen4ExpTarget.*`, engine tests: verify final wide target residual capture on prefill and verify rows, with adversarial row/layout and boundary cases.
+- [ ] T2.3 `Qwen4ExpTarget.*`, `Qwen4Steps.*`, engine tests: verify MTP QSA attention, MoE, hyper mix and shared vocabulary head against an independent reference for one-step inputs.
+- [ ] T2.4 MTP decode graph and sampling operator: implement iterative MTP proposals and confirm token/probability outputs for greedy and sampled policies.
+- [ ] T2.5 Update checklist/notes and commit each completed T2 subtask separately.
+
+## T3: MTP request state and transactions
+
+- [ ] T3.1 `QwenState.*`, KV storage and memory planner: add per-lane one-layer MTP QSA KV/index plus pending wide hidden with correct activation and reclamation accounting.
+- [ ] T3.2 `Runtime.cpp`: synchronize MTP state during prompt prefill and restored-prefix rebuild; test empty, partial, chunked and image-containing prompts.
+- [ ] T3.3 `Runtime.cpp`: wire proposal generation and target verification, then commit exact accepted target/MTP state; test full acceptance, early rejection, EOS and boundaries.
+- [ ] T3.4 State cache/persistence/rollback paths: cover restore, snapshots, lane reuse, command failure and cancellation; explicitly reject unsupported MTP spill/configuration.
+- [ ] T3.5 Update checklist/notes and commit each completed T3 subtask separately.
+
+## T4: Select MTP or DFlash
+
+- [ ] T4.1 `ModelFactory.*`, `RuntimeArenas.*`, `Runtime.cpp`: load/allocate only the selected draft mechanism; assert MTP mode has no DFlash weight or state allocation.
+- [ ] T4.2 `NativeArguments.*`, `RuntimeResources.*`, `main.mm`: validate `--mtp-model`, target compatibility, path, model mode and budget refusal before large allocation.
+- [ ] T4.3 Run native argument, CPU, model loading, runtime-resource and MTP runtime tests; update checklist/notes and commit.
+
+## T5: End-to-end correctness and speed
+
+- [ ] T5.1 Assemble the downloaded IQ3_S target and Q8 MTP under a temporary model root without modifying weights; verify tokenizer identity and load.
+- [ ] T5.2 Compare target-only and MTP greedy outputs across multiple prompts and boundaries; test sampled distribution-exact acceptance, rejection and state restore.
+- [ ] T5.3 Measure combined phys_footprint, decode rate and acceptance over interleaved repeated runs and representative prompts; retain raw evidence and verify the 18 GiB limit.
+- [ ] T5.4 Profile the limiting MTP/target stages and optimize one measured bottleneck at a time until repeated runs sustain at least 25 tok/s; update notes and commit each change.
