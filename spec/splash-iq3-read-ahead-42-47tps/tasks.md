@@ -1,0 +1,166 @@
+# Tasks: expert residency and read-ahead for 42–47 tok/s
+
+No implementation has been completed under this spec. Each item names its
+files, intent and verification. Complete and commit one small change at a
+time, reference `spec/splash-iq3-read-ahead-42-47tps` and the task ID in its
+commit, record the commit hash and immediately update this checklist and
+`implementation_notes.md`; if needed use a following bookkeeping commit to
+record the preceding commit's hash. Split a task further before implementation
+if it cannot be independently verified. For any coverage claim, sabotage the
+relevant path, observe the expected diagnostic failure, restore and rerun.
+Only one model process at a time; use separate worktrees/build directories
+for agents, direct launch and the engine lock. No model is needed for CPU or
+synthetic fixture tasks.
+
+## A. Know the actual critical path
+
+- [ ] **T0 — Freeze identities and audit existing receipts.** Files:
+  `evidence/t0-identity/`, `implementation_notes.md`. Record actual Splash
+  commit, binary/metallib and pinned model/draft/tokenizer identities, launch
+  environment, context and current source/physical/footprint counter validity.
+  Recompute per-request deltas in existing receipts and document the GPU-spin,
+  cumulative-rate and one-lane/cache-size confounds. Verification: recompute
+  the 128-output rate and byte deltas from raw before/after status, verify
+  identities against files and report missing data. No model load.
+
+- [ ] **T1 — Add bounded host/GPU timeline identity.** Files: Splash
+  `runtime/metal/MetalBackend.hpp/.mm`, `CommandGraph.hpp`, focused
+  `dev/tests/engine/metal_backend_test.mm`. Expose correlated command/cycle
+  and host-step ready/pickup/done/resume events, clock domains and dropped
+  counts without changing the normal event path; remain disabled by default.
+  Verification: synthetic normal, deferred, idle/awake, overlapping,
+  failed/cancelled and bounded-buffer cases; sabotage timestamp/order or
+  truncation checks and require diagnostic failure. No full model.
+
+- [ ] **T2 — Reconcile timing and measure instrumentation cost.** Files:
+  Splash `runtime/engine/Status.cpp` and/or a bounded trace sink, focused
+  status/trace tests, `evidence/t2-timing/`. Publish validity-qualified
+  useful-work/wait/overlap inputs and per-request deltas; document what cannot
+  be attributed and an OS physical-I/O method or explicit unavailability.
+  Verification: fixtures with known non-overlapping and overlapping events,
+  zero/missing/dropped telemetry, clock mismatch and cumulative counters;
+  fail-first invalid ordering/missing data. Then run interleaved trace-on/off
+  128-output native screens on one model process to record timing distortion,
+  host/read batch timelines, source and physical-I/O validity, output, OS
+  footprint and swap. Trace-on numbers are diagnostic; no 42 claim.
+
+## B. Find the achievable memory and read bounds
+
+- [ ] **T3 — Capture complete held-out routes and actual predictions.** Files:
+  `evidence/t3-traces/`; reuse `spec/splash-iq3-sustained-42-47tps/tools/`
+  validators and bounded Splash trace hooks. First capture paired route, slot,
+  predictor, token and cycle records for a bounded representative set and
+  independent held-out prompts, ≥1,024 actual outputs, with same-process PID
+  and explicit per-file limits. Capture the full required context/mode traces
+  before acceptance. Check disk space; stream and validate captures
+  sequentially and clean only this task's temporary files after preserving
+  reproducible evidence. Verification: end markers, counts, PID, token IDs,
+  8,192 total limit, no truncation, context and prediction causality; fail-first
+  truncated/mismatched fixture. One model process; retain raw data and swaps.
+
+- [ ] **T4 — Measure phase memory and safe reclaim candidates.** Files:
+  `evidence/t4-memory/`, relevant Splash memory/status code only if existing
+  counters cannot identify actual allocations. Account per-layout arenas,
+  staging, state, draft, KV, prefill scratch, metadata and helpers across
+  1,024/2,048/8,192-token prefill, decode and a later prompt; compare width-one staging at an equal
+  arena and enforce width safety. Verification: plan/allocated/OS
+  `phys_footprint` reconciliation at max context, concurrently aggregated
+  helpers, guard on, swap series/peak and before/after with documented sampling,
+  restore succeeds; malformed width or still-leased scratch must be rejected.
+  Label reserves and unmeasured releases as zero reclaim. Do not grow the
+  arena for scored runs without a passing measured gate; disabled growth and
+  controlled guard-on memory-only measurement may be implemented to obtain it.
+
+- [ ] **T5 — Equal-byte replay and decision.** Files: new or extended bounded
+  replay in this spec's `tools/`, focused fixture tests and
+  `evidence/t5-cache-bounds/`. Replay the current policy and candidate
+  residency allocations on T3 held-out traces at equal *actual aligned arena
+  bytes*, source-byte geometry and per-layout minimums; account for warmup,
+  block/expert/layout identity and already-resident slots. Add a labeled
+  clairvoyant optimum only if optimality is proved; otherwise call it a
+  heuristic oracle. Verification: brute-force tiny fixtures, 512-slot and
+  alignment boundaries, equivalent-byte comparator, warm/cold seeding,
+  held-out routing, incorrect-key and oracle-causality sabotage. Record
+  demand/physical uncertainty and select the strongest credible policy or
+  document a negative result; update the plan before any changed scope.
+
+## C. Deliver the evidence-selected read path
+
+- [ ] **T6 — Specify and implement bounded staging ownership.** Files: selected
+  Splash `ExpertStore.hpp/.cpp`, `ExpertReadAhead.hpp` and focused store
+  fixtures. Make any additional ahead regions fixed-size, budgeted and leased;
+  do not reuse while reads or GPU work remain in flight. Verification:
+  exhaustion, width/round boundaries, stale generations, reset, partial read,
+  failure, cancellation and later-prompt restore; sabotage reuse of a leased
+  region and require a failure. No full model.
+
+- [ ] **T7 — Implement demand-first read-ahead admission.** Files: selected
+  Splash `SsdReaders.hpp/.cpp`, `ExpertStore.cpp`, and focused queue/store
+  tests. Schedule selected causal predictions with a hard byte budget and
+  demand reservation; safely join/discard/cancel in-flight work and count
+  useful, late, unused, retry and failed bytes. Verification: mixed expert,
+  KV, state and page-tier traffic, demand saturation, cancellation, retry,
+  partial failure and shutdown; sabotage priority and byte limits to fail.
+  No model; preserve fallback on failures.
+
+- [ ] **T8 — Implement one selected exact residency/prediction policy.**
+  Files: selected Splash `ExpertStore.cpp`, cache/prediction headers and
+  focused fixtures identified by T5; update this task before editing if the
+  selection changes files. Preserve block/layout keys, exact payloads, slot
+  maps and read/GPU leases. Verification: hit, miss, eviction, false/late
+  prediction, stale handle, wrong slot, rollback and no extra payload copy on
+  a resident hit; sabotage selected map/key/prediction safeguards and observe
+  diagnostic failure. No model; keep current policy as fallback.
+
+- [ ] **T9 — Native read-path screen and select profile.** Files:
+  `evidence/t9-read-path/`, launch/profile configuration only if evidence
+  supports it. Compare T6–T8 to the current profile using interleaved A/B
+  ≥128-output screens, followed by ≥1,024-output screens for contenders;
+  collect request deltas, demand/speculative and physical bytes, deadline
+  readiness, wall, exact greedy IDs, OS footprint, swap and thermal state.
+  Verification: validate per-request counter deltas and actual token count;
+  reject wrong output, incomplete traces, failed guard or a regression beyond
+  observed spread. Do not mark the target reached from a screen.
+
+## D. Verified decoding and sustained acceptance
+
+- [ ] **T10 — Screen evidence-selected draft/verify changes.** Files: selected
+  Splash `runtime/model/Runtime.cpp`, `VerifyBudget.cpp`, `DFlashDraft.cpp`,
+  `runtime/ops/DraftSelector.cpp` and focused tests, plus
+  `evidence/t10-verify/`. Only pursue changes supported by T2/T9. Verification:
+  greedy IDs, sampled pre-draw maximum-row and target-only behavior, width
+  boundaries, rejection/rollback and fail-first verification sabotage; report
+  tokens per target pass, rows, actual traffic, wall and memory on interleaved
+  native screens. If no candidate improves the coupled metrics, retain the
+  current verified path and record the result.
+
+- [ ] **T11 — Prove correctness, 15 milestone and lifecycle.** Files:
+  focused Splash tests and `evidence/t11-correctness/`. Run all relevant
+  existing tests and fail-first cases, greedy reference IDs and the parent R3
+  sampled distribution gate. Three native ≥1,024-output greedy milestone
+  runs must give median ≥15.0 and each ≥14.5 tok/s with exactness, live guard
+  and no swap growth. Measure max-prefill and later-prompt scratch restore,
+  OS phase footprint and fallback after denied growth or failed prediction.
+  The milestone is not 42/47 acceptance.
+
+- [ ] **T12 — Run full sustained 42/47 acceptance.** Files:
+  `evidence/t12-acceptance/`. Execute R5's eight context/mode cells, three
+  repeats each at ≥1,024 actual outputs, plus three 4,096-output greedy burns
+  each for C0 and C1 and the separate 8,192-prompt + one-output memory/TTFT
+  run. Capture the full required context/mode traces before acceptance. Verify
+  request deltas, rolling 256-token windows at 50% overlap, ≥42 median and
+  ≥41.5 each run, 47 target gates, exactness, footprint ≤17.5 GiB, live
+  18 GiB guard, zero swap growth observed in the run-scoped series and one
+  model process. Record thermal, cold/
+  warm, physical-I/O validity, TTFT and inter-token gaps. Report failed cells
+  honestly and continue improving; do not substitute a short screen.
+
+- [ ] **T13 — Integrate and hand over the winning profile.** Files: selected
+  native chat/WebUI launch/configuration, `implementation_notes.md`, final
+  evidence and this checklist. Enable only a candidate that passed T11/T12;
+  retain safe fallback, pin build/model identities, record exact commands,
+  measured results and limitations, and clean temporary worktrees/harnesses.
+  Verification: native chat/WebUI uses the selected verified path, later
+  prompts restore safely, error fallback works, relevant existing tests pass;
+  rerun acceptance evidence affected by final build or configuration changes,
+  all required evidence is committed and all task commits are recorded.
