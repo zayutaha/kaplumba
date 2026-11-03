@@ -17,7 +17,8 @@
 
 ## T3: MTP request state and transactions
 
-- [ ] T3.1 `QwenState.*`, KV storage and memory planner: add per-lane one-layer MTP QSA KV/index plus pending wide hidden with correct activation and reclamation accounting.
+- [x] T3.1a `StateLayout.hpp`, `Qwen4Exp.hpp`, `ModelFactory.hpp`, `RuntimeResources.mm`, `QwenState.*`, engine tests: include per-lane MTP QSA auxiliary and pending wide hidden in memory accounting and existing state snapshot/restore. Geometry and state-storage tests passed; wrong-offset negative control failed as expected. Commit `922ac63`.
+- [ ] T3.1b KV storage and memory planner: allocate independent per-lane one-layer MTP QSA KV pages with correct activation, commit/trim, reclamation and refusal accounting.
 - [ ] T3.2 `Runtime.cpp`: synchronize MTP state during prompt prefill and restored-prefix rebuild; test empty, partial, chunked and image-containing prompts.
 - [ ] T3.3 `Runtime.cpp`: wire proposal generation and target verification, then commit exact accepted target/MTP state; test full acceptance, early rejection, EOS and boundaries.
 - [ ] T3.4 State cache/persistence/rollback paths: cover restore, snapshots, lane reuse, command failure and cancellation; explicitly reject unsupported MTP spill/configuration.

@@ -52,3 +52,17 @@ T1.1 complete — commit `8c4c3b6` (`test(spec/splash-qfn-mtp-25tps): cover T1.1
 - Runtime remains DFlash-only: `Runtime::Impl` owns a `DFlashDraft`, and `encodeDraftBatchGraph`, prompt prefill/rebuild, commit and `QwenState` all assume DFlash rings/windows. `ModelFactory` currently loads MTP in addition to DFlash. Therefore native MTP request execution is not working yet, and no claim about 25 tok/s is supported. T2/T3/T4 runtime integration is outstanding.
 - Memory-plan negative control: temporarily removed `mtpWeightsBytes` from `ModelMemoryProfile::fixedRuntimeBytes`; `build/engine-tests/engine-memory-plan` failed with `MTP weights were not charged as fixed resident memory`. Restored it, rebuilt and passed. T1 task commits are `8c4c3b6` (planner refusals), `0b729c1` (tokenizer/loader identity and stem test), and `fbbf058` (MTP memory admission/reporting).
 - T2.2 capture: added `Qwen4ExpTarget::addMtpTargetStreamsCapture` and routed final target stream exports in prefill and verify through it. The shader-validated test copies adversarial rows from a nonzero source row/column with padded strides into a nonzero destination row/column, verifies fp32 values and all untouched sentinels. Temporarily changed the production helper to `RowCopy::add` (BF16); the test failed at `MTP target capture: fp32 residual rows honor padded strides and offsets`. Restored `addF32`; `qwen4-kernels` and `model-execution-plans` pass, and `make -j8 all` passes. Commit `7fc2189` includes the fp32 row-copy Metal kernel and the target-side one-layer KV layout plumbing required by MTP. This validates capture transfer and layout selection, not the full target forward graph.
+# T3.1a in progress (2026-11-04)
+
+Added MTP state-layout extension: one independent MTP QSA pending-key auxiliary
+region plus the carried four-stream fp32 hidden row are appended to each target
+state cell. `LoadedModel::stateLayout` includes the extension when MTP weights
+are loaded; startup preflight adds the same bytes from the target descriptor
+before sizing cached-state slots and lane memory. `QwenStateStorage` exposes
+current/next views into each parity cell, so existing whole-cell RAM/disk
+snapshot restore preserves these payloads. Geometry and storage tests pass.
+Independent MTP KV pages remain separate T3.1b work. No target+MTP model run or
+throughput result is implied. Negative control: deliberately mapped the hidden
+view to the auxiliary offset; `qwen-state-storage` failed with “MTP views have
+wrong sizes or overlap”. Restored the offset; `model-execution-plans` and
+shader-validated `qwen-state-storage` pass. Code commit `922ac63`.
