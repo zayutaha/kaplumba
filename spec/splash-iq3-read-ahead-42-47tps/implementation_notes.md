@@ -237,3 +237,44 @@ GPU buffer (possibly alongside `moe_combine`) and read it from the command
 completion path, avoiding per-block host events. This requires proving that the
 added GPU work does not alter target outputs and remains within memory and
 timing constraints; it has not been implemented.
+
+### 2026-11-03 — GPU summary path and idle bootstrap check
+
+Implemented an opt-in GPU-side resident-error summary to avoid adding host events:
+`MoeResidentErrorSummary`/params ABI, `moe_resident_error_summary` reduction,
+fixed per-lane decode-arena storage, command-completion serialization, and
+focused all-resident/missing/canceling/zero-norm, output-parity, disabled-path,
+and drain-error tests. Focused GPU trace tests (on/off), Metal backend tests,
+and the full CPU engine suite pass. Fail-first sabotage of the kernel validity
+and completion-drain validation produced the expected failures, then was
+reverted. These changes are dirty in `/private/tmp/splash-read-ahead-42-47`.
+
+The full model still fails in decode warmup with tracing disabled on both the
+current binary and a rebuilt old `6e33d67` binary. Added backend error details
+show **601 command buffers required vs 512 allowed**, so this bootstrap failure
+predates the resident diagnostic. `SPLASH_EXPERT_DECODE_HOST_STEP_GPU=idle`
+allows a one-prompt 128-output run to finish, but is very slow: 4.3388 tok/s,
+29,501 ms decode wall, 36,870 ms reported GPU time, 20,824 ms host work; arena
+9.43 GB, 65.74 GB demand reads, 2,300 loads. This run is diagnostic only (one
+prompt, `--verify-rows all`, swap used rose to ~2.17 GiB); it neither establishes
+parity nor supports a throughput comparison. Evidence is in
+`evidence/t3c-resident-probe/off-idle-current/`. The idle workaround does not
+meet the goal and must not be treated as a fix.
+
+### 2026-11-03 — T3c2b committed; live GPU summary works under idle mode
+
+Splash commit `57a2537` adds the resident-error GPU summary dispatch, fixed and
+planned decode-arena storage, completion drain, command-buffer required/limit
+error detail, and GPU/CPU oracle fixtures. Focused GPU trace on/off and Metal
+backend tests plus the full CPU engine suite passed before commit; fail-first
+checks caught an invalid kernel summary and a drain that ignored invalid data.
+
+With the diagnostic enabled for block 0 and host-step GPU mode `idle`, a live
+128-token request completed. The summary trace has 50 records, `dropped=0`,
+`truncated=false`; target token IDs are exactly equal to the diagnostic-off
+idle run for the same prompt. Sampled block-0 missing-route norm / full MoE norm
+has median 0.22299 (mean 0.21861); 3 of 50 cycles had no missing routes. This
+is a local block-0 result, not a model-wide estimate. The run measured 4.376
+ tok/s, 29.25 s decode wall, 36.62 s GPU and 20.79 s host work under idle mode,
+so it cannot establish normal-mode performance. Evidence is in
+`evidence/t3c-resident-probe/on-idle-current/` and `off-idle-current/`.

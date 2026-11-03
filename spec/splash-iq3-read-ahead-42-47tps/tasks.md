@@ -130,7 +130,16 @@ synthetic fixture tasks.
   tensor must be included in decode-arena planning and reported. Update this
   task and T3c3 based on observed path. Include required and allowed command
   buffer counts in the backend's event-limit failure so graph overflows can be
-  distinguished from unrelated startup failures.
+  distinguished from unrelated startup failures. Implemented and committed in
+  Splash `57a2537`. Focused GPU trace tests (on/off), Metal backend tests and the
+  full CPU engine suite pass; fail-first checks caught invalid summary data and
+  ignored completion failure. Live trace-off reproduces the existing warmup
+  overflow at 601 required vs 512 allowed; the old binary does too. Live GPU
+  summary succeeds in idle mode: 50 valid block-0 samples, zero dropped/truncated
+  records, and exact 128-token parity with diagnostic-off. Median missing-route
+  contribution is 22.3% of sampled block MoE norm. Idle is too slow for a speed
+  conclusion (4.38 tok/s); normal-awake probe and a second held-out prompt remain
+  for T3c3. Evidence: `evidence/t3c-resident-probe/{off-idle-current,on-idle-current}/`.
 
 - [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
   `evidence/t3c-resident-probe/`, Splash `runtime/ops/MoeTrace.hpp`,

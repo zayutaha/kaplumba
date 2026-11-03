@@ -17,7 +17,7 @@ require 'socket'
 
 ROOT = '/private/tmp/splash-read-ahead-42-47'
 PYTHON = '/private/tmp/splash-t3b1-worktree/.venv/bin/python'
-BINARY = '/private/tmp/splash-read-ahead-42-build/splash'
+BINARY = ENV.fetch('SPLASH_BINARY', '/private/tmp/splash-read-ahead-42-build/splash')
 MODEL_DIR = '/Users/zayaantaha/Library/Application Support/Splash/models/.selections/' \
             '67b829a2f5d4acfe96c1a0de207fee7f56b1906c5ddd3c9ea6105e585c9808d3'
 MODEL_ID = 'ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'
@@ -49,7 +49,8 @@ env = {
   'SPLASH_MOE_TILE' => 'staged',
   'SPLASH_EXPERT_STAGING_LANES' => ENV.fetch('STAGING_LANES', '1')
 }
-%w[SPLASH_TOKEN_TRACE SPLASH_MOE_RESIDENT_ERROR_TRACE SPLASH_MOE_RESIDENT_ERROR_BLOCKS].each do |key|
+%w[SPLASH_TOKEN_TRACE SPLASH_MOE_RESIDENT_ERROR_TRACE SPLASH_MOE_RESIDENT_ERROR_BLOCKS
+   SPLASH_EXPERT_DECODE_HOST_STEP_GPU].each do |key|
   env[key] = ENV[key] if ENV.key?(key)
 end
 # The per-layout slot table is optional; unset keeps the engine's own
