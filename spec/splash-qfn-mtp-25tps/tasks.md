@@ -10,7 +10,7 @@
 ## T2: MTP compute graph
 
 - [x] T2.1 `Qwen4Exp.cpp`, engine tests: verify embedding/hidden normalization, concatenation, input projection and stream ordering against independent CPU reference math. Shader-validated Qwen4 kernel suite passed; negative control changed the stream concat destination to the embedding half and the test failed for all four streams. Restored implementation passes. Commit `0b729c1`.
-- [x] T2.2 `QwenTarget.*`, `Qwen4ExpTarget.*`, engine tests: final wide residual streams are exported through a shared fp32 capture helper from prefill and verify paths. Shader-validated test covers nonzero row/column offsets, padded source/destination strides, untouched boundaries; BF16-kernel negative control fails. Commit `85ebfac`. Full target-model execution remains part of T5.
+- [x] T2.2 `QwenTarget.*`, `Qwen4ExpTarget.*`, engine tests: final wide residual streams are exported through a shared fp32 capture helper from prefill and verify paths. Shader-validated test covers nonzero row/column offsets, padded source/destination strides, untouched boundaries; BF16-kernel negative control fails. Added independent one-layer KV-layout handling required by MTP graph helpers. Commit `7fc2189`. Full target-model execution remains part of T5.
 - [ ] T2.3 `Qwen4ExpTarget.*`, `Qwen4Steps.*`, engine tests: verify MTP QSA attention, MoE, hyper mix and shared vocabulary head against an independent reference for one-step inputs.
 - [ ] T2.4 MTP decode graph and sampling operator: implement iterative MTP proposals and confirm token/probability outputs for greedy and sampled policies.
 - [ ] T2.5 Update checklist/notes and commit each completed T2 subtask separately.
