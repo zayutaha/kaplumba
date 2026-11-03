@@ -47,6 +47,8 @@ This file is append-only. It is written as work proceeds, not at the end.
   2,020,232 B. Release amount and +200 MB context growth remain unverified live.
 - Historical synthetic one-cycle lookahead at L1/L2 60/2,816 projects 18.228 GB
   demand (80/70) and 17.949 GB (90/80); neither meets 42 at assumed 4.8 GB/s.
+  A perfect one-step trace oracle at this capacity still projects 17.638 GB,
+  requiring 5.99 GB/s for 42; predictor training alone cannot close the gap.
   At 60/3,584, 80/70 projects 12.944 GB and meets the 42 read-byte budget, but
   exact max-context footprint is 20.403 GB, 1.612 GB over the OS cap. At
   40/3,584, demand worsens to 19.564 GB. Results and exact commands are in
@@ -55,9 +57,14 @@ This file is append-only. It is written as work proceeds, not at the end.
   GB decode source demand, 8.256 GB (31.83%) below its uniform comparison
   allocation; still above target. This is a paired 128-output replay with no
   predictor, read amplification or physical timing.
-- Action: the 2,816-slot cache still needs a much better real predictor; the
-  3,584-slot cache needs a separately measured ≥1.612 GB physical saving. The
-  live memory and throughput gates remain unrun pending the checkpoint path.
+- Action: 2,816 slots need a larger effective resident set or a different
+  physical-read strategy; the one-step oracle cannot meet 42. The 3,584-slot
+  cache needs a separately measured ≥1.612 GB physical saving. Live memory and
+  throughput gates remain unrun pending the checkpoint path.
+- Hugging Face's official model card lists IQ3_S as 54.8 GB transformer weights
+  plus a 28.8 GB n-gram shard (83.6 GB download). With only 29 GiB free, fetch
+  is not viable on this internal volume; the user was asked for an existing
+  checkpoint path.
 
 ## 2026-11-02 — spec drafted; 50 target superseded
 

@@ -27,13 +27,16 @@ produced:
 |---|---|---:|---:|
 | 60 / 2,816 | 80% / 70% | 18.228 GB | 6.18 GB/s for 42 |
 | 60 / 2,816 | 90% / 80% | 17.949 GB | 6.08 GB/s for 42 |
+| 60 / 2,816 | perfect one-step oracle | 17.638 GB | 5.99 GB/s for 42 |
 | 60 / 3,584 | 80% / 70% | 12.944 GB | 4.39 GB/s for 42; ~4.85 GB/s for 47 |
 
-The 2,816-slot profile does not meet the 42 read-byte projection even at the
-90/80 synthetic row. The 3,584-slot 80/70 row can clear 42 at the planning
-assumption but misses 47's 2% overhead allowance; it also fails the memory
-projection. Every predictor row is synthetic and every demand figure is a
-uniform 2.1 MB/expert proxy, not physical SSD traffic.
+The 2,816-slot profile does not meet the 42 read-byte projection even with a
+perfect one-step trace oracle. This is a capacity limit for this replay model;
+training a more accurate predictor alone cannot close the gap. The 3,584-slot
+80/70 row can clear 42 at the planning assumption but misses 47's 2% overhead
+allowance; it also fails the memory projection. Every predictor row is
+synthetic and every demand figure is a uniform 2.1 MB/expert proxy, not
+physical SSD traffic.
 
 Lowering L1 from 60 to 40 while using L2=3,584 was worse: 19.564 GB proxy with
 80/70 prediction, versus 12.944 GB at 60/3,584. The exact per-layout cache
@@ -59,6 +62,10 @@ L1_PROTECT=0 L2_PROTECT=1 ruby \
 L1_PROTECT=0 L2_PROTECT=1 ruby \
   spec/splash-iq3-sustained-42-47tps/tools/lookahead_cache.rb \
   spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz \
+  1 60 2816 1.0 1.0 42
+L1_PROTECT=0 L2_PROTECT=1 ruby \
+  spec/splash-iq3-sustained-42-47tps/tools/lookahead_cache.rb \
+  spec/splash-iq3-expert-prefetch-50tps/evidence/t5a2-paired-128/slot-events.jsonl.gz \
   1 60 3584 0.8 0.7 42
 L1_PROTECT=0 L2_PROTECT=1 ruby \
   spec/splash-iq3-sustained-42-47tps/tools/lookahead_cache.rb \
@@ -74,3 +81,8 @@ Next decision requires the exact checkpoint: measure released bytes and live
 max-context footprint on the rebuilt `4bf5688` binary, then determine whether
 the actual predictor can reduce 2,816-profile demand to ≤14.13 GB or whether a
 verified 1.61 GB physical saving is available for 3,584.
+
+The [official model card](https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF)
+lists IQ3_S as 54.8 GB of transformer weights plus a 28.8 GB n-gram shard
+(83.6 GB total). The internal volume has 29 GiB free, so fetching this exact
+checkpoint here is not viable; use an existing local or mounted copy.
