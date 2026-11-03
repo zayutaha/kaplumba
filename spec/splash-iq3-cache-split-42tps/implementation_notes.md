@@ -1,0 +1,91 @@
+# Implementation notes — 40/4,376 layout-aware cache
+
+Append-only. Parent: `../splash-iq3-sustained-42-47tps/`.
+
+## 2026-11-03 — the split is the missing lever
+
+- Replayed the paired 128-token trace at the **same** 13,188,000,000 B cache
+  budget with different L1/L2 splits. Fixed 2.1 MB/slot proxy, T4 61.5/54.75,
+  request-1 decode:
+
+  | L1/L2 | Demand GB |
+  |---|---:|
+  | 60/3,400 (parent) | 14.729 |
+  | 90/1,960 | 15.084 |
+  | 80/2,440 | 15.030 |
+  | 70/2,920 | 14.673 |
+  | 55/3,640 | 14.874 |
+  | 50/3,880 | 14.536 |
+  | 45/4,120 | 14.097 |
+  | 40/4,360 | **14.068** |
+  | 35/4,600 | 14.272 |
+  | 30/4,840 | 14.475 |
+  | 20/5,320 | 14.202 |
+  | 10/5,800 | 14.280 |
+  | 0/6,280 | 14.200 |
+
+- The exact layout-aware optimizer at L1=40, budget 13,187,235,840:
+  - block-weighted 4,360 slots: arena 13,187,235,840 B, **15.020 GB**, 7,332 misses;
+  - optimized 4,376 slots: arena 13,187,055,616 B, **13.960 GB**, 6,790 misses;
+  - gain 1.059 GB / 7.05% vs block-weighted, in-sample.
+  - allocation `[42, 778, 129, 1,435, 303, 1,225, 464]` vs
+    `[91, 818, 91, 1,272, 272, 1,362, 454]`.
+  - 42 budget at 4.8 GB/s: 14.63 GB / 128 outputs. 13.960 GB leaves 4.6%.
+- Exact command:
+  `ruby tools/iq3_layout_cache_optimizer.rb <trace> --byte-budget 13187235840 --l1-slots 40 --comparison-l2-slots 4360 --request 1 --phase decode`
+
+## Memory arithmetic
+
+From `enabled-a2-status-after.json` / the 128-token status:
+`phys_footprint` 17,287,516,552; current arena 8,669,642,752; prefill release
+assumed 1,988,165,632; cap 18,790,481,920.
+
+```text
+after = 17,287,516,552 - 1,988,165,632 + (13,187,055,616 - 8,669,642,752)
+      = 19,816,763,784  -> 1,026,281,864 over cap
+savings (staging 660,602,880 + lane 207,372,288 + state staging 118,751,232)
+      = 986,726,400     -> 39,555,464 over cap
+PLE cache 280,241,046 -> 16,777,216 saves 263,463,830 -> 223,908,366 under cap
+```
+
+The +200 MB max-context estimate is **not** added: the measured 17.287 GB run
+already allocated 256 KV pages (8,192 tokens).
+
+- Staging: `Places = max(2, min(512, kCycleRows * expertsPerToken))`,
+  `kCycleRows = maximumBatchWidth(4) * targetVerifyRows(8) = 32`,
+  `expertsPerToken = 10` -> 320 places; `880,803,840 / 320 = 2,752,512 B/place`.
+  One lane -> 80 places -> 220,200,960 B.
+- PLE: `per_layer_token_embd.weight` is 28,800,138,240 B; the cache is
+  280,241,046 B; decode read 691,920 B, 5,632 rows, 7,688 cached, no evictions.
+- Lane state: 276,496,384 / 4 = 69,124,096 B.
+
+## T1 decision
+
+`stagingOf()` is the single sizing source for `fixedBytes`, `minimumBytes`,
+`capacityPlanOf`, `growthAllocationBytes`, `grow` and the constructor, so one
+process-wide lane setting keeps plan and allocation consistent. The env is
+read on each sizing call; it must not change while a store lives. The default
+stays 4, so existing behavior is unchanged. The single-user profile sets 1.
+
+## T1 implemented — Splash 8c4143d
+
+- `SPLASH_EXPERT_STAGING_LANES` accepts 1..`ExecutionLimits::maximumBatchWidth`
+  (4), default 4. `stagingOf()` multiplies it by `targetVerifyRows` (8) before
+  the `experts` cap, so one lane stages 80 places instead of 320 on IQ3_S:
+  **880,803,840 -> 220,200,960 B**.
+- `stagingOf()` feeds `fixedBytesOf`, `minimumBytesOf`, `capacityPlanOf`,
+  `growthAllocationBytes`, `grow` and the constructor, so the plan and the
+  allocation cannot diverge.
+- Test: `make -j12 BUILD=/private/tmp/splash-15-root-build
+  test-expert-store-capacity-plan` -> `expert_store_capacity_plan_test: PASS`.
+  Covers the default, the quarter-size one-lane plan, fixed/minimum byte
+  consistency, and zero (0), above-width (5), and malformed (`two`) rejection.
+- First test run failed because the fixture shape `{256, 16, 4, 512}` has only
+  16 experts: both the 4-lane (32 rows x 4) and 1-lane (8 x 4) requests cap at
+  16 places, so the staging cannot differ. Fixed by using a 512-expert shape
+  `{256, 512, 4, 512}` for this test. Not a code failure.
+- The env is read per sizing call, so a store must be created, grown and
+  queried under one value. The engine must run at a batch width <= the value;
+  the single-user profile sets both to 1.
+- Next: T2 (`--ple-memory 16M`, config only), T3 (single-user lane state),
+  then T4/T5 (global per-layout L2 + the checked-in 40/4,376 table).
