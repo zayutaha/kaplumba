@@ -124,24 +124,24 @@ proof of a viable multi-layer draft or exactness.
 
 T3c1 builds a separately tested, pure CPU math oracle. The first T3c2 live
 integration used a host callback to read completed expert buffers; the callback
-pushed the full verify graph over Metal's 512-command-buffer limit, even for one
-selected block. T3c2b moves only the compact norm/count reduction to an opt-in
-GPU kernel. The existing `moe_combine` remains the sole writer of target output.
-The diagnostic kernel writes per-block/per-lane summaries into a fixed,
-accounted decode-arena tensor. `Runtime::decodeAsync` reads and serializes those
-summaries only after the GPU command completes, so it adds no per-block host
-event. The CPU helper remains an oracle for fixture comparisons. T3c3 samples
-explicit decode block indices and performs paired greedy trace-off/on screens
-on two independent prompts; results are sample-only and must not be extrapolated
-model-wide. Verify no added graph host events, bounded memory, numeric agreement
-within a declared tolerance, and exact token-ID parity. The trace-off live graph
-currently fails its backend preflight at 601 required command buffers vs 512; an
-idle-mode screen completes but runs only 4.34 tok/s. T3c2c isolates whether the
-awake host-only graph can safely stream through the queue and narrows any guard
-change to progress-safe graphs. T3c3 then repeats trace-off/on on two prompts in
-normal awake mode. Each step depends on the previous; failures or material
-tracing side effects are reported. R2b maps to T3c1–T3c3 and T3c2b/c. Never run
-two model instances concurrently.
+pushed the verify graph over Metal's 512-command-buffer limit. T3c2b moves only
+the compact norm/count reduction to an opt-in GPU kernel. The existing
+`moe_combine` remains the sole writer of target output. The diagnostic kernel
+writes per-block/per-lane summaries into a fixed, accounted decode-arena tensor;
+`Runtime::decodeAsync` reads and serializes them after the GPU command completes,
+so no per-block host event is added. The CPU helper remains the fixture oracle.
+
+T3c2c resolves the observed 601-vs-512 preflight rejection: host-only graphs may
+stream past the estimate because their host runner guarantees progress, while
+graphs containing external signals or waits retain the queue-depth cap. Focused
+Metal tests cover long awake/deferred chains and blocked mixed graphs. T3c3 is
+complete: paired trace-off/on screens on two prompts have exact 128-token ID
+parity, with five sampled blocks and 470 valid summaries. The evidence is local
+to those prompts and blocks and is not extrapolated model-wide. Missing-route
+contributions vary materially by block; this does not justify an unverified
+cached-only approximation. No throughput claim comes from the forced
+`--verify-rows all` screens. R2b maps to T3c1–T3c3 and T3c2b/c. Never run two
+model instances concurrently.
 
 ## File and interface touchpoints
 

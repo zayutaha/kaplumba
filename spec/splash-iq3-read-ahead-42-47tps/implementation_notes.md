@@ -310,5 +310,27 @@ block-0 diagnostic-on live screens complete. Same prompt, 128 output tokens,
 not truncated; median missing-route norm/full MoE norm 0.223. This is a single
 A-then-B diagnostic pair with all-row verification; speed delta is not a
 throughput claim. Evidence: `evidence/t3c-resident-probe/{off-awake-queue-fix,on-awake-queue-fix}/`.
-T3c3 still needs a second independent prompt and any model-wide claims remain
-out of scope.
+At this note point, the second-prompt capture remained; the next T3c3 entry
+records its completion. Model-wide claims remain out of scope.
+
+### 2026-11-03 — T3c3 sampled local-error probe complete
+
+Ran two different 128-output prompts with resident diagnostics off/on under
+`--verify-rows all`; each off/on pair has exactly identical token IDs. GPU
+summary sampling at blocks `0,12,24,36,47` produced 250 records on prompt 1 and
+220 on held-out prompt 2. Both footers are complete (`dropped=0`, not
+truncated); all 470 ratios are valid, with no zero full norms. Combined
+missing-route norm/full-MoE norm p50/p90/p99 is 10.9%/49.9%/78.7%. Per-block
+medians: block 0 22.3%, 12 12.5%, 24 19.2%, 36 15.1%, 47 0%; block 47 was
+fully resident in all 94 samples. Sampling is limited to five of 48 blocks and
+two prompts; no all-layer estimate is warranted. Large upper-tail local errors
+do not justify an unverified cached-only approximation; a candidate must retain
+exact verification.
+
+Rates in these all-row diagnostic screens: prompt 1 off/block-0-on/five-block-on
+5.18/5.11/5.01 tok/s; held-out prompt 2 5.96/6.04/6.01 tok/s. They are single
+runs and only bound instrumentation overhead, not normal chat speed. Evidence,
+including request/status/swap/response/token files and binary hashes, is in
+`evidence/t3c-resident-probe/`; model and binary identity are in
+`current-build.txt`. `screen.rb` now accepts `PROMPT1` to replay a held-out
+prompt as the first request.

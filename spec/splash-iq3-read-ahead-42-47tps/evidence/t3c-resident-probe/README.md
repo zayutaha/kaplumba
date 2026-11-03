@@ -1,33 +1,52 @@
-# T3c resident-error probe: incomplete baseline
+# T3c resident-error probe: measured, sampled result
 
-The user requested a commit of work in progress after the trace-off half of
-T3c3. The trace-on half and cross-run token-ID parity have **not** run. Do not
-interpret this directory as a validated resident-error result, a speedup, or
-completion of T3c3.
+## Result
 
-Splash `6e33d67` was built in `/private/tmp/splash-read-ahead-42-build`; binary
-and library SHA-256 hashes are in `build-sha256.txt`. `screen.rb` ran one
-process, force-load and live memory guard enabled, pinned IQ3_S model, INT8 KV,
-FP32 recurrent state, one-lane expert staging and `--verify-rows all`. It sent
-two different greedy prompts, each requesting 128 outputs. `off/tokens.jsonl`
-has a complete footer, zero dropped records, contiguous token offsets, and 128
-emitted IDs for each request. No probe was enabled in this run.
+Two different greedy prompts were run with the diagnostic off and on. Each
+off/on pair produced identical 128-token ID sequences. Diagnostic-on runs sampled
+blocks `0,12,24,36,47`; their GPU summary traces contain 470 valid records total,
+with no dropped or truncated records. Results apply only to those five blocks
+and two prompts; they do not estimate all 48 layers or establish a speedup.
 
-System swap used was 1,070.12 MiB before launch, 1,744.50 MiB after startup,
-and 2,052.75 MiB after both requests. The swap increase disqualifies this as a
-throughput or memory acceptance result. The single short screen recorded
-5.11 tok/s for the first request; the screen's second `decode_tokens_per_second`
-is cumulative, not a separate second-request rate. The fixed `all` verify mode
-also differs from the normal adaptive profile. No improvement is demonstrated.
+Across the 470 samples, missing-route norm divided by full MoE norm had p50
+10.9%, p90 49.9%, and p99 78.7%. No full norms were zero and no ratios were
+invalid. Block 47 was fully resident in all 94 samples and had zero missing
+contribution. Blocks 0, 12, 24, and 36 had nonzero missing contributions whose
+medians ranged from 10.3% to 28.2%. This variation argues against assuming a
+cache-only approximation is negligible; any candidate still needs exact target
+verification.
 
-## Trace-on attempts
+The screens forced `--verify-rows all` for diagnostic parity. Off/on rates were
+5.18/5.11 tok/s on prompt 1 and 5.96/6.04 tok/s on prompt 2; the five-block
+summary runs measured 5.01 and 6.01 tok/s. These single-run differences are
+diagnostic overhead checks, not throughput evidence. Use the separate `auto`
+profile screens for performance comparisons.
 
-Full-model tracing failed during decode warmup with Metal's 512-command-buffer
-event limit, first with two trace callbacks per block and again after coalescing
-to one. Attempts with the coalesced, selected-block probe for blocks
-`0,12,24,36,47` and then only block `0` failed with the same event-limit error
-before readiness. Both sampled runs have valid zero-event trace footers and no
-token IDs, so no local contribution or parity result exists. See
-`on-sampled-5/` and `on-sampled-1/`; T3c3 remains incomplete.
-The earlier coalesced full-trace failure is preserved in `on-merged/`; its
-partial route trace is gzip-compressed to keep the evidence manageable.
+## Reproduction and files
+
+Build and model identities are recorded in `current-build.txt`. Each run
+directory contains the request, server log, status before/after, swap readings,
+response, and token trace. Diagnostic-on directories also contain
+`resident.jsonl`. `screen.rb` accepts `PROMPT1` so the held-out prompt can be
+replayed identically with tracing off and on.
+
+Successful paired screens:
+
+- `off-awake-queue-fix/` ↔ `on-awake-queue-fix/`: prompt 1, block 0.
+- `off-heldout-awake/` ↔ `on-heldout-awake/`: prompt 2, block 0.
+- `on-prompt1-five-blocks/` and `on-heldout-five-blocks/`: five-block local
+  contribution summaries; token IDs also match their corresponding off runs.
+
+## Queue-limit finding
+
+Earlier trace-on attempts failed during warmup because the backend preflight
+counted 601 buffers for a host-only chain against a queue depth of 512. Splash
+`c50d7cf` permits long host-only chains, whose host runner guarantees progress,
+while retaining the cap when a graph contains external signals or waits. A
+focused test covers 300 ordered awake steps, deferred chains, and rejection of a
+blocked mixed graph. Restoring the old cap makes the 300-step test fail at 513
+required versus 512 allowed. The original failed attempts remain in
+`on-sampled-1/`, `on-sampled-5/`, and `on-merged/` as historical evidence.
+
+The earlier trace-off-only partial screen and idle-mode diagnostic runs are also
+preserved. Idle mode measured only about 4.4 tok/s and is not the normal path.

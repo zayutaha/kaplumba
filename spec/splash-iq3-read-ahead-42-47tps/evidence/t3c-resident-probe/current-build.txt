@@ -1,0 +1,8 @@
+Splash source commit: c50d7cf (host-only event-chain queue fix)
+Model: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+Resolved model tree: df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3
+Selection: 67b829a2f5d4acfe96c1a0de207fee7f56b1906c5ddd3c9ea6105e585c9808d3
+Runtime: DFlash, overlapped experts, ARC cache, bounded:1 read-ahead,
+         one staging lane, --verify-rows all, INT8 KV, FP32 state
+799f0124e4c87f717dcf12f16240035ba93915c8d9ba3ed91d4a58dfa1cdb244  /private/tmp/splash-read-ahead-42-build/splash
+f687bd07a81958043833bef413755382910b97314465d4ee772068dfd2aeea0a  /private/tmp/splash-read-ahead-42-build/splash.metallib

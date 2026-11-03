@@ -21,7 +21,7 @@ BINARY = ENV.fetch('SPLASH_BINARY', '/private/tmp/splash-read-ahead-42-build/spl
 MODEL_DIR = '/Users/zayaantaha/Library/Application Support/Splash/models/.selections/' \
             '67b829a2f5d4acfe96c1a0de207fee7f56b1906c5ddd3c9ea6105e585c9808d3'
 MODEL_ID = 'ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S'
-PROMPT = 'Write a comprehensive field guide for a systems engineer designing a reliable, ' \
+PROMPT_DEFAULT = 'Write a comprehensive field guide for a systems engineer designing a reliable, ' \
          'high-performance single-user AI inference server. Cover model loading, memory ' \
          'budgeting, file-backed expert weights, speculative decoding, exact token ' \
          'verification, SSD read scheduling, concurrency, observability, failure recovery, ' \
@@ -29,6 +29,7 @@ PROMPT = 'Write a comprehensive field guide for a systems engineer designing a r
          'key design choices, give a concrete example, and list at least three failure modes ' \
          'with mitigations. Write at least 1,500 words, continue through every section, and ' \
          'do not end with a short summary.'
+PROMPT = ENV.fetch('PROMPT1', PROMPT_DEFAULT)
 
 out_dir = File.expand_path(ARGV.fetch(0))
 port = Integer(ARGV.fetch(1, '18790'))

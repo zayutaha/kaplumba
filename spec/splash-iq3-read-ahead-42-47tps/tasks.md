@@ -138,8 +138,8 @@ synthetic fixture tasks.
   summary succeeds in idle mode: 50 valid block-0 samples, zero dropped/truncated
   records, and exact 128-token parity with diagnostic-off. Median missing-route
   contribution is 22.3% of sampled block MoE norm. Idle is too slow for a speed
-  conclusion (4.38 tok/s); normal-awake probe and a second held-out prompt remain
-  for T3c3. Evidence: `evidence/t3c-resident-probe/{off-idle-current,on-idle-current}/`.
+  conclusion (4.38 tok/s). Normal-awake, two-prompt off/on parity and five-block
+  summaries are closed by T3c2c/T3c3. Evidence: `evidence/t3c-resident-probe/{off-idle-current,on-idle-current}/`.
 
 - [x] **T3c2c — Resolve the awake host-step preflight overflow.** Files: Splash
   `runtime/metal/MetalBackend.mm`, `dev/tests/engine/metal_backend_test.mm`, and
@@ -154,22 +154,19 @@ synthetic fixture tasks.
   diagnostic mode; this single A-then-B pair is not a throughput result. Evidence:
   `evidence/t3c-resident-probe/{off-awake-queue-fix,on-awake-queue-fix}/`.
 
-- [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
+- [x] **T3c3 — Measure actual local errors and parity.** Files: this spec's
   `evidence/t3c-resident-probe/`, Splash `runtime/ops/MoeTrace.hpp`,
-  `runtime/ops/MoE.cpp`, and focused tests. A full-model trace exceeded Metal's
-  command-event queue budget even after coalescing the callback; sample explicit
-  decode block indices through `SPLASH_MOE_RESIDENT_ERROR_BLOCKS`. Run direct,
-  one model at a time, two different greedy prompts with diagnostic off/on.
-  Preserve exact token IDs, model/binary identities, status, swaps, bounded
-  trace and on/off IDs; reject truncated traces, invalid row counts and
-  unexplained parity differences. Report only sampled-block results; no
-  model-wide extrapolation. The earlier full/five-block/one-block attempts hit a
-  601-vs-512 awake host-chain preflight limit; T3c2c fixes the host-only case.
-  One block now has 50 valid samples and exact on/off token parity for one prompt.
-  Repeat with a second independent prompt and report p50/p90/p99 ratios,
-  per-layer spread, zero norms and overhead as diagnostic only. Use the result to
-  assess, not claim, whether a cached-only draft deserves an exact-verified
-  implementation.
+  `runtime/ops/MoE.cpp`, and focused tests. On two prompts, diagnostic-off and
+  diagnostic-on runs emitted identical 128-token ID sequences. Five sampled
+  blocks produced 470 valid summaries, zero dropped/truncated records, no zero
+  full norms and no invalid ratios. Missing/full-MoE norm percentiles: p50
+  10.9%, p90 49.9%, p99 78.7%; block 47 was fully resident in all 94 samples,
+  while blocks 0/12/24/36 had nonzero medians from 10.3% to 28.2%. These are
+  sample-only results, not a 48-layer extrapolation. All-row off/on rates are
+  retained only as diagnostic overhead checks; no performance gain is claimed.
+  Build/model identity and complete request/status/swap/trace evidence are
+  preserved in `evidence/t3c-resident-probe/`. Exact parity, bounded trace
+  integrity, summary validity, and sampled local error are demonstrated.
 
 - [ ] **T4 — Measure phase memory and safe reclaim candidates.** Files:
   `evidence/t4-memory/`, relevant Splash memory/status code only if existing
