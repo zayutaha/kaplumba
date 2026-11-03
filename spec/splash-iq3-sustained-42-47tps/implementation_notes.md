@@ -3,6 +3,34 @@
 Parent spec: [`../splash-iq3-expert-prefetch-50tps/`](../splash-iq3-expert-prefetch-50tps/).
 This file is append-only. It is written as work proceeds, not at the end.
 
+## 2026-11-03 — post-prefill decode-budget transition
+
+- Current user goal is 42–47 tok/s; this supersedes the later 50 tok/s note
+  below. The current valid native screen remains 11.2817 tok/s.
+- Splash checkout `/private/tmp/splash-s2-integrated` was clean at `a8db468`.
+  `RuntimeResources::modelContext()` passed only `MemoryGovernor::allocationAdmission`
+  into the runtime. The runtime tried growth after prefill release, but the
+  governor's decode-phase transition existed only in startup bootstrap; growth
+  could therefore be refused against the startup cap.
+- Added `expertDecodePhaseTransition(releasedBytes)` to the runtime context.
+  The prompt completion path passes the byte count only when
+  `releaseSharedPrefillArena` confirms release. RuntimeResources caps the new
+  limit at decode cap, configured cap, and startup budget plus measured bytes.
+  Missing release or a refused transition retains the current arena. No larger
+  cache profile is approved; T2.2's physical footprint/swap gate remains.
+- Focused build and checks passed with
+  `BUILD=/private/tmp/splash-15-root-build`: `runtime-resources --expert-growth`,
+  `runtime-resources --expert-growth-refusal`, `memory-governor`, and
+  `runtime-bootstrap`. Fail-first replaced the transition callback with an
+  unconditional refusal; growth test failed with `the expert store did not grow
+  after the completed prefill`. Restored source and all four checks passed.
+  Full `runtime-resources` run still fails before the focused fixtures because
+  startup reports insufficient free memory (host telemetry says 0 MiB
+  reclaimable); not evidence against the focused transition behavior.
+- This change fixes a growth admission blocker; it provides no throughput
+  result. Do not run a larger-profile live benchmark until the capacity and
+  max-context memory gates are reconciled.
+
 ## 2026-11-02 — spec drafted; 50 target superseded
 
 - New spec `spec/splash-iq3-sustained-42-47tps/` supersedes the parent R8 50.0
@@ -1475,3 +1503,35 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   throughput or token-ID proof.
 - Combined root build at Splash `a8db468`:
   `make -j12 BUILD=/private/tmp/splash-15-root-build /private/tmp/splash-15-root-build/splash /private/tmp/splash-15-root-build/engine-tests/execution-plans /private/tmp/splash-15-root-build/engine-tests/moe-trace /private/tmp/splash-15-root-build/engine-tests/moe-hybrid /private/tmp/splash-15-root-build/engine-tests/ssd-readers /private/tmp/splash-15-root-build/engine-tests/verify-budget` passed. All five focused tests passed. Binary SHA-256 `7b0cfe50c0c33b2a61ea42b2e8acb2d41ea2468597b3654a366f89fadd84947c`; metallib SHA-256 `394aab6e0ed99a9362b2a7e7a48d02a272dd570c48c0dea934b3248820e834d1`. No model run on this binary yet.
+
+## 2026-11-03 — 50 tok/s target reinstated; GPU-bound screens
+
+- User changed the active target back to **50 tok/s**. The prior 15 tok/s
+  screens and 42/47 projections are milestones only; neither completes this
+  goal. Repo search found no valid live 50 tok/s run; historical 117–122 claims
+  remain retracted.
+- Revalidated current machine before further run: no model process; swap 4,563.5
+  MiB; `memory_pressure -Q` reported 80% system-wide free. Schema-7 server is
+  available from `/private/tmp/splash-s2-integrated` using
+  `/private/tmp/splash-t3b1-worktree/.venv/bin/python` (working directory must
+  be the integrated checkout).
+- Hybrid MoE + default verify cadence: 128 outputs, native `/status` 11.729929
+  s / **10.9123 tok/s**, 94 drafted / 68 accepted. Hybrid + exploration cadence
+  0 + 32 SSD readers: 11.345800 s / **11.2817 tok/s**, 90/70. The latter's
+  decode GPU timing was 11.741 s and model-timing wall 11.766 s; GPU compute is
+  the dominant measured interval. No token trace; diagnostic only.
+- Holding hybrid + exploration 0, SSD readers 16 measured 11.622033 s /
+  11.0136 tok/s (86/68); readers 48 measured 11.525996 s / 11.1053 tok/s
+  (90/70). Keep 32; do not continue this sweep. Raw/status/swap files are beside
+  `report.md` in `evidence/15tps-screen-20261102/`.
+- An earlier attempt with the schema-6 server wrapper against a schema-7 binary
+  was stopped before a request; it is not a rate result. Use the integrated
+  schema-7 wrapper as above.
+- Three workstreams now run in separate Splash worktrees: B1 MoE dispatch
+  fusion (`/private/tmp/splash-moe-b1-fusion`) and physical target-row pruning
+  (`/private/tmp/splash-target-row-prune`), plus historical 50-tok/s branch
+  audit. No agent may load the model. Each branch uses isolated build output;
+  root owns integration and live GPU tests.
+- The 11.28 tok/s row is far below 50, has no exact-token parity proof, and
+  shows warning memory pressure. Continue toward the active 50 target; do not
+  relabel 42/47 or short screens as completion.

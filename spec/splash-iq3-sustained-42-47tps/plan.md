@@ -584,7 +584,7 @@ acceptance at the assumed 4.8 GB/s. The T4 synthetic row misses; synthetic
 | R1 identity | T0.1, T0.2b, T0.5c, T3.1 |
 | R2 sustained measurement | T0.5b2, T1.9a–T1.9c, T1.9, T1.10, T1.11, T2.5 |
 | R3 exactness | T1.1a–T1.3b, T1.8–T1.11, T2.4, T3.2 |
-| R4 memory/swap | T0.3a–T0.3g, T1.4a–T1.4d, T1.5, T1.7a–T1.7b, T2.2 |
+| R4 memory/swap | T0.3a–T0.3g, T1.4a–T1.4g, T1.5, T1.7a–T1.7b, T2.2 |
 | R5 cache/no-copy | T0.3g, T1.1a–T1.3b |
 | R6 overlap/causality | T1.6a–T1.6c2, T1.7b, T1.9–T1.11 |
 | R7 read rate/group | T0.2a–T0.2b, T0.3e, T0.6a–T0.6c, T0.7a–T0.7d2, T2.1, T2.3 |

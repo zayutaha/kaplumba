@@ -1,5 +1,13 @@
 # Tasks: sustained 42 tok/s floor, 47 tok/s target
 
+## Active objective amendment (2026-11-03)
+
+The user set **42–47 tok/s** as the active completion target. This supersedes
+the prior 50 tok/s amendment; neither the existing 11.2817 tok/s screen nor
+theoretical 42/47 projections close the goal. Continue the staged acceptance
+below, including memory, correctness, and sustained-load gates. The internal
+SSD assumption is 4.8 GB/s for planning only; it is not a measured rate.
+
 Parent: [`../splash-iq3-expert-prefetch-50tps/tasks.md`](../splash-iq3-expert-prefetch-50tps/tasks.md).
 
 Rules: one task at a time; write and run every test the agent can think of,
@@ -302,6 +310,26 @@ each task. A task is not done because the happy path passes.
   ≤11.78/10.68 GB. Test held-out
   contexts, one-used-of-two 2.0× case, layout boundary and full-byte accounting.
   The short paired-trace screen does not count toward this gate.
+
+### T1.4g — Transition governor after measured prefill release — done
+
+- [x] Files: Splash `runtime/model/ModelFactory.hpp`, `Runtime.cpp`,
+  `runtime/engine/RuntimeResources.mm`, and `dev/tests/engine/runtime_resources_test.mm`.
+  Pass the actual released shared-prefill byte count from the completed prompt
+  callback; only then transition the governor to
+  `min(decode cap, configured cap, startup budget + measured released bytes)`
+  before attempting arena growth. If release telemetry is absent or transition
+  is refused, retain the old cache and continue decoding. Verify the exact
+  governor limit in the successful growth fixture and retain the refusal
+  fixture. Fail-first by disabling the transition must make the growth test
+  fail diagnostically. Run focused growth/refusal tests, memory-governor, and
+  runtime-bootstrap. This enables post-prefill growth but does not approve the
+  larger profile; T2.2 remains the physical memory gate. Splash commit
+  `4bf5688`. Focused growth and refusal fixtures, memory-governor, and
+  runtime-bootstrap passed. Fail-first disabling the transition failed with
+  `the expert store did not grow after the completed prefill`. The full
+  runtime-resources suite was also attempted and stops earlier at its startup
+  memory admission fixture (`0 MiB reclaimable`); it did not reach these tests.
 
 ## Stage A — intended 42 tok/s floor (runtime cache remains memory-gated)
 
@@ -973,6 +1001,7 @@ memory-gated.
 | T1.0i | done | 824f466 | cadence knob; fail-first and full build pass; live screen pending |
 | T1.0j | done | f5f7c54 | production SSD worker count 1–64; fail-first/build pass; live screen pending |
 | T1.4f | done | 9d79d24 | governor phase transition after verified prefill release; CPU fail-first pass |
+| T1.4g | done | 4bf5688 | runtime governor transition uses measured released bytes; physical gate remains T2.2 |
 | T1.8 | pending | — | 60/3,500 screen |
 | T1.9a | done | d2f1444d | native status rolling windows; 8/60 |
 | T1.9b | done | 17ab294f | native status collector; exact 128-token observations; 16/57 |
