@@ -1570,3 +1570,29 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - The 11.28 tok/s row is far below 50, has no exact-token parity proof, and
   shows warning memory pressure. Continue toward the active 50 target; do not
   relabel 42/47 or short screens as completion.
+
+## 2026-11-03 — local checkpoint retry and independent capacity arithmetic
+
+- Found the exact IQ3_S shards locally in `~/Downloads`; prepared a linked
+  model directory with `install.local.prepare_local_model` and the existing
+  DFlash2 draft. Preparation completed without downloading or copying weights.
+- Live Splash binary `/private/tmp/splash-15-root-build/splash` SHA-256:
+  `748fa7740550c4c9d175d88c8560c6916440635c4d64103637ae33a9046ce5df`.
+  Auto-memory attempts did not pass startup admission: observed 1,994 MiB and
+  later 1,076 MiB reclaimable against the 2,048 MiB protected reserve. With
+  `--max-memory 16G`, startup chose 2,774 expert slots / 5,670 MiB; it was
+  stopped during unhealthy Metal command 1174 before serving a request. This
+  is not a throughput result. Both attempts were stopped; no model process
+  remains.
+- Independent read-only arithmetic (agent; no shared-file edits): at the
+  assumed 4.8 GB/s, 128 outputs allow 14.629 GB traffic at 42 tok/s, or
+  12.808 GB at 47 tok/s with 2% overhead. Synthetic L1=60/L2=2,816 uses
+  18.228 GB under 80/70 and 17.638 GB with a perfect one-step oracle. L1=60/
+  L2=3,584 uses 12.944 GB but its exact arena is 1,612,578,816 B larger and
+  projected max-context footprint is 1,612,436,360 B over the cap. These
+  short-trace source-demand proxies do not certify physical I/O or speed.
+- No verified unused reservation was found. The best plausible memory-neutral
+  path is a longer replay (>=1,024 outputs) over actual predictor output and
+  a better layout at L2=2,816, followed by interleaved live A/B only if the
+  memory gate passes. No speed jump occurred; `/tmp/tokenspeed.txt` was not
+  updated.

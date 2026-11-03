@@ -1010,7 +1010,7 @@ memory-gated.
 | T1.10 | pending | — | 4k/7,168 |
 | T1.11 | pending | — | 42 acceptance |
 | T2.1 | pending | — | real predictor |
-| T2.2 | blocked | — | max-context request served at base cache; growth denied; +421.50 MiB request swap; no safe growth target until phase telemetry and measured footprint inputs exist, and current physical headroom is insufficient |
+| T2.2 | blocked | — | prior max-context request used base cache; growth denied; +421.50 MiB request swap. Nov 3 fresh local checkpoint starts reached 1,994 then 1,076 MiB reclaimable vs 2,048 MiB reserve; `--max-memory 16G` selected 2,774 slots/5,670 MiB but was interrupted at unhealthy Metal command 1174 before any request. No live throughput/footprint result; see current handover. |
 | T2.3 | blocked | — | grouped sidecar ~55 GB; last internal free-space reading 40.45 GB |
 | T2.4 | pending | — | 3,584 screen |
 | T2.5 | pending | — | 47 acceptance |
