@@ -1,0 +1,19 @@
+17:12:00 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+17:12:01 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+17:12:27 Ready · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S · context 8K · language only · http://127.0.0.1:18801
+17:12:27 Started · input 127 · cached 0 · effort none · thinking off
+17:13:32 Done · input 127 · cached 0 · output 256 · TTFT 13.1s · 4.9 tok/s · 2.5 tok/cycle
+17:13:32 Stopping · releasing engine resources
+re loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+17:12:05 Weights loaded in 3.86 s.
+17:12:05 Shared SSD read pool: 32 readers.
+17:12:05 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+17:12:05 Routed experts stream from their files: 4385 slots for 24576 experts (17%) in 8989 MiB.
+17:12:05 Decode cycles verify every row of the draft's block (--verify-rows all).
+17:12:05 SSD cache: up to 4.4 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 17.6 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+17:12:05 Kernel policy for GPU family 9 with 20 cores.
+17:12:05 Long requests keep their KV in memory, the floors of KV on the SSD cache do not fit beside the model: 24569 tokens of context.
+17:12:26 Memory: growth paused; waiting=0; suspended=0
+17:12:27 Memory: growth available; resource wait cleared
+17:12:27 Memory: growth paused; waiting=0; suspended=0
+17:12:41 Memory: growth available; resource wait cleared

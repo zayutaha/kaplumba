@@ -118,6 +118,9 @@ synthetic fixture tasks.
   held-out routing, incorrect-key and oracle-causality sabotage. Record
   demand/physical uncertainty and select the strongest credible policy or
   document a negative result; update the plan before any changed scope.
+  Partial diagnostic: `evidence/t5-feasibility-20261103/` contains one
+  fixed-access clairvoyant replay and 256-output verifier screens; the required
+  held-out equal-byte policy decision and the remaining gates are not complete.
 
 ## C. Deliver the evidence-selected read path
 
