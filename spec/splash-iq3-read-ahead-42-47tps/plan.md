@@ -109,7 +109,7 @@ for live evidence or an instruction to run a new standalone SSD benchmark.
 
 | File/module | Current behavior and planned change |
 |---|---|
-| Splash `runtime/metal/MetalBackend.hpp`, `MetalBackend.mm`, `CommandGraph.hpp` | Decode host steps can keep GPU awake or be deferred; add bounded correlated timing or an isolated control without changing normal ordering. |
+| Splash `runtime/metal/MetalBackend.hpp`, `MetalBackend.mm`, `runtime/model/Model.hpp`, `Runtime.cpp`, `DecodeTrace.hpp`, `runtime/engine/Status.cpp` | Decode host steps can keep GPU awake or be deferred. Preserve command-span validity, measure actual `host_step_wait` command-buffer duration separately, carry exposed host-gap timing into per-cycle decode traces and model-lifetime `/status`, and mark missing/nonmonotonic GPU timestamps invalid. No scheduling or shader changes. |
 | Splash `runtime/model/ExpertStore.cpp`, `.hpp`, `ExpertStoreStats.hpp`, `ExpertServiceTiming.hpp`, `ExpertReadAhead.hpp` | Existing shared per-layout recycler, staging, bounded ahead and source counters; add only measured residency/ownership/readiness improvements and valid telemetry. |
 | Splash `runtime/model/SsdReaders.hpp`, `.cpp` | Shared priority/deadline queue and byte admission; preserve demand priority and all callers while adding bounded cancellation/readiness only if needed. |
 | Splash `runtime/engine/Status.cpp`, `BatchTrace.hpp`, `runtime/model/DecodeTrace.hpp`, `runtime/ops/MoeTrace.hpp` | Publish validity-qualified counters/timeline identity and bounded trace records; preserve status compatibility and account for tracing overhead. |

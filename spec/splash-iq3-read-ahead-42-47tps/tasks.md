@@ -43,16 +43,18 @@ synthetic fixture tasks.
   Splash commit `ed5d3c2`.
 
 - [ ] **T2 — Reconcile timing and measure instrumentation cost.** Files:
-  Splash `runtime/engine/Status.cpp` and/or a bounded trace sink, focused
-  status/trace tests, `evidence/t2-timing/`. Publish validity-qualified
-  useful-work/wait/overlap inputs and per-request deltas; document what cannot
-  be attributed and an OS physical-I/O method or explicit unavailability.
-  Verification: fixtures with known non-overlapping and overlapping events,
-  zero/missing/dropped telemetry, clock mismatch and cumulative counters;
-  fail-first invalid ordering/missing data. Then run interleaved trace-on/off
-  128-output native screens on one model process to record timing distortion,
-  host/read batch timelines, source and physical-I/O validity, output, OS
-  footprint and swap. Trace-on numbers are diagnostic; no 42 claim.
+  Splash `runtime/metal/MetalBackend.hpp/.mm`, `runtime/model/Model.hpp`,
+  `Runtime.cpp`, `DecodeTrace.hpp`, `runtime/engine/Status.cpp`, focused
+  Metal/status/trace tests, `evidence/t2-timing/`. Add validity-qualified
+  command span, exposed host gap and measured host-step spin-buffer GPU time
+  to per-cycle decode trace and model-lifetime status. Document that these
+  are timeline inputs, not shader utilization, and identify an OS physical-I/O
+  method or explicitly report unavailability. Verification: fixtures with
+  valid overlap, missing/zero/nonmonotonic GPU timestamps and cumulative
+  counters; fail-first invalid-order and missing-data cases. Interleaved
+  trace-on/off native screens are deferred until system swap returns to its
+  pre-screen level; then record timing distortion, read timings, output,
+  OS footprint and swap. Trace-on numbers are diagnostic; no 42 claim.
 
 ## B. Find the achievable memory and read bounds
 
