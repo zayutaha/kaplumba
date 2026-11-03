@@ -54,12 +54,14 @@ work proceeds; commit after each task.
   No 42 claim until it is fixed and measured.
   **Update (live attempt):** the formula is fixed (decode cap as the growth
   target, force-load now bypasses the OS pressure verdict), but a live load
-  exposed two deeper blockers: (a) the env table is **per-layout totals** with
-  a floor of 128 slots, so the L2-only `[42, …]` is rejected — the valid
-  same-arena table is `[131,1178,131,1832,392,1962,654]`; (b) there is **no
-  GlobalSlotPool/L2 demotion in `ExpertStore.cpp`**, so the 40-L1 / 4,376-L2
-  demand cannot be expressed or measured. T4's 7% gain remains offline-only.
-  Reopen T4 as a cache-tier implementation task, not a sizing task.
+  exposed two deeper blockers: (a) there is **no GlobalSlotPool/L2 demotion in
+  `ExpertStore.cpp`**, so the 40-L1 / 4,376-L2 demand cannot be measured;
+  (b) the table is per-layout **totals** in **geometry (block) order**, and the
+  two single-block layouts `[7,7,43]` and `[1,1,2]` have a minimum of **512**
+  (all experts), which invalidates the 40-L1 assumption for them and makes the
+  13.960 GB demand understated by ~1.6–1.9 GB. Reopen T4 as a cache-tier
+  implementation task, and re-run the optimizer with those pools pinned at 512
+  before any acceptance run.
 
 - [ ] **T5 — Feed the demand-weighted per-layout table.** Files: Splash
   capacity planner/`RuntimeResources.mm`, `tools/iq3_layout_cache_optimizer.rb`,

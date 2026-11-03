@@ -194,3 +194,36 @@ SPLASH_EXPERT_SLOTS_BY_LAYOUT=131,1178,131,1832,392,1962,654 \
 
 The 60/3,400 table above loads (its arena is the same 13.187 GB); it is the
 15.020 GB demand profile, i.e. ~34 tok/s at 4.8 GB/s, not 42.
+
+## The single-block layouts break the 40/4,376 assumption (decisive)
+
+Splash `4136bcc` makes the error name the offending pool. Live output:
+
+```
+layout 5, slots 131, blocks 1, all 512, minimum 512
+```
+
+The table is indexed in **geometry order**, which is block order:
+`[9,9,2]×14, [12,12,43]×5, [12,12,2]×15, [9,9,43]×3, [7,7,2]×9,
+[7,7,43]×1, [1,1,2]×1` — not the layout-report order. More importantly,
+`capacityPlanOf` sets `minSlots = minimumStreamedSlots(...)` and for a single
+block that is `min(all=512, kCycleRows × expertsPerToken)` = **512**: a
+one-block layout must hold **every** expert of its block. Neither
+`[7,7,43]` nor `[1,1,2]` can be given 40 or 131 slots.
+
+Consequences:
+
+- The optimizer's 40-L1 assumption is invalid for those two layouts. Its
+  13.960 GB demand is understated by roughly 1.6–1.9 GB (two pools that must
+  be full instead of 40 slots), so the 42 budget of 14.63 GB does **not**
+  close at that split.
+- Any valid table is at least `[128,128,128,128,128,512,512]` = 1,664 slots on
+  top of the fixed bytes; the two full layouts alone are 411.7 MB.
+- This is independent of the missing L2 tier (item 4 above). Both must be
+  fixed before a 40/4,376-style split is even expressible.
+
+So the 42–47 target is **not reachable by configuration**. It needs (a) an
+L2 demotion tier in `ExpertStore`, and (b) a re-run of the optimizer with the
+single-block layouts pinned at 512, and (c) a memory plan that admits the
+result. No 42 claim exists; the last measured native decode remains ~11 tok/s
+at the 8.67 GB arena.
