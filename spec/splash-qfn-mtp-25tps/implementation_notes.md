@@ -100,3 +100,23 @@ T3.1c committed as `056ce30`. Runtime construction validates that loaded MTP
 weights have the corresponding page manager. Build and plan tests pass. MTP
 extent allocation remains demand-driven through the shared governor; this
 resource path has not been exercised with a full target+MTP load yet.
+
+T3.1d in progress: Runtime activation now allocates prompt-capacity MTP pages;
+suspend/end releases them, and memory reclaim releases empty MTP extents. Engine
+prefix lookups and shared-prefill reuse are disabled for MTP mode. Runtime also
+refuses target-only state restore/snapshot/disk persistence while MTP state is
+present. MTP KV allocation is included in the actual KV memory report. Added an
+engine test with two identical requests: with prefix reuse disabled both start
+at token 0 and compute the full prompt. Negative control omitted the config
+flag on initial request state and the test failed with “disabled prefix reuse
+restored target-only cached history”; restored behavior passes. `make -j8 all`,
+the engine suite, shader-validated Qwen state storage suite, and model execution
+plan test pass. The runtime-resources suite remains blocked by its known startup
+host-memory fixture before reaching MTP setup. Commit pending.
+
+T3.1d committed as `e004628`. Engine test suite passes after restore. Runtime
+resource and bootstrap test binaries compile; `runtime-resources` execution
+was attempted earlier and hit the same host startup-memory guard before its
+fixtures reached this code. Runtime prefix restore/snapshot is disabled for MTP
+mode until MTP KV can be persisted. MTP proposal prefill/decode is still not
+wired, so the current model runtime has not yet produced MTP proposals.
