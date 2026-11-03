@@ -20,7 +20,7 @@ MTP state must follow request activation, cache restore, snapshot, disk persiste
 
 1. Establish persistent GGUF planner/loader tests and exact standalone-MTP memory accounting (T1).
 2. Validate every MTP graph stage against independent CPU math and target residual streams; add an iterative proposal graph with reusable kernels (T2).
-3. Add MTP state in two independently verifiable parts: T3.1a places the pending QSA keys and wide hidden in each existing state cell so its snapshot/restore lifecycle preserves them; T3.1b provides independent per-lane MTP KV pages. Then connect both through prefill, acceptance, rejection, restore and rollback (T3).
+3. Add MTP state in independently verifiable parts: T3.1a places pending QSA keys and wide hidden in each existing state cell; T3.1b implements request-owned MTP KV page lifecycle on `KvPool`; T3.1c wires that storage into runtime request lifecycle and allocation. Then connect both through prefill, acceptance, rejection, restore and rollback (T3).
 4. Make model loading and arenas select DFlash or MTP mutually exclusively and verify all refusal paths (T4).
 5. Assemble the exact downloaded IQ3_S target and MTP, prove greedy/sampling identity and memory ceiling, then run interleaved repeated benchmarks and optimize to the throughput threshold (T5).
 
