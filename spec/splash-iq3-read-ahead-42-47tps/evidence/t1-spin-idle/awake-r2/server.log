@@ -1,0 +1,14 @@
+14:46:01 Loading · ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S
+14:46:02 Chat template · patched to render later system messages in place (the original template rejects them), generation prompt 5-7 tokens
+14:46:21 Stopping · releasing engine resources
+loading a checkpoint that shares a subset of the architecture (e.g., loading a `sam2_video` checkpoint into `Sam2Model`), but is otherwise not supported and can yield errors. Please verify that the checkpoint is compatible with the model you are instantiating.
+[transformers] The tokenizer you are loading from '/Users/zayaantaha/Library/Application Support/Splash/models/.resolved/df8b34305bdfc565c86e56b347e27073f883a472b5601e6936ef4c6aa7184cf3/tokenizer' with an incorrect regex pattern: https://huggingface.co/mistralai/Mistral-Small-3.1-24B-Instruct-2503/discussions/84#69121093e8b480e709447d5e. This will lead to incorrect tokenization. You should set the `fix_mistral_regex=True` flag when loading this tokenizer to fix this issue.
+14:46:06 Weights loaded in 3.91 s.
+14:46:06 Shared SSD read pool: 32 readers.
+14:46:06 Table per_layer_token_embd.weight streams from its file: 27465 MiB stay on the SSD; row cache of 63608 rows in 23 MiB.
+14:46:06 Routed experts stream from their files: 4385 slots for 24576 experts (17%) in 8989 MiB.
+14:46:06 Decode cycles verify the rows the verify budget chooses (--verify-rows auto, as /private/tmp/kaplumba-splash-ggufs/iq3/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf is a MoE target): greedy and seeded outputs can differ from run to run.
+14:46:06 SSD cache: up to 4.8 GiB of temporary files in /var/folders/tp/wz3877_s1z756p1kcsz3_d4h0000gn/T/ (a quarter of the 19.3 GiB its volume has beyond the 10.0 GiB it keeps free); KV pages of 416 KiB and states of 113 MiB, a state's write staging through 113 MiB of the memory plan; --max-cache-disk 0 turns it off.
+14:46:06 Kernel policy for GPU family 9 with 20 cores.
+14:46:06 Long requests keep their KV in memory, the floors of KV on the SSD cache do not fit beside the model: 24569 tokens of context.
+14:46:22 Bootstrap attempt failed: runtime bootstrap failed [maximum_prefill]: maximum_prefill threw: startup cancelled physical memory: 25769803776 bytes (24576.00 MiB) recommended working set: 19069665280 bytes (18186.25 MiB) configured memory limit: automatic working-set margin (max of 1 GiB or 2%): 1073741824 bytes (1024.00 MiB) hard budget: 17995923456 bytes (17162.25 MiB) target weights: 13606863632 bytes (12976.52 MiB) draft weights: 523436032 bytes (499.19 MiB) vision weights: 0 bytes (0.00 MiB) maximum DFlash batch width: 4 lane state: 276496384 bytes (263.69 MiB) shared prefill: 1988165632 bytes (1896.06 MiB) shared decode: 292592648 bytes (279.04 MiB) pipeline reserve: 268435456 bytes (256.00 MiB) allocator/runtime reserve: 536870912 bytes (512.00 MiB) str...

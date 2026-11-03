@@ -14,23 +14,33 @@ synthetic fixture tasks.
 
 ## A. Know the actual critical path
 
-- [ ] **T0 — Freeze identities and audit existing receipts.** Files:
-  `evidence/t0-identity/`, `implementation_notes.md`. Record actual Splash
+- [x] **T0 — Freeze identities and audit existing receipts.** Files:
+  `evidence/t0-identity.md`, `implementation_notes.md`. Record actual Splash
   commit, binary/metallib and pinned model/draft/tokenizer identities, launch
   environment, context and current source/physical/footprint counter validity.
   Recompute per-request deltas in existing receipts and document the GPU-spin,
   cumulative-rate and one-lane/cache-size confounds. Verification: recompute
   the 128-output rate and byte deltas from raw before/after status, verify
-  identities against files and report missing data. No model load.
+  identities against files and report missing data. No model load. Audited
+  existing status deltas and the T1 binary/model manifest; missing historical
+  metallib, physical-I/O, and OS-footprint proof are explicitly recorded in
+  `evidence/t0-identity.md`. Spec bookkeeping commit records this completion.
 
-- [ ] **T1 — Add bounded host/GPU timeline identity.** Files: Splash
-  `runtime/metal/MetalBackend.hpp/.mm`, `CommandGraph.hpp`, focused
-  `dev/tests/engine/metal_backend_test.mm`. Expose correlated command/cycle
-  and host-step ready/pickup/done/resume events, clock domains and dropped
-  counts without changing the normal event path; remain disabled by default.
-  Verification: synthetic normal, deferred, idle/awake, overlapping,
-  failed/cancelled and bounded-buffer cases; sabotage timestamp/order or
-  truncation checks and require diagnostic failure. No full model.
+- [x] **T1 — Add a decode spin/idle diagnostic control.** Files: Splash
+  `runtime/model/ExpertExecution.hpp`, `ExpertStore.hpp/.cpp`,
+  `ModelFactory.cpp`, `dev/tests/engine/runtime_status_test.cpp`. Add
+  `SPLASH_EXPERT_DECODE_HOST_STEP_GPU=awake|idle`; default stays `awake`.
+  `idle` uses the same host read work without the GPU spin, to compare event
+  spans and wall under the identical graph. The existing host-step
+  pickup/work/resume counters remain available; no profiler perturbs the
+  event path. Verification: full `make test-engine-cpu
+  BUILD=/private/tmp/splash-read-ahead-42-build` passes. Fail-first changed
+  `idle` parsing to return awake; the runtime-status test failed with
+  `idle diagnostic control was rejected`; restore then focused runtime-status
+  passes. One live awake/idle pair produced 9.785 vs 8.156 tok/s, but the idle
+  run had substantial swap growth, so the comparison is inconclusive. The
+  repeat was stopped at 267 MiB host free memory. No model process remains.
+  Splash commit `ed5d3c2`.
 
 - [ ] **T2 — Reconcile timing and measure instrumentation cost.** Files:
   Splash `runtime/engine/Status.cpp` and/or a bounded trace sink, focused

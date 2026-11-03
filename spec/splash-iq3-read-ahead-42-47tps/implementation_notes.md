@@ -1,12 +1,11 @@
 # Implementation notes
 
-## 2026-11-03 — Spec created; no implementation under this spec
+## 2026-11-03 — Implementation in progress
 
 - User confirmed proceeding with the existing 42 gate: median of three
   ≥42.0 tok/s and each ≥41.5; 47.0 is the conditional target. Preserve the
   parent's full context/mode, exactness, OS footprint, live guard, swap and
-  internal-SSD requirements. User requested the spec, and the current request
-  is documentation only; do not treat it as a new instruction to write code.
+  internal-SSD requirements. User has now authorized implementation.
 - This spec supersedes fixed cache splits and the 42-only/refuted conclusions
   of the later cache-split design; it does not establish that 42 or 47 is
   achievable. Existing candidate T1.1b integration remains uncommitted in
@@ -50,11 +49,32 @@
   payload estimates and do not establish physical traffic or long-run bounds.
   The 11.96 GB equal-byte layout study and its held-out regression are recorded
   in `../splash-iq3-expert-prefetch-50tps/evidence/t6r-cache-layout-screen-20261103.md`.
-- No model, benchmark or tests were run while writing this spec. T0 must
-  capture durable, validated identities and receipts before implementation.
+- T0 identity and receipt audit is in `evidence/t0-identity.md`. T1 run IDs
+  and request deltas are in `evidence/t1-spin-idle/README.md`. T0 is complete
+  as an audit; historical metallib identity, physical I/O and OS footprint
+  remain unavailable and block only those claims under R1.
 - An independent read-only draft review corrected the blanket rejection of
   traffic increases, the up-front full-trace requirement, the circular growth
   gate, missing 2,048-token prefill measurement, ambiguous burn repeats,
   concurrent helper-footprint/swap sampling, and the invalid-timing gate.
   Candidate work may follow a bounded initial held-out capture; full
   context/mode evidence remains mandatory before acceptance.
+- **T1 complete — Splash `ed5d3c2`.** Added
+  `SPLASH_EXPERT_DECODE_HOST_STEP_GPU=awake|idle`, default `awake`, wired from
+  ModelFactory through ExpertStore to decode host steps. `idle` is an opt-in
+  diagnostic to remove the GPU spin while retaining the same host read work;
+  compare request wall, GPU span, existing host-step pickup/work/resume and
+  service timings. Full `make test-engine-cpu
+  BUILD=/private/tmp/splash-read-ahead-42-build` passed. Fail-first made the
+  `idle` parse return awake; focused `runtime-status` failed with
+  `idle diagnostic control was rejected`, then passed after restore. No model
+  was loaded during tests. The subsequent live awake/idle diagnostic is
+  inconclusive; see the next entry and its receipts.
+- **T1 live diagnostic update.** Same-binary 128-output awake/idle screens
+  measured 9.785 / 8.156 tok/s, 28.211 / 28.207 GB demand source bytes, and
+  9.694 / 9.580 s summed host work. Idle's 0.776 GiB swap increase confounds
+  the difference; physical-I/O and OS footprint are invalid/unavailable, and
+  command GPU spans still lack useful-work attribution. A repeat was terminated
+  at 267 MiB host free memory. No model process remains; do not claim an A/B
+  win or loss. See the per-run receipts before attempting another controlled
+  repeat.
