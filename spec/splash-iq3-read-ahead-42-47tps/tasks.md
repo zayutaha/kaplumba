@@ -181,21 +181,27 @@ synthetic fixture tasks.
   arena for scored runs without a passing measured gate; disabled growth and
   controlled guard-on memory-only measurement may be implemented to obtain it.
 
-- [ ] **T5 — Equal-byte replay and decision.** Files: new or extended bounded
-  replay in this spec's `tools/`, focused fixture tests and
-  `evidence/t5-cache-bounds/`. Replay the current policy and candidate
-  residency allocations on T3 held-out traces at equal *actual aligned arena
-  bytes*, source-byte geometry and per-layout minimums; account for warmup,
-  block/expert/layout identity and already-resident slots. Add a labeled
-  clairvoyant optimum only if optimality is proved; otherwise call it a
-  heuristic oracle. Verification: brute-force tiny fixtures, 512-slot and
-  alignment boundaries, equivalent-byte comparator, warm/cold seeding,
-  held-out routing, incorrect-key and oracle-causality sabotage. Record
-  demand/physical uncertainty and select the strongest credible policy or
-  document a negative result; update the plan before any changed scope.
-  Partial diagnostic: `evidence/t5-feasibility-20261103/` contains one
-  fixed-access clairvoyant replay and 256-output verifier screens; the required
-  held-out equal-byte policy decision and the remaining gates are not complete.
+- [x] **T5a — Build a bounded equal-byte layout replay.** Files: new replay in
+  this spec's `tools/`, focused fixture tests. Validate pool identities against
+  whole per-layout `pool_init` arenas, derive exact quantized source bytes and
+  aligned arena bytes, enforce 512-slot floors, and choose a training-only
+  heuristic allocation under the current arena budget. Report it as a
+  heuristic, not an optimum. Verification: reuse-distance fixtures, block and
+  layout key separation, 512-slot and alignment boundaries, equal-byte budget,
+  warm/cold replay, and prove held-out access changes cannot affect allocation.
+  Ruby suite: 10 tests / 32 assertions. Run1 replay evidence:
+  `evidence/t5-cache-bounds/run1-equal-byte-replay.md`. Commit:
+  `5c5b4dbc`.
+- [ ] **T5b — Replay held-out traces and decide.** Files:
+  `evidence/t5-cache-bounds/` and any replay fixes. Compare the live current
+  policy's observed misses with the training-derived candidate on T3 held-out
+  traces, accounting warmup, resident slots and per-layout source bytes.
+  Record measured demand bytes separately from source-payload estimates and
+  state physical-I/O limits. Select the strongest credible policy or document
+  a negative result; update the plan before any changed scope. Partial
+  diagnostic: `evidence/t5-feasibility-20261103/` contains a fixed-access
+  clairvoyant replay and 256-output verifier screens; the equal-byte held-out
+  policy decision remains open.
 
 ## C. Deliver the evidence-selected read path
 

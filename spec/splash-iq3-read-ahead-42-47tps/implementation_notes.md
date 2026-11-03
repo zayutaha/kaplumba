@@ -334,3 +334,30 @@ including request/status/swap/response/token files and binary hashes, is in
 `evidence/t3c-resident-probe/`; model and binary identity are in
 `current-build.txt`. `screen.rb` now accepts `PROMPT1` to replay a held-out
 prompt as the first request.
+### 2026-11-03 — T5a equal-byte replay implementation
+
+Added `tools/t5_equal_bytes_replay.rb` and focused fixtures. The existing
+`IQ3LayoutCacheOptimizer.parse_block_layout` cannot consume this trace: it
+expects `pool_init.arena_bytes` to be a per-block arena, but T3 records the
+whole shared per-layout arena (e.g. 2,154,266,624 B for pool 0). The new replay
+validates the trace's whole-pool ID, slots, arena bytes and block list against
+status before mapping layouts.
+
+The candidate table uses only request 1 (prefill + decode) route history and
+greedy marginal source-payload savings per exact aligned arena byte; it is
+explicitly a heuristic, not an optimum. Every layout starts at the 512-slot
+floor. Request 2 prefill is replayed before its decode for both warm (request 1
+seeded) and cold candidate results. T3 run1 used 9,425,928,192 B for its live
+arena. Candidate used 9,425,862,656 B (65,536 B slack) and had 66.861 GB of
+held-out route-miss payload proxy, versus 64.663 GB observed in the live cache
+(3.40% worse); cold candidate was 66.868 GB. Warm reuse across the two prompts
+saved only 6,860,800 B. This does not select the table; it is a negative
+generalization result on one held-out prompt. Source-payload misses are not
+physical SSD reads.
+
+Command: `ruby spec/splash-iq3-read-ahead-42-47tps/test/t5_equal_bytes_replay_test.rb`
+(10 tests / 32 assertions) and the replay command recorded in
+`evidence/t5-cache-bounds/run1-equal-byte-replay.md`. Fail-first removal of the
+block component from the cache key failed with expected `{0=>3, 1=>1}` versus
+actual `{0=>1, 1=>1}`; restored code passes. T5b still needs independent
+held-out evidence and an explicit policy decision.
