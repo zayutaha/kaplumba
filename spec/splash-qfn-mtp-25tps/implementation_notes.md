@@ -120,3 +120,6 @@ was attempted earlier and hit the same host startup-memory guard before its
 fixtures reached this code. Runtime prefix restore/snapshot is disabled for MTP
 mode until MTP KV can be persisted. MTP proposal prefill/decode is still not
 wired, so the current model runtime has not yet produced MTP proposals.
+
+
+2026-11-04: T3.1e now allocates separate per-lane MTP page and index tables only when the loaded model includes MTP, exposes the table views through `LaneTables`, and emits the request's MTP page mappings after prompt-capacity allocation. `make -j8 all build/engine-tests/model-execution-plans && build/engine-tests/model-execution-plans` passes. Negative control removed the MTP index-table allocation; the focused test failed with `MTP runtime lacks separate per-lane KV and index tables`, then passed after restoration. Splash commit `a208164`. Important limit: this step only binds page mappings at initial activation. It does not yet grow capacity as generation advances, synchronize MTP prefill KV, run MTP proposals, or commit/rollback accepted MTP length. Those are T3.1f/T3.2/T3.3.
