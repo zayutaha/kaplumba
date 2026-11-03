@@ -202,9 +202,12 @@ synthetic fixture tasks.
   Record measured demand bytes separately from source-payload estimates and
   state physical-I/O limits. Select the strongest credible policy or document
   a negative result; update the plan before any changed scope. Partial
-  diagnostic: `evidence/t5-feasibility-20261103/` contains a fixed-access
-  clairvoyant replay and 256-output verifier screens; the equal-byte held-out
-  policy decision remains open.
+  diagnostics: `evidence/t5-feasibility-20261103/` contains a fixed-access
+  clairvoyant replay and 256-output verifier screens. Equal-byte request-1→2
+  and reverse request-2→1 replays are both worse than the live payload proxy
+  by 3.40% and 5.80%; they reuse the same two prompts, so the policy decision
+  remains open. Reverse replay evidence commit: `a0ef038d`; see
+  `evidence/t5-cache-bounds/`.
 
 ## C. Deliver the evidence-selected read path
 

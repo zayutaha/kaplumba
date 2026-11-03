@@ -380,3 +380,7 @@ before to 1,076.56 MiB after (+44.25 MiB); the 2,048-token phase alone moved
 1,024.31 → 1,092.56 MiB (+68.25 MiB). No continuous series exists, so the
 zero-growth gate is not demonstrated and source attribution is unknown. Full
 calculation is in `evidence/t4-memory/run1-analysis.md`; T4 remains open.
+
+### 2026-11-03 — T5b reverse equal-byte replay
+
+Reversed the existing T3 run1 requests: train the 512-floor greedy allocation on request 2 (256 outputs), score request 1 (1,024 outputs). At an equal 9,425,928,192 B live arena budget, candidate LRU predicts 278.104 GB of held-out source-miss payload versus 262.858 GB for observed live route-miss payload (+5.80%). Warm seeding from request 2 did not change the score. The forward direction was +3.40%. Both are the same two prompts, source-payload proxies, and a greedy heuristic; this is not an independent third sample, physical-I/O result, or proof ARC is optimal. Report/JSON: `evidence/t5-cache-bounds/run1-reverse-equal-byte-replay.md` and `run1-reverse-equal-byte-result.json`. T5b remains open.

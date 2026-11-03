@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "trace": "/Users/zayaantaha/coding/kaplumba/spec/splash-iq3-read-ahead-42-47tps/evidence/t3-traces/run1/slots.jsonl.gz",
+  "status": "/Users/zayaantaha/coding/kaplumba/spec/splash-iq3-read-ahead-42-47tps/evidence/t3-traces/run1/status-after-1.json",
+  "training_request": 2,
+  "heldout_request": 1,
+  "budget_bytes": 9425928192,
+  "candidate": {
+    "slots": {
+      "3": 800,
+      "6": 568,
+      "5": 971,
+      "4": 512,
+      "1": 612,
+      "2": 512,
+      "0": 512
+    },
+    "arena_bytes": 9424420864,
+    "budget_bytes": 9425928192,
+    "unused_bytes": 1507328,
+    "training_source_miss_bytes": 84452940800,
+    "classification": "training-only greedy marginal heuristic; not an optimum"
+  },
+  "current_slots_by_layout": {
+    "3": 990,
+    "6": 353,
+    "5": 1061,
+    "4": 320,
+    "1": 637,
+    "2": 512,
+    "0": 512
+  },
+  "candidate_warm_heldout_misses_by_layout": {
+    "1": 22531,
+    "3": 54157,
+    "4": 2695,
+    "5": 44089,
+    "6": 10752
+  },
+  "candidate_cold_heldout_misses_by_layout": {
+    "1": 22531,
+    "3": 54157,
+    "4": 2695,
+    "5": 44089,
+    "6": 10752
+  },
+  "live_heldout_route_misses_by_layout": {
+    "3": 44524,
+    "6": 18047,
+    "5": 39617,
+    "4": 6280,
+    "1": 21399
+  },
+  "source_bytes_per_expert_by_layout": {
+    "3": 2176000,
+    "6": 1510400,
+    "5": 1971200,
+    "4": 1715200,
+    "1": 2329600,
+    "2": 1868800,
+    "0": 2662400
+  },
+  "heldout_source_miss_bytes": {
+    "live_route_miss_payload_proxy": 262858009600,
+    "candidate_warm_lru": 278104371200,
+    "candidate_cold_lru": 278104371200
+  },
+  "limitations": [
+    "candidate allocation is trained only from the selected training request and is a greedy heuristic, not an optimum",
+    "route-miss payload is a source-byte proxy; a route miss may already be source-ready and is not physical SSD I/O",
+    "candidate replay is LRU by layout and does not model leases, staging, deadlines, alignment amplification or read scheduling"
+  ]
+}
