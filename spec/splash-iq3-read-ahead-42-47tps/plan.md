@@ -41,12 +41,13 @@ all optional tracing disabled.
 
 ## Measurement and decision gates
 
-1. **Attribution (T0–T2).** Freeze current model, checkpoint, binary,
+1. **Attribution (T0–T2b).** Freeze current model, checkpoint, binary,
    environment, launch profile and prompt. Capture native status before and
    after each request and calculate all cumulative counters as deltas. Build a
    correlated timeline spanning GPU work, host-step ready/pickup/done/resume,
    demand batches and read-ahead readiness, keyed to the same process/cycle.
-   Measure timestamp overhead with trace-off interleaved screens. Do not
+   Implement validity-qualified attribution first (T2a), then measure timestamp
+   overhead with trace-off interleaved screens (T2b). Do not
    infer GPU work from `GPUEndTime - GPUStartTime`: the backend reports a
    command span that can contain the awake spin and deferred host work can
    overlap useful GPU work. Dispatch profiling omits host-step round trips;
@@ -152,10 +153,10 @@ No model weights are copied into this repo.
 
 | Requirement | Tasks |
 |---|---|
-| R1 identity and attribution | T0, T1, T2 |
+| R1 identity and attribution | T0, T1, T2a, T2b |
 | R2 feasible cache and memory bounds | T3, T4, T5 |
 | R3 exact residency and read-ahead | T5, T6, T7, T8, T9 |
-| R4 verified tokens per pass | T2, T10 |
+| R4 verified tokens per pass | T2a, T10 |
 | R5 sustained throughput and exactness | T9, T10, T11, T12 |
 | R6 memory, correctness and lifecycle | T4, T6, T7, T8, T11, T12 |
 | R7 delivery and evidence | T0–T13 |

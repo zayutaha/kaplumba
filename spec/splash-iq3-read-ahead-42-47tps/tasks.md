@@ -42,19 +42,27 @@ synthetic fixture tasks.
   repeat was stopped at 267 MiB host free memory. No model process remains.
   Splash commit `ed5d3c2`.
 
-- [ ] **T2 — Reconcile timing and measure instrumentation cost.** Files:
+- [x] **T2a — Add validity-qualified timing attribution.** Files:
   Splash `runtime/metal/MetalBackend.hpp/.mm`, `runtime/model/Model.hpp`,
   `Runtime.cpp`, `DecodeTrace.hpp`, `runtime/engine/Status.cpp`, focused
-  Metal/status/trace tests, `evidence/t2-timing/`. Add validity-qualified
-  command span, exposed host gap and measured host-step spin-buffer GPU time
-  to per-cycle decode trace and model-lifetime status. Document that these
-  are timeline inputs, not shader utilization, and identify an OS physical-I/O
-  method or explicitly report unavailability. Verification: fixtures with
-  valid overlap, missing/zero/nonmonotonic GPU timestamps and cumulative
-  counters; fail-first invalid-order and missing-data cases. Interleaved
-  trace-on/off native screens are deferred until system swap returns to its
-  pre-screen level; then record timing distortion, read timings, output,
-  OS footprint and swap. Trace-on numbers are diagnostic; no 42 claim.
+  Metal/status/trace tests. Add validity-qualified command span, exposed host
+  gap and measured host-step spin-buffer GPU time to per-cycle decode trace
+  and model-lifetime status. Document that these are timeline inputs, not
+  shader utilization. Verification: fixtures with valid overlap,
+  missing/zero/nonmonotonic GPU timestamps and cumulative counters; fail-first
+  invalid-order case. `make test-engine-cpu BUILD=/private/tmp/splash-read-ahead-42-build`
+  and focused Metal backend tests pass. Reversed timestamp sabotage failed
+  with `a reversed GPU timestamp interval was clamped into a measurement`,
+  then the restored code passed. Splash commit: `a971260`.
+
+- [ ] **T2b — Measure timing instrumentation cost and physical-I/O availability.**
+  Files: Splash `evidence/t2-timing/`, `implementation_notes.md`. Identify a
+  documented OS physical-I/O method or explicitly report unavailability;
+  interleave trace-on/off native screens and record timing distortion, read
+  timings, output, OS footprint and swap. These runs are deferred until system
+  swap returns to its pre-screen level. Verification: same binary/profile,
+  per-request status deltas, valid footprint/swap snapshots and output counts;
+  trace-on numbers remain diagnostic and do not establish 42 tok/s.
 
 ## B. Find the achievable memory and read bounds
 

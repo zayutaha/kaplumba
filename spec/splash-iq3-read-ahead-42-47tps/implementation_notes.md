@@ -78,3 +78,18 @@
   at 267 MiB host free memory. No model process remains; do not claim an A/B
   win or loss. See the per-run receipts before attempting another controlled
   repeat.
+- **T2a complete — Splash `a971260`.** Added finite, positive, ordered GPU
+  timestamp interval validation; the decode trace now reports command span
+  validity, exposed host gap validity, and measured `host_step_wait` spin-buffer
+  GPU time. `/status` carries last/total host-wait and spin timings with
+  explicit validity flags. Missing samples stay invalid instead of appearing
+  as zero-duration measurements. Decode trace schema is version 2. These are
+  timeline inputs, not shader utilization or proof of physical-I/O overlap.
+  `make test-engine-cpu BUILD=/private/tmp/splash-read-ahead-42-build` passed;
+  focused `metal-backend` tests passed, including timestamp and spin timing
+  checks. Fail-first removed the reversed-interval rejection; the focused test
+  failed with `a reversed GPU timestamp interval was clamped into a
+  measurement`; restored code passed. `git diff --check` was clean. The live
+  trace-on/off instrumentation-cost measurement and OS physical-I/O method
+  remain T2b; do not run a model screen until swap returns to its pre-screen
+  level. No model process was run during T2a tests.
