@@ -124,8 +124,11 @@ proof of a viable multi-layer draft or exactness.
 
 T3c1 builds a separately tested, pure CPU math helper. T3c2 adds an opt-in,
 byte-capped trace using existing completed buffers and grouped-route mappings.
-T3c3 performs paired greedy trace-off/on screens on two independent prompts,
-checks token IDs and trace boundaries, and summarizes held-out local errors. Each
+T3c3 samples an explicit set of decode block indices because per-block host
+callbacks for the full model exceeded Metal's command-event queue budget during
+bootstrap. It performs paired greedy trace-off/on screens on two independent
+prompts, checks token IDs and trace boundaries for sampled blocks, and summarizes
+sampled local errors without model-wide extrapolation. Each
 step depends on the previous; failures or material tracing side effects are
 reported. R2b maps to T3c1–T3c3. Never run two model instances concurrently.
 

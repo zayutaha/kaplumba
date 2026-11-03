@@ -114,10 +114,15 @@ synthetic fixture tasks.
   the GPU test fail with `resident trace callback did not write an event`.
 
 - [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
-  `evidence/t3c-resident-probe/` and notes. Run direct, one model at a time,
-  two different greedy prompts with diagnostic off/on. Preserve exact token IDs,
-  model/binary identities, status, swaps, bounded trace and on/off IDs; reject
-  truncated traces, invalid row counts and unexplained parity differences.
+  `evidence/t3c-resident-probe/`, Splash `runtime/ops/MoeTrace.hpp`,
+  `runtime/ops/MoE.cpp`, and focused tests. A full-model trace exceeded Metal's
+  command-event queue budget even after coalescing the callback; sample explicit
+  decode block indices through `SPLASH_MOE_RESIDENT_ERROR_BLOCKS`. Run direct,
+  one model at a time, two different greedy prompts with diagnostic off/on.
+  Preserve exact token IDs, model/binary identities, status, swaps, bounded
+  trace and on/off IDs; reject truncated traces, invalid row counts and
+  unexplained parity differences. Report only sampled-block results; no
+  model-wide extrapolation.
   Report p50/p90/p99 missing-vector ratios, per-layer spread, zero norms and
   overhead as diagnostic only. Use the result to assess, not claim, whether a
   cached-only draft deserves an exact-verified implementation.

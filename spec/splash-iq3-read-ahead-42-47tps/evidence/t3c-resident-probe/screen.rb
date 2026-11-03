@@ -49,6 +49,9 @@ env = {
   'SPLASH_MOE_TILE' => 'staged',
   'SPLASH_EXPERT_STAGING_LANES' => ENV.fetch('STAGING_LANES', '1')
 }
+%w[SPLASH_TOKEN_TRACE SPLASH_MOE_RESIDENT_ERROR_TRACE SPLASH_MOE_RESIDENT_ERROR_BLOCKS].each do |key|
+  env[key] = ENV[key] if ENV.key?(key)
+end
 # The per-layout slot table is optional; unset keeps the engine's own
 # block-weighted plan (the baseline). Values are totals in geometry order and
 # a single-block layout needs all 512 of its experts.
@@ -122,7 +125,7 @@ begin
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
     after = status(port)
     File.write(File.join(out_dir, "status-after-#{index + 1}.json"), JSON.generate(after))
-    File.write(File.join(out_dir, 'elapsed.txt'), format("%.3f\n", elapsed))
+    File.write(File.join(out_dir, "elapsed-#{index + 1}.txt"), format("%.3f\n", elapsed))
 
     metrics = after['metrics'] || {}
     experts = after['streamed_experts'] || {}
