@@ -93,13 +93,15 @@ synthetic fixture tasks.
   swap growth. Full context/mode coverage remains required before acceptance.
   Evidence commit `8c0c04df`.
 
-- [ ] **T3c1 — Qualify local missing-expert contribution math.** Files: Splash
+- [x] **T3c1 — Qualify local missing-expert contribution math.** Files: Splash
   `runtime/ops/MoeResidentError.hpp`, focused CPU test and build rule. Compute
   missing and full weighted expert-vector norms from BF16 grouped outputs and
   routing-time resident flags; include residual norm and reject malformed
   geometry/nonfinite inputs. Verify hand-computed missing/all-resident/canceling,
   shared expert, inactive route, zero-norm and bounds cases; sabotage resident
-  classification and observe the diagnostic failure before restoring.
+  classification and observe the diagnostic failure before restoring. Splash
+  commit `bd63dd7`; focused and full CPU suites passed; sabotaged both ordinary
+  and nonstreamed classification and observed the expected failures.
 
 - [ ] **T3c2 — Trace local error without changing target results.** Files: Splash
   `runtime/ops/MoeTrace.hpp`, `runtime/ops/MoE.cpp`, focused trace tests. Add a

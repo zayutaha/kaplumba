@@ -144,3 +144,20 @@ User requested feasibility tests and ideas for anticipating misses. Added `evide
 ### 2026-11-03 — predictor and self-draft exploration
 
 `evidence/deep-exploration-20261103/` preserves exploratory scorer code/results and source-payload replays. Request-1-trained rank-8 residual predictor achieved 70.24% row-wise target expert recall@10 on held-out request 2 vs 66.04% raw; in corrected feature-time-cold replay, top4 had 28.69% miss-byte recall / 79.51% candidate precision vs raw 28.55% / 70.51%, a 10.9% candidate-byte reduction at similar match count. One held-out 256-output prompt, no runtime scheduling, no physical-I/O or live speed claim. Found old `iq3_cold_byte_transfer.rb` snapshots only candidate/history keys when classifying all misses; a noncandidate expert resident at feature time but evicted before use is wrongly counted actionable. Diagnostic copy snapshots all later misses at feature time and uses known exact native per-pool sizes; focused fixture and fail-first sabotage documented. Cache-scale oracle reaches 66.965 MB/output only at 12.916 GB arena, 3.490 GB over current, with free perfect warmup and perfect future; not physically approved, causal or a target pass. MoE route/slot replay finds existing ready experts carry 75.21%/78.00% mean selected router weight in the two requests, but no draft-output or token-accuracy evidence. DFlash rank-based tree and bit-plane compression probes are negative/limited; details in report.
+
+### 2026-11-03 — T3c1 local-error math
+
+Splash `bd63dd7` adds an isolated, opt-in-only helper for the weighted BF16
+expert-vector sum, missing vector and residual-plus-MoE output. It does not
+change target execution. Focused `make test-moe-resident-error
+BUILD=/private/tmp/splash-read-ahead-42-build` and full `make -j6
+test-engine-cpu BUILD=/private/tmp/splash-read-ahead-42-build` passed.
+Inverting streamed residency made the focused test fail with
+`missing/resident routes misclassified`; treating nonstreamed flags as
+streamed made it fail with `nonstreamed experts misclassified`. Restored
+code passed. Nonstreamed blocks must explicitly be treated as resident:
+their slot table holds plain indices, so route tile resident bits are zero.
+In Qwen4Exp decode, `Qwen4ExpTarget.cpp` passes `h.zeros` as the MoE
+combine residual; the combine-norm ratio is therefore MoE-local, not a
+ratio against the full block hidden state. A helper unit result does not yet
+establish that the live trace is connected; T3c2 and T3c3 must do that.
