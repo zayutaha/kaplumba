@@ -84,3 +84,19 @@ Negative control set committed tokens to allocated capacity; test failed with
 “MTP rejection rollback freed capacity or kept the wrong boundary”. Restored
 the accepted token count and reran successfully. This storage utility remains
 unwired to RuntimeResources/Runtime; no end-to-end MTP or speed result.
+
+T3.1c in progress: `RuntimeResources` now creates an independent one-layer
+indexed MTP `PageStorage` and `KvPool` when standalone MTP weights are loaded,
+with page IDs for all lanes up to maximum context. It shares the runtime's
+`MemoryGovernor` allocation admission and passes `QwenMtpKvState` via
+`RuntimeContext`; extents allocate on demand. `make -j8 all` and
+`model-execution-plans` pass. The broad runtime-resources suite stops earlier
+at its existing synthetic startup guard (0 MiB reclaimable vs 2048 MiB host
+reserve), before its resource tests run. No test has yet exercised this path
+with a loaded target+MTP pair; request activation and cache restrictions remain
+T3.1d.
+
+T3.1c committed as `056ce30`. Runtime construction validates that loaded MTP
+weights have the corresponding page manager. Build and plan tests pass. MTP
+extent allocation remains demand-driven through the shared governor; this
+resource path has not been exercised with a full target+MTP load yet.
