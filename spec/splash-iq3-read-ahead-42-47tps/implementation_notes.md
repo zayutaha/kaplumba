@@ -93,3 +93,25 @@
   trace-on/off instrumentation-cost measurement and OS physical-I/O method
   remain T2b; do not run a model screen until swap returns to its pre-screen
   level. No model process was run during T2a tests.
+- **T3 trace capture discovery.** A 1,024-output untraced reference request
+  completed at 8.95685 tok/s with 239,439,855,616 B demand source reads; swap
+  stayed at 1,068.25 MiB. This is a short diagnostic baseline, not a target or
+  physical-I/O result. A first traced 1,280-output pilot captured complete
+  route/token/batch/decode streams but hit 128 MiB slot and predictor caps;
+  their footers correctly report `truncated:true` and are not complete evidence.
+  Raised both caps to 2 GiB and repeated in one native process (PID 70900) over
+  two prompts, 1,024 + 256 outputs. All six streams have matching PID and
+  `truncated:false`: 682 decode cycles, 684 token events, 806 batches, 36,864
+  routes, 29,920 predictions and 4,108,384 slot events. The full uncompressed
+  capture is about 2.1 GiB. Per-request rates were 8.249 and 8.254 tok/s;
+  total demand source bytes were 238,033,108,992 and 58,473,562,112 B. Swap
+  remained 1,065.06 MiB throughout. These trace-on rates include heavy JSONL
+  instrumentation and are not comparable to the untraced screen. Engine
+  governor and backend allocation values are not OS footprint; `phys_footprint`
+  was not measured.
+- The existing `dev/tools/expert_predictor_join.rb` rejected the new complete
+  trace with `decode trace: missing version-1 begin metadata`; it only accepts
+  schema v1 and caps inputs at 512 MiB. T3 was split: T3a updates bounded
+  streaming validation for schema v2 and up to 2 GiB inputs; T3b validates and
+  records the complete capture. The T3a change is in progress. Do not count the
+  capture complete until the join and token/count/context validators pass.

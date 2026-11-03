@@ -57,7 +57,9 @@ all optional tracing disabled.
    domain assumptions; emit invalid rather than invented intervals. Identify
    a documented OS physical-I/O method and its scope; if unavailable, keep
    physical bytes invalid and identify a concrete measurement path.
-2. **Residency and memory (T3–T5).** Initially collect complete same-process
+2. **Residency and memory (T3a–T5).** Update the predictor/route join validator
+   for decode trace schema 2 and the explicitly bounded 2 GiB captures before
+   validating new data. Then collect complete same-process
    real route, slot, token, cycle and predictor traces for a bounded set of
    representative and independent held-out prompts (≥1,024 outputs), with
    explicit per-file limits and validators. Capture the full required
@@ -114,6 +116,7 @@ for live evidence or an instruction to run a new standalone SSD benchmark.
 | Splash `runtime/model/ExpertStore.cpp`, `.hpp`, `ExpertStoreStats.hpp`, `ExpertServiceTiming.hpp`, `ExpertReadAhead.hpp` | Existing shared per-layout recycler, staging, bounded ahead and source counters; add only measured residency/ownership/readiness improvements and valid telemetry. |
 | Splash `runtime/model/SsdReaders.hpp`, `.cpp` | Shared priority/deadline queue and byte admission; preserve demand priority and all callers while adding bounded cancellation/readiness only if needed. |
 | Splash `runtime/engine/Status.cpp`, `BatchTrace.hpp`, `runtime/model/DecodeTrace.hpp`, `runtime/ops/MoeTrace.hpp` | Publish validity-qualified counters/timeline identity and bounded trace records; preserve status compatibility and account for tracing overhead. |
+| Splash `dev/tools/expert_predictor_join.rb`, `dev/tests/tools/expert_predictor_join_test.rb` | Existing join accepts only decode trace v1 and 512 MiB files; extend it to validate schema-2 timing-validity flags and stream explicitly bounded captures up to 2 GiB. |
 | Splash `runtime/engine/RuntimeResources.mm`, `MemoryGovernor.cpp`, `runtime/model/ModelFactory.cpp` | Exact plan/growth admission and footprint lifecycle; keep guard and reject or safely handle staging-width mismatches. |
 | Splash `runtime/model/Runtime.cpp`, `VerifyBudget.cpp`, `DFlashDraft.cpp`, `runtime/ops/DraftSelector.cpp` | Verified draft/target scheduling; preserve sampled pre-draw maximum-row and target-only behavior. |
 | Splash `dev/tests/engine/` and `dev/native.mk` | Focused ownership, tracing, rollback, width and verification fixtures; include fail-first evidence for every coverage claim. |
@@ -154,7 +157,7 @@ No model weights are copied into this repo.
 | Requirement | Tasks |
 |---|---|
 | R1 identity and attribution | T0, T1, T2a, T2b |
-| R2 feasible cache and memory bounds | T3, T4, T5 |
+| R2 feasible cache and memory bounds | T3a, T3b, T4, T5 |
 | R3 exact residency and read-ahead | T5, T6, T7, T8, T9 |
 | R4 verified tokens per pass | T2a, T10 |
 | R5 sustained throughput and exactness | T9, T10, T11, T12 |

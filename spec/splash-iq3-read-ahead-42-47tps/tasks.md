@@ -66,7 +66,17 @@ synthetic fixture tasks.
 
 ## B. Find the achievable memory and read bounds
 
-- [ ] **T3 — Capture complete held-out routes and actual predictions.** Files:
+- [ ] **T3a — Update the trace join validator for decode schema 2.** Files:
+  Splash `dev/tools/expert_predictor_join.rb` and
+  `dev/tests/tools/expert_predictor_join_test.rb`. Accept version-2 decode
+  headers while preserving version-1 support, validate timing-validity fields,
+  and raise the bounded streaming trace input cap to 2 GiB so complete
+  predictor captures can be checked without loading them into memory.
+  Verification: valid v1/v2 fixtures, false validity with nonzero time,
+  malformed flags, exact size boundary and over-limit rejection; fail-first
+  schema/validity cases.
+
+- [ ] **T3b — Capture complete held-out routes and actual predictions.** Files:
   `evidence/t3-traces/`; reuse `spec/splash-iq3-sustained-42-47tps/tools/`
   validators and bounded Splash trace hooks. First capture paired route, slot,
   predictor, token and cycle records for a bounded representative set and
