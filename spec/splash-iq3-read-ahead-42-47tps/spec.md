@@ -119,7 +119,8 @@ expert outputs and routing-time resident flags to measure the local contribution
 of missing experts. The target must still execute every selected expert and emit
 exactly its normal output. The diagnostic may estimate dropping missing expert
 contributions for draft research only; it must not change routing, target state,
-verification, sampling or emitted tokens. Record per-request, per-block and
+verification, sampling or emitted tokens. It must not add per-block host
+callbacks to the target decode graph. Record per-request, per-block and
 active-row identity; separate undefined zero norms from valid values. Measure
 local error relative to both the full weighted MoE output and the residual-plus-
 MoE output. This is not a model-level draft, token agreement or speed claim.

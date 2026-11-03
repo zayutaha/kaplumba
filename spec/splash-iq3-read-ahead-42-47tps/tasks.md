@@ -113,6 +113,25 @@ synthetic fixture tasks.
   opt-in/on-off GPU command test passed. Suppressing the actual callback made
   the GPU test fail with `resident trace callback did not write an event`.
 
+- [ ] **T3c2b — Move resident-error capture off the host-event path.** Files:
+  Splash `runtime/metal/abi/MoE.h`, `runtime/metal/kernels/shared/moe.metal`,
+  `runtime/metal/MetalBackend.mm`, `dev/tests/engine/metal_backend_test.mm`,
+  `runtime/ops/MoE.{hpp,cpp}`, `runtime/ops/MoeTrace.hpp`,
+  `runtime/model/RuntimeArenas.{hpp,cpp}`, `runtime/model/Runtime.cpp`, and
+  `runtime/model/QwenTarget.{hpp,cpp}`, `runtime/model/Qwen4ExpTarget.cpp`,
+  plus focused trace/Metal tests. Add an opt-in sampled GPU reduction that writes
+  compact per-block/per-lane summaries to fixed decode-arena storage; serialize
+  only after command completion. Do not add per-block host events or alter the
+  combine output. Verify no graph event-count change, summary validity and
+  selected/all-resident/missing/canceling/zero-norm fixture cases against the
+  CPU oracle within a declared tolerance, exact target output parity, zero
+  extra dispatches, host events and trace writes when disabled, and fail-first
+  coverage for both the summary kernel and completion drain. The fixed summary
+  tensor must be included in decode-arena planning and reported. Update this
+  task and T3c3 based on observed path. Include required and allowed command
+  buffer counts in the backend's event-limit failure so graph overflows can be
+  distinguished from unrelated startup failures.
+
 - [ ] **T3c3 — Measure actual local errors and parity.** Files: this spec's
   `evidence/t3c-resident-probe/`, Splash `runtime/ops/MoeTrace.hpp`,
   `runtime/ops/MoE.cpp`, and focused tests. A full-model trace exceeded Metal's

@@ -122,15 +122,21 @@ validity flags, block/request/cycle/row identities, and a bounded trace footer.
 No approximation is fed back into the model. A local contribution ratio is not
 proof of a viable multi-layer draft or exactness.
 
-T3c1 builds a separately tested, pure CPU math helper. T3c2 adds an opt-in,
-byte-capped trace using existing completed buffers and grouped-route mappings.
-T3c3 samples an explicit set of decode block indices because per-block host
-callbacks for the full model exceeded Metal's command-event queue budget during
-bootstrap. It performs paired greedy trace-off/on screens on two independent
-prompts, checks token IDs and trace boundaries for sampled blocks, and summarizes
-sampled local errors without model-wide extrapolation. Each
-step depends on the previous; failures or material tracing side effects are
-reported. R2b maps to T3c1–T3c3. Never run two model instances concurrently.
+T3c1 builds a separately tested, pure CPU math oracle. The first T3c2 live
+integration used a host callback to read completed expert buffers; the callback
+pushed the full verify graph over Metal's 512-command-buffer limit, even for one
+selected block. T3c2b moves only the compact norm/count reduction to an opt-in
+GPU kernel. The existing `moe_combine` remains the sole writer of target output.
+The diagnostic kernel writes per-block/per-lane summaries into a fixed,
+accounted decode-arena tensor. `Runtime::decodeAsync` reads and serializes those
+summaries only after the GPU command completes, so it adds no per-block host
+event. The CPU helper remains an oracle for fixture comparisons. T3c3 samples
+explicit decode block indices and performs paired greedy trace-off/on screens
+on two independent prompts; results are sample-only and must not be extrapolated
+model-wide. Verify no added graph host events, bounded memory, numeric agreement
+within a declared tolerance, and exact token-ID parity. Each step depends on the
+previous; failures or material tracing side effects are reported. R2b maps to
+T3c1–T3c3 and T3c2b. Never run two model instances concurrently.
 
 ## File and interface touchpoints
 
