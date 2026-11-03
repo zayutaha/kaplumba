@@ -116,5 +116,10 @@
   records the complete capture. After schema-2 support passed fixtures, the
   real join exceeded its separate 512 MiB output cap. Amend T3a to raise both
   input and output caps to 2 GiB while retaining streaming and bounded line,
-  event and pending-feature limits. T3a change is in progress. Do not count the
-  capture complete until the join and token/count/context validators pass.
+  event and pending-feature limits. T3a complete — Splash `b33cade`. The
+  focused Ruby suite passes 19 tests / 122 assertions. Fail-first initially
+  rejected v2 metadata and the 2 GiB size case; after the implementation,
+  sabotaging the validity-check call made the malformed-validity fixture fail
+  with `expected Error but nothing was raised`. Restored code passes. The real
+  streaming join against the full T3b capture is currently running; the capture
+  remains pending until it and the token/count/context validators pass.

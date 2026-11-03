@@ -66,7 +66,7 @@ synthetic fixture tasks.
 
 ## B. Find the achievable memory and read bounds
 
-- [ ] **T3a — Update the trace join validator for decode schema 2.** Files:
+- [x] **T3a — Update the trace join validator for decode schema 2.** Files:
   Splash `dev/tools/expert_predictor_join.rb` and
   `dev/tests/tools/expert_predictor_join_test.rb`. Accept version-2 decode
   headers while preserving version-1 support, validate timing-validity fields,
@@ -75,7 +75,8 @@ synthetic fixture tasks.
   memory.
   Verification: valid v1/v2 fixtures, false validity with nonzero time,
   malformed flags, exact size boundary and over-limit rejection; fail-first
-  schema/validity cases.
+  schema, validity and cap checks failed as expected. Focused suite: 19 tests,
+  122 assertions passed. Splash commit `b33cade`.
 
 - [ ] **T3b — Capture complete held-out routes and actual predictions.** Files:
   `evidence/t3-traces/`; reuse `spec/splash-iq3-sustained-42-47tps/tools/`
