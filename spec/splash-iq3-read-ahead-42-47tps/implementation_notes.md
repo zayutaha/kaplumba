@@ -202,3 +202,26 @@ record makes the test fail `resident trace callback did not write an event`.
 The failed bootstrap's header-only traces and log are retained in
 `evidence/t3c-resident-probe/failed-double-boundary/`. Full-model trace-on
 and token parity are still pending.
+
+### 2026-11-03 — Bound the resident probe to selected blocks
+
+Even after coalescing, tracing the full model failed in `decode_warmup` with
+`Metal command's event steps take more command buffers than its queue holds`.
+Amended T3c3 to select blocks through `SPLASH_MOE_RESIDENT_ERROR_BLOCKS`; this
+diagnostic is sample-only and cannot be extrapolated model-wide. Splash
+`048d7fc` parses a comma-separated unique block list and suppresses the
+diagnostic callback for unselected blocks. Parser and Metal on/off parity tests
+pass; the latter proves one shared callback writes a trace event and preserves
+fixture output, and failing that write makes the test fail.
+
+Live attempts with blocks `0,12,24,36,47` and then only block `0` both still
+failed at decode warmup with the identical event-queue limit, before a single
+resident record. Evidence is in `evidence/t3c-resident-probe/on-sampled-5/` and
+`on-sampled-1/`; each trace has a valid zero-event footer, so neither has local
+error or token-parity data. Swap was about 2.21 GiB before the five-block load
+and 2.19 GiB before the one-block load; after each failed attempt it fell to
+about 2.18 GiB. Both model processes exited and the engine lock is free. The
+sample-filter implementation therefore does not solve live bootstrap; T3c3
+remains open. Root cause is not isolated: the queue error may reflect graph
+event budget pressure beyond this callback, and the unchanged one-block failure
+does not establish a per-callback threshold.

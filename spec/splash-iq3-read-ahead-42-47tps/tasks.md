@@ -122,7 +122,9 @@ synthetic fixture tasks.
   Preserve exact token IDs, model/binary identities, status, swaps, bounded
   trace and on/off IDs; reject truncated traces, invalid row counts and
   unexplained parity differences. Report only sampled-block results; no
-  model-wide extrapolation.
+  model-wide extrapolation. Full, five-block and one-block attempts all failed
+  at `decode_warmup` with Metal's event-queue limit before any sample event;
+  only the synthetic fixture is verified. Live measurement remains open.
   Report p50/p90/p99 missing-vector ratios, per-layer spread, zero norms and
   overhead as diagnostic only. Use the result to assess, not claim, whether a
   cached-only draft deserves an exact-verified implementation.
