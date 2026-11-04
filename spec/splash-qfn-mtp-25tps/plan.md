@@ -38,8 +38,11 @@ footprint guard. The profile-only sampled policy is temperature 0.7, top-p
 length as the trace-off MTP request. Profile one isolated cycle after warmup;
 aggregate every dispatch by pipeline name with count, total GPU time, mean and
 maximum. The profile is diagnostic and stays outside the throughput interval.
-Pipeline names distinguish the MTP proposal steps from target verification;
-compare their costs without attributing GPU time to the host callback counters.
+The profile records an instrumentation-only stage label beside each dispatch
+(`mtp_draft`, `target_verify`, or `mtp_commit`) so shared pipeline names can
+still be attributed to proposal versus verification. Labels follow graph
+encoding order and must not alter command ordering or dispatch names; compare
+GPU costs without attributing time to host callback counters.
 The tool option must load only the selected MTP model, validate target
 compatibility before model weight loading, and keep the existing process
 footprint guard active. The profiler must not change runtime sampling or
