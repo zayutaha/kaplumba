@@ -384,3 +384,22 @@ calculation is in `evidence/t4-memory/run1-analysis.md`; T4 remains open.
 ### 2026-11-03 — T5b reverse equal-byte replay
 
 Reversed the existing T3 run1 requests: train the 512-floor greedy allocation on request 2 (256 outputs), score request 1 (1,024 outputs). At an equal 9,425,928,192 B live arena budget, candidate LRU predicts 278.104 GB of held-out source-miss payload versus 262.858 GB for observed live route-miss payload (+5.80%). Warm seeding from request 2 did not change the score. The forward direction was +3.40%. Both are the same two prompts, source-payload proxies, and a greedy heuristic; this is not an independent third sample, physical-I/O result, or proof ARC is optimal. Report/JSON: `evidence/t5-cache-bounds/run1-reverse-equal-byte-replay.md` and `run1-reverse-equal-byte-result.json`. T5b remains open.
+# T8 amendment — call-level cold-score predictor (2026-11-05)
+
+Root authorized an opt-in speculative call-level path for the frozen
+`cold-score-v1` model. Existing per-row admission is not feature-compatible:
+it compacts candidate rows using `verify_rows`, while this checkpoint consumes
+the maximum across all eight producing-block score rows. `cache_design` and
+source inspection confirmed that the target group kernel skips rows at or
+above `verify_rows` for route/miss/load work, but all eight pre-route router
+score rows exist before the demand route. The joined validation batch07
+contained 2,538 pairs and 32,959 strict miss labels, all in the active-route
+union; none arose from inactive rows. Thus all-eight score rows are causal
+context for an active-demand label, but require a distinct group-level scorer.
+
+The spec and plan now require exactly eight rows, frozen identity binding,
+`p >= 0.05`, masks for resident/in-flight/prior plan, unchanged authoritative
+routes, unsupported-geometry fallback and no default enablement. Tasks T8a/T8b
+cover implementation and parity/failure probes. No runtime files have been
+changed yet. Root requested a separate Splash worktree; the existing checkout
+`/private/tmp/splash-read-ahead-42-47` remains untouched.

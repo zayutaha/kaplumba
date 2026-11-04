@@ -228,18 +228,30 @@ synthetic fixture tasks.
   partial failure and shutdown; sabotage priority and byte limits to fail.
   No model; preserve fallback on failures.
 
-- [ ] **T8 — Implement one selected exact residency/prediction policy.**
-  Files: selected Splash `ExpertStore.cpp`, cache/prediction headers and
-  focused fixtures identified by T5; update this task before editing if the
-  selection changes files. Preserve block/layout keys, exact payloads, slot
-  maps and read/GPU leases. Verification: hit, miss, eviction, false/late
-  prediction, stale handle, wrong slot, rollback and no extra payload copy on
-  a resident hit; sabotage selected map/key/prediction safeguards and observe
-  diagnostic failure. No model; keep current policy as fallback.
+- [ ] **T8a — Add opt-in call-level cold-score checkpoint inference.** Files:
+  Splash `ExpertPredictor.hpp/.cpp`, `ExpertStore.cpp`, focused predictor and
+  store fixtures, and native build rules as needed. Add the versioned frozen
+  checkpoint reader with hard training/target identity binding; compute the
+  exact max-over-eight score feature and frozen alpha/bias sigmoid threshold
+  (`p >= 0.05`) and pass only masked next-block nominations to existing bounded
+  speculative admission. Unsupported row geometry, missing/incomplete masks,
+  malformed identity, wrong block/shape and read/prediction failures preserve
+  the existing policy. Preserve authoritative route IDs and weights. Prove
+  fail-first feature/max-row, identity, active-demand mask, resident/in-flight/
+  prior-plan filters, budget, fallback, and output parity; no model load.
+- [ ] **T8b — Verify call-level integration parity and diagnostics.** Files:
+  Splash focused offline/runtime parity tests and this spec's evidence/notes.
+  Replay the frozen checkpoint against archived feature rows and compare
+  candidate probabilities exactly within the declared floating-point rule;
+  verify inactive rows may contribute score context but never route-miss labels,
+  and that active rows are not compacted away from call-level scoring. Exercise
+  unsupported verify widths and ensure no learned reads. Retain the existing
+  per-row predictor and current policy as explicit fallback. No model load or
+  throughput claim in this task.
 
 - [ ] **T9 — Native read-path screen and select profile.** Files:
   `evidence/t9-read-path/`, launch/profile configuration only if evidence
-  supports it. Compare T6–T8 to the current profile using interleaved A/B
+  supports it. Compare T6–T8b to the current profile using interleaved A/B
   ≥128-output screens, followed by ≥1,024-output screens for contenders;
   collect request deltas, demand/speculative and physical bytes, deadline
   readiness, wall, exact greedy IDs, OS footprint, swap and thermal state.

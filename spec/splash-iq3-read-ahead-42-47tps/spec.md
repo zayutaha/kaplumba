@@ -144,6 +144,20 @@ metadata and helper footprint. Larger arenas require the full R2/R6 live
 memory gate. If an approach cannot meet its measured gate, record the failure
 and investigate another approach within these restrictions.
 
+- **Opt-in learned call-level predictor (T8 amendment).** The frozen
+  `cold-score-v1` checkpoint is admitted only through a new, disabled-by-default
+  call-level path. Its feature is the per-expert maximum across exactly the
+  eight target-router score rows for the producing block, matching the frozen
+  training exporter; its output is a sigmoid probability using the frozen
+  block/expert bias and alpha, with fixed `p >= 0.05`. The model may nominate
+  reads only for the next demand block, after filtering experts resident,
+  in-flight, or already planned at that pre-route boundary. It must preserve
+  authoritative target routing and its output exactly. It is unsupported for
+  any geometry other than eight score rows, any row/shape ambiguity, absent or
+  mismatched checkpoint identity, or incomplete masks; those cases must use
+  the existing policy without learned admission. This mode is speculative and
+  is not enabled by default or a throughput claim.
+
 ### R4 — Improve verified tokens per target pass
 
 Where R1–R3 show it is a material lever, evaluate draft/verification width or
@@ -217,6 +231,10 @@ has requested this specification; code implementation is a separate step.
    memory saving is physically measured and safe across prompt restoration.
 3. R3/R4 candidate behavior is causal, bounded, byte-accounted and exact;
    the selected implementation and fallback have passed the specified tests.
+   For the learned T8 path, offline/runtime feature parity is exact for all
+   eight rows; identity mismatch, unsupported geometry and incomplete masks
+   fail closed to the existing policy; active demand masks and resident,
+   in-flight and prior-plan filtering are verified before speculative reads.
 4. Every R5 C cell and burn passes the 42 gate, rolling windows, exactness and
    R6 memory/swap rules. The 47 target is separately demonstrated or reported
    as unmet with evidence; it is never inferred from a projection.

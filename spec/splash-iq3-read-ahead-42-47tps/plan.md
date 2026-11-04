@@ -148,7 +148,7 @@ model instances concurrently.
 | File/module | Current behavior and planned change |
 |---|---|
 | Splash `runtime/metal/MetalBackend.hpp`, `MetalBackend.mm`, `runtime/model/Model.hpp`, `Runtime.cpp`, `DecodeTrace.hpp`, `runtime/engine/Status.cpp` | Decode host steps can keep GPU awake or be deferred. Preserve command-span validity, measure actual `host_step_wait` command-buffer duration separately, carry exposed host-gap timing into per-cycle decode traces and model-lifetime `/status`, and mark missing/nonmonotonic GPU timestamps invalid. No scheduling or shader changes. |
-| Splash `runtime/model/ExpertStore.cpp`, `.hpp`, `ExpertStoreStats.hpp`, `ExpertServiceTiming.hpp`, `ExpertReadAhead.hpp` | Existing shared per-layout recycler, staging, bounded ahead and source counters; add only measured residency/ownership/readiness improvements and valid telemetry. |
+| Splash `runtime/model/ExpertStore.cpp`, `.hpp`, `ExpertPredictor.hpp/.cpp`, `ExpertStoreStats.hpp`, `ExpertServiceTiming.hpp`, `ExpertReadAhead.hpp` | Existing shared per-layout recycler and per-row predictor admission remain the fallback. Add a disabled-by-default call-level cold-score path that consumes exactly eight score rows, masks residency/in-flight/prior plan state, verifies checkpoint and serving-source identity, and nominates only bounded speculative reads. It bypasses per-row active compaction only for this explicit all-eight call-level policy; authoritative target routes remain unchanged. |
 | Splash `runtime/model/SsdReaders.hpp`, `.cpp` | Shared priority/deadline queue and byte admission; preserve demand priority and all callers while adding bounded cancellation/readiness only if needed. |
 | Splash `runtime/engine/Status.cpp`, `BatchTrace.hpp`, `runtime/model/DecodeTrace.hpp`, `runtime/ops/MoeTrace.hpp` | Publish validity-qualified counters/timeline identity and bounded trace records; preserve status compatibility and account for tracing overhead. |
 | Splash `dev/tools/expert_predictor_join.rb`, `dev/tests/tools/expert_predictor_join_test.rb` | Existing join accepts only decode trace v1 and caps input/output at 512 MiB; extend it to validate schema-2 timing-validity flags and stream explicitly bounded inputs and joined output up to 2 GiB. |
@@ -179,6 +179,12 @@ No model weights are copied into this repo.
 - Predictor misses consume SSD bandwidth and can delay demand. Bounded
   in-flight bytes, demand reservation and failure/lease tests are mandatory;
   retain the current safe path if the predicted pipeline loses or errors.
+- The cold-score checkpoint was trained on max-over-eight router scores while
+  the existing per-row predictor compacts rows using `verify_rows`. The new
+  call-level path is valid only when exactly eight score rows are present and
+  all score rows are causally prior to the demand block. Route-miss labels are
+  active-demand only; all-eight score features are context. Any ambiguity or
+  mismatch disables learned admission and preserves the existing policy.
 - More draft rows may cost more expert reads and change sampled-width
   selection. Verify exactness and end-to-end rate, not acceptance alone.
 - `SsdReaders` serves expert, KV, state and page-tier callers; preserve their
@@ -193,10 +199,10 @@ No model weights are copied into this repo.
 |---|---|
 | R1 identity and attribution | T0, T1, T2a, T2b |
 | R2 feasible cache and memory bounds | T3a, T3b, T4, T5 |
-| R3 exact residency and read-ahead | T5, T6, T7, T8, T9 |
+| R3 exact residency and read-ahead | T5, T6, T7, T8a, T8b, T9 |
 | R4 verified tokens per pass | T2a, T10 |
 | R5 sustained throughput and exactness | T9, T10, T11, T12 |
-| R6 memory, correctness and lifecycle | T4, T6, T7, T8, T11, T12 |
+| R6 memory, correctness and lifecycle | T4, T6, T7, T8a, T8b, T11, T12 |
 | R7 delivery and evidence | T0–T13 |
 
 Update `tasks.md` immediately as each task is finished, record its source
