@@ -1,0 +1,34 @@
+train=92736 valid=86640 vocab=235839 mode=mlp
+mlp epoch=0 loss=4.58154 valid_recall=0.342717
+mlp epoch=1 loss=4.03081 valid_recall=0.359961
+mlp epoch=2 loss=3.85755 valid_recall=0.365871
+mlp epoch=3 loss=3.75969 valid_recall=0.36841
+mlp epoch=4 loss=3.69477 valid_recall=0.369019
+mlp epoch=5 loss=3.64591 valid_recall=0.369005
+mlp epoch=6 loss=3.60802 valid_recall=0.369392
+mlp epoch=7 loss=3.57679 valid_recall=0.368824
+mlp epoch=8 loss=3.54993 valid_recall=0.369505
+mlp epoch=9 loss=3.52583 valid_recall=0.369627
+mlp epoch=10 loss=3.50524 valid_recall=0.369531
+mlp epoch=11 loss=3.48648 valid_recall=0.368905
+mlp epoch=12 loss=3.47057 valid_recall=0.367874
+mlp epoch=13 loss=3.45625 valid_recall=0.367554
+mlp epoch=14 loss=3.44266 valid_recall=0.367949
+       45.05 real        44.79 user         0.25 sys
+           288555008  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               17803  page reclaims
+                   1  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                 354  involuntary context switches
+        729646248857  instructions retired
+        186081866572  cycles elapsed
+           288162368  peak memory footprint

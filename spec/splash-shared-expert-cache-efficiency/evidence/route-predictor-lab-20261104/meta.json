@@ -1,0 +1,13 @@
+{
+  "train": 4822304,
+  "validation": 4505312,
+  "test": 17055200,
+  "vocab": 235839,
+  "groups": 90,
+  "sessions": 90,
+  "group_split_counts": {
+    "training": 30,
+    "validation": 30,
+    "test": 30
+  }
+}
