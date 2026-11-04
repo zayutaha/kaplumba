@@ -1,0 +1,5 @@
+binary: /private/tmp/splash-s2-integrated/build/engine-tests/model-runtime-oracle
+metallib: /private/tmp/splash-s2-integrated/build/splash.metallib
+model_root: /tmp/qfn-mtp-prefill-check
+mtp: /Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF/mtp-Qwen3.8-Flash-Next-Q8_0.gguf
+args: --mtp-decode-only --expert-memory 6G

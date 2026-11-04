@@ -1,0 +1,23 @@
+# Plan
+
+## Existing evidence
+
+`spec/splash-mtp-memory-lifetime/research.md` records fixed-layout and idealized all-seven-layout cache replay. On two short DFlash traces, a 5.8 GB global variable-size LRU produced less logical missed payload than a 7.296 GB fixed arena. A reuse-aware candidate was chosen on those traces and also screened on a 128-output continuation of the same short prompt. These are not production allocations, measured SSD reads, independent sampled MTP performance, or proof of a 1.50 GB physical saving.
+
+## Architecture and sequence
+
+T1 establishes production-equivalent physical phase and cache accounting. T2 captures a diverse, prompt-disjoint and long-output route/slot/read dataset; construct causal offline replay with exact expert bytes, event ordering and validation. T3 designs an allocator capable of variable-sized format-specific plane regions and per-expert descriptors, sharing memory across all layouts. It must preserve lease generations, pinned routes, GPU completion lifetime, contention, and staging ownership. Investigate reclaimable chunks or slabs, compaction-free alternatives and bounded fragmentation before selecting a representation. Compare the existing policy, global LRU and a reuse-aware candidate at matched bytes; use only prior information for live decisions. No target route may depend on speculative prediction.
+
+T4 implements one small independently verified step at a time if evidence justifies it: `runtime/model/ExpertStore.*`, `SlotRecycler.*`, expert routing/Metal binding and memory accounting under `runtime/engine/MemoryPlan.*` / `MemoryGovernor.*`; exact touchpoints follow the design audit. Maintain a rollback option and old path. T5 verifies greedy and sampled correctness, failures, cancellation, concurrency, lease safety, no regressions and production memory. T6 runs trace-off interleaved A/B/A/B comparisons, including control/control noise measurement and the user's workload. Use the real force-load path and one model process; record `/usr/bin/time -l` peak and supported phase-specific physical-footprint sampling.
+
+## Requirement mapping
+
+- R1: T1, T2 and T6.
+- R2: T3 and T4, safety validation T5.
+- R3: T2 and T3.
+- R4: T4 through T6.
+- R5: T2, T5 and T6.
+
+## Risks and fallbacks
+
+Shared layouts currently have distinct planar allocations and GPU descriptors. Dynamic packing may require repacking, fragmentation or synchronization that exceeds the saving. Large prefill scans and incorrect prediction may evict hot experts. SSD reads and GPU work can overlap; distinguish resident misses from physical read and wait. If any check regresses or the permitted noise envelope cannot be established, retain the existing path and leave acceptance open. The current sampled MTP graph, real production workspace release, matched checkpoint and 1,000-output throughput remain independent prerequisites, not assumed passes.

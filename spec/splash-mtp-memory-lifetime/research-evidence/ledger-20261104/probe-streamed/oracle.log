@@ -1,0 +1,1 @@
+model_runtime_oracle_test: FAIL: expert memory of 2560 MiB holds fewer slots than the smallest store (5340 MiB): a block's experts of each size and every expert of a size of one block, beside the staging and tables

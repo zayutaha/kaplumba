@@ -1,0 +1,2 @@
+model_runtime_oracle_test: waiting for the memory the weights need
+model_runtime_oracle_test: FAIL: the weights need 40034 MiB, and macOS has 13382 MiB available and keeps 2048 MiB; close other programs and retry

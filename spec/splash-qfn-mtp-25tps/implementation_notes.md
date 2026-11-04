@@ -133,3 +133,248 @@ wired, so the current model runtime has not yet produced MTP proposals.
 2026-11-04: T3.2b budgets the MTP stem's normalized embedding, normalized target streams, and concatenation tensors for one eight-token tile, plus the actual MTP input projection's decode scratch in the prefill arena. Target-only geometry allocates none. The full prompt's FP32 stream capture remains chunked per prefill group; stem scratch is shared across chunks. `make -j8 all build/engine-tests/model-execution-plans && build/engine-tests/model-execution-plans` passes. Negative control removed the concat tensor and failed with `MTP prefill lacks bounded stem tensors or projection scratch`; restored code passes. Splash commit `426e80f`. No MTP stem has been executed by Runtime yet; that's T3.2c.
 
 2026-11-04 follow-up sizing audit: `addQwen4MtpStem` also writes `rows * 4` FP32 output rows and needs token-embedding rows separate from target final-hidden buffers. Added `MtpStemOutputStreams` sized by `decodeStorageRows(8 * 4, inputProjection)` and `MtpStemEmbedding` sized for eight hidden rows. The model execution plan test now checks both are present only in MTP geometry. `make -j8 all build/engine-tests/model-execution-plans && build/engine-tests/model-execution-plans` passes. Deliberately removing output allocation failed with `MTP prefill lacks bounded stem tensors or projection scratch`; restored allocation passes. Splash commit `c68200c`. No target+MTP prompt prefill has run yet.
+# 2026-11-04 — real-load feasibility probe
+
+## Later audit: MTP decode scratch lifetime
+
+The instrumented runtime oracle retains the entire shared prefill arena after
+prefill (`Runtime.cpp`, `SPLASH_RUNTIME_INSTRUMENTATION` guard), so its measured
+peak includes that allocation throughout decode. MTP draft decode currently
+borrows MTP stem, linear, and auxiliary buffers from that arena. Production
+can release the arena after prefill and then dereference it in
+`encodeMtpDraftBatchGraph`; this lifetime must be fixed before claiming that
+the production MTP path works. Move only the bounded scratch MTP decode needs
+to a decode-lifetime owner, release the remaining prefill arena after its
+last consumer, account for both lifetimes, and measure physical footprint and
+expert-cache capacity before and after. No saving or speedup has yet been
+measured for this change.
+
+- Built a temporary model root at `/tmp/qfn-mtp-prefill-check` from the official
+  Qwen3.8 config, the already-downloaded non-abliterated IQ3_S target shards,
+  and the local DFlash config/checkpoint. This was only a load feasibility
+  probe; it did not modify the model files or repository.
+- `model-runtime-oracle ... --mtp-model ... --mtp-prefill-only --expert-memory
+  220M` exited before loading any weights: **34,610 MiB needed** versus
+  **16,144 MiB available** after the oracle's 2,048 MiB reserve. Peak footprint
+  was 56 MiB, so this was the startup admission estimate, not a partially
+  loaded model or GPU run.
+- Confirmed the direct cause in `runtime/model/ModelFactory.cpp`: MTP weights
+  are loaded conditionally, but `loadDFlashDraftWeights(...)` still runs
+  unconditionally afterward. The `LoadedModel::stateLayout()` and runtime
+  arenas also still include DFlash state/scratch. `--mtp-model` therefore
+  currently charges and loads both draft systems; T4.1 must remove that before
+  another full load attempt.
+- Earlier argument attempts failed before model setup (`220.2MB` is not a
+  valid oracle size spelling; `220M` is). The corrected command reached the
+  startup memory admission check. No target/MTP tokenizer compatibility or
+  prompt-prefill result was obtained from this probe.
+- The probe used a temporary assembled root. The desired abliterated target
+  shard download remains a separate transfer; do not treat this old target
+  probe as the final paired-model result.
+
+## 2026-11-04 continuation — MTP prompt-state execution
+
+- MTP-only model selection now skips loading DFlash weights and excludes their
+  resident estimate. The real-load oracle advances through initialization with
+  `--expert-memory 6G --ple-memory 24M`; the old combined estimate was not a
+  valid feasibility measurement because it charged both draft mechanisms.
+- Added the missing QSA block-record preparation to `addMtpPrefill`. Before
+  this, `addPrefillQsa` indexed an empty `step.blocks` vector and crashed during
+  prompt graph construction (SIGSEGV in `MetalBuffer` copy). A dedicated
+  `preparePrefillBlocks` path writes only the QSA block records, avoiding
+  unnecessary target PLE row hashing/table staging in MTP's KV-only prompt pass.
+- The live `model-runtime-oracle --mtp-prefill-only` run now passes prompt
+  lengths 1, 9, and 2050, including a multi-chunk boundary. It verifies target
+  and MTP committed lengths agree after each prompt and that the target returns
+  a first token. Runtime: 256.95 s; `/usr/bin/time -l` peak physical footprint:
+  17,268,477,936 B (about 16.1 GiB), under the 18 GiB limit. System swap was
+  already heavily used during the run, so this does not establish a comfortable
+  memory margin. Command:
+
+  ```sh
+  /usr/bin/time -l build/engine-tests/model-runtime-oracle build/splash.metallib /tmp/qfn-mtp-prefill-check \
+    --mtp-model "$HOME/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF/mtp-Qwen3.8-Flash-Next-Q8_0.gguf" \
+    --mtp-prefill-only --expert-memory 6G --ple-memory 24M
+  ```
+
+- The oracle initially used `maxNewTokens=1`, which correctly caused the runtime
+  to emit the anchor as the final budgeted output rather than return
+  `firstToken`; raised the test budget to 4 and made its failure include the
+  runtime error string.
+- This validates prompt MTP KV/index synchronization only. `Runtime::decodeAsync`
+  still rejects regular MTP decode because iterative MTP proposals and target
+  verification have not been wired. No decode throughput result exists; 25 tok/s
+  remains unproven. T3.2c/d remain open for explicit first-row/chunk/failure
+  coverage, and T3.3 is the next implementation task.
+
+### Decode design constraint confirmed from the reference
+
+- Read the present Qwen4 MTP module in
+  `reference/omlx/omlx/patches/mlx_vlm_qwen4_exp_compat/vendor/mlx_vlm/models/qwen4_exp/language.py:3200-3280`.
+  `Qwen4ExpMTPModule.__call__` fuses one token embedding with the prior wide
+  hidden, advances its QSA cache for those input rows, and returns the next wide
+  hidden. Its host `mtp_forward` wrapper is at lines 3398-3425. This confirms
+  the proposal chain is recurrent: step i's token and wide hidden feed step
+  i+1.
+- Splash's existing `Qwen4ExpTarget::addMtpVerify` is wired through the common
+  fixed eight-row verify machinery (`QwenTarget::verifyStep` and
+  `Qwen4ExpTarget.cpp`'s `kVerifyRows`). Calling it once per proposed token
+  would advance MTP KV/index by eight rows each time and is incorrect. The next
+  graph task is a one-row MTP forward with one-row KV/index advancement, then
+  sequential unrolling into the existing eight-row target verify. Keep proposal
+  probabilities for sampled exact acceptance.
+- Updated `plan.md` and `tasks.md` to make this row-count/cache invariant
+  explicit and split T2.4 (one-row MTP forward) from T2.5 (proposal chain).
+  This is a design clarification within the existing exact-MTP requirement;
+  no scope or acceptance criterion changed.
+
+### One-row MTP graph entry point (not runtime-integrated)
+
+- Added `Qwen4ExpTarget::addMtpDraftStep`. It validates one token row per lane,
+  builds the MTP QSA records for exactly those rows, then uses the flexible
+  prefill attention path for MTP QSA selection, attention/KV store, MoE routing
+  and expert load, hyper-connection output, shared vocabulary projection, and
+  four-stream next-hidden capture. This is one proposal step, not an unrolled
+  draft chain.
+- `make -j8 all build/engine-tests/model-runtime-oracle
+  build/engine-tests/qwen4-kernels` passed. Shader-validated
+  `build/engine-tests/qwen4-kernels build/splash.metallib` passed, including
+  QSA project/pool/select/commit cases and existing MTP stem checks. The new
+  entry point is only compile-checked: no caller constructs its scratch/state
+  buffers yet, and no one-row MTP proposal has run against the checkpoint.
+- Runtime integration still needs compact decode bindings for the MTP stem,
+  one-row projection and MoE scratch, per-step QSA key history, ping-pong
+  auxiliary/hidden state, and proposal probability retention. `decodeAsync`
+  continues to reject regular MTP decode. Do not mark T2.4/T2.5 or T3.3 done.
+
+## 2026-11-04 continuation — decode integration constraints
+
+- `addMtpDraftStep` builds its `PrefillStep` from `steps_.prefillScratch(0)`;
+  repeated one-row calls reuse that scratch. The QSA key written for a proposal
+  must be copied to bounded per-proposal history before the next call. The
+  current `addMtpStateCommit` reads QSA keys from `verifyScratch`, while the
+  one-row MTP keys are produced in prefill scratch; accepted-prefix commit
+  needs to consume the saved MTP key history instead.
+- The exact sampled correction path (`Sampling::addAcceptance`) takes proposal
+  candidates and probabilities from DFlash's `DraftSelector`. `Sampling::addInitial`
+  can select from MTP logits but does not export the candidate/probability table
+  required by rejection sampling. Sampled MTP needs a shared sampler output or
+  an MTP-specific probability export before it can preserve the existing
+  exactness guarantee. Greedy argmax alone is not a sufficient implementation.
+- The one-row forward can reuse bounded prefill-arena stem and linear scratch,
+  avoiding a second copy of those large buffers in the decode arena. It still
+  needs persistent proposal logits/tokens, QSA key history and ping-pong hidden
+  and auxiliary buffers, with graph ordering that makes scratch reuse safe.
+- Extended `Qwen4ExpTarget::addMtpDraftStep` to copy each lane's QSA key from
+  its reused prefill scratch into caller-owned history. History is lane-major,
+  with eight rows per lane, matching `block_indexer_commit`'s
+  `lane * laneRows` address calculation. Added a matching commit overload that
+  consumes that history and commits only `retainedCounts`. The runtime does
+  not call either API yet, so this is an integration primitive, not a completed
+  decode path.
+- `make -j8 all build/engine-tests/model-runtime-oracle
+  build/engine-tests/qwen4-kernels` passed after the key-history API change.
+  `MTL_SHADER_VALIDATION=1 build/engine-tests/qwen4-kernels build/splash.metallib`
+  also passed. This suite exercises the underlying QSA commit kernel but does
+  not invoke `addMtpDraftStep` or its history copy; direct MTP runtime coverage
+  is still needed.
+
+## 2026-11-04 continuation — live MTP decode and depth sweep
+
+- Integrated `decodeAsync` for standalone greedy MTP in Splash: unroll one-row
+  MTP draft forwards in one graph, save QSA key history, target-verify the
+  proposed prefix, commit accepted target/MTP state, and carry the accepted
+  target's fp32 four-stream hidden state into the next MTP cycle. Sampled or
+  constrained MTP remains rejected because exact proposal probabilities are
+  not yet exported.
+- Live oracle command (one model process at a time):
+  `/usr/bin/time -l build/engine-tests/model-runtime-oracle build/splash.metallib /tmp/qfn-mtp-prefill-check --mtp-model "$HOME/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF/mtp-Qwen3.8-Flash-Next-Q8_0.gguf" --mtp-decode-only --expert-memory 6G --ple-memory 24M`.
+  The temporary target root links the older non-abliterated IQ3_S pair, while
+  MTP is from the abliterated download; treat this as runtime integration and
+  greedy-equivalence evidence, not the final matched-checkpoint speed result.
+- With 1 draft proposal, exact greedy passed at 11.857 tok/s (13 drafted, 12
+  accepted; 16.81 GB peak footprint). Three proposals passed at 13.795 tok/s;
+  four passed at 14.675 tok/s (24 drafted, 21 accepted; 17.27 GB peak). Five
+  proposals regressed to 11.916 tok/s (30 drafted, 18 accepted; 17.27 GB peak).
+  Kept four proposals as the current best. Three repeated four-proposal runs
+  passed exact greedy at 14.632, 14.595 and 14.860 tok/s (peak footprint
+  16.65–17.27 GB, zero swap). This is stable but still far below 25 tok/s.
+- `--mtp-profile-dispatches` on the four-proposal path measured cumulative GPU
+  pipeline time of 43.2 ms `moe_expert_gguf_m8_gate_up_mixed`, 32.1 ms
+  `moe_expert_load`, 31.7 ms `moe_expert_gguf_m8_a`, 27.8 ms
+  `gguf_decode_sg_fused_l1`, and 24.5 ms `moe_expert_gguf_m8_gate_up` for one
+  profiled cycle. Expert repack and routed MoE kernels are the next profiling
+  targets; proposal-depth tuning alone did not approach the goal.
+- Interleaved expert-cache A/B at four proposals (same mixed checkpoint pair):
+  6 GiB gave 14.860 and 14.607 tok/s at 17.27 GB peak; 7 GiB gave 15.309 and
+  15.675 tok/s at 18.35 GB peak. A 7.5 GiB run reached 15.943 tok/s at
+  18.88 GB peak. All runs passed the exact greedy oracle without swap. The
+  cache increase adds only about 1 tok/s and consumes most of the remaining
+  memory headroom; it is not a path to 25 tok/s by itself.
+- One-lane staging at 7 GiB, four proposals, exact greedy: default four-stage
+  runs were 15.700 and 15.568 tok/s; `SPLASH_EXPERT_STAGING_LANES=1` runs were
+  16.789 and 16.706 tok/s with no peak-footprint change (18.34 GB). A 7.5 GiB
+  cache with one staging lane gave 16.791 tok/s at 18.92 GB, no better than
+  7 GiB. `SPLASH_EXPERT_EXECUTION=overlap` with 7 GiB/one staging lane gave
+  17.088 and 16.974 tok/s; `serial` gave 16.072. Overlap is a small, repeatable
+  gain, not the missing 8 tok/s.
+- Added invocation count, total/mean/maximum GPU time, and streamed-expert
+  counters to `--mtp-profile-dispatches`. The isolated MTP decode window
+  reported 6,196 routed expert accesses: 4,621 resident hits, 33–152
+  source-ready hits, 1,575 misses, and 2.40–2.45 GB demand reads. Resident hit
+  rate is 74.6%; adding read-ahead-ready hits gives 75.1–77.0% ready without a
+  new demand read. Source-ready variation reflects asynchronous read-ahead.
+  Per-pool resident rates were 72.6%, 76.8%, 72.9%, 81.1%, and 76.9% for the
+  five streamed pools.
+- Captured a bounded route trace at 7 GiB and replayed its exact prefill plus
+  MTP decode expert access order through per-pool LRU stack distances. A greedy
+  allocation of the same 7,295,631,360 arena bytes produced a table
+  `551,320,681,320,491,512,512` and predicted 4,608 hits / 6,196 (74.37%),
+  slightly below the current table's 4,621 / 6,196 (74.59%). This workload does
+  not support per-pool reallocation as a meaningful speed lever.
+- `SPLASH_MOE_TILE=register` was rejected before decode because the model has
+  Q2_0 (`q20`) expert weights with K=640, which is not divisible by the
+  register tile's 256-input coefficient unit. No speed or output claim comes
+  from that failed probe. The Q8 MTP GGUF also cannot be requantized by the
+  installed `llama-quantize`: it does not recognize architecture `qwen4exp`.
+- Current code state is not a completed feature: sampled/constrained decoding,
+  matched abliterated target shards, full edge-case tests, ordinary Splash CLI
+  end-to-end run, and the 25 tok/s requirement remain open. Do not claim the
+  spec complete or mark T2/T3/T4/T5 tasks done from the greedy oracle alone.
+
+## 2026-11-04 continued profiling — reduced-fanout MTP draft
+
+- The full MTP head takes five `gguf_decode_sg_q6k_l1_a_f32` calls per profiled
+  verify cycle, 22.0–22.5 ms total. Expert work is larger: mixed gate/up 48–50
+  ms, routed down 30–31 ms, gate/up 28–30 ms, expert loads 27–29 ms per
+  profiled cycle. Prefix-vocabulary proposals at 32,768 and 131,072 IDs each
+  accepted 0/96 and regressed to 3.83/3.59 tok/s. Prefix-hidden proposals at
+  1,024 and 2,048 of the 2,560 head inputs also accepted 0/96 at 2.81/4.02
+  tok/s. A mistaken 3,072 setting was greater than the target's 2,560 hidden
+  width, took the full-head fallback, and measured 16.89 tok/s. All partial
+  head edits and the temporary GGUF decode ABI changes were reverted.
+- MTP draft-only fanout can be lowered by constructing the MTP `MoePlan` with
+  fewer `expertsPerToken`; target verify continues to use its full top-10 and
+  remains the exact greedy authority. With four proposals, fanouts 1, 2, 3, 4,
+  5, 6, 7, and full 10 measured 9.71, 14.53, 17.65, 18.46–18.82, 18.21,
+  18.85, 17.07, and 16.76–16.88 tok/s. Exact greedy passed in each short run.
+  Fanout 4 + five proposal depth measured 20.26 tok/s with 20/20 drafted
+  proposals accepted (24 output tokens) and 18.40 GB peak physical footprint;
+  fanout 4 + six depth regressed to 18.44 tok/s with 20/24 accepted.
+- Important generalization failure: a same-process oracle completed decode
+  checks at prompt lengths 1, 9, and 2,050. Fanout-4/depth-5 measured 2.805
+  tok/s (9/75 accepted), 19.0984 tok/s (20/20), and 6.79775 tok/s (21/25),
+  respectively. Exact greedy held at each length. Peak physical footprint was
+  18.427 GB, with no swap. The 20.26 tok/s short screen is prompt-specific;
+  the result is not consistent and remains below 25 tok/s. All live measurements
+  use the mixed pair documented above (non-abliterated IQ3_S target + abliterated
+  Q8 MTP), not matched shards.
+- The requested workload policy is temperature=0.7, top_p=0.80, top_k=20,
+  min_p=0.0, presence_penalty=1.5, repetition_penalty=1.0. MTP proposal
+  generation currently throws for sampled requests. The shared sampler already
+  reserves independent proposal uniforms and DFlash acceptance consumes per
+  proposal candidate IDs/probabilities, but standalone MTP exports neither.
+  Correct sampled MTP therefore needs the policy-transformed proposal
+  distribution plus rejection correction before its performance can be
+  evaluated at the requested settings. Current throughput figures are
+  greedy-only and do not represent that workload.
