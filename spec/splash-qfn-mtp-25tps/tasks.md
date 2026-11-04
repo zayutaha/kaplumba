@@ -35,7 +35,7 @@
 ## T4: Select MTP or DFlash
 
 - [ ] T4.1 `ModelFactory.*`, `RuntimeArenas.*`, `Runtime.cpp`: load/allocate only the selected draft mechanism; assert MTP mode has no DFlash weight or state allocation.
-- [ ] T4.2 `NativeArguments.*`, `RuntimeResources.*`, `main.mm`: validate `--mtp-model`, target compatibility, path, model mode and budget refusal before large allocation.
+- [ ] T4.2 `NativeArguments.*`, `RuntimeResources.*`, `main.mm`, server launcher: validate `--mtp-model`, target compatibility, path, model mode and budget refusal before large allocation. Server CLI forwarding for initial start and relaunch was added in Splash commit `e6b066e`; 9 focused server tests passed. Full production load, path/refusal boundaries and matched-checkpoint coverage remain open.
 - [ ] T4.3 Run native argument, CPU, model loading, runtime-resource and MTP runtime tests; update checklist/notes and commit.
 
 ## T5: End-to-end correctness and speed
