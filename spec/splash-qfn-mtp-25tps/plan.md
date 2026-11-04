@@ -30,12 +30,22 @@ MTP state must follow request activation, cache restore, snapshot, disk persiste
 
 ### T5.4 profiling procedure
 
-For each profiled decode cycle, aggregate every dispatch by pipeline name and
-record invocation count, total GPU time, mean time, and maximum time. Keep the
-profiled cycle outside the steady-state throughput interval. Use those counts
-to separate repeated MTP one-row work from target verify work; do not infer a
-kernel optimization target from cumulative time alone. Compare each change with
-the unprofiled exact-greedy oracle and its physical-footprint measurement.
+Use `decode-profile` with `--mtp-model GGUF --mtp-sampled --max-width 1` to
+run the current standalone sampled MTP cycle under the normal 18 GiB process
+footprint guard. The profile-only sampled policy is temperature 0.7, top-p
+0.80, top-k 20, min-p 0, presence penalty 1.5, repetition penalty 1.0, seed
+42. Reuse the same target, MTP file, format, expert-memory budget and prompt
+length as the trace-off MTP request. Profile one isolated cycle after warmup;
+aggregate every dispatch by pipeline name with count, total GPU time, mean and
+maximum. The profile is diagnostic and stays outside the throughput interval.
+Pipeline names distinguish the MTP proposal steps from target verification;
+compare their costs without attributing GPU time to the host callback counters.
+The tool option must load only the selected MTP model, validate target
+compatibility before model weight loading, and keep the existing process
+footprint guard active. The profiler must not change runtime sampling or
+verification behavior. The production sampled MTP exactness tests remain the
+semantic check; independently seeded sampled output is not expected to match a
+target-only token sequence.
 
 The measured MTP one-row path runs the shared full-vocabulary Q6_K output head
 for every proposal. A prefix-vocabulary experiment was tested at 32,768 and
