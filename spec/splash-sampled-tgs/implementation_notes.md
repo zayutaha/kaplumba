@@ -78,3 +78,13 @@ Binary `~/.kaplumba/bin/cand2/` (42aefd4). All arms use SPLASH_DRAFT_MATCH_SAMPL
   stopped with "unable to restore the expert arena: host memory reserve protected". **Fatal bug.** Fix is in
   progress (Sonnet): the reallocation and restore are admitted as in-service memory after the net-growth policy check.
 - `splash-chat` now uses `~/.kaplumba/bin/best/` (42aefd4), MATCH_SAMPLER=1, ADAPTIVE_SAMPLED=1, `--verify-rows auto`.
+
+## Adaptive replicates + prefetch-limit sweep (cand2 42aefd4, match + adaptive)
+
+| arm | tg/s | MB/tok | hit |
+|---|---|---|---|
+| prefetch limit 10 (default) | 14.77, 14.65 (plus earlier 14.24, 14.90 → 4-run median 14.71, range 14.24–14.90) | 249, 250 | .81 |
+| limit 6 | 14.57, 14.37 | 251, 262 | .80 |
+| limit 3 | 14.58, 14.78 | 240, 232 | .81 |
+
+Lowering the prefetch limit saves bytes but loses timeliness, for a net change within noise. Keep 10.
