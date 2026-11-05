@@ -99,3 +99,43 @@ H5 numbers come directly from `miss-state-results.json`
   use a new worktree and a new build directory.
 - Do not edit `spec/splash-shared-expert-cache-efficiency/evidence/**`; copy
   tools out before modifying them.
+
+## 2026-11-05 — T1 oracle proxy (live, diagnostic)
+
+- **Build fix required.** `runtime/model/ColdScorePredictor.cpp` was absent from
+  `ENGINE_SOURCES` in Splash's `Makefile`; T8a linked it only in the test target,
+  so the production link failed on `ColdScorePredictor::nominate`. Added after
+  `ExpertStore.cpp`. Binary `38942cbe…b28d`, metallib `f687bd07…ea0a`.
+- **Do not use `/private/tmp/splash-early-prefetch-one-expert/build/splash`.** It
+  dies in `decode_warmup` with “Metal command's event steps take more command
+  buffers than its queue holds”. Base commit `c50d7cf` fixes that path; build
+  from the T8a worktree.
+- **Tool gotcha.** A `nohup … &` inside a SYNC terminal call is killed with the
+  call, taking the server with it (empty log, no port). Use the BACKGROUND
+  process type.
+- Results (one process, five requests):
+
+  | Request | tok/s | tok/cycle | acceptance | hit | MB/token | MB/cycle | cycle ms |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | prose cold | 9.6 | 2.2 | 71.9% | 70.77% | 226.5 | 546.9 | 249.6 |
+  | prose warm | 10.0 | 2.3 | 79.5% | 70.01% | 218.1 | 558.3 | 253.7 |
+  | repeat 256 | 49.9 | 8.0 | 100% | 88.19% | 38.1 | 304.4 | 158.9 |
+  | repeat 512 | 56.4 | 7.8 | 97.7% | 90.94% | 30.4 | 238.9 | 138.2 |
+  | prose after repeat | 6.0 | 2.6 | 29.3% | 67.17% | 433.2 | 1,108.9 | 420.4 |
+
+- **Cycle time is read time.** `MB/cycle ÷ cycle_ms` gives 2.19, 2.20, 1.92,
+  1.73, 2.64 GB/s — the cycle is priced by its demand bytes, not by rows.
+- **Prose bound.** `226.5 × 0.146 / 0.2923 = 113.1 MB/token` at the clairvoyant
+  85.4% hit rate → **19.1 tok/s** at 2.16 GB/s. 42 needs 51.4 MB/token
+  (93.4% hit); 47 needs 46.0 (94.1%). Both exceed the clairvoyant bound at 4,385
+  slots.
+- **Acceptance is not the prose lever.** Prose accepts 71.9–79.5% of drafts but
+  drafts only 1.7 rows/cycle because each row costs ~300 MB. Width 8 was
+  previously 4.9 tok/s. The budget is at a real optimum for the byte rate.
+- **Interference.** A3 (prose after repetition) lost 37% of its rate and doubled
+  bytes/token: the repeat's hot set polluted the arena. Scan-resistant admission
+  is worth ~1.6x on mixed workloads, well short of 4.4x.
+- Host state: ~5.1 GB swap already used before the run, guard active, one model
+  process. Diagnostic only; no R5 cell is satisfied.
+- Recompute: `python3` over `evidence/t1-oracle-proxy-20261105/summary.csv`;
+  harness `/private/tmp/splash-t1/oracle_proxy.py`.

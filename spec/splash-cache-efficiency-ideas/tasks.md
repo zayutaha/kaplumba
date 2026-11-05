@@ -10,11 +10,19 @@ first where applicable (AGENTS.md §3.4).
       `ideas.md`, `theories.md`. Intent: record the catalogue and the five
       verified theories before any experiment can bias them. Test: none
       (documentation); review for a prediction on every idea.
-- [ ] **T1 Oracle-pinning control.** Files: isolated Splash worktree,
+- [x] **T1 Oracle-pinning control.** Files: isolated Splash worktree,
       `runtime/model/ExpertStore.cpp` (diagnostic flag only). Intent: admit the
       next block's exact routed set one block early so exposed wait is near
       zero. Test: 128-token run; report wall, host-step, exposed gap, demand
       bytes vs baseline. **This answer gates P1–P4.**
+      **Status 2026-11-05:** exact pinning is not buildable (52.8 GB); answered
+      by a five-request repetition proxy instead
+      (`evidence/t1-oracle-proxy-20261105/`). Prose 9.6–10.0 tok/s at
+      226.5 MB/token; repetition 49.9–56.4 tok/s at 30.4–38.1 MB/token. Cycle
+      time is demand bytes at 1.7–2.6 GB/s, so the wall is bytes, not compute,
+      and the compute ceiling is ≥56 tok/s. Prose clairvoyant bound is
+      **19.1 tok/s**, so P1–P4 cannot reach 42 on prose. Commit recorded in the
+      bookkeeping commit that carries this line.
 
 - [ ] **T2 Exposure attribution.** Files: same worktree, counters only. Intent:
       correlate `exposedGapNanoseconds` and host-step time per block against

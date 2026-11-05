@@ -203,3 +203,60 @@ H4  the system sits at two coincident ceilings ~9.5 tok/s
 The programme therefore orders itself: measure exposure (R0/H4), stop buying
 bytes with prediction (H1/H5), and spend effort on capacity and bytes per emitted
 token (H2/H3) — with prediction used only where it saves milliseconds.
+
+---
+
+## Live amendment (2026-11-05): T1 oracle proxy, and the refutation of H4
+
+T1's exact control (pin the next block's routed set one block early) needs the
+whole 52.8 GB expert set, which cannot be held on this host. The proxy used
+instead is a prompt whose output is one repeated token: routing repeats, so the
+hit rate and draft acceptance approach their maxima without any code change.
+Five requests ran in one native process (`evidence/t1-oracle-proxy-20261105/`):
+prose 128, prose 128 again, repetition 256, repetition 512, prose 128 again.
+
+| Request | tok/s | tok/cycle | draft acceptance | hit rate | MB/token | MB/cycle | cycle ms | GB/s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| prose, cold | 9.6 | 2.2 | 71.9% | 70.77% | 226.5 | 546.9 | 249.6 | 2.19 |
+| prose, warm prefix | 10.0 | 2.3 | 79.5% | 70.01% | 218.1 | 558.3 | 253.7 | 2.20 |
+| repetition 256 | **49.9** | 8.0 | 100% | 88.19% | 38.1 | 304.4 | 158.9 | 1.92 |
+| repetition 512 | **56.4** | 7.8 | 97.7% | 90.94% | 30.4 | 238.9 | 138.2 | 1.73 |
+| prose after repetition | 6.0 | 2.6 | 29.3% | 67.17% | 433.2 | 1,108.9 | 420.4 | 2.64 |
+
+**H4 is refuted as stated.** `1000 / 108.3 ms` was not an independent compute
+ceiling; it was the measured cycle time restated. The same binary and cache ran
+8-row cycles in 138–159 ms and sustained **49.9–56.4 tok/s**, so the compute
+ceiling is at least 56 tok/s. The wall is not compute.
+
+**H2 and H3 are confirmed and sharpened.** Every cycle is priced by its demand
+bytes at 1.7–2.6 GB/s: prose 546.9 MB / 249.6 ms = 2.19 GB/s; repetition
+304.4 MB / 158.9 ms = 1.92 GB/s. Rate is therefore
+`tokens_per_cycle × 2.16 / (GB per cycle)`. The binding quantity is **bytes per
+emitted token**, which is 226.5 MB on prose.
+
+**The live prose bound.** At the measured 70.77% hit rate and the committed
+clairvoyant 85.4%, prose falls to `226.5 × 0.146 / 0.2923 = 113.1 MB/token`,
+which is **19.1 tok/s** at 2.16 GB/s. 42 tok/s allows 51.4 MB/token, i.e. a
+**93.4% hit rate**; 47 allows 46.0 MB/token, i.e. **94.1%**. The clairvoyant
+cache is 8 points short of the 42 requirement at 4,385 slots.
+
+**Why wider verification does not escape it.** Prose already accepts 71.9–79.5%
+of the proposals it drafts, but the online budget drafts only 1.7 rows per cycle
+because each extra row adds ~300 MB of reads. Forcing width 8 was measured at
+4.9 tok/s in the parent spec, and the byte arithmetic predicts it: prose rows
+share few experts, so bytes grow almost linearly with rows while tokens grow
+only with accepted rows.
+
+**A3 adds a separate, real finding.** After the repetition workload, prose fell
+from 9.6 to **6.0 tok/s** and rose to 433.2 MB/token: the repeat's hot set
+polluted the arena. A scan-resistant admission policy is worth roughly 1.6x on
+mixed workloads, not the 4.4x that 42 requires.
+
+**What the proxy does not prove.** It is a 5-request diagnostic, not the 1,024+
+token acceptance gate; it used one prose prompt and logical source counters, not
+physical I/O; and the host was already carrying ~5.1 GB of swap from earlier
+work. It does prove the direction and the bound: on prose, no cache, policy, or
+prefetch change under the standing restrictions can reach 42–47 tok/s, because
+the required hit rate exceeds the clairvoyant bound. The remaining paths are
+outside those restrictions: fewer bits per expert (re-quantization), fewer
+routed experts (router change), or a workload with route overlap.
