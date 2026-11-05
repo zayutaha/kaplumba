@@ -1,5 +1,6 @@
 # Tasks
-- [ ] T1 bench/ssd_ceiling.c: GGUF parse, workloads, executor, CSV/summary. Test: dump lists 144 expert tensors.
-- [ ] T2 sanity: bytes==requested, content==mmap, cached re-read impossible rate, sabotage SHORT read flagged. Evidence in implementation_notes.md.
-- [ ] T3 full run (3 reps) -> evidence/results.csv, evidence/results.md, sysinfo before/after.
-- [ ] T4 verdict in implementation_notes.md and spec.md acceptance.
+- [x] T1 bench/ssd_ceiling.c (1c39f628)
+- [x] T2 sanity incl. sabotage (6b0fd7ec) evidence/sanity*.txt
+- [x] T3 full 3-rep sweep (6b0fd7ec) evidence/results.{csv,md}
+- [x] T4 verdict: implementation_notes.md + spec.md acceptance
+- [x] T5 extra scope: bench/ssd_probe.c, sequential baseline, system state, knobs, fragmentation A/B (evidence/probe.csv)

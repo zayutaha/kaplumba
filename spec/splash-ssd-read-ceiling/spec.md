@@ -38,3 +38,6 @@ A1. CSV + table committed under `evidence/`. A2. Sanity results (R7) recorded. A
 
 ## Open questions
 None. (Cache-on mode only covers a subset of the sweep: sizes 512K/2M/8M x QD 1/4/16/64, since cache-on can only read never-cached pages.)
+
+## Acceptance result (2026-11-05)
+A1-A3 met (evidence/, implementation_notes.md). Gate "is >= 4.5 GB/s achievable": **NO on the existing, fragmented shard** (max 4.25 GB/s; today's pattern 3.2-3.4). **YES on a freshly written contiguous copy** (5.1-5.9 GB/s at 2-8 MB reads, QD 2-4; first-minutes transient 6.5-6.8). Cause is file placement (avg 0.2-0.4 MiB extents), not access pattern, QoS or API.
