@@ -1,0 +1,10 @@
+# live-defrag setup (2026-11-05)
+copy: dd if=Downloads/...00001-of-00002.gguf of=~/.kaplumba/models/splash-iq3-defrag/...00001-of-00002.gguf bs=64m under lockf: 54817524224 bytes, 63.65 s (0.86 GB/s write), then sync
+free disk after copy: 39 GiB (df -g) from 91
+4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3  /Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3  /Users/zayaantaha/.kaplumba/models/splash-iq3-defrag/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+sha256 equal; equals model.json digest 4c1eb2ce... of the selection
+sabotage of checksum step: 1 MiB slice with one byte flipped -> sha differs (5524d18af36dc8cd vs original slice, verified distinct)
+## full extent walk (bench/extent_walk.c, F_LOG2PHYS_EXT, metadata only)
+/Users/zayaantaha/Downloads/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf: size 54817524224 walked 54817524224 extents 186621 avg 0.28 MiB median 0.02 min 0.004 max 20.0; <1MiB extents 96.1%
+/Users/zayaantaha/.kaplumba/models/splash-iq3-defrag/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf: size 54817524224 walked 54817524224 extents 12250 avg 4.27 MiB median 2.32 min 0.027 max 128.0; <1MiB extents 0.1%
