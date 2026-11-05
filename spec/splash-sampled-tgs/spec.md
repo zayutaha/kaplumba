@@ -51,6 +51,14 @@ long-range target. Every number toward it is now a sampled number.
 - **R5:** The user-facing chat CLI (`~/.kaplumba/bin/splash-chat`) uses the same preset and the best
   verified engine config.
 
+- **R6 (user, 2026-11-06, most important):** multi-turn conversation benchmark. A 6-turn chat
+  (`bench/mt_probe.py`) with sampled decode. Report per-turn TTFT, new vs cached input tokens, prefill expert GB,
+  tg/s, and token-weighted tg/s. tg/s targets apply to multi-turn, sustained and consistent across turns.
+- **R7 (user, 2026-11-06):** TTFT < 500 ms for follow-up turns. A cold first prompt is bounded by SSD bytes:
+  a 127-token cold prompt reads 30 GB of experts, ≥6.5 s at 4.6 GB/s. It is reported, not targeted at 500 ms.
+- **R8 (user, 2026-11-06):** stretch goal 25 tg/s sampled. The measured clairvoyant ceiling at 16 GB is
+  24.7 tok/s (greedy, perfect prefetch + Belady), so 25 requires a structural change.
+
 ## Acceptance criteria
 
 - The sampled baseline and every subsequent lever are recorded in `implementation_notes.md` with medians,
