@@ -1684,3 +1684,12 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
 - Published drafters (Haiku web research): no DFlash/EAGLE-3 checkpoint for Qwen3.8-Flash-Next beyond DFlash2; best prose-adjacent figures are other targets on MT-Bench (DFlash2 on dense 27B 4.10 at temp 1.0; MoE 35B-A3B 4.41 unverified). Nothing shows ≥3.5 tokens/step on free-form prose for this target. Block 16 longer accepts per z-lab card — needs a retrained checkpoint.
 - Tree verification would spend extra rows; each row adds ≈5.5 experts/block (decode trace), ≈+29% SSD bytes per cycle, against a likely +10–15% accepted tokens. In the current SSD-bound regime that is net negative (consistent with fixed3/all-row being slower than auto). Not pursued.
 - Status: under the user's constraints (free-form prose, 24 GB, internal SSD, ≤16 GB resident) no remaining lossless lever found that plausibly exceeds ~16–17 tok/s; best measured 14.7.
+
+## 2026-11-06 — DFlash draft precision (Splash wt-draftq e12eddf, `SPLASH_DFLASH_DRAFT_FORMAT`)
+
+- Splash loads the BF16 DFlash2 checkpoint and quantizes every projection to af4g64 (`DraftCheckpoint.hpp:15-20`); resident af4 522 MB, af6 641, af8 760, bf16 1214.
+- 1,024-tok PROSE, 16 GB LRFU config, total memory held constant by lowering `--expert-memory` by the draft delta (9200/9086/8973/8540M); all hash c49a9d692434:
+  af4 15.11 tok/s, 517/723 accepted, hit .786 | af6 15.06, 519/721, .785 | af8 14.97, 529/757, .784 | bf16 13.81, 529/749, .768.
+- Draft precision moves prose acceptance by ≤2% (2.3→2.4 tok/cycle) — within noise; the memory it costs the expert cache outweighs it. Keep af4g64. Prose acceptance is limited by the draft model itself, not its quantization.
+- Harness note: macOS cleans /private/tmp nightly; the old harness venv (/private/tmp/splash-t3b1-worktree/.venv) lost `transformers` on 2026-11-06 00:00. Harness now lives at ~/.kaplumba/scratch/harness/{t1,coldscore} and uses ~/.kaplumba/splash-runtime/.venv.
+- Oracle diagnostic (wt-packed fe22ff6, `SPLASH_EXPERT_ORACLE_ROUTES/PREFETCH/PREFETCH_ALL/EVICT`): first attempt misaligned (≈23k/23,376 mismatches) because `--verify-rows auto` refits on measured cycle times (`VerifyBudget.cpp:193-198`), so cycle boundaries differ run to run. Re-running with `SPLASH_VERIFY_ROWS=fixed3` (deterministic) for both trace and replay.
