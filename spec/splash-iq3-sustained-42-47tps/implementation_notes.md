@@ -1627,3 +1627,10 @@ substitute. T0.0 was committed as `ec2a2536`; T0.1 was committed as
   - thinking OFF (`chat_template_kwargs.enable_thinking=false`, matches Splash output "# Field Guide: ..."): draft 3 → 0.489 (151/309), mean 2.47; draft 6 → 0.281 (159/565), mean 2.67; draft 8 → 0.215 (160/743), mean 2.70.
 - Conclusion: on the benchmark prose, MTP ≈2.5–2.7 tokens/step vs DFlash 2.2–2.3 (verify auto) / ~2.6 (all rows, prior spec). Not the ~4 tokens/step the 42–47 budget needs; the high public MTP figures are code/reasoning text. Port map for a Splash MTP path (if ever wanted) is in this session's notes: same layer type as target layers 3,7,…,47; needs layer-47 4-stream residual capture (40,960 B/row), eh_proj [5120→2560] with [enorm(e); hnorm(h)] concat, 1-layer KV, recursive h feedback; ~1.36 GiB with experts requantized to IQ4.
 - Combined ceiling at 16 GB (94 slots/layer), using tokens/step 2.7 and the union table above: per-token experts ≈7.4/layer → LRU-level hit (.808) ≈142 MB/tok ≈32 tok/s SSD bound; oracle (.896) ≈77 MB/tok. Real engine hit is .764 vs simulated LRU .808 — that 4-point gap is the nearest lossless lever.
+
+## 2026-11-05 — CORRECTION: cache-bound table and row-union table above are PREFILL data
+
+- `t4-predictor-capture-20261102/medium-routes.jsonl.gz` 5-row records are prompt prefill chunks (row_contexts positions 0–4, 5–9, … of a 901-token prompt, plus warmups); the trace has only 6 decode steps (32-token request). `tools/cache_bound_sim.py` filtered `rows<=8`, so the LRU/LRFU/Belady table and the "union across verify rows" table measure consecutive prompt tokens, not DFlash decode. Retracted: "oracle .896 at 94 slots", "≈40 tok/s ceiling", "+3 experts per extra row". Do not use them.
+- Symptom that exposed it: the same sim on the first 116 steps from an empty cache gave .960 for LRU = LRFU = Belady.
+- Unaffected (live measurements): tok/s, SSD GB/s, MB/tok, host-wait split (22.6 ms/token non-wait at 16 GB), MTP acceptance.
+- Redo: capture a decode trace with `SPLASH_MOE_TRACE` on the PROSE prompt (1,024 tokens) and filter `phase=="decode"` only.
